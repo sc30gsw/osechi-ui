@@ -26,6 +26,7 @@ import {
   givenBlackOrWhite,
   givenLuminanceThreshold,
 } from "#/src/color-functions.ts";
+import type { ElementValued } from "#/src/element-valued.ts";
 import { declaredBesideAPalette, paletteDeclarations } from "#/src/color-rules.ts";
 import type { OsechiGradient } from "#/src/colors.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
@@ -35,7 +36,7 @@ import { isWritable, isWritableValue } from "#/src/css-syntax.ts";
 import { cssValue, type ScaleKey, type ScaleValue, tokenOf } from "#/src/style-props.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isRecord } from "#/src/box-mod.ts";
-import type { JSX, ValidComponent } from "@solidjs/web";
+import type { ValidComponent } from "@solidjs/web";
 import type * as Library from "#/src/index.ts";
 import type { ElementKey, Fixed } from "#/src/defaults.ts";
 import {
@@ -92,14 +93,6 @@ type Factories<
   Components extends Record<keyof Components, Statics>,
   Elements extends ElementKey,
 > = Components & Record<never, Elements>;
-
-type ElementValued<Props> = {
-  [Key in keyof Props]-?: 0 extends 1 & Props[Key]
-    ? never
-    : JSX.Element extends Props[Key]
-      ? Key
-      : never;
-}[keyof Props];
 
 type Statics = { readonly extend: unknown; readonly withProps: unknown };
 

@@ -270,8 +270,15 @@ test("every build output a skill may name is a folder git ignores, written by a 
   expect(violations).toEqual([]);
 });
 
-test("every path a project-owned skill names in any of its documents in backticks under a folder git tracks at the top of the repository exists, or lies in a build output the repository declares, so a step cannot name a file that moved or is gone", () => {
-  const documents = projectSkillDocuments();
+function packageReadmeDocuments(): { path: string; text: string }[] {
+  return [
+    "ROADMAP.md",
+    ...trackedFiles().filter((path) => /^packages\/[^/]+\/README\.md$/.test(path)),
+  ].map((path) => ({ path, text: read(path) }));
+}
+
+test("every path a project-owned skill, a package README or ROADMAP.md names in backticks under a folder git tracks at the top of the repository exists, or lies in a build output the repository declares, so a step cannot name a file that moved or is gone", () => {
+  const documents = [...projectSkillDocuments(), ...packageReadmeDocuments()];
   const topLevelFolders = trackedTopLevelFolders();
   const isThere = namedPathIsThere(repositoryRoot, buildOutputs);
   const violations = documents.flatMap(({ path: document, text }) =>
@@ -280,6 +287,7 @@ test("every path a project-owned skill names in any of its documents in backtick
     ),
   );
 
+  expect(packageReadmeDocuments().map(({ path }) => path)).toContain("packages/core/README.md");
   expect(documents.length).toBeGreaterThan(0);
   expect(violations).toEqual([]);
 });

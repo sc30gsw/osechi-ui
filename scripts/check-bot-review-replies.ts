@@ -1,10 +1,10 @@
-import { ghApiJson } from "#/scripts/github-api.ts";
+import { ghApiPages } from "#/scripts/github-api.ts";
 import { describeThread, parseReviewComments, readThreads } from "#/scripts/bot-review-replies.ts";
 
 const usage = "usage: check-bot-review-replies.ts <pull request number>";
 
 function pagesOf(pullRequest: string): unknown {
-  return ghApiJson(`repos/{owner}/{repo}/pulls/${pullRequest}/comments`, ["--paginate", "--slurp"]);
+  return ghApiPages(`repos/{owner}/{repo}/pulls/${pullRequest}/comments`);
 }
 
 function main(args: readonly string[]): number {

@@ -1,4 +1,4 @@
-import { field } from "#/scripts/github-api.ts";
+import { type RequiredCheck, field, numberOf, textOf } from "#/scripts/github-api.ts";
 
 type PullRequestState = "open" | "closed" | "merged";
 
@@ -16,8 +16,6 @@ export type OwningPullRequest = {
   state: PullRequestState;
   baseRef: string;
 };
-
-type RequiredCheck = { context: string; integrationId: number | undefined };
 
 export type CheckRun = {
   id: number;
@@ -196,16 +194,6 @@ export function describeStatus({ verdict, head, lines }: Status): string {
   return [...lines, closing].join("\n");
 }
 
-function numberOf(value: unknown, what: string): number {
-  if (typeof value !== "number") throw new Error(`${what} is not a number.`);
-  return value;
-}
-
-function textOf(value: unknown, what: string): string {
-  if (typeof value !== "string") throw new Error(`${what} is not text.`);
-  return value;
-}
-
 function stateOf(state: unknown, merged: boolean): PullRequestState {
   if (merged) return "merged";
   if (state === "open" || state === "closed") return state;
@@ -234,23 +222,6 @@ export function parseOwners(pulls: unknown, headRef: string): OwningPullRequest[
       state: stateOf(field(pull, "state"), typeof field(pull, "merged_at") === "string"),
       baseRef: textOf(field(field(pull, "base"), "ref"), "a pull request's base ref"),
     }));
-}
-
-export function parseRequiredChecks(rules: unknown): RequiredCheck[] {
-  if (!Array.isArray(rules)) throw new Error("the rules of the default branch are not a list.");
-  return rules
-    .filter((rule) => field(rule, "type") === "required_status_checks")
-    .flatMap((rule) => {
-      const checks = field(field(rule, "parameters"), "required_status_checks");
-      if (!Array.isArray(checks)) throw new Error("a required_status_checks rule lists no checks.");
-      return checks.map((check) => {
-        const integrationId = field(check, "integration_id");
-        return {
-          context: textOf(field(check, "context"), "a required check's context"),
-          integrationId: typeof integrationId === "number" ? integrationId : undefined,
-        };
-      });
-    });
 }
 
 export function parseCheckRuns(pages: unknown): CheckRun[] {

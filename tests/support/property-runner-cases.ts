@@ -27,6 +27,21 @@ const interruption = /^Property interrupted after \d+ tests\n\{ seed: -?\d+ \}/;
 const stillGoing =
   /^Property interrupted after \d+ tests\n\{ seed: -?\d+ \}[\s\S]*\n1 run of the property was still going when the test's time ran out/;
 
+const replayHint =
+  /\nTo replay this failure, set `seed: (-?\d+)` and `path: "(\d+(?::\d+)*)"` in the parameters of this property/;
+
+async function messageOfFailure(run: Promise<void>): Promise<string> {
+  const failure = await run.then(
+    () => new Error("The property passed."),
+    (thrown: unknown) => thrown,
+  );
+  return failure instanceof Error ? failure.message : String(failure);
+}
+
+function counterexampleIn(message: string): string | undefined {
+  return /\nCounterexample: (.*)\n/.exec(message)?.[1];
+}
+
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -62,6 +77,71 @@ export function definePropertyRunnerTests(): void {
     expect(() => seedFrom("4.2")).toThrow(`${seedVariable} is "4.2"`);
     expect([seedNotice(""), seedNotice(undefined)]).toEqual([undefined, undefined]);
     expect(seedNotice("42")).toContain("every generated property of this run draws from seed 42");
+  });
+
+  test("a property that fails says how to replay it, and the seed and path it names give the same counterexample", async (context) => {
+    const aboveTen = fc.property(fc.nat({ max: 1_000 }), (value) => value <= 10);
+    const first = await messageOfFailure(assertProperty(context, aboveTen));
+    const [, seed, path] = replayHint.exec(first) ?? [];
+    expect(seed, first).toBeDefined();
+    expect(path, first).toBeDefined();
+
+    const again = await messageOfFailure(
+      assertProperty(context, aboveTen, { seed: Number(seed), path }),
+    );
+    expect(counterexampleIn(again)).toBe(counterexampleIn(first));
+    expect(counterexampleIn(first)).toBe("[11]");
+  });
+
+  test("a commands property that fails names each replayPath, and seed and path alone do not replay it", async (context) => {
+    const commands = [
+      fc.constant({
+        check: () => true,
+        run: (model: { n: number }, real: { n: number }) => {
+          model.n += 1;
+          real.n += 1;
+        },
+        toString: () => "incBoth",
+      }),
+      fc.constant({
+        check: () => true,
+        run: (model: { n: number }, real: { n: number }) => {
+          model.n += 2;
+          real.n += 1;
+        },
+        toString: () => "diverge",
+      }),
+    ];
+    const diverge = (replayPath?: string) =>
+      fc.property(
+        fc.commands(commands, {
+          maxCommands: 8,
+          ...(replayPath === undefined ? {} : { replayPath }),
+        }),
+        (sequence) => {
+          const model = { n: 0 };
+          const real = { n: 0 };
+          fc.modelRun(() => ({ model, real }), sequence);
+          expect(real.n, "the model and the real state").toBe(model.n);
+        },
+      );
+
+    const first = await messageOfFailure(assertProperty(context, diverge(), { seed: 1 }));
+    const [, seed, path] = replayHint.exec(first) ?? [];
+    const replayPath = /`replayPath: "([^"]+)"`/.exec(first)?.[1];
+    expect(seed, first).toBeDefined();
+    expect(path, first).toBeDefined();
+    expect(replayPath, first).toBeDefined();
+    expect(first).toContain(`/*replayPath="${replayPath}"*/`);
+
+    await expect(
+      assertProperty(context, diverge(), { seed: Number(seed), path }),
+    ).resolves.toBeUndefined();
+
+    const replayed = await messageOfFailure(
+      assertProperty(context, diverge(replayPath), { seed: Number(seed), path }),
+    );
+    expect(counterexampleIn(replayed)).toBe(counterexampleIn(first));
   });
 
   test(

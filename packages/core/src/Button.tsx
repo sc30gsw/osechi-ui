@@ -18,6 +18,7 @@ import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { button, createBehaviour } from "#/src/headless.ts";
 import { Loader, type LoaderProps } from "#/src/Loader.tsx";
 import {
+  componentOf,
   createParts,
   defaultsOf,
   extend,
@@ -281,7 +282,7 @@ export function Button(rawProps: ButtonProps) {
   const hasExplicitVariantOrColor = () =>
     rawProps.color !== undefined || rawProps.variant !== undefined;
   const isUnstyled = () => "unstyled" in props && Boolean(props.unstyled);
-  const isNativeButton = () => !isGiven(props.renderRoot) && props.component === "button";
+  const isNativeButton = () => componentOf(props) === "button";
   const behaviour = createBehaviour(
     button,
     () => ({
@@ -290,7 +291,7 @@ export function Button(rawProps: ButtonProps) {
     }),
     isNativeButton,
   );
-  const wrapsAComponent = () => !isGiven(props.renderRoot) && typeof props.component === "function";
+  const wrapsAComponent = () => typeof componentOf(props) === "function";
   const givenOnRoot = (key: string) =>
     wrapsAComponent() ? undefined : givenUnder(props.attributes?.root, key);
   const handleClick = (

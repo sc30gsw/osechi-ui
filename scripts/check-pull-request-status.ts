@@ -1,26 +1,13 @@
-import { field, ghApiJson } from "#/scripts/github-api.ts";
+import { field, ghApiJson, ghApiPages, parseRequiredChecks } from "#/scripts/github-api.ts";
 import {
   describeStatus,
   parseCheckRuns,
   parseOwners,
   parsePullRequest,
-  parseRequiredChecks,
   statusOf,
 } from "#/scripts/pull-request-status.ts";
 
 const usage = "usage: check-pull-request-status.ts <pull request number>";
-const pageSize = 100;
-
-function checkRunPages(sha: string): unknown[] {
-  const pages: unknown[] = [];
-  for (let page = 1; ; page += 1) {
-    const answer = ghApiJson(
-      `repos/{owner}/{repo}/commits/${sha}/check-runs?per_page=${pageSize}&page=${page}`,
-    );
-    pages.push(answer);
-    if (parseCheckRuns([answer]).length < pageSize) return pages;
-  }
-}
 
 function main(args: readonly string[]): number {
   const [number, ...extra] = args;
@@ -50,7 +37,9 @@ function main(args: readonly string[]): number {
       defaultBranch,
       owners,
       required,
-      runs: parseCheckRuns(checkRunPages(pull.headSha)),
+      runs: parseCheckRuns(
+        ghApiPages(`repos/{owner}/{repo}/commits/${pull.headSha}/check-runs?per_page=100`),
+      ),
     });
     const text = describeStatus(status);
     if (status.verdict === "can merge") console.log(text);

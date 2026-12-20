@@ -273,7 +273,7 @@ describe("the bot review replies check", () => {
       case: "an answer that is not a list",
       args: ["154"],
       answer: '{"message":"Not Found"}',
-      message: "the review comments are not a list.",
+      message: "gave no list of pages.",
     },
     {
       case: "a comment with no id",

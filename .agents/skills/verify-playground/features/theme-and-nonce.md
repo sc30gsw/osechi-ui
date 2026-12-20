@@ -1,11 +1,11 @@
 # Theme and nonce
 
-Each response of the playground sends a Content Security Policy with a nonce of its own, and every `<style>` on the page carries that nonce, in the server's markup and after hydration. The theme a provider writes reaches the boxes under its selector, and a nested theme rethemes its island. The page's text keeps its own font, the library's components take the `--osechi-font-family` token, and the theme's font family reaches the components under its selector and not the text beside them.
+Each response of the playground sends a Content Security Policy with a nonce of its own, and every `<style>` the page itself adds carries that nonce, in the server's markup and after hydration. The policy also accepts the `body {}` stylesheet a WebKit screenshot injects, by its hash. The theme a provider writes reaches the boxes under its selector, and a nested theme rethemes its island. The page's text keeps its own font, the library's components take the `--osechi-font-family` token, and the theme's font family reaches the components under its selector and not the text beside them.
 
 ## Sub-features
 
 - `nonce-per-response` gives each page a nonce of its own in its `style-src`.
-- `nonce-every-style` puts the page's nonce on every `<style>` in the markup and on the page, so the policy refuses none.
+- `nonce-every-style` puts the page's nonce on every `<style>` the page itself adds, in the markup and after hydration, so the policy refuses none of those.
 - `animation-sync-hash` lets the policy accept the `body {}` stylesheet a WebKit screenshot injects.
 - `nonce-meta-lost` keeps the nonce on each `<style>` the page adds after hydration when no `<meta>` in its head carries the nonce.
 - `theme-spacing` gives a box inside the provider's theme the padding the theme sets, and one outside it the default.

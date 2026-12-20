@@ -171,6 +171,34 @@ test("a theme's defaultProps and withProps give no value, defaultValue or onChan
   );
 });
 
+test("a theme's defaultProps and withProps fill Accordion chevron, which holds no element", () => {
+  const item = () =>
+    createComponent(library.AccordionItem, {
+      value: "a",
+      get children() {
+        return createComponent(library.AccordionControl, { children: "A" });
+      },
+    });
+  const fromTheme = () =>
+    createComponent(library.Accordion, {
+      get children() {
+        return item();
+      },
+    });
+  const fromWithProps = () =>
+    createComponent(library.Accordion.withProps({ chevron: "+" }), {
+      get children() {
+        return item();
+      },
+    });
+
+  expect(
+    under([themeOf("Accordion", { defaultProps: { chevron: "+" } })], fromTheme),
+    "theme",
+  ).toContain("+");
+  expect(under([], fromWithProps), "withProps").toContain("+");
+});
+
 test("a theme's defaultProps and withProps give no children or section, and give a function as it is", () => {
   const elementsGiven = {
     children: "From a default",

@@ -53,13 +53,22 @@ const unfilled = {
   label: true,
   leftSection: true,
   rightSection: true,
-  chevron: true,
   success: true,
-} satisfies Record<ControlledKey | ElementKey, true>;
+} satisfies Record<ControlledKey | Exclude<ElementKey, "chevron">, true>;
 
 const fillable = (key: string) => key !== "__proto__" && !Object.hasOwn(unfilled, key);
 
-export type Fixed<P> = { readonly [K in Exclude<keyof P, ControlledKey | ElementKey>]?: P[K] };
+type TextChevron<P> = "chevron" extends keyof P
+  ? 0 extends 1 & P["chevron"]
+    ? unknown
+    : JSX.Element extends P["chevron"]
+      ? unknown
+      : { readonly chevron?: P["chevron"] }
+  : unknown;
+
+export type Fixed<P> = {
+  readonly [K in Exclude<keyof P, ControlledKey | ElementKey>]?: P[K];
+} & TextChevron<P>;
 
 type DefaultsFor<P, D> = {
   readonly [K in keyof D]: K extends ControlledKey

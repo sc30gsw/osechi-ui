@@ -1,6 +1,8 @@
 import { expectTypeOf, test } from "vite-plus/test";
 import type { JSX } from "@solidjs/web";
 import type {
+  Accordion,
+  AccordionControl,
   AccordionPanelProps,
   AccordionProps,
   Button,
@@ -65,6 +67,10 @@ test("a theme's defaultProps and withProps take no element, and still take a fun
   expectTypeOf<FixedBy<typeof TabsTab>>().not.toHaveProperty("leftSection");
   expectTypeOf<{ onClick: typeof onClick }>().toExtend<DefaultsOf<"Button">>();
   expectTypeOf<{ onClick: typeof onClick }>().toExtend<FixedBy<typeof TabsTab>>();
+  expectTypeOf<DefaultsOf<"Accordion">>().toHaveProperty("chevron");
+  expectTypeOf<FixedBy<typeof Accordion>>().toHaveProperty("chevron");
+  expectTypeOf<DefaultsOf<"AccordionControl">>().not.toHaveProperty("chevron");
+  expectTypeOf<FixedBy<typeof AccordionControl>>().not.toHaveProperty("chevron");
 });
 
 type ReceivedBy<Form> = Form extends (theme: never, props: infer Props) => unknown ? Props : never;

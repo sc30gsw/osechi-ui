@@ -9,7 +9,7 @@ import {
 } from "solid-js";
 import { isServer, type JSX } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
-import { isGiven } from "#/src/create-theme.ts";
+import { isGiven } from "#/src/is-given.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";

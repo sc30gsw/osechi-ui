@@ -430,7 +430,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "chevron replaces every control's chevron, hidden from assistive technology, and chevron={null}, like any element prop given nothing, draws the default one",
+      says: "chevron replaces every control's chevron, hidden from assistive technology, and chevron={null} draws the default one",
       about: "prop chevron",
       fixture: accordion({ root: { chevron: "+" } }),
       assert: ({ all, update }) => {

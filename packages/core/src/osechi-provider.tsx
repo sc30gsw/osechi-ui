@@ -63,23 +63,31 @@ function colorSchemeOf(
     scheme: schemeProps.filter((name) => given[name] !== undefined),
   }));
   const decision = nestedScheme(outer !== null, passedOn.root, passedOn.scheme.length > 0);
-  if (decision === "throw") {
-    throw new Error(
-      `An OsechiProvider inside another is given ${passedOn.scheme.join(", ")} and no getRootElement. Give it getRootElement, the element its own scheme is written on, or leave these props out, and it passes on the scheme of the provider around it.`,
-    );
+  switch (decision) {
+    case "throw":
+      throw new Error(
+        `An OsechiProvider inside another is given ${passedOn.scheme.join(", ")} and no getRootElement. Give it getRootElement, the element its own scheme is written on, or leave these props out, and it passes on the scheme of the provider around it.`,
+      );
+    case "own":
+      return createProvidedColorScheme({
+        manager: () => props.colorSchemeManager ?? localStorageColorSchemeManager(),
+        defaultColorScheme: () => props.defaultColorScheme,
+        forceColorScheme: () => props.forceColorScheme,
+        getRootElement: () =>
+          props.getRootElement === undefined ? document.documentElement : props.getRootElement(),
+      });
+    case "pass":
+      if (outer === null) {
+        throw new Error(
+          "An OsechiProvider was told to pass on the scheme of a provider around it, and there is none.",
+        );
+      }
+      return outer;
+    default: {
+      const exhaustive: never = decision;
+      throw new Error(exhaustive);
+    }
   }
-  if (decision === "own" || outer === null) {
-    return createProvidedColorScheme({
-      manager: () => props.colorSchemeManager ?? localStorageColorSchemeManager(),
-      defaultColorScheme: () => props.defaultColorScheme,
-      forceColorScheme: () => props.forceColorScheme,
-      getRootElement: () =>
-        props.getRootElement === undefined ? document.documentElement : props.getRootElement(),
-    });
-  }
-  if (decision === "pass") return outer;
-  const exhaustive: never = decision;
-  throw new Error(exhaustive);
 }
 
 /** @public */

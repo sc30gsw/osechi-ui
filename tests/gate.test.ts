@@ -211,7 +211,7 @@ describe("waiting for the gate", () => {
   const posted = input({ referenceRequired: true, statuses: [coverage(rightDescription)] });
 
   test(
-    "with no gated job to wait for it reads once, and with a status that is still pending it reads again after a minute",
+    "with nothing to wait for it reads once, and with a status that is still pending it reads again after a minute",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     async () => {
       const once = reader([input()]);
@@ -293,7 +293,7 @@ describe("waiting for the gate", () => {
   );
 
   test(
-    "a pull request that has a newer head stops the old head's gate",
+    "a reading that finds a newer head stops the old head's gate",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     async () => {
       const moved = reader(["superseded"]);

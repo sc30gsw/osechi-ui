@@ -10,6 +10,7 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
+  type ObjectStyled,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -69,7 +70,7 @@ export type CollapseProps = ElementProps<
     onTransitionStart?: () => void;
     /** Called once the change has finished, after its transition. A change interrupted by another reports no end. */
     onTransitionEnd?: () => void;
-  }
+  } & ObjectStyled
 >;
 
 const defaults = defaultsOf<CollapseProps>(collapseVariables)({

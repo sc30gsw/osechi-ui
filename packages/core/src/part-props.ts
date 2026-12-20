@@ -6,6 +6,7 @@ import { stylePropKeys } from "#/src/style-prop-table.ts";
 import type { StyleProps } from "#/src/style-props.ts";
 import type {
   CustomProperties,
+  ObjectStyle,
   PartRecord,
   Style,
   StyleValue,
@@ -93,8 +94,13 @@ export type HandledKey = (typeof handledKeys)[number];
 export type Styling = {
   /** They go on the root, next to the component's own classes. */
   class?: JSX.ClassValue;
-  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. A string is written as given, a repeated property and an `!important` mark included, except on a root whose behaviour writes its style too, as `Collapse`, `Accordion.Panel` and `Tabs.Indicator` do: there it is written as an object style is, so each property keeps only its last value, without the mark, and a change to a shorthand overrides a longhand the string gives after it. */
+  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. A string is written as given, a repeated property and an `!important` mark included. */
   style?: StyleValue;
+};
+
+export type ObjectStyled = {
+  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. It takes no string, because the root's behaviour writes its style too, as an object. */
+  style?: ObjectStyle;
 };
 
 type GivenTo<OwnProps> = Readonly<OwnProps & Omit<DataProps, keyof OwnProps>>;
@@ -119,7 +125,7 @@ export type ElementProps<
     Extract<keyof OwnProps, OwnableKey>
   > &
   StyleProps &
-  Styling &
+  Omit<Styling, Extract<keyof OwnProps, "style">> &
   Omit<ComponentProps<T>, keyof OwnProps | HandledKey>;
 
 type RootGiven = {

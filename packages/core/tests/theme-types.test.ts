@@ -1,6 +1,16 @@
 import { expectTypeOf, test } from "vite-plus/test";
 import type { JSX } from "@solidjs/web";
-import type { Button, ButtonProps, OsechiTheme, Tabs, TabsTab, TabsTabProps } from "#/src/index.ts";
+import type {
+  AccordionPanelProps,
+  Button,
+  ButtonProps,
+  CollapseProps,
+  OsechiTheme,
+  Tabs,
+  TabsIndicatorProps,
+  TabsTab,
+  TabsTabProps,
+} from "#/src/index.ts";
 
 type Entries = NonNullable<OsechiTheme["components"]>;
 type DefaultsOf<Name extends keyof Entries> = NonNullable<
@@ -69,4 +79,15 @@ test("the function form of classes and styles receives the props that hold no el
   type Tab = ReceivedBy<NonNullable<TabsTabProps["classes"]>>;
   expectTypeOf<Tab>().toHaveProperty("value");
   expectTypeOf<Tab>().not.toHaveProperty("leftSection");
+});
+
+test("the root of a part whose behaviour writes its style takes no style string", () => {
+  type StyleOf<Props extends { style?: unknown }> = NonNullable<Props["style"]>;
+  expectTypeOf<string>().toExtend<StyleOf<ButtonProps>>();
+  expectTypeOf<string>().not.toExtend<StyleOf<CollapseProps>>();
+  expectTypeOf<string>().not.toExtend<StyleOf<AccordionPanelProps>>();
+  expectTypeOf<string>().not.toExtend<StyleOf<TabsIndicatorProps>>();
+  expectTypeOf<readonly [string]>().not.toExtend<StyleOf<CollapseProps>>();
+  expectTypeOf<{ color: string }>().toExtend<StyleOf<CollapseProps>>();
+  expectTypeOf<() => { color: string }>().toExtend<StyleOf<CollapseProps>>();
 });

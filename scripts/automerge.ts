@@ -20,7 +20,7 @@ export type PullReading = {
   headRepository: string | undefined;
 };
 
-export type RequiredChecks = { contexts: readonly string[]; upToDate: boolean };
+type RequiredChecks = { contexts: readonly string[]; upToDate: boolean };
 
 export type AutomergeInput = {
   pull: PullReading;

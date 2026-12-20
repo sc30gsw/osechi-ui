@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { type CarriedStyling, carriedAs } from "#/src/carried-styling.ts";
+import { type CarriedStyling, carriedAs, wrappedThemeOf } from "#/src/carried-styling.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { type ThemeEntry, themeEntryOf } from "#/src/theme-entry.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -23,9 +23,6 @@ type Source = {
   readonly part: string;
   readonly theme: () => OsechiTheme;
 };
-
-export const wrappedThemeClasses = "wrappedThemeClasses";
-export const wrappedThemeStyles = "wrappedThemeStyles";
 
 function compiledClass(style: CompiledPart): string {
   return Object.entries(style)
@@ -59,18 +56,12 @@ function givenStyle({ styling, props, part, theme }: Source): JSX.CSSProperties 
   };
 }
 
-function wrappedOf(given: object): Given | undefined {
-  const classes = Reflect.get(given, wrappedThemeClasses);
-  const styles = Reflect.get(given, wrappedThemeStyles);
-  return classes === undefined && styles === undefined ? undefined : { classes, styles };
-}
-
 function wrappedThemeSource(
   given: object,
   part: string,
   theme: () => OsechiTheme,
 ): Source | undefined {
-  const wrapped = wrappedOf(given);
+  const wrapped = wrappedThemeOf(given);
   return wrapped === undefined ? undefined : givenSource(wrapped, part, theme);
 }
 
@@ -82,7 +73,9 @@ function themeSourcesOf(
   const wrapped =
     as === undefined
       ? wrappedThemeSource(props, name, theme)
-      : wrappedThemeSource(as.from, as.as, as.theme);
+      : as.wrappedTheme === undefined
+        ? undefined
+        : givenSource(as.wrappedTheme, as.as, as.theme);
   const own = themeSource(component, name, props, theme);
   return as === undefined
     ? [own, ...(wrapped === undefined ? [] : [wrapped])]

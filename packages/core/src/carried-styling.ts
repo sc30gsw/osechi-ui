@@ -1,3 +1,4 @@
+import { isRecord } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 
@@ -8,13 +9,26 @@ export type StylesApiInput = Pick<
   "classes" | "styles" | "vars" | "attributes" | "unstyled"
 >;
 
+export type WrappedTheme = {
+  readonly classes?: unknown;
+  readonly styles?: unknown;
+  readonly vars?: unknown;
+};
+
 export type CarriedStyling<OwnPart extends string = string, OuterPart extends string = string> = {
   readonly component: string;
   readonly from: StylesApiInput;
   readonly parts: { readonly [Part in OwnPart]?: OuterPart };
   readonly theme: () => OsechiTheme;
   readonly passesUnstyled: boolean;
+  readonly wrappedTheme?: WrappedTheme;
 };
+
+export function wrappedThemeOf(from: object): WrappedTheme | undefined {
+  if (!("wrappedTheme" in from)) return undefined;
+  const given = from.wrappedTheme;
+  return isRecord(given) ? given : undefined;
+}
 
 export type Carrier<OuterPart extends string> = <OwnPart extends string>(
   parts: CarriedStyling<OwnPart, OuterPart>["parts"],
@@ -28,7 +42,14 @@ export function carrierOf(
 ): <OwnPart extends string, OuterPart extends string>(
   parts: CarriedStyling<OwnPart, OuterPart>["parts"],
 ) => CarriedStyling<OwnPart, OuterPart> {
-  return (parts) => ({ component, from, parts, theme, passesUnstyled });
+  return (parts) => ({
+    component,
+    from,
+    parts,
+    theme,
+    passesUnstyled,
+    wrappedTheme: wrappedThemeOf(from),
+  });
 }
 
 export function carriedAs(

@@ -177,6 +177,7 @@ test("a theme entry for ModalContent beats a theme entry for Modal on the conten
     "--from": "content",
     "--carried": "content",
   });
+  expect(html.includes("wrappedTheme")).toBe(false);
 });
 
 test("a theme entry for InputLabel beats a theme entry for TextInput on the label", () => {
@@ -205,4 +206,5 @@ test("a theme entry for InputLabel beats a theme entry for TextInput on the labe
     "--from": "label",
     "--carried": "label",
   });
+  expect(html.includes("wrappedTheme")).toBe(false);
 });

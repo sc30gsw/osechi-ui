@@ -30,8 +30,6 @@ import {
   type PartStyling,
   themeClasses,
   themeStyle,
-  wrappedThemeClasses,
-  wrappedThemeStyles,
 } from "#/src/part-sources.ts";
 import {
   type HandledKey,
@@ -336,15 +334,15 @@ export function createParts(
               wrappedParts().map((name) => [name, consumerStyle(styling, name)]),
             );
           },
-          get [wrappedThemeClasses]() {
-            return Object.fromEntries(
-              wrappedParts().map((name) => [name, themeClasses(styling, name)]),
-            );
-          },
-          get [wrappedThemeStyles]() {
-            return Object.fromEntries(
-              wrappedParts().map((name) => [name, themeStyle(styling, name)]),
-            );
+          get wrappedTheme() {
+            return {
+              classes: Object.fromEntries(
+                wrappedParts().map((name) => [name, themeClasses(styling, name)]),
+              ),
+              styles: Object.fromEntries(
+                wrappedParts().map((name) => [name, themeStyle(styling, name)]),
+              ),
+            };
           },
           get attributes() {
             const given = isRecord(props.attributes) ? props.attributes : {};

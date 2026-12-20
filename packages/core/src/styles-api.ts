@@ -82,6 +82,7 @@ export type Style = JSX.CSSProperties | string;
 
 type Declaration = readonly [property: string, value: string | number];
 
+/** CSSOM `setProperty` drops a custom property whose value is `""`. A space keeps the property. */
 const emptyCustomPropertyValue = " ";
 
 function presentEntries(style: JSX.CSSProperties): Declaration[] {

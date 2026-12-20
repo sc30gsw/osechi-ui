@@ -77,25 +77,36 @@ function afterWhitespace(text: string, at: number): number {
   return end;
 }
 
-function afterEscape(text: string, at: number): { readonly end: number; readonly decoded: string } {
+function hexDecoded(hex: string): string {
+  const code = Number.parseInt(hex, 16);
+  if (code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return replacement;
+  return String.fromCodePoint(code);
+}
+
+function afterHexWhitespace(text: string, at: number): number {
+  if (text[at] === "\r" && text[at + 1] === "\n") return at + 2;
+  if (whitespace.includes(text[at] ?? "")) return at + 1;
+  return at;
+}
+
+function afterHexEscape(
+  text: string,
+  at: number,
+): { readonly end: number; readonly decoded: string } {
   let end = at + 1;
-  if (end >= text.length) return { end, decoded: replacement };
-  if (hexDigit.test(text[end] ?? "")) {
-    let hex = "";
-    while (hex.length < 6 && hexDigit.test(text[end] ?? "")) {
-      hex += text[end];
-      end += 1;
-    }
-    if (text[end] === "\r" && text[end + 1] === "\n") end += 2;
-    else if (whitespace.includes(text[end] ?? "")) end += 1;
-    const code = Number.parseInt(hex, 16);
-    const decoded =
-      code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)
-        ? replacement
-        : String.fromCodePoint(code);
-    return { end, decoded };
+  let hex = "";
+  while (hex.length < 6 && hexDigit.test(text[end] ?? "")) {
+    hex += text[end];
+    end += 1;
   }
-  return { end: end + 1, decoded: text[end] ?? replacement };
+  return { end: afterHexWhitespace(text, end), decoded: hexDecoded(hex) };
+}
+
+function afterEscape(text: string, at: number): { readonly end: number; readonly decoded: string } {
+  const next = at + 1;
+  if (next >= text.length) return { end: next, decoded: replacement };
+  if (hexDigit.test(text[next] ?? "")) return afterHexEscape(text, at);
+  return { end: next + 1, decoded: text[next] ?? replacement };
 }
 
 function afterName(text: string, at: number): { readonly end: number; readonly decoded: string } {
@@ -140,28 +151,30 @@ function token(
   return { kind, start, end, text: text.slice(start, end), decoded, open };
 }
 
+function stringEscapeSkip(text: string, at: number): number | undefined {
+  if (text[at] !== "\\") return undefined;
+  if (text[at + 1] === "\r" && text[at + 2] === "\n") return at + 3;
+  if (lineBreaks.includes(text[at + 1] ?? "")) return at + 2;
+  if (at + 1 >= text.length) return at + 1;
+  return undefined;
+}
+
+function stringTakesEscape(text: string, at: number): boolean {
+  return isValidEscape(text, at) || (text[at] === "\\" && hexDigit.test(text[at + 1] ?? ""));
+}
+
 function scanString(text: string, at: number): Token {
   const quote = text[at] ?? "";
   let end = at + 1;
   let decoded = "";
   while (end < text.length) {
     const character = text[end] ?? "";
-    if (character === quote) {
-      return token("string", text, at, end + 1, decoded, false);
-    }
-    if (lineBreaks.includes(character)) {
-      return token("bad-string", text, at, end, decoded, true);
-    }
-    if (character === "\\" && text[end + 1] === "\r" && text[end + 2] === "\n") {
-      end += 3;
-    } else if (character === "\\" && lineBreaks.includes(text[end + 1] ?? "")) {
-      end += 2;
-    } else if (character === "\\" && end + 1 >= text.length) {
-      end += 1;
-    } else if (
-      isValidEscape(text, end) ||
-      (character === "\\" && hexDigit.test(text[end + 1] ?? ""))
-    ) {
+    if (character === quote) return token("string", text, at, end + 1, decoded, false);
+    if (lineBreaks.includes(character)) return token("bad-string", text, at, end, decoded, true);
+    const skipped = stringEscapeSkip(text, end);
+    if (skipped !== undefined) {
+      end = skipped;
+    } else if (stringTakesEscape(text, end)) {
       const escaped = afterEscape(text, end);
       decoded += escaped.decoded;
       end = escaped.end;
@@ -173,33 +186,31 @@ function scanString(text: string, at: number): Token {
   return token("string", text, at, text.length, decoded, true);
 }
 
+function urlKind(bad: boolean): TokenKind {
+  return bad ? "bad-url" : "url";
+}
+
+function urlStartsBad(character: string): boolean {
+  return quotes.includes(character) || character === "(" || isNonPrintable(character);
+}
+
 function scanUrl(text: string, at: number): Token {
   let end = afterWhitespace(text, at);
   let decoded = "";
   let bad = false;
   while (end < text.length) {
     const character = text[end] ?? "";
-    if (character === ")") {
-      return token(bad ? "bad-url" : "url", text, at, end + 1, decoded, false);
-    }
+    if (character === ")") return token(urlKind(bad), text, at, end + 1, decoded, false);
     if (!bad && whitespace.includes(character)) {
       const closing = afterWhitespace(text, end);
-      if (text[closing] === ")") {
-        return token("url", text, at, closing + 1, decoded, false);
-      }
-      if (closing >= text.length) {
-        return token("url", text, at, text.length, decoded, true);
-      }
+      if (text[closing] === ")") return token("url", text, at, closing + 1, decoded, false);
+      if (closing >= text.length) return token("url", text, at, text.length, decoded, true);
       bad = true;
       end = closing;
-      continue;
-    }
-    if (!bad && (quotes.includes(character) || character === "(" || isNonPrintable(character))) {
+    } else if (!bad && urlStartsBad(character)) {
       bad = true;
       end += 1;
-      continue;
-    }
-    if (character === "\\" && isValidEscape(text, end)) {
+    } else if (character === "\\" && isValidEscape(text, end)) {
       const escaped = afterEscape(text, end);
       decoded += escaped.decoded;
       end = escaped.end;
@@ -208,7 +219,7 @@ function scanUrl(text: string, at: number): Token {
       end += 1;
     }
   }
-  return token(bad ? "bad-url" : "url", text, at, text.length, decoded, true);
+  return token(urlKind(bad), text, at, text.length, decoded, true);
 }
 
 function scanComment(text: string, at: number): Token {
@@ -217,99 +228,82 @@ function scanComment(text: string, at: number): Token {
   return token("comment", text, at, close + 2, "", false);
 }
 
+function scanIdentOrUrl(text: string, at: number): Token {
+  const name = afterName(text, at);
+  if (name.decoded.toLowerCase() !== "url" || text[name.end] !== "(") {
+    return token("ident", text, at, name.end, name.decoded, false);
+  }
+  const quoted = afterWhitespace(text, name.end + 1);
+  if (quotes.includes(text[quoted] ?? "")) {
+    return token("ident", text, at, name.end, name.decoded, false);
+  }
+  const url = scanUrl(text, name.end + 1);
+  return {
+    kind: url.kind,
+    start: at,
+    end: url.end,
+    text: text.slice(at, url.end),
+    decoded: url.decoded,
+    open: url.open,
+  };
+}
+
+function scanHash(text: string, at: number): Token {
+  const name = afterName(text, at + 1);
+  return token("hash", text, at, name.end, name.decoded, false);
+}
+
+function scanAt(text: string, at: number): Token | undefined {
+  if (text[at] !== "@" || !startsIdent(text, at + 1)) return undefined;
+  const name = afterName(text, at + 1);
+  return token("ident", text, at, name.end, name.decoded, false);
+}
+
+function scanBackslash(text: string, at: number): Token {
+  if (!isValidEscape(text, at)) return token("delim", text, at, at + 1, "\\", false);
+  const escaped = afterEscape(text, at);
+  return token("delim", text, at, escaped.end, escaped.decoded, false);
+}
+
+function scanBracket(text: string, at: number, open: string[]): Token | undefined {
+  const character = text[at] ?? "";
+  if (Object.hasOwn(closerOf, character)) {
+    open.push(closerOf[character] ?? "");
+    return token("open", text, at, at + 1, character, false);
+  }
+  if (!Object.values(closerOf).includes(character)) return undefined;
+  if (open.at(-1) === character) open.pop();
+  return token("close", text, at, at + 1, character, false);
+}
+
+function nextToken(text: string, at: number, open: string[]): Token {
+  const character = text[at] ?? "";
+  if (whitespace.includes(character)) {
+    const end = afterWhitespace(text, at);
+    return token("whitespace", text, at, end, text.slice(at, end), false);
+  }
+  if (character === "/" && text[at + 1] === "*") return scanComment(text, at);
+  if (quotes.includes(character)) return scanString(text, at);
+  if (startsIdent(text, at)) return scanIdentOrUrl(text, at);
+  if (startsHash(text, at)) return scanHash(text, at);
+  const atRule = scanAt(text, at);
+  if (atRule !== undefined) return atRule;
+  if (character === "\\") return scanBackslash(text, at);
+  const bracket = scanBracket(text, at, open);
+  if (bracket !== undefined) return bracket;
+  if (character === ";") return token("semicolon", text, at, at + 1, character, false);
+  if (character === ":") return token("colon", text, at, at + 1, character, false);
+  return token("delim", text, at, at + 1, character, false);
+}
+
 function scan(text: string): Scan {
   const tokens: Token[] = [];
   const open: string[] = [];
   let at = 0;
   while (at < text.length) {
-    const start = at;
-    const character = text[at] ?? "";
-    if (whitespace.includes(character)) {
-      at = afterWhitespace(text, at);
-      tokens.push(token("whitespace", text, start, at, text.slice(start, at), false));
-      continue;
-    }
-    if (character === "/" && text[at + 1] === "*") {
-      const comment = scanComment(text, at);
-      tokens.push(comment);
-      at = comment.end;
-      continue;
-    }
-    if (quotes.includes(character)) {
-      const quoted = scanString(text, at);
-      tokens.push(quoted);
-      at = quoted.end;
-      continue;
-    }
-    if (startsIdent(text, at)) {
-      const name = afterName(text, at);
-      if (name.decoded.toLowerCase() === "url" && text[name.end] === "(") {
-        const quoted = afterWhitespace(text, name.end + 1);
-        if (!quotes.includes(text[quoted] ?? "")) {
-          const url = scanUrl(text, name.end + 1);
-          tokens.push({
-            kind: url.kind,
-            start,
-            end: url.end,
-            text: text.slice(start, url.end),
-            decoded: url.decoded,
-            open: url.open,
-          });
-          at = url.end;
-          continue;
-        }
-      }
-      tokens.push(token("ident", text, start, name.end, name.decoded, false));
-      at = name.end;
-      continue;
-    }
-    if (startsHash(text, at)) {
-      const name = afterName(text, at + 1);
-      tokens.push(token("hash", text, start, name.end, name.decoded, false));
-      at = name.end;
-      continue;
-    }
-    if (character === "@" && startsIdent(text, at + 1)) {
-      const name = afterName(text, at + 1);
-      tokens.push(token("ident", text, start, name.end, name.decoded, false));
-      at = name.end;
-      continue;
-    }
-    if (character === "\\") {
-      if (isValidEscape(text, at)) {
-        const escaped = afterEscape(text, at);
-        tokens.push(token("delim", text, start, escaped.end, escaped.decoded, false));
-        at = escaped.end;
-      } else {
-        tokens.push(token("delim", text, start, at + 1, character, false));
-        at += 1;
-      }
-      continue;
-    }
-    if (Object.hasOwn(closerOf, character)) {
-      open.push(closerOf[character] ?? "");
-      tokens.push(token("open", text, start, at + 1, character, false));
-      at += 1;
-      continue;
-    }
-    if (Object.values(closerOf).includes(character)) {
-      if (open.at(-1) === character) open.pop();
-      tokens.push(token("close", text, start, at + 1, character, false));
-      at += 1;
-      continue;
-    }
-    if (character === ";") {
-      tokens.push(token("semicolon", text, start, at + 1, character, false));
-      at += 1;
-      continue;
-    }
-    if (character === ":") {
-      tokens.push(token("colon", text, start, at + 1, character, false));
-      at += 1;
-      continue;
-    }
-    tokens.push(token("delim", text, start, at + 1, character, false));
-    at += 1;
+    const next = nextToken(text, at, open);
+    tokens.push(next);
+    at = next.end;
   }
   return { tokens, open };
 }
@@ -325,17 +319,18 @@ function trailingBackslash(text: string): boolean {
   return count % 2 === 1;
 }
 
+function closerOfOpen(each: Token): string {
+  if (!each.open) return "";
+  if (each.kind === "comment") return "*/";
+  if (each.kind === "string") return each.text[0] ?? "";
+  if (each.kind === "url" || each.kind === "bad-url") return ")";
+  return "";
+}
+
 export function writtenStyle(text: string): string {
   const kept = trailingBackslash(text) ? text.slice(0, -1) : text;
   const scanned = scan(kept);
-  let written = kept;
-  for (const each of scanned.tokens) {
-    if (!each.open) continue;
-    if (each.kind === "comment") written += "*/";
-    else if (each.kind === "string") written += each.text[0] ?? "";
-    else if (each.kind === "url" || each.kind === "bad-url") written += ")";
-  }
-  return written + [...scanned.open].reverse().join("");
+  return kept + scanned.tokens.map(closerOfOpen).join("") + [...scanned.open].reverse().join("");
 }
 
 const escapeAtEnd = /(?<!\\)(?:\\\\)*\\$/;
@@ -389,12 +384,14 @@ function colonAt(tokens: readonly Token[]): number {
   return -1;
 }
 
-export function declarationsIn(text: string): (readonly [property: string, value: string])[] {
-  const scanned = scan(text);
+function groupsOf(tokens: readonly Token[]): {
+  readonly groups: Token[][];
+  readonly dropped: Set<number>;
+} {
   const groups: Token[][] = [[]];
   const dropped = new Set<number>();
   let depth = 0;
-  for (const each of scanned.tokens) {
+  for (const each of tokens) {
     if (each.kind === "semicolon" && depth === 0) {
       groups.push([]);
       continue;
@@ -404,18 +401,32 @@ export function declarationsIn(text: string): (readonly [property: string, value
     if (each.kind === "bad-string") dropped.add(groups.length - 1);
     groups[groups.length - 1]?.push(each);
   }
-  return groups.flatMap((group, index): (readonly [string, string])[] => {
+  return { groups, dropped };
+}
+
+function declarationOf(
+  text: string,
+  group: readonly Token[],
+): readonly [property: string, value: string] | undefined {
+  const kept = group.filter((each) => each.kind !== "comment");
+  const colon = colonAt(kept);
+  if (colon === -1) return undefined;
+  const start = kept[0]?.start ?? 0;
+  const colonStart = kept[colon]?.start ?? start;
+  const end = kept.at(-1)?.end ?? colonStart;
+  const property = decodedName(trimmed(text.slice(start, colonStart)));
+  const value = withoutImportant(trimmed(text.slice(colonStart + 1, end)));
+  const valued = value !== "" || property.startsWith("--");
+  if (property === "" || !valued) return undefined;
+  return [property, value];
+}
+
+export function declarationsIn(text: string): (readonly [property: string, value: string])[] {
+  const { groups, dropped } = groupsOf(scan(text).tokens);
+  return groups.flatMap((group, index) => {
     if (dropped.has(index) || group.length === 0) return [];
-    const kept = group.filter((each) => each.kind !== "comment");
-    const colon = colonAt(kept);
-    if (colon === -1) return [];
-    const start = kept[0]?.start ?? 0;
-    const colonStart = kept[colon]?.start ?? start;
-    const end = kept.at(-1)?.end ?? colonStart;
-    const property = decodedName(trimmed(text.slice(start, colonStart)));
-    const value = withoutImportant(trimmed(text.slice(colonStart + 1, end)));
-    const valued = value !== "" || property.startsWith("--");
-    return property === "" || !valued ? [] : [[property, value]];
+    const declaration = declarationOf(text, group);
+    return declaration === undefined ? [] : [declaration];
   });
 }
 

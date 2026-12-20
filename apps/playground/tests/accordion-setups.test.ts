@@ -9,7 +9,7 @@ import { accordionStartOf } from "../../../formal/accordion/setups.ts";
 
 test(
   "the playground models a disableCollapse accordion beside the collapsible one, so a page replay can reach the request acceptsTheRequest cancels",
-  { tags: ["rule:restated-model-accordion-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   () => {
     expect(modelledAccordion.disableCollapse).toBe(false);
     expect(keptAccordion.disableCollapse).toBe(true);

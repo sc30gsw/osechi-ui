@@ -1,5 +1,14 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, symlinkSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
@@ -228,5 +237,107 @@ test(
       "packages/any/src/reactive.tsx",
       "packages/any/src/writing.tsx",
     ]);
+  },
+);
+
+function rewriteLintImports(source: string): string {
+  return source.replaceAll('from "#/', `from "${repositoryRoot}/`);
+}
+
+function linesFoundWithCopiedRule(
+  rule: string,
+  exportName: string,
+  source: string,
+  fixtureSource: string,
+): number[] {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "osechi-lint-mutate-")));
+  try {
+    symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
+    mkdirSync(join(root, "rules"));
+    writeFileSync(join(root, "rules", `${rule}.ts`), rewriteLintImports(source));
+    writeFileSync(
+      join(root, "osechi.ts"),
+      [
+        'import { definePlugin } from "vite-plus/lint/plugins";',
+        `import { ${exportName} } from "./rules/${rule}.ts";`,
+        "export default definePlugin({",
+        '  meta: { name: "osechi" },',
+        `  rules: { "${rule}": ${exportName} },`,
+        "});",
+        "",
+      ].join("\n"),
+    );
+    writeFileSync(join(root, "Component.tsx"), fixtureSource);
+    writeFileSync(
+      join(root, "package.json"),
+      JSON.stringify({ name: "osechi-lint-mutate", private: true }),
+    );
+    writeFileSync(
+      join(root, ".oxlintrc.json"),
+      JSON.stringify({
+        jsPlugins: [{ name: "osechi", specifier: join(root, "osechi.ts") }],
+        categories: { correctness: "off" },
+        rules: { [`osechi/${rule}`]: "error" },
+      }),
+    );
+    return report(root, ["-c", ".oxlintrc.json", "Component.tsx"]).flatMap(({ labels = [] }) =>
+      labels.map(({ span }) => span.line),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function ruleSource(rule: string): string {
+  return readFileSync(join(repositoryRoot, "scripts/lint/rules", `${rule}.ts`), "utf8");
+}
+
+function silenced(source: string): string {
+  const next = source.replace("context.report({", "void ({");
+  expect(next).not.toBe(source);
+  return next;
+}
+
+test(
+  "the browser-global fixture test fails when that rule no longer reports, and passes on the rule as written",
+  { tags: ["rule:no-browser-global-in-render"] },
+  () => {
+    const rule = "no-browser-global-in-render";
+    const broken = fixture(`${rule}.broken.txt`);
+    const expected = [3, 4, 7, 8, 9, 10, 14, 17, 20, 23];
+    expect(
+      linesFoundWithCopiedRule(rule, "noBrowserGlobalInRender", ruleSource(rule), broken),
+    ).toEqual(expected);
+    expect(
+      linesFoundWithCopiedRule(rule, "noBrowserGlobalInRender", silenced(ruleSource(rule)), broken),
+    ).toEqual([]);
+  },
+);
+
+test(
+  "each module-scope fixture test fails when that rule no longer reports, and passes on the rule as written",
+  { tags: ["rule:no-module-scope-state"] },
+  () => {
+    const cases = [
+      {
+        rule: "no-module-scope-reactive",
+        exportName: "noModuleScopeReactive",
+        expected: [4, 5, 6, 7, 8, 10, 14],
+      },
+      {
+        rule: "no-module-scope-let",
+        exportName: "noModuleScopeLet",
+        expected: [5, 10, 15],
+      },
+    ] as const;
+    for (const { rule, exportName, expected } of cases) {
+      const broken = fixture(`${rule}.broken.txt`);
+      expect(linesFoundWithCopiedRule(rule, exportName, ruleSource(rule), broken)).toEqual([
+        ...expected,
+      ]);
+      expect(
+        linesFoundWithCopiedRule(rule, exportName, silenced(ruleSource(rule)), broken),
+      ).toEqual([]);
+    }
   },
 );

@@ -180,7 +180,7 @@ const replay: GraphReplay<Seen> = {
 
 describe(
   "the model of Modal.Stack, replayed on the playground",
-  { tags: ["rule:drive-generated-check-replay", "rule:restated-model-modal-stack-tied"] },
+  { tags: ["rule:drive-generated-check-replay", "rule:restated-model-tied"] },
   () => {
     test("reaches 16 states from the playground's start: every order of every subset of the three Modals", ({
       platform: _platform,

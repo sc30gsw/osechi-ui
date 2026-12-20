@@ -18,7 +18,7 @@ const graph = await checkedGraph(accordionModel);
 
 describe(
   "the model of Accordion, replayed with an agent on the development playground",
-  { tags: ["rule:restated-model-accordion-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   () => {
     for (const replay of accordionReplays(graph, "agent")) replayGraph(replay, test);
   },

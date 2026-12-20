@@ -2,7 +2,7 @@ import { afterEach, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { accordionModel } from "../../../../formal/accordion/setups.ts";
 import { checkedGraph } from "../../../../scripts/formal/tlc.ts";
-import { accordionReplay } from "#/tests/support/accordion-replay.ts";
+import { accordionReplays } from "#/tests/support/accordion-replay.ts";
 import { replayGraph } from "#/tests/support/graph-replay.ts";
 import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
@@ -14,12 +14,12 @@ afterEach(() => {
   ).toEqual([]);
 });
 
-const replay = accordionReplay(await checkedGraph(accordionModel), "agent");
+const graph = await checkedGraph(accordionModel);
 
 describe(
   "the model of Accordion, replayed with an agent on the development playground",
   { tags: ["rule:restated-model-accordion-tied"] },
   () => {
-    replayGraph(replay, test);
+    for (const replay of accordionReplays(graph, "agent")) replayGraph(replay, test);
   },
 );

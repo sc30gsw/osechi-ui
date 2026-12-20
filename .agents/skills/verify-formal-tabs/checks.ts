@@ -144,7 +144,7 @@ export default skillChecks({
     {
       name: "Select none keeps focus",
       why: "An app that selects none takes focus off every tab, which the value rule reads.",
-      edits: [{ file: controlled, replace: "  /\\ value' = Null\n  /\\ focused' = Null\n  /\\ UNCHANGED <<size, follows, refused, asked>>", with: "  /\\ value' = Null\n  /\\ UNCHANGED <<size, follows, refused, asked, focused>>" }],
+      edits: [{ file: controlled, replace: "  /\\ value' = Null\n  /\\ focused' = Null\n  /\\ UNCHANGED <<size, follows, refused, deselects, asked>>", with: "  /\\ value' = Null\n  /\\ UNCHANGED <<size, follows, refused, deselects, asked, focused>>" }],
       steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Action property theValueChangesOnlyAsTheAppDecides is violated" }] } }],
     },
     {
@@ -156,7 +156,7 @@ export default skillChecks({
     {
       name: "a click writes the value itself",
       why: "A controlled list shows the app's value, so a click only asks for it.",
-      edits: [{ file: controlled, replace: "  /\\ focused' = tab\n  /\\ PressOn(tab)\n  /\\ UNCHANGED <<size, follows, refused, value>>", with: "  /\\ focused' = tab\n  /\\ value' = tab\n  /\\ PressOn(tab)\n  /\\ UNCHANGED <<size, follows, refused>>" }],
+      edits: [{ file: controlled, replace: "  /\\ focused' = tab\n  /\\ PressOn(tab)\n  /\\ UNCHANGED <<size, follows, refused, deselects, value>>", with: "  /\\ focused' = tab\n  /\\ value' = tab\n  /\\ PressOn(tab)\n  /\\ UNCHANGED <<size, follows, refused, deselects>>" }],
       steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Action property aHeldListKeepsItsValue is violated" }] } }],
     },
     {

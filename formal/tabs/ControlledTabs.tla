@@ -1,16 +1,17 @@
 ---- MODULE ControlledTabs ----
 EXTENDS RovingSpec
 
-VARIABLES size, follows, refused, value, focused, asked
-vars == <<size, follows, refused, value, focused, asked>>
+VARIABLES size, follows, refused, deselects, value, focused, asked
+vars == <<size, follows, refused, deselects, value, focused, asked>>
 
 List == [size |-> size, disabled |-> {}, vertical |-> FALSE, rightToLeft |-> FALSE,
-         loop |-> TRUE, selectsOnMove |-> TRUE, deselects |-> FALSE]
+         loop |-> TRUE, selectsOnMove |-> TRUE, deselects |-> deselects]
 
 Init ==
   /\ size \in 2..4
   /\ follows \in BOOLEAN
   /\ refused \in {Null} \cup (0..(size - 1))
+  /\ deselects \in BOOLEAN
   /\ value \in {Null} \cup (0..(size - 1))
   /\ focused = Null
   /\ asked = Undefined
@@ -26,7 +27,7 @@ Click(tab) ==
   /\ IsEnabled(List, tab)
   /\ focused' = tab
   /\ PressOn(tab)
-  /\ UNCHANGED <<size, follows, refused, value>>
+  /\ UNCHANGED <<size, follows, refused, deselects, value>>
 
 Press(key) ==
   /\ asked = Undefined
@@ -38,7 +39,7 @@ Press(key) ==
             IN  /\ to # focused
                 /\ focused' = to
                 /\ Ask(to)
-  /\ UNCHANGED <<size, follows, refused, value>>
+  /\ UNCHANGED <<size, follows, refused, deselects, value>>
 
 appSelectsNone ==
   /\ asked = Undefined
@@ -46,13 +47,13 @@ appSelectsNone ==
   /\ value # Null
   /\ value' = Null
   /\ focused' = Null
-  /\ UNCHANGED <<size, follows, refused, asked>>
+  /\ UNCHANGED <<size, follows, refused, deselects, asked>>
 
 AgentSets(request) ==
   /\ asked = Undefined
   /\ request \in {Null} \cup (0..(size - 1))
   /\ Ask(request)
-  /\ UNCHANGED <<size, follows, refused, value, focused>>
+  /\ UNCHANGED <<size, follows, refused, deselects, value, focused>>
 
 appHearsTheRequest ==
   /\ asked # Undefined
@@ -60,7 +61,7 @@ appHearsTheRequest ==
        THEN /\ value' = asked
        ELSE UNCHANGED value
   /\ asked' = Undefined
-  /\ UNCHANGED <<size, follows, refused, focused>>
+  /\ UNCHANGED <<size, follows, refused, deselects, focused>>
 
 click_0 == Click(0) /\ TRUE
 click_1 == Click(1) /\ TRUE

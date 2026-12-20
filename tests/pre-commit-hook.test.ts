@@ -1,6 +1,6 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterEach, expect, test } from "vite-plus/test";
 import { slowRuleFiles } from "#/scripts/commit-rules.ts";
@@ -37,16 +37,33 @@ async function run(steps: readonly Step[], ceiling: Ceiling) {
   return { status, said: said.join("\n") };
 }
 
+function inTheCheckout(word: string): string {
+  if (word === process.execPath) return "node";
+  return isAbsolute(word) ? relative(repositoryRoot, word) : word;
+}
+
 test(
-  "the pre-commit hook runs the commit steps and nothing else, and no step runs the whole verify",
+  "the pre-commit hook runs vp check --deny-warnings and the commit rules and nothing else, so never the whole verify",
   { tags: ["rule:pre-commit-cheap-layers"] },
   () => {
     expect(readFileSync(join(repositoryRoot, ".vite-hooks/pre-commit"), "utf8")).toBe(
       `${hookCommand}\n`,
     );
     expect(ceilingSeconds).toBe(30);
-    const words = commitSteps.flatMap(({ command, args }) => [command, ...args]);
-    expect(words.filter((word) => word.includes("verify"))).toEqual([]);
+    expect(
+      commitSteps.map(({ name, command, args }) => ({
+        name,
+        command: inTheCheckout(command),
+        args: args.map(inTheCheckout),
+      })),
+    ).toEqual([
+      {
+        name: "vp check --deny-warnings",
+        command: "node_modules/.bin/vp",
+        args: ["check", "--deny-warnings"],
+      },
+      { name: "rules tests", command: "node", args: ["scripts/commit-rules.ts"] },
+    ]);
     expect(jobsRunning(workflowAt(".github/workflows/ci.yml"), hookCommand)).toEqual(["static"]);
   },
 );

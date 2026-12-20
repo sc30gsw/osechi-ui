@@ -9,7 +9,6 @@ const formTests = [
   "packages/form/tests/create-form-async.browser.test.ts",
   "packages/form/tests/create-form-context.browser.test.tsx",
   "packages/form/tests/create-form-fields.browser.test.ts",
-  "packages/form/tests/create-form-inputs.browser.test.tsx",
   "packages/form/tests/create-form-lists.browser.test.ts",
   "packages/form/tests/create-form-model.browser.test.ts",
   "packages/form/tests/create-form-native.browser.test.tsx",

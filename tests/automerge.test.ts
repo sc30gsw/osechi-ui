@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import {
   type AutomergeInput,
@@ -11,6 +11,7 @@ import {
   protectedPaths,
   requiredChecksOf,
 } from "#/scripts/automerge.ts";
+import { importClosure } from "#/scripts/import-closure.ts";
 import { gateName, rulesetChecks } from "#/scripts/gate.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
 import { repositoryRoot, trackedFiles, workflowFiles } from "#/tests/support/workspace.ts";
@@ -139,6 +140,21 @@ describe("when auto-merge may be turned on", () => {
       protectedFilesOf([".github/workflows/ci.yml", "scripts/gate.tsx", "docs/.github/x"]),
     ).toEqual([".github/workflows/ci.yml"]);
   });
+
+  test(
+    "every module that enable-automerge.ts and check-gate.ts load is a protected path, so a pull request cannot loosen either and merge itself",
+    { tags: ["rule:automerge-label-enables-merge"] },
+    () => {
+      const loaded = importClosure(
+        ["scripts/enable-automerge.ts", "scripts/check-gate.ts"].map((file) =>
+          join(repositoryRoot, file),
+        ),
+      ).map((file) => relative(repositoryRoot, file));
+
+      expect(loaded).toContain("scripts/github-api.ts");
+      expect(loaded.filter((file) => protectedFilesOf([file]).length === 0)).toEqual([]);
+    },
+  );
 
   test("the required checks of a branch are read from the rules the API lists for it", () => {
     expect(requiredChecksOf(rulesetWithGate)).toEqual(

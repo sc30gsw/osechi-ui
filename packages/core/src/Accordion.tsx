@@ -89,7 +89,7 @@ export type AccordionProps = ElementProps<
     chevronIconSize?: number | string;
     /** Wraps each control in a heading of this level. */
     order?: AccordionHeadingOrder;
-    /** Every control's chevron in place of the default one: text, a number, or a function called once per control. `null`, `true`, `false`, an empty string, and a function that returns one of those draw the default one. */
+    /** Every control's chevron in place of the default one: text, a number, or a function a control calls when it uses this chevron. The default one is drawn for `null`, `true`, `false`, an empty string, `undefined`, an empty list, and a function whose result is one of those. */
     chevron?: string | number | boolean | null | (() => JSX.Element);
     radius?: VariableProp<typeof accordionVariables, "accordion-radius">;
     /** Keeps a closed panel's content in the document; `false` removes it once the panel has closed. */

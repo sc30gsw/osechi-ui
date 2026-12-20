@@ -21,7 +21,6 @@ export type CarriedStyling<OwnPart extends string = string, OuterPart extends st
   readonly parts: { readonly [Part in OwnPart]?: OuterPart };
   readonly theme: () => OsechiTheme;
   readonly passesUnstyled: boolean;
-  readonly wrappedTheme?: WrappedTheme;
 };
 
 export function wrappedThemeOf(from: object): WrappedTheme | undefined {
@@ -48,7 +47,6 @@ export function carrierOf(
     parts,
     theme,
     passesUnstyled,
-    wrappedTheme: wrappedThemeOf(from),
   });
 }
 

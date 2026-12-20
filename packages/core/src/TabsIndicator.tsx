@@ -87,7 +87,7 @@ export function TabsIndicator(rawProps: TabsIndicatorProps) {
   onSettled(() => tabs.indicate());
   const { root } = tabs.behaviour.bind(
     createParts("TabsIndicator", styles, props, {
-      keep: ["children"],
+      keep: ["style", "children"],
       sdkWritesStyle: true,
       mod: tabs.look,
     }),

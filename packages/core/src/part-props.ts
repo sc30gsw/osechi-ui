@@ -28,9 +28,9 @@ type DataProps = {
 };
 
 export type StylesApiProps<Styles, Given = never> = DataProps & {
-  /** They go next to each part's own classes. A function receives the theme and the component's props that hold no element, such as `children`, and gives the record. */
+  /** They go next to each part's own classes. A function receives the theme and the component's props that hold no element, and gives the record. */
   classes?: ThemeForm<WithoutElements<Given>, PartRecord<Styles, JSX.ClassValue>>;
-  /** A function receives the theme and the component's props that hold no element, such as `children`, and gives the record. */
+  /** A function receives the theme and the component's props that hold no element, and gives the record. */
   styles?: ThemeForm<WithoutElements<Given>, PartRecord<Styles, JSX.CSSProperties>>;
   /** Receives the theme and the component's props and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
   vars?: (theme: OsechiTheme, props: Given) => PartRecord<Styles, CustomProperties>;

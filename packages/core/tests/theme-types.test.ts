@@ -2,6 +2,7 @@ import { expectTypeOf, test } from "vite-plus/test";
 import type { JSX } from "@solidjs/web";
 import type {
   AccordionPanelProps,
+  AccordionProps,
   Button,
   ButtonProps,
   CollapseProps,
@@ -79,6 +80,15 @@ test("the function form of classes and styles receives the props that hold no el
   type Tab = ReceivedBy<NonNullable<TabsTabProps["classes"]>>;
   expectTypeOf<Tab>().toHaveProperty("value");
   expectTypeOf<Tab>().not.toHaveProperty("leftSection");
+});
+
+test("Accordion chevron takes text, a function, null and false", () => {
+  expectTypeOf<string>().toExtend<NonNullable<AccordionProps["chevron"]>>();
+  expectTypeOf<number>().toExtend<NonNullable<AccordionProps["chevron"]>>();
+  expectTypeOf<() => JSX.Element>().toExtend<NonNullable<AccordionProps["chevron"]>>();
+  expectTypeOf<null>().toExtend<AccordionProps["chevron"]>();
+  expectTypeOf<false>().toExtend<AccordionProps["chevron"]>();
+  expectTypeOf<JSX.Element>().not.toExtend<NonNullable<AccordionProps["chevron"]>>();
 });
 
 test("the root of a part whose behaviour writes its style takes no style string", () => {

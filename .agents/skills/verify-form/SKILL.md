@@ -33,7 +33,7 @@ A stale validation result overwrites a newer one, so a field shows `Required` af
 | `tests/support/solid-diagnostics.ts` | It collects Solid's development diagnostics for the harness. |
 | `tests/support/primitive-rules` | The shared rules of a logic library, which the rules project runs on `packages/form`, accept a role type the library declares in its own source. |
 | `vite.config.ts` | It puts `packages/form/tests/**/*.browser.test.{ts,tsx}` in the browser project, in every installed engine, and the other test files in the node project. |
-| `scripts/browser-engines.mjs` | With `CI` set, it requires every engine it names. |
+| `scripts/browser-engines.mjs` | With `CI` set, it requires every engine `OSECHI_ENGINES` names, or every engine when it names none. |
 | `solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`, `vite-plus` and `fast-check` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
 ## Run it

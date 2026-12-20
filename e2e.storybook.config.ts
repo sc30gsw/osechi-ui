@@ -3,7 +3,7 @@ import { defineConfig } from "e2e";
 import { affectedTests } from "#/scripts/affected-e2e.ts";
 import { staticStorybook } from "#/apps/storybook/tests/support/static-storybook-service.ts";
 import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-servers.ts";
-import { enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { engineNames, enginesToVerify } from "#/scripts/browser-engines.mjs";
 import { webEngine } from "#/tests/support/e2e-browser.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 
@@ -28,7 +28,7 @@ export default defineConfig({
   tests: "apps/storybook/tests/**/*.e2e.ts",
   retries: 0,
   filters: [affectedTests({ apps: ["apps/storybook"] })],
-  workers: engines.length,
+  workers: engineNames.length,
   services: { staticStorybook },
   targets: engines.map((engine: string) => ({
     name: engine,

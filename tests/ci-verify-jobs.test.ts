@@ -20,7 +20,7 @@ function problemsOf(workflows: Record<string, Workflow>): string[] {
 }
 
 test(
-  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify, on every pull request and on every push to main, and no other job of any workflow is keyed or named ${verifyJob}`,
+  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify, on every pull request and on every push to main, where each e2e entry names its engines, its --target or every engine when it has none, installs those and gives them to enginesToVerify as OSECHI_ENGINES, and no other job of any workflow is keyed or named ${verifyJob}`,
   {
     tags: [
       "rule:component-primitive-behaves",
@@ -361,6 +361,47 @@ const matrixBroken: [string, PieceName, Change][] = [
       Object.assign((job.strategy as { matrix: object }).matrix, {
         exclude: [{ script: "e2e:dev" }],
       });
+    },
+  ],
+  [
+    "an e2e entry that installs an engine its target does not drive",
+    "e2e",
+    (_, job) => {
+      const matrix = (job.strategy as { matrix: { include: { engines: string }[] } }).matrix;
+      matrix.include[0].engines = "chromium firefox";
+    },
+  ],
+  [
+    "an e2e entry whose engines name another engine than its target",
+    "e2e",
+    (_, job) => {
+      const matrix = (job.strategy as { matrix: { include: { engines: string }[] } }).matrix;
+      matrix.include[0].engines = "webkit";
+    },
+  ],
+  [
+    "an e2e entry without engines",
+    "e2e",
+    (_, job) => {
+      const matrix = (job.strategy as { matrix: { include: { engines?: string }[] } }).matrix;
+      delete matrix.include[0].engines;
+    },
+  ],
+  [
+    "an e2e job that installs every engine whatever its entry drives",
+    "e2e",
+    (_, job) => {
+      const install = job.steps?.find((step) => step.run?.includes("playwright install"));
+      if (install !== undefined)
+        install.run = "vp exec playwright install --with-deps chromium firefox webkit";
+    },
+  ],
+  [
+    "an e2e run that does not tell the config which engines are installed",
+    "e2e",
+    (_, job) => {
+      const run = job.steps?.find((step) => step.run?.includes("matrix.script"));
+      if (run?.env !== undefined) delete (run.env as Record<string, unknown>).OSECHI_ENGINES;
     },
   ],
 ];

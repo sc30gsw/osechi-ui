@@ -99,28 +99,40 @@ jobs:
       matrix:
         include:
           - script: e2e:run
+            engines: chromium
             arguments: --target chromium --shard 1/2 --workers 2
           - script: e2e:run
+            engines: chromium
             arguments: --target chromium --shard 2/2 --workers 2
           - script: e2e:run
+            engines: firefox
             arguments: --target firefox --shard 1/2 --workers 2
           - script: e2e:run
+            engines: firefox
             arguments: --target firefox --shard 2/2 --workers 2
           - script: e2e:run
+            engines: webkit
             arguments: --target webkit --shard 1/2 --workers 2
           - script: e2e:run
+            engines: webkit
             arguments: --target webkit --shard 2/2 --workers 2
           - script: e2e:dev
+            engines: chromium firefox webkit
             arguments: ""
           - script: e2e:agents
+            engines: chromium firefox webkit
             arguments: ""
           - script: e2e:storybook
+            engines: chromium
             arguments: --target chromium
           - script: e2e:storybook
+            engines: firefox
             arguments: --target firefox
           - script: e2e:storybook
+            engines: webkit
             arguments: --target webkit
           - script: e2e:stylex
+            engines: chromium firefox webkit
             arguments: ""
     steps:
       - uses: actions/checkout@v7
@@ -135,11 +147,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - run: vp exec playwright install --with-deps chromium firefox webkit
+      - run: vp exec playwright install --with-deps ${{ matrix.engines }}
       - run: vp run build:packages
       - run: vp run ${{ matrix.script }} ${{ matrix.arguments }}
         env:
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          OSECHI_ENGINES: ${{ matrix.engines }}
           OSECHI_E2E_CHANGED_SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
   storybook:
     timeout-minutes: 30

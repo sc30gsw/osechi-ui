@@ -77,6 +77,16 @@ test.each([
     "color: red !@important",
     { color: "red !@important" },
   ],
+  [
+    "a comment in a property name, read as the name without it",
+    "color/*x*/: rgb(1, 2, 3)",
+    { color: "rgb(1, 2, 3)" },
+  ],
+  [
+    "a mismatched closer, which keeps the semicolon inside the open bracket",
+    "--x: {a]; color: rgb(1, 2, 3); --y: 1}",
+    { "--x": "{a]; color: rgb(1, 2, 3); --y: 1}" },
+  ],
 ])(
   "a style string is read as an object for a part whose behaviour writes its style: %s",
   (_, given, read) => {

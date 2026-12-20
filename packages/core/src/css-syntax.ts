@@ -413,12 +413,16 @@ function withoutImportant(value: string): string {
   return value;
 }
 
+function afterBracket(open: string[], each: Token): void {
+  if (each.kind === "open") open.push(closerOf[each.text] ?? "");
+  else if (each.kind === "close" && open.at(-1) === each.text) open.pop();
+}
+
 function colonAt(tokens: readonly Token[]): number {
-  let depth = 0;
+  const open: string[] = [];
   for (const [index, each] of tokens.entries()) {
-    if (each.kind === "open") depth += 1;
-    else if (each.kind === "close" && depth > 0) depth -= 1;
-    else if (each.kind === "colon" && depth === 0) return index;
+    afterBracket(open, each);
+    if (each.kind === "colon" && open.length === 0) return index;
   }
   return -1;
 }
@@ -429,14 +433,13 @@ function groupsOf(tokens: readonly Token[]): {
 } {
   const groups: Token[][] = [[]];
   const dropped = new Set<number>();
-  let depth = 0;
+  const open: string[] = [];
   for (const each of tokens) {
-    if (each.kind === "semicolon" && depth === 0) {
+    if (each.kind === "semicolon" && open.length === 0) {
       groups.push([]);
       continue;
     }
-    if (each.kind === "open") depth += 1;
-    else if (each.kind === "close" && depth > 0) depth -= 1;
+    afterBracket(open, each);
     if (each.kind === "bad-string") dropped.add(groups.length - 1);
     groups[groups.length - 1]?.push(each);
   }
@@ -450,10 +453,16 @@ function declarationOf(
   const kept = group.filter((each) => each.kind !== "comment");
   const colon = colonAt(kept);
   if (colon === -1) return undefined;
-  const start = kept[0]?.start ?? 0;
-  const colonStart = kept[colon]?.start ?? start;
+  const colonStart = kept[colon]?.start ?? 0;
   const end = kept.at(-1)?.end ?? colonStart;
-  const property = decodedName(trimmed(text.slice(start, colonStart)));
+  const property = decodedName(
+    trimmed(
+      kept
+        .slice(0, colon)
+        .map((each) => each.text)
+        .join(""),
+    ),
+  );
   const value = withoutImportant(trimmed(text.slice(colonStart + 1, end)));
   const valued = value !== "" || property.startsWith("--");
   if (property === "" || !valued) return undefined;

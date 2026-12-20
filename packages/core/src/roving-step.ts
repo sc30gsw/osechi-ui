@@ -2,7 +2,7 @@ type RovingLayout = { vertical: boolean; rightToLeft: boolean; loop: boolean };
 
 type Claims = "disabledTarget" | "everyMove";
 
-type RovingStep = { handled: boolean; to: number };
+type RovingStep = { handled: false } | { handled: true; to: number };
 
 export function movementKeys({ vertical, rightToLeft }: Omit<RovingLayout, "loop">): string[] {
   const horizontal = rightToLeft ? ["ArrowLeft", "ArrowRight"] : ["ArrowRight", "ArrowLeft"];
@@ -29,10 +29,10 @@ export function stepPastDisabled(
   claims: Claims,
 ): RovingStep {
   const walk = walkOf(key, from, disabled.length, layout);
-  if (walk === undefined) return { handled: false, to: from };
+  if (walk === undefined) return { handled: false };
   const [first] = walk;
   const claimed =
     claims === "everyMove" ? disabled.length > 0 : first !== undefined && disabled[first] === true;
-  if (!claimed) return { handled: false, to: from };
+  if (!claimed) return { handled: false };
   return { handled: true, to: walk.find((index) => disabled[index] === false) ?? from };
 }

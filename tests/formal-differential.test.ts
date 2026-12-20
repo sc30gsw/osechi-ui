@@ -297,10 +297,7 @@ test("a kernel that ends one tab early and a spec that ignores the wrap each dis
       { vertical: false, rightToLeft: false, loop: false },
       "disabledTarget",
     ),
-  ).toEqual({
-    handled: false,
-    to: 0,
-  });
+  ).toEqual({ handled: false });
 });
 
 test(

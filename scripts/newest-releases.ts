@@ -1,6 +1,5 @@
-import { matchesGlob } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import semver from "semver";
-import { workspaceFile } from "#/scripts/workspace-file.ts";
 
 export const heldBackFile = "scripts/held-back-releases.json";
 export const packageManagerPinName = "packageManager";
@@ -55,9 +54,9 @@ type PinComparison =
   | (Compared & { status: "ahead" })
   | { pin: Pin; channel: string; status: "unknown"; why: string };
 
-type ProblemKind = "behind" | "ahead" | "unknown" | "hold";
-
-type Problem = { kind: ProblemKind; message: string };
+type Problem =
+  | { kind: "behind"; pin: string; message: string }
+  | { kind: "ahead" | "unknown" | "hold"; message: string };
 
 type Report = { comparisons: PinComparison[]; problems: Problem[] };
 
@@ -431,15 +430,20 @@ function holdsWhoseConditionFailed(
   });
 }
 
-export function compareWithNewest(input: {
+export type PinInputs = {
   pins: readonly Pin[];
-  documents: Record<string, RegistryDocument>;
-  nodeReleases: readonly NodeRelease[];
-  policy: ReleasePolicy;
-  now: number;
   heldBack: readonly HeldBack[];
   untilStablePackages: readonly string[];
-}): Report {
+  policy: ReleasePolicy;
+};
+
+export function compareWithNewest(
+  input: PinInputs & {
+    documents: Record<string, RegistryDocument>;
+    nodeReleases: readonly NodeRelease[];
+    now: number;
+  },
+): Report {
   const nodeLts = nodeLtsReleases(input.nodeReleases);
   const nodeLtsMajor = nodeLts && semver.major(nodeLts.newest);
   const comparisons = input.pins.map((pin): PinComparison => {
@@ -482,6 +486,7 @@ export function compareWithNewest(input: {
         return [
           {
             kind: "behind",
+            pin: comparison.pin.name,
             message: `${comparison.pin.name}: ${comparison.pin.pinned} is behind ${comparison.eligible}, the newest release it may move to (${comparison.channel}). Move to it, or hold it back in ${heldBackFile} with a reason and a liftWhen.`,
           },
         ];
@@ -495,29 +500,20 @@ export function compareWithNewest(input: {
   return { comparisons, problems };
 }
 
-const pinFilePatterns = [
-  "**/package.json",
-  workspaceFile,
-  "pnpm-lock.yaml",
-  heldBackFile,
-  ".github/workflows/newest-releases.yml",
-  ".github/workflows/newest-releases-on-pr.yml",
-  "scripts/check-newest-releases.ts",
-  "scripts/git.ts",
-  "scripts/newest-releases.ts",
-  "scripts/package-manager.internal.ts",
-  "scripts/package-manager.ts",
-  "scripts/pnpm-settings.ts",
-  "scripts/release-sources.ts",
-  "scripts/repository-root.ts",
-  "scripts/repository.ts",
-  "scripts/workspace-file.ts",
-];
+function inputsOfPin(name: string, inputs: PinInputs) {
+  return {
+    pin: inputs.pins.find((pin) => pin.name === name),
+    held: inputs.heldBack.find((held) => held.name === name),
+    untilStable: inputs.untilStablePackages.includes(name),
+    policy: inputs.policy,
+  };
+}
 
-export function mayChangePins(changedFiles: readonly string[] | undefined): boolean {
-  return (
-    changedFiles === undefined ||
-    changedFiles.some((file) => pinFilePatterns.some((pattern) => matchesGlob(file, pattern)))
+export function pinsChangedBetween(base: PinInputs, head: PinInputs): ReadonlySet<string> {
+  return new Set(
+    head.pins
+      .map(({ name }) => name)
+      .filter((name) => !isDeepStrictEqual(inputsOfPin(name, base), inputsOfPin(name, head))),
   );
 }
 
@@ -525,12 +521,13 @@ type Verdict = { failures: Problem[]; warnings: Problem[] };
 
 export function verdictOf(
   problems: readonly Problem[],
-  pullRequestFiles: readonly string[] | undefined,
+  changedPins: ReadonlySet<string> | undefined,
 ): Verdict {
-  if (mayChangePins(pullRequestFiles)) return { failures: [...problems], warnings: [] };
+  const fails = (problem: Problem) =>
+    problem.kind !== "behind" || changedPins === undefined || changedPins.has(problem.pin);
   return {
-    failures: problems.filter(({ kind }) => kind !== "behind"),
-    warnings: problems.filter(({ kind }) => kind === "behind"),
+    failures: problems.filter(fails),
+    warnings: problems.filter((problem) => !fails(problem)),
   };
 }
 
@@ -538,11 +535,14 @@ export function warningLines(warnings: readonly Problem[], base: string): string
   if (warnings.length === 0) return [];
   return [
     ...warnings.map(({ message }) => message),
-    `This pull request changes no pin, so a pin behind does not fail it. The fix is a build(deps) pull request of its own to ${base}.`,
+    `This pull request changes none of these pins, their holds or their channels, so a pin behind does not fail it. The fix is a build(deps) pull request of its own to ${base}.`,
   ].map((line) => `::warning::${line}`);
 }
 
-export function failureLines(problems: readonly Problem[], base: string | undefined): string[] {
+export function failureLines(
+  problems: readonly Pick<Problem, "kind" | "message">[],
+  base: string | undefined,
+): string[] {
   const messages = problems.map(({ message }) => message);
   if (base === undefined || !problems.some(({ kind }) => kind === "behind")) return messages;
   return [
@@ -552,20 +552,20 @@ export function failureLines(problems: readonly Problem[], base: string | undefi
   ];
 }
 
-type PullRequest = { base: string; files: readonly string[] | undefined };
+type PullRequest = { base: string; changedPins: ReadonlySet<string> | undefined };
 
 export function pullRequestOf(
   env: Readonly<Record<string, string | undefined>>,
-  filesOf: (base: string) => readonly string[] | undefined,
+  changedPinsOf: (base: string) => ReadonlySet<string> | undefined,
 ): PullRequest | undefined {
   const base = env.GITHUB_EVENT_NAME === "pull_request" ? env.GITHUB_BASE_REF : undefined;
-  return base ? { base, files: filesOf(base) } : undefined;
+  return base ? { base, changedPins: changedPinsOf(base) } : undefined;
 }
 
 type CheckOutcome = { stdout: string[]; stderr: string[]; exitCode: 0 | 1 };
 
 export function outcomeOf(report: Report, pullRequest: PullRequest | undefined): CheckOutcome {
-  const { failures, warnings } = verdictOf(report.problems, pullRequest?.files);
+  const { failures, warnings } = verdictOf(report.problems, pullRequest?.changedPins);
   const stderr = failureLines(failures, pullRequest?.base);
   return {
     stdout: [

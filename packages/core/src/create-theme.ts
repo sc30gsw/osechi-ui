@@ -26,6 +26,7 @@ import {
   givenBlackOrWhite,
   givenLuminanceThreshold,
 } from "#/src/color-functions.ts";
+import type { ElementValued } from "#/src/element-valued.ts";
 import { declaredBesideAPalette, paletteDeclarations } from "#/src/color-rules.ts";
 import type { OsechiGradient } from "#/src/colors.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
@@ -36,7 +37,7 @@ import { cssValue, type ScaleKey, type ScaleValue, tokenOf } from "#/src/style-p
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isRecord } from "#/src/box-mod.ts";
 import { isGiven } from "#/src/is-given.ts";
-import type { JSX, ValidComponent } from "@solidjs/web";
+import type { ValidComponent } from "@solidjs/web";
 import type * as Library from "#/src/index.ts";
 import type { ElementKey, Fixed } from "#/src/defaults.ts";
 import {
@@ -93,14 +94,6 @@ type Factories<
   Components extends Record<keyof Components, Statics>,
   Elements extends ElementKey,
 > = Components & Record<never, Elements>;
-
-type ElementValued<Props> = {
-  [Key in keyof Props]-?: 0 extends 1 & Props[Key]
-    ? never
-    : JSX.Element extends Props[Key]
-      ? Key
-      : never;
-}[keyof Props];
 
 type Statics = { readonly extend: unknown; readonly withProps: unknown };
 
@@ -182,7 +175,7 @@ function primaryDeclarationsOf(
   if (palette === undefined) {
     warnInTheBrowserDuringDevelopment(
       () =>
-        `theme.primaryColor=${JSON.stringify(own)} is not a palette other than the ${primaryName}, so the theme leaves the ${primaryName} as it was.`,
+        `theme.primaryColor=${JSON.stringify(own)} is not a palette other than the ${primaryName}. The theme leaves the ${primaryName} as it was.`,
     );
     return [];
   }

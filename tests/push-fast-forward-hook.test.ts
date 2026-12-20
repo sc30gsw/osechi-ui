@@ -9,7 +9,7 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 const script = join(repositoryRoot, "scripts/check-push-fast-forward.mjs");
 const hookFile = join(repositoryRoot, ".vite-hooks/pre-push");
 const rewrite =
-  "this push rewrites refs/heads/work, so its history no longer contains what the remote holds. Merge the remote branch or the base into yours with git merge -m, and push the merge.";
+  "this push rewrites refs/heads/work. Merge the remote branch or the base into yours with git merge -m, and push the merge.";
 let scratch = "";
 let clone = "";
 

@@ -9,7 +9,7 @@ export const noSignalWriteInComponentBody = defineRule({
         if (!componentOf(node)) return;
         context.report({
           node,
-          message: `${node.callee.name} writes state while the component renders, so the server warns that a write happened during render and a client render runs it again. Write it in an event handler, an action or onSettled, or derive the value.`,
+          message: `${node.callee.name} writes state while the component renders. Write it in an event handler, an action or onSettled, or derive the value.`,
         });
       },
     };

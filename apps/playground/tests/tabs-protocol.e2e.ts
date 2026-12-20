@@ -11,7 +11,7 @@ import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { type Key, keys } from "#/tests/support/formal.ts";
 import { pressKey } from "#/tests/support/press-key.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
-import { lateRead, lateReadWait } from "#/tests/support/late-read.ts";
+import { lateReadWait, snapshotAfterThePoll } from "#/tests/support/late-read.ts";
 import { hydrationTimeout, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 import {
   clickMissedItsTab,
@@ -99,7 +99,10 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
       )
       .toMatchObject(expected);
   } catch (cause) {
-    const late = last === undefined ? await lateRead(inFlight, lateReadWait) : undefined;
+    const late =
+      last === undefined
+        ? await snapshotAfterThePoll({ last, inFlight, cause, wait: lateReadWait })
+        : undefined;
     if (late !== undefined) last = late;
     if (late !== undefined && agrees(late, list, expected)) {
       return checkTheRest(model, late);
@@ -523,6 +526,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
           seed,
           path,
           numRuns: 1,
+          endOnFailure: true,
           startedAt: Date.now(),
           timeout: generatedSequencesTimeout,
         });

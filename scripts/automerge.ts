@@ -1,7 +1,9 @@
-import { field } from "#/scripts/github-api.ts";
+import { type RequiredCheck, parseRequiredChecks } from "#/scripts/github-api.ts";
 import { gateName, rulesetChecks } from "#/scripts/gate.ts";
 
 export const automergeLabel = "automerge";
+
+export const githubActionsApp = 15368;
 
 export const protectedPaths: readonly string[] = [
   ".github/",
@@ -23,23 +25,16 @@ export type PullReading = {
 export type AutomergeInput = {
   pull: PullReading;
   defaultBranch: string;
-  requiredContexts: readonly string[];
+  requiredChecks: readonly RequiredCheck[];
   files: readonly string[];
 };
 
-export function requiredContextsOf(rules: unknown): string[] {
-  if (!Array.isArray(rules)) return [];
-  return rules
-    .filter((rule: unknown) => field(rule, "type") === "required_status_checks")
-    .flatMap((rule: unknown) => {
-      const checks = field(field(rule, "parameters"), "required_status_checks");
-      return Array.isArray(checks)
-        ? checks.flatMap((check: unknown) => {
-            const context = field(check, "context");
-            return typeof context === "string" ? [context] : [];
-          })
-        : [];
-    });
+export function requiredChecksOf(rules: unknown): RequiredCheck[] {
+  try {
+    return parseRequiredChecks(rules);
+  } catch {
+    return [];
+  }
 }
 
 export function protectedFilesOf(files: readonly string[]): string[] {
@@ -51,7 +46,7 @@ export function protectedFilesOf(files: readonly string[]): string[] {
 export function automergeRefusals({
   pull,
   defaultBranch,
-  requiredContexts,
+  requiredChecks,
   files,
 }: AutomergeInput): string[] {
   const protectedFiles = protectedFilesOf(files);
@@ -66,12 +61,20 @@ export function automergeRefusals({
     ...(pull.headRepository === pull.baseRepository
       ? []
       : ["Its head is in another repository. Auto-merge is for branches of this repository."]),
-    ...[gateName, ...rulesetChecks]
-      .filter((name) => !requiredContexts.includes(name))
-      .map(
-        (name) =>
+    ...[gateName, ...rulesetChecks].flatMap((name) => {
+      const required = requiredChecks.filter(({ context }) => context === name);
+      if (required.length === 0) {
+        return [
           `The ruleset of ${defaultBranch} does not require the ${name} check, so auto-merge could merge with that check red or missing. The owner adds ${name} to the ruleset first.`,
-      ),
+        ];
+      }
+      return required
+        .filter(({ integrationId }) => integrationId !== githubActionsApp)
+        .map(
+          ({ integrationId }) =>
+            `The ruleset of ${defaultBranch} requires the ${name} check from ${integrationId === undefined ? "any app" : `app ${integrationId}`}, not from GitHub Actions (${githubActionsApp}), so another app could pass it. The owner sets its source to GitHub Actions first.`,
+        );
+    }),
     ...(protectedFiles.length === 0
       ? []
       : [

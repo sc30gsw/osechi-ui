@@ -1,6 +1,7 @@
 import type { ConsoleMessage, Page } from "playwright";
 import { type ExpectedReport, isExpected } from "../../../../tests/support/console-recorder.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
+import { lateRead } from "#/tests/support/late-read.ts";
 import { hydrationTimeout, notReady, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 
 type OpenedUntil = "hydrated" | "stylesheetsLoaded" | "commit" | "load";
@@ -68,7 +69,7 @@ function heardFrom(page: Page): { said: string[]; stop: () => void } {
   };
 }
 
-function notArrived(timeout: number, said: string[], cause: unknown): Error {
+function notArrived(timeout: number, said: readonly string[], cause: unknown): Error {
   return new Error(
     `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${timeout} ms, so a part the server streams late could still move the page. The page said: ${said.join(" | ") || "nothing"}`,
     { cause },
@@ -172,13 +173,6 @@ function stylesheetsState(snapshot: DocumentSnapshot | undefined): StylesheetsSt
     : "pending";
 }
 
-function within<T>(work: Promise<T>, milliseconds: number): Promise<T | undefined> {
-  return Promise.race([
-    work.catch(() => undefined),
-    new Promise<undefined>((resolve) => setTimeout(resolve, Math.max(1, milliseconds))),
-  ]);
-}
-
 const watchedPages = new WeakSet<Page>();
 
 async function watchStylesheets(page: Page): Promise<void> {
@@ -195,7 +189,8 @@ async function untilStylesheetsLoaded(
     new Error(`${pageDidNotBecomeReady}: ${why} The page said: ${said.join(" | ") || "nothing"}`);
   let snapshot: DocumentSnapshot | undefined;
   for (;;) {
-    snapshot = (await within(snapshotOfDocument(page), deadline - Date.now())) ?? snapshot;
+    snapshot =
+      (await lateRead(snapshotOfDocument(page), Math.max(1, deadline - Date.now()))) ?? snapshot;
     const state = stylesheetsState(snapshot);
     if (state === "settled") return;
     if (state !== "pending") throw failure(state.failure);
@@ -208,6 +203,36 @@ async function untilStylesheetsLoaded(
   }
 }
 
+async function untilHydrated(
+  page: Page,
+  { deadline, timeout, said }: { deadline: number; timeout: number; said: readonly string[] },
+): Promise<void> {
+  await page
+    .waitForFunction((mark) => document.documentElement.hasAttribute(mark), hydratedMark, {
+      timeout: Math.max(1, deadline - Date.now()),
+    })
+    .catch((cause: unknown) => {
+      throw notReady(timeout, said, cause);
+    });
+  await page
+    .waitForFunction(() => document.readyState !== "loading", undefined, {
+      timeout: Math.max(1, deadline - Date.now()),
+    })
+    .catch((cause: unknown) => {
+      throw notArrived(timeout, said, cause);
+    });
+}
+
+type Readiness = {
+  readonly prepare: (page: Page) => Promise<void>;
+  readonly ready: typeof untilHydrated;
+};
+
+const readinessOf: Readonly<Record<"hydrated" | "stylesheetsLoaded", Readiness>> = {
+  hydrated: { prepare: async () => {}, ready: untilHydrated },
+  stylesheetsLoaded: { prepare: watchStylesheets, ready: untilStylesheetsLoaded },
+};
+
 export async function opened(
   page: Page,
   url: string,
@@ -218,35 +243,19 @@ export async function opened(
   }: { timeout?: number; reportsToTheConsole?: ExpectedReport } = {},
 ): Promise<void> {
   keepListening(page, reportsToTheConsole);
-  if (until !== "hydrated" && until !== "stylesheetsLoaded") {
+  if (until === "commit" || until === "load") {
     await page.goto(url, { waitUntil: until });
     return;
   }
-  if (until === "stylesheetsLoaded") await watchStylesheets(page);
+  const { prepare, ready } = readinessOf[until];
+  await prepare(page);
   const deadline = Date.now() + timeout;
   const heard = heardFrom(page);
   try {
     await page.goto(url, { waitUntil: "commit", timeout }).catch((cause: unknown) => {
       throw withWhatThePageSaid(heard.said, cause);
     });
-    if (until === "stylesheetsLoaded") {
-      await untilStylesheetsLoaded(page, { deadline, timeout, said: heard.said });
-      return;
-    }
-    await page
-      .waitForFunction((mark) => document.documentElement.hasAttribute(mark), hydratedMark, {
-        timeout: Math.max(1, deadline - Date.now()),
-      })
-      .catch((cause: unknown) => {
-        throw notReady(timeout, heard.said, cause);
-      });
-    await page
-      .waitForFunction(() => document.readyState !== "loading", undefined, {
-        timeout: Math.max(1, deadline - Date.now()),
-      })
-      .catch((cause: unknown) => {
-        throw notArrived(timeout, heard.said, cause);
-      });
+    await ready(page, { deadline, timeout, said: heard.said });
   } finally {
     heard.stop();
   }

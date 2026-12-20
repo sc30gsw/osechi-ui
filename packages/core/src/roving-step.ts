@@ -2,7 +2,7 @@ type RovingLayout = { vertical: boolean; rightToLeft: boolean; loop: boolean };
 
 type Claims = "disabledTarget" | "everyMove";
 
-type RovingStep = { handled: false } | { handled: true; to: number };
+export type RovingStep = { handled: false } | { handled: true; to: number };
 
 export function movementKeys({ vertical, rightToLeft }: Omit<RovingLayout, "loop">): string[] {
   const horizontal = rightToLeft ? ["ArrowLeft", "ArrowRight"] : ["ArrowRight", "ArrowLeft"];

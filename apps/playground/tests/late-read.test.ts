@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vite-plus/test";
-import { lateRead } from "#/tests/support/late-read.ts";
+import { lateRead, snapshotAfterThePoll } from "#/tests/support/late-read.ts";
 
 const wait = 60;
 
@@ -40,5 +41,82 @@ test(
     const started = performance.now();
     expect(await lateRead(undefined, wait)).toBeUndefined();
     expect(performance.now() - started).toBeLessThan(wait);
+  },
+);
+
+const cut = new Error(
+  "expect.poll(...).toMatchObject(...) timed out after 1000 ms\nlast: no read completed",
+);
+const stopped = new Error(
+  "expect.poll(...).toMatchObject(...) stopped at the attempt deadline after 200 ms\nlast: no read completed",
+);
+
+test(
+  "when the poll timed out and no read completed, a read that returns within the wait is the snapshot",
+  { tags: ["rule:generated-check-tabs-disagreement"] },
+  async () => {
+    expect(
+      await snapshotAfterThePoll({
+        last: undefined,
+        inFlight: after(10, "snapshot"),
+        cause: cut,
+        wait,
+      }),
+    ).toBe("snapshot");
+  },
+);
+
+test(
+  "when the poll ended for a reason other than the cut, a read still in flight is not waited for",
+  { tags: ["rule:generated-check-tabs-disagreement"] },
+  async () => {
+    const started = performance.now();
+    expect(
+      await snapshotAfterThePoll({
+        last: undefined,
+        inFlight: after(wait * 10, "snapshot"),
+        cause: stopped,
+        wait,
+      }),
+    ).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(wait);
+  },
+);
+
+test(
+  "when a read already completed, the poll's snapshot is kept and the wait does not run",
+  { tags: ["rule:generated-check-tabs-disagreement"] },
+  async () => {
+    const started = performance.now();
+    expect(
+      await snapshotAfterThePoll({
+        last: "first",
+        inFlight: after(wait * 10, "late"),
+        cause: cut,
+        wait,
+      }),
+    ).toBe("first");
+    expect(performance.now() - started).toBeLessThan(wait);
+  },
+);
+
+test(
+  "the generated check asks snapshotAfterThePoll instead of waiting on every poll failure",
+  { tags: ["rule:generated-check-tabs-disagreement"] },
+  () => {
+    const source = readFileSync(new URL("./tabs-protocol.e2e.ts", import.meta.url), "utf8");
+    expect(source).toContain("snapshotAfterThePoll(");
+    expect(source).not.toContain("lateRead(inFlight");
+  },
+);
+
+test(
+  "opening.ts bounds a stylesheet read with lateRead and defines no wait of its own",
+  { tags: ["rule:opening-playground-page-until"] },
+  () => {
+    const source = readFileSync(new URL("./support/opening.ts", import.meta.url), "utf8");
+    expect(source).toContain('from "#/tests/support/late-read.ts"');
+    expect(source).toContain("lateRead(");
+    expect(source).not.toContain("function within");
   },
 );

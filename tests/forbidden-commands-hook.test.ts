@@ -3,14 +3,11 @@ import { hookOn, howTheHookRuns } from "#/tests/support/bash-hook.ts";
 
 const hook = "scripts/refuse-forbidden-commands.mjs";
 const refusals = {
-  noVerify:
-    "--no-verify skips the commit-msg and pre-push checks, and CI does not run the commit-message check again. Fix what the hook reports and run the command without it.",
-  forcePush:
-    "a forced push rewrites a branch other agents and the pull request already hold. Merge the base into your branch with git merge -m and push the merge.",
-  rebase:
-    "main takes merge commits only, and a rebase rewrites commits that may be pushed. Merge the base into your branch with git merge -m.",
+  noVerify: "Fix what the hook reports and run the command without --no-verify.",
+  forcePush: "Merge the base into your branch with git merge -m and push the merge.",
+  rebase: "Merge the base into your branch with git merge -m.",
   pullRequestDecision:
-    "the owner merges and approves pull requests. Leave it open and say whether it can merge now and what blocks it.",
+    "Leave the pull request open and say whether it can merge now and what blocks it.",
 };
 const refused: [keyof typeof refusals, string][] = [
   ["noVerify", "git commit --no-verify -m wip"],

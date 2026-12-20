@@ -36,4 +36,4 @@ Preconditions:
 - The error border waits for a committed value, so typing alone shows no error. `committed` in `apps/playground/tests/support/e2e-playground.ts` fills the field and moves focus to the `Default` button, as a user leaves a field.
 - The primary border under focus follows `:focus-visible`, so the focus test presses a key after it focuses the field.
 - The `Overridden input` belongs to `consumer-styling.md`.
-- When an e2e test fails, the trace's App log shows `Refused to apply a stylesheet` at the failing step. e2e's capture of the failed screen adds that stylesheet, and the playground's policy refuses it. The app did not cause it.
+- When an e2e test fails on WebKit, the capture of the failed screen injects `<style>body {}</style>` with no nonce. The playground's policy names the hash of that stylesheet, so the capture does not log a refusal.

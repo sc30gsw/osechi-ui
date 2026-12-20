@@ -1,4 +1,4 @@
-import { field } from "#/scripts/github-api.ts";
+import { field, numberOf, textOf } from "#/scripts/github-api.ts";
 import type { Push } from "#/scripts/git.ts";
 
 type Merge = { at: string; commit: string; head: string };
@@ -13,26 +13,22 @@ type Retarget = { number: number; base: string };
 
 const branchRef = "refs/heads/";
 
-function mergeIn(entry: unknown): Merge | null {
+function mergeIn(entry: unknown, number: number): Merge | null {
   const at = field(entry, "merged_at");
-  const commit = field(entry, "merge_commit_sha");
-  const head = field(field(entry, "head"), "sha");
   if (at === null) return null;
-  if (typeof at !== "string" || typeof commit !== "string" || typeof head !== "string") {
-    throw new Error("GitHub's answer holds a merged pull request with no merge commit or head.");
-  }
-  return { at, commit, head };
+  return {
+    at: textOf(at, `the merged_at of #${number}`),
+    commit: textOf(field(entry, "merge_commit_sha"), `the merge_commit_sha of merged #${number}`),
+    head: textOf(field(field(entry, "head"), "sha"), `the head sha of merged #${number}`),
+  };
 }
 
 export function pullRequestsIn(answer: unknown): PullRequest[] {
   if (!Array.isArray(answer)) throw new Error("GitHub's answer is not a list of pull requests.");
   return answer.map((entry: unknown) => {
-    const number = field(entry, "number");
-    const base = field(field(entry, "base"), "ref");
-    if (typeof number !== "number" || typeof base !== "string") {
-      throw new Error("GitHub's answer holds an entry that is not a pull request.");
-    }
-    return { number, base, merged: mergeIn(entry) };
+    const number = numberOf(field(entry, "number"), "a pull request's number");
+    const base = textOf(field(field(entry, "base"), "ref"), `the base ref of #${number}`);
+    return { number, base, merged: mergeIn(entry, number) };
   });
 }
 
@@ -82,7 +78,7 @@ export function mergedBranchProblems(
         );
       } else if (!held) {
         refusals.push(
-          `Refused: ${branch} is the head of #${number}, which merged into ${base} at ${merged.at} as ${mergeCommit}, and the pushed commit ${localSha.slice(0, 7)} does not hold that merge, so it builds on ${branch} as it stood before the merge and never reaches ${base}. Start ${branch} again from ${base}, or merge ${base} into it, and open a new pull request.`,
+          `Refused: ${branch} is the head of #${number}, which merged into ${base} at ${merged.at} as ${mergeCommit}, and the pushed commit ${localSha.slice(0, 7)} does not hold that merge. Start ${branch} again from ${base}, or merge ${base} into it, and open a new pull request.`,
         );
       }
     }

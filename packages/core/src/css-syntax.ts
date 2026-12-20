@@ -457,9 +457,9 @@ function declarationOf(
   const end = kept.at(-1)?.end ?? colonStart;
   const property = decodedName(
     trimmed(
-      kept
-        .slice(0, colon)
-        .map((each) => each.text)
+      group
+        .filter((each) => each.end <= colonStart)
+        .map((each) => (each.kind === "comment" ? " " : each.text))
         .join(""),
     ),
   );

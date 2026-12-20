@@ -111,6 +111,18 @@ test("a string style on Collapse drops a comment in a property name, as a plain 
   expect(getComputedStyle(page.root).color).toBe(getComputedStyle(plain).color);
 });
 
+test("a string style on Collapse keeps a comment between two name parts from joining them, as a plain element does", () => {
+  const style = "col/*x*/or: rgb(1, 2, 3)";
+  using page = mounted(() => (
+    <Collapse expanded style={style}>
+      x
+    </Collapse>
+  ));
+  const plain = plainWith(page.host, style);
+  expect(getComputedStyle(plain).color).toBe("rgb(0, 0, 0)");
+  expect(getComputedStyle(page.root).color).toBe(getComputedStyle(plain).color);
+});
+
 test("a string style on Collapse keeps a mismatched closer open, as a plain element does", () => {
   const style = "--x: {a]; color: rgb(1, 2, 3); --y: 1}";
   using page = mounted(() => (

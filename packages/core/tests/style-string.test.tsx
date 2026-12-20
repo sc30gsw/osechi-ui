@@ -83,6 +83,11 @@ test.each([
     { color: "rgb(1, 2, 3)" },
   ],
   [
+    "a comment between two parts of a property name, kept as a separator",
+    "col/*x*/or: rgb(1, 2, 3)",
+    { "col or": "rgb(1, 2, 3)" },
+  ],
+  [
     "a mismatched closer, which keeps the semicolon inside the open bracket",
     "--x: {a]; color: rgb(1, 2, 3); --y: 1}",
     { "--x": "{a]; color: rgb(1, 2, 3); --y: 1}" },

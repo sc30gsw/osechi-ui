@@ -51,8 +51,12 @@ export type Manifest = {
   peerDependencies?: Record<string, string>;
 };
 
+export function manifestIn(root: string, path: string): Manifest {
+  return JSON.parse(readFileSync(join(root, path), "utf8")) as Manifest;
+}
+
 export function manifestAt(path: string): Manifest {
-  return JSON.parse(readFileSync(join(repositoryRoot, path), "utf8")) as Manifest;
+  return manifestIn(repositoryRoot, path);
 }
 
 export function rootManifest(): Manifest {

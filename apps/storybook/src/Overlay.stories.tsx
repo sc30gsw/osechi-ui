@@ -117,6 +117,12 @@ export const Fixed: Story = {
   },
 };
 
-export const EveryCenter: Story = everyValueOf(meta, "center");
+export const EveryCenter: Story = {
+  ...everyValueOf(meta, "center"),
+  play: everyValueOf(meta, "center").play,
+};
 
-export const EveryFixed: Story = everyValueOf(meta, "fixed");
+export const EveryFixed: Story = {
+  ...everyValueOf(meta, "fixed"),
+  play: everyValueOf(meta, "fixed").play,
+};

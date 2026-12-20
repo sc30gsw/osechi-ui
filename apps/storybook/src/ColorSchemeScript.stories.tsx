@@ -102,10 +102,18 @@ const schemeTheScriptSets: Observation = {
   ],
 };
 
-export const EveryDefaultColorScheme: Story = everyValueOf(meta, "defaultColorScheme", {
+const everyDefaultColorScheme = everyValueOf(meta, "defaultColorScheme", {
   observe: schemeTheScriptSets,
 });
+export const EveryDefaultColorScheme: Story = {
+  ...everyDefaultColorScheme,
+  play: everyDefaultColorScheme.play,
+};
 
-export const EveryForcedColorScheme: Story = everyValueOf(meta, "forceColorScheme", {
+const everyForcedColorScheme = everyValueOf(meta, "forceColorScheme", {
   observe: schemeTheScriptSets,
 });
+export const EveryForcedColorScheme: Story = {
+  ...everyForcedColorScheme,
+  play: everyForcedColorScheme.play,
+};

@@ -129,35 +129,131 @@ export const InAContainer: Story = {
 
 export const GivesItsRoot: Story = { ...input.GivesItsRoot, play: input.GivesItsRoot.play };
 
-export const LeftSectionMozInitial: Story = pointerEventsOf("left", "-moz-initial");
-export const LeftSectionAll: Story = pointerEventsOf("left", "all");
-export const LeftSectionAuto: Story = pointerEventsOf("left", "auto");
-export const LeftSectionFill: Story = pointerEventsOf("left", "fill");
-export const LeftSectionInherit: Story = pointerEventsOf("left", "inherit");
-export const LeftSectionInitial: Story = pointerEventsOf("left", "initial");
-export const LeftSectionNone: Story = pointerEventsOf("left", "none");
-export const LeftSectionPainted: Story = pointerEventsOf("left", "painted");
-export const LeftSectionRevert: Story = pointerEventsOf("left", "revert");
-export const LeftSectionRevertLayer: Story = pointerEventsOf("left", "revert-layer");
-export const LeftSectionStroke: Story = pointerEventsOf("left", "stroke");
-export const LeftSectionUnset: Story = pointerEventsOf("left", "unset");
-export const LeftSectionVisible: Story = pointerEventsOf("left", "visible");
-export const LeftSectionVisibleFill: Story = pointerEventsOf("left", "visibleFill");
-export const LeftSectionVisiblePainted: Story = pointerEventsOf("left", "visiblePainted");
-export const LeftSectionVisibleStroke: Story = pointerEventsOf("left", "visibleStroke");
-export const RightSectionMozInitial: Story = pointerEventsOf("right", "-moz-initial");
-export const RightSectionAll: Story = pointerEventsOf("right", "all");
-export const RightSectionAuto: Story = pointerEventsOf("right", "auto");
-export const RightSectionFill: Story = pointerEventsOf("right", "fill");
-export const RightSectionInherit: Story = pointerEventsOf("right", "inherit");
-export const RightSectionInitial: Story = pointerEventsOf("right", "initial");
-export const RightSectionNone: Story = pointerEventsOf("right", "none");
-export const RightSectionPainted: Story = pointerEventsOf("right", "painted");
-export const RightSectionRevert: Story = pointerEventsOf("right", "revert");
-export const RightSectionRevertLayer: Story = pointerEventsOf("right", "revert-layer");
-export const RightSectionStroke: Story = pointerEventsOf("right", "stroke");
-export const RightSectionUnset: Story = pointerEventsOf("right", "unset");
-export const RightSectionVisible: Story = pointerEventsOf("right", "visible");
-export const RightSectionVisibleFill: Story = pointerEventsOf("right", "visibleFill");
-export const RightSectionVisiblePainted: Story = pointerEventsOf("right", "visiblePainted");
-export const RightSectionVisibleStroke: Story = pointerEventsOf("right", "visibleStroke");
+export const LeftSectionMozInitial: Story = {
+  ...pointerEventsOf("left", "-moz-initial"),
+  play: pointerEventsOf("left", "-moz-initial").play,
+};
+export const LeftSectionAll: Story = {
+  ...pointerEventsOf("left", "all"),
+  play: pointerEventsOf("left", "all").play,
+};
+export const LeftSectionAuto: Story = {
+  ...pointerEventsOf("left", "auto"),
+  play: pointerEventsOf("left", "auto").play,
+};
+export const LeftSectionFill: Story = {
+  ...pointerEventsOf("left", "fill"),
+  play: pointerEventsOf("left", "fill").play,
+};
+export const LeftSectionInherit: Story = {
+  ...pointerEventsOf("left", "inherit"),
+  play: pointerEventsOf("left", "inherit").play,
+};
+export const LeftSectionInitial: Story = {
+  ...pointerEventsOf("left", "initial"),
+  play: pointerEventsOf("left", "initial").play,
+};
+export const LeftSectionNone: Story = {
+  ...pointerEventsOf("left", "none"),
+  play: pointerEventsOf("left", "none").play,
+};
+export const LeftSectionPainted: Story = {
+  ...pointerEventsOf("left", "painted"),
+  play: pointerEventsOf("left", "painted").play,
+};
+export const LeftSectionRevert: Story = {
+  ...pointerEventsOf("left", "revert"),
+  play: pointerEventsOf("left", "revert").play,
+};
+export const LeftSectionRevertLayer: Story = {
+  ...pointerEventsOf("left", "revert-layer"),
+  play: pointerEventsOf("left", "revert-layer").play,
+};
+export const LeftSectionStroke: Story = {
+  ...pointerEventsOf("left", "stroke"),
+  play: pointerEventsOf("left", "stroke").play,
+};
+export const LeftSectionUnset: Story = {
+  ...pointerEventsOf("left", "unset"),
+  play: pointerEventsOf("left", "unset").play,
+};
+export const LeftSectionVisible: Story = {
+  ...pointerEventsOf("left", "visible"),
+  play: pointerEventsOf("left", "visible").play,
+};
+export const LeftSectionVisibleFill: Story = {
+  ...pointerEventsOf("left", "visibleFill"),
+  play: pointerEventsOf("left", "visibleFill").play,
+};
+export const LeftSectionVisiblePainted: Story = {
+  ...pointerEventsOf("left", "visiblePainted"),
+  play: pointerEventsOf("left", "visiblePainted").play,
+};
+export const LeftSectionVisibleStroke: Story = {
+  ...pointerEventsOf("left", "visibleStroke"),
+  play: pointerEventsOf("left", "visibleStroke").play,
+};
+export const RightSectionMozInitial: Story = {
+  ...pointerEventsOf("right", "-moz-initial"),
+  play: pointerEventsOf("right", "-moz-initial").play,
+};
+export const RightSectionAll: Story = {
+  ...pointerEventsOf("right", "all"),
+  play: pointerEventsOf("right", "all").play,
+};
+export const RightSectionAuto: Story = {
+  ...pointerEventsOf("right", "auto"),
+  play: pointerEventsOf("right", "auto").play,
+};
+export const RightSectionFill: Story = {
+  ...pointerEventsOf("right", "fill"),
+  play: pointerEventsOf("right", "fill").play,
+};
+export const RightSectionInherit: Story = {
+  ...pointerEventsOf("right", "inherit"),
+  play: pointerEventsOf("right", "inherit").play,
+};
+export const RightSectionInitial: Story = {
+  ...pointerEventsOf("right", "initial"),
+  play: pointerEventsOf("right", "initial").play,
+};
+export const RightSectionNone: Story = {
+  ...pointerEventsOf("right", "none"),
+  play: pointerEventsOf("right", "none").play,
+};
+export const RightSectionPainted: Story = {
+  ...pointerEventsOf("right", "painted"),
+  play: pointerEventsOf("right", "painted").play,
+};
+export const RightSectionRevert: Story = {
+  ...pointerEventsOf("right", "revert"),
+  play: pointerEventsOf("right", "revert").play,
+};
+export const RightSectionRevertLayer: Story = {
+  ...pointerEventsOf("right", "revert-layer"),
+  play: pointerEventsOf("right", "revert-layer").play,
+};
+export const RightSectionStroke: Story = {
+  ...pointerEventsOf("right", "stroke"),
+  play: pointerEventsOf("right", "stroke").play,
+};
+export const RightSectionUnset: Story = {
+  ...pointerEventsOf("right", "unset"),
+  play: pointerEventsOf("right", "unset").play,
+};
+export const RightSectionVisible: Story = {
+  ...pointerEventsOf("right", "visible"),
+  play: pointerEventsOf("right", "visible").play,
+};
+export const RightSectionVisibleFill: Story = {
+  ...pointerEventsOf("right", "visibleFill"),
+  play: pointerEventsOf("right", "visibleFill").play,
+};
+export const RightSectionVisiblePainted: Story = {
+  ...pointerEventsOf("right", "visiblePainted"),
+  play: pointerEventsOf("right", "visiblePainted").play,
+};
+export const RightSectionVisibleStroke: Story = {
+  ...pointerEventsOf("right", "visibleStroke"),
+  play: pointerEventsOf("right", "visibleStroke").play,
+};

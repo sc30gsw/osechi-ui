@@ -18,8 +18,9 @@ function mergedFrom(branch: string): Answer {
   try {
     const answer = ghApiJson(
       `repos/${owner}/${name}/pulls?head=${head}&state=closed&per_page=100`,
-      [],
-      lookupTimeoutMs,
+      {
+        timeoutMs: lookupTimeoutMs,
+      },
     );
     return { pullRequests: pullRequestsIn(answer) };
   } catch (error) {

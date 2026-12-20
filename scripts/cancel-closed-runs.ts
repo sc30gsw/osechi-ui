@@ -1,4 +1,4 @@
-import { ghApiJson, ghApiText } from "#/scripts/github-api.ts";
+import { ghApiJson, ghApiPages, ghApiText } from "#/scripts/github-api.ts";
 import {
   activeStatuses,
   isOwnBranch,
@@ -41,9 +41,8 @@ if (sharing.length > 0) {
 }
 const runs = activeStatuses.flatMap((status) =>
   runsIn(
-    ghApiJson(
+    ghApiPages(
       `repos/${name}/actions/runs?branch=${encodeURIComponent(head)}&status=${status}&per_page=100`,
-      ["--paginate", "--slurp"],
     ),
   ),
 );
@@ -51,7 +50,7 @@ const ids = runsToCancel(runs, closed, repository, Number(ownRun));
 let cancelledRuns = 0;
 for (const id of ids) {
   try {
-    ghApiText(`repos/${name}/actions/runs/${id}/cancel`, ["-X", "POST"]);
+    ghApiText(`repos/${name}/actions/runs/${id}/cancel`, { flags: ["-X", "POST"] });
     cancelledRuns += 1;
     console.log(`Cancelled run ${id} of ${head}.`);
   } catch (cause) {

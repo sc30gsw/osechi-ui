@@ -24,7 +24,7 @@ import {
   type CompiledPart,
   consumerClasses,
   consumerStyle,
-  givenPartStyle,
+  givenPartStyles,
   partClass,
   partStyle,
   type PartStyling,
@@ -44,10 +44,8 @@ import {
   inOrder,
   mergedStyle,
   objectStyleOf,
-  partsOf,
   type Style,
   styleOf,
-  varsOf,
   withConsumerStyle,
 } from "#/src/styles-api.ts";
 import { useTheme } from "#/src/theme-context.ts";
@@ -80,6 +78,13 @@ export type {
 export type { CompiledPart } from "#/src/part-sources.ts";
 
 export const rootPart = "root";
+
+export function componentOf(props: {
+  readonly component?: unknown;
+  readonly renderRoot?: unknown;
+}): unknown {
+  return isGiven(props.renderRoot) ? undefined : props.component;
+}
 
 type Part = {
   readonly class: JSX.ClassValue;
@@ -235,31 +240,6 @@ function withFallback(given: Part, fallback: readonly [string, () => unknown][])
   );
 }
 
-type RootData = {
-  readonly wraps: boolean;
-  readonly wrapsAComponent: () => boolean;
-  readonly mods: () => PartAttributes;
-  readonly carried: () => PartAttributes;
-  readonly given: () => PartAttributes;
-};
-
-function rootDataSources(data: RootData): object[] {
-  if (data.wraps) {
-    return [
-      {
-        get mod() {
-          return data.mods();
-        },
-      },
-    ];
-  }
-  return [
-    data.mods,
-    data.carried,
-    () => (data.wrapsAComponent() ? dataOf(data.given()) : data.given()),
-  ];
-}
-
 export function createParts<
   Of extends string | Variables,
   Styles extends Compiled,
@@ -302,8 +282,7 @@ export function createParts(
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest)];
   const wraps = options?.wraps;
-  const rootIsGivenAFunction = () =>
-    !isGiven(props.renderRoot) && typeof props.component === "function";
+  const rootIsGivenAFunction = () => typeof componentOf(props) === "function";
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
   const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
   const stylesApi = merge(
@@ -317,13 +296,7 @@ export function createParts(
           },
           get styles() {
             if (props.styles === undefined && props.vars === undefined) return undefined;
-            const named = [
-              ...Object.keys(partsOf(props.styles, theme(), props)),
-              ...Object.keys(varsOf(props.vars, theme(), props)),
-            ];
-            return Object.fromEntries(
-              [...new Set(named)].map((part) => [part, givenPartStyle(props, part, theme)]),
-            );
+            return givenPartStyles(props, theme());
           },
         }
       : {
@@ -360,6 +333,9 @@ export function createParts(
               },
             };
           },
+          get mod() {
+            return mods();
+          },
         },
   );
   const ownership = ownershipOf(rest, options, {
@@ -380,13 +356,17 @@ export function createParts(
   const fallback = Object.entries(options?.fallback ?? {});
   const fallenBackOn = (name: string, given: Part): Part =>
     name === (control ?? rootPart) ? withFallback(given, fallback) : given;
-  const rootData = rootDataSources({
-    wraps: wraps !== undefined,
-    wrapsAComponent,
-    mods,
-    carried: () => carriedAttributes(options?.carried, rootPart, ownership.owned),
-    given: () => givenAttributes(props, rootPart, ownership.owned),
-  });
+  const rootData =
+    wraps === undefined
+      ? [
+          mods,
+          () => carriedAttributes(options?.carried, rootPart, ownership.owned),
+          () => {
+            const given = givenAttributes(props, rootPart, ownership.owned);
+            return rootIsGivenAFunction() ? dataOf(given) : given;
+          },
+        ]
+      : [];
   const root = merge(
     ...(control === undefined && forwards === undefined ? heldByTheConsumer(rootData) : rootData),
     {

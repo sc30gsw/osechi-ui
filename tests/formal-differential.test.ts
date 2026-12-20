@@ -20,6 +20,9 @@ import {
   modalSuccessors,
   rovingSuccessors,
   stepOverSuccessors,
+  colorSchemeSuccessors,
+  nestedSchemeSuccessors,
+  seamSuccessors,
   transitionStopSuccessors,
   trapStackSuccessors,
   validationTimingSuccessors,
@@ -37,6 +40,9 @@ const modalStack = formalModels.modalStack;
 const modal = formalModels.modal;
 const transitionStop = formalModels.transitionStop;
 const validationTiming = formalModels.validationTiming;
+const seam = formalModels.seam;
+const colorScheme = formalModels.colorScheme;
+const nestedScheme = formalModels.nestedScheme;
 const trapStack = formalModels.trapStack;
 const bringBack = formalModels.bringBack;
 const focusReturn = formalModels.focusReturn;
@@ -353,5 +359,83 @@ test(
     expect(disagreementsOf(await graphOf(focusReturn), focusReturn, focusReturnSuccessors)).toEqual(
       [],
     );
+  },
+);
+
+test(
+  "TLC passes Seam and reaches 864 states: 432 combinations of the ids and clicks of the consumer, the component and the SDK, with the event already prevented or not, each before and after the part is bound",
+  { tags: ["rule:restated-model-seam-tied"] },
+  async () => {
+    expect((await graphOf(seam)).states.size).toBe(864);
+  },
+);
+
+test(
+  "the seam model takes, from each state it reaches, the id, the class and the handlers that the kernel in packages/core/src/seam-states.ts gives when the part is bound",
+  { tags: ["rule:restated-model-seam-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(seam), seam, seamSuccessors)).toEqual([]);
+  },
+);
+
+test(
+  "TLC refuses the seam model when the SDK hears an event whose default is already prevented, and the model disagrees with a kernel that lets the SDK hear it",
+  { tags: ["rule:restated-model-seam-tied"] },
+  async () => {
+    const hears = "  /\\ ~(isSdk /\\ prevented)";
+    const source = readFileSync(join(repositoryRoot, seam), "utf8");
+    expect(source).toContain(hears);
+    const broken = await runTlc(seam, {
+      source: source.replace(hears, "  /\\ TRUE"),
+    });
+    const sdkHearsPrevented = (vars: Parameters<typeof seamSuccessors>[0]) =>
+      seamSuccessors(vars, (_isSdk, _defaultPrevented, stopped) => !stopped);
+
+    expect(broken.rule).toBe("theSdkNeverHearsAPreventedEvent");
+    expect(disagreementsOf(await graphOf(seam), seam, sdkHearsPrevented)).not.toEqual([]);
+  },
+);
+
+test(
+  "TLC passes ColorScheme and reaches 144 states: the provider unread or read, each default, stored scheme, force and system scheme, and NestedScheme reaches 16 nested decisions",
+  { tags: ["rule:restated-model-color-scheme-tied"] },
+  async () => {
+    expect((await graphOf(colorScheme)).states.size).toBe(144);
+    expect((await graphOf(nestedScheme)).states.size).toBe(16);
+  },
+);
+
+test(
+  "the colour scheme model takes, from each state it reaches, the scheme that the kernel in packages/core/src/color-scheme-states.ts holds and writes, and the nested model takes the decision that kernel gives",
+  { tags: ["rule:restated-model-color-scheme-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(colorScheme), colorScheme, colorSchemeSuccessors)).toEqual(
+      [],
+    );
+    expect(
+      disagreementsOf(await graphOf(nestedScheme), nestedScheme, nestedSchemeSuccessors),
+    ).toEqual([]);
+  },
+);
+
+test(
+  "TLC refuses the colour scheme model when a forced provider still stores a control's set, and the nested model when scheme props without a root pass the outer scheme on",
+  { tags: ["rule:restated-model-color-scheme-tied"] },
+  async () => {
+    const accepted = 'Accepted == force = "none"';
+    const schemeSource = readFileSync(join(repositoryRoot, colorScheme), "utf8");
+    expect(schemeSource).toContain(accepted);
+    const brokenScheme = await runTlc(colorScheme, {
+      source: schemeSource.replace(accepted, "Accepted == TRUE"),
+    });
+    const nested = '  ELSE IF givenScheme THEN "throw"';
+    const nestedSource = readFileSync(join(repositoryRoot, nestedScheme), "utf8");
+    expect(nestedSource).toContain(nested);
+    const brokenNested = await runTlc(nestedScheme, {
+      source: nestedSource.replace(nested, '  ELSE IF givenScheme THEN "pass"'),
+    });
+
+    expect(brokenScheme.rule).toBe("aReadProviderWritesTheComputedScheme");
+    expect(brokenNested.rule).toBe("schemePropsWithoutARootThrow");
   },
 );

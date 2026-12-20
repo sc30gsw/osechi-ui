@@ -80,7 +80,6 @@ No verifier runs on a Solid component or on a browser's policy, so this is not a
 - **The browser test fails on the nonces with an empty one at the end.** A style the SDK added carries no nonce. With the meta removed, `createBehaviour` no longer writes it, or the SDK reads its nonce from somewhere else now; read `writeStyle` in the pinned SDK.
 - **The theme value differs.** The theme's style was dropped, or its selector or layer changed.
 - **The generated test fails.** fast-check prints the theme, selector and nonce under `Counterexample`. Say which rule broke in the terms of the test's title.
-- To replay one failure, add the printed `seed` and `path` to the parameters passed to `assertProperty`, run again, and remove them afterwards.
 
 ## When the change is intended
 

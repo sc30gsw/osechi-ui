@@ -1,9 +1,23 @@
 import { createComponent, render } from "@solidjs/web";
-import { expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
 
 const { Modal } = (await import("#/dist/index.js")) as typeof Library;
 const created = createComponent as (component: unknown, props: object) => never;
+
+let gate: SolidDiagnosticsGate;
+
+beforeEach(() => {
+  gate = openSolidDiagnosticsGate({ exclusive: true });
+});
+
+afterEach(() => {
+  expect(gate.finishDescribed()).toEqual([]);
+});
 
 function mounted(view: () => unknown) {
   const host = document.createElement("div");

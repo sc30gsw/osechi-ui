@@ -11,25 +11,29 @@ function main(args: readonly string[]): number {
   }
   try {
     const [run] = runIdsOf(
-      ghApiJson(`repos/{owner}/{repo}/actions/workflows/${receiptsFreshWorkflow}/runs`, [
-        "-X",
-        "GET",
-        "-f",
-        `branch=${branch}`,
-        "-f",
-        "event=pull_request",
-        "-f",
-        "status=failure",
-        "-f",
-        "per_page=1",
-      ]),
+      ghApiJson(`repos/{owner}/{repo}/actions/workflows/${receiptsFreshWorkflow}/runs`, {
+        flags: [
+          "-X",
+          "GET",
+          "-f",
+          `branch=${branch}`,
+          "-f",
+          "event=pull_request",
+          "-f",
+          "status=failure",
+          "-f",
+          "per_page=1",
+        ],
+      }),
     );
     if (run === undefined) {
       console.log(`No failed ${receiptsFreshWorkflow} run of ${branch} to run again.`);
       return 0;
     }
     try {
-      ghApiText(`repos/{owner}/{repo}/actions/runs/${run}/rerun-failed-jobs`, ["-X", "POST"]);
+      ghApiText(`repos/{owner}/{repo}/actions/runs/${run}/rerun-failed-jobs`, {
+        flags: ["-X", "POST"],
+      });
     } catch (error) {
       console.log(
         `The failed jobs of ${receiptsFreshWorkflow} run ${run} cannot be run again, so run them again by hand: ${error instanceof Error ? error.message : String(error)}`,

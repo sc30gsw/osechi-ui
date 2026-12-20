@@ -451,6 +451,18 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a chevron given as a function makes its own element for each control",
+      about: "prop chevron",
+      fixture: accordion({ root: { chevron: () => document.createTextNode("+") } }),
+      assert: ({ all }) => {
+        expect(
+          all(chevron).map((each) => each.textContent),
+          "the chevrons",
+        ).toEqual(["+", "+", "+"]);
+      },
+      status: "holds",
+    },
+    {
       says: "a control's chevron and icon take its place, the icon in its own part",
       about: "part icon",
       fixture: accordion({ firstControl: { chevron: "v", icon: "i" }, root: reach("icon") }),

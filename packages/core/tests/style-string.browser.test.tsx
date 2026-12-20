@@ -1,9 +1,23 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
 
 const { Accordion, Collapse, Tabs } = (await import("#/dist/index.js")) as typeof Library;
+
+let gate: SolidDiagnosticsGate;
+
+beforeEach(() => {
+  gate = openSolidDiagnosticsGate({ exclusive: true });
+});
+
+afterEach(() => {
+  expect(gate.finishDescribed()).toEqual([]);
+});
 
 const stylesheet = document.createElement("link");
 stylesheet.rel = "stylesheet";
@@ -122,11 +136,10 @@ test("a Tabs.Indicator keeps the measured tab size when its string style changes
     </Tabs>
   ));
   const indicator = page.host.querySelector<HTMLElement>("[data-indicator]") as HTMLElement;
-  await wait(100);
+  await expect.poll(() => indicator.style.getPropertyValue("--active-tab-width")).toMatch(/px$/);
   const measured = indicator.style.getPropertyValue("--active-tab-width");
   setColor("rgb(4, 5, 6)");
   flush();
-  expect(measured).toMatch(/px$/);
   expect({
     measure: indicator.style.getPropertyValue("--active-tab-width"),
     color: indicator.style.color,

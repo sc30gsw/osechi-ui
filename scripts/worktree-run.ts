@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join, posix } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
+import { pinnedPnpmOf } from "#/scripts/package-manager.ts";
 import { cachedBuildVariable } from "#/scripts/repository.ts";
 import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
 import type { Observed, Run, RunEnd } from "#/scripts/skill-checks.ts";
@@ -31,12 +32,137 @@ export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
   return env;
 }
 
+const vpVersionAnswer = /^vp v(\S+)/m;
+const pnpmUserAgent = /^pnpm\/(\S+)/;
+
+function manifestOf(path: string): unknown {
+  return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined;
+}
+
+function stringField(value: unknown, key: string): string | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const field = Reflect.get(value, key);
+  return typeof field === "string" ? field : undefined;
+}
+
+function installedVitePlusVersion(worktreeDirectory: string): string | undefined {
+  return stringField(
+    manifestOf(join(worktreeDirectory, "node_modules/vite-plus/package.json")),
+    "version",
+  );
+}
+
+function packageManagerPin(worktreeDirectory: string): string | undefined {
+  return pinnedPnpmOf(
+    stringField(manifestOf(join(worktreeDirectory, "package.json")), "packageManager"),
+  );
+}
+
+function vpReleaseOf(answer: string): string | undefined {
+  return vpVersionAnswer.exec(answer)?.[1];
+}
+
+function vpBinaryIn(worktreeDirectory: string): string {
+  const local = join(worktreeDirectory, "node_modules/.bin/vp");
+  if (existsSync(local)) return local;
+  if (existsSync(join(worktreeDirectory, "pnpm-lock.yaml"))) {
+    throw new Error(
+      `${worktreeDirectory} has pnpm-lock.yaml but no node_modules/.bin/vp. Run \`pnpm install --frozen-lockfile\` in that tree so the check can run the vp the commit pins.`,
+    );
+  }
+  return "vp";
+}
+
+function assertVpMatchesInstall(
+  worktreeDirectory: string,
+  vp: string,
+  env: NodeJS.ProcessEnv,
+): void {
+  const installed = installedVitePlusVersion(worktreeDirectory);
+  if (installed === undefined) return;
+  const result = spawnSync(vp, ["--version"], {
+    cwd: worktreeDirectory,
+    env,
+    encoding: "utf8",
+  });
+  const found = vpReleaseOf(`${result.stdout}\n${result.stderr}`);
+  if (found !== installed) {
+    const answered =
+      found === undefined ? JSON.stringify((result.stdout || result.stderr).trim()) : `vp ${found}`;
+    throw new Error(
+      `${vp} --version answered ${answered}, but ${worktreeDirectory} installs vite-plus ${installed}.`,
+    );
+  }
+}
+
+function pnpmAnswering(environment: NodeJS.ProcessEnv, cwd: string): string | undefined {
+  const result = spawnSync("pnpm", ["config", "list", "--json"], {
+    cwd,
+    env: environment,
+    encoding: "utf8",
+  });
+  if (result.status !== 0) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(result.stdout);
+    const agent = stringField(parsed, "userAgent") ?? stringField(parsed, "user-agent");
+    return agent === undefined ? undefined : pnpmUserAgent.exec(agent)?.[1];
+  } catch {
+    return undefined;
+  }
+}
+
+function directoryOfPinnedPnpm(version: string, environment: NodeJS.ProcessEnv): string {
+  const prefix = join(tmpdir(), "osechi-pnpm", version);
+  const binary = join(prefix, "bin", process.platform === "win32" ? "pnpm.cmd" : "pnpm");
+  if (!existsSync(binary)) {
+    const installed = spawnSync(
+      "npm",
+      ["install", "-g", "--prefix", prefix, "--allow-scripts=pnpm", `pnpm@${version}`],
+      { env: environment, encoding: "utf8", timeout: 120_000 },
+    );
+    if (installed.status !== 0 || !existsSync(binary)) {
+      throw new Error(
+        `npm install of pnpm@${version} failed: ${installed.stderr || installed.stdout}`,
+      );
+    }
+  }
+  return join(prefix, "bin");
+}
+
+function environmentWithPinnedPnpm(
+  environment: NodeJS.ProcessEnv,
+  worktreeDirectory: string,
+): NodeJS.ProcessEnv {
+  const pin = packageManagerPin(worktreeDirectory);
+  if (pin === undefined) return environment;
+  const answering = pnpmAnswering(environment, worktreeDirectory);
+  if (answering === undefined) {
+    throw new Error(
+      `pnpm config list --json in ${worktreeDirectory} did not name a pnpm version, but package.json pins pnpm@${pin}.`,
+    );
+  }
+  if (answering === pin) return environment;
+  const pinned = directoryOfPinnedPnpm(pin, environment);
+  return {
+    ...environment,
+    PATH: [pinned, environment.PATH].filter(Boolean).join(delimiter),
+  };
+}
+
 export function withTheTreesOwnBin(
   environment: NodeJS.ProcessEnv,
   worktreeDirectory: string,
 ): NodeJS.ProcessEnv {
+  const withPnpm = environmentWithPinnedPnpm(environment, worktreeDirectory);
   const own = join(worktreeDirectory, "node_modules/.bin");
-  return { ...environment, PATH: [own, environment.PATH].filter(Boolean).join(delimiter) };
+  const env = {
+    ...withPnpm,
+    PATH: [own, withPnpm.PATH].filter(Boolean).join(delimiter),
+  };
+  if (existsSync(join(worktreeDirectory, "pnpm-lock.yaml"))) {
+    assertVpMatchesInstall(worktreeDirectory, vpBinaryIn(worktreeDirectory), env);
+  }
+  return env;
 }
 
 export function gitIn(cwd: string, args: readonly string[]): string {
@@ -45,11 +171,6 @@ export function gitIn(cwd: string, args: readonly string[]): string {
     throw new Error(`git ${args.join(" ")} failed in ${cwd}: ${result.stderr || result.stdout}`);
   }
   return result.stdout;
-}
-
-function vpBinaryIn(worktreeDirectory: string): string {
-  const local = join(worktreeDirectory, "node_modules/.bin/vp");
-  return existsSync(local) ? local : "vp";
 }
 
 export function runCommand(
@@ -273,7 +394,7 @@ export function installIfNeeded(worktreeDirectory: string): number {
   const started = Date.now();
   const result = spawnSync("pnpm", ["install", "--prefer-offline", "--frozen-lockfile"], {
     cwd: worktreeDirectory,
-    env: cleanEnvironment(),
+    env: environmentWithPinnedPnpm(cleanEnvironment(), worktreeDirectory),
     encoding: "utf8",
     timeout: 120_000,
   });
@@ -292,10 +413,11 @@ export function seedTaskCache(repoRoot: string, worktreeDirectory: string): void
 }
 
 export function installBrowsersIn(worktreeDirectory: string): void {
+  const env = withTheTreesOwnBin(cleanEnvironment(), worktreeDirectory);
   const result = spawnSync(
     vpBinaryIn(worktreeDirectory),
     ["exec", "playwright", "install", ...engineNames],
-    { cwd: worktreeDirectory, env: cleanEnvironment(), encoding: "utf8", timeout: 300_000 },
+    { cwd: worktreeDirectory, env, encoding: "utf8", timeout: 300_000 },
   );
   if (result.status !== 0) {
     throw new Error(`playwright install failed in worktree: ${result.stderr || result.stdout}`);

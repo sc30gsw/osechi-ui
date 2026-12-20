@@ -39,7 +39,7 @@ test(
     expect(childrenConditionProblems(coreSources)).toEqual([]);
 
     expect(childrenConditionProblems(sourcesOf(modalSourcesBeforeTheFix))).toEqual([
-      "packages/core/src/ModalContent.tsx:73: the function given to children() reads props.children beside the condition `modal.mountsContent()`, which is not a memo, so each change of what that condition reads makes the children again. Memoise the condition with createMemo and read the memo here, as <Show when> does.",
+      "packages/core/src/ModalContent.tsx:73: the function given to children() reads props.children beside the condition `modal.mountsContent()`, which is not a memo. Memoise the condition with createMemo and read the memo here, as <Show when> does.",
     ]);
 
     const shapes = sourcesOf({
@@ -117,8 +117,8 @@ test(
       ].join("\n"),
     });
     expect(mergeObjectLiteralProblems(shapes)).toEqual([
-      "parts.ts:1: the function given to merge() returns an object literal, so merge memoises a new object on each run and every reader of its keys, children among them, runs again. Give merge the object itself, or getters on an object built once.",
-      "parts.ts:2: the function given to merge() returns an object literal, so merge memoises a new object on each run and every reader of its keys, children among them, runs again. Give merge the object itself, or getters on an object built once.",
+      "parts.ts:1: the function given to merge() returns an object literal. Give merge the object itself, or getters on an object built once.",
+      "parts.ts:2: the function given to merge() returns an object literal. Give merge the object itself, or getters on an object built once.",
     ]);
   },
 );

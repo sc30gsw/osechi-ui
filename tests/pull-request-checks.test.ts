@@ -930,7 +930,7 @@ describe("the video lines of a pull request", () => {
       const notRecordedWithALink = `${videoLine}verify-playground not recorded: the runner broke, see https://github.com/o/r/issues/1`;
       const attached =
         "<!-- evidence-video:sha=0123abc name=tabs -->\n\nhttps://github.com/user-attachments/assets/1\n\n<!-- /evidence-video -->";
-      const unmarked = `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "<!-- evidence-video:sha=… -->" block, but no line "${marker}". Put that line right after the Video line, so the owner's bot attaches the video. This check cannot read the docs repository, so it asks for the line whenever the body links or holds a video.`;
+      const unmarked = `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "<!-- evidence-video:sha=… -->" block, but no line "${marker}". Put that line right after the Video line.`;
       const markerProblems = (lines: readonly string[]) =>
         problemsOf(
           { title, body: inVerification(bodyWith(minimal), lines.join("\n")) },
@@ -986,7 +986,7 @@ describe("the video lines of a pull request", () => {
     () => {
       expect(videoProblems([], changing(core))).toEqual([
         expect.stringMatching(
-          /^verify-playground owes a video line, because the pull request changes packages\/core\/src\/Tabs.tsx/,
+          /^verify-playground owes a video line\. The pull request changes packages\/core\/src\/Tabs.tsx/,
         ),
       ]);
       expect(videoProblems([], changing(["e2e.config.ts", "apps/storybook/main.ts"]))).toHaveLength(
@@ -1011,7 +1011,7 @@ describe("the video lines of a pull request", () => {
           changing(core),
         ),
       ).toEqual([
-        "verify-storybook has a video line, but the pull request changes no path that its features/README.md lists. Drop the line, so the body states nothing stale.",
+        "verify-storybook has a video line, but the pull request changes no path that its features/README.md lists. Drop the line.",
       ]);
     },
   );

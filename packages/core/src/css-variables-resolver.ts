@@ -34,7 +34,7 @@ function writableEntries(given: unknown, group: string): Map<string, string> {
   if (!isRecord(given)) {
     warnInTheBrowserDuringDevelopment(
       () =>
-        `cssVariablesResolver gave ${group} that is no record of custom properties, so none of it is written.`,
+        `cssVariablesResolver gave ${group} that is no record of custom properties. None of it is written.`,
     );
     return entries;
   }
@@ -44,7 +44,7 @@ function writableEntries(given: unknown, group: string): Map<string, string> {
     } else {
       warnInTheBrowserDuringDevelopment(
         () =>
-          `cssVariablesResolver gave ${group} ${JSON.stringify(name)}: ${JSON.stringify(value)}, which is no custom property the library leaves to a consumer or has no value that can be written, so it is left out.`,
+          `cssVariablesResolver gave ${group} ${JSON.stringify(name)}: ${JSON.stringify(value)}, which is no custom property the library leaves to a consumer or has no value that can be written. It is left out.`,
       );
     }
   }

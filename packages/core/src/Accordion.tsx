@@ -25,11 +25,12 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
+  markChevronFill,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
-import { stepPastDisabled } from "#/src/roving-step.ts";
+import { stepOverDisabled } from "#/src/step-over-disabled.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -84,12 +85,12 @@ export type AccordionProps = ElementProps<
     disableCollapse?: boolean;
     chevronPosition?: AccordionChevronPosition;
     chevronSize?: VariableProp<typeof accordionVariables, "accordion-chevron-size">;
-    /** The size of the default chevron; ignored when `chevron` is given. */
+    /** The size of the default chevron; ignored when `chevron` draws something. */
     chevronIconSize?: number | string;
     /** Wraps each control in a heading of this level. */
     order?: AccordionHeadingOrder;
-    /** Every control's chevron in place of the default one. Write it inline: one node held in a variable can stand in one control only. */
-    chevron?: JSX.Element;
+    /** Every control's chevron in place of the default one: text, a number, or a function Accordion calls when a control uses this chevron. The default one is drawn when the given value, or the function's result, is `undefined`, `null`, `true`, `false`, an empty string, or a list in which no item draws a chevron. */
+    chevron?: string | number | boolean | null | (() => JSX.Element);
     radius?: VariableProp<typeof accordionVariables, "accordion-radius">;
     /** Keeps a closed panel's content in the document; `false` removes it once the panel has closed. */
     keepMounted?: boolean;
@@ -163,20 +164,15 @@ export function Accordion(rawProps: AccordionProps) {
       if (props.value !== undefined) sdk.cancel();
     },
   }));
-  const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const controls = controlsBeside(event.currentTarget);
-    const step = stepPastDisabled(
-      controls.map((each) => each.matches(":disabled")),
-      controls.indexOf(event.currentTarget),
-      event.key,
-      { vertical: true, rightToLeft: false, loop: props.loop },
-      "everyMove",
-    );
-    if (!step.handled) return;
-    event.preventDefault();
-    controls[step.to]?.focus();
-  };
+  const steps = stepOverDisabled({
+    items: controlSelector,
+    loop: () => props.loop,
+    claims: "everyMove",
+    disabled: ":disabled",
+    itemsOf: controlsBeside,
+    layoutOf: () => ({ vertical: true, rightToLeft: false }),
+    leavePrevented: false,
+  });
   createEffect(
     () => openListOf(value()),
     (open) => {
@@ -230,15 +226,16 @@ export function Accordion(rawProps: AccordionProps) {
           order: () => props.order,
           chevron: () => {
             const given = props.chevron;
-            return rendersSomething(given) ? (
-              given
+            const made = typeof given === "function" ? given() : given;
+            return rendersSomething(made) ? (
+              made
             ) : (
               <AccordionChevron size={props.chevronIconSize} />
             );
           },
           keepMounted: () => props.keepMounted,
           keepMountedMode: () => props.keepMountedMode,
-          onKeyDown,
+          onKeyDown: steps.onKeyDown,
           carried: carrierOf("Accordion", props, theme, { passesUnstyled: false }),
         }}
       >
@@ -254,4 +251,5 @@ Accordion.Panel = AccordionPanel;
 Accordion.Chevron = AccordionChevron;
 
 Accordion.extend = extend<AccordionProps>;
+markChevronFill(Accordion);
 Accordion.withProps = withProps(Accordion);

@@ -18,7 +18,7 @@ const duration = 300;
 const contentSize = 120;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-type Style = Library.CollapseProps["style"];
+type Style = Library.CollapseProps["style"] | string | readonly (object | string)[];
 
 const styles: [name: string, style: Style][] = [
   ["a string", "color: rgb(1, 2, 3)"],
@@ -47,7 +47,7 @@ test.each(styles)(
         expanded={shown()}
         transitionDuration={duration}
         transitionTimingFunction="linear"
-        style={style}
+        style={style as never}
       >
         <div style={{ height: `${contentSize}px` }}>Content</div>
       </Collapse>
@@ -71,7 +71,7 @@ test.each(styles)(
       <Accordion transitionDuration={duration}>
         <Accordion.Item value="a">
           <Accordion.Control>A</Accordion.Control>
-          <Accordion.Panel style={style}>
+          <Accordion.Panel style={style as never}>
             <div style={{ height: `${contentSize}px` }}>Content</div>
           </Accordion.Panel>
         </Accordion.Item>
@@ -94,7 +94,7 @@ test("a Collapse keeps the measured height when its string style changes partway
   const [shown, setShown] = createSignal(false);
   const [color, setColor] = createSignal("rgb(1, 2, 3)");
   using page = mounted(() => (
-    <Collapse expanded={shown()} transitionDuration={duration} style={`color: ${color()}`}>
+    <Collapse expanded={shown()} transitionDuration={duration} style={`color: ${color()}` as never}>
       <div style={{ height: `${contentSize}px` }}>Content</div>
     </Collapse>
   ));
@@ -117,7 +117,7 @@ test("a Tabs.Indicator keeps the measured tab size when its string style changes
       <Tabs.List>
         <Tabs.Tab value="a">A</Tabs.Tab>
         <Tabs.Tab value="b">B</Tabs.Tab>
-        <Tabs.Indicator data-indicator="" style={`color: ${color()}`} />
+        <Tabs.Indicator data-indicator="" style={`color: ${color()}` as never} />
       </Tabs.List>
     </Tabs>
   ));
@@ -138,7 +138,7 @@ test("a Collapse whose string style changes a shorthand resets the longhand the 
   const padding = () => `${wide() ? 20 : 4}px`;
   using page = mounted(() => (
     <>
-      <Collapse expanded style={`padding: ${padding()}; padding-left: 10px`}>
+      <Collapse expanded style={`padding: ${padding()}; padding-left: 10px` as never}>
         x
       </Collapse>
       <Collapse expanded style={{ padding: padding(), "padding-left": "10px" }}>

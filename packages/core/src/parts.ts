@@ -68,9 +68,15 @@ export {
   extend,
   type WithDefaults,
   withDefaults,
+  markChevronFill,
   withProps,
 } from "#/src/defaults.ts";
-export type { ControlledProps, ElementProps, PolymorphicProps } from "#/src/part-props.ts";
+export type {
+  ControlledProps,
+  ElementProps,
+  ObjectStyled,
+  PolymorphicProps,
+} from "#/src/part-props.ts";
 export type { CompiledPart } from "#/src/part-sources.ts";
 
 export const rootPart = "root";

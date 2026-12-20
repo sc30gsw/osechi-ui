@@ -1,6 +1,7 @@
 import type { ConsoleMessage, Page } from "playwright";
 import { type ExpectedReport, isExpected } from "../../../../tests/support/console-recorder.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
+import { lateRead } from "#/tests/support/late-read.ts";
 import { hydrationTimeout, notReady, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 
 type OpenedUntil = "hydrated" | "stylesheetsLoaded" | "commit" | "load";
@@ -172,13 +173,6 @@ function stylesheetsState(snapshot: DocumentSnapshot | undefined): StylesheetsSt
     : "pending";
 }
 
-function within<T>(work: Promise<T>, milliseconds: number): Promise<T | undefined> {
-  return Promise.race([
-    work.catch(() => undefined),
-    new Promise<undefined>((resolve) => setTimeout(resolve, Math.max(1, milliseconds))),
-  ]);
-}
-
 const watchedPages = new WeakSet<Page>();
 
 async function watchStylesheets(page: Page): Promise<void> {
@@ -195,7 +189,8 @@ async function untilStylesheetsLoaded(
     new Error(`${pageDidNotBecomeReady}: ${why} The page said: ${said.join(" | ") || "nothing"}`);
   let snapshot: DocumentSnapshot | undefined;
   for (;;) {
-    snapshot = (await within(snapshotOfDocument(page), deadline - Date.now())) ?? snapshot;
+    snapshot =
+      (await lateRead(snapshotOfDocument(page), Math.max(1, deadline - Date.now()))) ?? snapshot;
     const state = stylesheetsState(snapshot);
     if (state === "settled") return;
     if (state !== "pending") throw failure(state.failure);

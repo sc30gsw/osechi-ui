@@ -1,15 +1,33 @@
 import { expect, test } from "vite-plus/test";
-import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
+import { type RovingStep, stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 
 type Layout = { vertical: boolean; rightToLeft: boolean; loop: boolean };
 
-type Step = ReturnType<typeof stepPastDisabled>;
+type Step = RovingStep;
+
+function sameStep(step: Step, expected: Step): boolean {
+  switch (step.handled) {
+    case false:
+      return expected.handled === false;
+    case true:
+      return expected.handled === true && step.to === expected.to;
+    default: {
+      const exhaustive: never = step;
+      return exhaustive;
+    }
+  }
+}
 
 function tabsStep(disabled: readonly boolean[], from: number, key: string, layout: Layout): Step {
   return stepPastDisabled(disabled, from, key, layout, "disabledTarget");
 }
 
-function accordionStep(disabled: readonly boolean[], from: number, key: string, loop: boolean) {
+function accordionStep(
+  disabled: readonly boolean[],
+  from: number,
+  key: string,
+  loop: boolean,
+): Step {
   return stepPastDisabled(
     disabled,
     from,
@@ -69,7 +87,12 @@ function tabsExpected(list: readonly boolean[], from: number, key: string, layou
   return { handled: true, to: firstEnabled(list, visits, from) };
 }
 
-function accordionExpected(list: readonly boolean[], from: number, key: string, loop: boolean) {
+function accordionExpected(
+  list: readonly boolean[],
+  from: number,
+  key: string,
+  loop: boolean,
+): Step {
   const visits = visitsOf(list.length, from, key, { vertical: true, rightToLeft: false, loop });
   if (visits === undefined || list.length === 0) return { handled: false };
   return { handled: true, to: firstEnabled(list, visits, from) };
@@ -105,9 +128,7 @@ test(
       ),
     );
 
-    expect(
-      answers.filter(({ step, expected }) => JSON.stringify(step) !== JSON.stringify(expected)),
-    ).toEqual([]);
+    expect(answers.filter(({ step, expected }) => !sameStep(step, expected))).toEqual([]);
     expect(answers.length).toBe(16_640);
     expect(answers.filter(({ step }) => step.handled).length).toBe(3880);
   },
@@ -132,9 +153,7 @@ test(
       ),
     );
 
-    expect(
-      answers.filter(({ step, expected }) => JSON.stringify(step) !== JSON.stringify(expected)),
-    ).toEqual([]);
+    expect(answers.filter(({ step, expected }) => !sameStep(step, expected))).toEqual([]);
     expect(answers.length).toBe(4160);
     expect(answers.filter(({ step }) => step.handled).length).toBe(2064);
   },

@@ -29,7 +29,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
-import { stepPastDisabled } from "#/src/roving-step.ts";
+import { stepOverDisabled } from "#/src/step-over-disabled.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -163,20 +163,15 @@ export function Accordion(rawProps: AccordionProps) {
       if (props.value !== undefined) sdk.cancel();
     },
   }));
-  const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const controls = controlsBeside(event.currentTarget);
-    const step = stepPastDisabled(
-      controls.map((each) => each.matches(":disabled")),
-      controls.indexOf(event.currentTarget),
-      event.key,
-      { vertical: true, rightToLeft: false, loop: props.loop },
-      "everyMove",
-    );
-    if (!step.handled) return;
-    event.preventDefault();
-    controls[step.to]?.focus();
-  };
+  const steps = stepOverDisabled({
+    items: controlSelector,
+    loop: () => props.loop,
+    claims: "everyMove",
+    disabled: ":disabled",
+    itemsOf: controlsBeside,
+    layoutOf: () => ({ vertical: true, rightToLeft: false }),
+    leavePrevented: false,
+  });
   createEffect(
     () => openListOf(value()),
     (open) => {
@@ -238,7 +233,7 @@ export function Accordion(rawProps: AccordionProps) {
           },
           keepMounted: () => props.keepMounted,
           keepMountedMode: () => props.keepMountedMode,
-          onKeyDown,
+          onKeyDown: steps.onKeyDown,
           carried: carrierOf("Accordion", props, theme, { passesUnstyled: false }),
         }}
       >

@@ -1,12 +1,12 @@
 import { getOwner, onCleanup } from "solid-js";
 import { type Timing, timingAfter, type TimingEvent } from "#/src/internal-timing.ts";
 
-export type Lifetime = {
+type Lifetime = {
   readonly disposed: () => boolean;
   readonly watch: (stop: () => void) => void;
 };
 
-export type TimingHost<State extends { readonly timing: Timing }> = {
+type TimingHost<State extends { readonly timing: Timing }> = {
   readonly read: () => State;
   readonly published: () => State;
   readonly stage: (patch: { timing: Timing }) => void;

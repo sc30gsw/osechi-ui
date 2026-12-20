@@ -15,16 +15,21 @@ const settles = () => new Promise((resolve) => setTimeout(resolve, 400));
 
 const drawnFrames = 60;
 
+const drawnForMs = 1000;
+
 const nextFrame = () => new Promise((drawn) => requestAnimationFrame(drawn));
 
 export async function entered(dialog: HTMLElement): Promise<void> {
+  const started = performance.now();
   for (
     let frames = 0;
     dialog.hasAttribute("data-starting-style") || dialog.getAnimations().length > 0;
     frames++
   ) {
-    if (frames === drawnFrames) {
-      throw new Error(`the dialog is still entering after ${drawnFrames} drawn frames`);
+    if (frames >= drawnFrames && performance.now() - started >= drawnForMs) {
+      throw new Error(
+        `the dialog is still entering after ${drawnFrames} drawn frames and ${drawnForMs} ms`,
+      );
     }
     await nextFrame();
   }

@@ -1,3 +1,4 @@
+import { drawnUntil } from "../../packages/core/drawn-until.ts";
 import { expect, fn, type Mock, userEvent, waitFor, within } from "storybook/test";
 
 type Canvas = ReturnType<typeof within>;
@@ -13,21 +14,11 @@ export const opener = "Open settings";
 
 const settles = () => new Promise((resolve) => setTimeout(resolve, 400));
 
-const drawnFrames = 60;
-
-const nextFrame = () => new Promise((drawn) => requestAnimationFrame(drawn));
-
 export async function entered(dialog: HTMLElement): Promise<void> {
-  for (
-    let frames = 0;
-    dialog.hasAttribute("data-starting-style") || dialog.getAnimations().length > 0;
-    frames++
-  ) {
-    if (frames === drawnFrames) {
-      throw new Error(`the dialog is still entering after ${drawnFrames} drawn frames`);
-    }
-    await nextFrame();
-  }
+  await drawnUntil(
+    () => !dialog.hasAttribute("data-starting-style") && dialog.getAnimations().length === 0,
+    "the dialog is still entering",
+  );
 }
 
 const pageScrollLocked = () =>

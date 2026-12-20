@@ -83,6 +83,8 @@ export const handledKeys = [
   "style",
   "component",
   "renderRoot",
+  "wrappedThemeClasses",
+  "wrappedThemeStyles",
   ...stylesApiPropKeys,
   ...stylePropKeys,
 ] as const;

@@ -150,3 +150,59 @@ test("a consumer's styles, vars and classes on Accordion beat a theme entry for 
     "--carried": "accordion",
   });
 });
+
+test("a theme entry for ModalContent beats a theme entry for Modal on the content", () => {
+  const html = under(
+    {
+      components: {
+        Modal: {
+          classes: { content: "theme-modal" },
+          styles: { content: { color: "red", "--from": "modal" } },
+          vars: () => ({ content: { "--carried": "modal" } }),
+        },
+        ModalContent: {
+          classes: { root: "theme-content" },
+          styles: { root: { color: "blue", "--from": "content" } },
+          vars: () => ({ root: { "--carried": "content" } }),
+        },
+      },
+    },
+    () => createComponent(library.Modal, { opened: true, label: "Label", children: "Body" }),
+  );
+
+  expect(classesOn(html, "osechi-ModalContent-root")).toContain("theme-modal");
+  expect(classesOn(html, "osechi-ModalContent-root")).toContain("theme-content");
+  expect(styleOf(html, "osechi-ModalContent-root")).toMatchObject({
+    color: "blue",
+    "--from": "content",
+    "--carried": "content",
+  });
+});
+
+test("a theme entry for InputLabel beats a theme entry for TextInput on the label", () => {
+  const html = under(
+    {
+      components: {
+        TextInput: {
+          classes: { label: "theme-text" },
+          styles: { label: { color: "red", "--from": "text" } },
+          vars: () => ({ label: { "--carried": "text" } }),
+        },
+        InputLabel: {
+          classes: { root: "theme-label" },
+          styles: { root: { color: "blue", "--from": "label" } },
+          vars: () => ({ root: { "--carried": "label" } }),
+        },
+      },
+    },
+    () => createComponent(library.TextInput, { label: "Name" }),
+  );
+
+  expect(classesOn(html, "osechi-InputLabel-root")).toContain("theme-text");
+  expect(classesOn(html, "osechi-InputLabel-root")).toContain("theme-label");
+  expect(styleOf(html, "osechi-InputLabel-root")).toMatchObject({
+    color: "blue",
+    "--from": "label",
+    "--carried": "label",
+  });
+});

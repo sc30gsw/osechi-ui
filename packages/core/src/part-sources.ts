@@ -24,6 +24,9 @@ type Source = {
   readonly theme: () => OsechiTheme;
 };
 
+export const wrappedThemeClasses = "wrappedThemeClasses";
+export const wrappedThemeStyles = "wrappedThemeStyles";
+
 function compiledClass(style: CompiledPart): string {
   return Object.entries(style)
     .filter(([key, value]) => key !== "$$css" && typeof value === "string")
@@ -56,17 +59,50 @@ function givenStyle({ styling, props, part, theme }: Source): JSX.CSSProperties 
   };
 }
 
-function sourcesOf(
+function wrappedOf(given: object): Given | undefined {
+  const classes = Reflect.get(given, wrappedThemeClasses);
+  const styles = Reflect.get(given, wrappedThemeStyles);
+  return classes === undefined && styles === undefined ? undefined : { classes, styles };
+}
+
+function wrappedThemeSource(
+  given: object,
+  part: string,
+  theme: () => OsechiTheme,
+): Source | undefined {
+  const wrapped = wrappedOf(given);
+  return wrapped === undefined ? undefined : givenSource(wrapped, part, theme);
+}
+
+function themeSourcesOf(
   { component, props, theme, carried }: PartStyling,
   name: string,
 ): readonly Source[] {
   const as = carriedAs(carried(), name);
+  const wrapped =
+    as === undefined
+      ? wrappedThemeSource(props, name, theme)
+      : wrappedThemeSource(as.from, as.as, as.theme);
+  const own = themeSource(component, name, props, theme);
+  return as === undefined
+    ? [own, ...(wrapped === undefined ? [] : [wrapped])]
+    : [
+        themeSource(as.component, as.as, as.from, as.theme),
+        ...(wrapped === undefined ? [] : [wrapped]),
+        own,
+      ];
+}
+
+function givenSourcesOf({ props, theme, carried }: PartStyling, name: string): readonly Source[] {
+  const as = carriedAs(carried(), name);
   return [
-    ...(as === undefined ? [] : [themeSource(as.component, as.as, as.from, as.theme)]),
-    themeSource(component, name, props, theme),
     ...(as === undefined ? [] : [givenSource(as.from, as.as, as.theme)]),
     givenSource(props, name, theme),
   ];
+}
+
+function sourcesOf(styling: PartStyling, name: string): readonly Source[] {
+  return [...themeSourcesOf(styling, name), ...givenSourcesOf(styling, name)];
 }
 
 export function givenPartStyle(
@@ -77,8 +113,24 @@ export function givenPartStyle(
   return givenStyle(givenSource(given, part, theme));
 }
 
-export function sourceClasses(styling: PartStyling, name: string): JSX.ClassValue {
+function sourceClasses(styling: PartStyling, name: string): JSX.ClassValue {
   return sourcesOf(styling, name).map(givenClass);
+}
+
+export function themeClasses(styling: PartStyling, name: string): JSX.ClassValue {
+  return themeSourcesOf(styling, name).map(givenClass);
+}
+
+export function consumerClasses(styling: PartStyling, name: string): JSX.ClassValue {
+  return givenSourcesOf(styling, name).map(givenClass);
+}
+
+export function themeStyle(styling: PartStyling, name: string): JSX.CSSProperties {
+  return inOrder(themeSourcesOf(styling, name).map(givenStyle));
+}
+
+export function consumerStyle(styling: PartStyling, name: string): JSX.CSSProperties {
+  return inOrder(givenSourcesOf(styling, name).map(givenStyle));
 }
 
 export function partClass(styling: PartStyling, name: string): JSX.ClassValue {

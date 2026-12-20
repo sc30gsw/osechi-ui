@@ -72,6 +72,13 @@ export type { CompiledPart } from "#/src/part-sources.ts";
 
 export const rootPart = "root";
 
+export function componentOf(props: {
+  readonly component?: unknown;
+  readonly renderRoot?: unknown;
+}): unknown {
+  return isGiven(props.renderRoot) ? undefined : props.component;
+}
+
 type Part = {
   readonly class: JSX.ClassValue;
   readonly style: Style | undefined;
@@ -268,8 +275,7 @@ export function createParts(
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest)];
   const wraps = options?.wraps;
-  const rootIsGivenAFunction = () =>
-    !isGiven(props.renderRoot) && typeof props.component === "function";
+  const rootIsGivenAFunction = () => typeof componentOf(props) === "function";
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
   const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
   const stylesApi = merge(

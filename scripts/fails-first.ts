@@ -19,7 +19,10 @@ type Plan =
 
 export type RunPlan = Extract<Plan, { kind: "run" }>;
 
-export type Finding = { readonly kind: "held" | "skipped" | "flagged"; readonly line: string };
+export type Finding = {
+  readonly kind: "held" | "skipped" | "flagged" | "unjudged";
+  readonly line: string;
+};
 
 export const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const stories = "apps/storybook/src/**/*.stories.tsx";
@@ -68,6 +71,30 @@ function flaggedWithOutput(line: string, observed: Observed): Finding {
   return { kind: "flagged", line: withOutputTail(line, observed) };
 }
 
+const reasonLength = 300;
+
+function firstLineOf(text: string): string {
+  return text.split("\n").find((line) => line.trim().length > 0) ?? "";
+}
+
+function inParentheses(line: string): string {
+  return line.trim().length === 0 ? "" : ` (${line.trim().slice(0, reasonLength)})`;
+}
+
+function reasonOf({ messages }: ObservedTest): string {
+  return inParentheses(firstLineOf(messages[0] ?? ""));
+}
+
+function cannotJudge(named: string, because: string, where: string, observed: Observed): Finding {
+  return {
+    kind: "unjudged",
+    line: withOutputTail(
+      `${named}: cannot judge it, because ${because} ${where}, so nothing shows the tests fail without the fix.`,
+      observed,
+    ),
+  };
+}
+
 function unjudgeable(
   named: string,
   plan: RunPlan,
@@ -80,22 +107,18 @@ function unjudgeable(
   const nothingRan = ranIn(plan, observed).length === 0;
   if (!stopped && !nothingRan) return undefined;
   const what = stopped
-    ? `the run of its ${files} ${describeEnd(end)}`
+    ? `the run of its ${files} ${describeEnd(end)}${end.kind === "infrastructureFailed" ? inParentheses(firstLineOf(observed.output)) : ""}`
     : end.code === 0
       ? `Vitest ran none of its ${files}`
       : `the run of its ${files} errored before any test ran`;
-  return flaggedWithOutput(
-    `${named}: ${what} ${where}, so nothing shows the tests fail without the fix.`,
-    observed,
-  );
+  return cannotJudge(named, what, where, observed);
 }
 
-const reasonLength = 300;
-
-function reasonOf({ messages }: ObservedTest): string {
-  const [first = ""] = messages;
-  const [line = ""] = first.trim().split("\n");
-  return line.length === 0 ? "" : ` (${line.slice(0, reasonLength)})`;
+function unloadedAtCommit(named: string, plan: RunPlan, atCommit: Observed): Finding | undefined {
+  const unloaded = ranIn(plan, atCommit).filter(({ collectionError }) => collectionError === true);
+  if (unloaded.length === 0) return undefined;
+  const files = unloaded.map((test) => `${test.file} cannot load${reasonOf(test)}`);
+  return cannotJudge(named, files.join(", and "), "at the commit", atCommit);
 }
 
 function failureAtCommit(plan: RunPlan, observed: Observed): string {
@@ -137,7 +160,8 @@ export function commitFindingOf(
       line: `${named}: skipped, because Vitest runs none of its ${testsIn(plan)}.`,
     };
   }
-  const unjudged = unjudgeable(named, plan, "at the commit", atCommit);
+  const unjudged =
+    unjudgeable(named, plan, "at the commit", atCommit) ?? unloadedAtCommit(named, plan, atCommit);
   if (unjudged !== undefined) return unjudged;
   if (!passed) {
     return flaggedWithOutput(`${named}: ${failureAtCommit(plan, atCommit)}`, atCommit);

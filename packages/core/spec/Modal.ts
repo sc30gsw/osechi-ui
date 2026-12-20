@@ -627,6 +627,19 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a transitionProps that names only a callback keeps the default transition and its 200ms duration",
+      about: "prop transitionProps",
+      fixture: modal({ transitionProps: { onEntered: () => undefined } }),
+      assert: ({ at }) => {
+        const content = at({ part: "content" });
+        expect(computed(content, "transition-property"), "the content's properties").toBe(
+          "opacity, transform",
+        );
+        expect(computed(content, "transition-duration"), "the content's duration").toBe("0.2s");
+      },
+      status: "holds",
+    },
+    {
       says: "opening calls onEnterTransitionEnd once, after the enter transition has run",
       about: "prop onEnterTransitionEnd",
       fixture: timed(false, opensEnds),

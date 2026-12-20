@@ -58,7 +58,7 @@ export function tokensPerScheme(css: string, defaultScheme: keyof SchemeValues):
     const values = schemeValues(declaration.value);
     if (problem !== undefined || values === undefined) {
       throw new Error(
-        `${declaration.prop}: its value, ${declaration.value}, ${problem}. The build gives each colour scheme the value a token names for it only from a custom property on ${pageRoot} written light-dark(<light>, <dark>), and lets no other light-dark() reach the stylesheet, since a consumer's build tool may resolve it at ${pageRoot}.`,
+        `${declaration.prop}: its value, ${declaration.value}, ${problem}. Write the token as a custom property on ${pageRoot} as light-dark(<light>, <dark>).`,
       );
     }
     seen.add(declaration.prop);

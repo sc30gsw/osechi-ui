@@ -554,18 +554,7 @@ export function componentPropsOf(entry: string): ComponentProps {
   return libraryOf(entry).props;
 }
 
-const resolvedLibraries = "osechi:resolved-libraries";
-
-function sharedCache<V>(key: string): Map<string, V> {
-  const symbol = Symbol.for(key);
-  const found: unknown = Reflect.get(globalThis, symbol);
-  if (found instanceof Map) return found;
-  const made = new Map<string, V>();
-  Reflect.set(globalThis, symbol, made);
-  return made;
-}
-
-const resolved = sharedCache<Library>(resolvedLibraries);
+const resolved = new Map<string, Library>();
 
 function resolvedLibrary(entry: string): Library {
   const library = resolved.get(entry) ?? libraryOf(entry);

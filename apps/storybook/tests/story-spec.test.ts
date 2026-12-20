@@ -1,6 +1,8 @@
+import { join } from "node:path";
 import type { StoryIndexEntry } from "storybook/internal/types";
 import { beforeAll, expect, inject, test } from "vite-plus/test";
 import type { Option } from "../../../scripts/component-props.ts";
+import { repositoryRoot } from "../../../scripts/repository.ts";
 import { type RecordedStory, recordedStories } from "#/story-records-command.ts";
 import {
   openSpecProgram,
@@ -8,7 +10,6 @@ import {
   type SpecProp,
 } from "../../../scripts/component-spec.ts";
 import { storyFileOf, storyIndex } from "#/tests/support/stories.ts";
-import { modalLookStories } from "#/modal-plays.ts";
 
 type Holder = { readonly kind: "component"; readonly name: string } | { readonly kind: "shared" };
 type Held = { readonly holder: Holder; readonly prop: SpecProp };
@@ -105,21 +106,34 @@ test("every indexed story ran again in Chromium, in the light scheme, with each 
   expect(unsubstituted).toEqual([]);
 });
 
-test("every story file that exports the look stories modalLookStories builds gives each of them the play-fn tag in Storybook's index", () => {
-  const names = new Set<string>(Object.keys(modalLookStories()));
-  const look = [...Map.groupBy(stories, storyFileOf).values()]
-    .filter((file) =>
-      [...names].every((name) => file.some(({ exportName }) => exportName === name)),
-    )
-    .flatMap((file) => file.filter(({ exportName }) => names.has(exportName ?? "")));
-  const untagged = look
+function playOf(story: unknown): unknown {
+  if (typeof story !== "object" || story === null) return undefined;
+  return Reflect.get(story, "play");
+}
+
+test("every indexed story whose module gives it a play function carries the play-fn tag in Storybook's index", async () => {
+  const modules = new Map<string, Record<string, unknown>>();
+  const withPlay: StoryIndexEntry[] = [];
+  for (const story of stories) {
+    const file = storyFileOf(story);
+    let module = modules.get(file);
+    if (module === undefined) {
+      module = (await import(join(repositoryRoot, file))) as Record<string, unknown>;
+      modules.set(file, module);
+    }
+    const exported = story.exportName === undefined ? undefined : module[story.exportName];
+    if (typeof playOf(exported) === "function" || typeof playOf(module.default) === "function") {
+      withPlay.push(story);
+    }
+  }
+  const untagged = withPlay
     .filter(({ tags = [] }) => !tags.includes(playFunctionTag))
     .map(
       ({ id }) =>
         `${id}: its play function runs, but Storybook's index gives it no ${playFunctionTag} tag, because the index reads play only from the object literal a story file exports. Export the story as an object literal that names play.`,
     );
 
-  expect(look.length).toBeGreaterThan(0);
+  expect(withPlay.length).toBeGreaterThan(0);
   expect(untagged, untagged.join("\n")).toEqual([]);
 });
 

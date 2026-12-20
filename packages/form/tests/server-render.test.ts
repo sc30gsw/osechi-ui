@@ -1,6 +1,32 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import { createField, createForm, createFormActions, createFormContext } from "#/src/index.ts";
+import {
+  createField,
+  createForm,
+  createFormActions,
+  createFormContext,
+  type FormActions,
+} from "#/src/index.ts";
+
+const everyAction = {
+  setFieldValue: true,
+  setValues: true,
+  setInitialValues: true,
+  setErrors: true,
+  setFieldError: true,
+  clearFieldError: true,
+  clearErrors: true,
+  reset: true,
+  validate: true,
+  validateField: true,
+  reorderListItem: true,
+  removeListItem: true,
+  insertListItem: true,
+  setDirty: true,
+  setTouched: true,
+  resetDirty: true,
+  resetTouched: true,
+} satisfies Record<keyof FormActions<object>, true>;
 
 const browserResources = [
   "window",
@@ -203,13 +229,9 @@ test(
             blur: typeof props.onBlur,
           };
           const form = createNamedForm({ name: "profile", initialValues: { name: "Grace" } });
-          rendered.actions = [
-            ...new Set(
-              Object.values(createFormActions<{ name: string }>("profile")).map(
-                (member) => typeof member,
-              ),
-            ),
-          ];
+          rendered.actions = Object.entries(createFormActions<{ name: string }>("profile")).map(
+            ([action, member]) => `${action}: ${typeof member}`,
+          );
           return [
             String(props.value),
             createComponent(FormProvider, {
@@ -235,6 +257,10 @@ test(
       blur: "function",
     });
     expect(rendered.named).toStrictEqual({ value: "Grace", path: "profile-name", node: null });
-    expect(rendered.actions).toStrictEqual(["function"]);
+    expect(rendered.actions.toSorted()).toStrictEqual(
+      Object.keys(everyAction)
+        .map((action) => `${action}: function`)
+        .toSorted(),
+    );
   },
 );

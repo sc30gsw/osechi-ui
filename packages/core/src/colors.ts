@@ -89,7 +89,7 @@ function parsedOrWarned(
   if (parsed === undefined && color !== undefined) {
     warnInTheBrowserDuringDevelopment(
       () =>
-        `color=${JSON.stringify(color)} is neither a palette, a palette's shade such as "red.6", nor a CSS colour, so ${instead}.`,
+        `color=${JSON.stringify(color)} is neither a palette, a palette's shade such as "red.6", nor a CSS colour. ${instead}.`,
     );
   }
   return parsed;
@@ -122,7 +122,7 @@ export function resolveColor(
 ): Resolved {
   const isPaletteName = isPaletteOf(theme);
   const resolved = classesOf(
-    parsedOrWarned(props.color, `the component takes the ${defaultPalette} palette`, isPaletteName),
+    parsedOrWarned(props.color, `The component takes the ${defaultPalette} palette`, isPaletteName),
   );
   return {
     classes: withoutContrast(props.autoContrast, theme)
@@ -148,7 +148,7 @@ function resolveFilled(
   theme: OsechiTheme,
 ): Resolved {
   if (option.unless?.()) return nothingResolved;
-  const parsed = parsedOrWarned(props.color, "the component writes no colour", isPaletteOf(theme));
+  const parsed = parsedOrWarned(props.color, "The component writes no colour", isPaletteOf(theme));
   if (parsed === undefined) return nothingResolved;
   const resolved = classesOf(parsed);
   const { color, text } = option.filled;

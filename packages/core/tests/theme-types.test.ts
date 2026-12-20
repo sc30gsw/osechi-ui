@@ -1,6 +1,19 @@
 import { expectTypeOf, test } from "vite-plus/test";
 import type { JSX } from "@solidjs/web";
-import type { Button, OsechiTheme, Tabs, TabsTab } from "#/src/index.ts";
+import type {
+  Accordion,
+  AccordionControl,
+  AccordionPanelProps,
+  AccordionProps,
+  Button,
+  ButtonProps,
+  CollapseProps,
+  OsechiTheme,
+  Tabs,
+  TabsIndicatorProps,
+  TabsTab,
+  TabsTabProps,
+} from "#/src/index.ts";
 
 type Entries = NonNullable<OsechiTheme["components"]>;
 type DefaultsOf<Name extends keyof Entries> = NonNullable<
@@ -54,4 +67,43 @@ test("a theme's defaultProps and withProps take no element, and still take a fun
   expectTypeOf<FixedBy<typeof TabsTab>>().not.toHaveProperty("leftSection");
   expectTypeOf<{ onClick: typeof onClick }>().toExtend<DefaultsOf<"Button">>();
   expectTypeOf<{ onClick: typeof onClick }>().toExtend<FixedBy<typeof TabsTab>>();
+  expectTypeOf<DefaultsOf<"Accordion">>().toHaveProperty("chevron");
+  expectTypeOf<FixedBy<typeof Accordion>>().toHaveProperty("chevron");
+  expectTypeOf<DefaultsOf<"AccordionControl">>().not.toHaveProperty("chevron");
+  expectTypeOf<FixedBy<typeof AccordionControl>>().not.toHaveProperty("chevron");
+});
+
+type ReceivedBy<Form> = Form extends (theme: never, props: infer Props) => unknown ? Props : never;
+
+test("the function form of classes and styles receives the props that hold no element", () => {
+  type Button = ReceivedBy<NonNullable<ButtonProps["classes"]>>;
+  expectTypeOf<Button>().toHaveProperty("disabled");
+  expectTypeOf<Button>().not.toHaveProperty("children");
+  expectTypeOf<Button>().not.toHaveProperty("leftSection");
+  expectTypeOf<Button>().not.toHaveProperty("rightSection");
+  type Styles = ReceivedBy<NonNullable<ButtonProps["styles"]>>;
+  expectTypeOf<Styles>().not.toHaveProperty("children");
+  type Tab = ReceivedBy<NonNullable<TabsTabProps["classes"]>>;
+  expectTypeOf<Tab>().toHaveProperty("value");
+  expectTypeOf<Tab>().not.toHaveProperty("leftSection");
+});
+
+test("Accordion chevron takes text, a function, null and false", () => {
+  expectTypeOf<string>().toExtend<NonNullable<AccordionProps["chevron"]>>();
+  expectTypeOf<number>().toExtend<NonNullable<AccordionProps["chevron"]>>();
+  expectTypeOf<() => JSX.Element>().toExtend<NonNullable<AccordionProps["chevron"]>>();
+  expectTypeOf<null>().toExtend<AccordionProps["chevron"]>();
+  expectTypeOf<false>().toExtend<AccordionProps["chevron"]>();
+  expectTypeOf<JSX.Element>().not.toExtend<NonNullable<AccordionProps["chevron"]>>();
+});
+
+test("the root of a part whose behaviour writes its style takes no style string", () => {
+  type StyleOf<Props extends { style?: unknown }> = NonNullable<Props["style"]>;
+  expectTypeOf<string>().toExtend<StyleOf<ButtonProps>>();
+  expectTypeOf<string>().not.toExtend<StyleOf<CollapseProps>>();
+  expectTypeOf<string>().not.toExtend<StyleOf<AccordionPanelProps>>();
+  expectTypeOf<string>().not.toExtend<StyleOf<TabsIndicatorProps>>();
+  expectTypeOf<readonly [string]>().not.toExtend<StyleOf<CollapseProps>>();
+  expectTypeOf<{ color: string }>().toExtend<StyleOf<CollapseProps>>();
+  expectTypeOf<() => { color: string }>().toExtend<StyleOf<CollapseProps>>();
 });

@@ -29,17 +29,25 @@ export const Grown: Story = {
   args: { grow: true },
 };
 
-export const EveryWrap: Story = everyValueOf(meta, "wrap", {
+const everyWrap = everyValueOf(meta, "wrap", {
   within: { "flex-wrap": "wrap-reverse" },
   alike: keywordGroupsOfAPropertyNotInherited("nowrap", "wrap-reverse", "wrap"),
 });
+export const EveryWrap: Story = { ...everyWrap, play: everyWrap.play };
 
 export const KeptToItsShare: Story = {
   args: { grow: true, preventGrowOverflow: true, justify: "center", align: "flex-end" },
 };
 
-export const EveryGrow: Story = everyValueOf(meta, "grow");
+export const EveryGrow: Story = {
+  ...everyValueOf(meta, "grow"),
+  play: everyValueOf(meta, "grow").play,
+};
 
-export const EveryPreventGrowOverflow: Story = everyValueOf(meta, "preventGrowOverflow", {
+const everyPreventGrowOverflow = everyValueOf(meta, "preventGrowOverflow", {
   args: { grow: true },
 });
+export const EveryPreventGrowOverflow: Story = {
+  ...everyPreventGrowOverflow,
+  play: everyPreventGrowOverflow.play,
+};

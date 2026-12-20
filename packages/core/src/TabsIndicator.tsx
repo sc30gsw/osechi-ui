@@ -6,6 +6,7 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
+  type ObjectStyled,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -75,7 +76,7 @@ const styles = stylex.create({
   },
 });
 
-export type TabsIndicatorProps = ElementProps<"span", typeof styles>;
+export type TabsIndicatorProps = ElementProps<"span", typeof styles, ObjectStyled>;
 
 const defaults = defaultsOf<TabsIndicatorProps>("TabsIndicator")({});
 
@@ -86,7 +87,7 @@ export function TabsIndicator(rawProps: TabsIndicatorProps) {
   onSettled(() => tabs.indicate());
   const { root } = tabs.behaviour.bind(
     createParts("TabsIndicator", styles, props, {
-      keep: ["children"],
+      keep: ["style", "children"],
       sdkWritesStyle: true,
       mod: tabs.look,
     }),

@@ -6,6 +6,7 @@ import { engineWait } from "#/tests/support/dom.ts";
 import {
   applied,
   engineResizedBy,
+  holdSettleTimersPastTheClock,
   scrolledDownATallPage,
   stubbedScroll,
   testViewport,
@@ -57,6 +58,20 @@ test("scrolls are ignored from a resize until it settles, one just before that i
 });
 
 test("a scroll the drive sends just after the engine resized the page reaches the fold, because the drive waits out the resize's settle", async () => {
+  const scroll = stubbedScroll(0);
+  const seen = moves();
+
+  await engineResizedBy(() => page.viewport(500, 400));
+  onTestFinished(() =>
+    engineResizedBy(() => page.viewport(testViewport.width, testViewport.height)),
+  );
+  await scroll.to(40);
+  await applied();
+  expect(seen()).toEqual([{ from: 0, to: 40 }]);
+});
+
+test("a scroll the drive sends after the engine resized the page still reaches the fold when the settle timer runs after the clock", async () => {
+  holdSettleTimersPastTheClock();
   const scroll = stubbedScroll(0);
   const seen = moves();
 

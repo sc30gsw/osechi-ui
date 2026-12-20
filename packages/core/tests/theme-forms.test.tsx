@@ -187,6 +187,39 @@ test("a Box whose component is a function gives it no classes or styles when non
   expect(received).toEqual([[undefined, undefined]]);
 });
 
+test("a Box whose component is a function calls the consumer's styles and vars once each time that function reads its styles", () => {
+  const calls = { styles: 0, vars: 0 };
+  const read: unknown[] = [];
+  rendered(() =>
+    createComponent(library.Box<(props: object) => JSX.Element>, {
+      styles: () => {
+        calls.styles += 1;
+        return { root: { color: "red" }, label: { color: "blue" }, section: { margin: 0 } };
+      },
+      vars: () => {
+        calls.vars += 1;
+        return { root: { "--a": "1" }, inner: { "--b": "2" } };
+      },
+      component: (props: object) => {
+        const before = { ...calls };
+        read.push(Reflect.get(props, "styles"));
+        read.push({ styles: calls.styles - before.styles, vars: calls.vars - before.vars });
+        return "";
+      },
+    }),
+  );
+
+  expect(read).toEqual([
+    {
+      root: { color: "red", "--a": "1" },
+      label: { color: "blue" },
+      section: { margin: 0 },
+      inner: { "--b": "2" },
+    },
+    { styles: 1, vars: 1 },
+  ]);
+});
+
 test("a Grid's classes function for col receives the Grid's theme on each Grid.Col, not the nearest provider's", () => {
   const seen: unknown[] = [];
   rendered(

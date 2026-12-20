@@ -17,6 +17,21 @@ import {
 } from "#/packages/core/src/input-states.ts";
 import { isCovered, stackAfter, topOf } from "#/packages/core/src/modal-stack.ts";
 import { callsOnClose, mountsContent } from "#/packages/core/src/modal-states.ts";
+import {
+  heldColorScheme,
+  nestedScheme,
+  schemeChangeAccepted,
+  writtenColorScheme,
+  type HeldColorScheme,
+  type WrittenColorScheme,
+} from "#/packages/core/src/color-scheme-states.ts";
+import {
+  classOnThePart,
+  hearsHandler,
+  idOnThePart,
+  idToldTheSdk,
+  stopsDispatch,
+} from "#/packages/core/src/seam-states.ts";
 import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
 import { movementKeys, stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { reachesTheApp } from "#/packages/core/src/tabs-request.ts";
@@ -810,6 +825,146 @@ export function focusReturnSuccessors(vars: Vars): Successor[] {
     {
       label: "close",
       to: { ...vars, closed: true, returned: returnsFocus(at, () => shouldReturnFocus) },
+    },
+  ];
+}
+
+const seamPlaces = ["consumer", "component", "sdk"] as const;
+
+function seamId(value: string): string | undefined {
+  return value === "none" ? undefined : value;
+}
+
+function seamShown(value: unknown): string {
+  if (value === undefined) return "none";
+  if (typeof value === "string") return value;
+  throw new Error(`a seam id or class is not a string: ${typeof value}`);
+}
+
+function seamClick(vars: Vars, place: (typeof seamPlaces)[number], where: string): string {
+  if (place === "consumer") return stringIn(vars.styledClick, where);
+  if (place === "component") return stringIn(vars.componentClick, where);
+  return stringIn(vars.sdkClick, where);
+}
+
+function seamRan(vars: Vars, where: string): string[] {
+  const heard: string[] = [];
+  let prevented = booleanIn(vars.alreadyPrevented, where);
+  let stopped = false;
+  for (const place of seamPlaces) {
+    if (!hearsHandler(place === "sdk", prevented, stopped)) continue;
+    const click = seamClick(vars, place, where);
+    if (click === "none") continue;
+    heard.push(place);
+    const after = click === "prevent";
+    stopped = stopsDispatch(prevented, after);
+    if (after) prevented = true;
+  }
+  return heard;
+}
+
+export function seamSuccessors(vars: Vars): Successor[] {
+  const where = "Seam";
+  if (booleanIn(vars.decided, where)) return [];
+  const styled = seamId(stringIn(vars.styledId, where));
+  const component = seamId(stringIn(vars.componentId, where));
+  const sdk = seamId(stringIn(vars.sdkId, where));
+  return [
+    {
+      label: "bind",
+      to: {
+        ...vars,
+        decided: true,
+        toldId: seamShown(idToldTheSdk(styled, component)),
+        partId: seamShown(idOnThePart(styled, component, sdk)),
+        class: seamShown(classOnThePart("ours")),
+        ran: seamRan(vars, where),
+      },
+    },
+  ];
+}
+
+function schemeOrNone(value: string): HeldColorScheme | undefined {
+  if (value === "none") return undefined;
+  if (value === "light" || value === "dark" || value === "auto") return value;
+  throw new Error(`${value} is no colour scheme.`);
+}
+
+function forceOrNone(value: string): WrittenColorScheme | undefined {
+  if (value === "none") return undefined;
+  if (value === "light" || value === "dark") return value;
+  throw new Error(`${value} is no forced colour scheme.`);
+}
+
+function shownScheme(
+  force: WrittenColorScheme | undefined,
+  stored: HeldColorScheme | undefined,
+  fallback: HeldColorScheme,
+  prefersDark: boolean,
+): WrittenColorScheme {
+  return writtenColorScheme(heldColorScheme(force, stored, fallback), prefersDark);
+}
+
+export function colorSchemeSuccessors(vars: Vars): Successor[] {
+  const where = "ColorScheme";
+  const fallback = schemeOrNone(stringIn(vars.default, where));
+  if (fallback === undefined) throw new Error(`${where}: the default scheme is none.`);
+  const stored = schemeOrNone(stringIn(vars.stored, where));
+  const force = forceOrNone(stringIn(vars.force, where));
+  const prefersDark = booleanIn(vars.prefersDark, where);
+  const read = booleanIn(vars.read, where);
+  const shown = shownScheme(force, stored, fallback, prefersDark);
+  const writeIfRead = (
+    nextForce: WrittenColorScheme | undefined,
+    nextStored: HeldColorScheme | undefined,
+    nextPrefers: boolean,
+  ) => (read ? shownScheme(nextForce, nextStored, fallback, nextPrefers) : "none");
+  const accepted = schemeChangeAccepted(force);
+  const after = (label: string, changes: Vars): Successor => ({
+    label,
+    to: { ...vars, ...changes },
+  });
+  return [
+    ...(read
+      ? [after("write", { written: shown })]
+      : [after("readManager", { read: true, written: shown })]),
+    ...(accepted
+      ? [
+          after("setLight", { stored: "light", written: writeIfRead(force, "light", prefersDark) }),
+          after("setDark", { stored: "dark", written: writeIfRead(force, "dark", prefersDark) }),
+          after("setAuto", { stored: "auto", written: writeIfRead(force, "auto", prefersDark) }),
+          after("toggle", {
+            stored: shown === "light" ? "dark" : "light",
+            written: writeIfRead(force, shown === "light" ? "dark" : "light", prefersDark),
+          }),
+          after("clear", { stored: fallback, written: writeIfRead(force, fallback, prefersDark) }),
+        ]
+      : []),
+    after("flip", {
+      prefersDark: !prefersDark,
+      written: writeIfRead(force, stored, !prefersDark),
+    }),
+    after("forceLight", { force: "light", written: writeIfRead("light", stored, prefersDark) }),
+    after("forceDark", { force: "dark", written: writeIfRead("dark", stored, prefersDark) }),
+    after("lift", { force: "none", written: writeIfRead(undefined, stored, prefersDark) }),
+  ];
+}
+
+export function nestedSchemeSuccessors(vars: Vars): Successor[] {
+  const where = "NestedScheme";
+  if (booleanIn(vars.decided, where)) return [];
+  return [
+    {
+      label: "decide",
+      to: {
+        ...vars,
+        decided: true,
+        decision: nestedScheme(
+          booleanIn(vars.inside, where),
+          booleanIn(vars.hasRoot, where),
+          booleanIn(vars.givenScheme, where),
+        ),
+      },
     },
   ];
 }

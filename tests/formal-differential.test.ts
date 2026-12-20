@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { modelledAccordion } from "#/apps/playground/src/sections/accordion-setups.ts";
+import {
+  keptAccordion,
+  modelledAccordion,
+} from "#/apps/playground/src/sections/accordion-setups.ts";
 import { accordionModel, accordionStartOf } from "#/formal/accordion/setups.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { timingAfter } from "#/packages/form/src/internal-timing.ts";
@@ -20,6 +23,9 @@ import {
   modalSuccessors,
   rovingSuccessors,
   stepOverSuccessors,
+  colorSchemeSuccessors,
+  nestedSchemeSuccessors,
+  seamSuccessors,
   transitionStopSuccessors,
   trapStackSuccessors,
   validationTimingSuccessors,
@@ -36,6 +42,9 @@ const modalStack = "formal/modal-stack/ModalStack.tla";
 const modal = "formal/modal/Modal.tla";
 const transitionStop = "formal/transition-stop/TransitionStop.tla";
 const validationTiming = "formal/validation-timing/ValidationTiming.tla";
+const seam = "formal/seam/Seam.tla";
+const colorScheme = "formal/color-scheme/ColorScheme.tla";
+const nestedScheme = "formal/color-scheme/NestedScheme.tla";
 const trapStack = "formal/focus/TrapStack.tla";
 const bringBack = "formal/focus/BringBack.tla";
 const focusReturn = "formal/focus/FocusReturn.tla";
@@ -51,6 +60,9 @@ type Model =
   | typeof modal
   | typeof transitionStop
   | typeof validationTiming
+  | typeof seam
+  | typeof colorScheme
+  | typeof nestedScheme
   | typeof trapStack
   | typeof bringBack
   | typeof focusReturn;
@@ -77,8 +89,8 @@ test.each(reachedStates)(
   },
 );
 
-test("TLC passes ControlledTabs and reaches 1493 states: a list of 2 to 4 tabs, an app that follows or holds, a refused tab or none, a value, the focused tab and the request the app has not heard, whether a user or an agent made it", async () => {
-  expect((await graphOf(controlledTabs)).states.size).toBe(1493);
+test("TLC passes ControlledTabs and reaches 3417 states: a list of 2 to 4 tabs, an app that follows or holds, a refused tab or none, a list that deselects or keeps a tab, a value, the focused tab and the request the app has not heard, whether a user or an agent made it", async () => {
+  expect((await graphOf(controlledTabs)).states.size).toBe(3417);
 });
 
 test(
@@ -126,10 +138,45 @@ test(
 );
 
 test(
+  "a controlled list that deselects lets an agent ask the app for no tab",
+  { tags: ["rule:restated-model-tabs-tied"] },
+  () => {
+    const asked = controlledTabsSuccessors({
+      size: 2,
+      follows: true,
+      refused: null,
+      deselects: true,
+      value: 0,
+      focused: 0,
+      asked: undefined,
+    }).find(({ label }) => label === "agent_none");
+    expect(asked?.to.asked).toBe(null);
+  },
+);
+
+test(
   "the step over model takes, from each state it reaches, the step that stepPastDisabled in packages/core gives, for every list of two to four tabs that has an enabled tab, every starting tab, disabled or not, and every move",
   { tags: ["rule:restated-model-tabs-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(stepOver), stepOver, stepOverSuccessors)).toEqual([]);
+  },
+);
+
+test(
+  "an unhandled step over writes handled false and no destination",
+  { tags: ["rule:restated-model-tabs-tied"] },
+  () => {
+    const [next] = stepOverSuccessors({
+      size: 3,
+      disabled: [],
+      vertical: false,
+      rightToLeft: false,
+      loop: true,
+      from: 0,
+      key: "ArrowRight",
+      stepped: null,
+    });
+    expect(next?.to.stepped).toEqual({ handled: false });
   },
 );
 
@@ -164,6 +211,7 @@ test(
   { tags: ["rule:restated-model-accordion-tied"] },
   () => {
     expect(accordionStartOf(modelledAccordion).size).toBe(3);
+    expect(accordionStartOf(keptAccordion).keepsOne).toBe(true);
     for (const items of [
       modelledAccordion.items.slice(0, 2),
       [...modelledAccordion.items, ...modelledAccordion.items.slice(0, 1)],
@@ -216,7 +264,7 @@ test(
 );
 
 test(
-  "the transition stop model takes, from each state it reaches, the state that the kernel in packages/core/src/transition-stop.ts gives for a mount, a change, a settle and an unmount",
+  "the transition stop model takes, from each state it reaches, the state that the kernel in packages/core/src/transition-stop.ts gives for a mount, a change, a change on the server, a settle and an unmount",
   { tags: ["rule:restated-model-transition-stop-tied"] },
   async () => {
     expect(
@@ -347,5 +395,83 @@ test(
     expect(disagreementsOf(await graphOf(focusReturn), focusReturn, focusReturnSuccessors)).toEqual(
       [],
     );
+  },
+);
+
+test(
+  "TLC passes Seam and reaches 864 states: 432 combinations of the ids and clicks of the consumer, the component and the SDK, with the event already prevented or not, each before and after the part is bound",
+  { tags: ["rule:restated-model-seam-tied"] },
+  async () => {
+    expect((await graphOf(seam)).states.size).toBe(864);
+  },
+);
+
+test(
+  "the seam model takes, from each state it reaches, the id, the class and the handlers that the kernel in packages/core/src/seam-states.ts gives when the part is bound",
+  { tags: ["rule:restated-model-seam-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(seam), seam, seamSuccessors)).toEqual([]);
+  },
+);
+
+test(
+  "TLC refuses the seam model when the SDK hears an event whose default is already prevented, and the model disagrees with a kernel that lets the SDK hear it",
+  { tags: ["rule:restated-model-seam-tied"] },
+  async () => {
+    const hears = "  /\\ ~(isSdk /\\ prevented)";
+    const source = readFileSync(join(repositoryRoot, seam), "utf8");
+    expect(source).toContain(hears);
+    const broken = await runTlc(seam, {
+      source: source.replace(hears, "  /\\ TRUE"),
+    });
+    const sdkHearsPrevented = (vars: Parameters<typeof seamSuccessors>[0]) =>
+      seamSuccessors(vars, (_isSdk, _defaultPrevented, stopped) => !stopped);
+
+    expect(broken.rule).toBe("theSdkNeverHearsAPreventedEvent");
+    expect(disagreementsOf(await graphOf(seam), seam, sdkHearsPrevented)).not.toEqual([]);
+  },
+);
+
+test(
+  "TLC passes ColorScheme and reaches 144 states: the provider unread or read, each default, stored scheme, force and system scheme, and NestedScheme reaches 16 nested decisions",
+  { tags: ["rule:restated-model-color-scheme-tied"] },
+  async () => {
+    expect((await graphOf(colorScheme)).states.size).toBe(144);
+    expect((await graphOf(nestedScheme)).states.size).toBe(16);
+  },
+);
+
+test(
+  "the colour scheme model takes, from each state it reaches, the scheme that the kernel in packages/core/src/color-scheme-states.ts holds and writes, and the nested model takes the decision that kernel gives",
+  { tags: ["rule:restated-model-color-scheme-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(colorScheme), colorScheme, colorSchemeSuccessors)).toEqual(
+      [],
+    );
+    expect(
+      disagreementsOf(await graphOf(nestedScheme), nestedScheme, nestedSchemeSuccessors),
+    ).toEqual([]);
+  },
+);
+
+test(
+  "TLC refuses the colour scheme model when a forced provider still stores a control's set, and the nested model when scheme props without a root pass the outer scheme on",
+  { tags: ["rule:restated-model-color-scheme-tied"] },
+  async () => {
+    const accepted = 'Accepted == force = "none"';
+    const schemeSource = readFileSync(join(repositoryRoot, colorScheme), "utf8");
+    expect(schemeSource).toContain(accepted);
+    const brokenScheme = await runTlc(colorScheme, {
+      source: schemeSource.replace(accepted, "Accepted == TRUE"),
+    });
+    const nested = '  ELSE IF givenScheme THEN "throw"';
+    const nestedSource = readFileSync(join(repositoryRoot, nestedScheme), "utf8");
+    expect(nestedSource).toContain(nested);
+    const brokenNested = await runTlc(nestedScheme, {
+      source: nestedSource.replace(nested, '  ELSE IF givenScheme THEN "pass"'),
+    });
+
+    expect(brokenScheme.rule).toBe("aReadProviderWritesTheComputedScheme");
+    expect(brokenNested.rule).toBe("schemePropsWithoutARootThrow");
   },
 );

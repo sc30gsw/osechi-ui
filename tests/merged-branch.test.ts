@@ -32,7 +32,7 @@ const pushedAfterTheMerge = {
 };
 
 function refusalOf239(pushed: string, mergeCommit = mergeOf239): string {
-  return `Refused: ${mergedBranch} is the head of #239, which merged into main at 2026-12-16T21:57:57Z as ${mergeCommit.slice(0, 7)}, and the pushed commit ${pushed.slice(0, 7)} does not hold that merge, so it builds on ${mergedBranch} as it stood before the merge and never reaches main. Start ${mergedBranch} again from main, or merge main into it, and open a new pull request.`;
+  return `Refused: ${mergedBranch} is the head of #239, which merged into main at 2026-12-16T21:57:57Z as ${mergeCommit.slice(0, 7)}, and the pushed commit ${pushed.slice(0, 7)} does not hold that merge. Start ${mergedBranch} again from main, or merge main into it, and open a new pull request.`;
 }
 
 const thisRepository = { name: "sc30gsw/osechi-ui", defaultBranch: "main" };
@@ -90,7 +90,12 @@ test(
       { number: 238, base: "claude/p3-13d-css-variables-resolver" },
       { number: 241, base: "claude/p3-13d-css-variables-resolver" },
     ]);
-    expect(() => pullRequestsIn([{ number: "1" }])).toThrow("not a pull request");
+    expect(() => pullRequestsIn([{ number: "1" }])).toThrow(
+      "a pull request's number is not a number.",
+    );
+    expect(() =>
+      pullRequestsIn([{ number: 239, base: { ref: "main" }, merged_at: "2026-12-16T21:57:57Z" }]),
+    ).toThrow("the merge_commit_sha of merged #239 is not text.");
 
     await withStandInGh(
       [

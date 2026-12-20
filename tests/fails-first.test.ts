@@ -10,6 +10,7 @@ import {
   type RunPlan,
 } from "#/scripts/fails-first.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { defaultExecute } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -19,13 +20,29 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 const failsFirstCheck = join(repositoryRoot, "scripts/check-fails-first.ts");
 
 const vitestStandIn = `
+const { spawnSync } = require("node:child_process");
 const { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } = require("node:fs");
 const { join } = require("node:path");
+if (process.argv[2] === "--version") {
+  const versionFile = join(__dirname, "vp.version");
+  const version = existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : "9.9.9";
+  console.log("vp v" + version);
+  process.exit(0);
+}
 if (process.argv[2] === "exec") {
   appendFileSync(join(__dirname, "vp.calls"), process.cwd() + " " + process.argv.slice(2).join(" ") + "\\n");
   process.exit(0);
 }
 appendFileSync(join(__dirname, "path.first"), process.env.PATH.split(":")[0] + "\\n");
+if (process.env.TMPDIR) {
+  const versionFile = join(__dirname, "vp.version");
+  appendFileSync(
+    join(process.env.TMPDIR, "vp.version.seen"),
+    (existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : "9.9.9") + "\\n",
+  );
+  const pnpm = spawnSync("pnpm", ["--version"], { encoding: "utf8" });
+  appendFileSync(join(process.env.TMPDIR, "pnpm.version.seen"), (pnpm.stdout || "").trim() + "\\n");
+}
 const [, , , , ...args] = process.argv;
 let filtered = false;
 let passWithNoTests = false;
@@ -76,12 +93,99 @@ const failed = tests.some((test) => test.state === "failed");
 process.exit(failed || (tests.length === 0 && !passWithNoTests) ? 1 : 0);
 `;
 
-const pnpmStandIn = `#!/bin/sh
-echo "$*" >> "$(dirname "$0")/pnpm.calls"
-if grep -q "unresolvable" pnpm-lock.yaml; then
-  echo "ERR_PNPM_NO_MATCHING_VERSION No version of a matches" >&2
-  exit 1
-fi
+const pnpmStandIn = `#!${process.execPath}
+const { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } = require("node:fs");
+const { dirname, join } = require("node:path");
+const args = process.argv.slice(2);
+if (args[0] === "install") {
+  appendFileSync(join(dirname(process.argv[1]), "pnpm.calls"), args.join(" ") + "\\n");
+}
+if (args[0] === "--version") {
+  console.log("12.30.1");
+  process.exit(0);
+}
+if (args[0] === "config" && args[1] === "list") {
+  console.log(JSON.stringify({ userAgent: "pnpm/12.30.1 npm/? node/? linux x64" }));
+  process.exit(0);
+}
+if (existsSync("pnpm-lock.yaml") && readFileSync("pnpm-lock.yaml", "utf8").includes("unresolvable")) {
+  console.error("ERR_PNPM_NO_MATCHING_VERSION No version of a matches");
+  process.exit(1);
+}
+if (args[0] === "install" && existsSync("pnpm-lock.yaml")) {
+  const bin = join("node_modules", ".bin");
+  mkdirSync(bin, { recursive: true });
+  const pathVp = (process.env.PATH || "")
+    .split(":")
+    .map((dir) => join(dir, "vp"))
+    .find((file) => existsSync(file));
+  if (pathVp) {
+    copyFileSync(pathVp, join(bin, "vp"));
+    chmodSync(join(bin, "vp"), 0o755);
+  }
+  let version = "0.0.0";
+  if (existsSync("pnpm-workspace.yaml")) {
+    const match = /vite-plus:\\s*(\\S+)/.exec(readFileSync("pnpm-workspace.yaml", "utf8"));
+    if (match) version = match[1];
+  }
+  writeFileSync(join(bin, "vp.version"), version + "\\n");
+  mkdirSync(join("node_modules", "vite-plus"), { recursive: true });
+  writeFileSync(
+    join("node_modules", "vite-plus", "package.json"),
+    JSON.stringify({ name: "vite-plus", version }) + "\\n",
+  );
+}
+`;
+
+const npmStandIn = `#!${process.execPath}
+const { chmodSync, mkdirSync, writeFileSync } = require("node:fs");
+const { join } = require("node:path");
+const args = process.argv.slice(2);
+const prefixAt = args.indexOf("--prefix");
+const prefix = prefixAt === -1 ? undefined : args[prefixAt + 1];
+const spec = args.find((arg) => arg.startsWith("pnpm@"));
+if (prefix === undefined || spec === undefined) process.exit(1);
+const version = spec.slice("pnpm@".length);
+const bin = join(prefix, "bin");
+mkdirSync(bin, { recursive: true });
+const body = [
+  "#!${process.execPath}",
+  'const { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } = require("node:fs");',
+  'const { join } = require("node:path");',
+  "const args = process.argv.slice(2);",
+  'if (args[0] === "--version") { console.log("' + version + '"); process.exit(0); }',
+  'if (args[0] === "config" && args[1] === "list") {',
+  '  console.log(JSON.stringify({ userAgent: "pnpm/' + version + ' npm/? node/? linux x64" }));',
+  "  process.exit(0);",
+  "}",
+  'if (existsSync("pnpm-lock.yaml") && readFileSync("pnpm-lock.yaml", "utf8").includes("unresolvable")) {',
+  '  console.error("ERR_PNPM_NO_MATCHING_VERSION No version of a matches");',
+  "  process.exit(1);",
+  "}",
+  'if (args[0] === "install" && existsSync("pnpm-lock.yaml")) {',
+  '  const treeBin = join("node_modules", ".bin");',
+  "  mkdirSync(treeBin, { recursive: true });",
+  '  const pathVp = (process.env.PATH || "").split(":").map((dir) => join(dir, "vp")).find((file) => existsSync(file));',
+  "  if (pathVp) {",
+  '    copyFileSync(pathVp, join(treeBin, "vp"));',
+  '    chmodSync(join(treeBin, "vp"), 0o755);',
+  "  }",
+  '  let vpVersion = "0.0.0";',
+  '  if (existsSync("pnpm-workspace.yaml")) {',
+  '    const match = /vite-plus:\\\\s*(\\\\S+)/.exec(readFileSync("pnpm-workspace.yaml", "utf8"));',
+  "    if (match) vpVersion = match[1];",
+  "  }",
+  '  writeFileSync(join(treeBin, "vp.version"), vpVersion + "\\\\n");',
+  '  mkdirSync(join("node_modules", "vite-plus"), { recursive: true });',
+  "  writeFileSync(",
+  '    join("node_modules", "vite-plus", "package.json"),',
+  '    JSON.stringify({ name: "vite-plus", version: vpVersion }) + "\\\\n",',
+  "  );",
+  "}",
+  "process.exit(0);",
+].join("\\n");
+writeFileSync(join(bin, "pnpm"), body + "\\n");
+chmodSync(join(bin, "pnpm"), 0o755);
 `;
 
 type Change = Record<string, string | null>;
@@ -94,6 +198,8 @@ type CheckRun = {
   readonly installs: readonly string[];
   readonly browserInstalls: readonly string[];
   readonly pathFirsts: readonly string[];
+  readonly vpVersions: readonly string[];
+  readonly pnpmVersions: readonly string[];
   readonly stdout: string;
   readonly stderr: string;
 };
@@ -139,6 +245,7 @@ async function inScratchRepository(
     for (const [name, text] of [
       ["vp", `#!${process.execPath}\n${vitestStandIn}`],
       ["pnpm", pnpmStandIn],
+      ["npm", npmStandIn],
     ]) {
       writeFileSync(join(bin, name), text);
       chmodSync(join(bin, name), 0o755);
@@ -183,6 +290,13 @@ async function inScratchRepository(
         ? readFileSync(pathFirstRecord, "utf8").trim().split("\n")
         : [];
       rmSync(pathFirstRecord, { force: true });
+      const temporary = join(root, "tmp");
+      const linesOf = (name: string): string[] => {
+        const file = join(temporary, name);
+        const lines = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n") : [];
+        rmSync(file, { force: true });
+        return lines;
+      };
       return {
         status: run.status,
         held: subjectsIn(run.stdout, (line) => !line.includes(": skipped, because")),
@@ -191,6 +305,8 @@ async function inScratchRepository(
         installs,
         browserInstalls,
         pathFirsts,
+        vpVersions: linesOf("vp.version.seen"),
+        pnpmVersions: linesOf("pnpm.version.seen"),
         stdout: run.stdout,
         stderr: run.stderr,
       };
@@ -269,6 +385,34 @@ test(
         expect(first).toMatch(/osechi-fails-first-\d+-[^/]+\/node_modules\/\.bin$/);
       }
     });
+  },
+);
+
+test(
+  "the check runs a fix's tests with the pnpm that commit pins, when the job's pnpm answers a different version",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      {
+        ...brokenSources,
+        "pnpm-lock.yaml": "a: 1\n",
+        "package.json": `${JSON.stringify({ packageManager: "pnpm@12.29.0" })}\n`,
+        [workspaceFile]: "catalog:\n  vite-plus: 1.10.0\n",
+      },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a", {
+          "src/a.ts": "fixed\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+        const run = check(base, head);
+
+        expect(run.held).toEqual(["fix: a"]);
+        expect(run.vpVersions.length).toBeGreaterThan(0);
+        expect(run.pnpmVersions.length).toBeGreaterThan(0);
+        for (const version of run.vpVersions) expect(version).toBe("1.10.0");
+        for (const version of run.pnpmVersions) expect(version).toBe("12.29.0");
+      },
+    );
   },
 );
 
@@ -505,7 +649,7 @@ test(
 );
 
 test(
-  "a run that errors before any test runs, at the commit or on the parent, flags the fix with the end of its output",
+  "a run that errors before any test runs, at the commit or on the parent, cannot judge the fix and fails the check with the end of its output",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(
@@ -526,10 +670,10 @@ test(
           flagged: ["fix: the build", "fix: break the build again"],
         });
         expect(run.stderr).toContain(
-          '"fix: the build": the run of its tests (tests/a.test.ts) errored before any test ran on its parent',
+          '"fix: the build": cannot judge it, because the run of its tests (tests/a.test.ts) errored before any test ran on its parent',
         );
         expect(run.stderr).toContain(
-          '"fix: break the build again": the run of its tests (tests/b.test.ts) errored before any test ran at the commit',
+          '"fix: break the build again": cannot judge it, because the run of its tests (tests/b.test.ts) errored before any test ran at the commit',
         );
         expect(run.stderr).toContain("  Error: the packages did not build");
       },
@@ -538,7 +682,7 @@ test(
 );
 
 test(
-  "a fix whose dependencies cannot be installed is flagged with the install's output, and the check goes on to the next fix",
+  "a fix whose dependencies cannot be installed cannot be judged, fails the check with the first line of the install's error and its output, and the check goes on to the next fix",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(
@@ -557,7 +701,7 @@ test(
 
         expect(run).toMatchObject({ status: 1, held: ["fix: b"], flagged: ["fix: a"] });
         expect(run.stderr).toContain(
-          '"fix: a": the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure at the commit',
+          '"fix: a": cannot judge it, because the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure (Error: pnpm install failed in worktree: ERR_PNPM_NO_MATCHING_VERSION No version of a matches) at the commit',
         );
         expect(run.stderr).toContain("ERR_PNPM_NO_MATCHING_VERSION");
       },
@@ -669,7 +813,7 @@ test(
 
     expect(commitFindingOf("a", plan, passed)).toBeUndefined();
     expect(parentFindingOf("a", plan, passed, failed).kind).toBe("held");
-    expect(commitFindingOf("a", plan, timedOut)?.kind).toBe("flagged");
+    expect(commitFindingOf("a", plan, timedOut)?.kind).toBe("unjudged");
     expect(
       commitFindingOf("a", plan, {
         ...passed,
@@ -680,12 +824,12 @@ test(
       kind: "flagged",
       line: "a: the run of its tests (tests/a.test.ts) exited 1 at the commit, though none of them failed.\nThe end of its output:\n  Unhandled Rejection",
     });
-    expect(parentFindingOf("a", plan, passed, timedOut).kind).toBe("flagged");
+    expect(parentFindingOf("a", plan, passed, timedOut).kind).toBe("unjudged");
   },
 );
 
 test(
-  "a run that cannot be judged flags the fix with the end of its output and what stopped it: a timeout, a signal, a command that could not start, or Vitest running none of the tests",
+  "a run that cannot be judged is a verdict of its own with the end of its output and what stopped it: a timeout, a signal, a command that could not start, with the first line of its error, or Vitest running none of the tests",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
@@ -700,7 +844,7 @@ test(
       tests: [],
     };
     const unjudged = (what: string, where: string, lastLine: string) =>
-      `a: ${what} ${where}, so nothing shows the tests fail without the fix.\nThe end of its output:\n${lastLine}`;
+      `a: cannot judge it, because ${what} ${where}, so nothing shows the tests fail without the fix.\nThe end of its output:\n${lastLine}`;
 
     expect(parentFindingOf("a", plan, passed, { ...stopped, end: { kind: "timedOut" } }).line).toBe(
       unjudged(
@@ -736,12 +880,56 @@ test(
 
       expect(parentFindingOf("a", plan, passed, notStarted).line).toContain(
         unjudged(
-          "the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure",
+          "the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure (spawn vp ENOENT)",
           "on its parent",
           "",
         ),
       );
       expect(notStarted.output).toContain("spawn vp ENOENT");
+    });
+  },
+);
+
+test(
+  "a test file that cannot load at the commit is a verdict of its own that cannot judge the fix and names the first line of the file's error, not a test of the fix that fails, as #256's run said",
+  { tags: ["rule:commit-fix-fails-first"] },
+  () => {
+    const plan: RunPlan = {
+      kind: "run",
+      tests: ["tests/a.test.ts", "tests/b.test.ts"],
+      verification: [],
+    };
+    const unloaded = {
+      file: "tests/a.test.ts",
+      name: "the file's collection",
+      state: "failed",
+      ms: 0,
+      collectionError: true,
+    } as const;
+    const atCommit = (messages: string[]): Observed => ({
+      end: { kind: "exited", code: 1 },
+      output: "Failed to resolve dependency: react, present in client 'optimizeDeps.include'",
+      tests: [
+        { ...unloaded, messages },
+        { file: "tests/b.test.ts", name: "b", state: "passed", messages: [], ms: 1 },
+      ],
+    });
+    const tail =
+      "\nThe end of its output:\n  Failed to resolve dependency: react, present in client 'optimizeDeps.include'";
+
+    expect(
+      commitFindingOf(
+        "a",
+        plan,
+        atCommit(["Error: Cannot find module 'x'\n    at load (a.ts:1:1)"]),
+      ),
+    ).toEqual({
+      kind: "unjudged",
+      line: `a: cannot judge it, because tests/a.test.ts cannot load (Error: Cannot find module 'x') at the commit, so nothing shows the tests fail without the fix.${tail}`,
+    });
+    expect(commitFindingOf("a", plan, atCommit([]))).toEqual({
+      kind: "unjudged",
+      line: `a: cannot judge it, because tests/a.test.ts cannot load at the commit, so nothing shows the tests fail without the fix.${tail}`,
     });
   },
 );

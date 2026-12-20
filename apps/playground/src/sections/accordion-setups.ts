@@ -9,13 +9,18 @@ export type AccordionSetup = {
 
 export const accordionSection = "Accordion";
 
-export const accordionTestIds = { modelled: "accordion-modelled", styled: "accordion-styled" };
+export const accordionTestIds = {
+  modelled: "accordion-modelled",
+  kept: "accordion-kept",
+  styled: "accordion-styled",
+};
 
 export const accordionValues = { href: "#accordion", duration: 400 } as const;
 
 export const accordionNames = {
   link: "Accordion",
   modelled: "Modelled accordion",
+  kept: "Kept accordion",
   styled: "Styled accordion",
   started: "Panel changes started",
   ended: "Panel changes ended",
@@ -30,6 +35,17 @@ export const modelledAccordion: AccordionSetup = {
     { value: "shipping", label: "Shipping", disabled: false },
     { value: "returns", label: "Returns", disabled: false },
     { value: "warranty", label: "Warranty", disabled: true },
+  ],
+};
+
+export const keptAccordion: AccordionSetup = {
+  multiple: false,
+  disableCollapse: true,
+  loop: true,
+  items: [
+    { value: "postage", label: "Postage", disabled: false },
+    { value: "exchange", label: "Exchange", disabled: false },
+    { value: "cover", label: "Cover", disabled: true },
   ],
 };
 

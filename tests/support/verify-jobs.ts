@@ -422,3 +422,114 @@ export function verifyJobsProblems(
     ...decoys,
   ].map((problem) => (problem.startsWith(".github") ? problem : `${ciWorkflow}: ${problem}`));
 }
+
+export type VerifyJobsClause =
+  | "component-primitive-behaves"
+  | "e2e-run-affected-tests"
+  | "pull-request-after-vp"
+  | "pull-request-push-main";
+
+function prefixed(problem: string): string {
+  return problem.startsWith(".github") ? problem : `${ciWorkflow}: ${problem}`;
+}
+
+function jobOf(workflow: Workflow, name: string): Job | undefined {
+  return workflow.jobs?.[name];
+}
+
+function runStepsOf(job: Job | undefined): Step[] {
+  return (job?.steps ?? []).filter((step) => typeof step.run === "string");
+}
+
+function engineInstallProblems(workflow: Workflow): string[] {
+  const jobs = workflow.jobs ?? {};
+  const named = (["test", "stories"] as const).flatMap((name) => {
+    const install = runStepsOf(jobs[name]).find((step) => step.run?.includes("playwright install"));
+    return install?.run?.trim() === installEngines
+      ? []
+      : [`the ${name} job does not install every engine with ${installEngines}.`];
+  });
+  const e2e = jobs.e2e;
+  const e2eInstall = runStepsOf(e2e).find((step) => step.run?.includes("playwright install"));
+  const e2eRun = runStepsOf(e2e).find((step) => step.run?.includes("matrix.script"));
+  const matrix: unknown = (e2e?.strategy as { matrix?: unknown } | undefined)?.matrix;
+  const include: unknown =
+    typeof matrix === "object" && matrix !== null ? Reflect.get(matrix, "include") : undefined;
+  const entries = Array.isArray(include) ? entriesOf(include) : [];
+  return [
+    ...named,
+    ...(e2eInstall?.run?.trim() === installEnginesOfTheEntry
+      ? []
+      : [
+          `the e2e job does not install the engines of its entry with ${installEnginesOfTheEntry}.`,
+        ]),
+    ...(e2eRun?.env !== undefined &&
+    typeof e2eRun.env === "object" &&
+    e2eRun.env !== null &&
+    Reflect.get(e2eRun.env, "OSECHI_ENGINES") === enginesOfTheEntry
+      ? []
+      : [
+          `the e2e run does not give enginesToVerify the engines of its entry as OSECHI_ENGINES ${JSON.stringify(enginesOfTheEntry)}.`,
+        ]),
+    ...entries.flatMap(enginesProblems),
+    ...(Array.isArray(include) ? [] : ["the e2e job has no matrix include list of engines."]),
+  ].map(prefixed);
+}
+
+function affectedE2eProblems(workflow: Workflow): string[] {
+  const e2eRun = runStepsOf(jobOf(workflow, "e2e")).find((step) =>
+    step.run?.includes("matrix.script"),
+  );
+  const given =
+    e2eRun?.env !== undefined && typeof e2eRun.env === "object" && e2eRun.env !== null
+      ? Reflect.get(e2eRun.env, "OSECHI_E2E_CHANGED_SINCE")
+      : undefined;
+  return given === changedSince
+    ? []
+    : [
+        prefixed(
+          `the e2e run does not set OSECHI_E2E_CHANGED_SINCE to ${JSON.stringify(changedSince)}.`,
+        ),
+      ];
+}
+
+function storybookUploadProblems(workflow: Workflow): string[] {
+  const job = jobOf(workflow, "storybook");
+  const build = runStepsOf(job).find((step) => step.run?.trim() === storybookBuild);
+  const verifyNeeds = jobOf(workflow, verifyJob)?.needs;
+  const needed = Array.isArray(verifyNeeds) ? verifyNeeds.map(String) : [];
+  return [
+    ...(job === undefined ? ["the workflow has no storybook job."] : []),
+    ...(build === undefined
+      ? [
+          `the storybook job does not run ${storybookBuild}, the static build the interface test runs.`,
+        ]
+      : []),
+    ...uploadProblems(job),
+    ...(needed.includes("storybook")
+      ? []
+      : [`the ${verifyJob} job does not need the storybook job.`]),
+  ].map(prefixed);
+}
+
+export function verifyJobsProblemsOfClause(
+  workflows: Record<string, Workflow>,
+  projectNames: readonly string[],
+  clause: VerifyJobsClause,
+): string[] {
+  const ci = workflows[ciWorkflow] ?? {};
+  switch (clause) {
+    case "component-primitive-behaves":
+      return engineInstallProblems(ci);
+    case "e2e-run-affected-tests":
+      return affectedE2eProblems(ci);
+    case "pull-request-after-vp":
+      return storybookUploadProblems(ci);
+    case "pull-request-push-main":
+      return verifyJobsProblems(workflows, projectNames);
+    default: {
+      const exhaustive: never = clause;
+      return exhaustive;
+    }
+  }
+}

@@ -2,6 +2,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const componentTests = [
   "packages/core/tests/box.test.tsx",
+  "packages/core/tests/carried-consumer-wins.test.tsx",
   "packages/core/tests/color-scheme.test.tsx",
   "packages/core/tests/colors.test.tsx",
   "packages/core/tests/component-contract.test.tsx",
@@ -43,6 +44,74 @@ export default skillChecks({
               { file: "packages/core/tests/colors.test.tsx", test: "the colour style props resolve a palette, its shade and the primary the way color does" },
             ],
             othersPass: true,
+          },
+        },
+      ],
+    },
+    {
+      name: "a carried part puts the carrier's consumer props under its own theme entry",
+      why: "A consumer's styles, vars and classes on Modal, Modal.Root, Tabs or Accordion must beat a theme entry keyed by the carried export, such as ModalContent.",
+      edits: [
+        {
+          file: "packages/core/src/part-sources.ts",
+          replace:
+            "function sourcesOf(styling: PartStyling, name: string): readonly Source[] {\n  return [...themeSourcesOf(styling, name), ...givenSourcesOf(styling, name)];\n}",
+          with: "function sourcesOf(styling: PartStyling, name: string): readonly Source[] {\n  const as = carriedAs(styling.carried(), name);\n  const themes = themeSourcesOf(styling, name);\n  const given = givenSourcesOf(styling, name);\n  return as === undefined\n    ? [...themes, ...given]\n    : [themes[0], given[0], ...themes.slice(1), ...given.slice(1)];\n}",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/carried-consumer-wins.test.tsx"] },
+          expect: {
+            fail: [
+              {
+                file: "packages/core/tests/carried-consumer-wins.test.tsx",
+                test: "a consumer's styles, vars and classes on Modal or Modal.Root beat a theme entry for ModalContent",
+              },
+              {
+                file: "packages/core/tests/carried-consumer-wins.test.tsx",
+                test: "a consumer's styles, vars and classes on Tabs beat a theme entry for TabsTab",
+              },
+              {
+                file: "packages/core/tests/carried-consumer-wins.test.tsx",
+                test: "a consumer's styles, vars and classes on Accordion beat a theme entry for AccordionItem",
+              },
+            ],
+          },
+        },
+      ],
+    },
+    {
+      name: "a wrap forwards its theme as the inner carrier's consumer props",
+      why: "A wrap must forward its theme as a theme source, so a theme entry keyed by ModalContent or InputLabel still beats a theme entry keyed by Modal or TextInput.",
+      edits: [
+        {
+          file: "packages/core/src/parts.ts",
+          replace:
+            "[stableClass(component, name), consumerClasses(styling, name)],",
+          with: "[stableClass(component, name), themeClasses(styling, name), consumerClasses(styling, name)],",
+        },
+        {
+          file: "packages/core/src/parts.ts",
+          replace:
+            "wrappedParts().map((name) => [name, consumerStyle(styling, name)]),",
+          with: "wrappedParts().map((name) => [name, partStyle(styling, name)]),",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/carried-consumer-wins.test.tsx"] },
+          expect: {
+            fail: [
+              {
+                file: "packages/core/tests/carried-consumer-wins.test.tsx",
+                test: "a theme entry for ModalContent beats a theme entry for Modal on the content",
+              },
+              {
+                file: "packages/core/tests/carried-consumer-wins.test.tsx",
+                test: "a theme entry for InputLabel beats a theme entry for TextInput on the label",
+              },
+            ],
           },
         },
       ],

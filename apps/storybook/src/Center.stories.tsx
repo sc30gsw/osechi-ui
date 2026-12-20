@@ -45,4 +45,7 @@ export const RenderedAsALink: Story = {
   },
 };
 
-export const EveryInline: Story = everyValueOf(meta, "inline");
+export const EveryInline: Story = {
+  ...everyValueOf(meta, "inline"),
+  play: everyValueOf(meta, "inline").play,
+};

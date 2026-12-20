@@ -1,21 +1,27 @@
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import {
   type AutomergeInput,
   automergeLabel,
   automergeRefusals,
+  githubActionsApp,
   protectedFilesOf,
   protectedPaths,
-  requiredContextsOf,
+  requiredChecksOf,
 } from "#/scripts/automerge.ts";
+import { importClosure } from "#/scripts/import-closure.ts";
 import { gateName, rulesetChecks } from "#/scripts/gate.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
 import { repositoryRoot, trackedFiles, workflowFiles } from "#/tests/support/workspace.ts";
 
 const automergeWorkflow = ".github/workflows/automerge.yml";
 const script = join(repositoryRoot, "scripts/enable-automerge.ts");
+
+function requiredFromActions(contexts: readonly string[]) {
+  return contexts.map((context) => ({ context, integrationId: githubActionsApp }));
+}
 
 function input(change: Partial<AutomergeInput> = {}): AutomergeInput {
   return {
@@ -27,7 +33,7 @@ function input(change: Partial<AutomergeInput> = {}): AutomergeInput {
       headRepository: "owner/repo",
     },
     defaultBranch: "main",
-    requiredContexts: [...rulesetChecks, gateName],
+    requiredChecks: requiredFromActions([...rulesetChecks, gateName]),
     files: ["packages/core/src/Button.tsx"],
     ...change,
   };
@@ -38,7 +44,10 @@ const rulesetWithGate = [
   {
     type: "required_status_checks",
     parameters: {
-      required_status_checks: [...rulesetChecks, gateName].map((context) => ({ context })),
+      required_status_checks: [...rulesetChecks, gateName].map((context) => ({
+        context,
+        integration_id: githubActionsApp,
+      })),
     },
   },
 ];
@@ -66,14 +75,34 @@ describe("when auto-merge may be turned on", () => {
         ],
         [
           "no gate in the ruleset",
-          input({ requiredContexts: ["verify"] }),
+          input({ requiredChecks: requiredFromActions(["verify"]) }),
           "does not require the gate",
         ],
-        ["no ruleset at all", input({ requiredContexts: [] }), "does not require the gate"],
+        ["no ruleset at all", input({ requiredChecks: [] }), "does not require the gate"],
         [
           "a ruleset that leaves out a check the gate does not hold",
-          input({ requiredContexts: [gateName] }),
+          input({ requiredChecks: requiredFromActions([gateName]) }),
           "does not require the verify check",
+        ],
+        [
+          "a gate that any app may report",
+          input({
+            requiredChecks: [
+              ...requiredFromActions(rulesetChecks),
+              { context: gateName, integrationId: undefined },
+            ],
+          }),
+          `requires the ${gateName} check from any app`,
+        ],
+        [
+          "a check of the ruleset that another app reports",
+          input({
+            requiredChecks: [
+              ...requiredFromActions([gateName, ...rulesetChecks.slice(1)]),
+              { context: rulesetChecks[0] ?? "", integrationId: 1 },
+            ],
+          }),
+          `requires the ${rulesetChecks[0]} check from app 1`,
         ],
         [
           "an edit of the workflow",
@@ -112,11 +141,28 @@ describe("when auto-merge may be turned on", () => {
     ).toEqual([".github/workflows/ci.yml"]);
   });
 
+  test(
+    "every module that enable-automerge.ts and check-gate.ts load is a protected path, so a pull request cannot loosen either and merge itself",
+    { tags: ["rule:automerge-label-enables-merge"] },
+    () => {
+      const loaded = importClosure(
+        ["scripts/enable-automerge.ts", "scripts/check-gate.ts"].map((file) =>
+          join(repositoryRoot, file),
+        ),
+      ).map((file) => relative(repositoryRoot, file));
+
+      expect(loaded).toContain("scripts/github-api.ts");
+      expect(loaded.filter((file) => protectedFilesOf([file]).length === 0)).toEqual([]);
+    },
+  );
+
   test("the required checks of a branch are read from the rules the API lists for it", () => {
-    expect(requiredContextsOf(rulesetWithGate)).toEqual([...rulesetChecks, gateName]);
-    expect(requiredContextsOf([])).toEqual([]);
-    expect(requiredContextsOf({ message: "Not Found" })).toEqual([]);
-    expect(requiredContextsOf([{ type: "required_status_checks" }, null, "x"])).toEqual([]);
+    expect(requiredChecksOf(rulesetWithGate)).toEqual(
+      requiredFromActions([...rulesetChecks, gateName]),
+    );
+    expect(requiredChecksOf([])).toEqual([]);
+    expect(requiredChecksOf({ message: "Not Found" })).toEqual([]);
+    expect(requiredChecksOf([{ type: "required_status_checks" }, null, "x"])).toEqual([]);
   });
 });
 
@@ -167,11 +213,16 @@ type Answers = {
   pull?: object;
   rules?: unknown;
   files?: string[];
+  filePages?: string[][];
   graphql?: "errors" | "unavailable";
   merge?: "refused";
 };
 
-function answerTo(path: string, answers: Answers): { status: number; body: unknown } {
+function answerTo(
+  path: string,
+  answers: Answers,
+  page: number,
+): { status: number; body: unknown; nextPage?: number } {
   const pull = {
     node_id: "PR_node",
     auto_merge: null,
@@ -186,18 +237,22 @@ function answerTo(path: string, answers: Answers): { status: number; body: unkno
     answers.graphql === "errors"
       ? { errors: [{ message: "Pull request is not mergeable" }] }
       : { data: {} };
-  const files = (answers.files ?? ["packages/core/src/Button.tsx"]).map((filename) => ({
-    filename,
-  }));
-  const known: Record<string, { status: number; body: unknown }> = {
+  const filePages = answers.filePages ?? [answers.files ?? ["packages/core/src/Button.tsx"]];
+  const files = (filePages[page - 1] ?? []).map((filename) => ({ filename }));
+  const known: Record<string, { status: number; body: unknown; nextPage?: number }> = {
     "/repos/owner/repo/pulls/7": { status: 200, body: pull },
     "/repos/owner/repo": { status: 200, body: { default_branch: "main" } },
     "/repos/owner/repo/rules/branches/main": {
       status: 200,
       body: answers.rules ?? rulesetWithGate,
     },
-    "/repos/owner/repo/pulls/7/files": { status: 200, body: files },
+    "/repos/owner/repo/pulls/7/files": {
+      status: 200,
+      body: files,
+      ...(page < filePages.length ? { nextPage: page + 1 } : {}),
+    },
     "/repos/owner/repo/issues/7/labels/automerge": { status: 200, body: [] },
+    "/repos/owner/repo/pulls/7/update-branch": { status: 202, body: {} },
     "/repos/owner/repo/pulls/7/merge": {
       status: answers.merge === "refused" ? 409 : 200,
       body: {},
@@ -221,10 +276,15 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
         body += String(chunk);
       });
       request.on("end", () => {
-        const path = new URL(request.url ?? "/", "http://stand-in").pathname;
+        const url = new URL(request.url ?? "/", `http://${request.headers.host}`);
+        const path = url.pathname;
         calls.push({ method: request.method ?? "", path, body });
-        const answer = answerTo(path, answers);
+        const answer = answerTo(path, answers, Number(url.searchParams.get("page") ?? "1"));
         response.statusCode = answer.status;
+        if (answer.nextPage !== undefined) {
+          url.searchParams.set("page", String(answer.nextPage));
+          response.setHeader("link", `<${url.href}>; rel="next"`);
+        }
         response.setHeader("content-type", "application/json");
         response.end(JSON.stringify(answer.body));
       });
@@ -293,6 +353,13 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
       expect(enabled(edited.calls)).toEqual([]);
       expect(edited.stderr).toContain("owner merges it by hand");
 
+      const pagedFiles = await runAgainst("labeled", {
+        filePages: [["packages/core/src/Button.tsx"], [".github/workflows/ci.yml"]],
+      });
+      expect(pagedFiles.status).toBe(1);
+      expect(enabled(pagedFiles.calls)).toEqual([]);
+      expect(pagedFiles.stderr).toContain(".github/workflows/ci.yml");
+
       const draft = await runAgainst("labeled", { pull: { draft: true } });
       expect(draft.status).toBe(1);
       expect(enabled(draft.calls)).toEqual([]);
@@ -358,6 +425,23 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
       const already = await runAgainst("labeled", { pull: on });
       expect(already.status).toBe(0);
       expect(enabled(already.calls)).toEqual([]);
+    },
+  );
+
+  test(
+    "a head behind its base gets the base merged into it at the head the job read, and neither merges nor turns auto-merge on until that push runs the job again",
+    { tags: ["rule:automerge-label-enables-merge"] },
+    async () => {
+      const behind = await runAgainst("labeled", { pull: { mergeable_state: "behind" } });
+      expect(behind.status).toBe(0);
+      const updates = behind.calls.filter(
+        (call) => call.method === "PUT" && call.path === "/repos/owner/repo/pulls/7/update-branch",
+      );
+      expect(updates).toHaveLength(1);
+      expect(updates[0]?.body).toContain("a".repeat(40));
+      expect(merged(behind.calls)).toEqual([]);
+      expect(enabled(behind.calls)).toEqual([]);
+      expect(labelRemoved(behind.calls)).toBe(false);
     },
   );
 

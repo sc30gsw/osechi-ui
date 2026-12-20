@@ -9,7 +9,6 @@ const formTests = [
   "packages/form/tests/create-form-async.browser.test.ts",
   "packages/form/tests/create-form-context.browser.test.tsx",
   "packages/form/tests/create-form-fields.browser.test.ts",
-  "packages/form/tests/create-form-inputs.browser.test.tsx",
   "packages/form/tests/create-form-lists.browser.test.ts",
   "packages/form/tests/create-form-model.browser.test.ts",
   "packages/form/tests/create-form-native.browser.test.tsx",
@@ -44,6 +43,8 @@ const fieldModel = "packages/form/tests/create-field-model.browser.test.ts";
 const fieldModelTest =
   "for every generated sequence of edits, focus, blurs, validations, results in any order, errors set, resets and flushes, createField agrees with a model";
 const formModel = "packages/form/tests/create-form-model.browser.test.ts";
+const formModelTest =
+  "for every generated sequence of edits, blurs, debounces, validations, submits, results in any order, settled handlers and resets, the errors, validating, submitting and the handlers called agree with a model";
 const native = "packages/form/tests/create-form-native.browser.test.tsx";
 const actions = "packages/form/tests/create-form-actions.browser.test.ts";
 const context = "packages/form/tests/create-form-context.browser.test.tsx";
@@ -53,19 +54,23 @@ export default skillChecks({
   run: [{ tool: "check" }, { tool: "vitest", files: formTests, seed }],
   breaks: [
     {
-      name: "a superseded field validation writes its result",
-      why: "Only the newest validation of a field may write its error, or a stale result overwrites a newer one.",
+      name: "a superseded validation writes its result",
+      why: "Only the newest validation of a field, of the form or of a path may write its error, or a stale result overwrites a newer one and a submit can pass on it.",
       edits: [
         {
-          file: "packages/form/src/create-field.ts",
-          replace: 'if (!advance({ kind: "settle", ticket })) return run.newest ?? state().error;',
-          with: 'advance({ kind: "settle", ticket });',
+          file: "packages/form/src/internal-runs.ts",
+          replace: 'if (!advance({ kind: "settle", path: scope, ticket })) return superseded();',
+          with: 'advance({ kind: "settle", path: scope, ticket });',
         },
       ],
       steps: [
         {
           run: { tool: "vitest", files: [fieldModel], seed },
           expect: { fail: [{ file: fieldModel, saying: "Counterexample", test: fieldModelTest }] },
+        },
+        {
+          run: { tool: "vitest", files: [formModel], seed },
+          expect: { fail: [{ file: formModel, saying: "Counterexample", test: formModelTest }] },
         },
       ],
     },
@@ -83,31 +88,6 @@ export default skillChecks({
         {
           run: { tool: "vitest", files: [fieldModel], seed },
           expect: { fail: [{ file: fieldModel, saying: "Counterexample", test: fieldModelTest }] },
-        },
-      ],
-    },
-    {
-      name: "a superseded form validation writes its result",
-      why: "Only the newest validation of the form or of a path may write errors, or a submit can pass on a stale result.",
-      edits: [
-        {
-          file: "packages/form/src/create-form.ts",
-          replace: 'if (!advance({ kind: "settle", path: scope, ticket })) return { ...superseded };',
-          with: 'advance({ kind: "settle", path: scope, ticket });',
-        },
-      ],
-      steps: [
-        {
-          run: { tool: "vitest", files: [formModel], seed },
-          expect: {
-            fail: [
-              {
-                file: formModel,
-                saying: "Counterexample",
-                test: "for every generated sequence of edits, blurs, debounces, validations, submits, results in any order, settled handlers and resets, the errors, validating, submitting and the handlers called agree with a model",
-              },
-            ],
-          },
         },
       ],
     },
@@ -210,7 +190,7 @@ export default skillChecks({
       why: "getInputNode must give the first element bound to a path in document order, as the focus a consumer moves to it expects.",
       edits: [
         {
-          file: "packages/form/src/create-form.ts",
+          file: "packages/form/src/internal-input.ts",
           replace: "return left.compareDocumentPosition(right) & following ? -1 : 1;",
           with: "return left.compareDocumentPosition(right) & following ? 1 : -1;",
         },

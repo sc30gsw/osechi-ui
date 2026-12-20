@@ -1,0 +1,44 @@
+---
+name: verify-formal-validation-timing
+description: Model-checks with TLC, on a hand-written TLA+ model, a form's validation timing, with a debounce or none, results that arrive in any order, and a submit whose handler runs only for a valid current result, and replays every step of the model's state graph against the kernel in packages/form/src/internal-timing.ts that createForm and createField call. Use when a change edits packages/form/src/internal-timing.ts, createForm, createField, formal/validation-timing, tests/formal-differential.test.ts or tests/support/formal-successors.ts.
+---
+
+# Verify formal validation timing
+
+## The promise
+
+A form or a field holds only its newest validation. A result that a newer run or a reset superseded writes nothing. A submit's handler runs only when its validation is valid and still current. `submitting` stays true while any submit is in flight.
+
+`formal/validation-timing/ValidationTiming.tla` is the hand-written TLA+ specification of that timing for a form validation, a field validation and a submit, started up to three times, with and without a debounce. TLC checks every rule of `ValidationTiming.cfg` over 3027 states, among them that a stale result never writes. The model restates the kernel in `packages/form/src/internal-timing.ts`, which `createForm` and `createField` call for each start, settle, debounce, reset and submit. `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
+
+## Covered code
+
+| Covered code | What this skill checks |
+| --- | --- |
+| `packages/form/src/internal-timing.ts`: `idleTiming`, `timingAfter` | The kernel `createForm` and `createField` call for each start, settle, wait, fire, reset and submit. |
+| `packages/form/src/create-form.ts`: `createForm`, `packages/form/src/create-field.ts`: `createField` | Each steps its validations through the kernel. No check of this skill runs them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
+| `formal/validation-timing` | The model `ValidationTiming.tla` with its `.cfg`, its chart setup `ValidationTiming.chart.ts` and its view `ValidationTiming.view.ts`. |
+| `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 3027. |
+
+## Run it
+
+```sh
+node scripts/run-skill-checks.ts verify-formal-validation-timing
+```
+
+## What holds
+
+- Only the newest run of the form or of a field writes.
+- A reset supersedes every validation in flight.
+- A submit's handler runs only when its validation is valid and current.
+- `submitting` holds while any submit is in flight, and returns to false.
+
+## Assumptions
+
+- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- The model has no values. `packages/form/tests/create-form-submit.browser.test.tsx` holds that `onSubmit` gives the values it validated, and `verify-form` holds `createForm` with timers.
+
+## What this does not check
+
+- Generated sequences of edits, blurs and flushes, which `verify-form` checks.
+- The values a submit hands over, which the submit browser test checks.

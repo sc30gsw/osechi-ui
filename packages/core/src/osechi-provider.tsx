@@ -5,6 +5,7 @@ import {
   createProvidedColorScheme,
   type ProvidedColorScheme,
 } from "#/src/color-scheme.ts";
+import { nestedScheme } from "#/src/color-scheme-states.ts";
 import type { OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
 import { type ColorSchemeOptions, defaultColorScheme } from "#/src/color-schemes.ts";
 import {
@@ -22,7 +23,7 @@ import { ThemeContext, useTheme } from "#/src/theme-context.ts";
 
 /** @public */
 export type OsechiProviderProps = ColorSchemeOptions & {
-  /** The components below it take their `components` entry from it, and the function forms of `classes`, `styles`, `vars` and `style` below it receive it. A provider inside another gives them the outer provider's theme with its own keys over it: where both hold a record the two merge one level down, so an inner `components` entry for a component replaces the outer one, and an entry given `undefined` or `null`, at either level, leaves the outer value. A new theme keeps the children of every component whose entry gives the same `defaultProps` keys as before; one that adds or removes such a key renders that component's children again. With no provider they receive an empty theme. */
+  /** The components below it take their `components` entry from it, and the function forms of `classes`, `styles`, `vars` and `style` below it receive it. A provider inside another gives them the outer provider's theme with its own keys over it: where both hold a record the two merge one level down, so an inner `components` entry for a component replaces the outer one, and an entry given `undefined` or `null`, at either level, leaves the outer value. A new theme keeps the children of every component, including when the entry adds or removes a `defaultProps` key. With no provider they receive an empty theme. */
   theme?: OsechiTheme;
   /** The nonce goes on every style the library adds at run time; without it, or when it gives `undefined`, `null` or an empty or blank string, a provider inside another uses the outer provider's nonce. */
   getStyleNonce?: GetStyleNonce;
@@ -61,21 +62,32 @@ function colorSchemeOf(
     root: given.getRootElement !== undefined,
     scheme: schemeProps.filter((name) => given[name] !== undefined),
   }));
-  if (outer === null || passedOn.root) {
-    return createProvidedColorScheme({
-      manager: () => props.colorSchemeManager ?? localStorageColorSchemeManager(),
-      defaultColorScheme: () => props.defaultColorScheme,
-      forceColorScheme: () => props.forceColorScheme,
-      getRootElement: () =>
-        props.getRootElement === undefined ? document.documentElement : props.getRootElement(),
-    });
+  const decision = nestedScheme(outer !== null, passedOn.root, passedOn.scheme.length > 0);
+  switch (decision) {
+    case "throw":
+      throw new Error(
+        `An OsechiProvider inside another is given ${passedOn.scheme.join(", ")} and no getRootElement. Give it getRootElement, the element its own scheme is written on, or leave these props out, and it passes on the scheme of the provider around it.`,
+      );
+    case "own":
+      return createProvidedColorScheme({
+        manager: () => props.colorSchemeManager ?? localStorageColorSchemeManager(),
+        defaultColorScheme: () => props.defaultColorScheme,
+        forceColorScheme: () => props.forceColorScheme,
+        getRootElement: () =>
+          props.getRootElement === undefined ? document.documentElement : props.getRootElement(),
+      });
+    case "pass":
+      if (outer === null) {
+        throw new Error(
+          "An OsechiProvider was told to pass on the scheme of a provider around it, and there is none.",
+        );
+      }
+      return outer;
+    default: {
+      const exhaustive: never = decision;
+      throw new Error(exhaustive);
+    }
   }
-  if (passedOn.scheme.length > 0) {
-    throw new Error(
-      `An OsechiProvider inside another is given ${passedOn.scheme.join(", ")} and no getRootElement. Give it getRootElement, the element its own scheme is written on, or leave these props out, and it passes on the scheme of the provider around it.`,
-    );
-  }
-  return outer;
 }
 
 /** @public */

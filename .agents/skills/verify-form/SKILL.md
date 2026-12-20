@@ -27,7 +27,7 @@ A stale validation result overwrites a newer one, so a field shows `Required` af
 
 | Covered code | What the checks assume about it |
 | --- | --- |
-| `packages/form/src` | `createForm` and `createField` keep their state in `createStaged` of `internal-staged.ts` and step their validations through `timingAfter` of `internal-timing.ts`. `boundInput` in `internal-input.ts` builds the props both bind an input to. `internal-actions.ts` names the action events, adds and removes a form's listeners, and dispatches an action on `window` from a function typed `BrowserCallback`. |
+| `packages/form/src` | `createForm` and `createField` keep their state in `createStaged` of `internal-staged.ts` and step their validations through `timingAfter` of `internal-timing.ts`, in the newest-wins run that `createRuns` of `internal-runs.ts` gives both. `boundInput` in `internal-input.ts` builds the props both bind an input to, and `createInputNodes` beside it holds the elements `getInputNode` finds. `internal-actions.ts` names the action events, adds and removes a form's listeners, and dispatches an action on `window` from a function typed `BrowserCallback`. |
 | `packages/form/tests` | The checks. The model tests draw their sequences with fast-check from the seed in `checks.ts`; `server-render.test.ts` traps the browser resources it lists; `support/harness.ts` mounts each form under a root and fails a test on any Solid development diagnostic. The `.tsx` tests carry type assertions that `vp check` evaluates. |
 | `tests/support/properties.ts` | The property runner, `assertProperty`. |
 | `tests/support/solid-diagnostics.ts` | It collects Solid's development diagnostics for the harness. |
@@ -70,7 +70,6 @@ No model checker runs on a Solid store, so the agreement with a model is checked
 - **`the form raised a Solid development diagnostic`.** The message names the code, such as `STRICT_READ_UNTRACKED` for a store proxy read outside a tracking scope, or `REACTIVE_WRITE_IN_OWNED_SCOPE` for a write in a component body. Fix the code; do not silence the diagnostic.
 - **The server test lists a name, such as `window`.** A member reads that resource while the server renders. Move the read into an effect's apply or a function typed `BrowserCallback` that the server never runs.
 - **An actions test sees the old value.** The form did not listen for its name, or stopped listening too early. Check the event names in `internal-actions.ts` against what `createFormActions` dispatches.
-- To replay one failure, add the printed `seed` and `path` to the parameters passed to `assertProperty`, run again, and remove them afterwards.
 
 ## When the change is intended
 

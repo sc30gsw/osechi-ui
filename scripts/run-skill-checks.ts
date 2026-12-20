@@ -148,7 +148,11 @@ async function runBreak(
       const env = cleanEnvironment(
         step.run.tool === "vitest" || step.run.tool === "e2e" ? step.run.seed : undefined,
       );
+      const stepStarted = performance.now();
       const observed = await execute(step.run, worktreeDirectory, env);
+      console.log(
+        `check-step-seconds ${JSON.stringify({ skill, break: entry.name, step: index + 1, end: observed.end.kind, seconds: Math.round((performance.now() - stepStarted) / 1000) })}`,
+      );
       for (const verdict of verdictOf(step.expect, observed)) {
         problems.push(`${skill} break "${entry.name}" step ${index + 1}: ${verdict}`);
       }
@@ -371,7 +375,7 @@ function refuseShardOfMany(
   affected: string | undefined,
 ): void {
   if (shard !== undefined && (affected !== undefined || skills.length !== 1)) {
-    throw new Error("--shard takes exactly one named skill, because shard counts differ by skill.");
+    throw new Error("--shard takes exactly one named skill.");
   }
 }
 

@@ -1,4 +1,4 @@
-import { ghApiJson } from "#/scripts/github-api.ts";
+import { ghApiJson, ghApiPages } from "#/scripts/github-api.ts";
 import { mayHaveChildren, pullRequestsIn, retargets } from "#/scripts/merged-pull-requests.ts";
 
 const {
@@ -22,12 +22,10 @@ if (!mayHaveChildren(merged, repository)) {
   );
   process.exit(0);
 }
-const pages = ghApiJson(
-  `repos/${name}/pulls?state=open&base=${encodeURIComponent(head)}&per_page=100`,
-  ["--paginate", "--slurp"],
+const open = pullRequestsIn(
+  ghApiPages(`repos/${name}/pulls?state=open&base=${encodeURIComponent(head)}&per_page=100`).flat(),
 );
-const open = pullRequestsIn(Array.isArray(pages) ? pages.flat() : pages);
 for (const { number, base: target } of retargets(open, merged, repository)) {
-  ghApiJson(`repos/${name}/pulls/${number}`, ["-X", "PATCH", "-f", `base=${target}`]);
+  ghApiJson(`repos/${name}/pulls/${number}`, { flags: ["-X", "PATCH", "-f", `base=${target}`] });
   console.log(`#${number} now targets ${target}, the branch ${head} merged into.`);
 }

@@ -340,6 +340,7 @@ const projects = [
   ].map(inGroup(sequenceGroup.others)),
   inGroup(sequenceGroup.storySpec)({
     extends: true,
+    plugins: [storyControls()],
     test: {
       name: "story spec",
       environment: "node",

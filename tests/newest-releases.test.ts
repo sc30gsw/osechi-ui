@@ -1,10 +1,8 @@
-import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {
   compareWithNewest,
   failureLines,
   heldBackFrom,
-  mayChangePins,
   exactlyRequiredBy,
   type HeldBack,
   heldBackFile,
@@ -15,6 +13,8 @@ import {
   outcomeOf,
   packageManagerPinName,
   type Pin,
+  type PinInputs,
+  pinsChangedBetween,
   pinsOf,
   prereleasePinsOnlyNamedBy,
   pullRequestOf,
@@ -23,15 +23,16 @@ import {
   warningLines,
 } from "#/scripts/newest-releases.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
-import { workspaceFile } from "#/scripts/workspace-file.ts";
+import { git } from "#/scripts/git.ts";
 import {
   heldBackEntries,
+  pinInputsAt,
+  pinInputsIn,
   releasePolicy,
   storybookAppManifest,
   untilStableMembers,
 } from "#/scripts/release-sources.ts";
 import { manifestAt, manifestPaths, repositoryRoot, rootManifest } from "#/scripts/repository.ts";
-import { descendants, moduleSpecifierOf, parse, parseText, ts } from "#/scripts/syntax.ts";
 import { type Listing, now, policy, registryDocument } from "#/tests/support/registry-fixtures.ts";
 import {
   cronProblems,
@@ -39,7 +40,6 @@ import {
   weeklyWorkflow,
 } from "#/tests/support/weekly-workflow.ts";
 import { newestReleasesCheck, newestReleasesScript } from "#/tests/support/release-checks.ts";
-import { workflowFiles } from "#/tests/support/workspace.ts";
 import { gateJobProblems, jobsRunning, workflowAt } from "#/tests/support/workflows.ts";
 
 const manifest = { packageManager: "pnpm@12.18.0", engines: { node: "^26.13.1" } };
@@ -474,7 +474,11 @@ test("each problem has a kind: a pin behind, a pin ahead, a pin whose newest rel
   expect(kinds({ heldBack: [conditionedHold] })).toMatchObject({ playwright: "hold" });
 });
 
-const behind = { kind: "behind", message: "playwright: 1.63.0 is behind 1.65.1." } as const;
+const behind = {
+  kind: "behind",
+  pin: "playwright",
+  message: "playwright: 1.63.0 is behind 1.65.1.",
+} as const;
 const holdFailed = { kind: "hold", message: "playwright: its hold no longer applies." } as const;
 test("on a pull request, a failing check with a pin behind says that the pin is behind on its base branch too, and that its fix is a build(deps) pull request of its own to it", () => {
   expect(failureLines([behind], "release-2")).toEqual([
@@ -487,46 +491,6 @@ test("on a pull request, a failing check with a pin behind says that the pin is 
 test("a failing check adds no pull-request advice when no pin is behind, or when the run is not on a pull request", () => {
   expect(failureLines([holdFailed], "release-2")).toEqual([holdFailed.message]);
   expect(failureLines([behind], undefined)).toEqual([behind.message]);
-});
-
-function scriptsImportedFrom(entry: string, sourceOf: (file: string) => ts.SourceFile): string[] {
-  const seen = new Set<string>();
-  const pending = [entry];
-  for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
-    if (seen.has(file)) continue;
-    seen.add(file);
-    for (const node of descendants(sourceOf(file))) {
-      const specifier = moduleSpecifierOf(node);
-      if (
-        specifier &&
-        ts.isStringLiteralLikeNode(specifier) &&
-        specifier.text.startsWith("#/scripts/")
-      )
-        pending.push(specifier.text.slice(2));
-    }
-  }
-  return [...seen].sort();
-}
-
-test("the walk over the scripts the check imports follows imports, re-exports and dynamic imports, and the imports of what it reaches", () => {
-  const sources: Record<string, string> = {
-    "scripts/entry.ts": [
-      'import { a } from "#/scripts/imported.ts";',
-      'export { b } from "#/scripts/re-exported.ts";',
-      'const c = await import("#/scripts/loaded.ts");',
-    ].join("\n"),
-    "scripts/imported.ts": 'import { d } from "#/scripts/imported-by-imported.ts";',
-  };
-
-  expect(
-    scriptsImportedFrom("scripts/entry.ts", (file) => parseText(sources[file] ?? "", ".ts")),
-  ).toEqual([
-    "scripts/entry.ts",
-    "scripts/imported-by-imported.ts",
-    "scripts/imported.ts",
-    "scripts/loaded.ts",
-    "scripts/re-exported.ts",
-  ]);
 });
 
 test("a job runs the check when the run of one of its steps names scripts/check-newest-releases.ts, as a command of its own, a line of a block or by another path", () => {
@@ -543,50 +507,35 @@ test("a job runs the check when the run of one of its steps names scripts/check-
   expect(jobsRunning(workflow, newestReleasesScript)).toEqual(["job-0", "job-1", "job-2"]);
 });
 
-function workflowsRunningTheCheck(): string[] {
-  return workflowFiles.filter(
-    (file) => jobsRunning(workflowAt(file), newestReleasesScript).length > 0,
-  );
-}
+test("a pull request changes a pin when it moves the pin's version, adds the pin, changes its hold or its channel, or changes the minimum release age; a change to anything else, such as the check's own scripts, changes no pin", () => {
+  const hold: HeldBack = { name: "playwright", reason: "Why.", liftWhen: "When." };
+  const base: PinInputs = { pins, heldBack: [hold], untilStablePackages: [], policy };
+  const changed = (head: Partial<PinInputs>) => [...pinsChangedBetween(base, { ...base, ...head })];
+  const playwrightAt = (pinned: string) =>
+    pins.map((pin) => (pin.name === "playwright" ? { ...pin, pinned } : pin));
 
-test("a pull request may change the pins when it changes a manifest, the workspace file, the lockfile, the holds, a workflow that runs the check or any script the check imports, and when its files cannot be listed", () => {
-  const theCheck = scriptsImportedFrom("scripts/check-newest-releases.ts", (file) =>
-    parse(join(repositoryRoot, file)),
+  expect(changed({})).toEqual([]);
+  expect(changed({ pins: [...pins] })).toEqual([]);
+  expect(changed({ pins: playwrightAt("1.65.1") })).toEqual(["playwright"]);
+  expect(changed({ heldBack: [] })).toEqual(["playwright"]);
+  expect(changed({ heldBack: [{ ...hold, liftWhen: "Later." }] })).toEqual(["playwright"]);
+  expect(changed({ untilStablePackages: ["semver"] })).toEqual(["semver"]);
+  expect(changed({ policy: { minimumReleaseAgeMinutes: 1 } })).toEqual(
+    pins.map(({ name }) => name),
   );
-  const workflows = workflowsRunningTheCheck();
-  expect(theCheck).toContain("scripts/workspace-file.ts");
-  expect(workflows).toContain(".github/workflows/newest-releases-on-pr.yml");
-  for (const file of [
-    "package.json",
-    "apps/storybook/package.json",
-    workspaceFile,
-    "pnpm-lock.yaml",
-    heldBackFile,
-    ...workflows,
-    ...theCheck,
-  ]) {
-    expect(mayChangePins(["README.md", file]), file).toBe(true);
-  }
-  expect(mayChangePins(undefined)).toBe(true);
-  expect(mayChangePins([])).toBe(false);
-  for (const file of [
-    "packages/core/src/Button.tsx",
-    ".agents/skills/x/SKILL.md",
-    ".github/workflows/ci.yml",
-    "scripts/newest-releases-helpers.ts",
-    "package.json.bak",
-  ]) {
-    expect(mayChangePins([file]), file).toBe(false);
-  }
+  expect([...pinsChangedBetween({ ...base, pins: pins.slice(1) }, base)]).toEqual([pins[0].name]);
 });
 
-test("on a pull request that changes no pin, a pin behind is a warning and every other problem still fails; with no file list, everything fails", () => {
-  const untouched = ["packages/core/src/Button.tsx"];
-  expect(verdictOf([behind, holdFailed], untouched)).toEqual({
+test("on a pull request, a pin behind fails only when the pull request changes that pin, and is a warning otherwise; every other problem still fails, and when the changed pins cannot be told, everything fails", () => {
+  expect(verdictOf([behind, holdFailed], new Set())).toEqual({
     failures: [holdFailed],
     warnings: [behind],
   });
-  expect(verdictOf([behind], [workspaceFile])).toEqual({ failures: [behind], warnings: [] });
+  expect(verdictOf([behind], new Set(["semver"]))).toEqual({ failures: [], warnings: [behind] });
+  expect(verdictOf([behind], new Set(["playwright"]))).toEqual({
+    failures: [behind],
+    warnings: [],
+  });
   expect(verdictOf([behind], undefined)).toEqual({ failures: [behind], warnings: [] });
 });
 
@@ -594,11 +543,11 @@ test("a pin behind that only warns is a workflow warning that says its fix is a 
   expect(warningLines([], "release-2")).toEqual([]);
   expect(warningLines([behind], "release-2")).toEqual([
     `::warning::${behind.message}`,
-    "::warning::This pull request changes no pin, so a pin behind does not fail it. The fix is a build(deps) pull request of its own to release-2.",
+    "::warning::This pull request changes none of these pins, their holds or their channels, so a pin behind does not fail it. The fix is a build(deps) pull request of its own to release-2.",
   ]);
 });
 
-test("the check prints its table and, on a pull request that changes no pin, a pin behind as a warning; it fails with the advice for the base branch when the pull request changes a pin or its files cannot be listed, and with the problem alone off a pull request", () => {
+test("the check prints its table and, on a pull request that changes no pin, a pin behind as a warning; it fails with the advice for the base branch when the pull request changes that pin or its changed pins cannot be told, and with the problem alone off a pull request", () => {
   const playwrightAt = (pinned: string) =>
     report({
       pins: pinsOf(manifest, { playwright: pinned }).filter(({ name }) => name === "playwright"),
@@ -626,41 +575,44 @@ test("the check prints its table and, on a pull request that changes no pin, a p
     stderr: [problem],
     exitCode: 1,
   });
-  expect(outcomeOf(playwrightBehind, { base: "release-2", files: ["README.md"] })).toEqual({
+  expect(outcomeOf(playwrightBehind, { base: "release-2", changedPins: new Set() })).toEqual({
     stdout: [
       table,
       `::warning::${problem}`,
-      "::warning::This pull request changes no pin, so a pin behind does not fail it. The fix is a build(deps) pull request of its own to release-2.",
+      "::warning::This pull request changes none of these pins, their holds or their channels, so a pin behind does not fail it. The fix is a build(deps) pull request of its own to release-2.",
     ],
     stderr: [],
     exitCode: 0,
   });
-  expect(outcomeOf(playwrightBehind, { base: "release-2", files: ["pnpm-lock.yaml"] })).toEqual(
-    failsOnRelease2,
-  );
-  expect(outcomeOf(playwrightBehind, { base: "release-2", files: undefined })).toEqual(
+  expect(
+    outcomeOf(playwrightBehind, { base: "release-2", changedPins: new Set(["playwright"]) }),
+  ).toEqual(failsOnRelease2);
+  expect(outcomeOf(playwrightBehind, { base: "release-2", changedPins: undefined })).toEqual(
     failsOnRelease2,
   );
   const upToDate = playwrightAt("1.65.1");
-  for (const pullRequest of [undefined, { base: "release-2", files: ["pnpm-lock.yaml"] }]) {
+  for (const pullRequest of [
+    undefined,
+    { base: "release-2", changedPins: new Set(["playwright"]) },
+  ]) {
     expect(outcomeOf(upToDate, pullRequest)).toMatchObject({ stderr: [], exitCode: 0 });
   }
 });
 
-test("the check is on a pull request only on a pull_request event with a base in GITHUB_BASE_REF, and lists the files against that base", () => {
+test("the check is on a pull request only on a pull_request event with a base in GITHUB_BASE_REF, and reads the pins it changes against that base", () => {
   const onAPullRequest = {
     GITHUB_EVENT_NAME: "pull_request",
     GITHUB_BASE_REF: "release-2",
     GITHUB_HEAD_REF: "claude/a-change",
   };
-  const filesAgainst = (base: string) => [`changed against ${base}`];
+  const changedAgainst = (base: string) => new Set([`changed against ${base}`]);
   const listsNothing = (base: string) => {
-    throw new Error(`listed the files against ${base}`);
+    throw new Error(`read the pins of ${base}`);
   };
 
-  expect(pullRequestOf(onAPullRequest, filesAgainst)).toEqual({
+  expect(pullRequestOf(onAPullRequest, changedAgainst)).toEqual({
     base: "release-2",
-    files: ["changed against release-2"],
+    changedPins: new Set(["changed against release-2"]),
   });
   expect(pullRequestOf({ ...onAPullRequest, GITHUB_EVENT_NAME: "push" }, listsNothing)).toBe(
     undefined,
@@ -911,6 +863,17 @@ test("a second held-back entry for one pin fails by name, whichever way either h
     "a-package: the held-back list holds it behind its channel, but it is ahead; remove the entry, or rewrite it to hold the pin ahead with a reason and a liftWhen for that.",
     twice,
   ]);
+});
+
+test("pinInputsAt reads a commit whose packageManager differs from the checkout, and keeps that commit's packageManager pin", () => {
+  const older = "1df3fd3e";
+  const base = pinInputsAt(older);
+  const head = pinInputsIn(repositoryRoot);
+
+  expect(base.pins.find(({ name }) => name === packageManagerPinName)?.pinned).toBe("12.29.0");
+  expect(head.pins.find(({ name }) => name === packageManagerPinName)?.pinned).not.toBe("12.29.0");
+  expect([...pinsChangedBetween(base, head)]).toContain(packageManagerPinName);
+  expect(pinInputsAt(git(["rev-parse", "HEAD"]).trim())).toEqual(head);
 });
 
 test("a cron that GitHub cannot run, or that does not fire every week, fails naming the entry and each field at fault", () => {

@@ -1,18 +1,28 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, matchesGlob } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { git, pathsIn } from "#/scripts/git.ts";
 import {
   prereleasePinsOnlyNamedBy,
   type HeldBack,
   heldBackFile,
   heldBackFrom,
   type NodeRelease,
+  type PinInputs,
+  pinsOf,
   type RegistryDocument,
   type ReleasePolicy,
 } from "#/scripts/newest-releases.ts";
-import { type PnpmSettings } from "#/scripts/pnpm-settings.ts";
+import { type PnpmSettings, readPnpmSettings } from "#/scripts/pnpm-settings.ts";
 import { workspaceFile } from "#/scripts/workspace-file.ts";
-import { manifestAt, manifestPaths, repositoryRoot, unique } from "#/scripts/repository.ts";
+import {
+  type Manifest,
+  manifestIn,
+  manifestPaths,
+  repositoryRoot,
+  unique,
+} from "#/scripts/repository.ts";
 
 const registry = "https://registry.npmjs.org";
 const nodeIndex = "https://nodejs.org/dist/index.json";
@@ -26,18 +36,65 @@ export function releasePolicy(settings: PnpmSettings): ReleasePolicy {
 
 export const storybookAppManifest = "apps/storybook/package.json";
 
-export function untilStableMembers(catalog: Record<string, string>): string[] {
+export function untilStableMembers(
+  catalog: Record<string, string>,
+  root: string = repositoryRoot,
+): string[] {
   return prereleasePinsOnlyNamedBy(
-    manifestAt(storybookAppManifest),
-    manifestPaths()
+    manifestIn(root, storybookAppManifest),
+    manifestPaths(root)
       .filter((path) => path !== storybookAppManifest)
-      .map(manifestAt),
+      .map((path) => manifestIn(root, path)),
     catalog,
   );
 }
 
-export function heldBackEntries(): HeldBack[] {
-  return heldBackFrom(JSON.parse(readFileSync(join(repositoryRoot, heldBackFile), "utf8")));
+export function heldBackEntries(root: string = repositoryRoot): HeldBack[] {
+  return heldBackFrom(JSON.parse(readFileSync(join(root, heldBackFile), "utf8")));
+}
+
+const pinInputFiles = ["**/package.json", workspaceFile, heldBackFile];
+
+function pinInputsFrom(root: string, manifest: Manifest, settings: PnpmSettings): PinInputs {
+  return {
+    pins: pinsOf(manifest, settings.catalog),
+    heldBack: heldBackEntries(root),
+    untilStablePackages: untilStableMembers(settings.catalog, root),
+    policy: releasePolicy(settings),
+  };
+}
+
+export function pinInputsIn(root: string): PinInputs {
+  return pinInputsFrom(root, manifestIn(root, "package.json"), readPnpmSettings(root));
+}
+
+function readSettingsOfExtractedTree(root: string): PnpmSettings {
+  const path = join(root, "package.json");
+  const extracted = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+  writeFileSync(
+    path,
+    `${JSON.stringify({
+      ...extracted,
+      packageManager: manifestIn(repositoryRoot, "package.json").packageManager,
+    })}\n`,
+  );
+  return readPnpmSettings(root);
+}
+
+export function pinInputsAt(commit: string): PinInputs {
+  const root = mkdtempSync(join(tmpdir(), "pin-inputs-"));
+  try {
+    const files = pathsIn(git(["ls-tree", "-r", "-z", "--name-only", commit])).filter((path) =>
+      pinInputFiles.some((pattern) => matchesGlob(path, pattern)),
+    );
+    for (const path of files) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), git(["show", `${commit}:${path}`]));
+    }
+    return pinInputsFrom(root, manifestIn(root, "package.json"), readSettingsOfExtractedTree(root));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 }
 
 const fetchTimeoutMs = 30_000;

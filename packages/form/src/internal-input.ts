@@ -113,3 +113,28 @@ export function boundInput(binding: Binding, bound: Bound) {
   }
   return props;
 }
+
+const following = 4;
+
+function inDocumentOrder(left: Node, right: Node): number {
+  return left.compareDocumentPosition(right) & following ? -1 : 1;
+}
+
+export function createInputNodes() {
+  const nodes = new Map<string, WeakRef<HTMLElement>[]>();
+  const elementsAt = (path: string) =>
+    (nodes.get(path) ?? []).flatMap((bound) => bound.deref() ?? []);
+  return {
+    bind: (path: string) => (node: HTMLElement) => {
+      nodes.set(
+        path,
+        [...elementsAt(path), node].map((element) => new WeakRef(element)),
+      );
+    },
+    first: (path: string) =>
+      elementsAt(path)
+        .filter((node) => node.isConnected)
+        .toSorted(inDocumentOrder)
+        .at(0) ?? null,
+  };
+}

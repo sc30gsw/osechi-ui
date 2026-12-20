@@ -30,7 +30,7 @@ It does if it edits any of these:
 | `packages/core/src/transition-timing.ts`: `createTransitionTiming` | It gives the Modal a finite exit duration, 0 under reduced motion and in the test environment. |
 | `packages/core/src/headless.ts` | It exports the SDK's `dialog` behaviour. |
 | `apps/playground/src/App.tsx`, `apps/playground/src/section-order.ts` and `apps/playground/src/sections` | The page has one element with the role `dialog` that holds the text `Modal content`, a button named `Open modal`, a first button directly under `main`, a text input named `Name` inside the dialog, which the Modal keeps mounted while closed (`keepMounted`), and a paragraph that starts `The app records the modal as` and ends `opened.` or `closed.` |
-| `apps/playground/tests/modal-protocol.e2e.ts` | It runs the commands against the built app in each installed engine and holds the model of the two facts. It runs the fixed sequences in `everyActionInEachRun` before the generated ones. After each action it calls `settled`. |
+| `apps/playground/tests/modal-protocol.e2e.ts` | In each installed engine it runs the commands against the built app and holds the model of the two facts. `everyActionInEachRun` runs before the generated sequences. After each action it calls `settled`. |
 | `apps/playground/tests/support/settled.ts`: `settled` | It waits two frames, then for every running transition and animation that has an end, then two frames more, so a closing dialog has run its exit transition and left the page before the page is compared with the model. |
 | `tests/support` | `assertPropertyWithin` of `properties.ts` runs the property within the test's time limit, and `seedFrom` of `property-seed.ts` reads its seed from `OSECHI_PROPERTY_SEED`. |
 | `scripts/browser-engines.mjs` | It lists the engines the test runs on, and which of them are installed. |
@@ -72,7 +72,6 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 - **`the dialog is shown exactly when it is open: expected true to be false` straight after a close.** The dialog stays shown while its exit transition runs, and the wait after each action waits only for transitions and animations that have an end. Check that the exit transition still ends.
 - **`focus is on the page behind the open dialog`.** Tab and Shift+Tab may leave the dialog for the browser's own controls, so `document.body` is allowed. An element of the page behind is not.
 - **A timeout in `page.goto` or a click.** The server did not start or the page is not the one in the table. Run `vp run -r build`, then the test.
-- To replay one failure, run with `OSECHI_PROPERTY_SEED` set to the printed `seed`, add the printed `path` to the parameters passed to `assertPropertyWithin`, and remove it afterwards.
 
 ## When the change is intended
 

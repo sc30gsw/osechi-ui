@@ -5,6 +5,7 @@ import {
   accordionTestIds,
   accordionValues,
   modelledAccordion,
+  keptAccordion,
   accordionPanelOf,
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
@@ -14,20 +15,32 @@ const url = inject("playgroundUrl");
 
 inEveryEngine((browser) => {
   describe.each(scriptModes)("the Accordion section, with scripts %s", (_, scripts) => {
-    test("the modelled accordion starts with every item closed, the styled one with the app's value open, and the section has its link", async () => {
+    test("the modelled and kept accordions start with every item closed, the styled one with the app's value open, and the section has its link", async () => {
       const { page, close } = await openPage(browser(), url, { javaScriptEnabled: scripts });
       try {
         const section = page.locator(`section[aria-label="${accordionSection}"]`);
         const modelled = section.getByTestId(accordionTestIds.modelled);
+        const kept = section.getByTestId(accordionTestIds.kept);
         const styled = section.getByTestId(accordionTestIds.styled);
         expect(
           await modelled
             .getByRole("button")
             .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-expanded"))),
         ).toEqual(modelledAccordion.items.map(() => "false"));
+        expect(
+          await kept
+            .getByRole("button")
+            .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-expanded"))),
+        ).toEqual(keptAccordion.items.map(() => "false"));
         for (const { label } of modelledAccordion.items) {
           expect(
             await modelled.getByText(accordionPanelOf(label), { exact: true }).isVisible(),
+            label,
+          ).toBe(false);
+        }
+        for (const { label } of keptAccordion.items) {
+          expect(
+            await kept.getByText(accordionPanelOf(label), { exact: true }).isVisible(),
             label,
           ).toBe(false);
         }

@@ -30,6 +30,7 @@ export default skillChecks({
       steps: [
         { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } },
         { run: { tool: "vitest", files: [agentTest] }, expect: { fail: [{ file: agentTest, test: "with disableCollapse, an agent that sets no open item leaves open the item a press opened" }] } },
+        { run: agentReplay, expect: { fail: [{ file: "apps/playground/tests/dev/accordion-agent.model.e2e.ts", test: "in the kept accordion, with Postage open and focus on Postage, an agent closes every item: with Postage open and focus on Postage" }] } },
       ],
     },
     {
@@ -62,7 +63,7 @@ export default skillChecks({
     {
       name: "Accordion handles a key and leaves focus where it was",
       why: "Accordion 3: a key the kernel handles moves focus to the control it steps to.",
-      edits: [{ file: component, replace: "    controls[step.to]?.focus();", with: "" }],
+      edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "      next?.focus();", with: "" }],
       steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: replayFiles[0], test: "in the modelled accordion, with Shipping open and focus on Shipping, press ArrowDown: with Shipping open and focus on Returns" }] } }],
     },
     {

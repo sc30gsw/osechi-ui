@@ -484,6 +484,15 @@ function NoOp(props: NoOpProps): JSX.Element {
 export { NoOp };
 `;
 
+test("a hash import and a relative import of component-props are one module, and forget clears the cache both see", async () => {
+  const hashed = await import("#/scripts/component-props.ts");
+  const relative = await import("../../scripts/component-props.ts");
+  expect(hashed).toBe(relative);
+  hashed.libraryComponentProps();
+  relative.forgetComponentProps([libraryEntry]);
+  expect(hashed.libraryComponentProps()).toBe(relative.libraryComponentProps());
+});
+
 test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, one that returns another type has none", () => {
   const [props] = Object.values(componentPropsOf(virtualFile(noOpProbe, ".tsx")));
   const substitutes = Object.fromEntries(props.map(({ name, substitute }) => [name, substitute]));

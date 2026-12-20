@@ -4,6 +4,7 @@ import {
   ariaName,
   asciiLowercase,
   givenUnder,
+  isWritten,
   unwritable,
 } from "#/src/part-attributes.ts";
 import { handledKeys, type PartAttributes } from "#/src/part-props.ts";
@@ -31,6 +32,7 @@ function keptOver(
   under: object,
   kept: object,
   fallbackName: (key: PropertyKey) => string | undefined,
+  wrapsAComponent: () => boolean,
 ): object {
   return merge(
     under,
@@ -41,7 +43,13 @@ function keptOver(
           Object.keys(kept).flatMap((key) => {
             const name = fallbackName(key);
             if (name === undefined) return [];
-            const get = () => givenUnder(kept, name) ?? Reflect.get(under, name);
+            const get = () => {
+              if (wrapsAComponent()) {
+                const value: unknown = Reflect.get(kept, name);
+                return isWritten(value) ? value : Reflect.get(under, name);
+              }
+              return givenUnder(kept, name) ?? Reflect.get(under, name);
+            };
             return [[name, { enumerable: true, configurable: true, get }]];
           }),
         ),
@@ -72,7 +80,7 @@ export function ownershipOf(
   return {
     own,
     owned,
-    over: (under) => keptOver(under, kept, fallbackName),
+    over: (under) => keptOver(under, kept, fallbackName, root.wrapsAComponent),
     withoutKept: (attributes) => {
       const props = new Set(Object.keys(kept).map(asciiLowercase));
       return Object.fromEntries(

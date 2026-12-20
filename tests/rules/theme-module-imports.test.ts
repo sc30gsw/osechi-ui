@@ -16,12 +16,10 @@ function loadsThemeAtRunTime(files: readonly string[]): string[] {
 }
 
 test(
-  "no source file of the core library but the provider loads the theme module at run time, so a component takes isGiven from is-given.ts and a theme entry from theme-entry.ts",
+  "no source file of the core library but the provider imports the theme module at run time",
   { tags: ["rule:theme-module-loaded-by-provider-only"] },
   () => {
-    const files = globSync("packages/core/src/**/*.{ts,tsx}", { cwd: repositoryRoot }).filter(
-      (file) => !file.endsWith("create-theme.ts"),
-    );
+    const files = globSync("packages/core/src/**/*.{ts,tsx}", { cwd: repositoryRoot });
     expect(loadsThemeAtRunTime(files)).toEqual(["packages/core/src/osechi-provider.tsx"]);
   },
 );

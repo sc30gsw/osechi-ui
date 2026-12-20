@@ -2,11 +2,12 @@ import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import * as fc from "fast-check";
 import type * as CreateTheme from "#/src/create-theme.ts";
+import type * as ThemeEntryModule from "#/src/theme-entry.ts";
 import type { ButtonProps } from "#/src/index.ts";
 import { dist } from "#/tests/built-library.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { themeEntryOf } = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;
+const { themeEntryOf } = (await import(join(dist, "theme-entry.js"))) as typeof ThemeEntryModule;
 
 test("a theme's entry for a component gives its defaultProps, classes, styles and vars as given", () => {
   const button: CreateTheme.ThemeComponent<ButtonProps> = {

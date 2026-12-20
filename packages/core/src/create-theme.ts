@@ -35,6 +35,7 @@ import { isWritable, isWritableValue } from "#/src/css-syntax.ts";
 import { cssValue, type ScaleKey, type ScaleValue, tokenOf } from "#/src/style-props.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isRecord } from "#/src/box-mod.ts";
+import { isGiven } from "#/src/is-given.ts";
 import type { JSX, ValidComponent } from "@solidjs/web";
 import type * as Library from "#/src/index.ts";
 import type { ElementKey, Fixed } from "#/src/defaults.ts";
@@ -430,8 +431,6 @@ export function createTheme(theme: OsechiTheme): OsechiTheme {
   return theme;
 }
 
-export const isGiven = (value: unknown) => value !== undefined && value !== null;
-
 export function mergeThemes(outer: OsechiTheme, inner: OsechiTheme | undefined): OsechiTheme {
   if (!isRecord(inner)) return outer;
   const merged: OsechiTheme = { ...outer };
@@ -448,31 +447,4 @@ export function mergeThemes(outer: OsechiTheme, inner: OsechiTheme | undefined):
     });
   }
   return merged;
-}
-
-export type ThemeEntry = {
-  readonly defaultProps: Readonly<Record<string, unknown>>;
-  readonly classes?: unknown;
-  readonly styles?: unknown;
-  readonly vars?: unknown;
-};
-
-export function themeEntryOf(theme: OsechiTheme, component: string): ThemeEntry {
-  const components: unknown = theme.components;
-  const entry =
-    isRecord(components) && Object.hasOwn(components, component)
-      ? components[component]
-      : undefined;
-  if (!isRecord(entry)) return { defaultProps: {} };
-  const defaults = entry.defaultProps;
-  return {
-    defaultProps: Object.fromEntries(
-      isRecord(defaults)
-        ? Object.entries(defaults).filter(([key, value]) => key !== "__proto__" && isGiven(value))
-        : [],
-    ),
-    classes: entry.classes,
-    styles: entry.styles,
-    vars: entry.vars,
-  };
 }

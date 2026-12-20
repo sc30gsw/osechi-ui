@@ -145,15 +145,16 @@ function readRgba(color: string): OsechiRgba | undefined {
  */
 export function rgba(color: string, opacity: number): string {
   if (typeof color !== "string" || opacity > 1 || opacity < 0) return "rgba(0, 0, 0, 1)";
-  if (color.startsWith("var(")) {
-    return `color-mix(in srgb, ${color}, transparent ${(1 - opacity) * 100}%)`;
+  const written = color.trim();
+  if (written.startsWith("var(")) {
+    return `color-mix(in srgb, ${written}, transparent ${(1 - opacity) * 100}%)`;
   }
-  if (color.startsWith("oklch")) {
-    return color.includes("/")
-      ? color.replace(/\/\s*[\d.]+%?\s*\)/, `/ ${opacity})`)
-      : color.replace(")", ` / ${opacity})`);
+  if (written.startsWith("oklch")) {
+    return written.includes("/")
+      ? written.replace(/\/\s*[\d.]+%?\s*\)/, `/ ${opacity})`)
+      : written.replace(")", ` / ${opacity})`);
   }
-  const { r, g, b } = toRgba(color);
+  const { r, g, b } = toRgba(written);
   return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 }
 
@@ -165,10 +166,11 @@ export const alpha = rgba;
  * @public
  */
 export function darken(color: string, amount: number): string {
-  if (color.startsWith("var(")) {
-    return `color-mix(in srgb, ${color}, black ${amount * 100}%)`;
+  const written = color.trim();
+  if (written.startsWith("var(")) {
+    return `color-mix(in srgb, ${written}, black ${amount * 100}%)`;
   }
-  const { r, g, b, a } = toRgba(color);
+  const { r, g, b, a } = toRgba(written);
   const dark = (channel: number) => Math.round(channel * (1 - amount));
   return `rgba(${dark(r)}, ${dark(g)}, ${dark(b)}, ${a})`;
 }
@@ -178,10 +180,11 @@ export function darken(color: string, amount: number): string {
  * @public
  */
 export function lighten(color: string, amount: number): string {
-  if (color.startsWith("var(")) {
-    return `color-mix(in srgb, ${color}, white ${amount * 100}%)`;
+  const written = color.trim();
+  if (written.startsWith("var(")) {
+    return `color-mix(in srgb, ${written}, white ${amount * 100}%)`;
   }
-  const { r, g, b, a } = toRgba(color);
+  const { r, g, b, a } = toRgba(written);
   const light = (channel: number) => Math.round(channel + (255 - channel) * amount);
   return `rgba(${light(r)}, ${light(g)}, ${light(b)}, ${a})`;
 }
@@ -195,13 +198,14 @@ function linear(channel: number): number {
  * @public
  */
 export function luminance(color: string): number {
-  if (color.startsWith("oklch(")) {
-    const matches = /^oklch\(\s*([-+]?(?:\d*\.)?\d+)(%?)/i.exec(color);
+  const written = color.trim();
+  if (written.startsWith("oklch(")) {
+    const matches = /^oklch\(\s*([-+]?(?:\d*\.)?\d+)(%?)/i.exec(written);
     if (matches === null) return 0;
     const lightness = Number.parseFloat(matches[1] ?? "0");
     return between(matches[2] === "%" ? lightness / 100 : lightness, 0, 1);
   }
-  return luminanceOf(readRgba(color) ?? black);
+  return luminanceOf(readRgba(written) ?? black);
 }
 
 function luminanceOf({ r, g, b }: OsechiRgba): number {
@@ -217,7 +221,7 @@ function luminanceOf({ r, g, b }: OsechiRgba): number {
  * @public
  */
 export function isLightColor(color: string, luminanceThreshold = contrastLuminance): boolean {
-  return !color.startsWith("var(") && luminance(color) > luminanceThreshold;
+  return !color.trim().startsWith("var(") && luminance(color) > luminanceThreshold;
 }
 
 /**

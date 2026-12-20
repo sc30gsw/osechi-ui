@@ -9,10 +9,7 @@ test("RovingStep is a handled destination or an unhandled step with no destinati
   expectTypeOf(handled).toMatchTypeOf<RovingStep>();
 });
 
-const extraDestination = (): RovingStep =>
-  // @ts-expect-error an unhandled step carries no destination
-  ({ handled: false, to: 0 });
-
 test("an unhandled RovingStep refuses a destination", () => {
-  expectTypeOf(extraDestination).returns.toEqualTypeOf<RovingStep>();
+  expectTypeOf<Extract<RovingStep, { handled: false }>>().toEqualTypeOf<{ handled: false }>();
+  expectTypeOf<Extract<RovingStep, { handled: false }>>().not.toHaveProperty("to");
 });

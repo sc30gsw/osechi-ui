@@ -23,13 +23,16 @@ import {
   warningLines,
 } from "#/scripts/newest-releases.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
+import { git } from "#/scripts/git.ts";
 import {
   heldBackEntries,
+  pinInputsAt,
+  pinInputsIn,
   releasePolicy,
   storybookAppManifest,
   untilStableMembers,
 } from "#/scripts/release-sources.ts";
-import { manifestAt, manifestPaths, rootManifest } from "#/scripts/repository.ts";
+import { manifestAt, manifestPaths, repositoryRoot, rootManifest } from "#/scripts/repository.ts";
 import { type Listing, now, policy, registryDocument } from "#/tests/support/registry-fixtures.ts";
 import {
   cronProblems,
@@ -860,6 +863,17 @@ test("a second held-back entry for one pin fails by name, whichever way either h
     "a-package: the held-back list holds it behind its channel, but it is ahead; remove the entry, or rewrite it to hold the pin ahead with a reason and a liftWhen for that.",
     twice,
   ]);
+});
+
+test("pinInputsAt reads a commit whose packageManager differs from the checkout, and keeps that commit's packageManager pin", () => {
+  const older = "1df3fd3e";
+  const base = pinInputsAt(older);
+  const head = pinInputsIn(repositoryRoot);
+
+  expect(base.pins.find(({ name }) => name === packageManagerPinName)?.pinned).toBe("12.29.0");
+  expect(head.pins.find(({ name }) => name === packageManagerPinName)?.pinned).not.toBe("12.29.0");
+  expect([...pinsChangedBetween(base, head)]).toContain(packageManagerPinName);
+  expect(pinInputsAt(git(["rev-parse", "HEAD"]).trim())).toEqual(head);
 });
 
 test("a cron that GitHub cannot run, or that does not fire every week, fails naming the entry and each field at fault", () => {

@@ -16,7 +16,13 @@ import {
 } from "#/scripts/newest-releases.ts";
 import { type PnpmSettings, readPnpmSettings } from "#/scripts/pnpm-settings.ts";
 import { workspaceFile } from "#/scripts/workspace-file.ts";
-import { manifestIn, manifestPaths, repositoryRoot, unique } from "#/scripts/repository.ts";
+import {
+  type Manifest,
+  manifestIn,
+  manifestPaths,
+  repositoryRoot,
+  unique,
+} from "#/scripts/repository.ts";
 
 const registry = "https://registry.npmjs.org";
 const nodeIndex = "https://nodejs.org/dist/index.json";
@@ -49,14 +55,30 @@ export function heldBackEntries(root: string = repositoryRoot): HeldBack[] {
 
 const pinInputFiles = ["**/package.json", workspaceFile, heldBackFile];
 
-export function pinInputsIn(root: string): PinInputs {
-  const settings = readPnpmSettings(root);
+function pinInputsFrom(root: string, manifest: Manifest, settings: PnpmSettings): PinInputs {
   return {
-    pins: pinsOf(manifestIn(root, "package.json"), settings.catalog),
+    pins: pinsOf(manifest, settings.catalog),
     heldBack: heldBackEntries(root),
     untilStablePackages: untilStableMembers(settings.catalog, root),
     policy: releasePolicy(settings),
   };
+}
+
+export function pinInputsIn(root: string): PinInputs {
+  return pinInputsFrom(root, manifestIn(root, "package.json"), readPnpmSettings(root));
+}
+
+function readSettingsOfExtractedTree(root: string): PnpmSettings {
+  const path = join(root, "package.json");
+  const extracted = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+  writeFileSync(
+    path,
+    `${JSON.stringify({
+      ...extracted,
+      packageManager: manifestIn(repositoryRoot, "package.json").packageManager,
+    })}\n`,
+  );
+  return readPnpmSettings(root);
 }
 
 export function pinInputsAt(commit: string): PinInputs {
@@ -69,7 +91,7 @@ export function pinInputsAt(commit: string): PinInputs {
       mkdirSync(dirname(join(root, path)), { recursive: true });
       writeFileSync(join(root, path), git(["show", `${commit}:${path}`]));
     }
-    return pinInputsIn(root);
+    return pinInputsFrom(root, manifestIn(root, "package.json"), readSettingsOfExtractedTree(root));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

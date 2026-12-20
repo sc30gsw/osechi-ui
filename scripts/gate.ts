@@ -130,7 +130,16 @@ export function evaluateGate(input: GateInput): GateReading {
     : lines.some((line) => line.verdict === "wait")
       ? "wait"
       : "pass";
-  return { verdict, lines: lines.map((line) => line.text) };
+  const passed = input.referenceRequired
+    ? `every gated check and ${referenceCoverage.context}`
+    : "every gated check";
+  return {
+    verdict,
+    lines: [
+      ...lines.map((line) => line.text),
+      ...(verdict === "pass" ? [`gate: ${passed} passed on ${input.head}.`] : []),
+    ],
+  };
 }
 
 type Reader = {

@@ -90,7 +90,5 @@ async function read(): Promise<GateInput | "superseded"> {
 
 const reading = await waitForGate({ read, sleep, now: Date.now });
 for (const line of reading.lines) console.log(line);
-console.log(
-  reading.verdict === "pass" ? `gate: every gated check passed on ${head}.` : "gate: red.",
-);
+if (reading.verdict !== "pass") console.log("gate: red.");
 process.exit(reading.verdict === "pass" ? 0 : 1);

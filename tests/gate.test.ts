@@ -229,6 +229,19 @@ describe("waiting for the gate", () => {
   );
 
   test(
+    "a passing gate ends with a line that names what passed, the reference-coverage status included when it is required",
+    { tags: ["rule:pull-request-gate-requires-checks"] },
+    async () => {
+      expect((await waitForGate(reader([input()]).reader)).lines.at(-1)).toBe(
+        `gate: every gated check passed on ${head}.`,
+      );
+      expect((await waitForGate(reader([posted]).reader)).lines.at(-1)).toBe(
+        `gate: every gated check and ${referenceCoverage.context} passed on ${head}.`,
+      );
+    },
+  );
+
+  test(
     "a status that never arrives turns the gate red at the deadline and names it, so nothing merges unproven",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     async () => {

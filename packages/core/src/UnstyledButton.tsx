@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createMemo } from "solid-js";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { isGiven } from "#/src/create-theme.ts";
+import { isGiven } from "#/src/is-given.ts";
 import {
   createParts,
   defaultsOf,

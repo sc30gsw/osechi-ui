@@ -1,6 +1,8 @@
 import { createProjection, merge } from "solid-js";
 import { createComponent, type JSX } from "@solidjs/web";
-import { isGiven, type ThemeComponent, themeEntryOf } from "#/src/create-theme.ts";
+import type { ThemeComponent } from "#/src/create-theme.ts";
+import { isGiven } from "#/src/is-given.ts";
+import { themeEntryOf } from "#/src/theme-entry.ts";
 import type { ControlledProps } from "#/src/part-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import type { Variables } from "#/src/variables.ts";

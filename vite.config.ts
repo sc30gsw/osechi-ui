@@ -370,6 +370,9 @@ export function configuredProjectNames(): string[] {
 
 export default defineConfig({
   plugins: lazyPlugins(() => [solid()]),
+  staged: {
+    "*": "vp check --fix",
+  },
   fmt: {
     ignorePatterns: [
       ...filesOwnedByOtherTools,

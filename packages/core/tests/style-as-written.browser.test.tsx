@@ -123,6 +123,33 @@ test("a string style on Collapse keeps a comment between two name parts from joi
   expect(getComputedStyle(page.root).color).toBe(getComputedStyle(plain).color);
 });
 
+test("a string style on Collapse drops a custom property whose name a comment splits, as a plain element does", () => {
+  const style = "--fo/*x*/o: 1; color: var(--fo\\ o, rgb(9, 9, 9))";
+  using page = mounted(() => (
+    <Collapse expanded style={style}>
+      x
+    </Collapse>
+  ));
+  const plain = plainWith(page.host, style);
+  expect(getComputedStyle(plain).color).toBe("rgb(9, 9, 9)");
+  expect(getComputedStyle(page.root).color).toBe(getComputedStyle(plain).color);
+  expect(getComputedStyle(page.root).getPropertyValue("--fo o")).toBe(
+    getComputedStyle(plain).getPropertyValue("--fo o"),
+  );
+});
+
+test("a string style on Collapse keeps a comment after a hex escape from joining the name, as a plain element does", () => {
+  const style = "\\63/*x*/olor: rgb(1, 2, 3)";
+  using page = mounted(() => (
+    <Collapse expanded style={style}>
+      x
+    </Collapse>
+  ));
+  const plain = plainWith(page.host, style);
+  expect(getComputedStyle(plain).color).toBe("rgb(0, 0, 0)");
+  expect(getComputedStyle(page.root).color).toBe(getComputedStyle(plain).color);
+});
+
 test("a string style on Collapse keeps a mismatched closer open, as a plain element does", () => {
   const style = "--x: {a]; color: rgb(1, 2, 3); --y: 1}";
   using page = mounted(() => (

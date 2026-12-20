@@ -83,9 +83,24 @@ test.each([
     { color: "rgb(1, 2, 3)" },
   ],
   [
-    "a comment between two parts of a property name, kept as a separator",
+    "a comment between two parts of a property name, which is no declaration",
     "col/*x*/or: rgb(1, 2, 3)",
-    { "col or": "rgb(1, 2, 3)" },
+    {},
+  ],
+  [
+    "a comment between two parts of a custom property name, which is no declaration",
+    "--fo/*x*/o: 1; color: rgb(1, 2, 3)",
+    { color: "rgb(1, 2, 3)" },
+  ],
+  [
+    "a hex escape, then a comment, then the rest of a property name, which is no declaration",
+    "\\63/*x*/olor: rgb(1, 2, 3)",
+    {},
+  ],
+  [
+    "a hex escape whose following space joins the rest of the name",
+    "\\63 olor: rgb(1, 2, 3)",
+    { color: "rgb(1, 2, 3)" },
   ],
   [
     "a mismatched closer, which keeps the semicolon inside the open bracket",

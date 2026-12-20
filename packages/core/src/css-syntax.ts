@@ -378,22 +378,6 @@ function trimmed(text: string): string {
   return escapeAtEnd.test(inner) ? text.trimStart().slice(0, inner.length + 1) : inner;
 }
 
-function decodedName(text: string): string {
-  let decoded = "";
-  let at = 0;
-  while (at < text.length) {
-    if (text[at] === "\\" && (isValidEscape(text, at) || hexDigit.test(text[at + 1] ?? ""))) {
-      const escaped = afterEscape(text, at);
-      decoded += escaped.decoded;
-      at = escaped.end;
-    } else {
-      decoded += text[at] ?? "";
-      at += 1;
-    }
-  }
-  return decoded;
-}
-
 function withoutImportant(value: string): string {
   const scanned = scan(value);
   const tokens = scanned.tokens.filter(
@@ -450,19 +434,16 @@ function declarationOf(
   text: string,
   group: readonly Token[],
 ): readonly [property: string, value: string] | undefined {
-  const kept = group.filter((each) => each.kind !== "comment");
-  const colon = colonAt(kept);
+  const colon = colonAt(group);
   if (colon === -1) return undefined;
-  const colonStart = kept[colon]?.start ?? 0;
-  const end = kept.at(-1)?.end ?? colonStart;
-  const property = decodedName(
-    trimmed(
-      group
-        .filter((each) => each.end <= colonStart)
-        .map((each) => (each.kind === "comment" ? " " : each.text))
-        .join(""),
-    ),
-  );
+  const named = group
+    .slice(0, colon)
+    .filter((each) => each.kind !== "whitespace" && each.kind !== "comment");
+  const ident = named.length === 1 ? named[0] : undefined;
+  if (ident?.kind !== "ident") return undefined;
+  const colonStart = group[colon]?.start ?? 0;
+  const end = group.at(-1)?.end ?? colonStart;
+  const property = ident.decoded;
   const value = withoutImportant(trimmed(text.slice(colonStart + 1, end)));
   const valued = value !== "" || property.startsWith("--");
   if (property === "" || !valued) return undefined;

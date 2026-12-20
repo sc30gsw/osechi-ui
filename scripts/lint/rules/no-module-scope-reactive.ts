@@ -10,7 +10,7 @@ export const noModuleScopeReactive = defineRule({
         if (!atModuleScope(context, node)) return;
         context.report({
           node,
-          message: `${name} at module scope makes one reactive object for every request a server renders. Create it in a function that a provider calls, and share it through createContext.`,
+          message: `${name} is created at module scope. Create it in a function that a provider calls, and share it through createContext.`,
         });
       },
     };

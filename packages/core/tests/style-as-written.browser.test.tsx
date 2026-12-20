@@ -78,7 +78,7 @@ test.each([
 
 test("a string style on Collapse that gives a custom property an empty value sets it", () => {
   using page = mounted(() => (
-    <Collapse expanded style="--on: ; color: var(--on) rgb(1, 2, 3)">
+    <Collapse expanded style={"--on: ; color: var(--on) rgb(1, 2, 3)" as never}>
       x
     </Collapse>
   ));
@@ -101,7 +101,7 @@ test("a string style on Box keeps a quoted value whose backslash escapes a CR LF
 
 test("a string style on Collapse keeps a quoted value whose backslash escapes a CR LF line break, as a plain element does", () => {
   using page = mounted(() => (
-    <Collapse expanded style={escapedLineBreaks}>
+    <Collapse expanded style={escapedLineBreaks as never}>
       x
     </Collapse>
   ));
@@ -116,7 +116,7 @@ test.each(["font-family: a\\ ; color: rgb(1, 2, 3)", "font-family: a\\\t; color:
     using page = mounted(() => (
       <>
         <Box style={style}>x</Box>
-        <Collapse expanded style={style}>
+        <Collapse expanded style={style as never}>
           x
         </Collapse>
       </>

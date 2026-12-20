@@ -431,7 +431,7 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
     .filter(({ skill }) => !receipts.has(skill))
     .map(
       ({ skill, head }) =>
-        `${skill} owes a skill-check receipt because its covered tree changed. Take its receipt for ${head} from the CI run of the pushed head, as step 3 of open-pull-request says.`,
+        `${skill} owes a skill-check receipt. Take its receipt for ${head} from the CI run of the pushed head, as step 3 of open-pull-request says.`,
     );
   const wrong = owed.flatMap(({ skill, head }) => {
     const digest = receipts.get(skill);
@@ -445,7 +445,7 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
     .filter((skill) => !owed.some((owedSkill) => owedSkill.skill === skill))
     .map(
       (skill) =>
-        `${skill} has a skill-check receipt, but its covered tree did not change. Drop it, so the body states nothing stale.`,
+        `${skill} has a skill-check receipt, but its covered tree did not change. Drop it.`,
     );
   return [...malformed, ...repeated, ...missing, ...wrong, ...unneeded];
 }
@@ -560,13 +560,13 @@ function videoProblems(markdown: Markdown, changes: PullRequestChanges | undefin
     .filter(({ app }) => !entries.some(({ skill }) => skill === app.skill))
     .map(
       ({ app, reaching }) =>
-        `${app.skill} owes a video line, because the pull request changes ${reaching.join(", ")}, which its features/README.md lists. Record its drive as its Evidence section says and write ${videoForms.replaceAll("<skill>", app.skill)}.`,
+        `${app.skill} owes a video line. The pull request changes ${reaching.join(", ")}, which its features/README.md lists. Record its drive as its Evidence section says and write ${videoForms.replaceAll("<skill>", app.skill)}.`,
     );
   const unneeded = [...new Set(named.map(({ skill }) => skill))]
     .filter((skill) => !owed.some(({ app }) => app.skill === skill))
     .map(
       (skill) =>
-        `${skill} has a video line, but the pull request changes no path that its features/README.md lists. Drop the line, so the body states nothing stale.`,
+        `${skill} has a video line, but the pull request changes no path that its features/README.md lists. Drop the line.`,
     );
   const stale = named.flatMap((entry) => {
     const owing = owed.find(({ app }) => app.skill === entry.skill);
@@ -587,7 +587,7 @@ function videoMarkerProblems(markdown: Markdown): string[] {
   const attached = lines.some((line) => line.startsWith(attachedVideo));
   return (linked || attached) && !lines.includes(evidenceMarker)
     ? [
-        `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "${attachedVideo}… -->" block, but no line "${evidenceMarker}". Put that line right after the Video line, so the owner's bot attaches the video. This check cannot read the docs repository, so it asks for the line whenever the body links or holds a video.`,
+        `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "${attachedVideo}… -->" block, but no line "${evidenceMarker}". Put that line right after the Video line.`,
       ]
     : [];
 }

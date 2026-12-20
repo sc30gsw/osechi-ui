@@ -48,4 +48,7 @@ export const BorderWidth: Story = {
   },
 };
 
-export const EveryOrientation: Story = everyValueOf(meta, "orientation");
+export const EveryOrientation: Story = {
+  ...everyValueOf(meta, "orientation"),
+  play: everyValueOf(meta, "orientation").play,
+};

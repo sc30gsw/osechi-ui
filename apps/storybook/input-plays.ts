@@ -253,6 +253,7 @@ function givenInlineBy(element: Element, property: string): string | undefined {
 export function pointerEventsOf(side: "left" | "right", value: PointerEvents) {
   const variable = `--sx-input-${side}-section-pointer-events`;
   return {
+    tags: ["play-fn"],
     args:
       side === "left"
         ? { leftSection: "L", leftSectionPointerEvents: value }

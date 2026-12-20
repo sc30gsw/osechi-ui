@@ -102,7 +102,7 @@ export const ColorFallsBack: Story = {
   },
 };
 
-export const EveryVariant: Story = everyValueOf(meta, "variant", {
+const everyVariant = everyValueOf(meta, "variant", {
   alike: [
     {
       values: ["subtle", "transparent"],
@@ -110,6 +110,7 @@ export const EveryVariant: Story = everyValueOf(meta, "variant", {
     },
   ],
 });
+export const EveryVariant: Story = { ...everyVariant, play: everyVariant.play };
 
 export const AsALink: Story = {
   render: () => (
@@ -143,13 +144,25 @@ export const Justified: Story = {
   },
 };
 
-export const EveryUnstyled: Story = everyValueOf(meta, "unstyled");
+export const EveryUnstyled: Story = {
+  ...everyValueOf(meta, "unstyled"),
+  play: everyValueOf(meta, "unstyled").play,
+};
 
-export const EveryFullWidth: Story = everyValueOf(meta, "fullWidth");
+export const EveryFullWidth: Story = {
+  ...everyValueOf(meta, "fullWidth"),
+  play: everyValueOf(meta, "fullWidth").play,
+};
 
-export const EveryDisabled: Story = everyValueOf(meta, "disabled");
+export const EveryDisabled: Story = {
+  ...everyValueOf(meta, "disabled"),
+  play: everyValueOf(meta, "disabled").play,
+};
 
-export const EveryLoading: Story = everyValueOf(meta, "loading");
+export const EveryLoading: Story = {
+  ...everyValueOf(meta, "loading"),
+  play: everyValueOf(meta, "loading").play,
+};
 
 export const GivenLoaderProps: Story = {
   args: { loading: true, loaderProps: { type: "dots" } },

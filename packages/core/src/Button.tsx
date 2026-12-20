@@ -288,7 +288,7 @@ export function Button(rawProps: ButtonProps) {
   ) => {
     const decision = decideButtonClick(interaction());
     if (!decision.callsHandler) {
-      if (decision.preventsDefault) event.preventDefault();
+      event.preventDefault();
       return;
     }
     callHandler("onClick" in props ? props.onClick : undefined, event);

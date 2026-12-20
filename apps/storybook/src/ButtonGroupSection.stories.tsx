@@ -55,7 +55,7 @@ export const GivenGradient: Story = {
   },
 };
 
-export const EveryVariant: Story = everyValueOf(meta, "variant", {
+const everyVariant = everyValueOf(meta, "variant", {
   alike: [
     {
       values: ["subtle", "transparent"],
@@ -63,6 +63,7 @@ export const EveryVariant: Story = everyValueOf(meta, "variant", {
     },
   ],
 });
+export const EveryVariant: Story = { ...everyVariant, play: everyVariant.play };
 
 const lightColour = "oklch(0.92 0.1 95)";
 const darkColour = "oklch(0.4 0.12 260)";

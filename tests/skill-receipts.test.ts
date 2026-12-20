@@ -49,7 +49,7 @@ test("receiptProblems refuses missing, duplicate, stale or unneeded receipts and
       `${receiptLine}verify-primitives aaaaaaaaaaaa, verify-story-contract bbbbbbbbbbbb, verify-color-scheme 333333333333`,
     ),
   ).toEqual([
-    "verify-color-scheme has a skill-check receipt, but its covered tree did not change. Drop it, so the body states nothing stale.",
+    "verify-color-scheme has a skill-check receipt, but its covered tree did not change. Drop it.",
   ]);
   expect(
     problems(

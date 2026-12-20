@@ -1,10 +1,9 @@
-import { field, ghApiJson, ghApiPages } from "#/scripts/github-api.ts";
+import { field, ghApiJson, ghApiPages, parseRequiredChecks } from "#/scripts/github-api.ts";
 import {
   describeStatus,
   parseCheckRuns,
   parseOwners,
   parsePullRequest,
-  parseRequiredChecks,
   statusOf,
 } from "#/scripts/pull-request-status.ts";
 

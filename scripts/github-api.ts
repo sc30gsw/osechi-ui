@@ -29,9 +29,36 @@ export function field(value: unknown, key: string): unknown {
 }
 
 export function textAt(value: unknown, key: string): string {
-  const found = field(value, key);
-  if (typeof found !== "string") throw new Error(`GitHub's answer has no text at ${key}.`);
-  return found;
+  return textOf(field(value, key), `GitHub's answer at ${key}`);
+}
+
+export function numberOf(value: unknown, what: string): number {
+  if (typeof value !== "number") throw new Error(`${what} is not a number.`);
+  return value;
+}
+
+export function textOf(value: unknown, what: string): string {
+  if (typeof value !== "string") throw new Error(`${what} is not text.`);
+  return value;
+}
+
+export type RequiredCheck = { context: string; integrationId: number | undefined };
+
+export function parseRequiredChecks(rules: unknown): RequiredCheck[] {
+  if (!Array.isArray(rules)) throw new Error("the rules of the default branch are not a list.");
+  return rules
+    .filter((rule) => field(rule, "type") === "required_status_checks")
+    .flatMap((rule) => {
+      const checks = field(field(rule, "parameters"), "required_status_checks");
+      if (!Array.isArray(checks)) throw new Error("a required_status_checks rule lists no checks.");
+      return checks.map((check) => {
+        const integrationId = field(check, "integration_id");
+        return {
+          context: textOf(field(check, "context"), "a required check's context"),
+          integrationId: typeof integrationId === "number" ? integrationId : undefined,
+        };
+      });
+    });
 }
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";

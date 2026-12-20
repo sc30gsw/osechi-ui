@@ -10,9 +10,9 @@ import {
   parseCheckRuns,
   parseOwners,
   parsePullRequest,
-  parseRequiredChecks,
   statusOf,
 } from "#/scripts/pull-request-status.ts";
+import { parseRequiredChecks } from "#/scripts/github-api.ts";
 import { callsOf } from "#/tests/support/shims.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";

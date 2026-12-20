@@ -90,7 +90,12 @@ test(
       { number: 238, base: "claude/p3-13d-css-variables-resolver" },
       { number: 241, base: "claude/p3-13d-css-variables-resolver" },
     ]);
-    expect(() => pullRequestsIn([{ number: "1" }])).toThrow("not a pull request");
+    expect(() => pullRequestsIn([{ number: "1" }])).toThrow(
+      "a pull request's number is not a number.",
+    );
+    expect(() =>
+      pullRequestsIn([{ number: 239, base: { ref: "main" }, merged_at: "2026-12-16T21:57:57Z" }]),
+    ).toThrow("the merge_commit_sha of merged #239 is not text.");
 
     await withStandInGh(
       [

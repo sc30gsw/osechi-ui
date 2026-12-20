@@ -226,31 +226,6 @@ function withFallback(given: Part, fallback: readonly [string, () => unknown][])
   );
 }
 
-type RootData = {
-  readonly wraps: boolean;
-  readonly wrapsAComponent: () => boolean;
-  readonly mods: () => PartAttributes;
-  readonly carried: () => PartAttributes;
-  readonly given: () => PartAttributes;
-};
-
-function rootDataSources(data: RootData): object[] {
-  if (data.wraps) {
-    return [
-      {
-        get mod() {
-          return data.mods();
-        },
-      },
-    ];
-  }
-  return [
-    data.mods,
-    data.carried,
-    () => (data.wrapsAComponent() ? dataOf(data.given()) : data.given()),
-  ];
-}
-
 export function createParts<
   Of extends string | Variables,
   Styles extends Compiled,
@@ -341,6 +316,9 @@ export function createParts(
               },
             };
           },
+          get mod() {
+            return mods();
+          },
         },
   );
   const ownership = ownershipOf(rest, options, {
@@ -361,13 +339,17 @@ export function createParts(
   const fallback = Object.entries(options?.fallback ?? {});
   const fallenBackOn = (name: string, given: Part): Part =>
     name === (control ?? rootPart) ? withFallback(given, fallback) : given;
-  const rootData = rootDataSources({
-    wraps: wraps !== undefined,
-    wrapsAComponent,
-    mods,
-    carried: () => carriedAttributes(options?.carried, rootPart, ownership.owned),
-    given: () => givenAttributes(props, rootPart, ownership.owned),
-  });
+  const rootData =
+    wraps === undefined
+      ? [
+          mods,
+          () => carriedAttributes(options?.carried, rootPart, ownership.owned),
+          () => {
+            const given = givenAttributes(props, rootPart, ownership.owned);
+            return rootIsGivenAFunction() ? dataOf(given) : given;
+          },
+        ]
+      : [];
   const root = merge(
     ...(control === undefined && forwards === undefined ? heldByTheConsumer(rootData) : rootData),
     {

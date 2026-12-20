@@ -278,7 +278,7 @@ export const ThemeFunctions: Story = {
   },
 };
 
-export const EveryTextAlign: Story = everyValueOf(meta, "ta", {
+const everyTextAlign = everyValueOf(meta, "ta", {
   within: { "text-align": "center" },
   alike: [
     ...keywordGroupsOfAnInheritedProperty("center", "start"),
@@ -308,8 +308,9 @@ export const EveryTextAlign: Story = everyValueOf(meta, "ta", {
     })),
   ],
 });
+export const EveryTextAlign: Story = { ...everyTextAlign, play: everyTextAlign.play };
 
-export const EveryPosition: Story = everyValueOf(meta, "pos", {
+const everyPosition = everyValueOf(meta, "pos", {
   within: { position: "relative" },
   alike: [
     ...keywordGroupsOfAPropertyNotInherited("static", "relative"),
@@ -327,24 +328,49 @@ export const EveryPosition: Story = everyValueOf(meta, "pos", {
     },
   ],
 });
+export const EveryPosition: Story = { ...everyPosition, play: everyPosition.play };
 
-export const EveryHiddenFromAt672px: Story = everyBreakpointValueAt(meta, "hiddenFrom", 672);
+export const EveryHiddenFromAt672px: Story = {
+  ...everyBreakpointValueAt(meta, "hiddenFrom", 672),
+  play: everyBreakpointValueAt(meta, "hiddenFrom", 672).play,
+};
 
-export const EveryHiddenFromAt880px: Story = everyBreakpointValueAt(meta, "hiddenFrom", 880);
+export const EveryHiddenFromAt880px: Story = {
+  ...everyBreakpointValueAt(meta, "hiddenFrom", 880),
+  play: everyBreakpointValueAt(meta, "hiddenFrom", 880).play,
+};
 
-export const EveryHiddenFromAt1096px: Story = everyBreakpointValueAt(meta, "hiddenFrom", 1096);
+export const EveryHiddenFromAt1096px: Story = {
+  ...everyBreakpointValueAt(meta, "hiddenFrom", 1096),
+  play: everyBreakpointValueAt(meta, "hiddenFrom", 1096).play,
+};
 
-export const EveryHiddenFromAt1304px: Story = everyBreakpointValueAt(meta, "hiddenFrom", 1304);
+export const EveryHiddenFromAt1304px: Story = {
+  ...everyBreakpointValueAt(meta, "hiddenFrom", 1304),
+  play: everyBreakpointValueAt(meta, "hiddenFrom", 1304).play,
+};
 
-export const EveryVisibleFromAt672px: Story = everyBreakpointValueAt(meta, "visibleFrom", 672);
+export const EveryVisibleFromAt672px: Story = {
+  ...everyBreakpointValueAt(meta, "visibleFrom", 672),
+  play: everyBreakpointValueAt(meta, "visibleFrom", 672).play,
+};
 
-export const EveryVisibleFromAt880px: Story = everyBreakpointValueAt(meta, "visibleFrom", 880);
+export const EveryVisibleFromAt880px: Story = {
+  ...everyBreakpointValueAt(meta, "visibleFrom", 880),
+  play: everyBreakpointValueAt(meta, "visibleFrom", 880).play,
+};
 
-export const EveryVisibleFromAt1096px: Story = everyBreakpointValueAt(meta, "visibleFrom", 1096);
+export const EveryVisibleFromAt1096px: Story = {
+  ...everyBreakpointValueAt(meta, "visibleFrom", 1096),
+  play: everyBreakpointValueAt(meta, "visibleFrom", 1096).play,
+};
 
-export const EveryVisibleFromAt1304px: Story = everyBreakpointValueAt(meta, "visibleFrom", 1304);
+export const EveryVisibleFromAt1304px: Story = {
+  ...everyBreakpointValueAt(meta, "visibleFrom", 1304),
+  play: everyBreakpointValueAt(meta, "visibleFrom", 1304).play,
+};
 
-export const EveryLightHidden: Story = everyValueOf(meta, "lightHidden", {
+const everyLightHidden = everyValueOf(meta, "lightHidden", {
   alike: [
     {
       values: ["true", "false"],
@@ -352,8 +378,9 @@ export const EveryLightHidden: Story = everyValueOf(meta, "lightHidden", {
     },
   ],
 });
+export const EveryLightHidden: Story = { ...everyLightHidden, play: everyLightHidden.play };
 
-export const EveryDarkHidden: Story = everyValueOf(meta, "darkHidden", {
+const everyDarkHidden = everyValueOf(meta, "darkHidden", {
   alike: [
     {
       values: ["true", "false"],
@@ -361,3 +388,4 @@ export const EveryDarkHidden: Story = everyValueOf(meta, "darkHidden", {
     },
   ],
 });
+export const EveryDarkHidden: Story = { ...everyDarkHidden, play: everyDarkHidden.play };

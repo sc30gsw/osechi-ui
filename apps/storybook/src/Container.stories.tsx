@@ -26,6 +26,12 @@ export const Fluid: Story = {
   args: { fluid: true },
 };
 
-export const EveryStrategy: Story = everyValueOf(meta, "strategy");
+export const EveryStrategy: Story = {
+  ...everyValueOf(meta, "strategy"),
+  play: everyValueOf(meta, "strategy").play,
+};
 
-export const EveryFluid: Story = everyValueOf(meta, "fluid");
+export const EveryFluid: Story = {
+  ...everyValueOf(meta, "fluid"),
+  play: everyValueOf(meta, "fluid").play,
+};

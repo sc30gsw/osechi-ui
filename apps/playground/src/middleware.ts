@@ -1,7 +1,9 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { StartRequestEvent } from "@solidjs/vite-plugin";
 
 const nonceBytes = 16;
+const animationSyncStyle = "body {}";
+const animationSyncStyleHash = createHash("sha256").update(animationSyncStyle).digest("base64");
 
 export const policyHeader = "Content-Security-Policy";
 
@@ -15,7 +17,7 @@ export default async function giveEachPageAStyleNonce(
   event.nonce = nonce;
   event.response.headers.set(
     policyHeader,
-    `style-src 'self' 'nonce-${nonce}'; style-src-attr 'unsafe-inline'`,
+    `style-src 'self' 'nonce-${nonce}' 'sha256-${animationSyncStyleHash}'; style-src-attr 'unsafe-inline'`,
   );
   const response = await next();
   const links = response.headers.get("link");

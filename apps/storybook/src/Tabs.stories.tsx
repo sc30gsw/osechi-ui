@@ -98,7 +98,10 @@ export const Horizontal: Story = {
   },
 };
 
-export const EveryOrientation: Story = everyValueOf(meta, "orientation");
+export const EveryOrientation: Story = {
+  ...everyValueOf(meta, "orientation"),
+  play: everyValueOf(meta, "orientation").play,
+};
 
 export const ControlledByItsValue: Story = {
   args: { value: "drafts", onChange: fn((_value, details) => details.cancel()) },

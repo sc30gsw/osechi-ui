@@ -22,11 +22,14 @@ import {
 import { ownershipOf } from "#/src/part-ownership.ts";
 import {
   type CompiledPart,
+  consumerClasses,
+  consumerStyle,
   givenPartStyle,
   partClass,
   partStyle,
   type PartStyling,
-  sourceClasses,
+  themeClasses,
+  themeStyle,
 } from "#/src/part-sources.ts";
 import {
   type HandledKey,
@@ -322,14 +325,24 @@ export function createParts(
             return Object.fromEntries(
               wrappedParts().map((name) => [
                 name,
-                [stableClass(component, name), sourceClasses(styling, name)],
+                [stableClass(component, name), consumerClasses(styling, name)],
               ]),
             );
           },
           get styles() {
             return Object.fromEntries(
-              wrappedParts().map((name) => [name, partStyle(styling, name)]),
+              wrappedParts().map((name) => [name, consumerStyle(styling, name)]),
             );
+          },
+          get wrappedTheme() {
+            return {
+              classes: Object.fromEntries(
+                wrappedParts().map((name) => [name, themeClasses(styling, name)]),
+              ),
+              styles: Object.fromEntries(
+                wrappedParts().map((name) => [name, themeStyle(styling, name)]),
+              ),
+            };
           },
           get attributes() {
             const given = isRecord(props.attributes) ? props.attributes : {};

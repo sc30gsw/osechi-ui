@@ -273,6 +273,7 @@ function storyOfEveryValue(meta: ValuesMeta, prop: string, options: GivenOptions
   const { args = {}, within, viewport, observe = look, alike = [] } = options;
   const set = viewport === undefined ? undefined : viewportOf(viewport);
   return {
+    tags: ["play-fn"],
     parameters: {
       everyValue: { prop, viewport, alike },
       ...(set === undefined ? {} : { viewport: set.parameter }),

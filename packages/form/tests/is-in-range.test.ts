@@ -19,3 +19,7 @@ test("isInRange fails a number outside its bounds and anything that is not a num
   expect(isInRange({ min: 2, max: 5 }, error)(0)).toBe(error);
   expect(isInRange({ min: 2 })(0)).toBe(true);
 });
+
+test("isInRange passes NaN, as the reference does", () => {
+  expect(isInRange({ min: 2, max: 5 }, error)(Number.NaN)).toBeNull();
+});

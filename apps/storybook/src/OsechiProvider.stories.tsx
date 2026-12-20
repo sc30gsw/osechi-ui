@@ -307,29 +307,35 @@ function systemPrefers(scheme: OsechiComputedColorScheme): () => void {
   };
 }
 
-export const EveryDefaultColorScheme: Story = {
-  ...everyValueOf(meta, "defaultColorScheme", {
-    alike: [
-      {
-        values: ["auto", "dark"],
-        because: {
-          kind: "systemScheme",
-          scheme: "dark",
-          reason: "auto takes the scheme the system prefers",
-        },
+const everyDefaultColorScheme = everyValueOf(meta, "defaultColorScheme", {
+  alike: [
+    {
+      values: ["auto", "dark"],
+      because: {
+        kind: "systemScheme",
+        scheme: "dark",
+        reason: "auto takes the scheme the system prefers",
       },
-    ],
-  }),
+    },
+  ],
+});
+export const EveryDefaultColorScheme: Story = {
+  ...everyDefaultColorScheme,
+  play: everyDefaultColorScheme.play,
   beforeEach: () => systemPrefers("dark"),
 };
 
-export const EveryForcedColorScheme: Story = everyValueOf(meta, "forceColorScheme");
+export const EveryForcedColorScheme: Story = {
+  ...everyValueOf(meta, "forceColorScheme"),
+  play: everyValueOf(meta, "forceColorScheme").play,
+};
 
 function settlesOnLight(
   given: Pick<OsechiProviderProps, "defaultColorScheme">,
   shown: string,
 ): Story {
   return {
+    tags: ["play-fn"],
     render: () => (
       <OnItsOwnElement
         colorSchemeManager={localStorageColorSchemeManager({ key: storageKeys.unused })}
@@ -372,10 +378,14 @@ export const EnvDefaultMovesAPortalToTheBody: Story = {
   },
 };
 
-export const DefaultsToLight: Story = settlesOnLight({}, "light");
+export const DefaultsToLight: Story = {
+  ...settlesOnLight({}, "light"),
+  play: settlesOnLight({}, "light").play,
+};
 
 export const FollowsTheSystemWhenItsDefaultIsAuto: Story = {
   ...settlesOnLight({ defaultColorScheme: "auto" }, "auto"),
+  play: settlesOnLight({ defaultColorScheme: "auto" }, "auto").play,
   beforeEach: () => systemPrefers("light"),
 };
 

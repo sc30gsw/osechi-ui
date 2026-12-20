@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import {
@@ -12,12 +14,14 @@ import {
   outsideTheGate,
   parseStatusDescription,
   pollInterval,
+  readGateInput,
   referenceCoverage,
   requiredChecks,
   rulesetChecks,
   statusDescription,
   waitForGate,
 } from "#/scripts/gate.ts";
+import { githubRest } from "#/scripts/github-api.ts";
 import { onEveryPullRequest, triggerProblems } from "#/tests/support/triggers.ts";
 import {
   type Workflow,
@@ -298,6 +302,115 @@ describe("waiting for the gate", () => {
       expect(moved.slept).toEqual([]);
     },
   );
+});
+
+describe("reading the reference-coverage status from GitHub", () => {
+  const manifestBytes = '{"contracts":[]}\n';
+
+  async function readAgainst(
+    answers: Record<string, { status: number; body: string; etag?: string }>,
+    required = true,
+  ) {
+    const asked: string[] = [];
+    const server = createServer((request, response) => {
+      const path = request.url ?? "";
+      asked.push(`${request.headers["if-none-match"] === undefined ? "" : "again "}${path}`);
+      const answer = answers[path] ?? { status: 404, body: "{}" };
+      const unchanged =
+        answer.etag !== undefined && request.headers["if-none-match"] === answer.etag;
+      response.statusCode = unchanged ? 304 : answer.status;
+      if (answer.etag !== undefined) response.setHeader("etag", answer.etag);
+      response.end(unchanged ? "" : answer.body);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    const port = typeof address === "object" && address !== null ? address.port : 0;
+    const github = githubRest({
+      api: `http://127.0.0.1:${port}`,
+      token: "token",
+      repository: "owner/repo",
+    });
+    const read = () =>
+      readGateInput(github, { pullRequest: "7", head, needs: allGreen(), required });
+    try {
+      return { first: await read(), second: await read(), asked };
+    } finally {
+      server.close();
+    }
+  }
+
+  const pull = { status: 200, body: JSON.stringify({ head: { sha: head } }) };
+  const statusPath = `/repos/owner/repo/commits/${head}/status?per_page=100`;
+  const manifestPath = `/repos/owner/repo/contents/${referenceCoverage.manifest}?ref=${head}`;
+
+  test(
+    "when required, it reads the head, the status and the manifest's bytes, asks again with the ETag it got, and the gate passes on a status that names them",
+    { tags: ["rule:pull-request-gate-requires-checks"] },
+    async () => {
+      const hash = createHash("sha256").update(manifestBytes).digest("hex");
+      const { first, second, asked } = await readAgainst({
+        "/repos/owner/repo/pulls/7": pull,
+        [statusPath]: {
+          status: 200,
+          etag: '"s1"',
+          body: JSON.stringify({
+            statuses: [
+              {
+                context: referenceCoverage.context,
+                state: "success",
+                description: statusDescription(head, hash, inventory),
+              },
+            ],
+          }),
+        },
+        [manifestPath]: { status: 200, body: manifestBytes },
+      });
+
+      expect(first).toEqual(second);
+      expect(first !== "superseded" && first.manifestHash).toBe(hash);
+      expect(first !== "superseded" && evaluateGate(first).verdict).toBe("pass");
+      expect(asked).toContain(`again ${statusPath}`);
+    },
+  );
+
+  test(
+    "when required, a newer head supersedes the read, and a manifest missing at the head fails the gate",
+    { tags: ["rule:pull-request-gate-requires-checks"] },
+    async () => {
+      const moved = await readAgainst({
+        "/repos/owner/repo/pulls/7": {
+          status: 200,
+          body: JSON.stringify({ head: { sha: "d".repeat(40) } }),
+        },
+      });
+      expect(moved.first).toBe("superseded");
+
+      const missing = await readAgainst({
+        "/repos/owner/repo/pulls/7": pull,
+        [statusPath]: {
+          status: 200,
+          body: JSON.stringify({
+            statuses: [
+              {
+                context: referenceCoverage.context,
+                state: "success",
+                description: rightDescription,
+              },
+            ],
+          }),
+        },
+      });
+      expect(missing.first !== "superseded" && missing.first.manifestHash).toBeUndefined();
+      expect(missing.first !== "superseded" && evaluateGate(missing.first).verdict).toBe("fail");
+    },
+  );
+
+  test("while not required, it reads nothing from GitHub", async () => {
+    const { first, asked } = await readAgainst({}, false);
+
+    expect(first !== "superseded" && evaluateGate(first).verdict).toBe("pass");
+    expect(asked).toEqual([]);
+  });
 });
 
 const gateWorkflow = ".github/workflows/pull-request.yml";

@@ -1,12 +1,6 @@
-import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { field, githubRest, textAt } from "#/scripts/github-api.ts";
-import {
-  type GateInput,
-  type StatusReading,
-  referenceCoverage,
-  waitForGate,
-} from "#/scripts/gate.ts";
+import { readGateInput, referenceCoverage, waitForGate } from "#/scripts/gate.ts";
 
 const usage =
   "usage: GITHUB_TOKEN=… GITHUB_REPOSITORY=<owner>/<repo> [GITHUB_API_URL=…] NEEDS=<toJSON(needs)> check-gate.ts <pull request number> <head sha>";
@@ -48,47 +42,17 @@ try {
 
 const github = githubRest({ api: process.env.GITHUB_API_URL, token, repository });
 
-function listOf(value: unknown, key: string): unknown[] {
-  const found = field(value, key);
-  return Array.isArray(found) ? found : [];
-}
-
-function statusOf(raw: unknown): StatusReading {
-  const description = field(raw, "description");
-  return {
-    context: textAt(raw, "context"),
-    state: textAt(raw, "state"),
-    description: typeof description === "string" ? description : "",
-  };
-}
-
-async function manifestHash(): Promise<string | undefined> {
-  const manifest = await github.bytes(`contents/${referenceCoverage.manifest}?ref=${head}`);
-  return manifest === undefined ? undefined : createHash("sha256").update(manifest).digest("hex");
-}
-
-const pageSize = 100;
-
-async function read(): Promise<GateInput | "superseded"> {
-  const required = referenceCoverage.required;
-  if (required) {
-    const pull = await github.call("GET", `pulls/${pullRequest}`);
-    if (field(field(pull, "head"), "sha") !== head) return "superseded";
-  }
-  const [combined, hash] = await Promise.all([
-    required ? github.call("GET", `commits/${head}/status?per_page=${pageSize}`) : undefined,
-    required ? manifestHash() : undefined,
-  ]);
-  return {
-    head: head ?? "",
-    needs,
-    statuses: listOf(combined, "statuses").map(statusOf),
-    manifestHash: hash,
-    referenceRequired: required,
-  };
-}
-
-const reading = await waitForGate({ read, sleep, now: Date.now });
+const reading = await waitForGate({
+  read: () =>
+    readGateInput(github, {
+      pullRequest,
+      head,
+      needs,
+      required: referenceCoverage.required,
+    }),
+  sleep,
+  now: Date.now,
+});
 for (const line of reading.lines) console.log(line);
 if (reading.verdict !== "pass") console.log("gate: red.");
 process.exit(reading.verdict === "pass" ? 0 : 1);

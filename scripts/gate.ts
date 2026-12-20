@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { type GitHubRest, field, textAt } from "#/scripts/github-api.ts";
+
 export const gateName = "gate";
 
 type RequiredCheck = { name: string; workflow: string; requiredByRuleset?: true };
@@ -139,6 +142,44 @@ export function evaluateGate(input: GateInput): GateReading {
       ...lines.map((line) => line.text),
       ...(verdict === "pass" ? [`gate: ${passed} passed on ${input.head}.`] : []),
     ],
+  };
+}
+
+function statusOf(raw: unknown): StatusReading {
+  const description = field(raw, "description");
+  return {
+    context: textAt(raw, "context"),
+    state: textAt(raw, "state"),
+    description: typeof description === "string" ? description : "",
+  };
+}
+
+export async function readGateInput(
+  github: GitHubRest,
+  {
+    pullRequest,
+    head,
+    needs,
+    required,
+  }: { pullRequest: string; head: string; needs: GateInput["needs"]; required: boolean },
+): Promise<GateInput | "superseded"> {
+  if (!required) {
+    return { head, needs, statuses: [], manifestHash: undefined, referenceRequired: false };
+  }
+  const pull = await github.call("GET", `pulls/${pullRequest}`);
+  if (field(field(pull, "head"), "sha") !== head) return "superseded";
+  const [combined, manifest] = await Promise.all([
+    github.call("GET", `commits/${head}/status?per_page=100`),
+    github.bytes(`contents/${referenceCoverage.manifest}?ref=${head}`),
+  ]);
+  const statuses = field(combined, "statuses");
+  return {
+    head,
+    needs,
+    statuses: Array.isArray(statuses) ? statuses.map(statusOf) : [],
+    manifestHash:
+      manifest === undefined ? undefined : createHash("sha256").update(manifest).digest("hex"),
+    referenceRequired: true,
   };
 }
 

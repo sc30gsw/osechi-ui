@@ -107,6 +107,26 @@ test.each([
     "--x: {a]; color: rgb(1, 2, 3); --y: 1}",
     { "--x": "{a]; color: rgb(1, 2, 3); --y: 1}" },
   ],
+  [
+    "a later declaration whose value is only a comment, which keeps the earlier value",
+    "color: red; color: /* placeholder */",
+    { color: "red" },
+  ],
+  [
+    "a later declaration whose value is a comment and important, which keeps the earlier value",
+    "color: red; color: /* placeholder */ !important",
+    { color: "red" },
+  ],
+  [
+    "an at-keyword property name, which is no declaration",
+    "color: red; @color: blue",
+    { color: "red" },
+  ],
+  [
+    "a custom property whose value is only a comment, as a space",
+    "--on: /* placeholder */; color: red",
+    { "--on": " ", color: "red" },
+  ],
 ])(
   "a style string is read as an object for a part whose behaviour writes its style: %s",
   (_, given, read) => {

@@ -99,6 +99,30 @@ test("a string style that gives a url spelled with a hex escape keeps the declar
   expect(getComputedStyle(collapse).color).toBe("rgb(1, 2, 3)");
 });
 
+test("a string style on Collapse keeps the earlier value when a later one is only a comment, as a plain element does", () => {
+  const style = "color: rgb(1, 2, 3); color: /* placeholder */";
+  using page = mounted(() => (
+    <Collapse expanded style={style as never}>
+      x
+    </Collapse>
+  ));
+  const plain = plainWith(page.host, style);
+  expect(getComputedStyle(plain).color).toBe("rgb(1, 2, 3)");
+  expect(getComputedStyle(page.root).color).toBe(getComputedStyle(plain).color);
+});
+
+test("a string style on Collapse drops an at-keyword property name, as a plain element does", () => {
+  const style = "color: rgb(1, 2, 3); @color: rgb(4, 5, 6)";
+  using page = mounted(() => (
+    <Collapse expanded style={style as never}>
+      x
+    </Collapse>
+  ));
+  const plain = plainWith(page.host, style);
+  expect(getComputedStyle(plain).color).toBe("rgb(1, 2, 3)");
+  expect(getComputedStyle(page.root).color).toBe(getComputedStyle(plain).color);
+});
+
 test("a string style on Collapse drops a comment in a property name, as a plain element does", () => {
   const style = "color/*x*/: rgb(1, 2, 3)";
   using page = mounted(() => (

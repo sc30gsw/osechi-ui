@@ -378,6 +378,10 @@ function trimmed(text: string): string {
   return escapeAtEnd.test(inner) ? text.trimStart().slice(0, inner.length + 1) : inner;
 }
 
+function isBlank(value: string): boolean {
+  return scan(value).tokens.every((each) => each.kind === "whitespace" || each.kind === "comment");
+}
+
 function withoutImportant(value: string): string {
   const scanned = scan(value);
   const tokens = scanned.tokens.filter(
@@ -440,11 +444,12 @@ function declarationOf(
     .slice(0, colon)
     .filter((each) => each.kind !== "whitespace" && each.kind !== "comment");
   const ident = named.length === 1 ? named[0] : undefined;
-  if (ident?.kind !== "ident") return undefined;
+  if (ident?.kind !== "ident" || ident.text.startsWith("@")) return undefined;
   const colonStart = group[colon]?.start ?? 0;
   const end = group.at(-1)?.end ?? colonStart;
   const property = ident.decoded;
-  const value = withoutImportant(trimmed(text.slice(colonStart + 1, end)));
+  const written = withoutImportant(trimmed(text.slice(colonStart + 1, end)));
+  const value = isBlank(written) ? "" : written;
   const valued = value !== "" || property.startsWith("--");
   if (property === "" || !valued) return undefined;
   return [property, value];

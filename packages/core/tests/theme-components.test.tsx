@@ -199,6 +199,40 @@ test("a theme's defaultProps and withProps fill Accordion chevron, which holds n
   expect(under([], fromWithProps), "withProps").toContain("+");
 });
 
+test("a theme's defaultProps and withProps give Accordion.Control no chevron, which holds an element", () => {
+  const fromTheme = () =>
+    createComponent(library.Accordion, {
+      get children() {
+        return createComponent(library.AccordionItem, {
+          value: "a",
+          get children() {
+            return createComponent(library.AccordionControl, { children: "A" });
+          },
+        });
+      },
+    });
+  const fromWithProps = () =>
+    createComponent(library.Accordion, {
+      get children() {
+        return createComponent(library.AccordionItem, {
+          value: "a",
+          get children() {
+            return createComponent(
+              Object(library.AccordionControl.withProps(Object({ chevron: "FromControl" }))),
+              { children: "A" },
+            );
+          },
+        });
+      },
+    });
+
+  expect(
+    under([themeOf("AccordionControl", { defaultProps: { chevron: "FromControl" } })], fromTheme),
+    "theme",
+  ).not.toContain("FromControl");
+  expect(under([], fromWithProps), "withProps").not.toContain("FromControl");
+});
+
 test("a theme's defaultProps and withProps give no children or section, and give a function as it is", () => {
   const elementsGiven = {
     children: "From a default",

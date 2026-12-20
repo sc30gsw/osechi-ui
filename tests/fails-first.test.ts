@@ -505,7 +505,7 @@ test(
 );
 
 test(
-  "a run that errors before any test runs, at the commit or on the parent, flags the fix with the end of its output",
+  "a run that errors before any test runs, at the commit or on the parent, cannot judge the fix and fails the check with the end of its output",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(
@@ -526,10 +526,10 @@ test(
           flagged: ["fix: the build", "fix: break the build again"],
         });
         expect(run.stderr).toContain(
-          '"fix: the build": the run of its tests (tests/a.test.ts) errored before any test ran on its parent',
+          '"fix: the build": cannot judge it, because the run of its tests (tests/a.test.ts) errored before any test ran on its parent',
         );
         expect(run.stderr).toContain(
-          '"fix: break the build again": the run of its tests (tests/b.test.ts) errored before any test ran at the commit',
+          '"fix: break the build again": cannot judge it, because the run of its tests (tests/b.test.ts) errored before any test ran at the commit',
         );
         expect(run.stderr).toContain("  Error: the packages did not build");
       },
@@ -538,7 +538,7 @@ test(
 );
 
 test(
-  "a fix whose dependencies cannot be installed is flagged with the install's output, and the check goes on to the next fix",
+  "a fix whose dependencies cannot be installed cannot be judged, fails the check with the first line of the install's error and its output, and the check goes on to the next fix",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(
@@ -557,7 +557,7 @@ test(
 
         expect(run).toMatchObject({ status: 1, held: ["fix: b"], flagged: ["fix: a"] });
         expect(run.stderr).toContain(
-          '"fix: a": the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure at the commit',
+          '"fix: a": cannot judge it, because the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure (Error: pnpm install failed in worktree: ERR_PNPM_NO_MATCHING_VERSION No version of a matches) at the commit',
         );
         expect(run.stderr).toContain("ERR_PNPM_NO_MATCHING_VERSION");
       },
@@ -669,7 +669,7 @@ test(
 
     expect(commitFindingOf("a", plan, passed)).toBeUndefined();
     expect(parentFindingOf("a", plan, passed, failed).kind).toBe("held");
-    expect(commitFindingOf("a", plan, timedOut)?.kind).toBe("flagged");
+    expect(commitFindingOf("a", plan, timedOut)?.kind).toBe("unjudged");
     expect(
       commitFindingOf("a", plan, {
         ...passed,
@@ -680,12 +680,12 @@ test(
       kind: "flagged",
       line: "a: the run of its tests (tests/a.test.ts) exited 1 at the commit, though none of them failed.\nThe end of its output:\n  Unhandled Rejection",
     });
-    expect(parentFindingOf("a", plan, passed, timedOut).kind).toBe("flagged");
+    expect(parentFindingOf("a", plan, passed, timedOut).kind).toBe("unjudged");
   },
 );
 
 test(
-  "a run that cannot be judged flags the fix with the end of its output and what stopped it: a timeout, a signal, a command that could not start, or Vitest running none of the tests",
+  "a run that cannot be judged is a verdict of its own with the end of its output and what stopped it: a timeout, a signal, a command that could not start, with the first line of its error, or Vitest running none of the tests",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
@@ -700,7 +700,7 @@ test(
       tests: [],
     };
     const unjudged = (what: string, where: string, lastLine: string) =>
-      `a: ${what} ${where}, so nothing shows the tests fail without the fix.\nThe end of its output:\n${lastLine}`;
+      `a: cannot judge it, because ${what} ${where}, so nothing shows the tests fail without the fix.\nThe end of its output:\n${lastLine}`;
 
     expect(parentFindingOf("a", plan, passed, { ...stopped, end: { kind: "timedOut" } }).line).toBe(
       unjudged(
@@ -736,12 +736,56 @@ test(
 
       expect(parentFindingOf("a", plan, passed, notStarted).line).toContain(
         unjudged(
-          "the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure",
+          "the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure (spawn vp ENOENT)",
           "on its parent",
           "",
         ),
       );
       expect(notStarted.output).toContain("spawn vp ENOENT");
+    });
+  },
+);
+
+test(
+  "a test file that cannot load at the commit is a verdict of its own that cannot judge the fix and names the first line of the file's error, not a test of the fix that fails, as #256's run said",
+  { tags: ["rule:commit-fix-fails-first"] },
+  () => {
+    const plan: RunPlan = {
+      kind: "run",
+      tests: ["tests/a.test.ts", "tests/b.test.ts"],
+      verification: [],
+    };
+    const unloaded = {
+      file: "tests/a.test.ts",
+      name: "the file's collection",
+      state: "failed",
+      ms: 0,
+      collectionError: true,
+    } as const;
+    const atCommit = (messages: string[]): Observed => ({
+      end: { kind: "exited", code: 1 },
+      output: "Failed to resolve dependency: react, present in client 'optimizeDeps.include'",
+      tests: [
+        { ...unloaded, messages },
+        { file: "tests/b.test.ts", name: "b", state: "passed", messages: [], ms: 1 },
+      ],
+    });
+    const tail =
+      "\nThe end of its output:\n  Failed to resolve dependency: react, present in client 'optimizeDeps.include'";
+
+    expect(
+      commitFindingOf(
+        "a",
+        plan,
+        atCommit(["Error: Cannot find module 'x'\n    at load (a.ts:1:1)"]),
+      ),
+    ).toEqual({
+      kind: "unjudged",
+      line: `a: cannot judge it, because tests/a.test.ts cannot load (Error: Cannot find module 'x') at the commit, so nothing shows the tests fail without the fix.${tail}`,
+    });
+    expect(commitFindingOf("a", plan, atCommit([]))).toEqual({
+      kind: "unjudged",
+      line: `a: cannot judge it, because tests/a.test.ts cannot load at the commit, so nothing shows the tests fail without the fix.${tail}`,
     });
   },
 );

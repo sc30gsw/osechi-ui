@@ -430,7 +430,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "chevron replaces every control's chevron, hidden from assistive technology, and chevron={null}, like any element prop given nothing, draws the default one",
+      says: "chevron replaces every control's chevron, hidden from assistive technology, and chevron={null} draws the default one",
       about: "prop chevron",
       fixture: accordion({ root: { chevron: "+" } }),
       assert: ({ all, update }) => {
@@ -447,6 +447,18 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
           all(chevron).map((each) => each.querySelector("svg") !== null),
           "with null",
         ).toEqual([true, true, true]);
+      },
+      status: "holds",
+    },
+    {
+      says: "a chevron given as a function makes its own element for each control",
+      about: "prop chevron",
+      fixture: accordion({ root: { chevron: () => document.createTextNode("+") } }),
+      assert: ({ all }) => {
+        expect(
+          all(chevron).map((each) => each.textContent),
+          "the chevrons",
+        ).toEqual(["+", "+", "+"]);
       },
       status: "holds",
     },

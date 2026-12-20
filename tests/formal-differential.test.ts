@@ -154,6 +154,24 @@ test(
 );
 
 test(
+  "an unhandled step over writes handled false and no destination",
+  { tags: ["rule:restated-model-tabs-tied"] },
+  () => {
+    const [next] = stepOverSuccessors({
+      size: 3,
+      disabled: [],
+      vertical: false,
+      rightToLeft: false,
+      loop: true,
+      from: 0,
+      key: "ArrowRight",
+      stepped: null,
+    });
+    expect(next?.to.stepped).toEqual({ handled: false });
+  },
+);
+
+test(
   "the button states model takes, from each state it reaches, the steps that the kernel in packages/core/src/button-states.ts gives",
   { tags: ["rule:restated-model-button-states-tied"] },
   async () => {

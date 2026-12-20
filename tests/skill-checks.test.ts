@@ -12,7 +12,7 @@ import {
 import { dirname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as fc from "fast-check";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   replaceFileAtomically,
@@ -615,6 +615,58 @@ test(
           });
           expect(timedOutResult.ok).toBe(false);
           expect(timedOutResult.problems[0]).toContain("The run timed out, which never counts");
+
+          const logged: string[] = [];
+          const log = vi.spyOn(console, "log").mockImplementation((line) => {
+            logged.push(String(line));
+          });
+          try {
+            await runOneSkill({
+              repoRoot: directory,
+              skill: "verify-scratch",
+              checks: skillChecks({
+                run: [],
+                breaks: [
+                  {
+                    name: "log each step",
+                    why: "A break step records how long it took.",
+                    edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 2" }],
+                    steps: [
+                      {
+                        run: { tool: "vitest", files: ["tests/a.test.ts"] },
+                        expect: { fail: [{ file: "tests/a.test.ts", test: "checks value" }] },
+                      },
+                    ],
+                  },
+                ],
+              }),
+              mode: "breaks",
+              execute: () => ({
+                end: { kind: "exited", code: 1 },
+                output: "",
+                tests: [
+                  {
+                    file: "tests/a.test.ts",
+                    name: "checks value",
+                    state: "failed",
+                    messages: [],
+                    ms: 5,
+                  },
+                ],
+              }),
+            });
+          } finally {
+            log.mockRestore();
+          }
+          const stepLine = logged.find((line) => line.startsWith("check-step-seconds "));
+          expect(stepLine).toBeDefined();
+          expect(JSON.parse(stepLine?.slice("check-step-seconds ".length) ?? "")).toEqual({
+            skill: "verify-scratch",
+            break: "log each step",
+            step: 1,
+            end: "exited",
+            seconds: expect.any(Number),
+          });
         } finally {
           if (previousBuilt === undefined) delete process.env.OSECHI_PACKAGES_BUILT;
           else process.env.OSECHI_PACKAGES_BUILT = previousBuilt;

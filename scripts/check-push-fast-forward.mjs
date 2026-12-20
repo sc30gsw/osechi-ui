@@ -31,7 +31,7 @@ const rewritten = pushes.filter(rewrites);
 if (rewritten.length > 0) {
   const names = rewritten.map(({ remoteRef }) => remoteRef).join(", ");
   console.error(
-    `Refused: this push rewrites ${names}, so its history no longer contains what the remote holds. Merge the remote branch or the base into yours with git merge -m, and push the merge.`,
+    `Refused: this push rewrites ${names}. Merge the remote branch or the base into yours with git merge -m, and push the merge.`,
   );
   process.exit(1);
 }

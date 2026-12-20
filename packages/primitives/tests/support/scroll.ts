@@ -15,14 +15,39 @@ export type ScrollStub = {
 const scrollGrid = 25;
 
 const settleArmedBy = { at: Number.NEGATIVE_INFINITY };
+const engineSettle = {
+  arming: undefined as ReturnType<typeof setTimeout> | undefined,
+  settling: undefined as ReturnType<typeof setTimeout> | undefined,
+  done: true,
+};
+const settleTimerHoldMs = 50;
 
 window.addEventListener("resize", (event) => {
   if (!event.isTrusted) return;
   settleArmedBy.at = performance.now();
-  setTimeout(() => {
+  engineSettle.done = false;
+  clearTimeout(engineSettle.arming);
+  clearTimeout(engineSettle.settling);
+  engineSettle.arming = setTimeout(() => {
     settleArmedBy.at = performance.now();
+    engineSettle.arming = undefined;
+    engineSettle.settling = setTimeout(() => {
+      engineSettle.done = true;
+      engineSettle.settling = undefined;
+    }, resizeSettleMs);
   }, 0);
 });
+
+export function holdSettleTimersPastTheClock(): void {
+  const schedule = globalThis.setTimeout.bind(globalThis);
+  globalThis.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) => {
+    const held = delay === resizeSettleMs ? delay + settleTimerHoldMs : delay;
+    return schedule(handler, held, ...args);
+  }) as typeof setTimeout;
+  onTestFinished(() => {
+    globalThis.setTimeout = schedule;
+  });
+}
 
 function engineResizeSettlesIn(): number {
   return settleArmedBy.at + resizeSettleMs - performance.now();
@@ -32,7 +57,7 @@ async function engineResizeSettled(): Promise<void> {
   do {
     const wait = Math.max(engineResizeSettlesIn() + 1, 0);
     await new Promise((resolve) => setTimeout(resolve, wait));
-  } while (engineResizeSettlesIn() > 0);
+  } while (!engineSettle.done || engineResizeSettlesIn() > 0);
 }
 
 export async function engineResizedBy(cause: () => Promise<void>): Promise<void> {

@@ -1,10 +1,12 @@
 import type { ComponentProps, JSX, ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
+import type { WithoutElements } from "#/src/element-valued.ts";
 import { stylePropKeys } from "#/src/style-prop-table.ts";
 import type { StyleProps } from "#/src/style-props.ts";
 import type {
   CustomProperties,
+  ObjectStyle,
   PartRecord,
   Style,
   StyleValue,
@@ -26,14 +28,14 @@ type DataProps = {
 };
 
 export type StylesApiProps<Styles, Given = never> = DataProps & {
-  /** They go next to each part's own classes. A function receives the theme and the component's props and gives the record; reading a prop that holds JSX there makes that JSX again, so read one that does not. */
-  classes?: ThemeForm<Given, PartRecord<Styles, JSX.ClassValue>>;
-  /** A function receives the theme and the component's props and gives the record; reading a prop that holds JSX there makes that JSX again, so read one that does not. */
-  styles?: ThemeForm<Given, PartRecord<Styles, JSX.CSSProperties>>;
+  /** They go next to each part's own classes. A function receives the theme and the component's props that hold no element, and gives the record. */
+  classes?: ThemeForm<WithoutElements<Given>, PartRecord<Styles, JSX.ClassValue>>;
+  /** A function receives the theme and the component's props that hold no element, and gives the record. */
+  styles?: ThemeForm<WithoutElements<Given>, PartRecord<Styles, JSX.CSSProperties>>;
   /** Receives the theme and the component's props and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
   vars?: (theme: OsechiTheme, props: Given) => PartRecord<Styles, CustomProperties>;
   unstyled?: boolean;
-  /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing, and so do `children`, `innerHTML`, `innerText`, `textContent`, `ref`, a key that starts with `prop:` and one that starts with `on` and a capital letter. A key that starts with `aria-`, in any case, is written in lowercase, and a boolean given to it as `"true"` or `"false"`, here or as a prop to a root that is an element; a function given as `component` without `renderRoot` receives such a prop unchanged. On any other key, `true` writes the attribute empty and `false` leaves it out. A value that is not a string, a number or a boolean, such as `null`, an object, a list or a function, writes nothing and leaves the value given under it, as does such a value given to an `aria-*` prop of a root that is an element; an empty string is written as given. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`, and a `data-selected` shows on a tab that is not selected, since the behaviour writes none there. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. A part that is another component of this library, such as the `close` part of `Modal` and `Modal.Root`, a `CloseButton`, takes only its data attributes from here; give it the others through its own props, such as `closeButtonProps`. */
+  /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing, and so do `children`, `innerHTML`, `innerText`, `textContent`, `ref`, a key that starts with `prop:` and one that starts with `on` and a capital letter. A key that starts with `aria-`, in any case, is written in lowercase, and a boolean given to it as `"true"` or `"false"`, here or as a prop to a root that is an element; a function given as `component` without `renderRoot` receives such a prop unchanged. On any other key, `true` writes the attribute empty and `false` leaves it out. A value that is not a string, a number or a boolean, such as `null`, an object, a list or a function, writes nothing and leaves the value given under it, as does such a value given to an `aria-*` prop of a root that is an element, to a `data-*` prop or to a prop the component writes itself, such as a `Loader`'s `role`; an empty string is written as given. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`, and a `data-selected` shows on a tab that is not selected, since the behaviour writes none there. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. A part that is another component of this library, such as the `close` part of `Modal` and `Modal.Root`, a `CloseButton`, takes only its data attributes from here; give it the others through its own props, such as `closeButtonProps`. */
   attributes?: Partial<Record<keyof Styles, PartAttributes>>;
 };
 
@@ -83,6 +85,7 @@ export const handledKeys = [
   "style",
   "component",
   "renderRoot",
+  "wrappedTheme",
   ...stylesApiPropKeys,
   ...stylePropKeys,
 ] as const;
@@ -92,8 +95,13 @@ export type HandledKey = (typeof handledKeys)[number];
 export type Styling = {
   /** They go on the root, next to the component's own classes. */
   class?: JSX.ClassValue;
-  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. A string is written as given, a repeated property and an `!important` mark included, except on a root whose behaviour writes its style too, as `Collapse`, `Accordion.Panel` and `Tabs.Indicator` do: there it is written as an object style is, so each property keeps only its last value, without the mark, and a change to a shorthand overrides a longhand the string gives after it. */
+  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. A string is written as given, a repeated property and an `!important` mark included. */
   style?: StyleValue;
+};
+
+export type ObjectStyled = {
+  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. It takes no string, because the root's behaviour writes its style too, as an object. */
+  style?: ObjectStyle;
 };
 
 type GivenTo<OwnProps> = Readonly<OwnProps & Omit<DataProps, keyof OwnProps>>;
@@ -118,7 +126,7 @@ export type ElementProps<
     Extract<keyof OwnProps, OwnableKey>
   > &
   StyleProps &
-  Styling &
+  Omit<Styling, Extract<keyof OwnProps, "style">> &
   Omit<ComponentProps<T>, keyof OwnProps | HandledKey>;
 
 type RootGiven = {

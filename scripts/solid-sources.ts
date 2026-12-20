@@ -124,7 +124,7 @@ export function childrenConditionProblems(sources: readonly Source[]): string[] 
         .filter((tested) => !readsOnlyChildren(tested) && !readsAMemo(tested, memos))
         .map(
           (tested) =>
-            `${at(file, tested)}: the function given to children() reads props.children beside the condition \`${tested.getText()}\`, which is not a memo, so each change of what that condition reads makes the children again. Memoise the condition with createMemo and read the memo here, as <Show when> does.`,
+            `${at(file, tested)}: the function given to children() reads props.children beside the condition \`${tested.getText()}\`, which is not a memo. Memoise the condition with createMemo and read the memo here, as <Show when> does.`,
         );
     }),
   );
@@ -144,7 +144,7 @@ export function mergeObjectLiteralProblems(sources: readonly Source[]): string[]
         .filter((returned) => ts.isObjectLiteralExpression(unwrapped(returned)))
         .map(
           (returned) =>
-            `${at(file, returned)}: the function given to merge() returns an object literal, so merge memoises a new object on each run and every reader of its keys, children among them, runs again. Give merge the object itself, or getters on an object built once.`,
+            `${at(file, returned)}: the function given to merge() returns an object literal. Give merge the object itself, or getters on an object built once.`,
         ),
     ),
   );

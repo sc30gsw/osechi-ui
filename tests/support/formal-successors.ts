@@ -194,7 +194,7 @@ export function stepOverSuccessors(vars: Vars): Successor[] {
   return [
     {
       label: "pressTheKey",
-      to: { ...vars, stepped: stepped.handled ? { ...stepped } : { handled: false, to: from } },
+      to: { ...vars, stepped: stepped.handled ? { ...stepped } : { handled: false } },
     },
   ];
 }
@@ -268,11 +268,7 @@ export function buttonStatesSuccessors(vars: Vars): Successor[] {
       to: {
         ...vars,
         ...quiet,
-        click: decision.callsHandler
-          ? "handled"
-          : decision.preventsDefault
-            ? "prevented"
-            : "unprevented",
+        click: decision.callsHandler ? "handled" : "prevented",
       },
     },
   ];

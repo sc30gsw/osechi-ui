@@ -65,7 +65,10 @@ export const Grown: Story = {
   args: { grow: true, columns: 24 },
 };
 
-export const EveryType: Story = everyValueOf(meta, "type");
+export const EveryType: Story = {
+  ...everyValueOf(meta, "type"),
+  play: everyValueOf(meta, "type").play,
+};
 
 export const OnItsContainerWidth: Story = {
   args: {
@@ -205,4 +208,7 @@ export const Aligned: Story = {
   },
 };
 
-export const EveryGrow: Story = everyValueOf(meta, "grow", { args: { columns: 24 } });
+export const EveryGrow: Story = {
+  ...everyValueOf(meta, "grow", { args: { columns: 24 } }),
+  play: everyValueOf(meta, "grow", { args: { columns: 24 } }).play,
+};

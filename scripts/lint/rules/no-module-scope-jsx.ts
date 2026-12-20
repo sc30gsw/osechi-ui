@@ -8,8 +8,7 @@ function hasJsxAncestor(node: ESTree.Node): boolean {
   return false;
 }
 
-const message =
-  "JSX at module scope creates one DOM node shared by every render and outside the hydration context. Return it from a function instead.";
+const message = "Return JSX from a function instead of writing it at module scope.";
 
 export const noModuleScopeJsx = defineRule({
   create(context) {

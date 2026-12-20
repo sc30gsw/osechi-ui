@@ -149,7 +149,7 @@ describe("the text check", () => {
         const video = `${videoLine}verify-page ${recorded.slice(0, 7)} https://example.com/page.mp4`;
 
         expect(check({ title, body }, recorded).stderr).toContain(
-          "verify-page owes a video line, because the pull request changes src/a.ts,",
+          "verify-page owes a video line. The pull request changes src/a.ts,",
         );
         const covered = inVerification(
           body,

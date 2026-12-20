@@ -1,7 +1,7 @@
 import { type JSX, renderToString } from "@solidjs/web";
 import { createMemo, Loading } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { library } from "#/tests/built-library.ts";
+import { library, renderBuilt } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixture-markup.ts";
 import { elementsOf, partElementOf, rootElementOf, type Element } from "#/tests/markup.ts";
 
@@ -99,6 +99,41 @@ test.each(passedThrough)(
     expect(received).toEqual([given]);
   },
 );
+
+test.each([
+  ["aria-disabled", true],
+  ["aria-busy", false],
+] as const)(
+  "a function given as a Button's component receives its own %s given %s as a prop unchanged",
+  (key, given) => {
+    const received: unknown[] = [];
+    function Custom(props: JSX.HTMLAttributes<HTMLElement>) {
+      received.push(Reflect.get(props, key));
+      return <section {...props} />;
+    }
+
+    renderBuilt("Button", { component: Custom, [key]: given, children: "Go" });
+
+    expect(received).toEqual([given]);
+  },
+);
+
+test("a function given as a Button's component keeps aria-disabled when ARIA-DISABLED is also given", () => {
+  const received: unknown[] = [];
+  function Custom(props: JSX.HTMLAttributes<HTMLElement>) {
+    received.push(Reflect.get(props, "aria-disabled"));
+    return <section {...props} />;
+  }
+
+  renderBuilt("Button", {
+    component: Custom,
+    "aria-disabled": true,
+    "ARIA-DISABLED": false,
+    children: "Go",
+  });
+
+  expect(received).toEqual([true]);
+});
 
 test("a renderRoot that renders only its children renders them on the server while an aria prop waits", () => {
   const Box = library.Box;

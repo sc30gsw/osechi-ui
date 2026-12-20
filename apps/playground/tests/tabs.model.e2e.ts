@@ -24,7 +24,7 @@ const controlledGraph = await checkedGraph(controlledTabsModel);
 
 describe(
   "the models of Tabs, replayed on the playground",
-  { tags: ["rule:drive-generated-check-replay", "rule:restated-model-tabs-tied"] },
+  { tags: ["rule:drive-generated-check-replay", "rule:restated-model-tied"] },
   () => {
     for (const setup of tabsSetups) replayGraph(rovingReplay(rovingGraph, setup), test);
     for (const replay of controlledReplays(controlledGraph, "user")) replayGraph(replay, test);

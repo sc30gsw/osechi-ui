@@ -18,7 +18,7 @@ const replay = accordionReplay(await checkedGraph(accordionModel), "user");
 
 describe(
   "the model of Accordion, replayed on the playground",
-  { tags: ["rule:drive-generated-check-replay", "rule:restated-model-accordion-tied"] },
+  { tags: ["rule:drive-generated-check-replay", "rule:restated-model-tied"] },
   () => {
     test("reaches 7 states from the playground's start: every item closed with focus elsewhere, and each of Shipping and Returns focused with every item closed, Shipping open or Returns open", ({
       platform: _platform,

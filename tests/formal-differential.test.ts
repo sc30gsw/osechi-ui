@@ -109,7 +109,7 @@ test(
 
 test(
   "the roving list model takes, from each state it reaches, the steps that formal/tabs/roving-list.ts gives",
-  { tags: ["rule:restated-model-tabs-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(rovingList), rovingList, rovingSuccessors)).toEqual([]);
   },
@@ -117,7 +117,7 @@ test(
 
 test(
   "the controlled tabs model takes, from each state it reaches, the steps that tests/support/formal-successors.ts restates for a click, a key and the app, and the request reachesTheApp in packages/core/src/tabs-request.ts lets through for an agent that sets the value",
-  { tags: ["rule:restated-model-tabs-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect(
       disagreementsOf(await graphOf(controlledTabs), controlledTabs, controlledTabsSuccessors),
@@ -127,7 +127,7 @@ test(
 
 test(
   "the step over model takes, from each state it reaches, the step that stepPastDisabled in packages/core gives, for every list of two to four tabs that has an enabled tab, every starting tab, disabled or not, and every move",
-  { tags: ["rule:restated-model-tabs-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(stepOver), stepOver, stepOverSuccessors)).toEqual([]);
   },
@@ -145,7 +145,7 @@ test(
 
 test(
   "TLC passes Accordion and reaches 516 states: for each loop, the start and every open set and focused control that a press of three controls or an agent that sets the open items reaches over the seven disabled sets that leave one enabled, 80 with multiple, 80 with multiple and disableCollapse, 55 with one item open at most and 43 with disableCollapse too",
-  { tags: ["rule:restated-model-accordion-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect((await graphOf(accordion)).states.size).toBe(516);
   },
@@ -153,7 +153,7 @@ test(
 
 test(
   "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press, the focus step of stepPastDisabled in packages/core/src/roving-step.ts, and the request acceptsTheRequest in packages/core/src/accordion-request.ts lets through for an agent that sets the open items",
-  { tags: ["rule:restated-model-accordion-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(accordion), accordion, accordionSuccessors)).toEqual([]);
   },
@@ -161,7 +161,7 @@ test(
 
 test(
   "accordionStartOf refuses a setup whose number of items is not the three controls the accordion model has, naming the model",
-  { tags: ["rule:restated-model-accordion-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   () => {
     expect(accordionStartOf(modelledAccordion).size).toBe(3);
     for (const items of [
@@ -175,7 +175,7 @@ test(
 
 test(
   "TLC passes ModalStack and reaches 16 states: the stack of three Modals that opens and closes, one for the empty stack, 3 for a stack of one, 6 for two and 6 for three",
-  { tags: ["rule:restated-model-modal-stack-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect((await graphOf(modalStack)).states.size).toBe(16);
   },
@@ -183,7 +183,7 @@ test(
 
 test(
   "the modal stack model takes, from each state it reaches, the stack and the covered set that the kernel in packages/core/src/modal-stack.ts gives for an open, a close, an Escape and a close of all",
-  { tags: ["rule:restated-model-modal-stack-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(modalStack), modalStack, modalStackSuccessors)).toEqual(
       [],
@@ -193,7 +193,7 @@ test(
 
 test(
   "TLC passes Modal and reaches 44 states over the 8 settings of closeOnEscape, closeOnClickOutside and keepMounted: 12 closed, each setting with its content empty and the 4 kept ones holding text too, and 16 open and 16 closing, each setting with its content empty or holding text",
-  { tags: ["rule:restated-model-modal-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect((await graphOf(modal)).states.size).toBe(44);
   },
@@ -201,7 +201,7 @@ test(
 
 test(
   "the modal model takes, from each state it reaches, the onClose call and the mounted content that the kernel in packages/core/src/modal-states.ts gives for an Escape, a press outside, the Close button, typing, the end of the exit transition and a switch of keepMounted",
-  { tags: ["rule:restated-model-modal-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(modal), modal, modalSuccessors)).toEqual([]);
   },
@@ -209,7 +209,7 @@ test(
 
 test(
   "TLC passes TransitionStop and reaches 6 states: a component on the page or gone, keepTransitions on or off, and the page's transitions turned off only for a component that is on the page with keepTransitions off",
-  { tags: ["rule:restated-model-transition-stop-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect((await graphOf(transitionStop)).states.size).toBe(6);
   },
@@ -217,7 +217,7 @@ test(
 
 test(
   "the transition stop model takes, from each state it reaches, the state that the kernel in packages/core/src/transition-stop.ts gives for a mount, a change, a settle and an unmount",
-  { tags: ["rule:restated-model-transition-stop-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect(
       disagreementsOf(await graphOf(transitionStop), transitionStop, transitionStopSuccessors),
@@ -302,7 +302,7 @@ test("a kernel that ends one tab early and a spec that ignores the wrap each dis
 
 test(
   "TLC passes TrapStack and reaches 128 states: for each of the 8 ways to put three traps in two documents, the 16 orders in which the traps that are on were turned on, one with none on, 3 with one, 6 with two and 6 with three",
-  { tags: ["rule:restated-model-focus-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect((await graphOf(trapStack)).states.size).toBe(128);
   },
@@ -310,7 +310,7 @@ test(
 
 test(
   "the trap stack model takes, from each state it reaches, the newer traps each trap counts and the traps that guard that newerAfter and guards in packages/primitives/src/internal-focus-decisions.ts give for each trap turned on or off",
-  { tags: ["rule:restated-model-focus-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(trapStack), trapStack, trapStackSuccessors)).toEqual([]);
   },
@@ -318,7 +318,7 @@ test(
 
 test(
   "TLC passes BringBack and reaches 360 states: 180 landings, a trap that guards or not, focus inside, before or after it, from the page or from outside it, and 15 lists of up to three stops that take focus or not, each before and after the trap decides",
-  { tags: ["rule:restated-model-focus-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect((await graphOf(bringBack)).states.size).toBe(360);
   },
@@ -326,7 +326,7 @@ test(
 
 test(
   "the bring back model takes, from each landing, the place that bringBackEdge and firstTaking in packages/primitives/src/internal-focus-decisions.ts give focus",
-  { tags: ["rule:restated-model-focus-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(bringBack), bringBack, bringBackSuccessors)).toEqual([]);
   },
@@ -334,7 +334,7 @@ test(
 
 test(
   "TLC passes FocusReturn and reaches 32 states: focus on nothing, the body, inside the surface or elsewhere, with a surface given or not and shouldReturnFocus on or off, each before and after the close",
-  { tags: ["rule:restated-model-focus-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect((await graphOf(focusReturn)).states.size).toBe(32);
   },
@@ -342,7 +342,7 @@ test(
 
 test(
   "the focus return model takes, from each place focus is at the close, the decision that returnsFocus in packages/primitives/src/internal-focus-decisions.ts gives",
-  { tags: ["rule:restated-model-focus-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(focusReturn), focusReturn, focusReturnSuccessors)).toEqual(
       [],

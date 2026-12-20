@@ -17,7 +17,7 @@ const controlledGraph = await checkedGraph(controlledTabsModel);
 
 describe(
   "the controlled model of Tabs, replayed with an agent on the development playground",
-  { tags: ["rule:restated-model-tabs-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   () => {
     for (const replay of controlledReplays(controlledGraph, "agent")) replayGraph(replay, test);
   },

@@ -156,7 +156,7 @@ const placesInAPageWithABody = Object.keys(toldPlaces);
 
 test(
   "the focus return model takes a step with focus on nothing at the close, besides the places the page replay reaches, which a document with a body never does",
-  { tags: ["rule:restated-model-focus-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   () => {
     const places = new Set(
       focusReturn.initial.map(({ vars }) => stringIn(vars.focus, inFocusReturn)),
@@ -177,7 +177,7 @@ for (const start of closesOfFocusReturn) {
   const shouldReturnFocus = booleanIn(start.vars.shouldReturnFocus, inFocusReturn);
   test(
     `the step the focus return model takes when the surface closes with focus ${toldPlaces[place]}, ${surfaceGiven ? "the surface given" : "no surface given"} and shouldReturnFocus ${shouldReturnFocus ? "on" : "off"}: focus returns exactly when the model says`,
-    { tags: ["rule:restated-model-focus-tied"] },
+    { tags: ["rule:restated-model-tied"] },
     () => {
       const [edge] = focusReturn.out.get(start.id) ?? [];
       if (edge === undefined) throw new Error(`the model takes no step from ${keyOf(start.vars)}.`);

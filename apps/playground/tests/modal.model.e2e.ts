@@ -190,7 +190,7 @@ const replay: GraphReplay<Seen> = {
 
 describe(
   "the model of the Modal, replayed on the playground",
-  { tags: ["rule:restated-model-modal-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   () => {
     test("reaches 28 states from the playground's start: the Modal closed or open under each of the 8 settings of its three switches, with the Name field empty or holding text where it is mounted", ({
       platform: _platform,

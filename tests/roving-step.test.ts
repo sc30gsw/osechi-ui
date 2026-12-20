@@ -77,7 +77,7 @@ function accordionExpected(list: readonly boolean[], from: number, key: string, 
 
 test(
   "Home and End step focus from a disabled tab to the first and the last enabled tab",
-  { tags: ["rule:restated-model-tabs-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   () => {
     const layout = { vertical: false, rightToLeft: false, loop: false };
 
@@ -88,7 +88,7 @@ test(
 
 test(
   "the tabs step leaves a key to the SDK unless the first item it points at is disabled, then walks to the next enabled item that way, for every list of up to five items, every disabled set, start, key and layout",
-  { tags: ["rule:restated-model-tabs-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   () => {
     const answers = lists.flatMap((list) =>
       startsOf(list).flatMap((from) =>
@@ -115,7 +115,7 @@ test(
 
 test(
   "the accordion step moves focus on ArrowDown, ArrowUp, Home and End to the first enabled control that way, wrapping only with loop and staying put when none is, and leaves every other key, for every list of up to five controls, every disabled set, start and loop",
-  { tags: ["rule:restated-model-accordion-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   () => {
     const answers = lists.flatMap((list) =>
       startsOf(list).flatMap((from) =>

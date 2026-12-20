@@ -2,10 +2,13 @@ import { Box, Button } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
+export const boxSectionId = "box-style-props";
+
 export function BoxSection() {
   return (
     <Box
       component="section"
+      id={boxSectionId}
       aria-label="Style props"
       p={{ base: "xs", xs: "sm", md: "lg" }}
       ref={refOf("Box")}
@@ -24,6 +27,8 @@ export function BoxSection() {
       <Box mt="xl">
         <Box mt="unset">Unset margin</Box>
       </Box>
+      <Box variant="">Empty variant</Box>
+      <Box>No variant</Box>
       <Box hiddenFrom="md">Hidden from md</Box>
       <Box visibleFrom="md">Visible from md</Box>
       <Box hidden display="flex">

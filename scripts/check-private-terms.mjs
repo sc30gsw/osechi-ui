@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
-import { gitFailure, gitRun } from "./git.ts";
+import { gitFailure, gitRun, gitRunBytes } from "./git.ts";
 
 const privateTermsVariable = "OSECHI_PRIVATE_TERMS";
 const termSeparator = /[,\n]/;
@@ -52,15 +52,50 @@ function messageBeforeScissors(text) {
   return (scissorsAt === -1 ? lines : lines.slice(0, scissorsAt)).join("\n");
 }
 
-function findingsInStagedFiles(terms) {
+function stagedPaths() {
   return git(["ls-files", "-z", "--cached"])
     .split(nulByte)
-    .filter((path) => path.length > 0 && !filesWhoseHashesLookLikeWords.includes(path))
-    .flatMap((path) => {
-      const content = git(["show", `:${path}`]);
-      if (content.includes(nulByte)) return [];
-      return lineNumbersNamingATerm(content, terms).map((line) => `${masked(path, terms)}:${line}`);
-    });
+    .filter((path) => path.length > 0 && !filesWhoseHashesLookLikeWords.includes(path));
+}
+
+function contentsOfBatch(output, paths) {
+  const contents = [];
+  let offset = 0;
+  for (let index = 0; index < paths.length; index += 1) {
+    const lineEnd = output.indexOf(0x0a, offset);
+    if (lineEnd === -1) throw new Error("git cat-file --batch ended before every staged path");
+    const header = output.subarray(offset, lineEnd).toString("utf8");
+    if (header.endsWith(" missing")) {
+      throw new Error("git cat-file --batch missed a staged path");
+    }
+    const size = Number(header.slice(header.lastIndexOf(" ") + 1));
+    const start = lineEnd + 1;
+    const end = start + size;
+    contents.push(output.subarray(start, end).toString("utf8"));
+    offset = end + 1;
+  }
+  return contents;
+}
+
+function stagedContents(paths) {
+  if (paths.length === 0) return [];
+  const args = ["cat-file", "--batch"];
+  const run = gitRunBytes(args, {
+    input: Buffer.from(`${paths.map((path) => `:${path}`).join("\n")}\n`),
+  });
+  if (run.status !== 0) {
+    throw gitFailure(args, { ...run, stdout: run.stdout.toString("utf8") });
+  }
+  return contentsOfBatch(run.stdout, paths);
+}
+
+function findingsInStagedFiles(terms) {
+  const paths = stagedPaths();
+  return stagedContents(paths).flatMap((content, index) => {
+    const path = paths[index] ?? "";
+    if (content.includes(nulByte)) return [];
+    return lineNumbersNamingATerm(content, terms).map((line) => `${masked(path, terms)}:${line}`);
+  });
 }
 
 function findingsInFileNames(terms) {

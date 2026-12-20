@@ -150,7 +150,7 @@ const scriptsThatStartGit = trackedFiles().filter(
 );
 
 test(
-  "no script but scripts/git.ts starts git itself: it runs git through git, gitRun or gitFailure of scripts/git.ts",
+  "no script but scripts/git.ts starts git itself: it runs git through git, gitRun, gitRunBytes or gitFailure of scripts/git.ts",
   { tags: ["rule:scripts-run-git-helpers"] },
   () => {
     expect(scriptsThatStartGit.length).toBeGreaterThan(0);

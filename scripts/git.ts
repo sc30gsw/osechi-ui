@@ -30,13 +30,21 @@ type GitOptions = {
   stdio?: "pipe" | "inherit";
 };
 
-export function gitRun(
+export type GitRunBytes = {
+  status: number | null;
+  signal: NodeJS.Signals | null;
+  stdout: Buffer;
+  stderr: string;
+};
+
+function startedGit(
   args: readonly string[],
-  { input, cwd, env = process.env, stdio = "pipe" }: GitOptions = {},
-): GitRun {
+  { input, cwd, env = process.env, stdio = "pipe" }: GitOptions,
+  encoding: "utf8" | undefined,
+) {
   const run = spawnSync("git", [...signaturesHidden, ...args], {
     cwd,
-    encoding: stdio === "inherit" ? undefined : "utf8",
+    encoding,
     input,
     maxBuffer: outputBuffer,
     env: { ...env, ...untranslated },
@@ -49,11 +57,26 @@ export function gitRun(
         : `could not run: ${run.error.message}`;
     throw new Error(`git ${args.join(" ")} ${what}`, { cause: run.error });
   }
+  return run;
+}
+
+export function gitRun(args: readonly string[], options: GitOptions = {}): GitRun {
+  const run = startedGit(args, options, options.stdio === "inherit" ? undefined : "utf8");
   return {
     status: run.status,
     signal: run.signal,
     stdout: typeof run.stdout === "string" ? run.stdout : "",
     stderr: typeof run.stderr === "string" ? run.stderr : "",
+  };
+}
+
+export function gitRunBytes(args: readonly string[], options: GitOptions = {}): GitRunBytes {
+  const run = startedGit(args, options, undefined);
+  return {
+    status: run.status,
+    signal: run.signal,
+    stdout: Buffer.isBuffer(run.stdout) ? run.stdout : Buffer.alloc(0),
+    stderr: Buffer.isBuffer(run.stderr) ? run.stderr.toString("utf8") : "",
   };
 }
 

@@ -1,0 +1,164 @@
+import { expect } from "vite-plus/test";
+import type { PrimitiveSpec } from "#/spec/format.ts";
+
+export const spec: PrimitiveSpec = {
+  entries: [
+    {
+      id: "createUncontrolled.initial.default-value",
+      says: "starts at defaultValue when uncontrolled and value is undefined",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount }) => {
+        const [value, , controlled] = mount(() =>
+          library.createUncontrolled({
+            value: () => undefined,
+            defaultValue: "test-default",
+            finalValue: "test-final",
+          }),
+        );
+        expect([value(), controlled()]).toEqual(["test-default", false]);
+      },
+    },
+    {
+      id: "createUncontrolled.initial.final-value",
+      says: "starts at finalValue when value and defaultValue are undefined, and at undefined when neither is given",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount }) => {
+        const [withFinal] = mount(() =>
+          library.createUncontrolled({
+            value: () => undefined,
+            defaultValue: undefined,
+            finalValue: "test-final",
+          }),
+        );
+        const [withNothing] = mount(() => library.createUncontrolled<string>({}));
+        expect([withFinal(), withNothing()]).toEqual(["test-final", undefined]);
+      },
+    },
+    {
+      id: "createUncontrolled.initial.read-once",
+      says: "reads defaultValue and finalValue accessors once at creation",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, flush, createSignal }) => {
+        const [initial, setInitial] = createSignal("first");
+        const [value] = mount(() =>
+          library.createUncontrolled({ defaultValue: initial, finalValue: initial }),
+        );
+        setInitial("second");
+        flush();
+        expect(value()).toBe("first");
+      },
+    },
+    {
+      id: "createUncontrolled.uncontrolled.updates-and-calls-onchange",
+      says: "updates the uncontrolled value and calls onChange with value and payload",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, flush }) => {
+        const calls: [string, number][] = [];
+        const [value, setValue, controlled] = mount(() =>
+          library.createUncontrolled<string, [number]>({
+            defaultValue: "default-value",
+            onChange: (next, payload) => calls.push([next, payload]),
+          }),
+        );
+        setValue("change-value", 42);
+        flush();
+        expect([value(), controlled()]).toEqual(["change-value", false]);
+        expect(calls).toEqual([["change-value", 42]]);
+      },
+    },
+    {
+      id: "createUncontrolled.controlled.preserves-value-and-calls-onchange",
+      says: "returns the controlled value, writes nothing, and forwards requests with payload to onChange",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, flush, createSignal }) => {
+        const calls: [string, number][] = [];
+        const [outside] = createSignal<string | undefined>("controlled-value");
+        const [value, setValue, controlled] = mount(() =>
+          library.createUncontrolled<string, [number]>({
+            value: outside,
+            onChange: (next, payload) => calls.push([next, payload]),
+          }),
+        );
+        setValue("change-value", 7);
+        flush();
+        expect([value(), controlled()]).toEqual(["controlled-value", true]);
+        expect(calls).toEqual([["change-value", 7]]);
+      },
+    },
+    {
+      id: "createUncontrolled.controlled.switch-preserves-uncontrolled",
+      says: "switches dynamically between controlled and uncontrolled while preserving the uncontrolled value",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, flush, createSignal }) => {
+        const [outside, setOutside] = createSignal<string | undefined>(undefined);
+        const [value, setValue, controlled] = mount(() =>
+          library.createUncontrolled({ value: outside, defaultValue: "kept" }),
+        );
+        setOutside("outside");
+        flush();
+        expect([value(), controlled()]).toEqual(["outside", true]);
+        setValue("ignored");
+        setOutside(undefined);
+        flush();
+        expect([value(), controlled()]).toEqual(["kept", false]);
+      },
+    },
+    {
+      id: "createUncontrolled.request.deduplicates-same-value",
+      says: "skips onChange when an uncontrolled request repeats the staged value or a controlled request repeats a prior request in the same tick",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, flush, createSignal }) => {
+        const uncontrolledCalls: string[] = [];
+        const [, setU] = mount(() =>
+          library.createUncontrolled({
+            defaultValue: "a",
+            onChange: (next: string) => uncontrolledCalls.push(next),
+          }),
+        );
+        setU("a");
+        setU("b");
+        setU("b");
+        flush();
+        const controlledCalls: string[] = [];
+        const [outside] = createSignal<string | undefined>("x");
+        const [, setC] = mount(() =>
+          library.createUncontrolled({
+            value: outside,
+            onChange: (next: string) => controlledCalls.push(next),
+          }),
+        );
+        setC("y");
+        setC("y");
+        flush();
+        expect(uncontrolledCalls).toEqual(["b"]);
+        expect(controlledCalls).toEqual(["y"]);
+      },
+    },
+    {
+      id: "createUncontrolled.server.initial-value",
+      says: "returns defaultValue (or finalValue) on the server without reading browser globals",
+      status: "holds",
+      env: "server",
+      check: ({ library, render, browserResourcesReadDuring }) => {
+        let out = "";
+        const touched = browserResourcesReadDuring(() => {
+          render(() => {
+            const [a] = library.createUncontrolled({ defaultValue: "d", finalValue: "f" });
+            const [b] = library.createUncontrolled({ finalValue: "f" });
+            out = `${a()},${b()}`;
+            return out;
+          });
+        });
+        expect(touched).toEqual([]);
+        expect(out).toBe("d,f");
+      },
+    },
+  ],
+};

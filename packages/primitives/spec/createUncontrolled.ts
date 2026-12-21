@@ -43,12 +43,11 @@ export const spec: PrimitiveSpec = {
       env: "browser",
       check: ({ library, mount, flush, createSignal }) => {
         const [initial, setInitial] = createSignal("first");
-        const [value] = mount(() =>
-          library.createUncontrolled({ defaultValue: initial, finalValue: initial }),
-        );
+        const [withDefault] = mount(() => library.createUncontrolled({ defaultValue: initial }));
+        const [withFinal] = mount(() => library.createUncontrolled({ finalValue: initial }));
         setInitial("second");
         flush();
-        expect(value()).toBe("first");
+        expect([withDefault(), withFinal()]).toEqual(["first", "first"]);
       },
     },
     {
@@ -72,7 +71,7 @@ export const spec: PrimitiveSpec = {
     },
     {
       id: "createUncontrolled.controlled.preserves-value-and-calls-onchange",
-      says: "returns the controlled value, writes nothing, and forwards requests with payload to onChange",
+      says: "returns the controlled value and forwards requests with payload to onChange",
       status: "holds",
       env: "browser",
       check: ({ library, mount, flush, createSignal }) => {
@@ -111,7 +110,7 @@ export const spec: PrimitiveSpec = {
     },
     {
       id: "createUncontrolled.request.deduplicates-same-value",
-      says: "skips onChange when an uncontrolled request repeats the staged value or a controlled request repeats a prior request in the same tick",
+      says: "skips onChange when an uncontrolled request repeats the staged value or a controlled request repeats the request before it in the same tick",
       status: "holds",
       env: "browser",
       check: ({ library, mount, flush, createSignal }) => {
@@ -136,9 +135,11 @@ export const spec: PrimitiveSpec = {
         );
         setC("y");
         setC("y");
+        setC("z");
+        setC("y");
         flush();
         expect(uncontrolledCalls).toEqual(["b"]);
-        expect(controlledCalls).toEqual(["y"]);
+        expect(controlledCalls).toEqual(["y", "z", "y"]);
       },
     },
     {

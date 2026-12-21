@@ -2,7 +2,7 @@ import type { Gaps } from "#/spec/gaps.ts";
 
 export const flexGaps = {
   parity: {
-    "Flex 1":
+    "Flex 3":
       "with unstyled, gap, rowGap, columnGap, align, justify, wrap and direction still set their properties on the root",
   },
 } as const satisfies Gaps;

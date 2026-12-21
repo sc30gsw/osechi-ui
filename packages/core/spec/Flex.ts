@@ -567,7 +567,7 @@ export const flexSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "row-gap"), "gap").toBe("32px");
         expect(computed(root, "align-items"), "align").toBe("center");
       },
-      status: { until: "Flex 1", fails: "gap: expected" },
+      status: { until: "Flex 3", fails: "gap: expected" },
     },
   ],
 };

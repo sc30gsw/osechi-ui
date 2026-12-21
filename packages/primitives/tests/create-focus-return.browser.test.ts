@@ -80,6 +80,29 @@ test("nothing happens when it is created: a surface open from the start remember
   expect(focusedId()).toBe("inside");
 });
 
+test("opened recomputed to the same value is no change: an open surface keeps the element it remembered, and a closed one leaves focus alone", () => {
+  const { trigger, inside } = surface();
+  const [app, setApp] = createSignal({ opened: false, draft: "" });
+  const change = (next: Partial<ReturnType<typeof app>>) => {
+    setApp({ ...app(), ...next });
+    flush();
+  };
+  mount(() => createFocusReturn({ opened: () => app().opened }));
+  const seen: string[] = [];
+
+  trigger.focus();
+  change({ opened: true });
+  inside.focus();
+  change({ draft: "typed inside" });
+  inside.blur();
+  change({ opened: false });
+  seen.push(focusedId());
+  trigger.blur();
+  change({ draft: "typed later" });
+  seen.push(focusedId());
+  expect(seen).toEqual(["trigger", "nothing"]);
+});
+
 test("shouldReturnFocus is read when the surface closes, and once the owner is disposed closing returns nothing", () => {
   const { opened, open, close, inside } = surface();
   const [shouldReturnFocus, setShouldReturnFocus] = createSignal(true);

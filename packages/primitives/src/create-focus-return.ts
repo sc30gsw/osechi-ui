@@ -33,12 +33,13 @@ function focusAtClose(
  * Gives focus back to the element that had it before a surface opened, by the rule the platform
  * applies to a popover.
  *
- * Nothing happens when it is created: it follows changes of `opened` only. When `opened` turns
- * `true`, it remembers the focused element. When it turns `false`, once Solid has applied that
- * change, it returns focus to that element, without scrolling, if `shouldReturnFocus` reads `true`
- * and focus is on the body, on nothing, or inside `surface`. Focus the user moved elsewhere stays
- * there: a click on a focusable element outside that closed the surface leaves focus on it. An
- * element that has left the page is not focused, and that is no error.
+ * Nothing happens when it is created: it follows changes of `opened` only, and an accessor that
+ * runs again to the same value is no change. When `opened` turns `true`, it remembers the focused
+ * element. When it turns `false`, once Solid has applied that change, it returns focus to that
+ * element, without scrolling, if `shouldReturnFocus` reads `true` and focus is on the body, on
+ * nothing, or inside `surface`. Focus the user moved elsewhere stays there: a click on a focusable
+ * element outside that closed the surface leaves focus on it. An element that has left the page is
+ * not focused, and that is no error.
  *
  * It returns `returnFocus`, which focuses the remembered element at once. It does nothing during
  * the server render, and nothing once the owner is disposed. While the page hydrates it does
@@ -62,7 +63,8 @@ export function createFocusReturn(options: FocusReturnOptions): () => void {
   );
   createEffect(
     () => access(options.opened),
-    (opened) => {
+    (opened, before) => {
+      if (opened === before) return;
       const page = document;
       const focused = deepActiveElement(page);
       if (opened) {

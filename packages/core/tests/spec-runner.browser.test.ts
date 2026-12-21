@@ -255,6 +255,25 @@ specTest(
   },
 );
 
+specTest(
+  "atWidth inside another atWidth gives back the width the outer one set",
+  async ({ scope }) => {
+    const { atWidth } = mount(scope, fixture("Box", {}, "Content"), "light", "function");
+    const before = window.innerWidth;
+    const seen: number[] = [];
+
+    await atWidth(before + 101, async () => {
+      await atWidth(before + 57, () => {
+        seen.push(window.innerWidth);
+      });
+      seen.push(window.innerWidth);
+    });
+
+    expect(seen).toEqual([before + 57, before + 101]);
+    expect(window.innerWidth).toBe(before);
+  },
+);
+
 specTest("a function fixture's provider keeps the scheme props it is given", ({ scope }) => {
   const given: Fixture = {
     ...fixture("Box", {}, "Content"),

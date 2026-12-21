@@ -297,11 +297,12 @@ export function mount(
       return violations.map(({ id }) => id);
     },
     atWidth: async (width, check) => {
-      await page.viewport(width, startingViewport.height);
+      const found = { width: window.innerWidth, height: window.innerHeight };
+      await page.viewport(width, found.height);
       try {
         await check();
       } finally {
-        await page.viewport(startingViewport.width, startingViewport.height);
+        await page.viewport(found.width, found.height);
       }
     },
     update: (next) => {

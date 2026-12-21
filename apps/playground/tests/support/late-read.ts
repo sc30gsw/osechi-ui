@@ -18,46 +18,42 @@ export async function lateRead<T>(
   }
 }
 
-function pollEndedAtItsCut(cause: unknown): boolean {
+function pollCutBeforeItJudgedARead(cause: unknown): boolean {
   const text = cause instanceof Error ? cause.message : String(cause);
-  return text.includes("expect.poll") && text.includes("timed out after");
+  return (
+    text.includes("expect.poll") &&
+    text.includes("timed out after") &&
+    text.includes("last: no read completed")
+  );
 }
 
 export async function snapshotAfterThePoll<T>({
-  last,
   inFlight,
   cause,
   wait,
 }: {
-  last: T | undefined;
   inFlight: Promise<T> | undefined;
   cause: unknown;
   wait: number;
 }): Promise<T | undefined> {
-  if (last !== undefined) return last;
-  if (!pollEndedAtItsCut(cause)) return undefined;
+  if (!pollCutBeforeItJudgedARead(cause)) return undefined;
   return lateRead(inFlight, wait);
 }
 
 export async function expectReadToEqual<T>(read: () => Promise<T>, expected: T): Promise<void> {
-  let last: { value: T } | undefined;
   let inFlight: Promise<{ value: T }> | undefined;
   try {
     await expect
       .poll(
         async () => {
           inFlight = read().then((value) => ({ value }));
-          last = await inFlight;
-          return last.value;
+          return (await inFlight).value;
         },
         { timeout: 1_000, intervals: [50] },
       )
       .toEqual(expected);
   } catch (cause) {
-    const late =
-      last === undefined
-        ? await snapshotAfterThePoll({ last, inFlight, cause, wait: lateReadWait })
-        : undefined;
+    const late = await snapshotAfterThePoll({ inFlight, cause, wait: lateReadWait });
     if (late === undefined) throw cause;
     expect(late.value).toEqual(expected);
   }

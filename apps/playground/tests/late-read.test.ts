@@ -1,11 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vite-plus/test";
-import {
-  expectReadToEqual,
-  lateRead,
-  lateReadWait,
-  snapshotAfterThePoll,
-} from "#/tests/support/late-read.ts";
+import { expectReadToEqual, lateRead, snapshotAfterThePoll } from "#/tests/support/late-read.ts";
 
 const wait = 60;
 
@@ -52,6 +47,9 @@ test(
 const cut = new Error(
   "expect.poll(...).toMatchObject(...) timed out after 1000 ms\nlast: no read completed",
 );
+const judged = new Error(
+  "expect.poll(...).toMatchObject(...) timed out after 1000 ms\nlast: expected 'first' to match 'late'",
+);
 const stopped = new Error(
   "expect.poll(...).toMatchObject(...) stopped at the attempt deadline after 200 ms\nlast: no read completed",
 );
@@ -60,14 +58,9 @@ test(
   "when the poll timed out and no read completed, a read that returns within the wait is the snapshot",
   { tags: ["rule:generated-check-tabs-disagreement"] },
   async () => {
-    expect(
-      await snapshotAfterThePoll({
-        last: undefined,
-        inFlight: after(10, "snapshot"),
-        cause: cut,
-        wait,
-      }),
-    ).toBe("snapshot");
+    expect(await snapshotAfterThePoll({ inFlight: after(10, "snapshot"), cause: cut, wait })).toBe(
+      "snapshot",
+    );
   },
 );
 
@@ -77,30 +70,20 @@ test(
   async () => {
     const started = performance.now();
     expect(
-      await snapshotAfterThePoll({
-        last: undefined,
-        inFlight: after(wait * 10, "snapshot"),
-        cause: stopped,
-        wait,
-      }),
+      await snapshotAfterThePoll({ inFlight: after(wait * 10, "snapshot"), cause: stopped, wait }),
     ).toBeUndefined();
     expect(performance.now() - started).toBeLessThan(wait);
   },
 );
 
 test(
-  "when a read already completed, the poll's snapshot is kept and the wait does not run",
+  "when the poll judged a read, a later read still in flight is not waited for",
   { tags: ["rule:generated-check-tabs-disagreement"] },
   async () => {
     const started = performance.now();
     expect(
-      await snapshotAfterThePoll({
-        last: "first",
-        inFlight: after(wait * 10, "late"),
-        cause: cut,
-        wait,
-      }),
-    ).toBe("first");
+      await snapshotAfterThePoll({ inFlight: after(wait * 10, "late"), cause: judged, wait }),
+    ).toBeUndefined();
     expect(performance.now() - started).toBeLessThan(wait);
   },
 );
@@ -146,6 +129,23 @@ test(
   },
 );
 
+function acrossTheCut<T>(value: T): Promise<T> {
+  return new Promise((resolve) =>
+    setTimeout(() => {
+      for (const end = Date.now() + 100; Date.now() < end;);
+      resolve(value);
+    }, 950),
+  );
+}
+
+test(
+  "a first read that returns as the poll cuts is compared, though the poll judged none",
+  { tags: ["rule:replay-poll-waits-late-read"] },
+  async () => {
+    await expectReadToEqual(() => acrossTheCut("snapshot"), "snapshot");
+  },
+);
+
 test(
   "a read that completed and disagreed is judged by the poll, with no wait",
   { tags: ["rule:replay-poll-waits-late-read"] },
@@ -154,7 +154,7 @@ test(
     await expect(
       expectReadToEqual(() => {
         reads += 1;
-        return after(reads === 1 ? 10 : lateReadWait * 10, "wrong");
+        return reads === 1 ? after(10, "wrong") : after(overTheCut, "snapshot");
       }, "snapshot"),
     ).rejects.toThrow("timed out after 1000 ms");
   },
@@ -182,6 +182,9 @@ test(
           () => file,
         ),
       );
-    expect(budgets.toSorted()).toEqual(["support/late-read.ts", "tabs-protocol.e2e.ts"]);
+    expect(
+      budgets.toSorted(),
+      "a poll with a 1 s budget reads through expectReadToEqual in support/late-read.ts",
+    ).toEqual(["support/late-read.ts", "tabs-protocol.e2e.ts"]);
   },
 );

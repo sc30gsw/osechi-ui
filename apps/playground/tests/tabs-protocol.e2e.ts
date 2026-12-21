@@ -99,10 +99,7 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
       )
       .toMatchObject(expected);
   } catch (cause) {
-    const late =
-      last === undefined
-        ? await snapshotAfterThePoll({ last, inFlight, cause, wait: lateReadWait })
-        : undefined;
+    const late = await snapshotAfterThePoll({ inFlight, cause, wait: lateReadWait });
     if (late !== undefined) last = late;
     if (late !== undefined && agrees(late, list, expected)) {
       return checkTheRest(model, late);

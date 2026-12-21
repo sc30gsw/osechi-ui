@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
 
-export const spec: PrimitiveSpec = {
+export const createUncontrolledSpec: PrimitiveSpec = {
   entries: [
     {
       id: "createUncontrolled.initial.default-value",

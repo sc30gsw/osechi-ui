@@ -3,6 +3,8 @@ import { runnerImport } from "vite-plus";
 import { describeLook, type FunctionStatus, type LookStatus } from "#/packages/core/spec/format.ts";
 import type * as Gaps from "#/packages/core/spec/gaps.ts";
 import type * as Registry from "#/packages/core/spec/registry.ts";
+import type { PrimitiveStatus } from "#/packages/primitives/spec/format.ts";
+import type * as PrimitivesRegistry from "#/packages/primitives/spec/registry.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
 async function throughVite<Module>(file: string): Promise<Module> {
@@ -13,8 +15,11 @@ const { behaviourGapItems } = await throughVite<typeof Gaps>("packages/core/spec
 const { functionSpecs, lookSpecs } = await throughVite<typeof Registry>(
   "packages/core/spec/registry.ts",
 );
+const { primitiveSpecs } = await throughVite<typeof PrimitivesRegistry>(
+  "packages/primitives/spec/registry.ts",
+);
 
-function statusOf(status: FunctionStatus | LookStatus): string {
+function statusOf(status: FunctionStatus | LookStatus | PrimitiveStatus): string {
   if (status === "holds") return "holds";
   const fails = typeof status.fails === "string" ? status.fails : JSON.stringify(status.fails);
   return `pending until ${status.until}, fails with ${fails}`;
@@ -28,6 +33,15 @@ const ledger = [
       entry.says,
       statusOf(entry.status),
       entry.id ?? "",
+    ]),
+  ),
+  ...primitiveSpecs.flatMap(([section, spec]) =>
+    spec.entries.map((entry) => [
+      "function",
+      section,
+      entry.says,
+      statusOf(entry.status),
+      entry.id,
     ]),
   ),
   ...lookSpecs.flatMap(([section, spec]) =>

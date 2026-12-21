@@ -8,15 +8,17 @@ for (const [section, spec] of primitiveSpecs) {
     for (const entry of spec.entries) {
       if (entry.env !== "server") continue;
       test(entry.id, async () => {
-        const run = () =>
-          entry.check({
+        const run = async () => {
+          await entry.check({
             library,
             render: renderedOnTheServer,
             browserResourcesReadDuring,
           });
+        };
         if (entry.status === "holds") {
           await run();
         } else {
+          expect(entry.status.fails.trim()).not.toBe("");
           await expect(run()).rejects.toThrow(entry.status.fails);
         }
       });

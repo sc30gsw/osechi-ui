@@ -68,16 +68,29 @@ export const spec: PrimitiveSpec = {
       says: "reads the new query and stops following the old query when a reactive query accessor changes",
       status: "holds",
       env: "browser",
-      check: async ({ library, mount, flush, viewport, engineWait, createSignal }) => {
+      check: async ({
+        library,
+        mount,
+        flush,
+        viewport,
+        record,
+        engineWait,
+        witnessed,
+        createSignal,
+      }) => {
         const [query, setQuery] = createSignal("(min-width: 600px)");
         const matches = mount(() => library.createMediaQuery(query));
         await viewport(800, 600);
         await expect.poll(matches, engineWait).toBe(true);
-        setQuery("(max-width: 300px)");
+        const oldChanges = record(window.matchMedia("(min-width: 600px)"), "change");
+        setQuery("(max-width: 900px)");
         flush();
-        expect(matches()).toBe(false);
-        await viewport(250, 600);
-        await expect.poll(matches, engineWait).toBe(true);
+        expect(matches()).toBe(true);
+        await viewport(400, 600);
+        await witnessed(oldChanges, (seen) => seen.length > 0, "the old media query change");
+        expect(matches()).toBe(true);
+        await viewport(1000, 600);
+        await expect.poll(matches, engineWait).toBe(false);
       },
     },
     {

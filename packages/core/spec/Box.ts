@@ -106,6 +106,41 @@ const computed = (root: HTMLElement, property: string) =>
 const scaleKeys = ["xs", "sm", "md", "lg", "xl"] as const;
 const headingKeys = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
 
+const themedScales = {
+  spacing: { xs: "3px", sm: "5px", md: "7px", lg: "11px", xl: "13px" },
+  radius: { xs: "2px", sm: "4px", md: "6px", lg: "8px", xl: "10px" },
+  fontSizes: {
+    xs: "9px",
+    sm: "11px",
+    md: "13px",
+    lg: "17px",
+    xl: "19px",
+    h1: "41px",
+    h2: "37px",
+    h3: "31px",
+    h4: "29px",
+    h5: "23px",
+    h6: "21px",
+  },
+  lineHeights: {
+    xs: "14px",
+    sm: "16px",
+    md: "18px",
+    lg: "22px",
+    xl: "24px",
+    h1: "46px",
+    h2: "42px",
+    h3: "36px",
+    h4: "34px",
+    h5: "28px",
+    h6: "26px",
+  },
+} as const;
+
+const brandShade = { 3: olive, 5: "rgb(255, 107, 107)", 6: salmon, 7: "rgb(240, 62, 62)" } as const;
+const themedBlackAndWhite = { white: "rgb(250, 250, 250)", black: "rgb(5, 5, 5)" } as const;
+const withBrand = { colors: { brand: brandShades } } as const;
+
 function valuesAfterUpdates(
   root: HTMLElement,
   update: (props: Props) => void,
@@ -594,31 +629,33 @@ export const boxSpec: FunctionSpec<typeof reference> = {
       id: "Box.style-props.many-breakpoints",
       says: "p, mx, c and opacity given a base and values at xs and md, beside mt given one value, take the base below xs, the xs value from xs and the md value from md, while mt keeps its value",
       about: "every part",
-      fixture: fixture(
-        "Box",
-        {
-          p: { base: "1.5rem", xs: "2rem", md: "3rem" },
-          mx: { base: 32, xs: 64, md: 128 },
-          c: { base: "red.5", xs: "red.6", md: "red.7" },
-          opacity: { base: 0.65, xs: 0.85, md: 1 },
-          mt: 7,
-        },
-        content,
-      ),
+      fixture: {
+        ...fixture(
+          "Box",
+          {
+            p: { base: "1.5rem", xs: "2rem", md: "3rem" },
+            mx: { base: 32, xs: 64, md: 128 },
+            c: { base: "brand.5", xs: "brand.6", md: "brand.7" },
+            opacity: { base: 0.65, xs: 0.85, md: 1 },
+            mt: 7,
+          },
+          content,
+        ),
+        provider: { props: { theme: withBrand } },
+      },
       assert: async ({ root, atWidth }) => {
         const read = () =>
           ["padding-top", "margin-left", "color", "opacity", "margin-top"].map((property) =>
             computed(root, property),
           );
-        const red = (shade: number) => probed(root, "color", `var(--osechi-color-red-${shade})`);
         await atWidth(breakpointPixels.xs - 1, () =>
-          expect(read(), "base").toEqual(["24px", "32px", red(5), "0.65", "7px"]),
+          expect(read(), "base").toEqual(["24px", "32px", brandShade[5], "0.65", "7px"]),
         );
         await atWidth(breakpointPixels.xs, () =>
-          expect(read(), "xs").toEqual(["32px", "64px", red(6), "0.85", "7px"]),
+          expect(read(), "xs").toEqual(["32px", "64px", brandShade[6], "0.85", "7px"]),
         );
         await atWidth(breakpointPixels.md, () =>
-          expect(read(), "md").toEqual(["48px", "128px", red(7), "1", "7px"]),
+          expect(read(), "md").toEqual(["48px", "128px", brandShade[7], "1", "7px"]),
         );
       },
       status: "holds",
@@ -648,13 +685,12 @@ export const boxSpec: FunctionSpec<typeof reference> = {
       id: "Box.style-props.border-values",
       says: "bd given a width alone sets the border's width, a width and a style both, and a width, a style and a colour all three, the colour a palette, a palette's shade or a CSS colour, its spaces kept, and runs of spaces read as one",
       about: "every part",
-      fixture: fixture("Box", {}, content),
+      fixture: { ...fixture("Box", {}, content), provider: { props: { theme: withBrand } } },
       assert: ({ root, update }) => {
         const border = () =>
           ["border-top-width", "border-top-style", "border-top-color"].map((property) =>
             computed(root, property),
           );
-        const colour = (value: string) => probed(root, "color", value);
         update({ bd: 1, style: { "border-style": "solid" } });
         expect(computed(root, "border-top-width"), "bd={1}").toBe("1px");
         update({ bd: "1rem" });
@@ -662,11 +698,11 @@ export const boxSpec: FunctionSpec<typeof reference> = {
         update({ style: undefined, bd: "3px dashed" });
         expect(border(), "3px dashed").toEqual(["3px", "dashed", computed(root, "color")]);
         for (const [bd, expected] of [
-          ["1px solid red", ["1px", "solid", colour("var(--osechi-color-red-6)")]],
-          ["1rem solid red.8", ["16px", "solid", colour("var(--osechi-color-red-8)")]],
+          ["1px solid brand", ["1px", "solid", brandShade[6]]],
+          ["1rem solid brand.3", ["16px", "solid", brandShade[3]]],
           ["1rem solid #000", ["16px", "solid", "rgb(0, 0, 0)"]],
           ["1rem solid rgba(0, 0, 0, .12)", ["16px", "solid", "rgba(0, 0, 0, 0.12)"]],
-          ["1px     solid    red   ", ["1px", "solid", colour("var(--osechi-color-red-6)")]],
+          ["1px     solid    brand   ", ["1px", "solid", brandShade[6]]],
         ] as const) {
           update({ bd });
           expect(border(), bd).toEqual(expected);
@@ -676,32 +712,31 @@ export const boxSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Box.style-props.theme-colours",
-      says: "bg and c given a palette take its shade at the theme's primaryShade, a palette's shade its token, white, black and dimmed their tokens, bright black in the light scheme, a palette the theme adds its shades, and a CSS colour stays as given",
+      says: "bg and c given a palette take its shade at the theme's primaryShade, as red the same as red.6, a palette's shade that shade, white and black the theme's, dimmed the same as the muted colour, bright black in the light scheme, and a CSS colour stays as given",
       about: "every part",
       fixture: {
         ...fixture("Box", {}, content),
         provider: {
-          props: { defaultColorScheme: "light", theme: { colors: { brand: brandShades } } },
+          props: { defaultColorScheme: "light", theme: { ...withBrand, ...themedBlackAndWhite } },
         },
       },
       assert: ({ root, update }) => {
-        const colour = (value: string) => probed(root, "color", value);
-        for (const [c, expected] of [
-          ["red", colour("var(--osechi-color-red-6)")],
-          ["red.5", colour("var(--osechi-color-red-5)")],
-          ["#FEFEFE", "rgb(254, 254, 254)"],
-          ["white", colour("var(--osechi-color-white, #fff)")],
-          ["black", colour("var(--osechi-color-black, #000)")],
-          ["dimmed", colour("var(--osechi-color-muted)")],
-          ["bright", colour("var(--osechi-color-black, #000)")],
-          ["brand", salmon],
-          ["brand.3", olive],
-        ] as const) {
+        const colours = (c: string) => {
           update({ c, bg: c });
-          expect([computed(root, "color"), computed(root, "background-color")], c).toEqual([
-            expected,
-            expected,
-          ]);
+          return [computed(root, "color"), computed(root, "background-color")];
+        };
+        expect(colours("red"), "red").toEqual(colours("red.6"));
+        expect(colours("red.5"), "red.5").not.toEqual(colours("red.6"));
+        expect(colours("dimmed"), "dimmed").toEqual(colours("muted"));
+        for (const [c, expected] of [
+          ["#FEFEFE", "rgb(254, 254, 254)"],
+          ["white", themedBlackAndWhite.white],
+          ["black", themedBlackAndWhite.black],
+          ["bright", themedBlackAndWhite.black],
+          ["brand", brandShade[6]],
+          ["brand.3", brandShade[3]],
+        ] as const) {
+          expect(colours(c), c).toEqual([expected, expected]);
         }
       },
       status: "holds",
@@ -715,29 +750,25 @@ export const boxSpec: FunctionSpec<typeof reference> = {
         provider: {
           props: {
             defaultColorScheme: "dark",
-            theme: { primaryShade: { light: 6, dark: 3 }, colors: { brand: brandShades } },
+            theme: { primaryShade: { light: 6, dark: 3 }, ...withBrand, ...themedBlackAndWhite },
           },
         },
       },
       assert: ({ root, update }) => {
         update({ bg: "brand", c: "bright" });
-        expect(computed(root, "background-color"), "bg=brand").toBe(olive);
-        expect(computed(root, "color"), "c=bright").toBe(
-          probed(root, "color", "var(--osechi-color-white, #fff)"),
-        );
+        expect(computed(root, "background-color"), "bg=brand").toBe(brandShade[3]);
+        expect(computed(root, "color"), "c=bright").toBe(themedBlackAndWhite.white);
       },
       status: "holds",
     },
     {
       id: "Box.style-props.font-sizes",
-      says: "fz given a key of the font size scale takes its token, a number pixels, and a length in pixels or em as given",
+      says: "fz given a key of the font size scale takes the theme's size for it, a number pixels, and a length in pixels or em as given",
       about: "every part",
-      fixture: fixture("Box", {}, content),
+      fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
       assert: ({ root, update }) => {
         const cases = [
-          ...scaleKeys.map(
-            (key) => [key, probed(root, "font-size", `var(--osechi-font-size-${key})`)] as const,
-          ),
+          ...scaleKeys.map((key) => [key, themedScales.fontSizes[key]] as const),
           [12, "12px"],
           [32, "32px"],
           ["12px", "12px"],
@@ -751,17 +782,15 @@ export const boxSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Box.style-props.heading-sizes",
-      says: "fz and lh given h1 to h6 take the font size and line height of that heading",
+      says: "fz and lh given h1 to h6 take the theme's font size and line height of that heading",
       about: "every part",
-      fixture: fixture("Box", {}, content),
+      fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
       assert: ({ root, update }) => {
-        for (const [prop, property] of [
-          ["fz", "font-size"],
-          ["lh", "line-height"],
+        for (const [prop, property, sizes] of [
+          ["fz", "font-size", themedScales.fontSizes],
+          ["lh", "line-height", themedScales.lineHeights],
         ] as const) {
-          const cases = headingKeys.map(
-            (key) => [key, probed(root, property, `var(--osechi-${property}-${key})`)] as const,
-          );
+          const cases = headingKeys.map((key) => [key, sizes[key]] as const);
           update({ fz: undefined, lh: undefined });
           expect(valuesAfterUpdates(root, update, prop, property, cases), prop).toEqual(
             expectedOf(cases),
@@ -772,15 +801,15 @@ export const boxSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Box.style-props.line-heights",
-      says: "lh given a key of the line height scale takes its token, a number stays a factor of the font size, and a length stays as given",
+      says: "lh given a key of the line height scale takes the theme's line height for it, a number stays a factor of the font size, and a length stays as given",
       about: "every part",
-      fixture: fixture("Box", { fz: 20 }, content),
+      fixture: {
+        ...fixture("Box", { fz: 20 }, content),
+        provider: { props: { theme: themedScales } },
+      },
       assert: ({ root, update }) => {
         const cases = [
-          ...scaleKeys.map(
-            (key) =>
-              [key, probed(root, "line-height", `var(--osechi-line-height-${key})`)] as const,
-          ),
+          ...scaleKeys.map((key) => [key, themedScales.lineHeights[key]] as const),
           [1.5, "30px"],
           [2, "40px"],
           ["12px", "12px"],
@@ -794,15 +823,12 @@ export const boxSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Box.style-props.radii",
-      says: "bdrs given a key of the radius scale takes its token, a number pixels, and a length in pixels or em as given",
+      says: "bdrs given a key of the radius scale takes the theme's radius for it, a number pixels, and a length in pixels or em as given",
       about: "every part",
-      fixture: fixture("Box", {}, content),
+      fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
       assert: ({ root, update }) => {
         const cases = [
-          ...scaleKeys.map(
-            (key) =>
-              [key, probed(root, "border-top-left-radius", `var(--osechi-radius-${key})`)] as const,
-          ),
+          ...scaleKeys.map((key) => [key, themedScales.radius[key]] as const),
           [12, "12px"],
           [32, "32px"],
           ["12px", "12px"],
@@ -842,9 +868,9 @@ export const boxSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Box.style-props.spacing-values",
-      says: "m given a number takes pixels, a negative and a fraction included, a key of the spacing scale its token, a length as given, and an empty string nothing",
+      says: "m given a number takes pixels, a negative and a fraction included, a key of the spacing scale the theme's spacing for it, a length as given, and an empty string nothing",
       about: "every part",
-      fixture: fixture("Box", {}, content),
+      fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
       assert: ({ root, update }) => {
         const baseline = computed(root, "margin-top");
         const cases = [
@@ -852,9 +878,7 @@ export const boxSpec: FunctionSpec<typeof reference> = {
           [-10, "-10px"],
           [1.5, "1.5px"],
           [0, "0px"],
-          ...scaleKeys.map(
-            (key) => [key, probed(root, "margin-top", `var(--osechi-spacing-${key})`)] as const,
-          ),
+          ...scaleKeys.map((key) => [key, themedScales.spacing[key]] as const),
           ["10px", "10px"],
           ["-10px", "-10px"],
           ["1rem", "16px"],
@@ -869,16 +893,13 @@ export const boxSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Box.style-props.negative-spacing",
-      says: 'a spacing prop given a key of the spacing scale after a minus, as m="-md", takes the key\'s spacing negated',
+      says: 'a spacing prop given a key of the spacing scale after a minus, as m="-md", takes the theme\'s spacing for the key negated',
       about: "every part",
-      fixture: fixture("Box", {}, content),
+      fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
       assert: ({ root, update }) => {
         for (const key of scaleKeys) {
           update({ m: `-${key}`, w: `-${key}` });
-          const spacing = Number.parseFloat(
-            probed(root, "margin-top", `var(--osechi-spacing-${key})`),
-          );
-          expect(Number.parseFloat(computed(root, "margin-top")), `-${key}`).toBe(-spacing);
+          expect(computed(root, "margin-top"), `-${key}`).toBe(`-${themedScales.spacing[key]}`);
         }
       },
       status: "holds",

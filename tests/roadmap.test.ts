@@ -1,14 +1,12 @@
-import { join } from "node:path";
 import { expect, inject, test } from "vite-plus/test";
-import { builtComponents, library } from "#/packages/core/tests/built-library.ts";
-import { repositoryRoot } from "#/scripts/repository.ts";
+import { componentExports, library } from "#/packages/core/tests/built-library.ts";
+import { library as primitives } from "#/packages/primitives/tests/built-library.ts";
 import {
   type Built,
   carriersIn,
   type ConditionState,
   conditionProblems,
   conditionStateIn,
-  hookProblems,
   parseRoadmap,
   readRoadmap,
   roadmapFile,
@@ -16,9 +14,6 @@ import {
 } from "#/scripts/roadmap.ts";
 
 const builtByName: Record<string, unknown> = library;
-const primitives = Object.keys(
-  (await import(join(repositoryRoot, "packages/primitives/dist/index.js"))) as object,
-);
 
 const fixture = [
   "## v1.0",
@@ -50,24 +45,28 @@ function stubLibrary(): Record<string, unknown> {
   return { Gadget, GadgetCol, Widget };
 }
 
-test(`${roadmapFile} places every component of the built library once, in a step, as leaving or with the component that carries it, and every component of a step marked merged is built`, () => {
+test(`${roadmapFile} places every component of the built library once, in a step, as leaving or with the component that carries it, and every component and hook of a step marked merged is built by @osechi/core or @osechi/primitives`, () => {
   const roadmap = readRoadmap();
+  const components = componentExports();
   const built: Built = {
-    components: builtComponents,
-    carriedBy: carriersIn(builtByName, builtComponents),
+    components,
+    carriedBy: carriersIn(builtByName, components),
+    hooks: [...Object.keys(library), ...Object.keys(primitives)],
   };
 
   expect(roadmap.steps.length).toBeGreaterThan(0);
-  expect(built.components.length).toBeGreaterThan(0);
+  expect(roadmap.steps.some(({ hooks }) => hooks.length > 0)).toBe(true);
+  expect(built.components).toContain("DirectionProvider");
+  expect(built.hooks).toContain("createDirection");
   expect(roadmapProblems(roadmap, built)).toEqual([]);
 });
 
 test("the roadmap reads steps, statuses and leaving components", () => {
   expect(parseRoadmap(fixture)).toEqual({
     steps: [
-      { name: "Gadgets", status: "merged", components: ["Gadget", "Gizmo"] },
-      { name: "Widgets", status: "in progress", components: ["Widget", "Sprocket"] },
-      { name: "Docs", status: "not started", components: [] },
+      { name: "Gadgets", status: "merged", components: ["Gadget", "Gizmo"], hooks: [] },
+      { name: "Widgets", status: "in progress", components: ["Widget", "Sprocket"], hooks: [] },
+      { name: "Docs", status: "not started", components: [], hooks: [] },
     ],
     leaving: [{ component: "Doohickey", replacedBy: ["Widget"] }],
   });
@@ -76,7 +75,7 @@ test("the roadmap reads steps, statuses and leaving components", () => {
 test("a component carried as a static member of another, by identity, goes with that one's step", () => {
   const stub = stubLibrary();
   const names = Object.keys(stub);
-  const built: Built = { components: names, carriedBy: carriersIn(stub, names) };
+  const built: Built = { components: names, carriedBy: carriersIn(stub, names), hooks: [] };
   const roadmap = parseRoadmap("## v1.0\n\n1. **Gadgets** (merged): Gadget, Widget.\n");
 
   expect(built.carriedBy).toEqual({ GadgetCol: "Gadget" });
@@ -100,6 +99,7 @@ test("a merged step missing a component, a component in no step, and a leaving c
   const problems = roadmapProblems(parseRoadmap(fixture), {
     components: ["Doohickey", "Gadget", "Thingamajig", "Widget"],
     carriedBy: {},
+    hooks: [],
   });
 
   expect(problems).toEqual([
@@ -112,7 +112,7 @@ test("a merged step missing a component, a component in no step, and a leaving c
 test("a step marked not started that lists a built component fails", () => {
   const roadmap = parseRoadmap("## v1.0\n\n1. **Docs** (not started): Doc, Page.\n");
 
-  expect(roadmapProblems(roadmap, { components: ["Doc"], carriedBy: {} })).toEqual([
+  expect(roadmapProblems(roadmap, { components: ["Doc"], carriedBy: {}, hooks: [] })).toEqual([
     `${roadmapFile}: Docs is marked not started, but the built library exports Doc. Mark it in progress.`,
   ]);
 });
@@ -126,7 +126,9 @@ test("a leaving component that is gone, or whose replacement no step plans, fail
     ),
   );
 
-  expect(roadmapProblems(roadmap, { components: ["Gadget", "Gizmo"], carriedBy: {} })).toEqual([
+  expect(
+    roadmapProblems(roadmap, { components: ["Gadget", "Gizmo"], carriedBy: {}, hooks: [] }),
+  ).toEqual([
     `${roadmapFile}: Doohickey is listed as leaving, but the built library no longer exports it. Remove it from Leaving.`,
     `${roadmapFile}: Doohickey is replaced by Whatsit, which no step lists. Add them to a step.`,
   ]);
@@ -204,14 +206,21 @@ test("a condition's test is missing when no file has its path, not listed when n
 
 test("a step that adds no component reads the condition on the line under it", () => {
   expect(parseRoadmap(withCondition).steps).toEqual([
-    { name: "Gadgets", status: "merged", components: ["Gadget"] },
+    { name: "Gadgets", status: "merged", components: ["Gadget"], hooks: [] },
     {
       name: "Tooling",
       status: "merged",
       components: [],
+      hooks: [],
       mergedWhen: "tests/tooling.test.ts",
     },
-    { name: "Docs", status: "not started", components: [], mergedWhen: "tests/docs.test.ts" },
+    {
+      name: "Docs",
+      status: "not started",
+      components: [],
+      hooks: [],
+      mergedWhen: "tests/docs.test.ts",
+    },
   ]);
 });
 
@@ -283,13 +292,6 @@ const withHooks = [
   "",
 ].join("\n");
 
-test(`every hook a step of ${roadmapFile} lists says the truth about what @osechi/primitives exports`, () => {
-  const { steps } = readRoadmap();
-
-  expect(steps.some(({ hooks }) => hooks !== undefined)).toBe(true);
-  expect(hookProblems(steps, primitives)).toEqual([]);
-});
-
 test("a step reads its hooks from the line under it", () => {
   expect(parseRoadmap(withHooks).steps).toEqual([
     { name: "Gadgets", status: "merged", components: ["Gadget"], hooks: ["createGadget"] },
@@ -309,23 +311,48 @@ test("a step reads its hooks from the line under it", () => {
 });
 
 test("a step not started that lists an exported hook, and a merged step whose hook is not exported, each fail", () => {
-  const { steps } = parseRoadmap(withHooks);
+  const roadmap = parseRoadmap(withHooks);
+  const components = ["Gadget", "Widget"];
 
-  expect(hookProblems(steps, ["createGadget", "createWidget"])).toEqual([]);
-  expect(hookProblems(steps, ["createClipboard", "createWidget"])).toEqual([
-    `${roadmapFile}: Gadgets is marked merged, but @osechi/primitives does not export createGadget. Mark it in progress, or land them.`,
-    `${roadmapFile}: Hooks is marked not started, but @osechi/primitives exports createClipboard. Mark it in progress.`,
+  expect(
+    roadmapProblems(roadmap, {
+      components,
+      carriedBy: {},
+      hooks: ["createGadget", "createWidget"],
+    }),
+  ).toEqual([]);
+  expect(
+    roadmapProblems(roadmap, {
+      components,
+      carriedBy: {},
+      hooks: ["createClipboard", "createWidget"],
+    }),
+  ).toEqual([
+    `${roadmapFile}: Gadgets is marked merged, but the build does not export createGadget. Mark it in progress, or land them.`,
+    `${roadmapFile}: Hooks is marked not started, but the build exports createClipboard. Mark it in progress.`,
   ]);
 });
 
-test("the roadmap refuses every hooks line it cannot read, that has no step right above it, or that places a hook twice, by line number", () => {
+test("the roadmap refuses every hooks line it cannot read, that has no step right above it, or that places a hook twice, and a condition on a step with hooks, by line number", () => {
   const refusals: [string, string, string][] = [
     [
       "   - Hooks: `createGadget`.",
       "   - Hooks: createGadget.",
       ':4: "createGadget" is not a hook',
     ],
+    ["   - Hooks: `createGadget`.", "   - Hooks: `useGadget`.", ':4: "`useGadget`" is not a hook'],
+    ["   - Hooks: `createGadget`.", "   - Hooks: `creategadget`.", ':4: "`creategadget`" is not'],
     ["   - Hooks: `createGadget`.", "- Hooks: `createGadget`.", ":4: write the hooks as"],
+    [
+      "   - Hooks: `createGadget`.",
+      "    - Hooks: `createGadget`.",
+      ':4: write the hooks as "   - Hooks: `createName` and `createName`.", indented 3 spaces under its step.',
+    ],
+    [
+      "   - Hooks: `createGadget`.",
+      "   - Hook: `createGadget`.",
+      ":4: under a step, write only its Hooks line or its condition.",
+    ],
     [
       "1. **Gadgets** (merged): Gadget.\n",
       "1. **Gadgets** (merged): Gadget.\n\n",
@@ -334,12 +361,17 @@ test("the roadmap refuses every hooks line it cannot read, that has no step righ
     [
       "`createWidget` and `createSprocket`",
       "`createWidget` and `createGadget`",
-      ":3 and ROADMAP.md:5: createGadget is placed twice.",
+      ":4 and ROADMAP.md:6: createGadget is placed twice.",
     ],
     [
       "3. **Hooks** (not started).",
       "3. **Hooks** (not started).\n   - Merged when: `tests/hooks.test.ts` exists and `vp run verify` lists it.",
-      ":9: a Hooks line goes on the line right under its step.",
+      ":8: Hooks adds hooks, and the build checks them. Remove the condition.",
+    ],
+    [
+      "   - Hooks: `createClipboard`, `createMove` and `createTimeout`.",
+      "   - Hooks: `createClipboard`, `createMove` and `createTimeout`.\n   - Merged when: `tests/hooks.test.ts` exists and `vp run verify` lists it.",
+      ":9: Hooks adds hooks, and the build checks them. Remove the condition.",
     ],
   ];
 
@@ -348,4 +380,42 @@ test("the roadmap refuses every hooks line it cannot read, that has no step righ
       `${roadmapFile}${refusal}`,
     );
   }
+});
+
+const tenSteps = [
+  "## v1.0",
+  "",
+  ...Array.from(
+    { length: 10 },
+    (_, index) => `${index + 1}. **Step ${index + 1}** (not started): Part${index + 1}.`,
+  ),
+  "",
+].join("\n");
+
+test("a line under a step is indented to the step's text: 3 spaces under steps 1 to 9, and 4 under step 10 and up", () => {
+  const underTenth = (line: string) => withLine(tenSteps, "Part10.", `Part10.\n${line}`);
+
+  expect(parseRoadmap(underTenth("    - Hooks: `createTenth`.")).steps.at(-1)).toEqual({
+    name: "Step 10",
+    status: "not started",
+    components: ["Part10"],
+    hooks: ["createTenth"],
+  });
+  expect(() => parseRoadmap(underTenth("   - Hooks: `createTenth`."))).toThrow(
+    `${roadmapFile}:13: write the hooks as "    - Hooks: \`createName\` and \`createName\`.", indented 4 spaces under its step.`,
+  );
+  expect(() =>
+    parseRoadmap(
+      withLine(
+        withLine(tenSteps, "(not started): Part10.", "(merged)."),
+        "(merged).",
+        "(merged).\n   - Merged when: `tests/tenth.test.ts` exists and `vp run verify` lists it.",
+      ),
+    ),
+  ).toThrow(
+    `${roadmapFile}:13: write the condition as "    - Merged when: \`<test file>\` exists and \`vp run verify\` lists it.", indented 4 spaces under its step.`,
+  );
+  expect(() => parseRoadmap(withLine(tenSteps, "(not started): Part10.", "(merged)."))).toThrow(
+    `${roadmapFile}:12: Step 10 adds no component or hook, so give it the condition that shows it merged, on the line under it: "    - Merged when:`,
+  );
 });

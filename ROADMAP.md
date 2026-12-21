@@ -2,13 +2,13 @@
 
 Osechi UI is a component library for Solid 2.0, styled with StyleX. This page says what will come before v1.0, what will come after it, and which choices wait on purpose.
 
-Two words recur here. The reference is the existing component library, written for another framework, whose components, hooks and tests Osechi UI rebuilds for Solid. The visual reference is the design system whose tokens set the default look of the components.
+The reference is the existing component library, written for another framework, whose components, hooks and tests Osechi UI rebuilds for Solid. The visual reference is the design system whose tokens set the default look of the components.
 
 ## v1.0
 
-The work comes in this order. Each step has a status: not started, in progress or merged. A step lists the components it adds after its name, and the hooks it adds on a `Hooks` line under it. A step may be marked merged only when the build exports every component and hook it lists; a part that a component carries as a static member goes with that component. A step that lists a component or hook the build already exports is not marked not started. A step that adds no component and no hook names, on the line under it, the test that shows it merged, and is merged exactly when that test exists and `vp run verify` lists it. A step not yet merged may leave that line out until its test exists, as steps 17 and 18 do.
+The work comes in this order. Each step has a status: not started, in progress or merged. A step lists the components it adds after its name, and the hooks it adds on a `Hooks` line under it. A step may be marked merged only when the build exports every component and hook it lists; a part that a component carries as a static member goes with that component. A step that lists a component or hook the build already exports is not marked not started. A step that adds no component and no hook names, on the line under it, the test that shows it merged, and is merged exactly when that test exists and `vp run verify` lists it. A step not yet merged may leave that line out.
 
-1. **Layout** (merged): Box, Center, Container, Flex, Grid, Group, SimpleGrid, Space, Stack.
+1. **Provider and layout** (merged): OsechiProvider, ColorSchemeScript, Box, Center, Container, Flex, Grid, Group, SimpleGrid, Space, Stack.
 2. **UI SDK seam** (merged): Tabs.
 3. **`#/` subpath imports** (merged).
    - Merged when: `tests/rules/subpath-imports.test.ts` exists and `vp run verify` lists it.
@@ -18,7 +18,7 @@ The work comes in this order. Each step has a status: not started, in progress o
    - Hooks: `createClipboard`.
 6. **Input basics** (in progress): Input, InputBase, TextInput, Textarea, PasswordInput, NumberInput, PinInput, Fieldset, Checkbox, Radio, Switch, Chip, Slider, NativeSelect.
    - Hooks: `createMove`.
-7. **Overlays** (in progress): Modal, Drawer, Dialog, Overlay, LoadingOverlay, Popover, Tooltip, Menu, Transition, Collapse, Accordion, Spoiler, Portal, FocusTrap.
+7. **Overlays** (in progress): Modal, Drawer, Dialog, Overlay, LoadingOverlay, Popover, Tooltip, Menu, Transition, Collapse, Accordion, Spoiler, Portal, OptionalPortal, FocusTrap.
    - Hooks: `createCollapse`, `createHorizontalCollapse` and `createReducedMotion`.
 8. **Combobox and the inputs on it** (not started): Combobox, Select, Autocomplete, MultiSelect, Cascader, ComboboxPopover, Pill, PillsInput, TagsInput, FileInput.
    - Hooks: `createTimeout`.
@@ -34,15 +34,16 @@ The work comes in this order. Each step has a status: not started, in progress o
     - Hooks: `createEyeDropper`, `createMask` and `createRadialMove`.
 14. **More overlays and layers** (not started): HoverCard, Notification, Affix, FloatingWindow, Tour, ActionBar, Menubar, Toolbar.
     - Hooks: `createFloatingWindow`.
-15. **Right-to-left** (not started): DirectionProvider.
+15. **Right-to-left** (merged): DirectionProvider.
+    - Hooks: `createDirection`.
 16. **The remaining hooks** (not started).
     - Hooks: `createBrowserLanguage`, `createDebouncedState`, `createDebouncedValue`, `createDocumentTitle`, `createDrag`, `createFavicon`, `createFileDialog`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMouse`, `createMousePosition`, `createNetwork`, `createOrientation`, `createOs`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRovingIndex`, `createScrollIntoView`, `createSelection`, `createSessionStorage`, `createThrottledCallback`, `createThrottledState` and `createThrottledValue`.
 17. **Agent skills and text files for agents** (not started).
 18. **Reference coverage and look match** (not started).
 
-The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog. Step 15 also carries the primitive that reads the direction, `createDirection`, so a page's `dir` reaches every component that depends on it and v1.0 supports right-to-left layouts.
+The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog.
 
-Step 17 comes after steps 1 to 16 are merged. It first measures, by the same task with and without a skill, which mistakes a skill prevents. It then ships only the skills that the measurement justifies, under `skills/<name>/SKILL.md` in the package that each belongs to, and the generated `llms.txt` files built from the component specs and types. Each such package adds `skills` to its `files`.
+Step 17 comes after the steps before it are merged. It first measures, by the same task with and without a skill, which mistakes a skill prevents. It then ships only the skills that the measurement justifies, under `skills/<name>/SKILL.md` in the package that each belongs to, and the generated `llms.txt` files built from the component specs and types. Each such package adds `skills` to its `files`.
 
 These are the candidates. The measurement decides which of them ship, and none is promised:
 
@@ -71,9 +72,9 @@ The components and hooks that are already built are audited again to this standa
 
 ### Hooks
 
-Every hook of the reference ships in v1.0 as a primitive of `@osechi/primitives` that matches it, except nine. Eight work around the reference's rendering model, which Solid does not share: `useDidUpdate`, `useForceUpdate`, `useId`, `useIsFirstRender`, `useIsomorphicEffect`, `useMergedRef`, `useMounted` and `useShallowEffect`. The ninth, `useFetch`, is what Solid 2.0's async memos already do. A hook that is not built yet comes on the `Hooks` line of the first step whose component uses it, and step 16 holds the hooks that no component of steps 1 to 15 uses.
+Every hook of the reference ships in v1.0 as a primitive that matches it, except nine. A primitive is a `create` function of `@osechi/primitives` or `@osechi/core` that a component or an app calls for one piece of state or one browser behaviour. Eight of the nine work around the reference's rendering model, which Solid does not share: they run code after an update, force a render, make an id, tell the first render, pick the effect for the server or the browser, merge refs, tell whether the component is mounted, and compare an effect's inputs shallowly. The ninth fetches data, and Solid 2.0 loads data on its own, so a fetch hook has nothing to add. A hook that is not built yet goes to the first step whose component uses it, and step 16 holds the hooks that no component uses.
 
-`@osechi/core` already exports `createColorScheme`, which controls the provider's colour scheme. The reference's hook that reads the system's preferred colour scheme is therefore listed under the working name `createPreferredColorScheme`.
+`@osechi/core` already owns `createColorScheme`, which sets the provider's colour scheme, so `createPreferredColorScheme` is a working name.
 
 ### Packages
 

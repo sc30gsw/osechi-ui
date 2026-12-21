@@ -15,7 +15,7 @@ function detachedBox(): HTMLDivElement {
   return document.createElement("div");
 }
 
-export const spec: PrimitiveSpec = {
+export const createMutationObserverTargetSpec: PrimitiveSpec = {
   entries: [
     {
       id: "createMutationObserverTarget.observer.reports-mutations",

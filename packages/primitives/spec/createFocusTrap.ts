@@ -6,7 +6,10 @@ const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 function appendHtml(markup: string): HTMLElement {
   const wrapper = document.createElement("div");
   wrapper.innerHTML = markup;
-  const element = wrapper.firstElementChild as HTMLElement;
+  const element = wrapper.firstElementChild;
+  if (!(element instanceof HTMLElement)) {
+    throw new Error(`Expected HTMLElement from markup: ${markup}`);
+  }
   document.body.append(element);
   return element;
 }
@@ -18,6 +21,16 @@ function makeButton(id: string): HTMLButtonElement {
   el.textContent = id;
   document.body.append(el);
   return el;
+}
+
+function spyFocus(element: HTMLElement): number[] {
+  const calls: number[] = [];
+  const original = element.focus.bind(element);
+  element.focus = (...args: Parameters<HTMLElement["focus"]>) => {
+    calls.push(1);
+    original(...args);
+  };
+  return calls;
 }
 
 export const createFocusTrapSpec: PrimitiveSpec = {
@@ -50,12 +63,13 @@ export const createFocusTrapSpec: PrimitiveSpec = {
         try {
           for (const item of cases) {
             const container = appendHtml(item.markup);
+            const before = document.activeElement;
             const ref = mount(() => library.createFocusTrap());
             ref(container);
             flush();
-            expect(document.activeElement).not.toBe(container);
+            expect(document.activeElement).toBe(before);
             await nextTask();
-            seen.push(document.activeElement?.id ?? "none");
+            seen.push(document.activeElement?.id || "none");
             unmount();
             container.remove();
           }
@@ -94,13 +108,13 @@ export const createFocusTrapSpec: PrimitiveSpec = {
         const outside = makeButton("outside");
         const container = appendHtml(`<div><input id="inside" data-autofocus /></div>`);
         try {
+          outside.focus();
           const [active, setActive] = createSignal(true);
           const ref = mount(() => library.createFocusTrap(active));
           ref(container);
           flush();
           setActive(false);
           flush();
-          outside.focus();
           await nextTask();
           expect(document.activeElement).toBe(outside);
         } finally {
@@ -117,17 +131,20 @@ export const createFocusTrapSpec: PrimitiveSpec = {
         const outside = makeButton("outside");
         const first = appendHtml(`<div><input id="first" data-autofocus /></div>`);
         const second = appendHtml(`<div><input id="second" data-autofocus /></div>`);
+        const firstInput = first.querySelector("#first") as HTMLInputElement;
+        const firstCalls = spyFocus(firstInput);
         try {
+          outside.focus();
           const ref = mount(() => library.createFocusTrap());
           ref(first);
           flush();
-          outside.focus();
           const observed: (Element | null)[] = [];
           setTimeout(() => observed.push(document.activeElement), 0);
           ref(second);
           flush();
           await nextTask();
           expect(observed).toEqual([outside]);
+          expect(firstCalls).toEqual([]);
           expect(document.activeElement?.id).toBe("second");
         } finally {
           document.body.replaceChildren();
@@ -142,12 +159,14 @@ export const createFocusTrapSpec: PrimitiveSpec = {
       check: async ({ library, mount, flush, createSignal }) => {
         const outside = makeButton("outside");
         const container = appendHtml(`<div><input id="inside" data-autofocus /></div>`);
+        const insideInput = container.querySelector("#inside") as HTMLInputElement;
+        const insideCalls = spyFocus(insideInput);
         try {
+          outside.focus();
           const [active, setActive] = createSignal(true);
           const ref = mount(() => library.createFocusTrap(active));
           ref(container);
           flush();
-          outside.focus();
           const observed: (Element | null)[] = [];
           setTimeout(() => observed.push(document.activeElement), 0);
           setActive(false);
@@ -156,6 +175,7 @@ export const createFocusTrapSpec: PrimitiveSpec = {
           flush();
           await nextTask();
           expect(observed).toEqual([outside]);
+          expect(insideCalls).toHaveLength(1);
           expect(document.activeElement?.id).toBe("inside");
         } finally {
           document.body.replaceChildren();
@@ -170,12 +190,7 @@ export const createFocusTrapSpec: PrimitiveSpec = {
       check: async ({ library, mount, flush, unmount }) => {
         const container = appendHtml(`<div><input id="inside" data-autofocus /></div>`);
         const inside = container.querySelector("#inside") as HTMLInputElement;
-        const calls: number[] = [];
-        const originalFocus = inside.focus.bind(inside);
-        inside.focus = (...args: Parameters<HTMLElement["focus"]>) => {
-          calls.push(1);
-          originalFocus(...args);
-        };
+        const calls = spyFocus(inside);
         try {
           const ref = mount(() => library.createFocusTrap());
           ref(container);
@@ -208,7 +223,7 @@ export const createFocusTrapSpec: PrimitiveSpec = {
       },
     },
     {
-      id: "createFocusTrap.focus.brings-back-on-escape-without-preventing-tab",
+      id: "createFocusTrap.focus.brings-back-from-outside-without-preventing-tab",
       says: "brings focus back to the first stop from after and last stop from before while leaving Tab unprevented",
       status: "holds",
       env: "browser",
@@ -282,22 +297,31 @@ export const createFocusTrapSpec: PrimitiveSpec = {
       says: "defaults active to true, and when active is false neither moves initial focus nor pulls outside focus back",
       status: "holds",
       env: "browser",
-      check: async ({ library, mount, flush }) => {
+      check: async ({ library, mount, flush, unmount }) => {
         const container = appendHtml(
           `<div><button id="inside" type="button">Inside</button></div>`,
         );
         const outside = makeButton("outside");
+        const inside = container.querySelector("#inside") as HTMLButtonElement;
         try {
           outside.focus();
-          const ref = mount(() => library.createFocusTrap(false));
-          ref(container);
+          const inactiveRef = mount(() => library.createFocusTrap(false));
+          inactiveRef(container);
           flush();
           await nextTask();
           expect(document.activeElement).toBe(outside);
-          const inside = container.querySelector("#inside") as HTMLButtonElement;
           inside.focus();
           outside.focus();
           expect(document.activeElement).toBe(outside);
+          unmount();
+          outside.focus();
+          const defaultRef = mount(() => library.createFocusTrap());
+          defaultRef(container);
+          flush();
+          await nextTask();
+          expect(document.activeElement).toBe(inside);
+          outside.focus();
+          expect(document.activeElement).toBe(inside);
         } finally {
           document.body.replaceChildren();
         }

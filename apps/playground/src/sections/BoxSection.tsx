@@ -36,6 +36,15 @@ export function BoxSection() {
       <Box hidden="until-found" display="flex">
         Hidden until found with a display
       </Box>
+      <Box ff="Courier New, monospace">Monospace family by name</Box>
+      <Box ff="monospace">Monospace family by keyword</Box>
+      <Box bd="2 solid red.6" p="xs">
+        Border from the theme
+      </Box>
+      <Box pt="lg">
+        <Box mt="-xs">Negative spacing margin</Box>
+      </Box>
+      <Box c="dimmed">Dimmed text</Box>
     </Box>
   );
 }

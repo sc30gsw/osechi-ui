@@ -1,5 +1,5 @@
 import { createAttachment } from "#/src/internal-attachment.ts";
-import { handleEvent } from "#/src/internal-listener.ts";
+import { listenAsAsked, listenerSettings } from "#/src/internal-listener.ts";
 
 /**
  * Calls `onPageLeave` when the pointer leaves the page, on `mouseleave` of the document element,
@@ -11,5 +11,7 @@ import { handleEvent } from "#/src/internal-listener.ts";
  * ```
  */
 export function createPageLeave(onPageLeave: () => void): void {
-  createAttachment(() => handleEvent(document.documentElement, "mouseleave", () => onPageLeave()));
+  createAttachment(() =>
+    listenAsAsked(document.documentElement, listenerSettings("mouseleave"), () => onPageLeave()),
+  );
 }

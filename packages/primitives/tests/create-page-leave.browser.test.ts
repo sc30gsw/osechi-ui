@@ -24,3 +24,15 @@ test("once the owner is disposed it calls nothing", () => {
   leave(document.documentElement);
   expect(seen).toEqual([]);
 });
+
+test("it calls back when a listener before it prevented the leave's default", () => {
+  const seen: string[] = [];
+  mount(() => createPageLeave(() => seen.push("left")));
+
+  window.addEventListener("mouseleave", (event) => event.preventDefault(), {
+    capture: true,
+    once: true,
+  });
+  document.documentElement.dispatchEvent(new MouseEvent("mouseleave", { cancelable: true }));
+  expect(seen).toEqual(["left"]);
+});

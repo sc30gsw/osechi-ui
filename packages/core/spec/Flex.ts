@@ -262,6 +262,16 @@ export const flexSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Flex.component.default",
+      says: "with no component the root is a div",
+      about: "prop component",
+      fixture: fixture("Flex", {}, content),
+      assert: ({ root }) => {
+        expect(root.localName, "component").toBe("div");
+      },
+      status: "holds",
+    },
+    {
       id: "Flex.component.element",
       says: 'component="section" renders the root as that element, still a flex container',
       about: "prop component",

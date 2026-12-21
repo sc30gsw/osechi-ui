@@ -36,14 +36,14 @@ export function SpaceSection() {
       >
         <Space h="xl" w="xl" bg="blue.3" />
       </Box>
-      <p>A short column holding an unstyled space</p>
+      <p>A short column holding a space with an empty mih</p>
       <Box
         display="flex"
         h={4}
         mb="xl"
         style={{ "flex-direction": "column", outline: "1px dashed" }}
       >
-        <Space h="xl" w="xl" bg="blue.3" unstyled />
+        <Space h="xl" w="xl" bg="blue.3" mih="" />
       </Box>
     </Box>
   );

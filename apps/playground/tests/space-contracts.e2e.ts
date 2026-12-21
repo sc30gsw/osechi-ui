@@ -20,7 +20,7 @@ function heightOf(page: Page, label: string): Promise<number> {
 }
 
 describe("a Space in a column too short for it", () => {
-  test("keeps the height h gives it as its minimum, with unstyled too", async ({
+  test("keeps the height h gives it as its minimum, and shrinks to the column when an empty mih replaces that minimum", async ({
     browser,
     hydrated,
   }) => {
@@ -38,14 +38,13 @@ describe("a Space in a column too short for it", () => {
       component,
       'Before: a Space with h="xl" in a 4px tall flex column. The blue block keeps its full height and overflows the dashed column.',
     );
-    const styled = await heightOf(page, "A short column holding a space");
-    expect(styled).toBeGreaterThan(column);
+    expect(await heightOf(page, "A short column holding a space")).toBeGreaterThan(column);
 
     await caption(
       browser,
       component,
-      "After: the same Space given unstyled. The blue block still keeps its full height, as tall as the one above.",
+      'After: the same Space given mih="". The empty mih replaces the minimum height h gave, so the blue block shrinks to the 4px column.',
     );
-    expect(await heightOf(page, "A short column holding an unstyled space")).toBe(styled);
+    expect(await heightOf(page, "A short column holding a space with an empty mih")).toBe(column);
   });
 });

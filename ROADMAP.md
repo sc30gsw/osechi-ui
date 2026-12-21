@@ -2,9 +2,11 @@
 
 Osechi UI is a component library for Solid 2.0, styled with StyleX. This page says what will come before v1.0, what will come after it, and which choices wait on purpose.
 
+Two words recur here. The reference is the existing component library, written for another framework, whose components, hooks and tests Osechi UI rebuilds for Solid. The visual reference is the design system whose tokens set the default look of the components.
+
 ## v1.0
 
-The work comes in this order. Each step has a status: not started, in progress or merged. A step that adds components may be marked merged only when the build exports every one of them; a part that a component carries as a static member goes with that component. A step that lists a component the build already exports is not marked not started. A step that adds no component says on the line under it which test shows it merged, and is merged exactly when that test exists and `vp run verify` lists it.
+The work comes in this order. Each step has a status: not started, in progress or merged. A step lists the components it adds after its name, and the hooks it adds on a `Hooks` line under it. A step may be marked merged only when the build exports every component and hook it lists; a part that a component carries as a static member goes with that component. A step that lists a component or hook the build already exports is not marked not started. A step that adds no component and no hook names, on the line under it, the test that shows it merged, and is merged exactly when that test exists and `vp run verify` lists it. A step not yet merged may leave that line out until its test exists, as steps 17 and 18 do.
 
 1. **Layout** (merged): Box, Center, Container, Flex, Grid, Group, SimpleGrid, Space, Stack.
 2. **UI SDK seam** (merged): Tabs.
@@ -13,17 +15,28 @@ The work comes in this order. Each step has a status: not started, in progress o
 4. **Storybook** (merged).
    - Merged when: `apps/storybook/tests/stories-in-verify.test.ts` exists and `vp run verify` lists it.
 5. **Buttons and basic display** (in progress): Button, UnstyledButton, CloseButton, IconButton, CopyButton, FileButton, Toggle, Link, Text, Title, Highlight, List, Divider, Paper, VisuallyHidden, Loader, Badge, Avatar, Card, Image, BackgroundImage, Indicator, NumberFormatter, Code, DownloadTrigger, Persona.
+   - Hooks: `createClipboard`.
 6. **Input basics** (in progress): Input, InputBase, TextInput, Textarea, PasswordInput, NumberInput, PinInput, Fieldset, Checkbox, Radio, Switch, Chip, Slider, NativeSelect.
+   - Hooks: `createMove`.
 7. **Overlays** (in progress): Modal, Drawer, Dialog, Overlay, LoadingOverlay, Popover, Tooltip, Menu, Transition, Collapse, Accordion, Spoiler, Portal, FocusTrap.
+   - Hooks: `createCollapse`, `createHorizontalCollapse` and `createReducedMotion`.
 8. **Combobox and the inputs on it** (not started): Combobox, Select, Autocomplete, MultiSelect, Cascader, ComboboxPopover, Pill, PillsInput, TagsInput, FileInput.
+   - Hooks: `createTimeout`.
 9. **Navigation** (not started): Breadcrumbs, Burger, NavLink, Pagination, Stepper, TableOfContents, FloatingIndicator.
+   - Hooks: `createPagination` and `createScrollSpy`.
 10. **Feedback and data** (not started): Alert, EmptyState, Progress, Skeleton, Table, ScrollArea, Scroller.
+    - Hooks: `createDebouncedCallback` and `createScroller`.
 11. **AppShell and Splitter** (not started): AppShell, Splitter.
+    - Hooks: `createSplitter`.
 12. **More display and data** (not started): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider.
+    - Hooks: `createCountdown` and `createTilt`.
 13. **More inputs** (not started): SegmentedControl, Rating, ColorInput, ColorPicker, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect, ColorWheel.
+    - Hooks: `createEyeDropper`, `createMask` and `createRadialMove`.
 14. **More overlays and layers** (not started): HoverCard, Notification, Affix, FloatingWindow, Tour, ActionBar, Menubar, Toolbar.
+    - Hooks: `createFloatingWindow`.
 15. **Right-to-left** (not started): DirectionProvider.
 16. **The remaining hooks** (not started).
+    - Hooks: `createBrowserLanguage`, `createDebouncedState`, `createDebouncedValue`, `createDocumentTitle`, `createDrag`, `createFavicon`, `createFileDialog`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMouse`, `createMousePosition`, `createNetwork`, `createOrientation`, `createOs`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRovingIndex`, `createScrollIntoView`, `createSelection`, `createSessionStorage`, `createThrottledCallback`, `createThrottledState` and `createThrottledValue`.
 17. **Agent skills and text files for agents** (not started).
 18. **Reference coverage and look match** (not started).
 
@@ -43,34 +56,24 @@ These are the candidates. The measurement decides which of them ship, and none i
 
 There is no skill for each component. The component specs and types give those facts, as `llms.txt`.
 
-Step 18 comes last, before v1.0 is published. It adds two measurements: the share of the reference's behaviours that a contract covers and that holds, and, for each component, how closely its computed look matches the visual reference. Its pull request sets the threshold for each number, and lists each component below a threshold with the reason.
+Step 18 comes last, before v1.0 is published. Each component's own pull request already measures how closely its computed look matches the visual reference. Step 18 adds the summary of those measurements across every component, and one new measurement: the share of the reference's behaviours that a contract covers and that holds. Its pull request sets the threshold for each number, and lists each component below a threshold with the reason.
 
 ### How a step is built
 
 Each component and hook that a step adds is built in a pull request of its own, from the reference's source and tests and the visual reference's design. Every one meets the same standard:
 
-- Every behaviour of the reference becomes a scenario, a contract that states it, and a test of the built library that passes.
-- Stateful behaviour is a TLA+ model that TLC checks. A stateless fact is a spec entry.
-- A component has the reference's features. Where the reference writes a feature in a way that UI SDK or StyleX practice does not, the component follows UI SDK and StyleX, and its pull request records the difference.
+- Every behaviour of the reference becomes a scenario (one situation and what the user sees in it), a contract (one sentence that states the behaviour so that a test can check it), and a test of the built library that passes.
+- Behaviour that changes over time, such as which item is open or where focus goes, is a TLA+ model. The TLC model checker visits every state the model can reach, and a test replays those states against the code. A fact that holds at any moment, such as the attributes a part renders, is a spec entry: one row that a test checks in Chromium, Firefox and WebKit.
+- A component has every feature of the reference. When UI SDK or StyleX practice builds a feature differently from the reference, the component follows UI SDK and StyleX, and its pull request records the difference.
 - The default look is measured against the visual reference, not compared by eye.
 
 The components and hooks that are already built are audited again to this standard, one pull request each. That audit changes no step's status.
 
 ### Hooks
 
-Every hook of the reference ships in v1.0 as a primitive of `@osechi/primitives` that matches it, except the nine that only work around the reference's rendering model. A hook that is not built yet comes with the first step whose component uses it, and step 16 holds the hooks that no component of steps 1 to 15 uses. These are the hooks that are not built yet:
+Every hook of the reference ships in v1.0 as a primitive of `@osechi/primitives` that matches it, except nine. Eight work around the reference's rendering model, which Solid does not share: `useDidUpdate`, `useForceUpdate`, `useId`, `useIsFirstRender`, `useIsomorphicEffect`, `useMergedRef`, `useMounted` and `useShallowEffect`. The ninth, `useFetch`, is what Solid 2.0's async memos already do. A hook that is not built yet comes on the `Hooks` line of the first step whose component uses it, and step 16 holds the hooks that no component of steps 1 to 15 uses.
 
-- Step 5: `createClipboard`.
-- Step 6: `createMove`.
-- Step 7: `createCollapse`, `createReducedMotion`.
-- Step 8: `createTimeout`.
-- Step 9: `createPagination`, `createScrollSpy`.
-- Step 10: `createDebouncedCallback`, `createScroller`.
-- Step 11: `createSplitter`.
-- Step 12: `createCountdown`, `createTilt`.
-- Step 13: `createEyeDropper`, `createMask`, `createRadialMove`.
-- Step 14: `createFloatingWindow`.
-- Step 16: `createBrowserLanguage`, `createColorScheme`, `createDebouncedState`, `createDebouncedValue`, `createDocumentTitle`, `createDrag`, `createFavicon`, `createFileDialog`, `createFullscreen`, `createHash`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMouse`, `createNetwork`, `createOrientation`, `createOs`, `createRovingIndex`, `createScrollIntoView`, `createSelection`, `createSessionStorage`, `createThrottledCallback`, `createThrottledState`, `createThrottledValue`.
+`@osechi/core` already exports `createColorScheme`, which controls the provider's colour scheme. The reference's hook that reads the system's preferred colour scheme is therefore listed under the working name `createPreferredColorScheme`.
 
 ### Packages
 

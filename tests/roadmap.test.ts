@@ -1,11 +1,14 @@
+import { join } from "node:path";
 import { expect, inject, test } from "vite-plus/test";
 import { builtComponents, library } from "#/packages/core/tests/built-library.ts";
+import { repositoryRoot } from "#/scripts/repository.ts";
 import {
   type Built,
   carriersIn,
   type ConditionState,
   conditionProblems,
   conditionStateIn,
+  hookProblems,
   parseRoadmap,
   readRoadmap,
   roadmapFile,
@@ -13,6 +16,9 @@ import {
 } from "#/scripts/roadmap.ts";
 
 const builtByName: Record<string, unknown> = library;
+const primitives = Object.keys(
+  (await import(join(repositoryRoot, "packages/primitives/dist/index.js"))) as object,
+);
 
 const fixture = [
   "## v1.0",
@@ -254,12 +260,91 @@ test("the roadmap refuses every condition it cannot read, or that has no step ri
     [
       "   - Merged when: `tests/tooling.test.ts` exists and `vp run verify` lists it.\n",
       "",
-      ":4: Tooling adds no component, so give it the condition",
+      ":4: Tooling adds no component or hook, so give it the condition",
     ],
   ];
 
   for (const [from, to, refusal] of refusals) {
     expect(() => parseRoadmap(withLine(withCondition, from, to)), to).toThrow(
+      `${roadmapFile}${refusal}`,
+    );
+  }
+});
+
+const withHooks = [
+  "## v1.0",
+  "",
+  "1. **Gadgets** (merged): Gadget.",
+  "   - Hooks: `createGadget`.",
+  "2. **Widgets** (in progress): Widget.",
+  "   - Hooks: `createWidget` and `createSprocket`.",
+  "3. **Hooks** (not started).",
+  "   - Hooks: `createClipboard`, `createMove` and `createTimeout`.",
+  "",
+].join("\n");
+
+test(`every hook a step of ${roadmapFile} lists says the truth about what @osechi/primitives exports`, () => {
+  const { steps } = readRoadmap();
+
+  expect(steps.some(({ hooks }) => hooks !== undefined)).toBe(true);
+  expect(hookProblems(steps, primitives)).toEqual([]);
+});
+
+test("a step reads its hooks from the line under it", () => {
+  expect(parseRoadmap(withHooks).steps).toEqual([
+    { name: "Gadgets", status: "merged", components: ["Gadget"], hooks: ["createGadget"] },
+    {
+      name: "Widgets",
+      status: "in progress",
+      components: ["Widget"],
+      hooks: ["createWidget", "createSprocket"],
+    },
+    {
+      name: "Hooks",
+      status: "not started",
+      components: [],
+      hooks: ["createClipboard", "createMove", "createTimeout"],
+    },
+  ]);
+});
+
+test("a step not started that lists an exported hook, and a merged step whose hook is not exported, each fail", () => {
+  const { steps } = parseRoadmap(withHooks);
+
+  expect(hookProblems(steps, ["createGadget", "createWidget"])).toEqual([]);
+  expect(hookProblems(steps, ["createClipboard", "createWidget"])).toEqual([
+    `${roadmapFile}: Gadgets is marked merged, but @osechi/primitives does not export createGadget. Mark it in progress, or land them.`,
+    `${roadmapFile}: Hooks is marked not started, but @osechi/primitives exports createClipboard. Mark it in progress.`,
+  ]);
+});
+
+test("the roadmap refuses every hooks line it cannot read, that has no step right above it, or that places a hook twice, by line number", () => {
+  const refusals: [string, string, string][] = [
+    [
+      "   - Hooks: `createGadget`.",
+      "   - Hooks: createGadget.",
+      ':4: "createGadget" is not a hook',
+    ],
+    ["   - Hooks: `createGadget`.", "- Hooks: `createGadget`.", ":4: write the hooks as"],
+    [
+      "1. **Gadgets** (merged): Gadget.\n",
+      "1. **Gadgets** (merged): Gadget.\n\n",
+      ":5: a Hooks line goes on the line right under its step.",
+    ],
+    [
+      "`createWidget` and `createSprocket`",
+      "`createWidget` and `createGadget`",
+      ":3 and ROADMAP.md:5: createGadget is placed twice.",
+    ],
+    [
+      "3. **Hooks** (not started).",
+      "3. **Hooks** (not started).\n   - Merged when: `tests/hooks.test.ts` exists and `vp run verify` lists it.",
+      ":9: a Hooks line goes on the line right under its step.",
+    ],
+  ];
+
+  for (const [from, to, refusal] of refusals) {
+    expect(() => parseRoadmap(withLine(withHooks, from, to)), to).toThrow(
       `${roadmapFile}${refusal}`,
     );
   }

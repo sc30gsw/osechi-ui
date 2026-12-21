@@ -12,6 +12,7 @@ type Step = {
   name: string;
   status: StepStatus;
   components: string[];
+  hooks?: string[];
   mergedWhen?: string;
 };
 
@@ -39,10 +40,15 @@ const boldBullet = /^- \*\*/;
 const stepLine = /^\d+\. \*\*([^*]+)\*\* \(([^)]+)\)(?:: (.+))?\.$/;
 const leavingLine = /^- \*\*([^*]+)\*\* will leave once (.+) (?:is|are) in the built library\.$/;
 const componentName = /^[A-Z][A-Za-z0-9]*$/;
-const conditionLine = /^ {3}- Merged when: `([^`]+)` exists and `vp run verify` lists it\.$/;
+const conditionLine = /^ {3,4}- Merged when: `([^`]+)` exists and `vp run verify` lists it\.$/;
 const conditionLike = /^\s*- Merged when\b/;
 const conditionTemplate = "   - Merged when: `<test file>` exists and `vp run verify` lists it.";
 const listSeparator = /, | and /;
+const hookName = /^`([a-z][A-Za-z0-9]*)`$/;
+const hooksLine = /^ {3,4}- Hooks: (.+)\.$/;
+const hooksLike = /^\s*- Hooks\b/;
+const hooksTemplate = "   - Hooks: `createName` and `createName`.";
+const hooksSource = "@osechi/primitives";
 
 export function linesOf(text: string): Line[] {
   let section = "";
@@ -82,7 +88,28 @@ function isStatus(text: string): text is StepStatus {
   return (stepStatuses as readonly string[]).includes(text);
 }
 
-function stepOf(line: Line, index: number, mergedWhen: string | undefined): Step {
+function hooksIn(line: Line): string[] {
+  const listedHooks = hooksLine.exec(line.text)?.[1];
+  if (listedHooks === undefined) {
+    throw new Error(
+      `${where(line)}: write the hooks as "${hooksTemplate}", indented under its step.`,
+    );
+  }
+  return listedHooks.split(listSeparator).map((text) => {
+    const name = hookName.exec(text)?.[1];
+    if (name === undefined) {
+      throw new Error(`${where(line)}: "${text}" is not a hook name. Write it as \`createName\`.`);
+    }
+    return name;
+  });
+}
+
+function stepOf(
+  line: Line,
+  index: number,
+  mergedWhen: string | undefined,
+  hooks: string[] | undefined,
+): Step {
   const parts = stepLine.exec(line.text);
   if (!parts || line.subsection !== undefined) {
     throw new Error(
@@ -105,14 +132,23 @@ function stepOf(line: Line, index: number, mergedWhen: string | undefined): Step
       `${roadmapFile}:${line.number + 1}: ${name} adds components, and the build checks them. Remove the condition.`,
     );
   }
-  if (mergedWhen === undefined && components.length === 0 && status === "merged") {
+  if (
+    mergedWhen === undefined &&
+    components.length === 0 &&
+    hooks === undefined &&
+    status === "merged"
+  ) {
     throw new Error(
-      `${where(line)}: ${name} adds no component, so give it the condition that shows it merged, on the line under it: "${conditionTemplate}"`,
+      `${where(line)}: ${name} adds no component or hook, so give it the condition that shows it merged, on the line under it: "${conditionTemplate}"`,
     );
   }
-  return mergedWhen === undefined
-    ? { name, status, components }
-    : { name, status, components, mergedWhen };
+  return {
+    name,
+    status,
+    components,
+    ...(hooks === undefined ? {} : { hooks }),
+    ...(mergedWhen === undefined ? {} : { mergedWhen }),
+  };
 }
 
 function leavingOf(line: Line): Leaving {
@@ -148,37 +184,48 @@ function placedOnce(placements: readonly { name: string; line: Line }[]): void {
   }
 }
 
-function conditionsUnderSteps(
+function conditionIn(line: Line): string {
+  const file = conditionLine.exec(line.text)?.[1];
+  if (file === undefined) {
+    throw new Error(
+      `${where(line)}: write the condition as "${conditionTemplate}", indented under its step.`,
+    );
+  }
+  return file;
+}
+
+function underSteps<T>(
   v1: readonly Line[],
   stepLines: readonly Line[],
-): Map<number, string> {
-  const conditions = new Map<number, string>();
-  for (const line of v1.filter(({ text }) => conditionLike.test(text))) {
-    const file = conditionLine.exec(line.text)?.[1];
-    if (file === undefined) {
-      throw new Error(
-        `${where(line)}: write the condition as "${conditionTemplate}", indented under its step.`,
-      );
-    }
+  like: RegExp,
+  kind: string,
+  read: (line: Line) => T,
+): Map<number, T> {
+  const found = new Map<number, T>();
+  for (const line of v1.filter(({ text }) => like.test(text))) {
+    const value = read(line);
     const stepAbove = line.number - 1;
     if (!stepLines.some(({ number }) => number === stepAbove)) {
-      throw new Error(`${where(line)}: a condition goes on the line right under its step.`);
+      throw new Error(`${where(line)}: ${kind} goes on the line right under its step.`);
     }
-    conditions.set(stepAbove, file);
+    found.set(stepAbove, value);
   }
-  return conditions;
+  return found;
 }
 
 export function parseRoadmap(text: string): Roadmap {
   const v1 = linesOf(text).filter(({ section }) => section === stepsSection);
   const stepLines = v1.filter(isStepLine);
   const leavingLines = v1.filter(isLeavingLine);
-  const conditions = conditionsUnderSteps(v1, stepLines);
-  const steps = stepLines.map((line, index) => stepOf(line, index, conditions.get(line.number)));
+  const conditions = underSteps(v1, stepLines, conditionLike, "a condition", conditionIn);
+  const hooks = underSteps(v1, stepLines, hooksLike, "a Hooks line", hooksIn);
+  const steps = stepLines.map((line, index) =>
+    stepOf(line, index, conditions.get(line.number), hooks.get(line.number)),
+  );
   const leaving = leavingLines.map(leavingOf);
   placedOnce([
-    ...steps.flatMap(({ components }, index) =>
-      components.map((name) => ({ name, line: stepLines[index] })),
+    ...steps.flatMap(({ components, hooks: stepHooks = [] }, index) =>
+      [...components, ...stepHooks].map((name) => ({ name, line: stepLines[index] })),
     ),
     ...leaving.map(({ component }, index) => ({ name: component, line: leavingLines[index] })),
   ]);
@@ -301,6 +348,25 @@ export function roadmapProblems(roadmap: Roadmap, built: Built): string[] {
     ...placementProblems(roadmap, built),
     ...leavingProblems(roadmap, built),
   ];
+}
+
+export function hookProblems(steps: readonly Step[], exported: readonly string[]): string[] {
+  return steps.flatMap(({ name, status, hooks = [] }) => {
+    if (status === "merged") {
+      const missing = hooks.filter((hook) => !exported.includes(hook));
+      return missing.length === 0
+        ? []
+        : [
+            `${roadmapFile}: ${name} is marked merged, but ${hooksSource} does not export ${listed(missing)}. Mark it in progress, or land them.`,
+          ];
+    }
+    const landed = hooks.filter((hook) => exported.includes(hook));
+    return status === "not started" && landed.length > 0
+      ? [
+          `${roadmapFile}: ${name} is marked not started, but ${hooksSource} exports ${listed(landed)}. Mark it in progress.`,
+        ]
+      : [];
+  });
 }
 
 export function conditionStateIn(

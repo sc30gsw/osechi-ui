@@ -15,8 +15,7 @@ import type {
   StackProps,
 } from "#/src/index.ts";
 import type { createParts, PartsOptions } from "#/src/parts.ts";
-import type { spaceVariables } from "#/src/Space.variables.ts";
-import type { VariableRow, Variables } from "#/src/variables.ts";
+import { defineVariables, type VariableRow, type Variables } from "#/src/variables.ts";
 import { breakpointWidths } from "#/src/style-prop-table.ts";
 import type { ContainerWidth } from "#/src/query-container.ts";
 import { builtQueryContainer, library } from "#/tests/built-library.ts";
@@ -52,53 +51,51 @@ const spaceCases: [what: string, props: SpaceProps, expected: Rendered][] = [
     "w sets the width and the minimum width, so a flex row cannot shrink it",
     { w: "md" },
     {
-      classes: ["sx-space-min-width", "sx-w"],
-      style: {
-        "--sx-space-min-width": "var(--osechi-spacing-md)",
-        "--sx-w": "var(--osechi-spacing-md)",
-      },
+      classes: ["sx-miw", "sx-w"],
+      style: { "--sx-miw": "var(--osechi-spacing-md)", "--sx-w": "var(--osechi-spacing-md)" },
     },
   ],
   [
     "h sets the height and the minimum height at every breakpoint it names",
     { h: { base: 8, md: "xl" } },
     {
-      classes: ["sx-h", "sx-h-md", "sx-space-min-height", "sx-space-min-height-md"],
+      classes: ["sx-h", "sx-h-md", "sx-mih", "sx-mih-md"],
       style: {
         "--sx-h": "0.5rem",
         "--sx-h-md": "var(--osechi-spacing-xl)",
-        "--sx-space-min-height": "0.5rem",
-        "--sx-space-min-height-md": "var(--osechi-spacing-xl)",
+        "--sx-mih": "0.5rem",
+        "--sx-mih-md": "var(--osechi-spacing-xl)",
       },
     },
   ],
   [
-    "with mih, the minimum height Space sets still follows h, and mih writes its own class, which the style-prop layer puts over it",
+    "mih replaces h as the minimum height, and h keeps the height",
     { h: "xl", mih: "xs" },
     {
-      classes: ["sx-h", "sx-mih", "sx-space-min-height"],
-      style: {
-        "--sx-h": "var(--osechi-spacing-xl)",
-        "--sx-mih": "var(--osechi-spacing-xs)",
-        "--sx-space-min-height": "var(--osechi-spacing-xl)",
-      },
+      classes: ["sx-h", "sx-mih"],
+      style: { "--sx-h": "var(--osechi-spacing-xl)", "--sx-mih": "var(--osechi-spacing-xs)" },
+    },
+  ],
+  [
+    "mih from md replaces h at every width, so below md nothing sets the minimum height",
+    { h: "xl", mih: { md: "xs" } },
+    {
+      classes: ["sx-h", "sx-mih-md"],
+      style: { "--sx-h": "var(--osechi-spacing-xl)", "--sx-mih-md": "var(--osechi-spacing-xs)" },
     },
   ],
   [
     "a null mih leaves h as the minimum height",
     { h: 4, mih: null },
     {
-      classes: ["sx-h", "sx-space-min-height"],
-      style: { "--sx-h": "0.25rem", "--sx-space-min-height": "0.25rem" },
+      classes: ["sx-h", "sx-mih"],
+      style: { "--sx-h": "0.25rem", "--sx-mih": "0.25rem" },
     },
   ],
   ...["", " "].map((mih): [string, SpaceProps, Rendered] => [
-    `a mih of ${JSON.stringify(mih)} leaves h as the minimum height`,
+    `a mih of ${JSON.stringify(mih)} replaces h as the minimum height and sets none`,
     { h: "2rem", mih },
-    {
-      classes: ["sx-h", "sx-space-min-height"],
-      style: { "--sx-h": "2rem", "--sx-space-min-height": "2rem" },
-    },
+    { classes: ["sx-h"], style: { "--sx-h": "2rem" } },
   ]),
   ["with no size it sets nothing", {}, { classes: [], style: {} }],
 ];
@@ -959,6 +956,15 @@ test("a container width is a non-negative decimal length with a unit and no spac
   expect(acceptedAtRunTime).toEqual(widthCases.filter(([, accepted]) => accepted));
 });
 
+const probeVariables = defineVariables("Probe", {
+  "probe-min-height": {
+    kind: "length",
+    scale: "spacing",
+    responsive: true,
+    property: "min-height",
+  },
+});
+
 type Probe = { class?: string };
 type TakenWithoutOptions<Of extends string | Variables> =
   [Of, Record<"root", CompiledStyles>, Probe] extends Parameters<
@@ -972,15 +978,15 @@ test(
   { tags: ["rule:component-variables-sit-beside"] },
   () => {
     expectTypeOf<TakenWithoutOptions<"Center">>().toEqualTypeOf<true>();
-    expectTypeOf<TakenWithoutOptions<typeof spaceVariables>>().toEqualTypeOf<false>();
+    expectTypeOf<TakenWithoutOptions<typeof probeVariables>>().toEqualTypeOf<false>();
   },
 );
 
 type Sourced = { h?: string; size?: string };
 type TakenAsASource<Name> = Name extends PartsOptions<
-  typeof spaceVariables,
+  typeof probeVariables,
   Sourced
->["variables"]["space-min-height"]
+>["variables"]["probe-min-height"]
   ? true
   : false;
 

@@ -66,7 +66,7 @@ const cases: Case[] = [
     wide: "row",
   },
   {
-    what: "a Space variable keyword at its base gives way to a value at md",
+    what: "a Space minimum height h gives, a keyword at its base, gives way to a value at md",
     component: "Space",
     props: { h: { base: "inherit", md: 40 } },
     parent: "display: flex; min-height: 10px",
@@ -75,7 +75,7 @@ const cases: Case[] = [
     wide: "40px",
   },
   {
-    what: "a Space variable value at its base gives way to a keyword at md",
+    what: "a Space minimum height h gives, a value at its base, gives way to a keyword at md",
     component: "Space",
     props: { h: { base: 40, md: "initial" } },
     parent: "display: flex; min-height: 10px",
@@ -84,7 +84,7 @@ const cases: Case[] = [
     wide: "auto",
   },
   {
-    what: "a Space variable unset at its base gives way to a value at md",
+    what: "a Space minimum height h gives, unset at its base, gives way to a value at md",
     component: "Space",
     props: { h: { base: "unset", md: 40 } },
     parent: "display: flex; min-height: 10px",
@@ -93,12 +93,12 @@ const cases: Case[] = [
     wide: "40px",
   },
   {
-    what: "a style prop revert-layer at md reverts a Space variable on the same property too",
+    what: "a Space mih given only revert-layer at md replaces h at every width",
     component: "Space",
     props: { h: 40, mih: { md: "revert-layer" } },
     parent: "display: flex; min-height: 10px",
     property: "min-height",
-    narrow: "40px",
+    narrow: "auto",
     wide: "auto",
   },
   {

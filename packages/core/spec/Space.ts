@@ -31,6 +31,15 @@ const sizeOf = (root: HTMLElement) => {
   };
 };
 
+const inFlexRow = (props: Record<string, unknown>) =>
+  unbuilt("Box", { display: "flex" }, [unbuilt("Space", { ...props, "data-space": "" })]);
+
+const spaceIn = (container: HTMLElement): HTMLElement => {
+  const found = container.querySelector<HTMLElement>("[data-space]");
+  if (found === null) throw new Error("the fixture renders no Space");
+  return found;
+};
+
 type StyleProp = readonly [
   prop: string,
   value: string | number,
@@ -414,6 +423,56 @@ export const spaceSpec: FunctionSpec<typeof reference> = {
             "min-height": "20px",
           }),
         );
+      },
+      status: "holds",
+    },
+    {
+      id: "Space.size.responsive-minimum",
+      says: "miw and mih given values from a breakpoint up replace w and h at every width, so below that breakpoint the minimum is the browser's",
+      about: "prop mih",
+      fixture: inFlexRow({ w: 40, h: 40, miw: { md: 10 }, mih: { md: 20 } }),
+      assert: async ({ container, atWidth }) => {
+        const space = spaceIn(container);
+        const { md } = breakpointPixels;
+        await atWidth(md - 1, () => {
+          expect(sizeOf(space)["min-width"], "min-width below md").toBe("auto");
+          expect(sizeOf(space)["min-height"], "min-height below md").toBe("auto");
+        });
+        await atWidth(md, () => {
+          expect(sizeOf(space)["min-width"], "min-width at md").toBe("10px");
+          expect(sizeOf(space)["min-height"], "min-height at md").toBe("20px");
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Space.size.empty-minimum",
+      says: 'miw="" and mih="" replace w and h as the minimum, so the root has the browser\'s minimum and keeps the width and height',
+      about: "prop miw",
+      fixture: inFlexRow({ w: 40, h: 40, miw: "", mih: "" }),
+      assert: ({ container }) => {
+        const space = spaceIn(container);
+        expect(sizeOf(space), "empty miw and mih").toEqual({
+          width: "40px",
+          "min-width": "auto",
+          height: "40px",
+          "min-height": "auto",
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Space.size.unstyled",
+      says: "unstyled keeps the minimum width and height w and h give",
+      about: "every part",
+      fixture: unbuilt("Space", { w: 40, h: 24, unstyled: true }),
+      assert: ({ root }) => {
+        expect(sizeOf(root), "unstyled").toEqual({
+          width: "40px",
+          "min-width": "40px",
+          height: "24px",
+          "min-height": "24px",
+        });
       },
       status: "holds",
     },

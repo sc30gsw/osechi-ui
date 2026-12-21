@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { merge } from "solid-js";
 import {
   createParts,
   defaultsOf,
@@ -7,7 +8,6 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { spaceVariables } from "#/src/Space.variables.ts";
 
 const styles = stylex.create({
   root: {},
@@ -15,16 +15,19 @@ const styles = stylex.create({
 
 export type SpaceProps = ElementProps<"div", typeof styles>;
 
-const defaults = defaultsOf<SpaceProps>(spaceVariables)({});
+const defaults = defaultsOf<SpaceProps>("Space")({});
 
 export function Space(rawProps: SpaceProps) {
   const props = withDefaults(defaults, rawProps);
-  const { root } = createParts(spaceVariables, styles, props, {
-    variables: {
-      "space-min-height": (given) => given.h,
-      "space-min-width": (given) => given.w,
+  const sized = merge(props, {
+    get miw() {
+      return props.miw ?? props.w;
+    },
+    get mih() {
+      return props.mih ?? props.h;
     },
   });
+  const { root } = createParts("Space", styles, sized);
   return <div {...root} />;
 }
 

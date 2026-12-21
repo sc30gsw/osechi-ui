@@ -75,3 +75,32 @@ test("bd reads the shade of a palette the theme adds", () => {
     "--sx-bd": "0.125rem solid var(--osechi-color-brand-3)",
   });
 });
+
+const inLight = (light: string, dark: string) =>
+  `var(--osechic-in-dark,${light}) var(--osechic-in-light,${dark})`;
+
+test.each([
+  ["c", "dimmed", "var(--osechi-color-muted)"],
+  ["bg", "dimmed", "var(--osechi-color-muted)"],
+  ["c", "bright", inLight("var(--osechi-color-black,#000)", "var(--osechi-color-white,#fff)")],
+  ["c", "error", "var(--osechi-color-error)"],
+  ["bg", "red.5", "var(--osechi-color-red-5)"],
+  ["bg", "#fefefe", "#fefefe"],
+])("%s=%s writes %s", (prop, value, expected) => {
+  expect(written({ [prop]: value })).toEqual({ [`--sx-${prop}`]: expected });
+});
+
+test.each([
+  ["bg", "brand.3", "var(--osechi-color-brand-3)"],
+  ["c", "brand", "var(--osechi-color-brand-6)"],
+])("%s=%s reads a palette the theme adds as %s", (prop, value, expected) => {
+  expect(writtenUnder({ colors: { brand } }, { [prop]: value })).toEqual({
+    [`--sx-${prop}`]: expected,
+  });
+});
+
+test("bg given a palette with no shade takes the theme's primaryShade in each scheme", () => {
+  expect(writtenUnder({ primaryShade: { light: 4, dark: 8 } }, { bg: "red" })).toEqual({
+    "--sx-bg": inLight("var(--osechi-color-red-4)", "var(--osechi-color-red-8)"),
+  });
+});

@@ -230,7 +230,11 @@ function stylePropValue(
   }
   if (row.kind === "border") return borderOf(written, theme);
   const keyword = row.keywords?.[written];
-  return keyword === undefined ? cssValue(row, written) : `var(${keyword})`;
+  if (keyword !== undefined) return `var(${keyword})`;
+  if (row.scale === colorScale && tokenOf(colorScale, written) === undefined) {
+    return colourOf(written, theme);
+  }
+  return cssValue(row, written);
 }
 
 export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolved {

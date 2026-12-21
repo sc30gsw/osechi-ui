@@ -296,6 +296,15 @@ export function mount(
       });
       return violations.map(({ id }) => id);
     },
+    atWidth: async (width, check) => {
+      const found = { width: window.innerWidth, height: window.innerHeight };
+      await page.viewport(width, found.height);
+      try {
+        await check();
+      } finally {
+        await page.viewport(found.width, found.height);
+      }
+    },
     update: (next) => {
       setProps((draft) => {
         Object.assign(draft, next);

@@ -161,6 +161,23 @@ test("no two entries of a document share a test name", () => {
   ]).toEqual([]);
 });
 
+test("no two entries share an id, and each id an entry carries begins with its section", () => {
+  const ids = functionSpecs.flatMap(([section, spec]) =>
+    spec.entries.flatMap(({ id }) => (id === undefined ? [] : [[section, id] as const])),
+  );
+  expect([
+    ...repeated(
+      "function ids",
+      ids.map(([, id]) => id),
+    ),
+    ...ids
+      .filter(([section, id]) => !id.startsWith(`${section}.`))
+      .map(
+        ([section, id]) => `${id}: an entry of ${section} carries it; begin it with "${section}."`,
+      ),
+  ]).toEqual([]);
+});
+
 type CoverageRow = { readonly function?: unknown; readonly coveredBy?: string };
 
 function invalidCoveredBy(entries: Readonly<Record<string, CoverageRow>>): string[] {

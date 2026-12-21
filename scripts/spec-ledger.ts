@@ -22,7 +22,13 @@ function statusOf(status: FunctionStatus | LookStatus): string {
 
 const ledger = [
   ...functionSpecs.flatMap(([section, spec]) =>
-    spec.entries.map((entry) => ["function", section, entry.says, statusOf(entry.status)]),
+    spec.entries.map((entry) => [
+      "function",
+      section,
+      entry.says,
+      statusOf(entry.status),
+      entry.id ?? "",
+    ]),
   ),
   ...lookSpecs.flatMap(([section, spec]) =>
     spec.map((entry) => ["look", section, describeLook(entry), statusOf(entry.status)]),

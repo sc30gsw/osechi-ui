@@ -43,7 +43,7 @@ export const stackSpec: FunctionSpec<typeof reference> = {
         update({ gap: 8 });
         expect(computed(root, "row-gap"), "gap of a number").toBe("8px");
       },
-      status: { until: "Stack 1", fails: "--stack-gap: expected '' to be" },
+      status: "holds",
     },
     {
       says: 'align="center" sets --stack-align and the root\'s align-items',
@@ -53,7 +53,7 @@ export const stackSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "--stack-align"), "--stack-align").toBe("center");
         expect(computed(root, "align-items"), "align-items").toBe("center");
       },
-      status: { until: "Stack 1", fails: "--stack-align: expected '' to be" },
+      status: "holds",
     },
     {
       says: 'justify="flex-end" sets --stack-justify and the root\'s justify-content',
@@ -67,7 +67,7 @@ export const stackSpec: FunctionSpec<typeof reference> = {
           computedAs("justify-content", "flex-end"),
         );
       },
-      status: { until: "Stack 1", fails: "--stack-justify: expected '' to be" },
+      status: "holds",
     },
     {
       says: "align and justify given values set the root's alignment",

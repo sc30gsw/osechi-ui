@@ -447,6 +447,22 @@ export const containerSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Container.strategy.block",
+      says: 'strategy="block" caps the root at size, centres it with auto inline margins and pads its sides with the md spacing',
+      about: "prop strategy",
+      fixture: fixture("Container", { strategy: "block", size: 200 }, content),
+      assert: ({ root }) => {
+        const [left, right] = inlineSides(root, "margin");
+        expect(root.getAttribute("data-strategy"), "data-strategy").toBe("block");
+        expect(root.getBoundingClientRect().width, "width").toBe(200);
+        expect(left, "centred").toBe(right);
+        expect(left, "a margin on each side").not.toBe("0px");
+        expect(inlineSides(root, "padding"), "padding").toEqual(["16px", "16px"]);
+        expect(computed(root, "display"), "display").toBe("block");
+      },
+      status: "holds",
+    },
+    {
       id: "Container.strategy.grid",
       says: 'strategy="grid" writes data-strategy="grid" and lays the root out as three columns, the middle one min(100%, size) wide, with no side padding, each child in the middle column',
       about: "prop strategy",

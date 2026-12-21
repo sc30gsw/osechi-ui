@@ -14,6 +14,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
+    boxSizing: "border-box",
     display: {
       default: null,
       '[data-strategy="grid"]': "grid",

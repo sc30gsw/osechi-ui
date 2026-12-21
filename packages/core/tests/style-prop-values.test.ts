@@ -132,3 +132,15 @@ test.each([
     expect(written({ [prop]: value })).toEqual({ [`--sx-${prop}`]: expected });
   },
 );
+
+test.each([
+  [{ ff: "toString" }, { "--sx-ff": "toString" }],
+  [{ c: "toString" }, { "--sx-c": "toString" }],
+  [{ bg: "constructor" }, { "--sx-bg": "constructor" }],
+  [{ bd: "1px solid hasOwnProperty" }, { "--sx-bd": "0.0625rem solid hasOwnProperty" }],
+] satisfies [BoxProps, Record<string, string>][])(
+  "%o names no keyword or named colour through an object's own keys, so it is written as given",
+  (props, declared) => {
+    expect(written(props)).toEqual(declared);
+  },
+);

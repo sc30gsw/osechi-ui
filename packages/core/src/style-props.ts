@@ -211,8 +211,12 @@ function negatedTokenOf(written: string): string | undefined {
   return token === undefined ? undefined : `calc(var(${token}) * -1)`;
 }
 
+function ownValueOf(record: Readonly<Record<string, string>> | undefined, key: string) {
+  return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
 function colourOf(written: string, theme: OsechiTheme): string {
-  const named = namedColours[written];
+  const named = ownValueOf(namedColours, written);
   if (named !== undefined) return named;
   return parseColor(written, isPaletteOf(theme)) === undefined
     ? written
@@ -235,7 +239,7 @@ function stylePropValue(
     return cssValue({ kind: row.kind === "raw" ? "raw" : "length" }, written);
   }
   if (row.kind === "border") return borderOf(written, theme);
-  const keyword = row.keywords?.[written];
+  const keyword = ownValueOf(row.keywords, written);
   if (keyword !== undefined) return `var(${keyword})`;
   if (row.scale === undefined) return written;
   const token = tokenOf(row.scale, written);

@@ -526,6 +526,18 @@ export const simpleGridSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "SimpleGrid.type.container-name",
+      says: "with type container, the container part is a query container named simple-grid, so a consumer's styles can query it by name",
+      about: "part container",
+      fixture: grid({ type: "container" }),
+      assert: ({ at }) => {
+        expect(computed(at({ part: "container" }), "container-name"), "container-name").toBe(
+          "simple-grid",
+        );
+      },
+      status: "holds",
+    },
+    {
       id: "SimpleGrid.type.container-widths",
       says: "with type container, values keyed by widths apply from that width of the grid's container, whatever the viewport, in the order of their widths",
       about: "prop type",

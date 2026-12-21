@@ -112,3 +112,23 @@ test.each([
 ])("%s=%s, a spacing key after a minus, writes %s", (prop, value, expected) => {
   expect(written({ [prop]: value })).toEqual({ [`--sx-${prop}`]: expected });
 });
+
+test.each([
+  ["m", "10px", "0.625rem"],
+  ["p", "-10px", "-0.625rem"],
+  ["w", "100", "6.25rem"],
+  ["bdrs", "12px", "0.75rem"],
+  ["fz", "12px", "0.75rem"],
+  ["m", "10px 20px", "0.625rem 1.25rem"],
+  ["w", "1rem", "1rem"],
+  ["w", "50%", "50%"],
+  ["w", "calc(100% - 10px)", "calc(100% - 10px)"],
+  ["lts", "10px", "10px"],
+  ["top", "10px", "10px"],
+  ["lh", "12px", "12px"],
+])(
+  "%s=%s writes %s: a length of a spacing, radius or font size prop in pixels or with no unit is in rem",
+  (prop, value, expected) => {
+    expect(written({ [prop]: value })).toEqual({ [`--sx-${prop}`]: expected });
+  },
+);

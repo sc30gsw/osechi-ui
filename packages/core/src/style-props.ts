@@ -237,11 +237,12 @@ function stylePropValue(
   if (row.kind === "border") return borderOf(written, theme);
   const keyword = row.keywords?.[written];
   if (keyword !== undefined) return `var(${keyword})`;
-  if (row.scale === colorScale && tokenOf(colorScale, written) === undefined) {
-    return colourOf(written, theme);
-  }
+  if (row.scale === undefined) return written;
+  const token = tokenOf(row.scale, written);
+  if (token !== undefined) return `var(${token})`;
+  if (row.scale === colorScale) return colourOf(written, theme);
   const negated = row.scale === spacingScale ? negatedTokenOf(written) : undefined;
-  return negated ?? cssValue(row, written);
+  return negated ?? (row.kind === "length" ? remOf(written) : written);
 }
 
 export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolved {

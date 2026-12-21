@@ -38,6 +38,7 @@ export { createMutationObserver } from "#/src/create-mutation-observer.ts";
 export { createPageLeave } from "#/src/create-page-leave.ts";
 export { createPrevious } from "#/src/create-previous.ts";
 export { createQueue, type QueueOptions, type QueueReturn } from "#/src/create-queue.ts";
+export { createReducedMotion } from "#/src/create-reduced-motion.ts";
 export { createResizeObserver, type ResizeObserverReturn } from "#/src/create-resize-observer.ts";
 export { createScrollDirection, type ScrollDirection } from "#/src/create-scroll-direction.ts";
 export { createSetState, type SetStatePatch } from "#/src/create-set-state.ts";

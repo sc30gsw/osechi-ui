@@ -158,6 +158,13 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
   createInViewport: (page) => scrolledIntoView(page, "createInViewport"),
   createIntersection: (page) => scrolledIntoView(page, "createIntersection"),
   createMediaQuery: async () => ({ expected: "[true,true]", restore: async () => undefined }),
+  createReducedMotion: async (page) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    return {
+      expected: "[true,true]",
+      restore: () => page.emulateMedia({ reducedMotion: null }),
+    };
+  },
   createResizeObserver: async (page) => ({
     expected: JSON.stringify({
       x: 10,

@@ -461,6 +461,17 @@ export const flexSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Flex.gap.two-values",
+      says: 'gap="1rem 2rem" sets the row gap to the first value and the column gap to the second',
+      about: "prop gap",
+      fixture: fixture("Flex", { gap: "1rem 2rem" }, content),
+      assert: ({ root }) => {
+        expect(computed(root, "row-gap"), "row-gap").toBe("16px");
+        expect(computed(root, "column-gap"), "column-gap").toBe("32px");
+      },
+      status: "holds",
+    },
+    {
       id: "Flex.gap.precedence",
       says: "rowGap and columnGap win over gap",
       about: "prop columnGap",

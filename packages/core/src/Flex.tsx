@@ -14,9 +14,8 @@ import type { GapProps, VariableProp } from "#/src/style-props.ts";
 const styles = stylex.create({
   root: {
     "--flex-gap": "initial",
-    columnGap: "var(--flex-gap)",
     display: "flex",
-    rowGap: "var(--flex-gap)",
+    gap: "var(--flex-gap)",
   },
 });
 

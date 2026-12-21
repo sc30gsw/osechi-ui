@@ -1,1 +1,1 @@
-export const simpleGridSectionId = "simple-grid";
+export const simpleGridSectionId = "simple-grid-layout";

@@ -1,6 +1,6 @@
 import { expect, inject, test } from "vite-plus/test";
 import { componentExports, library } from "#/packages/core/tests/built-library.ts";
-import { library as primitives } from "#/packages/primitives/tests/built-library.ts";
+import { primitivesLibrary } from "#/packages/primitives/tests/built-library.ts";
 import {
   type Built,
   carriersIn,
@@ -51,7 +51,7 @@ test(`${roadmapFile} places every component of the built library once, in a step
   const built: Built = {
     components,
     carriedBy: carriersIn(builtByName, components),
-    hooks: [...Object.keys(library), ...Object.keys(primitives)],
+    hooks: [...Object.keys(library), ...Object.keys(primitivesLibrary)],
   };
 
   expect(roadmap.steps.length).toBeGreaterThan(0);
@@ -328,8 +328,8 @@ test("a step not started that lists an exported hook, and a merged step whose ho
       hooks: ["createClipboard", "createWidget"],
     }),
   ).toEqual([
-    `${roadmapFile}: Gadgets is marked merged, but the build does not export createGadget. Mark it in progress, or land them.`,
-    `${roadmapFile}: Hooks is marked not started, but the build exports createClipboard. Mark it in progress.`,
+    `${roadmapFile}: Gadgets is marked merged, but neither @osechi/core nor @osechi/primitives exports createGadget. Mark it in progress, or land them.`,
+    `${roadmapFile}: Hooks is marked not started, but @osechi/core or @osechi/primitives exports createClipboard. Mark it in progress.`,
   ]);
 });
 
@@ -418,4 +418,13 @@ test("a line under a step is indented to the step's text: 3 spaces under steps 1
   expect(() => parseRoadmap(withLine(tenSteps, "(not started): Part10.", "(merged)."))).toThrow(
     `${roadmapFile}:12: Step 10 adds no component or hook, so give it the condition that shows it merged, on the line under it: "    - Merged when:`,
   );
+  expect(() =>
+    parseRoadmap(
+      withLine(
+        withLine(tenSteps, "10. **Step 10**", "9. **Step 10**"),
+        "Part10.",
+        "Part10.\n   - Hooks: `createTenth`.",
+      ),
+    ),
+  ).toThrow(`${roadmapFile}:12: number the steps in order; this one is 10.`);
 });

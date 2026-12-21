@@ -123,7 +123,7 @@ function hooksIn(line: Line, step: number): string[] {
   });
 }
 
-function stepOf(line: Line, index: number, under: Under): Step {
+function stepOf(line: Line, index: number, lines: readonly Line[]): { step: Step; under: Under } {
   const parts = stepLine.exec(line.text);
   if (!parts || line.subsection !== undefined) {
     throw new Error(
@@ -134,6 +134,7 @@ function stepOf(line: Line, index: number, under: Under): Step {
   if (number !== index + 1) {
     throw new Error(`${where(line)}: number the steps in order; this one is ${index + 1}.`);
   }
+  const under = underOf(lines, number);
   const [, name, status, listedComponents] = parts;
   if (!isStatus(status)) {
     throw new Error(
@@ -155,11 +156,14 @@ function stepOf(line: Line, index: number, under: Under): Step {
     );
   }
   return {
-    name,
-    status,
-    components,
-    hooks,
-    ...(condition === undefined ? {} : { mergedWhen: condition.file }),
+    step: {
+      name,
+      status,
+      components,
+      hooks,
+      ...(condition === undefined ? {} : { mergedWhen: condition.file }),
+    },
+    under,
   };
 }
 
@@ -238,14 +242,14 @@ export function parseRoadmap(text: string): Roadmap {
     const kind = conditionLike.test(stray.text) ? "a condition" : "a Hooks line";
     throw new Error(`${where(stray)}: ${kind} goes on the line right under its step.`);
   }
-  const unders = linesOfSteps.map((lines, index) => underOf(lines, index + 1));
-  const steps = stepLines.map((line, index) => stepOf(line, index, unders[index]));
+  const read = stepLines.map((line, index) => stepOf(line, index, linesOfSteps[index]));
+  const steps = read.map(({ step }) => step);
   const leaving = leavingLines.map(leavingOf);
   placedOnce([
     ...steps.flatMap(({ components }, index) =>
       components.map((name) => ({ name, line: stepLines[index] })),
     ),
-    ...unders.flatMap(({ hooks }) =>
+    ...read.flatMap(({ under: { hooks } }) =>
       hooks === undefined ? [] : hooks.names.map((name) => ({ name, line: hooks.line })),
     ),
     ...leaving.map(({ component }, index) => ({ name: component, line: leavingLines[index] })),
@@ -291,23 +295,35 @@ function placed({ steps, leaving }: Roadmap, component: string): boolean {
   );
 }
 
+type Source = { lacks: string; has: string };
+
+const builtLibrary: Source = {
+  lacks: "the built library does not export",
+  has: "the built library exports",
+};
+
+const builtPackages: Source = {
+  lacks: "neither @osechi/core nor @osechi/primitives exports",
+  has: "@osechi/core or @osechi/primitives exports",
+};
+
 function statusProblems(
   steps: readonly Step[],
   kind: "components" | "hooks",
   exported: readonly string[],
-  source: string,
+  source: Source,
 ): string[] {
   return steps.flatMap((step) => {
     const missing = step[kind].filter((name) => !exported.includes(name));
     const landed = step[kind].filter((name) => exported.includes(name));
     if (step.status === "merged" && missing.length > 0) {
       return [
-        `${roadmapFile}: ${step.name} is marked merged, but ${source} does not export ${listed(missing)}. Mark it in progress, or land them.`,
+        `${roadmapFile}: ${step.name} is marked merged, but ${source.lacks} ${listed(missing)}. Mark it in progress, or land them.`,
       ];
     }
     return step.status === "not started" && landed.length > 0
       ? [
-          `${roadmapFile}: ${step.name} is marked not started, but ${source} exports ${listed(landed)}. Mark it in progress.`,
+          `${roadmapFile}: ${step.name} is marked not started, but ${source.has} ${listed(landed)}. Mark it in progress.`,
         ]
       : [];
   });
@@ -360,8 +376,8 @@ function leavingProblems({ steps, leaving }: Roadmap, built: Built): string[] {
 
 export function roadmapProblems(roadmap: Roadmap, built: Built): string[] {
   return [
-    ...statusProblems(roadmap.steps, "components", built.components, "the built library"),
-    ...statusProblems(roadmap.steps, "hooks", built.hooks, "the build"),
+    ...statusProblems(roadmap.steps, "components", built.components, builtLibrary),
+    ...statusProblems(roadmap.steps, "hooks", built.hooks, builtPackages),
     ...placementProblems(roadmap, built),
     ...leavingProblems(roadmap, built),
   ];

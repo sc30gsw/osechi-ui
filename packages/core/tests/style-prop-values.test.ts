@@ -111,6 +111,13 @@ test.each([
   });
 });
 
+test("bd keeps its style and width words when the theme names palettes after them", () => {
+  const colors = { solid: brand, medium: brand };
+  expect(writtenUnder({ colors }, { bd: "medium solid red" })).toEqual({
+    "--sx-bd": "medium solid var(--osechi-color-red-6)",
+  });
+});
+
 test("bg given a palette with no shade takes the theme's primaryShade in each scheme", () => {
   expect(writtenUnder({ primaryShade: { light: 4, dark: 8 } }, { bg: "red" })).toEqual({
     "--sx-bg": inLight("var(--osechi-color-red-4)", "var(--osechi-color-red-8)"),

@@ -220,8 +220,26 @@ function colourOf(written: string, theme: OsechiTheme): string {
     : getThemeColor(written, theme);
 }
 
+const borderKeywords: ReadonlySet<string> = new Set([
+  "none",
+  "hidden",
+  "dotted",
+  "dashed",
+  "solid",
+  "double",
+  "groove",
+  "ridge",
+  "inset",
+  "outset",
+  "thin",
+  "medium",
+  "thick",
+]);
+
 function borderOf(written: string, theme: OsechiTheme): string {
-  return mapWords(written, (word) => colourOf(pixelsInRem(word), theme));
+  return mapWords(written, (word) =>
+    borderKeywords.has(word.toLowerCase()) ? word : colourOf(pixelsInRem(word), theme),
+  );
 }
 
 function stylePropValue(

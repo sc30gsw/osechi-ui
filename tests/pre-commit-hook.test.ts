@@ -87,7 +87,7 @@ function inTheCheckout(word: string): string {
 
 test(
   "the pre-commit hook runs vp check --deny-warnings and the commit rules and nothing else, so never the whole verify",
-  { tags: ["rule:pre-commit-cheap-layers"] },
+  { tags: ["rule:pre-commit-cheap-layers", "rule:pull-request-push-main"] },
   () => {
     expect(readFileSync(join(repositoryRoot, ".vite-hooks/pre-commit"), "utf8")).toBe(
       `${hookCommand}\n`,

@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { resolve } from "node:path";
 import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-servers.ts";
 import { engineNames } from "#/scripts/browser-engines.mjs";
+import { commitSteps, hookCommand } from "#/scripts/pre-commit.ts";
 import { rootManifest } from "#/scripts/repository.ts";
 import {
   onEveryPullRequest,
@@ -327,6 +328,9 @@ function chainProblems(workflow: Workflow): string[] {
       typeof step.run === "string" ? [step.run.trim()] : [],
     ),
   );
+  const run = commands.flatMap((command) =>
+    command === hookCommand ? commitSteps.map(({ name }) => name) : [command],
+  );
   const matrix: unknown = (workflow.jobs?.e2e?.strategy as { matrix?: unknown } | undefined)
     ?.matrix;
   const include: unknown =
@@ -337,7 +341,7 @@ function chainProblems(workflow: Workflow): string[] {
   return verifyChain()
     .filter(
       (element) =>
-        !commands.some((command) => command === element || command.startsWith(`${element} `)) &&
+        !run.some((command) => command === element || command.startsWith(`${element} `)) &&
         !(element.startsWith("vp run ") && matrixScripts.includes(element.slice("vp run ".length))),
     )
     .map((element) => `no job of ${ciWorkflow} runs ${element}, a command of verify.`);
@@ -391,7 +395,7 @@ export function verifyJobsProblems(
       .map((problem) => `${ciWorkflow}: ${problem}`),
     ...piece("static", chain.privateTerms, {
       env: privateTermsEnv,
-      runsBeforeTheGate: [chain.lockfile, chain.check, chain.lint, chain.fallow],
+      runsBeforeTheGate: [chain.lockfile, hookCommand, chain.lint, chain.fallow],
     }),
     ...piece("test", `${chain.vitest} --shard=\${{ matrix.shard }}/${shards}`, {
       setsUpJava: true,

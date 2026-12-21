@@ -92,6 +92,8 @@ const stylePropGroups: readonly (readonly [area: string, props: readonly StylePr
       ["ml", 7, "margin-left", "7px"],
       ["me", 8, "margin-right", "8px"],
       ["ms", 9, "margin-left", "9px"],
+      ["mis", 10, "margin-left", "10px"],
+      ["mie", 11, "margin-right", "11px"],
     ],
   ],
   [
@@ -106,6 +108,8 @@ const stylePropGroups: readonly (readonly [area: string, props: readonly StylePr
       ["pl", 7, "padding-left", "7px"],
       ["pe", 8, "padding-right", "8px"],
       ["ps", 9, "padding-left", "9px"],
+      ["pis", 10, "padding-left", "10px"],
+      ["pie", 11, "padding-right", "11px"],
     ],
   ],
   [
@@ -145,6 +149,7 @@ const stylePropGroups: readonly (readonly [area: string, props: readonly StylePr
     "borders-and-background",
     [
       ["bd", `2px solid ${salmon}`, "border-top-width", "2px"],
+      ["bdrs", 7, "border-top-left-radius", "7px"],
       ["bgsz", "10px 20px", "background-size", "10px 20px"],
       ["bgp", "30px 40px", "background-position", "30px 40px"],
       ["bgr", "no-repeat", "background-repeat", "no-repeat"],
@@ -189,13 +194,15 @@ export const flexSpec: FunctionSpec<typeof reference> = {
     ...sharedSuite({ component: "Flex", reference, fixture: flex, statuses: layoutStatuses }),
     {
       id: "Flex.root.display",
-      says: "the root is a flex container, and unstyled leaves it a block",
+      says: "the root is a flex container, unstyled leaves it a block, and unstyled={false} keeps it a flex container",
       about: "prop unstyled",
       fixture: fixture("Flex", {}, content),
       assert: ({ root, update }) => {
         expect(display(root), "display").toBe("flex");
         update({ unstyled: true });
         expect(display(root), "display with unstyled").toBe("block");
+        update({ unstyled: false });
+        expect(display(root), "display with unstyled={false}").toBe("flex");
       },
       status: "holds",
     },
@@ -312,6 +319,16 @@ export const flexSpec: FunctionSpec<typeof reference> = {
       fixture: fixture("Flex", { styles: { root: { "outline-color": salmon } } }, content),
       assert: ({ root }) => {
         expect(getComputedStyle(root).outlineColor, "styles.root").toBe(salmon);
+      },
+      status: "holds",
+    },
+    {
+      id: "Flex.vars.function",
+      says: "vars given a function puts the custom properties it returns for the root on the root",
+      about: "every part",
+      fixture: flex({ vars: () => ({ root: { "--spec-flex": "3.25rem" } }) }),
+      assert: ({ root }) => {
+        expect(computed(root, "--spec-flex"), "vars").toBe("3.25rem");
       },
       status: "holds",
     },

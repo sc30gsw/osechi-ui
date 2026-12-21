@@ -211,6 +211,8 @@ function ownValueOf(record: Readonly<Record<string, string>> | undefined, key: s
 }
 
 function colourOf(written: string, theme: OsechiTheme): string {
+  const token = tokenOf(colorScale, written);
+  if (token !== undefined) return `var(${token})`;
   const named = ownValueOf(namedColours, written);
   if (named !== undefined) return named;
   return parseColor(written, isPaletteOf(theme)) === undefined
@@ -234,9 +236,9 @@ function stylePropValue(
   const keyword = ownValueOf(row.keywords, written);
   if (keyword !== undefined) return `var(${keyword})`;
   if (row.scale === undefined) return written;
+  if (row.scale === colorScale) return colourOf(written, theme);
   const token = tokenOf(row.scale, written);
   if (token !== undefined) return `var(${token})`;
-  if (row.scale === colorScale) return colourOf(written, theme);
   const negated = row.scale === spacingScale ? negatedTokenOf(written) : undefined;
   return negated ?? (row.kind === "length" ? mapWords(written, pixelsInRem) : written);
 }

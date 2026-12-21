@@ -62,6 +62,11 @@ test.each([
     "0.0625rem solid var(--osechi-color-red-6)",
   ],
   ["dimmed reads the muted token", "1px solid dimmed", "0.0625rem solid var(--osechi-color-muted)"],
+  [
+    "a colour token reads as it does for bg",
+    "1px solid error",
+    "0.0625rem solid var(--osechi-color-error)",
+  ],
   ["a colour is read with no width", "solid red.6", "solid var(--osechi-color-red-6)"],
   ["the parts come in any order", "red.8 dashed 1px", "var(--osechi-color-red-8) dashed 0.0625rem"],
   [

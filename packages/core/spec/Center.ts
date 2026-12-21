@@ -187,7 +187,7 @@ export const centerSpec: FunctionSpec<typeof reference> = {
       component: "Center",
       reference,
       fixture: (props) => unbuilt("Center", props, content),
-      statuses: layoutStatuses,
+      statuses: { ...layoutStatuses, "static classes": "holds" },
     }),
     {
       id: "Center.layout.centres",

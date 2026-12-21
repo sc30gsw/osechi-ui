@@ -1,41 +1,8 @@
 import { expect } from "vite-plus/test";
+import { fakeMatchMedia } from "#/spec/fake-match-media.ts";
 import type { PrimitiveSpec } from "#/spec/format.ts";
 
 const query = "(prefers-reduced-motion: reduce)";
-
-function fakeMatchMedia(
-  replaced: <T extends object, K extends keyof T>(
-    target: T,
-    key: K,
-    value: T[K] | undefined,
-  ) => () => void,
-  initial: boolean,
-) {
-  const queries: string[] = [];
-  const state = { matches: initial };
-  const target = new EventTarget();
-  const list = Object.assign(target, {
-    media: query,
-    get matches() {
-      return state.matches;
-    },
-    onchange: null,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-  }) as unknown as MediaQueryList;
-  const restore = replaced(window, "matchMedia", (text: string) => {
-    queries.push(text);
-    return list;
-  });
-  return {
-    queries,
-    restore,
-    emit(next: boolean) {
-      state.matches = next;
-      target.dispatchEvent(new Event("change"));
-    },
-  };
-}
 
 export const createReducedMotionSpec: PrimitiveSpec = {
   entries: [
@@ -147,12 +114,12 @@ export const createReducedMotionSpec: PrimitiveSpec = {
         const media = fakeMatchMedia(replaced, false);
         try {
           const reduced = mount(() => library.createReducedMotion());
+          expect(media.listenerCount()).toBe(1);
           media.emit(true);
           await expect.poll(reduced, engineWait).toBe(true);
           unmount();
+          expect(media.listenerCount()).toBe(0);
           media.emit(false);
-          await Promise.resolve();
-          await Promise.resolve();
           flush();
           expect(reduced()).toBe(true);
         } finally {

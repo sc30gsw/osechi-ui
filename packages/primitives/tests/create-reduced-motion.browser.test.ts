@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import { expect, test } from "vite-plus/test";
+import { fakeMatchMedia } from "#/spec/fake-match-media.ts";
 import { createReducedMotion } from "#/src/index.ts";
 import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
 import { engineWait } from "#/tests/support/dom.ts";
@@ -7,35 +8,8 @@ import { replaced } from "#/tests/support/replace.ts";
 
 const query = "(prefers-reduced-motion: reduce)";
 
-function fakeMatchMedia(initial: boolean) {
-  const queries: string[] = [];
-  const state = { matches: initial };
-  const target = new EventTarget();
-  const list = Object.assign(target, {
-    media: query,
-    get matches() {
-      return state.matches;
-    },
-    onchange: null,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-  }) as unknown as MediaQueryList;
-  const restore = replaced(window, "matchMedia", (text: string) => {
-    queries.push(text);
-    return list;
-  });
-  return {
-    queries,
-    restore,
-    emit(next: boolean) {
-      state.matches = next;
-      target.dispatchEvent(new Event("change"));
-    },
-  };
-}
-
 test("reads (prefers-reduced-motion: reduce) immediately regardless of initialValue", () => {
-  const on = fakeMatchMedia(true);
+  const on = fakeMatchMedia(replaced, true);
   try {
     const reduced = mount(() => createReducedMotion(false));
     expect(reduced()).toBe(true);
@@ -44,7 +18,7 @@ test("reads (prefers-reduced-motion: reduce) immediately regardless of initialVa
     on.restore();
   }
   unmount();
-  const off = fakeMatchMedia(false);
+  const off = fakeMatchMedia(replaced, false);
   try {
     const reduced = mount(() => createReducedMotion(true));
     expect(reduced()).toBe(false);
@@ -55,16 +29,16 @@ test("reads (prefers-reduced-motion: reduce) immediately regardless of initialVa
 });
 
 test("follows change events and stops after the owner is disposed", async () => {
-  const media = fakeMatchMedia(false);
+  const media = fakeMatchMedia(replaced, false);
   try {
     const reduced = mount(() => createReducedMotion());
     expect(reduced()).toBe(false);
+    expect(media.listenerCount()).toBe(1);
     media.emit(true);
     await expect.poll(reduced, engineWait).toBe(true);
     unmount();
+    expect(media.listenerCount()).toBe(0);
     media.emit(false);
-    await Promise.resolve();
-    await Promise.resolve();
     flush();
     expect(reduced()).toBe(true);
   } finally {

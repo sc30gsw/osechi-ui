@@ -461,7 +461,7 @@ export const boxSpec: FunctionSpec<typeof reference> = {
           expect(getComputedStyle(root).fontFamily, keyword).toBe(family);
         }
       },
-      status: { until: "Box 7", fails: "text: expected 'text' to be" },
+      status: "holds",
     },
     {
       id: "Box.style-props.border-theme-colour",

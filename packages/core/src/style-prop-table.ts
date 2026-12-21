@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import type { OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 import { childRuleLayer } from "#/src/layers.ts";
+import type { tokens } from "#/src/tokens.stylex.ts";
 import type { VariableRow, Variables } from "#/src/variables.ts";
 
 export type Scale =
@@ -20,8 +21,17 @@ export type PropertyRow = {
   readonly property: keyof JSX.CSSProperties;
   readonly kind: "length" | "raw";
   readonly scale?: Scale;
+  readonly keywords?: Readonly<Record<string, keyof typeof tokens>>;
   readonly within?: string;
 };
+
+const fontFamilyKeywords = {
+  text: "--osechi-font-family",
+  mono: "--osechi-font-family-monospace",
+  monospace: "--osechi-font-family-monospace",
+  heading: "--osechi-font-family-headings",
+  headings: "--osechi-font-family-headings",
+} as const satisfies Record<string, keyof typeof tokens>;
 
 type AliasRow = { readonly aliasOf: string };
 
@@ -75,7 +85,7 @@ export const stylePropTable = {
   bgr: { property: "background-repeat", kind: "raw", within: "bg" },
   bga: { property: "background-attachment", kind: "raw", within: "bg" },
   opacity: { property: "opacity", kind: "raw" },
-  ff: { property: "font-family", kind: "raw" },
+  ff: { property: "font-family", kind: "raw", keywords: fontFamilyKeywords },
   fz: { property: "font-size", kind: "length", scale: "font-size" },
   fw: { property: "font-weight", kind: "raw" },
   lts: { property: "letter-spacing", kind: "length" },

@@ -187,12 +187,17 @@ function declare(into: Declared, className: string, value: string, takesKeywords
   into.properties[`--${className}`] = value;
 }
 
+function stylePropValue(row: PropertyRow, written: string | number): string | undefined {
+  const keyword = typeof written === "string" ? row.keywords?.[written] : undefined;
+  return keyword === undefined ? cssValue(row, written) : `var(${keyword})`;
+}
+
 export function resolveStyleProps(props: StyleProps): Resolved {
   const values = new Map<string, string>();
   for (const name of stylePropNames) {
     const canonical = canonicalOf(name);
     for (const [key, written] of keyedEntries(props[name], breakpoints)) {
-      const value = cssValue(stylePropTable[canonical], written);
+      const value = stylePropValue(stylePropTable[canonical], written);
       if (value !== undefined) values.set(stylePropClass(canonical, key), value);
     }
   }

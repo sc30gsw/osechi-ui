@@ -91,6 +91,9 @@ export const spec: PrimitiveSpec = {
         expect(matches()).toBe(true);
         await viewport(1000, 600);
         await expect.poll(matches, engineWait).toBe(false);
+        setQuery("(min-width: 600px)");
+        flush();
+        expect(matches()).toBe(true);
       },
     },
     {

@@ -1,10 +1,11 @@
 import { Box, Container } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
+import { containerSectionId } from "#/src/sections/container-setups.ts";
 
 export function ContainerSection() {
   return (
-    <Box component="section" aria-label="Container">
+    <Box component="section" id={containerSectionId} aria-label="Container">
       <Container bg="surface" ref={refOf("Container")}>
         <p>Inside the default container</p>
       </Container>

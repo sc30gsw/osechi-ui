@@ -37,6 +37,7 @@ import { declarable } from "#/src/css-syntax.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const colorScale = "color" satisfies Scale;
+const spacingScale = "spacing" satisfies Scale;
 
 type Absent = null | undefined;
 type TokenKey<Name, Of extends Scale> = Name extends `--osechi-${Of}-${infer Key}` ? Key : never;
@@ -205,6 +206,11 @@ function remOf(written: string): string {
   return Number.isNaN(pixels) ? written : `${pixels / pixelsPerRem}rem`;
 }
 
+function negatedTokenOf(written: string): string | undefined {
+  const token = written.startsWith("-") ? tokenOf(spacingScale, written.slice(1)) : undefined;
+  return token === undefined ? undefined : `calc(var(${token}) * -1)`;
+}
+
 function colourOf(written: string, theme: OsechiTheme): string {
   const named = namedColours[written];
   if (named !== undefined) return named;
@@ -234,7 +240,8 @@ function stylePropValue(
   if (row.scale === colorScale && tokenOf(colorScale, written) === undefined) {
     return colourOf(written, theme);
   }
-  return cssValue(row, written);
+  const negated = row.scale === spacingScale ? negatedTokenOf(written) : undefined;
+  return negated ?? cssValue(row, written);
 }
 
 export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolved {

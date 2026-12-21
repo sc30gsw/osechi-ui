@@ -104,3 +104,11 @@ test("bg given a palette with no shade takes the theme's primaryShade in each sc
     "--sx-bg": inLight("var(--osechi-color-red-4)", "var(--osechi-color-red-8)"),
   });
 });
+
+test.each([
+  ["m", "-md", "calc(var(--osechi-spacing-md) * -1)"],
+  ["w", "-xs", "calc(var(--osechi-spacing-xs) * -1)"],
+  ["m", "-2xl", "-2xl"],
+])("%s=%s, a spacing key after a minus, writes %s", (prop, value, expected) => {
+  expect(written({ [prop]: value })).toEqual({ [`--sx-${prop}`]: expected });
+});

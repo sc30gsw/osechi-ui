@@ -483,7 +483,7 @@ test(
 
 test(
   "open-pull-request runs the duplicate title check before create and again once the pull request is open",
-  { tags: ["rule:pull-request-title-one-open"] },
+  { tags: ["rule:pull-request-title-one-open", "rule:pull-request-files-one-open"] },
   () => {
     const parts = partsOf(read(openPullRequest));
 
@@ -491,12 +491,13 @@ test(
       "run `node scripts/check-duplicate-pull-request-title.ts --title <title>`",
     );
     expect(parts.get("7. Open it")).toContain(
-      "never close an open pull request to open a replacement with the same title or a near-identical one",
+      "never close an open pull request to open a replacement with the same title, a near-identical one, or nearly the same changed files",
     );
     for (const part of ["Merge status", "What this skill does not cover"]) {
       expect(parts.get(part)).toContain(
         "run `node scripts/check-duplicate-pull-request-title.ts --title <title> --except <pull request>`",
       );
     }
+    expect(parts.get("Merge status")).toContain("nearly the same changed files");
   },
 );

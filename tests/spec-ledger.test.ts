@@ -3,10 +3,12 @@ import { expect, test } from "vite-plus/test";
 import { describeLook, type FunctionStatus, type LookStatus } from "#/packages/core/spec/format.ts";
 import { behaviourGapItems } from "#/packages/core/spec/gaps.ts";
 import { functionSpecs, lookSpecs } from "#/packages/core/spec/registry.ts";
+import type { PrimitiveStatus } from "#/packages/primitives/spec/format.ts";
+import { primitiveSpecs } from "#/packages/primitives/spec/registry.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
 
-function statusOf(status: FunctionStatus | LookStatus): string {
+function statusOf(status: FunctionStatus | LookStatus | PrimitiveStatus): string {
   if (status === "holds") return "holds";
   const fails = typeof status.fails === "string" ? status.fails : JSON.stringify(status.fails);
   return `pending until ${status.until}, fails with ${fails}`;
@@ -21,6 +23,15 @@ function expectedLedger(): string[] {
         entry.says,
         statusOf(entry.status),
         entry.id ?? "",
+      ]),
+    ),
+    ...primitiveSpecs.flatMap(([section, spec]) =>
+      spec.entries.map((entry) => [
+        "function",
+        section,
+        entry.says,
+        statusOf(entry.status),
+        entry.id,
       ]),
     ),
     ...lookSpecs.flatMap(([section, spec]) =>

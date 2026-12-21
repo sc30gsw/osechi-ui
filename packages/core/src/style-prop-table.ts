@@ -17,11 +17,13 @@ export type Scale =
   | "loader-size"
   | "modal-size";
 
+type Token = Extract<keyof typeof tokens, string>;
+
 export type PropertyRow = {
   readonly property: keyof JSX.CSSProperties;
   readonly kind: "length" | "raw";
   readonly scale?: Scale;
-  readonly keywords?: Readonly<Record<string, keyof typeof tokens>>;
+  readonly keywords?: Readonly<Record<string, Token>>;
   readonly within?: string;
 };
 
@@ -31,7 +33,7 @@ const fontFamilyKeywords = {
   monospace: "--osechi-font-family-monospace",
   heading: "--osechi-font-family-headings",
   headings: "--osechi-font-family-headings",
-} as const satisfies Record<string, keyof typeof tokens>;
+} as const satisfies Record<string, Token>;
 
 type AliasRow = { readonly aliasOf: string };
 

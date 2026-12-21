@@ -31,44 +31,29 @@ const keyNames: Readonly<Record<string, string>> = Object.freeze({
 
 const modifierNames = ["alt", "ctrl", "meta", "shift", "mod"] as const;
 
-const plusKey = "[plus]";
-const plusPlaceholder = "\u0000";
-const letterCode = "Key";
-const digitCode = "Digit";
+const letterCode = /^key(?=[a-z]$)/;
+const characterCode = /^(?:key(?=[a-z]$)|digit(?=\d$))/;
 const composingKeyCode = 229;
 
 export function keyName(key: string): string {
   const lower = key.toLowerCase();
-  return keyNames[lower] ?? lower;
+  return Object.hasOwn(keyNames, lower) ? keyNames[lower] : lower;
 }
 
 export function codeName(code: string): string {
-  if (code.startsWith(letterCode) && code.length === letterCode.length + 1) {
-    return code.slice(letterCode.length).toLowerCase();
-  }
-  if (code.startsWith(digitCode) && code.length === digitCode.length + 1) {
-    return code.slice(digitCode.length);
-  }
-  return keyName(code);
+  return keyName(code).replace(characterCode, "");
 }
 
 export function parseHotkey(hotkey: string): ParsedHotkey {
-  const parts = hotkey
-    .toLowerCase()
-    .split(plusKey)
-    .join(plusPlaceholder)
-    .split("+")
-    .map((part) => part.trim().split(plusPlaceholder).join(plusKey))
-    .filter((part) => part !== "");
-  const modifiers = new Set(parts.filter((part) => modifierNames.some((name) => name === part)));
-  const keys = parts.filter((part) => !modifierNames.some((name) => name === part));
+  const parts = hotkey.split("+").map((part) => part.trim().toLowerCase());
+  const key = parts.find((part) => !modifierNames.some((name) => name === part));
   return {
-    alt: modifiers.has("alt"),
-    ctrl: modifiers.has("ctrl"),
-    meta: modifiers.has("meta"),
-    shift: modifiers.has("shift"),
-    mod: modifiers.has("mod"),
-    key: keys.length === 1 ? keyName(keys[0]) : undefined,
+    alt: parts.includes("alt"),
+    ctrl: parts.includes("ctrl"),
+    meta: parts.includes("meta"),
+    shift: parts.includes("shift"),
+    mod: parts.includes("mod"),
+    key: key === undefined || key === "" ? undefined : keyName(key).replace(letterCode, ""),
   };
 }
 
@@ -84,8 +69,9 @@ export function matchesHotkey(
   } else if (hotkey.ctrl !== chord.ctrlKey || hotkey.meta !== chord.metaKey) {
     return false;
   }
-  const pressed = usePhysicalKeys ? codeName(chord.code) : keyName(chord.key);
-  return pressed === hotkey.key;
+  return usePhysicalKeys
+    ? codeName(chord.code) === codeName(hotkey.key)
+    : keyName(chord.key) === hotkey.key;
 }
 
 export function isComposing(event: Pick<KeyboardEvent, "isComposing" | "keyCode">): boolean {

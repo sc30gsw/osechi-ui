@@ -66,8 +66,8 @@ export type HotkeyItemOptions = {
   preventDefault?: boolean;
   /**
    * Compare the physical key, `event.code`, instead of the character, `event.key`, so a shortcut
-   * survives a change of keyboard layout. `a` then matches `KeyA` and `1` matches `Digit1`, but not
-   * `Numpad1`.
+   * survives a change of keyboard layout. `a` or `KeyA` then matches the code `KeyA`, and `1` or
+   * `Digit1` matches `Digit1`, but not `Numpad1`.
    */
   usePhysicalKeys?: boolean;
 };
@@ -77,7 +77,7 @@ export type HotkeyItemOptions = {
  * case-insensitive and joins with `+` any of the modifiers `alt`, `ctrl`, `meta`, `shift` and
  * `mod`, which is Ctrl or Meta, to one key. A key is a character or a name such as `escape`
  * (`esc`), `enter`, `space`, `tab`, `backspace`, `delete`, `arrowup` (`up`), `plus` (`[plus]`),
- * `minus`, `asterisk` or `slash`.
+ * `minus`, `asterisk` or `slash`. Of two keys the first counts, so `mod+S+A` is `mod+S`.
  *
  * Each item whose hotkey matches runs, in the order of the list, and prevents the key's default
  * unless its options say otherwise. Matching is exact: every modifier the key carries must be

@@ -90,3 +90,46 @@ export type HotkeyItem = readonly [
   handler: (event: KeyboardEvent) => void,
   options?: HotkeyItemOptions,
 ];
+
+/** Current transition state of `createCollapse` or `createHorizontalCollapse`. */
+export type CollapseState = "entering" | "entered" | "exiting" | "exited";
+
+/** Inline style object returned by `getCollapseProps`. */
+export type CollapseStyle = Record<string, string | number | undefined>;
+
+export type CollapseOptions = {
+  /** Whether the collapsible content is expanded. */
+  expanded: MaybeAccessor<boolean>;
+  /** Transition duration in milliseconds; calculated from content size when omitted. */
+  transitionDuration?: MaybeAccessor<number | undefined>;
+  /** Transition timing function; defaults to `ease`. */
+  transitionTimingFunction?: MaybeAccessor<string | undefined>;
+  /** Called when the transition ends. */
+  onTransitionEnd?: () => void;
+  /** Called when the transition starts. */
+  onTransitionStart?: () => void;
+  /** When `true`, collapsed content stays mounted without `display: none`. */
+  keepMounted?: MaybeAccessor<boolean | undefined>;
+};
+
+export type CollapsePropsInput = {
+  /** Additional inline styles merged behind the collapse styles. */
+  style?: CollapseStyle;
+  /** Optional consumer ref called alongside the internal measurement ref. */
+  ref?: RefSetter<HTMLElement>;
+};
+
+export type CollapseProps = {
+  "aria-hidden": boolean;
+  inert: boolean;
+  ref: RefSetter<HTMLElement>;
+  onTransitionEnd: (event: TransitionEvent) => void;
+  style: CollapseStyle;
+};
+
+export type CollapseReturn = {
+  /** Current collapse transition state. */
+  state: Accessor<CollapseState>;
+  /** Returns attributes, styles, ref, and transition handler for the panel element. */
+  getCollapseProps: (input?: CollapsePropsInput) => CollapseProps;
+};

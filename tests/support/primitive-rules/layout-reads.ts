@@ -98,6 +98,12 @@ const layoutReadExemptions: readonly LayoutReadExemption[] = [
     reason:
       "it runs on the next task after the trap turns on and reads the layout once, to pick the element it focuses and to decide whether that element lies outside the viewport, as the browser's own focus does; it keeps neither answer, and a later move of focus reads the layout again. The trap's own focus listeners, which its focus move runs, read the layout only to bring focus back, as they do at any later move",
   },
+  {
+    file: "internal-collapse.ts",
+    fn: "measure",
+    reason:
+      "collapse measures scrollHeight or scrollWidth only inside requestAnimationFrame during a transition and inside transitionend, and does not keep the measurement across later resizes",
+  },
 ];
 
 const listenerRegistrars: readonly Declared[] = ["watchEvents", "handleEvent", "listenAsAsked"].map(

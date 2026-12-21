@@ -30,7 +30,7 @@ type PrimitiveServerEnv = {
   readonly browserResourcesReadDuring: (run: () => void) => readonly string[];
 };
 
-type PrimitiveEntry =
+export type PrimitiveEntry =
   | {
       readonly id: string;
       readonly says: string;

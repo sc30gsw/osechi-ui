@@ -21,7 +21,7 @@ type Token = Extract<keyof typeof tokens, string>;
 
 export type PropertyRow = {
   readonly property: keyof JSX.CSSProperties;
-  readonly kind: "length" | "raw";
+  readonly kind: "length" | "raw" | "border";
   readonly scale?: Scale;
   readonly keywords?: Readonly<Record<string, Token>>;
   readonly within?: string;
@@ -96,7 +96,7 @@ export const stylePropTable = {
   fs: { property: "font-style", kind: "raw" },
   tt: { property: "text-transform", kind: "raw" },
   td: { property: "text-decoration", kind: "raw" },
-  bd: { property: "border", kind: "raw" },
+  bd: { property: "border", kind: "border" },
   bdrs: { property: "border-radius", kind: "length", scale: "radius" },
   pos: { property: "position", kind: "raw" },
   inset: { property: "inset", kind: "length" },

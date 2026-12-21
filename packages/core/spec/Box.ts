@@ -477,7 +477,7 @@ export const boxSpec: FunctionSpec<typeof reference> = {
         update({ bd: "2 solid" });
         expect(getComputedStyle(root).borderTopWidth, "a unitless width").toBe("2px");
       },
-      status: { until: "Box 8", fails: "brand.3: expected" },
+      status: "holds",
     },
     {
       id: "Box.style-props.responsive",

@@ -29,7 +29,10 @@ import {
 import type { BoxMod } from "#/src/box-mod.ts";
 import type { ContainerQueries, ContainerWidth, Used } from "#/src/query-container.ts";
 import { type VariableRow, type Variables } from "#/src/variables.ts";
-import { colorValueOf } from "#/src/color-table.ts";
+import { blackOrWhiteText, colorValueOf, parseColor, perScheme } from "#/src/color-table.ts";
+import { getThemeColor } from "#/src/color-functions.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
+import { isPaletteOf } from "#/src/theme-palettes.ts";
 import { declarable } from "#/src/css-syntax.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -40,7 +43,7 @@ type TokenKey<Name, Of extends Scale> = Name extends `--osechi-${Of}-${infer Key
 export type ScaleKey<Of extends Scale> = TokenKey<Extract<keyof typeof tokens, string>, Of>;
 type ValueOf<Row> = Row extends PropertyRow
   ? | NonNullable<JSX.CSSProperties[Row["property"]]>
-    | (Row["kind"] extends "length" ? number : never)
+    | (Row["kind"] extends "length" | "border" ? number : never)
     | (Row extends { scale: infer Of extends Scale } ? ScaleKey<Of> : never)
   : never;
 
@@ -187,17 +190,55 @@ function declare(into: Declared, className: string, value: string, takesKeywords
   into.properties[`--${className}`] = value;
 }
 
-function stylePropValue(row: PropertyRow, written: string | number): string | undefined {
-  const keyword = typeof written === "string" ? row.keywords?.[written] : undefined;
+const namedColours: Readonly<Record<string, string>> = {
+  dimmed: `var(${"--osechi-color-muted" satisfies Extract<keyof typeof tokens, string>})`,
+  bright: perScheme(blackOrWhiteText("black"), blackOrWhiteText("white")),
+};
+
+function remOf(written: string): string {
+  if (written === "" || /^(?:calc|clamp)\(/.test(written) || written.includes("rgba(")) {
+    return written;
+  }
+  if (written.includes(",")) return written.split(",").map(remOf).join(",");
+  if (written.includes(" ")) return written.split(" ").map(remOf).join(" ");
+  const pixels = Number(written.replace("px", ""));
+  return Number.isNaN(pixels) ? written : `${pixels / pixelsPerRem}rem`;
+}
+
+function colourOf(written: string, theme: OsechiTheme): string {
+  const named = namedColours[written];
+  if (named !== undefined) return named;
+  return parseColor(written, isPaletteOf(theme)) === undefined
+    ? written
+    : getThemeColor(written, theme);
+}
+
+function borderOf(written: string, theme: OsechiTheme): string {
+  const [width = "", style, ...colour] = written.split(" ").filter((part) => part.trim() !== "");
+  return [remOf(width), style, colour.length === 0 ? undefined : colourOf(colour.join(" "), theme)]
+    .filter((part) => part !== undefined)
+    .join(" ");
+}
+
+function stylePropValue(
+  row: PropertyRow,
+  written: string | number,
+  theme: OsechiTheme,
+): string | undefined {
+  if (typeof written === "number") {
+    return cssValue({ kind: row.kind === "raw" ? "raw" : "length" }, written);
+  }
+  if (row.kind === "border") return borderOf(written, theme);
+  const keyword = row.keywords?.[written];
   return keyword === undefined ? cssValue(row, written) : `var(${keyword})`;
 }
 
-export function resolveStyleProps(props: StyleProps): Resolved {
+export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolved {
   const values = new Map<string, string>();
   for (const name of stylePropNames) {
     const canonical = canonicalOf(name);
     for (const [key, written] of keyedEntries(props[name], breakpoints)) {
-      const value = stylePropValue(stylePropTable[canonical], written);
+      const value = stylePropValue(stylePropTable[canonical], written, theme);
       if (value !== undefined) values.set(stylePropClass(canonical, key), value);
     }
   }
@@ -210,8 +251,8 @@ export function resolveStyleProps(props: StyleProps): Resolved {
   return { ...declared, mod: {} };
 }
 
-export function stylePropResolver(props: StyleProps): Resolver {
-  return { keys: stylePropKeys, resolved: createMemo(() => resolveStyleProps(props)) };
+export function stylePropResolver(props: StyleProps, theme: () => OsechiTheme): Resolver {
+  return { keys: stylePropKeys, resolved: createMemo(() => resolveStyleProps(props, theme())) };
 }
 
 export function eachValue<V extends string | number>(

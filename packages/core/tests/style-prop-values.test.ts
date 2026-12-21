@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test";
 import type { BoxProps } from "#/src/index.ts";
-import { render } from "#/tests/fixture-markup.ts";
-import { declarationsIn, rootElementOf, valuesOf } from "#/tests/markup.ts";
+import { render, renderUnderTheme } from "#/tests/fixture-markup.ts";
+import { declarationsIn, partElementOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
 function written(props: BoxProps): Record<string, string> {
   const root = rootElementOf(render("Box", props));
@@ -20,4 +20,58 @@ test.each([
 
 test("ff given a family that is no keyword writes the family as given", () => {
   expect(written({ ff: "Georgia, serif" })).toEqual({ "--sx-ff": "Georgia, serif" });
+});
+
+const brand = [
+  "#f0f4ff",
+  "#dbe4ff",
+  "#bac8ff",
+  "#91a7ff",
+  "#748ffc",
+  "#5c7cfa",
+  "#4c6ef5",
+  "#4263eb",
+  "#3b5bdb",
+  "#364fc7",
+];
+
+function writtenUnder(theme: object, props: BoxProps): Record<string, string> {
+  const root = partElementOf(renderUnderTheme("Box", theme, props), "osechi-Box-root");
+  return Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]));
+}
+
+test.each([
+  ["a unitless width is pixels in rem", "2 solid", "0.125rem solid"],
+  ["a width in pixels is written in rem", "1px solid", "0.0625rem solid"],
+  ["a width in rem stays as given", "1rem solid", "1rem solid"],
+  [
+    "a palette's shade reads its token",
+    "1px solid red.8",
+    "0.0625rem solid var(--osechi-color-red-8)",
+  ],
+  ["a palette reads its solid shade", "1px solid red", "0.0625rem solid var(--osechi-color-red-6)"],
+  ["a CSS colour stays as given", "1rem solid #000", "1rem solid #000"],
+  [
+    "a colour with spaces stays whole",
+    "1rem solid rgba(0, 0, 0, .12)",
+    "1rem solid rgba(0, 0, 0, .12)",
+  ],
+  [
+    "runs of spaces count as one",
+    "1px     solid    red   ",
+    "0.0625rem solid var(--osechi-color-red-6)",
+  ],
+  ["dimmed reads the muted token", "1px solid dimmed", "0.0625rem solid var(--osechi-color-muted)"],
+])("bd: %s", (_, bd, value) => {
+  expect(written({ bd })).toEqual({ "--sx-bd": value });
+});
+
+test("bd given a number writes it as pixels in rem", () => {
+  expect(written({ bd: 1 })).toEqual({ "--sx-bd": "0.0625rem" });
+});
+
+test("bd reads the shade of a palette the theme adds", () => {
+  expect(writtenUnder({ colors: { brand } }, { bd: "2px solid brand.3" })).toEqual({
+    "--sx-bd": "0.125rem solid var(--osechi-color-brand-3)",
+  });
 });

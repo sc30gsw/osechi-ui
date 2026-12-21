@@ -64,7 +64,7 @@ describe("a Box in the style props section", () => {
     expect(await variantOf(page, "Empty variant")).toBe("");
   });
 
-  test("resolves ff keywords, bd, a negative spacing key and dimmed through the theme", async ({
+  test("resolves ff keywords, bd with and without a width, a negative spacing key and dimmed through the theme", async ({
     browser,
     hydrated,
   }) => {
@@ -119,6 +119,23 @@ describe("a Box in the style props section", () => {
     await caption(browser, component, 'After: c="dimmed". The text takes the muted colour.');
     expect(await styleOf(page, "Dimmed text", ["color"])).toEqual({
       color: await tokenAs(page, "color", "var(--osechi-color-muted)"),
+    });
+
+    await caption(
+      browser,
+      component,
+      'After: bd="solid error" and a calc() padding. The border has no width given, takes the error colour, and the sides are padded by 24px.',
+    );
+    expect(
+      await styleOf(page, "Border with no width", [
+        "border-top-style",
+        "border-top-color",
+        "padding-left",
+      ]),
+    ).toEqual({
+      "border-top-style": "solid",
+      "border-top-color": await tokenAs(page, "color", "var(--osechi-color-error)"),
+      "padding-left": "24px",
     });
   });
 });

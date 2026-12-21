@@ -45,6 +45,9 @@ export function BoxSection() {
         <Box mt="-xs">Negative spacing margin</Box>
       </Box>
       <Box c="dimmed">Dimmed text</Box>
+      <Box bd="solid error" p="0 calc(10px * 2 + 4px)">
+        Border with no width
+      </Box>
     </Box>
   );
 }

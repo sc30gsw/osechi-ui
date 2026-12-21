@@ -35,11 +35,11 @@ const { salmon, olive } = testColours;
 const pixels = (rem: number) => `${rem * 16}px`;
 
 const steps = [
-  ["xs", pixels(34)],
+  ["xs", pixels(33.75)],
   ["sm", pixels(45)],
   ["md", pixels(60)],
-  ["lg", pixels(72)],
-  ["xl", pixels(84)],
+  ["lg", pixels(71.25)],
+  ["xl", pixels(82.5)],
 ] as const;
 
 const md = 992;

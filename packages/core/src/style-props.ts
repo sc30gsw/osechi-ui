@@ -33,7 +33,7 @@ import { blackOrWhiteText, colorValueOf, parseColor, perScheme } from "#/src/col
 import { getThemeColor } from "#/src/color-functions.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isPaletteOf } from "#/src/theme-palettes.ts";
-import { declarable } from "#/src/css-syntax.ts";
+import { declarable, mapWords } from "#/src/css-syntax.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const colorScale = "color" satisfies Scale;
@@ -196,14 +196,9 @@ const namedColours: Readonly<Record<string, string>> = {
   bright: perScheme(blackOrWhiteText("black"), blackOrWhiteText("white")),
 };
 
-function remOf(written: string): string {
-  if (written === "" || /^(?:calc|clamp)\(/.test(written) || written.includes("rgba(")) {
-    return written;
-  }
-  if (written.includes(",")) return written.split(",").map(remOf).join(",");
-  if (written.includes(" ")) return written.split(" ").map(remOf).join(" ");
-  const pixels = Number(written.replace("px", ""));
-  return Number.isNaN(pixels) ? written : `${pixels / pixelsPerRem}rem`;
+function pixelsInRem(word: string): string {
+  const pixels = Number(word.replace("px", ""));
+  return Number.isNaN(pixels) ? word : `${pixels / pixelsPerRem}rem`;
 }
 
 function negatedTokenOf(written: string): string | undefined {
@@ -225,7 +220,11 @@ function colourOf(written: string, theme: OsechiTheme): string {
 
 function borderOf(written: string, theme: OsechiTheme): string {
   const [width = "", style, ...colour] = written.split(" ").filter((part) => part.trim() !== "");
-  return [remOf(width), style, colour.length === 0 ? undefined : colourOf(colour.join(" "), theme)]
+  return [
+    pixelsInRem(width),
+    style,
+    colour.length === 0 ? undefined : colourOf(colour.join(" "), theme),
+  ]
     .filter((part) => part !== undefined)
     .join(" ");
 }
@@ -246,7 +245,7 @@ function stylePropValue(
   if (token !== undefined) return `var(${token})`;
   if (row.scale === colorScale) return colourOf(written, theme);
   const negated = row.scale === spacingScale ? negatedTokenOf(written) : undefined;
-  return negated ?? (row.kind === "length" ? remOf(written) : written);
+  return negated ?? (row.kind === "length" ? mapWords(written, pixelsInRem) : written);
 }
 
 export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolved {

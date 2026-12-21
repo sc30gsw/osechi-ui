@@ -123,6 +123,8 @@ test.each([
   ["w", "1rem", "1rem"],
   ["w", "50%", "50%"],
   ["w", "calc(100% - 10px)", "calc(100% - 10px)"],
+  ["p", "0 calc(10px * 2 + 4px)", "0rem calc(10px * 2 + 4px)"],
+  ["m", "min(10px, 2vw) 10px", "min(10px, 2vw) 0.625rem"],
   ["lts", "10px", "10px"],
   ["top", "10px", "10px"],
   ["lh", "12px", "12px"],

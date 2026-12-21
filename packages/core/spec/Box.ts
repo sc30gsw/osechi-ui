@@ -763,7 +763,7 @@ export const boxSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Box.style-props.font-sizes",
-      says: "fz given a key of the font size scale takes the theme's size for it, a number pixels, and a length in pixels or em as given",
+      says: "fz given a key of the font size scale takes the theme's size for it, a number pixels, a length in pixels its size written in rem, and a length in em as given",
       about: "every part",
       fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
       assert: ({ root, update }) => {
@@ -823,7 +823,7 @@ export const boxSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Box.style-props.radii",
-      says: "bdrs given a key of the radius scale takes the theme's radius for it, a number pixels, and a length in pixels or em as given",
+      says: "bdrs given a key of the radius scale takes the theme's radius for it, a number pixels, a length in pixels its size written in rem, and a length in em as given",
       about: "every part",
       fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
       assert: ({ root, update }) => {
@@ -868,7 +868,7 @@ export const boxSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Box.style-props.spacing-values",
-      says: "m given a number takes pixels, a negative and a fraction included, a key of the spacing scale the theme's spacing for it, a length as given, and an empty string nothing",
+      says: "m given a number takes pixels, a negative and a fraction included, a key of the spacing scale the theme's spacing for it, a length in pixels its size written in rem, a length in another unit as given, and an empty string nothing",
       about: "every part",
       fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
       assert: ({ root, update }) => {
@@ -898,7 +898,7 @@ export const boxSpec: FunctionSpec<typeof reference> = {
       fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
       assert: ({ root, update }) => {
         for (const key of scaleKeys) {
-          update({ m: `-${key}`, w: `-${key}` });
+          update({ m: `-${key}` });
           expect(computed(root, "margin-top"), `-${key}`).toBe(`-${themedScales.spacing[key]}`);
         }
       },

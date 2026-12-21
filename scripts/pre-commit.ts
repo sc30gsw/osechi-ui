@@ -32,7 +32,7 @@ export const commitSteps: readonly Step[] = [
     command: process.execPath,
     args: [join(repositoryRoot, "scripts/commit-rules.ts")],
     whenSlow:
-      "vp test --project rules gives each rules file's time; add the slow files to slowRuleFiles in scripts/commit-rules.ts.",
+      "vp test --project rules --reporter=default gives each rules file's time; add the slow files to slowRuleFiles in scripts/commit-rules.ts.",
   },
 ];
 

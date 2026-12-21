@@ -147,7 +147,7 @@ test(
 );
 
 test(
-  "where the ceiling stops the rules step, the refusal names slowRuleFiles and the command that times each rules file",
+  "where the ceiling stops the rules step, the refusal names slowRuleFiles and the command that times each rules file, with the reporter that prints those times in an agent's session too",
   { tags: ["rule:pre-commit-cheap-layers"] },
   async () => {
     const rules = commitSteps.find(({ name }) => name === "rules tests");
@@ -159,7 +159,7 @@ test(
 
     expect(status).toBe(1);
     expect(said).toContain("slowRuleFiles");
-    expect(said).toContain("vp test --project rules");
+    expect(said).toContain("vp test --project rules --reporter=default");
   },
 );
 

@@ -4,9 +4,11 @@ export type PullRequestTitle = {
   state: "open" | "closed";
   mergedAt: string | null;
   headSha?: string;
+  files?: readonly string[];
 };
 
 export const TITLE_SIMILARITY = 3 / 4;
+export const FILE_SIMILARITY = TITLE_SIMILARITY;
 
 const titleStopWords = new Set([
   "a",
@@ -106,4 +108,50 @@ export function duplicateTitleProblems(
   return [
     `Another non-merged pull request has a near-identical title (${names}). Update or reopen ${names} instead of opening a new pull request with a paraphrased title.`,
   ];
+}
+
+export function fileSimilarityOf(left: readonly string[], right: readonly string[]): number {
+  const a = new Set(left);
+  const b = new Set(right);
+  if (a.size === 0 || b.size === 0) return 0;
+  let shared = 0;
+  for (const path of a) if (b.has(path)) shared += 1;
+  return shared / (a.size + b.size - shared);
+}
+
+export function duplicateFileProblems(
+  files: readonly string[],
+  others: readonly PullRequestTitle[],
+  options: { except?: number },
+): string[] {
+  const candidates = others.filter(
+    (pull) =>
+      pull.state === "open" &&
+      pull.mergedAt === null &&
+      (options.except === undefined || pull.number !== options.except) &&
+      pull.files !== undefined,
+  );
+  const similar = candidates.filter(
+    (pull) => fileSimilarityOf(pull.files ?? [], files) >= FILE_SIMILARITY,
+  );
+  if (similar.length === 0) return [];
+  const names = named(similar);
+  return [
+    `Another open pull request has nearly the same changed files (${names}). Update or reopen ${names} instead of opening a new pull request that repeats that change. Close the open pull request first only when the owner asked for a new history.`,
+  ];
+}
+
+export function duplicatePullRequestProblems(
+  title: string,
+  others: readonly PullRequestTitle[],
+  options: {
+    except?: number;
+    includeClosedUnmerged: boolean;
+    head?: string;
+    files?: readonly string[];
+  },
+): string[] {
+  const titles = duplicateTitleProblems(title, others, options);
+  if (titles.length > 0 || options.files === undefined) return titles;
+  return duplicateFileProblems(options.files, others, { except: options.except });
 }

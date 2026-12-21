@@ -3,17 +3,35 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import {
+  FILE_SIMILARITY,
   TITLE_SIMILARITY,
+  duplicateFileProblems,
+  duplicatePullRequestProblems,
   duplicateTitleProblems,
+  fileSimilarityOf,
   titleSimilarityOf,
   type PullRequestTitle,
 } from "#/scripts/duplicate-pull-request-title.ts";
+import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
 import { callsOf } from "#/tests/support/shims.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const check = join(repositoryRoot, "scripts/check-duplicate-pull-request-title.ts");
 const pullsEndpoint = "repos/{owner}/{repo}/pulls?state=all&per_page=100";
+const filesEndpoint = (number: number) => `repos/{owner}/{repo}/pulls/${number}/files?per_page=100`;
+const pullRequestWorkflow = ".github/workflows/pull-request.yml";
+const duplicateCheck =
+  'node scripts/check-duplicate-pull-request-title.ts --title "$PULL_REQUEST_TITLE" --except "$PULL_REQUEST_NUMBER" --head "$PULL_REQUEST_HEAD"';
+const duplicateGateOptions = {
+  checkoutWith: { ref: "${{ github.event.pull_request.head.sha }}" },
+  env: {
+    GH_TOKEN: "${{ github.token }}",
+    PULL_REQUEST_TITLE: "${{ github.event.pull_request.title }}",
+    PULL_REQUEST_NUMBER: "${{ github.event.pull_request.number }}",
+    PULL_REQUEST_HEAD: "${{ github.event.pull_request.head.sha }}",
+  },
+};
 
 const newestReleasesTitle = "refactor(scripts): close the newest-releases follow-ups";
 const lintTitle = "feat(lint): refuse clock and random reads in render and augmentation of Solid";
@@ -23,6 +41,61 @@ const buttonBindTitle = "feat(core): bind Button's native root to the UI SDK but
 const buttonPutTitle = "feat(core): put Button's native root on the UI SDK button";
 const accordionTitle =
   "feat(core): add Accordion with Item, Control, Panel and Chevron, and remove Disclosure";
+const failsFirstVpTitle = "fix: run each fails-first commit with the vp it pins";
+const failsFirstPnpmTitle = "fix: install the pnpm each fails-first commit pins";
+const failsFirstFiles = [
+  "scripts/check-fails-first.ts",
+  "scripts/worktree-run.ts",
+  "tests/fails-first.test.ts",
+] as const;
+const when358OpenedBeside352: readonly PullRequestTitle[] = [
+  {
+    number: 358,
+    title: failsFirstPnpmTitle,
+    state: "open",
+    mergedAt: null,
+    files: failsFirstFiles,
+  },
+  {
+    number: 352,
+    title: failsFirstVpTitle,
+    state: "open",
+    mergedAt: null,
+    files: failsFirstFiles,
+  },
+];
+const after352ClosedUnmerged: readonly PullRequestTitle[] = [
+  {
+    number: 358,
+    title: failsFirstPnpmTitle,
+    state: "open",
+    mergedAt: null,
+    files: failsFirstFiles,
+  },
+  {
+    number: 352,
+    title: failsFirstVpTitle,
+    state: "closed",
+    mergedAt: null,
+    files: failsFirstFiles,
+  },
+];
+const after220MergedIntoNonDefault: readonly PullRequestTitle[] = [
+  {
+    number: 223,
+    title: "feat(core): stop setting the page font and give the library's own text the font token",
+    state: "open",
+    mergedAt: null,
+    files: ["packages/core/src/Button.tsx"],
+  },
+  {
+    number: 220,
+    title: "feat(core): stop setting the page font and give the library's own text the font token",
+    state: "closed",
+    mergedAt: "2026-12-14T10:35:50Z",
+    files: ["packages/core/src/Button.tsx"],
+  },
+];
 const breakingGiveTitle = "feat(core)!: give the colour-scheme manager one subscription contract";
 const useSubscriptionTitle =
   "feat(core): use one subscription contract for the colour-scheme manager";
@@ -235,9 +308,87 @@ describe("duplicateTitleProblems", () => {
   );
 });
 
-const ghStandIn = (answer: string, log: string) => `#!/usr/bin/env node
+describe("duplicateFileProblems", () => {
+  test(
+    "fails on the #352/#358 files as they stood on 2026-12-20, when both were open and the titles shared too few tokens for the title check",
+    { tags: ["rule:pull-request-files-one-open"] },
+    () => {
+      expect(titleSimilarityOf(failsFirstVpTitle, failsFirstPnpmTitle)).toBeLessThan(
+        TITLE_SIMILARITY,
+      );
+      expect(fileSimilarityOf(failsFirstFiles, failsFirstFiles)).toBe(1);
+      expect(
+        duplicateTitleProblems(failsFirstPnpmTitle, when358OpenedBeside352, {
+          except: 358,
+          includeClosedUnmerged: false,
+        }),
+      ).toEqual([]);
+      expect(
+        duplicateFileProblems(failsFirstFiles, when358OpenedBeside352, { except: 358 }),
+      ).toEqual([expect.stringMatching(/changed files.*#352/)]);
+      expect(
+        duplicatePullRequestProblems(failsFirstPnpmTitle, when358OpenedBeside352, {
+          except: 358,
+          includeClosedUnmerged: false,
+          files: failsFirstFiles,
+        }),
+      ).toEqual([expect.stringMatching(/changed files.*#352/)]);
+    },
+  );
+
+  test(
+    "a closed unmerged twin with the same files does not block, so a remake after closing the old pull request still opens, and a merged twin into a non-default branch does not block the remake onto main",
+    { tags: ["rule:pull-request-files-one-open"] },
+    () => {
+      expect(
+        duplicateFileProblems(failsFirstFiles, after352ClosedUnmerged, { except: 358 }),
+      ).toEqual([]);
+      expect(
+        duplicatePullRequestProblems(failsFirstPnpmTitle, after352ClosedUnmerged, {
+          except: 358,
+          includeClosedUnmerged: false,
+          files: failsFirstFiles,
+        }),
+      ).toEqual([]);
+      expect(
+        duplicateFileProblems(["packages/core/src/Button.tsx"], after220MergedIntoNonDefault, {
+          except: 223,
+        }),
+      ).toEqual([]);
+    },
+  );
+
+  test(
+    "empty file sets and a share below three quarters pass, and a title collision is reported before a file collision",
+    { tags: ["rule:pull-request-files-one-open"] },
+    () => {
+      expect(fileSimilarityOf([], failsFirstFiles)).toBe(0);
+      expect(
+        fileSimilarityOf(failsFirstFiles, [...failsFirstFiles, "scripts/other.ts", "README.md"]),
+      ).toBeLessThan(FILE_SIMILARITY);
+      expect(duplicateFileProblems([], when358OpenedBeside352, { except: 358 })).toEqual([]);
+      expect(
+        duplicatePullRequestProblems(lintTitle, when168OpenedBeside167, {
+          except: 168,
+          includeClosedUnmerged: false,
+          files: failsFirstFiles,
+        }),
+      ).toEqual([expect.stringContaining("#167")]);
+    },
+  );
+});
+
+const ghStandIn = (answer: string, log: string, files: string) => `#!/usr/bin/env node
 const { appendFileSync, readFileSync } = require("node:fs");
-appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(" ") + "\\n");
+const args = process.argv.slice(2).join(" ");
+appendFileSync(${JSON.stringify(log)}, args + "\\n");
+const filesMatch = /pulls\\/(\\d+)\\/files/.exec(args);
+if (filesMatch !== null) {
+  const listed = JSON.parse(readFileSync(${JSON.stringify(files)}, "utf8"));
+  const names = listed[filesMatch[1]] ?? [];
+  process.stdout.write(JSON.stringify([names.map((filename) => ({ filename }))]));
+  process.exit(0);
+}
 const answer = readFileSync(${JSON.stringify(answer)}, "utf8");
 if (answer === "fail") {
   process.stderr.write("HTTP 404: Not Found");
@@ -249,20 +400,32 @@ process.stdout.write(answer);
 async function withGhStandIn<T>(
   answer: string,
   use: (env: NodeJS.ProcessEnv, gh: string) => T | Promise<T>,
+  filesByNumber: Record<string, readonly string[]> = {},
 ): Promise<T> {
-  return inTemporaryTree({ answer, "bin/.keep": "" }, (root) => {
-    const gh = join(root, "bin/gh");
-    writeFileSync(gh, ghStandIn(join(root, "answer"), `${gh}.calls`));
-    chmodSync(gh, 0o755);
-    return use({ ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` }, gh);
-  });
+  return inTemporaryTree(
+    { answer, "bin/.keep": "", files: JSON.stringify(filesByNumber) },
+    (root) => {
+      const gh = join(root, "bin/gh");
+      writeFileSync(gh, ghStandIn(join(root, "answer"), `${gh}.calls`, join(root, "files")));
+      chmodSync(gh, 0o755);
+      return use({ ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` }, gh);
+    },
+  );
 }
 
-async function checked(answer: string, args: string[]) {
-  return withGhStandIn(answer, (env, gh) => ({
-    ...spawnSync(process.execPath, [check, ...args], { encoding: "utf8", env }),
-    calls: callsOf(gh),
-  }));
+async function checked(
+  answer: string,
+  args: string[],
+  filesByNumber: Record<string, readonly string[]> = {},
+) {
+  return withGhStandIn(
+    answer,
+    (env, gh) => ({
+      ...spawnSync(process.execPath, [check, ...args], { encoding: "utf8", env }),
+      calls: callsOf(gh),
+    }),
+    filesByNumber,
+  );
 }
 
 describe("the duplicate pull request title check", () => {
@@ -297,7 +460,7 @@ describe("the duplicate pull request title check", () => {
 
       expect(alone.status).toBe(0);
       expect(alone.stdout).toBe(
-        "No other non-merged pull request has this title or a near-identical one.\n",
+        "No other open pull request has this title, a near-identical one, or nearly the same changed files.\n",
       );
       expect(beside.status).toBe(1);
       expect(beside.stderr).toContain("#167");
@@ -326,7 +489,7 @@ describe("the duplicate pull request title check", () => {
 
       expect(run.status).toBe(0);
       expect(run.stdout).toBe(
-        "No other non-merged pull request has this title or a near-identical one.\n",
+        "No other open pull request has this title, a near-identical one, or nearly the same changed files.\n",
       );
     },
   );
@@ -393,6 +556,44 @@ describe("the duplicate pull request title check", () => {
     },
   );
 
+  test(
+    "with --except, fails on the #352 files while #352 is open, as #358 was opened, and reads each open pull request's files",
+    { tags: ["rule:pull-request-files-one-open"] },
+    async () => {
+      const files = { "352": failsFirstFiles, "358": failsFirstFiles };
+      const run = await checked(
+        slurped(when358OpenedBeside352),
+        ["--title", failsFirstPnpmTitle, "--except", "358"],
+        files,
+      );
+
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain("#352");
+      expect(run.stderr).toContain("changed files");
+      expect(run.calls).toEqual([
+        `api --paginate --slurp ${pullsEndpoint}`,
+        `api --paginate --slurp ${filesEndpoint(358)}`,
+        `api --paginate --slurp ${filesEndpoint(352)}`,
+      ]);
+    },
+  );
+
+  test(
+    "with --except, passes when the only twin with the same files is closed unmerged, and does not read files when no other pull request is open",
+    { tags: ["rule:pull-request-files-one-open"] },
+    async () => {
+      const run = await checked(slurped(after352ClosedUnmerged), [
+        "--title",
+        failsFirstPnpmTitle,
+        "--except",
+        "358",
+      ]);
+
+      expect(run.status).toBe(0);
+      expect(run.calls).toEqual([`api --paginate --slurp ${pullsEndpoint}`]);
+    },
+  );
+
   test.each([
     { case: "no title", args: [], message: "usage:" },
     { case: "a blank title", args: ["--title", "  "], message: "usage:" },
@@ -425,3 +626,18 @@ describe("the duplicate pull request title check", () => {
     expect(run.stderr).toContain(message);
   });
 });
+
+test(
+  `on every pull request, the duplicate job of ${pullRequestWorkflow} is a read-only gate job running ${duplicateCheck} with --except`,
+  { tags: ["rule:pull-request-files-one-open"] },
+  () => {
+    expect(
+      gateJobProblems(
+        workflowAt(pullRequestWorkflow),
+        "duplicate",
+        duplicateCheck,
+        duplicateGateOptions,
+      ),
+    ).toEqual([]);
+  },
+);

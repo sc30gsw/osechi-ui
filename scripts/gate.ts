@@ -8,6 +8,7 @@ type RequiredCheck = { name: string; workflow: string; requiredByRuleset?: true 
 export const requiredChecks: readonly RequiredCheck[] = [
   { name: "verify", workflow: ".github/workflows/ci.yml", requiredByRuleset: true },
   { name: "fails-first", workflow: ".github/workflows/fails-first.yml", requiredByRuleset: true },
+  { name: "duplicate", workflow: ".github/workflows/pull-request.yml" },
   { name: "fallow", workflow: ".github/workflows/pull-request.yml" },
   { name: "fixes-carry-tests", workflow: ".github/workflows/pull-request.yml" },
   {

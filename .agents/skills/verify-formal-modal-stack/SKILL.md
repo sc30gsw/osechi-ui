@@ -20,7 +20,7 @@ The Modals that name themselves with `stackId` inside one `Modal.Stack` form an 
 | `packages/core/src/modal-stack-provider.tsx`: `ModalStack`, `packages/core/src/modal-stack-context.ts`: `ModalStackContext`, `packages/core/src/create-modals-stack.ts`: `createModalsStack` | `Modal.Stack` keeps its order with `stackAfter` and answers whether a Modal is covered with `isCovered`, and gives both to its Modals through `ModalStackContext`. `createModalsStack` opens and closes the Modals it names. Only the page replay covers them. |
 | `formal/modal-stack` | The model `ModalStack.tla` with its `.cfg`, its chart setup `ModalStack.chart.ts` and its view `ModalStack.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 16. |
-| `apps/playground/src/sections/modal-stack-setups.ts`, `apps/playground/src/sections/ModalStackSection.tsx`, `apps/playground/tests/modal-stack.model.e2e.ts`, `apps/playground/tests/support/graph-replay.ts` | The page replay: every step of the graph from the empty stack, against the built playground. |
+| `apps/playground/src/sections/modal-stack-setups.ts`, `apps/playground/src/sections/ModalStackSection.tsx`, `apps/playground/tests/modal-stack.model.e2e.ts`, `apps/playground/tests/support/graph-replay.ts`, `apps/playground/tests/support/late-read.ts` | The page replay: every step of the graph from the empty stack, against the built playground. `late-read.ts` gives the poll of the stack's order 1 s and then waits for a first read still in flight. |
 
 ## Run it
 

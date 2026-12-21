@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vite-plus/test";
 import {
   expectReadToEqual,
@@ -128,28 +128,60 @@ test(
 
 const overTheCut = 1_500;
 
-test("a first read slower than the poll's cut passes when it returns what was expected", async () => {
-  await expectReadToEqual(() => after(overTheCut, "snapshot"), "snapshot");
-});
+test(
+  "a first read slower than the poll's cut passes when it returns what was expected",
+  { tags: ["rule:replay-poll-waits-late-read"] },
+  async () => {
+    await expectReadToEqual(() => after(overTheCut, "snapshot"), "snapshot");
+  },
+);
 
-test("a first read slower than the poll's cut fails when it returns something else", async () => {
-  await expect(expectReadToEqual(() => after(overTheCut, "late"), "snapshot")).rejects.toThrow(
-    /late/,
-  );
-});
+test(
+  "a first read slower than the poll's cut fails when it returns something else",
+  { tags: ["rule:replay-poll-waits-late-read"] },
+  async () => {
+    await expect(expectReadToEqual(() => after(overTheCut, "late"), "snapshot")).rejects.toThrow(
+      /late/,
+    );
+  },
+);
 
-test("a read that completed and disagreed is judged by the poll, with no wait", async () => {
-  let reads = 0;
-  await expect(
-    expectReadToEqual(() => {
-      reads += 1;
-      return after(reads === 1 ? 10 : lateReadWait * 10, "wrong");
-    }, "snapshot"),
-  ).rejects.toThrow("timed out after 1000 ms");
-});
+test(
+  "a read that completed and disagreed is judged by the poll, with no wait",
+  { tags: ["rule:replay-poll-waits-late-read"] },
+  async () => {
+    let reads = 0;
+    await expect(
+      expectReadToEqual(() => {
+        reads += 1;
+        return after(reads === 1 ? 10 : lateReadWait * 10, "wrong");
+      }, "snapshot"),
+    ).rejects.toThrow("timed out after 1000 ms");
+  },
+);
 
-test("a read that never returns fails with the poll's own error", async () => {
-  await expect(expectReadToEqual(() => new Promise<string>(() => {}), "snapshot")).rejects.toThrow(
-    "no read completed",
-  );
-});
+test(
+  "a read that never returns fails with the poll's own error",
+  { tags: ["rule:replay-poll-waits-late-read"] },
+  async () => {
+    await expect(
+      expectReadToEqual(() => new Promise<string>(() => {}), "snapshot"),
+    ).rejects.toThrow("no read completed");
+  },
+);
+
+test(
+  "only the helper and the generated check of Tabs give a poll a budget of one second",
+  { tags: ["rule:replay-poll-waits-late-read"] },
+  () => {
+    const tests = new URL("./", import.meta.url);
+    const budgets = readdirSync(tests, { encoding: "utf8", recursive: true })
+      .filter((file) => file.endsWith(".ts"))
+      .flatMap((file) =>
+        (readFileSync(new URL(file, tests), "utf8").match(/timeout:\s*1_?000\b/g) ?? []).map(
+          () => file,
+        ),
+      );
+    expect(budgets.toSorted()).toEqual(["support/late-read.ts", "tabs-protocol.e2e.ts"]);
+  },
+);

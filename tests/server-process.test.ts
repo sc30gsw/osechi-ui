@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { startServer } from "#/tests/support/server-process.ts";
+import { answers, startServer } from "#/tests/support/server-process.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
 const ignoresSigterm = [
@@ -27,14 +27,6 @@ const breaksOffItsPage = [
 ].join("\n");
 const startupTimeoutAndMargin = 30_000;
 const gracePeriodAndMargin = 10_000;
-
-async function answers(url: string): Promise<boolean> {
-  try {
-    return (await fetch(url)).ok;
-  } catch {
-    return false;
-  }
-}
 
 test(
   "stopping a server that ignores SIGTERM kills it once the grace period is over",

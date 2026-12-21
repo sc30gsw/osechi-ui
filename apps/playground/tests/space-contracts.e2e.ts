@@ -26,6 +26,9 @@ describe("a Space in a column too short for it", () => {
   }) => {
     await focusOn(browser, spaceSectionId, component);
     const page = playwrightPage(hydrated);
+    await inSection(page, spaceSectionId)
+      .getByText("A short column holding a space", { exact: true })
+      .evaluate((node) => node.scrollIntoView({ block: "center" }));
     const column = await spaceUnder(page, "A short column holding a space").evaluate(
       (node) => node.parentElement?.getBoundingClientRect().height ?? 0,
     );

@@ -1,44 +1,87 @@
+import { createEffect } from "solid-js";
 import { expect } from "vite-plus/test";
-import type { PrimitiveEntry } from "#/spec/format.ts";
-import type { CollapseOptions, CollapseReturn } from "#/src/types.ts";
+import type { PrimitiveBrowserEnv, PrimitiveEntry } from "#/spec/format.ts";
+import type { CollapseOptions, CollapsePropsInput, CollapseReturn } from "#/src/types.ts";
 
 type Maker = (options: CollapseOptions) => CollapseReturn;
 
-export function nextFrames(count = 2): Promise<void> {
-  return new Promise((resolve) => {
-    const step = (remaining: number) => {
-      if (remaining <= 0) {
-        resolve();
-        return;
-      }
-      requestAnimationFrame(() => step(remaining - 1));
-    };
-    step(count);
+type Axis = "height" | "width";
+type Placed = { axis: Axis; size?: number; input?: CollapsePropsInput };
+
+const contentSize = 120;
+
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+function attachPanel(
+  make: Maker,
+  options: CollapseOptions,
+  mount: PrimitiveBrowserEnv["mount"],
+  { axis, size = contentSize, input }: Placed,
+): { collapse: CollapseReturn; panel: HTMLElement } {
+  const panel = document.createElement("div");
+  const content = document.createElement("div");
+  content.style.cssText = `width: ${contentSize}px; height: ${contentSize}px;`;
+  content.style[axis] = `${size}px`;
+  panel.append(content);
+  document.body.append(panel);
+  const { collapse } = mount(() => {
+    const created = make(options);
+    createEffect(
+      () => created.getCollapseProps(input),
+      ({ ref, style }) => {
+        ref(panel);
+        panel.removeAttribute("style");
+        for (const [name, value] of Object.entries(style)) {
+          panel.style.setProperty(name, String(value));
+        }
+      },
+    );
+    return { collapse: created };
   });
+  panel.addEventListener("transitionend", collapse.getCollapseProps(input).onTransitionEnd);
+  return { collapse, panel };
 }
 
-export function attachPanel(
-  maker: Maker,
-  options: CollapseOptions,
-  mount: <T>(setup: () => T) => T,
-  size: { axis: "height" | "width"; value?: number },
-): { collapse: CollapseReturn; element: HTMLDivElement } {
-  const element = document.createElement("div");
-  if (size.value !== undefined) {
-    Object.defineProperty(element, size.axis === "height" ? "scrollHeight" : "scrollWidth", {
-      configurable: true,
-      get: () => size.value,
-    });
-  }
-  document.body.append(element);
-  const collapse = mount(() => maker(options));
-  collapse.getCollapseProps().ref(element);
-  return { collapse, element };
+function togglePanel(
+  make: Maker,
+  initially: boolean,
+  options: Omit<CollapseOptions, "expanded" | "onTransitionEnd">,
+  { mount, flush, createSignal }: Pick<PrimitiveBrowserEnv, "mount" | "flush" | "createSignal">,
+  placed: Placed,
+) {
+  const ends: string[] = [];
+  const [expanded, setExpanded] = createSignal(initially);
+  const { collapse, panel } = attachPanel(
+    make,
+    { ...options, expanded, onTransitionEnd: () => ends.push(collapse.state()) },
+    mount,
+    placed,
+  );
+  const toggle = (next: boolean) => {
+    setExpanded(next);
+    flush();
+  };
+  return { collapse, panel, ends, toggle };
+}
+
+async function runningTransition(
+  panel: HTMLElement,
+  axis: Axis,
+  engineWait: { readonly timeout: number },
+): Promise<Animation> {
+  const running = () =>
+    panel
+      .getAnimations()
+      .find((item) => "transitionProperty" in item && item.transitionProperty === axis);
+  await expect.poll(running, engineWait).toBeDefined();
+  const transition = running();
+  if (transition === undefined) throw new Error(`No ${axis} transition runs.`);
+  return transition;
 }
 
 export function collapseSpecEntries(
   prefix: string,
-  axis: "height" | "width",
+  axis: Axis,
   pick: (library: { createCollapse: Maker; createHorizontalCollapse: Maker }) => Maker,
 ): readonly PrimitiveEntry[] {
   return [
@@ -52,14 +95,14 @@ export function collapseSpecEntries(
         const open = mount(() => make({ expanded: true }));
         const openProps = open.getCollapseProps();
         expect(open.state()).toBe("entered");
-        expect(openProps["aria-hidden"]).toBe(false);
+        expect(openProps["aria-hidden"]).toBe("false");
         expect(openProps.inert).toBe(false);
         expect(openProps.style[axis]).toBeUndefined();
         unmount();
         const closed = mount(() => make({ expanded: false }));
         const closedProps = closed.getCollapseProps();
         expect(closed.state()).toBe("exited");
-        expect(closedProps["aria-hidden"]).toBe(true);
+        expect(closedProps["aria-hidden"]).toBe("true");
         expect(closedProps.inert).toBe(true);
         expect(closedProps.style[axis]).toBe(0);
         expect(closedProps.style.display).toBe("none");
@@ -77,24 +120,23 @@ export function collapseSpecEntries(
         const make = pick(library);
         const calls: number[] = [];
         const [expanded, setExpanded] = createSignal(false);
-        const { collapse } = {
-          collapse: mount(() => make({ expanded, onTransitionStart: () => calls.push(1) })),
-        };
+        attachPanel(make, { expanded, onTransitionStart: () => calls.push(1) }, mount, { axis });
         expect(calls).toEqual([]);
-        const el = document.createElement("div");
-        collapse.getCollapseProps().ref(el);
         setExpanded(true);
         flush();
         expect(calls).toHaveLength(1);
         unmount();
         const zeroCalls: number[] = [];
         const [zeroExpanded, setZeroExpanded] = createSignal(false);
-        mount(() =>
-          make({
+        attachPanel(
+          make,
+          {
             expanded: zeroExpanded,
             transitionDuration: 0,
             onTransitionStart: () => zeroCalls.push(1),
-          }),
+          },
+          mount,
+          { axis },
         );
         setZeroExpanded(true);
         flush();
@@ -106,73 +148,121 @@ export function collapseSpecEntries(
       says: "settles into entered or exited immediately and fires onTransitionEnd when element size is 0",
       status: "holds",
       env: "browser",
-      check: async ({ library, mount, flush, createSignal }) => {
-        const make = pick(library);
-        const ends: string[] = [];
-        const [expanded, setExpanded] = createSignal(false);
-        const { collapse } = attachPanel(
-          make,
-          { expanded, transitionDuration: 200, onTransitionEnd: () => ends.push(collapse.state()) },
-          mount,
-          { axis, value: 0 },
+      check: async (env) => {
+        const { library, engineWait } = env;
+        const { panel, ends, toggle } = togglePanel(
+          pick(library),
+          false,
+          { transitionDuration: 200 },
+          env,
+          { axis, size: 0, input: { style: { width: "fit-content" } } },
         );
-        setExpanded(true);
-        flush();
-        await nextFrames(3);
-        expect(collapse.state()).toBe("entered");
-        expect(collapse.getCollapseProps().style[axis]).toBeUndefined();
-        setExpanded(false);
-        flush();
-        await nextFrames(3);
-        expect(collapse.state()).toBe("exited");
-        expect(collapse.getCollapseProps().style[axis]).toBe(0);
-        expect(ends).toEqual(["entered", "exited"]);
+        toggle(true);
+        await expect.poll(() => ends, engineWait).toEqual(["entered"]);
+        expect(panel.style.display).toBe("");
+        toggle(false);
+        await expect.poll(() => ends, engineWait).toEqual(["entered", "exited"]);
+        expect(panel.style.display).toBe("none");
       },
     },
     {
       id: `${prefix}.transition.measured-and-transitionend`,
-      says: "measures positive content size, applies axis transition style, and settles on matching transitionend",
+      says: "moves the size between 0 and the measured content size with a CSS transition, both ways, and settles on its transitionend",
       status: "holds",
       env: "browser",
-      check: async ({ library, mount, flush, createSignal }) => {
-        const make = pick(library);
-        const ends: number[] = [];
-        const [expanded, setExpanded] = createSignal(false);
-        const { collapse, element } = attachPanel(
-          make,
-          {
-            expanded,
-            transitionDuration: 180,
-            transitionTimingFunction: "linear",
-            onTransitionEnd: () => ends.push(1),
-          },
-          mount,
-          { axis, value: 120 },
+      check: async (env) => {
+        const { library, flush, engineWait } = env;
+        const { collapse, panel, ends, toggle } = togglePanel(
+          pick(library),
+          false,
+          { transitionDuration: 5000, transitionTimingFunction: "linear" },
+          env,
+          { axis },
         );
-        setExpanded(true);
-        flush();
-        await nextFrames(3);
-        const expanding = collapse.getCollapseProps();
+        toggle(true);
+        const opening = await runningTransition(panel, axis, engineWait);
         expect(collapse.state()).toBe("entering");
-        expect(expanding.style[axis]).toBe("120px");
-        expect(String(expanding.style.transition)).toContain(`${axis} 180ms linear`);
+        expect(panel.style[axis]).toBe(`${contentSize}px`);
+        expect(panel.style.transition).toContain(`${axis} 5000ms linear`);
+        expect([panel.style.boxSizing, panel.style.willChange]).toEqual(["border-box", axis]);
         const otherAxis = axis === "height" ? "width" : "height";
-        const ignored = new Event("transitionend") as TransitionEvent;
-        Object.defineProperties(ignored, {
-          target: { value: element },
-          propertyName: { value: otherAxis },
-        });
-        expanding.onTransitionEnd(ignored);
-        expect(collapse.state()).toBe("entering");
-        const matched = new Event("transitionend") as TransitionEvent;
-        Object.defineProperties(matched, {
-          target: { value: element },
-          propertyName: { value: axis },
-        });
-        expanding.onTransitionEnd(matched);
-        expect(collapse.state()).toBe("entered");
-        expect(collapse.getCollapseProps().style[axis]).toBeUndefined();
-        expect(ends).toHaveLength(1);
+        panel.dispatchEvent(new TransitionEvent("transitionend", { propertyName: otherAxis }));
+        flush();
+        expect(ends).toEqual([]);
+        opening.finish();
+        await expect.poll(() => ends, engineWait).toEqual(["entered"]);
+        expect(panel.style[axis]).toBe("");
+        toggle(false);
+        const closing = await runningTransition(panel, axis, engineWait);
+        expect([collapse.state(), panel.style.display]).toEqual(["exiting", ""]);
+        closing.finish();
+        await expect.poll(() => ends, engineWait).toEqual(["entered", "exited"]);
+        expect(panel.style.display).toBe("none");
+      },
+    },
+    {
+      id: `${prefix}.transition.settles-without-css-transition`,
+      says: "settles and calls onTransitionEnd once when no transition runs: with a transitionDuration of 0, and when the size it writes starts none",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { engineWait, unmount } = env;
+        for (const { transitionDuration, toggles, settled } of [
+          { transitionDuration: 0, toggles: [true], settled: "entered" },
+          { transitionDuration: 0, toggles: [true, false], settled: "exited" },
+          { transitionDuration: 200, toggles: [true, false], settled: "exited" },
+          { transitionDuration: 200, toggles: [false, true], settled: "entered" },
+        ]) {
+          const { panel, ends, toggle } = togglePanel(
+            pick(env.library),
+            toggles[0] === false,
+            { transitionDuration },
+            env,
+            { axis },
+          );
+          for (const next of toggles) toggle(next);
+          await expect.poll(() => ends, engineWait).toEqual([settled]);
+          expect(panel.style.transition).toBe("");
+          unmount();
+        }
+      },
+    },
+    {
+      id: `${prefix}.rest.live-keep-mounted`,
+      says: "a panel at rest in exited follows keepMounted as it changes",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { library, createSignal, flush, engineWait } = env;
+        const [keepMounted, setKeepMounted] = createSignal(false);
+        const { panel, ends, toggle } = togglePanel(
+          pick(library),
+          true,
+          { keepMounted, transitionDuration: 0 },
+          env,
+          { axis },
+        );
+        toggle(false);
+        await expect.poll(() => ends, engineWait).toEqual(["exited"]);
+        expect(panel.style.display).toBe("none");
+        setKeepMounted(true);
+        flush();
+        expect([panel.style.display, panel.style[axis]]).toEqual(["", "0px"]);
+      },
+    },
+    {
+      id: `${prefix}.props.consumer-ref-once`,
+      says: "calls the consumer's ref once for the element, however often its props are read again",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount }) => {
+        const refs: HTMLElement[] = [];
+        const read = { ref: (element: HTMLElement) => refs.push(element) };
+        const collapse = mount(() => pick(library)({ expanded: true }));
+        const first = document.createElement("div");
+        const second = document.createElement("div");
+        for (const element of [first, first, second]) collapse.getCollapseProps(read).ref(element);
+        expect(refs).toEqual([first, second]);
       },
     },
     {
@@ -180,28 +270,19 @@ export function collapseSpecEntries(
       says: "ignores frames superseded by a newer toggle or aborted by owner disposal",
       status: "holds",
       env: "browser",
-      check: async ({ library, mount, flush, unmount, createSignal }) => {
-        const make = pick(library);
-        const ends: number[] = [];
-        const [expanded, setExpanded] = createSignal(false);
-        const { collapse } = attachPanel(
-          make,
-          { expanded, transitionDuration: 200, onTransitionEnd: () => ends.push(1) },
-          mount,
-          { axis, value: 0 },
-        );
-        setExpanded(true);
-        flush();
-        setExpanded(false);
-        flush();
-        await nextFrames(3);
-        expect(collapse.state()).toBe("exited");
-        expect(ends).toHaveLength(1);
-        setExpanded(true);
-        flush();
+      check: async (env) => {
+        const { library, unmount, engineWait } = env;
+        const { ends, toggle } = togglePanel(pick(library), false, { transitionDuration: 0 }, env, {
+          axis,
+        });
+        toggle(true);
+        toggle(false);
+        await expect.poll(() => ends, engineWait).toEqual(["exited"]);
+        toggle(true);
         unmount();
-        await nextFrames(3);
-        expect(ends).toHaveLength(1);
+        await nextFrame();
+        await nextFrame();
+        expect(ends).toEqual(["exited"]);
       },
     },
     {
@@ -211,7 +292,7 @@ export function collapseSpecEntries(
       env: "server",
       check: ({ library, render, browserResourcesReadDuring }) => {
         const make = pick(library);
-        const result = { state: "", hidden: false, hasProps: false };
+        const result = { state: "", hidden: "", hasProps: false };
         const touched = browserResourcesReadDuring(() => {
           render(() => {
             const collapse = make({ expanded: false });
@@ -223,7 +304,7 @@ export function collapseSpecEntries(
           });
         });
         expect(touched).toEqual([]);
-        expect(result).toEqual({ state: "exited", hidden: true, hasProps: true });
+        expect(result).toEqual({ state: "exited", hidden: "true", hasProps: true });
       },
     },
   ];

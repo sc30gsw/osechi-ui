@@ -1,182 +1,166 @@
-import { type Accessor, createEffect, createSignal, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, onFlush, untrack } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import { viewOf } from "#/src/internal-node.ts";
 import type { CollapseOptions, CollapseReturn, CollapseState, CollapseStyle } from "#/src/types.ts";
 
 type CollapseAxis = "height" | "width";
+type Settled = Extract<CollapseState, "entered" | "exited">;
+type Stage =
+  | { state: Settled; styles?: CollapseStyle }
+  | { state: Exclude<CollapseState, Settled>; styles: CollapseStyle };
 
 function autoDuration(size: number): number {
-  if (size <= 0) return 0;
   const constant = size / 36;
   return Math.round((4 + 15 * constant ** 0.25 + constant / 5) * 10);
 }
 
-function measure(element: HTMLElement | undefined, axis: CollapseAxis): number {
-  if (element === undefined) return 0;
+function measure(element: HTMLElement, axis: CollapseAxis): number {
   return axis === "height" ? element.scrollHeight : element.scrollWidth;
 }
 
-function collapsedStyles(axis: CollapseAxis, keepMounted: boolean): CollapseStyle {
-  return {
-    [axis]: 0,
-    overflow: "hidden",
-    ...(keepMounted ? {} : { display: "none" }),
-  };
+function sized(axis: CollapseAxis, pixels: number): CollapseStyle {
+  const size = pixels === 0 ? 0 : `${pixels}px`;
+  return axis === "height" ? { height: size } : { width: size };
 }
 
-function transitionStyle(
-  axis: CollapseAxis,
-  size: number,
-  duration: number | undefined,
-  timing: string,
-): CollapseStyle {
-  return {
-    transition: `${axis} ${duration ?? autoDuration(size)}ms ${timing}, opacity ${duration ?? autoDuration(size)}ms ${timing}`,
-  };
+function transitionStyle(axis: CollapseAxis, duration: number, timing: string): CollapseStyle {
+  return { transition: `${axis} ${duration}ms ${timing}, opacity ${duration}ms ${timing}` };
 }
 
-function baseStyles(axis: CollapseAxis, expanded: boolean, keepMounted: boolean): CollapseStyle {
-  return expanded ? {} : collapsedStyles(axis, keepMounted);
+function isTransitioning(element: HTMLElement, axis: CollapseAxis): boolean {
+  if (typeof element.getAnimations !== "function") return true;
+  return element
+    .getAnimations()
+    .some(
+      (animation) => "transitionProperty" in animation && animation.transitionProperty === axis,
+    );
 }
 
 export function createCollapseAxis(axis: CollapseAxis, options: CollapseOptions): CollapseReturn {
-  const elementRef: { current: HTMLElement | undefined } = { current: undefined };
-  const transition = { id: 0 };
+  const panel: { element?: HTMLElement } = {};
+  const frame: { cancel?: () => void } = {};
+  const [stage, setStage] = createSignal<Stage>({
+    state: untrack(() => access(options.expanded)) ? "entered" : "exited",
+  });
 
-  const [overrideState, setState] = createSignal<CollapseState | undefined>(undefined);
-  const [overrideStyles, setStyles] = createSignal<CollapseStyle | undefined>(undefined);
+  const stylesOf = (current: Stage): CollapseStyle => {
+    if (current.styles !== undefined) return current.styles;
+    if (current.state === "entered") return {};
+    const hidden: CollapseStyle = access(options.keepMounted) ? {} : { display: "none" };
+    return { ...sized(axis, 0), overflow: "hidden", ...hidden };
+  };
 
-  const state: Accessor<CollapseState> = () =>
-    overrideState() ?? (access(options.expanded) ? "entered" : "exited");
-  const styles = (): CollapseStyle =>
-    overrideStyles() ??
-    baseStyles(axis, access(options.expanded), access(options.keepMounted) ?? false);
+  const restyle = (state: CollapseState, patch: CollapseStyle) => {
+    setStage((previous) => ({ state, styles: { ...stylesOf(previous), ...patch } }));
+  };
 
-  const mergeStyles = (patch: CollapseStyle) => {
-    setStyles((previous) => ({
-      ...(previous ??
-        baseStyles(
-          axis,
-          untrack(() => access(options.expanded)),
-          untrack(() => access(options.keepMounted)) ?? false,
-        )),
-      ...patch,
-    }));
+  const ended = () => onFlush(() => options.onTransitionEnd?.());
+
+  const settle = (state: Settled) => {
+    setStage({ state });
+    ended();
+  };
+
+  const onNextFrame = (run: (element: HTMLElement) => void) => {
+    const view = panel.element === undefined ? null : viewOf(panel.element);
+    if (view === null) return;
+    const id = view.requestAnimationFrame(() => {
+      frame.cancel = undefined;
+      if (panel.element !== undefined) run(panel.element);
+    });
+    frame.cancel = () => {
+      frame.cancel = undefined;
+      view.cancelAnimationFrame(id);
+    };
+  };
+
+  const settleUnlessTransitioning = (state: Settled) => {
+    onNextFrame((element) => {
+      if (stage().styles !== undefined && !isTransitioning(element, axis)) settle(state);
+    });
+  };
+
+  const transitionOver = (size: number): CollapseStyle =>
+    transitionStyle(
+      axis,
+      access(options.transitionDuration) ?? autoDuration(size),
+      access(options.transitionTimingFunction) ?? "ease",
+    );
+
+  const enter = () => {
+    restyle("entering", { "will-change": axis, display: "block", overflow: "hidden" });
+    onNextFrame((element) => {
+      const size = measure(element, axis);
+      if (size === 0) {
+        settle("entered");
+        return;
+      }
+      restyle("entering", { ...transitionOver(size), ...sized(axis, size) });
+      settleUnlessTransitioning("entered");
+    });
+  };
+
+  const exit = (element: HTMLElement) => {
+    const size = measure(element, axis);
+    if (size === 0) {
+      settle("exited");
+      return;
+    }
+    restyle("exiting", { ...transitionOver(size), "will-change": axis, ...sized(axis, size) });
+    onNextFrame(() => {
+      restyle("exiting", { ...sized(axis, 0), overflow: "hidden" });
+      settleUnlessTransitioning("exited");
+    });
   };
 
   createEffect(
     () => access(options.expanded),
     (expanded) => {
-      transition.id += 1;
-      const currentId = transition.id;
-      const isCurrent = () => transition.id === currentId;
-      const duration = untrack(() => access(options.transitionDuration));
-      const timing = untrack(() => access(options.transitionTimingFunction)) ?? "ease";
-      const keepMounted = untrack(() => access(options.keepMounted)) ?? false;
-
-      if (duration !== 0) {
-        untrack(() => options.onTransitionStart)?.();
-      }
-
-      const node = elementRef.current;
-      const view = node === undefined ? null : viewOf(node);
-      if (view === null) return undefined;
-
-      const frame = { pending: 0 };
-      const schedule = (callback: () => void) => {
-        frame.pending = view.requestAnimationFrame(() => {
-          frame.pending = 0;
-          if (!isCurrent() || elementRef.current === undefined) return;
-          callback();
-        });
-      };
-
-      if (expanded) {
-        schedule(() => {
-          setState("entering");
-          mergeStyles({ willChange: axis, display: "block", overflow: "hidden" });
-          schedule(() => {
-            const size = measure(elementRef.current, axis);
-            if (size <= 0) {
-              setStyles({});
-              setState("entered");
-              untrack(() => options.onTransitionEnd)?.();
-              return;
-            }
-            mergeStyles({
-              ...transitionStyle(axis, size, duration, timing),
-              [axis]: `${size}px`,
-            });
-          });
-        });
-      } else {
-        schedule(() => {
-          setState("exiting");
-          const size = measure(elementRef.current, axis);
-          if (size <= 0) {
-            setStyles(collapsedStyles(axis, keepMounted));
-            setState("exited");
-            untrack(() => options.onTransitionEnd)?.();
-            return;
-          }
-          mergeStyles({
-            ...transitionStyle(axis, size, duration, timing),
-            willChange: axis,
-            [axis]: `${size}px`,
-          });
-          schedule(() => {
-            mergeStyles({ [axis]: 0, overflow: "hidden" });
-          });
-        });
-      }
-
-      return () => {
-        transition.id += 1;
-        if (frame.pending !== 0) {
-          view.cancelAnimationFrame(frame.pending);
-          frame.pending = 0;
-        }
-      };
+      const animated = access(options.transitionDuration) !== 0;
+      if (animated) options.onTransitionStart?.();
+      onNextFrame((element) => {
+        if (!animated) settle(expanded ? "entered" : "exited");
+        else if (expanded) enter();
+        else exit(element);
+      });
+      return () => frame.cancel?.();
     },
     { defer: true },
   );
 
   const handleTransitionEnd = (event: TransitionEvent): void => {
-    const node = elementRef.current;
-    if (node === undefined || event.target !== node || event.propertyName !== axis) return;
-
-    const expanded = untrack(() => access(options.expanded));
-    const keepMounted = untrack(() => access(options.keepMounted)) ?? false;
-
-    if (expanded) {
-      const size = `${measure(node, axis)}px`;
-      if (untrack(styles)[axis] === size) {
-        setStyles({});
-      } else {
-        mergeStyles({ [axis]: size });
-      }
-      setState("entered");
-      untrack(() => options.onTransitionEnd)?.();
-    } else if (untrack(styles)[axis] === 0) {
-      setStyles(collapsedStyles(axis, keepMounted));
-      setState("exited");
-      untrack(() => options.onTransitionEnd)?.();
+    const { element } = panel;
+    const { styles } = stage();
+    if (element === undefined || styles === undefined) return;
+    if (event.target !== element || event.propertyName !== axis) return;
+    if (!access(options.expanded)) {
+      if (styles[axis] === 0) settle("exited");
+      return;
     }
+    const target = sized(axis, measure(element, axis));
+    if (styles[axis] === target[axis]) {
+      settle("entered");
+      return;
+    }
+    restyle("entered", target);
+    ended();
+    if (frame.cancel === undefined) settleUnlessTransitioning("entered");
   };
 
   return {
-    state,
+    state: createMemo(() => stage().state),
     getCollapseProps: (input) => {
       const expanded = access(options.expanded);
       return {
-        "aria-hidden": !expanded,
+        "aria-hidden": expanded ? "false" : "true",
         inert: !expanded,
-        ref: (element: HTMLElement) => {
-          elementRef.current = element;
+        ref: (element) => {
+          if (panel.element === element) return;
+          panel.element = element;
           input?.ref?.(element);
         },
         onTransitionEnd: handleTransitionEnd,
-        style: { boxSizing: "border-box", ...input?.style, ...styles() },
+        style: { "box-sizing": "border-box", ...input?.style, ...stylesOf(stage()) },
       };
     },
   };

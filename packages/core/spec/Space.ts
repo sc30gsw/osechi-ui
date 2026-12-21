@@ -58,6 +58,10 @@ const stylePropGroups: readonly (readonly [area: string, props: readonly StylePr
       ["mb", 5, "margin-bottom", "5px"],
       ["mr", 6, "margin-right", "6px"],
       ["ml", 7, "margin-left", "7px"],
+      ["ms", 8, "margin-left", "8px"],
+      ["me", 9, "margin-right", "9px"],
+      ["mis", 10, "margin-left", "10px"],
+      ["mie", 11, "margin-right", "11px"],
     ],
   ],
   [
@@ -70,6 +74,10 @@ const stylePropGroups: readonly (readonly [area: string, props: readonly StylePr
       ["pb", 5, "padding-bottom", "5px"],
       ["pr", 6, "padding-right", "6px"],
       ["pl", 7, "padding-left", "7px"],
+      ["ps", 8, "padding-left", "8px"],
+      ["pe", 9, "padding-right", "9px"],
+      ["pis", 10, "padding-left", "10px"],
+      ["pie", 11, "padding-right", "11px"],
     ],
   ],
   [
@@ -85,6 +93,7 @@ const stylePropGroups: readonly (readonly [area: string, props: readonly StylePr
     [
       ["ff", "Georgia, serif", "font-family", "Georgia, serif"],
       ["fz", 13, "font-size", "13px"],
+      ["fw", 700, "font-weight", "700"],
       ["lts", 3, "letter-spacing", "3px"],
       ["ta", "center", "text-align", "center"],
       ["lh", "21px", "line-height", "21px"],
@@ -108,6 +117,7 @@ const stylePropGroups: readonly (readonly [area: string, props: readonly StylePr
     "borders-and-background",
     [
       ["bd", `2px solid ${salmon}`, "border-top-width", "2px"],
+      ["bdrs", 7, "border-top-left-radius", "7px"],
       ["bgsz", "10px 20px", "background-size", "10px 20px"],
       ["bgp", "30px 40px", "background-position", "30px 40px"],
       ["bgr", "no-repeat", "background-repeat", "no-repeat"],
@@ -124,6 +134,7 @@ const stylePropGroups: readonly (readonly [area: string, props: readonly StylePr
       ["right", 4, "right", "4px"],
       ["inset", 5, "top", "5px"],
       ["display", "flex", "display", "flex"],
+      ["flex", "1 1 7px", "flex-basis", "7px"],
     ],
   ],
 ];

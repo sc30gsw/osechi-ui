@@ -39,23 +39,27 @@ export const createMutationObserverTargetSpec: PrimitiveSpec = {
       status: "holds",
       env: "browser",
       check: async ({ library, mount, flush, createSignal }) => {
-        const { targets, callback } = recorder();
+        const attributes: (string | null)[] = [];
         const element = detachedBox();
         const [options, setOptions] = createSignal<MutationObserverInit>({
           attributeFilter: ["data-first"],
         });
-        const ref = mount(() => library.createMutationObserver(callback, options));
+        const ref = mount(() =>
+          library.createMutationObserver((records) => {
+            for (const entry of records) attributes.push(entry.attributeName);
+          }, options),
+        );
         ref(element);
         flush();
         element.setAttribute("data-second", "a");
         await nextTask();
-        expect(targets).toEqual([]);
+        expect(attributes).toEqual([]);
         setOptions({ attributeFilter: ["data-second"] });
         flush();
         element.setAttribute("data-first", "ignored");
         element.setAttribute("data-second", "b");
         await nextTask();
-        expect(targets).toEqual([element]);
+        expect(attributes).toEqual(["data-second"]);
       },
     },
     {

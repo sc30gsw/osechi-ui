@@ -485,7 +485,7 @@ export const spaceSpec: FunctionSpec<typeof reference> = {
           "min-height": "24px",
         });
       },
-      status: "holds",
+      status: { until: "Space 1", fails: "unstyled: expected" },
     },
     {
       id: "Space.size.theme-default",

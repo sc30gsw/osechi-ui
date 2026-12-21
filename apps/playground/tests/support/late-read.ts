@@ -1,3 +1,5 @@
+import { expect } from "e2e";
+
 export const lateReadWait = 2_000;
 
 export async function lateRead<T>(
@@ -35,4 +37,28 @@ export async function snapshotAfterThePoll<T>({
   if (last !== undefined) return last;
   if (!pollEndedAtItsCut(cause)) return undefined;
   return lateRead(inFlight, wait);
+}
+
+export async function expectReadToEqual<T>(read: () => Promise<T>, expected: T): Promise<void> {
+  let last: { value: T } | undefined;
+  let inFlight: Promise<{ value: T }> | undefined;
+  try {
+    await expect
+      .poll(
+        async () => {
+          inFlight = read().then((value) => ({ value }));
+          last = await inFlight;
+          return last.value;
+        },
+        { timeout: 1_000, intervals: [50] },
+      )
+      .toEqual(expected);
+  } catch (cause) {
+    const late =
+      last === undefined
+        ? await snapshotAfterThePoll({ last, inFlight, cause, wait: lateReadWait })
+        : undefined;
+    if (late === undefined) throw cause;
+    expect(late.value).toEqual(expected);
+  }
 }

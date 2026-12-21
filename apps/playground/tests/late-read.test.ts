@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vite-plus/test";
-import { lateRead, snapshotAfterThePoll } from "#/tests/support/late-read.ts";
+import {
+  expectReadToEqual,
+  lateRead,
+  lateReadWait,
+  snapshotAfterThePoll,
+} from "#/tests/support/late-read.ts";
 
 const wait = 60;
 
@@ -120,3 +125,31 @@ test(
     expect(source).not.toContain("function within");
   },
 );
+
+const overTheCut = 1_500;
+
+test("a first read slower than the poll's cut passes when it returns what was expected", async () => {
+  await expectReadToEqual(() => after(overTheCut, "snapshot"), "snapshot");
+});
+
+test("a first read slower than the poll's cut fails when it returns something else", async () => {
+  await expect(expectReadToEqual(() => after(overTheCut, "late"), "snapshot")).rejects.toThrow(
+    /late/,
+  );
+});
+
+test("a read that completed and disagreed is judged by the poll, with no wait", async () => {
+  let reads = 0;
+  await expect(
+    expectReadToEqual(() => {
+      reads += 1;
+      return after(reads === 1 ? 10 : lateReadWait * 10, "wrong");
+    }, "snapshot"),
+  ).rejects.toThrow("timed out after 1000 ms");
+});
+
+test("a read that never returns fails with the poll's own error", async () => {
+  await expect(expectReadToEqual(() => new Promise<string>(() => {}), "snapshot")).rejects.toThrow(
+    "no read completed",
+  );
+});

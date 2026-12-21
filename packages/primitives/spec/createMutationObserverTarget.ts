@@ -22,11 +22,12 @@ export const createMutationObserverTargetSpec: PrimitiveSpec = {
       says: "createMutationObserver reports mutations on the element its ref is attached to",
       status: "holds",
       env: "browser",
-      check: async ({ library, mount }) => {
+      check: async ({ library, mount, flush }) => {
         const { targets, callback } = recorder();
         const element = detachedBox();
         const ref = mount(() => library.createMutationObserver(callback, { childList: true }));
         ref(element);
+        flush();
         element.append(document.createElement("span"));
         await nextTask();
         expect(targets).toEqual([element]);
@@ -41,17 +42,18 @@ export const createMutationObserverTargetSpec: PrimitiveSpec = {
         const { targets, callback } = recorder();
         const element = detachedBox();
         const [options, setOptions] = createSignal<MutationObserverInit>({
-          childList: true,
-          attributes: false,
+          attributeFilter: ["data-first"],
         });
         const ref = mount(() => library.createMutationObserver(callback, options));
         ref(element);
-        element.setAttribute("data-state", "a");
+        flush();
+        element.setAttribute("data-second", "a");
         await nextTask();
         expect(targets).toEqual([]);
-        setOptions({ childList: true, attributes: true, attributeFilter: ["data-state"] });
+        setOptions({ attributeFilter: ["data-second"] });
         flush();
-        element.setAttribute("data-state", "b");
+        element.setAttribute("data-first", "ignored");
+        element.setAttribute("data-second", "b");
         await nextTask();
         expect(targets).toEqual([element]);
       },
@@ -61,11 +63,12 @@ export const createMutationObserverTargetSpec: PrimitiveSpec = {
       says: "createMutationObserver stops observing once its reactive owner is disposed",
       status: "holds",
       env: "browser",
-      check: async ({ library, mount, unmount }) => {
+      check: async ({ library, mount, flush, unmount }) => {
         const { targets, callback } = recorder();
         const element = detachedBox();
         const ref = mount(() => library.createMutationObserver(callback, { childList: true }));
         ref(element);
+        flush();
         unmount();
         element.append(document.createElement("span"));
         await nextTask();
@@ -102,13 +105,15 @@ export const createMutationObserverTargetSpec: PrimitiveSpec = {
         first.append("ignored");
         second.append("observed");
         await nextTask();
-        setTarget(null);
-        flush();
-        second.append("ignored");
-        await nextTask();
         setTarget(undefined);
         flush();
         second.append("ignored");
+        await nextTask();
+        setTarget(first);
+        flush();
+        setTarget(null);
+        flush();
+        first.append("ignored");
         await nextTask();
         expect(targets).toEqual([second]);
       },

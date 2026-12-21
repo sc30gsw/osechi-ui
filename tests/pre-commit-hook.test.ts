@@ -1,7 +1,17 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
 import { afterEach, expect, test } from "vite-plus/test";
 import { commitRulesOptions, slowRuleFiles } from "#/scripts/commit-rules.ts";
 import {
@@ -36,6 +46,38 @@ async function run(steps: readonly Step[], ceiling: Ceiling) {
   const said: string[] = [];
   const status = await runCommitSteps(steps, { ceiling, say: (line) => said.push(line) });
   return { status, said: said.join("\n") };
+}
+
+const thousandTimesFaster = `
+const realNow = Date.now;
+const start = realNow();
+const realSetTimeout = globalThis.setTimeout;
+Date.now = () => start + (realNow() - start) * 1000;
+globalThis.setTimeout = (callback, ms = 0, ...args) => realSetTimeout(callback, ms / 1000, ...args);
+`;
+
+function runHookScript(ci: string | undefined, vpCheckRealMs: number) {
+  const copy = scratchFolder();
+  cpSync(join(repositoryRoot, "scripts"), join(copy, "scripts"), { recursive: true });
+  writeFileSync(join(copy, "scripts/commit-rules.ts"), "");
+  writeFileSync(
+    join(copy, "package.json"),
+    JSON.stringify({ type: "module", imports: { "#/*": "./*" } }),
+  );
+  mkdirSync(join(copy, "node_modules/.bin"), { recursive: true });
+  writeFileSync(
+    join(copy, "node_modules/.bin/vp"),
+    `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} -e "setTimeout(() => {}, ${vpCheckRealMs})"\n`,
+    { mode: 0o755 },
+  );
+  writeFileSync(join(copy, "clock.mjs"), thousandTimesFaster);
+  const { CI: _unset, ...env } = process.env;
+  const run = spawnSync(
+    process.execPath,
+    ["--import", pathToFileURL(join(copy, "clock.mjs")).href, "scripts/pre-commit.ts"],
+    { cwd: copy, env: ci === undefined ? env : { ...env, CI: ci }, encoding: "utf8" },
+  );
+  return { status: run.status, said: run.stderr };
 }
 
 function inTheCheckout(word: string): string {
@@ -97,6 +139,23 @@ test(
       false,
       false,
     ]);
+  },
+);
+
+test(
+  "the hook script takes its ceiling from its own CI variable: on a clock a thousand times faster, a step past the ceiling finishes with CI unset and is stopped with CI=true",
+  { tags: ["rule:pre-commit-cheap-layers"] },
+  () => {
+    const unset = runHookScript(undefined, 100);
+    const inCi = runHookScript("true", 10_000);
+
+    expect(unset.status).toBe(0);
+    expect(unset.said).toContain("pre-commit: vp check --deny-warnings passed");
+    expect(unset.said).toContain(`over the ${ceilingSeconds} s ceiling`);
+    expect(inCi.status).toBe(1);
+    expect(inCi.said).toContain(
+      `pre-commit: vp check --deny-warnings was still running at the ${ceilingSeconds} s ceiling`,
+    );
   },
 );
 

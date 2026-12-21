@@ -219,14 +219,7 @@ function colourOf(written: string, theme: OsechiTheme): string {
 }
 
 function borderOf(written: string, theme: OsechiTheme): string {
-  const [width = "", style, ...colour] = written.split(" ").filter((part) => part.trim() !== "");
-  return [
-    pixelsInRem(width),
-    style,
-    colour.length === 0 ? undefined : colourOf(colour.join(" "), theme),
-  ]
-    .filter((part) => part !== undefined)
-    .join(" ");
+  return mapWords(written, (word) => colourOf(pixelsInRem(word), theme));
 }
 
 function stylePropValue(

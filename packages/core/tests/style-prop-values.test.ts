@@ -62,6 +62,13 @@ test.each([
     "0.0625rem solid var(--osechi-color-red-6)",
   ],
   ["dimmed reads the muted token", "1px solid dimmed", "0.0625rem solid var(--osechi-color-muted)"],
+  ["a colour is read with no width", "solid red.6", "solid var(--osechi-color-red-6)"],
+  ["the parts come in any order", "red.8 dashed 1px", "var(--osechi-color-red-8) dashed 0.0625rem"],
+  [
+    "a computed width stays whole",
+    "calc(1px * 2) solid red.8",
+    "calc(1px * 2) solid var(--osechi-color-red-8)",
+  ],
 ])("bd: %s", (_, bd, value) => {
   expect(written({ bd })).toEqual({ "--sx-bd": value });
 });

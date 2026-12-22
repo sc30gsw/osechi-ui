@@ -51,7 +51,10 @@ const styles = stylex.create({
     width: "100%",
   },
   input: {
-    alignContent: "center",
+    alignContent: {
+      default: "center",
+      "[data-multiline]": "normal",
+    },
     appearance: "none",
     backgroundColor: {
       default: tokens["--osechi-color-body"],

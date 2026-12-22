@@ -420,6 +420,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
         const one = height();
         update({ rows: 4 });
         expect(height(), "four rows").toBeGreaterThan(one * 1.5);
+        expect(getComputedStyle(area).alignContent, "the text starts at the top").toBe("normal");
         expect(getComputedStyle(area).paddingTop, "space over the first line").not.toBe("0px");
         update({ variant: "unstyled" });
         expect(getComputedStyle(area).paddingTop, "none when unstyled").toBe("0px");

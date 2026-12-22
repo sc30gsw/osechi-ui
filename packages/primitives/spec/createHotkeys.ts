@@ -123,13 +123,18 @@ export const createHotkeysSpec: PrimitiveSpec = {
     },
     {
       id: "createHotkeys.keys.first-of-two",
-      says: "takes the first key of a hotkey that names two, and runs nothing for one that names none",
+      says: "takes the first key of a hotkey that names two, and runs nothing for one that names none or whose first key is empty",
       status: "holds",
       env: "browser",
       check: ({ library, mount }) => {
         const { ran, item } = recorder();
         mount(() =>
-          library.createHotkeys([item("mod+S+A"), item("ctrl+[plus]+[plus]"), item("ctrl")]),
+          library.createHotkeys([
+            item("mod+S+A"),
+            item("ctrl+[plus]+[plus]"),
+            item("ctrl"),
+            item("ctrl++A"),
+          ]),
         );
         for (const key of ["s", "a", "+", "Control"]) press({ key, held: "ctrl" });
         expect(ran).toEqual(["mod+S+A", "ctrl+[plus]+[plus]"]);

@@ -77,7 +77,8 @@ export type HotkeyItemOptions = {
  * case-insensitive and joins with `+` any of the modifiers `alt`, `ctrl`, `meta`, `shift` and
  * `mod`, which is Ctrl or Meta, to one key. A key is a character or a name such as `escape`
  * (`esc`), `enter`, `space`, `tab`, `backspace`, `delete`, `arrowup` (`up`), `plus` (`[plus]`),
- * `minus`, `asterisk` or `slash`. Of two keys the first counts, so `mod+S+A` is `mod+S`.
+ * `minus`, `asterisk` or `slash`. Of two keys the first counts, so `mod+S+A` is `mod+S`, and an
+ * empty first key, as in `mod++S`, names no key and never matches.
  *
  * Each item whose hotkey matches runs, in the order of the list, and prevents the key's default
  * unless its options say otherwise. Matching is exact: every modifier the key carries must be

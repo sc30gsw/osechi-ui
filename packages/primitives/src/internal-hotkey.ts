@@ -31,8 +31,6 @@ const keyNames: Readonly<Record<string, string>> = Object.freeze({
 
 const modifierNames = ["alt", "ctrl", "meta", "shift", "mod"] as const;
 
-const letterCode = /^key(?=[a-z]$)/;
-const characterCode = /^(?:key(?=[a-z]$)|digit(?=\d$))/;
 const composingKeyCode = 229;
 
 export function keyName(key: string): string {
@@ -41,7 +39,7 @@ export function keyName(key: string): string {
 }
 
 export function codeName(code: string): string {
-  return keyName(code).replace(characterCode, "");
+  return keyName(code).replace(/^(?:key(?=[a-z]$)|digit(?=\d$))/, "");
 }
 
 export function parseHotkey(hotkey: string): ParsedHotkey {
@@ -53,7 +51,7 @@ export function parseHotkey(hotkey: string): ParsedHotkey {
     meta: parts.includes("meta"),
     shift: parts.includes("shift"),
     mod: parts.includes("mod"),
-    key: key === undefined || key === "" ? undefined : keyName(key).replace(letterCode, ""),
+    key: key === undefined || key === "" ? undefined : keyName(key).replace(/^key(?=[a-z]$)/, ""),
   };
 }
 

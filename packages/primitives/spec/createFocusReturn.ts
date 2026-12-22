@@ -214,6 +214,17 @@ export const createFocusReturnSpec: PrimitiveSpec = {
           set({ opened: false, draft: "typed later" });
           expect(focused()).toBe(document.body);
         });
+        withAPage(({ trigger }) => {
+          const [app, setApp] = createSignal({ opened: true, draft: "" });
+          mount(() => library.createFocusReturn({ opened: () => app().opened }));
+          trigger.focus();
+          setApp({ opened: true, draft: "typed before any change" });
+          flush();
+          trigger.blur();
+          setApp({ opened: false, draft: "typed before any change" });
+          flush();
+          expect(focused()).toBe(document.body);
+        });
       },
     },
     {

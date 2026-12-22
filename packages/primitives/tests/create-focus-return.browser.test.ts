@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createSignal, runWithOwner } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createClickOutside, createFocusReturn } from "#/src/index.ts";
@@ -101,6 +101,34 @@ test("opened recomputed to the same value is no change: an open surface keeps th
   change({ draft: "typed later" });
   seen.push(focusedId());
   expect(seen).toEqual(["trigger", "nothing"]);
+});
+
+test("a surface open from the start remembers nothing when opened is recomputed to the same value before any change", () => {
+  const { trigger } = surface();
+  const [app, setApp] = createSignal({ opened: true, draft: "" });
+  mount(() => createFocusReturn({ opened: () => app().opened }));
+  trigger.focus();
+  setApp({ opened: true, draft: "typed" });
+  flush();
+  trigger.blur();
+
+  setApp({ opened: false, draft: "typed" });
+  flush();
+  expect(focusedId()).toBe("nothing");
+});
+
+test("a change before the first flush is a change: opening at once remembers the focused element", () => {
+  const { trigger } = surface();
+  const [opened, setOpened] = createSignal(false);
+  trigger.focus();
+  mount(() => {
+    createFocusReturn({ opened });
+    runWithOwner(null, () => setOpened(true));
+  });
+  trigger.blur();
+  setOpened(false);
+  flush();
+  expect(focusedId()).toBe("trigger");
 });
 
 test("shouldReturnFocus is read when the surface closes, and once the owner is disposed closing returns nothing", () => {

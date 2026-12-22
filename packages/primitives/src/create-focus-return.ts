@@ -53,7 +53,7 @@ function focusAtClose(
  * ```
  */
 export function createFocusReturn(options: FocusReturnOptions): () => void {
-  const state: { remembered: Element | null } = { remembered: null };
+  const state: { remembered: Element | null; opened?: boolean } = { remembered: null };
   const returnFocus = createBrowserCommand(
     () => {
       const target = state.remembered;
@@ -62,9 +62,14 @@ export function createFocusReturn(options: FocusReturnOptions): () => void {
     () => undefined,
   );
   createEffect(
-    () => access(options.opened),
-    (opened, before) => {
-      if (opened === before) return;
+    () => {
+      const opened = access(options.opened);
+      state.opened ??= opened;
+      return opened;
+    },
+    (opened) => {
+      if (opened === state.opened) return;
+      state.opened = opened;
       const page = document;
       const focused = deepActiveElement(page);
       if (opened) {

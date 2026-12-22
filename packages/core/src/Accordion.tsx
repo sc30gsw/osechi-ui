@@ -1,5 +1,5 @@
 import { createUncontrolled } from "@osechi/primitives";
-import { createEffect, untrack } from "solid-js";
+import { createEffect, flush, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -161,7 +161,11 @@ export function Accordion(rawProps: AccordionProps) {
         return;
       }
       setValue(multiple() ? next : (next[0] ?? null));
-      if (props.value !== undefined) sdk.cancel();
+      if (props.value !== undefined) {
+        sdk.cancel();
+        return;
+      }
+      flush();
     },
   }));
   const steps = stepOverDisabled({

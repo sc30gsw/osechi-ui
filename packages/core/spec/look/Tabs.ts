@@ -80,6 +80,7 @@ const indicatedRight = tabs({
   indicator: true,
 });
 const grown = tabs({ list: { grow: true } });
+const verticalGrown = tabs({ root: { orientation: "vertical" }, list: { grow: true } });
 const centred = tabs({ list: { justify: "center" } });
 
 function coloursIn(scheme: Scheme): LookEntry[] {
@@ -189,5 +190,6 @@ export const tabsLook: LookSpec = [
   entry(rightOutline, "border-end-end-radius", tabsReference.radius),
   entry(rightOutline, "border-top-left-radius", "0px"),
   entry(grown, "flex-grow", "1"),
+  entry(verticalGrown, "height", tabsReference.height),
   entry(centred, "justify-content", "center", atList),
 ];

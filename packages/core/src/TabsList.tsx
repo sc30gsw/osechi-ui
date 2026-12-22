@@ -35,7 +35,7 @@ const styles = stylex.create({
   root: {
     "--tabs-basis": {
       default: "auto",
-      "[data-grow]": "0%",
+      "[data-grow]": { default: "0%", [vertical]: "auto" },
     },
     "--tabs-grow": {
       default: "0",

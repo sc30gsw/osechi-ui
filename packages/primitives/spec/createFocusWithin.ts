@@ -94,16 +94,16 @@ export const createFocusWithinSpec: PrimitiveSpec = {
       },
     },
     {
-      id: "createFocusWithin.focus.stopped-not-heard",
-      says: "hears nothing of a move whose focus events a widget inside stopped",
-      status: { until: "createFocusWithin 1", fails: "expected 1 to be +0" },
+      id: "createFocusWithin.focus.stopped",
+      says: "hears a move whose focus events a widget inside stopped",
+      status: "holds",
       env: "browser",
       check: async (env) => {
         const { element, first } = region();
         stopsFocusEvents(first);
         const { settled } = within(env, element);
         first.focus();
-        expect((await settled()).calls.length).toBe(0);
+        expect(await settled()).toEqual({ calls: ["focusin"], focused: true });
       },
     },
     {

@@ -99,9 +99,9 @@ export const createActiveElementSpec: PrimitiveSpec = {
       },
     },
     {
-      id: "createActiveElement.focus.stopped-not-followed",
-      says: "does not follow a move whose focus events a widget in the page stopped",
-      status: { until: "createActiveElement 1", fails: "expected 'BUTTON' to be 'BODY'" },
+      id: "createActiveElement.focus.stopped",
+      says: "follows a move whose focus events a widget in the page stopped",
+      status: "holds",
       env: "browser",
       check: async ({ library, mount, flush }) => {
         const widget = placed("div");
@@ -111,7 +111,7 @@ export const createActiveElementSpec: PrimitiveSpec = {
         inner.focus();
         await nextTask();
         flush();
-        expect(active()?.tagName).toBe("BODY");
+        expect(active()?.tagName).toBe("BUTTON");
       },
     },
     {

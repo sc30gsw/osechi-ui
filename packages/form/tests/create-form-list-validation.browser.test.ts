@@ -52,7 +52,9 @@ function settled(rows: readonly Row[], run: Run): Row[] {
   });
 }
 
-function applied(model: Model, taken: Step): Model {
+type ListStep = Extract<Step, { kind: "insert" | "remove" | "reorder" | "replace" }>;
+
+function listEdited(model: Model, taken: ListStep): Model {
   const { rows, runs, next } = model;
   switch (taken.kind) {
     case "insert":
@@ -85,32 +87,50 @@ function applied(model: Model, taken: Step): Model {
         ? model
         : { rows: rows.with(taken.at, { ...replaced, id: next }), runs, next: next + 1 };
     }
-    case "validate": {
-      const judged = rows.map(({ key, id }) => ({ key, id }));
-      const earlier = superseding(runs, "form");
-      return judged.length === 0
-        ? { rows, runs: earlier, next }
-        : { rows, runs: [...earlier, { scope: "form", judged, current: true }], next };
-    }
-    case "validateField": {
-      const row = rows[taken.at];
-      if (row === undefined) return model;
-      return {
-        rows,
-        runs: [
-          ...superseding(runs, "field", row.key),
-          { scope: "field", judged: [{ key: row.key, id: row.id }], current: true },
-        ],
-        next,
-      };
-    }
-    case "settle": {
-      const index = taken.which % runs.length;
-      const run = runs[index];
-      return run === undefined
-        ? model
-        : { rows: settled(rows, run), runs: runs.toSpliced(index, 1), next };
-    }
+  }
+}
+
+function formStarted({ rows, runs, next }: Model): Model {
+  const judged = rows.map(({ key, id }) => ({ key, id }));
+  const earlier = superseding(runs, "form");
+  return judged.length === 0
+    ? { rows, runs: earlier, next }
+    : { rows, runs: [...earlier, { scope: "form", judged, current: true }], next };
+}
+
+function fieldStarted(model: Model, index: number): Model {
+  const { rows, runs, next } = model;
+  const row = rows[index];
+  if (row === undefined) return model;
+  return {
+    rows,
+    runs: [
+      ...superseding(runs, "field", row.key),
+      { scope: "field", judged: [{ key: row.key, id: row.id }], current: true },
+    ],
+    next,
+  };
+}
+
+function runSettled(model: Model, which: number): Model {
+  const { rows, runs, next } = model;
+  const index = which % runs.length;
+  const run = runs[index];
+  return run === undefined
+    ? model
+    : { rows: settled(rows, run), runs: runs.toSpliced(index, 1), next };
+}
+
+function applied(model: Model, taken: Step): Model {
+  switch (taken.kind) {
+    case "validate":
+      return formStarted(model);
+    case "validateField":
+      return fieldStarted(model, taken.at);
+    case "settle":
+      return runSettled(model, taken.which);
+    default:
+      return listEdited(model, taken);
   }
 }
 

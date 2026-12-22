@@ -4,8 +4,8 @@ import type { JSX } from "@solidjs/web";
 import { isRecord, sizeMod } from "#/src/box-mod.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import { loaderVariables } from "#/src/Loader.variables.ts";
-import { defaultLoaders, LoaderShape } from "#/src/loader-shapes.tsx";
-import type { BuiltInLoader, LoadersRecord, LoaderType } from "#/src/loader-types.ts";
+import { builtInLoaders, defaultLoaders, LoaderShape } from "#/src/loader-shapes.tsx";
+import type { LoadersRecord, LoaderType } from "#/src/loader-types.ts";
 import {
   createParts,
   defaultsOf,
@@ -98,8 +98,6 @@ const defaults = defaultsOf<LoaderProps>(loaderVariables)({
   type: "oval",
 });
 
-const builtInLoaders: readonly BuiltInLoader[] = ["oval", "bars", "dots"];
-
 function loaderFor(loaders: LoaderProps["loaders"], type: LoaderType) {
   return isRecord(loaders) && Object.hasOwn(loaders, type) ? loaders[type] : undefined;
 }
@@ -142,7 +140,7 @@ export function Loader(rawProps: LoaderProps) {
     <span {...root}>
       <Show when={!hasChildren()} fallback={resolved()}>
         <Show when={builtIn()} fallback={<Custom />}>
-          {(type) => <LoaderShape type={type()} styled={!props.unstyled} size={props.size} />}
+          {(type) => <LoaderShape type={type()} inStyledRoot={!props.unstyled} size={props.size} />}
         </Show>
       </Show>
     </span>

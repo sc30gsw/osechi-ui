@@ -41,31 +41,40 @@ const shapes: Readonly<
   dots: { viewBox: "0 0 30 30", outlined: false, Pieces: Dots },
 };
 
+function isBuiltInLoader(type: string): type is BuiltInLoader {
+  return Object.hasOwn(shapes, type);
+}
+
+export const builtInLoaders = Object.keys(shapes).filter(isBuiltInLoader);
+
+const loaderSizeAsFontSize = "var(--loader-size, var(--osechi-loader-size-md))";
+const oneFontSize = "1em";
+const wholeRoot = "100%";
+
 type LoaderShapeProps = {
   type: BuiltInLoader;
-  /** The Loader's root carries the library's styles, so the drawing fills the root and takes its colour. */
-  styled?: boolean;
-  /** Read without `styled`, for a percentage alone: as a font size it would be a share of the text's size. */
+  inStyledRoot?: boolean;
   size?: string | number | null | undefined;
 };
 
-/** Without `styled` it takes its size from its own font size, since an SVG's `width` attribute cannot read a custom property. */
+function shareOfContainer(size: LoaderShapeProps["size"]): string | undefined {
+  return typeof size === "string" && size.includes("%") ? size : undefined;
+}
+
 export function LoaderShape(props: LoaderShapeProps) {
   const shape = () => shapes[props.type];
-  const extent = () => {
-    if (props.styled) return "100%";
-    return typeof props.size === "string" && props.size.includes("%") ? props.size : "1em";
-  };
+  const extent = () =>
+    props.inStyledRoot ? wholeRoot : (shareOfContainer(props.size) ?? oneFontSize);
   const Pieces = dynamicComponent(() => shape().Pieces);
   return (
     <svg
       aria-hidden="true"
       viewBox={shape().viewBox}
-      font-size={props.styled ? undefined : "var(--loader-size, var(--osechi-loader-size-md))"}
+      font-size={props.inStyledRoot ? undefined : loaderSizeAsFontSize}
       width={extent()}
       height={extent()}
-      fill={shape().outlined ? "none" : props.styled ? undefined : color}
-      stroke={shape().outlined && !props.styled ? color : undefined}
+      fill={shape().outlined ? "none" : props.inStyledRoot ? undefined : color}
+      stroke={shape().outlined && !props.inStyledRoot ? color : undefined}
       pointer-events="none"
     >
       <Pieces />

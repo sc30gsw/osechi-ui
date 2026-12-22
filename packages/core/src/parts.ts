@@ -137,6 +137,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
     readonly [Name in Extract<OwnKey<Props>, Lowercase<`aria-${string}`>>]?: () => Props[Name];
   };
   readonly wraps?: readonly string[];
+  readonly handsOnStylesApi?: true;
 };
 
 type VariablesKept<Options> = Options extends { variables: infer Sources }
@@ -284,6 +285,8 @@ export function createParts(
   const wraps = options?.wraps;
   const rootIsGivenAFunction = () => typeof componentOf(props) === "function";
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
+  const handsOnStylesApi = () =>
+    wraps !== undefined || (options?.handsOnStylesApi === true && rootIsGivenAFunction());
   const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
   const stylesApi = merge(
     omit(rest, (key) => !isPassedToAComponentRoot(key)),
@@ -344,7 +347,7 @@ export function createParts(
   });
   const heldByTheConsumer = (attributes: readonly object[]): object[] => [
     ownership.over(merge(...attributes, ownership.own)),
-    () => (wrapsAComponent() ? stylesApi : {}),
+    () => (handsOnStylesApi() ? stylesApi : {}),
   ];
   const mods = () =>
     boxAttributes(rest, [
@@ -363,7 +366,7 @@ export function createParts(
           () => carriedAttributes(options?.carried, rootPart, ownership.owned),
           () => {
             const given = givenAttributes(props, rootPart, ownership.owned);
-            return rootIsGivenAFunction() ? dataOf(given) : given;
+            return handsOnStylesApi() ? dataOf(given) : given;
           },
         ]
       : [];

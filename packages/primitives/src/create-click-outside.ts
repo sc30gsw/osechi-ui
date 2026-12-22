@@ -40,9 +40,9 @@ function isPresent(node: Element | null | undefined): node is Element {
 
 function isOnPage(target: EventTarget | null): boolean {
   if (!isNode(target) || target.ownerDocument === null) return false;
-  return (
-    target === target.ownerDocument.documentElement || target.ownerDocument.body.contains(target)
-  );
+  const { body, documentElement }: { body: HTMLElement | null; documentElement: Element } =
+    target.ownerDocument;
+  return body !== null && (target === documentElement || body.contains(target));
 }
 
 function isOutside(event: Event, inside: readonly Element[]): boolean {
@@ -126,7 +126,7 @@ function listenToPresses(current: Listening, handler: (event: Event) => void): (
  * host. A closed shadow root hides its content from that path, so there a listener on each inside
  * node tells a press that starts inside, and the rest of the press, or a listed event, is decided
  * on the path the page sees. An event whose target has left the page, removed by the same press,
- * is never outside.
+ * is never outside, and neither is any event while the document has no body.
  *
  * `events`, `nodes`, `enabled` (default `true`) and `capture` (default `false`) are live, and the
  * lists are compared by value. `capture` puts the listener that ends a press, or the listed events'

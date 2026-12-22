@@ -81,6 +81,31 @@ test("a press whose target a handler on its path removed from the page is never 
   expect(calls).toEqual([]);
 });
 
+test("while the document has no body a press or a listed event is never outside, and it counts again once the body is back", () => {
+  const { calls } = region("menu");
+  mountOn(
+    () => createClickOutside((event) => calls.push(`listed: ${event.type}`), ["mousedown"]),
+    box("listed"),
+  );
+  const page = document.documentElement;
+  const { body } = document;
+  const pressThePage = () => {
+    pointer("pointerdown", page);
+    pointer("pointerup", page);
+    page.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  };
+
+  body.remove();
+  try {
+    pressThePage();
+    expect(calls).toEqual([]);
+  } finally {
+    page.append(body);
+  }
+  pressThePage();
+  expect(calls).toEqual(["menu: pointerup", "listed: mousedown"]);
+});
+
 test("content in an open shadow root counts as inside its host", async () => {
   const host = box("host");
   const shadow = host.attachShadow({ mode: "open" });

@@ -118,6 +118,20 @@ test("bd keeps its style and width words when the theme names palettes after the
   });
 });
 
+test.each([
+  ["2px solid medium", "0.125rem solid var(--osechi-color-medium-6)"],
+  ["medium 2px solid", "var(--osechi-color-medium-6) 0.125rem solid"],
+  ["thin solid medium", "thin solid var(--osechi-color-medium-6)"],
+  ["1px solid solid", "0.0625rem solid var(--osechi-color-solid-6)"],
+  ["solid medium", "solid medium"],
+])(
+  "bd=%s reads a palette named after a keyword as the colour once that place is taken",
+  (bd, value) => {
+    const colors = { solid: brand, medium: brand };
+    expect(writtenUnder({ colors }, { bd })).toEqual({ "--sx-bd": value });
+  },
+);
+
 test("bg given a palette with no shade takes the theme's primaryShade in each scheme", () => {
   expect(writtenUnder({ primaryShade: { light: 4, dark: 8 } }, { bg: "red" })).toEqual({
     "--sx-bg": inLight("var(--osechi-color-red-4)", "var(--osechi-color-red-8)"),

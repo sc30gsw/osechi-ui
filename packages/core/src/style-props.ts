@@ -220,7 +220,9 @@ function colourOf(written: string, theme: OsechiTheme): string {
     : getThemeColor(written, theme);
 }
 
-const borderKeywords: ReadonlySet<string> = new Set([
+type BorderPlace = "style" | "width";
+
+const lineStyles: ReadonlySet<string> = new Set([
   "none",
   "hidden",
   "dotted",
@@ -231,15 +233,34 @@ const borderKeywords: ReadonlySet<string> = new Set([
   "ridge",
   "inset",
   "outset",
-  "thin",
-  "medium",
-  "thick",
 ]);
 
+const lineWidthKeywords: ReadonlySet<string> = new Set(["thin", "medium", "thick"]);
+
+const lineWidthLength = /^(?:[-+]?\.?\d|(?:calc|min|max|clamp)\()/i;
+
+function borderPlaceOf(word: string): BorderPlace | undefined {
+  const lower = word.toLowerCase();
+  if (lineStyles.has(lower)) return "style";
+  return lineWidthKeywords.has(lower) || lineWidthLength.test(word) ? "width" : undefined;
+}
+
 function borderOf(written: string, theme: OsechiTheme): string {
-  return mapWords(written, (word) =>
-    borderKeywords.has(word.toLowerCase()) ? word : colourOf(pixelsInRem(word), theme),
-  );
+  const namesPalette = isPaletteOf(theme);
+  const taken = new Set<BorderPlace>();
+  mapWords(written, (word) => {
+    const place = borderPlaceOf(word);
+    if (place !== undefined && !namesPalette(word)) taken.add(place);
+    return word;
+  });
+  return mapWords(written, (word) => {
+    const place = borderPlaceOf(word);
+    if (place === undefined || !namesPalette(word) || taken.has(place)) {
+      return colourOf(pixelsInRem(word), theme);
+    }
+    taken.add(place);
+    return word;
+  });
 }
 
 function stylePropValue(

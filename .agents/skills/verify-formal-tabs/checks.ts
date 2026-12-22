@@ -96,7 +96,7 @@ export default skillChecks({
       name: "the model asks once for a tab the app does not hold",
       why: "Each key that leaves focus on a tab the app does not hold must ask the app again.",
       edits: [{ file: controlled, replace: "                /\\ Ask(RequestOfKey(List, value, focused, to, key))", with: "                /\\ IF to = focused THEN UNCHANGED asked ELSE Ask(to)" }],
-      steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Action property aKeyAsksAgainForATabTheAppDoesNotHold is violated" }] } }],
+      steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Invariant aKeyAsksAgainForATabTheAppDoesNotHold is violated" }] } }],
     },
     {
       name: "the kernel stops on a disabled tab",
@@ -228,11 +228,17 @@ export default skillChecks({
       ],
     },
     {
+      name: "the step over stops on the disabled tab",
+      why: "The step over must move focus where the roving list says, past every disabled tab.",
+      edits: [{ file: stepOver, replace: "  ELSE [handled |-> TRUE, to |-> WalkPast(WalkOf, 0)]", with: "  ELSE [handled |-> TRUE, to |-> IndexOf(WalkOf, 0)]" }],
+      steps: [{ run: { tool: "tlc", model: stepOver }, expect: { fail: [{ file: stepOver, saying: "Invariant theKeyMovesFocusWhereTheRovingListSays is violated" }] } }],
+    },
+    {
       name: "the step over leaves every key to the SDK",
       why: "The step over must walk past a disabled tab where the SDK would stop on it.",
       edits: [{ file: stepOver, replace: "  ELSE [handled |-> TRUE, to |-> WalkPast(WalkOf, 0)]", with: "  ELSE [handled |-> FALSE, to |-> from]" }],
       steps: [
-        { run: { tool: "tlc", model: stepOver }, expect: { fail: [{ file: stepOver, saying: "Invariant theKeyMovesFocusWhereTheRovingListSays is violated" }] } },
+        { run: { tool: "tlc", model: stepOver }, expect: { fail: [{ file: stepOver, saying: "Invariant theSdkIsLeftOnlyKeysThatMoveToAnEnabledTab is violated" }] } },
         { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the step over model takes, from each state it reaches, the step that stepPastDisabled in packages/core gives" }] } },
       ],
     },

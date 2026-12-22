@@ -112,9 +112,10 @@ aRefusedTabAsksForNothing ==
          /\ ~(\E key \in Keys : IsPress(key) /\ focused = tab /\ Press(key) /\ asked' # asked)]_vars
 
 aKeyAsksAgainForATabTheAppDoesNotHold ==
-  [][\A key \in Moves :
-       focused # Null /\ ~IsAcross(List, key) /\ value # focused' /\ Press(key)
-         => asked' = focused']_vars
+  asked # Undefined \/ focused = Null \/
+    \A key \in Moves :
+      LET to == DestinationOf(List, focused, key)
+      IN  IsAcross(List, key) \/ value = to \/ ENABLED (Press(key) /\ asked' = to)
 
 theAppHearsEveryRequest == (asked # Undefined) ~> (asked = Undefined)
 ====

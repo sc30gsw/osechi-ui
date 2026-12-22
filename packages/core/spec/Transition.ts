@@ -107,6 +107,12 @@ const looks = {
   "pop-top-right": ["scale(1)", "scale(0.9) translateY(-10px)", "right top"],
 } as const satisfies Readonly<Record<Extract<Given["transition"], string>, Look>>;
 
+function asWrittenBack(transform: string): string {
+  const { style } = document.createElement("div");
+  style.transform = transform;
+  return style.transform;
+}
+
 function eachLook(
   { root, update }: Pick<Rendered, "root" | "update">,
   side: 0 | 1,
@@ -120,7 +126,7 @@ function eachLook(
   const wanted = Object.entries(looks).map(([name, look]) => [
     name,
     side === 0 ? "1" : "0",
-    look[side],
+    asWrittenBack(look[side]),
     look[2],
   ]);
   return { found, wanted };

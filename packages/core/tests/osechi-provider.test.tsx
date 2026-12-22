@@ -63,6 +63,7 @@ const refusedValues = [
   "url(x",
   "\0url(a[b)",
   "x\0url([)",
+  "1url([)",
 ];
 const refusedSelectors = ["", " ", "a{", "b}", ":root;", "<x>", ":not(.a", "[data-x"];
 const writable = fc.oneof(

@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
 import { computed, computedAs, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
 const reference = {
   props: ["gap", "align", "justify"],
@@ -232,35 +232,7 @@ export const stackSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
-    {
-      id: "Stack.style-props.root",
-      says: "a style prop of each group (margin, padding, colour, font, size, border, position) sets its property on the root, display included",
-      about: "every part",
-      fixture: stack({}),
-      assert: ({ root, update }) => {
-        const props = [
-          ["m", 1, "margin-top", "1px"],
-          ["p", 2, "padding-top", "2px"],
-          ["c", salmon, "color", salmon],
-          ["bg", olive, "background-color", olive],
-          ["opacity", 0.5, "opacity", "0.5"],
-          ["ff", "Georgia, serif", "font-family", "Georgia, serif"],
-          ["fz", 20, "font-size", "20px"],
-          ["w", 100, "width", "100px"],
-          ["h", 50, "height", "50px"],
-          ["bd", `3px solid ${salmon}`, "border-top-width", "3px"],
-          ["pos", "relative", "position", "relative"],
-          ["flex", "1 1 7px", "flex-basis", "7px"],
-          ["display", "block", "display", "block"],
-        ] as const;
-        for (const [prop, value, property, expected] of props) {
-          update({ [prop]: value });
-          expect(computed(root, property), prop).toBe(expected);
-          update({ [prop]: undefined });
-        }
-      },
-      status: "holds",
-    },
+    ...stylePropEntries<typeof reference>("Stack", stack({})),
     {
       id: "Stack.defaults.layout",
       says: "with no props the root is a column flex container whose variables are the md step, stretch and flex-start, and it lays its children out by them",

@@ -109,6 +109,20 @@ shiftTabFromThePanelMovesFocusToTheSelectedTab ==
 aKeyAcrossTheOrientationChangesNothing ==
   [][~(last' \in Keys /\ IsAcross(List, last')) \/ (selected' = selected /\ focused' = focused)]_vars
 
+aKeyAlongTheListSelectsAnUnselectedTabItLeavesFocusOn ==
+  [][last' \in Moves /\ selectsOnMove /\ ~IsAcross(List, last') /\ selected # focused'
+       => selected' = focused']_vars
+
+onlyAnArrowWithNoTabToMoveToDeselects ==
+  [][last' \in Moves /\ selected # Null /\ selected' = Null
+       => /\ deselects /\ selectsOnMove /\ last' \notin {"Home", "End"}
+          /\ focused = selected /\ focused' = focused]_vars
+
+anArrowWithNoTabToMoveToDeselectsTheSelectedTab ==
+  [][(last' \in Moves \ {"Home", "End"} /\ ~IsAcross(List, last') /\ deselects /\ selectsOnMove
+       /\ focused # Null /\ focused = selected /\ focused' = focused)
+       => selected' = Null]_vars
+
 enterAndSpaceKeepFocus == [][~IsPress(last') \/ focused' = focused]_vars
 
 aClickOnADisabledTabChangesNothing ==

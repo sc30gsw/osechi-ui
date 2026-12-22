@@ -106,6 +106,22 @@ test("an arrow key that steps over a disabled tab reports list-navigation from t
   }
 });
 
+test("an arrow key with no tab to move to and Home on the tab it then leaves unselected report list-navigation from the keyboard", async () => {
+  const { heard, onChange } = recorder();
+  const probe = mount({ defaultValue: "one", allowTabDeactivation: true, loop: false, onChange });
+  try {
+    probe.tab("One").focus();
+    await userEvent.keyboard("{ArrowLeft}{Home}");
+    expect(heard.map(facts)).toEqual([
+      { value: null, reason: "list-navigation", source: "keyboard" },
+      { value: "one", reason: "list-navigation", source: "keyboard" },
+    ]);
+    expect(probe.selected()).toBe("One");
+  } finally {
+    probe.close();
+  }
+});
+
 test("Enter on a focused tab, without activation by the keyboard, reports item-press from the keyboard", async () => {
   const { heard, onChange } = recorder();
   const probe = mount({ defaultValue: "one", activateTabWithKeyboard: false, onChange });

@@ -1,14 +1,15 @@
 ---- MODULE ControlledTabs ----
 EXTENDS RovingSpec
 
-VARIABLES size, follows, refused, deselects, value, focused, asked
-vars == <<size, follows, refused, deselects, value, focused, asked>>
+VARIABLES size, loop, follows, refused, deselects, value, focused, asked
+vars == <<size, loop, follows, refused, deselects, value, focused, asked>>
 
 List == [size |-> size, disabled |-> {}, vertical |-> FALSE, rightToLeft |-> FALSE,
-         loop |-> TRUE, selectsOnMove |-> TRUE, deselects |-> deselects]
+         loop |-> loop, selectsOnMove |-> TRUE, deselects |-> deselects]
 
 Init ==
   /\ size \in 2..4
+  /\ loop \in BOOLEAN
   /\ follows \in BOOLEAN
   /\ refused \in {Null} \cup (0..(size - 1))
   /\ deselects \in BOOLEAN
@@ -27,7 +28,7 @@ Click(tab) ==
   /\ IsEnabled(List, tab)
   /\ focused' = tab
   /\ PressOn(tab)
-  /\ UNCHANGED <<size, follows, refused, deselects, value>>
+  /\ UNCHANGED <<size, loop, follows, refused, deselects, value>>
 
 Press(key) ==
   /\ asked = Undefined
@@ -36,10 +37,10 @@ Press(key) ==
        THEN /\ PressOn(focused)
             /\ UNCHANGED focused
        ELSE LET to == DestinationOf(List, focused, key)
-            IN  /\ to # focused
+            IN  /\ ~IsAcross(List, key)
                 /\ focused' = to
-                /\ Ask(to)
-  /\ UNCHANGED <<size, follows, refused, deselects, value>>
+                /\ Ask(RequestOfKey(List, value, focused, to, key))
+  /\ UNCHANGED <<size, loop, follows, refused, deselects, value>>
 
 appSelectsNone ==
   /\ asked = Undefined
@@ -47,13 +48,13 @@ appSelectsNone ==
   /\ value # Null
   /\ value' = Null
   /\ focused' = Null
-  /\ UNCHANGED <<size, follows, refused, deselects, asked>>
+  /\ UNCHANGED <<size, loop, follows, refused, deselects, asked>>
 
 AgentSets(request) ==
   /\ asked = Undefined
   /\ request \in {Null} \cup (0..(size - 1))
   /\ Ask(request)
-  /\ UNCHANGED <<size, follows, refused, deselects, value, focused>>
+  /\ UNCHANGED <<size, loop, follows, refused, deselects, value, focused>>
 
 appHearsTheRequest ==
   /\ asked # Undefined
@@ -61,7 +62,7 @@ appHearsTheRequest ==
        THEN /\ value' = asked
        ELSE UNCHANGED value
   /\ asked' = Undefined
-  /\ UNCHANGED <<size, follows, refused, deselects, focused>>
+  /\ UNCHANGED <<size, loop, follows, refused, deselects, focused>>
 
 click_0 == Click(0) /\ TRUE
 click_1 == Click(1) /\ TRUE
@@ -109,6 +110,11 @@ aRefusedTabAsksForNothing ==
        tab = refused =>
          /\ ~(Click(tab) /\ asked' # asked)
          /\ ~(\E key \in Keys : IsPress(key) /\ focused = tab /\ Press(key) /\ asked' # asked)]_vars
+
+aKeyAsksAgainForATabTheAppDoesNotHold ==
+  [][\A key \in Moves :
+       focused # Null /\ ~IsAcross(List, key) /\ value # focused' /\ Press(key)
+         => asked' = focused']_vars
 
 theAppHearsEveryRequest == (asked # Undefined) ~> (asked = Undefined)
 ====

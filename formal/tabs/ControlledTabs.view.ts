@@ -38,7 +38,7 @@ export function step(action: string, from: Controlled, to: Controlled): string {
     if (to.focused === from.refused) return `you click ${onto}, which it refuses`;
     if (from.focused === to.focused) return `you click ${onto}, which has focus`;
   } else if (from.focused === to.focused) {
-    return "you press Enter or Space";
+    return `you press ${action.slice("press_".length)}`;
   }
   return `you go to ${onto}`;
 }

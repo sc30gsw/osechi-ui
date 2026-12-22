@@ -21,6 +21,8 @@ export type TabsSetup = {
 
 export const displayedByTheApp = { style: "display:grid", class: "shown-as-grid" };
 
+export const tabsSectionId = "tabs";
+
 export const account = "Account";
 export const manual = "Manual vertical";
 export const vertical = "Vertical";
@@ -97,7 +99,7 @@ export const tabsSetups: TabsSetup[] = [
     list: optional,
     direction: "ltr",
     orientation: "horizontal",
-    loop: true,
+    loop: false,
     selectsOnArrow: true,
     deselects: true,
     keepsHiddenPanels: false,
@@ -142,7 +144,7 @@ type KeyboardRow = {
   start: string;
   keys: string[];
   focused: string;
-  selected: string;
+  selected: string | null;
 };
 
 export const keyboardTable: KeyboardRow[] = [
@@ -207,8 +209,13 @@ export const keyboardTable: KeyboardRow[] = [
   { list: vertical, start: alpha, keys: ["End"], focused: gamma, selected: gamma },
   { list: optional, start: files, keys: ["Home"], focused: notes, selected: notes },
   { list: optional, start: notes, keys: ["End"], focused: files, selected: files },
-  { list: optional, start: files, keys: ["ArrowRight"], focused: notes, selected: notes },
-  { list: optional, start: notes, keys: ["ArrowLeft"], focused: files, selected: files },
+  { list: optional, start: notes, keys: ["ArrowRight"], focused: files, selected: files },
+  { list: optional, start: files, keys: ["ArrowRight"], focused: files, selected: null },
+  { list: optional, start: notes, keys: ["ArrowLeft"], focused: notes, selected: null },
+  { list: optional, start: notes, keys: ["Home"], focused: notes, selected: notes },
+  { list: optional, start: files, keys: ["End"], focused: files, selected: files },
+  { list: optional, start: notes, keys: ["ArrowLeft", "Home"], focused: notes, selected: notes },
+  { list: optional, start: files, keys: ["ArrowRight", "End"], focused: files, selected: files },
 ];
 
 export function valueOf(name: string): string {

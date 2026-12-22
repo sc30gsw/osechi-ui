@@ -10,11 +10,15 @@ export type SteppedList<Value> = {
   item: (value: () => Value) => (element: Element) => void;
 };
 
+function isShown(item: HTMLElement): boolean {
+  return item.closest("[inert]") === null && item.checkVisibility({ visibilityProperty: true });
+}
+
 export function stepOverDisabled<Value>(options: {
   items: string;
   loop: () => boolean;
-  activate?: (value: Value, event: KeyboardEvent) => void;
-  claims?: "disabledTarget" | "everyMove";
+  activate?: (value: Value, event: KeyboardEvent, focusStays: boolean) => void;
+  claims?: "exceptPlainMoves" | "everyMove";
   disabled?: string;
   itemsOf?: (currentTarget: HTMLElement) => HTMLElement[];
   layoutOf?: (container: HTMLElement) => { vertical: boolean; rightToLeft: boolean };
@@ -34,7 +38,9 @@ export function stepOverDisabled<Value>(options: {
     const container = event.currentTarget;
     const items = options.itemsOf
       ? options.itemsOf(container)
-      : [...container.querySelectorAll<HTMLElement>(options.items)];
+      : [...container.querySelectorAll<HTMLElement>(options.items)].filter(
+          (item) => item === event.target || isShown(item),
+        );
     const fromControl = items.indexOf(container);
     const from =
       fromControl !== -1 ? fromControl : items.findIndex((item) => item === event.target);
@@ -51,7 +57,7 @@ export function stepOverDisabled<Value>(options: {
       from,
       event.key,
       { ...layout, loop: options.loop() },
-      options.claims ?? "disabledTarget",
+      options.claims ?? "exceptPlainMoves",
     );
     if (!step.handled) return;
     event.preventDefault();
@@ -60,10 +66,11 @@ export function stepOverDisabled<Value>(options: {
       next?.focus();
       return;
     }
-    if (step.to === from || next === undefined) return;
-    next.focus();
+    if (next === undefined) return;
+    const focusStays = step.to === from;
+    if (!focusStays) next.focus();
     const value = valueOf.get(next);
-    if (value !== undefined) options.activate(value(), event);
+    if (value !== undefined) options.activate(value(), event, focusStays);
   };
   return {
     onKeyDown,

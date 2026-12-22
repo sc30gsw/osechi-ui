@@ -135,7 +135,7 @@ describe("a Box in the style props section", () => {
     ).toEqual({
       "border-top-style": "solid",
       "border-top-color": await tokenAs(page, "color", "var(--osechi-color-error)"),
-      "padding-left": "24px",
+      "padding-left": await tokenAs(page, "padding-left", "calc(10px * 2 + 4px)"),
     });
   });
 });

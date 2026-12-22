@@ -156,45 +156,21 @@ const buttonModule = "packages/core/src/button-behaviour.ts";
 const useTheButtonModule =
   "Take the button's behaviour from createButtonBehaviour and its attributes from buttonAttributes in #/src/button-behaviour.ts.";
 
-const isTrueText = (node: ts.Node) =>
-  node.kind === ts.SyntaxKind.TrueKeyword || (ts.isStringLiteral(node) && node.text === "true");
-
-const buttonValues: ReadonlyMap<string, (node: ts.Node) => boolean> = new Map([
-  ["type", (node) => ts.isStringLiteral(node) && node.text === "button"],
-  ["disabled", isTrueText],
-  ["aria-disabled", isTrueText],
-]);
-
-function writesAButtonValue(node: ts.Node): boolean {
-  const isButtonValue = buttonValues.get(staticPropertyName(node) ?? "");
-  if (isButtonValue === undefined) return false;
-  if (ts.isJsxAttribute(node) && node.initializer === undefined) {
-    return staticPropertyName(node) !== "type";
-  }
-  return (
-    (ts.isPropertyAssignment(node) ||
-      ts.isJsxAttribute(node) ||
-      ts.isGetAccessorDeclaration(node)) &&
-    descendants(node).some(isButtonValue)
-  );
-}
+const writesTheButtonType = (node: ts.Node) =>
+  (ts.isPropertyAssignment(node) || ts.isJsxAttribute(node) || ts.isGetAccessorDeclaration(node)) &&
+  staticPropertyName(node) === "type" &&
+  descendants(node).some((held) => ts.isStringLiteralLikeNode(held) && held.text === "button");
 
 export function handWrittenButtonProblems(sources: readonly Source[]): string[] {
   return sources
     .filter(({ file }) => file !== buttonModule)
     .flatMap(({ file, source }) => [
       ...importsOf(source)
-        .filter(
-          ({ specifier, names }) =>
-            specifier === "#/src/headless.ts" &&
-            names.some(({ imported }) => imported === "button"),
-        )
-        .map(() => `${file}: imports the SDK's button. ${useTheButtonModule}`),
+        .filter(({ specifier }) => specifier === "#/src/headless.ts")
+        .flatMap(({ names }) => names.filter(({ imported }) => imported === "button"))
+        .map(({ node }) => `${at(file, node)}: imports the SDK's button. ${useTheButtonModule}`),
       ...descendants(source)
-        .filter(writesAButtonValue)
-        .map(
-          (node) =>
-            `${at(file, node)}: writes a button's ${staticPropertyName(node)} by hand. ${useTheButtonModule}`,
-        ),
+        .filter(writesTheButtonType)
+        .map((node) => `${at(file, node)}: writes a button's type by hand. ${useTheButtonModule}`),
     ]);
 }

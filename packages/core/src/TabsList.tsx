@@ -13,6 +13,7 @@ import { tabsListVariables } from "#/src/TabsList.variables.ts";
 import {
   memberLook,
   type TabsLineSelectors,
+  type TabsVariant,
   type TabsVariantSelectors,
   useTabs,
 } from "#/src/tabs-context.ts";
@@ -77,6 +78,8 @@ export type TabsListProps = ElementProps<
     grow?: boolean;
     /** How the tabs sit along the list, as `justify-content`. */
     justify?: VariableProp<typeof tabsListVariables, "tabs-justify">;
+    /** The list's own look, in place of the `variant` of the `Tabs`. */
+    variant?: TabsVariant;
   }
 >;
 

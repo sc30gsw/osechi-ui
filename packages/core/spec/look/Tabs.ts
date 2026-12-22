@@ -82,6 +82,14 @@ const indicatedRight = tabs({
 const grown = tabs({ list: { grow: true } });
 const verticalGrown = tabs({ root: { orientation: "vertical" }, list: { grow: true } });
 const centred = tabs({ list: { justify: "center" } });
+const defaultTabInPills = tabs({ root: { variant: "pills" }, firstTab: { variant: "default" } });
+const outlineTabInPills = tabs({ root: { variant: "pills" }, firstTab: { variant: "outline" } });
+const outlineTabInVertical = tabs({
+  root: { orientation: "vertical" },
+  firstTab: { variant: "outline" },
+});
+const defaultListInPills = tabs({ root: { variant: "pills" }, list: { variant: "default" } });
+const pillsListInDefault = tabs({ list: { variant: "pills" } });
 
 function coloursIn(scheme: Scheme): LookEntry[] {
   const tokens = visualReference[scheme];
@@ -109,6 +117,8 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(outline, "background-color", tokens.surface, undefined, scheme),
     entry(outline, "border-top-color", tokens.muted, undefined, scheme),
     entry(outline, "border-bottom-color", tokens.muted, atList, scheme),
+    entry(defaultTabInPills, "border-bottom-color", tokens.accent, undefined, scheme),
+    entry(defaultListInPills, "border-bottom-color", tokens.border, atList, scheme),
   ];
 }
 
@@ -189,6 +199,14 @@ export const tabsLook: LookSpec = [
   entry(rightOutline, "border-left-width", "0px"),
   entry(rightOutline, "border-end-end-radius", tabsReference.radius),
   entry(rightOutline, "border-top-left-radius", "0px"),
+  entry(defaultTabInPills, "border-bottom-width", line),
+  entry(outlineTabInPills, "border-top-width", border),
+  entry(outlineTabInPills, "border-bottom-width", "0px"),
+  entry(outlineTabInPills, "border-top-left-radius", tabsReference.radius),
+  entry(outlineTabInVertical, "border-left-width", "0px"),
+  entry(outlineTabInVertical, "border-right-width", border),
+  entry(defaultListInPills, "border-bottom-width", border, atList),
+  entry(pillsListInDefault, "border-bottom-width", "0px", atList),
   entry(grown, "flex-grow", "1"),
   entry(verticalGrown, "height", tabsReference.height),
   entry(centred, "justify-content", "center", atList),

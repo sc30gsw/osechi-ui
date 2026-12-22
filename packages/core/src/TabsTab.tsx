@@ -16,6 +16,7 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import {
   memberLook,
   type TabsLineSelectors,
+  type TabsVariant,
   type TabsVariantSelectors,
   useTabs,
 } from "#/src/tabs-context.ts";
@@ -187,6 +188,8 @@ export type TabsTabProps = ElementProps<
     rightSection?: JSX.Element;
     /** This tab's line, or its pill, in place of the colour of the `Tabs`; a `Tabs.Indicator` draws the colour of the `Tabs` instead. */
     color?: OsechiColor;
+    /** The tab's own look, in place of the `variant` of the `Tabs`. */
+    variant?: TabsVariant;
   }
 >;
 
@@ -196,6 +199,7 @@ export function TabsTab(rawProps: TabsTabProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Tab");
   const value = () => notBlank("Tabs.Tab", props.value);
+  const look = () => memberLook(tabs.look(), props.variant);
   let pressLandedInside = false;
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
@@ -210,10 +214,7 @@ export function TabsTab(rawProps: TabsTabProps) {
           return partId(tabs.baseId(), "tab", value());
         },
       },
-      mod: () => [
-        memberLook(tabs.look(), props.variant),
-        { indicated: tabs.indicated(), active: tabs.selected() === value() },
-      ],
+      mod: () => [look(), { indicated: tabs.indicated(), active: tabs.selected() === value() }],
       carried: tabs.carried({ root: "tab", tabSection: "tabSection", label: "tabLabel" }),
     }),
     {

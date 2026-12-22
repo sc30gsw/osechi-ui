@@ -12,7 +12,12 @@ import {
 } from "#/src/parts.ts";
 import { tabsColors } from "#/src/tabs-colors.stylex.ts";
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
-import { type TabsLineSelectors, type TabsVariantSelectors, useTabs } from "#/src/tabs-context.ts";
+import {
+  lookAttributes,
+  type TabsLineSelectors,
+  type TabsVariantSelectors,
+  useTabs,
+} from "#/src/tabs-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const variant = {
@@ -89,7 +94,7 @@ export function TabsIndicator(rawProps: TabsIndicatorProps) {
     createParts("TabsIndicator", styles, props, {
       keep: ["style", "children"],
       sdkWritesStyle: true,
-      mod: tabs.look,
+      mod: () => lookAttributes(tabs.look()),
       carried: tabs.carried({}),
     }),
     { root: { slot: "indicator" } },

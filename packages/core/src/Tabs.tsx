@@ -100,13 +100,12 @@ export function Tabs(rawProps: TabsProps) {
   const [indicators, setIndicators] = createSignal(0);
   const loop = () => props.loop;
   const activateTabWithKeyboard = () => props.activateTabWithKeyboard;
-  const look = () =>
-    lookAttributes({
-      variant: props.variant,
-      orientation: props.orientation,
-      placement: props.placement,
-      inverted: props.inverted,
-    });
+  const look = () => ({
+    variant: props.variant,
+    orientation: props.orientation,
+    placement: props.placement,
+    inverted: props.inverted,
+  });
   const behaviour = createBehaviour(tabs, () => ({
     value: value(),
     onValueChange: (selected, sdk) => {
@@ -135,7 +134,7 @@ export function Tabs(rawProps: TabsProps) {
     createParts(tabsVariables, styles, props, {
       variables: { "tabs-radius": "radius" },
       color: { filled: { color: "--tabs-color", text: "--tabs-text-color" } },
-      mod: look,
+      mod: () => lookAttributes(look()),
       keep: [
         "value",
         "defaultValue",

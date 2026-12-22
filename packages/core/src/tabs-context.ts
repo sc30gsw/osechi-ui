@@ -44,8 +44,10 @@ export function lookAttributes(look: TabsLook) {
   };
 }
 
-export function memberLook(look: ReturnType<typeof lookAttributes>, variant: string | undefined) {
-  return variant === undefined ? look : { ...look, variant };
+/** The look of a list or a tab with a `variant` of its own. One that draws a line keeps the side of the line of the `Tabs`, where that has one, so that a tab opens towards the list. */
+export function memberLook(look: TabsLook, variant: TabsVariant = look.variant) {
+  const own = lookAttributes({ ...look, variant });
+  return { ...own, line: own.line && (lineSide(look) ?? own.line) };
 }
 
 type TabsContextValue = {
@@ -56,7 +58,7 @@ type TabsContextValue = {
   allowTabDeactivation: () => boolean;
   keepMounted: () => boolean;
   keepMountedMode: () => KeepMountedMode;
-  look: () => ReturnType<typeof lookAttributes>;
+  look: () => TabsLook;
   autoContrast: () => boolean | undefined;
   carried: Carrier<TabsCarriedPart>;
   indicated: () => boolean;

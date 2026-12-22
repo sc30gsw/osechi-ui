@@ -322,6 +322,10 @@ export function mount(
         await page.viewport(found.width, found.height);
       }
     },
+    leave: () => {
+      dispose();
+      flush();
+    },
     update: (next) => {
       setProps((draft) => {
         Object.assign(draft, next);
@@ -451,6 +455,7 @@ function requireAttribute(root: HTMLElement, requires: Attribute | undefined): v
 }
 
 async function checkFunction(scope: Scope, entry: FunctionEntry): Promise<void> {
+  await under(scope, entry.media);
   await held(entry.says, entry.status, async () => {
     await entry.assert(mount(scope, entry.fixture, "light", "function"));
   });

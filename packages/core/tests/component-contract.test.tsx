@@ -200,6 +200,15 @@ function controlPartOf(name: string): string {
   return fixtures[name as keyof typeof fixtures]?.controlPart ?? builtRootPart;
 }
 
+function controlOwnerOf(name: string): string {
+  return fixtures[name as keyof typeof fixtures]?.controlOwner ?? name;
+}
+
+function hasItsOwnRootStyles(name: string): boolean {
+  const fixture = fixtures[name as keyof typeof fixtures];
+  return fixture?.controlPart !== undefined || fixture?.keptStyle !== undefined;
+}
+
 function controlOf(name: string, html: string): Element {
   return elementCarrying(html, builtStableClass(name, controlPartOf(name)));
 }
@@ -825,18 +834,24 @@ test.each(polymorphicComponents)(
     });
     const root = rootOf(name, html);
     const control = controlOf(name, html);
-    const own = rootOf(name, render(name, { component: Card }));
     const styleClassesOf = (element: Element) =>
       classesOf(element).filter(
         (found) => found.startsWith(`${LIBRARY_CLASS_PREFIX}-`) && !defaultColorClasses.has(found),
       );
+    const bare = hasItsOwnRootStyles(name) ? [rootOf(name, render(name, { component: Card }))] : [];
 
     expect(control.tag).toBe("section");
     expect(styleClassesOf(root).sort()).toEqual(
-      [...styleClassesOf(own), "sx-dark-hidden", "sx-display", "sx-hidden-from-sm", "sx-p"].sort(),
+      [
+        ...bare.flatMap(styleClassesOf),
+        "sx-dark-hidden",
+        "sx-display",
+        "sx-hidden-from-sm",
+        "sx-p",
+      ].sort(),
     );
     expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toEqual({
-      ...Object.fromEntries(declarationsIn(valuesOf(own, "style")[0])),
+      ...Object.fromEntries(bare.flatMap((own) => declarationsIn(valuesOf(own, "style")[0]))),
       "--sx-display": "flex",
       "--sx-p": "0.25rem",
     });
@@ -878,10 +893,9 @@ test.each(polymorphicComponents.filter((name) => name !== "Box"))(
     expect(received.filter((prop) => stylesApiProps.includes(prop))).toEqual([]);
     expect(control.tag).toBe("section");
     expect(classesOf(control)).toContain("from-classes");
-    const carrier = part in compiled[name] ? name : "Input";
-    expect(classesOf(control).filter((found) => compiled[carrier][part].includes(found))).toEqual(
-      [],
-    );
+    expect(
+      classesOf(control).filter((found) => compiled[controlOwnerOf(name)][part].includes(found)),
+    ).toEqual([]);
     expect(Object.fromEntries(declarationsIn(valuesOf(control, "style")[0]))).toMatchObject({
       color: "red",
       "--from-vars": "1",
@@ -1289,7 +1303,7 @@ function ownAttributesByPart(name: string): Record<string, Record<string, string
 test.for(builtComponents)(
   "%s keeps each aria attribute it writes on its control part when a consumer passes that attribute directly as null, undefined, an array or an object",
   (name) => {
-    const controlPart = fixtures[name as keyof typeof fixtures]?.controlPart ?? builtRootPart;
+    const controlPart = controlPartOf(name);
     const own = ownAttributesByPart(name)[controlPart] ?? {};
     for (const [key, baseline] of Object.entries(own)) {
       if (!key.startsWith("aria-")) continue;
@@ -1311,7 +1325,7 @@ test.for(builtComponents)(
   "%s merges attributes.<part> for every part in any case, keeps a component's own or lower-source attribute when a higher source passes an unwritten value, and lets a written consumer attribute win",
   async (name, context) => {
     const parts = partsOf(name);
-    const controlPart = fixtures[name as keyof typeof fixtures]?.controlPart ?? builtRootPart;
+    const controlPart = controlPartOf(name);
     const ownByPart = ownAttributesByPart(name);
     const ownKeysByPart = Object.fromEntries(
       parts.map((part) => [part, Object.keys(ownByPart[part] ?? {})]),

@@ -27,6 +27,7 @@ export const textInputFixtures = {
       bottomSection: "B",
     },
     controlPart: "input",
+    controlOwner: "Input",
   },
   TextInput: {
     tag: "div",

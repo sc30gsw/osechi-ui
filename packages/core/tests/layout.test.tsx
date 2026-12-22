@@ -188,9 +188,9 @@ const groupCases: [
     },
   ],
   [
-    "gives a CSS-wide keyword to the property its variable feeds, through a class of its own and no custom property",
+    "gives a CSS-wide keyword to its variable, as it gives any other value",
     { wrap: "revert" },
-    { classes: ["sx-group-wrap-revert"], style: {}, grow: [], children: 3 },
+    { classes: ["sx-group-wrap"], style: { "--sx-group-wrap": "revert" }, grow: [], children: 3 },
   ],
   [
     "with grow, marks itself and keeps each child to its share of the row",

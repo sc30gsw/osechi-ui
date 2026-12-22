@@ -17,13 +17,17 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
+    "--group-align": "center",
     "--group-gap": tokens["--osechi-spacing-md"],
-    alignItems: "center",
+    "--group-justify": "flex-start",
+    "--group-wrap": "wrap",
+    alignItems: "var(--group-align, center)",
+    boxSizing: "border-box",
     display: "flex",
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: "var(--group-gap)",
-    justifyContent: "flex-start",
+    flexWrap: "var(--group-wrap, wrap)",
+    gap: `var(--group-gap, ${tokens["--osechi-spacing-md"]})`,
+    justifyContent: "var(--group-justify, flex-start)",
   },
 });
 

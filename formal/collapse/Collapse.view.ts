@@ -18,9 +18,9 @@ export function state(vars: CollapseVars): Record<string, string> {
 }
 
 export function step(action: string): string {
-  if (action === "change") return "expanded changes, and onTransitionStart is called";
+  if (action === "change") return "the caller flips expanded, and onTransitionStart is called";
   if (action === "settle") return "the size arrives";
-  if (action === "finish") return "the last transition of this change ends";
+  if (action === "finish") return "its last transition ends";
   if (action === "finishStale") return "a transition of an interrupted change ends";
   if (action === "switchKeep") return "keepMounted is switched";
   if (action === "remove") return "the Collapse leaves the page";

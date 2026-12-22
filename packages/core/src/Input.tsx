@@ -52,6 +52,12 @@ const styles = stylex.create({
     width: "100%",
   },
   input: {
+    "--input-border-width": {
+      default: "1px",
+      "[data-error]": "2px",
+      ":user-invalid": "2px",
+      '[data-variant="unstyled"]': "0px",
+    },
     alignContent: {
       default: "center",
       "[data-multiline]": "normal",
@@ -78,12 +84,7 @@ const styles = stylex.create({
       default: "solid",
       '[data-variant="unstyled"]': "none",
     },
-    borderWidth: {
-      default: "1px",
-      "[data-error]": "2px",
-      ":user-invalid": "2px",
-      '[data-variant="unstyled"]': 0,
-    },
+    borderWidth: "var(--input-border-width)",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     cursor: {
@@ -116,7 +117,7 @@ const styles = stylex.create({
     paddingBlock: {
       default: 0,
       '[data-multiline]:not([data-variant="unstyled"])':
-        "calc((var(--input-height) - 1.5em - 2px) / 2)",
+        "calc((var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
     },
     paddingInlineEnd: {
       default: "0.75rem",

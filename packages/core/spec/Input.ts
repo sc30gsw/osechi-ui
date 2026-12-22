@@ -396,7 +396,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: 'component="textarea" with multiline renders a textarea that takes rows, required and disabled, and is as high as an input when it has one row',
+      says: 'component="textarea" with multiline renders a textarea that takes rows, required and disabled, and is as high as an input when it has one row, with an error too',
       about: "prop component",
       fixture: unbuilt("Input", {
         component: "textarea",
@@ -417,9 +417,13 @@ export const inputSpec: FunctionSpec<typeof reference> = {
           const field = Number.parseFloat(getComputedStyle(area).minHeight);
           expect(Math.abs(height() - field), `one row at ${size}`).toBeLessThan(1);
         }
-        const one = height();
+        const plain = height();
+        update({ error: true });
+        expect(getComputedStyle(area).borderTopWidth, "the border of an error").toBe("2px");
+        expect(height(), "one row with an error").toBe(plain);
+        update({ error: false });
         update({ rows: 4 });
-        expect(height(), "four rows").toBeGreaterThan(one * 1.5);
+        expect(height(), "four rows").toBeGreaterThan(plain * 1.5);
         expect(getComputedStyle(area).alignContent, "the text starts at the top").toBe("normal");
         expect(getComputedStyle(area).paddingTop, "space over the first line").not.toBe("0px");
         update({ variant: "unstyled" });

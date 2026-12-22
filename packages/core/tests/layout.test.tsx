@@ -160,7 +160,9 @@ test.each(stackCases)("Stack: %s", (_, props, expected) => {
   expect(libraryOf("Stack", props)).toEqual(expected);
 });
 
-const threeChildren = "calc((100% + var(--group-gap)) / 3 - var(--group-gap))";
+const drawnGap = "var(--group-gap, var(--osechi-spacing-md))";
+
+const threeChildren = `calc((100% + ${drawnGap}) / 3 - ${drawnGap})`;
 
 const groupCases: [
   what: string,
@@ -262,7 +264,7 @@ test("Group renders a 0 child, and counts it among the children it grows", () =>
 
   expect(html.replaceAll(/<!--[^>]*-->/g, "")).toMatch(/>0<span/);
   expect(libraryOf("Group", { grow: true, children: [0, null, false, "", "a"] }).style).toEqual({
-    "--sx-group-child-width": "calc((100% + var(--group-gap)) / 2 - var(--group-gap))",
+    "--sx-group-child-width": `calc((100% + ${drawnGap}) / 2 - ${drawnGap})`,
   });
 });
 

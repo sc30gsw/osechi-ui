@@ -1,8 +1,7 @@
 import { join, relative } from "node:path";
-import { repositoryRoot } from "#/tests/support/workspace.ts";
+import { kebabCaseModule, repositoryRoot } from "#/tests/support/workspace.ts";
 import {
   constantsModule,
-  kebabCaseModule,
   type PrimitiveRule,
   type Rule,
   typesModule,

@@ -1,5 +1,7 @@
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { getFormattedDate, toDateString, toDateTimeString } from "#/src/index.ts";
+import { getFormattedDate } from "#/src/get-formatted-date.ts";
+import { toDateString } from "#/src/to-date-string.ts";
+import { toDateTimeString } from "#/src/to-date-time-string.ts";
 import { platformTemporal } from "#/src/internal-temporal.ts";
 import { onEveryTemporal, temporals } from "#/tests/support/temporals.ts";
 

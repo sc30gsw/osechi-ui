@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@osechi/core": "workspace:*",
+    "@osechi/dates": "workspace:*",
     "@solidjs/web": "catalog:",
     "solid-js": "catalog:"
   },

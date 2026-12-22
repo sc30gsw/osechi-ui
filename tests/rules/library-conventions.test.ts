@@ -35,6 +35,7 @@ import {
   unwrapped,
 } from "#/scripts/syntax.ts";
 import {
+  authoringEntry,
   type Component,
   components,
   definedVariablesOf,
@@ -206,6 +207,21 @@ function isDynamicRoot(initializer: ts.Expression | undefined): boolean {
   return factory.body.getText() === dynamicRootSource;
 }
 
+function rendersByAFlag(initializer: ts.Expression | undefined, element: string | undefined) {
+  if (!initializer || !ts.isCallExpression(initializer) || element === undefined) return false;
+  const [factory, ...others] = initializer.arguments;
+  if (initializer.expression.getText() !== "dynamic" || !factory || others.length > 0) return false;
+  if (!ts.isArrowFunction(factory) || factory.parameters.length > 0) return false;
+  const chosen = ts.isExpression(factory.body) ? unwrapped(factory.body) : factory.body;
+  return (
+    ts.isConditionalExpression(chosen) &&
+    /^props\.\w+$/.test(chosen.condition.getText()) &&
+    ts.isStringLiteral(chosen.whenTrue) &&
+    ts.isStringLiteral(chosen.whenFalse) &&
+    chosen.whenFalse.text === element
+  );
+}
+
 type PropsShape = {
   kind: string;
   element: string | undefined;
@@ -220,7 +236,8 @@ function importedFromParts(source: ts.SourceFile, name: string): boolean {
     if (
       !ts.isImportDeclaration(statement) ||
       !ts.isStringLiteral(statement.moduleSpecifier) ||
-      fileNamedBy(source.fileName, statement.moduleSpecifier.text) !== partsFile
+      (statement.moduleSpecifier.text !== authoringEntry &&
+        fileNamedBy(source.fileName, statement.moduleSpecifier.text) !== partsFile)
     ) {
       return false;
     }
@@ -527,10 +544,10 @@ function targetProblems(
           `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>(name)({ ... })\`, name being the component's export name or its variables, merged into the props with withDefaults.`,
         ];
   }
-  return tag === shape.element
+  return tag === shape.element || rendersByAFlag(variableNamed(fn, tag)?.initializer, shape.element)
     ? []
     : [
-        `return the <${shape.element ?? "element"}> that ${elementPropsType} names as the root, not <${tag}>.`,
+        `return the <${shape.element ?? "element"}> that ${elementPropsType} names as the root, or \`dynamic(() => (props.flag ? "other" : "${shape.element ?? "element"}"))\` where one of its props renders another element, not <${tag}>.`,
       ];
 }
 

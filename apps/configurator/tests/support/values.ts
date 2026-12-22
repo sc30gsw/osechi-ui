@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { kindOf } from "#/src/kind-of.ts";
-import type { ControlKind, PlainData, PropSpec, Value } from "#/src/spec.ts";
+import type { PlainData, PropSpec, Value } from "#/src/spec.ts";
 
 const runsItsText = "script";
 const hexDigit = fc.constantFrom(..."0123456789abcdef".split(""));
@@ -33,7 +33,8 @@ const plainData: fc.Arbitrary<PlainData> = fc.oneof(
   fc.array(scalar, { maxLength: 4 }),
 );
 
-export function controlValue(kind: ControlKind, text = fc.string({ maxLength: 24 })) {
+function controlValue(spec: PropSpec, text = fc.string({ maxLength: 24 })) {
+  const kind = kindOf(spec);
   const given = ((): fc.Arbitrary<Value> => {
     switch (kind.kind) {
       case "switch":
@@ -68,12 +69,12 @@ export function controlValue(kind: ControlKind, text = fc.string({ maxLength: 24
         return fc.constant(false);
     }
   })();
-  return kind.kind === "fixed" ? fc.constant(undefined) : fc.option(given, { nil: undefined });
+  if (kind.kind === "fixed") return fc.constant(undefined);
+  return spec.required ? given : fc.option(given, { nil: undefined });
 }
 
 export function valuesOf(specs: readonly PropSpec[], text?: fc.Arbitrary<string>) {
-  return fc.record(
-    Object.fromEntries(specs.map((spec) => [spec.name, controlValue(kindOf(spec), text)])),
-    { requiredKeys: [] },
-  );
+  return fc.record(Object.fromEntries(specs.map((spec) => [spec.name, controlValue(spec, text)])), {
+    requiredKeys: [],
+  });
 }

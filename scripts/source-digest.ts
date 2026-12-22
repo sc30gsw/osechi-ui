@@ -52,7 +52,7 @@ function installedVersionsOf(packageRoot: string): string[] {
   });
 }
 
-function linkedStylesOf(packageRoot: string): string[] {
+export function linkedStylesOf(packageRoot: string): string[] {
   const manifest: { peerDependencies?: Record<string, string> } = JSON.parse(
     readFileSync(join(packageRoot, "package.json"), "utf8"),
   );

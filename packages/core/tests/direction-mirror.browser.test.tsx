@@ -2,11 +2,13 @@ import { createComponent, type JSX } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import type * as Library from "#/src/index.ts";
+import type { LibraryExports } from "#/spec/library.ts";
+import type { Direction } from "#/src/index.ts";
 import { mounted, reader } from "#/tests/direction-pages.tsx";
 import { type ComponentName, components, fixtures } from "#/tests/fixtures.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-const library = (await import("#/dist/index.js")) as typeof Library;
+const library = await builtLibraries<LibraryExports>();
 const { Accordion, DirectionProvider, Tabs } = library;
 
 const stylesheet = document.createElement("link");
@@ -17,8 +19,6 @@ await new Promise((loaded, failed) => {
   stylesheet.addEventListener("error", () => failed(new Error(`${stylesheet.href} did not load.`)));
   document.head.append(stylesheet);
 });
-
-type Direction = Library.Direction;
 
 const directions = ["ltr", "rtl"] as const satisfies readonly Direction[];
 

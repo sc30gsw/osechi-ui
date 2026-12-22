@@ -10,6 +10,7 @@ export const partsHelper = "createParts";
 export const partsHelperFile = "packages/core/src/parts.ts";
 export const variablesDefiner = "defineVariables";
 export const partsModule = "parts.ts";
+export const authoringEntry = "@osechi/core/authoring";
 export const stylePropTableFile = "packages/core/src/style-prop-table.ts";
 export const variablesFile = "packages/core/src/variables.ts";
 

@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { toDateTimeString } from "#/src/index.ts";
+import { toDateTimeString } from "#/src/to-date-time-string.ts";
 import { onEveryTemporal } from "#/tests/support/temporals.ts";
 
 onEveryTemporal(() => {

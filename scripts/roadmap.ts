@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { componentPackages, primitivePackages } from "#/scripts/libraries.ts";
 import { listed, repositoryRoot } from "#/scripts/repository.ts";
 import type { TestFilesOfEachProject } from "#/tests/support/global-setup.ts";
 
@@ -302,9 +303,11 @@ const builtLibrary: Source = {
   has: "the built library exports",
 };
 
+const hookPackages = [...componentPackages, ...primitivePackages].map(({ name }) => name);
+
 const builtPackages: Source = {
-  lacks: "neither @osechi/core nor @osechi/primitives exports",
-  has: "@osechi/core or @osechi/primitives exports",
+  lacks: `none of ${listed(hookPackages)} exports`,
+  has: `one of ${listed(hookPackages)} exports`,
 };
 
 function statusProblems(

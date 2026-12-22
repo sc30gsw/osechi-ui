@@ -1,7 +1,7 @@
 import type { Accessor } from "solid-js";
 import { accessUntracked } from "#/src/internal-access.ts";
 import { createValue } from "#/src/internal-value.ts";
-import type { MaybeAccessor, ReadOnce } from "#/src/types.ts";
+import type { MaybeAccessor } from "#/src/types.ts";
 
 /** Each option is read when a handler runs. */
 export type CounterOptions = {
@@ -22,9 +22,10 @@ export type CounterHandlers = {
 
 /**
  * A number kept between `min` and `max`. It starts at `initialValue`, clamped.
- * `increment` and `decrement` move it by `step`, `set` writes a value, and `reset` returns to
- * `initialValue`, each clamped to the bounds as they are when the handler runs. A
- * count that is already out of new bounds stays until the next handler. Each request decides on
+ * `increment` and `decrement` move it by `step`, `set` writes a value, and `reset` goes to
+ * `initialValue`, read again, each clamped to the bounds as they are when the handler runs. An
+ * `initialValue` that changes moves the count only at the next `reset`, and a count that is
+ * already out of new bounds stays until the next handler. Each request decides on
  * the value staged by the requests before it in the same tick; a request that changes nothing
  * writes nothing.
  *
@@ -33,7 +34,7 @@ export type CounterHandlers = {
  * ```
  */
 export function createCounter(
-  initialValue: ReadOnce<number> = 0,
+  initialValue: MaybeAccessor<number> = 0,
   options?: CounterOptions,
 ): [count: Accessor<number>, handlers: CounterHandlers] {
   const clamped = (value: number) =>
@@ -42,8 +43,8 @@ export function createCounter(
       accessUntracked(options?.max ?? Infinity),
     );
   const step = () => Math.abs(accessUntracked(options?.step ?? 1));
-  const initial = accessUntracked(initialValue);
-  const count = createValue(clamped(initial));
+  const initial = () => clamped(accessUntracked(initialValue));
+  const count = createValue(initial());
   return [
     count.get,
     {
@@ -57,7 +58,7 @@ export function createCounter(
         count.update(() => clamped(value));
       },
       reset: () => {
-        count.update(() => clamped(initial));
+        count.update(initial);
       },
     },
   ];

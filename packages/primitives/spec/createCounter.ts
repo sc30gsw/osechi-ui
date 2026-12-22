@@ -92,13 +92,14 @@ export const createCounterSpec: PrimitiveSpec = {
     {
       id: "createCounter.reset.latest-initial-value",
       says: "reset returns to the initialValue that its accessor gives when reset runs",
-      status: { until: "createCounter 1", fails: "expected 3 to be 7" },
+      status: "holds",
       env: "browser",
       check: ({ library, mount, flush, createSignal }) => {
         const [initial, setInitial] = createSignal(3);
         const [count, { reset }] = mount(() => library.createCounter(initial));
         setInitial(7);
         flush();
+        expect(count()).toBe(3);
         reset();
         flush();
         expect(count()).toBe(7);

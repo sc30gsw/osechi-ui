@@ -24,6 +24,8 @@ const readOnceType = "ReadOnce";
 
 const readOnceAccess = "accessUntracked";
 
+const readAgainByReset = new Set(["createCounter", "createStateHistory"]);
+
 const objectAssign = "Object.assign";
 
 function moduleLevelFunctions(module: Module): ModuleLevelFunction[] {
@@ -57,6 +59,18 @@ function readsAParameter(
     });
 }
 
+function mayBeReadAgain(node: ts.ParameterDeclaration | ts.PropertySignatureDeclaration): boolean {
+  return (
+    ts.isFunctionDeclaration(node.parent) &&
+    node.parent.name !== undefined &&
+    readAgainByReset.has(node.parent.name.text) &&
+    node.name.getText() === "initialValue" &&
+    node.type !== undefined &&
+    ts.isTypeReferenceNode(node.type) &&
+    node.type.typeName.getText() === "MaybeAccessor"
+  );
+}
+
 const readOnceArguments: Rule = (library) => [
   ...library.modules.flatMap((module) =>
     moduleLevelFunctions(module).flatMap((fn) => {
@@ -86,6 +100,7 @@ const readOnceArguments: Rule = (library) => [
           (ts.isParameterDeclaration(node) || ts.isPropertySignatureDeclaration(node)) &&
           ts.isIdentifier(node.name),
       )
+      .filter((node) => !mayBeReadAgain(node))
       .filter((node) => {
         const typedReadOnce =
           node.type !== undefined &&

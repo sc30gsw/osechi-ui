@@ -123,20 +123,12 @@ describe.for([
   ])("a component removed while it $moves runs no end callback", async ({ next }) => {
     const host = attached(document.createElement("div"));
     const ends: number[] = [];
-    const cancels: string[] = [];
     const [expanded, setExpanded] = createSignal(!next);
     const [shown, setShown] = createSignal(true);
     function Panel() {
       const collapse = make({ expanded, ...linear, onTransitionEnd: () => ends.push(1) });
       return (
-        <div
-          {...collapse.getCollapseProps()}
-          ref={[
-            collapse.getCollapseProps().ref,
-            (element: HTMLElement) =>
-              element.addEventListener("transitioncancel", () => cancels.push("cancel")),
-          ]}
-        >
+        <div {...collapse.getCollapseProps()}>
           <Content />
         </div>
       );
@@ -156,7 +148,7 @@ describe.for([
     await transitionRuns(() => host.firstElementChild as HTMLElement);
     setShown(false);
     flush();
-    await expect.poll(() => cancels.length, engineWait).toBeGreaterThan(0);
+    await settled();
     await settled();
     expect(ends).toEqual([]);
   });

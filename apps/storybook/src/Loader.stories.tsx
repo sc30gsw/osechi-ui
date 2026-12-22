@@ -1,5 +1,6 @@
-import { Loader } from "@osechi/core";
+import { Button, Loader } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
+import { createSignal } from "solid-js";
 import { expect } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -101,13 +102,16 @@ export const CustomChildren: Story = {
 
 export const ButtonAsChildren: Story = {
   args: { "aria-label": "Upload" },
-  render: (args) => (
-    <Loader {...args}>
-      <button type="button" onClick={(event) => (event.currentTarget.textContent = "Cancelled")}>
-        Cancel the upload
-      </button>
-    </Loader>
-  ),
+  render: (args) => {
+    const [cancelled, setCancelled] = createSignal(false);
+    return (
+      <Loader {...args}>
+        <Button onClick={() => setCancelled(true)}>
+          {cancelled() ? "Cancelled" : "Cancel the upload"}
+        </Button>
+      </Loader>
+    );
+  },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Cancel the upload" }));
     await expect(canvas.getByRole("button", { name: "Cancelled" })).toBeVisible();

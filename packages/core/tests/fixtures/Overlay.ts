@@ -9,6 +9,7 @@ export const overlayFixtures = {
     polymorphic: true,
     elementProps: { children: true },
     props: { children: "Content" },
+    defaultVariables: { "sx-overlay-z-index": "200" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

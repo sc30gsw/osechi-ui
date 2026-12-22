@@ -36,6 +36,7 @@ const styles = stylex.create({
     "--grid-justify": "flex-start",
     "--grid-overflow": "visible",
     "--grid-row-gap": "var(--grid-gap)",
+    boxSizing: "border-box",
     overflow: "var(--grid-overflow)",
   },
   inner: {

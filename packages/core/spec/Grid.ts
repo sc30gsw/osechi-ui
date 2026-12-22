@@ -600,6 +600,17 @@ export const gridSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Grid.layout.box-sizing",
+      says: 'a width and a height count the Grid\'s own padding, so w="100%" with padding stays inside the parent',
+      about: "every part",
+      fixture: inBox(300, { w: "100%", h: 100, p: 20 }, oneOf({})),
+      assert: ({ at }) => {
+        const { width, height } = at({ of: "Grid", part: "root" }).getBoundingClientRect();
+        expect([width, height], "the root's width and height").toEqual([300, 100]);
+      },
+      status: "holds",
+    },
+    {
       id: "Grid.gap.default",
       says: 'with no gap the columns and the rows are spaced as gap="md" spaces them',
       about: "prop gap",
@@ -779,6 +790,18 @@ export const gridSpec: FunctionSpec<typeof reference> = {
           topOf(three),
           topOf(three),
         ]);
+      },
+      status: "holds",
+    },
+    {
+      id: "Grid.col-span.padding",
+      says: "a column's share counts its own padding: two padded columns of span 6 stay in one row, and one of span 12 stays inside its Grid",
+      about: "export Grid.Col",
+      fixture: inBox(300, { gap: 0 }, oneOf({ span: 6, p: 20 }, { span: 6, p: 20 }, { p: 20 })),
+      assert: ({ all }) => {
+        const [first, second, whole] = all(col);
+        expect([first, second, whole].map(widthOf), "widths").toEqual([150, 150, 300]);
+        expect(topOf(second), "one row").toBe(topOf(first));
       },
       status: "holds",
     },

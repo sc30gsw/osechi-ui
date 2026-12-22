@@ -23,6 +23,7 @@ const styles = stylex.create({
     "--col-order": "initial",
     "--col-width": "initial",
     alignSelf: "var(--col-align-self)",
+    boxSizing: "border-box",
     flexBasis: "var(--col-flex-basis)",
     flexGrow: "var(--col-flex-grow)",
     flexShrink: 0,

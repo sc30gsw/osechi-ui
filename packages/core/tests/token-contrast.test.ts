@@ -59,6 +59,7 @@ const repositoryRoot = join(import.meta.dirname, "../../..");
 const sourceDirectory = dirname(tokensFile);
 const variantColorsFile = join(repositoryRoot, sourceDirectory, "variant-colors.stylex.ts");
 const primaryColorsFile = join(repositoryRoot, sourceDirectory, "primary-colors.stylex.ts");
+const focusRingFile = join(repositoryRoot, sourceDirectory, "focus-ring.stylex.ts");
 const tabsColorsFile = join(repositoryRoot, sourceDirectory, "tabs-colors.stylex.ts");
 
 const remLength = /^\d+(?:\.\d+)?rem$/;
@@ -192,7 +193,7 @@ function importedFrom(identifier: ts.Identifier): string | undefined {
 
 const readProperty = /^var\((?:--[\w-]+, ?var\()?(--[\w-]+)\)?\)$/;
 
-function constantReadBy(value: ts.Expression, file: string): string | undefined {
+function constantValue(value: ts.Expression, file: string): string | undefined {
   const key = keyOf(value);
   if (
     key === undefined ||
@@ -202,7 +203,11 @@ function constantReadBy(value: ts.Expression, file: string): string | undefined 
   ) {
     return undefined;
   }
-  return readProperty.exec(tokenValues(relative(repositoryRoot, file))[key] ?? "")?.[1];
+  return tokenValues(relative(repositoryRoot, file))[key];
+}
+
+function constantReadBy(value: ts.Expression, file: string): string | undefined {
+  return readProperty.exec(constantValue(value, file) ?? "")?.[1];
 }
 
 function tokenReferencedBy(
@@ -214,7 +219,9 @@ function tokenReferencedBy(
     if (property === "backgroundColor" && value.text === "transparent") return pageBackground;
     if (property === "color" && value.text === "inherit") return "--osechi-color-text";
   }
-  const read = constantReadBy(value, primaryColorsFile) ?? constantReadBy(value, tabsColorsFile);
+  const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
+    .map((file) => constantReadBy(value, file))
+    .find((name) => name !== undefined);
   if (read !== undefined) return read;
   const key = ts.isElementAccessExpression(value) ? keyOf(value) : undefined;
   return key !== undefined && key in tokens ? key : undefined;
@@ -304,10 +311,13 @@ function inEachPaletteAndVariant(pairing: Pairing): Pairing[] {
   );
 }
 
+const negativeLength = /^(?:-|calc\(-)/;
+
 function drawnOutside(property: string, offset: ts.Expression | undefined): boolean {
-  return (
-    property === "outlineColor" && !(offset?.getText() ?? "").replace(/^["'`]/, "").startsWith("-")
-  );
+  if (property !== "outlineColor") return false;
+  const length =
+    offset && (constantValue(offset, focusRingFile) ?? offset.getText().replace(/^["'`]/, ""));
+  return !negativeLength.test(length ?? "");
 }
 
 function isTransparent({ written }: Side): boolean {

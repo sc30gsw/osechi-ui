@@ -510,6 +510,67 @@ test("no array or argument list outside the style-prop table names two or more s
   expect(violations).toEqual([]);
 });
 
+const focusRingOffsets = ["outside", "flush", "inside"].map((offset) => `focusRing.${offset}`);
+const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
+  outlineColor: ["focusRing.color"],
+  outlineOffset: focusRingOffsets,
+  outlineStyle: ['{default:"none",":focus-visible":"solid"}'],
+  outlineWidth: ["focusRing.width"],
+};
+
+function otherOutlinesIn(source: ts.SourceFile): string[] {
+  const styles = descendants(source).filter(
+    (node) => ts.isCallExpression(node) && node.expression.getText() === "stylex.create",
+  );
+  return styles.flatMap(descendants).flatMap((node) => {
+    if (!ts.isObjectLiteralExpression(node)) return [];
+    const outlines = new Map(
+      node.properties.flatMap((property): [string, string][] => {
+        if (!ts.isPropertyAssignment(property)) return [];
+        const name = staticPropertyName(property);
+        if (name === undefined || !name.startsWith("outline")) return [];
+        return [[name, property.initializer.getText().replace(/\s+/g, "").replace(",}", "}")]];
+      }),
+    );
+    if (outlines.size === 0) return [];
+    const wrong = [...new Set([...Object.keys(focusRingDeclarations), ...outlines.keys()])].filter(
+      (name) => !focusRingDeclarations[name]?.includes(outlines.get(name) ?? ""),
+    );
+    if (wrong.length === 0) return [];
+    const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+    return [
+      `${relativePath(source.fileName)}:${line}: ${wrong.join(", ")} is not the focus ring's. Write outlineColor: focusRing.color, outlineOffset: ${focusRingOffsets.join(" or ")}, outlineStyle: { default: "none", ":focus-visible": "solid" } and outlineWidth: focusRing.width, from packages/core/src/focus-ring.stylex.ts.`,
+    ];
+  });
+}
+
+const theRing = `outlineColor: focusRing.color, outlineOffset: focusRing.outside,
+  outlineStyle: { default: "none", ":focus-visible": "solid" }, outlineWidth: focusRing.width`;
+
+test.each([
+  ["the whole ring", theRing, 0],
+  ["a width of its own", theRing.replace("focusRing.width", '"0.125rem"'), 1],
+  ["a colour of its own", theRing.replace("focusRing.color", 'primaryColors["6"]'), 1],
+  ["no offset", theRing.replace("outlineOffset: focusRing.outside,", ""), 1],
+  ["a ring on every focus", theRing.replace(":focus-visible", ":focus"), 1],
+  ["the outline shorthand", 'outline: "none"', 1],
+])("a style with %s is judged as the focus ring rule says", (_, declarations, problems) => {
+  const source = parseText(`stylex.create({ root: { ${declarations} } });`, ".tsx");
+
+  expect(otherOutlinesIn(source)).toHaveLength(problems);
+});
+
+test(
+  "every outline of a component is the one focus ring",
+  { tags: ["rule:focus-ring-values-once"] },
+  () => {
+    const styled = components.map(({ file }) => parse(file));
+
+    expect(styled.some((source) => source.text.includes("focusRing.color"))).toBe(true);
+    expect(styled.flatMap(otherOutlinesIn)).toEqual([]);
+  },
+);
+
 const functionSpecs = join(repositoryRoot, "packages/core/spec");
 const sharedSpec = "packages/core/spec/shared.ts";
 

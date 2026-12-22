@@ -15,6 +15,7 @@ import { ButtonGroupSection } from "#/src/ButtonGroupSection.tsx";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { button, createBehaviour } from "#/src/headless.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { Loader, type LoaderProps } from "#/src/Loader.tsx";
@@ -28,7 +29,6 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
@@ -125,13 +125,13 @@ const styles = stylex.create({
       "[data-disabled]": statuses.disabledOpacity,
       '[data-variant="transparent"]:hover': "0.7",
     },
-    outlineColor: primaryColors["6"],
-    outlineOffset: "0.125rem",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
     outlineStyle: {
       default: "none",
       ":focus-visible": "solid",
     },
-    outlineWidth: statuses.focusRingWidth,
+    outlineWidth: focusRing.width,
     paddingInline: "var(--button-padding-x)",
     pointerEvents: {
       default: null,

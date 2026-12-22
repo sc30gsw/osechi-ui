@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createMemo } from "solid-js";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { isGiven } from "#/src/is-given.ts";
 import {
   componentOf,
@@ -11,7 +12,6 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -27,13 +27,13 @@ const styles = stylex.create({
     cursor: "pointer",
     font: "inherit",
     fontSize: tokens["--osechi-font-size-md"],
-    outlineColor: primaryColors["6"],
-    outlineOffset: "0.125rem",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
     outlineStyle: {
       default: "none",
       ":focus-visible": "solid",
     },
-    outlineWidth: "0.125rem",
+    outlineWidth: focusRing.width,
     padding: 0,
     textAlign: "start",
     textDecoration: "none",

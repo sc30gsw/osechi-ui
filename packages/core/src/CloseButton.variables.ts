@@ -4,7 +4,7 @@ export const closeButtonVariables = defineVariables("CloseButton", {
   "cb-icon-size": {
     kind: "length",
     responsive: false,
-    children: [{ path: ["svg"], set: (own) => ({ width: own, height: own }) }],
+    children: [{ path: ['[aria-hidden="true"]'], set: (own) => ({ width: own, height: own }) }],
     keptUnstyled: true,
   },
   "cb-radius": { kind: "length", scale: "radius", responsive: false },

@@ -47,7 +47,7 @@ export default skillChecks({
     {
       name: "Button's size prop is disconnected",
       why: "The size prop must write every size variable the spec promises.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: '      "button-height": () => (isCompactSize(props.size) ? undefined : props.size),\n', with: '      "button-height": () => undefined,\n' }],
+      edits: [{ file: "packages/core/src/Button.tsx", replace: '      "button-height": () => buttonSizeLengths(props.size).height,\n', with: '      "button-height": () => undefined,\n' }],
       steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "follows the size", test: "size=\"lg\" sets --button-height on the root" }] } }],
     },
     {
@@ -137,7 +137,10 @@ export default skillChecks({
     {
       name: "a prop entry is labelled behaviour",
       why: "The registry must promise every public prop through an entry labelled as that prop.",
-      edits: [{ file: "packages/core/spec/Button.ts", replace: 'about: "prop fullWidth",', with: 'about: "behaviour",' }],
+      edits: [
+        { file: "packages/core/spec/Button.ts", replace: 'root",\n    about: "prop fullWidth",', with: 'root",\n    about: "behaviour",' },
+        { file: "packages/core/spec/Button.ts", replace: 'counted",\n    about: "prop fullWidth",', with: 'counted",\n    about: "behaviour",' },
+      ],
       steps: [
         { run: { tool: "check" }, expect: { fail: [{ file: "packages/core/spec/Button.ts", saying: "'\"behaviour\"' is not assignable to type 'About" }] } },
         { run: { tool: "vitest", files: [registryFile] }, expect: { fail: [{ file: registryFile, test: "every prop, part, variable and export" }] } },

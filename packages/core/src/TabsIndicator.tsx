@@ -90,6 +90,7 @@ export function TabsIndicator(rawProps: TabsIndicatorProps) {
       keep: ["style", "children"],
       sdkWritesStyle: true,
       mod: tabs.look,
+      carried: tabs.carried({}),
     }),
     { root: { slot: "indicator" } },
   );

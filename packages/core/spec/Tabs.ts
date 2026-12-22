@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, computedAs, fixture, tabs, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, tabs, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -785,7 +785,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
     {
       id: "Tabs.tab.left-section",
       says: 'a tab\'s leftSection is the tabSection part with data-position="left"',
-      about: "part tabSection",
+      about: "prop leftSection",
       fixture: tabs({ firstTab: { leftSection: "L", rightSection: "R" } }),
       assert: ({ all }) => {
         const sections = all({ of: "TabsTab", part: "tabSection" });
@@ -944,22 +944,42 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Tabs.unstyled.members",
-      says: "unstyled on Tabs drops the look of its list, its tabs and its panels too",
+      says: "unstyled on Tabs drops the look of its list, its tabs and its panels too, and each keeps its stable class",
       about: "every part",
       decision: "Q465",
       fixture: given({ root: { unstyled: true } }),
-      assert: ({ at }) => {
+      assert: ({ at, classOf, container, update }) => {
         expect(computed(at(list), "display"), "the list's display").toBe("block");
-        expect(computed(at(tab), "padding-left"), "a tab's padding").toBe(
-          computedAs("padding-left", "0px"),
+        const plain = document.createElement("button");
+        const ofPlain = document.createElement("div");
+        container.append(plain, ofPlain);
+        const look = (element: HTMLElement, properties: readonly string[]) =>
+          properties.map((property) => computed(element, property));
+        const ofTab = ["padding-left", "background-color", "border-top-width", "font-size"];
+        const ofPanel = ["color", "font-size", "line-height"];
+        expect(look(at(tab), ofTab), "a tab, as a plain button").toEqual(look(plain, ofTab));
+        expect(look(at(panels), ofPanel), "a panel, as a plain div").toEqual(
+          look(ofPlain, ofPanel),
         );
+        plain.remove();
+        ofPlain.remove();
+        for (const [member, address] of [
+          ["TabsList", list],
+          ["TabsTab", tab],
+          ["TabsPanel", panels],
+        ] as const) {
+          const stable = classOf({ of: member, part: "root" });
+          expect(at(address).classList.contains(stable), `${member}'s stable class`).toBe(true);
+        }
+        update({ unstyled: false });
+        expect(computed(at(list), "display"), "unstyled={false}").toBe("flex");
       },
-      status: { until: "Tabs 22", fails: "the list's display: expected 'flex' to be 'block'" },
+      status: "holds",
     },
     {
       id: "Tabs.statics.members",
       says: "Tabs carries TabsList, TabsTab and TabsPanel as Tabs.List, Tabs.Tab and Tabs.Panel",
-      about: "every part",
+      about: "export TabsList",
       fixture: given({}),
       assert: ({ exports }) => {
         const { List, Tab, Panel } = Object(exports.Tabs);
@@ -1003,7 +1023,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
     {
       id: "Tabs.value.controlled",
       says: "value selects its tab, a click tells onChange and selects nothing itself, and a new value selects its tab",
-      about: "prop value",
+      about: "prop onChange",
       fixture: given({ root: { value: "a", onChange } }),
       assert: async ({ all, update }) => {
         onChange.mockClear();

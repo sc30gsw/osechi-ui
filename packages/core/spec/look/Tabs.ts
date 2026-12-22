@@ -34,17 +34,18 @@ const pills = tabs({ root: { variant: "pills" } });
 const unstyledRoot = { variant: "pills", unstyled: true } as const;
 const unstyledPills = tabs({ root: unstyledRoot, indicator: true });
 const unstyledRoundedPills = tabs({ root: { ...unstyledRoot, radius: 8 }, indicator: true });
+const roundedPills = tabs({ root: { variant: "pills", radius: 8 }, indicator: true });
 const memberRadius = tabs({
   root: { variant: "pills" },
   firstTab: { style: { "--tabs-radius": "0.125rem" } },
 });
 const unstyledParts = tabs({
-  root: unstyledRoot,
+  root: { variant: "pills" },
   list: { unstyled: true },
   firstTab: { unstyled: true },
 });
 const unstyledRoundedParts = tabs({
-  root: { ...unstyledRoot, radius: 8 },
+  root: { variant: "pills", radius: 8 },
   list: { unstyled: true },
   firstTab: { unstyled: true },
 });
@@ -116,12 +117,15 @@ function radiiIn(scheme: Scheme): LookEntry[] {
   const radius = (fixture: LookFixture, value: string, spot?: Spot) =>
     entry(fixture, "border-top-left-radius", value, spot, scheme);
   return [
-    radius(unstyledPills, tabsReference.pillRadius),
-    radius(unstyledPills, "1.75rem", atList),
-    radius(unstyledPills, tabsReference.pillRadius, atIndicator),
-    radius(unstyledRoundedPills, "0.5rem"),
-    radius(unstyledRoundedPills, "0.75rem", atList),
-    radius(unstyledRoundedPills, "0.5rem", atIndicator),
+    radius(indicatedPills, "1.75rem", atList),
+    radius(roundedPills, "0.5rem"),
+    radius(roundedPills, "0.75rem", atList),
+    radius(roundedPills, "0.5rem", atIndicator),
+    ...[unstyledPills, unstyledRoundedPills].flatMap((fixture) => [
+      radius(fixture, "0px"),
+      radius(fixture, "0px", atList),
+      radius(fixture, "0px", atIndicator),
+    ]),
     radius(unstyledParts, "0px"),
     radius(unstyledParts, "0px", atList),
     radius(unstyledRoundedParts, "0px"),

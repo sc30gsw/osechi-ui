@@ -529,7 +529,7 @@ function targetProblems(
           `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>(name)({ ... })\`, name being the component's export name or its variables, merged into the props with withDefaults.`,
         ];
   }
-  return tag === shape.element || tag === rootsAnotherComponentCanBe.get(name)
+  return [shape.element, rootsAnotherComponentCanBe.get(name)].includes(tag)
     ? []
     : [
         `return the <${shape.element ?? "element"}> that ${elementPropsType} names as the root, not <${tag}>.`,

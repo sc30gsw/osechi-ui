@@ -619,6 +619,29 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       decision: "Q484",
     },
     {
+      id: "Loader.size.percentage-by-variable",
+      says: "a percentage that reaches an unstyled built-in loader through a custom property draws it at that share of its container's width",
+      about: "variable --loader-size",
+      fixture: fixture("Loader", { unstyled: true, style: { "--loader-size": "50%" } }),
+      assert: ({ root, update }) => {
+        const box = root.parentElement;
+        if (box === null) throw new Error("the fixture has no container");
+        const { width: before } = box.style;
+        box.style.width = "200px";
+        const given = computed(drawing(root), "width");
+        update({ size: "var(--half)", style: { "--half": "50%" } });
+        const named = computed(drawing(root), "width");
+        box.style.width = before;
+        expect(given, "--loader-size").toBe("100px");
+        expect(named, "size through another variable").toBe("100px");
+      },
+      status: {
+        until: "Loader 2",
+        fails: "--loader-size: expected '8px' to be '100px'",
+      },
+      decision: "Q491",
+    },
+    {
       id: "Loader.size.width-and-height",
       says: "w and h resize a built-in loader's drawing with its root",
       about: "prop size",

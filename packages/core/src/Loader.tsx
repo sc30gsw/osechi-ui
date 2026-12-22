@@ -81,7 +81,7 @@ export type LoaderProps = ElementProps<
   "span",
   typeof styles,
   {
-    /** Width and height of a built-in loader: a key of the `loader-size` scale (`xs` to `xl`), a number of pixels or any CSS length. */
+    /** Width and height of a built-in loader: a key of the `loader-size` scale (`xs` to `xl`), a number of pixels or any CSS length. With `unstyled`, a percentage is a share of the container only when written here: through a custom property it is a share of the font size. */
     size?: VariableProp<typeof loaderVariables, "loader-size">;
     /** A palette, a palette's shade or any CSS colour. */
     color?: OsechiColor;

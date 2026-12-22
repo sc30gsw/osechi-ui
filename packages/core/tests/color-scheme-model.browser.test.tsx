@@ -126,6 +126,51 @@ function storedAfter(action: string, to: Vars, before: string | null): string | 
   return action.startsWith("set") || action === "toggle" ? stringIn(to.stored, where) : before;
 }
 
+type Graph = Awaited<ReturnType<typeof modelGraph>>;
+type Untaken = ReadonlyMap<string, Set<GraphEdge>>;
+
+function pathToUntaken(graph: Graph, at: string, untaken: Untaken): GraphEdge[] | undefined {
+  for (const id of reachedFrom(graph, at)) {
+    const [edge] = untaken.get(id) ?? [];
+    if (edge !== undefined) return [...pathBetween(graph, at, id), edge];
+  }
+  return undefined;
+}
+
+async function walkUntaken(graph: Graph, start: string, untaken: Untaken): Promise<number> {
+  const startVars = varsOf(graph, start);
+  using provider = await providerAt(startVars);
+  let stored = orNone(stringIn(startVars.stored, where)) ?? null;
+  let taken = 0;
+  const agrees = async (after: string, vars: Vars) => {
+    await expect
+      .poll(provider.seen, { message: `${after}, at ${keyOf(vars)}` })
+      .toEqual(shownIn(vars, stored));
+  };
+  const refusesControls = async (after: string, vars: Vars) => {
+    for (const refused of ["setLight", "setDark", "setAuto", "toggle", "clear"]) {
+      await provider.take(refused);
+    }
+    await agrees(`${after}, then every control`, vars);
+  };
+  await agrees("mounted", startVars);
+  let path = pathToUntaken(graph, start, untaken);
+  while (path !== undefined) {
+    let at = start;
+    for (const step of path) {
+      await provider.take(step.action);
+      at = step.to;
+      const vars = varsOf(graph, at);
+      stored = storedAfter(step.action, vars, stored);
+      await agrees(step.action, vars);
+      if (untaken.get(step.from)?.delete(step) === true) taken += 1;
+      if (vars.force !== "none") await refusesControls(step.action, vars);
+    }
+    path = pathToUntaken(graph, at, untaken);
+  }
+  return taken;
+}
+
 test(
   "from every state of ColorScheme that has read its manager, the rendered provider takes each step of the model: it writes, holds and stores the model's scheme, and a forced one refuses its controls",
   { tags: ["rule:restated-model-color-scheme-tied"], timeout: 120_000 },
@@ -143,34 +188,7 @@ test(
     const walks = starts.flatMap(({ to }) => [...(untaken.get(to) ?? [])].map(() => to));
     for (const start of walks) {
       if (untaken.get(start)?.size === 0) continue;
-      let at = start;
-      using provider = await providerAt(varsOf(graph, start));
-      let stored = orNone(stringIn(varsOf(graph, start).stored, where)) ?? null;
-      const agrees = async (after: string) => {
-        const vars = varsOf(graph, at);
-        await expect
-          .poll(provider.seen, { message: `${after}, at ${keyOf(vars)}` })
-          .toEqual(shownIn(vars, stored));
-      };
-      await agrees("mounted");
-      for (;;) {
-        const next = reachedFrom(graph, at).find((id) => (untaken.get(id)?.size ?? 0) > 0);
-        if (next === undefined) break;
-        const [edge] = untaken.get(next) ?? [];
-        if (edge === undefined) break;
-        for (const step of [...pathBetween(graph, at, next), edge]) {
-          await provider.take(step.action);
-          at = step.to;
-          stored = storedAfter(step.action, varsOf(graph, at), stored);
-          await agrees(step.action);
-          if (untaken.get(step.from)?.delete(step) === true) taken += 1;
-          if (varsOf(graph, at).force === "none") continue;
-          for (const refused of ["setLight", "setDark", "setAuto", "toggle", "clear"]) {
-            await provider.take(refused);
-          }
-          await agrees(`${step.action}, then every control`);
-        }
-      }
+      taken += await walkUntaken(graph, start, untaken);
     }
     expect(left.size).toBe(72);
     expect(taken).toBe(steps);

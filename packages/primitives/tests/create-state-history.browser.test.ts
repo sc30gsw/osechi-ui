@@ -61,6 +61,19 @@ test("a move that lands on no entry, such as half a step, changes nothing", () =
   expect(shown(value, history)).toEqual(["b", ["a", "b"], 1]);
 });
 
+test("the value is compared by Object.is: -0 after 0 shows, and NaN after NaN is no change", () => {
+  const { handlers, seen } = mount(() => {
+    const [value, handlers] = createStateHistory(0);
+    return { handlers, seen: watch(value) };
+  });
+
+  for (const next of [-0, Number.NaN, Number.NaN]) {
+    handlers.set(next);
+    flush();
+  }
+  expect(seen).toEqual([0, -0, Number.NaN]);
+});
+
 test("a changed initial value leaves the history alone, and reset returns to one entry, the new one", () => {
   const [initial, setInitial] = createSignal("first");
   const [value, { set, reset }, history] = mount(() => createStateHistory(initial));

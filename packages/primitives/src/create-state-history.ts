@@ -46,7 +46,7 @@ export function createStateHistory<T>(
     });
   };
   return [
-    createMemo(() => state.get().history[state.get().current]),
+    createMemo(() => state.get().history[state.get().current], { equals: Object.is }),
     {
       set: (value) => {
         state.update((staged) => ({

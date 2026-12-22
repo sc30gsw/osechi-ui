@@ -75,7 +75,12 @@ function CaseProbe(props: { name: Primitive }) {
 export function PrimitivesSection() {
   const [presses, setPresses] = createSignal(0);
   const [clicks, setClicks] = createSignal(0);
+  const [departures, setDepartures] = createSignal(0);
   const outside = primitives.createClickOutside(() => setPresses((count) => count + 1));
+  const left = primitives.createClickOutside(
+    () => setDepartures((count) => count + 1),
+    ["focusin"],
+  );
   const clicked = primitives.createEventListener("click", () => setClicks((count) => count + 1));
 
   return (
@@ -87,8 +92,15 @@ export function PrimitivesSection() {
       <div ref={clicked} class="region">
         A region that counts clicks on it
       </div>
+      <div ref={left} class="region">
+        <button type="button">Inside the region</button>
+      </div>
+      <button type="button" data-after-region>
+        After the region
+      </button>
       <p>Presses outside the region: {presses()}</p>
       <p>Clicks on the region: {clicks()}</p>
+      <p>Times focus moved outside: {departures()}</p>
       {(Object.keys(serverCases) as Primitive[]).map((name) => (
         <CaseProbe name={name} />
       ))}

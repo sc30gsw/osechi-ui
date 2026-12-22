@@ -82,6 +82,37 @@ describe("the pointer hooks on a freshly hydrated page", () => {
     await caption(browser, name, "After a press outside the region: the count is 1.");
   });
 
+  test("createClickOutside given focusin counts the keyboard leaving its region, and not a focus inside", async ({
+    browser,
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const name = 'createClickOutside with ["focusin"]';
+    await focusOn(browser, "primitives", name);
+    const section = inSection(page, "primitives");
+    const inside = section.getByRole("button", { name: "Inside the region", exact: true });
+    const after = section.getByRole("button", { name: "After the region", exact: true });
+    const count = section.getByText(/^Times focus moved outside: \d+$/);
+    await show(page, [
+      "h2",
+      ".region:not([data-case-region]):nth-of-type(3)",
+      "[data-after-region]",
+      "p:nth-of-type(3)",
+    ]);
+
+    await caption(browser, name, "Before: nothing has focus. The count is 0.");
+    expect(await count.textContent()).toBe("Times focus moved outside: 0");
+    await inside.focus();
+    await caption(browser, name, "After focus lands inside the region: the count stays 0.");
+    expect(await count.textContent()).toBe("Times focus moved outside: 0");
+    await page.keyboard.press("Tab");
+    await expect
+      .poll(() => after.evaluate((button) => button === document.activeElement))
+      .toBe(true);
+    await expect.poll(() => count.textContent()).toBe("Times focus moved outside: 1");
+    await caption(browser, name, "After Tab leaves the region: the count is 1.");
+  });
+
   test("createHover is true while the pointer is over its region", async ({
     browser,
     hydrated,

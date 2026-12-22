@@ -16,34 +16,42 @@ The work comes in this order. Each step has a status: not started, in progress o
    - Merged when: `apps/storybook/tests/stories-in-verify.test.ts` exists and `vp run verify` lists it.
 5. **Buttons and basic display** (in progress): Button, UnstyledButton, CloseButton, IconButton, CopyButton, FileButton, Toggle, Link, Text, Title, Highlight, List, Divider, Paper, VisuallyHidden, Loader, Badge, Avatar, Card, Image, BackgroundImage, Indicator, NumberFormatter, Code, DownloadTrigger, Persona.
    - Hooks: `createClipboard`.
-6. **Input basics** (in progress): Input, InputBase, TextInput, Textarea, PasswordInput, NumberInput, PinInput, Fieldset, Checkbox, Radio, Switch, Chip, Slider, NativeSelect.
+6. **Input basics** (in progress): Input, InputBase, TextInput, Textarea, PasswordInput, NumberInput, PinInput, Fieldset, Checkbox, Radio, Switch, Chip, Slider, RangeSlider, NativeSelect.
    - Hooks: `createMove`.
-7. **Overlays** (in progress): Modal, Drawer, Dialog, Overlay, LoadingOverlay, Popover, Tooltip, Menu, Transition, Collapse, Accordion, Spoiler, Portal, OptionalPortal, FocusTrap.
-   - Hooks: `createCollapse`, `createHorizontalCollapse` and `createReducedMotion`.
+7. **Overlays** (in progress): Modal, Drawer, Dialog, Overlay, LoadingOverlay, Popover, Tooltip, Menu, Transition, Collapse, Accordion, Spoiler, Portal, OptionalPortal, FocusTrap, RemoveScroll.
+   - Hooks: `createCollapse`, `createDrawersStack`, `createHorizontalCollapse` and `createReducedMotion`.
 8. **Combobox and the inputs on it** (not started): Combobox, Select, Autocomplete, MultiSelect, Cascader, ComboboxPopover, Pill, PillsInput, TagsInput, FileInput.
-   - Hooks: `createTimeout`.
+   - Hooks: `createCombobox`, `createTimeout` and `createVirtualizedCombobox`.
 9. **Navigation** (not started): Breadcrumbs, Burger, NavLink, Pagination, Stepper, TableOfContents, FloatingIndicator.
    - Hooks: `createPagination` and `createScrollSpy`.
 10. **Feedback and data** (not started): Alert, EmptyState, Progress, Skeleton, Table, ScrollArea, Scroller.
     - Hooks: `createDebouncedCallback` and `createScroller`.
 11. **AppShell and Splitter** (not started): AppShell, Splitter.
-    - Hooks: `createSplitter`.
+    - Hooks: `createAppShellResize` and `createSplitter`.
 12. **More display and data** (not started): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider.
-    - Hooks: `createCountdown` and `createTilt`.
-13. **More inputs** (not started): SegmentedControl, Rating, ColorInput, ColorPicker, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect, ColorWheel.
+    - Hooks: `createCountdown`, `createTilt` and `createTree`.
+13. **More inputs** (not started): SegmentedControl, Rating, ColorInput, ColorPicker, AlphaSlider, HueSlider, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect, ColorWheel.
     - Hooks: `createEyeDropper`, `createMask` and `createRadialMove`.
 14. **More overlays and layers** (not started): HoverCard, Notification, Affix, FloatingWindow, Tour, ActionBar, Menubar, Toolbar.
     - Hooks: `createFloatingWindow`.
 15. **Right-to-left** (merged): DirectionProvider.
     - Hooks: `createDirection`.
 16. **The remaining hooks** (not started).
-    - Hooks: `createBrowserLanguage`, `createDebouncedState`, `createDebouncedValue`, `createDocumentTitle`, `createDrag`, `createFavicon`, `createFileDialog`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMouse`, `createMousePosition`, `createNetwork`, `createOrientation`, `createOs`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRovingIndex`, `createScrollIntoView`, `createSelection`, `createSessionStorage`, `createThrottledCallback`, `createThrottledState` and `createThrottledValue`.
-17. **Agent skills and text files for agents** (not started).
-18. **Reference coverage and look match** (not started).
+    - Hooks: `createBrowserLanguage`, `createDebouncedState`, `createDebouncedValue`, `createDocumentTitle`, `createDrag`, `createFavicon`, `createFileDialog`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMatches`, `createMouse`, `createMousePosition`, `createNetwork`, `createOrientation`, `createOs`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRovingIndex`, `createScrollIntoView`, `createSelection`, `createSessionStorage`, `createThrottledCallback`, `createThrottledState` and `createThrottledValue`.
+17. **Dates** (not started): DatesProvider, Day, WeekdaysRow, Month, PickerControl, YearsList, MonthsList, QuartersList, CalendarHeader, DecadeLevel, YearLevel, QuarterLevel, MonthLevel, LevelsGroup, DecadeLevelGroup, YearLevelGroup, QuarterLevelGroup, MonthLevelGroup, Calendar, DatePicker, WeekPicker, MonthPicker, QuarterPicker, YearPicker, MiniCalendar, HiddenDatesInput, TimeValue, TimeGrid, TimeInput, TimePicker, PickerInputBase, DateInput, MaskedDateInput, DatePickerInput, WeekPickerInput, MonthPickerInput, QuarterPickerInput, YearPickerInput, DateTimePicker, InlineDateTimePicker.
+18. **Modals manager** (not started): ModalsProvider.
+    - Hooks: `createModals`.
+19. **Carousel** (not started): Carousel.
+20. **Dropzone** (not started): Dropzone.
+21. **The remaining functions** (not started).
+22. **Agent skills and text files for agents** (not started).
+23. **Reference coverage and look match** (not started).
 
 The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog.
 
-Step 17 comes after the steps before it are merged. It first measures, by the same task with and without a skill, which mistakes a skill prevents. It then ships only the skills that the measurement justifies, under `skills/<name>/SKILL.md` in the package that each belongs to, and the generated `llms.txt` files built from the component specs and types. Each such package adds `skills` to its `files`.
+Steps 17 to 20 each add a package. Part of a package can start before the steps above it are merged, as [Packages](#packages) says.
+
+Step 22 comes after the steps before it are merged. It first measures, by the same task with and without a skill, which mistakes a skill prevents. It then ships only the skills that the measurement justifies, under `skills/<name>/SKILL.md` in the package that each belongs to, and the generated `llms.txt` files built from the component specs and types. Each such package adds `skills` to its `files`.
 
 These are the candidates. The measurement decides which of them ship, and none is promised:
 
@@ -57,7 +65,7 @@ These are the candidates. The measurement decides which of them ship, and none i
 
 There is no skill for each component. The component specs and types give those facts, as `llms.txt`.
 
-Step 18 comes last, before v1.0 is published. Each component's own pull request already measures how closely its computed look matches the visual reference. Step 18 adds the summary of those measurements across every component, and one new measurement: the share of the reference's behaviours that a contract covers and that holds. Its pull request sets the threshold for each number, and lists each component below a threshold with the reason.
+Step 23 comes last, before v1.0 is published. Each component's own pull request already measures how closely its computed look matches the visual reference. Step 23 adds the summary of those measurements across every component, and one new measurement: the share of the reference's behaviours that a contract covers and that holds. Its pull request sets the threshold for each number, and lists each component below a threshold with the reason.
 
 ### How a step is built
 
@@ -76,15 +84,26 @@ Every hook of the reference ships in v1.0 as a primitive that matches it, except
 
 `@osechi/core` already owns `createColorScheme`, which sets the provider's colour scheme, so `createPreferredColorScheme` is a working name.
 
+### Functions
+
+The reference also documents plain functions, which keep no state. A function ships in the step of the component or hook it serves. For example, the function that reads a stored value without a hook ships with `createLocalStorage`, and the functions that filter and move tree nodes ship with Tree. Step 21 holds the documented functions that serve no single component or hook:
+
+- Theme functions, which read the current theme, merge themes and give the default theme.
+- Value functions, such as the ones that clamp a number, list a range of numbers, make a random id and convert pixels to `rem`.
+
+A function that serves only the reference's rendering model, such as one that merges refs or recognises an element, has no counterpart.
+
 ### Packages
 
 These packages will ship with v1.0:
 
 - `@osechi/form`, with `createForm`.
-- `@osechi/dates`, on Temporal and Intl.
-- `@osechi/modals`.
-- `@osechi/carousel`, on UI SDK's carousel.
-- `@osechi/dropzone`.
+- `@osechi/dates`, on Temporal and Intl. Step 17 builds it. The calendars and the pickers shown in the page wait for no other step. TimeInput waits for step 6. The inputs that open a picker wait for steps 6 and 7.
+- `@osechi/modals`, which opens a modal from a function call, such as a confirmation or a modal that the app registered. Step 18 builds it on Modal, Button and Group, and it waits for no other step.
+- `@osechi/carousel`, on UI SDK's carousel. Step 19 builds it, and it waits for no other step.
+- `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. Step 20 builds it, and it waits for the LoadingOverlay of step 7.
+
+The packages that add components build them on `@osechi/core/authoring`, an entry that gives a component its default props from the theme and its styles API. The first of these packages to land adds that entry, and an app can build its own components with it.
 
 ## After v1.0
 

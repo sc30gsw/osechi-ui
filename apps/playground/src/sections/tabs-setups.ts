@@ -21,7 +21,7 @@ export type TabsSetup = {
 
 export const displayedByTheApp = { style: "display:grid", class: "shown-as-grid" };
 
-export const tabsSectionId = "tabs";
+export const tabsSectionId = "tabs-lists";
 
 export const account = "Account";
 export const manual = "Manual vertical";

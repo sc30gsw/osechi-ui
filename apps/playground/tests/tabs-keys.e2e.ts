@@ -4,6 +4,7 @@ import { tabsSectionId } from "#/src/sections/tabs-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
 import {
   held,
   optional,
@@ -63,7 +64,10 @@ describe("a key that leaves focus on its tab", () => {
   }) => {
     await focusOn(browser, tabsSectionId, component);
     const page = playwrightPage(hydrated);
-    const requests = page.getByRole("status", { name: "Held requests" });
+    const requests = inSection(page, tabsSectionId).getByRole("status", {
+      name: "Held requests",
+      exact: true,
+    });
 
     await tabList(page, held).scrollIntoViewIfNeeded();
     await tabNamed(page, held, classed).click();

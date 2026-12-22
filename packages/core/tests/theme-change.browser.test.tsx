@@ -25,6 +25,8 @@ const themed = exported.flatMap(([name, value]) =>
   typeof value === "function" && "withProps" in value ? [name] : [],
 );
 
+const withParts = themed.filter((name) => "classes" in Object(Reflect.get(library, name)));
+
 function carrierOf(name: string, component: unknown): Untyped | undefined {
   const given = Object.hasOwn(fixtures, name)
     ? fixtures[name as keyof typeof fixtures].carrier
@@ -165,7 +167,7 @@ test.for(themed.flatMap((name) => changes.map(([what, to]) => [name, what, to] a
   },
 );
 
-test.for(themed)(
+test.for(withParts)(
   "%s writes a default the provider's theme adds or changes after the first render, and drops one it removes",
   (name) => {
     const [theme, setTheme] = createSignal(firstTheme(name));
@@ -190,6 +192,27 @@ test.for(themed)(
     ]);
   },
 );
+
+test("an OptionalPortal follows a default the provider's theme changes or removes after the first render", () => {
+  const [theme, setTheme] = createSignal(
+    entry("OptionalPortal", { defaultProps: { withinPortal: false } }),
+  );
+  using mounted = mount("OptionalPortal", theme, () => document.createElement("i"));
+  const inPlace = () => mounted.host.querySelector("i") !== null;
+  flush();
+  const seen = [inPlace()];
+  for (const next of [
+    entry("OptionalPortal", { defaultProps: { withinPortal: true } }),
+    entry("OptionalPortal", { defaultProps: { withinPortal: false } }),
+    {},
+  ]) {
+    setTheme(next);
+    flush();
+    seen.push(inPlace());
+  }
+
+  expect(seen).toEqual([true, false, true, false]);
+});
 
 test("a TextInput keeps its value and focus when the provider's theme changes", async () => {
   const [theme, setTheme] = createSignal<Library.OsechiTheme>({});

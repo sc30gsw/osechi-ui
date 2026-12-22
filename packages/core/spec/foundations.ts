@@ -3,6 +3,7 @@ import {
   backgroundOf,
   brandShades,
   fixture,
+  givesBackItsEntry,
   testColours,
   textOf,
   unbuilt,
@@ -51,6 +52,9 @@ function themedBox(props: Props): Fixture {
     provider: { props: { theme: { primaryColor: "grape" } } },
   };
 }
+
+const hiddenTransition = (props: { keepMounted?: boolean } = {}) =>
+  fixture("Transition", { mounted: false, ...props }, styledChild);
 
 export const foundationsSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -441,6 +445,38 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         expect(root.checkVisibility(), "shown").toBe(true);
       },
       status: "holds",
+    },
+    {
+      id: "foundations.transition.extend-with-props",
+      says: "Transition.extend gives back the entry it is given, and Transition.withProps gives a Transition whose unset props are the ones it fixes, the caller's winning",
+      about: "export Transition",
+      fixture: fixture("Box", {}),
+      assert: ({ beside, container, exports }) => {
+        givesBackItsEntry(exports, "Transition");
+        const withProps = { keepMounted: true };
+        beside({ ...hiddenTransition(), withProps });
+        expect(container.textContent, "with the fixed keepMounted").toBe("Content");
+        beside({ ...hiddenTransition({ keepMounted: false }), withProps });
+        expect(container.textContent, "with the caller's keepMounted beside it").toBe("Content");
+      },
+      status: "holds",
+      decision: "Q505",
+    },
+    {
+      id: "foundations.transition.theme-defaults",
+      says: "a theme's defaultProps of Transition fill the props a Transition is given none of, and its own win",
+      about: "export Transition",
+      fixture: fixture("Box", {}),
+      assert: ({ beside, container }) => {
+        const components = { Transition: { defaultProps: { keepMounted: true } } };
+        const provider = { props: { theme: { components } } };
+        beside({ ...hiddenTransition(), provider });
+        expect(container.textContent, "with the theme's keepMounted").toBe("Content");
+        beside({ ...hiddenTransition({ keepMounted: false }), provider });
+        expect(container.textContent, "with the caller's keepMounted beside it").toBe("Content");
+      },
+      status: "holds",
+      decision: "Q505",
     },
   ],
 };

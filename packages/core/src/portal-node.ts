@@ -16,7 +16,7 @@ type PortalPlacement = {
   readonly shared: boolean;
 };
 
-type PortalMount = { readonly node: HTMLElement; readonly owned: boolean };
+type PortalMount = { readonly node: HTMLElement | null; readonly owned: boolean };
 
 function createPortalNode(given: PortalNodeOptions): HTMLElement {
   const node = document.createElement("div");
@@ -32,16 +32,16 @@ function createPortalNode(given: PortalNodeOptions): HTMLElement {
   return node;
 }
 
-function elementMatching(selector: string): HTMLElement | null {
+function elementMatching(selector: string): HTMLElement | null | undefined {
   try {
     return document.querySelector<HTMLElement>(selector);
   } catch {
-    return null;
+    return undefined;
   }
 }
 
 function sharedNodeIn(body: HTMLElement, given: PortalNodeOptions): HTMLElement {
-  const existing = elementMatching(`[${sharedPortalNode}]`);
+  const existing = document.querySelector<HTMLElement>(`[${sharedPortalNode}]`);
   if (existing !== null) return existing;
   const node = createPortalNode(given);
   node.setAttribute(sharedPortalNode, "true");
@@ -54,7 +54,7 @@ export function mountFor(
   given: PortalNodeOptions,
 ): PortalMount | undefined {
   const found = typeof target === "string" ? elementMatching(target) : target;
-  if (found) return { node: found, owned: false };
+  if (found !== undefined) return { node: found, owned: false };
   const { body } = document;
   if (!body) return undefined;
   if (shared) return { node: sharedNodeIn(body, given), owned: false };

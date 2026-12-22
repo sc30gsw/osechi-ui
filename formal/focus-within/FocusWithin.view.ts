@@ -11,7 +11,7 @@ const places: Readonly<Record<string, string>> = {
 };
 
 const steps: Readonly<Record<string, string>> = {
-  enter: "focus enters",
+  enter: "focus comes in",
   moveInside: "focus moves inside",
   leaveForAnElement: "focus leaves for an element outside",
   leaveForNothing: "the focused element is blurred",

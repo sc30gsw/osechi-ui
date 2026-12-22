@@ -7,6 +7,7 @@ import type { ReadOnce } from "#/src/types.ts";
 export type ListMove = { from: number; to: number };
 
 export type ListStateHandlers<T> = {
+  /** Replaces the list with a copy of `next`, or of what an updater returns for a copy of it. */
   readonly setState: (next: T[] | ((current: T[]) => T[])) => void;
   readonly append: (...items: T[]) => void;
   readonly prepend: (...items: T[]) => void;
@@ -25,6 +26,7 @@ export type ListStateHandlers<T> = {
   readonly reorder: (move: ListMove) => void;
   /** Exchanges the items at `from` and `to`. Changes nothing when either holds no item. */
   readonly swap: (move: ListMove) => void;
+  /** Replaces the item at `index`. Past the end, the indices between stay empty. */
   readonly setItem: (index: number, item: T) => void;
   /** Replaces the object at `index` with a shallow copy that sets `prop` to `value`. */
   readonly setItemProp: <K extends keyof T>(index: number, prop: K, value: T[K]) => void;
@@ -34,7 +36,8 @@ export type ListStateHandlers<T> = {
 /**
  * A list with commands that each make a new array. It starts with `initialValue`, which may be an
  * array or a function that returns one, `[]` by default. Only `reorder` and `swap` check their
- * indices; in the other commands one out of range does what the array method does. Each request
+ * indices; in the other commands one out of range does what the array method does. An index left
+ * empty holds no item: it reads `undefined`, and `remove` and `filter` drop it. Each request
  * decides on the value staged by the requests before it in the same tick; a request that changes
  * nothing writes nothing. A request that leaves every item where it was changes nothing.
  *
@@ -65,7 +68,8 @@ export function createListState<T>(
   return [
     list.get,
     {
-      setState: (next) => request((staged) => (typeof next === "function" ? next(staged) : next)),
+      setState: (next) =>
+        request((staged) => (typeof next === "function" ? next(staged.slice()) : next).slice()),
       append: (...items) => request((staged) => [...staged, ...items]),
       prepend: (...items) => request((staged) => [...items, ...staged]),
       insert: (index, ...items) =>

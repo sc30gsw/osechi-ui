@@ -145,6 +145,31 @@ test("setState takes a list or an updater", () => {
   expect(after(list, handlers, (h) => h.setState((current) => [...current, 7]))).toEqual([5, 6, 7]);
 });
 
+test("setState hands its updater a copy and keeps a copy, so changing either array later leaves the list alone", () => {
+  const { list, handlers, seen } = listOf([1, 2]);
+  const before = list();
+  const given = [7, 8];
+
+  expect(
+    after(list, handlers, (h) =>
+      h.setState((current) => {
+        current.push(3);
+        return current;
+      }),
+    ),
+  ).toEqual([1, 2, 3]);
+  expect(before).toEqual([1, 2]);
+  expect(after(list, handlers, (h) => h.setState(given))).toEqual([7, 8]);
+  given.push(9);
+  expect(after(list, handlers, (h) => h.append(0))).toEqual([7, 8, 0]);
+  expect(seen).toEqual([
+    [1, 2],
+    [1, 2, 3],
+    [7, 8],
+    [7, 8, 0],
+  ]);
+});
+
 test("every command makes a new array and leaves the old one as it was", () => {
   const { list, handlers } = listOf([3, 1, 2]);
   const before = list();

@@ -281,6 +281,44 @@ export const createListStateSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createListState.remove-filter.drop-empty-indices",
+      says: "remove and filter drop the empty indices that setItem past the end left, since they hold no item",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, flush }) => {
+        const leftBy = (command: "remove" | "filter") => {
+          const [list, handlers] = mount(() => library.createListState([1]));
+          handlers.setItem(2, 3);
+          if (command === "remove") handlers.remove(0);
+          else handlers.filter(() => true);
+          flush();
+          return list();
+        };
+        expect([leftBy("remove"), leftBy("filter")]).toEqual([[3], [1, 3]]);
+      },
+    },
+    {
+      id: "createListState.set-state.copies-the-list",
+      says: "setState hands its updater a copy and keeps a copy of the list it is given",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, flush }) => {
+        const [list, { setState }] = mount(() => library.createListState([1]));
+        const before = list();
+        setState((current) => {
+          current.push(2);
+          return current;
+        });
+        flush();
+        expect([before, list()]).toEqual([[1], [1, 2]]);
+        const given = [3];
+        setState(given);
+        flush();
+        given.push(4);
+        expect(list()).toEqual([3]);
+      },
+    },
+    {
       id: "createListState.set-item-prop.copies-the-object",
       says: "setItemProp sets one key on a copy of the object at an index and leaves the object as it was",
       status: "holds",

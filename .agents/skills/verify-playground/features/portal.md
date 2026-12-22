@@ -23,10 +23,11 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-Both drives isolate the section with `focusOn` and caption each check with `caption`, as `features/README.md` asks; `Own node` is on at the start because the consumer's ref drive needs one Portal root on a fresh page.
+All three drives isolate the section with `focusOn` and caption each check with `caption`, as `features/README.md` asks; `Own node` is on at the start because the consumer's ref drive needs one Portal root on a fresh page.
 
 - **Portals.** `apps/playground/tests/portal.e2e.ts` drives "each portal lands where it should, checked with its switch on and off": `Own node` starts on and is checked on, off and on again, and the other four are checked off and then on. The shared and own portals' content is read through its parent node, the selector target and the moving paragraph through the box that holds them, and the framed paragraph through the frame.
 - **Focus trap.** `apps/playground/tests/portal.e2e.ts` drives "a focus trap holds focus in its box while Hold focus is on, and lets go while it is off": it presses Tab from the first button with the trap off, then turns it on and presses Tab four times and reads that focus never rests on an element outside the box (resting on the body, where the page's last Tab stop sends it, is allowed).
+- **Focus put outside the trap.** `apps/playground/tests/focus-trap-contracts.e2e.ts` drives "a press on a button outside takes focus while Hold focus is off, and focus comes back while it is on": with the trap off, a press on `After the trap` focuses it; with the trap on, the press brings focus back to the first button, and Tab and Shift+Tab wrap at the ends of the group; Escape lets go and the press focuses the button again.
 
 ## Gotchas
 

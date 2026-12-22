@@ -46,7 +46,7 @@ export const Blurred: Story = {
   play: async ({ canvas }) => {
     await expect(
       getComputedStyle(canvas.getByTestId("overlay")).getPropertyValue("--overlay-filter"),
-    ).toBe("blur(4px)");
+    ).toBe("blur(0.25rem)");
   },
 };
 

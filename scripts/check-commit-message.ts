@@ -9,6 +9,8 @@ import {
 import { docsCommitsChangingCode } from "#/scripts/docs-commits.ts";
 import { git, gitRun, pathsIn } from "#/scripts/git.ts";
 
+const amendedCodeAdvice =
+  "This hook compares the index with HEAD, so it also refuses an amend that takes the code out of a commit you have not pushed. For that, run git reset --soft HEAD^ and make a new commit.";
 const usage = "usage: check-commit-message.ts <commit message file>";
 
 const [messageFile, ...extra] = process.argv.slice(2);
@@ -51,7 +53,11 @@ const problems = [
     stagedFiles,
     sessions: parseSessionTrailers(trailers.stdout),
   }),
-  ...(isMerge ? [] : docsCommitsChangingCode([{ sha: "staged", subject, compared: ["--cached"] }])),
+  ...(isMerge
+    ? []
+    : docsCommitsChangingCode([{ sha: "staged", subject, compared: ["--cached"] }]).map(
+        (problem) => `${problem} ${amendedCodeAdvice}`,
+      )),
 ];
 
 for (const problem of problems) console.error(problem);

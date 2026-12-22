@@ -37,13 +37,8 @@ const rawChange = /:(\d+) (\d+) (\w+) (\w+) \w\0([^\0]+)\0/g;
 const thisModule = relative(repositoryRoot, import.meta.filename);
 const grammars: ReadonlyMap<string, ".ts" | ".tsx"> = new Map([
   [".ts", ".ts"],
-  [".mts", ".ts"],
-  [".cts", ".ts"],
-  [".js", ".ts"],
   [".mjs", ".ts"],
-  [".cjs", ".ts"],
   [".tsx", ".tsx"],
-  [".jsx", ".tsx"],
 ]);
 
 function isDocumentation({ path, before, after }: FileChange): boolean {
@@ -140,7 +135,7 @@ export function docsCommitsChangingCode(commits: readonly ComparedCommit[]): str
       return code.length === 0
         ? []
         : [
-            `${sha.slice(0, 7)} "${subject}" is a docs commit that changes code in ${code.join(", ")}. A docs commit changes only documentationFiles in scripts/docs-commits.ts and comments. Commit the code on its own, under the type that says what it changes, with what that type asks for: a fix brings the test that fails without it.`,
+            `${sha.slice(0, 7)} "${subject}" is a docs commit that changes code in ${code.join(", ")}. A docs commit changes only documentationFiles in scripts/docs-commits.ts, skill links, and comments in script files (${[...grammars.keys()].join(", ")}). A file of any other kind is code, its comments included, and so is a script file added, deleted or changed in mode. Commit the code on its own, under the type that says what it changes, with what that type asks for: a fix brings the test that fails without it.`,
           ];
     });
 }

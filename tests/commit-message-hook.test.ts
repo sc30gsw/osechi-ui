@@ -154,6 +154,40 @@ test(
   },
 );
 
+test(
+  "the refusal of a docs commit says that a comment outside a script file is code, and gives the way out of an amend that takes the code out",
+  { tags: ["rule:commit-docs-changes-no-code"] },
+  () => {
+    const { repository, git, runHookGit } = scratchHookRepository();
+    const write = (file: string, text: string) => {
+      writeFileSync(join(repository, file), text);
+      git(["add", file]);
+    };
+    write("a.yml", "a: 1\n");
+    write("a.ts", "f();\n");
+    write("a.md", "a\n");
+    expect(runHookGit(["commit", "-q", "-m", "chore: initial"]).status).toBe(0);
+
+    write("a.yml", "# One.\na: 1\n");
+    const commented = runHookGit(["commit", "-q", "-m", "docs: explain a"]);
+    expect(commented.status).toBe(1);
+    expect(commented.stderr).toContain(
+      "comments in script files (.ts, .mjs, .tsx). A file of any other kind is code, its comments included, and so is a script file added, deleted or changed in mode.",
+    );
+    git(["reset", "-q", "--hard"]);
+
+    write("a.ts", "g();\n");
+    write("a.md", "b\n");
+    expect(runHookGit(["commit", "-q", "-m", "feat: g"]).status).toBe(0);
+    git(["checkout", "-q", "HEAD^", "--", "a.ts"]);
+    const amended = runHookGit(["commit", "-q", "--amend", "-m", "docs: b"]);
+    expect(amended.status).toBe(1);
+    expect(amended.stderr).toContain("run git reset --soft HEAD^ and make a new commit");
+    git(["reset", "-q", "--soft", "HEAD^"]);
+    expect(runHookGit(["commit", "-q", "-m", "docs: b"]).status).toBe(0);
+  },
+);
+
 const defineVariables = (rows: string, comment: string) =>
   `/** ${comment} */
 export function defineVariables<const Rows extends VariableRows>(

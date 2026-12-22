@@ -1,6 +1,6 @@
 # Tabs looks
 
-Sixteen lists of three tabs show the looks a `Tabs` takes. The default variant underlines the selected tab, the outline variant draws its edge on three sides and rounds it by `radius`, and the pills variant fills it. Pills in yellow take the text that meets its contrast, or white with `autoContrast={false}`. An inverted list draws its line above the tabs, and a vertical list sits on the left or the right of its panels. A grown list gives its tabs one width, a centred one centres them, one tab takes its own colour, one its own variant, and one its own `tabindex`. Each first tab shows a section before and after its label. One list keeps its hidden panels by `display: none`.
+Seventeen lists of three tabs show the looks a `Tabs` takes. The default variant underlines the selected tab, the outline variant draws its edge on three sides and rounds it by `radius`, and the pills variant fills it. Pills in yellow take the text that meets its contrast, or white with `autoContrast={false}`. An inverted list draws its line above the tabs, and a vertical list sits on the left or the right of its panels. A grown list gives its tabs one width, a centred one centres them, one tab takes its own colour, one its own variant, and one its own `tabindex`. Each first tab shows a section before and after its label. One list is `unstyled`. One list keeps its hidden panels by `display: none`.
 
 ## Sub-features
 
@@ -9,6 +9,7 @@ Sixteen lists of three tabs show the looks a `Tabs` takes. The default variant u
 - `inverted` moves a horizontal list's line above the tabs; `placement` puts a vertical list on the left or the right, with its line on that side.
 - `variant` on one tab sets that tab's `data-variant` and its look; the other tabs keep the list's.
 - `tabindex` on a tab stands over the one the list gives it, so `Tab` can stop on a tab that is not selected.
+- `unstyled` drops the look of the list, the tabs and the panels with that of the root.
 - `grow` makes every tab as wide as the others while its label fits, and `justify` sets its `justify-content`.
 - `tabSection` renders `leftSection` and `rightSection` as one part with `data-position`.
 - `keepMountedMode="display-none"` keeps a hidden panel's content and hides it by an inline `display: none`; `activity`, the default, hides it by the SDK's rule alone.
@@ -27,6 +28,7 @@ Preconditions:
 - **Each look.** Read the section with scripts off and on. `apps/playground/tests/tabs-looks.test.ts` drives "each variant, placement and colour draws its own look, a tab's own colour wins with its own text on a pill, a grown list shares its width, a centred one centres its tabs, and each tab shows its sections before and after its label".
 - **keepMountedMode.** Press a tab in the hydrated page. `apps/playground/tests/tabs-looks.e2e.ts` drives "with keepMountedMode display-none a hidden panel keeps its content and is hidden by its style, and the panel a click selects is shown" and "in a list of the default keepMountedMode, a hidden panel keeps its content with no style of its own".
 - **A member's own props.** Read the lists `Grown` and `A pill tab among line tabs`, then press `Tab` from `First` in `A third tab with its own tab stop`. `apps/playground/tests/tabs-contracts.e2e.ts` drives "every tab of a grown list is as wide as the others, whatever its label", "a tab with its own variant is drawn as a pill while the other tabs keep the line" and "Tab goes from the selected tab to the tab whose own tabindex is 0".
+- **Unstyled.** Read the lists `Pills variant` and `Unstyled pills`, then press `Second` in the latter. `apps/playground/tests/tabs-contracts.e2e.ts` drives "an unstyled Tabs drops the look of its list, tabs and panels, and still selects a tab".
 
 ## Gotchas
 

@@ -37,12 +37,14 @@ export const tabsLooksNames = {
 
 export const grownList = "Grown";
 export const ownVariantList = "A pill tab among line tabs";
+export const pillsList = "Pills variant";
+export const unstyledList = "Unstyled pills";
 export const ownTabStopList = "A third tab with its own tab stop";
 
 export const tabsLooks: readonly TabsLookSetup[] = [
   { list: "Default variant", root: { variant: "default" } },
   { list: "Outline variant", root: { variant: "outline", radius: tabsLooksValues.radius } },
-  { list: "Pills variant", root: { variant: "pills" } },
+  { list: pillsList, root: { variant: "pills" } },
   { list: "Pills in yellow", root: { variant: "pills", color: tabsLooksValues.color } },
   {
     list: "Pills in yellow with white text",
@@ -65,6 +67,7 @@ export const tabsLooks: readonly TabsLookSetup[] = [
   },
   { list: ownVariantList, root: {}, firstTab: { variant: "pills" } },
   { list: ownTabStopList, root: {}, thirdTab: { tabindex: 0 } },
+  { list: unstyledList, root: { variant: "pills", unstyled: true } },
   { list: "Hidden by display none", root: { keepMountedMode: "display-none" } },
 ];
 

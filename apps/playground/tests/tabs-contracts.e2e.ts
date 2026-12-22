@@ -3,10 +3,13 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import {
   grownList,
+  lookPanelOf,
   ownTabStopList,
   ownVariantList,
+  pillsList,
   tabsLooksNames,
   tabsLooksValues,
+  unstyledList,
 } from "#/src/sections/tabs-looks-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
@@ -64,7 +67,7 @@ describe("a member of Tabs with its own props", () => {
     const page = playwrightPage(hydrated);
     const own = tabsOf(page, ownVariantList).nth(0);
     const other = tabsOf(page, ownVariantList).nth(1);
-    const pill = tabsOf(page, "Pills variant").nth(0);
+    const pill = tabsOf(page, pillsList).nth(0);
 
     await tabsOf(page, "Default variant").first().scrollIntoViewIfNeeded();
     await caption(
@@ -115,5 +118,40 @@ describe("a member of Tabs with its own props", () => {
     await caption(browser, component, `Focus is on ${third}. ${first} stays selected.`);
     expect(await focused()).toBe(third);
     expect(await tabsOf(page, ownTabStopList).nth(0).getAttribute("aria-selected")).toBe("true");
+  });
+
+  test("an unstyled Tabs drops the look of its list, tabs and panels, and still selects a tab", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, component);
+    const page = playwrightPage(hydrated);
+    const listOf = (list: string) => tabsOf(page, list).first().locator("..");
+
+    await tabsOf(page, pillsList).first().scrollIntoViewIfNeeded();
+    await caption(
+      browser,
+      component,
+      "Before: the pills variant. The list is a filled row, and the selected tab is a pill.",
+    );
+    expect(await computed(listOf(pillsList), "display")).toBe("flex");
+    expect(await computed(tabsOf(page, pillsList).first(), "border-radius")).not.toBe("0px");
+
+    await tabsOf(page, unstyledList).first().scrollIntoViewIfNeeded();
+    await caption(
+      browser,
+      component,
+      "After: the same Tabs with unstyled. The list is a plain block, and its tabs are the browser's own buttons.",
+    );
+    expect(await computed(listOf(unstyledList), "display")).toBe("block");
+    expect(await computed(tabsOf(page, unstyledList).first(), "border-radius")).toBe("0px");
+
+    await tabsOf(page, unstyledList).nth(1).click();
+    await caption(browser, component, `A click still selects ${second} and shows its panel.`);
+    expect(await tabsOf(page, unstyledList).nth(1).getAttribute("aria-selected")).toBe("true");
+    const panel = (tab: string) =>
+      inSection(page, sectionId).getByText(lookPanelOf(unstyledList, tab), { exact: true });
+    expect(await panel(second).isVisible()).toBe(true);
+    expect(await panel(first).isVisible()).toBe(false);
   });
 });

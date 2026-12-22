@@ -85,7 +85,11 @@ describe("what each gated check must be for the gate to pass", () => {
     { tags: ["rule:pull-request-gate-requires-checks"] },
     () => {
       expect(rulesetChecks).toEqual(["verify", "fails-first", "newest-releases", "text"]);
-      expect(gatedChecks.map(({ name }) => name)).toEqual(["fallow", "fixes-carry-tests"]);
+      expect(gatedChecks.map(({ name }) => name)).toEqual([
+        "duplicate",
+        "fallow",
+        "fixes-carry-tests",
+      ]);
       for (const name of rulesetChecks) {
         expect(evaluateGate(input({ needs: { ...allGreen(), [name]: "failure" } })).verdict).toBe(
           "pass",

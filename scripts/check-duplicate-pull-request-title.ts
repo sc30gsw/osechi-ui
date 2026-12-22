@@ -1,6 +1,6 @@
-import { ghApiPages } from "#/scripts/github-api.ts";
+import { field, ghApiPages } from "#/scripts/github-api.ts";
 import {
-  duplicateTitleProblems,
+  duplicatePullRequestProblems,
   type PullRequestTitle,
 } from "#/scripts/duplicate-pull-request-title.ts";
 
@@ -8,6 +8,7 @@ const usage =
   "usage: check-duplicate-pull-request-title.ts --title <title> [--except <pull request number>] [--head <sha>]";
 
 const pullsEndpoint = "repos/{owner}/{repo}/pulls?state=all&per_page=100";
+const filesEndpoint = (number: number) => `repos/{owner}/{repo}/pulls/${number}/files?per_page=100`;
 const sha = /^[0-9a-f]{7,40}$/i;
 
 type Parsed = { title: string; except?: number; head?: string };
@@ -92,6 +93,33 @@ function listPullRequests(): PullRequestTitle[] {
   return ghApiPages(pullsEndpoint).flat().map(rowOf);
 }
 
+function filesOf(number: number): string[] {
+  return ghApiPages(filesEndpoint(number))
+    .flat()
+    .map((entry, index) => {
+      const filename = field(entry, "filename");
+      if (typeof filename !== "string") {
+        throw new Error(
+          `gh api ${filesEndpoint(number)} entry ${index} is not a pull request file.`,
+        );
+      }
+      return filename;
+    });
+}
+
+function withFilesOfOpenPulls(
+  pulls: readonly PullRequestTitle[],
+  except: number,
+): PullRequestTitle[] {
+  const open = pulls.filter((pull) => pull.state === "open" && pull.mergedAt === null);
+  const others = open.filter((pull) => pull.number !== except);
+  if (others.length === 0) return [...pulls];
+  const needed = new Set(open.map((pull) => pull.number));
+  return pulls.map((pull) =>
+    needed.has(pull.number) ? { ...pull, files: filesOf(pull.number) } : pull,
+  );
+}
+
 function main(args: readonly string[]): number {
   const parsed = parseArgs(args);
   if (typeof parsed === "string") {
@@ -99,16 +127,34 @@ function main(args: readonly string[]): number {
     return 2;
   }
   try {
-    const problems = duplicateTitleProblems(parsed.title, listPullRequests(), {
+    const listed = listPullRequests();
+    const titleOptions = {
       except: parsed.except,
       includeClosedUnmerged: parsed.except === undefined,
       head: parsed.head,
+    };
+    const titles = duplicatePullRequestProblems(parsed.title, listed, titleOptions);
+    if (titles.length > 0) {
+      for (const problem of titles) console.error(problem);
+      return 1;
+    }
+    if (parsed.except === undefined) {
+      console.log("No other non-merged pull request has this title or a near-identical one.");
+      return 0;
+    }
+    const pulls = withFilesOfOpenPulls(listed, parsed.except);
+    const files = pulls.find((pull) => pull.number === parsed.except)?.files;
+    const problems = duplicatePullRequestProblems(parsed.title, pulls, {
+      ...titleOptions,
+      files,
     });
     if (problems.length > 0) {
       for (const problem of problems) console.error(problem);
       return 1;
     }
-    console.log("No other non-merged pull request has this title or a near-identical one.");
+    console.log(
+      "No other open pull request has this title, a near-identical one, or nearly the same changed files.",
+    );
     return 0;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

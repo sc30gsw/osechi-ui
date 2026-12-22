@@ -196,6 +196,23 @@ test(
   },
 );
 
+test(
+  "commit-msg refuses a docs commit that renames a script file, naming both paths, with rename detection on in git",
+  { tags: ["rule:commit-docs-changes-no-code"] },
+  () => {
+    const { repository, git, runHookGit } = scratchHookRepository();
+    git(["config", "diff.renames", "true"]);
+    writeFileSync(join(repository, "a.ts"), "f();\n");
+    git(["add", "a.ts"]);
+    expect(runHookGit(["commit", "-q", "-m", "chore: initial"]).status).toBe(0);
+
+    git(["mv", "a.ts", "b.ts"]);
+    const renamed = runHookGit(["commit", "-q", "-m", "docs: move a"]);
+    expect(renamed.status).toBe(1);
+    expect(renamed.stderr).toContain("changes code in a.ts, b.ts.");
+  },
+);
+
 const defineVariables = (rows: string, comment: string) =>
   `/** ${comment} */
 export function defineVariables<const Rows extends VariableRows>(

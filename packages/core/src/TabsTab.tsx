@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { children, createMemo, onSettled, Show } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { notBlank, partId } from "#/src/headless.ts";
 import {
   createParts,
@@ -20,7 +21,6 @@ import {
   type TabsVariantSelectors,
   useTabs,
 } from "#/src/tabs-context.ts";
-import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { tabsColors } from "#/src/tabs-colors.stylex.ts";
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
@@ -151,13 +151,13 @@ const styles = stylex.create({
       ":hover:not(:disabled)": { default: 0.7, "[data-selected]": 1 },
       ":disabled": statuses.disabledOpacity,
     },
-    outlineColor: primaryColors["6"],
-    outlineOffset: "0.125rem",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
     outlineStyle: {
       default: "none",
       ":focus-visible": "solid",
     },
-    outlineWidth: statuses.focusRingWidth,
+    outlineWidth: focusRing.width,
     paddingBlock: 0,
     paddingInline: tokens["--osechi-spacing-md"],
     position: "relative",

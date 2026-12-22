@@ -1,13 +1,13 @@
 import { type Accessor, createMemo } from "solid-js";
-import { accessUntracked } from "#/src/internal-access.ts";
+import { access, accessUntracked } from "#/src/internal-access.ts";
 import { sameItems } from "#/src/internal-equal.ts";
 import { createValue } from "#/src/internal-value.ts";
 import type { MaybeAccessor, ReadOnce } from "#/src/types.ts";
 
 export type QueueOptions<T> = {
-  /** The items it starts with, split by `limit`. */
+  /** The items it starts with. */
   initialValues?: ReadOnce<readonly T[]>;
-  /** How many items `state` holds. Read by each command, so a new limit applies from the next one. */
+  /** How many items `state` holds. A new limit splits the items again. */
   limit: MaybeAccessor<number>;
 };
 
@@ -16,39 +16,35 @@ export type QueueReturn<T> = {
   readonly state: Accessor<T[]>;
   /** The items after them, in order. */
   readonly queue: Accessor<T[]>;
-  /** Appends the items after every item, then splits again. */
+  /** Appends the items after every item. */
   readonly add: (...items: T[]) => void;
-  /** Replaces every item, `state` then `queue`, with what `fn` returns for them, then splits again. */
+  /** Replaces every item, `state` then `queue`, with what `fn` returns for a copy of them. */
   readonly update: (fn: (items: T[]) => T[]) => void;
-  /** Empties `queue` and leaves `state` as it is. */
+  /** Drops the items after the first `limit`. */
   readonly cleanQueue: () => void;
 };
 
 /**
  * A list split in two: the first `limit` items in `state`, the rest waiting in `queue`, as a stack
  * of notifications shows a few and holds the others. Removing an item from `state` through
- * `update` moves the next queued item up. Each request decides on the value staged by the requests
- * before it in the same tick, and one that leaves both lists as they were writes nothing.
+ * `update`, or raising `limit`, moves the next queued items up. Each request decides on the value
+ * staged by the requests before it in the same tick, and one that leaves every item where it was
+ * writes nothing.
  *
  * ```ts
  * const { state, queue, add, update } = createQueue<Notice>({ limit: 3 });
  * ```
  */
 export function createQueue<T>(options: QueueOptions<T>): QueueReturn<T> {
-  const split = (items: T[]) => {
-    const limit = accessUntracked(options.limit);
-    return { state: items.slice(0, limit), queue: items.slice(limit) };
+  const items = createValue([...(accessUntracked(options.initialValues) ?? [])], sameItems);
+  const request = (decide: (staged: T[]) => T[]) => {
+    items.update(decide);
   };
-  const lists = createValue(
-    split([...(accessUntracked(options.initialValues) ?? [])]),
-    (left, right) => sameItems(left.state, right.state) && sameItems(left.queue, right.queue),
-  );
   return {
-    state: createMemo(() => lists.get().state, { equals: sameItems }),
-    queue: createMemo(() => lists.get().queue, { equals: sameItems }),
-    add: (...items) =>
-      lists.update((staged) => split([...staged.state, ...staged.queue, ...items])),
-    update: (fn) => lists.update((staged) => split(fn([...staged.state, ...staged.queue]))),
-    cleanQueue: () => lists.update((staged) => ({ state: staged.state, queue: [] })),
+    state: createMemo(() => items.get().slice(0, access(options.limit)), { equals: sameItems }),
+    queue: createMemo(() => items.get().slice(access(options.limit)), { equals: sameItems }),
+    add: (...added) => request((staged) => [...staged, ...added]),
+    update: (fn) => request((staged) => [...fn([...staged])]),
+    cleanQueue: () => request((staged) => staged.slice(0, accessUntracked(options.limit))),
   };
 }

@@ -55,7 +55,6 @@ import {
   type Headroom,
   headroomAfterScroll,
   headroomAfterShift,
-  headroomAt,
   headroomCalls,
   scrolledTo,
 } from "#/packages/primitives/src/internal-scroll-decisions.ts";
@@ -863,35 +862,30 @@ export function headroomSuccessors(vars: Vars): Successor[] {
     pinnedByDirection: booleanIn(vars.pinned, where),
   };
   const silent = { ...vars, called: [] };
-  const scrolls = headroomPositions
-    .filter((to) => to !== y)
-    .map((to) => {
-      const header = scrolledTo({ y, state: before, settling }, to, {
-        step: (state, move) => headroomAfterScroll(state, move, setup),
-        shift: (state, at) => headroomAfterShift(state, at, setup),
-      });
-      const turned = scrolledTo({ y, state: direction, settling }, to, {
-        step: (_state, move) => directionOf(move),
-        shift: (state) => state,
-      });
-      return {
-        label: "scroll",
-        to: {
-          ...vars,
-          y: header.y,
-          direction: turned.state,
-          progress: Math.round(header.state.progress * full),
-          fixed: header.state.fixed,
-          pinned: header.state.pinnedByDirection,
-          called: [...headroomCalls(header.state, before)],
-        },
-      };
+  const scrolls = headroomPositions.map((to) => {
+    const header = scrolledTo({ y, state: before, settling }, to, {
+      step: (state, move) => headroomAfterScroll(state, move, setup),
+      shift: (state, at) => headroomAfterShift(state, at, setup),
     });
-  const place = { y, state: before, settling };
-  const still = scrolledTo(place, y, { step: () => headroomAt(y, setup), shift: (state) => state });
+    const turned = scrolledTo({ y, state: direction, settling }, to, {
+      step: (_state, move) => directionOf(move),
+      shift: (state) => state,
+    });
+    return {
+      label: to === y ? "scrollSideways" : "scroll",
+      to: {
+        ...vars,
+        y: header.y,
+        direction: turned.state,
+        progress: Math.round(header.state.progress * full),
+        fixed: header.state.fixed,
+        pinned: header.state.pinnedByDirection,
+        called: [...headroomCalls(header.state, before)],
+      },
+    };
+  });
   return [
     ...scrolls,
-    ...(still === place ? [{ label: "scrollSideways", to: silent }] : []),
     { label: "resize", to: { ...silent, settling: true } },
     ...(settling ? [{ label: "settle", to: { ...silent, settling: false } }] : []),
   ];

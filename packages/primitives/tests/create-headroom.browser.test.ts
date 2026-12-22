@@ -377,13 +377,9 @@ function untakenFrom(id: string, taken: ReadonlySet<GraphEdge>): GraphEdge | und
 }
 
 function nextWalk(from: string, taken: ReadonlySet<GraphEdge>): GraphEdge[] {
-  const reached = [from];
-  for (const id of reached) {
+  for (const id of reachedFrom(headroomModel, from)) {
     const edge = untakenFrom(id, taken);
     if (edge !== undefined) return [...pathBetween(headroomModel, from, id), edge];
-    for (const { to } of headroomModel.out.get(id) ?? []) {
-      if (!reached.includes(to)) reached.push(to);
-    }
   }
   return [];
 }

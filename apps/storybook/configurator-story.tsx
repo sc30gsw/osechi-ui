@@ -9,6 +9,7 @@ import { RESET_STORY_ARGS, UPDATE_STORY_ARGS } from "storybook/internal/core-eve
 import { addons } from "storybook/preview-api";
 import { exportNameOf, sceneOf, specOf } from "virtual:story-controls";
 import type { JSX } from "@solidjs/web";
+import { type BlankArgsParameters, takesBlankArgs } from "#/required-args.ts";
 import type { ComponentMeta } from "#/story-meta.ts";
 
 type ConfiguredMeta = Pick<ComponentMeta<unknown>, "component" | "args">;
@@ -28,7 +29,7 @@ function configuratorInputOf(meta: ConfiguredMeta): ConfiguratorInput {
 
 type ConfiguratorStory = {
   readonly render: (args: Record<string, unknown>, context: { readonly id: string }) => JSX.Element;
-  readonly parameters: { readonly docs: { readonly canvas: object } };
+  readonly parameters: BlankArgsParameters & { readonly docs: { readonly canvas: object } };
 };
 
 const canvasWithoutItsSource = { sourceState: "none", withToolbar: false } as const;
@@ -36,7 +37,7 @@ const canvasWithoutItsSource = { sourceState: "none", withToolbar: false } as co
 export function configuratorOf(meta: ConfiguredMeta): ConfiguratorStory {
   const input = configuratorInputOf(meta);
   return {
-    parameters: { docs: { canvas: canvasWithoutItsSource } },
+    parameters: { ...takesBlankArgs, docs: { canvas: canvasWithoutItsSource } },
     render: (args, context) => (
       <Configurator
         input={input}

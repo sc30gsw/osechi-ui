@@ -1,7 +1,8 @@
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { action, createEffect, createSignal, flush, onSettled } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 import { holdBackStartedTransitions } from "#/tests/unstarted-transition.ts";
 
 const { Accordion } = (await import("#/dist/index.js")) as typeof Library;
@@ -172,6 +173,71 @@ for (const controlled of [false, true]) {
     } finally {
       dispose();
       host.remove();
+    }
+  });
+}
+
+for (const [from, pressFrom] of [
+  ["onSettled", (press: () => void) => onSettled(press)],
+  [
+    "the body of an action",
+    (press: () => void) => {
+      const run = action(function* () {
+        press();
+        yield Promise.resolve();
+      });
+      onSettled(() => {
+        queueMicrotask(() => void run());
+      });
+    },
+  ],
+  [
+    "an effect's apply function",
+    (press: () => void) =>
+      createEffect(
+        () => true,
+        () => press(),
+      ),
+  ],
+] as const) {
+  test(`a control pressed from ${from} opens its item with no error and no Solid diagnostic`, async () => {
+    const diagnostics = openSolidDiagnosticsGate();
+    const errors: string[] = [];
+    const caught = (event: ErrorEvent | PromiseRejectionEvent) => {
+      event.preventDefault();
+      errors.push(String("reason" in event ? event.reason : event.error));
+    };
+    window.addEventListener("error", caught);
+    window.addEventListener("unhandledrejection", caught);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const Pressed = () => {
+      pressFrom(() => host.querySelector<HTMLButtonElement>("button")?.click());
+      return (
+        <Accordion>
+          <Accordion.Item value="shipping">
+            <Accordion.Control>Shipping</Accordion.Control>
+            <Accordion.Panel>Shipping panel</Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
+      );
+    };
+    const dispose = render(() => <Pressed />, host);
+    try {
+      await expect
+        .poll(() => host.querySelector("button")?.getAttribute("aria-expanded"))
+        .toBe("true");
+      await settles();
+      expect({ errors, diagnostics: diagnostics.rotateDescribed() }).toEqual({
+        errors: [],
+        diagnostics: [],
+      });
+    } finally {
+      dispose();
+      host.remove();
+      window.removeEventListener("error", caught);
+      window.removeEventListener("unhandledrejection", caught);
+      diagnostics.finish();
     }
   });
 }

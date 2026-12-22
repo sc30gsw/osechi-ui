@@ -1,6 +1,8 @@
 import { expect } from "vite-plus/test";
-import { elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
+import { fieldStatuses, inputMemberEntries } from "#/spec/input-members.ts";
+import { type MemberEntry, memberSuite } from "#/spec/system-props.ts";
 
 const reference = {
   props: [
@@ -45,10 +47,284 @@ const boxed = (child: unknown) => {
 
 const roots: HTMLElement[] = [];
 
+const ownSuite = memberSuite({
+  component: "Input",
+  id: (area) => `Input.${area}`,
+  control: "input",
+  reference: {
+    props: [],
+    parts: ["root", "input", "section", "bottomSection"],
+    variables: ["--input-height"],
+    exports: [],
+    polymorphic: false,
+  },
+  fixture: (props) =>
+    unbuilt("Input", {
+      "aria-label": "Field",
+      leftSection: "L",
+      bottomSection: "B",
+      success: true,
+      pointer: true,
+      ...props,
+    }),
+  statuses: fieldStatuses,
+});
+
+const paddingOf = (root: HTMLElement, side: "left" | "right") => {
+  const input = control(root);
+  return input === null ? "" : computed(input, `padding-${side}`);
+};
+
+const events: string[] = [];
+
+const ownEntries: readonly MemberEntry[] = [
+  {
+    id: "Input.render.defaults",
+    says: "with no props the Input has the default variant and the sm size, takes the wiring of its error, and shows no section, no loader and no state",
+    about: "every part",
+    fixture: field(),
+    assert: ({ root, all, update }) => {
+      expect(root.getAttribute("data-variant"), "variant").toBe("default");
+      expect(root.getAttribute("data-size"), "size").toBe("sm");
+      expect(all({ part: "section" }), "sections").toEqual([]);
+      expect(control(root)?.disabled, "disabled").toBe(false);
+      for (const name of ["data-error", "data-success", "data-pointer", "data-multiline"]) {
+        expect(root.hasAttribute(name), name).toBe(false);
+      }
+      update({ error: true });
+      expect(control(root)?.getAttribute("aria-invalid"), "withAria").toBe("true");
+      expect(root.hasAttribute("data-error"), "withErrorStyles").toBe(true);
+      update({ error: undefined, success: true });
+      expect(root.hasAttribute("data-success"), "withSuccessStyles").toBe(true);
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.variant.values",
+    says: "variant default and filled draw a box around the text, and unstyled draws no border and no padding",
+    about: "every part",
+    fixture: field({ variant: "default" }),
+    assert: ({ at, update }) => {
+      const input = at({ part: "input" });
+      const box = () => [computed(input, "border-top-style"), computed(input, "padding-left")];
+      expect(box(), "default").toEqual(["solid", "12px"]);
+      update({ variant: "filled" });
+      expect(box(), "filled").toEqual(["solid", "12px"]);
+      update({ variant: "unstyled" });
+      expect(box(), "unstyled").toEqual(["none", "0px"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.radius.steps",
+    says: "radius takes each step of xs to xl, each no smaller than the one before, and a number in px",
+    about: "every part",
+    fixture: field({ radius: "xs" }),
+    assert: ({ at, update }) => {
+      const corner = () =>
+        Number.parseFloat(computed(at({ part: "input" }), "border-top-left-radius"));
+      const steps = ["xs", "sm", "md", "lg", "xl"].map((radius) => {
+        update({ radius });
+        return corner();
+      });
+      expect(steps, "the steps in order").toEqual(steps.toSorted((one, other) => one - other));
+      expect(new Set(steps).size, "different steps").toBeGreaterThan(1);
+      update({ radius: 3 });
+      expect(corner(), "a number").toBe(3);
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.size.steps",
+    says: "size takes each step of xs to xl, each higher than the one before, and a length",
+    about: "every part",
+    fixture: field({ size: "xs" }),
+    assert: ({ at, update }) => {
+      const height = () => at({ part: "input" }).getBoundingClientRect().height;
+      const steps = ["xs", "sm", "md", "lg", "xl"].map((size) => {
+        update({ size });
+        return height();
+      });
+      expect(steps, "the steps in order").toEqual(
+        [...new Set(steps)].toSorted((one, other) => one - other),
+      );
+      update({ size: "61px" });
+      expect(height(), "a length").toBe(61);
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.sections.width",
+    says: "leftSectionWidth and rightSectionWidth set the width of their section and the padding that keeps the text clear of it, and with none a section is as wide as the Input is high",
+    about: "every part",
+    fixture: field({ leftSection: "L", rightSection: "R", size: "61px" }),
+    assert: ({ root, all, update }) => {
+      const widths = () => all({ part: "section" }).map((section) => section.offsetWidth);
+      const paddings = () => [paddingOf(root, "left"), paddingOf(root, "right")];
+      expect(widths(), "with no width").toEqual([61, 61]);
+      expect(paddings(), "padding with no width").toEqual(["61px", "61px"]);
+      update({ leftSectionWidth: 50, rightSectionWidth: "4rem" });
+      expect(widths(), "widths").toEqual([50, 64]);
+      expect(paddings(), "paddings").toEqual(["50px", "64px"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.sections.pointer-events-default",
+    says: "a section lets the pointer through to the input unless its pointer events prop says otherwise",
+    about: "every part",
+    fixture: field({ leftSection: "L", rightSection: "R" }),
+    assert: ({ all, update }) => {
+      const pointers = () =>
+        all({ part: "section" }).map((section) => computed(section, "pointer-events"));
+      expect(pointers(), "with no prop").toEqual(["none", "none"]);
+      update({ leftSectionPointerEvents: "auto", rightSectionPointerEvents: "all" });
+      expect(pointers(), "given").toEqual(["auto", "all"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.sections.bottom",
+    says: "bottomSection renders its part under the input inside the root, which carries data-with-bottom-section",
+    about: "every part",
+    fixture: field({ bottomSection: "B" }),
+    assert: ({ root, at, update }) => {
+      const bottom = at({ part: "bottomSection" });
+      expect(bottom.textContent, "its content").toBe("B");
+      expect(bottom.getBoundingClientRect().top, "under the input").toBeGreaterThanOrEqual(
+        control(root)?.getBoundingClientRect().bottom ?? Infinity,
+      );
+      expect(root.hasAttribute("data-with-bottom-section"), "data attribute").toBe(true);
+      update({ bottomSection: undefined });
+      expect(root.hasAttribute("data-with-bottom-section"), "taken away").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.loading.size",
+    says: "the loader is half as wide as its section, whatever the size of the Input, unless loaderProps give it a size, and loaderProps reach the loader",
+    about: "every part",
+    fixture: field({ loading: true, size: "60px" }),
+    assert: ({ at, update }) => {
+      const width = () => at({ of: "Loader", part: "root" }).getBoundingClientRect().width;
+      expect(width(), "half of 60px").toBeCloseTo(30, 1);
+      update({ size: "40px" });
+      expect(width(), "half of 40px").toBeCloseTo(20, 1);
+      update({ rightSectionWidth: 80 });
+      expect(width(), "half of the section").toBeCloseTo(40, 1);
+      update({ loaderProps: { size: "13px", "data-given": "given" } });
+      expect(width(), "a size of its own").toBeCloseTo(13, 1);
+      expect(
+        at({ of: "Loader", part: "root" }).getAttribute("data-given"),
+        "an attribute of loaderProps",
+      ).toBe("given");
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.loading.replaces",
+    says: "loading takes the place of the section on its side and leaves the other, and loading={false} shows both sections",
+    about: "every part",
+    fixture: field({ leftSection: "L", rightSection: "R", loading: true }),
+    assert: ({ root, all, update }) => {
+      const loaders = () => all({ of: "Loader", part: "root" }).length;
+      expect([root.textContent, loaders()], "on the right").toEqual(["L", 1]);
+      update({ loadingPosition: "left" });
+      expect([root.textContent, loaders()], "on the left").toEqual(["R", 1]);
+      update({ loading: false });
+      expect([root.textContent, loaders()], "not loading").toEqual(["LR", 0]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.success.styles",
+    says: "withSuccessStyles={false} keeps the success look off the root and the input, and withSuccessStyles={true} shows it",
+    about: "every part",
+    fixture: field({ success: true, withSuccessStyles: false }),
+    assert: ({ root, update }) => {
+      const marks = () => [root, control(root)].map((each) => each?.hasAttribute("data-success"));
+      expect(marks(), "off").toEqual([false, false]);
+      update({ withSuccessStyles: true });
+      expect(marks(), "on").toEqual([true, true]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.direction.root",
+    says: "dir on an Input turns its sections with its text: the left section and the space for it are at the start of the direction given, whatever the direction around it",
+    about: "every part",
+    fixture: field({ leftSection: "L", size: "36px", dir: "rtl" }),
+    assert: ({ root, container, at, update }) => {
+      const start = () => {
+        const section = at({ part: "section" }).getBoundingClientRect();
+        const around = root.getBoundingClientRect();
+        return Math.abs(section.left - around.left) < 1 ? "left" : "right";
+      };
+      expect([start(), paddingOf(root, "right")], "rtl in ltr").toEqual(["right", "36px"]);
+      container.dir = "rtl";
+      update({ dir: "ltr" });
+      expect([start(), paddingOf(root, "left")], "ltr in rtl").toEqual(["left", "36px"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.required.native",
+    says: "required makes the input required for the browser and required={false} does not",
+    about: "every part",
+    fixture: field({ required: true }),
+    assert: ({ root, update }) => {
+      expect(control(root)?.required, "required").toBe(true);
+      update({ required: false });
+      expect(control(root)?.required, "required={false}").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.aria.consumer",
+    says: "an aria-describedby or aria-invalid the consumer gives an Input wins over its wrapper's messages and its own error",
+    about: "every part",
+    fixture: fixture("InputWrapper", { description: "Helps", error: "Wrong" }, [
+      fixture("Input", { "aria-describedby": "hint", "aria-invalid": "false", error: true }),
+    ]),
+    assert: ({ root }) => {
+      expect(control(root)?.getAttribute("aria-describedby"), "aria-describedby").toBe("hint");
+      expect(control(root)?.getAttribute("aria-invalid"), "aria-invalid").toBe("false");
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.events.focus",
+    says: "onFocus and onBlur of the input are called as it takes and loses focus",
+    about: "every part",
+    fixture: field({ onFocus: () => events.push("focus"), onBlur: () => events.push("blur") }),
+    assert: ({ root }) => {
+      events.length = 0;
+      control(root)?.focus();
+      expect(document.activeElement, "the focused element").toBe(control(root));
+      control(root)?.blur();
+      expect(events, "calls").toEqual(["focus", "blur"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Input.accessibility.axe",
+    says: "axe finds no violation in an Input named by aria-label, nor with an error",
+    about: "every part",
+    fixture: field(),
+    assert: async ({ axe, update }) => {
+      expect(await axe(), "at rest").toEqual([]);
+      update({ error: true });
+      expect(await axe(), "with an error").toEqual([]);
+    },
+    status: "holds",
+  },
+];
+
 export const inputSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
     {
+      id: "Input.field.own-id",
       says: "an id given to the Input wins over the wrapper's, and the label and the messages follow it",
       about: "prop label",
       fixture: fixture("InputWrapper", { label: "Email", description: "Work mail" }, [
@@ -65,6 +341,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.field.one-holder",
       says: "only the first Input under a wrapper takes the wrapper's id and messages, so no two inputs share an id",
       about: "prop label",
       fixture: fixture("InputWrapper", { label: "Name", error: "Wrong" }, [
@@ -82,6 +359,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.render.root-and-input",
       says: "Input renders its root around a native input, with data-variant and data-size on both",
       about: "prop variant",
       fixture: field({ variant: "filled" }),
@@ -94,6 +372,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.size.variables",
       says: "size and radius set --input-height and --input-radius on the root",
       about: "variable --input-height",
       fixture: field({ size: "lg", radius: "xs" }),
@@ -111,6 +390,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.sections.both",
       says: "leftSection and rightSection render sections with data-position, and the root and the input carry data-with-*-section",
       about: "prop leftSection",
       fixture: field({ leftSection: "L", rightSection: "R" }),
@@ -127,6 +407,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.sections.pointer-events",
       says: "leftSectionPointerEvents sets the section's pointer-events variable",
       about: "prop leftSectionPointerEvents",
       fixture: field({ leftSection: "L", leftSectionPointerEvents: "all" }),
@@ -138,6 +419,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.states.data-attributes",
       says: "disabled, pointer and multiline set their data attributes, and disabled the input's own",
       about: "prop disabled",
       fixture: field({ disabled: true, pointer: true, multiline: true }),
@@ -150,6 +432,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.error.look",
       says: "error sets aria-invalid and data-error, and withErrorStyles={false} keeps aria-invalid without the error look",
       about: "prop withErrorStyles",
       fixture: field({ error: true }),
@@ -163,6 +446,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.success.look",
       says: "success sets data-success unless an error is given",
       about: "prop success",
       fixture: field({ success: true }),
@@ -174,6 +458,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.loading.section",
       says: "loading renders a loader in the right section, or the left one with loadingPosition left",
       about: "prop loading",
       fixture: field({ loading: true }),
@@ -187,6 +472,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.input-size.attribute",
       says: "inputSize writes the input's HTML size attribute",
       about: "prop inputSize",
       fixture: field({ inputSize: "12" }),
@@ -196,16 +482,18 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "withAria={false} writes no aria-invalid and no required",
+      id: "Input.with-aria.off",
+      says: "withAria={false} writes no aria-invalid, and the input stays required for the browser",
       about: "prop withAria",
       fixture: field({ withAria: false, error: true, required: true }),
       assert: ({ root }) => {
         expect(control(root)?.hasAttribute("aria-invalid"), "aria-invalid").toBe(false);
-        expect(control(root)?.hasAttribute("required"), "required").toBe(false);
+        expect(control(root)?.required, "required").toBe(true);
       },
       status: "holds",
     },
     {
+      id: "Input.root.class-and-others",
       says: "class and style go to the root, every other attribute to the input",
       about: "every part",
       fixture: field({ class: "mine", title: "Hint", "data-x": "1" }),
@@ -217,6 +505,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.wrapper-label.ids",
       says: "Input.Wrapper renders a label for the Input inside it, with the id <input id>-label, and takes its own id on its root",
       about: "prop label",
       fixture: wrapped({ label: "Mail" }, { id: "given" }),
@@ -231,6 +520,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.wrapper-label.element",
       says: 'labelElement="div" renders the label as a div with no for, and the input is labelled by it',
       about: "prop labelElement",
       fixture: wrapped({ label: "Mail", labelElement: "div" }),
@@ -243,7 +533,8 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "the input's aria-describedby lists the error, the success and the description, in that order, for those given",
+      id: "Input.wrapper-described-by.order",
+      says: "the input's aria-describedby lists the error, or the success with no error, and then the description",
       about: "prop description",
       fixture: wrapped({ description: "Helps", error: "Wrong" }),
       assert: ({ root, update }) => {
@@ -259,6 +550,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.wrapper-asterisk.required",
       says: "required shows the asterisk, hidden from assistive technology, and marks the Input aria-required, and withAsterisk decides both alone",
       about: "prop withAsterisk",
       fixture: wrapped({ label: "Mail", required: true }),
@@ -275,6 +567,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.wrapper-order.given",
       says: "inputWrapperOrder renders the label, the description, the input and the error in its order, and leaves out what it does not list",
       about: "prop inputWrapperOrder",
       fixture: wrapped({
@@ -294,6 +587,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.wrapper-container.input",
       says: "inputContainer wraps the input",
       about: "prop inputContainer",
       fixture: wrapped({ inputContainer: boxed }),
@@ -303,6 +597,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.wrapper-size.label",
       says: "the wrapper's size sets --input-label-size on its label",
       about: "variable --input-label-size",
       fixture: wrapped({ label: "Mail", size: "lg" }),
@@ -322,6 +617,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.root.root-ref",
       says: "rootRef receives the root",
       about: "prop rootRef",
       fixture: field({ rootRef: (element: HTMLElement) => roots.push(element) }),
@@ -331,6 +627,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.statics.members",
       says: "Input carries Wrapper, ClearButton, Label, Description, Error, Success and Placeholder as static members",
       about: "export Input.Wrapper",
       fixture: field(),
@@ -583,6 +880,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.clear-button.default",
       says: 'Input.ClearButton is a CloseButton: a native button with type="button", the transparent variant and the sm size when no Input gives it one, carrying the stable root classes of both',
       about: "export Input.ClearButton",
       fixture: fixture("Input.ClearButton", { "aria-label": "Clear" }),
@@ -597,6 +895,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.clear-button.given",
       says: "Input.ClearButton keeps the size and the variant it is given, and disabled disables it",
       about: "export Input.ClearButton",
       fixture: fixture("Input.ClearButton", {
@@ -645,6 +944,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.clear-button.axe",
       says: "axe finds no violation in an Input.ClearButton named by aria-label",
       about: "export Input.ClearButton",
       fixture: fixture("Input.ClearButton", { "aria-label": "Clear" }),
@@ -653,5 +953,8 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    ...ownSuite,
+    ...ownEntries,
+    ...inputMemberEntries,
   ],
 };

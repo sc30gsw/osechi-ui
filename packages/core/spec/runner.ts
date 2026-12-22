@@ -1,6 +1,6 @@
 import { createComponent, insert, type JSX, render, spread } from "@solidjs/web";
 import axe from "axe-core";
-import { createStore, flush, merge } from "solid-js";
+import { createStore, flush, getOwner, merge, type Owner, runWithOwner } from "solid-js";
 import { describe, test } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -227,16 +227,21 @@ function resolve(node: Node<ComponentPath> | Fixture | LookFixture): Resolved {
   };
 }
 
-function created(resolved: Resolved, props: Props): JSX.Element {
+function created(
+  resolved: Resolved,
+  props: Props,
+  within: (owner: Owner | null) => void,
+): JSX.Element {
   const { children } = resolved;
   if (children === undefined) return createComponent(resolved.component, props);
   return createComponent(
     resolved.component,
     merge(props, {
       get children() {
+        within(getOwner());
         return typeof children === "string" || typeof children === "function"
           ? children
-          : children.map((child) => created(child, child.props));
+          : children.map((child) => created(child, child.props, within));
       },
     }),
   );
@@ -268,14 +273,18 @@ export function mount(
     { shallow: true },
   );
   const { provider } = fixture;
+  let innermost: Owner | null = null;
+  const within = (owner: Owner | null) => {
+    innermost = owner;
+  };
   const dispose = render(() => {
-    if (provider === undefined) return created(resolved, props);
+    if (provider === undefined) return created(resolved, props, within);
     return createComponent(library.OsechiProvider, {
       ...givenProps(provider),
       ...(kind === "look" ? { forceColorScheme: scheme } : {}),
       getRootElement: () => host,
       get children() {
-        return created(resolved, props);
+        return created(resolved, props, within);
       },
     });
   }, host);
@@ -322,6 +331,14 @@ export function mount(
       });
       return violations.map(({ id }) => id);
     },
+    inside: (run) => {
+      if (innermost === null) {
+        throw new SpecError(
+          `${fixture.component}: nothing renders inside it, so no function can run there. Give the fixture children.`,
+        );
+      }
+      return runWithOwner(innermost, run);
+    },
     atWidth: async (width, check) => {
       const found = { width: window.innerWidth, height: window.innerHeight };
       await page.viewport(width, found.height);
@@ -330,6 +347,10 @@ export function mount(
       } finally {
         await page.viewport(found.width, found.height);
       }
+    },
+    leave: () => {
+      dispose();
+      flush();
     },
     update: (next) => {
       setProps((draft) => {
@@ -460,6 +481,7 @@ function requireAttribute(root: HTMLElement, requires: Attribute | undefined): v
 }
 
 async function checkFunction(scope: Scope, entry: FunctionEntry): Promise<void> {
+  await under(scope, entry.media);
   await held(entry.says, entry.status, async () => {
     await entry.assert(mount(scope, entry.fixture, "light", "function"));
   });

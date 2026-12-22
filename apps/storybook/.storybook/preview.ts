@@ -11,6 +11,7 @@ import {
   selectorsTheAccessibilityAddonLeavesUnscanned,
 } from "#/accessibility-scan.ts";
 import { playReturned, storyMounted, storyStarted } from "#/story-run.ts";
+import { keepRequiredArgs } from "#/required-args.ts";
 import { docsOfEachComponent } from "#/.storybook/docs-page.ts";
 import "@osechi/core/styles.css";
 import "#/.storybook/preview.css";
@@ -116,6 +117,7 @@ const afterEachStory: AfterEach<SolidRenderer> = (context) => {
 const preview: Preview = {
   tags: ["autodocs"],
   parameters: { [accessibilityKey]: projectAccessibility, docs: docsOfEachComponent },
+  decorators: [keepRequiredArgs],
   beforeEach: beforeEachStory,
   afterEach: afterEachStory,
 };

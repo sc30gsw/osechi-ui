@@ -1,7 +1,15 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, matchesGlob } from "node:path";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, matchesGlob } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
+import { changesCode, documentationFiles, skillLinks } from "#/scripts/docs-commits.ts";
 import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-tests.ts";
 import type { Commit } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
@@ -1225,6 +1233,179 @@ describe("a fix carries its test", () => {
           '"fix: a, with no test" is a fix that changes no file of verificationFiles',
         );
         expect(flagged.stderr).not.toContain("merge the side branch");
+      });
+    },
+  );
+});
+
+describe("a docs commit changes no code", () => {
+  const plain = "100644";
+  const executable = "100755";
+  const link = "120000";
+  const changed = (
+    path: string,
+    before: string | undefined,
+    after: string | undefined,
+    [modeBefore, modeAfter]: [string, string] = [plain, plain],
+  ) =>
+    changesCode({
+      path,
+      before: before === undefined ? undefined : { mode: modeBefore, text: () => before },
+      after: after === undefined ? undefined : { mode: modeAfter, text: () => after },
+    });
+
+  test.each([
+    ["AGENTS.md", "a", "b"],
+    ["packages/core/README.md", "a", undefined],
+    [".agents/rules/a-rule.md", undefined, "a"],
+    [".agents/skills/verify-x/SKILL.md", "a", "b"],
+    [".claude/skills/README.md", "a", "b"],
+    ["scripts/migration/apps/playground/tests/a.json", "[]", "[{}]"],
+    ["src/a.ts", "/** One. */\nconst a = 1;", "/** The\n * first. */\nconst a = 1;"],
+    ["src/a.ts", "/** One. */\nconst a = 1;", "const a = 1;"],
+    ["src/a.ts", 'const a = "二"; // 三\nf(a);', 'const a = "二"; // 四\n\nf(a);'],
+    [
+      "src/a.ts",
+      "type A = B<\n  C,\n  {\n    /** One. */\n    label: string;\n  }\n>;",
+      "type A = B<C, { label: string }>;",
+    ],
+    ["src/a.ts", "f(\n  // One.\n  a,\n  [b,],\n);", "f(a, [b]);"],
+    ["src/a.ts", "f({\n  // One.\n  a,\n});", "f({ a });"],
+    ["src/a.ts", "f<\n  // One.\n  B,\n>();", "f<B>();"],
+    ["src/a.ts", "interface A { a: B, }", "interface A {\n  // One.\n  a: B;\n}"],
+    ["src/a.ts", "type A = { a: B, };", "type A = { a: B };"],
+    ["src/a.mjs", "/** @type {string} */\nlet a;", "/** @type {number} */\nlet a;"],
+    ["src/A.tsx", "<p>{/* one */}a</p>;", "<p>{/* the first */}a</p>;"],
+    ["src/A.tsx", "<p>\n  <b />\n</p>;", "<p>\n  {/* one */}\n  <b />\n</p>;"],
+    ["src/A.tsx", "<p>\n  {/* one */}\n  <b />\n</p>;", "<p><b /></p>;"],
+    ["src/a.ts", "() => {\n  // none\n};", "() => {};"],
+    ["src/a.ts", "type A = { [K in B]: C };", "type A = {\n  // one\n  [K in B]: C;\n};"],
+  ])(
+    "%s from %j to %j is no code",
+    { tags: ["rule:commit-docs-changes-no-code"] },
+    (path, before, after) => {
+      expect(changed(path, before, after)).toBe(false);
+    },
+  );
+
+  test.each([
+    ["a type", "src/a.ts", "let a: number;", "let a: number | string;"],
+    ["a keyword", "src/a.ts", "let a = 1;", "const a = 1;"],
+    ["a string that reads as a comment", "src/a.ts", 'f("// a");', 'f("// b");'],
+    ["space in a string", "src/a.ts", 'f("a b");', 'f("a  b");'],
+    ["space at a template's end", "src/a.ts", "f(`a ${b} c`);", "f(`a ${b}  c`);"],
+    ["space at a template's start", "src/a.ts", "f(`a  ${b}`);", "f(`a ${b}`);"],
+    ["space between substitutions", "src/a.ts", "f(`${a}  ${b}`);", "f(`${a} ${b}`);"],
+    ["space in a regular expression", "src/a.ts", "f(/a b/);", "f(/a  b/);"],
+    ["a template that reads as a comment", "src/a.ts", "f(`/* ${a} */`);", "f(`/** ${a} */`);"],
+    ["a regular expression", "src/a.ts", "f(/\\/\\/a/);", "f(/\\/\\/b/);"],
+    ["code beside a comment", "src/a.ts", "/** A. */ f(1);", "/** B. */ f(2);"],
+    ["code moved into a comment", "src/a.ts", "f(1);", "// f(1);"],
+    ["a break that ends a statement", "src/a.ts", "() => { return a; }", "() => { return\na; }"],
+    [
+      "a comment whose break ends a statement",
+      "src/a.ts",
+      "() => { return /* */ a; }",
+      "() => { return /*\n*/ a; }",
+    ],
+    ["text that reads as a comment", "src/A.tsx", "<p>// a</p>;", "<p>// b</p>;"],
+    ["space in text", "src/A.tsx", "<p>{a} b</p>;", "<p>{a}b</p>;"],
+    ["space between expressions", "src/A.tsx", "<p>{a}  {b}</p>;", "<p>{a} {b}</p>;"],
+    ["a break beside text", "src/A.tsx", "<p>{a} b</p>;", "<p>\n  {a}\n  b\n</p>;"],
+    ["a no-break space", "src/A.tsx", "<p>\n\u00a0<b /></p>;", "<p>\n<b /></p>;"],
+    ["an expression in markup", "src/A.tsx", "<p>\n  {a}\n</p>;", "<p>\n  {/* a */}\n</p>;"],
+    ["a hole in an array", "src/a.ts", "f([a, ,]);", "f([a,]);"],
+    ["the part of a loop an expression sits in", "src/a.ts", "for (;a;);", "for (;;a);"],
+    ["a shebang", "src/a.mjs", "#!/usr/bin/node\nf();", "#!/usr/bin/env node\nf();"],
+    ["a file that is added", "src/a.ts", undefined, "// a"],
+    ["a file that is deleted", "src/a.ts", "// a", undefined],
+    ["a comment of a kind that is not read", ".github/workflows/a.yml", "# a", "# b"],
+    ["a file with no extension", ".vite-hooks/commit-msg", "# a", "# b"],
+    ["a manifest", "package.json", "{}", "[]"],
+    ["Markdown that a test reads", "tests/fixtures/rules/notes.md", "a", "b"],
+    ["Markdown a skill's check reads", ".agents/skills/x/fixtures/a.md", "a", "b"],
+  ])("%s is code", { tags: ["rule:commit-docs-changes-no-code"] }, (_, path, before, after) => {
+    expect(changed(path, before, after)).toBe(true);
+  });
+
+  test.each<[string, string, string | undefined, string, [string, string]]>([
+    ["a file's mode", "src/a.ts", "f();", "f();", [plain, executable]],
+    ["a file's mode beside a comment", "src/a.ts", "// a", "// b", [plain, executable]],
+    ["a file among the skill links", ".claude/skills/a.ts", undefined, "f();", [plain, plain]],
+    ["a skill link made a file", ".claude/skills/a", "../a", "f();", [link, plain]],
+  ])(
+    "%s is code",
+    { tags: ["rule:commit-docs-changes-no-code"] },
+    (_, path, before, after, modes) => {
+      expect(changed(path, before, after, modes)).toBe(true);
+    },
+  );
+
+  test(
+    "a skill link that is added, pointed elsewhere or removed is no code",
+    { tags: ["rule:commit-docs-changes-no-code"] },
+    () => {
+      const path = ".claude/skills/verify-x";
+
+      expect(changed(path, undefined, "../a", [link, link])).toBe(false);
+      expect(changed(path, "../a", "../b", [link, link])).toBe(false);
+      expect(changed(path, "../a", undefined, [link, link])).toBe(false);
+    },
+  );
+
+  test("every pattern of documentationFiles matches a tracked file, so the list cannot hold a pattern that no longer means anything", () => {
+    const tracked = trackedFiles();
+
+    expect(
+      [...documentationFiles, skillLinks].filter(
+        (pattern) => !tracked.some((file) => matchesGlob(file, pattern)),
+      ),
+    ).toEqual([]);
+  });
+
+  test(
+    "the pull request check refuses a docs commit that changes code, and passes over merge commits and a commit whose parent has no such rule, so a branch opened before it is not refused",
+    { tags: ["rule:commit-docs-changes-no-code"] },
+    async () => {
+      await inTemporaryTree({ "src/a.ts": "export const a = 1;\n" }, (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        const commit = (file: string, text: string, subject: string) => {
+          mkdirSync(dirname(join(root, file)), { recursive: true });
+          writeFileSync(join(root, file), text);
+          git("add", ".");
+          git("commit", "--quiet", `--message=${subject}`);
+        };
+        git("init", "--quiet", "--initial-branch=main");
+        git("add", ".");
+        git("commit", "--quiet", "--message=base");
+        const base = git("rev-parse", "HEAD");
+        git("switch", "--quiet", "--create", "opened-before");
+        commit("src/a.ts", "export const a = 2;\n", "docs: a, before the rule");
+        git("switch", "--quiet", "main");
+        commit("scripts/docs-commits.ts", "export {};\n", "feat: the rule");
+        git("switch", "--quiet", "opened-before");
+        git("merge", "--quiet", "--message=docs: merge the rule", "main");
+        commit("src/a.ts", "/** Two. */\nexport const a = 2;\n", "docs: say what a is");
+        git("switch", "--quiet", "--create", "side");
+        commit("src/b.ts", "export const b = 1;\n", "feat: b");
+        git("switch", "--quiet", "opened-before");
+        git("merge", "--quiet", "--no-ff", "--no-commit", "side");
+        commit("src/b.ts", "export const b = 2;\n", "docs: merge the side branch");
+        const allowed = git("rev-parse", "HEAD");
+        writeFileSync(join(root, "src/a.ts"), "/** Two. */\nexport const a = 3;\n");
+        writeFileSync(join(root, "src/b.ts"), "export const b = 3;\n");
+        commit("src/c.md", "c\n", "docs(core)!: a and b, under the rule");
+        const run = (head: string) =>
+          spawnSync(process.execPath, [fixCheck, base, head], { cwd: root, encoding: "utf8" });
+
+        expect([run(allowed).status, run(allowed).stderr]).toEqual([0, ""]);
+        const refused = run("HEAD");
+        expect(refused.status).toBe(1);
+        expect(refused.stderr).toContain(
+          '"docs(core)!: a and b, under the rule" is a docs commit that changes code in src/a.ts, src/b.ts.',
+        );
+        expect(refused.stderr).not.toContain("before the rule");
+        expect(refused.stderr).not.toContain("merge the side branch");
       });
     },
   );

@@ -111,12 +111,12 @@ The packages that add components build them on `@osechi/core/authoring`, an entr
 
 ## After v1.0
 
-These will follow v1.0:
+These will follow v1.0. A library named as a candidate is not chosen yet: the choice is made when that work starts.
 
 - Notifications.
 - Spotlight.
-- Charts.
-- A rich text editor.
+- Charts. TanStack Charts is a candidate to build them on.
+- A rich text editor. Lexical is a candidate to build it on.
 - Code highlighting.
 - A navigation progress bar.
 - A scheduler.

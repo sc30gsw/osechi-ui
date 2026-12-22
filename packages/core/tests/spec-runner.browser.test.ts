@@ -100,6 +100,22 @@ test(
   },
 );
 
+specTest(
+  "a function run inside a fixture reads the contexts of its innermost children, and a fixture with no children has no inside",
+  ({ scope }) => {
+    const nested = fixture("OsechiProvider", { env: "default" }, [
+      fixture("OsechiProvider", { env: "test" }, "Content"),
+    ]);
+    const { exports, inside } = mount(scope, fixture("Box", {}, [nested]), "light", "function");
+    const createEnv = Reflect.get(exports, "createEnv") as () => () => string;
+
+    expect(inside(createEnv)()).toBe("test");
+    expect(() => mount(scope, fixture("Box"), "light", "function").inside(() => undefined)).toThrow(
+      SpecError,
+    );
+  },
+);
+
 function readUntracked(): void {
   const [count] = createSignal(0);
   const dispose = createRoot((dispose) => {

@@ -150,23 +150,48 @@ test("with physical keys, a letter or digit matches its code whatever character 
   );
 });
 
-test("parsing reads the hotkey case-insensitively, and a hotkey with no key or two keys never matches", async (context) => {
+test("a letter written as its code matches the letter, and with physical keys a code matches itself in any casing", async (context) => {
   await assertProperty(
     context,
-    fc.property(fc.string(), modifiers, writtenKey, (text, pressed, [key]) => {
+    fc.property(
+      modifiers,
+      fc.constantFrom("KeyA", "KeyZ", "Digit1", "Digit7", "Numpad1", "Slash"),
+      casing,
+      (pressed, code, cased) => {
+        const hotkey = parseHotkey(hotkeyOf(pressed, cased(code), 0));
+        const typed = chord({ names: [], key: "ф", code }, pressed);
+        const letter = code.startsWith("Key") ? code.slice(-1) : undefined;
+
+        expect(matchesHotkey(hotkey, typed, true)).toBe(true);
+        expect(matchesHotkey(hotkey, { ...typed, code: "KeyQ" }, true)).toBe(false);
+        expect(matchesHotkey(hotkey, { ...typed, key: letter ?? "q" }, false)).toBe(
+          letter !== undefined,
+        );
+      },
+    ),
+  );
+});
+
+test("parsing reads the hotkey case-insensitively, of two keys the first counts, and a hotkey with no key never matches", async (context) => {
+  await assertProperty(
+    context,
+    fc.property(fc.string(), modifiers, writtenKey, (text, pressed, [key, name]) => {
       expect(parseHotkey(text.toUpperCase())).toEqual(parseHotkey(text.toLowerCase()));
       expect(matchesHotkey(parseHotkey(hotkeyOf(pressed, "", 0)), chord(key, pressed), false)).toBe(
         false,
       );
       expect(
-        matchesHotkey(parseHotkey(hotkeyOf(pressed, "a+b", 0)), chord(key, pressed), false),
+        matchesHotkey(parseHotkey(hotkeyOf(pressed, `${name}+b`, 0)), chord(key, pressed), false),
+      ).toBe(true);
+      expect(
+        matchesHotkey(parseHotkey(hotkeyOf(pressed, `b+${name}`, 0)), chord(key, pressed), false),
       ).toBe(false);
     }),
   );
 });
 
 test("names and codes reduce to one spelling: a space, the plus sign and the arrows by name, letters and digits by character", () => {
-  expect([" ", "+", "-", "*", "/", "Esc", "ArrowUp", "up"].map(keyName)).toEqual([
+  expect([" ", "+", "-", "*", "/", "Esc", "ArrowUp", "up", "constructor"].map(keyName)).toEqual([
     "space",
     "plus",
     "minus",
@@ -175,6 +200,7 @@ test("names and codes reduce to one spelling: a space, the plus sign and the arr
     "escape",
     "arrowup",
     "arrowup",
+    "constructor",
   ]);
   expect(["KeyA", "Digit1", "Numpad1", "Space", "Minus", "Slash"].map(codeName)).toEqual([
     "a",

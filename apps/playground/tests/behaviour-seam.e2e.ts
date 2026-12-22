@@ -1,6 +1,7 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import * as fc from "fast-check";
+import type { Locator, Page } from "playwright";
 import {
   BEHAVIOUR_SDK_LAYER,
   LIBRARY_CASCADE_LAYER,
@@ -41,13 +42,19 @@ const generatedRuns = 25;
 const generatedTimeout = 30_000;
 
 const tabValues = fc.uniqueArray(
-  fc.oneof(
-    fc.string({ minLength: 1 }),
-    fc.string({ unit: "grapheme", minLength: 1 }),
-    fc.constantFrom(" ", "%", "\t", "\n", "a b", "100%", "%20", "a%20b"),
-  ),
+  fc
+    .oneof(
+      fc.string({ minLength: 1 }),
+      fc.string({ unit: "grapheme", minLength: 1 }),
+      fc.constantFrom(" a", "%", "a\tb", "a\nb", "a b", "100%", "%20", "a%20b"),
+    )
+    .filter((value) => value.trim() !== ""),
   { minLength: 1, maxLength: 5 },
 );
+
+function tabValuesField(page: Page): Locator {
+  return page.getByRole("textbox", { name: "Tab values", exact: true });
+}
 
 describe("behaviour seam", () => {
   test(
@@ -218,7 +225,7 @@ describe("behaviour seam", () => {
     { tags: ["rule:typing-playground-tab-values"] },
     async ({ hydrated }) => {
       const page = playwrightPage(hydrated);
-      const field = page.getByRole("textbox", { name: "Tab values" });
+      const field = tabValuesField(page);
       const list = tabList(page, generated);
       const wrapping = Array.from(
         { length: 12 },
@@ -249,12 +256,31 @@ describe("behaviour seam", () => {
     },
   );
 
+  test("typing a tab value that is blank leaves the generated list as it was, and the next values typed show", async ({
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const field = tabValuesField(page);
+    const tabs = tabList(page, generated).getByRole("tab");
+    await field.fill('["before"]');
+    await expect.poll(() => tabs.allTextContents()).toEqual(["before"]);
+
+    for (const blank of ["", " ", "\t"]) {
+      await field.fill(JSON.stringify(["other", blank]));
+
+      expect(await tabs.allTextContents(), JSON.stringify(blank)).toEqual(["before"]);
+    }
+
+    await field.fill('["after"]');
+    await expect.poll(() => tabs.allTextContents()).toEqual(["after"]);
+  });
+
   test(
     "for generated tab values under a root id, every tab's aria-controls names exactly one element, its panel, and every panel's aria-labelledby names exactly one element, its tab",
     { tags: ["rule:generated-tab-values-them"], timeout: generatedTimeout },
     async ({ hydrated }) => {
       const page = playwrightPage(hydrated);
-      const values = page.getByRole("textbox", { name: "Tab values" });
+      const values = tabValuesField(page);
       await assertPropertyWithin(
         fc.property(tabValues, async (drawn) => {
           await values.fill(JSON.stringify(drawn));

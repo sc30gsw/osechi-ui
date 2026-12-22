@@ -15,5 +15,5 @@ export function createPrevious<T>(value: Accessor<T>): Accessor<T | undefined> {
     if (last && Object.is(current, last.current)) return last;
     return { current, previous: last?.current };
   });
-  return createMemo(() => latest().previous);
+  return createMemo(() => latest().previous, { equals: Object.is });
 }

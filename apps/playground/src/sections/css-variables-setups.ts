@@ -10,6 +10,8 @@ export const cssVariablesHeading = {
 export const cssVariablesNames = {
   give: "Give the provider a resolver",
   withdraw: "Withdraw the resolver",
+  break: "Add a value that opens a bracket",
+  mend: "Take the value away",
   switch: "Switch the scheme of the resolver section",
   own: "Box in the section's scheme",
   island: "Box in a dark island",
@@ -23,3 +25,5 @@ export const cssVariablesTones = {
 } as const;
 
 export const cssVariablesGap = "24px";
+
+export const cssVariablesOpenBracket = "1url([)";

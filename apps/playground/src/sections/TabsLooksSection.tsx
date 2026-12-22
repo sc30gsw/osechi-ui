@@ -17,8 +17,9 @@ export function TabsLooksSection() {
       <p>
         <a href={tabsLooksValues.href}>{tabsLooksNames.link}</a>: the default, outline and pills
         variants, pills in {tabsLooksValues.color} with and without autoContrast, an inverted list,
-        vertical lists on either side, a grown and a centred list, a tab in its own colour, tab
-        sections before and after a label, and panels kept hidden by display none.
+        vertical lists on either side, a grown and a centred list, a tab in its own colour, one in
+        its own variant and one with its own tab stop, an unstyled list, tab sections before and
+        after a label, and panels kept hidden by display none.
       </p>
       <For each={tabsLooks}>
         {(setup) => (
@@ -33,7 +34,9 @@ export function TabsLooksSection() {
                 {first}
               </Tabs.Tab>
               <Tabs.Tab value={second}>{second}</Tabs.Tab>
-              <Tabs.Tab value={third}>{third}</Tabs.Tab>
+              <Tabs.Tab {...setup.thirdTab} value={third}>
+                {third}
+              </Tabs.Tab>
             </Tabs.List>
             <For each={[first, second, third]}>
               {(tab) => <Tabs.Panel value={tab}>{lookPanelOf(setup.list, tab)}</Tabs.Panel>}

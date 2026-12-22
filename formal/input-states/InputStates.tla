@@ -23,15 +23,14 @@ FieldHolder(list) == IF list = <<>> THEN 0 ELSE Head(list)
 Asterisk(given, isMarked) == IF given = "unset" THEN isMarked ELSE given = "shown"
 
 DescribedBy(isError, isSuccess) ==
-  (IF isError THEN <<"error">> ELSE <<>>)
-  \o (IF isSuccess THEN <<"success">> ELSE <<>>)
+  (IF isError THEN <<"error">> ELSE IF isSuccess THEN <<"success">> ELSE <<>>)
   \o <<"description">>
 
 Look(isInvalid) == IF isInvalid THEN "error" ELSE "rest"
 
 Holding ==
   [id |-> TRUE,
-   required |-> withAria /\ required,
+   required |-> required,
    ariaRequired |-> withAria /\ ~required /\ Asterisk(withAsterisk, marked),
    labelledBy |-> withAria /\ labelIsDiv,
    describedBy |-> IF withAria THEN DescribedBy(error, success) ELSE <<>>,
@@ -39,7 +38,7 @@ Holding ==
 
 NotHolding ==
   [id |-> FALSE,
-   required |-> withAria /\ required,
+   required |-> required,
    ariaRequired |-> FALSE,
    labelledBy |-> FALSE,
    describedBy |-> <<>>,
@@ -145,10 +144,16 @@ requiredIsNativeOrAriaNeverBoth ==
 
 withoutAriaNoInputIsWired ==
   ~withAria => \A input \in Mounted(alive) :
-                 /\ ~inputs[input].required
                  /\ ~inputs[input].ariaRequired
                  /\ ~inputs[input].labelledBy
                  /\ inputs[input].describedBy = <<>>
+
+everyRequiredInputIsRequiredNatively ==
+  \A input \in Mounted(alive) : inputs[input].required = required
+
+noInputIsDescribedByASuccessBesideAnError ==
+  error => \A input \in Mounted(alive) :
+             "success" \notin Mounted(inputs[input].describedBy)
 
 theDescriptionComesLast ==
   \A input \in Mounted(alive) :

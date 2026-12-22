@@ -15,9 +15,8 @@ const aboveTheGapOfItsComponent = "[class]";
 
 const styles = stylex.create({
   root: {
-    "--flex-gap": "initial",
     display: "flex",
-    gap: { [aboveTheGapOfItsComponent]: "var(--flex-gap)" },
+    gap: { [aboveTheGapOfItsComponent]: "normal" },
   },
 });
 

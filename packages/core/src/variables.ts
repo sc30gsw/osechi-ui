@@ -16,8 +16,16 @@ type RowValue = {
 type RootProperty = Exclude<keyof JSX.CSSProperties, `-${string}`>;
 
 export type VariableRow =
-  | (RowValue & { readonly property: RootProperty; readonly children?: never })
-  | (RowValue & { readonly property?: never; readonly children?: readonly ChildRule[] });
+  | (RowValue & {
+      readonly property: RootProperty;
+      readonly within?: string;
+      readonly children?: never;
+    })
+  | (RowValue & {
+      readonly property?: never;
+      readonly within?: never;
+      readonly children?: readonly ChildRule[];
+    });
 
 type VariableRows = Readonly<Record<string, VariableRow>>;
 

@@ -16,6 +16,8 @@ declare module "virtual:story-controls" {
 
   export function specOf<C>(component: C): readonly PropSpec[];
 
+  export function requiredPropsOf(component: unknown): readonly string[];
+
   export function sceneOf<C>(
     component: C,
   ): { readonly before: readonly Token[]; readonly after: readonly Token[] } | undefined;

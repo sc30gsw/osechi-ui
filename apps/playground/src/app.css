@@ -26,6 +26,12 @@ body {
   margin-top: 2.6rem;
 }
 
+@container osechi-grid (min-width: 0) {
+  .in-a-container-grid {
+    outline: 2px dashed var(--playground-danger);
+  }
+}
+
 .region {
   padding: 1rem;
   border: 1px dashed currentColor;

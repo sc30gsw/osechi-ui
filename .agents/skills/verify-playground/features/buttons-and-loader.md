@@ -6,6 +6,9 @@ An `UnstyledButton` renders a reset native button with `type="button"` that upda
 
 - `unstyled-button-default` renders a native `<button type="button">` that handles clicks and resets browser chrome.
 - `unstyled-button-link` renders an `<a>` with `component="a"` and omits `type`.
+- `unstyled-button-in-text` takes the bold italic font of the text around it.
+- `unstyled-button-padded-link` is an `<a>` whose padding counts inside its 200px width.
+- `UnstyledButton form` holds a button with no `type`, which submits nothing, and a `type="submit"` button, which submits the form.
 - `loader-shapes` renders `oval`, `bars` and `dots` with `role="status"` and an accessible name.
 - `loader-reduced-motion` sets `animation-name: none` on all three shapes under `prefers-reduced-motion: reduce`.
 
@@ -21,6 +24,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **UnstyledButton and Loader.** Click the unstyled button, check the anchor variant, and inspect the three loaders with and without `prefers-reduced-motion: reduce`. `apps/playground/tests/buttons-and-loader.e2e.ts` drives "UnstyledButton defaults to type=button, handles clicks, and renders an anchor without type" and "Loader renders oval, bars and dots with role=status and stops animation under reduced motion".
+- **UnstyledButton contracts.** Read the button inside bold italic text, the padded link and `UnstyledButton.classes.root`, then click both buttons of the form. `apps/playground/tests/unstyled-button-contracts.e2e.ts` drives "takes the font around it, keeps a padded link at its width, submits a form only with type=submit, and names its root in UnstyledButton.classes".
 
 ## Gotchas
 

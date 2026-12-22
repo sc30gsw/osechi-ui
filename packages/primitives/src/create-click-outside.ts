@@ -61,7 +61,7 @@ function listenToEvents(
   handler: (event: Event) => void,
 ): () => void {
   return disposeAll(
-    events.map((type) =>
+    [...new Set(events)].map((type) =>
       listenAsAsked(pageOf(current), listenerSettings(type, current.capture), (event) => {
         if (isOutside(event, current.inside)) handler(event);
       }),

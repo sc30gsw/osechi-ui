@@ -217,6 +217,17 @@ test("a list of events tests each listed event on its own, whatever its default,
   expect(calls).toEqual(["mousedown at a point"]);
 });
 
+test("an event listed twice calls the handler once", async () => {
+  const calls: string[] = [];
+  mountOn(
+    () => createClickOutside((event) => calls.push(event.type), ["mousedown", "mousedown"]),
+    box("menu"),
+  );
+
+  await press(box("page"));
+  expect(calls).toEqual(["mousedown"]);
+});
+
 test("an events list read again with the same names keeps the listeners in place", () => {
   const [tick, setTick] = createSignal(0);
   mountOn(

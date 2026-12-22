@@ -80,13 +80,13 @@ The components and hooks that are already built are audited again to this standa
 
 ### Hooks
 
-Every hook of the reference ships in v1.0 as a primitive that matches it, except nine. A primitive is a `create` function of `@osechi/primitives`, `@osechi/core` or the package it serves that a component or an app calls for one piece of state or one browser behaviour. Eight of the nine work around the reference's rendering model, which Solid does not share: they run code after an update, force a render, make an id, tell the first render, pick the effect for the server or the browser, merge refs, tell whether the component is mounted, and compare an effect's inputs shallowly. The ninth fetches data, and Solid 2.0 loads data on its own, so a fetch hook has nothing to add. A hook that is not built yet goes to the first step whose component uses it, and step 16 holds the hooks that no component uses.
+Every hook of the reference ships in v1.0 as a primitive that matches it, except nine. A primitive is a `create` function that a component or an app calls for one piece of state or one browser behaviour. `@osechi/primitives`, `@osechi/core` or the package that needs it exports it. Eight of the nine work around the reference's rendering model, which Solid does not share: they run code after an update, force a render, make an id, tell the first render, pick the effect for the server or the browser, merge refs, tell whether the component is mounted, and compare an effect's inputs shallowly. The ninth fetches data, and Solid 2.0 loads data on its own, so a fetch hook has nothing to add. A hook that is not built yet goes to the first step whose component uses it, and step 16 holds the hooks that no component uses.
 
 `@osechi/core` already owns `createColorScheme`, which sets the provider's colour scheme, so `createPreferredColorScheme` is a working name.
 
 ### Functions
 
-The reference also documents plain functions, which keep no state. A function ships in the pull request that builds the component or hook it serves. For example, the function that reads a stored value without a hook ships with `createLocalStorage`, and the functions that filter and move tree nodes ship with Tree. Step 21 holds the documented functions that serve no single component or hook:
+The reference also documents plain functions, which keep no state. A function ships in the pull request that builds or audits the component or hook it serves. For example, the function that reads a stored value without a hook ships with `createLocalStorage`, and the functions that filter and move tree nodes ship with Tree. Step 21 holds the documented functions that serve no single component or hook:
 
 - Theme functions, which read the current theme, merge themes and give the default theme.
 - Value functions, such as the ones that clamp a number, list a range of numbers, make a random id and convert pixels to `rem`.
@@ -98,12 +98,13 @@ A function that serves only the reference's rendering model, such as one that me
 These packages will ship with v1.0:
 
 - `@osechi/form`, with `createForm`.
-- `@osechi/dates`, on Temporal and Intl. These components wait for others, and the rest of step 17 waits for none:
-  - TimePicker waits for Popover, ScrollArea and an InputBase that can hold an element other than a text field.
-  - PickerInputBase, DateInput, MaskedDateInput and the inputs named after a picker wait for Popover and the same InputBase.
+- `@osechi/dates`, on Temporal and Intl. Of the components in step 17, these wait for others and the rest wait for none:
+  - TimePicker waits for Popover, ScrollArea and an Input that can render an element other than a text field.
+  - PickerInputBase and the five inputs whose names end in PickerInput wait for Popover and the same Input.
+  - DateInput and MaskedDateInput wait for Popover.
   - DateTimePicker and InlineDateTimePicker wait for TimePicker, IconButton and Text.
 - `@osechi/modals`, which opens a modal from a function call, such as a confirmation or a modal that the app registered. It waits for no other component.
-- `@osechi/carousel`, on UI SDK's carousel. It waits for no other component.
+- `@osechi/carousel`, on UI SDK's carousel. It waits for VisuallyHidden.
 - `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for LoadingOverlay.
 
 The packages that add components build them on `@osechi/core/authoring`, an entry that gives a component its default props from the theme and its styles API. The first of these packages to land adds that entry, and an app can build its own components with it.

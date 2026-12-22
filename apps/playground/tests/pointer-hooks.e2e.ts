@@ -4,6 +4,7 @@ import type { Page } from "playwright";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
 
 const away = { x: 600, y: 500 };
 const below = "150vh";
@@ -21,8 +22,8 @@ async function show(page: Page, shown: readonly string[]): Promise<void> {
 
 async function followsScroll(browser: Browser, page: Page, name: string): Promise<void> {
   await focusOn(browser, "primitives", name);
-  const region = page.locator(`[data-case-region="${name}"]`);
-  const value = page.locator(`[data-case-value="${name}"]`);
+  const region = inSection(page, "primitives").locator(`[data-case-region="${name}"]`);
+  const value = inSection(page, "primitives").locator(`[data-case-value="${name}"]`);
   await show(page, [`[data-case-region="${name}"]`, `[data-case-value="${name}"]`]);
   await value.evaluate((element) => {
     if (!(element instanceof HTMLElement)) return;
@@ -53,8 +54,9 @@ describe("the pointer hooks on a freshly hydrated page", () => {
     const page = playwrightPage(hydrated);
     const name = "createClickOutside";
     await focusOn(browser, "primitives", name);
-    const region = page.getByText("A region that counts presses outside it");
-    const count = page.getByText("Presses outside the region:");
+    const section = inSection(page, "primitives");
+    const region = section.getByText("A region that counts presses outside it", { exact: true });
+    const count = section.getByText(/^Presses outside the region: \d+$/);
     await show(page, ["h2", ".region:not([data-case-region]):nth-of-type(1)", "p:nth-of-type(1)"]);
     const box = await region.boundingBox();
     if (box === null) throw new Error("the region is not on the page");
@@ -87,12 +89,12 @@ describe("the pointer hooks on a freshly hydrated page", () => {
     const page = playwrightPage(hydrated);
     const name = "createHover";
     await focusOn(browser, "primitives", name);
-    const value = page.locator(`[data-case-value="${name}"]`);
+    const value = inSection(page, "primitives").locator(`[data-case-value="${name}"]`);
     await show(page, [`[data-case-region="${name}"]`, `[data-case-value="${name}"]`]);
     await page.mouse.move(away.x, away.y);
     await expect.poll(() => value.textContent()).toBe("false");
     await caption(browser, name, "Before: the pointer is away, and the value is false.");
-    await page.locator(`[data-case-region="${name}"]`).hover();
+    await inSection(page, "primitives").locator(`[data-case-region="${name}"]`).hover();
     await expect.poll(() => value.textContent()).toBe("true");
     await caption(browser, name, "After the pointer enters the region: the value is true.");
     await page.mouse.move(away.x, away.y);

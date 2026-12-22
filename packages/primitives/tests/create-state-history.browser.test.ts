@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { createSignal } from "solid-js";
+import { createSignal, type Setter } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { createStateHistory, type StateHistory, type StateHistoryHandlers } from "#/src/index.ts";
 import { flush, mount, unmount, watch } from "#/tests/support/browser-harness.ts";
@@ -50,16 +50,41 @@ test("back and forward take a number of steps and stop at either end", () => {
   expect(shown(value, history)).toEqual(["d", ["a", "b", "c", "d"], 3]);
 });
 
-test("reset returns to one entry, the initial value read once", () => {
+test("a move that lands on no entry, such as half a step, changes nothing", () => {
+  const [value, { set, back, forward }, history] = mount(() => createStateHistory("a"));
+
+  set("b");
+  flush();
+  back(0.5);
+  forward(Number.NaN);
+  flush();
+  expect(shown(value, history)).toEqual(["b", ["a", "b"], 1]);
+});
+
+test("the value is compared by Object.is: -0 after 0 shows, and NaN after NaN is no change", () => {
+  const { handlers, seen } = mount(() => {
+    const [value, handlers] = createStateHistory(0);
+    return { handlers, seen: watch(value) };
+  });
+
+  for (const next of [-0, Number.NaN, Number.NaN]) {
+    handlers.set(next);
+    flush();
+  }
+  expect(seen).toEqual([0, -0, Number.NaN]);
+});
+
+test("a changed initial value leaves the history alone, and reset returns to one entry, the new one", () => {
   const [initial, setInitial] = createSignal("first");
   const [value, { set, reset }, history] = mount(() => createStateHistory(initial));
 
   set("second");
   setInitial("changed");
   flush();
+  expect(shown(value, history)).toEqual(["second", ["first", "second"], 1]);
   reset();
   flush();
-  expect(shown(value, history)).toEqual(["first", ["first"], 0]);
+  expect(shown(value, history)).toEqual(["changed", ["changed"], 0]);
 });
 
 test("moves past either end, and a reset of a fresh history, write nothing", () => {
@@ -76,16 +101,17 @@ test("moves past either end, and a reset of a fresh history, write nothing", () 
 });
 
 type Entries = { history: number[]; current: number };
-type Model = Tick<Entries> & { initial: number };
+type Model = Tick<Entries & { initial: number }>;
 type Real = {
   value: () => number;
   handlers: StateHistoryHandlers<number>;
   history: StateHistory<number>;
+  setInitial: Setter<number>;
 };
 
-function moveBy(steps: number, staged: Entries): Entries {
+function moveBy(steps: number, staged: Model["staged"]): Model["staged"] {
   return {
-    history: staged.history,
+    ...staged,
     current: Math.min(Math.max(staged.current + steps, 0), staged.history.length - 1),
   };
 }
@@ -97,6 +123,7 @@ const commands = [
     command<Model, Real>(`set(${value})`, (model, real) => {
       real.handlers.set(value);
       model.staged = {
+        ...model.staged,
         history: [...model.staged.history.slice(0, model.staged.current + 1), value],
         current: model.staged.current + 1,
       };
@@ -117,7 +144,13 @@ const commands = [
   fc.constant(
     command<Model, Real>("reset()", (model, real) => {
       real.handlers.reset();
-      model.staged = { history: [model.initial], current: 0 };
+      model.staged = { ...model.staged, history: [model.committed.initial], current: 0 };
+    }),
+  ),
+  fc.integer({ min: 0, max: 9 }).map((next) =>
+    command<Model, Real>(`the consumer sets the initial value to ${next}`, (model, real) => {
+      real.setInitial(next);
+      model.staged = { ...model.staged, initial: next };
     }),
   ),
   fc.constant(
@@ -134,17 +167,18 @@ const commands = [
   ),
 ];
 
-test("for every generated sequence of sets, moves, resets and flushes, it agrees with a model of the history", async (context) => {
+test("for every generated sequence of sets, moves, resets, initial value changes and flushes, it agrees with a model of the history", async (context) => {
   await assertProperty(
     context,
     fc.property(
       fc.integer({ min: 0, max: 9 }),
       fc.commands(commands, { maxCommands: 30, size: "medium" }),
       (initial, sequence) => {
-        const [value, handlers, history] = mount(() => createStateHistory(initial));
-        const start = { history: [initial], current: 0 };
-        const model: Model = { initial, staged: start, committed: start };
-        fc.modelRun(() => ({ model, real: { value, handlers, history } }), sequence);
+        const [initialValue, setInitial] = createSignal(initial);
+        const [value, handlers, history] = mount(() => createStateHistory(initialValue));
+        const start = { history: [initial], current: 0, initial };
+        const model: Model = { staged: start, committed: start };
+        fc.modelRun(() => ({ model, real: { value, handlers, history, setInitial } }), sequence);
         unmount();
       },
     ),

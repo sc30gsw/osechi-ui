@@ -10,6 +10,16 @@ test("sameItems compares two lists item by item with Object.is", () => {
   expect(sameItems([0], [-0])).toBe(false);
 });
 
+test("sameItems tells an index with no item from one that holds undefined or a value", () => {
+  const skipped = [1];
+  skipped[2] = 3;
+
+  expect(sameItems(skipped, [1, 2, 3])).toBe(false);
+  expect(sameItems([1, 2, 3], skipped)).toBe(false);
+  expect(sameItems(skipped, [1, undefined, 3])).toBe(false);
+  expect(sameItems(skipped, skipped.slice())).toBe(true);
+});
+
 test("sameKeys compares two objects key by key with Object.is, an absent key against undefined included", () => {
   const signal = new AbortController().signal;
 

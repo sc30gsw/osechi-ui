@@ -2,6 +2,7 @@ import type * as Library from "#/packages/core/src/index.ts";
 
 export const inputDefaults = {
   Input: {
+    component: '"input"',
     loading: "false",
     loadingPosition: '"right"',
     multiline: "false",

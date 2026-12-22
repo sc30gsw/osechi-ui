@@ -565,6 +565,20 @@ test("commentsIn finds each comment, and nothing inside a regular expression, a 
   ]);
 });
 
+test("commentsIn ends on a stray # in a JSX tag, where the scanner gives a token of no width again and again", () => {
+  const program = `import { commentsIn, parseText } from "#/scripts/syntax.ts";
+const source = parseText('/* a */ <a href=""#/>; // b', ".tsx");
+console.log(JSON.stringify(commentsIn(source).map(({ text }) => text)));`;
+  const run = spawnSync(process.execPath, ["--input-type=module", "--eval", program], {
+    cwd: repositoryRoot,
+    encoding: "utf8",
+    timeout: 10_000,
+    killSignal: "SIGKILL",
+  });
+
+  expect(run).toMatchObject({ signal: null, status: 0, stdout: '["/* a */","// b"]\n' });
+});
+
 test("every workflow job sets timeout-minutes, so a hung step ends", () => {
   const violations = workflowFiles.flatMap((file) => {
     const lines = readFileSync(join(repositoryRoot, file), "utf8").split("\n");

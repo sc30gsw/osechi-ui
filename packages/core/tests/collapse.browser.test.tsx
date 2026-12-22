@@ -221,10 +221,17 @@ test("content that is collapsing takes no focus, and takes it again from the sta
   expect(document.activeElement, "while it expands").toBe(control);
 });
 
-test("inert given by the consumer stays on expanded content", () => {
-  using collapse = mounted({ inert: true }, true);
-  expect(collapse.root().inert).toBe(true);
-});
+for (const display of ["flex", "inline-grid"]) {
+  test(`a horizontal Collapse given display: ${display} grows from zero, then lays its content out as given`, async () => {
+    using collapse = mounted({ orientation: "horizontal", style: { display } });
+    collapse.expand(true);
+    await expect
+      .poll(() => collapse.size("width"))
+      .toSatisfy((width: number) => width > 0 && width < contentSize);
+    await expect.poll(() => collapse.calls).toEqual(["start", "end"]);
+    expect(getComputedStyle(collapse.root()).display, "expanded").toBe(display);
+  });
+}
 
 function runningTransition(): CSSTransition {
   const probe = document.createElement("div");

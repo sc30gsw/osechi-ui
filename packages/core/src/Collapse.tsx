@@ -150,13 +150,9 @@ export function Collapse(rawProps: CollapseProps) {
         "fixed-opacity": props.animateOpacity === false,
         moving: motion().moving,
       }),
-      own: {
-        get inert() {
-          return !props.expanded || props.inert;
-        },
-      },
       hiddenByStyle: () =>
         props.keepMounted && props.keepMountedMode === "display-none" && !holds(false),
+      blockByStyle: () => motion().moving && motion().expanded,
     }),
     {
       root: {

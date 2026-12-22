@@ -4,6 +4,7 @@ import type { Locator, Page } from "playwright";
 import { collapseNames, collapseValues } from "#/src/sections/collapse-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
 import { computed } from "#/tests/support/playground.ts";
 
 function showTheSection(page: Page): Promise<void> {
@@ -12,7 +13,7 @@ function showTheSection(page: Page): Promise<void> {
     .evaluate((node) => node.scrollIntoView({ block: "start" }));
 }
 
-function rootOf(page: Page, name: string): Locator {
+function rootOf(page: Page | Locator, name: string): Locator {
   return page.getByText(name, { exact: true }).locator("..");
 }
 
@@ -22,6 +23,13 @@ function sizeOf(root: Locator, side: "height" | "width"): Promise<number> {
 
 function count(page: Page, name: string): Promise<string | null> {
   return page.getByText(name).locator("output").textContent();
+}
+
+function isOnTop(section: Locator, name: string): Promise<boolean> {
+  return section.getByText(name, { exact: true }).evaluate((node) => {
+    const { left, top, width, height } = node.getBoundingClientRect();
+    return document.elementFromPoint(left + width / 2, top + height / 2) === node;
+  });
 }
 
 describe("the Collapse section in a freshly hydrated page", () => {
@@ -67,6 +75,47 @@ describe("the Collapse section in a freshly hydrated page", () => {
     expect(await sizeOf(vertical, "height")).toBe(size);
     expect(await sizeOf(horizontal, "width")).toBe(size);
     await expect.poll(() => page.getByText(collapseNames.unmounted).isVisible()).toBe(true);
+  });
+
+  test("content that reaches past the box shows while expanded, and is cut while the size moves", async ({
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    await showTheSection(page);
+    const section = inSection(page, collapseValues.href.slice(1));
+    const toggle = section.getByRole("button", { name: collapseNames.toggle, exact: true });
+    const vertical = rootOf(section, collapseNames.vertical);
+
+    await expect.poll(() => isOnTop(section, collapseNames.outside)).toBe(true);
+    await toggle.click();
+    await expect.poll(() => computed(vertical, "overflow-x")).toBe("clip");
+    expect(await isOnTop(section, collapseNames.outside)).toBe(false);
+    await expect.poll(() => count(page, collapseNames.ended)).toBe("1");
+    await toggle.click();
+    await expect.poll(() => count(page, collapseNames.ended)).toBe("2");
+    await expect.poll(() => isOnTop(section, collapseNames.outside)).toBe(true);
+  });
+
+  test("a horizontal Collapse that lays its content out as a flex row grows from no width", async ({
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    await showTheSection(page);
+    const section = inSection(page, collapseValues.href.slice(1));
+    const toggle = section.getByRole("button", { name: collapseNames.toggle, exact: true });
+    const horizontal = rootOf(section, collapseNames.horizontal);
+
+    await toggle.click();
+    await expect.poll(() => horizontal.isVisible()).toBe(false);
+    await toggle.click();
+    await expect
+      .poll(async () => {
+        const width = await sizeOf(horizontal, "width");
+        return width > 0 && width < collapseValues.contentSize;
+      })
+      .toBe(true);
+    await expect.poll(() => computed(horizontal, "display")).toBe("flex");
+    expect(await sizeOf(horizontal, "width")).toBe(collapseValues.contentSize);
   });
 
   test("where the user asks for reduced motion, each Collapse collapses and expands at once", async ({

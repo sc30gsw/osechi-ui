@@ -120,6 +120,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly report?: (used: () => readonly Used[]) => void;
   readonly carried?: CarriedStyling;
   readonly hiddenByStyle?: () => boolean;
+  readonly blockByStyle?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
   readonly attributesOf?: {
     readonly [Name in Exclude<keyof Styles, "root">]?: () => PartAttributes | undefined;
@@ -193,8 +194,8 @@ function isResolver(resolver: Resolver | undefined): resolver is Resolver {
   return resolver !== undefined;
 }
 
-function displayedNone(given: Style | undefined): Style | undefined {
-  return mergedStyle([given, { display: "none" }]);
+function displayedAs(display: "none" | "block", given: Style | undefined): Style | undefined {
+  return mergedStyle([given, { display }]);
 }
 
 function forwardedPartOf(
@@ -382,7 +383,8 @@ export function createParts(
           ]),
           styleOf(props.style, theme()),
         );
-        return options?.hiddenByStyle?.() ? displayedNone(given) : given;
+        if (options?.hiddenByStyle?.()) return displayedAs("none", given);
+        return options?.blockByStyle?.() ? displayedAs("block", given) : given;
       },
     },
   );

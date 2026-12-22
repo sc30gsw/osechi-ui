@@ -182,6 +182,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
             font-size="var(--cb-icon-size)"
+            overflow="visible"
             width="1em"
             height="1em"
             aria-hidden="true"

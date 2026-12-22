@@ -36,6 +36,25 @@ describe("CloseButton in a freshly hydrated page", () => {
     expect(await count.textContent()).toBe("1");
   });
 
+  test("an iconSize of 50% draws the icon at half the button's size", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, component);
+    const button = inSection(playwrightPage(hydrated), sectionId).getByRole("button", {
+      name: "Dismiss with a half-size icon",
+      exact: true,
+    });
+
+    expect((await button.boundingBox())?.width).toBe(44);
+    expect((await button.locator("svg").boundingBox())?.width).toBe(22);
+    await caption(
+      browser,
+      component,
+      'The last button has size="xl" and iconSize="50%": 44px wide, its icon 22px.',
+    );
+  });
+
   test("CloseButton renders subtle and transparent variants, handles click, and respects disabled", async ({
     browser,
     screen,

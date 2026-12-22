@@ -78,6 +78,18 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "CloseButton.icon.beside-children",
+      says: "the icon keeps its size beside children wider than the button",
+      about: "prop icon",
+      fixture: fixture("CloseButton", { iconSize: 12 }, "A long label"),
+      assert: ({ root, update }) => {
+        expect(iconBox(root), "an iconSize").toEqual(["12px", "12px"]);
+        update({ iconSize: "50%" });
+        expect(iconBox(root), "an iconSize in percent").toEqual(["14px", "14px"]);
+      },
+      status: "holds",
+    },
+    {
       id: "CloseButton.accessibility.axe",
       says: "a CloseButton named by aria-label and one named by its children have no accessibility violation",
       about: "every part",

@@ -8,6 +8,7 @@ export function ButtonStatesSection() {
   const [clicks, setClicks] = createSignal(0);
   const [focuses, setFocuses] = createSignal(0);
   const [blurs, setBlurs] = createSignal(0);
+  const [submits, setSubmits] = createSignal(0);
 
   return (
     <section id="button-states" aria-label="Button states and group">
@@ -48,6 +49,26 @@ export function ButtonStatesSection() {
         </Button.GroupSection>
         <Button variant="default">+</Button>
       </Button.Group>
+      <Button.Group aria-label="Compact counter">
+        <Button variant="default" size="compact-lg">
+          -
+        </Button>
+        <Button.GroupSection size="compact-lg">42</Button.GroupSection>
+        <Button variant="default" size="compact-lg">
+          +
+        </Button>
+      </Button.Group>
+      <form
+        aria-label="Submits"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setSubmits((count) => count + 1);
+        }}
+      >
+        <Button renderRoot={(root) => <button {...root} />}>Returned button</Button>
+        <Button type="submit">Submit</Button>
+        <output data-testid="button-submits">{submits()}</output>
+      </form>
     </section>
   );
 }

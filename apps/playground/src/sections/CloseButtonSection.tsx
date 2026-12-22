@@ -29,6 +29,12 @@ export function CloseButtonSection() {
         aria-label="Dismiss disabled"
         onClick={countAClose}
       />
+      <CloseButton
+        data-testid="close-button-half-icon"
+        size="xl"
+        iconSize="50%"
+        aria-label="Dismiss with a half-size icon"
+      />
       <output data-testid="close-button-count">{closed()}</output>
     </section>
   );

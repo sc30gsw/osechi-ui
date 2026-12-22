@@ -91,7 +91,7 @@ export function TabsList(rawProps: TabsListProps) {
   const { root } = tabs.behaviour.bind(
     createParts(tabsListVariables, styles, props, {
       variables: { "tabs-justify": "justify" },
-      keep: ["children", "grow"],
+      keep: ["children", "grow", "variant"],
       mod: () => [memberLook(tabs.look(), props.variant), { grow: props.grow === true }],
       carried: tabs.carried({ root: "list" }),
     }),

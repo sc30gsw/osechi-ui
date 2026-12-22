@@ -44,10 +44,13 @@ export function lookAttributes(look: TabsLook) {
   };
 }
 
-/** The look of a list or a tab with a `variant` of its own. One that draws a line keeps the side of the line of the `Tabs`, where that has one, so that a tab opens towards the list. */
+function lineTowardsTheList(look: TabsLook, own: TabsLineSide): TabsLineSide {
+  return lineSide(look) ?? own;
+}
+
 export function memberLook(look: TabsLook, variant: TabsVariant = look.variant) {
   const own = lookAttributes({ ...look, variant });
-  return { ...own, line: own.line && (lineSide(look) ?? own.line) };
+  return { ...own, line: own.line && lineTowardsTheList(look, own.line) };
 }
 
 type TabsContextValue = {
@@ -63,10 +66,8 @@ type TabsContextValue = {
   carried: Carrier<TabsCarriedPart>;
   indicated: () => boolean;
   indicate: () => () => void;
-  /** Whether the selected tab draws its own mark, so that an indicator does not. */
-  selfMarked: () => boolean;
-  /** Reports whether a mounted tab is selected and draws its own mark, until the function it returns is called. */
-  reportSelfMarked: (selfMarked: () => boolean) => () => void;
+  selectedTabDrawsOwnMark: () => boolean;
+  registerSelfMarkedTab: (selfMarked: () => boolean) => () => void;
 };
 
 export const TabsContext = createContext<TabsContextValue | null>(null);

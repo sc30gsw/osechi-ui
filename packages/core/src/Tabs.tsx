@@ -175,8 +175,8 @@ export function Tabs(rawProps: TabsProps) {
             setIndicators((count) => count + 1);
             return () => setIndicators((count) => count - 1);
           },
-          selfMarked: () => selfMarkedTabs().some((selfMarked) => selfMarked()),
-          reportSelfMarked: (selfMarked) => {
+          selectedTabDrawsOwnMark: () => selfMarkedTabs().some((selfMarked) => selfMarked()),
+          registerSelfMarkedTab: (selfMarked) => {
             setSelfMarkedTabs((tabs) => [...tabs, selfMarked]);
             return () => setSelfMarkedTabs((tabs) => tabs.filter((tab) => tab !== selfMarked));
           },

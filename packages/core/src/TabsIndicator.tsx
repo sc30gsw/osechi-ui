@@ -94,7 +94,7 @@ export function TabsIndicator(rawProps: TabsIndicatorProps) {
     createParts("TabsIndicator", styles, props, {
       keep: ["style", "children"],
       sdkWritesStyle: true,
-      mod: () => [lookAttributes(tabs.look()), { "self-marked": tabs.selfMarked() }],
+      mod: () => [lookAttributes(tabs.look()), { "self-marked": tabs.selectedTabDrawsOwnMark() }],
       carried: tabs.carried({}),
     }),
     { root: { slot: "indicator" } },

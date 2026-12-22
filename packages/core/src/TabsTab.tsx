@@ -204,11 +204,11 @@ export function TabsTab(rawProps: TabsTabProps) {
   const selected = () => tabs.selected() === value();
   const indicated = () => tabs.indicated() && !ownVariant();
   const selfMarked = createMemo(() => selected() && ownVariant());
-  onSettled(() => tabs.reportSelfMarked(selfMarked));
+  onSettled(() => tabs.registerSelfMarkedTab(selfMarked));
   let pressLandedInside = false;
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
-      keep: ["value", "leftSection", "rightSection", "color", "children"],
+      keep: ["value", "variant", "leftSection", "rightSection", "color", "children"],
       color: {
         filled: { color: "--tabs-color", text: "--tabs-text-color" },
         autoContrast: tabs.autoContrast,

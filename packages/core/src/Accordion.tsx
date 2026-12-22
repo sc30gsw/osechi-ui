@@ -1,5 +1,5 @@
 import { createUncontrolled } from "@osechi/primitives";
-import { createEffect, untrack } from "solid-js";
+import { createEffect, createSignal, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -10,7 +10,7 @@ import {
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
 import { createEnv } from "#/src/env.ts";
-import { acceptsTheRequest } from "#/src/accordion-request.ts";
+import { acceptsTheRequest, toggled } from "#/src/accordion-request.ts";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
 import { AccordionControl } from "#/src/AccordionControl.tsx";
 import { AccordionItem } from "#/src/AccordionItem.tsx";
@@ -146,6 +146,20 @@ export function Accordion(rawProps: AccordionProps) {
     finalValue: () => (multiple() ? [] : null),
     onChange: (next) => (props.onChange as ((value: OpenValue) => void) | undefined)?.(next),
   });
+  const [requested, setRequested] = createSignal<string[] | undefined>(undefined);
+  const request = (nextOf: (open: string[]) => string[]) => {
+    const asked: { next?: string[] } = {};
+    setRequested((staged) => {
+      const earlierThisTick = staged === untrack(requested) ? undefined : staged;
+      const open = earlierThisTick ?? openListOf(value());
+      const next = nextOf(open);
+      if (!acceptsTheRequest(open, next, multiple(), props.disableCollapse)) return staged;
+      asked.next = next;
+      return next;
+    });
+    const { next } = asked;
+    if (next !== undefined) setValue(multiple() ? next : (next[0] ?? null));
+  };
   const controller = createAccordionController();
   let pushing = false;
   const behaviour = createBehaviour(accordion, () => ({
@@ -154,11 +168,10 @@ export function Accordion(rawProps: AccordionProps) {
     multiple: multiple(),
     collapsible: !props.disableCollapse,
     keepMounted: true,
-    onValueChange: (next: string[], sdk: { cancel: () => void }) => {
+    onValueChange: (next: string[], sdk: { reason: string; cancel: () => void }) => {
       if (pushing) return;
       sdk.cancel();
-      if (!acceptsTheRequest(openListOf(value()), next, multiple(), props.disableCollapse)) return;
-      setValue(multiple() ? next : (next[0] ?? null));
+      if (sdk.reason !== "trigger-press") request(() => next);
     },
   }));
   const steps = stepOverDisabled({
@@ -233,6 +246,7 @@ export function Accordion(rawProps: AccordionProps) {
           },
           keepMounted: () => props.keepMounted,
           keepMountedMode: () => props.keepMountedMode,
+          press: (item) => request((open) => toggled(open, item, multiple())),
           onKeyDown: steps.onKeyDown,
           carried: carrierOf("Accordion", props, theme, { passesUnstyled: true }),
         }}

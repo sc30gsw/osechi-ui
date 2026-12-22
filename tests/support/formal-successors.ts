@@ -39,7 +39,7 @@ import {
 import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
 import { movementKeys, stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { reachesTheApp } from "#/packages/core/src/tabs-request.ts";
-import { acceptsTheRequest } from "#/packages/core/src/accordion-request.ts";
+import { acceptsTheRequest, toggled } from "#/packages/core/src/accordion-request.ts";
 import {
   bringBackEdge,
   firstTaking,
@@ -289,17 +289,6 @@ export function buttonStatesSuccessors(vars: Vars): Successor[] {
   ];
 }
 
-function toggled(
-  open: readonly number[],
-  control: number,
-  { multiple, keepsOne }: { multiple: boolean; keepsOne: boolean },
-): number[] {
-  if (open.includes(control)) {
-    return !multiple && keepsOne ? [...open] : open.filter((each) => each !== control);
-  }
-  return multiple ? [...open, control].sort((one, other) => one - other) : [control];
-}
-
 export function accordionSuccessors(vars: Vars): Successor[] {
   const where = "Accordion";
   const size = numberIn(vars.size, where);
@@ -311,6 +300,10 @@ export function accordionSuccessors(vars: Vars): Successor[] {
     multiple: booleanIn(vars.multiple, where),
     keepsOne: booleanIn(vars.keepsOne, where),
   };
+  const openAfter = (request: number[]) =>
+    acceptsTheRequest(open, request, kind.multiple, kind.keepsOne)
+      ? request.toSorted((one, other) => one - other)
+      : open;
   const flags = Array.from({ length: size }, (_, index) => disabled.includes(index));
   const enabled = flags.flatMap((isDisabled, index) => (isDisabled ? [] : [index]));
   const requests = enabled
@@ -323,7 +316,11 @@ export function accordionSuccessors(vars: Vars): Successor[] {
         : [
             {
               label: `pressControl_${control}`,
-              to: { ...vars, open: toggled(open, control, kind), focused: control },
+              to: {
+                ...vars,
+                open: openAfter(toggled(open, control, kind.multiple)),
+                focused: control,
+              },
             },
           ],
     ),
@@ -338,10 +335,7 @@ export function accordionSuccessors(vars: Vars): Successor[] {
         }))),
     ...requests.map((request) => ({
       label: actionLabel("agentSets", request),
-      to: {
-        ...vars,
-        open: acceptsTheRequest(open, request, kind.multiple, kind.keepsOne) ? request : open,
-      },
+      to: { ...vars, open: openAfter(request) },
     })),
   ];
 }

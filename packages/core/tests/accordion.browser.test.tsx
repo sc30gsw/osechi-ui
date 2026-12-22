@@ -241,3 +241,175 @@ for (const [from, pressFrom] of [
     }
   });
 }
+
+type OneTickPresses = {
+  name: string;
+  multiple?: boolean;
+  disableCollapse?: boolean;
+  open: string[];
+  presses: string[];
+  calls: (string | null | string[])[];
+  expanded: string[];
+};
+
+const pressedInOneTick: OneTickPresses[] = [
+  {
+    name: "a press on every control opens every item",
+    multiple: true,
+    open: [],
+    presses: ["a", "b", "c"],
+    calls: [["a"], ["a", "b"], ["a", "b", "c"]],
+    expanded: ["a", "b", "c"],
+  },
+  {
+    name: "a press on every control closes every item",
+    multiple: true,
+    open: ["a", "b", "c"],
+    presses: ["a", "b", "c"],
+    calls: [["b", "c"], ["c"], []],
+    expanded: [],
+  },
+  {
+    name: "two presses on one control open and close its item",
+    multiple: true,
+    open: [],
+    presses: ["a", "a"],
+    calls: [["a"], []],
+    expanded: [],
+  },
+  {
+    name: "a press on every control leaves the last item open",
+    open: [],
+    presses: ["a", "b", "c"],
+    calls: ["a", "b", "c"],
+    expanded: ["c"],
+  },
+  {
+    name: "two presses on one control open and close its item",
+    open: [],
+    presses: ["a", "a"],
+    calls: ["a", null],
+    expanded: [],
+  },
+  {
+    name: "a press on another control and on the open item's opens that item again",
+    open: ["a"],
+    presses: ["b", "a"],
+    calls: ["b", "a"],
+    expanded: ["a"],
+  },
+  {
+    name: "two presses on one control leave its item open",
+    disableCollapse: true,
+    open: [],
+    presses: ["a", "a"],
+    calls: ["a"],
+    expanded: ["a"],
+  },
+  {
+    name: "a press on another control and on the open item's opens that item again",
+    disableCollapse: true,
+    open: ["a"],
+    presses: ["b", "a"],
+    calls: ["b", "a"],
+    expanded: ["a"],
+  },
+];
+
+function threeItems(props: object, host: HTMLElement = document.createElement("div")) {
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Accordion {...props}>
+        {["a", "b", "c"].map((value) => (
+          <Accordion.Item value={value}>
+            <Accordion.Control>{value}</Accordion.Control>
+            <Accordion.Panel>{`Panel ${value}`}</Accordion.Panel>
+          </Accordion.Item>
+        ))}
+      </Accordion>
+    ),
+    host,
+  );
+  const controls = () => [...host.querySelectorAll("button")];
+  return {
+    press: (value: string) =>
+      controls()
+        .find((control) => control.textContent === value)
+        ?.click(),
+    expanded: () =>
+      controls()
+        .filter((control) => control.getAttribute("aria-expanded") === "true")
+        .map((control) => control.textContent),
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+for (const { name, multiple = false, disableCollapse = false, ...given } of pressedInOneTick) {
+  for (const controlled of [false, true]) {
+    const kind = `${controlled ? "a controlled" : "an uncontrolled"} accordion${multiple ? " with multiple" : ""}${disableCollapse ? " with disableCollapse" : ""}`;
+    test(`in one tick, in ${kind}, ${name}`, async () => {
+      const first = multiple ? given.open : (given.open[0] ?? null);
+      const [value, setValue] = createSignal<string | null | string[]>(first);
+      const calls: unknown[] = [];
+      using accordion = threeItems({
+        multiple,
+        disableCollapse,
+        onChange: (next: string | null | string[]) => {
+          calls.push(next);
+          setValue(next);
+        },
+        defaultValue: controlled ? undefined : first,
+        get value() {
+          return controlled ? value() : undefined;
+        },
+      });
+      await settles();
+      expect(accordion.expanded(), "before the presses").toEqual(given.open);
+
+      for (const pressed of given.presses) accordion.press(pressed);
+      await settles();
+
+      expect({ calls, expanded: accordion.expanded() }).toEqual({
+        calls: given.calls,
+        expanded: given.expanded,
+      });
+    });
+  }
+}
+
+test("a controlled accordion whose app refuses a press asks for the next press from the app's value", async () => {
+  const calls: unknown[] = [];
+  using accordion = threeItems({
+    multiple: true,
+    value: ["c"],
+    onChange: (next: string[]) => calls.push(next),
+  });
+  for (const pressed of ["a", "b"]) {
+    accordion.press(pressed);
+    await settles();
+  }
+  expect({ calls, expanded: accordion.expanded() }).toEqual({
+    calls: [
+      ["c", "a"],
+      ["c", "b"],
+    ],
+    expanded: ["c"],
+  });
+});
+
+test("a click sent to a control in a disabled fieldset opens nothing", async () => {
+  const calls: unknown[] = [];
+  const fieldset = document.createElement("fieldset");
+  fieldset.disabled = true;
+  using accordion = threeItems({ onChange: (next: string | null) => calls.push(next) }, fieldset);
+  await settles();
+  fieldset
+    .querySelector("button")
+    ?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  await settles();
+  expect({ calls, expanded: accordion.expanded() }).toEqual({ calls: [], expanded: [] });
+});

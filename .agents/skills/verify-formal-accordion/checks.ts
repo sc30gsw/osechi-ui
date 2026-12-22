@@ -6,8 +6,9 @@ const kernel = "packages/core/src/roving-step.ts";
 const differential = "tests/formal-differential.test.ts";
 const replayFiles = ["apps/playground/tests/accordion.model.e2e.ts"];
 const component = "packages/core/src/Accordion.tsx";
-const replay = "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press, the focus step of stepPastDisabled in packages/core/src/roving-step.ts, and the request acceptsTheRequest in packages/core/src/accordion-request.ts lets through for an agent that sets the open items";
+const replay = "the accordion model takes, from each state it reaches, the focus step of stepPastDisabled in packages/core/src/roving-step.ts, and the open set of a press, which toggled in packages/core/src/accordion-request.ts gives, and of an agent, each where acceptsTheRequest beside it lets the request through";
 const agentTest = "packages/core/tests/accordion-agent.browser.test.tsx";
+const pressTest = "packages/core/tests/accordion.browser.test.tsx";
 const agentReplay = {
   tool: "e2e",
   config: "e2e.agents.config.ts",
@@ -20,7 +21,7 @@ export default skillChecks({
     { tool: "tlc", model },
     { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
     { tool: "e2e", files: replayFiles, timeoutMs: 600_000 },
-    { tool: "vitest", files: [agentTest] },
+    { tool: "vitest", files: [agentTest, pressTest] },
     agentReplay,
   ],
   breaks: [
@@ -49,8 +50,23 @@ export default skillChecks({
     {
       name: "Accordion lets a request through without asking the kernel",
       why: "Accordion leaves its value as it was on the request that acceptsTheRequest refuses, so an agent cannot close the item disableCollapse keeps open.",
-      edits: [{ file: "packages/core/src/Accordion.tsx", replace: "      if (!acceptsTheRequest(openListOf(value()), next, multiple(), props.disableCollapse)) return;", with: "" }],
+      edits: [{ file: "packages/core/src/Accordion.tsx", replace: "      if (!acceptsTheRequest(open, next, multiple(), props.disableCollapse)) return staged;", with: "" }],
       steps: [{ run: { tool: "vitest", files: [agentTest] }, expect: { fail: [{ file: agentTest, test: "with disableCollapse, an agent that sets no open item leaves open the item a press opened" }] } }],
+    },
+    {
+      name: "a press with multiple closes the other items",
+      why: "Accordion 1: with multiple, a press on a closed item leaves the open ones open.",
+      edits: [{ file: "packages/core/src/accordion-request.ts", replace: "  return multiple ? [...open, item] : [item];", with: "  return [item];" }],
+      steps: [
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } },
+        { run: { tool: "vitest", files: [pressTest] }, expect: { fail: [{ file: pressTest, test: "in one tick, in an uncontrolled accordion with multiple, a press on every control opens every item" }] } },
+      ],
+    },
+    {
+      name: "a press forgets the presses before it in the same tick",
+      why: "Each press starts from the open items the requests before it in the same tick asked for.",
+      edits: [{ file: component, replace: "      const open = earlierThisTick ?? openListOf(value());", with: "      const open = openListOf(value());" }],
+      steps: [{ run: { tool: "vitest", files: [pressTest] }, expect: { fail: [{ file: pressTest, test: "in one tick, in an uncontrolled accordion with multiple, a press on every control opens every item" }] } }],
     },
     {
       name: "End lands on the first control",

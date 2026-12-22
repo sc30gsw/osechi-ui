@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, hidden, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  breakpointPixels,
+  computed,
+  fixture,
+  hidden,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
@@ -42,7 +49,7 @@ const steps = [
   ["xl", pixels(82.5)],
 ] as const;
 
-const md = 992;
+const { md } = breakpointPixels;
 
 const inlineSides = (root: HTMLElement, property: "margin" | "padding") => [
   computed(root, `${property}-left`),

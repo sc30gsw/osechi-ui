@@ -5,5 +5,5 @@ export const focusRing = stylex.defineConsts({
   width: "0.125rem",
   outside: "0.125rem",
   flush: "0",
-  inside: "calc(-1 * 0.125rem)",
+  inside: "-0.125rem",
 });

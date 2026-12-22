@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { computed, computedAs, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  breakpointPixels,
+  computed,
+  computedAs,
+  fixture,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
@@ -39,7 +46,7 @@ const flex = (props: Props) => unbuilt("Flex", props, content);
 
 const { salmon, olive } = testColours;
 
-const md = 992;
+const { md } = breakpointPixels;
 
 const spacingKeys = ["xs", "sm", "md", "lg", "xl"] as const;
 

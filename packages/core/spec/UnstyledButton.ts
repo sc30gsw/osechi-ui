@@ -1,20 +1,14 @@
 import { expect } from "vite-plus/test";
 import {
   breakpointPixels,
-  classNames,
+  elementRoot,
   computed,
   fixture,
   hidden,
   testColours,
   unbuilt,
 } from "#/spec/fixtures.ts";
-import {
-  type FunctionEntry,
-  type FunctionSpec,
-  linkRoot,
-  type Props,
-  type Reference,
-} from "#/spec/format.ts";
+import { type FunctionEntry, type FunctionSpec, linkRoot, type Reference } from "#/spec/format.ts";
 import { sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
 const reference = {
@@ -42,17 +36,6 @@ type UnstyledButtonEntry = FunctionEntry<typeof reference>;
 const label = "Action";
 
 const { salmon, olive } = testColours;
-
-function elementRoot(tag: "article" | "button") {
-  return ({ class: given, ...props }: Props): HTMLElement => {
-    const element = document.createElement(tag);
-    element.classList.add(...classNames(given));
-    for (const [name, value] of Object.entries(props)) {
-      if (typeof value === "string") element.setAttribute(name, value);
-    }
-    return element;
-  };
-}
 
 const resetProperties = [
   "background-color",

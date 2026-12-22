@@ -311,13 +311,11 @@ function inEachPaletteAndVariant(pairing: Pairing): Pairing[] {
   );
 }
 
-const negativeLength = /^(?:-|calc\(-)/;
-
 function drawnOutside(property: string, offset: ts.Expression | undefined): boolean {
   if (property !== "outlineColor") return false;
   const length =
     offset && (constantValue(offset, focusRingFile) ?? offset.getText().replace(/^["'`]/, ""));
-  return !negativeLength.test(length ?? "");
+  return !length?.startsWith("-");
 }
 
 function isTransparent({ written }: Side): boolean {

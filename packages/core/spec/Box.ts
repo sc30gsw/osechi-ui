@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import {
-  articleRoot,
+  elementRoot,
   brandShades,
   breakpointPixels,
   computed,
@@ -225,7 +225,7 @@ export const boxSpec: FunctionSpec<typeof reference> = {
       id: "Box.component.function",
       says: "component given a function renders what it returns, given the attributes and class Box puts on its root",
       about: "prop component",
-      fixture: unbuilt("Box", { component: articleRoot, "data-given": "given" }),
+      fixture: unbuilt("Box", { component: elementRoot("article"), "data-given": "given" }),
       assert: ({ container, classOf }) => {
         const article = container.querySelector("article");
         expect(article?.getAttribute("data-given"), "a given attribute").toBe("given");

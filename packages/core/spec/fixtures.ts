@@ -209,7 +209,7 @@ export function hidden(element: HTMLElement): boolean {
   return computed(element, "display") === "none";
 }
 
-export function classNames(value: unknown): string[] {
+function classNames(value: unknown): string[] {
   if (typeof value === "string") return value.split(/\s+/).filter(Boolean);
   if (Array.isArray(value)) return value.flatMap(classNames);
   if (typeof value === "object" && value !== null) {
@@ -218,13 +218,15 @@ export function classNames(value: unknown): string[] {
   return [];
 }
 
-export function articleRoot({ class: given, ...props }: Props): HTMLElement {
-  const article = document.createElement("article");
-  article.classList.add(...classNames(given));
-  for (const [name, value] of Object.entries(props)) {
-    if (typeof value === "string") article.setAttribute(name, value);
-  }
-  return article;
+export function elementRoot(tag: "article" | "button") {
+  return ({ class: given, ...props }: Props): HTMLElement => {
+    const element = document.createElement(tag);
+    element.classList.add(...classNames(given));
+    for (const [name, value] of Object.entries(props)) {
+      if (typeof value === "string") element.setAttribute(name, value);
+    }
+    return element;
+  };
 }
 
 export { drawnUntil } from "#/drawn-until.ts";

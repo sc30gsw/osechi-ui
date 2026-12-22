@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { omit } from "solid-js";
+import type { Family } from "#/src/defaults.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import type { inputVariables } from "#/src/Input.variables.ts";
 import type { InputWrapperOrderItem } from "#/src/input-wrapper-content.tsx";
@@ -89,8 +90,6 @@ export const inputWrapperKeys = everyKeyOf<InputWrapperOwnProps>()([
   "withAsterisk",
 ]);
 
-export const inputFamily = ["InputWrapper", "Input"] as const;
-
 export const inputFieldDefaults = {
   loading: false,
   loadingPosition: "right",
@@ -108,14 +107,18 @@ export const inputWrapperDefaults = {
   required: false,
 } as const;
 
-const forwardedFieldKeys: readonly PropertyKey[] = inputFieldKeys.filter(
-  (key) => key !== "rootRef",
-);
+const forwardedFieldKeys = inputFieldKeys.filter((key) => key !== "rootRef");
+
+export const inputFamily: Family = {
+  components: ["InputWrapper", "Input"],
+  props: [...forwardedFieldKeys, ...inputWrapperKeys],
+};
 
 export function forwardedFieldProps<Props extends InputFieldProps>(
   props: Props,
 ): Omit<Pick<Props, (typeof inputFieldKeys)[number]>, "rootRef"> {
-  return omit(props, (key) => !forwardedFieldKeys.includes(key));
+  const keys: readonly PropertyKey[] = forwardedFieldKeys;
+  return omit(props, (key) => !keys.includes(key));
 }
 
 export function wrapperProps<Props extends InputWrapperOwnProps>(

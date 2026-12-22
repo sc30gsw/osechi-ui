@@ -3,7 +3,13 @@ import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import type { ButtonProps, OsechiTheme, TabsProps } from "#/src/index.ts";
 import { library } from "#/tests/built-library.ts";
-import { declarationsIn, elementCarrying, elementsOf, valuesOf } from "#/tests/markup.ts";
+import {
+  classesOf,
+  declarationsIn,
+  elementCarrying,
+  elementsOf,
+  valuesOf,
+} from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 const { Button, OsechiProvider } = library;
@@ -290,3 +296,53 @@ test("a longhand a consumer's styles give after a shorthand follows that shortha
     ["padding-left", "2rem"],
   ]);
 });
+
+test.each(["InputBase", "TextInput"] as const)(
+  "a theme's defaultProps for Input or InputWrapper give a %s their size and leave what styles an element off its root, and the Input in it takes its own",
+  (name) => {
+    const defaultProps = {
+      w: "50%",
+      class: "from-class",
+      classes: { root: "from-classes" },
+      style: { "--from": "style" },
+      mod: { themed: true },
+      attributes: { root: { title: "from-attributes" } },
+      size: "lg",
+    };
+    const stylingOn = (html: string, stable: string) => {
+      const element = elementCarrying(html, stable);
+      return {
+        classes: classesOf(element).filter((found) => found.startsWith("from-")),
+        style: declarationsIn(valuesOf(element, "style")[0])
+          .map(([, value]) => value)
+          .filter((value) => ["50%", "style"].includes(value)),
+        mod: valuesOf(element, "data-themed").length,
+        title: valuesOf(element, "title"),
+        size: valuesOf(element, "data-size"),
+      };
+    };
+    const onlySize = { classes: [], style: [], mod: 0, title: [], size: ["lg"] };
+    const styled = {
+      classes: ["from-class", "from-classes"],
+      style: ["50%", "style"],
+      mod: 1,
+      title: ["from-attributes"],
+      size: ["lg"],
+    };
+
+    for (const [entry, onTheInput] of [
+      ["Input", styled],
+      ["InputWrapper", onlySize],
+    ] as const) {
+      const html = under([themeOf(entry, { defaultProps })], () =>
+        createComponent(library[name], { label: "Name" }),
+      );
+      expect(stylingOn(html, `osechi-${name}-root`), `${entry}, on the root`).toEqual(onlySize);
+      const inner = stylingOn(html, "osechi-Input-root");
+      expect(
+        { ...inner, classes: inner.classes.toSorted(), style: inner.style.toSorted() },
+        `${entry}, on the Input`,
+      ).toEqual(onTheInput);
+    }
+  },
+);

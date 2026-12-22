@@ -89,20 +89,25 @@ type DefaultsFor<P, D> = {
       : never;
 };
 
+export type Family = {
+  readonly components: readonly string[];
+  readonly props: readonly string[];
+};
+
 type DefaultsGiven = {
   readonly component: string | undefined;
-  readonly families: readonly string[];
+  readonly family: Family;
   readonly values: Readonly<Record<string, unknown>>;
 };
 
 export function defaultsOf<P extends object>(
   component?: string | Variables,
-  families: readonly string[] = [],
+  family: Family = { components: [], props: [] },
 ) {
   return <const D extends object>(values: D & DefaultsFor<P, D>): Defaults<P, D> => {
     const given: DefaultsGiven = {
       component: typeof component === "object" ? component.component : component,
-      families,
+      family,
       values,
     };
     return given as unknown as Defaults<P, D>;
@@ -144,7 +149,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   defaults: Defaults<unknown, D>,
   props: P,
 ): WithDefaults<P, D> {
-  const { component, families, values } = defaults as unknown as DefaultsGiven;
+  const { component, family, values } = defaults as unknown as DefaultsGiven;
   const fillChevron = component === "Accordion";
   const own = merge(
     props,
@@ -152,8 +157,10 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   );
   if (component === undefined) return own as WithDefaults<P, D>;
   const theme = useTheme();
-  const entries = () =>
-    [component, ...families].map((name) => themeEntryOf(theme(), name).defaultProps);
+  const entryOf = (name: string) => themeEntryOf(theme(), name).defaultProps;
+  const familyEntryOf = (name: string) =>
+    Object.fromEntries(Object.entries(entryOf(name)).filter(([key]) => family.props.includes(key)));
+  const entries = () => [entryOf(component), ...family.components.map(familyEntryOf)];
   const themed = () => {
     const given = createProjection(() =>
       Object.fromEntries(

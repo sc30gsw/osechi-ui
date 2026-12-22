@@ -242,11 +242,11 @@ export const createHotkeysSpec: PrimitiveSpec = {
         const added: string[] = [];
         const add = window.addEventListener.bind(window);
         const restore = replaced(window, "addEventListener", ((
-          ...args: Parameters<typeof window.addEventListener>
+          ...args: Parameters<Window["addEventListener"]>
         ) => {
           added.push(args[0]);
           add(...args);
-        }) as typeof window.addEventListener);
+        }) as Window["addEventListener"]);
         try {
           const { ran, item } = recorder();
           const [items, setItems] = createSignal<readonly HotkeyItem[]>([item("a")]);

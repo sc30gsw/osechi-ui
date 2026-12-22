@@ -131,7 +131,7 @@ export const createFocusReturnSpec: PrimitiveSpec = {
         withAPage(({ trigger, inside }) => {
           const started: unknown[] = [];
           const restore = env.replaced(window, "setTimeout", ((...args: unknown[]) =>
-            started.push(args)) as unknown as typeof window.setTimeout);
+            started.push(args)) as unknown as typeof setTimeout);
           try {
             const { openFrom, close } = focusReturn(env);
             openFrom(trigger);

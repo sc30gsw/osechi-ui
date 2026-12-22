@@ -25,6 +25,7 @@ import {
   varsMatch,
 } from "../../../../scripts/formal/tla-value.ts";
 import { repositoryRoot } from "../../../../scripts/repository-root.ts";
+import { expectReadToEqual } from "#/tests/support/late-read.ts";
 import { pressKey } from "#/tests/support/press-key.ts";
 import { opened } from "#/tests/support/opening.ts";
 import type { GraphReplay } from "#/tests/support/graph-replay.ts";
@@ -97,18 +98,11 @@ async function listAgrees(
       typeof value === "boolean" ? value : named(names, value ?? null),
     ]),
   );
-  await expect
-    .poll(
-      async () => {
-        const { lists } = await snapshotOf(page, list);
-        const reading = stateFrom(lists, list, names);
-        return Object.fromEntries(
-          Object.keys(expected).map((key) => [key, Reflect.get(reading, key)]),
-        );
-      },
-      { timeout: 1_000, intervals: [50] },
-    )
-    .toEqual(expected);
+  await expectReadToEqual(async () => {
+    const { lists } = await snapshotOf(page, list);
+    const reading = stateFrom(lists, list, names);
+    return Object.fromEntries(Object.keys(expected).map((key) => [key, Reflect.get(reading, key)]));
+  }, expected);
   const { lists } = await snapshotOf(page, list);
   const reading = stateFrom(lists, list, names);
   const selection = {
@@ -331,9 +325,7 @@ function controlledReplay(
       focused: (await selectionOn(page, setup.list, names)).focused,
     }),
     agrees: async (page, shown) => {
-      await expect
-        .poll(() => app.value(page, names), { timeout: 1_000, intervals: [50] })
-        .toEqual(shown.value);
+      await expectReadToEqual(() => app.value(page, names), shown.value);
       await listAgrees(page, setup.list, names, driver === "user" ? rovingStop(roving) : anyStop, {
         selected: shown.value,
         ...(shown.focused === undefined ? {} : { focused: shown.focused }),

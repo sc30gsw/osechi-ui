@@ -94,22 +94,25 @@ async function expectTheKeyedSpaces(
   expected: Expected,
   width: "base" | "md" | "lg",
 ): Promise<void> {
+  const label = (text: string) => page.getByText(text, { exact: true });
+  const noMinHeight = await computed(label("Above the space with a blank mih"), "min-height");
+  const noMinWidth = await computed(label("Before the space with miw from md"), "min-width");
   expect(
     await computed(after(page, "Above the space with a blank mih"), "min-height"),
-    "a blank mih leaves h as the minimum height",
-  ).toBe(expected("--osechi-spacing-xl"));
+    "a blank mih replaces h as the minimum height and sets none",
+  ).toBe(noMinHeight);
   expect(
     await computed(after(page, "Above the space with mih from md"), "min-height"),
-    "h is the minimum height below the breakpoint mih names, and mih from it up",
-  ).toBe(expected(width === "base" ? "--osechi-spacing-xl" : "--osechi-spacing-xs"));
+    "mih from md replaces h, so below md nothing sets the minimum height",
+  ).toBe(width === "base" ? noMinHeight : expected("--osechi-spacing-xs"));
   expect(
     await computed(after(page, "Above the space with mih from md over h from lg"), "min-height"),
     "mih from md holds over an h that changes at lg",
-  ).toBe(expected(width === "base" ? "--osechi-spacing-md" : "--osechi-spacing-xs"));
+  ).toBe(width === "base" ? noMinHeight : expected("--osechi-spacing-xs"));
   expect(
     await computed(after(page, "Before the space with miw from md"), "min-width"),
-    "w is the minimum width below the breakpoint miw names, and miw from it up",
-  ).toBe(expected(width === "base" ? "--osechi-spacing-lg" : "--osechi-spacing-xs"));
+    "miw from md replaces w, so below md nothing sets the minimum width",
+  ).toBe(width === "base" ? noMinWidth : expected("--osechi-spacing-xs"));
 }
 
 const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = [

@@ -58,7 +58,7 @@ No model checker runs on a Solid store, so the agreement with a model is checked
 
 - An action called on the server: it needs `window`, and the server test only creates the actions.
 - The validators, `schemaResolver`, `FORM_INDEX` and `formRootRule` on the server: the server test renders none of them.
-- The kernel's state space: `tests/formal-differential.test.ts` replays the TLA+ model of validation timing, outside this skill.
+- The kernel's state space: `tests/formal-differential.test.ts` replays the TLA+ model of validation timing, and `tests/formal-moves-differential.test.ts` the model of validations across a list change, both outside this skill.
 - Osechi's input components bound with `getInputProps`: they come later, with the typed fit of the props to each input.
 - A user typing with a keyboard: the tests set a control's value and dispatch `input` or `change`, and click with `click()`.
 - More than the generated sequences of one run.

@@ -1,3 +1,5 @@
+import { type Follow } from "#/src/internal-lists.ts";
+
 export type Timing = {
   readonly issued: number;
   readonly form: number;
@@ -13,6 +15,7 @@ export type TimingEvent =
   | { readonly kind: "wait"; readonly path: string }
   | { readonly kind: "fire"; readonly path: string }
   | { readonly kind: "reset" }
+  | { readonly kind: "move"; readonly follow: Follow }
   | { readonly kind: "submit" }
   | { readonly kind: "submitted" }
   | { readonly kind: "set-submitting"; readonly submitting: boolean };
@@ -75,6 +78,15 @@ function settled(timing: Timing, path: string | undefined, ticket: number): Timi
     : { timing, current: false };
 }
 
+function moved(timing: Timing, follow: Follow): Timing {
+  const fields = Array.from(timing.fields).flatMap(([path, ticket]): [string, number][] => {
+    const at = follow(path);
+    return at === undefined ? [] : [[at, ticket]];
+  });
+  const waiting = Array.from(timing.waiting).flatMap((path) => follow(path) ?? []);
+  return timingWith(timing, { fields: new Map(fields), waiting: new Set(waiting) });
+}
+
 function submitted(timing: Timing): Timing {
   const submits = Math.max(timing.submits - 1, 0);
   return timingWith(timing, { submits, submitting: submits > 0 ? timing.submitting : false });
@@ -103,6 +115,8 @@ export function timingAfter(timing: Timing, event: TimingEvent): TimingStep {
         timing: timingWith(timing, { form: 0, fields: new Map(), waiting: new Set() }),
         current: true,
       };
+    case "move":
+      return { timing: moved(timing, event.follow), current: true };
     case "submit":
       return {
         timing: timingWith(timing, { submits: timing.submits + 1, submitting: true }),

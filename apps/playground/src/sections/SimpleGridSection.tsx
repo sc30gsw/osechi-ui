@@ -1,12 +1,13 @@
 import { Box, SimpleGrid } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
+import { simpleGridSectionId } from "#/src/sections/simple-grid-setups.ts";
 
 const containerCols = { base: 1, "18em": 2, "30em": 4 } as const;
 
 export function SimpleGridSection() {
   return (
-    <Box component="section" aria-label="Simple grid">
+    <Box component="section" id={simpleGridSectionId} aria-label="Simple grid">
       <SimpleGrid
         ref={refOf("SimpleGrid")}
         cols={{ base: 1, sm: 2, md: 3 }}
@@ -59,6 +60,12 @@ export function SimpleGridSection() {
           </SimpleGrid>
         </Box>
       </Box>
+      <SimpleGrid mt="md">
+        <Box class="in-a-named-grid">Cell of a grid with no type</Box>
+      </SimpleGrid>
+      <SimpleGrid type="container" mt="md">
+        <Box class="in-a-named-grid">Cell of a container grid</Box>
+      </SimpleGrid>
       <SimpleGrid minColWidth={160} mt="md">
         <Box bg="surface">Auto-filled cell</Box>
         <Box bg="surface">Cell</Box>

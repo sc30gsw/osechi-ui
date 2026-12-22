@@ -1,4 +1,4 @@
-import { createRoot, flush } from "solid-js";
+import { createEffect, createRoot, flush } from "solid-js";
 import { describe, expect, expectTypeOf, test } from "vite-plus/test";
 import {
   createForm,
@@ -102,6 +102,36 @@ describe("asynchronous rules", () => {
 });
 
 describe("validating", () => {
+  test("isValidating does not stay true for a reader when a synchronous rule flushes", () => {
+    const form = mountForm({
+      initialValues: { a: "1" },
+      validateInputOnChange: true,
+      validate: {
+        a: () => {
+          flush();
+          return null;
+        },
+      },
+    });
+    const seen: boolean[] = [];
+    const dispose = createRoot((disposer) => {
+      createEffect(
+        () => form.isValidating("a"),
+        (validating) => {
+          seen.push(validating);
+        },
+      );
+      return disposer;
+    });
+    flush();
+
+    form.setFieldValue("a", "2");
+    flush();
+
+    expect(seen.at(-1)).toBe(false);
+    dispose();
+  });
+
   test("is not set by a synchronous validation", () => {
     const form = mountForm({ initialValues: { a: "" }, validate: { a: isNotEmpty("required") } });
 

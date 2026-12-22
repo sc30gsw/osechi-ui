@@ -129,10 +129,11 @@ function trap(container: HTMLElement): () => void {
  * on, for a surface the platform does not contain. A modal `<dialog>` opened with `showModal()`
  * needs no trap.
  *
- * When the trap turns on, focus moves on the next task to the first element marked
- * `data-autofocus`, else the first tab stop, else the first focusable element, else the container,
- * without scrolling, and the element is then scrolled into view only if it lies outside the
- * viewport (WCAG 2.4.11).
+ * When the trap turns on, focus moves on the next task to the container if it is marked
+ * `data-autofocus` and can take focus, else the first element inside it marked `data-autofocus`,
+ * else the first tab stop, else the first focusable element, else the container, without
+ * scrolling, and the element is then scrolled into view only if it lies outside the viewport
+ * (WCAG 2.4.11).
  *
  * Tab and Shift+Tab are the browser's own: the trap neither reads nor prevents them, so a widget
  * inside that handles Tab itself, such as an editor that inserts a tab character, keeps it. The

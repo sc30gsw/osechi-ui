@@ -1,16 +1,11 @@
 import type { Page } from "playwright";
 import { type Browser, describe } from "@e2e-dev/web";
-import { type App, expect } from "e2e";
+import { expect } from "e2e";
 import { parseAction } from "../../../../scripts/formal/state-graph.ts";
 import { pathBetween, type StepTable } from "../../../../scripts/formal/step-table.ts";
 import { keyOf, type TlaValue } from "../../../../scripts/formal/tla-value.ts";
-import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
 import type { manuallyOpenedTest } from "#/tests/support/e2e-playground.ts";
-
-function playgroundUrl(app: App): string {
-  if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
-  return `${app.baseUrl}/`;
-}
 
 export type GraphReplay<State extends object> = {
   name: string;

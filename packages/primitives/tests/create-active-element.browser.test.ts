@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
 import { expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { createActiveElement } from "#/src/index.ts";
 import {
   flush,
@@ -9,7 +10,15 @@ import {
   unmount,
   watch,
 } from "#/tests/support/browser-harness.ts";
-import { box, button, engineWait, nextTask, tab, witnessed } from "#/tests/support/dom.ts";
+import {
+  attached,
+  box,
+  button,
+  engineWait,
+  nextTask,
+  tab,
+  witnessed,
+} from "#/tests/support/dom.ts";
 import { replaced, withoutGlobal } from "#/tests/support/replace.ts";
 
 function shadowHost(): { host: HTMLDivElement; inner: HTMLButtonElement } {
@@ -246,6 +255,45 @@ test("without MutationObserver it still follows focus, and nothing throws", asyn
 
   first.focus();
   await expect.poll(active, engineWait).toBe(first);
+});
+
+function frameWithField(): { frame: HTMLIFrameElement; focusField: () => void } {
+  const frame = attached(document.createElement("iframe"));
+  const page = frame.contentDocument;
+  if (!page) throw new Error("the frame has no document");
+  const field = page.createElement("input");
+  page.body.append(field);
+  return { frame, focusField: () => field.focus() };
+}
+
+test("focus that moves into a frame and back to nothing in the page is followed, though the page then hears only its window take focus", async () => {
+  const { frame, focusField } = frameWithField();
+  const active = mount(() => createActiveElement());
+  focusField();
+  await expect.poll(active, engineWait).toBe(frame);
+  const heard = record(document, "focusin", true);
+
+  await userEvent.click(box("a place in the page that takes no focus"));
+  await expect.poll(() => document.activeElement, engineWait).toBe(document.body);
+  await expect.poll(active, engineWait).toBe(document.body);
+  expect(heard).toEqual([]);
+});
+
+test("focus that moves from a frame to an element of the page is one change", async () => {
+  const { frame, focusField } = frameWithField();
+  const first = button("first");
+  const { active, seen } = mount(() => {
+    const value = createActiveElement();
+    return { active: value, seen: watch(value) };
+  });
+  focusField();
+  await expect.poll(active, engineWait).toBe(frame);
+
+  await userEvent.click(first);
+  await expect.poll(active, engineWait).toBe(first);
+  await nextTask();
+  flush();
+  expect(seen).toEqual([document.body, frame, first]);
 });
 
 test("once the owner is disposed, focus is no longer followed", async () => {

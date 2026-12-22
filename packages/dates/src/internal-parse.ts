@@ -20,8 +20,6 @@ type Fields = {
 
 type Reader = { pattern: string; read: (text: string) => Fields };
 
-type ReaderIn = (locale: string) => Reader;
-
 function lowered(text: string, locale: string): string {
   return text.toLocaleLowerCase([locale, "en"]);
 }
@@ -30,87 +28,86 @@ function escaped(text: string): string {
   return text.replace(/[\\^$.*+?()[\]{}|]/g, String.raw`\$&`);
 }
 
-function digits(pattern: string, read: (value: number) => Fields): ReaderIn {
-  return () => ({ pattern, read: (text) => read(Number.parseInt(text, 10)) });
+function digits(pattern: string, read: (value: number) => Fields): Reader {
+  return { pattern, read: (text) => read(Number.parseInt(text, 10)) };
 }
 
-function oneOrTwoDigits(read: (value: number) => Fields): ReaderIn {
+function oneOrTwoDigits(read: (value: number) => Fields): Reader {
   return digits(String.raw`\d{1,2}`, read);
 }
 
 function oneOf(
-  namesIn: (locale: string) => readonly string[],
-  read: (index: number) => Fields,
-): ReaderIn {
-  return (locale) => {
-    const names = namesIn(locale).map((name) => lowered(name, locale));
-    return {
-      pattern: names.map(escaped).join("|"),
-      read: (text) => read(names.indexOf(text)),
-    };
-  };
+  names: readonly string[],
+  locale: string,
+  read: (index: number) => Fields = () => ({}),
+): Reader {
+  const known = names.map((name) => lowered(name, locale));
+  return { pattern: known.map(escaped).join("|"), read: (text) => read(known.indexOf(text)) };
 }
 
-function everyMonthName(locale: string): readonly string[] {
-  return ([true, false] as const).flatMap((besideDay) =>
+function monthName(locale: string): Reader {
+  const names = ([true, false] as const).flatMap((besideDay) =>
     (["long", "short"] as const).flatMap((width) => monthNames({ locale, width, besideDay })),
   );
+  return oneOf(names, locale, (index) => ({ month: (index % 12) + 1 }));
 }
 
-function aReader(token: Token): ReaderIn | undefined {
-  switch (token) {
-    case "YYYY":
-      return digits(String.raw`\d{4}`, (year) => ({ year }));
-    case "YY":
-      return digits(String.raw`\d{2}`, (year) => ({ year: year + (year > 68 ? 1900 : 2000) }));
-    case "MMMM":
-    case "MMM":
-      return oneOf(everyMonthName, (index) => ({ month: (index % 12) + 1 }));
-    case "MM":
-    case "M":
-      return oneOrTwoDigits((month) => ({ month }));
-    case "Do":
-      return digits(String.raw`\d{1,2}(?:st|nd|rd|th)?`, (day) => ({ day }));
-    case "DD":
-    case "D":
-      return oneOrTwoDigits((day) => ({ day }));
-    case "dddd":
-      return oneOf(
-        (locale) => weekdayNames(locale, "long"),
-        () => ({}),
-      );
-    case "ddd":
-      return oneOf(
-        (locale) => weekdayNames(locale, "short"),
-        () => ({}),
-      );
-    case "dd":
-      return oneOf(twoLetterWeekdayNames, () => ({}));
-    case "HH":
-    case "H":
-      return oneOrTwoDigits((hour) => ({ hour }));
-    case "hh":
-    case "h":
-      return oneOrTwoDigits((hourOfTwelve) => ({ hourOfTwelve }));
-    case "mm":
-    case "m":
-      return oneOrTwoDigits((minute) => ({ minute }));
-    case "ss":
-    case "s":
-      return oneOrTwoDigits((second) => ({ second }));
-    case "A":
-    case "a":
-      return oneOf(
-        (locale) => [...dayPeriodNames(locale), "AM", "PM"],
-        (index) => ({ isAfternoon: index % 2 === 1 }),
-      );
-    default:
-      return undefined;
-  }
+function dayPeriod(locale: string): Reader {
+  const names = [...dayPeriodNames(locale), "AM", "PM"];
+  return oneOf(names, locale, (index) => ({ isAfternoon: index % 2 === 1 }));
 }
+
+function monthNumber(): Reader {
+  return oneOrTwoDigits((month) => ({ month }));
+}
+
+function dayOfTheMonth(): Reader {
+  return oneOrTwoDigits((day) => ({ day }));
+}
+
+function hourOfTheDay(): Reader {
+  return oneOrTwoDigits((hour) => ({ hour }));
+}
+
+function hourOfTwelve(): Reader {
+  return oneOrTwoDigits((hour) => ({ hourOfTwelve: hour }));
+}
+
+function minuteOfTheHour(): Reader {
+  return oneOrTwoDigits((minute) => ({ minute }));
+}
+
+function secondOfTheMinute(): Reader {
+  return oneOrTwoDigits((second) => ({ second }));
+}
+
+const readers: Readonly<Partial<Record<Token, (locale: string) => Reader>>> = Object.freeze({
+  YYYY: () => digits(String.raw`\d{4}`, (year) => ({ year })),
+  YY: () => digits(String.raw`\d{2}`, (year) => ({ year: year + (year > 68 ? 1900 : 2000) })),
+  MMMM: monthName,
+  MMM: monthName,
+  MM: monthNumber,
+  M: monthNumber,
+  Do: () => digits(String.raw`\d{1,2}(?:st|nd|rd|th)?`, (day) => ({ day })),
+  DD: dayOfTheMonth,
+  D: dayOfTheMonth,
+  dddd: (locale) => oneOf(weekdayNames(locale, "long"), locale),
+  ddd: (locale) => oneOf(weekdayNames(locale, "short"), locale),
+  dd: (locale) => oneOf(twoLetterWeekdayNames(locale), locale),
+  HH: hourOfTheDay,
+  H: hourOfTheDay,
+  hh: hourOfTwelve,
+  h: hourOfTwelve,
+  mm: minuteOfTheHour,
+  m: minuteOfTheHour,
+  ss: secondOfTheMinute,
+  s: secondOfTheMinute,
+  A: dayPeriod,
+  a: dayPeriod,
+});
 
 function readerOf(part: FormatPart, locale: string): Reader | undefined {
-  if ("token" in part) return aReader(part.token)?.(locale);
+  if ("token" in part) return readers[part.token]?.(locale);
   return {
     pattern: /^\s+$/.test(part.literal) ? String.raw`\s+` : escaped(lowered(part.literal, locale)),
     read: () => ({}),
@@ -155,12 +152,12 @@ type ParseOptions = {
 };
 
 export function parseDateTime(text: string, options: ParseOptions): Temporal.PlainDateTime | null {
-  const readers = partsOf(options.format).map((part) => readerOf(part, options.locale));
-  if (!readers.every((reader) => reader !== undefined)) return null;
-  const whole = new RegExp(`^${readers.map(({ pattern }) => `(${pattern})`).join("")}$`);
+  const inOrder = partsOf(options.format).map((part) => readerOf(part, options.locale));
+  if (!inOrder.every((reader) => reader !== undefined)) return null;
+  const whole = new RegExp(`^${inOrder.map(({ pattern }) => `(${pattern})`).join("")}$`);
   const matched = whole.exec(lowered(text.trim(), options.locale));
   if (matched === null) return null;
-  const fields = readers.reduce<Fields>(
+  const fields = inOrder.reduce<Fields>(
     (read, reader, index) => ({ ...read, ...reader.read(matched[index + 1]) }),
     {},
   );

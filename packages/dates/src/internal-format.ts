@@ -1,6 +1,7 @@
 import {
   dayPeriodNames,
   monthNames,
+  type NameWidth,
   twoLetterWeekdayNames,
   weekdayNames,
 } from "#/src/internal-names.ts";
@@ -35,7 +36,7 @@ function dayPeriodOf(printed: Printed): string {
   return dayPeriodNames(printed.locale)[printed.dateTime.hour < 12 ? 0 : 1];
 }
 
-function monthNameOf(printed: Printed, width: "long" | "short"): string {
+function monthNameOf(printed: Printed, width: NameWidth): string {
   return monthNames({ locale: printed.locale, width, besideDay: printed.besideDay })[
     printed.dateTime.month - 1
   ];

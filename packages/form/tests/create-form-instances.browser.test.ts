@@ -101,3 +101,39 @@ test("a path into another class instance writes a copy with its class", () => {
   expect(form.values.items[0]?.greet()).toBe("hello b");
   expect(form.getValues().items[0]).toBeInstanceOf(Item);
 });
+
+function filesOf(...names: string[]): FileList {
+  const transfer = new DataTransfer();
+  for (const name of names)
+    transfer.items.add(new File([name], name, { type: "text/plain", lastModified: 1 }));
+  return transfer.files;
+}
+
+test("a changed file, list of files, Map or Set makes its field and the form dirty, and an equal one does not", () => {
+  const start = () => ({
+    photo: new File(["a"], "a", { lastModified: 1 }) as File | null,
+    papers: filesOf("a"),
+    none: filesOf(),
+    tags: new Set(["a"]),
+    counts: new Map([["a", 1]]),
+  });
+  const form = mountForm({ initialValues: start() });
+
+  form.setValues(start());
+  expect(form.isDirty()).toBe(false);
+
+  const changes = {
+    photo: new File(["b"], "b", { lastModified: 1 }),
+    papers: filesOf("a", "b"),
+    none: filesOf("b"),
+    tags: new Set(["b"]),
+    counts: new Map([["a", 2]]),
+  };
+  for (const path of Object.keys(changes) as (keyof typeof changes)[]) {
+    form.setFieldValue(path, changes[path]);
+    expect(form.isDirty(path), path).toBe(true);
+    expect(form.isDirty(), path).toBe(true);
+    form.reset();
+  }
+  expect(form.isDirty()).toBe(false);
+});

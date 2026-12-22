@@ -104,3 +104,74 @@ test("isDeepEqual compares a plain object by its fields, also one named valueOf 
   expect(isDeepEqual(same(), { ...same(), toString: "c" })).toBe(false);
   expect(isDeepEqual(Object.create(null), Object.create(null))).toBe(true);
 });
+
+const jpeg = { type: "image/jpeg", lastModified: 1 };
+
+test.for([
+  ["Map", () => new Map([["a", { n: 1 }]]), () => new Map([["a", { n: 2 }]])],
+  ["Map by its keys", () => new Map([["a", 1]]), () => new Map([["b", 1]])],
+  ["Map by its size", () => new Map([["a", 1]]), () => new Map()],
+  ["Set", () => new Set(["a", "b"]), () => new Set(["a", "c"])],
+  ["Set of objects", () => new Set([{ n: 1 }, { n: 2 }]), () => new Set([{ n: 1 }, { n: 1 }])],
+  ["File by its name", () => new File(["a"], "a", jpeg), () => new File(["a"], "b", jpeg)],
+  ["File by its size", () => new File(["a"], "a", jpeg), () => new File(["ab"], "a", jpeg)],
+  [
+    "File by its type",
+    () => new File(["a"], "a", jpeg),
+    () => new File(["a"], "a", { ...jpeg, type: "image/png" }),
+  ],
+  [
+    "File by its date",
+    () => new File(["a"], "a", jpeg),
+    () => new File(["a"], "a", { ...jpeg, lastModified: 2 }),
+  ],
+] as const)(
+  "isDeepEqual compares %s, and takes two that hold the same as equal",
+  ([_name, first, second]) => {
+    expect(isDeepEqual(first(), first())).toBe(true);
+    expect(isDeepEqual(first(), second())).toBe(false);
+    expect(isDeepEqual(second(), first())).toBe(false);
+  },
+);
+
+test("isDeepEqual takes a Map or a Set that holds the same in another order as equal", () => {
+  const [one, two] = [{ n: 1 }, { n: 2 }];
+
+  expect(isDeepEqual(new Set([one, two]), new Set([{ n: 2 }, { n: 1 }]))).toBe(true);
+  expect(
+    isDeepEqual(
+      new Map<unknown, unknown>([
+        ["a", one],
+        [two, "b"],
+      ]),
+      new Map<unknown, unknown>([
+        [{ n: 2 }, "b"],
+        ["a", { n: 1 }],
+      ]),
+    ),
+  ).toBe(true);
+});
+
+class Secret {
+  readonly #text: string;
+  constructor(text: string) {
+    this.#text = text;
+  }
+  reveal(): string {
+    return this.#text;
+  }
+}
+
+test.for([
+  ["Blob", () => new Blob(["a"])],
+  ["ArrayBuffer", () => new ArrayBuffer(1)],
+  ["an instance with only private state", () => new Secret("a")],
+] as const)(
+  "isDeepEqual compares %s, whose contents it cannot read, by identity",
+  ([_name, make]) => {
+    const first = make();
+
+    expect(isDeepEqual({ field: first }, { field: first })).toBe(true);
+    expect(isDeepEqual({ field: first }, { field: make() })).toBe(false);
+  },
+);

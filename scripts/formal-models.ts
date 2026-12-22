@@ -9,6 +9,7 @@ export const formalModels = {
   validationTiming: "formal/validation-timing/ValidationTiming.tla",
   validationMoves: "formal/validation-moves/ValidationMoves.tla",
   seam: "formal/seam/Seam.tla",
+  clickOutside: "formal/click-outside/ClickOutside.tla",
   colorScheme: "formal/color-scheme/ColorScheme.tla",
   nestedScheme: "formal/color-scheme/NestedScheme.tla",
   trapStack: "formal/focus/TrapStack.tla",

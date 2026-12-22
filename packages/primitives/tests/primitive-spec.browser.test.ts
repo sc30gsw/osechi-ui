@@ -24,6 +24,7 @@ for (const [section, spec] of primitiveSpecs) {
           await entry.check({
             library,
             viewport: (width, height) => page.viewport(width, height),
+            hover: (element) => userEvent.hover(element),
             mount,
             flush,
             unmount,

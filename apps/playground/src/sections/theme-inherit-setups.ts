@@ -16,4 +16,4 @@ export const themeInheritNames = {
   inner: "Button under the inner provider",
 } as const;
 
-export const themeInheritRadius = "4px";
+export const themeInheritRadius = "3px";

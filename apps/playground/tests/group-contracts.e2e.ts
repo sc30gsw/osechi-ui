@@ -47,7 +47,7 @@ describe("a Group in the Group section", () => {
     expect(grown).toMatchObject({ widths: [180, 180], rows: 1 });
   });
 
-  test('takes gap="8" as 8 pixels and keeps the shares of children that grow', async ({
+  test("takes a string gap of 8 as 8 pixels and keeps the shares of children that grow", async ({
     browser,
     hydrated,
   }) => {

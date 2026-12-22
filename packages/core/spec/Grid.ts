@@ -673,6 +673,18 @@ export const gridSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Grid.type.container-name",
+      says: "with type container, the container part is a query container named osechi-grid, so a consumer's styles can query it by name",
+      about: "part container",
+      fixture: grid({ type: "container" }),
+      assert: ({ at }) => {
+        expect(computed(at({ part: "container" }), "container-name"), "container-name").toBe(
+          "osechi-grid",
+        );
+      },
+      status: "holds",
+    },
+    {
       id: "Grid.type.media",
       says: "with no type, a keyed span and a keyed gap follow the viewport's width, not the Grid's",
       about: "prop type",

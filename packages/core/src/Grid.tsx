@@ -26,6 +26,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   container: {
+    containerName: "osechi-grid",
     containerType: "inline-size",
   },
   root: {

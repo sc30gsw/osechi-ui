@@ -1,13 +1,11 @@
 import type { TlaValue } from "#/scripts/formal/tla-value.ts";
 
 export const title =
-  "One Collapse whose expanded changes at any time, under keepMounted, and which can leave the page";
+  "One Collapse whose expanded changes at any time, and which can leave the page";
 
 type CollapseVars = {
   expanded: TlaValue;
   moving: TlaValue;
-  kept: TlaValue;
-  content: TlaValue;
   onPage: TlaValue;
 };
 
@@ -15,8 +13,6 @@ export function state(vars: CollapseVars): Record<string, string> {
   return {
     Expanded: vars.expanded === true ? "yes" : "no",
     Size: vars.moving === true ? "moving" : "at rest",
-    Content: vars.content === true ? "in the document" : "removed",
-    "Keep mounted": vars.kept === true ? "on" : "off",
     Collapse: vars.onPage === true ? "on the page" : "gone",
   };
 }

@@ -52,8 +52,8 @@ describe("the inputs in the Input section", () => {
       .getByRole("textbox", { name: "Loading input", exact: true })
       .evaluate((input) => {
         const right = input.parentElement?.querySelector('[data-position="right"]');
-        return [right, right?.firstElementChild].map(
-          (element) => element?.getBoundingClientRect().width ?? 0,
+        return [right, right?.firstElementChild].map((element) =>
+          element ? Number.parseFloat(getComputedStyle(element).width) : 0,
         );
       });
     expect(widths[0]).toBeGreaterThan(0);

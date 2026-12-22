@@ -35,7 +35,7 @@ import {
 } from "#/spec/format.ts";
 import type { LibraryExports } from "#/spec/library.ts";
 import type { Named } from "#/spec/registry.ts";
-import { builtLibraries, libraryStylesheets } from "../../../tests/support/built-libraries.ts";
+import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
 import {
@@ -75,26 +75,7 @@ const contexts = [
   "color: rgb(250, 251, 252); font: 11px monospace; cursor: crosshair; visibility: visible; width: 120px; height: 90px;",
 ] as const;
 
-export async function linkedStylesheet(href: string): Promise<void> {
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = href;
-  const loaded = new Promise<void>((resolve, reject) => {
-    link.addEventListener("load", () => resolve());
-    link.addEventListener("error", () =>
-      reject(new SpecError(`${href}: the built stylesheet did not load.`)),
-    );
-  });
-  document.head.append(link);
-  try {
-    await loaded;
-  } catch (error) {
-    link.remove();
-    throw error;
-  }
-}
-
-for (const href of Object.values(libraryStylesheets)) await linkedStylesheet(href);
+await linkLibraryStylesheets();
 
 if (!solidDevelopmentBuildLoaded()) {
   throw new SpecError(

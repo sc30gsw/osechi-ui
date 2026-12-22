@@ -518,7 +518,7 @@ export function getPrimaryContrastColor(
   return getContrastColor({ color: undefined, theme, colorScheme });
 }
 
-export function namesAColor(given: unknown, theme: OsechiTheme): given is string {
+function namesAColor(given: unknown, theme: OsechiTheme): given is string {
   return isTextColour(given) || parseColor(given, isPaletteOf(theme)) !== undefined;
 }
 

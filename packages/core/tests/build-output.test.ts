@@ -212,6 +212,11 @@ test(
   },
 );
 
+test("the blur of an Overlay ships in the prefixed property too, which Safari before 18 reads", () => {
+  expect(stylesheet).toContain("{backdrop-filter:var(--overlay-filter,none)}");
+  expect(stylesheet).toContain("{-webkit-backdrop-filter:var(--overlay-filter,none)}");
+});
+
 test("an open item's state compiles to a selector on the element's own data-active attribute", () => {
   expect(stylesheet).toMatch(
     new RegExp(`\\.${LIBRARY_CLASS_PREFIX}\\w+\\[data-variant="filled"\\]\\[data-active\\]\\{`),

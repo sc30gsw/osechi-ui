@@ -34,6 +34,14 @@ export function localUrl(port: number): string {
   return `http://${localHost}:${port}/`;
 }
 
+export async function answers(url: string): Promise<boolean> {
+  try {
+    return (await fetch(url)).ok;
+  } catch {
+    return false;
+  }
+}
+
 type Reply = { ok: boolean; said: string };
 
 async function replyFrom(url: string, deadline: number): Promise<Reply | undefined> {

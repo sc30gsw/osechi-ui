@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { expect, test } from "vite-plus/test";
+import { answers } from "#/tests/support/server-process.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
@@ -39,14 +40,6 @@ function startRun(report: string, holds: boolean): Run {
 
 function probeIn(report: string): Probe {
   return JSON.parse(readFileSync(report, "utf8")) as Probe;
-}
-
-async function answers(url: string): Promise<boolean> {
-  try {
-    return (await fetch(url)).ok;
-  } catch {
-    return false;
-  }
 }
 
 test(

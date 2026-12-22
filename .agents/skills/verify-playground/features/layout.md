@@ -10,7 +10,7 @@ The layout sections show `Box` and the layout components with their style props,
 - `layout-stack` lays its children out in a column with the `md` gap, or the gap and alignment it is given.
 - `layout-group` lays its children out in a wrapping row, and with `grow` gives each an equal share.
 - `layout-flex` sets each flexbox property it is given, switches the responsive ones at `md`, and renders the element `component` names.
-- `layout-container` centres its content up to its size, takes the whole width when fluid, and with the grid strategy puts its children in a middle column.
+- `layout-container` centres itself at up to its size, its side padding inside that width, takes the whole width when fluid, and with the grid strategy puts its children in a middle column.
 - `layout-simple-grid` takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names.
 - `layout-grid` gives each column the share of its row that `span` names, after an offset and in the order given.
 - `layout-grid-stream` holds the place of the Grid section's last column while the server still streams it, so the section is as tall before the column arrives as after, and nothing below it moves.

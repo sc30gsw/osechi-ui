@@ -5,7 +5,7 @@ import {
   serverPrimitives,
   startCase,
 } from "#/fixtures/server-cases.ts";
-import { library } from "#/tests/built-library.ts";
+import { primitivesLibrary } from "#/tests/built-library.ts";
 import { browserResourcesReadDuring, renderedOnTheServer } from "#/tests/support/server-harness.ts";
 
 const withStateCommands = serverPrimitives.filter((name) => serverCases[name].has.stateCommands);
@@ -13,7 +13,7 @@ const withStateCommands = serverPrimitives.filter((name) => serverCases[name].ha
 function browserResourcesReadByItsStateCommand(name: Primitive): string[] {
   return browserResourcesReadDuring(() => {
     renderedOnTheServer(() => {
-      startCase(name, library).stateCommands?.run();
+      startCase(name, primitivesLibrary).stateCommands?.run();
       return name;
     });
   });

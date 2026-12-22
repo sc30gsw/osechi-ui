@@ -195,7 +195,7 @@ export const ThemedFontFamily: Story = {
   },
 };
 
-const ownFont = "monospace";
+const ownFont = "Courier New, monospace";
 const ownFontClass = "story-own-font";
 const ownFontBy = { ff: "Font from ff", classes: "Font from classes", styles: "Font from styles" };
 

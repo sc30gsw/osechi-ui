@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import type { Accessor } from "solid-js";
 
 /**
@@ -26,6 +27,12 @@ export type BrowserValue<T> = Accessor<T> & { readonly [browserValue]: T };
  * cannot travel through it, since it would be called.
  */
 export type ReadOnce<T> = T | Accessor<T>;
+
+/**
+ * An argument read like a `ReadOnce` one, and read again by the primitive's `reset`, as of the last
+ * flush. A change of it does nothing until then.
+ */
+export type ReadAtReset<T> = T | Accessor<T>;
 
 /**
  * The size and position of an element's box, as a resize observer reports them. `x`, `y`, `top`,
@@ -66,8 +73,8 @@ export type HotkeyItemOptions = {
   preventDefault?: boolean;
   /**
    * Compare the physical key, `event.code`, instead of the character, `event.key`, so a shortcut
-   * survives a change of keyboard layout. `a` then matches `KeyA` and `1` matches `Digit1`, but not
-   * `Numpad1`.
+   * survives a change of keyboard layout. `a` or `KeyA` then matches the code `KeyA`, and `1` or
+   * `Digit1` matches `Digit1`, but not `Numpad1`.
    */
   usePhysicalKeys?: boolean;
 };
@@ -77,7 +84,8 @@ export type HotkeyItemOptions = {
  * case-insensitive and joins with `+` any of the modifiers `alt`, `ctrl`, `meta`, `shift` and
  * `mod`, which is Ctrl or Meta, to one key. A key is a character or a name such as `escape`
  * (`esc`), `enter`, `space`, `tab`, `backspace`, `delete`, `arrowup` (`up`), `plus` (`[plus]`),
- * `minus`, `asterisk` or `slash`.
+ * `minus`, `asterisk` or `slash`. Of two keys the first counts, so `mod+S+A` is `mod+S`, and an
+ * empty first key, as in `mod++S`, names no key and never matches.
  *
  * Each item whose hotkey matches runs, in the order of the list, and prevents the key's default
  * unless its options say otherwise. Matching is exact: every modifier the key carries must be
@@ -90,3 +98,60 @@ export type HotkeyItem = readonly [
   handler: (event: KeyboardEvent) => void,
   options?: HotkeyItemOptions,
 ];
+
+/** Current transition state of `createCollapse` or `createHorizontalCollapse`. */
+export type CollapseState = "entering" | "entered" | "exiting" | "exited";
+
+/** Inline styles of the panel, keyed by CSS property name, such as `box-sizing`. */
+export type CollapseStyle = JSX.CSSProperties;
+
+export type CollapseOptions = {
+  /** Whether the collapsible content is expanded. */
+  expanded: MaybeAccessor<boolean>;
+  /**
+   * Transition duration in milliseconds; calculated from content size when omitted. With `0` the
+   * panel changes at once: `onTransitionStart` is not called, and `onTransitionEnd` is.
+   */
+  transitionDuration?: MaybeAccessor<number | undefined>;
+  /** Transition timing function; defaults to `ease`. */
+  transitionTimingFunction?: MaybeAccessor<string | undefined>;
+  /** Called when a transition ends, after `state` and the panel's styles have changed. */
+  onTransitionEnd?: () => void;
+  /**
+   * Called when `expanded` changes, before `state` and the panel's styles change. Not called when
+   * `transitionDuration` is `0`.
+   */
+  onTransitionStart?: () => void;
+  /**
+   * When `true`, the collapsed panel keeps its box, with a size of 0, instead of `display: none`.
+   * The content stays in the DOM either way.
+   */
+  keepMounted?: MaybeAccessor<boolean | undefined>;
+};
+
+export type CollapsePropsInput = {
+  /** Inline styles that win over `box-sizing: border-box` and give way to the collapse styles. */
+  style?: CollapseStyle;
+  /** Called with the panel element, once for each element. */
+  ref?: RefSetter<HTMLElement>;
+};
+
+export type CollapseProps = {
+  "aria-hidden": "true" | "false";
+  inert: boolean;
+  ref: RefSetter<HTMLElement>;
+  onTransitionEnd: (event: TransitionEvent) => void;
+  onTransitionCancel: (event: TransitionEvent) => void;
+  style: CollapseStyle;
+};
+
+export type CollapseReturn = {
+  /** Current collapse transition state. */
+  state: Accessor<CollapseState>;
+  /**
+   * Returns the attributes, styles, ref and transition handlers of the panel element. Spread its
+   * result in JSX, as in `<div {...collapse.getCollapseProps()} />`: it reads the current values, so
+   * a result kept in a variable does not change.
+   */
+  getCollapseProps: (input?: CollapsePropsInput) => CollapseProps;
+};

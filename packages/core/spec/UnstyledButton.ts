@@ -280,7 +280,7 @@ export const unstyledButtonSpec: FunctionSpec<typeof reference> = {
         { component: "a", display: "block", w: 200, p: 10 },
         label,
       ),
-      assert: ({ root }) => expect((root as HTMLElement).offsetWidth, "the width").toBe(200),
+      assert: ({ root }) => expect(root.offsetWidth, "the width").toBe(200),
       status: "holds",
     },
     {

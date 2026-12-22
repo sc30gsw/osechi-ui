@@ -43,11 +43,7 @@ const topsOf = (root: HTMLElement) => boxesIn(root).map(({ top }) => top);
 
 const leftsOf = (root: HTMLElement) => boxesIn(root).map(({ left }) => left);
 
-function innerOf(root: HTMLElement): HTMLElement {
-  const [inner] = root.children;
-  if (!(inner instanceof HTMLElement)) throw new Error("the outer Stack holds no Stack.");
-  return inner;
-}
+const innersOf = (root: HTMLElement) => [...root.children] as HTMLElement[];
 
 export const stackSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -292,17 +288,20 @@ export const stackSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Stack.defaults.seen-by-functions",
-      says: 'a function given to vars reads the default of a prop left unset, gap "md"',
+      says: 'a function given to vars reads undefined for a gap left unset, since the default is in the stylesheet, and gap="md" as given',
       about: "prop gap",
       fixture: stack({
         vars: (_theme: unknown, props: Props) => ({
           root: { "--spec-gap": props.gap === undefined ? "none" : props.gap },
         }),
       }),
-      assert: ({ root }) => {
-        expect(computed(root, "--spec-gap"), "the gap vars reads").toBe("md");
+      assert: ({ root, update }) => {
+        expect(computed(root, "--spec-gap"), "the gap vars reads, unset").toBe("none");
+        update({ gap: "md" });
+        expect(computed(root, "--spec-gap"), "the gap vars reads, given").toBe("md");
       },
-      status: { until: "Stack 2", fails: "the gap vars reads: expected 'none' to be 'md'" },
+      status: "holds",
+      decision: "Q450",
     },
     {
       id: "Stack.gap.steps",
@@ -423,7 +422,7 @@ export const stackSpec: FunctionSpec<typeof reference> = {
         fixture("Stack", {}, "Inner"),
       ]),
       assert: ({ root }) => {
-        const inner = innerOf(root);
+        const [inner] = innersOf(root);
         expect(computed(inner, "row-gap"), "row-gap").not.toBe("40px");
         expect(computed(inner, "align-items"), "align-items").toBe("stretch");
         expect(computed(inner, "justify-content"), "justify-content").toBe(
@@ -434,13 +433,37 @@ export const stackSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Stack.nested.empty-value",
-      says: "align={null} inside another Stack takes the outer one's align",
+      says: 'align={null} or align="" inside another Stack gives the default, stretch, and not the outer one\'s align',
       about: "prop align",
-      fixture: unbuilt("Stack", { align: "center" }, [unbuilt("Stack", { align: null }, "Inner")]),
+      fixture: unbuilt("Stack", { align: "center" }, [
+        unbuilt("Stack", { align: null }, "Inner"),
+        unbuilt("Stack", { align: "" }, "Inner"),
+      ]),
       assert: ({ root }) => {
-        expect(computed(innerOf(root), "align-items"), "the inner align").toBe("center");
+        const [ofNull, ofEmpty] = innersOf(root);
+        expect(computed(ofNull, "align-items"), "align={null}").toBe("stretch");
+        expect(computed(ofEmpty, "align-items"), 'align=""').toBe("stretch");
       },
-      status: { until: "Stack 3", fails: "the inner align: expected 'stretch' to be 'center'" },
+      status: "holds",
+      decision: "Q451",
+    },
+    {
+      id: "Stack.nested.inherit",
+      says: 'align="inherit" and gap="inherit" inside another Stack take what the outer one\'s props gave, and the default where its vars gave the variable',
+      about: "every part",
+      fixture: unbuilt("Stack", { align: "center", gap: 40 }, [
+        unbuilt("Stack", { align: "inherit", gap: "inherit" }, "Inner"),
+      ]),
+      assert: ({ root, update }) => {
+        const [inner] = innersOf(root);
+        expect(computed(inner, "align-items"), "align of the outer prop").toBe("center");
+        expect(computed(inner, "row-gap"), "gap of the outer prop").toBe("40px");
+        update({ align: undefined, vars: () => ({ root: { "--stack-align": "center" } }) });
+        expect(computed(root, "align-items"), "the outer align from vars").toBe("center");
+        expect(computed(inner, "align-items"), "align of the outer vars").toBe("stretch");
+      },
+      status: "holds",
+      decision: "Q451",
     },
     {
       id: "Stack.unstyled.look",
@@ -459,17 +482,17 @@ export const stackSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      id: "Stack.unstyled.keeps-default-variables",
-      says: "with unstyled and no props the root still has --stack-align, at its default",
+      id: "Stack.unstyled.drops-default-variables",
+      says: "with unstyled and no props the root has none of the three variables, since their defaults are part of the look",
       about: "every part",
       fixture: stack({ unstyled: true }),
       assert: ({ root }) => {
-        expect(computed(root, "--stack-align"), "the default --stack-align").toBe("stretch");
+        for (const variable of reference.variables) {
+          expect(computed(root, variable), variable).toBe("");
+        }
       },
-      status: {
-        until: "Stack 2",
-        fails: "the default --stack-align: expected '' to be 'stretch'",
-      },
+      status: "holds",
+      decision: "Q450",
     },
   ],
 };

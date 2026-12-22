@@ -89,7 +89,7 @@ export default skillChecks({
     {
       name: "a function spec may import the look reference",
       why: "Function specs must not compare against the visual reference's literal values.",
-      edits: [{ file: "vite.config.ts", replace: '...["format", "fixtures", "shared", "gaps"].map((module) => `\\\\#/spec/${module}.ts`),', with: '...["format", "fixtures", "shared", "gaps", "look/reference"].map((module) => `\\\\#/spec/${module}.ts`),' }],
+      edits: [{ file: "vite.config.ts", replace: '...["format", "fixtures", "shared", "gaps", "system-props", "input-members"].map(', with: '...["format", "fixtures", "shared", "gaps", "system-props", "input-members", "look/reference"].map(' }],
       steps: [{ run: lintRun, expect: { fail: [{ file: lintFile, test: "reference's literal values" }] } }],
     },
     {

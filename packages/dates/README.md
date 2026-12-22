@@ -10,3 +10,51 @@ From the repository root, with the Vite+ CLI (`vp`). Without a global `vp`, put 
 vp install
 vp run -r build
 ```
+
+```ts
+import { getFormattedDate, toDateString } from "@osechi/dates";
+
+toDateString(new Date(2021, 8, 13)); // "2021-09-13"
+
+getFormattedDate({
+  type: "range",
+  date: ["2021-09-13", "2021-10-08"],
+  locale: "en",
+  format: "MMMM D, YYYY",
+  labelSeparator: "–",
+}); // "September 13, 2021 – October 8, 2021"
+```
+
+## Temporal
+
+The package calls the global `Temporal` and bundles no polyfill. In a browser or a server without it, load `temporal-polyfill` 0.3.0 or later, or `@js-temporal/polyfill` 0.5.0 or later, as the global before any date is read. Without either, the first call throws an error that names both.
+
+## Values
+
+A value goes in as a string, a `Date`, a `Temporal.PlainDate` or a `Temporal.PlainDateTime`, and comes out as a string with no time zone. A plain date of the platform and one of a polyfill are both accepted, whichever the page has as its global.
+
+A `Date`, a number, and a string with an offset such as `2021-09-13T00:00:00Z` name a moment, so the day they give depends on the time zone of the machine that reads them. A server and a browser in two zones can then render two days. A string without an offset gives the same day everywhere.
+
+A string that is not `YYYY-MM-DD`, with or without a time, goes to `new Date(text)`, whose answer for most other forms depends on the engine.
+
+## Format tokens
+
+| Tokens                          | Written                                                                 |
+| ------------------------------- | ----------------------------------------------------------------------- |
+| `YYYY`, `YY`, `GGGG`            | Year, its last two digits, the year of the ISO week                     |
+| `MMMM`, `MMM`, `MM`, `M`        | Month by name, short name or number                                     |
+| `DD`, `D`, `Do`                 | Day of the month, `Do` with its ending in English only                  |
+| `dddd`, `ddd`, `dd`, `d`        | Weekday by name, short name, two letters, or number from `0` for Sunday |
+| `HH`, `H`, `hh`, `h`, `kk`, `k` | Hour from 0 to 23, 1 to 12, or 1 to 24                                  |
+| `mm`, `m`, `ss`, `s`, `SSS`     | Minute, second, millisecond                                             |
+| `A`, `a`                        | `AM` or `PM`, `am` or `pm`                                              |
+| `Q`, `WW`, `W`                  | Quarter, ISO week                                                       |
+| `X`, `x`                        | Unix seconds or milliseconds of the date and time read as UTC           |
+| `Z`, `ZZ`, `z`, `zzz`           | Nothing, since a value has no zone                                      |
+| `[text]`                        | `text` as it stands                                                     |
+
+Every name comes from `Intl` in the Gregorian calendar, so it can change with the version of the browser's language data, and an app cannot define a language. A formatter function writes what the tokens cannot. A tag that is no BCP 47 tag, such as `pt_BR`, throws, and a language that `Intl` does not know is written in English.
+
+- A month beside a day token takes the form the language uses there, so Russian writes `13 сентября 2021` and `сентябрь 2021`.
+- `dd` cuts the short weekday to two letters. Where two days would then read the same, as in Arabic, Vietnamese and Indonesian, it writes the narrow names, or the whole short names if those repeat too.
+- `A` writes the day period of `Intl` in a language not written in Latin letters, such as `午前` in Japanese.

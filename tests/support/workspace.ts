@@ -38,9 +38,12 @@ export type RuleSet = "every" | "shared" | "none";
 
 export type Home = { file: string; fn?: string };
 
+export type ModuleCache = { file: string; name: string };
+
 export type LibraryRegistration = {
   kind: LibraryKind;
   errorBoundaries: readonly Required<Home>[];
+  caches?: readonly ModuleCache[];
 };
 
 export const libraryList = "registeredLibraries in tests/support/workspace.ts";
@@ -51,7 +54,11 @@ const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
     errorBoundaries: [{ file: "internal-browser-value.ts", fn: "whereAllowed" }],
   },
   "packages/core": { kind: "components", errorBoundaries: [] },
-  "packages/dates": { kind: "logic", errorBoundaries: [] },
+  "packages/dates": {
+    kind: "logic",
+    errorBoundaries: [],
+    caches: [{ file: "internal-names.ts", name: "nameLists" }],
+  },
   "packages/form": {
     kind: "logic",
     errorBoundaries: [

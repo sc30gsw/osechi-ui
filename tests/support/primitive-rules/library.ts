@@ -22,6 +22,7 @@ import {
   type Home,
   libraryKinds,
   type LibraryRegistration,
+  type ModuleCache,
   repositoryRoot,
 } from "#/tests/support/workspace.ts";
 
@@ -53,6 +54,7 @@ export type Module = { file: string; path: string; source: ts.SourceFile };
 
 export type Library = {
   errorBoundaries: readonly Required<Home>[];
+  caches: readonly ModuleCache[];
   source: string;
   testDirectory: string;
   entries: string[];
@@ -95,6 +97,7 @@ export function loadLibrary(directory: string, registration: LibraryRegistration
   });
   return {
     errorBoundaries: registration.errorBoundaries,
+    caches: registration.caches ?? [],
     source,
     testDirectory,
     entries,

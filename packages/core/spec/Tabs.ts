@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, fixture, tabs, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, tabs, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -9,7 +9,13 @@ import type {
   Reference,
   Rendered,
 } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import {
+  expectStyleProps,
+  layoutStatuses,
+  settled,
+  sharedSuite,
+  stylePropCases,
+} from "#/spec/shared.ts";
 
 const reference = {
   props: [
@@ -73,8 +79,6 @@ type TabsEntry = FunctionEntry<typeof reference>;
 type Member = "TabsList" | "TabsTab" | "TabsPanel";
 
 type Given = { readonly [Name in "root" | Member]?: Props };
-
-const { salmon, olive } = testColours;
 
 const breakpointMd = 992;
 
@@ -180,27 +184,6 @@ function walked({
   };
 }
 
-const stylePropCases = [
-  ["m", 1, "margin-top", "1px"],
-  ["p", 2, "padding-top", "2px"],
-  ["c", salmon, "color", salmon],
-  ["bg", olive, "background-color", olive],
-  ["opacity", 0.5, "opacity", "0.5"],
-  ["ff", "Georgia, serif", "font-family", "Georgia, serif"],
-  ["fz", 20, "font-size", "20px"],
-  ["h", 50, "height", "50px"],
-  ["bd", `3px solid ${salmon}`, "border-top-width", "3px"],
-  ["pos", "relative", "position", "relative"],
-  ["display", "grid", "display", "grid"],
-] as const;
-
-const everyStyleProp = Object.fromEntries(stylePropCases.map(([prop, value]) => [prop, value]));
-
-function everyStylePropOf(element: HTMLElement): readonly string[] {
-  for (const animation of element.getAnimations()) animation.finish();
-  return stylePropCases.map(([, , property]) => computed(element, property));
-}
-
 const members = [
   { member: "TabsList", area: "list", about: "part list" },
   { member: "TabsTab", area: "tab", about: "part tab" },
@@ -285,13 +268,24 @@ function memberEntries({ member, area, about }: (typeof members)[number]): TabsE
     },
     {
       id: `Tabs.${area}.style-props`,
-      says: `a style prop of each group (margin, padding, colour, font, size, border, position) given to ${name} sets its property on its own element, display included`,
+      says: `each style prop given to ${name} sets its properties on its own element`,
       about,
-      fixture: given({ [member]: everyStyleProp }),
-      assert: ({ at }) => {
-        expect(everyStylePropOf(at(address)), "each property").toEqual(
-          stylePropCases.map(([, , , value]) => value),
-        );
+      fixture: fixture(
+        "Box",
+        {},
+        stylePropCases.map(([prop, value]) => given({ [member]: { [prop]: value } })),
+      ),
+      assert: ({ container, classOf }) => {
+        const roots = [...container.querySelectorAll(`.${classOf({ of: "Tabs", part: "root" })}`)];
+        expect(roots.length, "one Tabs for each").toBe(stylePropCases.length);
+        for (const [index, [prop, , properties, expected]] of stylePropCases.entries()) {
+          const own = roots[index]?.querySelector<HTMLElement>(`.${classOf(address)}`);
+          if (!own) throw new Error(`${name} is not on the page for ${prop}.`);
+          expect(
+            properties.map((property) => settled(own, property)),
+            prop,
+          ).toEqual(properties.map(() => expected));
+        }
       },
       status: "holds",
     },
@@ -895,14 +889,10 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Tabs.style-props.root",
-      says: "a style prop of each group (margin, padding, colour, font, size, border, position) sets its property on the root, display included",
+      says: "each style prop sets its properties on the root, which take back their values when the prop is taken away",
       about: "part root",
-      fixture: given({ root: everyStyleProp }),
-      assert: ({ root }) => {
-        expect(everyStylePropOf(root), "each property").toEqual(
-          stylePropCases.map(([, , , value]) => value),
-        );
-      },
+      fixture: given({}),
+      assert: (rendered) => expectStyleProps(rendered),
       status: "holds",
     },
     {

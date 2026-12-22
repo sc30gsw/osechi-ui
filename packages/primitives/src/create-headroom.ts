@@ -1,6 +1,14 @@
 import { access } from "#/src/internal-access.ts";
 import { mapBrowserValue } from "#/src/internal-browser-value.ts";
-import { createScrollFold, type ScrollMove } from "#/src/internal-scroll.ts";
+import { createScrollFold } from "#/src/internal-scroll.ts";
+import {
+  type Headroom,
+  headroomAfterScroll,
+  headroomAfterShift,
+  headroomAt,
+  headroomCalls,
+  type HeadroomSetup,
+} from "#/src/internal-scroll-decisions.ts";
 import type { BrowserValue, MaybeAccessor } from "#/src/types.ts";
 
 export type HeadroomOptions = {
@@ -24,48 +32,11 @@ export type HeadroomReturn = {
   scrollProgress: BrowserValue<number>;
 };
 
-type Setup = { fixedAt: number; distance: number };
-
-type Headroom = { progress: number; fixed: boolean; pinnedByDirection: boolean };
-
 const shownWhileLoading: Headroom = Object.freeze({
   progress: 1,
   fixed: true,
   pinnedByDirection: true,
 });
-
-const beforeAnyCallback = Object.freeze({ fixed: false, pinnedByDirection: false });
-
-function withinZeroAndOne(progress: number): number {
-  return Math.min(Math.max(progress, 0), 1);
-}
-
-function headroomAt(y: number, setup: Setup): Headroom {
-  const fixed = y <= setup.fixedAt;
-  return { progress: fixed ? 1 : 0, fixed, pinnedByDirection: fixed };
-}
-
-function shownBefore(state: Headroom): number {
-  return state.fixed ? 1 : state.progress;
-}
-
-function scrolledDown(state: Headroom, move: ScrollMove, setup: Setup): number {
-  return state.fixed ? move.to - setup.fixedAt : move.to - move.from;
-}
-
-function hiddenBy(scrolled: number, setup: Setup): number {
-  return setup.distance > 0 ? scrolled / setup.distance : Math.sign(scrolled);
-}
-
-function afterScroll(state: Headroom, move: ScrollMove, setup: Setup): Headroom {
-  const fixed = move.to <= setup.fixedAt;
-  const hidden = hiddenBy(scrolledDown(state, move, setup), setup);
-  return {
-    progress: fixed ? 1 : withinZeroAndOne(shownBefore(state) - hidden),
-    fixed,
-    pinnedByDirection: fixed || move.to < move.from,
-  };
-}
 
 /**
  * The state of a header that hides as the page scrolls down and comes back as it scrolls up.
@@ -76,8 +47,9 @@ function afterScroll(state: Headroom, move: ScrollMove, setup: Setup): Headroom 
  * scroll from the top to 50 shows half and one to 100 none, and a scroll back up shows it again
  * from where it was. A page already scrolled past `fixedAt` when it goes live starts at `0`.
  * `pinned` is whether `scrollProgress` is above `0`. Their loading values are `true` and `1`.
- * Scroll positions, and the scrolls ignored while a resize settles, are read as
- * `createScrollDirection` reads them.
+ * Scroll positions, and the time a resize takes to settle, are read as `createScrollDirection`
+ * reads them. Until a resize settles, a scroll changes `scrollProgress` only when it enters the
+ * fixed zone, which shows the whole element.
  *
  * `onPin` and `onRelease` follow the direction rather than `scrollProgress`: entering the fixed
  * zone, or scrolling up outside it, calls `onPin`, and scrolling down outside it calls
@@ -94,17 +66,15 @@ function afterScroll(state: Headroom, move: ScrollMove, setup: Setup): Headroom 
  * ```
  */
 export function createHeadroom(options?: HeadroomOptions): HeadroomReturn {
-  const state = createScrollFold<Headroom, Setup>(headroomAt, afterScroll, {
+  const state = createScrollFold<Headroom, HeadroomSetup>(headroomAt, headroomAfterScroll, {
     loadingValue: shownWhileLoading,
+    shift: headroomAfterShift,
     config: () => ({
       fixedAt: access(options?.fixedAt ?? 0),
       distance: access(options?.scrollDistance ?? 100),
     }),
     onChange: (current, previous) => {
-      const before = previous ?? beforeAnyCallback;
-      if (current.pinnedByDirection && !before.pinnedByDirection) options?.onPin?.();
-      if (!current.pinnedByDirection && before.pinnedByDirection) options?.onRelease?.();
-      if (current.fixed && !before.fixed) options?.onFix?.();
+      for (const name of headroomCalls(current, previous)) options?.[name]?.();
     },
   });
   return {

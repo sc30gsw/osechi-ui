@@ -17,14 +17,18 @@ export const verificationFiles = [
   "scripts/expected-values.ts",
 ] as const;
 
-const fixType = /^fix(\([^()]*\))?!?:/;
+const subjectType = /^(\w+)(?:\([^()]*\))?!?:/;
 
 export function isVerificationFile(path: string): boolean {
   return verificationFiles.some((pattern) => matchesGlob(path, pattern));
 }
 
+export function typeOf(subject: string): string | undefined {
+  return subjectType.exec(subject)?.[1];
+}
+
 function isFix(subject: string): boolean {
-  return fixType.test(subject);
+  return typeOf(subject) === "fix";
 }
 
 export function nonMergeFixesBetween(

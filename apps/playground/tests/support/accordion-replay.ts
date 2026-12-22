@@ -26,6 +26,7 @@ import {
   type AccordionSetup,
 } from "#/src/sections/accordion-setups.ts";
 import { type GraphReplay, projected } from "#/tests/support/graph-replay.ts";
+import { expectReadToEqual } from "#/tests/support/late-read.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { pressKey } from "#/tests/support/press-key.ts";
 
@@ -115,15 +116,7 @@ export function accordionReplay(
   }
 
   async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
-    await expect
-      .poll(
-        async () => {
-          const seen = await seenOn(page);
-          return projected(seen, shown);
-        },
-        { timeout: 1_000, intervals: [50] },
-      )
-      .toEqual(shown);
+    await expectReadToEqual(async () => projected(await seenOn(page), shown), shown);
     const { open } = await seenOn(page);
     await expect
       .poll(() => shownPanels(page), { timeout: 2_000, intervals: [50] })

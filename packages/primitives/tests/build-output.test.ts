@@ -2,9 +2,9 @@ import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { dist, library } from "#/tests/built-library.ts";
+import { primitivesDist, primitivesLibrary } from "#/tests/built-library.ts";
 
-const builtEntry = join(dist, "index.js");
+const builtEntry = join(primitivesDist, "index.js");
 
 function functionNames(module: Record<string, unknown>): string[] {
   return Object.keys(module)
@@ -25,7 +25,7 @@ test(
   "Node's own loader, outside Vite, imports the built package and finds every function Vite finds",
   { tags: ["rule:node-own-loader-imports"] },
   () => {
-    const seenByVite = functionNames({ ...library });
+    const seenByVite = functionNames({ ...primitivesLibrary });
 
     expect(seenByVite.length).toBeGreaterThan(0);
     expect(functionNamesSeenByNode()).toEqual(seenByVite);

@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
+import { answers } from "#/tests/support/server-process.ts";
 
 const launcher = join(repositoryRoot, "scripts/app-server.ts");
 const serversDirectory = join(repositoryRoot, ".app-servers");
@@ -63,14 +64,6 @@ function pidfileOf(name: string): string {
 function removeFilesOf(name: string): void {
   for (const suffix of [".pid", ".log"]) {
     rmSync(join(serversDirectory, `${name}${suffix}`), { force: true });
-  }
-}
-
-async function answers(url: string): Promise<boolean> {
-  try {
-    return (await fetch(url)).ok;
-  } catch {
-    return false;
   }
 }
 

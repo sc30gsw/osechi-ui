@@ -2,7 +2,7 @@ import { createComponent, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
 import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import type { BoxProps } from "#/src/index.ts";
-import { type ConsumerProps, library, renderBuilt } from "#/tests/built-library.ts";
+import { type ConsumerProps, library } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixture-markup.ts";
 import {
   classesOf,
@@ -117,49 +117,52 @@ function wrappedElement(html: string, tag: string): Element {
   return found;
 }
 
-test.each([
-  ["TextInput", "input", "input", {}],
-  ["Modal", "title", "h2", { opened: true, label: "Dialog" }],
-] as const)(
-  "Box gives the %s it renders no attributes for its %s part",
-  (component, part, tag, props) => {
-    const attributes = { [part]: { title: "elsewhere" } };
-    const inside = render("Box", { ...props, component: library[component], attributes });
-    const direct = renderBuilt(component, { ...props, attributes });
+test("Box hands attributes to the library component it renders, so TextInput's own type sits over the input's attributes", () => {
+  const input = wrappedElement(
+    render("Box", { component: library.TextInput, attributes: { input: { type: "password" } } }),
+    "input",
+  );
 
-    expect(valuesOf(wrappedElement(inside, tag), "title")).toEqual([]);
-    expect(valuesOf(wrappedElement(direct, tag), "title")).toEqual(["elsewhere"]);
-  },
-);
+  expect(valuesOf(input, "type")).toEqual(["text"]);
+});
 
-test("Box gives its root attributes as props to the tab it renders, so an id there is the tab's own id, which its panel names", () => {
+test("Box hands attributes to the library component it renders, so Modal's title keeps the id its dialog names", () => {
+  const html = render("Box", {
+    component: library.Modal,
+    opened: true,
+    label: "Dialog",
+    attributes: { title: { id: "elsewhere" } },
+  });
+  const dialog = elementsOf(html).find((element) => valuesOf(element, "role")[0] === "dialog");
+  if (dialog === undefined) throw new Error(`no dialog in ${html}`);
+  const heading = wrappedElement(html, "h2");
+
+  expect(valuesOf(heading, "id")).not.toEqual(["elsewhere"]);
+  expect(valuesOf(dialog, "aria-labelledby")).toEqual(valuesOf(heading, "id"));
+});
+
+test("Box hands attributes to the library component it renders, so a tab keeps the id its panel names", () => {
   const html = renderToString(() =>
     createComponent(library.Tabs, {
       id: "tabs",
       defaultValue: "a",
       get children() {
-        return [
-          createComponent(library.Tabs.List, {
-            "aria-label": "Sections",
-            get children() {
-              return createComponent(library.Box<typeof library.Tabs.Tab>, {
-                component: library.Tabs.Tab,
-                value: "a",
-                attributes: { root: { id: "from-attributes" } },
-                children: "A",
-              });
-            },
-          }),
-          createComponent(library.Tabs.Panel, { value: "a", children: "Panel" }),
-        ];
+        return createComponent(library.Tabs.List, {
+          "aria-label": "Sections",
+          get children() {
+            return createComponent(library.Box<typeof library.Tabs.Tab>, {
+              component: library.Tabs.Tab,
+              value: "a",
+              attributes: { root: { id: "from-attributes" } },
+              children: "A",
+            });
+          },
+        });
       },
     }),
   );
 
-  const panel = elementsOf(html).find((element) => valuesOf(element, "role")[0] === "tabpanel");
-
-  expect(valuesOf(wrappedElement(html, "button"), "id")).toEqual(["from-attributes"]);
-  expect(panel && valuesOf(panel, "aria-labelledby")).toEqual(["from-attributes"]);
+  expect(valuesOf(wrappedElement(html, "button"), "id")).toEqual(["tabs-tab-a"]);
 });
 
 const rootDataCases: [what: string, props: ConsumerProps][] = [

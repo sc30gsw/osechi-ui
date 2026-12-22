@@ -110,6 +110,13 @@ function sourcesOf(styling: PartStyling, name: string): readonly Source[] {
   return [...themeSourcesOf(styling, name), ...givenSourcesOf(styling, name)];
 }
 
+export function givenPartStyles(
+  given: Given,
+  theme: OsechiTheme,
+): Readonly<Record<string, JSX.CSSProperties>> {
+  return stylesOfParts(given, given, theme);
+}
+
 function sourceClasses(styling: PartStyling, name: string): JSX.ClassValue {
   return sourcesOf(styling, name).map(givenClass);
 }

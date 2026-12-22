@@ -187,7 +187,7 @@ test("a Box whose component is a function gives it no classes or styles when non
   expect(received).toEqual([[undefined, undefined]]);
 });
 
-test("a Box whose component is a function calls the consumer's styles and vars once each time that function reads its style", () => {
+test("a Box whose component is a function calls the consumer's styles and vars once each time that function reads its styles", () => {
   const calls = { styles: 0, vars: 0 };
   const read: unknown[] = [];
   rendered(() =>
@@ -202,7 +202,7 @@ test("a Box whose component is a function calls the consumer's styles and vars o
       },
       component: (props: object) => {
         const before = { ...calls };
-        read.push(Reflect.get(props, "style"));
+        read.push(Reflect.get(props, "styles"));
         read.push({ styles: calls.styles - before.styles, vars: calls.vars - before.vars });
         return "";
       },
@@ -210,7 +210,12 @@ test("a Box whose component is a function calls the consumer's styles and vars o
   );
 
   expect(read).toEqual([
-    { color: "red", "--a": "1" },
+    {
+      root: { color: "red", "--a": "1" },
+      label: { color: "blue" },
+      section: { margin: 0 },
+      inner: { "--b": "2" },
+    },
     { styles: 1, vars: 1 },
   ]);
 });

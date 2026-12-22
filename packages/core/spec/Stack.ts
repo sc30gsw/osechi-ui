@@ -379,6 +379,17 @@ export const stackSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Stack.layout.box-sizing",
+      says: "a width and a height count the root's own padding",
+      about: "every part",
+      fixture: stack({ w: 200, h: 100, p: 20 }),
+      assert: ({ root }) => {
+        const { width, height } = root.getBoundingClientRect();
+        expect([width, height], "the root's width and height").toEqual([200, 100]);
+      },
+      status: "holds",
+    },
+    {
       id: "Stack.vars.layout",
       says: "a variable given through vars or style lays the children out, over the prop",
       about: "prop justify",

@@ -18,6 +18,7 @@ const styles = stylex.create({
     "--stack-gap": tokens["--osechi-spacing-md"],
     "--stack-justify": "flex-start",
     alignItems: "var(--stack-align, stretch)",
+    boxSizing: "border-box",
     display: "flex",
     flexDirection: "column",
     gap: `var(--stack-gap, ${tokens["--osechi-spacing-md"]})`,

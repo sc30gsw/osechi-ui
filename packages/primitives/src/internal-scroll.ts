@@ -2,11 +2,10 @@ import { lookUp } from "#/src/internal-browser-api.ts";
 import { type BrowserCallback, createBrowserValue } from "#/src/internal-browser-value.ts";
 import type { LiveConfig } from "#/src/internal-equal.ts";
 import { watchEvents } from "#/src/internal-listener.ts";
+import { scrolledTo, type ScrollMove, type ScrollPlace } from "#/src/internal-scroll-decisions.ts";
 import type { BrowserValue } from "#/src/types.ts";
 
 export const resizeSettleMs = 300;
-
-export type ScrollMove = { from: number; to: number };
 
 type ScrollFoldOptions<S, C = undefined> = {
   loadingValue: S;
@@ -36,38 +35,37 @@ export function createScrollFold<S, C>(
   const shift = options.shift ?? ((state: S) => state);
   return createBrowserValue<S, C | undefined>(
     (deliver, keep, config) => {
-      const fold: { y: number; state: S; settling: ReturnType<typeof setTimeout> | undefined } = {
-        y: verticalScroll(),
-        state: start(verticalScroll(), config),
-        settling: undefined,
+      const y = verticalScroll();
+      const fold: { place: ScrollPlace<S>; timer: ReturnType<typeof setTimeout> | undefined } = {
+        place: { y, state: start(y, config), settling: false },
+        timer: undefined,
+      };
+      const steps = {
+        step: (state: S, move: ScrollMove) => step(state, move, config),
+        shift: (state: S, to: number) => shift(state, to, config),
       };
       const follow = () => {
-        const to = verticalScroll();
-        if (to === fold.y) return;
-        fold.state =
-          fold.settling === undefined
-            ? step(fold.state, { from: fold.y, to }, config)
-            : shift(fold.state, to, config);
-        fold.y = to;
-        deliver(fold.state);
+        fold.place = scrolledTo(fold.place, verticalScroll(), steps);
+        deliver(fold.place.state);
       };
-      deliver(fold.state);
+      deliver(fold.place.state);
       keep(watchEvents(window, ["scroll"], follow, { passive: true }));
       keep(
         watchEvents(
           window,
           ["resize"],
           () => {
-            clearTimeout(fold.settling);
-            fold.settling = setTimeout(() => {
+            clearTimeout(fold.timer);
+            fold.place = { ...fold.place, settling: true };
+            fold.timer = setTimeout(() => {
               follow();
-              fold.settling = undefined;
+              fold.place = { ...fold.place, settling: false };
             }, resizeSettleMs);
           },
           { passive: true },
         ),
       );
-      keep(() => clearTimeout(fold.settling));
+      keep(() => clearTimeout(fold.timer));
     },
     {
       loadingValue: options.loadingValue,

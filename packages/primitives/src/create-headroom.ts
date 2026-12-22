@@ -1,6 +1,14 @@
 import { access } from "#/src/internal-access.ts";
 import { mapBrowserValue } from "#/src/internal-browser-value.ts";
-import { createScrollFold, type ScrollMove } from "#/src/internal-scroll.ts";
+import { createScrollFold } from "#/src/internal-scroll.ts";
+import {
+  type Headroom,
+  headroomAfterScroll,
+  headroomAfterShift,
+  headroomAt,
+  headroomCalls,
+  type HeadroomSetup,
+} from "#/src/internal-scroll-decisions.ts";
 import type { BrowserValue, MaybeAccessor } from "#/src/types.ts";
 
 export type HeadroomOptions = {
@@ -24,52 +32,11 @@ export type HeadroomReturn = {
   scrollProgress: BrowserValue<number>;
 };
 
-type Setup = { fixedAt: number; distance: number };
-
-type Headroom = { progress: number; fixed: boolean; pinnedByDirection: boolean };
-
 const shownWhileLoading: Headroom = Object.freeze({
   progress: 1,
   fixed: true,
   pinnedByDirection: true,
 });
-
-const beforeAnyCallback = Object.freeze({ fixed: false, pinnedByDirection: false });
-
-function withinZeroAndOne(progress: number): number {
-  return Math.min(Math.max(progress, 0), 1);
-}
-
-function headroomAt(y: number, setup: Setup): Headroom {
-  const fixed = y <= setup.fixedAt;
-  return { progress: fixed ? 1 : 0, fixed, pinnedByDirection: fixed };
-}
-
-function shownBefore(state: Headroom): number {
-  return state.fixed ? 1 : state.progress;
-}
-
-function scrolledDown(state: Headroom, move: ScrollMove, setup: Setup): number {
-  return state.fixed ? move.to - setup.fixedAt : move.to - move.from;
-}
-
-function hiddenBy(scrolled: number, setup: Setup): number {
-  return setup.distance > 0 ? scrolled / setup.distance : Math.sign(scrolled);
-}
-
-function afterScroll(state: Headroom, move: ScrollMove, setup: Setup): Headroom {
-  const fixed = move.to <= setup.fixedAt;
-  const hidden = hiddenBy(scrolledDown(state, move, setup), setup);
-  return {
-    progress: fixed ? 1 : withinZeroAndOne(shownBefore(state) - hidden),
-    fixed,
-    pinnedByDirection: fixed || move.to < move.from,
-  };
-}
-
-function afterShift(state: Headroom, y: number, setup: Setup): Headroom {
-  return y <= setup.fixedAt ? headroomAt(y, setup) : { ...state, fixed: false };
-}
 
 /**
  * The state of a header that hides as the page scrolls down and comes back as it scrolls up.
@@ -99,18 +66,15 @@ function afterShift(state: Headroom, y: number, setup: Setup): Headroom {
  * ```
  */
 export function createHeadroom(options?: HeadroomOptions): HeadroomReturn {
-  const state = createScrollFold<Headroom, Setup>(headroomAt, afterScroll, {
+  const state = createScrollFold<Headroom, HeadroomSetup>(headroomAt, headroomAfterScroll, {
     loadingValue: shownWhileLoading,
-    shift: afterShift,
+    shift: headroomAfterShift,
     config: () => ({
       fixedAt: access(options?.fixedAt ?? 0),
       distance: access(options?.scrollDistance ?? 100),
     }),
     onChange: (current, previous) => {
-      const before = previous ?? beforeAnyCallback;
-      if (current.pinnedByDirection && !before.pinnedByDirection) options?.onPin?.();
-      if (!current.pinnedByDirection && before.pinnedByDirection) options?.onRelease?.();
-      if (current.fixed && !before.fixed) options?.onFix?.();
+      for (const name of headroomCalls(current, previous)) options?.[name]?.();
     },
   });
   return {

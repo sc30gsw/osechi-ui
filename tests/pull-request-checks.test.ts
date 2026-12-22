@@ -1259,6 +1259,7 @@ describe("a docs commit changes no code", () => {
     ["packages/core/README.md", "a", undefined],
     [".agents/rules/a-rule.md", undefined, "a"],
     [".agents/skills/verify-x/SKILL.md", "a", "b"],
+    [".claude/skills/README.md", "a", "b"],
     ["scripts/migration/apps/playground/tests/a.json", "[]", "[{}]"],
     ["src/a.ts", "/** One. */\nconst a = 1;", "/** The\n * first. */\nconst a = 1;"],
     ["src/a.ts", "/** One. */\nconst a = 1;", "const a = 1;"],

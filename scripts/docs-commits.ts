@@ -42,13 +42,13 @@ const grammars: ReadonlyMap<string, ".ts" | ".tsx"> = new Map([
 ]);
 
 function isDocumentation({ path, before, after }: FileChange): boolean {
-  if (matchesGlob(path, skillLinks)) {
-    return [before, after].every((state) => state === undefined || state.mode === symbolicLink);
-  }
-  return (
+  const isDocumentationFile =
     documentationFiles.some((pattern) => matchesGlob(path, pattern)) &&
-    !path.split("/").includes(fixtures)
-  );
+    !path.split("/").includes(fixtures);
+  const isSkillLink =
+    matchesGlob(path, skillLinks) &&
+    [before, after].every((state) => state === undefined || state.mode === symbolicLink);
+  return isDocumentationFile || isSkillLink;
 }
 
 function withoutComments(source: ts.SourceFile): string {
@@ -135,7 +135,7 @@ export function docsCommitsChangingCode(commits: readonly ComparedCommit[]): str
       return code.length === 0
         ? []
         : [
-            `${sha.slice(0, 7)} "${subject}" is a docs commit that changes code in ${code.join(", ")}. A docs commit changes only documentationFiles in scripts/docs-commits.ts, skill links, and comments in script files (${[...grammars.keys()].join(", ")}). A file of any other kind is code, its comments included, and so is a script file added, deleted or changed in mode. Commit the code on its own, under the type that says what it changes, with what that type asks for: a fix brings the test that fails without it.`,
+            `${sha.slice(0, 7)} "${subject}" is a docs commit that changes code in ${code.join(", ")}. A docs commit changes only documentationFiles in scripts/docs-commits.ts outside a ${fixtures} folder, skill links, and comments in script files (${[...grammars.keys()].join(", ")}). A file of any other kind is code, its comments included, and so is a script file added, deleted or changed in mode. Commit the code on its own, under the type that says what it changes, with what that type asks for: a fix brings the test that fails without it.`,
           ];
     });
 }

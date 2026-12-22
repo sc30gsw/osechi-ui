@@ -155,7 +155,7 @@ test(
 );
 
 test(
-  "the refusal of a docs commit says that a comment outside a script file is code, and gives the way out of an amend that takes the code out",
+  "the refusal of a docs commit says that a comment outside a script file and Markdown in a fixtures folder are code, and gives the way out of an amend that takes the code out",
   { tags: ["rule:commit-docs-changes-no-code"] },
   () => {
     const { repository, git, runHookGit } = scratchHookRepository();
@@ -163,6 +163,8 @@ test(
       writeFileSync(join(repository, file), text);
       git(["add", file]);
     };
+    mkdirSync(join(repository, "fixtures"));
+    write("fixtures/a.md", "a\n");
     write("a.yml", "a: 1\n");
     write("a.ts", "f();\n");
     write("a.md", "a\n");
@@ -173,6 +175,12 @@ test(
     expect(commented.status).toBe(1);
     expect(commented.stderr).toContain(
       "comments in script files (.ts, .mjs, .tsx). A file of any other kind is code, its comments included, and so is a script file added, deleted or changed in mode.",
+    );
+    git(["reset", "-q", "--hard"]);
+
+    write("fixtures/a.md", "b\n");
+    expect(runHookGit(["commit", "-q", "-m", "docs: explain a"]).stderr).toContain(
+      "changes code in fixtures/a.md. A docs commit changes only documentationFiles in scripts/docs-commits.ts outside a fixtures folder,",
     );
     git(["reset", "-q", "--hard"]);
 

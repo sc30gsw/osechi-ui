@@ -1,5 +1,5 @@
 import { merge, omit } from "solid-js";
-import { isServer, type JSX } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import { type BoxMod, boxAttributes, isRecord } from "#/src/box-mod.ts";
 import {
   type ColorOption,
@@ -43,7 +43,6 @@ import {
   classesOf,
   inOrder,
   mergedStyle,
-  objectStyleOf,
   type Style,
   styleOf,
   withConsumerStyle,
@@ -69,12 +68,7 @@ export {
   markChevronFill,
   withProps,
 } from "#/src/defaults.ts";
-export type {
-  ControlledProps,
-  ElementProps,
-  ObjectStyled,
-  PolymorphicProps,
-} from "#/src/part-props.ts";
+export type { ControlledProps, ElementProps, PolymorphicProps } from "#/src/part-props.ts";
 export type { CompiledPart } from "#/src/part-sources.ts";
 
 export const rootPart = "root";
@@ -125,7 +119,6 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly queries?: () => ContainerQueries | undefined;
   readonly report?: (used: () => readonly Used[]) => void;
   readonly carried?: CarriedStyling;
-  readonly sdkWritesStyle?: boolean;
   readonly hiddenByStyle?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
   readonly attributesOf?: {
@@ -378,16 +371,13 @@ export function createParts(
         ];
       },
       get style() {
-        const style = styleOf(props.style, theme());
         const given = withConsumerStyle(
           inOrder([
             options?.keptStyle?.() ?? {},
             ...resolvers.map(({ resolved }) => resolved().properties),
             partStyle(styling, rootPart),
           ]),
-          options?.sdkWritesStyle && (style !== undefined || !isServer)
-            ? objectStyleOf(style)
-            : style,
+          styleOf(props.style, theme()),
         );
         return options?.hiddenByStyle?.() ? displayedNone(given) : given;
       },

@@ -10,7 +10,6 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
-  type ObjectStyled,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -70,7 +69,7 @@ export type CollapseProps = ElementProps<
     onTransitionStart?: () => void;
     /** Called once the change has finished, after its transition. A change interrupted by another reports no end. */
     onTransitionEnd?: () => void;
-  } & ObjectStyled
+  }
 >;
 
 const defaults = defaultsOf<CollapseProps>(collapseVariables)({
@@ -132,20 +131,19 @@ export function Collapse(rawProps: CollapseProps) {
         "keepMountedMode",
         "onTransitionStart",
         "onTransitionEnd",
-        "style",
         "children",
       ],
       mod: () => ({
         orientation: props.orientation,
         "fixed-opacity": props.animateOpacity === false,
       }),
-      sdkWritesStyle: true,
       hiddenByStyle: () =>
         props.keepMounted && props.keepMountedMode === "display-none" && !present(),
     }),
     {
       root: {
         slot: "panel",
+        measures: ["--collapsible-panel-height", "--collapsible-panel-width"],
         own: { ref: (element: HTMLElement) => (panel = element) },
         props: () => ({ keepMounted: true }),
       },

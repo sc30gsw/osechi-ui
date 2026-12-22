@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import {
@@ -32,7 +32,7 @@ const duration = 300;
 const contentSize = 120;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-type Style = Library.CollapseProps["style"] | string | readonly (object | string)[];
+type Style = Library.CollapseProps["style"];
 
 const styles: [name: string, style: Style][] = [
   ["a string", "color: rgb(1, 2, 3)"],
@@ -61,7 +61,7 @@ test.each(styles)(
         expanded={shown()}
         transitionDuration={duration}
         transitionTimingFunction="linear"
-        style={style as never}
+        style={style}
       >
         <div style={{ height: `${contentSize}px` }}>Content</div>
       </Collapse>
@@ -85,7 +85,7 @@ test.each(styles)(
       <Accordion transitionDuration={duration}>
         <Accordion.Item value="a">
           <Accordion.Control>A</Accordion.Control>
-          <Accordion.Panel style={style as never}>
+          <Accordion.Panel style={style}>
             <div style={{ height: `${contentSize}px` }}>Content</div>
           </Accordion.Panel>
         </Accordion.Item>
@@ -108,7 +108,7 @@ test("a Collapse keeps the measured height when its string style changes partway
   const [shown, setShown] = createSignal(false);
   const [color, setColor] = createSignal("rgb(1, 2, 3)");
   using page = mounted(() => (
-    <Collapse expanded={shown()} transitionDuration={duration} style={`color: ${color()}` as never}>
+    <Collapse expanded={shown()} transitionDuration={duration} style={`color: ${color()}`}>
       <div style={{ height: `${contentSize}px` }}>Content</div>
     </Collapse>
   ));
@@ -131,7 +131,7 @@ test("a Tabs.Indicator keeps the measured tab size when its string style changes
       <Tabs.List>
         <Tabs.Tab value="a">A</Tabs.Tab>
         <Tabs.Tab value="b">B</Tabs.Tab>
-        <Tabs.Indicator data-indicator="" style={`color: ${color()}` as never} />
+        <Tabs.Indicator data-indicator="" style={`color: ${color()}`} />
       </Tabs.List>
     </Tabs>
   ));
@@ -146,23 +146,145 @@ test("a Tabs.Indicator keeps the measured tab size when its string style changes
   }).toEqual({ measure: measured, color: "rgb(4, 5, 6)" });
 });
 
-test("a Collapse whose string style changes a shorthand resets the longhand the string gives after it, as an object style does", () => {
-  const [wide, setWide] = createSignal(false);
-  const padding = () => `${wide() ? 20 : 4}px`;
-  using page = mounted(() => (
-    <>
-      <Collapse expanded style={`padding: ${padding()}; padding-left: 10px` as never}>
-        x
+type Given = Library.CollapseProps["style"];
+
+const measuredRoots: [name: string, measure: string, view: (style: () => Given) => unknown][] = [
+  [
+    "Collapse",
+    "--collapsible-panel-height",
+    (style) => (
+      <Collapse expanded data-root="" style={style()}>
+        Content
       </Collapse>
-      <Collapse expanded style={{ padding: padding(), "padding-left": "10px" }}>
-        x
-      </Collapse>
-    </>
-  ));
-  setWide(true);
-  flush();
-  const [string, object] = [...page.host.children].map(
-    (root) => getComputedStyle(root).paddingLeft,
-  );
-  expect({ string, object }).toEqual({ string: "20px", object: "20px" });
-});
+    ),
+  ],
+  [
+    "Accordion.Panel",
+    "--accordion-panel-height",
+    (style) => (
+      <Accordion defaultValue="a">
+        <Accordion.Item value="a">
+          <Accordion.Control>A</Accordion.Control>
+          <Accordion.Panel data-root="" style={style()}>
+            Content
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+  ],
+  [
+    "Tabs.Indicator",
+    "--active-tab-width",
+    (style) => (
+      <Tabs defaultValue="a">
+        <Tabs.List>
+          <Tabs.Tab value="a">A</Tabs.Tab>
+          <Tabs.Indicator data-root="" style={style()} />
+        </Tabs.List>
+      </Tabs>
+    ),
+  ],
+];
+
+const rootIn = (host: HTMLElement) => host.querySelector<HTMLElement>("[data-root]") as HTMLElement;
+
+test.each(measuredRoots)(
+  "a string style on %s that repeats a property keeps the value the engine takes, as a plain element does",
+  { tags: ["rule:measured-size-survives-style"] },
+  (_, _measure, view) => {
+    const style = "width: 40px; width: -not-a-width; color: rgb(1, 2, 3) !important";
+    using page = mounted(() => view(() => style));
+    const { width, color } = rootIn(page.host).style;
+    expect({
+      width,
+      color,
+      priority: rootIn(page.host).style.getPropertyPriority("color"),
+    }).toEqual({ width: "40px", color: "rgb(1, 2, 3)", priority: "important" });
+  },
+);
+
+test.each(measuredRoots)(
+  "a string style on %s whose shorthand changes keeps the longhand written after it",
+  (_, _measure, view) => {
+    const [wide, setWide] = createSignal(false);
+    using page = mounted(() => view(() => `padding: ${wide() ? 20 : 4}px; padding-left: 10px`));
+    setWide(true);
+    flush();
+    const { paddingTop, paddingLeft } = getComputedStyle(rootIn(page.host));
+    expect({ paddingTop, paddingLeft }).toEqual({ paddingTop: "20px", paddingLeft: "10px" });
+  },
+);
+
+test.each(measuredRoots)(
+  "%s keeps its measured size when its style goes from a string to an object, to none and back",
+  { tags: ["rule:measured-size-survives-style"] },
+  async (_, measure, view) => {
+    const [style, setStyle] = createSignal<Given>("color: rgb(1, 2, 3)");
+    using page = mounted(() => view(style));
+    const root = rootIn(page.host);
+    const measured = () => root.style.getPropertyValue(measure);
+    await expect.poll(measured).not.toBe("");
+    const before = measured();
+    for (const [next, color] of [
+      [{ color: "rgb(4, 5, 6)" }, "rgb(4, 5, 6)"],
+      [undefined, ""],
+      ["color: rgb(7, 8, 9)", "rgb(7, 8, 9)"],
+      [undefined, ""],
+    ] as const) {
+      setStyle(() => next);
+      flush();
+      expect({ measured: measured(), color: root.style.color }).toEqual({
+        measured: before,
+        color,
+      });
+    }
+  },
+);
+
+test(
+  "a string style held back by a pending read while a Collapse expands leaves it as tall as its content once the read answers",
+  { tags: ["rule:measured-size-survives-style"] },
+  async () => {
+    const [shown, setShown] = createSignal(false);
+    const [query, setQuery] = createSignal(0);
+    let answer = () => {};
+    const Answer = () => {
+      const answered = createMemo(async () => {
+        const asked = query();
+        if (asked > 0) await new Promise<void>((resolve) => (answer = resolve));
+        return asked;
+      });
+      return <p>{answered()}</p>;
+    };
+    using page = mounted(() => (
+      <Loading fallback="Loading">
+        <Collapse
+          data-root=""
+          expanded={shown()}
+          transitionDuration={duration}
+          style={`color: rgb(${query()}, 2, 3)`}
+        >
+          <div data-content="" style={{ height: `${contentSize}px` }}>
+            Content
+          </div>
+        </Collapse>
+        <Answer />
+      </Loading>
+    ));
+    await expect.poll(() => page.host.querySelector("p")?.textContent).toBe("0");
+    const root = rootIn(page.host);
+    const measured = () => root.style.getPropertyValue("--collapsible-panel-height");
+    setShown(true);
+    flush();
+    await expect.poll(measured).toBe(`${contentSize}px`);
+    setQuery(1);
+    flush();
+    expect(root.style.color, "held back").toBe("rgb(0, 2, 3)");
+    await expect.poll(measured).toBe("auto");
+    answer();
+    await expect.poll(() => root.style.color).toBe("rgb(1, 2, 3)");
+    const content = page.host.querySelector<HTMLElement>("[data-content]") as HTMLElement;
+    content.style.height = `${contentSize * 2}px`;
+    expect(getComputedStyle(root).height).toBe(`${contentSize * 2}px`);
+  },
+);

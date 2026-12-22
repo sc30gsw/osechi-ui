@@ -1,38 +1,15 @@
-export type TrapSignal<T> = { readonly activated: T } | { readonly released: T };
-
-export function newerAfter<T>(
-  newer: ReadonlySet<T>,
-  own: T,
-  signal: TrapSignal<T>,
-): ReadonlySet<T> {
-  if ("released" in signal) {
-    if (!newer.has(signal.released)) return newer;
-    const kept = new Set(newer);
-    kept.delete(signal.released);
-    return kept;
-  }
-  return signal.activated === own || newer.has(signal.activated)
-    ? newer
-    : new Set(newer).add(signal.activated);
+export function holdsTab<T>(own: T, trapsAroundFocus: readonly T[]): boolean {
+  return trapsAroundFocus.at(-1) === own;
 }
 
-export function guards(newer: ReadonlySet<unknown>): boolean {
-  return newer.size === 0;
-}
-
-export type FocusSide = "inside" | "before" | "after";
-
-type Landing = {
-  readonly guards: boolean;
-  readonly side: FocusSide;
-  readonly fromOutsideThePage: boolean;
-};
-
-type Edge = "first" | "last";
-
-export function bringBackEdge(landing: Landing): Edge | undefined {
-  if (!landing.guards || landing.side === "inside") return undefined;
-  return landing.side === "before" && !landing.fromOutsideThePage ? "last" : "first";
+export function tabTargets<T>(
+  order: readonly T[],
+  from: T,
+  isPast: (stop: T) => boolean,
+): readonly T[] {
+  const held = order.indexOf(from);
+  const start = held === -1 ? Math.max(order.findIndex(isPast), 0) : held + 1;
+  return [...order.slice(start), ...order.slice(0, start)].filter((stop) => stop !== from);
 }
 
 export function firstTaking<T>(

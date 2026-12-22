@@ -1,18 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { firstTaking, newerAfter, returnsFocus } from "#/src/internal-focus-decisions.ts";
-
-test("a trap tells its own activation from another's by the token's identity, and leaves the set it has as it is when nothing changes", () => {
-  const own = Symbol("own");
-  const other = Symbol("own");
-  const none: ReadonlySet<symbol> = new Set();
-  const heard = newerAfter(none, own, { activated: other });
-
-  expect(newerAfter(none, own, { activated: own })).toBe(none);
-  expect([...heard]).toEqual([other]);
-  expect(newerAfter(heard, own, { activated: other })).toBe(heard);
-  expect(newerAfter(heard, own, { released: Symbol("own") })).toBe(heard);
-  expect(newerAfter(heard, own, { released: other }).size).toBe(0);
-});
+import { firstTaking, returnsFocus } from "#/src/internal-focus-decisions.ts";
 
 test("firstTaking tries the candidates in order and none after the first that takes", () => {
   const tried: string[] = [];

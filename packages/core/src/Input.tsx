@@ -7,6 +7,7 @@ import {
   inputFieldKeys,
   type InputFieldProps,
 } from "#/src/input-field-props.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
@@ -96,13 +97,13 @@ const styles = stylex.create({
       ":disabled": statuses.disabledOpacity,
       "[data-disabled]": statuses.disabledOpacity,
     },
-    outlineColor: primaryColors["6"],
-    outlineOffset: 0,
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.flush,
     outlineStyle: {
       default: "none",
       ":focus-visible": "solid",
     },
-    outlineWidth: statuses.focusRingWidth,
+    outlineWidth: focusRing.width,
     paddingBlock: 0,
     paddingInlineEnd: {
       default: "0.75rem",

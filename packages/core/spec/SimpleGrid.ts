@@ -1,7 +1,14 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  breakpointPixels,
+  computed,
+  fixture,
+  hidden,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
 const reference = {
   props: ["cols", "spacing", "verticalSpacing", "type", "minColWidth", "autoFlow", "autoRows"],
@@ -30,11 +37,7 @@ const grid = (props: Props) => unbuilt("SimpleGrid", props, cells);
 const inBox = (width: number, props: Props, children = sixCells) =>
   fixture("Box", { w: width }, [unbuilt("SimpleGrid", props, children)]);
 
-const breakpointPixels = { xs: 576, sm: 768, md: 992, lg: 1200, xl: 1408 } as const;
-
 const steps = ["xs", "sm", "md", "lg", "xl"] as const;
-
-const hidden = (root: HTMLElement) => getComputedStyle(root).display === "none";
 
 function columnsOf(root: HTMLElement): number {
   return computed(root, "grid-template-columns").split(" ").length;
@@ -197,34 +200,7 @@ export const simpleGridSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
-    {
-      id: "SimpleGrid.style-props.root",
-      says: 'with type="container", a style prop of each group (margin, padding, colour, font, size, border, position) sets its property on the root, display included',
-      about: "every part",
-      fixture: grid({ type: "container" }),
-      assert: ({ root, update }) => {
-        const props = [
-          ["m", 1, "margin-top", "1px"],
-          ["p", 2, "padding-top", "2px"],
-          ["c", salmon, "color", salmon],
-          ["bg", olive, "background-color", olive],
-          ["opacity", 0.5, "opacity", "0.5"],
-          ["ff", "Georgia, serif", "font-family", "Georgia, serif"],
-          ["fz", 20, "font-size", "20px"],
-          ["w", 100, "width", "100px"],
-          ["h", 50, "height", "50px"],
-          ["bd", `3px solid ${salmon}`, "border-top-width", "3px"],
-          ["pos", "relative", "position", "relative"],
-          ["display", "block", "display", "block"],
-        ] as const;
-        for (const [prop, value, property, expected] of props) {
-          update({ [prop]: value });
-          expect(computed(root, property), prop).toBe(expected);
-          update({ [prop]: undefined });
-        }
-      },
-      status: "holds",
-    },
+    ...stylePropEntries<typeof reference>("SimpleGrid", grid({ type: "container" })),
     {
       id: "SimpleGrid.mod.forms",
       says: "mod given a string writes that data attribute, and given a record writes each key with a value as one, on the root",

@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
-import { fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { breakpointPixels, fixture, hidden, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Reference } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
 const reference = {
   props: ["w", "h", "miw", "mih"],
@@ -16,10 +16,6 @@ type SpaceEntry = FunctionEntry<typeof reference>;
 const content = "Content";
 
 const { salmon, olive } = testColours;
-
-const breakpointPixels = { sm: 768, md: 992 } as const;
-
-const hidden = (root: HTMLElement) => getComputedStyle(root).display === "none";
 
 const sizeOf = (root: HTMLElement) => {
   const style = getComputedStyle(root);
@@ -39,126 +35,6 @@ const spaceIn = (container: HTMLElement): HTMLElement => {
   if (found === null) throw new Error("the fixture renders no Space");
   return found;
 };
-
-type StyleProp = readonly [
-  prop: string,
-  value: string | number,
-  property: string,
-  computed: string,
-];
-
-const stylePropGroups: readonly (readonly [area: string, props: readonly StyleProp[]])[] = [
-  [
-    "margins",
-    [
-      ["m", 1, "margin-top", "1px"],
-      ["mx", 2, "margin-left", "2px"],
-      ["my", 3, "margin-bottom", "3px"],
-      ["mt", 4, "margin-top", "4px"],
-      ["mb", 5, "margin-bottom", "5px"],
-      ["mr", 6, "margin-right", "6px"],
-      ["ml", 7, "margin-left", "7px"],
-      ["ms", 8, "margin-left", "8px"],
-      ["me", 9, "margin-right", "9px"],
-      ["mis", 10, "margin-left", "10px"],
-      ["mie", 11, "margin-right", "11px"],
-    ],
-  ],
-  [
-    "paddings",
-    [
-      ["p", 1, "padding-top", "1px"],
-      ["px", 2, "padding-left", "2px"],
-      ["py", 3, "padding-bottom", "3px"],
-      ["pt", 4, "padding-top", "4px"],
-      ["pb", 5, "padding-bottom", "5px"],
-      ["pr", 6, "padding-right", "6px"],
-      ["pl", 7, "padding-left", "7px"],
-      ["ps", 8, "padding-left", "8px"],
-      ["pe", 9, "padding-right", "9px"],
-      ["pis", 10, "padding-left", "10px"],
-      ["pie", 11, "padding-right", "11px"],
-    ],
-  ],
-  [
-    "colors",
-    [
-      ["c", salmon, "color", salmon],
-      ["bg", olive, "background-color", olive],
-      ["opacity", 0.5, "opacity", "0.5"],
-    ],
-  ],
-  [
-    "fonts",
-    [
-      ["ff", "Georgia, serif", "font-family", "Georgia, serif"],
-      ["fz", 13, "font-size", "13px"],
-      ["fw", 700, "font-weight", "700"],
-      ["lts", 3, "letter-spacing", "3px"],
-      ["ta", "center", "text-align", "center"],
-      ["lh", "21px", "line-height", "21px"],
-      ["fs", "italic", "font-style", "italic"],
-      ["tt", "uppercase", "text-transform", "uppercase"],
-      ["td", "underline", "text-decoration-line", "underline"],
-    ],
-  ],
-  [
-    "sizes",
-    [
-      ["w", 11, "width", "11px"],
-      ["miw", 12, "min-width", "12px"],
-      ["maw", 13, "max-width", "13px"],
-      ["h", 14, "height", "14px"],
-      ["mih", 15, "min-height", "15px"],
-      ["mah", 16, "max-height", "16px"],
-    ],
-  ],
-  [
-    "borders-and-background",
-    [
-      ["bd", `2px solid ${salmon}`, "border-top-width", "2px"],
-      ["bdrs", 7, "border-top-left-radius", "7px"],
-      ["bgsz", "10px 20px", "background-size", "10px 20px"],
-      ["bgp", "30px 40px", "background-position", "30px 40px"],
-      ["bgr", "no-repeat", "background-repeat", "no-repeat"],
-      ["bga", "fixed", "background-attachment", "fixed"],
-    ],
-  ],
-  [
-    "position",
-    [
-      ["pos", "relative", "position", "relative"],
-      ["top", 1, "top", "1px"],
-      ["left", 2, "left", "2px"],
-      ["bottom", 3, "bottom", "3px"],
-      ["right", 4, "right", "4px"],
-      ["inset", 5, "top", "5px"],
-      ["display", "flex", "display", "flex"],
-      ["flex", "1 1 7px", "flex-basis", "7px"],
-    ],
-  ],
-];
-
-function stylePropEntry(area: string, props: readonly StyleProp[]): SpaceEntry {
-  return {
-    id: `Space.style-props.${area}`,
-    says: `the style props ${props.map(([prop]) => prop).join(", ")} each set their property on the root, which takes back its value when the prop is taken away`,
-    about: "every part",
-    fixture: unbuilt("Space", {}),
-    assert: ({ root, update }) => {
-      for (const [prop, value, property, computed] of props) {
-        const baseline = getComputedStyle(root).getPropertyValue(property);
-        update({ [prop]: value });
-        expect(getComputedStyle(root).getPropertyValue(property), prop).toBe(computed);
-        update({ [prop]: undefined });
-        expect(getComputedStyle(root).getPropertyValue(property), `${prop} taken away`).toBe(
-          baseline,
-        );
-      }
-    },
-    status: "holds",
-  };
-}
 
 export const spaceSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -309,7 +185,7 @@ export const spaceSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
-    ...stylePropGroups.map(([area, props]) => stylePropEntry(area, props)),
+    ...stylePropEntries<typeof reference>("Space", unbuilt("Space", {})),
     {
       id: "Space.mod.string",
       says: 'mod="test" writes data-test on the root',

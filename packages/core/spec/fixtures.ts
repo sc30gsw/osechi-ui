@@ -203,4 +203,30 @@ export function computedAs(property: string, value: string): string {
   return found;
 }
 
+export const breakpointPixels = { xs: 576, sm: 768, md: 992, lg: 1200, xl: 1408 } as const;
+
+export function hidden(element: HTMLElement): boolean {
+  return computed(element, "display") === "none";
+}
+
+function classNames(value: unknown): string[] {
+  if (typeof value === "string") return value.split(/\s+/).filter(Boolean);
+  if (Array.isArray(value)) return value.flatMap(classNames);
+  if (typeof value === "object" && value !== null) {
+    return Object.entries(value).flatMap(([name, on]) => (on === true ? [name] : []));
+  }
+  return [];
+}
+
+export function elementRoot(tag: "article" | "button") {
+  return ({ class: given, ...props }: Props): HTMLElement => {
+    const element = document.createElement(tag);
+    element.classList.add(...classNames(given));
+    for (const [name, value] of Object.entries(props)) {
+      if (typeof value === "string") element.setAttribute(name, value);
+    }
+    return element;
+  };
+}
+
 export { drawnUntil } from "#/drawn-until.ts";

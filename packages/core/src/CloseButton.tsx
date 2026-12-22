@@ -4,6 +4,7 @@ import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { closeButtonVariables } from "#/src/CloseButton.variables.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
@@ -15,7 +16,6 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
@@ -67,13 +67,13 @@ const styles = stylex.create({
       ":disabled": statuses.disabledOpacity,
       "[data-disabled]": statuses.disabledOpacity,
     },
-    outlineColor: primaryColors["6"],
-    outlineOffset: "0.125rem",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
     outlineStyle: {
       default: "none",
       ":focus-visible": "solid",
     },
-    outlineWidth: statuses.focusRingWidth,
+    outlineWidth: focusRing.width,
     padding: 0,
     pointerEvents: {
       default: null,

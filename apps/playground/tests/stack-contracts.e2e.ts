@@ -54,7 +54,7 @@ describe("a Stack in the Stack section", () => {
     expect(byVariables.fromBottom).toBe(0);
   });
 
-  test('takes gap="24" as 24 pixels', async ({ browser, hydrated }) => {
+  test("takes a string gap of 24 as 24 pixels", async ({ browser, hydrated }) => {
     await focusOn(browser, stackSectionId, component);
     const page = playwrightPage(hydrated);
 

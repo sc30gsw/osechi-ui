@@ -12,7 +12,7 @@ export function ContainerSection() {
       <Container size="xs" bg="surface">
         <p>Inside the extra small container</p>
       </Container>
-      <Container fluid bg="surface">
+      <Container fluid size="xs" bg="surface">
         <p>Inside the fluid container</p>
       </Container>
       <Container strategy="grid" size="xs" bg="surface">

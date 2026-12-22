@@ -115,8 +115,11 @@ const gridChildren = [
   ]),
 ];
 
-const byTestId = (container: HTMLElement, id: string) =>
-  container.querySelector<HTMLElement>(`[data-testid="${id}"]`) ?? container;
+const byTestId = (container: HTMLElement, id: string) => {
+  const found = container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  if (found === null) throw new Error(`no element has data-testid="${id}"`);
+  return found;
+};
 
 const shared = sharedSuite({
   component: "Container",
@@ -204,8 +207,14 @@ export const containerSpec: FunctionSpec<typeof reference> = {
         "Container",
         {
           style: [
-            (theme: unknown) => ({ color: olive, "border-top-color": theme ? olive : "" }),
-            () => ({ color: salmon }),
+            (theme: unknown) => ({
+              color: olive,
+              "border-top-color": theme === undefined ? "" : olive,
+            }),
+            (theme: unknown) => ({
+              color: salmon,
+              "background-color": theme === undefined ? "" : salmon,
+            }),
           ],
         },
         content,
@@ -213,6 +222,9 @@ export const containerSpec: FunctionSpec<typeof reference> = {
       assert: ({ root }) => {
         expect(computed(root, "border-top-color"), "the first function, given the theme").toBe(
           olive,
+        );
+        expect(computed(root, "background-color"), "the second function, given the theme").toBe(
+          salmon,
         );
         expect(computed(root, "color"), "the later function").toBe(salmon);
       },
@@ -350,12 +362,12 @@ export const containerSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Container.size.default",
-      says: "with no size the root's max-width is the md step and --container-size names it",
+      says: "with no size the root's max-width is the md step and --container-size holds it, 60rem",
       about: "variable --container-size",
       fixture: fixture("Container", {}, content),
       assert: ({ root }) => {
         expect(computed(root, "max-width"), "max-width").toBe(pixels(60));
-        expect(computed(root, "--container-size"), "--container-size").not.toBe("");
+        expect(computed(root, "--container-size"), "--container-size").toBe("60rem");
       },
       status: "holds",
     },
@@ -374,11 +386,12 @@ export const containerSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Container.size.number",
-      says: "size given a number of pixels makes it the root's max-width, written in rem",
+      says: "size given a number of pixels makes it the root's max-width, written in rem in --container-size",
       about: "prop size",
       fixture: fixture("Container", { size: 200 }, content),
       assert: ({ root }) => {
         expect(computed(root, "max-width"), "max-width").toBe("200px");
+        expect(computed(root, "--container-size"), "--container-size").toBe("12.5rem");
       },
       status: "holds",
     },
@@ -480,6 +493,20 @@ export const containerSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Container.strategy.grid-cap",
+      says: 'under strategy="grid" a size wider than the root leaves the middle column as wide as the root, so nothing overflows',
+      about: "prop strategy",
+      fixture: fixture("Container", { strategy: "grid", size: 600 }, gridChildren),
+      assert: ({ root, container }) => {
+        const { width } = root.getBoundingClientRect();
+        expect(width, "a root narrower than size").toBeLessThan(600);
+        expect(byTestId(container, "plain").getBoundingClientRect().width, "middle column").toBe(
+          width,
+        );
+      },
+      status: "holds",
+    },
+    {
       id: "Container.strategy.breakout",
       says: 'under strategy="grid" a child with data-breakout spans every column, and a child of it with data-container is centred at size',
       about: "prop strategy",
@@ -498,13 +525,15 @@ export const containerSpec: FunctionSpec<typeof reference> = {
       id: "Container.unstyled.drops-look",
       says: "unstyled drops the root's max-width, padding, auto margins and grid, and keeps data-strategy",
       about: "prop unstyled",
-      fixture: fixture("Container", { unstyled: true, strategy: "grid", size: 200 }, content),
-      assert: ({ root }) => {
-        expect(root.getAttribute("data-strategy"), "data-strategy").toBe("grid");
-        expect(computed(root, "display"), "display").toBe("block");
+      fixture: fixture("Container", { unstyled: true, size: 200, w: 200 }, content),
+      assert: ({ root, update }) => {
+        expect(root.getAttribute("data-strategy"), "data-strategy").toBe("block");
         expect(computed(root, "max-width"), "max-width").toBe("none");
         expect(inlineSides(root, "padding"), "padding").toEqual(["0px", "0px"]);
         expect(inlineSides(root, "margin"), "margin").toEqual(["0px", "0px"]);
+        update({ strategy: "grid" });
+        expect(root.getAttribute("data-strategy"), "data-strategy").toBe("grid");
+        expect(computed(root, "display"), "display").toBe("block");
       },
       status: "holds",
     },

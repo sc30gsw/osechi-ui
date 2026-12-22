@@ -1,24 +1,29 @@
 ---
 name: verify-formal-validation-timing
-description: Model-checks with TLC, on a hand-written TLA+ model, a form's validation timing, with a debounce or none, results that arrive in any order, and a submit whose handler runs only for a valid current result, and replays every step of the model's state graph against the kernel in packages/form/src/internal-timing.ts that createForm and createField call. Use when a change edits packages/form/src/internal-timing.ts, createForm, createField, formal/validation-timing, tests/formal-differential.test.ts or tests/support/formal-successors.ts.
+description: Model-checks with TLC, on a hand-written TLA+ model, a form's validation timing, with a debounce or none, results that arrive in any order, and a submit whose handler runs only for a valid current result, and on a second model the validations in flight across a list change, and replays every step of each model's state graph against the kernels in packages/form/src/internal-timing.ts and internal-lists.ts that createForm and createField call. Use when a change edits packages/form/src/internal-timing.ts, packages/form/src/internal-lists.ts, createForm, createField, formal/validation-timing, formal/validation-moves, tests/formal-differential.test.ts, tests/formal-moves-differential.test.ts, tests/support/formal-successors.ts or tests/support/formal-moves-successors.ts.
 ---
 
 # Verify formal validation timing
 
 ## The promise
 
-A form or a field holds only its newest validation. A result that a newer run or a reset superseded writes nothing. A submit's handler runs only when its validation is valid and still current. `submitting` stays true while any submit is in flight.
+A form or a field holds only its newest validation. A result that a newer run or a reset superseded writes nothing. A submit's handler runs only when its validation is valid and still current. `submitting` stays true while any submit is in flight. A list change moves what is in flight with its rows, so a result writes only on a row it judged.
 
 `formal/validation-timing/ValidationTiming.tla` is the hand-written TLA+ specification of that timing for a form validation, a field validation and a submit, started up to three times, with and without a debounce. TLC checks every rule of `ValidationTiming.cfg` over 3027 states, among them that a stale result never writes. The model restates the kernel in `packages/form/src/internal-timing.ts`, which `createForm` and `createField` call for each start, settle, debounce, reset and submit. `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
+
+`formal/validation-moves/ValidationMoves.tla` specifies what `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` do to a form validation, a field validation and a debounced one that are in flight. TLC checks every rule of `ValidationMoves.cfg` over 25399 states: two rows that become at most three by two list changes, and two runs, or one of each already spent. `tests/formal-moves-differential.test.ts` ties it to `internal-timing.ts` and `internal-lists.ts` the same way.
 
 ## Covered code
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/form/src/internal-timing.ts`: `idleTiming`, `timingAfter` | The kernel `createForm` and `createField` call for each start, settle, wait, fire, reset and submit. |
+| `packages/form/src/internal-timing.ts`: `idleTiming`, `timingAfter` | The kernel `createForm` and `createField` call for each start, settle, wait, fire, move, reset and submit. |
+| `packages/form/src/internal-lists.ts`: `followRows`, `followedKeys`, `moveListKeys`, `changeListAt`, `slotsAfter` | Where a list change sends each value, each settled error and each path in flight. |
 | `packages/form/src/create-form.ts`: `createForm`, `packages/form/src/create-field.ts`: `createField` | Each steps its validations through the kernel. No check of this skill runs them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
 | `formal/validation-timing` | The model `ValidationTiming.tla` with its `.cfg`, its chart setup `ValidationTiming.chart.ts` and its view `ValidationTiming.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 3027. |
+| `formal/validation-moves` | The model `ValidationMoves.tla` with its `.cfg`, its chart setup `ValidationMoves.chart.ts` and its view `ValidationMoves.view.ts`. |
+| `tests/formal-moves-differential.test.ts`, `tests/support/formal-moves-successors.ts` | The replay of the moves model, and the number of states pinned, 25399. |
 
 ## Run it
 
@@ -32,6 +37,8 @@ node scripts/run-skill-checks.ts verify-formal-validation-timing
 - A reset supersedes every validation in flight.
 - A submit's handler runs only when its validation is valid and current.
 - `submitting` holds while any submit is in flight, and returns to false.
+- After a list change, a result writes only on a row it judged, and nothing for a removed or replaced row.
+- A debounced validation waits on the row it was set for.
 
 ## Assumptions
 
@@ -42,3 +49,5 @@ node scripts/run-skill-checks.ts verify-formal-validation-timing
 
 - Generated sequences of edits, blurs and flushes, which `verify-form` checks.
 - The values a submit hands over, which the submit browser test checks.
+- How `createForm` and `createRuns` compose several list changes and stop the run of a removed row, which `packages/form/tests/create-form-list-validation.browser.test.ts` checks.
+- A list inside a list, and a list changed by `setValues` or `setFieldValue`.

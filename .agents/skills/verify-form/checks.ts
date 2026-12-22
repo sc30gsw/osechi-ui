@@ -9,6 +9,7 @@ const formTests = [
   "packages/form/tests/create-form-async.browser.test.ts",
   "packages/form/tests/create-form-context.browser.test.tsx",
   "packages/form/tests/create-form-fields.browser.test.ts",
+  "packages/form/tests/create-form-list-validation.browser.test.ts",
   "packages/form/tests/create-form-lists.browser.test.ts",
   "packages/form/tests/create-form-model.browser.test.ts",
   "packages/form/tests/create-form-native.browser.test.tsx",
@@ -50,6 +51,9 @@ const native = "packages/form/tests/create-form-native.browser.test.tsx";
 const actions = "packages/form/tests/create-form-actions.browser.test.ts";
 const context = "packages/form/tests/create-form-context.browser.test.tsx";
 const serverRender = "packages/form/tests/server-render.test.ts";
+const listValidation = "packages/form/tests/create-form-list-validation.browser.test.ts";
+const listValidationTest =
+  "for generated list changes, validations and results in any order, each error is on the row its validation judged";
 
 export default skillChecks({
   run: [{ tool: "check" }, { tool: "vitest", files: formTests, seed }],
@@ -60,8 +64,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/form/src/internal-runs.ts",
-          replace: 'if (!advance({ kind: "settle", path: scope, ticket })) return superseded();',
-          with: 'advance({ kind: "settle", path: scope, ticket });',
+          replace: 'if (!advance({ kind: "settle", path: added.path, ticket })) return superseded();',
+          with: 'advance({ kind: "settle", path: added.path, ticket });',
         },
       ],
       steps: [
@@ -72,6 +76,23 @@ export default skillChecks({
         {
           run: { tool: "vitest", files: [formModel], seed },
           expect: { fail: [{ file: formModel, saying: "Counterexample", test: formModelTest }] },
+        },
+      ],
+    },
+    {
+      name: "a list change leaves a validation in flight where it started",
+      why: "A validation in flight across a list change must write each error on the row it judged, and nothing for a removed row.",
+      edits: [
+        {
+          file: "packages/form/src/create-form.ts",
+          replace: "    runs.move(follow);\n",
+          with: "",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: [listValidation], seed },
+          expect: { fail: [{ file: listValidation, test: listValidationTest }] },
         },
       ],
     },

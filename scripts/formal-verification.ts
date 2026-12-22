@@ -26,8 +26,12 @@ export const kernelModules = [
   "packages/core/src/seam-states.ts",
   "packages/core/src/tabs-request.ts",
   "packages/core/src/transition-stop.ts",
+  "packages/form/src/internal-lists.ts",
   "packages/form/src/internal-timing.ts",
   "packages/primitives/src/internal-focus-decisions.ts",
 ] as const;
 
-export const kernelReplays = ["tests/support/formal-successors.ts"] as const;
+export const kernelReplays = [
+  "tests/support/formal-successors.ts",
+  "tests/support/formal-moves-successors.ts",
+] as const;

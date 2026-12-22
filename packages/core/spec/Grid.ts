@@ -765,6 +765,24 @@ export const gridSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Grid.col-span.full-row",
+      says: "as many columns of span 1 as the Grid has columns stay in one row, at a fractional width of the Grid too",
+      about: "prop columns",
+      fixture: fixture("Box", {}, [
+        inBox(
+          "2200.234375px",
+          { columns: 24, gap: "1rem" },
+          oneOf(...Array.from({ length: 24 }, () => ({ span: 1 }))),
+        ),
+      ]),
+      assert: ({ all }) => {
+        const found = all(col);
+        expect(found.length, "columns").toBe(24);
+        expect(topOf(found.at(-1)), "the last column's top").toBe(topOf(found[0]));
+      },
+      status: "holds",
+    },
+    {
       id: "Grid.col-span.auto",
       says: 'columns with span="auto" share the width a column of span 6 leaves',
       about: "export Grid.Col",

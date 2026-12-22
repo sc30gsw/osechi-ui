@@ -36,7 +36,6 @@ const styles = stylex.create({
 type Span = number | "auto" | "content";
 
 const defaultSpan = 12;
-const fractionDigits = 1e6;
 
 export type GridColProps = ElementProps<
   "div",
@@ -54,10 +53,6 @@ export type GridColProps = ElementProps<
   }
 >;
 
-function share(part: number, columns: number): string {
-  return String(Math.round((part / columns) * fractionDigits) / fractionDigits);
-}
-
 const defaults = defaultsOf<GridColProps>(gridColVariables)({});
 
 export function GridCol(rawProps: GridColProps) {
@@ -69,7 +64,7 @@ export function GridCol(rawProps: GridColProps) {
     if (given === "content") return "auto";
     if (given === "auto") return "0rem";
     if (!given) return undefined;
-    return `calc((100% + ${gap}) * ${share(given, grid.columns())} - ${gap})`;
+    return `calc((100% + ${gap}) * ${given} / ${grid.columns()} - ${gap})`;
   };
   const { root } = createParts(gridColVariables, styles, props, {
     variables: {
@@ -87,7 +82,7 @@ export function GridCol(rawProps: GridColProps) {
         }),
       "col-offset": (given) =>
         eachValue<number>(given.offset, (each) =>
-          each === 0 ? "0" : `calc((100% + ${gap}) * ${share(each, grid.columns())})`,
+          each === 0 ? "0" : `calc((100% + ${gap}) * ${each} / ${grid.columns()})`,
         ),
       "col-order": "order",
       "col-width": (given) =>

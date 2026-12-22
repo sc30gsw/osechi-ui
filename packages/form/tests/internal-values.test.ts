@@ -21,15 +21,23 @@ class Name {
   }
 }
 
-class Cached {
-  cache: string | undefined;
-  readonly time: number;
-  constructor(time: number, cache?: string) {
-    this.time = time;
-    this.cache = cache;
+class Money {
+  currency = "JPY";
+  readonly #cents: number;
+  constructor(cents: number) {
+    this.#cents = cents;
   }
   valueOf(): number {
-    return this.time;
+    return this.#cents;
+  }
+}
+
+class Overridden {
+  valueOf = 5;
+  toString = 5;
+  n: number;
+  constructor(n: number) {
+    this.n = n;
   }
 }
 
@@ -63,10 +71,31 @@ test.for([
   expect(isDeepEqual({ field: [first()] }, { field: [second()] })).toBe(false);
 });
 
-test("isDeepEqual compares an instance by its valueOf before its own fields", () => {
-  expect(isDeepEqual(new Cached(1, "read"), new Cached(1))).toBe(true);
-  expect(isDeepEqual(new Cached(1), new Cached(2))).toBe(false);
+test("isDeepEqual tells two instances apart by a public field and by what their valueOf returns", () => {
+  const yen = new Money(1);
+  const dollars = Object.assign(new Money(1), { currency: "USD" });
+
+  expect(isDeepEqual(yen, new Money(1))).toBe(true);
+  expect(isDeepEqual(yen, dollars)).toBe(false);
+  expect(isDeepEqual(yen, new Money(2))).toBe(false);
 });
+
+test(
+  "isDeepEqual compares an instance whose valueOf or toString throws by its own properties",
+  { tags: ["rule:nothing-packages-form-src"] },
+  () => {
+    const copyOf = (money: Money, currency: string) =>
+      Object.assign(Object.create(Object.getPrototypeOf(money)), { currency });
+    const yen = new Money(1);
+
+    expect(() => copyOf(yen, "JPY").valueOf()).toThrow(TypeError);
+    expect(isDeepEqual(yen, copyOf(yen, "JPY"))).toBe(true);
+    expect(isDeepEqual(yen, copyOf(yen, "USD"))).toBe(false);
+    expect(isDeepEqual(copyOf(yen, "USD"), yen)).toBe(false);
+    expect(isDeepEqual(new Overridden(1), new Overridden(1))).toBe(true);
+    expect(isDeepEqual(new Overridden(1), new Overridden(2))).toBe(false);
+  },
+);
 
 test("isDeepEqual compares a plain object by its fields, also one named valueOf or toString", () => {
   const same = () => ({ valueOf: "a", toString: "b" });

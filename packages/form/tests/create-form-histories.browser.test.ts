@@ -19,14 +19,20 @@ type Group = readonly Row[];
 
 type Judged = { key: number; id: number };
 
+type Verdicts = Record<string, string>;
+
+type Submitted = { ids: number[][]; errors: Verdicts };
+
 type Run = {
   scope: "form" | "field";
-  submitted: number[][] | undefined;
+  submitted: Submitted | undefined;
   judged: readonly Judged[];
   current: boolean;
 };
 
-type Handled = { handler: "submit" | "failure"; ids: number[][] };
+type Handled =
+  | { handler: "submit"; ids: number[][] }
+  | { handler: "failure"; ids: number[][]; errors: Verdicts };
 
 type Model = {
   groups: Group[];
@@ -56,6 +62,42 @@ const step = fc.oneof(
   fc.record({ kind: fc.constant("settle" as const), which: fc.nat(3) }),
   fc.record({ kind: fc.constant("reset" as const) }),
 );
+
+type Step = typeof step extends fc.Arbitrary<infer Taken> ? Taken : never;
+
+const examples: [number[], Step[]][] = [
+  [
+    [0, 1],
+    [
+      { kind: "validate" },
+      { kind: "insert", group: 1, at: 1 },
+      { kind: "validateField", group: 1, at: 1 },
+      { kind: "settle", which: 1 },
+      { kind: "settle", which: 0 },
+    ],
+  ],
+  [
+    [1],
+    [
+      { kind: "validate" },
+      { kind: "insert", group: 0, at: 0 },
+      { kind: "validateField", group: 0, at: 0 },
+      { kind: "settle", which: 1 },
+      { kind: "insert group", at: 0, size: 0 },
+      { kind: "settle", which: 0 },
+    ],
+  ],
+  [
+    [2],
+    [
+      { kind: "edit", group: 0, at: 0 },
+      { kind: "reorder", group: 0, from: 0, to: 1 },
+      { kind: "insert group", at: 0, size: 1 },
+      { kind: "debounce passes" },
+      { kind: "settle", which: 0 },
+    ],
+  ],
+];
 
 function verdict(id: number): string | null {
   return id % 3 === 0 ? null : `bad:${id}`;
@@ -88,6 +130,27 @@ function idsOf(groups: readonly Group[]): number[][] {
   return groups.map((group) => group.map(({ id }) => id));
 }
 
+function pathOf(group: number, index: number) {
+  return `groups.${group}.items.${index}.id` as const;
+}
+
+function verdictsOf(groups: readonly Group[]): Verdicts {
+  return Object.fromEntries(
+    groups.flatMap((rows, group) =>
+      rows.flatMap(({ id }, index) => {
+        const error = verdict(id);
+        return error === null ? [] : [[pathOf(group, index), error]];
+      }),
+    ),
+  );
+}
+
+function handledOf({ ids, errors }: Submitted): Handled {
+  return Object.keys(errors).length === 0
+    ? { handler: "submit", ids }
+    : { handler: "failure", ids, errors };
+}
+
 function fieldRun(model: Model, group: number, index: number): void {
   const row = model.groups[group]?.[index];
   if (row === undefined) return;
@@ -104,17 +167,16 @@ function fieldRun(model: Model, group: number, index: number): void {
 function formRun(model: Model, submit: boolean): void {
   supersede(model, "form", []);
   const judged = model.groups.flat().map(({ key, id }) => ({ key, id }));
-  const submitted = submit ? idsOf(model.groups) : undefined;
+  const submitted = submit
+    ? { ids: idsOf(model.groups), errors: verdictsOf(model.groups) }
+    : undefined;
   if (judged.length > 0) model.runs.push({ scope: "form", submitted, judged, current: true });
-  else if (submitted) model.handled.push({ handler: "submit", ids: submitted });
+  else if (submitted) model.handled.push(handledOf(submitted));
 }
 
 function landed(model: Model, run: Run): void {
   if (!run.current) return;
-  if (run.submitted) {
-    const valid = run.judged.every(({ id }) => verdict(id) === null);
-    model.handled.push({ handler: valid ? "submit" : "failure", ids: run.submitted });
-  }
+  if (run.submitted) model.handled.push(handledOf(run.submitted));
   model.groups = model.groups.map((group) =>
     group.map((row) => {
       const judged = run.judged.find(({ key }) => key === row.key);
@@ -163,8 +225,8 @@ function groupsForm(sizes: readonly number[], next: () => number) {
       (values) => {
         handled.push({ handler: "submit", ids: ids(values) });
       },
-      (_errors, values) => {
-        handled.push({ handler: "failure", ids: ids(values) });
+      (errors, values) => {
+        handled.push({ handler: "failure", ids: ids(values), errors: { ...errors } as Verdicts });
       },
     ),
   };
@@ -272,15 +334,13 @@ test(
                 case "edit": {
                   if (groups[taken.group]?.[taken.at] === undefined) break;
                   const id = next();
-                  form.setFieldValue(`groups.${taken.group}.items.${taken.at}.id`, id);
+                  form.setFieldValue(pathOf(taken.group, taken.at), id);
                   withRow(model, taken.group, taken.at, { id, touched: true, waiting: true });
                   break;
                 }
                 case "validateField": {
                   if (groups[taken.group]?.[taken.at] === undefined) break;
-                  const ran = start(() =>
-                    form.validateField(`groups.${taken.group}.items.${taken.at}.id`),
-                  );
+                  const ran = start(() => form.validateField(pathOf(taken.group, taken.at)));
                   fieldRun(model, taken.group, taken.at);
                   ran();
                   break;
@@ -326,7 +386,7 @@ test(
 
               const fields = model.groups.flatMap((group, inGroup) =>
                 group.map((row, index) => ({
-                  path: `groups.${inGroup}.items.${index}.id` as const,
+                  path: pathOf(inGroup, index),
                   row,
                 })),
               );
@@ -356,6 +416,7 @@ test(
             vi.clearAllTimers();
           },
         ),
+        { examples },
       );
     } finally {
       vi.useRealTimers();

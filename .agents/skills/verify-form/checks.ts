@@ -10,7 +10,7 @@ const formTests = [
   "packages/form/tests/create-form-context.browser.test.tsx",
   "packages/form/tests/create-form-fields.browser.test.ts",
   "packages/form/tests/create-form-histories.browser.test.ts",
-  "packages/form/tests/create-form-instances.browser.test.tsx",
+  "packages/form/tests/create-form-instances.browser.test.ts",
   "packages/form/tests/create-form-list-validation.browser.test.ts",
   "packages/form/tests/create-form-lists.browser.test.ts",
   "packages/form/tests/create-form-model.browser.test.ts",

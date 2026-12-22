@@ -14,25 +14,38 @@ export function isRecord(value: unknown): value is object {
   return isContainer(value) && tagOf(value) === plainTag && isWrappable(value);
 }
 
-export function isInstance(value: object): boolean {
+export function isCopyable(value: unknown): value is object {
+  return Array.isArray(value) || isRecord(value);
+}
+
+export function isClassInstance(value: object): boolean {
   const prototype: unknown = Object.getPrototypeOf(value);
-  return isContainer(prototype) && Object.getPrototypeOf(prototype) !== null;
+  return (
+    !Array.isArray(value) && isContainer(prototype) && Object.getPrototypeOf(prototype) !== null
+  );
 }
 
-const temporalTag = "[object Temporal.";
+type Reading = (value: object) => unknown;
 
-function textOf(value: unknown): string {
-  return String(value);
+const readings: readonly Reading[] = [(value) => value.valueOf(), String] as const;
+
+function readWith(reading: Reading, value: object): unknown {
+  try {
+    return reading(value);
+  } catch {
+    return undefined;
+  }
 }
 
-function scalarOf(value: object): unknown {
-  const tag = tagOf(value);
-  if (tag.startsWith(temporalTag)) return textOf(value);
-  if (Array.isArray(value) || !isInstance(value)) return value;
-  const scalar: unknown = value.valueOf();
-  if (!isContainer(scalar)) return scalar;
-  const text = Object.keys(value).length === 0 ? textOf(value) : tag;
-  return text === tag ? value : text;
+function saysSomething(result: unknown): boolean {
+  return result !== undefined && !isContainer(result);
+}
+
+function readingsEqual(left: object, right: object): boolean {
+  return readings.every((reading) => {
+    const [first, second] = [readWith(reading, left), readWith(reading, right)];
+    return first === second || !saysSomething(first) || !saysSomething(second);
+  });
 }
 
 function ownKeysEqual(left: object, right: object): boolean {
@@ -54,8 +67,7 @@ function containersEqual(left: object, right: object): boolean {
     return false;
   }
   if (Array.isArray(left) && Array.isArray(right) && left.length !== right.length) return false;
-  const scalar = scalarOf(left);
-  return scalar === left ? ownKeysEqual(left, right) : scalar === scalarOf(right);
+  return ownKeysEqual(left, right) && (!isClassInstance(left) || readingsEqual(left, right));
 }
 
 export function isDeepEqual(left: unknown, right: unknown): boolean {

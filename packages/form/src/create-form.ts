@@ -11,7 +11,7 @@ import {
   moveListKeys,
   slotsAfter,
 } from "#/src/internal-lists.ts";
-import { getPath, hasPath, setPath, splitPath } from "#/src/internal-paths.ts";
+import { childOf, getPath, hasPath, setPath, splitPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import { filterErrors, getStatus, isError, updatedDirty } from "#/src/internal-status.ts";
 import { isThenable, thenOrNow } from "#/src/internal-outcome.ts";
@@ -125,6 +125,10 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * `getInputProps` always gets a live `value` or `checked`, and `form.key(path)` changes only on
  * `reset` and the first `initialize`.
  *
+ * `isDirty(path)` answers with the flag set for exactly that path, dotted paths included, by a
+ * write, `setDirty` or `initialDirty`. With no such flag it compares the value with the initial
+ * one. `isDirty()` is true when any flag is, and compares all values when there is none.
+ *
  * `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` move a validation in
  * flight, or one waiting on `validateDebounce`, with its rows: each error lands on the row it
  * judged, and a removed row gets none. A removed row's waiting validation is cancelled, and its
@@ -224,8 +228,8 @@ export function createForm<Values extends object, TransformedValues>(
     if (path === undefined) {
       return Object.keys(dirty).length > 0 ? getStatus(dirty) : !isDeepEqual(values, snapshot);
     }
-    const overridden = getPath(path, dirty);
-    if (typeof overridden === "boolean") return overridden;
+    const flag = childOf(dirty, path);
+    if (typeof flag === "boolean") return flag;
     return !isDeepEqual(getPath(path, values), getPath(path, snapshot));
   };
   const watchers = createWatchers(

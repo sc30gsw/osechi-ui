@@ -1,4 +1,4 @@
-import { isContainer, isRecord } from "#/src/internal-values.ts";
+import { isContainer, isCopyable } from "#/src/internal-values.ts";
 
 export type PathSegments = readonly [string, ...string[]];
 
@@ -64,10 +64,6 @@ export function hasPath(path: unknown, values: unknown): boolean {
   return (
     parent !== null && parent !== undefined && Object.hasOwn(Object(parent), segments.at(-1) ?? "")
   );
-}
-
-function isCopyable(value: unknown): value is object {
-  return Array.isArray(value) || isRecord(value);
 }
 
 function emptyCopyOf(target: object): object {

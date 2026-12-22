@@ -1,5 +1,5 @@
 import { deep, snapshot } from "solid-js";
-import { isRecord } from "#/src/internal-values.ts";
+import { isCopyable } from "#/src/internal-values.ts";
 import { type GetInputPropsType } from "#/src/types.ts";
 
 const elementNode = 1;
@@ -75,7 +75,7 @@ type BoundProps = {
 };
 
 function plainOf(value: unknown): unknown {
-  return Array.isArray(value) || isRecord(value) ? snapshot(deep(value)) : value;
+  return isCopyable(value) ? snapshot(deep(value)) : value;
 }
 
 function getterOf(read: () => unknown): PropertyDescriptor {

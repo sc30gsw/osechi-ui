@@ -367,6 +367,46 @@ describe("dirty", () => {
     expect(form.getDirty()).toStrictEqual({ a: true, b: true });
   });
 
+  test("isDirty of a dotted path reads the flag set for exactly that path", () => {
+    const form = mountForm({
+      initialValues: { address: { city: "Kyoto", zip: "600" } },
+      initialDirty: { "address.zip": true },
+    });
+    const dirty = () => [
+      form.isDirty(),
+      form.isDirty("address"),
+      form.isDirty("address.city"),
+      form.isDirty("address.zip"),
+    ];
+
+    expect(dirty()).toStrictEqual([true, false, false, true]);
+    form.setDirty({ "address.city": true });
+    expect(dirty()).toStrictEqual([true, false, true, false]);
+    form.setFieldValue("address.city", "Osaka");
+    form.setDirty({ "address.city": false });
+    expect(dirty()).toStrictEqual([false, true, false, false]);
+    form.setFieldValue("address.city", "Nara");
+    expect(dirty()).toStrictEqual([true, true, true, false]);
+    form.resetDirty();
+    expect(dirty()).toStrictEqual([false, false, false, false]);
+  });
+
+  test("an instance with private fields is dirty after a write to its public field, and clean once it is restored", () => {
+    class Money {
+      currency = "JPY";
+      readonly #cents = 1;
+      valueOf(): number {
+        return this.#cents;
+      }
+    }
+    const form = mountForm({ initialValues: { price: new Money() } });
+
+    form.setFieldValue("price.currency", "USD");
+    expect([form.isDirty("price"), form.isDirty()]).toStrictEqual([true, true]);
+    form.setFieldValue("price.currency", "JPY");
+    expect([form.isDirty("price"), form.isDirty()]).toStrictEqual([false, false]);
+  });
+
   test("isDirty of the empty path answers for the field of that name", () => {
     const form = mountForm({ initialValues: { "": "a", name: "a" } });
 

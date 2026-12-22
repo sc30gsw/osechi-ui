@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 import { primitiveSpecs } from "#/spec/registry.ts";
-import { library } from "#/tests/built-library.ts";
+import { primitivesLibrary } from "#/tests/built-library.ts";
 import { browserResourcesReadDuring, renderedOnTheServer } from "#/tests/support/server-harness.ts";
 
 for (const [section, spec] of primitiveSpecs) {
@@ -10,7 +10,7 @@ for (const [section, spec] of primitiveSpecs) {
       test(entry.id, async () => {
         const run = async () => {
           await entry.check({
-            library,
+            library: primitivesLibrary,
             render: renderedOnTheServer,
             browserResourcesReadDuring,
           });

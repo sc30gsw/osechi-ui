@@ -29,18 +29,22 @@ import {
 import type { BoxMod } from "#/src/box-mod.ts";
 import type { ContainerQueries, ContainerWidth, Used } from "#/src/query-container.ts";
 import { type VariableRow, type Variables } from "#/src/variables.ts";
-import { colorValueOf } from "#/src/color-table.ts";
-import { declarable } from "#/src/css-syntax.ts";
+import { blackOrWhiteText, colorValueOf, parseColor, perScheme } from "#/src/color-table.ts";
+import { getThemeColor } from "#/src/color-functions.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
+import { isPaletteOf } from "#/src/theme-palettes.ts";
+import { declarable, mapWords } from "#/src/css-syntax.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const colorScale = "color" satisfies Scale;
+const spacingScale = "spacing" satisfies Scale;
 
 type Absent = null | undefined;
 type TokenKey<Name, Of extends Scale> = Name extends `--osechi-${Of}-${infer Key}` ? Key : never;
 export type ScaleKey<Of extends Scale> = TokenKey<Extract<keyof typeof tokens, string>, Of>;
 type ValueOf<Row> = Row extends PropertyRow
   ? | NonNullable<JSX.CSSProperties[Row["property"]]>
-    | (Row["kind"] extends "length" ? number : never)
+    | (Row["kind"] extends "length" | "border" ? number : never)
     | (Row extends { scale: infer Of extends Scale } ? ScaleKey<Of> : never)
   : never;
 
@@ -190,12 +194,103 @@ function declare(into: Declared, className: string, value: string, takesKeywords
   into.properties[`--${className}`] = value;
 }
 
-export function resolveStyleProps(props: StyleProps): Resolved {
+const namedColours: Readonly<Record<string, string>> = {
+  dimmed: `var(${"--osechi-color-muted" satisfies Extract<keyof typeof tokens, string>})`,
+  bright: perScheme(blackOrWhiteText("black"), blackOrWhiteText("white")),
+};
+
+function pixelsInRem(word: string): string {
+  const pixels = Number(word.replace("px", ""));
+  return Number.isNaN(pixels) ? word : `${pixels / pixelsPerRem}rem`;
+}
+
+function negatedTokenOf(written: string): string | undefined {
+  const token = written.startsWith("-") ? tokenOf(spacingScale, written.slice(1)) : undefined;
+  return token === undefined ? undefined : `calc(var(${token}) * -1)`;
+}
+
+function ownValueOf(record: Readonly<Record<string, string>> | undefined, key: string) {
+  return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
+function colourOf(written: string, theme: OsechiTheme): string {
+  const token = tokenOf(colorScale, written);
+  if (token !== undefined) return `var(${token})`;
+  const named = ownValueOf(namedColours, written);
+  if (named !== undefined) return named;
+  return parseColor(written, isPaletteOf(theme)) === undefined
+    ? written
+    : getThemeColor(written, theme);
+}
+
+type BorderPlace = "style" | "width";
+
+const lineStyles: ReadonlySet<string> = new Set([
+  "none",
+  "hidden",
+  "dotted",
+  "dashed",
+  "solid",
+  "double",
+  "groove",
+  "ridge",
+  "inset",
+  "outset",
+]);
+
+const lineWidthKeywords: ReadonlySet<string> = new Set(["thin", "medium", "thick"]);
+
+const lineWidthLength = /^(?:[-+]?\.?\d|(?:calc|min|max|clamp)\()/i;
+
+function borderPlaceOf(word: string): BorderPlace | undefined {
+  const lower = word.toLowerCase();
+  if (lineStyles.has(lower)) return "style";
+  return lineWidthKeywords.has(lower) || lineWidthLength.test(word) ? "width" : undefined;
+}
+
+function borderOf(written: string, theme: OsechiTheme): string {
+  const namesPalette = isPaletteOf(theme);
+  const taken = new Set<BorderPlace>();
+  mapWords(written, (word) => {
+    const place = borderPlaceOf(word);
+    if (place !== undefined && !namesPalette(word)) taken.add(place);
+    return word;
+  });
+  return mapWords(written, (word) => {
+    const place = borderPlaceOf(word);
+    if (place === undefined || !namesPalette(word) || taken.has(place)) {
+      return colourOf(pixelsInRem(word), theme);
+    }
+    taken.add(place);
+    return word;
+  });
+}
+
+function stylePropValue(
+  row: PropertyRow,
+  written: string | number,
+  theme: OsechiTheme,
+): string | undefined {
+  if (typeof written === "number") {
+    return cssValue({ kind: row.kind === "raw" ? "raw" : "length" }, written);
+  }
+  if (row.kind === "border") return borderOf(written, theme);
+  const keyword = ownValueOf(row.keywords, written);
+  if (keyword !== undefined) return `var(${keyword})`;
+  if (row.scale === undefined) return written;
+  if (row.scale === colorScale) return colourOf(written, theme);
+  const token = tokenOf(row.scale, written);
+  if (token !== undefined) return `var(${token})`;
+  const negated = row.scale === spacingScale ? negatedTokenOf(written) : undefined;
+  return negated ?? (row.kind === "length" ? mapWords(written, pixelsInRem) : written);
+}
+
+export function resolveStyleProps(props: StyleProps, theme: OsechiTheme): Resolved {
   const values = new Map<string, string>();
   for (const name of stylePropNames) {
     const canonical = canonicalOf(name);
     for (const [key, written] of keyedEntries(props[name], breakpoints)) {
-      const value = cssValue(stylePropTable[canonical], written);
+      const value = stylePropValue(stylePropTable[canonical], written, theme);
       if (value !== undefined) values.set(stylePropClass(canonical, key), value);
     }
   }
@@ -208,8 +303,8 @@ export function resolveStyleProps(props: StyleProps): Resolved {
   return { ...declared, mod: {} };
 }
 
-export function stylePropResolver(props: StyleProps): Resolver {
-  return { keys: stylePropKeys, resolved: createMemo(() => resolveStyleProps(props)) };
+export function stylePropResolver(props: StyleProps, theme: () => OsechiTheme): Resolver {
+  return { keys: stylePropKeys, resolved: createMemo(() => resolveStyleProps(props, theme())) };
 }
 
 export function eachValue<V extends string | number>(
@@ -300,8 +395,7 @@ export function variablesResolver<Props extends Readonly<Record<string, unknown>
         ]),
       ),
       queries?.(),
-      (row) =>
-        props.unstyled === true && (row.property !== undefined || row.children !== undefined),
+      (row) => props.unstyled === true && row.children !== undefined,
     ),
   );
   report?.(() => resolved().used);

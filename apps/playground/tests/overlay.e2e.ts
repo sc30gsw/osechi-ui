@@ -1,7 +1,9 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
 
 type Look = {
   present: boolean;
@@ -137,5 +139,58 @@ describe("Overlay in a freshly hydrated page", () => {
     );
     expect((await look()).position).toBe("fixed");
     await toggle("Fixed");
+  });
+
+  test("an overlay half as wide keeps its padding inside that width, and an overlay inside one with a gradient shows its own colour at its own z-index", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "overlay", "Overlay");
+    const section = inSection(playwrightPage(hydrated), "overlay");
+    const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const sampleWidth = await section
+      .getByTestId("overlay-sample")
+      .evaluate((sample) => sample.getBoundingClientRect().width);
+    const look = (testId: string) =>
+      section.getByTestId(testId).evaluate((overlay) => {
+        const style = getComputedStyle(overlay);
+        return {
+          width: overlay.getBoundingClientRect().width,
+          padding: style.paddingLeft,
+          image: style.backgroundImage,
+          background: style.backgroundColor,
+          zIndex: style.zIndex,
+        };
+      });
+
+    await caption(browser, "Overlay", "Before: the overlay covers the whole sample.");
+    expect((await look("overlay-live")).width).toBe(sampleWidth);
+
+    await toggle("Half as wide, with padding");
+    await caption(
+      browser,
+      "Overlay",
+      "After: w 50% with padding. The overlay ends at the middle of the sample.",
+    );
+    const half = await look("overlay-live");
+    expect(half.padding).toBe("20px");
+    expect(half.width).toBe(sampleWidth / 2);
+    await toggle("Half as wide, with padding");
+
+    await toggle("Gradient");
+    await caption(browser, "Overlay", "Before: one overlay with a gradient.");
+    expect((await look("overlay-live")).image).toContain("linear-gradient");
+    expect(await section.getByTestId("overlay-inner").count()).toBe(0);
+
+    await toggle("A green overlay inside");
+    await caption(
+      browser,
+      "Overlay",
+      "After: an overlay with a green colour inside it. The left half is a flat green, with no gradient of its own.",
+    );
+    const inner = await look("overlay-inner");
+    expect(inner.image).toBe("none");
+    expect(channelsOf(inner.background)).toBe("0 128 0 / 0.6");
+    expect(inner.zIndex).toBe("200");
   });
 });

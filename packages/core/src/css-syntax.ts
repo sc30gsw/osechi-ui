@@ -406,6 +406,25 @@ function afterBracket(open: string[], each: Token): void {
   else if (each.kind === "close" && open.at(-1) === each.text) open.pop();
 }
 
+export function mapWords(text: string, write: (word: string) => string): string {
+  const open: string[] = [];
+  let mapped = "";
+  let word = "";
+  const writeWord = () => {
+    if (word !== "") mapped += write(word);
+    word = "";
+  };
+  for (const each of scan(text).tokens) {
+    afterBracket(open, each);
+    if (open.length === 0 && (each.kind === "whitespace" || each.text === ",")) {
+      writeWord();
+      mapped += each.kind === "whitespace" ? " " : ",";
+    } else word += each.text;
+  }
+  writeWord();
+  return trimmed(mapped);
+}
+
 function colonAt(tokens: readonly Token[]): number {
   const open: string[] = [];
   for (const [index, each] of tokens.entries()) {

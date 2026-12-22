@@ -1,5 +1,5 @@
 import { describe } from "@e2e-dev/web";
-import { type App, expect } from "e2e";
+import { expect } from "e2e";
 import type { Page } from "playwright";
 import type { BrowserValuePrimitive } from "../../../packages/primitives/fixtures/primitive-kinds";
 import {
@@ -10,7 +10,7 @@ import {
   stylesheetDidNotLoad,
   stylesheetUnreadable,
 } from "#/tests/support/opening.ts";
-import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test, test as playgroundTest } from "#/tests/support/e2e-playground.ts";
 
 const probe = "output[data-hydration-probe]";
@@ -22,11 +22,6 @@ const foreignSheet = "http://other.example/sheet.css";
 const spokeFirst = "the page spoke before its stylesheet arrived";
 const documentWith = (head: string) =>
   `<!doctype html><html><head><title>A page</title>${head}</head><body><p>A page</p></body></html>`;
-
-function playgroundUrl(app: App): string {
-  if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
-  return `${app.baseUrl}/`;
-}
 
 function missingSheet(url: string): string {
   return new URL("/missing.css", url).href;
@@ -158,6 +153,13 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
   createInViewport: (page) => scrolledIntoView(page, "createInViewport"),
   createIntersection: (page) => scrolledIntoView(page, "createIntersection"),
   createMediaQuery: async () => ({ expected: "[true,true]", restore: async () => undefined }),
+  createReducedMotion: async (page) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    return {
+      expected: "[true,true]",
+      restore: () => page.emulateMedia({ reducedMotion: null }),
+    };
+  },
   createResizeObserver: async (page) => ({
     expected: JSON.stringify({
       x: 10,

@@ -24,6 +24,8 @@ type SpaceInspection = {
   mihFromMd: string;
   mihOverH: string;
   miwFromMd: string;
+  noMinHeight: string;
+  noMinWidth: string;
 };
 
 function inspectSpaces(labels: Element[]): SpaceInspection {
@@ -42,6 +44,8 @@ function inspectSpaces(labels: Element[]): SpaceInspection {
     mihFromMd: style(4, "min-height"),
     mihOverH: style(5, "min-height"),
     miwFromMd: style(6, "min-width"),
+    noMinHeight: getComputedStyle(labels[3]).getPropertyValue("min-height"),
+    noMinWidth: getComputedStyle(labels[6]).getPropertyValue("min-width"),
   };
 }
 
@@ -451,20 +455,20 @@ function expectSpaceInspection(
   expect(inspection.pinned, "mih replaces h as the minimum height").toBe(
     expected("--osechi-spacing-xs"),
   );
-  expect(inspection.blankMih, "a blank mih leaves h as the minimum height").toBe(
-    expected("--osechi-spacing-xl"),
+  expect(inspection.blankMih, "a blank mih replaces h as the minimum height and sets none").toBe(
+    inspection.noMinHeight,
   );
   expect(
     inspection.mihFromMd,
-    "h is the minimum height below the breakpoint mih names, and mih from it up",
-  ).toBe(expected(fromMd ? "--osechi-spacing-xs" : "--osechi-spacing-xl"));
+    "mih from md replaces h, so below md nothing sets the minimum height",
+  ).toBe(fromMd ? expected("--osechi-spacing-xs") : inspection.noMinHeight);
   expect(inspection.mihOverH, "mih from md holds over an h that changes at lg").toBe(
-    expected(fromMd ? "--osechi-spacing-xs" : "--osechi-spacing-md"),
+    fromMd ? expected("--osechi-spacing-xs") : inspection.noMinHeight,
   );
   expect(
     inspection.miwFromMd,
-    "w is the minimum width below the breakpoint miw names, and miw from it up",
-  ).toBe(expected(fromMd ? "--osechi-spacing-xs" : "--osechi-spacing-lg"));
+    "miw from md replaces w, so below md nothing sets the minimum width",
+  ).toBe(fromMd ? expected("--osechi-spacing-xs") : inspection.noMinWidth);
 }
 
 function expectCenterInspection(inspection: CenterInspection): void {
@@ -893,20 +897,14 @@ describe("layout", { tags: ["ported"] }, () => {
       inspectSpaces,
     );
 
-    expect(inspection.blankMih, "a blank mih leaves h as the minimum height").toBe(
-      expected("--osechi-spacing-xl"),
+    expect(inspection.blankMih, "a blank mih replaces h as the minimum height and sets none").toBe(
+      inspection.noMinHeight,
     );
-    expect(
-      inspection.mihFromMd,
-      "h is the minimum height below the breakpoint mih names, and mih from it up",
-    ).toBe(expected("--osechi-spacing-xs"));
+    expect(inspection.mihFromMd, "mih from md holds past lg").toBe(expected("--osechi-spacing-xs"));
     expect(inspection.mihOverH, "mih from md holds over an h that changes at lg").toBe(
       expected("--osechi-spacing-xs"),
     );
-    expect(
-      inspection.miwFromMd,
-      "w is the minimum width below the breakpoint miw names, and miw from it up",
-    ).toBe(expected("--osechi-spacing-xs"));
+    expect(inspection.miwFromMd, "miw from md holds past lg").toBe(expected("--osechi-spacing-xs"));
   });
 
   test("a page widened from one pixel below md to md passes the Box's checks and every layout check at md", async ({

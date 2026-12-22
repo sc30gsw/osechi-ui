@@ -73,3 +73,20 @@ test("the first focus candidates are the elements marked data-autofocus, then th
     "marked",
   ]);
 });
+
+test("a container marked data-autofocus comes before its marked descendants only when it can take focus", () => {
+  const focusable = html(
+    `<div id="container" tabindex="-1" data-autofocus><input id="marked" data-autofocus aria-label="Marked"></div>`,
+  );
+  const plain = html(
+    `<div id="plain" data-autofocus><input id="inside" data-autofocus aria-label="Inside"></div>`,
+  );
+
+  expect(ids(initialFocusCandidates(focusable))).toEqual([
+    "container",
+    "marked",
+    "marked",
+    "marked",
+  ]);
+  expect(ids(initialFocusCandidates(plain))).toEqual(["inside", "inside", "inside"]);
+});

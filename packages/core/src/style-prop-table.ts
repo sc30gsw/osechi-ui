@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import type { OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 import { childRuleLayer } from "#/src/layers.ts";
+import type { tokens } from "#/src/tokens.stylex.ts";
 import type { VariableRow, Variables } from "#/src/variables.ts";
 
 export type Scale =
@@ -16,12 +17,23 @@ export type Scale =
   | "loader-size"
   | "modal-size";
 
+type Token = Extract<keyof typeof tokens, string>;
+
 export type PropertyRow = {
   readonly property: keyof JSX.CSSProperties;
-  readonly kind: "length" | "raw";
+  readonly kind: "length" | "raw" | "border";
   readonly scale?: Scale;
+  readonly keywords?: Readonly<Record<string, Token>>;
   readonly within?: string;
 };
+
+const fontFamilyKeywords = {
+  text: "--osechi-font-family",
+  mono: "--osechi-font-family-monospace",
+  monospace: "--osechi-font-family-monospace",
+  heading: "--osechi-font-family-headings",
+  headings: "--osechi-font-family-headings",
+} as const satisfies Record<string, Token>;
 
 type AliasRow = { readonly aliasOf: string };
 
@@ -75,7 +87,7 @@ export const stylePropTable = {
   bgr: { property: "background-repeat", kind: "raw", within: "bg" },
   bga: { property: "background-attachment", kind: "raw", within: "bg" },
   opacity: { property: "opacity", kind: "raw" },
-  ff: { property: "font-family", kind: "raw" },
+  ff: { property: "font-family", kind: "raw", keywords: fontFamilyKeywords },
   fz: { property: "font-size", kind: "length", scale: "font-size" },
   fw: { property: "font-weight", kind: "raw" },
   lts: { property: "letter-spacing", kind: "length" },
@@ -84,7 +96,7 @@ export const stylePropTable = {
   fs: { property: "font-style", kind: "raw" },
   tt: { property: "text-transform", kind: "raw" },
   td: { property: "text-decoration", kind: "raw" },
-  bd: { property: "border", kind: "raw" },
+  bd: { property: "border", kind: "border" },
   bdrs: { property: "border-radius", kind: "length", scale: "radius" },
   pos: { property: "position", kind: "raw" },
   inset: { property: "inset", kind: "length" },
@@ -259,12 +271,17 @@ function readerGroups(variables: readonly Variables[]): Reader[][] {
   const depths = [...new Set(canonicalStylePropNames.map(shorthandDepth))].sort(
     (shallower, deeper) => shallower - deeper,
   );
+  const variableReaders = (longhands: boolean) =>
+    rowsOf(variables)
+      .filter(([, { within }]) => (within !== undefined) === longhands)
+      .map(([name, row]) => ({
+        name,
+        property: row.property ?? variableProperty(name),
+        responsive: row.responsive,
+      }));
   return [
-    rowsOf(variables).map(([name, row]) => ({
-      name,
-      property: row.property ?? variableProperty(name),
-      responsive: row.responsive,
-    })),
+    variableReaders(false),
+    variableReaders(true),
     ...depths.map((depth) =>
       canonicalStylePropNames
         .filter((name) => shorthandDepth(name) === depth)

@@ -20,3 +20,8 @@ export async function livePage(app: App, browser: Browser): Promise<Page> {
   await app.open("/");
   return playwrightPage(browser);
 }
+
+export function playgroundUrl(app: App): string {
+  if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
+  return `${app.baseUrl}/`;
+}

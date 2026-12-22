@@ -262,20 +262,14 @@ test("a focus trap renders no element of its own", () => {
   expect(page.host.children).toHaveLength(1);
 });
 
-test("a portal given an empty or invalid selector renders in a new node of the body", async () => {
+test("a portal given an invalid selector renders in a new node of the body", async () => {
   using _page = mounted(() => (
-    <>
-      <Portal target="" id="empty-selector">
-        empty
-      </Portal>
-      <Portal target="[[" id="invalid-selector">
-        invalid
-      </Portal>
-    </>
+    <Portal target="[[" id="invalid-selector">
+      invalid
+    </Portal>
   ));
-  await expect.poll(() => document.querySelector("#empty-selector")?.textContent).toBe("empty");
   await expect.poll(() => document.querySelector("#invalid-selector")?.textContent).toBe("invalid");
-  expect(document.querySelector("#empty-selector")?.parentElement).toBe(document.body);
+  expect(document.querySelector("#invalid-selector")?.parentElement).toBe(document.body);
 });
 
 test("a focus trap lets go of its element when the element is removed", async () => {
@@ -370,4 +364,124 @@ test("a portal keeps its children and calls ref once when it is moved to the nod
   expect(found("#kept")).toBe(kept);
   expect(ref).toHaveBeenCalledOnce();
   target.remove();
+});
+
+test.for(["element", "selector"] as const)(
+  "a portal whose target is found by %s renders in it while there is no body",
+  (kind) => {
+    const body = document.body;
+    const target = document.createElement("section");
+    target.id = "outside-the-body";
+    document.documentElement.append(target);
+    body.remove();
+    const ref = vi.fn();
+    const dispose = render(
+      (() => (
+        <Portal target={kind === "element" ? target : "#outside-the-body"} ref={ref}>
+          explicit
+        </Portal>
+      )) as () => never,
+      document.createElement("div"),
+    );
+    try {
+      flush();
+      expect(target.textContent).toBe("explicit");
+      expect(ref.mock.calls).toEqual([[target]]);
+      dispose();
+      expect(target.isConnected).toBe(true);
+    } finally {
+      document.documentElement.append(body);
+      dispose();
+      target.remove();
+    }
+  },
+);
+
+test("a portal that waits for the body stops waiting when it is given an element", async () => {
+  const body = document.body;
+  const target = document.createElement("section");
+  const [place, setPlace] = createSignal<HTMLElement>();
+  const ref = vi.fn();
+  body.remove();
+  const dispose = render(
+    (() => (
+      <Portal target={place()} ref={ref}>
+        placed
+      </Portal>
+    )) as () => never,
+    document.createElement("div"),
+  );
+  try {
+    flush();
+    expect(ref).not.toHaveBeenCalled();
+    setPlace(target);
+    flush();
+    expect(target.textContent).toBe("placed");
+    document.documentElement.append(body);
+    await new Promise((done) => setTimeout(done));
+    expect(ref.mock.calls).toEqual([[target]]);
+    expect(document.querySelector(shared)).toBeNull();
+  } finally {
+    if (!body.isConnected) document.documentElement.append(body);
+    dispose();
+  }
+});
+
+test("a portal that loses its target while there is no body waits for the body again", async () => {
+  const body = document.body;
+  const target = document.createElement("section");
+  const [place, setPlace] = createSignal<HTMLElement | undefined>(target);
+  using _page = mounted(() => <Portal target={place()}>placed</Portal>);
+  expect(target.textContent).toBe("placed");
+  body.remove();
+  try {
+    setPlace(undefined);
+    flush();
+    expect(target.textContent).toBe("");
+    document.documentElement.append(body);
+    await expect.poll(() => document.querySelector(shared)?.textContent).toBe("placed");
+  } finally {
+    if (!body.isConnected) document.documentElement.append(body);
+  }
+});
+
+test("a portal given an element of another document renders its children there", () => {
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  const target = frame.contentDocument?.createElement("div");
+  if (target === undefined) throw new Error("The frame has no document.");
+  frame.contentDocument?.body.append(target);
+  using _page = mounted(() => <Portal target={target}>framed</Portal>);
+  expect(target.textContent).toBe("framed");
+  expect(document.querySelector("[data-portal]")).toBeNull();
+  frame.remove();
+});
+
+test("a portal given an empty target uses the shared node, as one given none does", () => {
+  using _page = mounted(() => <Portal target="">empty</Portal>);
+  expect(document.querySelector(shared)?.textContent).toBe("empty");
+  expect(document.querySelectorAll(own)).toHaveLength(0);
+});
+
+test("a portal leaves out a style value that is undefined", () => {
+  using _page = mounted(() => (
+    <Portal reuseTargetNode={false} style={{ "--portal-z": undefined, color: "red" }} id="partly">
+      content
+    </Portal>
+  ));
+  expect(found("#partly").style.getPropertyValue("--portal-z")).toBe("");
+  expect(found("#partly").style.color).toBe("red");
+});
+
+test("a portal given a target keeps its children when reuseTargetNode changes", () => {
+  const [reuse, setReuse] = createSignal(true);
+  using _page = mounted(() => (
+    <Portal target="#no-such-element" id="fallback" reuseTargetNode={reuse()}>
+      <span id="kept">kept</span>
+    </Portal>
+  ));
+  const kept = found("#kept");
+  setReuse(false);
+  flush();
+  expect(found("#kept")).toBe(kept);
 });

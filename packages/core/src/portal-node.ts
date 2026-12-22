@@ -10,7 +10,7 @@ export type PortalNodeOptions = {
 
 type PortalPlacement = {
   readonly target: HTMLElement | string | undefined;
-  readonly reuseTargetNode: boolean | undefined;
+  readonly shared: boolean;
 };
 
 type PortalMount = { readonly node: HTMLElement; readonly owned: boolean };
@@ -23,7 +23,7 @@ function createPortalNode(given: PortalNodeOptions): HTMLElement {
   if (typeof given.style === "string") node.style.cssText = given.style;
   else
     for (const [name, value] of Object.entries(given.style ?? {})) {
-      node.style.setProperty(name, String(value));
+      if (value !== undefined) node.style.setProperty(name, String(value));
     }
   if (given.id !== undefined) node.id = given.id;
   return node;
@@ -37,25 +37,25 @@ function elementMatching(selector: string): HTMLElement | null {
   }
 }
 
-function sharedNodeOf(given: PortalNodeOptions): HTMLElement {
+function sharedNodeIn(body: HTMLElement, given: PortalNodeOptions): HTMLElement {
   const existing = elementMatching(`[${sharedPortalNode}]`);
   if (existing !== null) return existing;
   const node = createPortalNode(given);
   node.setAttribute(sharedPortalNode, "true");
-  document.body.append(node);
+  body.append(node);
   return node;
 }
 
-export function mountFor(where: PortalPlacement, given: PortalNodeOptions): PortalMount {
-  const { target } = where;
-  if (target instanceof HTMLElement) return { node: target, owned: false };
-  if (typeof target === "string") {
-    const found = elementMatching(target);
-    if (found !== null) return { node: found, owned: false };
-  } else if (where.reuseTargetNode) {
-    return { node: sharedNodeOf(given), owned: false };
-  }
+export function mountFor(
+  { target, shared }: PortalPlacement,
+  given: PortalNodeOptions,
+): PortalMount | undefined {
+  const found = typeof target === "string" ? elementMatching(target) : target;
+  if (found) return { node: found, owned: false };
+  const { body } = document;
+  if (!body) return undefined;
+  if (shared) return { node: sharedNodeIn(body, given), owned: false };
   const node = createPortalNode(given);
-  document.body.append(node);
+  body.append(node);
   return { node, owned: true };
 }

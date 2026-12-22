@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, Show } from "solid-js";
+import { children, onSettled, Show } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
 import { notBlank, partId } from "#/src/headless.ts";
@@ -200,7 +200,10 @@ export function TabsTab(rawProps: TabsTabProps) {
   const tabs = useTabs("Tabs.Tab");
   const value = () => notBlank("Tabs.Tab", props.value);
   const look = () => memberLook(tabs.look(), props.variant);
-  const indicated = () => tabs.indicated() && look().variant === tabs.look().variant;
+  const ownVariant = () => look().variant !== tabs.look().variant;
+  const selected = () => tabs.selected() === value();
+  const indicated = () => tabs.indicated() && !ownVariant();
+  onSettled(() => tabs.reportSelfMarked(() => selected() && ownVariant()));
   let pressLandedInside = false;
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
@@ -215,7 +218,7 @@ export function TabsTab(rawProps: TabsTabProps) {
           return partId(tabs.baseId(), "tab", value());
         },
       },
-      mod: () => [look(), { indicated: indicated(), active: tabs.selected() === value() }],
+      mod: () => [look(), { indicated: indicated(), active: selected() }],
       carried: tabs.carried({ root: "tab", tabSection: "tabSection", label: "tabLabel" }),
     }),
     {

@@ -125,6 +125,7 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(tabColouredPill, "color", "black", undefined, scheme),
     entry(whiteTextTabPill, "color", "white", undefined, scheme),
     entry(indicated, "border-bottom-color", tokens.accent, atIndicator, scheme),
+    entry(indicated, "opacity", "1", atIndicator, scheme),
     entry(indicated, "border-bottom-color", "transparent", undefined, scheme),
     entry(indicatedPills, "background-color", tokens.segment, atIndicator, scheme),
     entry(indicatedPills, "background-color", "transparent", undefined, scheme),
@@ -136,11 +137,15 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(defaultTabInPills, "border-bottom-color", tokens.accent, undefined, scheme),
     entry(defaultListInPills, "border-bottom-color", tokens.border, atList, scheme),
     entry(pillBesideLine, "background-color", tokens.segment, undefined, scheme),
+    entry(pillBesideLine, "color", tokens.segmentForeground, undefined, scheme),
+    entry(pillBesideLine, "opacity", "0", atIndicator, scheme),
     entry(colouredPillBesideLine, "background-color", testColours.salmon, undefined, scheme),
     entry(colouredPillBesideLine, "color", "black", undefined, scheme),
     entry(tabColouredPillBesideLine, "background-color", testColours.salmon, undefined, scheme),
     entry(tabColouredPillBesideLine, "color", "black", undefined, scheme),
     entry(lineBesidePill, "border-bottom-color", testColours.salmon, undefined, scheme),
+    entry(lineBesidePill, "color", tokens.foreground, undefined, scheme),
+    entry(lineBesidePill, "opacity", "0", atIndicator, scheme),
   ];
 }
 

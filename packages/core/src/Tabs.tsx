@@ -98,6 +98,7 @@ export function Tabs(rawProps: TabsProps) {
   });
   let requests = 0;
   const [indicators, setIndicators] = createSignal(0);
+  const [selfMarkedTabs, setSelfMarkedTabs] = createSignal<readonly (() => boolean)[]>([]);
   const loop = () => props.loop;
   const activateTabWithKeyboard = () => props.activateTabWithKeyboard;
   const look = () => ({
@@ -173,6 +174,11 @@ export function Tabs(rawProps: TabsProps) {
           indicate: () => {
             setIndicators((count) => count + 1);
             return () => setIndicators((count) => count - 1);
+          },
+          selfMarked: () => selfMarkedTabs().some((selfMarked) => selfMarked()),
+          reportSelfMarked: (selfMarked) => {
+            setSelfMarkedTabs((tabs) => [...tabs, selfMarked]);
+            return () => setSelfMarkedTabs((tabs) => tabs.filter((tab) => tab !== selfMarked));
           },
         }}
       >

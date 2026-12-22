@@ -63,6 +63,10 @@ type TabsContextValue = {
   carried: Carrier<TabsCarriedPart>;
   indicated: () => boolean;
   indicate: () => () => void;
+  /** Whether the selected tab draws its own mark, so that an indicator does not. */
+  selfMarked: () => boolean;
+  /** Reports whether a mounted tab is selected and draws its own mark, until the function it returns is called. */
+  reportSelfMarked: (selfMarked: () => boolean) => () => void;
 };
 
 export const TabsContext = createContext<TabsContextValue | null>(null);

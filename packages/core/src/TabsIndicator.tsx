@@ -65,7 +65,7 @@ const styles = stylex.create({
     left: "var(--active-tab-left)",
     opacity: {
       default: 0,
-      "[data-visible]": 1,
+      "[data-visible]": { default: 1, "[data-self-marked]": 0 },
     },
     pointerEvents: "none",
     position: "absolute",
@@ -94,7 +94,7 @@ export function TabsIndicator(rawProps: TabsIndicatorProps) {
     createParts("TabsIndicator", styles, props, {
       keep: ["style", "children"],
       sdkWritesStyle: true,
-      mod: () => lookAttributes(tabs.look()),
+      mod: () => [lookAttributes(tabs.look()), { "self-marked": tabs.selfMarked() }],
       carried: tabs.carried({}),
     }),
     { root: { slot: "indicator" } },

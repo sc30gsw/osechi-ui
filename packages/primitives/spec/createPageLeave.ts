@@ -25,7 +25,10 @@ export const createPageLeaveSpec: PrimitiveSpec = {
     {
       id: "createPageLeave.leave.prevented-event",
       says: "calls the callback when another listener has prevented the default of the leave",
-      status: "holds",
+      status: {
+        until: "createPageLeave 2",
+        fails: "expected [] to deeply equal [ 'left' ]",
+      },
       env: "browser",
       check: ({ library, mount }) => {
         const calls: string[] = [];

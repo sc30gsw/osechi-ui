@@ -3,8 +3,11 @@ import type { JSX } from "@solidjs/web";
 const sharedPortalNode = "data-osechi-shared-portal-node";
 
 export type PortalNodeOptions = {
+  /** The class of the node the portal creates. It is read when the portal makes the node, and the shared node keeps that of the portal that made it. */
   readonly class?: string;
+  /** The style of the node the portal creates. It is read when the portal makes the node, and the shared node keeps that of the portal that made it. */
   readonly style?: JSX.CSSProperties | string;
+  /** The id of the node the portal creates. It is read when the portal makes the node, and the shared node keeps that of the portal that made it. */
   readonly id?: string;
 };
 

@@ -20,7 +20,7 @@ function withScrollToRecorded(
   const asked: unknown[] = [];
   const restore = replaced(window, "scrollTo", ((options: unknown) => {
     asked.push(options);
-  }) as typeof window.scrollTo);
+  }) as Window["scrollTo"]);
   try {
     run(asked);
   } finally {

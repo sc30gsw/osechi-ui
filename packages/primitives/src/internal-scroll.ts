@@ -32,7 +32,6 @@ export function createScrollFold<S, C>(
   step: BrowserCallback<[state: S, move: ScrollMove, config: C | undefined], S>,
   options: ScrollFoldOptions<S, C | undefined> & { config?: LiveConfig<C> },
 ): BrowserValue<S> {
-  const shift = options.shift ?? ((state: S) => state);
   return createBrowserValue<S, C | undefined>(
     (deliver, keep, config) => {
       const y = verticalScroll();
@@ -42,7 +41,7 @@ export function createScrollFold<S, C>(
       };
       const steps = {
         step: (state: S, move: ScrollMove) => step(state, move, config),
-        shift: (state: S, to: number) => shift(state, to, config),
+        shift: (state: S, to: number) => (options.shift ? options.shift(state, to, config) : state),
       };
       const follow = () => {
         fold.place = scrolledTo(fold.place, verticalScroll(), steps);

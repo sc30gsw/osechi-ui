@@ -1,8 +1,9 @@
 import { createScrollFold } from "#/src/internal-scroll.ts";
-import { directionOf, type ScrollDirection } from "#/src/internal-scroll-decisions.ts";
+import { directionOf } from "#/src/internal-scroll-decisions.ts";
 import type { BrowserValue } from "#/src/types.ts";
 
-export type { ScrollDirection } from "#/src/internal-scroll-decisions.ts";
+/** Which way the window last scrolled, or `"unknown"` before it has. */
+export type ScrollDirection = "up" | "down" | "unknown";
 
 /**
  * Which way the window last scrolled. Each `scroll` event compares the vertical position,

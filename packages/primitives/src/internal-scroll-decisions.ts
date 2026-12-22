@@ -17,16 +17,16 @@ export function scrolledTo<S>(
   steps: ScrollSteps<S>,
 ): ScrollPlace<S> {
   if (to === place.y) return place;
-  const state = place.settling
-    ? steps.shift(place.state, to)
-    : steps.step(place.state, { from: place.y, to });
-  return { ...place, y: to, state };
+  return {
+    y: to,
+    state: place.settling
+      ? steps.shift(place.state, to)
+      : steps.step(place.state, { from: place.y, to }),
+    settling: place.settling,
+  };
 }
 
-/** Which way the window last scrolled, or `"unknown"` before it has. */
-export type ScrollDirection = "up" | "down" | "unknown";
-
-export function directionOf(move: ScrollMove): ScrollDirection {
+export function directionOf(move: ScrollMove): "up" | "down" {
   return move.to < move.from ? "up" : "down";
 }
 
@@ -69,7 +69,8 @@ export function headroomAfterScroll(
 }
 
 export function headroomAfterShift(state: Headroom, y: number, setup: HeadroomSetup): Headroom {
-  return y <= setup.fixedAt ? headroomAt(y, setup) : { ...state, fixed: false };
+  if (y <= setup.fixedAt) return headroomAt(y, setup);
+  return { progress: state.progress, fixed: false, pinnedByDirection: state.pinnedByDirection };
 }
 
 type HeadroomCall = "onPin" | "onRelease" | "onFix";
@@ -78,10 +79,9 @@ export function headroomCalls(
   current: Headroom,
   previous: Headroom | undefined,
 ): readonly HeadroomCall[] {
-  const pinned = previous?.pinnedByDirection ?? false;
   return [
-    ...(current.pinnedByDirection && !pinned ? (["onPin"] as const) : []),
-    ...(!current.pinnedByDirection && pinned ? (["onRelease"] as const) : []),
-    ...(current.fixed && !(previous?.fixed ?? false) ? (["onFix"] as const) : []),
+    ...(current.pinnedByDirection && !previous?.pinnedByDirection ? (["onPin"] as const) : []),
+    ...(!current.pinnedByDirection && previous?.pinnedByDirection ? (["onRelease"] as const) : []),
+    ...(current.fixed && !previous?.fixed ? (["onFix"] as const) : []),
   ];
 }

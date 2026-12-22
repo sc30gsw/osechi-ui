@@ -370,8 +370,8 @@ export const spaceSpec: FunctionSpec<typeof reference> = {
         expect(sizeOf(root).width, "width").toBe("40px");
         expect(sizeOf(root)["min-width"], "min-width").toBe("40px");
         update({ w: "md" });
-        expect(sizeOf(root)["min-width"], "min-width of md").toBe(sizeOf(root).width);
-        expect(sizeOf(root).width, "width of md").not.toBe("40px");
+        expect(sizeOf(root).width, "width of md").toBe("16px");
+        expect(sizeOf(root)["min-width"], "min-width of md").toBe("16px");
       },
       status: "holds",
     },
@@ -384,8 +384,8 @@ export const spaceSpec: FunctionSpec<typeof reference> = {
         expect(sizeOf(root).height, "height").toBe("24px");
         expect(sizeOf(root)["min-height"], "min-height").toBe("24px");
         update({ h: "xl" });
-        expect(sizeOf(root)["min-height"], "min-height of xl").toBe(sizeOf(root).height);
-        expect(sizeOf(root).height, "height of xl").not.toBe("24px");
+        expect(sizeOf(root).height, "height of xl").toBe("32px");
+        expect(sizeOf(root)["min-height"], "min-height of xl").toBe("32px");
       },
       status: "holds",
     },
@@ -478,14 +478,14 @@ export const spaceSpec: FunctionSpec<typeof reference> = {
       about: "every part",
       fixture: unbuilt("Space", { w: 40, h: 24, unstyled: true }),
       assert: ({ root }) => {
-        expect(sizeOf(root), "unstyled").toEqual({
-          width: "40px",
+        const { width, height, ...minimums } = sizeOf(root);
+        expect({ width, height }, "width and height").toEqual({ width: "40px", height: "24px" });
+        expect(minimums, "unstyled minimums").toEqual({
           "min-width": "40px",
-          height: "24px",
           "min-height": "24px",
         });
       },
-      status: { until: "Space 1", fails: "unstyled: expected" },
+      status: { until: "Space 1", fails: "unstyled minimums: expected" },
     },
     {
       id: "Space.size.theme-default",

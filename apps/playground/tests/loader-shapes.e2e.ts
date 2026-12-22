@@ -3,6 +3,7 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { inSection } from "#/tests/support/in-section.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 
 const component = "Loader";
@@ -17,7 +18,9 @@ const drawnWidth = (loader: Locator) =>
 describe("a Loader a user watches and presses", () => {
   test("a button inside a Loader counts each press", async ({ browser, hydrated }) => {
     await focusOn(browser, sectionId, component);
-    const button = playwrightPage(hydrated).getByTestId("loader-children").getByRole("button");
+    const button = inSection(playwrightPage(hydrated), sectionId)
+      .getByTestId("loader-children")
+      .getByRole("button");
     await caption(
       browser,
       component,
@@ -34,9 +37,9 @@ describe("a Loader a user watches and presses", () => {
     hydrated,
   }) => {
     await focusOn(browser, sectionId, component);
-    const page = playwrightPage(hydrated);
-    const loader = page.getByTestId("loader-switched");
-    const next = page.getByRole("button", { name: "Show the next loader" });
+    const section = inSection(playwrightPage(hydrated), sectionId);
+    const loader = section.getByTestId("loader-switched");
+    const next = section.getByRole("button", { name: "Show the next loader", exact: true });
     await caption(browser, component, "Before: the large loader is an oval that turns.");
     expect(await moving(loader)).toBe(true);
 
@@ -63,8 +66,8 @@ describe("a Loader a user watches and presses", () => {
 
   test("an unstyled Loader keeps its size and stands still", async ({ browser, hydrated }) => {
     await focusOn(browser, sectionId, component);
-    const page = playwrightPage(hydrated);
-    const loader = page.getByTestId("loader-switched");
+    const section = inSection(playwrightPage(hydrated), sectionId);
+    const loader = section.getByTestId("loader-switched");
     await caption(
       browser,
       component,
@@ -72,7 +75,7 @@ describe("a Loader a user watches and presses", () => {
     );
     const styled = await drawnWidth(loader);
     expect(await moving(loader)).toBe(true);
-    await page.getByRole("button", { name: "Unstyle the loader" }).click();
+    await section.getByRole("button", { name: "Unstyle the loader", exact: true }).click();
     await caption(
       browser,
       component,

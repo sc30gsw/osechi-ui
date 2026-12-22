@@ -395,3 +395,37 @@ test(
     );
   },
 );
+
+test(
+  "the theme colour functions read dimmed as the muted token and bright as the black of the light scheme and the white of the dark one",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const theme = { white: "#fafafa", black: "#111111" };
+    expect(getThemeColor("dimmed", theme)).toBe("var(--osechi-color-muted)");
+    expect(getThemeColor("bright", theme)).toBe(
+      `var(--osechic-in-dark,${blackText}) var(--osechic-in-light,${whiteText})`,
+    );
+    const read = { shade: undefined, isThemeColor: false };
+    expect(parseThemeColor({ color: "dimmed", theme })).toStrictEqual({
+      ...read,
+      color: "dimmed",
+      value: "var(--osechi-color-muted)",
+      variable: "--osechi-color-muted",
+      isLight: false,
+    });
+    expect(parseThemeColor({ color: "bright", theme })).toStrictEqual({
+      ...read,
+      color: "bright",
+      value: "#111111",
+      variable: "--osechi-color-black",
+      isLight: false,
+    });
+    expect(parseThemeColor({ color: "bright", theme, colorScheme: "dark" })).toStrictEqual({
+      ...read,
+      color: "bright",
+      value: "#fafafa",
+      variable: "--osechi-color-white",
+      isLight: true,
+    });
+  },
+);

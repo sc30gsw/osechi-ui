@@ -109,6 +109,17 @@ export function perScheme(light: string, dark: string): string {
     : `var(${schemeToggles.dark},${light}) var(${schemeToggles.light},${dark})`;
 }
 
+export const mutedToken = "--osechi-color-muted";
+
+export const textColours = {
+  dimmed: `var(${mutedToken})`,
+  bright: perScheme(blackOrWhiteText("black"), blackOrWhiteText("white")),
+} as const;
+
+export function isTextColour(name: unknown): name is keyof typeof textColours {
+  return typeof name === "string" && Object.hasOwn(textColours, name);
+}
+
 const gradientProperties = {
   from: "--osechic-gradient-from",
   to: "--osechic-gradient-to",

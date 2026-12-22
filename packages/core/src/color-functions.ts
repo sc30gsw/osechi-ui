@@ -6,7 +6,9 @@ import {
   defaultGradient,
   gradientStopsOf,
   isPrimaryShade,
+  isTextColour,
   luminanceWeights,
+  mutedToken,
   paletteToken,
   parseColor,
   perScheme,
@@ -15,6 +17,7 @@ import {
   type Shade,
   shadeNumbers,
   shadePairOf,
+  textColours,
 } from "#/src/color-table.ts";
 import { contrastingText } from "#/src/color-rules.ts";
 import type { OsechiColorScheme } from "#/src/color-schemes.ts";
@@ -260,11 +263,11 @@ export function getPrimaryShade(theme: OsechiTheme, colorScheme: OsechiColorSche
 export type OsechiThemeColor = {
   /** The palette's name, the colour as given, or the theme's primary colour for text that names no colour. */
   color: string;
-  /** A theme palette's shade as the theme gives it, a library or virtual palette's token in `var()`, the `contrast` token in `var()` for a palette given with `contrast` after its name, the theme's `white` or `black`, or the colour as given. */
+  /** A theme palette's shade as the theme gives it, a library or virtual palette's token in `var()`, the `contrast` token in `var()` for a palette given with `contrast` after its name, the theme's `white` or `black`, the scheme's of the two for `bright`, the muted token in `var()` for `dimmed`, or the colour as given. */
   value: string;
   /** The shade given after the palette's name. */
   shade: PrimaryShade | typeof contrastShade | undefined;
-  /** The custom property that holds the colour, for a palette, `white` and `black`. */
+  /** The custom property that holds the colour, for a palette, `white`, `black`, `dimmed` and, in the given scheme, `bright`. */
   variable: `--${string}` | undefined;
   isThemeColor: boolean;
   /** Whether `isLightColor` calls `value` light at the theme's `luminanceThreshold`: never for a value in `var()`. */
@@ -287,6 +290,7 @@ type ThemeColor =
       readonly shade?: Shade;
     }
   | { readonly kind: "black or white"; readonly name: keyof typeof blackAndWhite }
+  | { readonly kind: "text colour"; readonly name: keyof typeof textColours }
   | { readonly kind: "literal"; readonly value: string };
 
 export function givenLuminanceThreshold(theme: OsechiTheme): number | undefined {
@@ -299,6 +303,7 @@ function luminanceThresholdOf(theme: OsechiTheme): number {
 }
 
 function themeColorOf(color: unknown, theme: OsechiTheme): ThemeColor {
+  if (isTextColour(color)) return { kind: "text colour", name: color };
   const palettes = themePalettesOf(theme);
   const isPaletteName = isPaletteOf(theme);
   const primary = primaryPaletteOf(theme.primaryColor, isPaletteName) ?? primaryName;
@@ -352,7 +357,7 @@ function shadeNumberOf(shade: Shade | undefined): OsechiThemeColor["shade"] {
 }
 
 /**
- * Reads a colour as a component given it as `color` does: `white` and `black` as the theme's, a palette of the library or of the theme's `colors` with or without a shade after a dot, `contrast` among them, a CSS colour as it is, and any other text as the theme's primary colour. Throws when the colour is no string.
+ * Reads a colour as a component given it as `color` does, and `dimmed` and `bright` as the style props do: `white` and `black` as the theme's, a palette of the library or of the theme's `colors` with or without a shade after a dot, `contrast` among them, a CSS colour as it is, and any other text as the theme's primary colour. Throws when the colour is no string.
  * @public
  */
 export function parseThemeColor({ color, theme, colorScheme }: ThemeColorInput): OsechiThemeColor {
@@ -382,6 +387,21 @@ export function parseThemeColor({ color, theme, colorScheme }: ThemeColorInput):
         isThemeColor: false,
         isLight: isLightColor(value, threshold),
         variable: blackAndWhite[read.name].token,
+      };
+    }
+    case "text colour": {
+      const name = colorScheme === "dark" ? "white" : "black";
+      const [value, variable] =
+        read.name === "bright"
+          ? ([blackOrWhiteOf(name, theme), blackAndWhite[name].token] as const)
+          : ([textColours.dimmed, mutedToken] as const);
+      return {
+        color: read.name,
+        value,
+        shade: undefined,
+        isThemeColor: false,
+        isLight: isLightColor(value, threshold),
+        variable,
       };
     }
     default: {
@@ -425,6 +445,8 @@ export function getContrastColor({
       return textOn(read.value, theme);
     case "black or white":
       return textOn(blackOrWhiteOf(read.name, theme), theme);
+    case "text colour":
+      return contrastingText(textColours[read.name]);
     default:
       return read.shade === undefined
         ? `var(${paletteToken(read.palette, contrastShade)})`
@@ -450,7 +472,7 @@ export function getVirtualColorContrast(
 }
 
 /**
- * The CSS value of a colour as a filled component given it as `color` paints it: a palette given without a shade at the theme's `primaryShade` in each scheme, a palette's shade, `white` and `black` as their tokens, a CSS colour as given, and the theme's primary colour for none or for text that names no colour.
+ * The CSS value of a colour as a filled component given it as `color` paints it: a palette given without a shade at the theme's `primaryShade` in each scheme, a palette's shade, `white` and `black` as their tokens, a CSS colour as given, and the theme's primary colour for none or for text that names no colour. `dimmed` and `bright`, which the style props take and `color` does not, give the muted token, and the black token in the light scheme and the white one in the dark.
  * @public
  */
 export function getThemeColor(color: string | null | undefined, theme: OsechiTheme): string {
@@ -460,6 +482,8 @@ export function getThemeColor(color: string | null | undefined, theme: OsechiThe
       return read.value;
     case "black or white":
       return blackOrWhiteText(read.name);
+    case "text colour":
+      return textColours[read.name];
     default: {
       if (read.shade !== undefined) return `var(${paletteToken(read.palette, read.shade)})`;
       const [light, dark] = (["light", "dark"] as const).map(

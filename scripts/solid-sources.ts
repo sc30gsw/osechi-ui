@@ -1,5 +1,6 @@
 import {
   descendants,
+  importsOf,
   isCallTo,
   outsideClosures,
   staticPropertyName,
@@ -148,4 +149,28 @@ export function mergeObjectLiteralProblems(sources: readonly Source[]): string[]
         ),
     ),
   );
+}
+
+const buttonModule = "packages/core/src/button-behaviour.ts";
+
+const useTheButtonModule =
+  "Take the button's behaviour from createButtonBehaviour and its attributes from buttonAttributes in #/src/button-behaviour.ts.";
+
+const writesTheButtonType = (node: ts.Node) =>
+  (ts.isPropertyAssignment(node) || ts.isJsxAttribute(node) || ts.isGetAccessorDeclaration(node)) &&
+  staticPropertyName(node) === "type" &&
+  descendants(node).some((held) => ts.isStringLiteralLikeNode(held) && held.text === "button");
+
+export function handWrittenButtonProblems(sources: readonly Source[]): string[] {
+  return sources
+    .filter(({ file }) => file !== buttonModule)
+    .flatMap(({ file, source }) => [
+      ...importsOf(source)
+        .filter(({ specifier }) => specifier === "#/src/headless.ts")
+        .flatMap(({ names }) => names.filter(({ imported }) => imported === "button"))
+        .map(({ node }) => `${at(file, node)}: imports the SDK's button. ${useTheButtonModule}`),
+      ...descendants(source)
+        .filter(writesTheButtonType)
+        .map((node) => `${at(file, node)}: writes a button's type by hand. ${useTheButtonModule}`),
+    ]);
 }

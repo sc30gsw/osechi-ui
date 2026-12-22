@@ -2,6 +2,7 @@ import type * as Library from "#/packages/core/src/index.ts";
 
 export const textInputDefaults = {
   InputBase: {
+    component: '"input"',
     labelElement: '"label"',
     loading: "false",
     loadingPosition: '"right"',
@@ -9,7 +10,6 @@ export const textInputDefaults = {
     pointer: "false",
     required: "false",
     size: '"sm"',
-    variant: '"default"',
     withAria: "true",
     withErrorStyles: "true",
     withSuccessStyles: "true",

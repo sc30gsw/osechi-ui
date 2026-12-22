@@ -1,6 +1,7 @@
 import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { createScrollFold, resizeSettleMs, type ScrollMove } from "#/src/internal-scroll.ts";
+import { createScrollFold, resizeSettleMs } from "#/src/internal-scroll.ts";
+import type { ScrollMove } from "#/src/internal-scroll-decisions.ts";
 import { mount, unmount } from "#/tests/support/browser-harness.ts";
 import { engineWait } from "#/tests/support/dom.ts";
 import {

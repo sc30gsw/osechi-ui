@@ -108,7 +108,10 @@ export function createProvidedColorScheme(options: ColorSchemeOptions): Provided
   createEffect(
     () => read() && { element: options.getRootElement(), scheme: computedColorScheme() },
     (write) => {
-      write?.element?.setAttribute(colorSchemeAttribute, write.scheme);
+      if (write !== undefined) {
+        const element = write.element ?? untrack(options.getRootElement);
+        element?.setAttribute(colorSchemeAttribute, write.scheme);
+      }
       for (const listener of writtenListeners) listener();
     },
   );

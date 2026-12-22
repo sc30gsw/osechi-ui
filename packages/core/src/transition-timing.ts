@@ -1,4 +1,4 @@
-import { createMediaQuery } from "@osechi/primitives";
+import { createReducedMotion } from "@osechi/primitives";
 import { createEnv } from "#/src/env.ts";
 
 export const defaultDuration = 250;
@@ -11,7 +11,7 @@ export type TransitionTiming = {
 };
 
 export function createTransitionTiming(timing: TransitionTiming) {
-  const reducedMotion = createMediaQuery("(prefers-reduced-motion: reduce)");
+  const reducedMotion = createReducedMotion();
   const env = createEnv();
   return {
     durationOf: (entering: boolean): number => {

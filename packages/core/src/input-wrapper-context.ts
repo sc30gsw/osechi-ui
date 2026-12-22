@@ -19,6 +19,7 @@ export type ClaimingInput = {
   readonly id: () => string | undefined;
   readonly required: () => boolean;
   readonly withAria: () => boolean;
+  readonly labelable: () => boolean;
 };
 
 type ClaimedField = {

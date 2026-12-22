@@ -19,6 +19,18 @@ type Case = {
   readonly wide: string;
 };
 
+function flexRenderedAs(component: { readonly name: string }): Case {
+  return {
+    what: `a Flex rendered as ${component.name} takes no gap from ${component.name} at its base and its own gap at md`,
+    component: "Flex",
+    props: { component, gap: { md: "2rem" } },
+    parent: "",
+    property: "row-gap",
+    narrow: "normal",
+    wide: "32px",
+  };
+}
+
 const cases: Case[] = [
   {
     what: "a Flex variable keyword at its base gives way to a value at md",
@@ -65,6 +77,46 @@ const cases: Case[] = [
     narrow: "column",
     wide: "row",
   },
+  {
+    what: "a Flex gap of two values sets the row gap from the first, at its base and at md",
+    component: "Flex",
+    props: { gap: { base: "1rem 2rem", md: "3rem 4rem" } },
+    parent: "",
+    property: "row-gap",
+    narrow: "16px",
+    wide: "48px",
+  },
+  {
+    what: "a Flex gap of two values sets the column gap from the second, at its base and at md",
+    component: "Flex",
+    props: { gap: { base: "1rem 2rem", md: "3rem 4rem" } },
+    parent: "",
+    property: "column-gap",
+    narrow: "32px",
+    wide: "64px",
+  },
+  {
+    what: "a Flex rowGap at its base alone beats a gap at md",
+    component: "Flex",
+    props: { gap: { base: "1rem 2rem", md: "3rem 4rem" }, rowGap: 4 },
+    parent: "",
+    property: "row-gap",
+    narrow: "4px",
+    wide: "4px",
+  },
+  {
+    what: "a Flex columnGap at its base alone beats a gap at md",
+    component: "Flex",
+    props: { gap: { base: "1rem 2rem", md: "3rem 4rem" }, columnGap: 4 },
+    parent: "",
+    property: "column-gap",
+    narrow: "4px",
+    wide: "4px",
+  },
+  flexRenderedAs(library.Group),
+  flexRenderedAs(library.Stack),
+  flexRenderedAs(library.SimpleGrid),
+  flexRenderedAs(library.InputWrapper),
   {
     what: "a Space variable keyword at its base gives way to a value at md",
     component: "Space",

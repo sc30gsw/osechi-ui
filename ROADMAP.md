@@ -28,7 +28,7 @@ The work comes in this order. Each step has a status: not started, in progress o
     - Hooks: `createDebouncedCallback` and `createScroller`.
 11. **AppShell and Splitter** (not started): AppShell, Splitter.
     - Hooks: `createAppShellResize` and `createSplitter`.
-12. **More display and data** (not started): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider.
+12. **More display and data** (not started): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, FlatTreeNode, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider.
     - Hooks: `createCountdown`, `createTilt` and `createTree`.
 13. **More inputs** (not started): SegmentedControl, Rating, ColorInput, ColorPicker, AlphaSlider, HueSlider, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect, ColorWheel.
     - Hooks: `createEyeDropper`, `createMask` and `createRadialMove`.
@@ -80,13 +80,13 @@ The components and hooks that are already built are audited again to this standa
 
 ### Hooks
 
-Every hook of the reference ships in v1.0 as a primitive that matches it, except nine. A primitive is a `create` function of `@osechi/primitives` or `@osechi/core` that a component or an app calls for one piece of state or one browser behaviour. Eight of the nine work around the reference's rendering model, which Solid does not share: they run code after an update, force a render, make an id, tell the first render, pick the effect for the server or the browser, merge refs, tell whether the component is mounted, and compare an effect's inputs shallowly. The ninth fetches data, and Solid 2.0 loads data on its own, so a fetch hook has nothing to add. A hook that is not built yet goes to the first step whose component uses it, and step 16 holds the hooks that no component uses.
+Every hook of the reference ships in v1.0 as a primitive that matches it, except nine. A primitive is a `create` function of `@osechi/primitives`, `@osechi/core` or the package it serves that a component or an app calls for one piece of state or one browser behaviour. Eight of the nine work around the reference's rendering model, which Solid does not share: they run code after an update, force a render, make an id, tell the first render, pick the effect for the server or the browser, merge refs, tell whether the component is mounted, and compare an effect's inputs shallowly. The ninth fetches data, and Solid 2.0 loads data on its own, so a fetch hook has nothing to add. A hook that is not built yet goes to the first step whose component uses it, and step 16 holds the hooks that no component uses.
 
 `@osechi/core` already owns `createColorScheme`, which sets the provider's colour scheme, so `createPreferredColorScheme` is a working name.
 
 ### Functions
 
-The reference also documents plain functions, which keep no state. A function ships in the step of the component or hook it serves. For example, the function that reads a stored value without a hook ships with `createLocalStorage`, and the functions that filter and move tree nodes ship with Tree. Step 21 holds the documented functions that serve no single component or hook:
+The reference also documents plain functions, which keep no state. A function ships in the pull request that builds the component or hook it serves. For example, the function that reads a stored value without a hook ships with `createLocalStorage`, and the functions that filter and move tree nodes ship with Tree. Step 21 holds the documented functions that serve no single component or hook:
 
 - Theme functions, which read the current theme, merge themes and give the default theme.
 - Value functions, such as the ones that clamp a number, list a range of numbers, make a random id and convert pixels to `rem`.
@@ -98,10 +98,13 @@ A function that serves only the reference's rendering model, such as one that me
 These packages will ship with v1.0:
 
 - `@osechi/form`, with `createForm`.
-- `@osechi/dates`, on Temporal and Intl. Step 17 builds it. The calendars and the pickers shown in the page wait for no other step. TimeInput waits for step 6. The inputs that open a picker wait for steps 6 and 7.
-- `@osechi/modals`, which opens a modal from a function call, such as a confirmation or a modal that the app registered. Step 18 builds it on Modal, Button and Group, and it waits for no other step.
-- `@osechi/carousel`, on UI SDK's carousel. Step 19 builds it, and it waits for no other step.
-- `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. Step 20 builds it, and it waits for the LoadingOverlay of step 7.
+- `@osechi/dates`, on Temporal and Intl. These components wait for others, and the rest of step 17 waits for none:
+  - TimePicker waits for Popover, ScrollArea and an InputBase that can hold an element other than a text field.
+  - PickerInputBase, DateInput, MaskedDateInput and the inputs named after a picker wait for Popover and the same InputBase.
+  - DateTimePicker and InlineDateTimePicker wait for TimePicker, IconButton and Text.
+- `@osechi/modals`, which opens a modal from a function call, such as a confirmation or a modal that the app registered. It waits for no other component.
+- `@osechi/carousel`, on UI SDK's carousel. It waits for no other component.
+- `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for LoadingOverlay.
 
 The packages that add components build them on `@osechi/core/authoring`, an entry that gives a component its default props from the theme and its styles API. The first of these packages to land adds that entry, and an app can build its own components with it.
 
@@ -116,6 +119,8 @@ These will follow v1.0:
 - Code highlighting.
 - A navigation progress bar.
 - A scheduler.
+- An emoji picker.
+- A lightbox, which shows images and videos over the whole screen.
 
 ## Revisits
 

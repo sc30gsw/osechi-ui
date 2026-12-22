@@ -35,7 +35,6 @@ type AccordionContextValue = {
   keepMounted: () => boolean;
   keepMountedMode: () => KeepMountedMode;
   carried: Carrier<AccordionCarriedPart>;
-  press: (value: string) => void;
   onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLElement }) => void;
 };
 

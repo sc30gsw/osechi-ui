@@ -44,6 +44,11 @@ const styles = stylex.create({
   },
 });
 
+function growToContent(panel: HTMLElement | undefined): void {
+  if (!panel?.hasAttribute("data-starting-style")) return;
+  panel.style.setProperty("--accordion-panel-height", `${panel.scrollHeight}px`);
+}
+
 export type AccordionPanelProps = ElementProps<
   "div",
   typeof styles,
@@ -89,6 +94,7 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   createEffect(
     open,
     (opening) => {
+      if (opening) growToContent(panel);
       if (opening !== announced) announce(opening);
     },
     { defer: true },

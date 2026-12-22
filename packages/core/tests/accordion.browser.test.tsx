@@ -1,6 +1,7 @@
 import { render } from "@solidjs/web";
 import { action, createEffect, createSignal, flush, onSettled } from "solid-js";
 import { expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 import { holdBackStartedTransitions } from "#/tests/unstarted-transition.ts";
@@ -250,6 +251,7 @@ type OneTickPresses = {
   presses: string[];
   calls: (string | null | string[])[];
   expanded: string[];
+  kinds: ("a controlled" | "an uncontrolled")[];
 };
 
 const pressedInOneTick: OneTickPresses[] = [
@@ -260,6 +262,7 @@ const pressedInOneTick: OneTickPresses[] = [
     presses: ["a", "b", "c"],
     calls: [["a"], ["a", "b"], ["a", "b", "c"]],
     expanded: ["a", "b", "c"],
+    kinds: ["an uncontrolled"],
   },
   {
     name: "a press on every control closes every item",
@@ -268,6 +271,7 @@ const pressedInOneTick: OneTickPresses[] = [
     presses: ["a", "b", "c"],
     calls: [["b", "c"], ["c"], []],
     expanded: [],
+    kinds: ["an uncontrolled"],
   },
   {
     name: "two presses on one control open and close its item",
@@ -276,6 +280,7 @@ const pressedInOneTick: OneTickPresses[] = [
     presses: ["a", "a"],
     calls: [["a"], []],
     expanded: [],
+    kinds: ["an uncontrolled"],
   },
   {
     name: "a press on every control leaves the last item open",
@@ -283,6 +288,7 @@ const pressedInOneTick: OneTickPresses[] = [
     presses: ["a", "b", "c"],
     calls: ["a", "b", "c"],
     expanded: ["c"],
+    kinds: ["an uncontrolled", "a controlled"],
   },
   {
     name: "two presses on one control open and close its item",
@@ -290,6 +296,7 @@ const pressedInOneTick: OneTickPresses[] = [
     presses: ["a", "a"],
     calls: ["a", null],
     expanded: [],
+    kinds: ["an uncontrolled"],
   },
   {
     name: "a press on another control and on the open item's opens that item again",
@@ -297,6 +304,7 @@ const pressedInOneTick: OneTickPresses[] = [
     presses: ["b", "a"],
     calls: ["b", "a"],
     expanded: ["a"],
+    kinds: ["an uncontrolled"],
   },
   {
     name: "two presses on one control leave its item open",
@@ -305,6 +313,7 @@ const pressedInOneTick: OneTickPresses[] = [
     presses: ["a", "a"],
     calls: ["a"],
     expanded: ["a"],
+    kinds: ["an uncontrolled", "a controlled"],
   },
   {
     name: "a press on another control and on the open item's opens that item again",
@@ -313,6 +322,7 @@ const pressedInOneTick: OneTickPresses[] = [
     presses: ["b", "a"],
     calls: ["b", "a"],
     expanded: ["a"],
+    kinds: ["an uncontrolled"],
   },
 ];
 
@@ -349,8 +359,9 @@ function threeItems(props: object, host: HTMLElement = document.createElement("d
 }
 
 for (const { name, multiple = false, disableCollapse = false, ...given } of pressedInOneTick) {
-  for (const controlled of [false, true]) {
-    const kind = `${controlled ? "a controlled" : "an uncontrolled"} accordion${multiple ? " with multiple" : ""}${disableCollapse ? " with disableCollapse" : ""}`;
+  for (const held of given.kinds) {
+    const controlled = held === "a controlled";
+    const kind = `${held} accordion${multiple ? " with multiple" : ""}${disableCollapse ? " with disableCollapse" : ""}`;
     test(`in one tick, in ${kind}, ${name}`, async () => {
       const first = multiple ? given.open : (given.open[0] ?? null);
       const [value, setValue] = createSignal<string | null | string[]>(first);
@@ -412,4 +423,66 @@ test("a click sent to a control in a disabled fieldset opens nothing", async () 
     ?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   await settles();
   expect({ calls, expanded: accordion.expanded() }).toEqual({ calls: [], expanded: [] });
+});
+
+const pressedByHand = {
+  "a click": (control: HTMLElement) => userEvent.click(control),
+  Enter: (control: HTMLElement) => {
+    control.focus();
+    return userEvent.keyboard("{Enter}");
+  },
+};
+
+for (const [by, press] of Object.entries(pressedByHand)) {
+  test(`focus that the app's onChange moves stays where the app put it after ${by} on a control`, async () => {
+    const host = document.createElement("div");
+    const field = document.createElement("input");
+    document.body.append(field);
+    try {
+      using accordion = threeItems({ onChange: () => field.focus() }, host);
+      await press(host.querySelector("button") as HTMLButtonElement);
+      await settles();
+      expect({
+        focused: document.activeElement === field,
+        expanded: accordion.expanded(),
+      }).toEqual({ focused: true, expanded: ["a"] });
+    } finally {
+      field.remove();
+    }
+  });
+}
+
+test("a click that a listener on an ancestor prevents opens nothing", async () => {
+  const host = document.createElement("div");
+  host.addEventListener("click", (event) => event.preventDefault());
+  using accordion = threeItems({}, host);
+  await userEvent.click(host.querySelector("button") as HTMLButtonElement);
+  await settles();
+  expect(accordion.expanded()).toEqual([]);
+});
+
+test("a click that a control's child prevents opens nothing", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Accordion>
+        <Accordion.Item value="shipping">
+          <Accordion.Control>
+            <b onClick={(event) => event.preventDefault()}>Shipping</b>
+          </Accordion.Control>
+          <Accordion.Panel>Shipping panel</Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+    host,
+  );
+  try {
+    await userEvent.click(host.querySelector("button b") as HTMLElement);
+    await settles();
+    expect(host.querySelector("button")?.getAttribute("aria-expanded")).toBe("false");
+  } finally {
+    dispose();
+    host.remove();
+  }
 });

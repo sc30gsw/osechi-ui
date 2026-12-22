@@ -150,12 +150,7 @@ export function AccordionControl(rawProps: AccordionControlProps) {
       root: {
         slot: "trigger",
         props: () => ({ value: item.value(), disabled: booleanAttribute(props.disabled) }),
-        own: {
-          onClick: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => {
-            if (!event.currentTarget.matches(":disabled")) accordion.press(item.value());
-          },
-          onKeyDown: accordion.onKeyDown,
-        },
+        own: { onKeyDown: accordion.onKeyDown },
       },
     },
   );

@@ -184,7 +184,7 @@ test(
 );
 
 test(
-  "the accordion model takes, from each state it reaches, the focus step of stepPastDisabled in packages/core/src/roving-step.ts, and the open set of a press, which toggled in packages/core/src/accordion-request.ts gives, and of an agent, each where acceptsTheRequest beside it lets the request through",
+  "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press, the focus step of stepPastDisabled in packages/core/src/roving-step.ts, and the request acceptsTheRequest in packages/core/src/accordion-request.ts lets through for an agent that sets the open items",
   { tags: ["rule:restated-model-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(accordion), accordion, accordionSuccessors)).toEqual([]);

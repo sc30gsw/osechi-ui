@@ -34,7 +34,8 @@ import { sourceFileKindsRule } from "#/tests/support/primitive-rules/source-file
 import { styleAndClassWritesRule } from "#/tests/support/primitive-rules/style-and-class-writes.ts";
 import { testsNamedForModulesRule } from "#/tests/support/primitive-rules/tests-named-for-modules.ts";
 
-import { libraryKinds, type LibraryKind, type RuleSet } from "#/tests/support/workspace.ts";
+import type { LibraryKind } from "#/scripts/libraries.ts";
+import { libraryKinds, type RuleSet } from "#/tests/support/workspace.ts";
 
 export { loadLibrary, publicModules } from "#/tests/support/primitive-rules/library.ts";
 

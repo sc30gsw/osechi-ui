@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { merged, tablesIn } from "#/spec/collected.ts";
-import type * as Library from "#/src/index.ts";
+import type { LibraryExports } from "#/spec/library.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 import type { DisplayPropName } from "#/src/style-prop-table.ts";
 
@@ -20,12 +20,12 @@ export type TakesDisplay<Props> =
 type Polymorphic<Component> = "component" extends keyof PropsOf<Component> ? true : false;
 
 export type ComponentName = {
-  [Name in keyof typeof Library]: (typeof Library)[Name] extends (props: infer Props) => unknown
+  [Name in keyof LibraryExports]: LibraryExports[Name] extends (props: infer Props) => unknown
     ? keyof StylesApiProps<object> extends keyof Props
       ? Name
       : never
     : never;
-}[keyof typeof Library];
+}[keyof LibraryExports];
 
 type TakesAnything<Value> = 0 extends 1 & Value ? true : false;
 
@@ -52,15 +52,15 @@ type Fixture<Component> = {
   keptStyle?: Readonly<Record<string, string>>;
 };
 
-export type FixtureOf<Name> = Name extends ComponentName ? Fixture<(typeof Library)[Name]> : never;
+export type FixtureOf<Name> = Name extends ComponentName ? Fixture<LibraryExports[Name]> : never;
 
 type FixtureRows = Readonly<Record<string, object>>;
 
 export interface Fixtures {}
 
 export const fixtures: {
-  [Name in keyof typeof Library as Name extends ComponentName ? Name : never]: Fixture<
-    (typeof Library)[Name]
+  [Name in keyof LibraryExports as Name extends ComponentName ? Name : never]: Fixture<
+    LibraryExports[Name]
   >;
 } = merged(
   tablesIn<FixtureRows>(

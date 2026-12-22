@@ -13,7 +13,7 @@ import {
   controlRoles,
   controlsOf,
   type Mounted,
-  linkTheLibraryStylesheet,
+  linkTheLibraryStylesheets,
   mountConfigurator,
   openEveryGroup,
 } from "#/tests/support/mount.tsx";
@@ -27,7 +27,7 @@ import {
 const mounted: Mounted[] = [];
 let gate: SolidDiagnosticsGate | undefined;
 
-beforeAll(linkTheLibraryStylesheet);
+beforeAll(linkTheLibraryStylesheets);
 
 beforeEach(() => {
   gate = openSolidDiagnosticsGate({ exclusive: true });
@@ -623,6 +623,7 @@ test("PreviewOf tracks each prop independently so changing label updates the dia
         input={input}
         element={{
           name: "Modal",
+          from: "@osechi/core",
           props: [
             ["label", label()],
             ["keepMounted", true],

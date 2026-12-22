@@ -1,5 +1,14 @@
 import { expect } from "vite-plus/test";
-import { brandShades, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  articleRoot,
+  brandShades,
+  breakpointPixels,
+  computed,
+  fixture,
+  hidden,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import {
   type FunctionEntry,
   type FunctionSpec,
@@ -7,7 +16,7 @@ import {
   type Props,
   type Reference,
 } from "#/spec/format.ts";
-import { sharedSuite } from "#/spec/shared.ts";
+import { sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
 const reference = {
   props: [
@@ -55,26 +64,6 @@ const shared = sharedSuite({
 
 const { salmon, olive } = testColours;
 
-function classNames(value: unknown): string[] {
-  if (typeof value === "string") return value.split(/\s+/).filter(Boolean);
-  if (Array.isArray(value)) return value.flatMap(classNames);
-  if (typeof value === "object" && value !== null) {
-    return Object.entries(value).flatMap(([name, on]) => (on === true ? [name] : []));
-  }
-  return [];
-}
-
-function articleRoot({ class: given, ...props }: Props): HTMLElement {
-  const article = document.createElement("article");
-  article.classList.add(...classNames(given));
-  for (const [name, value] of Object.entries(props)) {
-    if (typeof value === "string") article.setAttribute(name, value);
-  }
-  return article;
-}
-
-const breakpointPixels = { xs: 576, sm: 768, md: 992, lg: 1200, xl: 1408 } as const;
-
 const themedFonts = {
   fontFamily: "Georgia, serif",
   fontFamilyMonospace: "Courier, monospace",
@@ -89,8 +78,6 @@ const fontFamilyKeywords = [
   ["headings", themedFonts.headings.fontFamily],
 ] as const;
 
-const hidden = (root: HTMLElement) => getComputedStyle(root).display === "none";
-
 function probed(root: HTMLElement, property: string, value: string): string {
   const probe = document.createElement("div");
   probe.style.setProperty(property, value);
@@ -99,9 +86,6 @@ function probed(root: HTMLElement, property: string, value: string): string {
   probe.remove();
   return found;
 }
-
-const computed = (root: HTMLElement, property: string) =>
-  getComputedStyle(root).getPropertyValue(property);
 
 const scaleKeys = ["xs", "sm", "md", "lg", "xl"] as const;
 const headingKeys = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
@@ -156,142 +140,6 @@ function valuesAfterUpdates(
 
 const expectedOf = (cases: readonly (readonly [given: unknown, expected: string])[]) =>
   cases.map(([given, expected]) => [String(given), expected]);
-
-type StyleProp = readonly [
-  prop: string,
-  value: string | number,
-  properties: readonly string[],
-  computed: string,
-];
-
-const sides = (property: string) =>
-  [`${property}-top`, `${property}-right`, `${property}-bottom`, `${property}-left`] as const;
-const inline = (property: string) => [`${property}-left`, `${property}-right`] as const;
-const block = (property: string) => [`${property}-top`, `${property}-bottom`] as const;
-
-const stylePropGroups: readonly (readonly [
-  group: string,
-  area: string,
-  props: readonly StyleProp[],
-])[] = [
-  [
-    "margin",
-    "margins",
-    [
-      ["m", 1, sides("margin"), "1px"],
-      ["mx", 2, inline("margin"), "2px"],
-      ["my", 3, block("margin"), "3px"],
-      ["mt", 4, ["margin-top"], "4px"],
-      ["mb", 5, ["margin-bottom"], "5px"],
-      ["ml", 6, ["margin-left"], "6px"],
-      ["mr", 7, ["margin-right"], "7px"],
-      ["ms", 8, ["margin-left"], "8px"],
-      ["me", 9, ["margin-right"], "9px"],
-      ["mis", 10, ["margin-left"], "10px"],
-      ["mie", 11, ["margin-right"], "11px"],
-    ],
-  ],
-  [
-    "padding",
-    "paddings",
-    [
-      ["p", 1, sides("padding"), "1px"],
-      ["px", 2, inline("padding"), "2px"],
-      ["py", 3, block("padding"), "3px"],
-      ["pt", 4, ["padding-top"], "4px"],
-      ["pb", 5, ["padding-bottom"], "5px"],
-      ["pl", 6, ["padding-left"], "6px"],
-      ["pr", 7, ["padding-right"], "7px"],
-      ["ps", 8, ["padding-left"], "8px"],
-      ["pe", 9, ["padding-right"], "9px"],
-      ["pis", 10, ["padding-left"], "10px"],
-      ["pie", 11, ["padding-right"], "11px"],
-    ],
-  ],
-  [
-    "colour and opacity",
-    "colors",
-    [
-      ["c", salmon, ["color"], salmon],
-      ["bg", olive, ["background-color"], olive],
-      ["opacity", 0.5, ["opacity"], "0.5"],
-    ],
-  ],
-  [
-    "font and text",
-    "fonts",
-    [
-      ["ff", "Georgia, serif", ["font-family"], "Georgia, serif"],
-      ["fz", 13, ["font-size"], "13px"],
-      ["fw", 700, ["font-weight"], "700"],
-      ["lts", 3, ["letter-spacing"], "3px"],
-      ["ta", "center", ["text-align"], "center"],
-      ["lh", "21px", ["line-height"], "21px"],
-      ["fs", "italic", ["font-style"], "italic"],
-      ["tt", "uppercase", ["text-transform"], "uppercase"],
-      ["td", "underline", ["text-decoration-line"], "underline"],
-    ],
-  ],
-  [
-    "size",
-    "sizes",
-    [
-      ["w", 11, ["width"], "11px"],
-      ["miw", 12, ["min-width"], "12px"],
-      ["maw", 13, ["max-width"], "13px"],
-      ["h", 14, ["height"], "14px"],
-      ["mih", 15, ["min-height"], "15px"],
-      ["mah", 16, ["max-height"], "16px"],
-    ],
-  ],
-  [
-    "border and background",
-    "borders-and-background",
-    [
-      ["bd", `2px solid ${salmon}`, sides("border").map((side) => `${side}-width`), "2px"],
-      ["bdrs", 7, ["border-top-left-radius", "border-bottom-right-radius"], "7px"],
-      ["bgsz", "10px 20px", ["background-size"], "10px 20px"],
-      ["bgp", "30px 40px", ["background-position"], "30px 40px"],
-      ["bgr", "no-repeat", ["background-repeat"], "no-repeat"],
-      ["bga", "fixed", ["background-attachment"], "fixed"],
-    ],
-  ],
-  [
-    "position and display",
-    "position",
-    [
-      ["pos", "relative", ["position"], "relative"],
-      ["top", 1, ["top"], "1px"],
-      ["left", 2, ["left"], "2px"],
-      ["bottom", 3, ["bottom"], "3px"],
-      ["right", 4, ["right"], "4px"],
-      ["inset", 5, ["top", "right", "bottom", "left"], "5px"],
-      ["display", "flex", ["display"], "flex"],
-      ["flex", "1 1 7px", ["flex-basis"], "7px"],
-    ],
-  ],
-];
-
-function stylePropEntry(group: string, area: string, props: readonly StyleProp[]): BoxEntry {
-  return {
-    id: `Box.style-props.${area}`,
-    says: `the style props of ${group}, ${props.map(([prop]) => prop).join(", ")}, each set their properties on the root, which take back their values when the prop is taken away`,
-    about: "every part",
-    fixture: fixture("Box", {}, content),
-    assert: ({ root, update }) => {
-      const valuesOf = (properties: readonly string[]) =>
-        properties.map((property) => getComputedStyle(root).getPropertyValue(property));
-      for (const [prop, value, properties, computed] of props) {
-        const baseline = valuesOf(properties);
-        update({ [prop]: value });
-        expect(valuesOf(properties), prop).toEqual(properties.map(() => computed));
-        update({ [prop]: undefined });
-        expect(valuesOf(properties), `${prop} taken away`).toEqual(baseline);
-      }
-    },
-    status: "holds",
-  };
-}
 
 export const boxSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -512,7 +360,7 @@ export const boxSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
-    ...stylePropGroups.map(([group, area, props]) => stylePropEntry(group, area, props)),
+    ...stylePropEntries<typeof reference>("Box", fixture("Box", {}, content)),
     {
       id: "Box.style-props.font-family-keywords",
       says: "ff given text, mono, monospace, heading or headings sets the theme's font family, monospace font family or headings font family",

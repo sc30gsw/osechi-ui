@@ -510,6 +510,39 @@ test("no array or argument list outside the style-prop table names two or more s
   expect(violations).toEqual([]);
 });
 
+const functionSpecs = join(repositoryRoot, "packages/core/spec");
+const sharedSpec = "packages/core/spec/shared.ts";
+
+function stylePropRowsIn(source: ts.SourceFile, names: readonly string[]): string[] {
+  return descendants(source).flatMap((node) => {
+    if (!ts.isArrayLiteralExpression(node)) return [];
+    const props = node.elements.flatMap((row) => {
+      if (!ts.isArrayLiteralExpression(row) || row.elements.length < 4) return [];
+      const [prop] = row.elements;
+      return ts.isStringLiteralLikeNode(prop) && names.includes(prop.text) ? [prop.text] : [];
+    });
+    if (props.length < 2) return [];
+    const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+    return [
+      `${relativePath(source.fileName)}:${line}: this table gives the value and the property of the style props ${props.join(", ")}. Call stylePropEntries of ${sharedSpec} instead of writing its table again.`,
+    ];
+  });
+}
+
+test(
+  "no function spec but the shared one holds a table of style props with their values and properties",
+  { tags: ["rule:style-prop-spec-table-once"] },
+  () => {
+    const files = globSync("*.ts", { cwd: functionSpecs })
+      .map((name) => join(functionSpecs, name))
+      .filter((file) => relativePath(file) !== sharedSpec);
+
+    expect(files.length).toBeGreaterThan(0);
+    expect(stylePropRowsIn(parse(join(repositoryRoot, sharedSpec)), stylePropKeys)).not.toEqual([]);
+    expect(files.flatMap((file) => stylePropRowsIn(parse(file), stylePropKeys))).toEqual([]);
+  },
+);
+
 function libraryNamespaces(source: ts.SourceFile): string[] {
   return source.statements.flatMap((statement) => {
     if (

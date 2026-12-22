@@ -5,7 +5,6 @@ import { everyKeyOf } from "#/src/every-key.ts";
 import type { inputVariables } from "#/src/Input.variables.ts";
 import type { InputWrapperOrderItem } from "#/src/input-wrapper-content.tsx";
 import type { LoaderProps } from "#/src/Loader.tsx";
-import { stylingKeys } from "#/src/part-props.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 
 export type InputFieldProps = {
@@ -110,11 +109,9 @@ export const inputWrapperDefaults = {
 
 const forwardedFieldKeys = inputFieldKeys.filter((key) => key !== "rootRef");
 
-const familyKeys = [...forwardedFieldKeys, ...inputWrapperKeys];
-
 export const inputFamily: Family = [
-  { component: "InputWrapper", props: [...familyKeys, ...stylingKeys] },
-  { component: "Input", props: familyKeys },
+  { component: "InputWrapper" },
+  { component: "Input", props: [...forwardedFieldKeys, ...inputWrapperKeys] },
 ];
 
 export function forwardedFieldProps<Props extends InputFieldProps>(

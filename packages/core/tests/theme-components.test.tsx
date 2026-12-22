@@ -402,3 +402,23 @@ test.each(["InputBase", "TextInput"] as const)(
     ).toEqual(styledBy("own", []));
   },
 );
+
+test.each(["InputBase", "TextInput"] as const)(
+  "the attributes a theme's defaultProps for InputWrapper give reach the input in a field made by %s, under those its own entry and the consumer give",
+  (name) => {
+    const attributesUnder = (own: object, given: object) => {
+      const theme = {
+        components: {
+          InputWrapper: { defaultProps: { dir: "rtl", title: "T", "data-x": "1" } },
+          [name]: { defaultProps: own },
+        },
+      };
+      const html = under([theme], () => createComponent(library[name], { label: "L", ...given }));
+      const input = elementCarrying(html, "osechi-Input-input");
+      return ["dir", "title", "data-x"].map((attribute) => valuesOf(input, attribute));
+    };
+
+    expect(attributesUnder({}, {})).toEqual([["rtl"], ["T"], ["1"]]);
+    expect(attributesUnder({ title: "own" }, { dir: "ltr" })).toEqual([["ltr"], ["own"], ["1"]]);
+  },
+);

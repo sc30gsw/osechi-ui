@@ -1,5 +1,6 @@
 import { createProjection, merge } from "solid-js";
 import { createComponent, type JSX } from "@solidjs/web";
+import { isWrapped } from "#/src/carried-styling.ts";
 import type { ThemeComponent } from "#/src/create-theme.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { themeEntryOf } from "#/src/theme-entry.ts";
@@ -91,7 +92,7 @@ type DefaultsFor<P, D> = {
 
 export type Family = readonly {
   readonly component: string;
-  readonly props: readonly string[];
+  readonly props?: readonly string[];
 }[];
 
 type DefaultsGiven = {
@@ -157,11 +158,13 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   const entryOf = (name: string) => themeEntryOf(theme(), name).defaultProps;
   const familyEntryOf = (member: Family[number]) =>
     Object.fromEntries(
-      Object.entries(entryOf(member.component)).filter(([key]) => member.props.includes(key)),
+      Object.entries(entryOf(member.component)).filter(
+        ([key]) => member.props?.includes(key) ?? true,
+      ),
     );
   const entries = () => [
     entryOf(component),
-    ...("wrappedTheme" in props ? [] : family.map(familyEntryOf)),
+    ...(isWrapped(props) ? [] : family.map(familyEntryOf)),
   ];
   const themed = () => {
     const given = createProjection(() =>

@@ -1163,6 +1163,32 @@ test("editing a Tabs.Panel value keeps the open panel visible and the renamed pa
 });
 
 test.for([
+  { name: "TabsTab", initial: "security" },
+  { name: "TabsPanel", initial: "profile" },
+])(
+  "a $name whose value field is blank keeps its first value in the preview and the code",
+  async ({ name, initial }) => {
+    const host = mount(name);
+    const field = page.elementLocator(host).getByRole("textbox", { name: "value", exact: true });
+    const tabs = () =>
+      [...preview(host).querySelectorAll('[role="tab"]')].map((tab) => tab.textContent);
+
+    for (const blank of ["", " "]) {
+      await userEvent.fill(field, blank);
+      flush();
+      expect(field).toHaveValue(blank);
+      expect(code(host)).toContain(`value="${initial}"`);
+      expect(tabs()).toEqual(["Profile", "Security"]);
+    }
+
+    await userEvent.fill(field, "billing");
+    flush();
+    expect(code(host)).toContain('value="billing"');
+    expect(tabs()).toEqual(["Profile", "Security"]);
+  },
+);
+
+test.for([
   [true, true],
   [false, false],
 ])(

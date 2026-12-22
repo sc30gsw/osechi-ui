@@ -47,7 +47,7 @@ describe("a Grid in the grid section", () => {
   }) => {
     await focusOn(browser, gridSectionId, component);
     const page = playwrightPage(hydrated);
-    await cell(page, "Unstyled block").scrollIntoViewIfNeeded();
+    await cell(page, "Other unstyled block").scrollIntoViewIfNeeded();
 
     await caption(
       browser,

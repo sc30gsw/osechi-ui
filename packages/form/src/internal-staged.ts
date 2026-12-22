@@ -1,5 +1,5 @@
 import { createStore, markRaw, reconcile } from "solid-js";
-import { isContainer, isRecord } from "#/src/internal-values.ts";
+import { isContainer, isInstance, isRecord } from "#/src/internal-values.ts";
 
 type Staged<State extends object, View extends object> = {
   read: () => State;
@@ -19,12 +19,7 @@ type Rows = { next: number };
 const rowKey = Symbol("row");
 
 function isKeylessInstance(value: object): boolean {
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return (
-    isContainer(prototype) &&
-    Object.getPrototypeOf(prototype) !== null &&
-    Reflect.ownKeys(value).length === 0
-  );
+  return isInstance(value) && Reflect.ownKeys(value).length === 0;
 }
 
 function slotsOf(list: readonly unknown[], before: readonly unknown[]): (number | undefined)[] {

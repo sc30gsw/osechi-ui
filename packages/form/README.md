@@ -45,6 +45,8 @@ A list command also moves a validation in flight with its rows, so each error la
 
 `resetField(path)` returns a field whose initial value is an own `undefined` to `undefined`, and leaves a path the initial values do not hold as it is. The reference leaves both, since it cannot tell them apart.
 
+`isDirty` compares a class instance by what its `valueOf` returns, then, for one with no property of its own, by its `toString`, so an edited `URL` makes the form dirty, and else by its own properties. A `Temporal` value, whose `valueOf` throws, is compared by its string; the reference throws on it.
+
 To check the values as a whole, pass a function as `validate`. `setInitialValues` changes only the initial values and keeps the dirty state; to take the current values as the new start and clear the dirty state, call `resetDirty()`.
 
 ## Validation timing and submit

@@ -14,11 +14,26 @@ export function isRecord(value: unknown): value is object {
   return isContainer(value) && tagOf(value) === plainTag && isWrappable(value);
 }
 
-const dateTag = "[object Date]";
+export function isInstance(value: object): boolean {
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return isContainer(prototype) && Object.getPrototypeOf(prototype) !== null;
+}
 
-const regexpTag = "[object RegExp]";
+const temporalTag = "[object Temporal.";
 
-const regexpParts = ["source", "flags"] as const;
+function textOf(value: unknown): string {
+  return String(value);
+}
+
+function scalarOf(value: object): unknown {
+  const tag = tagOf(value);
+  if (tag.startsWith(temporalTag)) return textOf(value);
+  if (Array.isArray(value) || !isInstance(value)) return value;
+  const scalar: unknown = value.valueOf();
+  if (!isContainer(scalar)) return scalar;
+  const text = Object.keys(value).length === 0 ? textOf(value) : tag;
+  return text === tag ? value : text;
+}
 
 function ownKeysEqual(left: object, right: object): boolean {
   const keys = Object.keys(left);
@@ -32,16 +47,15 @@ function ownKeysEqual(left: object, right: object): boolean {
 }
 
 function containersEqual(left: object, right: object): boolean {
-  const tag = tagOf(left);
-  if (tag !== tagOf(right) || Object.getPrototypeOf(left) !== Object.getPrototypeOf(right)) {
+  if (
+    tagOf(left) !== tagOf(right) ||
+    Object.getPrototypeOf(left) !== Object.getPrototypeOf(right)
+  ) {
     return false;
   }
   if (Array.isArray(left) && Array.isArray(right) && left.length !== right.length) return false;
-  if (tag === dateTag) return Number(left) === Number(right);
-  if (tag === regexpTag) {
-    return regexpParts.every((part) => Reflect.get(left, part) === Reflect.get(right, part));
-  }
-  return ownKeysEqual(left, right);
+  const scalar = scalarOf(left);
+  return scalar === left ? ownKeysEqual(left, right) : scalar === scalarOf(right);
 }
 
 export function isDeepEqual(left: unknown, right: unknown): boolean {

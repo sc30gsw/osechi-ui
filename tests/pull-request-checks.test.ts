@@ -1271,7 +1271,7 @@ describe("a docs commit changes no code", () => {
     ],
     ["src/a.ts", "f(\n  // One.\n  a,\n  [b,],\n);", "f(a, [b]);"],
     ["src/a.ts", "f({\n  // One.\n  a,\n});", "f({ a });"],
-    ["src/a.ts", "f<\n  // One.\n  A,\n>();", "f<A>();"],
+    ["src/a.ts", "f<\n  // One.\n  B,\n>();", "f<B>();"],
     ["src/a.ts", "interface A { a: B, }", "interface A {\n  // One.\n  a: B;\n}"],
     ["src/a.ts", "type A = { a: B, };", "type A = { a: B };"],
     ["src/a.mjs", "/** @type {string} */\nlet a;", "/** @type {number} */\nlet a;"],

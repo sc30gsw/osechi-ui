@@ -128,6 +128,7 @@ export type FunctionSpec<R extends Reference = Reference> = {
 };
 
 export const lookProperties = {
+  "animation-duration": "text",
   "animation-name": "text",
   "background-color": "colour",
   "background-image": "text",

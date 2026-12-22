@@ -587,11 +587,17 @@ export const gridSpec: FunctionSpec<typeof reference> = {
       says: "unstyled drops the look of the Grid's columns too",
       about: "part col",
       decision: "Q465",
-      fixture: grid({ unstyled: true }, oneOf({ span: 6 })),
-      assert: ({ at }) => {
-        expect(computed(at(col), "flex-shrink"), "flex-shrink of a column").toBe("1");
+      fixture: grid({ gap: 0, w: 300, unstyled: true }, oneOf({ span: 6 }, { span: 6 })),
+      assert: ({ all, update }) => {
+        const found = () => ({
+          shrink: all(col).map((column) => computed(column, "flex-shrink")),
+          widths: all(col).map(widthOf),
+        });
+        expect(found(), "unstyled").toEqual({ shrink: ["1", "1"], widths: [300, 300] });
+        update({ unstyled: false });
+        expect(found(), "unstyled={false}").toEqual({ shrink: ["0", "0"], widths: [150, 150] });
       },
-      status: { until: "Grid 5", fails: "flex-shrink of a column: expected '0' to be '1'" },
+      status: "holds",
     },
     {
       id: "Grid.gap.default",

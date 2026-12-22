@@ -565,19 +565,32 @@ export const flexSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Flex.unstyled.keeps-props",
-      says: "with unstyled, a Flex made a flex container by display still takes gap and align",
+      says: "with unstyled, a Flex made a flex container by display still takes every Flex prop, rowGap over gap",
       about: "prop unstyled",
       fixture: fixture(
         "Flex",
-        { unstyled: true, display: "flex", gap: "2rem", align: "center" },
+        {
+          unstyled: true,
+          display: "flex",
+          gap: "2rem",
+          rowGap: "1rem",
+          align: "center",
+          justify: "space-between",
+          wrap: "wrap",
+          direction: "column",
+        },
         content,
       ),
       assert: ({ root }) => {
         expect(display(root), "display").toBe("flex");
-        expect(computed(root, "row-gap"), "gap").toBe("32px");
+        expect(computed(root, "column-gap"), "gap").toBe("32px");
+        expect(computed(root, "row-gap"), "rowGap").toBe("16px");
         expect(computed(root, "align-items"), "align").toBe("center");
+        expect(computed(root, "justify-content"), "justify").toBe("space-between");
+        expect(computed(root, "flex-wrap"), "wrap").toBe("wrap");
+        expect(computed(root, "flex-direction"), "direction").toBe("column");
       },
-      status: { until: "Flex 3", fails: "gap: expected" },
+      status: "holds",
     },
   ],
 };

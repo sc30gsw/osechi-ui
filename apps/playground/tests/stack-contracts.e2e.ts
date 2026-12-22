@@ -54,6 +54,25 @@ describe("a Stack in the Stack section", () => {
     expect(byVariables.fromBottom).toBe(0);
   });
 
+  test('takes gap="24" as 24 pixels', async ({ browser, hydrated }) => {
+    await focusOn(browser, stackSectionId, component);
+    const page = playwrightPage(hydrated);
+
+    await caption(
+      browser,
+      component,
+      "Before: the first outlined Stack, given gap={8}. Its buttons are 8px apart.",
+    );
+    expect((await layoutOf(page, "Laid out by props")).apart).toBe(8);
+
+    await caption(
+      browser,
+      component,
+      'After: the third outlined Stack, given gap="24", a string. Its buttons are 24px apart.',
+    );
+    expect((await layoutOf(page, 'Laid out by gap="24"')).apart).toBe(24);
+  });
+
   test("as wide as its parent and given padding, ends where its parent ends and keeps its button inside the padding", async ({
     browser,
     hydrated,

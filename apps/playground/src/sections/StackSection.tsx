@@ -50,6 +50,19 @@ export function StackSection() {
         <Button>Variable stack 1</Button>
         <Button>Variable stack 2</Button>
       </Stack>
+      <Stack
+        role="group"
+        aria-label='Laid out by gap="24"'
+        gap="24"
+        align="flex-start"
+        w={360}
+        h={120}
+        my="md"
+        style={outlined}
+      >
+        <Button>String stack 1</Button>
+        <Button>String stack 2</Button>
+      </Stack>
       <Box w={360}>
         <Stack role="group" aria-label="Padded to its parent" w="100%" p={20} style={outlined}>
           <Button>Padded stack 1</Button>

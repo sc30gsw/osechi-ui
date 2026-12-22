@@ -223,8 +223,8 @@ test("TextInput keeps the aria-label its attributes give the input when its own 
 
 test.each([
   ["no attributes", undefined],
-  ["attributes of another name", { input: { "data-carried": "a" } }],
-])("an element given to the component of an Input with %s is created once", (_, attributes) => {
+  ["carried attributes of another name", { input: { "data-carried": "a" } }],
+])("an element given to the component of an InputBase with %s is created once", (_, attributes) => {
   let created = 0;
   const Trigger = (props: { icon?: JSX.Element }) => <button type="button">{props.icon}</button>;
   const Icon = () => {
@@ -232,7 +232,7 @@ test.each([
     return <i />;
   };
   renderToString(() => (
-    <library.Input component={Trigger} attributes={attributes} icon={<Icon />} />
+    <library.InputBase component={Trigger} attributes={attributes} icon={<Icon />} />
   ));
 
   expect(created).toBe(1);

@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import type { JSX, ValidComponent } from "@solidjs/web";
 import { children, createUniqueId } from "solid-js";
 import { Input } from "#/src/Input.tsx";
 import {
@@ -6,6 +7,7 @@ import {
   inputFieldDefaults,
   inputFieldKeys,
   type InputBaseOwnProps,
+  type InputControlChildren,
   inputWrapperDefaults,
   inputWrapperKeys,
   wrapperProps,
@@ -17,8 +19,8 @@ import {
   carrierOf,
   createParts,
   defaultsOf,
-  type ElementProps,
   extend,
+  type PolymorphicProps,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -33,10 +35,10 @@ const styles = stylex.create({
   },
 });
 
-export type InputBaseProps = ElementProps<
-  "input",
+export type InputBaseProps<T extends ValidComponent = "input"> = PolymorphicProps<
+  T,
   typeof styles,
-  InputBaseOwnProps,
+  InputBaseOwnProps & InputControlChildren<T>,
   InputWrapperPart | InputFieldPart
 >;
 
@@ -45,6 +47,10 @@ const defaults = defaultsOf<InputBaseProps>("InputBase")({
   ...inputWrapperDefaults,
 });
 
+export function InputBase<T extends ValidComponent = "input">(
+  props: InputBaseProps<T>,
+): JSX.Element;
+export function InputBase(props: InputBaseProps): JSX.Element;
 export function InputBase(rawProps: InputBaseProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
@@ -87,9 +93,13 @@ export function InputBase(rawProps: InputBaseProps) {
         <Input
           {...part("input")}
           {...forwardedFieldProps(props)}
+          component={props.component}
+          renderRoot={props.renderRoot}
           error={given(error())}
           success={given(success())}
-        />
+        >
+          {props.children}
+        </Input>
       </InputWrapperContent>
     </div>
   );
@@ -108,4 +118,6 @@ InputBase.classes = {
   success: stableClass("InputBase", "success"),
 };
 InputBase.extend = extend<InputBaseProps>;
-InputBase.withProps = withProps(InputBase);
+const generic: <T extends ValidComponent = "input">(props: InputBaseProps<T>) => JSX.Element =
+  InputBase;
+InputBase.withProps = withProps(generic);

@@ -1,9 +1,9 @@
 import { expect } from "vite-plus/test";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
+import { elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Reference } from "#/spec/format.ts";
 
 const reference = {
-  props: ["label", "error", "success", "required", "inputWrapperOrder"],
+  props: ["label", "error", "success", "required", "inputWrapperOrder", "component", "renderRoot"],
   parts: [],
   variables: ["--input-height"],
   exports: [],
@@ -346,6 +346,52 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
           "box-error box-description",
         );
         expect(input?.getAttribute("aria-invalid"), "own aria-invalid").toBe("true");
+      },
+      status: "holds",
+    },
+    {
+      says: "InputBase gives component, its children and that element's attributes to the control, and labels and describes it",
+      about: "prop component",
+      fixture: unbuilt(
+        "InputBase",
+        {
+          component: "button",
+          type: "button",
+          pointer: true,
+          class: "given",
+          label: "City",
+          error: "Pick one",
+        },
+        "Pick a city",
+      ),
+      assert: ({ root }) => {
+        const button = root.querySelector("button");
+        const id = button?.id ?? "";
+        expect(root.localName, "the root").toBe("div");
+        expect(root.classList.contains("given"), "the class on the root").toBe(true);
+        expect(root.querySelector("input"), "no input").toBeNull();
+        expect(button?.textContent, "its children").toBe("Pick a city");
+        expect(button?.getAttribute("type"), "its type").toBe("button");
+        expect(root.querySelector("label")?.getAttribute("for"), "the label").toBe(id);
+        expect(button?.getAttribute("aria-describedby"), "the error").toBe(`${id}-error`);
+        expect(button?.classList.contains("osechi-InputBase-input"), "the input part").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: "InputBase gives renderRoot to the control, with its attributes and class",
+      about: "prop renderRoot",
+      fixture: unbuilt("InputBase", {
+        renderRoot: elementRoot("button"),
+        label: "City",
+        "data-given": "yes",
+      }),
+      assert: ({ root }) => {
+        const button = root.querySelector("button");
+        expect(root.localName, "the root").toBe("div");
+        expect(root.querySelector("input"), "no input").toBeNull();
+        expect(button?.getAttribute("data-given"), "a given attribute").toBe("yes");
+        expect(button?.classList.contains("osechi-InputBase-input"), "the input part").toBe(true);
       },
       status: "holds",
     },

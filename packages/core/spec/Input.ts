@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { fixture } from "#/spec/fixtures.ts";
+import { elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
 
 const reference = {
@@ -20,6 +20,8 @@ const reference = {
     "loading",
     "withAria",
     "rootRef",
+    "component",
+    "renderRoot",
   ],
   parts: [],
   variables: ["--input-height", "--input-label-size"],
@@ -349,6 +351,185 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: 'component="button" with pointer renders the control as a button that keeps its own type and children, and the root stays a div',
+      about: "prop component",
+      fixture: unbuilt(
+        "Input",
+        {
+          component: "button",
+          pointer: true,
+          type: "button",
+          id: "city",
+          name: "city",
+          class: "on-root",
+        },
+        "Pick a city",
+      ),
+      assert: ({ root }) => {
+        const button = root.querySelector("button");
+        expect(root.localName, "the root").toBe("div");
+        expect(root.classList.contains("on-root"), "the class on the root").toBe(true);
+        expect(control(root), "no input").toBeNull();
+        expect(button?.textContent, "its children").toBe("Pick a city");
+        expect(button?.getAttribute("type"), "its own type").toBe("button");
+        expect(button?.id, "the id").toBe("city");
+        expect(button?.getAttribute("name"), "the name").toBe("city");
+        expect(button?.hasAttribute("data-pointer"), "data-pointer").toBe(true);
+        expect(button?.classList.contains("osechi-Input-input"), "the input part").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: 'component="button" keeps the look of a field: the height of the size, text at the start, and the pointer cursor',
+      about: "prop component",
+      fixture: unbuilt(
+        "Input",
+        { component: "button", pointer: true, type: "button", size: "lg" },
+        "Pick a city",
+      ),
+      assert: ({ root }) => {
+        const button = root.querySelector("button") as Element;
+        expect(getComputedStyle(button).height, "the height").toBe(getComputedStyle(root).height);
+        expect(getComputedStyle(button).textAlign, "the text's side").toBe("start");
+        expect(getComputedStyle(button).cursor, "the cursor").toBe("pointer");
+      },
+      status: "holds",
+    },
+    {
+      says: 'component="textarea" with multiline renders a textarea that takes rows, required and disabled, and is as high as an input when it has one row',
+      about: "prop component",
+      fixture: unbuilt("Input", {
+        component: "textarea",
+        multiline: true,
+        rows: 1,
+        required: true,
+        disabled: true,
+        "aria-label": "Notes",
+      }),
+      assert: ({ root, update }) => {
+        const area = root.querySelector("textarea") as HTMLTextAreaElement;
+        const height = () => area.getBoundingClientRect().height;
+        expect(area.required, "required").toBe(true);
+        expect(area.disabled, "disabled").toBe(true);
+        expect(getComputedStyle(area).resize, "no handle to drag").toBe("none");
+        for (const size of ["xs", "sm", "md", "lg", "xl"]) {
+          update({ size });
+          const field = Number.parseFloat(getComputedStyle(area).minHeight);
+          expect(Math.abs(height() - field), `one row at ${size}`).toBeLessThan(1);
+        }
+        const one = height();
+        update({ rows: 4 });
+        expect(height(), "four rows").toBeGreaterThan(one * 1.5);
+        expect(getComputedStyle(area).paddingTop, "space over the first line").not.toBe("0px");
+        update({ variant: "unstyled" });
+        expect(getComputedStyle(area).paddingTop, "none when unstyled").toBe("0px");
+      },
+      status: "holds",
+    },
+    {
+      says: 'component="select" renders a select with the options it is given, its value, required, disabled and size',
+      about: "prop component",
+      fixture: unbuilt("Input", {
+        component: "select",
+        value: "b",
+        required: true,
+        inputSize: "2",
+        "aria-label": "Tea",
+        children: () =>
+          ["a", "b"].map((value) => Object.assign(document.createElement("option"), { value })),
+      }),
+      assert: ({ root }) => {
+        const select = root.querySelector("select") as HTMLSelectElement;
+        expect(select.options.length, "the options").toBe(2);
+        expect(select.value, "the value").toBe("b");
+        expect(select.required, "required").toBe(true);
+        expect(select.size, "the size").toBe(2);
+      },
+      status: "holds",
+    },
+    {
+      says: "an attribute the element does not take is left out: a button gets no required, aria-required or size, and a div no disabled but aria-disabled",
+      about: "prop component",
+      fixture: unbuilt("InputWrapper", { label: "City", required: true }, [
+        unbuilt(
+          "Input",
+          { component: "button", type: "button", required: true, inputSize: "3", disabled: true },
+          "Pick a city",
+        ),
+        unbuilt("Input", { component: "button", type: "button" }, "Second"),
+        unbuilt("Input", { component: "div", disabled: true, required: true }, "Third"),
+      ]),
+      assert: ({ root }) => {
+        const [first] = root.querySelectorAll("button");
+        const div = root.querySelector("div.osechi-Input-input");
+        for (const name of ["required", "aria-required", "size", "aria-disabled"]) {
+          expect(first?.hasAttribute(name), `${name} on a button`).toBe(false);
+        }
+        expect(first?.disabled, "a button's disabled").toBe(true);
+        expect(first?.hasAttribute("data-disabled"), "data-disabled").toBe(true);
+        expect(div?.hasAttribute("disabled"), "disabled on a div").toBe(false);
+        expect(div?.hasAttribute("required"), "required on a div").toBe(false);
+        expect(div?.getAttribute("aria-disabled"), "aria-disabled on a div").toBe("true");
+      },
+      status: "holds",
+    },
+    {
+      says: "a control of another element takes the wrapper's id, label and messages, and aria-invalid",
+      about: "prop component",
+      fixture: unbuilt(
+        "InputWrapper",
+        { label: "City", description: "Where you live", error: "Pick one" },
+        [unbuilt("Input", { component: "button", type: "button", error: true }, "Pick a city")],
+      ),
+      assert: async ({ root, axe }) => {
+        const button = root.querySelector("button");
+        const id = button?.id ?? "";
+        expect(id, "the wrapper's id").not.toBe("");
+        expect(root.querySelector("label")?.getAttribute("for"), "the label").toBe(id);
+        expect(button?.getAttribute("aria-describedby"), "the messages").toBe(
+          `${id}-error ${id}-description`,
+        );
+        expect(button?.getAttribute("aria-invalid"), "aria-invalid").toBe("true");
+        expect(await axe(), "axe").toEqual([]);
+      },
+      status: "holds",
+    },
+    {
+      says: "renderRoot renders the control, given its attributes, id, required and disabled, and the root keeps the class",
+      about: "prop renderRoot",
+      fixture: unbuilt("Input", {
+        renderRoot: elementRoot("select"),
+        class: "on-root",
+        id: "city",
+        required: true,
+        disabled: true,
+        "data-given": "yes",
+        "aria-label": "City",
+      }),
+      assert: ({ root }) => {
+        const select = root.querySelector("select");
+        expect(root.localName, "the root").toBe("div");
+        expect(root.classList.contains("on-root"), "the class on the root").toBe(true);
+        expect(control(root), "no input").toBeNull();
+        expect(select?.id, "the id").toBe("city");
+        expect(select?.required, "required").toBe(true);
+        expect(select?.disabled, "disabled").toBe(true);
+        expect(select?.getAttribute("data-given"), "a given attribute").toBe("yes");
+        expect(select?.classList.contains("osechi-Input-input"), "the input part").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: "a native input shows no children it is given",
+      about: "prop component",
+      fixture: unbuilt("Input", { "aria-label": "Field" }, "Words"),
+      assert: ({ root }) => {
+        expect(root.textContent, "no children").toBe("");
+        expect(control(root)?.childNodes.length, "none in the input").toBe(0);
+      },
+      status: "holds",
+    },
+    {
       says: 'Input.ClearButton is a CloseButton: a native button with type="button", the transparent variant and the sm size when no Input gives it one, carrying the stable root classes of both',
       about: "export Input.ClearButton",
       fixture: fixture("Input.ClearButton", { "aria-label": "Clear" }),
@@ -375,6 +556,36 @@ export const inputSpec: FunctionSpec<typeof reference> = {
         expect(root.getAttribute("data-size"), "size").toBe("lg");
         expect(root.getAttribute("data-variant"), "variant").toBe("subtle");
         expect(root.hasAttribute("disabled"), "disabled").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: 'Input.ClearButton component="a" renders a link with its href and no type',
+      about: "export Input.ClearButton",
+      fixture: unbuilt("Input.ClearButton", {
+        component: "a",
+        href: "#clear",
+        "aria-label": "Clear",
+      }),
+      assert: ({ root }) => {
+        expect(root.localName, "component").toBe("a");
+        expect(root.getAttribute("href"), "its href").toBe("#clear");
+        expect(root.hasAttribute("type"), "no type").toBe(false);
+        expect(root.classList.contains("osechi-InputClearButton-root"), "own class").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: "Input.ClearButton renders the element renderRoot returns, given its attributes and class",
+      about: "export Input.ClearButton",
+      fixture: unbuilt("Input.ClearButton", {
+        renderRoot: elementRoot("article"),
+        "aria-label": "Clear",
+      }),
+      assert: ({ root }) => {
+        expect(root.localName, "renderRoot").toBe("article");
+        expect(root.getAttribute("aria-label"), "its label").toBe("Clear");
+        expect(root.classList.contains("osechi-InputClearButton-root"), "own class").toBe(true);
       },
       status: "holds",
     },

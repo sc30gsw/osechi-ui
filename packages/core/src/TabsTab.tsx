@@ -1,10 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, Show } from "solid-js";
+import { children, createMemo, onSettled, Show } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
-import { partId } from "#/src/headless.ts";
+import { notBlank, partId } from "#/src/headless.ts";
 import {
   createParts,
   defaultsOf,
@@ -14,7 +14,13 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
-import { type TabsLineSelectors, type TabsVariantSelectors, useTabs } from "#/src/tabs-context.ts";
+import {
+  memberLook,
+  type TabsLineSelectors,
+  type TabsVariant,
+  type TabsVariantSelectors,
+  useTabs,
+} from "#/src/tabs-context.ts";
 import { tabsColors } from "#/src/tabs-colors.stylex.ts";
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
@@ -111,6 +117,7 @@ const styles = stylex.create({
       ":disabled": "not-allowed",
     },
     display: "inline-flex",
+    flexBasis: "var(--tabs-basis, auto)",
     flexGrow: "var(--tabs-grow, 0)",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-sm"],
@@ -175,11 +182,14 @@ export type TabsTabProps = ElementProps<
   "button",
   typeof styles,
   {
+    /** Pairs the tab with its panel. A blank one throws. */
     value: string;
     leftSection?: JSX.Element;
     rightSection?: JSX.Element;
-    /** This tab's line, or its pill, in place of the colour of the `Tabs`; a `Tabs.Indicator` draws the colour of the `Tabs` instead. */
+    /** This tab's line, or its pill, in place of the colour of the `Tabs`; a `Tabs.Indicator` draws the colour of the `Tabs` instead, for a tab of the same `variant`. */
     color?: OsechiColor;
+    /** The tab's own look, in place of the `variant` of the `Tabs`. */
+    variant?: TabsVariant;
   }
 >;
 
@@ -188,35 +198,39 @@ const defaults = defaultsOf<TabsTabProps>("TabsTab")({});
 export function TabsTab(rawProps: TabsTabProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Tab");
+  const value = () => notBlank("Tabs.Tab", props.value);
+  const look = () => memberLook(tabs.look(), props.variant);
+  const ownVariant = () => look().variant !== tabs.look().variant;
+  const selected = () => tabs.selected() === value();
+  const indicated = () => tabs.indicated() && !ownVariant();
+  const selfMarked = createMemo(() => selected() && ownVariant());
+  onSettled(() => tabs.registerSelfMarkedTab(selfMarked));
   let pressLandedInside = false;
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
-      keep: ["value", "leftSection", "rightSection", "color", "children"],
+      keep: ["value", "variant", "leftSection", "rightSection", "color", "children"],
       color: {
         filled: { color: "--tabs-color", text: "--tabs-text-color" },
         autoContrast: tabs.autoContrast,
-        unless: tabs.indicated,
+        unless: indicated,
       },
       own: {
         get id() {
-          return partId(tabs.baseId(), "tab", props.value);
+          return partId(tabs.baseId(), "tab", value());
         },
       },
-      mod: () => [
-        tabs.look(),
-        { indicated: tabs.indicated(), active: tabs.selected() === props.value },
-      ],
+      mod: () => [look(), { indicated: indicated(), active: selected() }],
       carried: tabs.carried({ root: "tab", tabSection: "tabSection", label: "tabLabel" }),
     }),
     {
       root: {
         slot: "tab",
         props: () => ({
-          value: props.value,
+          value: value(),
           disabled: booleanAttribute(props.disabled),
         }),
         own: {
-          ref: tabs.steps.item(() => props.value),
+          ref: tabs.steps.item(value),
           onPointerDown: (event: PointerEvent & { currentTarget: HTMLButtonElement }) => {
             pressLandedInside = event.target !== event.currentTarget;
           },
@@ -232,7 +246,7 @@ export function TabsTab(rawProps: TabsTabProps) {
           },
           onClick: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => {
             if (event.defaultPrevented || !tabs.allowTabDeactivation()) return;
-            if (tabs.behaviour.api.getValue() !== props.value) return;
+            if (tabs.behaviour.api.getValue() !== value()) return;
             event.preventDefault();
             event.currentTarget.focus({ preventScroll: true });
             tabs.behaviour.api.setValue(null, { reason: "item-press", event });
@@ -245,7 +259,7 @@ export function TabsTab(rawProps: TabsTabProps) {
   const label = children(() => props.children);
   const rightSection = children(() => props.rightSection);
   return (
-    <button {...root}>
+    <button {...root} tabindex={props.tabindex ?? root.tabindex}>
       <Show when={rendersSomething(leftSection())}>
         <span {...part("tabSection")} data-position="left">
           {leftSection()}

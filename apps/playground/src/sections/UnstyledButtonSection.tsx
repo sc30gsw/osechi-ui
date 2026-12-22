@@ -17,7 +17,11 @@ export function UnstyledButtonSection() {
       >
         Count action ({clicks()})
       </UnstyledButton>
-      <UnstyledButton component="a" href="#unstyled-button" data-testid="unstyled-button-link">
+      <UnstyledButton
+        component="a"
+        href={`#${unstyledButtonSectionId}`}
+        data-testid="unstyled-button-link"
+      >
         Unstyled link
       </UnstyledButton>
       <p>
@@ -30,7 +34,7 @@ export function UnstyledButtonSection() {
       </p>
       <UnstyledButton
         component="a"
-        href="#unstyled-button"
+        href={`#${unstyledButtonSectionId}`}
         display="block"
         w={200}
         p="md"

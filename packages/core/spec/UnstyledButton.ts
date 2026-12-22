@@ -650,7 +650,7 @@ export const unstyledButtonSpec: FunctionSpec<typeof reference> = {
     {
       id: "UnstyledButton.vars.function",
       says: "vars given a function puts the custom properties it returns for the root on the root",
-      about: "every part",
+      about: "prop vars",
       fixture: unbuilt(
         "UnstyledButton",
         { vars: () => ({ root: { "--spec-button": "3px" } }) },

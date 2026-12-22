@@ -107,6 +107,7 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
       },
       carried: accordion.carried({ root: "panel", content: "content" }),
       hiddenByStyle: () => keepMounted() && keepMountedMode() === "display-none" && !present(),
+      hiddenByAttribute: () => !present(),
     }),
     {
       root: {

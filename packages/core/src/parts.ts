@@ -11,6 +11,7 @@ import {
 import type { CarriedStyling } from "#/src/carried-styling.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { type Variables } from "#/src/variables.ts";
+import { withoutImportantOn } from "#/src/css-syntax.ts";
 import { isGiven } from "#/src/is-given.ts";
 import {
   carriedAttributes,
@@ -120,7 +121,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly report?: (used: () => readonly Used[]) => void;
   readonly carried?: CarriedStyling;
   readonly hiddenByStyle?: () => boolean;
-  readonly blockByStyle?: () => boolean;
+  readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
   readonly attributesOf?: {
     readonly [Name in Exclude<keyof Styles, "root">]?: () => PartAttributes | undefined;
@@ -192,10 +193,6 @@ type PartsInput = StylesApiProps<Compiled, object> &
 
 function isResolver(resolver: Resolver | undefined): resolver is Resolver {
   return resolver !== undefined;
-}
-
-function displayedAs(display: "none" | "block", given: Style | undefined): Style | undefined {
-  return mergedStyle([given, { display }]);
 }
 
 function forwardedPartOf(
@@ -383,8 +380,10 @@ export function createParts(
           ]),
           styleOf(props.style, theme()),
         );
-        if (options?.hiddenByStyle?.()) return displayedAs("none", given);
-        return options?.blockByStyle?.() ? displayedAs("block", given) : given;
+        const hiddenByStyle = options?.hiddenByStyle?.() === true;
+        if (!hiddenByStyle && !options?.hiddenByAttribute?.()) return given;
+        const yielding = typeof given === "string" ? withoutImportantOn("display", given) : given;
+        return hiddenByStyle ? mergedStyle([yielding, { display: "none" }]) : yielding;
       },
     },
   );

@@ -1,6 +1,7 @@
 import { render } from "@solidjs/web";
 import { createMemo, createSignal, flush, Loading } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, onTestFinished, test } from "vite-plus/test";
+import { page as browserPage } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import {
   openSolidDiagnosticsGate,
@@ -286,5 +287,135 @@ test(
     const content = page.host.querySelector<HTMLElement>("[data-content]") as HTMLElement;
     content.style.height = `${contentSize * 2}px`;
     expect(getComputedStyle(root).height).toBe(`${contentSize * 2}px`);
+  },
+);
+
+const hiddenByTheCaller: [name: string, given: Partial<Library.CollapseProps>][] = [
+  ["hiddenFrom", { hiddenFrom: "xs" }],
+  ["lightHidden", { lightHidden: true }],
+  ['display="none"', { display: "none" }],
+  ["a responsive display", { display: { base: "none" } }],
+  ["an object style", { style: { display: "none" } }],
+  ["a string style", { style: "display: none" }],
+];
+
+test.each(hiddenByTheCaller)(
+  "a Collapse that %s hides stays hidden while it expands and once it has",
+  async (_, given) => {
+    const { innerWidth, innerHeight } = window;
+    await browserPage.viewport(1000, innerHeight);
+    onTestFinished(() => browserPage.viewport(innerWidth, innerHeight));
+    const [shown, setShown] = createSignal(false);
+    const ends: string[] = [];
+    using page = mounted(() => (
+      <Collapse
+        expanded={shown()}
+        transitionDuration={duration}
+        onTransitionEnd={() => ends.push("end")}
+        {...given}
+      >
+        <div data-content="">Content</div>
+      </Collapse>
+    ));
+    const content = page.host.querySelector<HTMLElement>("[data-content]") as HTMLElement;
+    const seen: boolean[] = [];
+    setShown(true);
+    flush();
+    seen.push(content.checkVisibility());
+    await wait(duration / 3);
+    seen.push(content.checkVisibility());
+    await expect.poll(() => ends).toEqual(["end"]);
+    seen.push(content.checkVisibility());
+    expect(seen).toEqual([false, false, false]);
+  },
+);
+
+const flexStyles: [name: string, style: Style][] = [
+  ["an object", { display: "flex" }],
+  ["a string", "display: flex"],
+  ["a string marked important", "display: flex !important"],
+];
+
+for (const keepMountedMode of ["activity", "display-none"] as const) {
+  test.each(flexStyles)(
+    `a horizontal Collapse with keepMountedMode="${keepMountedMode}" whose display: flex is %s is a block while it expands, a flex row after, and hidden once collapsed`,
+    async (_, style) => {
+      const [shown, setShown] = createSignal(false);
+      const ends: string[] = [];
+      using page = mounted(() => (
+        <Collapse
+          expanded={shown()}
+          orientation="horizontal"
+          keepMountedMode={keepMountedMode}
+          transitionDuration={duration}
+          onTransitionEnd={() => ends.push("end")}
+          style={style}
+        >
+          <button data-content="" style={{ height: "40px", width: `${contentSize}px` }}>
+            Content
+          </button>
+        </Collapse>
+      ));
+      page.host.style.display = "flex";
+      const root = page.host.firstElementChild as HTMLElement;
+      const button = page.host.querySelector("button") as HTMLButtonElement;
+      const look = () => {
+        const { left, top } = button.getBoundingClientRect();
+        button.focus();
+        const focused = document.activeElement === button;
+        button.blur();
+        return {
+          visible: button.checkVisibility(),
+          clickable: document.elementFromPoint(left + 5, top + 5) === button,
+          focused,
+        };
+      };
+      const hidden = { visible: false, clickable: false, focused: false };
+      expect(look(), "collapsed from the first render").toEqual(hidden);
+
+      setShown(true);
+      flush();
+      await wait(duration / 3);
+      const width = root.getBoundingClientRect().width;
+      expect(getComputedStyle(root).display, "while it expands").toBe("block");
+      expect(width, "partway").toBeGreaterThan(0);
+      expect(width, "partway").toBeLessThan(contentSize);
+      await expect.poll(() => ends).toEqual(["end"]);
+      expect(getComputedStyle(root).display, "expanded").toBe("flex");
+      expect(look(), "expanded").toEqual({ visible: true, clickable: true, focused: true });
+
+      setShown(false);
+      flush();
+      expect(getComputedStyle(root).display, "while it collapses").toBe("flex");
+      await expect.poll(() => ends).toEqual(["end", "end"]);
+      expect(look(), "collapsed").toEqual(hidden);
+    },
+  );
+}
+
+test.each(["activity", "display-none"] as const)(
+  'a closed Accordion.Panel with keepMountedMode="%s" hides its content whatever display its string style marks important',
+  async (keepMountedMode) => {
+    using page = mounted(() => (
+      <Accordion transitionDuration={0} keepMountedMode={keepMountedMode}>
+        <Accordion.Item value="a">
+          <Accordion.Control>A</Accordion.Control>
+          <Accordion.Panel style="color: red; Display: flex ! important; margin: 0 !important">
+            <button data-content="">Content</button>
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ));
+    const [control, content] = [...page.host.querySelectorAll("button")] as [
+      HTMLButtonElement,
+      HTMLButtonElement,
+    ];
+    expect(content.checkVisibility(), "closed").toBe(false);
+    control.click();
+    await expect.poll(() => content.checkVisibility()).toBe(true);
+    control.click();
+    await expect.poll(() => content.checkVisibility()).toBe(false);
+    content.focus();
+    expect(document.activeElement, "focus").not.toBe(content);
   },
 );

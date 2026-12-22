@@ -152,12 +152,13 @@ export function Collapse(rawProps: CollapseProps) {
       }),
       hiddenByStyle: () =>
         props.keepMounted && props.keepMountedMode === "display-none" && !holds(false),
-      blockByStyle: () => motion().moving && motion().expanded,
+      hiddenByAttribute: () => !holds(false),
     }),
     {
       root: {
         slot: "panel",
         measures: ["--collapsible-panel-height", "--collapsible-panel-width"],
+        block: () => motion().moving && motion().expanded,
         own: { ref: (element: HTMLElement) => (panel = element) },
         props: () => ({ keepMounted: true }),
       },

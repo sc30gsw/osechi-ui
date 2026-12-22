@@ -186,6 +186,7 @@ type Bound<P extends Primitive, Own = ComponentProps> = {
     own?: Own;
     ours?: readonly string[];
     measures?: readonly Measure[];
+    block?: () => boolean;
   } & SlotPropsGetter<P, Slot>;
 }[SlotName<P>];
 
@@ -249,7 +250,7 @@ export function createBehaviour<P extends Primitive>(
   ): StyledParts<AnyProps, string, AnyProps> => {
     const bound = new Map(
       Object.entries(slots).map(
-        ([name, { slot, props, own = nothingOfItsOwn, ours, measures }]) => {
+        ([name, { slot, props, own = nothingOfItsOwn, ours, measures, block }]) => {
           const styled = name === rootPart ? parts.root : parts.part(name);
           const behaved = bindSlot(
             styled,
@@ -259,7 +260,7 @@ export function createBehaviour<P extends Primitive>(
           );
           const unbehaved = bindSlot(styled, own, (attributes) => attributes);
           const part = merge(() => (applies() ? behaved : unbehaved));
-          return [name, measures === undefined ? part : keepMeasures(part, measures)];
+          return [name, measures === undefined ? part : keepMeasures(part, measures, block)];
         },
       ),
     );

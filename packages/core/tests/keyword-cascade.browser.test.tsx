@@ -190,22 +190,22 @@ const cases: Case[] = [
     wide: "center",
   },
   {
-    what: "with unstyled, a Flex variable value sets nothing",
+    what: "with unstyled, a Flex variable value still sets its property",
     component: "Flex",
     props: { unstyled: true, direction: "column" },
     parent: "flex-direction: column-reverse",
     property: "flex-direction",
-    narrow: "row",
-    wide: "row",
+    narrow: "column",
+    wide: "column",
   },
   {
-    what: "with unstyled, a Flex variable keyword sets nothing, as its value does",
+    what: "with unstyled, a Flex variable keyword still sets its property, as its value does",
     component: "Flex",
     props: { unstyled: true, direction: "inherit" },
     parent: "flex-direction: column-reverse",
     property: "flex-direction",
-    narrow: "row",
-    wide: "row",
+    narrow: "column-reverse",
+    wide: "column-reverse",
   },
 ];
 

@@ -65,6 +65,18 @@ test("a value that is not an option, or the current one, changes nothing", () =>
   expect(seen).toEqual(["a"]);
 });
 
+test("an option listed twice is found from the current one on, so the current value keeps its place in the cycle", () => {
+  const [value, toggle] = mount(() => createToggle(["a", "b", "a", "c"]));
+  const seen: string[] = [];
+
+  for (const next of ["b", "a", "a", undefined, "a", undefined]) {
+    toggle(next);
+    flush();
+    seen.push(value());
+  }
+  expect(seen).toEqual(["b", "a", "a", "c", "a", "b"]);
+});
+
 test("each request decides on the value staged by the requests before it in the same tick, so two toggles of two options end where they started", () => {
   const { toggle, seen } = mount(() => {
     const [value, toggle] = createToggle();
@@ -102,8 +114,11 @@ type Real = { primitive: ToggleReturn<string>; received: string[] };
 const letters = fc.constantFrom("a", "b", "c", "d", "e");
 
 function moveTo(model: Model, option: string): void {
-  const found = model.options.indexOf(option);
-  if (found !== -1) model.staged = found;
+  const { options, staged } = model;
+  const steps = options.findIndex(
+    (_, step) => options[(staged + step) % options.length] === option,
+  );
+  if (steps !== -1) model.staged = (staged + steps) % options.length;
 }
 
 const commands = [
@@ -141,7 +156,7 @@ test("for every generated sequence of toggles and flushes, it agrees with a mode
   await assertProperty(
     context,
     fc.property(
-      fc.uniqueArray(letters, { minLength: 1, maxLength: 5 }),
+      fc.array(letters, { minLength: 1, maxLength: 5 }),
       fc.commands(commands, { maxCommands: 30, size: "medium" }),
       (options, sequence) => {
         const received: string[] = [];

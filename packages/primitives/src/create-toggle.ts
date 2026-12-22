@@ -12,11 +12,12 @@ export type ToggleReturn<T> = [value: Accessor<T>, toggle: (next?: ToggleRequest
  * first. The options are an array or an accessor of one.
  *
  * `toggle()` moves to the next option and wraps around after the last. `toggle(option)` moves to
- * that option, and the next `toggle()` continues from there. `toggle(updater)` moves to the option
- * that the updater returns for the current value. A value that is not one of the options changes
- * nothing, and so does the current value. Each request decides on the value staged by the requests
- * before it in the same tick; a request that changes nothing writes nothing. So `toggle(); toggle()`
- * with two options ends where it started.
+ * that option, and the next `toggle()` continues from there. An option listed more than once is
+ * looked for from the current one on. `toggle(updater)` moves to the option that the updater
+ * returns for the current value. A value that is not one of the options changes nothing, and so does
+ * the current value. Each request decides on the value staged by the requests before it in the same
+ * tick; a request that changes nothing writes nothing. So `toggle(); toggle()` with two options ends
+ * where it started.
  *
  * ```ts
  * const [theme, toggleTheme] = createToggle(["light", "dark", "contrast"]);
@@ -34,7 +35,8 @@ export function createToggle<T>(initialOptions?: ReadOnce<readonly T[]>): Toggle
       if (next === undefined) return (staged + 1) % options.length;
       const option =
         typeof next === "function" ? (next as (current: T) => T)(options[staged]) : next;
-      const found = options.indexOf(option);
+      const ahead = options.indexOf(option, staged);
+      const found = ahead === -1 ? options.indexOf(option) : ahead;
       return found === -1 ? staged : found;
     });
   };

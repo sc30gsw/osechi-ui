@@ -1,4 +1,6 @@
-import { fixesWithoutATest, nonMergeFixesBetween } from "#/scripts/fixes-carry-tests.ts";
+import { docsCommitsChangingCode, madeUnderTheDocsRule } from "#/scripts/docs-commits.ts";
+import { fixesWithoutATest } from "#/scripts/fixes-carry-tests.ts";
+import { commitsBetween, isMerge } from "#/scripts/git.ts";
 
 const usage = "usage: check-fixes-carry-tests.ts <base commit> <head commit> [<default branch>]";
 
@@ -7,6 +9,14 @@ if (base === undefined || head === undefined || leftOut.length > 1) {
   console.error(usage);
   process.exit(2);
 }
-const problems = fixesWithoutATest(nonMergeFixesBetween(base, head, ...leftOut));
+const commits = commitsBetween(base, head, ...leftOut).filter((commit) => !isMerge(commit));
+const problems = [
+  ...fixesWithoutATest(commits),
+  ...docsCommitsChangingCode(
+    commits
+      .filter(madeUnderTheDocsRule)
+      .map(({ sha, subject }) => ({ sha, subject, compared: [`${sha}^`, sha] })),
+  ),
+];
 for (const problem of problems) console.error(problem);
 process.exit(problems.length === 0 ? 0 : 1);

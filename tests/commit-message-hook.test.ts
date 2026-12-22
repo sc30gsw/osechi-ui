@@ -155,6 +155,134 @@ test(
 );
 
 test(
+  "the refusal of a docs commit says that a comment outside a script file and Markdown in a fixtures folder are code, and gives the way out of an amend that takes the code out",
+  { tags: ["rule:commit-docs-changes-no-code"] },
+  () => {
+    const { repository, git, runHookGit } = scratchHookRepository();
+    const write = (file: string, text: string) => {
+      writeFileSync(join(repository, file), text);
+      git(["add", file]);
+    };
+    mkdirSync(join(repository, "fixtures"));
+    write("fixtures/a.md", "a\n");
+    write("a.yml", "a: 1\n");
+    write("a.ts", "f();\n");
+    write("a.md", "a\n");
+    expect(runHookGit(["commit", "-q", "-m", "chore: initial"]).status).toBe(0);
+
+    write("a.yml", "# One.\na: 1\n");
+    const commented = runHookGit(["commit", "-q", "-m", "docs: explain a"]);
+    expect(commented.status).toBe(1);
+    expect(commented.stderr).toContain(
+      "comments in script files (.ts, .mjs, .tsx). A file of any other kind is code, its comments included, and so is a script file added, deleted or changed in mode.",
+    );
+    git(["reset", "-q", "--hard"]);
+
+    write("fixtures/a.md", "b\n");
+    expect(runHookGit(["commit", "-q", "-m", "docs: explain a"]).stderr).toContain(
+      "changes code in fixtures/a.md. A docs commit changes only documentationFiles in scripts/docs-commits.ts outside a fixtures folder,",
+    );
+    git(["reset", "-q", "--hard"]);
+
+    write("a.ts", "g();\n");
+    write("a.md", "b\n");
+    expect(runHookGit(["commit", "-q", "-m", "feat: g"]).status).toBe(0);
+    git(["checkout", "-q", "HEAD^", "--", "a.ts"]);
+    const amended = runHookGit(["commit", "-q", "--amend", "-m", "docs: b"]);
+    expect(amended.status).toBe(1);
+    expect(amended.stderr).toContain("run git reset --soft HEAD^ and make a new commit");
+    git(["reset", "-q", "--soft", "HEAD^"]);
+    expect(runHookGit(["commit", "-q", "-m", "docs: b"]).status).toBe(0);
+  },
+);
+
+test(
+  "commit-msg refuses a docs commit that renames a script file, naming both paths, with rename detection on in git",
+  { tags: ["rule:commit-docs-changes-no-code"] },
+  () => {
+    const { repository, git, runHookGit } = scratchHookRepository();
+    git(["config", "diff.renames", "true"]);
+    writeFileSync(join(repository, "a.ts"), "f();\n");
+    git(["add", "a.ts"]);
+    expect(runHookGit(["commit", "-q", "-m", "chore: initial"]).status).toBe(0);
+
+    git(["mv", "a.ts", "b.ts"]);
+    const renamed = runHookGit(["commit", "-q", "-m", "docs: move a"]);
+    expect(renamed.status).toBe(1);
+    expect(renamed.stderr).toContain("changes code in a.ts, b.ts.");
+  },
+);
+
+test(
+  "commit-msg refuses a docs commit that adds a submodule, whose entry git cannot read as a file",
+  { tags: ["rule:commit-docs-changes-no-code"] },
+  () => {
+    const { git, runHookGit } = scratchHookRepository();
+    git(["update-index", "--add", "--cacheinfo", `160000,${"1".repeat(40)},vendor`]);
+
+    expect(runHookGit(["commit", "-q", "-m", "docs: add vendor"]).stderr).toContain(
+      '"docs: add vendor" is a docs commit that changes code in vendor.',
+    );
+  },
+);
+
+const defineVariables = (rows: string, comment: string) =>
+  `/** ${comment} */
+export function defineVariables<const Rows extends VariableRows>(
+  component: string,
+  rows: ${rows},
+): Variables<Rows> {
+  return { component, rows };
+}
+`;
+const rowsBefore = "Rows";
+const rowsAfter = "Rows & { readonly [Name in keyof Rows]: { readonly within?: keyof Rows } }";
+
+test(
+  "commit-msg refuses a docs commit that changes a type beside a README, as 26868ff8 did, and lets through one that changes the README and a doc comment, and a merge named docs:",
+  { tags: ["rule:commit-docs-changes-no-code"] },
+  () => {
+    const { repository, git, runHookGit } = scratchHookRepository();
+    const write = (file: string, text: string) => {
+      mkdirSync(join(repository, file, ".."), { recursive: true });
+      writeFileSync(join(repository, file), text);
+      git(["add", file]);
+    };
+    write("packages/core/README.md", "Keeps nothing.\n");
+    write("packages/core/src/variables.ts", defineVariables(rowsBefore, "The rows."));
+    expect(runHookGit(["commit", "-q", "-m", "docs: initial"]).stderr).toContain(
+      "is a docs commit that changes code in packages/core/src/variables.ts",
+    );
+    expect(runHookGit(["commit", "-q", "-m", "chore: initial"]).status).toBe(0);
+
+    write("packages/core/README.md", "Keeps the values.\n");
+    write("packages/core/src/variables.ts", defineVariables(rowsAfter, "The rows."));
+    const subject = "docs(core): say that unstyled keeps the values layout props set";
+    const refused = runHookGit(["commit", "-q", "-m", subject]);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain(
+      `"${subject}" is a docs commit that changes code in packages/core/src/variables.ts.`,
+    );
+
+    write("packages/core/src/variables.ts", defineVariables(rowsBefore, "The rows, by name."));
+    expect(runHookGit(["commit", "-q", "-m", subject]).status).toBe(0);
+
+    write("packages/core/src/variables.ts", defineVariables(rowsBefore, "The rows."));
+    git(["update-index", "--chmod=+x", "packages/core/src/variables.ts"]);
+    expect(runHookGit(["commit", "-q", "-m", subject]).stderr).toContain(
+      "changes code in packages/core/src/variables.ts",
+    );
+    git(["reset", "-q", "--hard"]);
+
+    git(["checkout", "-q", "-b", "side"]);
+    write("packages/core/src/variables.ts", defineVariables(rowsAfter, "The rows, by name."));
+    expect(runHookGit(["commit", "-q", "-m", "refactor: type the rows"]).status).toBe(0);
+    git(["checkout", "-q", "-"]);
+    expect(runHookGit(["merge", "-q", "--no-ff", "-m", "docs: merge side", "side"]).status).toBe(0);
+  },
+);
+
+test(
   "commit-msg refuses a Claude Code commit or merge without a Claude-Session trailer in its last paragraph, handles custom commentChar scissors, and allows non-Claude commits without one",
   { tags: ["rule:commit-pull-request-adds"] },
   () => {

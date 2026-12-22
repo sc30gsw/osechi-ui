@@ -6,6 +6,7 @@ import {
 } from "#/src/css-colors.ts";
 import { declarable } from "#/src/css-syntax.ts";
 import { isRecord } from "#/src/box-mod.ts";
+import type { tokens } from "#/src/tokens.stylex.ts";
 
 export const palettes = [
   "dark",
@@ -109,14 +110,16 @@ export function perScheme(light: string, dark: string): string {
     : `var(${schemeToggles.dark},${light}) var(${schemeToggles.light},${dark})`;
 }
 
-export const mutedToken = "--osechi-color-muted";
+export const mutedToken = "--osechi-color-muted" satisfies Extract<keyof typeof tokens, string>;
 
 export const textColours = {
   dimmed: `var(${mutedToken})`,
   bright: perScheme(blackOrWhiteText("black"), blackOrWhiteText("white")),
 } as const;
 
-export function isTextColour(name: unknown): name is keyof typeof textColours {
+export type TextColour = keyof typeof textColours;
+
+export function isTextColour(name: unknown): name is TextColour {
   return typeof name === "string" && Object.hasOwn(textColours, name);
 }
 

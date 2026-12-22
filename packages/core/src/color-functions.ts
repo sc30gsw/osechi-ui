@@ -17,6 +17,7 @@ import {
   type Shade,
   shadeNumbers,
   shadePairOf,
+  type TextColour,
   textColours,
 } from "#/src/color-table.ts";
 import { isRecord } from "#/src/box-mod.ts";
@@ -144,14 +145,21 @@ function readRgba(color: string): OsechiRgba | undefined {
   return hslFunction.test(trimmed) ? hslToRgba(trimmed) : rgbToRgba(trimmed);
 }
 
-function ownSlashOf(colour: string): number {
+const commentOrPunctuation = /\/\*.*?\*\/|[()/]/gs;
+
+function endOfChannels(colour: string): number {
   let depth = 0;
-  for (let at = 0; at < colour.length; at += 1) {
-    if (colour[at] === "(") depth += 1;
-    if (colour[at] === ")") depth -= 1;
-    if (colour[at] === "/" && depth === 1) return at;
+  for (const { 0: found, index } of colour.matchAll(commentOrPunctuation)) {
+    if (found === "(") depth += 1;
+    if (found === ")") depth -= 1;
+    if (depth === 0 || (depth === 1 && found === "/")) return index;
   }
-  return -1;
+  return colour.length;
+}
+
+function numberOf(given: unknown): number {
+  const isWritten = typeof given === "string" && given.trim() !== "";
+  return typeof given === "number" || isWritten ? Number(given) : Number.NaN;
 }
 
 /**
@@ -159,18 +167,17 @@ function ownSlashOf(colour: string): number {
  * @public
  */
 export function rgba(color: string, opacity: number): string {
-  if (typeof color !== "string" || !(opacity >= 0 && opacity <= 1)) return "rgba(0, 0, 0, 1)";
+  const share = numberOf(opacity);
+  if (typeof color !== "string" || !(share >= 0 && share <= 1)) return "rgba(0, 0, 0, 1)";
   const written = color.trim();
   if (varFunction.test(written)) {
-    return `color-mix(in srgb, ${written}, transparent ${(1 - opacity) * 100}%)`;
+    return `color-mix(in srgb, ${written}, transparent ${(1 - share) * 100}%)`;
   }
   if (oklchFunction.test(written)) {
-    const slash = ownSlashOf(written);
-    const channels = written.slice(0, slash === -1 ? written.lastIndexOf(")") : slash);
-    return `${channels.trimEnd()} / ${opacity})`;
+    return `${written.slice(0, endOfChannels(written)).trimEnd()} / ${share})`;
   }
   const { r, g, b } = toRgba(written);
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+  return `rgba(${r}, ${g}, ${b}, ${share})`;
 }
 
 /** @public */
@@ -182,7 +189,8 @@ const mixes = {
 } as const;
 
 function mixedWith(toward: keyof typeof mixes, color: string, given: number): string {
-  const amount = Number.isFinite(given) ? given : 0;
+  const read = numberOf(given);
+  const amount = Number.isFinite(read) ? read : 0;
   const written = color.trim();
   if (varFunction.test(written)) {
     return `color-mix(in srgb, ${written}, ${toward} ${between(amount, 0, 1) * 100}%)`;
@@ -295,7 +303,7 @@ type ThemeColor =
       readonly shade?: Shade;
     }
   | { readonly kind: "black or white"; readonly name: keyof typeof blackAndWhite }
-  | { readonly kind: "text colour"; readonly name: keyof typeof textColours }
+  | { readonly kind: "text colour"; readonly name: TextColour }
   | { readonly kind: "literal"; readonly value: string };
 
 export function givenLuminanceThreshold(theme: OsechiTheme): number | undefined {
@@ -308,8 +316,8 @@ function luminanceThresholdOf(theme: OsechiTheme): number {
 }
 
 function themeColorOf(color: unknown, theme: OsechiTheme): ThemeColor {
-  if (isTextColour(color)) return { kind: "text colour", name: color };
   const palettes = themePalettesOf(theme);
+  if (isTextColour(color) && !palettes.has(color)) return { kind: "text colour", name: color };
   const isPaletteName = isPaletteOf(theme);
   const primary = primaryPaletteOf(theme.primaryColor, isPaletteName) ?? primaryName;
   const parsed = parseColor(color, isPaletteName) ?? { kind: "palette", palette: primary };
@@ -362,7 +370,7 @@ function shadeNumberOf(shade: Shade | undefined): OsechiThemeColor["shade"] {
 }
 
 /**
- * Reads a colour as a component given it as `color` does, and `dimmed` and `bright` as the style props do: `white` and `black` as the theme's, a palette of the library or of the theme's `colors` with or without a shade after a dot, `contrast` among them, a CSS colour as it is, and any other text as the theme's primary colour. Throws when the colour is no string.
+ * Reads a colour as a component given it as `color` does, and `dimmed` and `bright`, where the theme gives no palette of that name, as the style props do: `white` and `black` as the theme's, a palette of the library or of the theme's `colors` with or without a shade after a dot, `contrast` among them, a CSS colour as it is, and any other text as the theme's primary colour. Throws when the colour is no string.
  * @public
  */
 export function parseThemeColor({ color, theme, colorScheme }: ThemeColorInput): OsechiThemeColor {
@@ -477,7 +485,7 @@ export function getVirtualColorContrast(
 }
 
 /**
- * The CSS value of a colour as a filled component given it as `color` paints it: a palette given without a shade at the theme's `primaryShade` in each scheme, a palette's shade, `white` and `black` as their tokens, a CSS colour as given, and the theme's primary colour for none or for text that names no colour. `dimmed` and `bright`, which the style props take and `color` does not, give the muted token, and the black token in the light scheme and the white one in the dark.
+ * The CSS value of a colour as a filled component given it as `color` paints it: a palette given without a shade at the theme's `primaryShade` in each scheme, a palette's shade, `white` and `black` as their tokens, a CSS colour as given, and the theme's primary colour for none or for text that names no colour. `dimmed` and `bright`, which the style props take and `color` does not, give the theme's palette of that name. When it has none, `dimmed` gives the muted token, and `bright` the black token in the light scheme and the white one in the dark.
  * @public
  */
 export function getThemeColor(color: string | null | undefined, theme: OsechiTheme): string {
@@ -510,11 +518,12 @@ export function getPrimaryContrastColor(
   return getContrastColor({ color: undefined, theme, colorScheme });
 }
 
+export function namesAColor(given: unknown, theme: OsechiTheme): given is string {
+  return isTextColour(given) || parseColor(given, isPaletteOf(theme)) !== undefined;
+}
+
 function stopOf(given: unknown, theme: OsechiTheme): string | undefined {
-  return typeof given === "string" &&
-    (isTextColour(given) || parseColor(given, isPaletteOf(theme)) !== undefined)
-    ? getThemeColor(given, theme)
-    : undefined;
+  return namesAColor(given, theme) ? getThemeColor(given, theme) : undefined;
 }
 
 const gradientStops = ["from", "to", "deg"] as const;

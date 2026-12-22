@@ -343,6 +343,8 @@ const gradientKeys = [
   "primaryColor",
   "primaryShade",
   "colors",
+  "white",
+  "black",
 ] as const satisfies readonly (keyof OsechiTheme)[];
 
 function gradientDeclarationsOf(theme: OsechiTheme, merged: OsechiTheme): string[] {

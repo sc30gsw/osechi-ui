@@ -29,8 +29,8 @@ import {
 import type { BoxMod } from "#/src/box-mod.ts";
 import type { ContainerQueries, ContainerWidth, Used } from "#/src/query-container.ts";
 import { type VariableRow, type Variables } from "#/src/variables.ts";
-import { colorValueOf, isTextColour, parseColor } from "#/src/color-table.ts";
-import { getThemeColor } from "#/src/color-functions.ts";
+import { colorValueOf, isTextColour, textColours } from "#/src/color-table.ts";
+import { getThemeColor, namesAColor } from "#/src/color-functions.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isPaletteOf } from "#/src/theme-palettes.ts";
 import { declarable, mapWords } from "#/src/css-syntax.ts";
@@ -208,9 +208,8 @@ function ownValueOf(record: Readonly<Record<string, string>> | undefined, key: s
 function colourOf(written: string, theme: OsechiTheme): string {
   const token = tokenOf(colorScale, written);
   if (token !== undefined) return `var(${token})`;
-  return isTextColour(written) || parseColor(written, isPaletteOf(theme)) !== undefined
-    ? getThemeColor(written, theme)
-    : written;
+  if (isTextColour(written)) return textColours[written];
+  return namesAColor(written, theme) ? getThemeColor(written, theme) : written;
 }
 
 type BorderPlace = "style" | "width";

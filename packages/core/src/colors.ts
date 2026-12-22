@@ -11,6 +11,7 @@ import {
   type Shade,
   shadeClass,
   shadeProperty,
+  type TextColour,
   variantAttribute,
   whiteTextClass,
 } from "#/src/color-table.ts";
@@ -33,8 +34,8 @@ export type OsechiColor =
 /** @public */
 export type OsechiGradient = {
   /** A palette gives the shade its `filled` variant paints: 6, or the theme's `primaryShade`. */
-  from?: OsechiColor | "dimmed" | "bright";
-  to?: OsechiColor | "dimmed" | "bright";
+  from?: OsechiColor | TextColour;
+  to?: OsechiColor | TextColour;
   /** In degrees. */
   deg?: number;
 };

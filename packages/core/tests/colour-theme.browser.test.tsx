@@ -527,15 +527,45 @@ test(
 );
 
 test(
-  "an outer theme's defaultGradient follows the palettes, the primaryColor and the primaryShade an inner theme gives",
+  "a theme palette named dimmed or bright is that palette to a virtual colour over it, to color and to a gradient, and c keeps the text colour of that name",
   { tags: ["rule:theme-colour-keys"] },
   () => {
-    const outer = { defaultGradient: { from: "red", to: "primary", deg: 90 } };
-    for (const inner of [
-      { primaryShade: 3 },
-      { primaryColor: "lime" },
-      { colors: { red: brand } },
+    const theme = {
+      colors: {
+        bright: library.colorsTuple("#90ee90"),
+        dimmed: library.colorsTuple("#ff8c00"),
+        v: library.virtualColor({ name: "v", light: "bright" as "blue", dark: "blue" }),
+      },
+    };
+    const light = (props: Record<string, unknown>, property: string, given: object = theme) =>
+      painted({ theme: given, scheme: "light", props }, property);
+    for (const color of ["bright", "v"]) {
+      expect(light({ color }, background), color).toBe("rgb(144, 238, 144)");
+      expect(inSrgb(light({ color }, "color")), `the text on ${color}`).toBe("color(srgb 0 0 0)");
+    }
+    const gradient = { from: "dimmed", to: "bright", deg: 90 };
+    expect(light({ variant: "gradient", gradient }, "background-image")).toBe(
+      "linear-gradient(90deg, rgb(255, 140, 0), rgb(144, 238, 144))",
+    );
+    for (const c of ["dimmed", "bright"]) {
+      expect(light({ c }, "color"), `c ${c}`).toBe(light({ c }, "color", {}));
+    }
+  },
+);
+
+test(
+  "an outer theme's defaultGradient follows the white, black, palettes, primaryColor and primaryShade an inner theme gives",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    for (const [stops, inner] of [
+      ["red primary", { primaryShade: 3 }],
+      ["red primary", { primaryColor: "lime" }],
+      ["red primary", { colors: { red: brand } }],
+      ["white bright", { white: testColours.salmon }],
+      ["white bright", { black: testColours.olive }],
     ] as const) {
+      const [from, to] = stops.split(" ");
+      const outer = { defaultGradient: { from, to, deg: 90 } };
       expect(
         paintedInside({ outer, inner, props: { variant: "gradient" } }, "background-image"),
         JSON.stringify(inner),

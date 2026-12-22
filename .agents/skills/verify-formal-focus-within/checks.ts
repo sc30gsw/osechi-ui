@@ -32,12 +32,12 @@ export default skillChecks({
       why: "Focus that is back inside before the code that moved it returns never left the region.",
       edits: [
         {
-          file: kernel,
-          replace: '  if (signal === "leftForAnElement" || signal === "foundOutside") return false;',
-          with: '  if (signal !== "foundInside") return false;',
+          file: primitive,
+          replace: "        queueMicrotask(settleAfterLeaving);",
+          with: "        settleAfterLeaving();",
         },
       ],
-      steps: [kernelRun, pageRun],
+      steps: [pageRun],
     },
     {
       name: "the second look does not end the focus",

@@ -506,6 +506,24 @@ export const portalSpec: FunctionSpec<typeof reference> = {
       },
     ),
     besideEntry(
+      "Portal.body.reads-when-made",
+      "prop class",
+      "a Portal that waited for the body makes its node with the class, id and style it has when the body comes",
+      ({ beside }) =>
+        withoutBody(async (giveBack) => {
+          const { update } = beside(ownPortal({ class: "before", id: "before" }));
+          update({ class: "after", id: "after", style: { color: "red" } });
+          await giveBack();
+          const node = nodes(own)[0];
+          expect([node?.className, node?.id, node?.style.color], "the node").toEqual([
+            "after",
+            "after",
+            "red",
+          ]);
+        }),
+      "Q504",
+    ),
+    besideEntry(
       "Portal.body.shares-one",
       "prop reuseTargetNode",
       "Portals that waited for the body share one node",

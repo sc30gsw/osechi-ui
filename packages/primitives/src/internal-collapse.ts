@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, onFlush, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, onFlush, untrack } from "solid-js";
 import { access, accessUntracked } from "#/src/internal-access.ts";
 import { viewOf } from "#/src/internal-node.ts";
 import type { CollapseOptions, CollapseReturn, CollapseState, CollapseStyle } from "#/src/types.ts";
@@ -120,6 +120,10 @@ export function createCollapseAxis(axis: CollapseAxis, options: CollapseOptions)
       onNextFrame(settleUnlessTransitioning);
     });
   };
+
+  onCleanup(() => {
+    panel.element = undefined;
+  });
 
   createEffect(
     () => access(options.expanded),

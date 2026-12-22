@@ -142,7 +142,7 @@ export type CollapseReturn = {
   /** Current collapse transition state. */
   state: Accessor<CollapseState>;
   /**
-   * Returns the attributes, styles, ref and transition handler of the panel element. Spread its
+   * Returns the attributes, styles, ref and transition handlers of the panel element. Spread its
    * result in JSX, as in `<div {...collapse.getCollapseProps()} />`: it reads the current values, so
    * a result kept in a variable does not change.
    */

@@ -1264,6 +1264,26 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Tabs.list.grow-equal",
+      says: "with grow the tabs fill the list in equal widths, whatever their labels",
+      about: "prop grow",
+      fixture: fixture("Box", { w: 600 }, [
+        unbuilt("Tabs", { defaultValue: "a" }, [
+          unbuilt("TabsList", { "aria-label": "Sections", grow: true }, [
+            unbuilt("TabsTab", { value: "a" }, "A"),
+            unbuilt("TabsTab", { value: "b" }, "A much longer label"),
+          ]),
+        ]),
+      ]),
+      assert: ({ all }) => {
+        expect(
+          all(tab).map((each) => Math.round(each.getBoundingClientRect().width)),
+          "the tabs' widths",
+        ).toEqual([300, 300]);
+      },
+      status: "holds",
+    },
+    {
       id: "Tabs.tab.right-section",
       says: 'a tab\'s rightSection is a tabSection part with data-position="right" after the label',
       about: "prop rightSection",

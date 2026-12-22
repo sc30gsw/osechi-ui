@@ -28,6 +28,10 @@ const lineAt = {
 
 const styles = stylex.create({
   root: {
+    "--tabs-basis": {
+      default: "auto",
+      "[data-grow]": "0%",
+    },
     "--tabs-grow": {
       default: "0",
       "[data-grow]": "1",
@@ -64,7 +68,7 @@ export type TabsListProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The tabs grow to fill the list, each taking an equal share of its free space. */
+    /** The tabs grow to fill the list, each as wide as the others while its label fits. */
     grow?: boolean;
     /** How the tabs sit along the list, as `justify-content`. */
     justify?: VariableProp<typeof tabsListVariables, "tabs-justify">;

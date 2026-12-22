@@ -111,6 +111,7 @@ const styles = stylex.create({
       ":disabled": "not-allowed",
     },
     display: "inline-flex",
+    flexBasis: "var(--tabs-basis, auto)",
     flexGrow: "var(--tabs-grow, 0)",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-sm"],

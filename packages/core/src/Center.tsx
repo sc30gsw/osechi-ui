@@ -8,6 +8,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { stableClass } from "#/src/stable-class.ts";
 
 const styles = stylex.create({
   root: {
@@ -40,6 +41,7 @@ export function Center<T extends ValidComponent = "div">(rawProps: CenterProps<T
   return <Root {...root} />;
 }
 
+Center.classes = { root: stableClass("Center", "root") };
 Center.extend = extend<CenterProps>;
 const generic: <T extends ValidComponent = "div">(props: CenterProps<T>) => JSX.Element = Center;
 Center.withProps = withProps(generic);

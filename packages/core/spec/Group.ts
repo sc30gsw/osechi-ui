@@ -438,11 +438,15 @@ export const groupSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Group.layout.box-sizing",
-      says: "a width counts the root's own padding",
+      says: 'a width counts the root\'s own padding, so w="100%" ends where its parent does',
       about: "every part",
       fixture: group({ w: 200, px: 20 }),
-      assert: ({ root }) => {
+      assert: ({ root, update }) => {
         expect(root.getBoundingClientRect().width, "width").toBe(200);
+        update({ w: "100%" });
+        expect(root.getBoundingClientRect().right, "right edge").toBe(
+          root.parentElement?.getBoundingClientRect().right,
+        );
       },
       status: "holds",
     },
@@ -526,6 +530,7 @@ export const groupSpec: FunctionSpec<typeof reference> = {
         expect(widths(root), "shares with gap=initial").toEqual(share);
       },
       status: "holds",
+      decision: "Q470",
     },
     {
       id: "Group.grow.data",
@@ -595,6 +600,22 @@ export const groupSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Group.grow.mod",
+      says: "a mod that names data-grow writes the attribute and grows no child, since only the grow prop does",
+      about: "prop grow",
+      fixture: group({ w: 400, mod: { "data-grow": true } }, ["One", "Two"]),
+      assert: ({ root, update }) => {
+        expect(root.hasAttribute("data-grow"), "data-grow").toBe(true);
+        const [first] = root.children;
+        expect(first === undefined ? "" : computed(first as HTMLElement, "flex-grow")).toBe("0");
+        const byContent = widths(root);
+        update({ mod: undefined });
+        expect(widths(root), "children without the mod").toEqual(byContent);
+      },
+      status: "holds",
+      decision: "Q473",
+    },
+    {
       id: "Group.grow.overflow",
       says: "preventGrowOverflow={false} lets a growing child take more than its share, and preventGrowOverflow holds it to it",
       about: "prop preventGrowOverflow",
@@ -619,6 +640,7 @@ export const groupSpec: FunctionSpec<typeof reference> = {
         expect(widths(root), "children").toEqual([180, 180]);
       },
       status: "holds",
+      decision: "Q470",
     },
     {
       id: "Group.children.falsy",
@@ -659,6 +681,7 @@ export const groupSpec: FunctionSpec<typeof reference> = {
         expect(widths(root), "a list").toEqual([200, 200]);
       },
       status: "holds",
+      decision: "Q471",
     },
     {
       id: "Group.children.nested-own-variables",
@@ -681,6 +704,7 @@ export const groupSpec: FunctionSpec<typeof reference> = {
         expect(widths(inner)[0], "the wide child").toBeGreaterThan(300);
       },
       status: "holds",
+      decision: "Q472",
     },
     {
       id: "Group.unstyled.keeps-child-width",

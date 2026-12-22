@@ -45,7 +45,7 @@ describe("inherit of OsechiProvider in a freshly hydrated page", () => {
       await caption(
         browser,
         component,
-        "Step 1. Before: both buttons have the outer theme's outline, its 20 px corners and its grape colour.",
+        `Step 1. Before: both buttons have the outer theme's outline, its corners of ${themeInheritRadius} and its grape colour.`,
       );
       expect(await lookOf(page, themeInheritNames.inner)).toEqual(outer);
 

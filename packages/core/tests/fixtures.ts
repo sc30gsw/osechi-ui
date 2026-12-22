@@ -49,6 +49,7 @@ type Fixture<Component> = {
   within?: ComponentName;
   carrier?: ComponentName;
   controlPart?: string;
+  controlOwner?: ComponentName;
   wraps?: string;
   keptStyle?: Readonly<Record<string, string>>;
 };

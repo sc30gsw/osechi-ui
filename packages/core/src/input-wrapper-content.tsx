@@ -66,7 +66,7 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
       marked: props.wrapper.required,
       withAsterisk: props.wrapper.withAsterisk,
       withAria: props.withAria && (claimant()?.withAria() ?? true),
-      labelIsDiv: props.wrapper.labelElement === "div",
+      labelIsDiv: props.wrapper.labelElement === "div" || claimant()?.labelable() === false,
       message: placed("error") ? message() : undefined,
       shown: {
         label: rendersSomething(props.label) && placed("label"),

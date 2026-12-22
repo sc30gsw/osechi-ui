@@ -1,4 +1,4 @@
-import type { JSX } from "@solidjs/web";
+import type { JSX, ValidComponent } from "@solidjs/web";
 import { omit } from "solid-js";
 import type { Family } from "#/src/defaults.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
@@ -8,7 +8,6 @@ import type { LoaderProps } from "#/src/Loader.tsx";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 
 export type InputFieldProps = {
-  children?: never;
   required?: boolean;
   variant?: "default" | "filled" | "unstyled";
   size?: VariableProp<typeof inputVariables, "input-height", ScaleValue<"control-height">>;
@@ -41,6 +40,10 @@ export type InputFieldProps = {
   rootRef?: (element: HTMLDivElement) => void;
 };
 
+export type InputControlChildren<T extends ValidComponent> = {
+  children?: [T] extends ["input"] ? never : JSX.Element;
+};
+
 export type InputWrapperOwnProps = {
   label?: JSX.Element;
   description?: JSX.Element;
@@ -53,7 +56,7 @@ export type InputWrapperOwnProps = {
   labelElement?: "label" | "div";
 };
 
-export const inputFieldKeys = everyKeyOf<Omit<InputFieldProps, "children">>()([
+export const inputFieldKeys = everyKeyOf<InputFieldProps>()([
   "bottomSection",
   "disabled",
   "inputSize",

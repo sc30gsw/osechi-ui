@@ -35,7 +35,7 @@ export default skillChecks({
     {
       name: "Button drops its default type",
       why: "A native Button must carry type=button by default in the markup the server renders, since the SDK writes it only after the button hydrates.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: '(isNativeButton() ? "button" : undefined)', with: "undefined" }],
+      edits: [{ file: "packages/core/src/button-behaviour.ts", replace: '  else if (isNativeButton(props)) attributes.type = "button";\n', with: "" }],
       steps: [{ run: { tool: "vitest", files: ["packages/core/tests/button-server.test.tsx"], seed: 2129404205 }, expect: { fail: [{ file: "packages/core/tests/button-server.test.tsx", test: "a native Button given a type of undefined renders type=button" }] } }],
     },
     {

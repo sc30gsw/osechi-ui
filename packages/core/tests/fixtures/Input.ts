@@ -6,7 +6,7 @@ export const inputFixtures = {
     tag: "div",
     booleanAttribute: "disabled",
     takesDisplay: true,
-    polymorphic: false,
+    polymorphic: true,
     elementProps: {
       bottomSection: true,
       leftSection: true,
@@ -25,7 +25,7 @@ export const inputFixtures = {
     tag: "button",
     booleanAttribute: "disabled",
     takesDisplay: true,
-    polymorphic: false,
+    polymorphic: true,
     elementProps: { children: true },
     props: { children: "Clear" },
     standalone: true,

@@ -866,7 +866,7 @@ export function focusWithinSuccessors(vars: Vars): Successor[] {
     return [
       step("moveInside", "entered", { focus, waiting }),
       step("leaveForAnElement", "leftForAnElement", { focus: "outside", waiting }),
-      step("leaveForNothing", "leftForNothing", { focus: "nothing", waiting: true }),
+      step("leaveForNothing", undefined, { focus: "nothing", waiting: true }),
       step("removedWithNoEvent", undefined, { focus: "nothing", waiting: true }),
       ...settled,
     ];

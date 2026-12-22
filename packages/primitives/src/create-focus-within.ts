@@ -102,7 +102,6 @@ export function createFocusWithin<E extends Element = Element>(
           leaveAfter("leftForAnElement");
           return;
         }
-        leaveAfter("leftForNothing");
         queueMicrotask(settleAfterLeaving);
       }),
       () => {

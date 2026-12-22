@@ -4,7 +4,6 @@ import { type FocusWithinSignal, insideAfter } from "#/src/internal-focus-within
 const after: Record<FocusWithinSignal, { held: boolean; notHeld: boolean }> = {
   entered: { held: true, notHeld: true },
   leftForAnElement: { held: false, notHeld: false },
-  leftForNothing: { held: true, notHeld: false },
   foundInside: { held: true, notHeld: false },
   foundOutside: { held: false, notHeld: false },
 };

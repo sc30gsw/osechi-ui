@@ -333,44 +333,47 @@ const calledIn: Readonly<Record<string, readonly string[]>> = {
   onBlur: ["blur"],
 };
 
+function mismatch(got: unknown, step: GraphEdge): string[] {
+  const to = varsOf(focusWithin, step.to);
+  const expected = {
+    calls: calledIn[stringIn(to.called, inFocusWithin)],
+    focused: booleanIn(to.inside, inFocusWithin),
+  };
+  return JSON.stringify(got) === JSON.stringify(expected)
+    ? []
+    : [`${JSON.stringify(got)} at ${step.label}`];
+}
+
+async function mismatchesFrom(start: string, from: string, edge: GraphEdge): Promise<string[]> {
+  const page = modelledRegion(stringIn(varsOf(focusWithin, start).focus, inFocusWithin));
+  const path = pathBetween(focusWithin, start, from);
+  const left = focusWithin.out.get(edge.to)?.filter(({ label }) => label === "settle");
+  const wrong: string[] = [];
+  for (const [index, step] of [...path, edge, ...(left ?? [])].entries()) {
+    const settling = page.take(step);
+    if (settling !== undefined) await settling;
+    if (index >= path.length) wrong.push(...mismatch(page.got(), step));
+  }
+  unmount();
+  await nextTask();
+  return wrong.map((found) => `from ${keyOf(varsOf(focusWithin, from))}, ${edge.label}: ${found}`);
+}
+
 for (const start of focusWithin.initial) {
   const focus = stringIn(start.vars.focus, inFocusWithin);
   test(
     `every step the focus within model takes with focus ${focus} at the start, and the second look it leaves waiting, calls what the model says and gives the value it holds`,
     { tags: ["rule:restated-model-focus-within-tied"] },
     async () => {
+      const steps = [...reachedFrom(focusWithin, start.id)].flatMap((from) =>
+        (focusWithin.out.get(from) ?? []).map((edge) => ({ from, edge })),
+      );
       const wrong: string[] = [];
-      let taken = 0;
-      for (const from of reachedFrom(focusWithin, start.id)) {
-        for (const edge of focusWithin.out.get(from) ?? []) {
-          const page = modelledRegion(focus);
-          const compare = (step: GraphEdge) => {
-            const got = page.got();
-            const to = varsOf(focusWithin, step.to);
-            const expected = {
-              calls: calledIn[stringIn(to.called, inFocusWithin)],
-              focused: booleanIn(to.inside, inFocusWithin),
-            };
-            if (JSON.stringify(got) !== JSON.stringify(expected)) {
-              wrong.push(
-                `from ${keyOf(varsOf(focusWithin, from))}, ${edge.label}, at ${step.label}: ${JSON.stringify(got)}`,
-              );
-            }
-          };
-          const path = pathBetween(focusWithin, start.id, from);
-          const left = focusWithin.out.get(edge.to)?.filter(({ label }) => label === "settle");
-          for (const [index, step] of [...path, edge, ...(left ?? [])].entries()) {
-            const settling = page.take(step);
-            if (settling !== undefined) await settling;
-            if (index >= path.length) compare(step);
-          }
-          taken += 1;
-          unmount();
-          await nextTask();
-        }
+      for (const { from, edge } of steps) {
+        wrong.push(...(await mismatchesFrom(start.id, from, edge)));
       }
       expect(wrong).toEqual([]);
-      expect(taken).toBeGreaterThan(0);
+      expect(steps.length).toBeGreaterThan(0);
     },
   );
 }

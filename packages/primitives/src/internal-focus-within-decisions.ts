@@ -1,9 +1,4 @@
-export type FocusWithinSignal =
-  | "entered"
-  | "leftForAnElement"
-  | "leftForNothing"
-  | "foundInside"
-  | "foundOutside";
+export type FocusWithinSignal = "entered" | "leftForAnElement" | "foundInside" | "foundOutside";
 
 export function insideAfter(inside: boolean, signal: FocusWithinSignal): boolean {
   if (signal === "entered") return true;

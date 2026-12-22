@@ -16,3 +16,8 @@ test("a change is settled by its own direction alone, and once", () => {
   expect(isSettledBy(change, false)).toBe(false);
   expect(isSettledBy(atRest(change), true)).toBe(false);
 });
+
+test("a Collapse whose caller leaves expanded out starts at rest", () => {
+  const first = motionAfter(undefined, undefined as unknown as boolean);
+  expect(first).toEqual({ expanded: undefined, moving: false });
+});

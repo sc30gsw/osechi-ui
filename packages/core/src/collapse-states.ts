@@ -1,7 +1,9 @@
 export type CollapseMotion = { readonly expanded: boolean; readonly moving: boolean };
 
 export function motionAfter(last: CollapseMotion | undefined, expanded: boolean): CollapseMotion {
-  return last?.expanded === expanded ? last : { expanded, moving: last !== undefined };
+  return last !== undefined && last.expanded === expanded
+    ? last
+    : { expanded, moving: last !== undefined };
 }
 
 export function isSettledBy(motion: CollapseMotion, open: boolean): boolean {

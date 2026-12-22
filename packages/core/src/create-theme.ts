@@ -2,6 +2,7 @@ import {
   blackAndWhite,
   colorClass,
   gradientOf,
+  gradientProperties,
   isPalette,
   luminanceThresholdProperty,
   type Palette,
@@ -20,12 +21,14 @@ import {
   shades,
 } from "#/src/color-table.ts";
 import {
+  defaultPrimaryShade,
   getContrastColor,
   getPrimaryShade,
   getVirtualColorContrast,
   givenBlackOrWhite,
   givenLuminanceThreshold,
 } from "#/src/color-functions.ts";
+import { tokenDefaults } from "#/src/token-defaults.ts";
 import type { ElementValued } from "#/src/element-valued.ts";
 import { declaredBesideAPalette, paletteDeclarations } from "#/src/color-rules.ts";
 import type { OsechiGradient } from "#/src/colors.ts";
@@ -372,12 +375,36 @@ function scaleDeclarationsOf(theme: OsechiTheme): string[] {
   });
 }
 
+const pageSelectors: readonly string[] = [":root", ":host"];
+
+const noDeclarations = { everyScheme: [], perScheme: [], filledShades: [] } as const;
+
+const defaultDeclarations = {
+  everyScheme: [
+    ...tokenDefaults.everyScheme,
+    ...[
+      defaultRadius.property,
+      ...Object.values(gradientProperties),
+      luminanceThresholdProperty,
+    ].map((property) => `${property}:initial;`),
+  ],
+  perScheme: [
+    ...tokenDefaults.perScheme,
+    ...pointersAt(primaryPalette),
+    ...Object.values(blackAndWhite).map(({ token }) => `${token}:initial;`),
+  ],
+  filledShades: primaryShadeDeclarationsOf(defaultPrimaryShade),
+} as const;
+
 export function themeStyleSheet(
   theme: OsechiTheme,
   selector: string,
   resolved: readonly string[] = [],
   merged: OsechiTheme = theme,
+  inherit = true,
 ): string | undefined {
+  const defaults =
+    inherit || pageSelectors.includes(selector) ? noDeclarations : defaultDeclarations;
   const isPaletteName = isPaletteOf(merged);
   const own = ownPalettesOf(theme, merged);
   const redeclared = redeclaredPalettesOf(theme, own, merged);
@@ -385,6 +412,7 @@ export function themeStyleSheet(
     [
       (block) => `:where(${selector})${block}`,
       [
+        ...defaults.everyScheme,
         ...scaleDeclarationsOf(theme),
         ...fontDeclarationsOf(theme),
         ...defaultRadiusDeclarationsOf(theme.defaultRadius),
@@ -395,6 +423,7 @@ export function themeStyleSheet(
     [
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       [
+        ...defaults.perScheme,
         ...primaryDeclarationsOf(
           theme,
           merged,
@@ -407,7 +436,7 @@ export function themeStyleSheet(
     ],
     [
       (block) => `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass}))${block}}`,
-      primaryShadeDeclarationsOf(theme.primaryShade),
+      [...defaults.filledShades, ...primaryShadeDeclarationsOf(theme.primaryShade)],
     ],
     ...paletteClassRulesOf(own, selector, merged.primaryShade),
     [(block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`, resolved],

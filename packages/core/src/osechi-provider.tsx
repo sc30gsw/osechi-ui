@@ -19,12 +19,14 @@ import { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 import { type GetStyleNonce, nonceOf, PageNonceContext } from "#/src/run-time-style.ts";
 import { type DefaultValues, defaultsOf, type WithDefaults, withDefaults } from "#/src/parts.ts";
 import { transitionStopRules } from "#/src/style-prop-table.ts";
-import { ThemeContext, useTheme } from "#/src/theme-context.ts";
+import { noTheme, ThemeContext, useTheme } from "#/src/theme-context.ts";
 
 /** @public */
 export type OsechiProviderProps = ColorSchemeOptions & {
   /** The components below it take their `components` entry from it, and the function forms of `classes`, `styles`, `vars` and `style` below it receive it. A provider inside another gives them the outer provider's theme with its own keys over it: where both hold a record the two merge one level down, so an inner `components` entry for a component replaces the outer one, and an entry given `undefined` or `null`, at either level, leaves the outer value. A new theme keeps the children of every component, including when the entry adds or removes a `defaultProps` key. With no provider they receive an empty theme. */
   theme?: OsechiTheme;
+  /** Given `false`, a provider inside another starts its theme from the defaults, not from the outer provider's theme, so no key, component entry or palette of the outer theme reaches the components below it. Under a `cssVariablesSelector` of its own it also writes the library's default tokens, so the outer theme's custom properties do not reach what it selects. Under `:root`, the default, and `:host` it does not, and they stay. The colour scheme, the nonce and `env` still pass on. */
+  inherit?: boolean;
   /** The nonce goes on every style the library adds at run time; without it, or when it gives `undefined`, `null` or an empty or blank string, a provider inside another uses the outer provider's nonce. */
   getStyleNonce?: GetStyleNonce;
   /** The theme's custom properties go on what it selects, not on the children alone. */
@@ -44,6 +46,7 @@ export type OsechiProviderProps = ColorSchemeOptions & {
 const defaults = defaultsOf<OsechiProviderProps>()({
   defaultColorScheme,
   cssVariablesSelector: ":root",
+  inherit: true,
   withCssVariables: true,
 });
 const transitionStopRule = "*,*::before,*::after{transition:none!important}";
@@ -98,7 +101,9 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
   const outerTheme = useTheme();
   const outerEnv = createEnv();
   const ownsScheme = untrack(() => useContext(ColorSchemeContext)) !== colorScheme;
-  const mergedTheme = createMemo(() => mergeThemes(outerTheme(), props.theme));
+  const mergedTheme = createMemo(() =>
+    mergeThemes(props.inherit ? outerTheme() : noTheme, props.theme),
+  );
   const styleSheet = () =>
     props.withCssVariables
       ? themeStyleSheet(
@@ -106,6 +111,7 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
           props.cssVariablesSelector,
           resolvedDeclarationsOf(props.cssVariablesResolver?.(mergedTheme())),
           mergedTheme(),
+          props.inherit,
         )
       : undefined;
   return (

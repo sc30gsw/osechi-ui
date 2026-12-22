@@ -109,7 +109,7 @@ export function perScheme(light: string, dark: string): string {
     : `var(${schemeToggles.dark},${light}) var(${schemeToggles.light},${dark})`;
 }
 
-const gradientProperties = {
+export const gradientProperties = {
   from: "--osechic-gradient-from",
   to: "--osechic-gradient-to",
   deg: "--osechic-gradient-deg",

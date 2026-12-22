@@ -7,7 +7,8 @@ import stylexPlugin from "@stylexjs/babel-plugin";
 import postcss from "postcss";
 import { distSpecifiers, libraryLayout } from "../../scripts/dist-specifiers.ts";
 import { tokensPerScheme } from "../../scripts/tokens-per-scheme.ts";
-import { colorClassPrefix } from "#/src/color-table.ts";
+import { schemeValues, tokenDefinitions } from "../../scripts/tokens.ts";
+import { colorClassPrefix, perScheme } from "#/src/color-table.ts";
 import { colorSchemeRules, defaultColorScheme } from "#/src/color-schemes.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
 
@@ -79,6 +80,30 @@ function withoutStylexImports() {
   };
 }
 
+export function tokenDefaults() {
+  const defaults = { everyScheme: [], perScheme: [] };
+  for (const [token, { value, conditions }] of Object.entries(tokenDefinitions())) {
+    if (Object.keys(conditions).length > 0) continue;
+    const schemes = schemeValues(value);
+    if (schemes === undefined) defaults.everyScheme.push(`${token}:${value};`);
+    else defaults.perScheme.push(`${token}:${perScheme(schemes.light, schemes.dark)};`);
+  }
+  return defaults;
+}
+
+const TOKEN_DEFAULTS_BINDING = "builtTokenDefaults";
+
+function withTokenDefaults({ types }) {
+  return {
+    visitor: {
+      ReferencedIdentifier(path) {
+        if (path.node.name !== TOKEN_DEFAULTS_BINDING) return;
+        path.replaceWith(types.valueToNode(tokenDefaults()));
+      },
+    },
+  };
+}
+
 export async function compileLibrarySource({ filename, source, packageRoot }) {
   const result = await transformAsync(source, {
     filename,
@@ -99,6 +124,7 @@ export async function compileLibrarySource({ filename, source, packageRoot }) {
         },
       ],
       withoutStylexImports,
+      withTokenDefaults,
     ],
   });
   return { code: result.code, rules: result.metadata.stylex ?? [] };

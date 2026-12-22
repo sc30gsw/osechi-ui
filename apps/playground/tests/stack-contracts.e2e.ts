@@ -53,4 +53,37 @@ describe("a Stack in the Stack section", () => {
     expect(byVariables.fromRight).toBe(0);
     expect(byVariables.fromBottom).toBe(0);
   });
+
+  test("as wide as its parent and given padding, ends where its parent ends and keeps its button inside the padding", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, stackSectionId, component);
+    const page = playwrightPage(hydrated);
+
+    await caption(
+      browser,
+      component,
+      "Before: the first outlined Stack, 360px wide with no padding. Its buttons start at its edge.",
+    );
+    expect((await layoutOf(page, "Laid out by props")).fromLeft).toBe(0);
+
+    await caption(
+      browser,
+      component,
+      'After: the last outlined Stack, given w="100%" and p={20} in a box 360px wide. It is still 360px wide, and its button starts 20px in.',
+    );
+    const padded = await inSection(page, stackSectionId)
+      .getByLabel("Padded to its parent", { exact: true })
+      .evaluate((stack) => {
+        const box = stack.getBoundingClientRect();
+        const [button] = stack.children;
+        return {
+          width: box.width,
+          pastParent: box.right - (stack.parentElement?.getBoundingClientRect().right ?? 0),
+          inset: button.getBoundingClientRect().left - box.left,
+        };
+      });
+    expect(padded).toEqual({ width: 360, pastParent: 0, inset: 20 });
+  });
 });

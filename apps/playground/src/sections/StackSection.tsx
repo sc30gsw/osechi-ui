@@ -3,6 +3,8 @@ import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { stackSectionId } from "#/src/sections/stack-setups.ts";
 
+const outlined = { outline: "1px dashed currentcolor" };
+
 export function StackSection() {
   return (
     <Box component="section" id={stackSectionId} aria-label="Stack">
@@ -21,8 +23,9 @@ export function StackSection() {
         gap={8}
         align="flex-start"
         w={360}
-        h={200}
+        h={120}
         my="md"
+        style={outlined}
       >
         <Button>Prop stack 1</Button>
         <Button>Prop stack 2</Button>
@@ -40,12 +43,18 @@ export function StackSection() {
           },
         })}
         w={360}
-        h={200}
+        h={120}
         my="md"
+        style={outlined}
       >
         <Button>Variable stack 1</Button>
         <Button>Variable stack 2</Button>
       </Stack>
+      <Box w={360}>
+        <Stack role="group" aria-label="Padded to its parent" w="100%" p={20} style={outlined}>
+          <Button>Padded stack 1</Button>
+        </Stack>
+      </Box>
     </Box>
   );
 }

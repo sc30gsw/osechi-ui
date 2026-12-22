@@ -8,8 +8,9 @@ export const resizeSettleMs = 300;
 
 export type ScrollMove = { from: number; to: number };
 
-type ScrollFoldOptions<S> = {
+type ScrollFoldOptions<S, C = undefined> = {
   loadingValue: S;
+  shift?: BrowserCallback<[state: S, y: number, config: C], S>;
   onChange?: (current: S, previous: S | undefined) => void;
 };
 
@@ -25,13 +26,14 @@ export function createScrollFold<S>(
 export function createScrollFold<S, C>(
   start: BrowserCallback<[y: number, config: C], S>,
   step: BrowserCallback<[state: S, move: ScrollMove, config: C], S>,
-  options: ScrollFoldOptions<S> & { config: LiveConfig<C> },
+  options: ScrollFoldOptions<S, C> & { config: LiveConfig<C> },
 ): BrowserValue<S>;
 export function createScrollFold<S, C>(
   start: BrowserCallback<[y: number, config: C | undefined], S>,
   step: BrowserCallback<[state: S, move: ScrollMove, config: C | undefined], S>,
-  options: ScrollFoldOptions<S> & { config?: LiveConfig<C> },
+  options: ScrollFoldOptions<S, C | undefined> & { config?: LiveConfig<C> },
 ): BrowserValue<S> {
+  const shift = options.shift ?? ((state: S) => state);
   return createBrowserValue<S, C | undefined>(
     (deliver, keep, config) => {
       const fold: { y: number; state: S; settling: ReturnType<typeof setTimeout> | undefined } = {
@@ -39,22 +41,18 @@ export function createScrollFold<S, C>(
         state: start(verticalScroll(), config),
         settling: undefined,
       };
+      const follow = () => {
+        const to = verticalScroll();
+        if (to === fold.y) return;
+        fold.state =
+          fold.settling === undefined
+            ? step(fold.state, { from: fold.y, to }, config)
+            : shift(fold.state, to, config);
+        fold.y = to;
+        deliver(fold.state);
+      };
       deliver(fold.state);
-      keep(
-        watchEvents(
-          window,
-          ["scroll"],
-          () => {
-            if (fold.settling !== undefined) return;
-            const to = verticalScroll();
-            if (to === fold.y) return;
-            fold.state = step(fold.state, { from: fold.y, to }, config);
-            fold.y = to;
-            deliver(fold.state);
-          },
-          { passive: true },
-        ),
-      );
+      keep(watchEvents(window, ["scroll"], follow, { passive: true }));
       keep(
         watchEvents(
           window,
@@ -62,8 +60,8 @@ export function createScrollFold<S, C>(
           () => {
             clearTimeout(fold.settling);
             fold.settling = setTimeout(() => {
+              follow();
               fold.settling = undefined;
-              fold.y = verticalScroll();
             }, resizeSettleMs);
           },
           { passive: true },

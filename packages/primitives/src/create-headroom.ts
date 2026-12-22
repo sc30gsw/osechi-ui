@@ -67,6 +67,10 @@ function afterScroll(state: Headroom, move: ScrollMove, setup: Setup): Headroom 
   };
 }
 
+function afterShift(state: Headroom, y: number, setup: Setup): Headroom {
+  return y <= setup.fixedAt ? headroomAt(y, setup) : { ...state, fixed: false };
+}
+
 /**
  * The state of a header that hides as the page scrolls down and comes back as it scrolls up.
  *
@@ -76,8 +80,9 @@ function afterScroll(state: Headroom, move: ScrollMove, setup: Setup): Headroom 
  * scroll from the top to 50 shows half and one to 100 none, and a scroll back up shows it again
  * from where it was. A page already scrolled past `fixedAt` when it goes live starts at `0`.
  * `pinned` is whether `scrollProgress` is above `0`. Their loading values are `true` and `1`.
- * Scroll positions, and the scrolls ignored while a resize settles, are read as
- * `createScrollDirection` reads them.
+ * Scroll positions, and the time a resize takes to settle, are read as `createScrollDirection`
+ * reads them. Until a resize settles, a scroll changes `scrollProgress` only when it enters the
+ * fixed zone, which shows the whole element.
  *
  * `onPin` and `onRelease` follow the direction rather than `scrollProgress`: entering the fixed
  * zone, or scrolling up outside it, calls `onPin`, and scrolling down outside it calls
@@ -96,6 +101,7 @@ function afterScroll(state: Headroom, move: ScrollMove, setup: Setup): Headroom 
 export function createHeadroom(options?: HeadroomOptions): HeadroomReturn {
   const state = createScrollFold<Headroom, Setup>(headroomAt, afterScroll, {
     loadingValue: shownWhileLoading,
+    shift: afterShift,
     config: () => ({
       fixedAt: access(options?.fixedAt ?? 0),
       distance: access(options?.scrollDistance ?? 100),

@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import { createSignal } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { createHeadroom, type HeadroomOptions, type HeadroomReturn } from "#/src/index.ts";
+import { resizeSettleMs } from "#/src/internal-scroll.ts";
 import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
 import { applied, onScrollGrid, type ScrollStub, stubbedScroll } from "#/tests/support/scroll.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -171,6 +172,39 @@ test("a scroll that leaves the vertical position where it was is no move: it cha
 
   await scrolled(scroll, [250]);
   expect([calls, shown(headroom)]).toEqual([[], [true, 0.5]]);
+});
+
+function resizeSettled(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, resizeSettleMs));
+}
+
+test("while a resize settles, a scroll into the fixed zone shows it fully and calls onPin and onFix, so a page that a resize shortens to its top never leaves the header hidden", async () => {
+  const scroll = stubbedScroll(0);
+  const { headroom, calls } = headroomWithCalls();
+  await scrolled(scroll, [500]);
+  calls.length = 0;
+  expect(shown(headroom)).toEqual([false, 0]);
+
+  scroll.resize();
+  scroll.toAtOnce(0);
+  await applied();
+  expect([shown(headroom), calls]).toEqual([[true, 1], ["pin", "fix"]]);
+});
+
+test("a scroll out of the fixed zone while a resize settles keeps it shown and calls nothing, and the next scroll up does not hide it", async () => {
+  const scroll = stubbedScroll(0);
+  const { headroom, calls } = headroomWithCalls();
+  calls.length = 0;
+
+  scroll.resize();
+  scroll.toAtOnce(200);
+  await applied();
+  expect([shown(headroom), calls]).toEqual([[true, 1], []]);
+  await resizeSettled();
+  await scrolled(scroll, [190]);
+  expect(shown(headroom)).toEqual([true, 1]);
+  await scrolled(scroll, [230]);
+  expect([headroom.scrollProgress(), calls]).toEqual([0.6, ["release"]]);
 });
 
 type Setup = { fixedAt: number; distance: number; start: number };

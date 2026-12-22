@@ -292,6 +292,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
   },
   {
+    file: "packages/core/src/measured-style.ts",
+    reason:
+      "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
+  },
+  {
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },

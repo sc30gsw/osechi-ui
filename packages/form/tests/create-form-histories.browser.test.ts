@@ -232,6 +232,189 @@ function groupsForm(sizes: readonly number[], next: () => number) {
   };
 }
 
+type World = {
+  real: ReturnType<typeof groupsForm>;
+  model: Model;
+  opened: Gate[][];
+  next: () => number;
+};
+
+function worldOf(sizes: readonly number[]): World {
+  const counter = { next: 0 };
+  const next = () => (counter.next += 1);
+  const real = groupsForm(sizes, next);
+  return {
+    real,
+    model: { groups: real.initial.map(rowsOf), runs: [], handled: [] },
+    opened: [],
+    next,
+  };
+}
+
+function gatesOf(run: Run, fresh: Gate[]): Gate[] {
+  return run.judged.map(({ id }) => {
+    const gate = fresh.find((each) => each.id === id);
+    expect(gate, `a rule ran for ${id}`).toBeDefined();
+    fresh.splice(fresh.indexOf(gate as Gate), 1);
+    return gate as Gate;
+  });
+}
+
+function runBoth({ real, model, opened }: World, command: () => unknown, judge: () => void): void {
+  const before = model.runs.length;
+  const seen = real.gates.length;
+  void command();
+  judge();
+  const fresh = real.gates.slice(seen);
+  for (const run of model.runs.slice(before)) opened.push(gatesOf(run, fresh));
+  expect(fresh, "no other rule ran").toStrictEqual([]);
+}
+
+type Take<Kind extends Step["kind"]> = (
+  world: World,
+  taken: Extract<Step, { kind: Kind }>,
+) => void | Promise<void>;
+
+const takes: { [Kind in Step["kind"]]: Take<Kind> } = {
+  "insert group": ({ real, model, next }, taken) => {
+    if (taken.at > model.groups.length) return;
+    const ids = Array.from({ length: taken.size }, next);
+    real.form.insertListItem("groups", { items: ids.map((id) => ({ id })) }, taken.at);
+    model.groups = model.groups.toSpliced(taken.at, 0, rowsOf(ids));
+  },
+  "remove group": ({ real, model }, taken) => {
+    real.form.removeListItem("groups", taken.at);
+    supersede(
+      model,
+      "field",
+      (model.groups[taken.at] ?? []).map(({ key }) => key),
+    );
+    model.groups = model.groups.toSpliced(taken.at, 1);
+  },
+  "reorder groups": ({ real, model }, { from, to }) => {
+    if (from >= model.groups.length || to >= model.groups.length) return;
+    real.form.reorderListItem("groups", { from, to });
+    model.groups = moved(model.groups, from, to);
+  },
+  insert: ({ real, model, next }, taken) => {
+    const group = model.groups[taken.group];
+    if (group === undefined || taken.at > group.length) return;
+    const id = next();
+    real.form.insertListItem(`groups.${taken.group}.items`, { id }, taken.at);
+    model.groups[taken.group] = group.toSpliced(taken.at, 0, ...rowsOf([id]));
+  },
+  remove: ({ real, model }, taken) => {
+    const group = model.groups[taken.group] ?? [];
+    const row = group[taken.at];
+    if (row === undefined) return;
+    real.form.removeListItem(`groups.${taken.group}.items`, taken.at);
+    supersede(model, "field", [row.key]);
+    model.groups[taken.group] = group.toSpliced(taken.at, 1);
+  },
+  reorder: ({ real, model }, { group: at, from, to }) => {
+    const group = model.groups[at] ?? [];
+    if (from >= group.length || to >= group.length) return;
+    real.form.reorderListItem(`groups.${at}.items`, { from, to });
+    model.groups[at] = moved(group, from, to);
+  },
+  replace: ({ real, model, next }, taken) => {
+    if (model.groups[taken.group]?.[taken.at] === undefined) return;
+    const id = next();
+    real.form.replaceListItem(`groups.${taken.group}.items`, taken.at, { id });
+    withRow(model, taken.group, taken.at, { id });
+  },
+  edit: ({ real, model, next }, taken) => {
+    if (model.groups[taken.group]?.[taken.at] === undefined) return;
+    const id = next();
+    real.form.setFieldValue(pathOf(taken.group, taken.at), id);
+    withRow(model, taken.group, taken.at, { id, touched: true, waiting: true });
+  },
+  validateField: (world, taken) => {
+    const { real, model } = world;
+    if (model.groups[taken.group]?.[taken.at] === undefined) return;
+    runBoth(
+      world,
+      () => real.form.validateField(pathOf(taken.group, taken.at)),
+      () => {
+        fieldRun(model, taken.group, taken.at);
+      },
+    );
+  },
+  validate: (world) => {
+    runBoth(
+      world,
+      () => world.real.form.validate(),
+      () => {
+        formRun(world.model, false);
+      },
+    );
+  },
+  submit: (world) => {
+    runBoth(
+      world,
+      () => {
+        world.real.submit();
+      },
+      () => {
+        formRun(world.model, true);
+      },
+    );
+  },
+  "debounce passes": (world) => {
+    runBoth(
+      world,
+      () => vi.advanceTimersByTime(debounce),
+      () => {
+        for (const [group, rows] of world.model.groups.entries())
+          for (const [index, row] of rows.entries())
+            if (row.waiting) fieldRun(world.model, group, index);
+      },
+    );
+  },
+  settle: async ({ model, opened }, taken) => {
+    const which = taken.which % Math.max(model.runs.length, 1);
+    const run = model.runs[which];
+    if (run === undefined) return;
+    for (const gate of opened.splice(which, 1).flat()) gate.open();
+    model.runs.splice(which, 1);
+    await settleMicrotasks();
+    landed(model, run);
+  },
+  reset: ({ real, model }) => {
+    real.form.reset();
+    model.groups = real.initial.map(rowsOf);
+    model.runs = model.runs.map((run) => ({ ...run, current: false }));
+  },
+};
+
+async function take(world: World, taken: Step): Promise<void> {
+  await (takes[taken.kind] as Take<Step["kind"]>)(world, taken);
+}
+
+function expectAgreement({ real, model }: World): void {
+  const { form } = real;
+  const fields = model.groups.flatMap((group, inGroup) =>
+    group.map((row, index) => ({ path: pathOf(inGroup, index), row })),
+  );
+  expect(real.ids(form.getValues()), "the values").toStrictEqual(idsOf(model.groups));
+  expect(real.ids(form.values), "form.values").toStrictEqual(idsOf(model.groups));
+  expect({ ...form.errors }, "form.errors").toStrictEqual(
+    Object.fromEntries(
+      fields.flatMap(({ path, row }) => (row.error === undefined ? [] : [[path, row.error]])),
+    ),
+  );
+  expect(real.handled, "what the submit handlers got").toStrictEqual(model.handled);
+  for (const { path, row } of fields) {
+    expect(form.isTouched(path), `${path} is touched`).toBe(row.touched);
+    expect(form.isValidating(path), `${path} is validating`).toBe(
+      model.runs.some(
+        (run) => run.current && run.scope === "field" && run.judged[0]?.key === row.key,
+      ),
+    );
+  }
+  expect(form.isValidating(), "the form is validating").toBe(model.runs.some((run) => run.current));
+}
+
 test(
   "for every history of edits, changes to a list and to a list inside it, debounced and direct validations, submits, resets and results in any order, each field shows the verdict of the last result of its own that counts",
   { tags: ["rule:form-list-result-follows-row"] },
@@ -244,173 +427,12 @@ test(
           fc.array(at, { minLength: 1, maxLength: 2 }),
           fc.array(step, { maxLength: 14 }),
           async (sizes, steps) => {
-            const counter = { next: 0 };
-            const next = () => (counter.next += 1);
-            const real = groupsForm(sizes, next);
-            const { form } = real;
-            const model: Model = {
-              groups: real.initial.map(rowsOf),
-              runs: [],
-              handled: [],
-            };
-            const opened: Gate[][] = [];
-            const start = (command: () => unknown) => {
-              const before = model.runs.length;
-              const seen = real.gates.length;
-              void command();
-              return () => {
-                const fresh = real.gates.slice(seen);
-                for (const run of model.runs.slice(before)) {
-                  opened.push(
-                    run.judged.map(({ id }) => {
-                      const gate = fresh.find((each) => each.id === id);
-                      expect(gate, `a rule ran for ${id}`).toBeDefined();
-                      fresh.splice(fresh.indexOf(gate as Gate), 1);
-                      return gate as Gate;
-                    }),
-                  );
-                }
-                expect(fresh, "no other rule ran").toStrictEqual([]);
-              };
-            };
-
+            const world = worldOf(sizes);
             for (const taken of steps) {
-              const { groups } = model;
-              switch (taken.kind) {
-                case "insert group": {
-                  if (taken.at > groups.length) break;
-                  const ids = Array.from({ length: taken.size }, next);
-                  form.insertListItem("groups", { items: ids.map((id) => ({ id })) }, taken.at);
-                  model.groups = groups.toSpliced(taken.at, 0, rowsOf(ids));
-                  break;
-                }
-                case "remove group":
-                  form.removeListItem("groups", taken.at);
-                  supersede(
-                    model,
-                    "field",
-                    (groups[taken.at] ?? []).map(({ key }) => key),
-                  );
-                  model.groups = groups.toSpliced(taken.at, 1);
-                  break;
-                case "reorder groups":
-                  if (taken.from >= groups.length || taken.to >= groups.length) break;
-                  form.reorderListItem("groups", { from: taken.from, to: taken.to });
-                  model.groups = moved(groups, taken.from, taken.to);
-                  break;
-                case "insert": {
-                  const group = groups[taken.group];
-                  if (group === undefined || taken.at > group.length) break;
-                  const id = next();
-                  form.insertListItem(`groups.${taken.group}.items`, { id }, taken.at);
-                  groups[taken.group] = group.toSpliced(taken.at, 0, ...rowsOf([id]));
-                  break;
-                }
-                case "remove": {
-                  const row = groups[taken.group]?.[taken.at];
-                  if (row === undefined) break;
-                  form.removeListItem(`groups.${taken.group}.items`, taken.at);
-                  supersede(model, "field", [row.key]);
-                  groups[taken.group] = (groups[taken.group] ?? []).toSpliced(taken.at, 1);
-                  break;
-                }
-                case "reorder": {
-                  const group = groups[taken.group] ?? [];
-                  if (taken.from >= group.length || taken.to >= group.length) break;
-                  form.reorderListItem(`groups.${taken.group}.items`, {
-                    from: taken.from,
-                    to: taken.to,
-                  });
-                  groups[taken.group] = moved(group, taken.from, taken.to);
-                  break;
-                }
-                case "replace": {
-                  if (groups[taken.group]?.[taken.at] === undefined) break;
-                  const id = next();
-                  form.replaceListItem(`groups.${taken.group}.items`, taken.at, { id });
-                  withRow(model, taken.group, taken.at, { id });
-                  break;
-                }
-                case "edit": {
-                  if (groups[taken.group]?.[taken.at] === undefined) break;
-                  const id = next();
-                  form.setFieldValue(pathOf(taken.group, taken.at), id);
-                  withRow(model, taken.group, taken.at, { id, touched: true, waiting: true });
-                  break;
-                }
-                case "validateField": {
-                  if (groups[taken.group]?.[taken.at] === undefined) break;
-                  const ran = start(() => form.validateField(pathOf(taken.group, taken.at)));
-                  fieldRun(model, taken.group, taken.at);
-                  ran();
-                  break;
-                }
-                case "validate": {
-                  const ran = start(() => form.validate());
-                  formRun(model, false);
-                  ran();
-                  break;
-                }
-                case "submit": {
-                  const ran = start(() => real.submit());
-                  formRun(model, true);
-                  ran();
-                  break;
-                }
-                case "debounce passes": {
-                  const ran = start(() => vi.advanceTimersByTime(debounce));
-                  for (const [group, rows] of groups.entries())
-                    for (const [index, row] of rows.entries())
-                      if (row.waiting) fieldRun(model, group, index);
-                  ran();
-                  break;
-                }
-                case "settle": {
-                  const which = taken.which % Math.max(model.runs.length, 1);
-                  const run = model.runs[which];
-                  if (run === undefined) break;
-                  for (const gate of opened.splice(which, 1).flat()) gate.open();
-                  model.runs.splice(which, 1);
-                  await settleMicrotasks();
-                  landed(model, run);
-                  break;
-                }
-                case "reset":
-                  form.reset();
-                  model.groups = real.initial.map(rowsOf);
-                  model.runs = model.runs.map((run) => ({ ...run, current: false }));
-                  break;
-              }
+              await take(world, taken);
               await settleMicrotasks();
               flush();
-
-              const fields = model.groups.flatMap((group, inGroup) =>
-                group.map((row, index) => ({
-                  path: pathOf(inGroup, index),
-                  row,
-                })),
-              );
-              expect(real.ids(form.getValues()), "the values").toStrictEqual(idsOf(model.groups));
-              expect(real.ids(form.values), "form.values").toStrictEqual(idsOf(model.groups));
-              expect({ ...form.errors }, "form.errors").toStrictEqual(
-                Object.fromEntries(
-                  fields.flatMap(({ path, row }) =>
-                    row.error === undefined ? [] : [[path, row.error]],
-                  ),
-                ),
-              );
-              expect(real.handled, "what the submit handlers got").toStrictEqual(model.handled);
-              for (const { path, row } of fields) {
-                expect(form.isTouched(path), `${path} is touched`).toBe(row.touched);
-                expect(form.isValidating(path), `${path} is validating`).toBe(
-                  model.runs.some(
-                    (run) => run.current && run.scope === "field" && run.judged[0]?.key === row.key,
-                  ),
-                );
-              }
-              expect(form.isValidating(), "the form is validating").toBe(
-                model.runs.some((run) => run.current),
-              );
+              expectAgreement(world);
             }
             unmount();
             vi.clearAllTimers();

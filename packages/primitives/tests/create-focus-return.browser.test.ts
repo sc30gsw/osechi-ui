@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createSignal, runWithOwner } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createClickOutside, createFocusReturn } from "#/src/index.ts";
@@ -78,6 +78,71 @@ test("nothing happens when it is created: a surface open from the start remember
   setOpened(false);
   flush();
   expect(focusedId()).toBe("inside");
+});
+
+test("opened recomputed to the same value is no change: an open surface keeps the element it remembered, and a closed one leaves focus alone", () => {
+  const { trigger, inside } = surface();
+  const [app, setApp] = createSignal({ opened: false, draft: "" });
+  const change = (next: Partial<ReturnType<typeof app>>) => {
+    setApp({ ...app(), ...next });
+    flush();
+  };
+  mount(() => createFocusReturn({ opened: () => app().opened }));
+  const seen: string[] = [];
+
+  trigger.focus();
+  change({ opened: true });
+  inside.focus();
+  change({ draft: "typed inside" });
+  inside.blur();
+  change({ opened: false });
+  seen.push(focusedId());
+  trigger.blur();
+  change({ draft: "typed later" });
+  seen.push(focusedId());
+  expect(seen).toEqual(["trigger", "nothing"]);
+});
+
+test("a surface open from the start remembers nothing when opened is recomputed to the same value before any change", () => {
+  const { trigger } = surface();
+  const [app, setApp] = createSignal({ opened: true, draft: "" });
+  mount(() => createFocusReturn({ opened: () => app().opened }));
+  trigger.focus();
+  setApp({ opened: true, draft: "typed" });
+  flush();
+  trigger.blur();
+
+  setApp({ opened: false, draft: "typed" });
+  flush();
+  expect(focusedId()).toBe("nothing");
+});
+
+test("opened that reads undefined at first, then turns true and false, returns focus", () => {
+  const { trigger } = surface();
+  const [app, setApp] = createSignal<{ opened?: boolean }>({});
+  mount(() => createFocusReturn({ opened: () => app().opened as boolean }));
+
+  trigger.focus();
+  setApp({ opened: true });
+  flush();
+  trigger.blur();
+  setApp({ opened: false });
+  flush();
+  expect(focusedId()).toBe("trigger");
+});
+
+test("a change before the first flush is a change: opening at once remembers the focused element", () => {
+  const { trigger } = surface();
+  const [opened, setOpened] = createSignal(false);
+  trigger.focus();
+  mount(() => {
+    createFocusReturn({ opened });
+    runWithOwner(null, () => setOpened(true));
+  });
+  trigger.blur();
+  setOpened(false);
+  flush();
+  expect(focusedId()).toBe("trigger");
 });
 
 test("shouldReturnFocus is read when the surface closes, and once the owner is disposed closing returns nothing", () => {

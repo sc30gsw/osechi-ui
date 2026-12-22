@@ -1,6 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, onCleanup, Show, untrack } from "solid-js";
+import { createEffect, createSignal, onCleanup, Show, untrack } from "solid-js";
 import { afterTransitions } from "#/src/after-transitions.ts";
+import {
+  atRest,
+  type CollapseMotion,
+  holdsContent,
+  isSettledBy,
+  motionAfter,
+  reportsEnd,
+} from "#/src/collapse-states.ts";
 import { createEnv } from "#/src/env.ts";
 import { collapseVariables } from "#/src/Collapse.variables.ts";
 import { collapsible, createBehaviour, createCollapsibleController } from "#/src/headless.ts";
@@ -28,7 +36,7 @@ const styles = stylex.create({
       default: 1,
       ":not([data-fixed-opacity]):is(:not([data-open]), [data-starting-style])": 0,
     },
-    overflow: "clip",
+    overflow: { default: null, "[data-moving]": "clip" },
     transitionDuration: {
       default: "var(--collapse-transition-duration)",
       "@media (prefers-reduced-motion: reduce)": "0s",
@@ -88,32 +96,36 @@ function milliseconds(duration: number | undefined): string | undefined {
 export function Collapse(rawProps: CollapseProps) {
   const props = withDefaults(defaults, rawProps);
   const controller = createCollapsibleController();
-  let changingTo: boolean | undefined;
   let panel: HTMLElement | undefined;
-  onCleanup(() => (changingTo = undefined));
+  let removed = false;
+  onCleanup(() => (removed = true));
+  const [motion, setMotion] = createSignal<CollapseMotion>((last) =>
+    motionAfter(last, props.expanded),
+  );
   const behaviour = createBehaviour(collapsible, () => ({
     defaultOpen: untrack(() => props.expanded) === true,
     controller,
     onOpenChangeComplete: (open: boolean) => {
-      if (open !== changingTo) return;
+      const change = untrack(motion);
+      if (!isSettledBy(change, open)) return;
       afterTransitions(panel, () => {
-        if (open !== changingTo) return;
-        changingTo = undefined;
+        if (!reportsEnd(untrack(motion), change, removed)) return;
+        setMotion(atRest(change));
         untrack(() => props.onTransitionEnd)?.();
       });
     },
   }));
   createEffect(
-    () => props.expanded,
-    (expanded) => {
-      changingTo = expanded;
+    motion,
+    ({ expanded, moving }) => {
+      if (!moving) return;
       untrack(() => props.onTransitionStart)?.();
       controller.setOpen(expanded);
     },
     { defer: true },
   );
   const shown = () => behaviour.present("panel", () => ({ keepMounted: false }));
-  const present = () => props.expanded || shown();
+  const holds = (kept: boolean) => holdsContent(kept, props.expanded, shown());
   const env = createEnv();
   const { root } = behaviour.bind(
     createParts(collapseVariables, styles, props, {
@@ -136,9 +148,15 @@ export function Collapse(rawProps: CollapseProps) {
       mod: () => ({
         orientation: props.orientation,
         "fixed-opacity": props.animateOpacity === false,
+        moving: motion().moving,
       }),
+      own: {
+        get inert() {
+          return !props.expanded || props.inert;
+        },
+      },
       hiddenByStyle: () =>
-        props.keepMounted && props.keepMountedMode === "display-none" && !present(),
+        props.keepMounted && props.keepMountedMode === "display-none" && !holds(false),
     }),
     {
       root: {
@@ -151,7 +169,7 @@ export function Collapse(rawProps: CollapseProps) {
   );
   return (
     <div {...root}>
-      <Show when={props.keepMounted || present()}>{props.children}</Show>
+      <Show when={holds(props.keepMounted)}>{props.children}</Show>
     </div>
   );
 }

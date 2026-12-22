@@ -16,6 +16,7 @@ import {
   accordionSuccessors,
   bringBackSuccessors,
   buttonStatesSuccessors,
+  collapseSuccessors,
   controlledTabsSuccessors,
   focusReturnSuccessors,
   inputStatesSuccessors,
@@ -37,6 +38,7 @@ const rovingList = formalModels.rovingList;
 const stepOver = formalModels.stepOver;
 const controlledTabs = formalModels.controlledTabs;
 const buttonStates = formalModels.buttonStates;
+const collapse = formalModels.collapse;
 const accordion = accordionModel;
 const inputStates = formalModels.inputStates;
 const modalStack = formalModels.modalStack;
@@ -203,6 +205,22 @@ test(
     ]) {
       expect(() => accordionStartOf({ ...modelledAccordion, items })).toThrow(accordionModel);
     }
+  },
+);
+
+test(
+  "TLC passes Collapse and reaches 60 states: one Collapse that is expanded or not, moves or rests, waits for transitions of this change or an interrupted one, keeps its content or not, and is on the page or gone",
+  { tags: ["rule:restated-model-collapse-tied"] },
+  async () => {
+    expect((await graphOf(collapse)).states.size).toBe(60);
+  },
+);
+
+test(
+  "the collapse model takes, from each state it reaches, the steps that the kernel in packages/core/src/collapse-states.ts gives",
+  { tags: ["rule:restated-model-collapse-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(collapse), collapse, collapseSuccessors)).toEqual([]);
   },
 );
 

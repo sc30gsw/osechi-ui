@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { Show } from "solid-js";
-import { partId } from "#/src/headless.ts";
+import { notBlank, partId } from "#/src/headless.ts";
 import {
   createParts,
   defaultsOf,
@@ -28,6 +28,7 @@ export type TabsPanelProps = ElementProps<
   "div",
   typeof styles,
   {
+    /** Pairs the tab with its panel. A blank one throws. */
     value: string;
     /** `true` keeps this panel's content mounted even when the `Tabs` do not keep panels; `false` leaves it to the `Tabs`. */
     keepMounted?: boolean;
@@ -39,19 +40,20 @@ const defaults = defaultsOf<TabsPanelProps>("TabsPanel")({});
 export function TabsPanel(rawProps: TabsPanelProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Panel");
-  const isShown = () => tabs.behaviour.present("panel", () => ({ value: props.value }));
+  const value = () => notBlank("Tabs.Panel", props.value);
+  const isShown = () => tabs.behaviour.present("panel", () => ({ value: value() }));
   const { root } = tabs.behaviour.bind(
     createParts("TabsPanel", styles, props, {
       keep: ["value", "keepMounted", "children"],
       own: {
         get id() {
-          return partId(tabs.baseId(), "panel", props.value);
+          return partId(tabs.baseId(), "panel", value());
         },
       },
       carried: tabs.carried({ root: "panel" }),
       hiddenByStyle: () => tabs.keepMountedMode() === "display-none" && !isShown(),
     }),
-    { root: { slot: "panel", props: () => ({ value: props.value, keepMounted: true }) } },
+    { root: { slot: "panel", props: () => ({ value: value(), keepMounted: true }) } },
   );
   return (
     <div {...root}>

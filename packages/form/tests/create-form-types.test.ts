@@ -3,6 +3,8 @@ import {
   type CreateFormInput,
   type CreateFormReturn,
   type FormArrayElement,
+  type FormValidationResult,
+  type InputProps,
   type TransformedValues,
   createForm,
   isNotEmpty,
@@ -67,4 +69,43 @@ test("insertListItem and replaceListItem take the item type of the list a path n
   expectTypeOf<Form["insertListItem"]>().toBeCallableWith("users", { name: "a", age: 1 }, 0);
   expectTypeOf<Form["insertListItem"]>().toBeCallableWith("groups.0.members", { id: 1 });
   expectTypeOf<Form["replaceListItem"]>().toBeCallableWith("tags", 0, "a");
+});
+
+test("createForm types the values a validate function gets, and what validate() returns", () => {
+  const sync = () =>
+    createForm({
+      initialValues: { a: "", n: 1 },
+      validate: (values) => {
+        expectTypeOf(values).toEqualTypeOf<{ a: string; n: number }>();
+        return { a: values.a === "" ? "Required" : null };
+      },
+    });
+  const later = () =>
+    createForm({
+      initialValues: { a: "" },
+      transformValues: (values) => values.a.length,
+      validate: async (values) => ({ a: values.a === "" ? "Required" : null }),
+    });
+
+  expectTypeOf<
+    ReturnType<ReturnType<typeof sync>["validate"]>
+  >().toEqualTypeOf<FormValidationResult>();
+  expectTypeOf<ReturnType<ReturnType<typeof later>["validate"]>>().toEqualTypeOf<
+    FormValidationResult | Promise<FormValidationResult>
+  >();
+  expectTypeOf<
+    ReturnType<ReturnType<typeof later>["getTransformedValues"]>
+  >().toEqualTypeOf<number>();
+});
+
+test("the props of a checkbox carry checked and no value, and those of other inputs a value", () => {
+  type Form = CreateFormReturn<{ on: boolean; name: string }>;
+  const checkbox = (form: Form) => form.getInputProps("on", { type: "checkbox" });
+  const radio = (form: Form) => form.getInputProps("name", { type: "radio", value: "a" });
+  const text = (form: Form) => form.getInputProps("name");
+
+  expectTypeOf<ReturnType<typeof checkbox>["value"]>().toEqualTypeOf<undefined>();
+  expectTypeOf<ReturnType<typeof radio>["value"]>().toEqualTypeOf<string | undefined>();
+  expectTypeOf<ReturnType<typeof text>["value"]>().toEqualTypeOf<string | undefined>();
+  expectTypeOf<ReturnType<typeof checkbox>>().toExtend<InputProps<boolean>>();
 });

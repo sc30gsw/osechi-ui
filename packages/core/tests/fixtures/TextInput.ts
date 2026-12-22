@@ -6,7 +6,7 @@ export const textInputFixtures = {
     tag: "div",
     booleanAttribute: "disabled",
     takesDisplay: true,
-    polymorphic: false,
+    polymorphic: true,
     elementProps: {
       bottomSection: true,
       description: true,
@@ -26,7 +26,9 @@ export const textInputFixtures = {
       rightSection: "R",
       bottomSection: "B",
     },
+    hiddenBy: { success: "error" },
     controlPart: "input",
+    controlOwner: "Input",
   },
   TextInput: {
     tag: "div",
@@ -52,6 +54,7 @@ export const textInputFixtures = {
       rightSection: "R",
       bottomSection: "B",
     },
+    hiddenBy: { success: "error" },
     controlPart: "input",
     wraps: "InputBase",
   },

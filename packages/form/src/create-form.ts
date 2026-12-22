@@ -40,7 +40,7 @@ import {
   type FormFieldValidationResult,
   type FormMembers,
   type FormValidateInput,
-  type FormPathValue,
+  type FormRulesResult,
   type FormValidationResult,
   type FormStatus,
   type GetInputPropsOptions,
@@ -156,6 +156,15 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * <input {...form.getInputProps("email")} />;
  * ```
  */
+export function createForm<
+  Values extends object,
+  TransformedValues = Values,
+  Result extends FormRulesResult = FormRulesResult,
+>(
+  options: CreateFormInput<Values, TransformedValues, (values: Values) => Result> & {
+    validate: (values: Values) => Result;
+  },
+): CreateFormReturn<Values, TransformedValues, (values: Values) => Result>;
 export function createForm<
   Values extends object,
   TransformedValues = Values,
@@ -619,8 +628,7 @@ export function createForm<Values extends object, TransformedValues>(
       event?.preventDefault();
       reset();
     },
-    getInputProps: (path, inputOptions) =>
-      getInputProps(path, inputOptions) as InputProps<FormPathValue<Values, typeof path>>,
+    getInputProps: getInputProps as FormReturn["getInputProps"],
     getInputNode: nodes.first,
     key: (path) => `${staged.view().formKey}-${path}`,
     watch: (path, subscriber) => {

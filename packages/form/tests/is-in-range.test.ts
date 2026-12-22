@@ -28,3 +28,9 @@ test("isInRange fails a number that is not finite, also with no bound on its sid
   expect(isInRange({ min: 2 }, error)(Infinity)).toBe(error);
   expect(isInRange({ max: 2 }, error)(-Infinity)).toBe(error);
 });
+
+test("isInRange takes a bound that is NaN as no bound", () => {
+  expect(isInRange({ min: Number.NaN }, error)(2)).toBeNull();
+  expect(isInRange({ max: Number.NaN }, error)(2)).toBeNull();
+  expect(isInRange({ min: Number.NaN, max: 5 }, error)(8)).toBe(error);
+});

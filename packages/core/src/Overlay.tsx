@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { declarable } from "#/src/css-syntax.ts";
+import { isGiven } from "#/src/is-given.ts";
 import { overlayVariables } from "#/src/Overlay.variables.ts";
 import {
   createParts,
@@ -11,19 +12,22 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import type { VariableProp } from "#/src/style-props.ts";
+import { cssValue, type VariableProp } from "#/src/style-props.ts";
 
 const styles = stylex.create({
   root: {
+    "--overlay-z-index": "initial",
     alignItems: {
       default: null,
       "[data-center]": "center",
     },
     backdropFilter: "var(--overlay-filter, none)",
+    WebkitBackdropFilter: "var(--overlay-filter, none)",
     backgroundColor:
       "color-mix(in srgb, var(--overlay-color, #000) calc(var(--overlay-opacity, 0.6) * 100%), transparent)",
     backgroundImage: "var(--overlay-gradient, none)",
     borderRadius: "var(--overlay-radius, 0)",
+    boxSizing: "border-box",
     display: {
       default: null,
       "[data-center]": "flex",
@@ -59,9 +63,28 @@ export type OverlayProps<T extends ValidComponent = "div"> = PolymorphicProps<
 
 const defaults = defaultsOf<OverlayProps>(overlayVariables)({ component: "div" });
 
-function filter(blur: number | string | undefined): string | undefined {
-  if (blur === undefined || blur === 0 || blur === "0") return undefined;
-  return `blur(${typeof blur === "number" ? `${blur}px` : blur})`;
+type Paint = Readonly<Partial<Record<"color" | "opacity" | "gradient", string | number>>>;
+
+const unpainted: Paint = { color: "initial", opacity: "initial", gradient: "initial" };
+
+function paintOf(props: Pick<OverlayProps, "color" | "backgroundOpacity" | "gradient">): Paint {
+  const gradient = declarable(props.gradient);
+  if (gradient !== undefined) return { ...unpainted, gradient, opacity: 0 };
+  if (!isGiven(props.color) && !isGiven(props.backgroundOpacity)) return {};
+  const color = declarable(props.color);
+  const opacity = declarable(props.backgroundOpacity);
+  return {
+    ...unpainted,
+    ...(color === undefined ? {} : { color }),
+    ...(opacity === undefined ? {} : { opacity }),
+  };
+}
+
+function filterOf(blur: number | string | undefined): string | undefined {
+  const given = declarable(blur);
+  if (given === undefined || given === 0) return undefined;
+  const pixels = Number(given);
+  return `blur(${Number.isNaN(pixels) ? given : cssValue({ kind: "length" }, pixels)})`;
 }
 
 export function Overlay<T extends ValidComponent = "div">(props: OverlayProps<T>): JSX.Element;
@@ -69,13 +92,12 @@ export function Overlay(props: OverlayProps): JSX.Element;
 export function Overlay<T extends ValidComponent = "div">(rawProps: OverlayProps<T>) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(overlayVariables, styles, props, {
-    keep: ["backgroundOpacity", "blur", "center", "fixed", "children"],
+    keep: ["backgroundOpacity", "blur", "center", "color", "fixed", "gradient", "children"],
     variables: {
-      "overlay-color": "color",
-      "overlay-gradient": "gradient",
-      "overlay-opacity": () =>
-        declarable(props.gradient) === undefined ? props.backgroundOpacity : 0,
-      "overlay-filter": () => filter(props.blur),
+      "overlay-color": () => paintOf(props).color,
+      "overlay-gradient": () => paintOf(props).gradient,
+      "overlay-opacity": () => paintOf(props).opacity,
+      "overlay-filter": () => filterOf(props.blur),
       "overlay-radius": "radius",
       "overlay-z-index": "zIndex",
     },

@@ -20,7 +20,7 @@ type ModuleLevelFunction = ts.FunctionDeclaration | ts.ArrowFunction | ts.Functi
 
 const readOnceName = /^(?:initial|default|final)(?:[A-Z]|$)/;
 
-const readOnceType = "ReadOnce";
+const readOnceTypes = new Set(["ReadOnce", "ReadAtReset"]);
 
 const readOnceAccess = "accessUntracked";
 
@@ -90,12 +90,12 @@ const readOnceArguments: Rule = (library) => [
         const typedReadOnce =
           node.type !== undefined &&
           ts.isTypeReferenceNode(node.type) &&
-          node.type.typeName.getText() === readOnceType;
+          readOnceTypes.has(node.type.typeName.getText());
         return typedReadOnce !== readOnceName.test(node.name.getText());
       })
       .map(
         (node) =>
-          `${at(module, node)}: ${node.name.getText()} is ${readOnceName.test(node.name.getText()) ? "named" : "typed"} as read once but not ${readOnceName.test(node.name.getText()) ? "typed" : "named"} so. Type an argument read once ${readOnceType}<T> and name it initial*, default* or final*, and type a live one MaybeAccessor<T>.`,
+          `${at(module, node)}: ${node.name.getText()} is ${readOnceName.test(node.name.getText()) ? "named" : "typed"} as read once but not ${readOnceName.test(node.name.getText()) ? "typed" : "named"} so. Type an argument read once ReadOnce<T>, or ReadAtReset<T> when reset reads it again, and name it initial*, default* or final*, and type a live one MaybeAccessor<T>.`,
       ),
   ),
 ];

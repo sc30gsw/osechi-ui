@@ -37,16 +37,38 @@ function readWith(reading: Reading, value: object): unknown {
   }
 }
 
-function saysSomething(result: unknown): boolean {
-  return result !== undefined && !isContainer(result);
+function isReadableBy(reading: Reading, value: object): boolean {
+  const result = readWith(reading, value);
+  return result !== undefined && !isContainer(result) && result !== tagOf(value);
 }
 
-function readingsEqual(left: object, right: object): boolean {
-  return readings.every((reading) => {
-    const [first, second] = [readWith(reading, left), readWith(reading, right)];
-    return first === second || !saysSomething(first) || !saysSomething(second);
+type Collection = ReadonlyMap<unknown, unknown> | ReadonlySet<unknown>;
+
+function isCollection(value: object): value is Collection {
+  return value instanceof Map || value instanceof Set;
+}
+
+function entriesMissingFrom(other: Collection, own: Collection): [unknown, unknown][] {
+  return Array.from(own.entries()).filter(
+    ([key, value]) =>
+      !other.has(key) || (other instanceof Map && !isDeepEqual(value, other.get(key))),
+  );
+}
+
+function collectionsEqual(left: Collection, right: Collection): boolean {
+  if (left.size !== right.size) return false;
+  const unmatched = entriesMissingFrom(left, right);
+  return entriesMissingFrom(right, left).every((entry) => {
+    const at = unmatched.findIndex((candidate) => isDeepEqual(entry, candidate));
+    if (at === -1) return false;
+    unmatched.splice(at, 1);
+    return true;
   });
 }
+
+const fileParts = ["name", "size", "type", "lastModified"] as const;
+
+const fileListTag = "[object FileList]";
 
 function ownKeysEqual(left: object, right: object): boolean {
   const keys = Object.keys(left);
@@ -59,6 +81,17 @@ function ownKeysEqual(left: object, right: object): boolean {
   );
 }
 
+function instancesEqual(left: object, right: object): boolean {
+  if (isCollection(left) && isCollection(right)) return collectionsEqual(left, right);
+  if (left instanceof File && right instanceof File) {
+    return fileParts.every((part) => left[part] === right[part]);
+  }
+  const reading = readings.find((each) => [left, right].every((side) => isReadableBy(each, side)));
+  if (reading !== undefined) return isDeepEqual(reading(left), reading(right));
+  const isOpaque = Object.keys(left).length === 0 && tagOf(left) !== fileListTag;
+  return !isOpaque && ownKeysEqual(left, right);
+}
+
 function containersEqual(left: object, right: object): boolean {
   if (
     tagOf(left) !== tagOf(right) ||
@@ -67,7 +100,7 @@ function containersEqual(left: object, right: object): boolean {
     return false;
   }
   if (Array.isArray(left) && Array.isArray(right) && left.length !== right.length) return false;
-  return ownKeysEqual(left, right) && (!isClassInstance(left) || readingsEqual(left, right));
+  return isClassInstance(left) ? instancesEqual(left, right) : ownKeysEqual(left, right);
 }
 
 export function isDeepEqual(left: unknown, right: unknown): boolean {

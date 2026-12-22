@@ -248,8 +248,9 @@ export function buttonStatesSuccessors(vars: Vars): Successor[] {
     phase: nextPhaseOf,
     mounted: isLoaderMounted(nextPhaseOf),
   });
-  const now = buttonFocusAttributes({ disabled, dataDisabled, loading });
-  const decision = decideButtonClick({ disabled, dataDisabled, loading });
+  const interaction = { disabled, dataDisabled, loading };
+  const now = buttonFocusAttributes(interaction);
+  const decision = decideButtonClick(interaction);
   return [
     ...(disabled || !focused
       ? [

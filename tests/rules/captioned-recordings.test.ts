@@ -14,7 +14,6 @@ const legacy = new Set([
   "button-states.e2e.ts",
   "button.e2e.ts",
   "buttons-and-loader.e2e.ts",
-  "close-button.e2e.ts",
   "color-scheme.e2e.ts",
   "colour-variants.e2e.ts",
   "console-recorder.e2e.ts",

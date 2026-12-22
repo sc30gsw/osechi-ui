@@ -14,18 +14,17 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import { cssValue, type VariableProp } from "#/src/style-props.ts";
 
-const defaultColor = "#000";
-const defaultOpacity = 0.6;
-
 const styles = stylex.create({
   root: {
+    "--overlay-z-index": "initial",
     alignItems: {
       default: null,
       "[data-center]": "center",
     },
     backdropFilter: "var(--overlay-filter, none)",
     WebkitBackdropFilter: "var(--overlay-filter, none)",
-    backgroundColor: `color-mix(in srgb, var(--overlay-color, ${defaultColor}) calc(var(--overlay-opacity, ${defaultOpacity}) * 100%), transparent)`,
+    backgroundColor:
+      "color-mix(in srgb, var(--overlay-color, #000) calc(var(--overlay-opacity, 0.6) * 100%), transparent)",
     backgroundImage: "var(--overlay-gradient, none)",
     borderRadius: "var(--overlay-radius, 0)",
     boxSizing: "border-box",
@@ -42,7 +41,7 @@ const styles = stylex.create({
       default: "absolute",
       "[data-fixed]": "fixed",
     },
-    zIndex: "var(--overlay-z-index)",
+    zIndex: "var(--overlay-z-index, 200)",
   },
 });
 
@@ -62,18 +61,22 @@ export type OverlayProps<T extends ValidComponent = "div"> = PolymorphicProps<
   }
 >;
 
-const defaults = defaultsOf<OverlayProps>(overlayVariables)({ component: "div", zIndex: 200 });
+const defaults = defaultsOf<OverlayProps>(overlayVariables)({ component: "div" });
 
-type Paint = { readonly color?: string; readonly opacity?: number; readonly gradient?: string };
+type Paint = Readonly<Partial<Record<"color" | "opacity" | "gradient", string | number>>>;
+
+const unpainted: Paint = { color: "initial", opacity: "initial", gradient: "initial" };
 
 function paintOf(props: Pick<OverlayProps, "color" | "backgroundOpacity" | "gradient">): Paint {
   const gradient = declarable(props.gradient);
-  if (gradient !== undefined) return { gradient, opacity: 0 };
+  if (gradient !== undefined) return { ...unpainted, gradient, opacity: 0 };
   if (!isGiven(props.color) && !isGiven(props.backgroundOpacity)) return {};
+  const color = declarable(props.color);
+  const opacity = declarable(props.backgroundOpacity);
   return {
-    gradient: "none",
-    color: declarable(props.color) ?? defaultColor,
-    opacity: props.backgroundOpacity ?? defaultOpacity,
+    ...unpainted,
+    ...(color === undefined ? {} : { color }),
+    ...(opacity === undefined ? {} : { opacity }),
   };
 }
 

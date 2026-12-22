@@ -166,10 +166,6 @@ function keptStyleOf(name: string): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
-function defaultVariablesOf(name: string): [string, string][] {
-  return Object.entries(fixtures[name as keyof typeof fixtures]?.defaultVariables ?? {});
-}
-
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
   return [
@@ -805,7 +801,6 @@ test.each(polymorphicComponents)(
       name,
       render(name, { component: Card, display: "flex", hiddenFrom: "sm", darkHidden: true, p: 4 }),
     );
-    const defaultVariables = defaultVariablesOf(name);
 
     expect(root.tag).toBe("section");
     expect(
@@ -815,21 +810,10 @@ test.each(polymorphicComponents)(
             found.startsWith(`${LIBRARY_CLASS_PREFIX}-`) && !defaultColorClasses.has(found),
         )
         .sort(),
-    ).toEqual(
-      [
-        "sx-dark-hidden",
-        "sx-display",
-        "sx-hidden-from-sm",
-        "sx-p",
-        ...defaultVariables.map(([className]) => className),
-      ].sort(),
-    );
+    ).toEqual(["sx-dark-hidden", "sx-display", "sx-hidden-from-sm", "sx-p"]);
     expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toEqual({
       "--sx-display": "flex",
       "--sx-p": "0.25rem",
-      ...Object.fromEntries(
-        defaultVariables.map(([className, value]) => [`--${className}`, value]),
-      ),
     });
     expect(
       root.attributes.filter(([attribute]) =>

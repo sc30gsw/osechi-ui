@@ -50,7 +50,6 @@ type Fixture<Component> = {
   controlPart?: string;
   wraps?: string;
   keptStyle?: Readonly<Record<string, string>>;
-  defaultVariables?: Readonly<Record<string, string>>;
 };
 
 export type FixtureOf<Name> = Name extends ComponentName ? Fixture<(typeof Library)[Name]> : never;

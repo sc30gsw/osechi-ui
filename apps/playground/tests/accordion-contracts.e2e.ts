@@ -13,7 +13,7 @@ import { test } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { computed } from "#/tests/support/playground.ts";
 
-const component = "Accordion";
+const component = accordionNames.link;
 const sectionId = accordionValues.href.slice(1);
 
 async function centred(accordion: Locator): Promise<Locator> {

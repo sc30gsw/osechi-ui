@@ -408,6 +408,21 @@ function memberEntries({ member, area, about }: (typeof members)[number]): TabsE
   ];
 }
 
+function thrownBy({ update }: Rendered, component: unknown, props: Props): string {
+  let message = "nothing thrown";
+  update({
+    children: () => {
+      try {
+        return Reflect.apply(Object(component), undefined, [props]);
+      } catch (error) {
+        message = String(error);
+        return null;
+      }
+    },
+  });
+  return message;
+}
+
 const onChange = vi.fn();
 
 const heard = vi.fn();
@@ -973,6 +988,27 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
         }
         update({ unstyled: false });
         expect(computed(at(list), "display"), "unstyled={false}").toBe("flex");
+      },
+      status: "holds",
+    },
+    {
+      id: "Tabs.value.blank",
+      says: "a tab or a panel with a blank value, or with none, throws an error that names it",
+      about: "every part",
+      decision: "Q511",
+      fixture: unbuilt("Tabs", {}),
+      assert: (rendered) => {
+        const { TabsTab, TabsPanel } = rendered.exports;
+        for (const [name, member] of [
+          ["Tabs.Tab", TabsTab],
+          ["Tabs.Panel", TabsPanel],
+        ] as const) {
+          for (const value of ["", " ", undefined]) {
+            expect(thrownBy(rendered, member, { value }), `${name} with ${String(value)}`).toBe(
+              `Error: ${name} must be given a value that is not blank.`,
+            );
+          }
+        }
       },
       status: "holds",
     },

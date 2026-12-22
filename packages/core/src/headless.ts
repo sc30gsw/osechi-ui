@@ -110,6 +110,11 @@ export function partId(base: string | undefined, part: string, value: string): s
   return base === undefined ? undefined : `${base}-${part}-${idPart(value)}`;
 }
 
+export function notBlank(part: string, value: unknown): string {
+  if (typeof value === "string" && value.trim() !== "") return value;
+  throw new Error(`${part} must be given a value that is not blank.`);
+}
+
 function oursAlone(names: readonly string[], attributes: AnyProps): AnyProps {
   return Object.defineProperties(
     {},

@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
-import { partId } from "#/src/headless.ts";
+import { notBlank, partId } from "#/src/headless.ts";
 import {
   createParts,
   defaultsOf,
@@ -181,6 +181,7 @@ export type TabsTabProps = ElementProps<
   "button",
   typeof styles,
   {
+    /** Pairs the tab with its panel. A blank one throws. */
     value: string;
     leftSection?: JSX.Element;
     rightSection?: JSX.Element;
@@ -194,6 +195,7 @@ const defaults = defaultsOf<TabsTabProps>("TabsTab")({});
 export function TabsTab(rawProps: TabsTabProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Tab");
+  const value = () => notBlank("Tabs.Tab", props.value);
   let pressLandedInside = false;
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
@@ -205,12 +207,12 @@ export function TabsTab(rawProps: TabsTabProps) {
       },
       own: {
         get id() {
-          return partId(tabs.baseId(), "tab", props.value);
+          return partId(tabs.baseId(), "tab", value());
         },
       },
       mod: () => [
         memberLook(tabs.look(), props.variant),
-        { indicated: tabs.indicated(), active: tabs.selected() === props.value },
+        { indicated: tabs.indicated(), active: tabs.selected() === value() },
       ],
       carried: tabs.carried({ root: "tab", tabSection: "tabSection", label: "tabLabel" }),
     }),
@@ -218,11 +220,11 @@ export function TabsTab(rawProps: TabsTabProps) {
       root: {
         slot: "tab",
         props: () => ({
-          value: props.value,
+          value: value(),
           disabled: booleanAttribute(props.disabled),
         }),
         own: {
-          ref: tabs.steps.item(() => props.value),
+          ref: tabs.steps.item(value),
           onPointerDown: (event: PointerEvent & { currentTarget: HTMLButtonElement }) => {
             pressLandedInside = event.target !== event.currentTarget;
           },
@@ -238,7 +240,7 @@ export function TabsTab(rawProps: TabsTabProps) {
           },
           onClick: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => {
             if (event.defaultPrevented || !tabs.allowTabDeactivation()) return;
-            if (tabs.behaviour.api.getValue() !== props.value) return;
+            if (tabs.behaviour.api.getValue() !== value()) return;
             event.preventDefault();
             event.currentTarget.focus({ preventScroll: true });
             tabs.behaviour.api.setValue(null, { reason: "item-press", event });

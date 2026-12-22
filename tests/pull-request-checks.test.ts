@@ -1269,6 +1269,8 @@ describe("a docs commit changes no code", () => {
       "type A = B<C, { label: string }>;",
     ],
     ["src/a.ts", "f(\n  // One.\n  a,\n  [b,],\n);", "f(a, [b]);"],
+    ["src/a.ts", "f({\n  // One.\n  a,\n});", "f({ a });"],
+    ["src/a.ts", "f<\n  // One.\n  A,\n>();", "f<A>();"],
     ["src/a.mjs", "/** @type {string} */\nlet a;", "/** @type {number} */\nlet a;"],
     ["src/A.tsx", "<p>{/* one */}a</p>;", "<p>{/* the first */}a</p>;"],
     ["src/A.tsx", "<p>\n  <b />\n</p>;", "<p>\n  {/* one */}\n  <b />\n</p>;"],
@@ -1288,7 +1290,9 @@ describe("a docs commit changes no code", () => {
     ["a keyword", "src/a.ts", "let a = 1;", "const a = 1;"],
     ["a string that reads as a comment", "src/a.ts", 'f("// a");', 'f("// b");'],
     ["space in a string", "src/a.ts", 'f("a b");', 'f("a  b");'],
-    ["space in a template", "src/a.ts", "f(`a ${b} c`);", "f(`a ${b}  c`);"],
+    ["space at a template's end", "src/a.ts", "f(`a ${b} c`);", "f(`a ${b}  c`);"],
+    ["space at a template's start", "src/a.ts", "f(`a  ${b}`);", "f(`a ${b}`);"],
+    ["space between substitutions", "src/a.ts", "f(`${a}  ${b}`);", "f(`${a} ${b}`);"],
     ["space in a regular expression", "src/a.ts", "f(/a b/);", "f(/a  b/);"],
     ["a template that reads as a comment", "src/a.ts", "f(`/* ${a} */`);", "f(`/** ${a} */`);"],
     ["a regular expression", "src/a.ts", "f(/\\/\\/a/);", "f(/\\/\\/b/);"],
@@ -1379,8 +1383,15 @@ describe("a docs commit changes no code", () => {
         git("switch", "--quiet", "opened-before");
         git("merge", "--quiet", "--message=docs: merge the rule", "main");
         commit("src/a.ts", "/** Two. */\nexport const a = 2;\n", "docs: say what a is");
+        git("switch", "--quiet", "--create", "side");
+        commit("src/b.ts", "export const b = 1;\n", "feat: b");
+        git("switch", "--quiet", "opened-before");
+        git("merge", "--quiet", "--no-ff", "--no-commit", "side");
+        commit("src/b.ts", "export const b = 2;\n", "docs: merge the side branch");
         const allowed = git("rev-parse", "HEAD");
-        commit("src/a.ts", "/** Two. */\nexport const a = 3;\n", "docs: a, under the rule");
+        writeFileSync(join(root, "src/a.ts"), "/** Two. */\nexport const a = 3;\n");
+        writeFileSync(join(root, "src/b.ts"), "export const b = 3;\n");
+        commit("src/c.md", "c\n", "docs(core)!: a and b, under the rule");
         const run = (head: string) =>
           spawnSync(process.execPath, [fixCheck, base, head], { cwd: root, encoding: "utf8" });
 
@@ -1388,9 +1399,10 @@ describe("a docs commit changes no code", () => {
         const refused = run("HEAD");
         expect(refused.status).toBe(1);
         expect(refused.stderr).toContain(
-          '"docs: a, under the rule" is a docs commit that changes code in src/a.ts.',
+          '"docs(core)!: a and b, under the rule" is a docs commit that changes code in src/a.ts, src/b.ts.',
         );
         expect(refused.stderr).not.toContain("before the rule");
+        expect(refused.stderr).not.toContain("merge the side branch");
       });
     },
   );

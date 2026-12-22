@@ -1,4 +1,5 @@
 import { extname, matchesGlob, relative } from "node:path";
+import { typeOf } from "#/scripts/fixes-carry-tests.ts";
 import { type Commit, git, gitRun } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { commentsIn, parseText, ts } from "#/scripts/syntax.ts";
@@ -32,7 +33,6 @@ const keepsItsSpace: readonly ((node: ts.Node) => boolean)[] = [
   ts.isRegularExpressionLiteral,
   ts.isJsxText,
 ];
-const docsType = /^docs(\([^()]*\))?!?:/;
 const rawChange = /:(\d+) (\d+) (\w+) (\w+) \w\0([^\0]+)\0/g;
 const thisModule = relative(repositoryRoot, import.meta.filename);
 const grammars: ReadonlyMap<string, ".ts" | ".tsx"> = new Map([
@@ -84,7 +84,7 @@ function codeOf(text: string, grammar: ".ts" | ".tsx"): string {
       cursor = child.end;
     });
     const rest = code.slice(cursor, node.end).replace(spaceAndTrailingSeparators, "");
-    pieces.push(rest.replace(/[;,]$/, ""), "end");
+    pieces.push(rest.replace(/;$/, ""));
   };
   visit(source);
   return JSON.stringify(pieces);
@@ -127,7 +127,7 @@ export function madeUnderTheDocsRule({ sha }: Pick<Commit, "sha">): boolean {
 
 export function docsCommitsChangingCode(commits: readonly ComparedCommit[]): string[] {
   return commits
-    .filter(({ subject }) => docsType.test(subject))
+    .filter(({ subject }) => typeOf(subject) === "docs")
     .flatMap(({ sha, subject, compared }) => {
       const code = changesIn(compared)
         .filter(changesCode)

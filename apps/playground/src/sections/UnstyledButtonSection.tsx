@@ -38,7 +38,7 @@ export function UnstyledButtonSection() {
         display="block"
         w={200}
         p="md"
-        bg="var(--osechi-color-default-hover)"
+        bg="var(--osechi-color-gray-3)"
         data-testid="unstyled-button-padded-link"
       >
         200px wide link

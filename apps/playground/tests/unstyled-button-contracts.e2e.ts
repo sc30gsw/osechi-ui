@@ -48,11 +48,12 @@ describe("an UnstyledButton in the UnstyledButton section", () => {
       component,
       "The grey link has a width of 200px and a padding of 1rem. Its padding counts inside the 200px.",
     );
+    const paddedLink = section.getByTestId("unstyled-button-padded-link");
     expect(
-      await section
-        .getByTestId("unstyled-button-padded-link")
-        .evaluate((root) => root.getBoundingClientRect().width),
-    ).toBe(200);
+      await paddedLink.evaluate((root) => getComputedStyle(root).backgroundColor),
+      "the grey box is painted",
+    ).not.toBe("rgba(0, 0, 0, 0)");
+    expect(await paddedLink.evaluate((root) => root.getBoundingClientRect().width)).toBe(200);
 
     const submits = section.getByTestId("unstyled-button-submits");
     await section.getByRole("button", { name: "Leave the form", exact: true }).click();

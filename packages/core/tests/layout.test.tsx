@@ -324,9 +324,12 @@ const flexCases: [what: string, props: FlexProps<"div" | "section">, expected: R
     },
   ],
   [
-    "with unstyled, writes nothing for a variable that names the property it feeds, value or keyword, and keeps one that names none",
+    "with unstyled, keeps every variable its props give, value or keyword",
     { unstyled: true, align: "center", direction: "inherit", gap: "md" },
-    { classes: ["sx-flex-gap"], style: { "--sx-flex-gap": "var(--osechi-spacing-md)" } },
+    {
+      classes: ["sx-flex-align", "sx-flex-direction-inherit", "sx-flex-gap"],
+      style: { "--sx-flex-align": "center", "--sx-flex-gap": "var(--osechi-spacing-md)" },
+    },
   ],
   [
     "keeps its variables on the element component names",

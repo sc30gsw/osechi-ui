@@ -271,12 +271,17 @@ function readerGroups(variables: readonly Variables[]): Reader[][] {
   const depths = [...new Set(canonicalStylePropNames.map(shorthandDepth))].sort(
     (shallower, deeper) => shallower - deeper,
   );
+  const variableReaders = (longhands: boolean) =>
+    rowsOf(variables)
+      .filter(([, { within }]) => (within !== undefined) === longhands)
+      .map(([name, row]) => ({
+        name,
+        property: row.property ?? variableProperty(name),
+        responsive: row.responsive,
+      }));
   return [
-    rowsOf(variables).map(([name, row]) => ({
-      name,
-      property: row.property ?? variableProperty(name),
-      responsive: row.responsive,
-    })),
+    variableReaders(false),
+    variableReaders(true),
     ...depths.map((depth) =>
       canonicalStylePropNames
         .filter((name) => shorthandDepth(name) === depth)

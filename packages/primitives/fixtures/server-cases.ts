@@ -291,6 +291,13 @@ const cases = {
       ],
     },
   }),
+  createReducedMotion: valueCase({
+    create: (createReducedMotion) => [createReducedMotion(), createReducedMotion(true)],
+    value: {
+      read: ([withoutInitial, withInitial]) => [withoutInitial(), withInitial()],
+      expected: [false, true],
+    },
+  }),
   createResizeObserver: valueCase({
     create: (createResizeObserver) => createResizeObserver(),
     value: {

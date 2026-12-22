@@ -9,7 +9,7 @@ const page = "packages/primitives/tests/create-click-outside.browser.test.ts";
 const replay =
   "the click outside model takes, from each state it reaches, the starts and the calls that startsAfter and startedOutside in packages/primitives/src/internal-press-decisions.ts give for each event of each pointer";
 const pageReplay =
-  "every step the click outside model takes calls the handler exactly when the model says, once, with the pointer that ended";
+  "every step the click outside model takes, and each pointer's next pointerup outside after it, calls the handler exactly when the model says, once, with the pointer that ended";
 
 const kernelRun = {
   run: { tool: "vitest", files: [differential] },

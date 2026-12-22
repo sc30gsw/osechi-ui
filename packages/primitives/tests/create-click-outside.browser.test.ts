@@ -328,6 +328,12 @@ test("a press inside a child layer portaled outside its parent's node calls only
 
 const clickOutside = await modelGraph(formalModels.clickOutside);
 
+function stepFrom(state: string, label: string): GraphEdge {
+  const step = clickOutside.out.get(state)?.find((edge) => edge.label === label);
+  if (step === undefined) throw new Error(`the model takes no step ${label} from ${state}.`);
+  return step;
+}
+
 function modelledPage() {
   document.body.replaceChildren();
   const inside = box("inside");
@@ -365,8 +371,8 @@ function modelledPage() {
 }
 
 test(
-  "every step the click outside model takes calls the handler exactly when the model says, once, with the pointer that ended",
-  { tags: ["rule:restated-model-tied"] },
+  "every step the click outside model takes, and each pointer's next pointerup outside after it, calls the handler exactly when the model says, once, with the pointer that ended",
+  { tags: ["rule:restated-model-click-outside-tied"] },
   () => {
     const [start] = clickOutside.initial;
     if (start === undefined) throw new Error("the model has no initial state.");
@@ -376,10 +382,16 @@ test(
       for (const edge of clickOutside.out.get(from) ?? []) {
         const take = modelledPage();
         for (const step of pathBetween(clickOutside, start.id, from)) take(step);
-        const { calls, pointer: own } = take(edge);
-        const called = booleanIn(varsOf(clickOutside, edge.to).called, "the click outside replay");
-        if (calls.join() !== (called ? own : "")) {
-          wrong.push(`from ${keyOf(varsOf(clickOutside, from))}, ${edge.label}: ${calls.join()}`);
+        const first = stepFrom(edge.to, "upOutside_first");
+        const second = stepFrom(first.to, "upOutside_second");
+        for (const step of [edge, first, second]) {
+          const { calls, pointer: own } = take(step);
+          const { called } = varsOf(clickOutside, step.to);
+          const expected = booleanIn(called, "the click outside replay") ? own : "";
+          if (calls.join() !== expected) {
+            const start = keyOf(varsOf(clickOutside, from));
+            wrong.push(`from ${start}, ${edge.label}, at ${step.label}: ${calls.join()}`);
+          }
         }
         taken += 1;
         unmount();

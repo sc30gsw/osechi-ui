@@ -387,7 +387,7 @@ test(
 
 test(
   "TLC passes ClickOutside and reaches 23 states: two pointers whose presses each started inside, outside, outside on an element that left the page since, or not at all, and the handler called by the last step or not",
-  { tags: ["rule:restated-model-tied"] },
+  { tags: ["rule:restated-model-click-outside-tied"] },
   async () => {
     expect((await graphOf(clickOutside)).states.size).toBe(23);
   },
@@ -395,7 +395,7 @@ test(
 
 test(
   "the click outside model takes, from each state it reaches, the starts and the calls that startsAfter and startedOutside in packages/primitives/src/internal-press-decisions.ts give for each event of each pointer",
-  { tags: ["rule:restated-model-tied"] },
+  { tags: ["rule:restated-model-click-outside-tied"] },
   async () => {
     expect(
       disagreementsOf(await graphOf(clickOutside), clickOutside, clickOutsideSuccessors),

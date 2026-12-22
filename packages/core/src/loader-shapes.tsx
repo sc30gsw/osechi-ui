@@ -1,8 +1,9 @@
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { createContext, dynamicComponent, omit, useContext } from "solid-js";
+import { createContext, dynamicComponent, useContext } from "solid-js";
 import type { BuiltInLoader, LoaderComponent, LoaderRootProps } from "#/src/loader-types.ts";
 import { type CompiledPart, compiledClass } from "#/src/part-sources.ts";
+import { stableClass } from "#/src/stable-class.ts";
 
 const turn = stylex.keyframes({
   from: { transform: "rotate(0deg)" },
@@ -96,11 +97,9 @@ const shapes: Readonly<
   dots: { viewBox: "0 0 30 30", outlined: false, Pieces: Dots, piece: motions.dot },
 };
 
-function isBuiltInLoader(type: string): type is BuiltInLoader {
+export function isBuiltInLoader(type: string): type is BuiltInLoader {
   return Object.hasOwn(shapes, type);
 }
-
-export const builtInLoaders = Object.keys(shapes).filter(isBuiltInLoader);
 
 const loaderSizeAsFontSize = "var(--loader-size, var(--osechi-loader-size-md))";
 const oneFontSize = "1em";
@@ -119,15 +118,21 @@ function shareOfContainer(size: LoaderDrawingSize): string | undefined {
   return typeof size === "string" && size.includes("%") ? size : undefined;
 }
 
-type LoaderShapeProps = Partial<LoaderRootProps> & {
+const rootMark = stableClass("Loader", "root");
+
+function carriesTheRootMark(given: JSX.ClassValue): boolean {
+  if (Array.isArray(given)) return given.some(carriesTheRootMark);
+  return typeof given === "string" && given.split(/\s+/).includes(rootMark);
+}
+
+type LoaderShapeProps = {
   readonly shape: BuiltInLoader;
-  readonly onRoot: boolean;
+  readonly root: Partial<LoaderRootProps>;
 };
 
 export function LoaderShape(props: LoaderShapeProps) {
-  const root = omit(props, "shape", "onRoot");
   const drawing = useContext(LoaderDrawingContext);
-  const sizedByRoot = () => props.onRoot && !drawing().unstyled;
+  const sizedByRoot = () => !drawing().unstyled && carriesTheRootMark(props.root.class);
   const shape = () => shapes[props.shape];
   const motionClass = (motion: CompiledPart | undefined) =>
     drawing().unstyled || motion === undefined ? undefined : compiledClass(motion);
@@ -135,7 +140,7 @@ export function LoaderShape(props: LoaderShapeProps) {
     sizedByRoot() ? wholeRoot : (shareOfContainer(drawing().size) ?? oneFontSize);
   const Pieces = dynamicComponent(() => shape().Pieces);
   return (
-    <span data-builtin={props.shape} {...root}>
+    <span data-builtin={props.shape} {...props.root}>
       <svg
         aria-hidden="true"
         class={motionClass(shape().whole)}
@@ -154,9 +159,7 @@ export function LoaderShape(props: LoaderShapeProps) {
 }
 
 function defaultLoader(shape: BuiltInLoader) {
-  return (root: Partial<LoaderRootProps>) => (
-    <LoaderShape {...root} shape={shape} onRoot={root["data-type"] !== undefined} />
-  );
+  return (root: Partial<LoaderRootProps>) => <LoaderShape shape={shape} root={root} />;
 }
 
 export const defaultLoaders = {

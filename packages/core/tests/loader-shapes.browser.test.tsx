@@ -43,15 +43,20 @@ test.each(types)("the %s stands still once the reader asks for less motion", asy
 });
 
 test.each([
-  ["oval", [750]],
-  ["bars", [1200, 1200, 1200]],
-  ["dots", [800, 800, 800]],
-] as const)("the pieces of the %s take %j milliseconds for one round", (type, rounds) => {
-  const root = mounted(() => <Loader type={type} />);
-  expect(
-    root.getAnimations({ subtree: true }).map(({ effect }) => effect?.getTiming().duration),
-  ).toEqual(rounds);
-});
+  ["oval", 750, [0]],
+  ["bars", 1200, [-240, -120, 0]],
+  ["dots", 800, [0, 400, 0]],
+] as const)(
+  "each piece of the %s takes %d milliseconds for one round, and they start after %j milliseconds",
+  (type, duration, delays) => {
+    const root = mounted(() => <Loader type={type} />);
+    const timings = root
+      .getAnimations({ subtree: true })
+      .map(({ effect }) => effect?.getTiming())
+      .map((timing) => ({ duration: timing?.duration, delay: timing?.delay }));
+    expect(timings).toEqual(delays.map((delay) => ({ duration, delay })));
+  },
+);
 
 test("a button given as children can be clicked, and the root is as wide as its container", () => {
   let clicks = 0;
@@ -125,6 +130,23 @@ test.each(types)(
       expect(read(wrapped), unstyled ? "unstyled" : "styled").toEqual(read(plain));
       expect(moving(plain), "moving").toBe(!unstyled);
     }
+  },
+);
+
+test.each(types)(
+  "a custom loader that hands the default %s only the class and the style takes a percentage once",
+  (type) => {
+    const Shape = Loader.defaultLoaders[type];
+    const wrapped = mounted(() => (
+      <Loader
+        type="mine"
+        loaders={{ mine: (props) => <Shape class={props.class} style={props.style} /> }}
+        size="50%"
+      />
+    ));
+    const [drawing] = wrapped.children;
+    expect(getComputedStyle(wrapped).width, "the root").toBe("300px");
+    expect(getComputedStyle(drawing).width, "the drawing").toBe("300px");
   },
 );
 

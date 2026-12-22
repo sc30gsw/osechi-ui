@@ -520,6 +520,19 @@ test.for(builtComponents)(
   },
 );
 
+test.for(components)(
+  "%s keeps an attribute whose name a module of the library might take for itself",
+  ([name, { drawings = [] }]) => {
+    const attributes = { content: "c", shape: "s", loader: "l", drawing: "d", root: "r" };
+    for (const given of [{}, ...drawings]) {
+      const control = controlOf(name, render(name, { ...given, ...attributes }));
+      for (const [attribute, value] of Object.entries(attributes)) {
+        expect(valuesOf(control, attribute), attribute).toEqual([value]);
+      }
+    }
+  },
+);
+
 const stableClassPrefix = builtStableClass("", "").slice(0, -1);
 const stylesheetClasses = new Set(
   [...builtStylesheet.matchAll(/\.([\w-]+)/g)].map(([, className]) => className),
@@ -535,11 +548,13 @@ test.each(components)(
   "%s puts a class of the library on an element that is no part only where its fixture names a drawing, whose elements carry no style, no class a consumer gives and, with unstyled, no class",
   (name, { drawings = [] }) => {
     const drawnClasses = (html: string) => drawnElementsOf(html).flatMap(classesOf);
-    if (drawings.length === 0) {
-      expect(drawnClasses(render(name)).filter((found) => stylesheetClasses.has(found))).toEqual(
-        [],
-      );
-    }
+    const ofADrawing = drawings.flatMap((drawing) => drawnClasses(render(name, drawing)));
+    expect(
+      drawnClasses(render(name)).filter(
+        (found) => stylesheetClasses.has(found) && !ofADrawing.includes(found),
+      ),
+      "the fixture's own props draw no class but a drawing's",
+    ).toEqual([]);
     for (const drawing of drawings) {
       const given = { ...drawing, class: "given", classes: { root: "named" } };
       const styled = render(name, given);

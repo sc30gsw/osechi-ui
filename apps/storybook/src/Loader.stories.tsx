@@ -24,11 +24,6 @@ export const Default: Story = {
   },
 };
 
-const delaysIn = (loader: HTMLElement) =>
-  [...loader.querySelectorAll("rect, circle")].map(
-    (piece) => getComputedStyle(piece).animationDelay,
-  );
-
 export const Types: Story = {
   render: () => (
     <div style={{ display: "flex", gap: "1rem", "align-items": "center" }}>
@@ -50,16 +45,6 @@ export const Types: Story = {
       "data-type",
       "dots",
     );
-    await expect(delaysIn(canvas.getByRole("status", { name: "Bars loader" }))).toEqual([
-      "-0.24s",
-      "-0.12s",
-      "0s",
-    ]);
-    await expect(delaysIn(canvas.getByRole("status", { name: "Dots loader" }))).toEqual([
-      "0s",
-      "0.4s",
-      "0s",
-    ]);
   },
 };
 

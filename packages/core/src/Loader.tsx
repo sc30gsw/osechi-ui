@@ -5,7 +5,7 @@ import { isRecord, sizeMod } from "#/src/box-mod.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import { loaderVariables } from "#/src/Loader.variables.ts";
 import { LoaderRoot } from "#/src/loader-root.tsx";
-import { defaultLoaders } from "#/src/loader-shapes.tsx";
+import { defaultLoaders, isBuiltInLoader } from "#/src/loader-shapes.tsx";
 import type { LoadersRecord, LoaderType } from "#/src/loader-types.ts";
 import {
   createParts,
@@ -51,9 +51,9 @@ export type LoaderProps = ElementProps<
     color?: OsechiColor;
     /** A built-in loader (`"oval"`, `"bars"`, `"dots"`) or a key in `loaders`. A type that names neither draws the oval. */
     type?: LoaderType;
-    /** Loader components keyed by `type`, added to the built-in ones. Each is the root, at its own size. Spread the props it is given on its element: they hold the `class`, the `style` with `--loader-size` and `--loader-color`, the `role` and the name, and what it does not spread is lost. */
+    /** Loader components keyed by `type`, added to the built-in ones. Each is the root, at its own size. Spread the props it is given on its element: they hold the `class`, the `style` with `--loader-size` and `--loader-color`, the `role` and the name, and what it does not spread is lost. `ref` receives that element, though its type names the `<span>` of a built-in loader. */
     loaders?: LoadersRecord | null;
-    /** Replaces the loader with custom content, in a `<div>` as wide as its container. */
+    /** Replaces the loader with custom content, in a `<div>` as wide as its container. `ref` receives the `<div>`, though its type names a `<span>`. */
     children?: JSX.Element;
   }
 >;
@@ -71,9 +71,7 @@ export function Loader(rawProps: LoaderProps) {
   const resolved = children(() => props.children);
   const hasChildren = () => rendersSomething(resolved());
   const loader = () =>
-    loaderFor(props.loaders, props.type) ??
-    loaderFor(defaultLoaders, props.type) ??
-    defaultLoaders.oval;
+    loaderFor(props.loaders, props.type) ?? (isBuiltInLoader(props.type) ? props.type : "oval");
   const given = (key: string) => givenUnder(props, key) ?? givenUnder(props.attributes?.root, key);
   const isHidden = () => String(given("aria-hidden")) === "true";
   const { root } = createParts(loaderVariables, styles, props, {
@@ -97,7 +95,7 @@ export function Loader(rawProps: LoaderProps) {
   });
   return (
     <LoaderRoot
-      {...root}
+      root={root}
       loader={loader()}
       content={hasChildren() ? resolved() : undefined}
       drawing={{ unstyled: props.unstyled, size: props.size }}

@@ -196,6 +196,14 @@ function spreadsOn(tag: JsxTag): string[] {
   );
 }
 
+const loaderRoot = "LoaderRoot";
+
+function takesTheRoot(tag: JsxTag): boolean {
+  return tag.tagName.getText() === loaderRoot
+    ? tag.attributes.properties.some((given) => given.getText() === `root={${rootBinding}}`)
+    : spreadsOn(tag).includes(rootBinding);
+}
+
 const dynamicRootSource = "props.renderRoot ?? props.component";
 
 function isDynamicRoot(initializer: ts.Expression | undefined): boolean {
@@ -467,7 +475,7 @@ function rootProblems(
   shape: PropsShape,
   call: ts.CallExpression,
 ): string[] {
-  const rootSpreads = jsxTags(fn).filter((tag) => spreadsOn(tag).includes(rootBinding));
+  const rootSpreads = jsxTags(fn).filter(takesTheRoot);
   const wrapped = builtComponents.includes(name) && containerPart in compiledClassesOf(name);
   const roots = wrapped ? rootSpreads : returnedRoots(fn);
   const [root] = roots;
@@ -490,8 +498,6 @@ function rootProblems(
   problems.push(...[root, ...containers].flatMap(besideProblems));
   return [...problems, ...targetProblems(name, fn, shape, call, root)];
 }
-
-const rootsAnotherComponentCanBe: ReadonlyMap<string, string> = new Map([["Loader", "LoaderRoot"]]);
 
 function targetProblems(
   name: string,
@@ -529,10 +535,11 @@ function targetProblems(
           `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>(name)({ ... })\`, name being the component's export name or its variables, merged into the props with withDefaults.`,
         ];
   }
-  return [shape.element, rootsAnotherComponentCanBe.get(name)].includes(tag)
+  const expected = name === "Loader" ? loaderRoot : shape.element;
+  return tag === expected
     ? []
     : [
-        `return the <${shape.element ?? "element"}> that ${elementPropsType} names as the root, not <${tag}>.`,
+        `return <${expected ?? "element"}> as the root, not <${tag}>: the element ${elementPropsType} names, or ${loaderRoot} for Loader.`,
       ];
 }
 

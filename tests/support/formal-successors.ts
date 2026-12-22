@@ -51,6 +51,15 @@ import {
   type TrapSignal,
 } from "#/packages/primitives/src/internal-focus-decisions.ts";
 import {
+  directionOf,
+  type Headroom,
+  headroomAfterScroll,
+  headroomAfterShift,
+  headroomAt,
+  headroomCalls,
+  scrolledTo,
+} from "#/packages/primitives/src/internal-scroll-decisions.ts";
+import {
   idleTiming,
   type Timing,
   timingAfter,
@@ -833,6 +842,58 @@ export function focusReturnSuccessors(vars: Vars): Successor[] {
       label: "close",
       to: { ...vars, closed: true, returned: returnsFocus(at, () => shouldReturnFocus) },
     },
+  ];
+}
+
+const headroomPositions = [0, 1, 2, 3, 4] as const;
+
+export function headroomSuccessors(vars: Vars): Successor[] {
+  const where = "Headroom";
+  const y = numberIn(vars.y, where);
+  const setup = {
+    fixedAt: numberIn(vars.fixedAt, where),
+    distance: numberIn(vars.distance, where),
+  };
+  const full = Math.max(setup.distance, 1);
+  const settling = booleanIn(vars.settling, where);
+  const direction = stringIn(vars.direction, where);
+  const before: Headroom = {
+    progress: numberIn(vars.progress, where) / full,
+    fixed: booleanIn(vars.fixed, where),
+    pinnedByDirection: booleanIn(vars.pinned, where),
+  };
+  const silent = { ...vars, called: [] };
+  const scrolls = headroomPositions
+    .filter((to) => to !== y)
+    .map((to) => {
+      const header = scrolledTo({ y, state: before, settling }, to, {
+        step: (state, move) => headroomAfterScroll(state, move, setup),
+        shift: (state, at) => headroomAfterShift(state, at, setup),
+      });
+      const turned = scrolledTo({ y, state: direction, settling }, to, {
+        step: (_state, move) => directionOf(move),
+        shift: (state) => state,
+      });
+      return {
+        label: "scroll",
+        to: {
+          ...vars,
+          y: header.y,
+          direction: turned.state,
+          progress: Math.round(header.state.progress * full),
+          fixed: header.state.fixed,
+          pinned: header.state.pinnedByDirection,
+          called: [...headroomCalls(header.state, before)],
+        },
+      };
+    });
+  const place = { y, state: before, settling };
+  const still = scrolledTo(place, y, { step: () => headroomAt(y, setup), shift: (state) => state });
+  return [
+    ...scrolls,
+    ...(still === place ? [{ label: "scrollSideways", to: silent }] : []),
+    { label: "resize", to: { ...silent, settling: true } },
+    ...(settling ? [{ label: "settle", to: { ...silent, settling: false } }] : []),
   ];
 }
 

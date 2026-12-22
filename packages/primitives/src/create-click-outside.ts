@@ -7,6 +7,7 @@ import {
   watchEvents,
 } from "#/src/internal-listener.ts";
 import { isNode } from "#/src/internal-node.ts";
+import { type PressStarts, startedOutside, startsAfter } from "#/src/internal-press-decisions.ts";
 import type { MaybeAccessor, RefSetter } from "#/src/types.ts";
 
 type Exactly<T, U> = [T] extends [U] ? ([U] extends [T] ? true : false) : false;
@@ -71,28 +72,27 @@ function listenToEvents(
 
 function listenToPresses(current: Listening, handler: (event: Event) => void): () => void {
   const page = pageOf(current);
-  const started = new Map<number, { target: EventTarget | null; outside: boolean }>();
+  let starts: PressStarts<EventTarget | null> = new Map();
   const endingOutside = new WeakSet<Event>();
   return disposeAll([
     watchEvents(page, [press.start], (event) => {
-      started.set(event.pointerId, {
-        target: event.target,
-        outside: isOutside(event, current.inside),
+      starts = startsAfter(starts, {
+        type: "down",
+        pointer: event.pointerId,
+        start: { target: event.target, outside: isOutside(event, current.inside) },
       });
     }),
     ...current.inside.map((node) =>
       watchEvents(node, [press.start], (event) => {
-        const start = started.get(event.pointerId);
-        if (start) start.outside = false;
+        starts = startsAfter(starts, { type: "downInside", pointer: event.pointerId });
       }),
     ),
     watchEvents(page, [press.end], (event) => {
-      const start = started.get(event.pointerId);
-      started.delete(event.pointerId);
-      if (start?.outside && isOnPage(start.target)) endingOutside.add(event);
+      if (startedOutside(starts.get(event.pointerId), isOnPage)) endingOutside.add(event);
+      starts = startsAfter(starts, { type: "end", pointer: event.pointerId });
     }),
     watchEvents(page, [press.cancel], (event) => {
-      started.delete(event.pointerId);
+      starts = startsAfter(starts, { type: "end", pointer: event.pointerId });
     }),
     listenAsAsked(page, listenerSettings(press.end, current.capture), (event) => {
       if (endingOutside.has(event) && isOutside(event, current.inside)) handler(event);

@@ -90,6 +90,22 @@ const outlineTabInVertical = tabs({
 });
 const defaultListInPills = tabs({ root: { variant: "pills" }, list: { variant: "default" } });
 const pillsListInDefault = tabs({ list: { variant: "pills" } });
+const pillBesideLine = tabs({ firstTab: { variant: "pills" }, indicator: true });
+const colouredPillBesideLine = tabs({
+  root: { color: testColours.salmon },
+  firstTab: { variant: "pills" },
+  indicator: true,
+});
+const tabColouredPillBesideLine = tabs({
+  root: { color: "navy" },
+  firstTab: { variant: "pills", color: testColours.salmon },
+  indicator: true,
+});
+const lineBesidePill = tabs({
+  root: { variant: "pills", color: testColours.salmon },
+  firstTab: { variant: "default" },
+  indicator: true,
+});
 
 function coloursIn(scheme: Scheme): LookEntry[] {
   const tokens = visualReference[scheme];
@@ -119,6 +135,12 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(outline, "border-bottom-color", tokens.muted, atList, scheme),
     entry(defaultTabInPills, "border-bottom-color", tokens.accent, undefined, scheme),
     entry(defaultListInPills, "border-bottom-color", tokens.border, atList, scheme),
+    entry(pillBesideLine, "background-color", tokens.segment, undefined, scheme),
+    entry(colouredPillBesideLine, "background-color", testColours.salmon, undefined, scheme),
+    entry(colouredPillBesideLine, "color", "black", undefined, scheme),
+    entry(tabColouredPillBesideLine, "background-color", testColours.salmon, undefined, scheme),
+    entry(tabColouredPillBesideLine, "color", "black", undefined, scheme),
+    entry(lineBesidePill, "border-bottom-color", testColours.salmon, undefined, scheme),
   ];
 }
 

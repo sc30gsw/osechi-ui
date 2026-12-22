@@ -186,7 +186,7 @@ export type TabsTabProps = ElementProps<
     value: string;
     leftSection?: JSX.Element;
     rightSection?: JSX.Element;
-    /** This tab's line, or its pill, in place of the colour of the `Tabs`; a `Tabs.Indicator` draws the colour of the `Tabs` instead. */
+    /** This tab's line, or its pill, in place of the colour of the `Tabs`; a `Tabs.Indicator` draws the colour of the `Tabs` instead, for a tab of the same `variant`. */
     color?: OsechiColor;
     /** The tab's own look, in place of the `variant` of the `Tabs`. */
     variant?: TabsVariant;
@@ -200,6 +200,7 @@ export function TabsTab(rawProps: TabsTabProps) {
   const tabs = useTabs("Tabs.Tab");
   const value = () => notBlank("Tabs.Tab", props.value);
   const look = () => memberLook(tabs.look(), props.variant);
+  const indicated = () => tabs.indicated() && look().variant === tabs.look().variant;
   let pressLandedInside = false;
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
@@ -207,14 +208,14 @@ export function TabsTab(rawProps: TabsTabProps) {
       color: {
         filled: { color: "--tabs-color", text: "--tabs-text-color" },
         autoContrast: tabs.autoContrast,
-        unless: tabs.indicated,
+        unless: indicated,
       },
       own: {
         get id() {
           return partId(tabs.baseId(), "tab", value());
         },
       },
-      mod: () => [look(), { indicated: tabs.indicated(), active: tabs.selected() === value() }],
+      mod: () => [look(), { indicated: indicated(), active: tabs.selected() === value() }],
       carried: tabs.carried({ root: "tab", tabSection: "tabSection", label: "tabLabel" }),
     }),
     {

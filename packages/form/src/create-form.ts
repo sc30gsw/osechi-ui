@@ -257,7 +257,7 @@ export function createForm<Values extends object, TransformedValues>(
     const current = getPath(path, previous);
     const next =
       typeof value === "function" ? (value as (current: unknown) => unknown)(current) : value;
-    const values = setPath(path, next, previous);
+    const values = !clear && Object.is(current, next) ? previous : setPath(path, next, previous);
     staged.write({
       values,
       dirty: updatedDirty(state().dirty, path, values, state().snapshot, clear),

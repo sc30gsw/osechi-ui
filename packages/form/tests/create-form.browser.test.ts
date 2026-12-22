@@ -57,6 +57,20 @@ describe("values", () => {
     expect(spy).toHaveBeenCalledWith({ a: 3, b: 2 }, { a: 1, b: 2 });
   });
 
+  test("setFieldValue of undefined on a field the values do not hold changes nothing", () => {
+    const spy = vi.fn();
+    const form = mountForm<{ name: string; nickname?: string }>({
+      initialValues: { name: "a" },
+      onValuesChange: spy,
+    });
+
+    form.setFieldValue("nickname", undefined);
+
+    expect(form.getValues()).toStrictEqual({ name: "a" });
+    expect(form.isDirty()).toBe(false);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   test("setValues clears errors unless clearInputErrorOnChange is false", () => {
     const clearing = mountForm<{ a?: number; b?: number }>({ initialErrors: { a: 1, b: 2 } });
     const keeping = mountForm<{ a?: number; b?: number }>({

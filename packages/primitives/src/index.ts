@@ -75,6 +75,7 @@ export type {
   ListenerOptions,
   MaybeAccessor,
   ObserverRect,
+  ReadAtReset,
   ReadOnce,
   RefSetter,
 } from "#/src/types.ts";

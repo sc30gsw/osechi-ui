@@ -25,7 +25,7 @@ export type PrimitiveBrowserEnv = {
   readonly createSignal: <T>(initial: T) => [Accessor<T>, (next: T) => void];
 };
 
-type PrimitiveServerEnv = {
+export type PrimitiveServerEnv = {
   readonly library: typeof Primitives;
   readonly render: (setup: () => string) => string;
   readonly browserResourcesReadDuring: (run: () => void) => readonly string[];

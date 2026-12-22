@@ -5,6 +5,7 @@ import { placeOnPage } from "#/src/section-order.ts";
 
 export function CloseButtonSection() {
   const [closed, setClosed] = createSignal(0);
+  const countAClose = () => setClosed((count) => count + 1);
 
   return (
     <section id="close-button" aria-label="CloseButton">
@@ -13,7 +14,7 @@ export function CloseButtonSection() {
         ref={refOf("CloseButton")}
         data-testid="close-button-default"
         aria-label="Dismiss notification"
-        onClick={() => setClosed((count) => count + 1)}
+        onClick={countAClose}
       />
       <CloseButton
         data-testid="close-button-transparent"
@@ -22,7 +23,12 @@ export function CloseButtonSection() {
         iconSize={20}
         aria-label="Dismiss transparent"
       />
-      <CloseButton data-testid="close-button-disabled" disabled aria-label="Dismiss disabled" />
+      <CloseButton
+        data-testid="close-button-disabled"
+        disabled
+        aria-label="Dismiss disabled"
+        onClick={countAClose}
+      />
       <output data-testid="close-button-count">{closed()}</output>
     </section>
   );

@@ -52,8 +52,8 @@ export function createValidatedState<T>(
   };
   return [
     {
-      value: createMemo(() => state.get().value),
-      lastValidValue: createMemo(() => state.get().lastValidValue),
+      value: createMemo(() => state.get().value, { equals: Object.is }),
+      lastValidValue: createMemo(() => state.get().lastValidValue, { equals: Object.is }),
       valid: createMemo(() => state.get().valid),
     },
     setValue,

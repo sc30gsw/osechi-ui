@@ -102,17 +102,19 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
   const validate = (): Promise<FormError | null> => {
     if (runs.disposed()) return Promise.resolve(state().error);
     const rule = options.validate ?? (() => null);
-    run.asked += 1;
-    const asked = run.asked;
+    let asked = 0;
     const settled = Promise.resolve(
       runs.run<RuleResult, FormError | null | Promise<FormError | null>>(
         undefined,
-        (signal) =>
-          runRule((_at, value, _path, signal) => rule(value as Value, signal), "", {
+        (signal) => {
+          forget();
+          asked = run.asked;
+          return runRule((_at, value, _path, signal) => rule(value as Value, signal), "", {
             values: state().value,
             resolve: options.resolveValidationError ?? messageOf,
             signal,
-          }),
+          });
+        },
         (result) => {
           setError(result);
           return state().error;

@@ -601,7 +601,7 @@ export function createForm<Values extends object, TransformedValues>(
     isValid,
     isValidating: (path) => {
       staged.track();
-      return validatingAt(state().timing, path);
+      return validatingAt(staged.published().timing, path);
     },
     setSubmitting: (update) => {
       const current = state().timing.submitting;

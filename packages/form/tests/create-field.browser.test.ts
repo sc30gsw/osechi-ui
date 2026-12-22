@@ -151,6 +151,27 @@ describe("error", () => {
     expect(signals.map((signal) => signal.aborted)).toStrictEqual([true, true]);
   });
 
+  test("a validation that throws while it starts leaves the one before it to resolve", async () => {
+    const gates: (() => void)[] = [];
+    const field = mountField({
+      initialValue: "a",
+      validate: (value: string) => {
+        if (value === "boom") throw new Error("broken");
+        return new Promise<null>((resolve) => gates.push(() => resolve(null)));
+      },
+      resolveValidationError: (error) => {
+        throw error;
+      },
+    });
+
+    const validating = field.validate();
+    field.setValue("boom");
+    expect(() => field.validate()).toThrow("broken");
+    for (const open of gates) open();
+
+    await expect(validating).resolves.toBeNull();
+  });
+
   test("gives a rejected validation to resolveValidationError", async () => {
     const field = mountField({
       initialValue: "test",

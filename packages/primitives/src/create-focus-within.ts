@@ -1,5 +1,6 @@
 import { createElementValue } from "#/src/internal-browser-value.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
+import { type FocusWithinSignal, insideAfter } from "#/src/internal-focus-within-decisions.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import { isNode, isShadowRoot } from "#/src/internal-node.ts";
 import type { BrowserValue, RefSetter } from "#/src/types.ts";
@@ -63,15 +64,20 @@ export function createFocusWithin<E extends Element = Element>(
       left: undefined,
       stopWatching: () => undefined,
     };
-    const leave = () => {
-      if (!state.attached || !state.inside) return;
-      state.inside = false;
+    const changesAfter = (signal: FocusWithinSignal) => {
+      const inside = insideAfter(state.inside, signal);
+      const changes = inside !== state.inside;
+      state.inside = inside;
+      return changes;
+    };
+    const leaveAfter = (signal: FocusWithinSignal) => {
+      if (!changesAfter(signal)) return;
       state.stopWatching();
       deliver(false);
       options?.onBlur?.(state.left);
     };
     const settleAfterLeaving = () => {
-      if (!holdsFocus(element)) leave();
+      if (state.attached) leaveAfter(holdsFocus(element) ? "foundInside" : "foundOutside");
     };
     const watchRemovals = () =>
       disposeAll(
@@ -83,8 +89,7 @@ export function createFocusWithin<E extends Element = Element>(
     return disposeAll([
       watchEvents<Element, "focusin">(element, ["focusin"], (event) => {
         state.left = undefined;
-        if (state.inside) return;
-        state.inside = true;
+        if (!changesAfter("entered")) return;
         state.stopWatching = watchRemovals();
         deliver(true);
         options?.onFocus?.(event);
@@ -94,7 +99,7 @@ export function createFocusWithin<E extends Element = Element>(
         if (isNode(next) && element.contains(next)) return;
         state.left = event;
         if (next === null) queueMicrotask(settleAfterLeaving);
-        else leave();
+        leaveAfter(next === null ? "leftForNothing" : "leftForAnElement");
       }),
       () => {
         state.attached = false;

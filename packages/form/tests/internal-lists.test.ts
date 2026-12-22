@@ -1,6 +1,11 @@
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import { changeListAt, type ListOperation, moveListKeys } from "#/src/internal-lists.ts";
+import {
+  changeListAt,
+  followRows,
+  type ListOperation,
+  moveListKeys,
+} from "#/src/internal-lists.ts";
 import { getPath } from "#/src/internal-paths.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
@@ -297,6 +302,22 @@ test("a reorder to the same index, or at a path no key names, changes no key", (
 
   expect(moveListKeys("items", reorder(1, 1), keyed, 50)).toStrictEqual(keyed);
   expect(moveListKeys("c", reorder(1, 2), { "a.0": true }, 50)).toStrictEqual({ "a.0": true });
+});
+
+test("a path in flight follows its row, and has none once the row is removed or replaced", () => {
+  const followed = (operation: ListOperation) =>
+    ["fruits.0.name", "fruits.1", "fruits.2.name", "name"].map(followRows("fruits", operation, 3));
+
+  expect(followed(insertAt(1))).toEqual(["fruits.0.name", "fruits.2", "fruits.3.name", "name"]);
+  expect(followed(removeAt(1))).toEqual(["fruits.0.name", undefined, "fruits.1.name", "name"]);
+  expect(followed(reorder(2, 0))).toEqual(["fruits.1.name", "fruits.2", "fruits.0.name", "name"]);
+  expect(followed(replaceAt(1, null))).toEqual([
+    "fruits.0.name",
+    undefined,
+    "fruits.2.name",
+    "name",
+  ]);
+  expect(followed(removeAt(3))).toEqual(["fruits.0.name", "fruits.1", "fruits.2.name", "name"]);
 });
 
 test("a replace changes no key", () => {

@@ -1,4 +1,5 @@
 import { getOwner, onCleanup } from "solid-js";
+import { type Follow } from "#/src/internal-lists.ts";
 import { isThenable } from "#/src/internal-outcome.ts";
 import { type Timing, timingAfter, type TimingEvent } from "#/src/internal-timing.ts";
 
@@ -11,23 +12,28 @@ type TimingCell = {
 
 type Scope = string | undefined;
 
+type Run = { readonly controller: AbortController; path: Scope; follow: Follow };
+
 type Runs = {
   advance: (event: TimingEvent, unseen?: boolean) => boolean;
   run: <Result, Given>(
     scope: Scope,
     start: (signal: AbortSignal) => Result | PromiseLike<Result>,
-    current: (result: Result) => Given,
+    current: (result: Result, follow: Follow) => Given,
     superseded: () => Given,
   ) => Given | Promise<Given>;
+  move: (follow: Follow) => void;
   stop: () => void;
   disposed: () => boolean;
 };
+
+const unmoved: Follow = (key) => key;
 
 export function createRuns(
   cell: TimingCell,
   seesSame: (shown: Timing, next: Timing) => boolean,
 ): Runs {
-  const controllers = new Map<Scope, AbortController>();
+  const running = new Map<Scope, Run>();
   const lifetime = { disposed: false };
 
   const advance = (event: TimingEvent, unseen = false): boolean => {
@@ -40,8 +46,28 @@ export function createRuns(
   };
 
   const stop = () => {
-    for (const controller of controllers.values()) controller.abort();
-    controllers.clear();
+    for (const { controller } of running.values()) controller.abort();
+    running.clear();
+  };
+
+  const move = (follow: Follow) => {
+    const before = Array.from(running.values());
+    running.clear();
+    for (const run of before) {
+      const earlier = run.follow;
+      run.follow = (key) => {
+        const at = earlier(key);
+        return at === undefined ? undefined : follow(at);
+      };
+      const path = run.path === undefined ? undefined : follow(run.path);
+      if (run.path !== undefined && path === undefined) {
+        run.controller.abort();
+        continue;
+      }
+      run.path = path;
+      running.set(path, run);
+    }
+    advance({ kind: "move", follow });
   };
 
   const owner = getOwner();
@@ -53,23 +79,23 @@ export function createRuns(
   }
 
   const run: Runs["run"] = (scope, start, current, superseded) => {
-    controllers.get(scope)?.abort();
-    const controller = new AbortController();
-    controllers.set(scope, controller);
-    const outcome = start(controller.signal);
+    running.get(scope)?.controller.abort();
+    const added: Run = { controller: new AbortController(), path: scope, follow: unmoved };
+    running.set(scope, added);
+    const outcome = start(added.controller.signal);
     advance({ kind: "start", path: scope }, !isThenable(outcome));
     const ticket = cell.read().timing.issued;
     const settle = (result: Parameters<typeof current>[0]) => {
-      if (!advance({ kind: "settle", path: scope, ticket })) return superseded();
-      controllers.delete(scope);
-      return current(result);
+      if (!advance({ kind: "settle", path: added.path, ticket })) return superseded();
+      running.delete(added.path);
+      return current(result, added.follow);
     };
     if (!isThenable(outcome)) return settle(outcome);
     return Promise.resolve(outcome).then(settle, (error: unknown) => {
-      advance({ kind: "settle", path: scope, ticket });
+      advance({ kind: "settle", path: added.path, ticket });
       throw error;
     });
   };
 
-  return { advance, run, stop, disposed: () => lifetime.disposed };
+  return { advance, run, move, stop, disposed: () => lifetime.disposed };
 }

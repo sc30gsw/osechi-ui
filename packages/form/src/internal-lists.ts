@@ -1,5 +1,6 @@
 import {
   getPath,
+  isAtOrUnder,
   isIndexSegment,
   isListIndex,
   isNestedUnder,
@@ -124,6 +125,20 @@ function movedKey(key: string, path: string, operation: ResolvedListOperation): 
   return moved === undefined ? undefined : rest.reduce(joinPath, joinPath(path, String(moved)));
 }
 
+export type Follow = (key: string) => string | undefined;
+
+export function followedKeys<Value>(
+  record: Readonly<Record<string, Value>>,
+  follow: Follow,
+): Record<string, Value> {
+  return Object.fromEntries(
+    Object.entries(record).flatMap(([key, value]) => {
+      const moved = follow(key);
+      return moved === undefined ? [] : [[moved, value]];
+    }),
+  );
+}
+
 export function moveListKeys<Value>(
   path: string,
   operation: ListOperation,
@@ -131,10 +146,16 @@ export function moveListKeys<Value>(
   length: number,
 ): Record<string, Value> {
   const resolved = inRange(operation, length);
-  return Object.fromEntries(
-    Object.entries(record).flatMap(([key, value]) => {
-      const moved = resolved === undefined ? key : movedKey(key, path, resolved);
-      return moved === undefined ? [] : [[moved, value]];
-    }),
+  return followedKeys(record, (key) =>
+    resolved === undefined ? key : movedKey(key, path, resolved),
   );
+}
+
+export function followRows(path: string, operation: ListOperation, length: number): Follow {
+  const resolved = inRange(operation, length);
+  return (key) => {
+    if (resolved === undefined) return key;
+    if (resolved.kind !== "replace") return movedKey(key, path, resolved);
+    return isAtOrUnder(key, joinPath(path, String(resolved.index))) ? undefined : key;
+  };
 }

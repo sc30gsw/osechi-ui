@@ -222,7 +222,7 @@ export const unstyledButtonSpec: FunctionSpec<typeof reference> = {
         "style as a list": "holds",
         "style as a function": "holds",
         renderRoot: "holds",
-        "static classes": "foundations 19",
+        "static classes": "holds",
         "extend and withProps": "holds",
         "theme defaults": "holds",
         "theme classes": "holds",

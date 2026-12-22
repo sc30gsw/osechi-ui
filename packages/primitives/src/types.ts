@@ -110,7 +110,10 @@ export type CollapseOptions = {
   transitionTimingFunction?: MaybeAccessor<string | undefined>;
   /** Called when a transition ends, after `state` and the panel's styles have changed. */
   onTransitionEnd?: () => void;
-  /** Called when the transition starts. */
+  /**
+   * Called when `expanded` changes, before `state` and the panel's styles change. Not called when
+   * `transitionDuration` is `0`.
+   */
   onTransitionStart?: () => void;
   /**
    * When `true`, the collapsed panel keeps its box, with a size of 0, instead of `display: none`.

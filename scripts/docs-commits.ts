@@ -84,7 +84,7 @@ function codeOf(text: string, grammar: ".ts" | ".tsx"): string {
       cursor = child.end;
     });
     const rest = code.slice(cursor, node.end).replace(spaceAndTrailingSeparators, "");
-    pieces.push(rest.replace(/;$/, ""));
+    pieces.push(rest.replace(/[,;]$/, ""));
   };
   visit(source);
   return JSON.stringify(pieces);

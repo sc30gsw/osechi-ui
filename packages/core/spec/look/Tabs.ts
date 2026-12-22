@@ -137,7 +137,6 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(defaultTabInPills, "border-bottom-color", tokens.accent, undefined, scheme),
     entry(defaultListInPills, "border-bottom-color", tokens.border, atList, scheme),
     entry(pillBesideLine, "background-color", tokens.segment, undefined, scheme),
-    entry(pillBesideLine, "color", tokens.segmentForeground, undefined, scheme),
     entry(pillBesideLine, "opacity", "0", atIndicator, scheme),
     entry(colouredPillBesideLine, "background-color", testColours.salmon, undefined, scheme),
     entry(colouredPillBesideLine, "color", "black", undefined, scheme),

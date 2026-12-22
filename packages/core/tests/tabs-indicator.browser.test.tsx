@@ -1,4 +1,4 @@
-import { createComponent, render } from "@solidjs/web";
+import { createComponent, type JSX, render } from "@solidjs/web";
 import { createSignal, flush, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -318,6 +318,56 @@ test("the indicator gives way to a selected tab of another variant, and comes ba
     setShown(false);
     flush();
     expect(indicator.hasAttribute("data-self-marked")).toBe(false);
+  } finally {
+    dispose();
+    host.remove();
+  }
+});
+
+test("a tab that reads its value from a Show leaves the page working when it is taken away beside an indicator", async () => {
+  type Item = { value: string };
+  const [item, setItem] = createSignal<Item | undefined>({ value: "one" });
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () =>
+      createComponent(library.Tabs, {
+        defaultValue: "two",
+        get children() {
+          return createComponent(library.Tabs.List, {
+            "aria-label": "shown",
+            get children() {
+              return [
+                Show<Item, (given: () => Item) => JSX.Element>({
+                  get when() {
+                    return item();
+                  },
+                  children: (given) =>
+                    createComponent(library.Tabs.Tab, {
+                      get value() {
+                        return given().value;
+                      },
+                      children: "One",
+                    }),
+                }),
+                createComponent(library.Tabs.Tab, { value: "two", children: "Two" }),
+                createComponent(library.Tabs.Indicator, {}),
+              ];
+            },
+          });
+        },
+      }),
+    host,
+  );
+  try {
+    const names = () => [...host.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent);
+    await expect.poll(names).toEqual(["One", "Two"]);
+    setItem(undefined);
+    flush();
+    expect(names()).toEqual(["Two"]);
+    setItem({ value: "again" });
+    flush();
+    expect(names()).toEqual(["One", "Two"]);
   } finally {
     dispose();
     host.remove();

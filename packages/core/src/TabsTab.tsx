@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, onSettled, Show } from "solid-js";
+import { children, createMemo, onSettled, Show } from "solid-js";
 import type { OsechiColor } from "#/src/colors.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
 import { notBlank, partId } from "#/src/headless.ts";
@@ -203,7 +203,8 @@ export function TabsTab(rawProps: TabsTabProps) {
   const ownVariant = () => look().variant !== tabs.look().variant;
   const selected = () => tabs.selected() === value();
   const indicated = () => tabs.indicated() && !ownVariant();
-  onSettled(() => tabs.reportSelfMarked(() => selected() && ownVariant()));
+  const selfMarked = createMemo(() => selected() && ownVariant());
+  onSettled(() => tabs.reportSelfMarked(selfMarked));
   let pressLandedInside = false;
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {

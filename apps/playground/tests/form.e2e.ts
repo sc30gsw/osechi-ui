@@ -186,7 +186,7 @@ describe("the Form section in a freshly hydrated page", () => {
     await caption(
       browser,
       "@osechi/form",
-      "Validation: after. Four rules spoke and focus is on the first field.",
+      "Validation: after. Three rules spoke and focus is on the first field.",
     );
     await rules.type("Password", "secret");
     await rules.type("Password again", "secret");

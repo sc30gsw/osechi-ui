@@ -363,3 +363,35 @@ test(
     expect(parseThemeColor({ color: "ocean.0", theme }).value).toBe(brand[9]);
   },
 );
+
+test(
+  "the colour functions read a function's name in any case, as the browser does",
+  { tags: ["rule:colour-functions-reference"] },
+  () => {
+    expect(toRgba("RGB(255, 0, 0)")).toStrictEqual(toRgba("rgb(255, 0, 0)"));
+    expect(toRgba("HSLA(30.5, 100%, 50%, 0.5)")).toStrictEqual(
+      toRgba("hsla(30.5, 100%, 50%, 0.5)"),
+    );
+    expect(rgba("OKLCH(0.5 0.1 20)", 0.3)).toBe("OKLCH(0.5 0.1 20 / 0.3)");
+    expect(luminance("OKLCH(0.5 0.1 20)")).toBe(0.5);
+    expect(darken("VAR(--x)", 0.2)).toBe("color-mix(in srgb, VAR(--x), black 20%)");
+    expect(isLightColor("VAR(--x)")).toBe(false);
+  },
+);
+
+test(
+  "rgba writes the alpha of an oklch() colour at its end, whatever functions the colour holds",
+  { tags: ["rule:colour-functions-reference"] },
+  () => {
+    expect(rgba("oklch(var(--l) 0.1 20)", 0.5)).toBe("oklch(var(--l) 0.1 20 / 0.5)");
+    expect(rgba("oklch(calc(1 / 2) 0.1 20)", 0.5)).toBe("oklch(calc(1 / 2) 0.1 20 / 0.5)");
+    expect(rgba("oklch(from var(--x) l c h / alpha)", 0.5)).toBe(
+      "oklch(from var(--x) l c h / 0.5)",
+    );
+    expect(rgba("oklch(0.5 0.1 20 / var(--a))", 0.5)).toBe("oklch(0.5 0.1 20 / 0.5)");
+    expect(rgba("oklch(0.5 0.1 20 / none)", 0.5)).toBe("oklch(0.5 0.1 20 / 0.5)");
+    expect(rgba("oklch(0.5 0.1 20 / calc(var(--a) * (1 - 0.2)))", 0.5)).toBe(
+      "oklch(0.5 0.1 20 / 0.5)",
+    );
+  },
+);

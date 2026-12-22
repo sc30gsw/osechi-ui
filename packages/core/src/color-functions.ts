@@ -40,6 +40,9 @@ const hslCommas =
   /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(?:deg)?\s*,\s*((?:\d*\.)?\d+%)\s*,\s*((?:\d*\.)?\d+%)\s*(?:,\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
 const hslSpaces =
   /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(?:deg)?\s+((?:\d*\.)?\d+%)\s+((?:\d*\.)?\d+%)\s*(?:\/\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
+const hslFunction = /^hsla?\(/i;
+const varFunction = /^var\(/i;
+const oklchFunction = /^oklch\(/i;
 const defaultPrimaryShade = 6;
 
 function hexToRgba(color: string): OsechiRgba {
@@ -122,37 +125,45 @@ function hslToRgba(color: string): OsechiRgba | undefined {
 }
 
 /**
- * Reads, with the spaces around it trimmed, a hex colour of 3, 4, 6 or 8 digits, an `rgb()` or `rgba()` colour with commas or spaces and a slash before the alpha, and an `hsl()` or `hsla()` colour with commas or with spaces and a slash, whose saturation and lightness are held between 0% and 100% before it is converted. Channels are held between 0 and 255, an `hsl()` colour's rounded to whole numbers, and the alpha between 0 and 1. Anything else, an `rgb()` with a missing channel included, reads as opaque black.
+ * Reads, with the spaces around it trimmed and a function's name in any case, a hex colour of 3, 4, 6 or 8 digits, an `rgb()` or `rgba()` colour with commas or spaces and a slash before the alpha, and an `hsl()` or `hsla()` colour with commas or with spaces and a slash, whose saturation and lightness are held between 0% and 100% before it is converted. Channels are held between 0 and 255, an `hsl()` colour's rounded to whole numbers, and the alpha between 0 and 1. Anything else, an `rgb()` with a missing channel included, reads as opaque black.
  * @public
  */
 export function toRgba(color: string): OsechiRgba {
   const read = readRgba(color) ?? black;
-  if (!color.trim().startsWith("hsl")) return read;
+  if (!hslFunction.test(color.trim())) return read;
   return { r: Math.round(read.r), g: Math.round(read.g), b: Math.round(read.b), a: read.a };
 }
 
 function readRgba(color: string): OsechiRgba | undefined {
   const trimmed = color.trim();
   if (hexColor.test(trimmed)) return hexToRgba(trimmed);
-  if (trimmed.startsWith("rgb")) return rgbToRgba(trimmed);
-  if (trimmed.startsWith("hsl")) return hslToRgba(trimmed);
-  return undefined;
+  return hslFunction.test(trimmed) ? hslToRgba(trimmed) : rgbToRgba(trimmed);
+}
+
+function ownSlashOf(colour: string): number {
+  let depth = 0;
+  for (let at = 0; at < colour.length; at += 1) {
+    if (colour[at] === "(") depth += 1;
+    if (colour[at] === ")") depth -= 1;
+    if (colour[at] === "/" && depth === 1) return at;
+  }
+  return -1;
 }
 
 /**
- * The colour with the given opacity from 0 to 1. A `var()` colour mixes with transparent, an `oklch()` colour gets its alpha written, and an opacity outside 0 to 1 or a colour that is no string gives opaque black.
+ * The colour with the given opacity from 0 to 1. A `var()` colour mixes with transparent, an `oklch()` colour gets its alpha written in place of its own, and an opacity outside 0 to 1 or a colour that is no string gives opaque black.
  * @public
  */
 export function rgba(color: string, opacity: number): string {
   if (typeof color !== "string" || opacity > 1 || opacity < 0) return "rgba(0, 0, 0, 1)";
   const written = color.trim();
-  if (written.startsWith("var(")) {
+  if (varFunction.test(written)) {
     return `color-mix(in srgb, ${written}, transparent ${(1 - opacity) * 100}%)`;
   }
-  if (written.startsWith("oklch")) {
-    return written.includes("/")
-      ? written.replace(/\/\s*[\d.]+%?\s*\)/, `/ ${opacity})`)
-      : written.replace(")", ` / ${opacity})`);
+  if (oklchFunction.test(written)) {
+    const slash = ownSlashOf(written);
+    const channels = written.slice(0, slash === -1 ? written.lastIndexOf(")") : slash);
+    return `${channels.trimEnd()} / ${opacity})`;
   }
   const { r, g, b } = toRgba(written);
   return `rgba(${r}, ${g}, ${b}, ${opacity})`;
@@ -167,7 +178,7 @@ export const alpha = rgba;
  */
 export function darken(color: string, amount: number): string {
   const written = color.trim();
-  if (written.startsWith("var(")) {
+  if (varFunction.test(written)) {
     return `color-mix(in srgb, ${written}, black ${amount * 100}%)`;
   }
   const { r, g, b, a } = toRgba(written);
@@ -181,7 +192,7 @@ export function darken(color: string, amount: number): string {
  */
 export function lighten(color: string, amount: number): string {
   const written = color.trim();
-  if (written.startsWith("var(")) {
+  if (varFunction.test(written)) {
     return `color-mix(in srgb, ${written}, white ${amount * 100}%)`;
   }
   const { r, g, b, a } = toRgba(written);
@@ -199,7 +210,7 @@ function linear(channel: number): number {
  */
 export function luminance(color: string): number {
   const written = color.trim();
-  if (written.startsWith("oklch(")) {
+  if (oklchFunction.test(written)) {
     const matches = /^oklch\(\s*([-+]?(?:\d*\.)?\d+)(%?)/i.exec(written);
     if (matches === null) return 0;
     const lightness = Number.parseFloat(matches[1] ?? "0");
@@ -221,7 +232,7 @@ function luminanceOf({ r, g, b }: OsechiRgba): number {
  * @public
  */
 export function isLightColor(color: string, luminanceThreshold = contrastLuminance): boolean {
-  return !color.trim().startsWith("var(") && luminance(color) > luminanceThreshold;
+  return !varFunction.test(color.trim()) && luminance(color) > luminanceThreshold;
 }
 
 /**

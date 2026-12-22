@@ -4,8 +4,8 @@ import type { JSX } from "@solidjs/web";
 import { isRecord, sizeMod } from "#/src/box-mod.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import { loaderVariables } from "#/src/Loader.variables.ts";
-import { defaultLoaders } from "#/src/loader-shapes.tsx";
-import type { LoadersRecord, LoaderType } from "#/src/loader-types.ts";
+import { defaultLoaders, LoaderShape } from "#/src/loader-shapes.tsx";
+import type { BuiltInLoader, LoadersRecord, LoaderType } from "#/src/loader-types.ts";
 import {
   createParts,
   defaultsOf,
@@ -63,8 +63,16 @@ const styles = stylex.create({
       '[data-builtin="dots"]': "ease-in-out",
     },
     display: "inline-flex",
+    fill: {
+      default: null,
+      '[data-builtin="bars"]': "var(--loader-color)",
+      '[data-builtin="dots"]': "var(--loader-color)",
+    },
     flexShrink: 0,
+    height: { default: null, "[data-builtin]": "var(--loader-size)" },
     justifyContent: "center",
+    stroke: { default: null, '[data-builtin="oval"]': "var(--loader-color)" },
+    width: { default: null, "[data-builtin]": "var(--loader-size)" },
   },
 });
 
@@ -89,6 +97,8 @@ const defaults = defaultsOf<LoaderProps>(loaderVariables)({
   type: "oval",
 });
 
+const builtInLoaders: readonly BuiltInLoader[] = ["oval", "bars", "dots"];
+
 function loaderFor(loaders: LoaderProps["loaders"], type: LoaderType) {
   return isRecord(loaders) && Object.hasOwn(loaders, type) ? loaders[type] : undefined;
 }
@@ -101,8 +111,7 @@ export function Loader(rawProps: LoaderProps) {
     loaderFor(props.loaders, props.type) ??
     loaderFor(defaultLoaders, props.type) ??
     defaultLoaders.oval;
-  const builtIn = () =>
-    Object.entries(defaultLoaders).find(([, drawing]) => drawing === loader())?.[0];
+  const builtIn = () => builtInLoaders.find((type) => defaultLoaders[type] === loader());
   const given = (key: string) => givenUnder(props, key) ?? givenUnder(props.attributes?.root, key);
   const isHidden = () => String(given("aria-hidden")) === "true";
   const { root } = createParts(loaderVariables, styles, props, {
@@ -127,11 +136,13 @@ export function Loader(rawProps: LoaderProps) {
       },
     },
   });
-  const Drawing = dynamicComponent(loader);
+  const Custom = dynamicComponent(loader);
   return (
     <span {...root}>
       <Show when={!hasChildren()} fallback={resolved()}>
-        <Drawing />
+        <Show when={builtIn()} fallback={<Custom />}>
+          {(type) => <LoaderShape type={type()} styled={!props.unstyled} size={props.size} />}
+        </Show>
       </Show>
     </span>
   );

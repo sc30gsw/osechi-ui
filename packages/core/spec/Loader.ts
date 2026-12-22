@@ -593,6 +593,44 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Loader.size.percentage",
+      says: "size=\"50%\" draws each built-in loader at half its container's width, with and without the library's styles, and follows the container",
+      about: "prop size",
+      fixture: fixture("Loader", { size: "50%" }),
+      assert: ({ root, update }) => {
+        const box = root.parentElement;
+        if (box === null) throw new Error("the fixture has no container");
+        const { width: before } = box.style;
+        const drawn = (width: number) => {
+          box.style.width = `${width}px`;
+          return computed(drawing(root), "width");
+        };
+        for (const unstyled of [false, true]) {
+          for (const type of ["oval", "bars", "dots"]) {
+            update({ type, unstyled });
+            const label = `${unstyled ? "unstyled" : "styled"} ${type}`;
+            expect(drawn(200), `${label} in 200px`).toBe("100px");
+            expect(drawn(120), `${label} in 120px`).toBe("60px");
+          }
+        }
+        box.style.width = before;
+      },
+      status: "holds",
+    },
+    {
+      id: "Loader.size.width-and-height",
+      says: "w and h resize a built-in loader's drawing with its root",
+      about: "prop size",
+      fixture: fixture("Loader", { w: 64, h: 64 }),
+      assert: ({ root, update }) => {
+        for (const type of ["oval", "bars", "dots"]) {
+          update({ type });
+          expect(drawnAt(root), type).toEqual({ root: "64px 64px", drawing: "64px 64px" });
+        }
+      },
+      status: "holds",
+    },
+    {
       id: "Loader.size.empty",
       says: 'size="" draws the default size',
       about: "prop size",

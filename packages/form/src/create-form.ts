@@ -40,7 +40,6 @@ import {
   type FormFieldValidationResult,
   type FormMembers,
   type FormValidateInput,
-  type FormPathValue,
   type FormRulesResult,
   type FormValidationResult,
   type FormStatus,
@@ -629,8 +628,7 @@ export function createForm<Values extends object, TransformedValues>(
       event?.preventDefault();
       reset();
     },
-    getInputProps: (path, inputOptions) =>
-      getInputProps(path, inputOptions) as InputProps<FormPathValue<Values, typeof path>>,
+    getInputProps: getInputProps as FormReturn["getInputProps"],
     getInputNode: nodes.first,
     key: (path) => `${staged.view().formKey}-${path}`,
     watch: (path, subscriber) => {

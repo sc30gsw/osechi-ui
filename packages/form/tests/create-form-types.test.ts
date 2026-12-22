@@ -4,6 +4,7 @@ import {
   type CreateFormReturn,
   type FormArrayElement,
   type FormValidationResult,
+  type InputProps,
   type TransformedValues,
   createForm,
   isNotEmpty,
@@ -95,4 +96,16 @@ test("createForm types the values a validate function gets, and what validate() 
   expectTypeOf<
     ReturnType<ReturnType<typeof later>["getTransformedValues"]>
   >().toEqualTypeOf<number>();
+});
+
+test("the props of a checkbox carry checked and no value, and those of other inputs a value", () => {
+  type Form = CreateFormReturn<{ on: boolean; name: string }>;
+  const checkbox = (form: Form) => form.getInputProps("on", { type: "checkbox" });
+  const radio = (form: Form) => form.getInputProps("name", { type: "radio", value: "a" });
+  const text = (form: Form) => form.getInputProps("name");
+
+  expectTypeOf<ReturnType<typeof checkbox>["value"]>().toEqualTypeOf<undefined>();
+  expectTypeOf<ReturnType<typeof radio>["value"]>().toEqualTypeOf<string | undefined>();
+  expectTypeOf<ReturnType<typeof text>["value"]>().toEqualTypeOf<string | undefined>();
+  expectTypeOf<ReturnType<typeof checkbox>>().toExtend<InputProps<boolean>>();
 });

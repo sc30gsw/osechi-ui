@@ -158,18 +158,18 @@ export type TouchTrigger = "focus" | "change";
 
 export type GetInputPropsType = "input" | "checkbox" | "radio";
 
-export type GetInputPropsOptions = {
-  type?: GetInputPropsType;
+export type GetInputPropsOptions<Type extends GetInputPropsType = GetInputPropsType> = {
+  type?: Type;
   withError?: boolean;
   withFocus?: boolean;
   [option: string]: unknown;
 };
 
-export type InputProps<Value = unknown> = {
+export type InputProps<Value = unknown, Type extends GetInputPropsType = GetInputPropsType> = {
   onChange: (next: unknown) => void;
   onInput: (next: unknown) => void;
   "data-path": string;
-  value?: Value;
+  value?: [Type] extends ["checkbox"] ? undefined : Value;
   checked?: boolean;
   error?: FormError;
   onFocus?: () => void;
@@ -319,10 +319,10 @@ export type FormMembers<Values, TransformedValues, Async extends boolean> = {
     handleFailure?: SubmitFailureHandler<Values>,
   ) => (event?: Event) => void;
   onReset: (event?: Event) => void;
-  getInputProps: <Field extends LooseKeys<Values>>(
+  getInputProps: <Field extends LooseKeys<Values>, Type extends GetInputPropsType = "input">(
     path: Field,
-    options?: GetInputPropsOptions,
-  ) => InputProps<FormPathValue<Values, Field>>;
+    options?: GetInputPropsOptions<Type>,
+  ) => InputProps<FormPathValue<Values, Field>, Type>;
   getInputNode: (path: LooseKeys<Values>) => HTMLElement | null;
   key: (path: LooseKeys<Values>) => string;
   watch: <Field extends LooseKeys<Values>>(

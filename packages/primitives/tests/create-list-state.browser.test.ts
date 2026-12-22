@@ -67,6 +67,20 @@ test("reorder moves one item, and swap exchanges two", () => {
   expect(after(list, handlers, (h) => h.swap({ from: 0, to: 3 }))).toEqual(["d", "c", "a", "b"]);
 });
 
+test.each([
+  ["from past the end", { from: 9, to: 0 }],
+  ["from below 0", { from: -1, to: 0 }],
+  ["to past the end", { from: 0, to: 3 }],
+  ["to below 0", { from: 0, to: -1 }],
+  ["from no number", { from: Number.NaN, to: 0 }],
+])("reorder and swap change nothing %s, where no item is", (_label, move) => {
+  const { list, handlers, seen } = listOf(["a", "b", "c"]);
+
+  expect(after(list, handlers, (h) => h.reorder(move))).toEqual(["a", "b", "c"]);
+  expect(after(list, handlers, (h) => h.swap(move))).toEqual(["a", "b", "c"]);
+  expect(seen.length).toBe(1);
+});
+
 test("apply, applyWhere and filter run on every item with its index", () => {
   const { list, handlers } = listOf([1, 2, 3, 4]);
 
@@ -162,6 +176,7 @@ type Real = { list: () => number[]; handlers: ListStateHandlers<number>; seen: n
 
 const item = fc.integer({ min: 0, max: 5 });
 const position = fc.nat(6);
+const place = fc.integer({ min: -2, max: 6 });
 
 function edit(
   label: string,
@@ -176,6 +191,10 @@ function edit(
 
 function wrapped(at: number, list: number[]): number {
   return list.length === 0 ? 0 : at % list.length;
+}
+
+function holdsItems(list: number[], ...places: number[]): boolean {
+  return places.every((at) => at >= 0 && at < list.length);
 }
 
 function moved(list: number[], from: number, to: number): number[] {
@@ -240,28 +259,18 @@ const commands = [
       (handlers, staged) => handlers.remove(wrapped(first, staged), wrapped(second, staged)),
     ),
   ),
-  fc.tuple(position, position).map(([from, to]) =>
+  fc.tuple(place, place).map(([from, to]) =>
     edit(
-      `reorder({ from: ${from}, to: ${to} }) wrapped into the list`,
-      (staged) =>
-        staged.length === 0 ? staged : moved(staged, wrapped(from, staged), wrapped(to, staged)),
-      (handlers, staged) => {
-        if (staged.length > 0) {
-          handlers.reorder({ from: wrapped(from, staged), to: wrapped(to, staged) });
-        }
-      },
+      `reorder({ from: ${from}, to: ${to} })`,
+      (staged) => (holdsItems(staged, from, to) ? moved(staged, from, to) : staged),
+      (handlers) => handlers.reorder({ from, to }),
     ),
   ),
-  fc.tuple(position, position).map(([from, to]) =>
+  fc.tuple(place, place).map(([from, to]) =>
     edit(
-      `swap({ from: ${from}, to: ${to} }) wrapped into the list`,
-      (staged) =>
-        staged.length === 0 ? staged : swapped(staged, wrapped(from, staged), wrapped(to, staged)),
-      (handlers, staged) => {
-        if (staged.length > 0) {
-          handlers.swap({ from: wrapped(from, staged), to: wrapped(to, staged) });
-        }
-      },
+      `swap({ from: ${from}, to: ${to} })`,
+      (staged) => (holdsItems(staged, from, to) ? swapped(staged, from, to) : staged),
+      (handlers) => handlers.swap({ from, to }),
     ),
   ),
   fc.tuple(position, item).map(([at, value]) =>

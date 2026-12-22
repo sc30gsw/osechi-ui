@@ -21,8 +21,9 @@ export type ListStateHandlers<T> = {
   ) => void;
   /** Removes the items at these indices, counted in the list before the removal. */
   readonly remove: (...indices: number[]) => void;
-  /** Moves the item at `from` so that it ends at `to`. */
+  /** Moves the item at `from` so that it ends at `to`. Changes nothing when either holds no item. */
   readonly reorder: (move: ListMove) => void;
+  /** Exchanges the items at `from` and `to`. Changes nothing when either holds no item. */
   readonly swap: (move: ListMove) => void;
   readonly setItem: (index: number, item: T) => void;
   /** Replaces the object at `index` with a shallow copy that sets `prop` to `value`. */
@@ -32,10 +33,10 @@ export type ListStateHandlers<T> = {
 
 /**
  * A list with commands that each make a new array. It starts with `initialValue`, which may be an
- * array or a function that returns one, `[]` by default. Indices are not checked: one out of range
- * does what the array method does. Each request decides on the value staged by the requests before
- * it in the same tick; a request that changes nothing writes nothing. A request that leaves every
- * item where it was changes nothing.
+ * array or a function that returns one, `[]` by default. Only `reorder` and `swap` check their
+ * indices; in the other commands one out of range does what the array method does. Each request
+ * decides on the value staged by the requests before it in the same tick; a request that changes
+ * nothing writes nothing. A request that leaves every item where it was changes nothing.
  *
  * ```ts
  * const [todos, { append, remove, setItemProp }] = createListState<Todo>([]);
@@ -52,6 +53,13 @@ export function createListState<T>(
     request((staged) => {
       const copy = [...staged];
       change(copy, staged);
+      return copy;
+    });
+  const move = (places: ListMove, change: (copy: T[], places: ListMove) => void) =>
+    request((staged) => {
+      const copy = [...staged];
+      if (!(places.from in copy && places.to in copy)) return staged;
+      change(copy, places);
       return copy;
     });
   return [
@@ -77,14 +85,13 @@ export function createListState<T>(
         ),
       remove: (...indices) =>
         request((staged) => staged.filter((_item, index) => !indices.includes(index))),
-      reorder: (move) =>
-        edit((copy) => {
-          copy.splice(move.to, 0, ...copy.splice(move.from, 1));
+      reorder: (places) =>
+        move(places, (copy, { from, to }) => {
+          copy.splice(to, 0, ...copy.splice(from, 1));
         }),
-      swap: (move) =>
-        edit((copy, staged) => {
-          copy[move.from] = staged[move.to];
-          copy[move.to] = staged[move.from];
+      swap: (places) =>
+        move(places, (copy, { from, to }) => {
+          [copy[from], copy[to]] = [copy[to], copy[from]];
         }),
       setItem: (index, item) =>
         edit((copy) => {

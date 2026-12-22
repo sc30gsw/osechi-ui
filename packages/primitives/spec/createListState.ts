@@ -212,16 +212,23 @@ export const createListStateSpec: PrimitiveSpec = {
     {
       id: "createListState.move.outside-the-list",
       says: "reorder and swap change nothing when they name an index that holds no item",
-      status: { until: "createListState 1", fails: "after a swap from outside the list" },
+      status: "holds",
       env: "browser",
       check: ({ library, mount, flush }) => {
         const [list, handlers] = mount(() => library.createListState(["a", "b", "c"]));
-        handlers.reorder({ from: 9, to: 0 });
-        flush();
-        expect(list()).toEqual(["a", "b", "c"]);
-        handlers.swap({ from: 9, to: 0 });
-        flush();
-        expect(list(), "after a swap from outside the list").toEqual(["a", "b", "c"]);
+        const moves = [
+          { from: 9, to: 0 },
+          { from: -1, to: 0 },
+          { from: 0, to: 3 },
+          { from: 0, to: -1 },
+        ];
+        for (const move of moves) {
+          for (const command of [handlers.reorder, handlers.swap]) {
+            command(move);
+            flush();
+            expect(list()).toEqual(["a", "b", "c"]);
+          }
+        }
       },
     },
     {

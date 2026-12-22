@@ -6,6 +6,7 @@ export const formalModels = {
   modalStack: "formal/modal-stack/ModalStack.tla",
   transitionStop: "formal/transition-stop/TransitionStop.tla",
   validationTiming: "formal/validation-timing/ValidationTiming.tla",
+  validationMoves: "formal/validation-moves/ValidationMoves.tla",
   seam: "formal/seam/Seam.tla",
   colorScheme: "formal/color-scheme/ColorScheme.tla",
   nestedScheme: "formal/color-scheme/NestedScheme.tla",

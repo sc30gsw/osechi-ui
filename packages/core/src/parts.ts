@@ -280,7 +280,7 @@ export function createParts(
       : variablesResolver(of, options.variables, props, options.queries, options.report),
   ].filter(isResolver);
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
-  const resolvers = [...own, stylePropResolver(rest)];
+  const resolvers = [...own, stylePropResolver(rest, theme)];
   const wraps = options?.wraps;
   const rootIsGivenAFunction = () => typeof componentOf(props) === "function";
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();

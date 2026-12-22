@@ -37,6 +37,9 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     create: (raw) => primitives.createMediaQuery(() => `(min-width: ${Math.round(raw())}px)`),
     live: true,
   }),
+  createReducedMotion: () => ({
+    create: () => primitives.createReducedMotion(),
+  }),
   createScrollDirection: () => ({ create: () => primitives.createScrollDirection() }),
   createTextSelection: () => ({ create: () => primitives.createTextSelection() }),
   createViewportSize: () => ({
@@ -58,6 +61,7 @@ const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createDocumentVisibility: () => replaced(document, "visibilityState", undefined),
   createHeadroom: () => replaced(window, "scrollY", undefined),
   createMediaQuery: () => replaced(window, "matchMedia", undefined),
+  createReducedMotion: () => replaced(window, "matchMedia", undefined),
   createScrollDirection: () => replaced(window, "scrollY", undefined),
   createTextSelection: () => replaced(document, "getSelection", undefined),
   createViewportSize: () => {

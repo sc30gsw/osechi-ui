@@ -5,7 +5,7 @@ import {
   serverPrimitives,
   startCase,
 } from "#/fixtures/server-cases.ts";
-import { library } from "#/tests/built-library.ts";
+import { primitivesLibrary } from "#/tests/built-library.ts";
 import {
   browserResourcesReadDuring,
   plainValuesIn,
@@ -23,7 +23,7 @@ function renderOnTheServer(name: Primitive) {
   };
   const touched = browserResourcesReadDuring(() => {
     renderedOnTheServer(() => {
-      const started = startCase(name, library);
+      const started = startCase(name, primitivesLibrary);
       rendered.returned = started.returned;
       rendered.value = started.value?.read();
       rendered.expected = started.value?.expected;
@@ -39,7 +39,7 @@ test(
   "the build exports exactly the primitives the server cases cover",
   { tags: ["rule:primitive-server-render-case"] },
   () => {
-    const built = Object.entries(library)
+    const built = Object.entries(primitivesLibrary)
       .filter(([name, value]) => name.startsWith(primitivePrefix) && typeof value === "function")
       .map(([name]) => name)
       .sort();

@@ -82,7 +82,7 @@ export const createFocusTrapSpec: PrimitiveSpec = {
     {
       id: "createFocusTrap.initial.autofocus-container",
       says: "focuses the trap container itself when it is focusable and marked data-autofocus",
-      status: { until: "createFocusTrap 1", fails: "expected 'child' to be 'marked-trap'" },
+      status: "holds",
       env: "browser",
       check: async ({ library, mount, flush }) => {
         const container = appendHtml(

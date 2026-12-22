@@ -6,8 +6,8 @@ export function isInRange(bounds: Bounds, error?: FormError): (value: unknown) =
   return (value) =>
     typeof value === "number" &&
     Number.isFinite(value) &&
-    value >= (bounds.min ?? -Infinity) &&
-    value <= (bounds.max ?? Infinity)
+    !(value < (bounds.min ?? -Infinity)) &&
+    !(value > (bounds.max ?? Infinity))
       ? null
       : failureOf(error);
 }

@@ -1,7 +1,7 @@
 import type { Accessor } from "solid-js";
 import { accessUntracked } from "#/src/internal-access.ts";
 import { createValue } from "#/src/internal-value.ts";
-import type { MaybeAccessor } from "#/src/types.ts";
+import type { MaybeAccessor, ReadAtReset } from "#/src/types.ts";
 
 /** Each option is read when a handler runs. */
 export type CounterOptions = {
@@ -23,18 +23,18 @@ export type CounterHandlers = {
 /**
  * A number kept between `min` and `max`. It starts at `initialValue`, clamped.
  * `increment` and `decrement` move it by `step`, `set` writes a value, and `reset` goes to
- * `initialValue`, read again, each clamped to the bounds as they are when the handler runs. An
- * `initialValue` that changes moves the count only at the next `reset`, and a count that is
- * already out of new bounds stays until the next handler. Each request decides on
- * the value staged by the requests before it in the same tick; a request that changes nothing
- * writes nothing.
+ * the initial value, read again. Each clamps to the bounds, and a handler reads the bounds, `step`
+ * and the initial value as of the last flush. An `initialValue` that changes moves the count only at
+ * the next `reset`, and a count that is already out of new bounds stays until the next handler.
+ * Each request decides on the value staged by the requests before it in the same tick; a request
+ * that changes nothing writes nothing.
  *
  * ```ts
  * const [count, { increment, decrement, set, reset }] = createCounter(0, { min: 0, max: () => props.max });
  * ```
  */
 export function createCounter(
-  initialValue: MaybeAccessor<number> = 0,
+  initialValue: ReadAtReset<number> = 0,
   options?: CounterOptions,
 ): [count: Accessor<number>, handlers: CounterHandlers] {
   const clamped = (value: number) =>

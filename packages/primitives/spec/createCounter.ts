@@ -91,7 +91,7 @@ export const createCounterSpec: PrimitiveSpec = {
     },
     {
       id: "createCounter.reset.latest-initial-value",
-      says: "reset returns to the initialValue that its accessor gives when reset runs",
+      says: "reset returns to the initial value as of the last flush",
       status: "holds",
       env: "browser",
       check: ({ library, mount, flush, createSignal }) => {

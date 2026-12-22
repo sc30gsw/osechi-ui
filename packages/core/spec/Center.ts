@@ -191,7 +191,7 @@ export const centerSpec: FunctionSpec<typeof reference> = {
     }),
     {
       id: "Center.layout.centres",
-      says: "the root centres its children on both axes with display flex, and writes no data-inline",
+      says: 'the root centres its children on both axes with display flex and no data-inline, and becomes an inline-flex with data-inline="true" when inline turns on after mount',
       about: "prop inline",
       fixture: fixture("Center", {}, content),
       assert: ({ root, update }) => {
@@ -200,6 +200,9 @@ export const centerSpec: FunctionSpec<typeof reference> = {
         update({ inline: false });
         expect(centring(root), "inline={false}").toEqual(["flex", "center", "center"]);
         expect(root.hasAttribute("data-inline"), "data-inline for false").toBe(false);
+        update({ inline: true });
+        expect(centring(root), "inline={true}").toEqual(["inline-flex", "center", "center"]);
+        expect(root.getAttribute("data-inline"), "data-inline for true").toBe("true");
       },
       status: "holds",
     },
@@ -217,11 +220,10 @@ export const centerSpec: FunctionSpec<typeof reference> = {
     {
       id: "Center.layout.unstyled",
       says: "unstyled drops the centring, the root then flowing as a plain block, and keeps its stable class and data-inline",
-      about: "prop inline",
+      about: "every part",
       fixture: fixture("Center", { unstyled: true, inline: true }, content),
       assert: ({ root, classOf }) => {
-        expect(computed(root, "display"), "display").toBe("block");
-        expect(computed(root, "align-items"), "align-items").toBe("normal");
+        expect(centring(root), "unstyled").toEqual(["block", "normal", "normal"]);
         expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
         expect(root.getAttribute("data-inline"), "data-inline").toBe("true");
       },
@@ -463,6 +465,16 @@ export const centerSpec: FunctionSpec<typeof reference> = {
       assert: ({ root }) => {
         expect(root.hasAttribute("data-test"), "data-test").toBe(true);
         expect(root.getAttribute("data-inline"), "data-inline").toBe("true");
+      },
+      status: "holds",
+    },
+    {
+      id: "Center.mod.over-inline",
+      says: "mod given a value for inline writes it over the data-inline Center writes for its own inline",
+      about: "prop mod",
+      fixture: fixture("Center", { inline: true, mod: { inline: "from-the-mod" } }, content),
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-inline"), "data-inline").toBe("from-the-mod");
       },
       status: "holds",
     },

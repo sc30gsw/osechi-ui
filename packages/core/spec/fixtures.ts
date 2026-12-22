@@ -189,7 +189,7 @@ export function looks(
   };
 }
 
-export function computed(element: HTMLElement, property: string): string {
+export function computed(element: Element, property: string): string {
   return getComputedStyle(element).getPropertyValue(property).trim();
 }
 

@@ -2,7 +2,7 @@ import { createMemo, createRenderEffect, createRoot, createSignal } from "solid-
 import { expect, test } from "vite-plus/test";
 import { createHeldElements } from "#/src/internal-held-elements.ts";
 import { flush, mount } from "#/tests/support/browser-harness.ts";
-import { box } from "#/tests/support/dom.ts";
+import { box, engineWait } from "#/tests/support/dom.ts";
 
 test("the element of the latest call that still holds is last", () => {
   const [a, b] = [box("a"), box("b")];
@@ -43,21 +43,16 @@ test("a computation that runs again and waits for an answer keeps what it still 
     );
     return end;
   });
-  const land = async (which: "x" | "y") => {
-    answers[which].resolve(which);
-    await new Promise((resolve) => setTimeout(resolve));
-    flush();
-  };
   const held = () => elements().map((element) => element.textContent);
 
   flush();
-  await land("x");
-  expect(held()).toEqual(["x"]);
+  answers.x.resolve("x");
+  await expect.poll(held, engineWait).toEqual(["x"]);
   setName("y");
   flush();
   expect(held()).toEqual(["x"]);
-  await land("y");
-  expect(held()).toEqual(["y"]);
+  answers.y.resolve("y");
+  await expect.poll(held, engineWait).toEqual(["y"]);
   dispose();
   flush();
   expect(held()).toEqual([]);

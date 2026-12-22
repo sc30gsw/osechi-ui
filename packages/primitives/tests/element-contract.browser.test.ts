@@ -1,3 +1,4 @@
+import { ref as put } from "@solidjs/web";
 import { type Accessor, createRoot, createSignal } from "solid-js";
 import { describe, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -272,18 +273,20 @@ describe.each(Object.keys(contracts) as ElementPrimitive[])("%s", (name) => {
 
   test(
     contract.staysOnEach
-      ? "the attachment is added to each element the ref receives, and stays on the ones before"
+      ? "the attachment is added to each element a branch gives the ref, and stays on the ones before"
       : "the attachment moves to each element the ref receives, and right after a move no value describes the old element",
     { tags: ["rule:element-primitive-returns-value"] },
     async () => {
       const { ref, actsOn, read } = mounted();
       const first = element("first");
       const second = element("second");
+      const branchGives = (given: HTMLElement) =>
+        createRoot(() => put(() => () => ref(given), given));
 
-      ref(first);
+      branchGives(first);
       flush();
       const onFirst = await actsOn(first);
-      ref(second);
+      branchGives(second);
       flush();
       const afterTheMove = read?.();
       expect([onFirst, await actsOn(first), await actsOn(second)]).toEqual([

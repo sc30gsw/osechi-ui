@@ -16,7 +16,7 @@ import { expect, expectTypeOf, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createEventListener, type ListenerOptions } from "#/src/index.ts";
 import { flush, mount, mountOn } from "#/tests/support/browser-harness.ts";
-import { attached, button } from "#/tests/support/dom.ts";
+import { attached, button, engineWait } from "#/tests/support/dom.ts";
 
 const ping = "osechi-ping";
 
@@ -430,26 +430,20 @@ test("a branch that Loading retries has the listener on what it shows in the end
       ),
     );
   });
-  const settle = async (which: string) => {
-    answers.get(which)?.resolve(which);
-    await answers.get(which)?.promise;
-    await new Promise((resolve) => setTimeout(resolve));
-    flush();
-  };
   const hearFromAll = () => {
     heard.length = 0;
     for (const element of [...tried, kept]) element.dispatchEvent(new Event(ping));
     return heard.map((element) => (element === kept ? "kept" : element.textContent));
   };
 
-  await settle("x");
-  expect(hearFromAll()).toEqual(["x", "kept"]);
+  answers.get("x")?.resolve("x");
+  await expect.poll(hearFromAll, engineWait).toEqual(["x", "kept"]);
   setName("y");
   flush();
   expect(host.textContent).toBe("x");
   expect(hearFromAll()).toEqual(expect.arrayContaining(["x", "kept"]));
-  await settle("y");
-  expect(hearFromAll()).toEqual(["y", "kept"]);
+  answers.get("y")?.resolve("y");
+  await expect.poll(hearFromAll, engineWait).toEqual(["y", "kept"]);
   setShown(false);
   flush();
   expect(hearFromAll()).toEqual([]);

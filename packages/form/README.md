@@ -47,6 +47,8 @@ A list command also moves a validation in flight with its rows, so each error la
 
 `isDirty` compares a class instance by what its `valueOf` returns, then, for one with no property of its own, by its `toString`, so an edited `URL` makes the form dirty, and else by its own properties. A `Temporal` value, whose `valueOf` throws, is compared by its string; the reference throws on it.
 
+`TransformedValues<typeof form>` is the type of what `handleSubmit` gets, for a submit function written apart from the form.
+
 To check the values as a whole, pass a function as `validate`. `setInitialValues` changes only the initial values and keeps the dirty state; to take the current values as the new start and clear the dirty state, call `resetDirty()`.
 
 ## Validation timing and submit

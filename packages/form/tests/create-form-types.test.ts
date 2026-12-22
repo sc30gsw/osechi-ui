@@ -2,6 +2,8 @@ import { expectTypeOf, test } from "vite-plus/test";
 import {
   type CreateFormInput,
   type CreateFormReturn,
+  type FormArrayElement,
+  type TransformedValues,
   createForm,
   isNotEmpty,
 } from "#/src/index.ts";
@@ -41,4 +43,28 @@ test("createForm refuses transformed values with no transformValues", () => {
 
   expectTypeOf<{ initialValues: Values }>().not.toExtend<Options>();
   expectTypeOf<{ initialValues: Values; transformValues: () => number }>().toExtend<Options>();
+});
+
+test("TransformedValues gives the type of what handleSubmit gets", () => {
+  const transformed = () => createForm({ initialValues: { a: "" }, transformValues: () => 1 });
+  const plain = () => createForm({ initialValues: { a: "" } });
+
+  expectTypeOf<TransformedValues<ReturnType<typeof transformed>>>().toEqualTypeOf<number>();
+  expectTypeOf<TransformedValues<ReturnType<typeof plain>>>().toEqualTypeOf<Values>();
+});
+
+test("insertListItem and replaceListItem take the item type of the list a path names", () => {
+  type Lists = {
+    users: { name: string; age: number }[];
+    groups: { members: { id: number }[] }[];
+    tags: string[];
+  };
+  type Form = CreateFormReturn<Lists>;
+
+  expectTypeOf<FormArrayElement<Lists, "users">>().toEqualTypeOf<{ name: string; age: number }>();
+  expectTypeOf<FormArrayElement<Lists, "groups.0.members">>().toEqualTypeOf<{ id: number }>();
+  expectTypeOf<FormArrayElement<Lists, "tags">>().toEqualTypeOf<string>();
+  expectTypeOf<Form["insertListItem"]>().toBeCallableWith("users", { name: "a", age: 1 }, 0);
+  expectTypeOf<Form["insertListItem"]>().toBeCallableWith("groups.0.members", { id: 1 });
+  expectTypeOf<Form["replaceListItem"]>().toBeCallableWith("tags", 0, "a");
 });

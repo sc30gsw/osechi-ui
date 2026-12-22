@@ -258,6 +258,10 @@ export type CreateFormReturn<
   Rules = SyncFormRulesRecord<Values>,
 > = FormMembers<Values, TransformedValues, HasAsyncRules<Rules>>;
 
+export type TransformedValues<Form extends { getTransformedValues: () => unknown }> = ReturnType<
+  Form["getTransformedValues"]
+>;
+
 export type FormMembers<Values, TransformedValues, Async extends boolean> = {
   readonly values: Values;
   readonly errors: FormErrors;

@@ -63,6 +63,7 @@ export {
   type SubmitPreventDefault,
   type SyncFormRulesRecord,
   type TouchTrigger,
+  type TransformedValues,
   type UrlOptions,
   type ValidateInputOn,
   type ValuesUpdate,

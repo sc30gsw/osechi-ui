@@ -80,15 +80,9 @@ export function isPassedToAComponentRoot(key: PropertyKey): boolean {
 
 export const stylesApiPropKeys = Object.keys(passedToAComponentRoot).filter(isStylesApiPropKey);
 
-export const handledKeys = [
-  "class",
-  "style",
-  "component",
-  "renderRoot",
-  "wrappedTheme",
-  ...stylesApiPropKeys,
-  ...stylePropKeys,
-] as const;
+export const stylingKeys = ["class", "style", ...stylesApiPropKeys, ...stylePropKeys] as const;
+
+export const handledKeys = ["component", "renderRoot", "wrappedTheme", ...stylingKeys] as const;
 
 export type HandledKey = (typeof handledKeys)[number];
 

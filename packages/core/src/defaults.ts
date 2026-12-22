@@ -89,10 +89,10 @@ type DefaultsFor<P, D> = {
       : never;
 };
 
-export type Family = {
-  readonly components: readonly string[];
+export type Family = readonly {
+  readonly component: string;
   readonly props: readonly string[];
-};
+}[];
 
 type DefaultsGiven = {
   readonly component: string | undefined;
@@ -100,10 +100,7 @@ type DefaultsGiven = {
   readonly values: Readonly<Record<string, unknown>>;
 };
 
-export function defaultsOf<P extends object>(
-  component?: string | Variables,
-  family: Family = { components: [], props: [] },
-) {
+export function defaultsOf<P extends object>(component?: string | Variables, family: Family = []) {
   return <const D extends object>(values: D & DefaultsFor<P, D>): Defaults<P, D> => {
     const given: DefaultsGiven = {
       component: typeof component === "object" ? component.component : component,
@@ -158,9 +155,14 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   if (component === undefined) return own as WithDefaults<P, D>;
   const theme = useTheme();
   const entryOf = (name: string) => themeEntryOf(theme(), name).defaultProps;
-  const familyEntryOf = (name: string) =>
-    Object.fromEntries(Object.entries(entryOf(name)).filter(([key]) => family.props.includes(key)));
-  const entries = () => [entryOf(component), ...family.components.map(familyEntryOf)];
+  const familyEntryOf = (member: Family[number]) =>
+    Object.fromEntries(
+      Object.entries(entryOf(member.component)).filter(([key]) => member.props.includes(key)),
+    );
+  const entries = () => [
+    entryOf(component),
+    ...("wrappedTheme" in props ? [] : family.map(familyEntryOf)),
+  ];
   const themed = () => {
     const given = createProjection(() =>
       Object.fromEntries(

@@ -298,7 +298,7 @@ test("a longhand a consumer's styles give after a shorthand follows that shortha
 });
 
 test.each(["InputBase", "TextInput"] as const)(
-  "a theme's defaultProps for Input or InputWrapper give a %s their size and leave what styles an element off its root, and the Input in it takes its own",
+  "a theme's defaultProps for InputWrapper style the root of a %s once and those for Input style only the Input in it, and both give the field their size",
   (name) => {
     const defaultProps = {
       w: "50%",
@@ -330,19 +330,75 @@ test.each(["InputBase", "TextInput"] as const)(
       size: ["lg"],
     };
 
-    for (const [entry, onTheInput] of [
-      ["Input", styled],
-      ["InputWrapper", onlySize],
+    const sorted = ({ classes, style, ...rest }: ReturnType<typeof stylingOn>) => ({
+      ...rest,
+      classes: classes.toSorted(),
+      style: style.toSorted(),
+    });
+
+    for (const [entry, onTheRoot, onTheInput] of [
+      ["Input", onlySize, styled],
+      ["InputWrapper", styled, onlySize],
     ] as const) {
       const html = under([themeOf(entry, { defaultProps })], () =>
         createComponent(library[name], { label: "Name" }),
       );
-      expect(stylingOn(html, `osechi-${name}-root`), `${entry}, on the root`).toEqual(onlySize);
-      const inner = stylingOn(html, "osechi-Input-root");
-      expect(
-        { ...inner, classes: inner.classes.toSorted(), style: inner.style.toSorted() },
-        `${entry}, on the Input`,
-      ).toEqual(onTheInput);
+      expect(sorted(stylingOn(html, `osechi-${name}-root`)), `${entry}, on the root`).toEqual(
+        onTheRoot,
+      );
+      expect(sorted(stylingOn(html, "osechi-Input-root")), `${entry}, on the Input`).toEqual(
+        onTheInput,
+      );
     }
+  },
+);
+
+test.each(["InputBase", "TextInput"] as const)(
+  "a theme's defaultProps for InputWrapper style the label of a %s, and each prop its own entry gives replaces theirs on the root and on the label",
+  (name) => {
+    const stylingFrom = (from: string, w: string) => ({
+      w,
+      class: `${from}-class`,
+      classes: { root: `${from}-root`, label: `${from}-label` },
+      style: { "--style": from },
+      styles: { label: { "--styles": from } },
+      vars: () => ({ label: { "--vars": from } }),
+      mod: { [from]: true },
+      attributes: { root: { title: from }, label: { title: from } },
+    });
+    const partsUnder = (components: object) => {
+      const html = under([{ components }], () => createComponent(library[name], { label: "Name" }));
+      return ["root", "label"].map((part) => {
+        const element = elementCarrying(html, `osechi-${name}-${part}`);
+        return {
+          classes: classesOf(element)
+            .filter((found) => /^(?:wrapper|own)-/.test(found))
+            .toSorted(),
+          style: declarationsIn(valuesOf(element, "style")[0])
+            .map(([, value]) => value)
+            .filter((value) => ["50%", "wrapper", "own"].includes(value)),
+          mods: ["data-wrapper", "data-own"].filter((mod) => valuesOf(element, mod).length > 0),
+          title: valuesOf(element, "title"),
+        };
+      });
+    };
+    const styledBy = (from: string, width: readonly string[]) => [
+      {
+        classes: [`${from}-class`, `${from}-root`],
+        style: [...width, from],
+        mods: [`data-${from}`],
+        title: [from],
+      },
+      { classes: [`${from}-label`], style: [from, from], mods: [], title: [from] },
+    ];
+    const InputWrapper = { defaultProps: stylingFrom("wrapper", "50%") };
+
+    expect(partsUnder({ InputWrapper }), "InputWrapper alone").toEqual(
+      styledBy("wrapper", ["50%"]),
+    );
+    expect(
+      partsUnder({ InputWrapper, [name]: { defaultProps: stylingFrom("own", "inherit") } }),
+      `InputWrapper under ${name}`,
+    ).toEqual(styledBy("own", []));
   },
 );

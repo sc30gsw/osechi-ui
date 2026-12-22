@@ -27,4 +27,4 @@ Both drives isolate the section with `focusOn` and caption each check with `capt
 
 - The server renders `ltr` and writes no `dir` on `<html>`; the provider reads `<html>` only after hydration, so the drives wait for it.
 - The toggle mirrors the whole page, so a drive that reads another section's layout opens a fresh page rather than following this one.
-- `verify-component-spec` holds the provider's stateless facts, and `packages/core/tests/direction.browser.test.tsx` and `packages/core/tests/direction-mirror.browser.test.tsx` its behaviour and the mirroring of each component in Chromium, Firefox and WebKit; this drive proves them live on the hydrated playground page.
+- `verify-component-spec` holds the provider's contracts, `verify-formal-direction` its behaviour over time, and `packages/core/tests/direction.browser.test.tsx` and `packages/core/tests/direction-mirror.browser.test.tsx` the rest of its behaviour and the mirroring of each component in Chromium, Firefox and WebKit; this drive proves them live on the hydrated playground page.

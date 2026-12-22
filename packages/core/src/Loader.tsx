@@ -51,7 +51,7 @@ export type LoaderProps = ElementProps<
     color?: OsechiColor;
     /** A built-in loader (`"oval"`, `"bars"`, `"dots"`) or a key in `loaders`. A type that names neither draws the oval. */
     type?: LoaderType;
-    /** Loader components keyed by `type`, added to the built-in ones. Each is the root, at its own size. Spread the props it is given on its element: they hold the `class`, the `style` with `--loader-size` and `--loader-color`, the `role` and the name, and what it does not spread is lost. `ref` receives that element, though its type names the `<span>` of a built-in loader. */
+    /** Loader components keyed by `type`, added to the built-in ones. Each is the root, at its own size. Spread the props it is given on its element: they hold the `class`, the `style` with `--loader-size` and `--loader-color`, the `role` and the name, and what it does not spread is lost. Put a class of your own beside `root.class` in an array, `class={[root.class, "mine"]}`: a template string or an object key loses the look, because `root.class` is a nested array. `ref` receives that element, though its type names the `<span>` of a built-in loader. */
     loaders?: LoadersRecord | null;
     /** Replaces the loader with custom content, in a `<div>` as wide as its container. `ref` receives the `<div>`, though its type names a `<span>`. */
     children?: JSX.Element;

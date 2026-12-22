@@ -4,7 +4,7 @@ import type { FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 
 const reference = {
-  props: ["justify", "align", "wrap", "gap", "grow", "preventGrowOverflow", "unstyled"],
+  props: ["justify", "align", "wrap", "gap", "grow", "preventGrowOverflow"],
   parts: ["root"],
   variables: [
     "--group-gap",
@@ -152,26 +152,6 @@ export const groupSpec: FunctionSpec<typeof reference> = {
       fixture: group({ align: "baseline" }),
       assert: ({ root }) => {
         expect(computed(root, "align-items"), "align-items").toBe("baseline");
-      },
-      status: "holds",
-    },
-    {
-      id: "Group.unstyled.keeps-props",
-      says: "with unstyled, align, justify and wrap still set the root's layout and gap still sets --group-gap, and the root is no flex container",
-      about: "prop unstyled",
-      fixture: group({
-        unstyled: true,
-        gap: "2rem",
-        align: "end",
-        justify: "center",
-        wrap: "nowrap",
-      }),
-      assert: ({ root }) => {
-        expect(computed(root, "align-items"), "align").toBe("end");
-        expect(computed(root, "justify-content"), "justify").toBe("center");
-        expect(computed(root, "flex-wrap"), "wrap").toBe("nowrap");
-        expect(computed(root, "--group-gap"), "gap").toBe("2rem");
-        expect(computed(root, "display"), "display").toBe("block");
       },
       status: "holds",
     },

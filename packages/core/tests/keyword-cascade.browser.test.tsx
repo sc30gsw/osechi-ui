@@ -19,14 +19,14 @@ type Case = {
   readonly wide: string;
 };
 
-function flexRenderedAs(component: { readonly name: string }): Case {
+function flexRenderedAs(component: { readonly name: string }, ownGap: string): Case {
   return {
-    what: `a Flex rendered as ${component.name} takes no gap from ${component.name} at its base and its own gap at md`,
+    what: `a Flex rendered as ${component.name} keeps the gap of ${component.name} at its base and takes its own at md`,
     component: "Flex",
     props: { component, gap: { md: "2rem" } },
     parent: "",
     property: "row-gap",
-    narrow: "normal",
+    narrow: ownGap,
     wide: "32px",
   };
 }
@@ -122,10 +122,10 @@ const cases: Case[] = [
     narrow: "5px",
     wide: "32px",
   },
-  flexRenderedAs(library.Group),
-  flexRenderedAs(library.Stack),
-  flexRenderedAs(library.SimpleGrid),
-  flexRenderedAs(library.InputWrapper),
+  flexRenderedAs(library.Group, "16px"),
+  flexRenderedAs(library.Stack, "16px"),
+  flexRenderedAs(library.SimpleGrid, "16px"),
+  flexRenderedAs(library.InputWrapper, "4px"),
   {
     what: "a Space variable keyword at its base gives way to a value at md",
     component: "Space",

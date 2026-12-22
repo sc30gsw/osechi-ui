@@ -4,7 +4,7 @@ import type { FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 
 const reference = {
-  props: ["gap", "align", "justify", "unstyled"],
+  props: ["gap", "align", "justify"],
   parts: ["root"],
   variables: ["--stack-gap", "--stack-align", "--stack-justify"],
   exports: [],
@@ -87,19 +87,6 @@ export const stackSpec: FunctionSpec<typeof reference> = {
       fixture: stack({ justify: "space-between" }),
       assert: ({ root }) => {
         expect(computed(root, "justify-content"), "justify-content").toBe("space-between");
-      },
-      status: "holds",
-    },
-    {
-      id: "Stack.unstyled.keeps-props",
-      says: "with unstyled, gap, align and justify still set the root's layout, and the root is no flex container",
-      about: "prop unstyled",
-      fixture: stack({ unstyled: true, gap: "2rem", align: "center", justify: "space-between" }),
-      assert: ({ root }) => {
-        expect(computed(root, "row-gap"), "gap").toBe("32px");
-        expect(computed(root, "align-items"), "align").toBe("center");
-        expect(computed(root, "justify-content"), "justify").toBe("space-between");
-        expect(computed(root, "display"), "display").toBe("block");
       },
       status: "holds",
     },

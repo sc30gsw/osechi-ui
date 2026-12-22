@@ -69,6 +69,26 @@ export const createIntersectionSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createIntersection.options.undefined-is-absent",
+      says: "keeps its entry when an option left out is given as undefined, and the reverse",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush, engineWait, createSignal }) => {
+        const { near } = scroller();
+        const [options, setOptions] = createSignal<IntersectionObserverInit | undefined>(undefined);
+        const { ref, entry } = mount(() => library.createIntersection(options));
+        ref(near);
+        flush();
+        await expect.poll(() => entry()?.isIntersecting, engineWait).toBe(true);
+        const before = entry();
+        for (const next of [{ root: undefined, threshold: undefined }, {}, undefined]) {
+          setOptions(next);
+          flush();
+          expect(entry()).toBe(before);
+        }
+      },
+    },
+    {
       id: "createIntersection.options.change-resets",
       says: "goes back to null at once when threshold, root or rootMargin changes, then takes the first report made with the new options",
       status: "holds",

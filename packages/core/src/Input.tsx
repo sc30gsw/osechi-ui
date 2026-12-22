@@ -1,8 +1,16 @@
 import * as stylex from "@stylexjs/stylex";
+import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
+import { callHandler } from "#/src/call-handler.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
+  type ControlAttribute,
+  controlTakes,
+  isLabelable,
+} from "#/src/input-control-attributes.ts";
+import {
+  type InputControlChildren,
   inputFieldDefaults,
   inputFieldKeys,
   type InputFieldProps,
@@ -21,10 +29,11 @@ import { InputSuccess } from "#/src/InputSuccess.tsx";
 import { InputWrapper } from "#/src/InputWrapper.tsx";
 import { Loader } from "#/src/Loader.tsx";
 import {
+  componentOf,
   createParts,
   defaultsOf,
-  type ElementProps,
   extend,
+  type PolymorphicProps,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -47,6 +56,16 @@ const styles = stylex.create({
     width: "100%",
   },
   input: {
+    "--input-border-width": {
+      default: "1px",
+      "[data-error]": "2px",
+      ":user-invalid": "2px",
+      '[data-variant="unstyled"]': "0px",
+    },
+    alignContent: {
+      default: "center",
+      "[data-multiline]": "normal",
+    },
     appearance: "none",
     backgroundColor: {
       default: tokens["--osechi-color-body"],
@@ -69,12 +88,7 @@ const styles = stylex.create({
       default: "solid",
       '[data-variant="unstyled"]': "none",
     },
-    borderWidth: {
-      default: "1px",
-      "[data-error]": "2px",
-      ":user-invalid": "2px",
-      '[data-variant="unstyled"]': 0,
-    },
+    borderWidth: "var(--input-border-width)",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     cursor: {
@@ -104,7 +118,11 @@ const styles = stylex.create({
       ":focus-visible": "solid",
     },
     outlineWidth: focusRing.width,
-    paddingBlock: 0,
+    paddingBlock: {
+      default: 0,
+      '[data-multiline]:not([data-variant="unstyled"])':
+        "calc((var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
+    },
     paddingInlineEnd: {
       default: "0.75rem",
       "[data-with-right-section]": "var(--input-right-section-width)",
@@ -119,6 +137,8 @@ const styles = stylex.create({
       default: null,
       ":disabled": "none",
     },
+    resize: "none",
+    textAlign: "start",
     width: "100%",
   },
   section: {
@@ -155,17 +175,23 @@ const styles = stylex.create({
   },
 });
 
-export type InputProps = ElementProps<
-  "input",
+export type InputProps<T extends ValidComponent = "input"> = PolymorphicProps<
+  T,
   typeof styles,
-  InputFieldProps & {
-    error?: boolean;
-    success?: boolean;
-  }
+  InputFieldProps &
+    InputControlChildren<T> & {
+      error?: boolean;
+      success?: boolean;
+    }
 >;
 
-const defaults = defaultsOf<InputProps>(inputVariables)(inputFieldDefaults);
+const defaults = defaultsOf<InputProps>(inputVariables)({
+  ...inputFieldDefaults,
+  component: "input",
+});
 
+export function Input<T extends ValidComponent = "input">(props: InputProps<T>): JSX.Element;
+export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
   const wrapper = useInputWrapper();
@@ -173,6 +199,7 @@ export function Input(rawProps: InputProps) {
     id: () => (typeof props.id === "string" ? props.id : undefined),
     required: () => props.required,
     withAria: () => props.withAria,
+    labelable: () => isLabelable(componentOf(props)),
   });
   const field = () => (claim?.held() ? claim : undefined);
   const carried = wrapper?.field({
@@ -206,13 +233,18 @@ export function Input(rawProps: InputProps) {
     <Value,>(value: () => Value | undefined) =>
     () =>
       props.withAria ? value() : undefined;
+  const takes = (attribute: ControlAttribute) => controlTakes(attribute, componentOf(props));
   const { root, part } = createParts(inputVariables, styles, props, {
     control: "input",
     fallback: {
       "aria-describedby": aria(() => field()?.describedBy()),
+      "aria-disabled": aria(() =>
+        props.disabled && !takes("disabled") ? ("true" as const) : undefined,
+      ),
       "aria-invalid": aria(() => (props.error ? ("true" as const) : undefined)),
       "aria-labelledby": aria(() => field()?.labelledBy()),
-      "aria-required": () => (wiring().ariaRequired ? ("true" as const) : undefined),
+      "aria-required": () =>
+        wiring().ariaRequired && takes("required") ? ("true" as const) : undefined,
     },
     keep: [...inputFieldKeys, "children", "error", "success"],
     variables: {
@@ -242,6 +274,14 @@ export function Input(rawProps: InputProps) {
       },
     ],
   });
+  const handleClick = (event: MouseEvent) => {
+    if (props.disabled) {
+      event.preventDefault();
+      return;
+    }
+    callHandler(props.onClick, event);
+  };
+  const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
     <div {...root} ref={(element) => props.rootRef?.(element)}>
       <Show when={withLeft()}>
@@ -251,12 +291,13 @@ export function Input(rawProps: InputProps) {
           </Show>
         </div>
       </Show>
-      <input
+      <Control
         {...part("input")}
+        onClick={handleClick}
         id={field()?.id() ?? props.id}
-        size={props.inputSize}
-        disabled={props.disabled}
-        required={wiring().required}
+        size={takes("size") ? props.inputSize : undefined}
+        disabled={takes("disabled") ? props.disabled : undefined}
+        required={takes("required") ? wiring().required : undefined}
         data-variant={props.variant}
         data-disabled={props.disabled ? "" : undefined}
         data-error={look() === "error" ? "" : undefined}
@@ -265,7 +306,9 @@ export function Input(rawProps: InputProps) {
         data-with-right-section={withRight() ? "" : undefined}
         data-pointer={props.pointer ? "" : undefined}
         data-multiline={props.multiline ? "" : undefined}
-      />
+      >
+        {componentOf(props) === "input" ? undefined : props.children}
+      </Control>
       <Show when={withRight()}>
         <div {...part("section")} data-position="right">
           <Show when={loaderAt("right")} fallback={rightSection()}>
@@ -294,4 +337,5 @@ Input.classes = {
   bottomSection: stableClass("Input", "bottomSection"),
 };
 Input.extend = extend<InputProps>;
-Input.withProps = withProps(Input);
+const generic: <T extends ValidComponent = "input">(props: InputProps<T>) => JSX.Element = Input;
+Input.withProps = withProps(generic);

@@ -243,12 +243,13 @@ function classNames(value: unknown): string[] {
   return [];
 }
 
-export function elementRoot(tag: "article" | "button") {
+export function elementRoot(tag: "article" | "button" | "select") {
   return ({ class: given, ...props }: Props): HTMLElement => {
     const element = document.createElement(tag);
     element.classList.add(...classNames(given));
     for (const [name, value] of Object.entries(props)) {
       if (typeof value === "string") element.setAttribute(name, value);
+      if (value === true) element.setAttribute(name, "");
     }
     return element;
   };

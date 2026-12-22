@@ -487,6 +487,23 @@ export const groupSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Group.gap.bare-number",
+      says: 'gap="8" and gap="0" are pixels, as gap={8} and gap={0} are, and with grow each child keeps its share of one row',
+      about: "prop gap",
+      fixture: unbuilt("Group", { gap: "8", grow: true, w: 400 }, [
+        fixture("Box", {}, "A label that is wider than its share of the row"),
+        fixture("Box", {}, "A label that is wider than its share of the row"),
+      ]),
+      assert: ({ root, update }) => {
+        expect(gaps(root), 'gap="8"').toEqual(["8px", "8px"]);
+        expect(widths(root), 'shares with gap="8"').toEqual([196, 196]);
+        update({ gap: "0" });
+        expect(gaps(root), 'gap="0"').toEqual(["0px", "0px"]);
+        expect(widths(root), 'shares with gap="0"').toEqual([200, 200]);
+      },
+      status: "holds",
+    },
+    {
       id: "Group.gap.spacing",
       says: "gap given a key of the spacing scale, xs to xl, sets both gaps to the spacing p takes for that key",
       about: "prop gap",

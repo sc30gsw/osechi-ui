@@ -90,7 +90,7 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   createEffect(
     open,
     (opening) => {
-      if (opening) growToContent(panel, "--accordion-panel-height");
+      if (opening) queueMicrotask(() => growToContent(panel, "--accordion-panel-height"));
       if (opening !== announced) announce(opening);
     },
     { defer: true },

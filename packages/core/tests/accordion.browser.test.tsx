@@ -178,6 +178,48 @@ for (const controlled of [false, true]) {
   });
 }
 
+test("a panel mounted on opening grows to the height of an accordion in it whose item is open", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Accordion keepMounted={false} transitionDuration={400}>
+        <Accordion.Item value="outer">
+          <Accordion.Control>Outer</Accordion.Control>
+          <Accordion.Panel>
+            <Accordion defaultValue="inner">
+              <Accordion.Item value="inner">
+                <Accordion.Control>Inner</Accordion.Control>
+                <Accordion.Panel>
+                  <div style={{ height: "200px" }}>Inner panel</div>
+                </Accordion.Panel>
+              </Accordion.Item>
+            </Accordion>
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+    host,
+  );
+  try {
+    const panel = host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+    host.querySelector<HTMLButtonElement>("button")?.click();
+    flush();
+    await expect
+      .poll(() => panel.style.getPropertyValue("--accordion-panel-height"), {
+        interval: 10,
+        timeout: 400,
+      })
+      .toMatch(/^2[0-9]{2}(?:\.\d+)?px$/);
+    await expect
+      .poll(() => panel.getBoundingClientRect().height, { timeout: 5000 })
+      .toBeGreaterThanOrEqual(200);
+  } finally {
+    dispose();
+    host.remove();
+  }
+});
+
 for (const [from, pressFrom] of [
   ["onSettled", (press: () => void) => onSettled(press)],
   [

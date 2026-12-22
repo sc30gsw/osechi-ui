@@ -231,6 +231,16 @@ test.each([
     "--x: \\75 rl(a(b); color: red",
     "--x: \\75 rl(a(b); color: red;display:none",
   ],
+  [
+    "a number before url(, which is a dimension and not a url token",
+    "--x: 1url(a(b); color: red",
+    "--x: 1url(a(b); color: red);display:none",
+  ],
+  [
+    "a NUL before url(, which is a name and not a url token",
+    "--x: \0url(a(b); color: red",
+    "--x: \0url(a(b); color: red);display:none",
+  ],
 ])("a style string is written as given, one declaration after another: %s", (_, given, written) => {
   expect(styleOf([given, { display: "none" }], theme)).toBe(written);
 });
@@ -242,6 +252,16 @@ test.each(["a)", "a]", ")", "]", "url(a b)", "url(a(b))", "url(a\u0001b)", "url(
   },
 );
 
-test.each(["1rem", "url(a.png)", "url(a.png )", 'url("a b")'])("isWritable accepts %j", (value) => {
-  expect(isWritable(value)).toBe(true);
-});
+test.each(["1url([)", "-.5e3url([)", "1url(a(b)"])(
+  "isWritable refuses %j, a dimension before a bracket that nothing closes",
+  (value) => {
+    expect(isWritable(value)).toBe(false);
+  },
+);
+
+test.each(["1rem", "1url(a)", "url(a.png)", "url(a.png )", 'url("a b")'])(
+  "isWritable accepts %j",
+  (value) => {
+    expect(isWritable(value)).toBe(true);
+  },
+);

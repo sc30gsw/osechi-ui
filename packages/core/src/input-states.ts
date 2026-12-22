@@ -1,6 +1,8 @@
-import { rendersSomething } from "#/src/renders-something.ts";
+import { given, rendersSomething } from "#/src/renders-something.ts";
 
-type InputMessage = "error" | "success" | "description";
+type WrapperMessage = "error" | "success";
+
+type InputMessage = WrapperMessage | "description";
 
 type InputWiringProps = {
   readonly required: boolean;
@@ -8,7 +10,8 @@ type InputWiringProps = {
   readonly withAsterisk: boolean | undefined;
   readonly withAria: boolean;
   readonly labelIsDiv: boolean;
-  readonly shown: { readonly [Part in InputMessage | "label"]: boolean };
+  readonly message: WrapperMessage | undefined;
+  readonly shown: { readonly [Part in "label" | "description"]: boolean };
 };
 
 export type InputWiring = {
@@ -28,16 +31,26 @@ type InputLookProps = {
 
 type InputLook = "rest" | "error" | "success";
 
-const describedInOrder: readonly InputMessage[] = ["error", "success", "description"];
+export function wrapperMessage(props: {
+  readonly error: unknown;
+  readonly success: unknown;
+}): WrapperMessage | undefined {
+  if (given(props.error)) return rendersSomething(props.error) ? "error" : undefined;
+  return rendersSomething(props.success) ? "success" : undefined;
+}
 
 export function inputWiring(props: InputWiringProps): InputWiring {
   const asterisk = props.withAsterisk ?? props.marked;
+  const described: readonly InputMessage[] = [
+    ...(props.message === undefined ? [] : [props.message]),
+    ...(props.shown.description ? (["description"] as const) : []),
+  ];
   return {
     asterisk,
-    required: props.withAria && props.required,
+    required: props.required,
     ariaRequired: props.withAria && !props.required && asterisk,
     labelledBy: props.withAria && props.shown.label && props.labelIsDiv,
-    describedBy: props.withAria ? describedInOrder.filter((message) => props.shown[message]) : [],
+    describedBy: props.withAria ? described : [],
   };
 }
 
@@ -75,10 +88,7 @@ export function unheldInputWiring(props: {
     withAsterisk: undefined,
     withAria: props.withAria,
     labelIsDiv: false,
-    shown: { label: false, description: false, error: false, success: false },
+    message: undefined,
+    shown: { label: false, description: false },
   });
-}
-
-export function given(value: unknown): boolean {
-  return value === true || rendersSomething(value);
 }

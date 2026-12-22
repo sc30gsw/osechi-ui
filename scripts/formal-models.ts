@@ -4,6 +4,7 @@ export const formalModels = {
   inputStates: "formal/input-states/InputStates.tla",
   modal: "formal/modal/Modal.tla",
   modalStack: "formal/modal-stack/ModalStack.tla",
+  transition: "formal/transition/Transition.tla",
   transitionStop: "formal/transition-stop/TransitionStop.tla",
   validationTiming: "formal/validation-timing/ValidationTiming.tla",
   validationMoves: "formal/validation-moves/ValidationMoves.tla",

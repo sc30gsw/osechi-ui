@@ -98,15 +98,15 @@ export function Tabs(rawProps: TabsProps) {
   });
   let requests = 0;
   const [indicators, setIndicators] = createSignal(0);
+  const [selfMarkedTabs, setSelfMarkedTabs] = createSignal<readonly (() => boolean)[]>([]);
   const loop = () => props.loop;
   const activateTabWithKeyboard = () => props.activateTabWithKeyboard;
-  const look = () =>
-    lookAttributes({
-      variant: props.variant,
-      orientation: props.orientation,
-      placement: props.placement,
-      inverted: props.inverted,
-    });
+  const look = () => ({
+    variant: props.variant,
+    orientation: props.orientation,
+    placement: props.placement,
+    inverted: props.inverted,
+  });
   const behaviour = createBehaviour(tabs, () => ({
     value: value(),
     onValueChange: (selected, sdk) => {
@@ -135,7 +135,7 @@ export function Tabs(rawProps: TabsProps) {
     createParts(tabsVariables, styles, props, {
       variables: { "tabs-radius": "radius" },
       color: { filled: { color: "--tabs-color", text: "--tabs-text-color" } },
-      mod: look,
+      mod: () => lookAttributes(look()),
       keep: [
         "value",
         "defaultValue",
@@ -169,11 +169,16 @@ export function Tabs(rawProps: TabsProps) {
           keepMountedMode: () => props.keepMountedMode,
           look,
           autoContrast: () => props.autoContrast,
-          carried: carrierOf("Tabs", props, theme, { passesUnstyled: false }),
+          carried: carrierOf("Tabs", props, theme, { passesUnstyled: true }),
           indicated: () => indicators() > 0,
           indicate: () => {
             setIndicators((count) => count + 1);
             return () => setIndicators((count) => count - 1);
+          },
+          selectedTabDrawsOwnMark: () => selfMarkedTabs().some((selfMarked) => selfMarked()),
+          registerSelfMarkedTab: (selfMarked) => {
+            setSelfMarkedTabs((tabs) => [...tabs, selfMarked]);
+            return () => setSelfMarkedTabs((tabs) => tabs.filter((tab) => tab !== selfMarked));
           },
         }}
       >

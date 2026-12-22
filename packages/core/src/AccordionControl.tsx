@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { children, Match, Show, Switch } from "solid-js";
 import { useAccordion, useAccordionItem } from "#/src/accordion-context.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { partId } from "#/src/headless.ts";
 import {
   createParts,
@@ -12,7 +13,6 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -57,13 +57,13 @@ const styles = stylex.create({
       default: 1,
       ":disabled": statuses.disabledOpacity,
     },
-    outlineColor: primaryColors["6"],
-    outlineOffset: `calc(-1 * ${statuses.focusRingWidth})`,
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.inside,
     outlineStyle: {
       default: "none",
       ":focus-visible": "solid",
     },
-    outlineWidth: statuses.focusRingWidth,
+    outlineWidth: focusRing.width,
     paddingBlock: tokens["--osechi-spacing-md"],
     paddingInline: tokens["--osechi-spacing-md"],
     textAlign: "start",

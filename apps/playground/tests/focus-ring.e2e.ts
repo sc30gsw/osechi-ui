@@ -1,0 +1,69 @@
+import { describe } from "@e2e-dev/web";
+import { expect } from "e2e";
+import { accordionSection, accordionValues } from "#/src/sections/accordion-setups.ts";
+import { tabsLooksValues } from "#/src/sections/tabs-looks-setups.ts";
+import { unstyledButtonSectionId } from "#/src/sections/unstyled-button-setups.ts";
+import { caption, focusOn } from "#/tests/support/captions.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
+
+const rings = [
+  { component: "UnstyledButton", part: "root", section: unstyledButtonSectionId, offset: "2px" },
+  { component: "Button", part: "root", section: "button-states", offset: "2px" },
+  { component: "CloseButton", part: "root", section: "close-button", offset: "2px" },
+  { component: "Input", part: "input", section: "input", offset: "0px" },
+  {
+    component: accordionSection,
+    part: "control",
+    section: accordionValues.href.slice(1),
+    offset: "-2px",
+  },
+  { component: "Tabs", part: "tab", section: tabsLooksValues.href.slice(1), offset: "2px" },
+] as const;
+
+const mostStops = 5;
+
+describe("the focus ring", () => {
+  for (const { component, part, section, offset } of rings) {
+    test(`Tab moves focus into ${component} and draws the 2px ring of the primary colour at ${offset}`, async ({
+      browser,
+      hydrated,
+    }) => {
+      await focusOn(browser, section, component);
+      const page = playwrightPage(hydrated);
+      const first = inSection(page, section).locator(`.osechi-${component}-${part}`).first();
+      const isFocused = () => first.evaluate((element) => element === document.activeElement);
+      const ring = () =>
+        first.evaluate((element) => {
+          const probe = document.createElement("i");
+          probe.style.color = "var(--osechi-color-primary-6)";
+          element.parentElement?.append(probe);
+          const primary = getComputedStyle(probe).color;
+          probe.remove();
+          const { outlineStyle, outlineWidth, outlineOffset, outlineColor } =
+            getComputedStyle(element);
+          return { outlineStyle, outlineWidth, outlineOffset, primary: outlineColor === primary };
+        });
+
+      await caption(browser, component, "Before: nothing has focus, and no ring is drawn.");
+      expect((await ring()).outlineStyle).toBe("none");
+
+      for (let stop = 0; stop < mostStops && !(await isFocused()); stop += 1) {
+        await page.keyboard.press("Tab");
+      }
+      expect(await isFocused()).toBe(true);
+      await caption(
+        browser,
+        component,
+        `After: Tab moved focus here. The ring's offset is ${offset}.`,
+      );
+      expect(await ring()).toEqual({
+        outlineStyle: "solid",
+        outlineWidth: "2px",
+        outlineOffset: offset,
+        primary: true,
+      });
+    });
+  }
+});

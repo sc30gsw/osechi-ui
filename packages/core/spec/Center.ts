@@ -1,13 +1,15 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
 import {
-  type FunctionEntry,
-  type FunctionSpec,
-  linkRoot,
-  type Props,
-  type Reference,
-} from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+  elementRoot,
+  breakpointPixels,
+  computed,
+  fixture,
+  hidden,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
+import { type FunctionEntry, type FunctionSpec, linkRoot, type Reference } from "#/spec/format.ts";
+import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
 const reference = {
   props: [
@@ -34,151 +36,11 @@ const content = "Content";
 
 const { salmon, olive } = testColours;
 
-const breakpointPixels = { xs: 576, sm: 768, md: 992, lg: 1200, xl: 1408 } as const;
-
-const hidden = (root: HTMLElement) => getComputedStyle(root).display === "none";
-
 const centring = (root: HTMLElement) => [
   computed(root, "display"),
   computed(root, "align-items"),
   computed(root, "justify-content"),
 ];
-
-function classNames(value: unknown): string[] {
-  if (typeof value === "string") return value.split(/\s+/).filter(Boolean);
-  if (Array.isArray(value)) return value.flatMap(classNames);
-  if (typeof value === "object" && value !== null) {
-    return Object.entries(value).flatMap(([name, on]) => (on === true ? [name] : []));
-  }
-  return [];
-}
-
-function articleRoot({ class: given, ...props }: Props): HTMLElement {
-  const article = document.createElement("article");
-  article.classList.add(...classNames(given));
-  for (const [name, value] of Object.entries(props)) {
-    if (typeof value === "string") article.setAttribute(name, value);
-  }
-  return article;
-}
-
-type StyleProp = readonly [
-  prop: string,
-  value: string | number,
-  property: string,
-  computed: string,
-];
-
-const stylePropGroups: readonly (readonly [area: string, props: readonly StyleProp[]])[] = [
-  [
-    "margins",
-    [
-      ["m", 1, "margin-top", "1px"],
-      ["mx", 2, "margin-left", "2px"],
-      ["my", 3, "margin-bottom", "3px"],
-      ["mt", 4, "margin-top", "4px"],
-      ["mb", 5, "margin-bottom", "5px"],
-      ["ml", 6, "margin-left", "6px"],
-      ["mr", 7, "margin-right", "7px"],
-      ["ms", 8, "margin-left", "8px"],
-      ["me", 9, "margin-right", "9px"],
-      ["mis", 10, "margin-left", "10px"],
-      ["mie", 11, "margin-right", "11px"],
-    ],
-  ],
-  [
-    "paddings",
-    [
-      ["p", 1, "padding-top", "1px"],
-      ["px", 2, "padding-left", "2px"],
-      ["py", 3, "padding-bottom", "3px"],
-      ["pt", 4, "padding-top", "4px"],
-      ["pb", 5, "padding-bottom", "5px"],
-      ["pl", 6, "padding-left", "6px"],
-      ["pr", 7, "padding-right", "7px"],
-      ["ps", 8, "padding-left", "8px"],
-      ["pe", 9, "padding-right", "9px"],
-      ["pis", 10, "padding-left", "10px"],
-      ["pie", 11, "padding-right", "11px"],
-    ],
-  ],
-  [
-    "colors",
-    [
-      ["c", salmon, "color", salmon],
-      ["bg", olive, "background-color", olive],
-      ["opacity", 0.5, "opacity", "0.5"],
-    ],
-  ],
-  [
-    "fonts",
-    [
-      ["ff", "Georgia, serif", "font-family", "Georgia, serif"],
-      ["fz", 13, "font-size", "13px"],
-      ["fw", 700, "font-weight", "700"],
-      ["lts", 3, "letter-spacing", "3px"],
-      ["ta", "right", "text-align", "right"],
-      ["lh", "21px", "line-height", "21px"],
-      ["fs", "italic", "font-style", "italic"],
-      ["tt", "uppercase", "text-transform", "uppercase"],
-      ["td", "underline", "text-decoration-line", "underline"],
-    ],
-  ],
-  [
-    "sizes",
-    [
-      ["w", 11, "width", "11px"],
-      ["miw", 12, "min-width", "12px"],
-      ["maw", 13, "max-width", "13px"],
-      ["h", 14, "height", "14px"],
-      ["mih", 15, "min-height", "15px"],
-      ["mah", 16, "max-height", "16px"],
-    ],
-  ],
-  [
-    "borders-and-background",
-    [
-      ["bd", `2px solid ${salmon}`, "border-left-width", "2px"],
-      ["bdrs", 7, "border-top-left-radius", "7px"],
-      ["bgsz", "10px 20px", "background-size", "10px 20px"],
-      ["bgp", "30px 40px", "background-position", "30px 40px"],
-      ["bgr", "no-repeat", "background-repeat", "no-repeat"],
-      ["bga", "fixed", "background-attachment", "fixed"],
-    ],
-  ],
-  [
-    "position",
-    [
-      ["pos", "relative", "position", "relative"],
-      ["top", 1, "top", "1px"],
-      ["left", 2, "left", "2px"],
-      ["bottom", 3, "bottom", "3px"],
-      ["right", 4, "right", "4px"],
-      ["inset", 5, "right", "5px"],
-      ["display", "block", "display", "block"],
-      ["flex", "1 1 7px", "flex-basis", "7px"],
-    ],
-  ],
-];
-
-function stylePropEntry(area: string, props: readonly StyleProp[]): CenterEntry {
-  return {
-    id: `Center.style-props.${area}`,
-    says: `the style props ${props.map(([prop]) => prop).join(", ")} each set their property on the root, which takes back its value when the prop is taken away`,
-    about: "every part",
-    fixture: fixture("Center", {}, content),
-    assert: ({ root, update }) => {
-      for (const [prop, value, property, expected] of props) {
-        const baseline = computed(root, property);
-        update({ [prop]: value });
-        expect(computed(root, property), prop).toBe(expected);
-        update({ [prop]: undefined });
-        expect(computed(root, property), `${prop} taken away`).toBe(baseline);
-      }
-    },
-    status: "holds",
-  };
-}
 
 export const centerSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -310,7 +172,11 @@ export const centerSpec: FunctionSpec<typeof reference> = {
       id: "Center.component.function",
       says: "component given a function renders what it returns, given the attributes and class Center puts on its root",
       about: "prop component",
-      fixture: unbuilt("Center", { component: articleRoot, "data-given": "given", inline: true }),
+      fixture: unbuilt("Center", {
+        component: elementRoot("article"),
+        "data-given": "given",
+        inline: true,
+      }),
       assert: ({ container, classOf }) => {
         const article = container.querySelector("article");
         expect(article?.getAttribute("data-given"), "a given attribute").toBe("given");
@@ -456,7 +322,7 @@ export const centerSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
-    ...stylePropGroups.map(([area, props]) => stylePropEntry(area, props)),
+    ...stylePropEntries<typeof reference>("Center", fixture("Center", {}, content)),
     {
       id: "Center.mod.string",
       says: 'mod="test" writes data-test on the root beside data-inline',

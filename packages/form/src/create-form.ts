@@ -132,8 +132,9 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * supersedes its `validateField`. The errors `validate()` resolves with and `onSubmit` hands
  * `handleFailure` keep the paths they were judged at. `setValues` and `setFieldValue` move nothing.
  *
- * A validation that a newer one of the same scope (the form, or one path), a reset or the removal of
- * its row supersedes writes nothing and resolves with `superseded: true`. `onSubmit` then calls neither handler.
+ * A validation that a newer one of the same scope (the form, or one path), a reset or the removal
+ * of its row supersedes writes nothing and resolves with `superseded: true`. `onSubmit` then calls
+ * neither handler.
  * `onSubmit` hands `handleSubmit` the transformed values it validated. When validation is
  * asynchronous, it prevents the event's default at once. On success it then resumes the submit
  * with the form's `requestSubmit` and the submit button that was pressed, so the browser checks

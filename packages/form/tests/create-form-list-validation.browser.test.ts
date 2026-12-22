@@ -286,6 +286,33 @@ test(
 );
 
 test(
+  "a rule that removes its own row while it starts resolves superseded and leaves nothing validating",
+  { tags: ["rule:form-list-result-follows-row"] },
+  async () => {
+    const form = mount(() =>
+      createForm({
+        initialValues: { items: [{ id: "a" }] },
+        validate: {
+          items: {
+            id: (): Promise<string> => {
+              form.removeListItem("items", 0);
+              return Promise.resolve("bad");
+            },
+          },
+        },
+      }),
+    );
+
+    const validating = form.validateField("items.0.id");
+
+    await expect(validating).resolves.toMatchObject({ superseded: true });
+    flush();
+    expect({ ...form.errors }).toStrictEqual({});
+    expect(form.validating).toBe(false);
+  },
+);
+
+test(
   "isValidating follows a row that moves while its validation runs",
   { tags: ["rule:form-list-result-follows-row"] },
   async () => {
@@ -298,10 +325,16 @@ test(
     expect(form.isValidating("items.1.id")).toBe(true);
     expect(form.isValidating("items.0.id")).toBe(false);
 
+    form.insertListItem("items", { id: 9 }, 0);
+    flush();
+
+    expect(form.isValidating("items.2.id")).toBe(true);
+    expect(form.isValidating("items.1.id")).toBe(false);
+
     await settle(0);
 
     expect(form.isValidating()).toBe(false);
-    expect({ ...form.errors }).toStrictEqual({ "items.1.id": "bad:0" });
+    expect({ ...form.errors }).toStrictEqual({ "items.2.id": "bad:0" });
   },
 );
 
@@ -377,6 +410,13 @@ test(
     vi.advanceTimersByTime(100);
 
     expect(judged).toStrictEqual(["second", "replaced"]);
+
+    form.setFieldValue("items.0.name", "moved");
+    form.insertListItem("items", { name: "new" }, 0);
+    form.reorderListItem("items", { from: 1, to: 0 });
+    vi.advanceTimersByTime(100);
+
+    expect(judged).toStrictEqual(["second", "replaced", "moved"]);
     vi.useRealTimers();
   },
 );

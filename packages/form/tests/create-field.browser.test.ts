@@ -108,6 +108,29 @@ describe("error", () => {
     expect(field.error).toBeNull();
   });
 
+  test("a rule that changes or resets its own field while it starts still resolves with an error", async () => {
+    const trimmed = mountField({
+      initialValue: "  ",
+      validateOnChange: true,
+      validate: async (value: string) => {
+        if (value !== value.trim()) trimmed.setValue(value.trim());
+        return value.trim() === "" ? "Required" : null;
+      },
+    });
+
+    await expect(trimmed.validate()).resolves.toBe("Required");
+
+    const reset = mountField({
+      initialValue: "",
+      validate: async () => {
+        reset.reset();
+        return "Required";
+      },
+    });
+
+    await expect(reset.validate()).resolves.toBe("Required");
+  });
+
   test("gives a rejected validation to resolveValidationError", async () => {
     const field = mountField({
       initialValue: "test",

@@ -17,6 +17,7 @@ type Run = {
   path: Scope;
   follow: Follow;
   inserted: readonly string[];
+  removed: boolean;
 };
 
 type Runs = {
@@ -67,6 +68,7 @@ export function createRuns(
       };
       const path = run.path === undefined ? undefined : follow(run.path);
       if (run.path !== undefined && path === undefined) {
+        run.removed = true;
         dropped.push(run.controller);
         continue;
       }
@@ -96,12 +98,15 @@ export function createRuns(
       path: scope,
       follow: unmoved,
       inserted: [],
+      removed: false,
     };
     running.set(scope, added);
     const outcome = start(added.controller.signal);
-    const live = running.get(added.path) === added;
-    if (live) advance({ kind: "start", path: added.path }, !isThenable(outcome));
-    const ticket = live ? cell.read().timing.issued : -1;
+    if (!added.removed) {
+      running.set(added.path, added);
+      advance({ kind: "start", path: added.path }, !isThenable(outcome));
+    }
+    const ticket = added.removed ? -1 : cell.read().timing.issued;
     const settle = (result: Parameters<typeof current>[0]) => {
       if (!advance({ kind: "settle", path: added.path, ticket })) return superseded();
       running.delete(added.path);

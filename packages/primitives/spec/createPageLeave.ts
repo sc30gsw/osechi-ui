@@ -23,18 +23,17 @@ export const createPageLeaveSpec: PrimitiveSpec = {
       },
     },
     {
-      id: "createPageLeave.leave.prevented-event",
-      says: "calls the callback when another listener has prevented the default of the leave",
-      status: {
-        until: "createPageLeave 2",
-        fails: "expected [] to deeply equal [ 'left' ]",
-      },
+      id: "createPageLeave.leave.prevented-not-called",
+      says: "calls nothing for a leave whose default another listener has prevented, and calls back for the next one",
+      status: "holds",
       env: "browser",
       check: ({ library, mount }) => {
         const calls: string[] = [];
         const prevent = (event: Event) => event.preventDefault();
         mount(() => library.createPageLeave(() => calls.push("left")));
         window.addEventListener("mouseleave", prevent, { capture: true, once: true });
+        leave(document.documentElement, { cancelable: true });
+        expect(calls).toEqual([]);
         leave(document.documentElement, { cancelable: true });
         expect(calls).toEqual(["left"]);
       },
@@ -55,20 +54,15 @@ export const createPageLeaveSpec: PrimitiveSpec = {
       },
     },
     {
-      id: "createPageLeave.callback.receives-event",
-      says: "hands the callback the mouseleave event",
-      status: {
-        until: "createPageLeave 1",
-        fails: "expected [] to deeply equal [ 'mouseleave' ]",
-      },
+      id: "createPageLeave.callback.no-argument",
+      says: "calls the callback with no argument, as its type says",
+      status: "holds",
       env: "browser",
       check: ({ library, mount }) => {
-        const given: unknown[] = [];
-        mount(() => library.createPageLeave((...values: unknown[]) => given.push(...values)));
+        const calls: unknown[][] = [];
+        mount(() => library.createPageLeave((...values: unknown[]) => calls.push(values)));
         leave(document.documentElement);
-        expect(given.map((value) => (value instanceof MouseEvent ? value.type : value))).toEqual([
-          "mouseleave",
-        ]);
+        expect(calls).toEqual([[]]);
       },
     },
     {

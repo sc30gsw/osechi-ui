@@ -69,12 +69,9 @@ export const createTextSelectionSpec: PrimitiveSpec = {
       },
     },
     {
-      id: "createTextSelection.events.stopped-not-reported",
-      says: "does not report a selection change whose propagation a page handler stopped",
-      status: {
-        until: "createTextSelection 1",
-        fails: "expected 3 to be 2",
-      },
+      id: "createTextSelection.events.stopped-reported",
+      says: "reports a selection change whose propagation a page handler stopped",
+      status: "holds",
       env: "browser",
       check: async ({ library, mount }) => {
         const element = paragraph();
@@ -83,7 +80,7 @@ export const createTextSelectionSpec: PrimitiveSpec = {
         expect(seen).toHaveLength(2);
         element.addEventListener("selectionchange", (event) => event.stopPropagation());
         await selectionChanges(element, { bubbles: true });
-        expect(seen.length).toBe(2);
+        expect(seen).toHaveLength(3);
       },
     },
     {

@@ -97,7 +97,8 @@ export type KeywordCall =
       readonly helper: "notInherited";
       readonly values: readonly [initial: string, parent: string, component: string];
     }
-  | { readonly helper: "inherited"; readonly values: readonly [parent: string, initial: string] };
+  | { readonly helper: "inherited"; readonly values: readonly [parent: string, initial: string] }
+  | { readonly helper: "variable"; readonly values: readonly [component: string, initial: string] };
 
 type KeywordGroup<B extends string> = AlikeGroup<B | CssWideKeyword> & {
   readonly from: KeywordCall;
@@ -158,6 +159,33 @@ export function keywordGroupsOfAnInheritedProperty<B extends string>(
       because: {
         kind: "design",
         reason: "initial gives the initial value, and -moz-initial is initial",
+      },
+      from,
+    },
+  ];
+}
+
+export function keywordGroupsOfAPropertySetByAVariable<B extends string>(
+  componentValue: B,
+  initialValue: B,
+): KeywordGroup<B>[] {
+  const from: KeywordCall = { helper: "variable", values: [componentValue, initialValue] };
+  return [
+    {
+      values: [componentValue, "initial", "inherit", "unset", "revert", "revert-layer"],
+      because: {
+        kind: "design",
+        reason:
+          "a CSS-wide keyword leaves the variable with no value of the prop's, so the property takes the component's",
+      },
+      from,
+    },
+    {
+      values: [initialValue, "-moz-initial"],
+      because: {
+        kind: "design",
+        reason:
+          "the variable holds -moz-initial as text, which the property does not take, so it has its initial value",
       },
       from,
     },

@@ -29,6 +29,7 @@ Preconditions:
 - **Style props.** Open the page at each width with scripts on and off. `apps/playground/tests/box.e2e.ts` drives the scripts-on cascade cases, and `apps/playground/tests/box.test.ts` keeps the scripts-off case.
 - **Each layout component.** `apps/playground/tests/layout.e2e.ts` drives the scripts-on Space, Center, Stack, Group, Flex, Container, SimpleGrid and Grid cases at each width, and `apps/playground/tests/layout.test.ts` keeps their scripts-off cases.
 - **Streamed column.** Open the page with scripts off, where the fallback stays, and with scripts on, once the column has arrived. `apps/playground/tests/layout.test.ts` drives "the Grid section is as tall while its last streamed column is still on its way, as the page shows it with scripts off, as once the column has arrived, so nothing below it moves".
+- **Group's contracts.** `apps/playground/tests/group-contracts.e2e.ts` drives "grows padded children to equal shares of one row" and "follows --group-justify given through vars".
 - **Breakpoints.** `apps/playground/tests/layout.e2e.ts` drives "past the lg breakpoint, a Space's mih or miw from md still holds over its h or w" and "a page widened from one pixel below md to md passes the Box's checks and every layout check at md".
 - **Container queries.** `apps/playground/tests/layer-order.test.ts` drives "a column a container query gives 6 of 12 takes about half its row, so the query's rule, outside every layer, outranks the column's own default".
 

@@ -9,7 +9,7 @@ const page = "packages/primitives/tests/create-focus-within.browser.test.ts";
 const replay =
   "the focus within model takes, from each state it reaches, the value and the callback that insideAfter in packages/primitives/src/internal-focus-within-decisions.ts gives for each move of focus and each look at the page";
 const pageReplay =
-  "every step the focus within model takes with focus inside at the start calls what the model says, before the code that moved focus returns, and gives the value it holds";
+  "every step the focus within model takes with focus inside at the start, and the second look it leaves waiting, calls what the model says and gives the value it holds";
 
 const kernelRun = {
   run: { tool: "vitest", files: [differential] },

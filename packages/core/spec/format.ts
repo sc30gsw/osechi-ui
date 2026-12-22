@@ -108,6 +108,7 @@ export type Rendered = {
   readonly update: (props: Props) => void;
   readonly atWidth: (width: number, check: () => void | Promise<void>) => Promise<void>;
   readonly axe: () => Promise<readonly string[]>;
+  readonly leave: () => void;
 };
 
 export type ContractId = `${ComponentName | "foundations"}.${string}.${string}`;
@@ -117,6 +118,7 @@ export type FunctionEntry<R extends Reference = Reference> = {
   readonly says: string;
   readonly about: About<R>;
   readonly fixture: Fixture;
+  readonly media?: { readonly reducedMotion: true };
   readonly assert: (rendered: Rendered) => void | Promise<void>;
   readonly status: FunctionStatus;
   readonly decision?: `Q${number}`;

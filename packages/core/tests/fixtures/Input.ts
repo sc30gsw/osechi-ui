@@ -97,6 +97,7 @@ export const inputFixtures = {
       success: "Ok",
       children: "Field",
     },
+    hiddenBy: { success: "error" },
     standalone: true,
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

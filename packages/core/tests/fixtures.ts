@@ -44,6 +44,7 @@ type Fixture<Component> = {
   polymorphic: Polymorphic<Component>;
   elementProps: Record<ElementValued<PropsOf<Component>>, true | "flag">;
   props: PropsOf<Component>;
+  hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
   within?: ComponentName;
   carrier?: ComponentName;

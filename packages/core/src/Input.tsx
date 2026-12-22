@@ -163,7 +163,13 @@ export type InputProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<InputProps>(inputVariables)(inputFieldDefaults);
+const loaderSize = (position: "left" | "right") =>
+  `calc(var(--input-${position}-section-width, var(--input-height, var(--osechi-control-height-sm))) / 2)`;
+
+const defaults = defaultsOf<InputProps>(inputVariables)({
+  ...inputFieldDefaults,
+  variant: "default",
+});
 
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
@@ -213,7 +219,7 @@ export function Input(rawProps: InputProps) {
       "aria-labelledby": aria(() => field()?.labelledBy()),
       "aria-required": () => (wiring().ariaRequired ? ("true" as const) : undefined),
     },
-    keep: [...inputFieldKeys, "children", "error", "success"],
+    keep: [...inputFieldKeys, "children", "dir", "error", "success"],
     variables: {
       "input-fz": "size",
       "input-height": "size",
@@ -242,16 +248,17 @@ export function Input(rawProps: InputProps) {
     ],
   });
   return (
-    <div {...root} ref={(element) => props.rootRef?.(element)}>
+    <div {...root} dir={props.dir} ref={(element) => props.rootRef?.(element)}>
       <Show when={withLeft()}>
         <div {...part("section")} data-position="left">
           <Show when={loaderAt("left")} fallback={leftSection()}>
-            <Loader size="xs" {...props.loaderProps} />
+            <Loader size={loaderSize("left")} {...props.loaderProps} />
           </Show>
         </div>
       </Show>
       <input
         {...part("input")}
+        dir={props.dir}
         id={field()?.id() ?? props.id}
         size={props.inputSize}
         disabled={props.disabled}
@@ -268,7 +275,7 @@ export function Input(rawProps: InputProps) {
       <Show when={withRight()}>
         <div {...part("section")} data-position="right">
           <Show when={loaderAt("right")} fallback={rightSection()}>
-            <Loader size="xs" {...props.loaderProps} />
+            <Loader size={loaderSize("right")} {...props.loaderProps} />
           </Show>
         </div>
       </Show>

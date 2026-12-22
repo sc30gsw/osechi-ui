@@ -357,18 +357,22 @@ const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []
 test.each(components)(
   "%s renders a 0 given to a prop of its type that takes an element, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop",
   { tags: ["rule:exported-component-reads-prop"] },
-  (name, { elementProps, props }) => {
+  (name, { elementProps, hiddenBy, props }) => {
     const rendered = Object.keys(elementProps);
+    const hides = new Map(Object.entries(hiddenBy ?? {}));
     for (const [prop, kind] of Object.entries(elementProps)) {
-      const without = render(name, { [prop]: undefined });
+      const hiding = hides.get(prop);
+      const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
+      const without = render(name, { ...shown, [prop]: undefined });
 
-      expect(render(name, { [prop]: 0 }), `${prop}={0}`).toContain(">0<");
+      expect(render(name, { ...shown, [prop]: 0 }), `${prop}={0}`).toContain(">0<");
       for (const nothing of valuesThePlatformRendersNothingFor.filter(
         (value) => !(kind === "flag" && value === true),
       )) {
-        expect(render(name, { [prop]: nothing }), `${prop}={${JSON.stringify(nothing)}}`).toBe(
-          without,
-        );
+        expect(
+          render(name, { ...shown, [prop]: nothing }),
+          `${prop}={${JSON.stringify(nothing)}}`,
+        ).toBe(without);
       }
     }
     expect(Object.keys(props)).toEqual(expect.arrayContaining(rendered));

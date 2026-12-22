@@ -9,7 +9,6 @@ export const textInputDefaults = {
     pointer: "false",
     required: "false",
     size: '"sm"',
-    variant: '"default"',
     withAria: "true",
     withErrorStyles: "true",
     withSuccessStyles: "true",

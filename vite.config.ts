@@ -77,6 +77,8 @@ const specNodeModules = [
   "registry",
   "registry/*",
   "shared",
+  "system-props",
+  "input-members",
   "fixtures",
   "commands",
   "look/reference",
@@ -106,7 +108,9 @@ function inEverySpelling(nameInThePackage: string): string[] {
 
 const functionSpecDocumentImports = [
   "vite-plus/test",
-  ...["format", "fixtures", "shared", "gaps"].map((module) => `\\#/spec/${module}.ts`),
+  ...["format", "fixtures", "shared", "gaps", "system-props", "input-members"].map(
+    (module) => `\\#/spec/${module}.ts`,
+  ),
 ];
 const lookSpecDocumentImports = [...functionSpecDocumentImports, "\\#/spec/look/reference.ts"];
 const specBrowserModules = [

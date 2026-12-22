@@ -26,6 +26,7 @@ export const textInputFixtures = {
       rightSection: "R",
       bottomSection: "B",
     },
+    hiddenBy: { success: "error" },
     controlPart: "input",
   },
   TextInput: {
@@ -52,6 +53,7 @@ export const textInputFixtures = {
       rightSection: "R",
       bottomSection: "B",
     },
+    hiddenBy: { success: "error" },
     controlPart: "input",
     wraps: "InputBase",
   },

@@ -89,6 +89,8 @@ export const inputWrapperKeys = everyKeyOf<InputWrapperOwnProps>()([
   "withAsterisk",
 ]);
 
+export const inputFamily = ["InputWrapper", "Input"] as const;
+
 export const inputFieldDefaults = {
   loading: false,
   loadingPosition: "right",
@@ -96,7 +98,6 @@ export const inputFieldDefaults = {
   pointer: false,
   required: false,
   size: "sm",
-  variant: "default",
   withAria: true,
   withErrorStyles: true,
   withSuccessStyles: true,

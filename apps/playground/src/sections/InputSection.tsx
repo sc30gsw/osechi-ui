@@ -17,7 +17,7 @@ export function InputSection() {
         label="Account name"
         description="Shown on your profile"
         error={value() === "" ? "Enter a name" : undefined}
-        success={value() === "" ? undefined : "Looks good"}
+        success="Looks good"
         required
       >
         <Input

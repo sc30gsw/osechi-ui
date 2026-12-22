@@ -91,13 +91,18 @@ type DefaultsFor<P, D> = {
 
 type DefaultsGiven = {
   readonly component: string | undefined;
+  readonly families: readonly string[];
   readonly values: Readonly<Record<string, unknown>>;
 };
 
-export function defaultsOf<P extends object>(component?: string | Variables) {
+export function defaultsOf<P extends object>(
+  component?: string | Variables,
+  families: readonly string[] = [],
+) {
   return <const D extends object>(values: D & DefaultsFor<P, D>): Defaults<P, D> => {
     const given: DefaultsGiven = {
       component: typeof component === "object" ? component.component : component,
+      families,
       values,
     };
     return given as unknown as Defaults<P, D>;
@@ -139,7 +144,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   defaults: Defaults<unknown, D>,
   props: P,
 ): WithDefaults<P, D> {
-  const { component, values } = defaults as unknown as DefaultsGiven;
+  const { component, families, values } = defaults as unknown as DefaultsGiven;
   const fillChevron = component === "Accordion";
   const own = merge(
     props,
@@ -147,15 +152,18 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   );
   if (component === undefined) return own as WithDefaults<P, D>;
   const theme = useTheme();
-  const entry = () => themeEntryOf(theme(), component).defaultProps;
+  const entries = () =>
+    [component, ...families].map((name) => themeEntryOf(theme(), name).defaultProps);
   const themed = () => {
     const given = createProjection(() =>
-      Object.fromEntries([...givenKeys(entry(), fillChevron)].map((key) => [key, true])),
+      Object.fromEntries(
+        entries().flatMap((entry) => [...givenKeys(entry, fillChevron)].map((key) => [key, true])),
+      ),
     );
     const themedKey = (key: string | symbol): key is string =>
       typeof key === "string" && key in given;
     const read = (key: string) =>
-      [props, entry(), values].map((layer) => Reflect.get(layer, key)).find(isGiven);
+      [props, ...entries(), values].map((layer) => Reflect.get(layer, key)).find(isGiven);
     return new Proxy(
       {},
       {

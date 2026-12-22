@@ -1,7 +1,7 @@
 import { expect, vi } from "vite-plus/test";
 import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, PropsOf, Reference } from "#/spec/format.ts";
-import { sharedSuite } from "#/spec/shared.ts";
+import { expectStyleProps, sharedSuite } from "#/spec/shared.ts";
 
 const reference = {
   props: [
@@ -374,30 +374,10 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Collapse.style-props.root",
-      says: "a style prop of each group (margin, padding, colour, font, size, border, position) sets its property on the root, display included",
+      says: "each style prop sets its properties on the root, which take back their values when the prop is taken away",
       about: "every part",
       fixture: collapse({ transitionDuration: 0 }),
-      assert: ({ root, update }) => {
-        const props = [
-          ["m", 1, "margin-top", "1px"],
-          ["p", 2, "padding-top", "2px"],
-          ["c", salmon, "color", salmon],
-          ["bg", olive, "background-color", olive],
-          ["opacity", 0.5, "opacity", "0.5"],
-          ["ff", "Georgia, serif", "font-family", "Georgia, serif"],
-          ["fz", 20, "font-size", "20px"],
-          ["w", 100, "width", "100px"],
-          ["h", 50, "height", "50px"],
-          ["bd", `3px solid ${salmon}`, "border-top-width", "3px"],
-          ["pos", "relative", "position", "relative"],
-          ["display", "flex", "display", "flex"],
-        ] as const;
-        for (const [prop, value, property, expected] of props) {
-          update({ [prop]: value });
-          expect(computed(root, property), prop).toBe(expected);
-          update({ [prop]: undefined });
-        }
-      },
+      assert: (rendered) => expectStyleProps(rendered),
       status: "holds",
     },
     {

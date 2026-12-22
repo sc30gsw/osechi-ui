@@ -10,6 +10,7 @@ import {
   type Pinned,
   type Props,
   type Reference,
+  type Rendered,
 } from "#/spec/format.ts";
 
 const sharedPromises = [
@@ -428,7 +429,7 @@ const stylePropGroups: readonly (readonly [
       ["fz", 13, ["font-size"], "13px"],
       ["fw", 700, ["font-weight"], "700"],
       ["lts", 3, ["letter-spacing"], "3px"],
-      ["ta", "center", ["text-align"], "center"],
+      ["ta", "right", ["text-align"], "right"],
       ["lh", "21px", ["line-height"], "21px"],
       ["fs", "italic", ["font-style"], "italic"],
       ["tt", "uppercase", ["text-transform"], "uppercase"],
@@ -442,7 +443,7 @@ const stylePropGroups: readonly (readonly [
       ["w", 111, ["width"], "111px"],
       ["miw", 12, ["min-width"], "12px"],
       ["maw", 13, ["max-width"], "13px"],
-      ["h", 14, ["height"], "14px"],
+      ["h", 114, ["height"], "114px"],
       ["mih", 15, ["min-height"], "15px"],
       ["mah", 16, ["max-height"], "16px"],
     ],
@@ -463,7 +464,7 @@ const stylePropGroups: readonly (readonly [
     "position and display",
     "position",
     [
-      ["pos", "relative", ["position"], "relative"],
+      ["pos", "sticky", ["position"], "sticky"],
       ["top", 1, ["top"], "1px"],
       ["left", 2, ["left"], "2px"],
       ["bottom", 3, ["bottom"], "3px"],
@@ -475,6 +476,31 @@ const stylePropGroups: readonly (readonly [
   ],
 ];
 
+export const stylePropCases = stylePropGroups.flatMap(([, , props]) => props);
+
+export function settled(element: HTMLElement, property: string): string {
+  for (const animation of element.getAnimations()) {
+    if (animation instanceof CSSTransition) animation.finish();
+  }
+  return computed(element, property);
+}
+
+export function expectStyleProps(
+  { root, update }: Pick<Rendered, "root" | "update">,
+  props: readonly StyleProp[] = stylePropCases,
+): void {
+  const valuesOf = (properties: readonly string[]) =>
+    properties.map((property) => settled(root, property));
+  for (const [prop, value, properties, expected] of props) {
+    const baseline = valuesOf(properties);
+    expect(baseline, `${prop} not given`).not.toContain(expected);
+    update({ [prop]: value });
+    expect(valuesOf(properties), prop).toEqual(properties.map(() => expected));
+    update({ [prop]: undefined });
+    expect(valuesOf(properties), `${prop} taken away`).toEqual(baseline);
+  }
+}
+
 export function stylePropEntries<R extends Reference>(
   component: ComponentName,
   fixture: Fixture,
@@ -484,18 +510,7 @@ export function stylePropEntries<R extends Reference>(
     says: `the style props of ${group}, ${props.map(([prop]) => prop).join(", ")}, each change their properties on the root, which take back their values when the prop is taken away`,
     about: "every part",
     fixture,
-    assert: ({ root, update }) => {
-      const valuesOf = (properties: readonly string[]) =>
-        properties.map((property) => computed(root, property));
-      for (const [prop, value, properties, expected] of props) {
-        const baseline = valuesOf(properties);
-        expect(baseline, `${prop} not given`).not.toContain(expected);
-        update({ [prop]: value });
-        expect(valuesOf(properties), prop).toEqual(properties.map(() => expected));
-        update({ [prop]: undefined });
-        expect(valuesOf(properties), `${prop} taken away`).toEqual(baseline);
-      }
-    },
+    assert: (rendered) => expectStyleProps(rendered, props),
     status: "holds",
   }));
 }

@@ -22,6 +22,12 @@ body {
   outline: 2px solid var(--playground-danger);
 }
 
+@container simple-grid (min-width: 0) {
+  .in-a-named-grid {
+    outline: 2px dashed var(--playground-danger);
+  }
+}
+
 .roomy {
   margin-top: 2.6rem;
 }

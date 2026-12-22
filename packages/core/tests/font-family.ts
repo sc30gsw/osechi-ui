@@ -16,7 +16,7 @@ export type Read = [
 export const rootFont = "Georgia, serif";
 
 export const throughTheRoot = {
-  ff: "monospace",
+  ff: "Courier New, monospace",
   styles: { root: { "--osechi-font-family": rootFont } },
 };
 

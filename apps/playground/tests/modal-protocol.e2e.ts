@@ -1,21 +1,16 @@
 import { describe } from "@e2e-dev/web";
-import { type App, expect } from "e2e";
+import { expect } from "e2e";
 import * as fc from "fast-check";
 import type { Locator, Page } from "playwright";
 import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
-import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { settled } from "#/tests/support/settled.ts";
 const generatedRuns = 15;
 const longestSequence = 10;
 const generatedSequencesTimeout = 70_000;
-
-function playgroundUrl(app: App): string {
-  if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
-  return `${app.baseUrl}/`;
-}
 
 type Model = { open: boolean; name: string };
 type Real = { page: Page; dialog: Locator; opener: Locator; readout: Locator };

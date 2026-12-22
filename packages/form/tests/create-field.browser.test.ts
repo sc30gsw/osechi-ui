@@ -108,6 +108,70 @@ describe("error", () => {
     expect(field.error).toBeNull();
   });
 
+  test("a rule that changes or resets its own field while it starts still resolves with an error", async () => {
+    const trimmed = mountField({
+      initialValue: "  ",
+      validateOnChange: true,
+      validate: async (value: string) => {
+        if (value !== value.trim()) trimmed.setValue(value.trim());
+        return value.trim() === "" ? "Required" : null;
+      },
+    });
+
+    await expect(trimmed.validate()).resolves.toBe("Required");
+    expect(trimmed.error).toBe("Required");
+
+    const reset = mountField({
+      initialValue: "",
+      validate: async () => {
+        reset.reset();
+        return "Required";
+      },
+    });
+
+    await expect(reset.validate()).resolves.toBeNull();
+    expect(reset.error).toBeNull();
+  });
+
+  test("aborts the validation that a rule starts for its own field, on disposal", () => {
+    const signals: AbortSignal[] = [];
+    const field = mountField({
+      initialValue: " x",
+      validateOnChange: true,
+      validate: (value: string, signal: AbortSignal) => {
+        signals.push(signal);
+        if (value !== value.trim()) field.setValue(value.trim());
+        return new Promise<null>(() => {});
+      },
+    });
+
+    void field.validate();
+    unmount();
+
+    expect(signals.map((signal) => signal.aborted)).toStrictEqual([true, true]);
+  });
+
+  test("a validation that throws while it starts leaves the one before it to resolve", async () => {
+    const gates: (() => void)[] = [];
+    const field = mountField({
+      initialValue: "a",
+      validate: (value: string) => {
+        if (value === "boom") throw new Error("broken");
+        return new Promise<null>((resolve) => gates.push(() => resolve(null)));
+      },
+      resolveValidationError: (error) => {
+        throw error;
+      },
+    });
+
+    const validating = field.validate();
+    field.setValue("boom");
+    expect(() => field.validate()).toThrow("broken");
+    for (const open of gates) open();
+
+    await expect(validating).resolves.toBeNull();
+  });
+
   test("gives a rejected validation to resolveValidationError", async () => {
     const field = mountField({
       initialValue: "test",

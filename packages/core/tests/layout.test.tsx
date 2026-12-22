@@ -73,14 +73,26 @@ const spaceCases: [what: string, props: SpaceProps, expected: Rendered][] = [
     },
   ],
   [
-    "with mih, the minimum height Space sets still follows h, and mih writes its own class, which the style-prop layer puts over it",
+    "mih replaces h as the minimum height, and h keeps the height",
     { h: "xl", mih: "xs" },
     {
       classes: ["sx-h", "sx-mih", "sx-space-min-height"],
       style: {
         "--sx-h": "var(--osechi-spacing-xl)",
         "--sx-mih": "var(--osechi-spacing-xs)",
-        "--sx-space-min-height": "var(--osechi-spacing-xl)",
+        "--sx-space-min-height": "var(--osechi-spacing-xs)",
+      },
+    },
+  ],
+  [
+    "mih from md replaces h at every width, so below md nothing sets the minimum height",
+    { h: "xl", mih: { md: "xs" } },
+    {
+      classes: ["sx-h", "sx-mih-md", "sx-space-min-height-md"],
+      style: {
+        "--sx-h": "var(--osechi-spacing-xl)",
+        "--sx-mih-md": "var(--osechi-spacing-xs)",
+        "--sx-space-min-height-md": "var(--osechi-spacing-xs)",
       },
     },
   ],
@@ -93,12 +105,9 @@ const spaceCases: [what: string, props: SpaceProps, expected: Rendered][] = [
     },
   ],
   ...["", " "].map((mih): [string, SpaceProps, Rendered] => [
-    `a mih of ${JSON.stringify(mih)} leaves h as the minimum height`,
+    `a mih of ${JSON.stringify(mih)} replaces h as the minimum height and sets none`,
     { h: "2rem", mih },
-    {
-      classes: ["sx-h", "sx-space-min-height"],
-      style: { "--sx-h": "2rem", "--sx-space-min-height": "2rem" },
-    },
+    { classes: ["sx-h"], style: { "--sx-h": "2rem" } },
   ]),
   ["with no size it sets nothing", {}, { classes: [], style: {} }],
 ];
@@ -315,9 +324,12 @@ const flexCases: [what: string, props: FlexProps<"div" | "section">, expected: R
     },
   ],
   [
-    "with unstyled, writes nothing for a variable that names the property it feeds, value or keyword, and keeps one that names none",
+    "with unstyled, keeps every variable its props give, value or keyword",
     { unstyled: true, align: "center", direction: "inherit", gap: "md" },
-    { classes: ["sx-flex-gap"], style: { "--sx-flex-gap": "var(--osechi-spacing-md)" } },
+    {
+      classes: ["sx-flex-align", "sx-flex-direction-inherit", "sx-flex-gap"],
+      style: { "--sx-flex-align": "center", "--sx-flex-gap": "var(--osechi-spacing-md)" },
+    },
   ],
   [
     "keeps its variables on the element component names",

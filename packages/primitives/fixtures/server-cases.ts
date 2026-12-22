@@ -101,6 +101,9 @@ const cases = {
     ],
     ref: ([ref]) => ref,
   }),
+  createCollapse: serverCase({
+    create: (createCollapse) => createCollapse({ expanded: false }),
+  }),
   createCounter: valueCase({
     create: (createCounter) => createCounter(11, { min: 0, max: 10 }),
     value: {
@@ -175,6 +178,9 @@ const cases = {
       read: ({ pinned, scrollProgress }) => [pinned(), scrollProgress()],
       expected: [true, 1],
     },
+  }),
+  createHorizontalCollapse: serverCase({
+    create: (createHorizontalCollapse) => createHorizontalCollapse({ expanded: false }),
   }),
   createHotkeys: serverCase({
     create: (createHotkeys) => createHotkeys(() => [["mod+K", () => undefined]]),
@@ -289,6 +295,13 @@ const cases = {
         [1, 2],
         [3, 4],
       ],
+    },
+  }),
+  createReducedMotion: valueCase({
+    create: (createReducedMotion) => [createReducedMotion(), createReducedMotion(true)],
+    value: {
+      read: ([withoutInitial, withInitial]) => [withoutInitial(), withInitial()],
+      expected: [false, true],
     },
   }),
   createResizeObserver: valueCase({

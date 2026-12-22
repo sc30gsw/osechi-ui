@@ -842,6 +842,109 @@ test.each(polymorphicComponents)(
   },
 );
 
+const stylesApiProps = ["classes", "styles", "vars", "unstyled", "attributes", "mod"];
+
+test.each(polymorphicComponents.filter((name) => name !== "Box"))(
+  "%s gives the function its component prop names no Styles API prop, and gives it the root's class, style and every one of the root's attributes as props",
+  { tags: ["rule:component-takes-style-prop"] },
+  (name) => {
+    const received: string[] = [];
+    function Recorded(props: JSX.HTMLAttributes<HTMLElement>) {
+      received.push(...Object.keys(props));
+      return <section {...props} />;
+    }
+
+    const root = rootOf(
+      name,
+      render(name, {
+        component: Recorded,
+        classes: { root: "from-classes" },
+        styles: { root: { color: "red" } },
+        vars: () => ({ root: { "--from-vars": "1" } }),
+        unstyled: true,
+        attributes: {
+          root: { title: "from-attributes", "aria-description": "described", "data-from": "x" },
+        },
+        mod: "marked",
+      }),
+    );
+
+    expect(received).toContain("class");
+    expect(received.filter((prop) => stylesApiProps.includes(prop))).toEqual([]);
+    expect(root.tag).toBe("section");
+    expect(classesOf(root)).toContain("from-classes");
+    expect(
+      classesOf(root).filter((found) => compiled[name][builtRootPart].includes(found)),
+    ).toEqual([]);
+    expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toMatchObject({
+      color: "red",
+      "--from-vars": "1",
+    });
+    expect(valuesOf(root, "title")).toEqual(["from-attributes"]);
+    expect(valuesOf(root, "aria-description")).toEqual(["described"]);
+    expect(valuesOf(root, "data-from")).toEqual(["x"]);
+    expect(root.attributes.map(([attribute]) => attribute)).toContain("data-marked");
+  },
+);
+
+test.each(
+  polymorphicComponents
+    .filter((name) => name !== "Box")
+    .flatMap((name) => [undefined, null].map((unwritten) => [name, unwritten] as const)),
+)(
+  "%s gives the function its component prop names the aria attribute attributes gives the root under an aria prop given %s, and a written aria prop over it",
+  { tags: ["rule:component-takes-style-prop"] },
+  (name, unwritten) => {
+    const root = rootOf(
+      name,
+      render(name, {
+        component: Card,
+        "aria-label": unwritten,
+        "aria-description": "from-prop",
+        attributes: {
+          root: { "aria-label": "from-attributes", "aria-description": "from-attributes" },
+        },
+      }),
+    );
+
+    expect(valuesOf(root, "aria-label")).toEqual(["from-attributes"]);
+    expect(valuesOf(root, "aria-description")).toEqual(["from-prop"]);
+  },
+);
+
+test("Box hands the function its component prop names classes, styles, unstyled and attributes, and the root's data attributes alone as props of their own", () => {
+  const received: Record<string, unknown>[] = [];
+  function Recorded(props: Record<string, unknown>) {
+    received.push({ ...props });
+    return <section />;
+  }
+
+  render("Box", {
+    component: Recorded,
+    classes: { root: "from-classes" },
+    styles: { root: { color: "red" } },
+    vars: () => ({ root: { "--from-vars": "1" } }),
+    unstyled: true,
+    attributes: { root: { title: "from-attributes", "data-from": "x" } },
+    mod: "marked",
+  });
+
+  const [given] = received;
+  expect(
+    Object.keys(given ?? {})
+      .filter((prop) => stylesApiProps.includes(prop))
+      .sort(),
+  ).toEqual(["attributes", "classes", "styles", "unstyled"]);
+  expect(given).toMatchObject({
+    classes: { root: "from-classes" },
+    styles: { root: { color: "red", "--from-vars": "1" } },
+    unstyled: true,
+    attributes: { root: { title: "from-attributes", "data-from": "x" } },
+    "data-from": "x",
+  });
+  expect(given?.["title"]).toBeUndefined();
+});
+
 test("Box passes unstyled to the Button its component prop names, so the Button carries none of its compiled classes, and starts with them without it", () => {
   const rootOf = (props: Record<string, unknown>) =>
     rootElementOf(render("Box", { component: library.Button, ...props }));

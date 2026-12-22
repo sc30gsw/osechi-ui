@@ -74,7 +74,7 @@ export function ownershipOf(
   const kept = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
   const fallbackName = (key: PropertyKey): string | undefined => {
     if (typeof key !== "string") return undefined;
-    if (ariaKey.test(key) && !root.wrapsAComponent()) return ariaName(key);
+    if (ariaKey.test(key)) return root.wrapsAComponent() ? key : ariaName(key);
     return Object.hasOwn(own, key) || key.startsWith("data-") ? key : undefined;
   };
   return {

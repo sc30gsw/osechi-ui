@@ -105,20 +105,29 @@ test.each(styles)(
   },
 );
 
-test("a Collapse keeps the measured height when its string style changes partway through its transition", async () => {
+test("a Collapse keeps growing from where it is when its string style changes partway through its transition", async () => {
   const [shown, setShown] = createSignal(false);
   const [color, setColor] = createSignal("rgb(1, 2, 3)");
   using page = mounted(() => (
-    <Collapse expanded={shown()} transitionDuration={duration} style={`color: ${color()}`}>
+    <Collapse
+      expanded={shown()}
+      transitionDuration={duration * 2}
+      transitionTimingFunction="linear"
+      style={`color: ${color()}`}
+    >
       <div style={{ height: `${contentSize}px` }}>Content</div>
     </Collapse>
   ));
   const root = page.host.firstElementChild as HTMLElement;
   setShown(true);
   flush();
-  await wait(duration / 5);
+  await wait(duration / 2);
   setColor("rgb(4, 5, 6)");
   flush();
+  await new Promise(requestAnimationFrame);
+  const height = root.getBoundingClientRect().height;
+  expect(height, "just after the change").toBeGreaterThan(0);
+  expect(height, "just after the change").toBeLessThan(contentSize);
   expect({
     measure: root.style.getPropertyValue("--collapsible-panel-height"),
     color: root.style.color,
@@ -392,6 +401,35 @@ for (const keepMountedMode of ["activity", "display-none"] as const) {
     },
   );
 }
+
+test.each(["flex !important", "flexx"])(
+  "a Collapse whose object style gives display: %s, which the engine refuses, hides its content once it has expanded and collapsed",
+  async (display) => {
+    const [shown, setShown] = createSignal(false);
+    const ends: string[] = [];
+    using page = mounted(() => (
+      <Collapse
+        expanded={shown()}
+        transitionDuration={duration}
+        onTransitionEnd={() => ends.push("end")}
+        style={{ display }}
+      >
+        <button>Content</button>
+      </Collapse>
+    ));
+    const button = page.host.querySelector("button") as HTMLButtonElement;
+    setShown(true);
+    flush();
+    await expect.poll(() => ends).toEqual(["end"]);
+    expect(button.checkVisibility(), "expanded").toBe(true);
+    setShown(false);
+    flush();
+    await expect.poll(() => ends).toEqual(["end", "end"]);
+    expect(button.checkVisibility(), "collapsed").toBe(false);
+    button.focus();
+    expect(document.activeElement, "focus").not.toBe(button);
+  },
+);
 
 test.each(["activity", "display-none"] as const)(
   'a closed Accordion.Panel with keepMountedMode="%s" hides its content whatever display its string style marks important',

@@ -32,11 +32,12 @@ export function keepMeasures(
     writeStyle(element, given, written);
     written = given;
     if (laidOutAsBlock && typeof given === "object") {
+      style.removeProperty("display");
       style.setProperty("display", given.display ?? "");
     }
+    for (const [name, size] of measured) if (size !== "") style.setProperty(name, size);
     laidOutAsBlock = expanding && !isHiddenByItsCaller(element);
     if (laidOutAsBlock) style.setProperty("display", "block", "important");
-    for (const [name, size] of measured) if (size !== "") style.setProperty(name, size);
   };
   createRenderEffect(
     () => ({ style: part.style as WrittenStyle | undefined, block: block() }),

@@ -91,8 +91,12 @@ function schemeRoot(): HTMLElement {
   return found;
 }
 
+function schemeRootOnceMounted(): HTMLElement | undefined {
+  return document.querySelector<HTMLElement>(`[${schemeRootMark}]`) ?? undefined;
+}
+
 function provider(props: ProviderProps): Fixture {
-  return fixture("OsechiProvider", { getRootElement: schemeRoot, ...props }, [
+  return fixture("OsechiProvider", { getRootElement: schemeRootOnceMounted, ...props }, [
     fixture("Box", { [schemeRootMark]: "", p: "sm", m: "md" }, "Content"),
   ]);
 }
@@ -138,6 +142,19 @@ async function writes(scheme: string, when: string): Promise<void> {
   await expect
     .poll(() => schemeRoot().getAttribute(schemeAttribute), { message: when })
     .toBe(scheme);
+}
+
+function stopsSeen(container: HTMLElement) {
+  const nonces: string[] = [];
+  const watch = new MutationObserver((changes) => {
+    for (const added of changes.flatMap(({ addedNodes }) => [...addedNodes])) {
+      if (added instanceof HTMLStyleElement && added.matches(stoppedTransitions)) {
+        nonces.push(added.nonce);
+      }
+    }
+  });
+  watch.observe(container, { childList: true, subtree: true });
+  return { nonces, [Symbol.dispose]: () => watch.disconnect() };
 }
 
 function inStorage(key: string, value?: string) {
@@ -1087,13 +1104,17 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         getStyleNonce: () => "spec-nonce",
       }),
       assert: async (rendered) => {
-        const stop = () => rendered.container.querySelector<HTMLStyleElement>(stoppedTransitions);
         const { setColorScheme } = controlsOf(rendered);
         await writes("light", "first");
+        using stops = stopsSeen(rendered.container);
         setColorScheme("dark");
-        await vi.waitFor(() => expect(stop()?.nonce, "the stop's nonce").toBe("spec-nonce"));
         await writes("dark", "set");
-        await expect.poll(stop, { message: "after the change" }).toBeNull();
+        await expect
+          .poll(() => rendered.container.querySelector(stoppedTransitions), {
+            message: "after the change",
+          })
+          .toBeNull();
+        expect(stops.nonces, "the nonce of the one stop").toEqual(["spec-nonce"]);
       },
       status: "holds",
     },
@@ -1103,17 +1124,12 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       about: "export createColorScheme",
       fixture: provider({ colorSchemeManager: inMemory().manager }),
       assert: async (rendered) => {
-        let stops = 0;
-        const watch = new MutationObserver(() => {
-          if (rendered.container.querySelector(stoppedTransitions) !== null) stops += 1;
-        });
         const { setColorScheme } = controlsOf(rendered, { keepTransitions: true });
         await writes("light", "first");
-        watch.observe(rendered.container, { childList: true, subtree: true });
+        using stops = stopsSeen(rendered.container);
         setColorScheme("dark");
         await writes("dark", "set");
-        watch.disconnect();
-        expect(stops, "stops seen").toBe(0);
+        expect(stops.nonces, "stops seen").toEqual([]);
       },
       status: "holds",
     },
@@ -1230,7 +1246,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "OsechiProvider.root.element",
-      says: "getRootElement names the element that carries the scheme, and <html> keeps its own",
+      says: "getRootElement names the element that carries the scheme, one inside the provider too, and <html> keeps its own",
       about: "prop getRootElement",
       fixture: provider({
         defaultColorScheme: "dark",
@@ -1267,7 +1283,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       about: "prop getRootElement",
       fixture: fixture(
         "OsechiProvider",
-        { getRootElement: schemeRoot, colorSchemeManager: inMemory("dark").manager },
+        { getRootElement: schemeRootOnceMounted, colorSchemeManager: inMemory("dark").manager },
         [fixture("OsechiProvider", {}, [fixture("Box", { [schemeRootMark]: "" }, "Content")])],
       ),
       assert: async (rendered) => {
@@ -1419,7 +1435,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       about: "prop theme",
       fixture: fixture(
         "OsechiProvider",
-        { getRootElement: schemeRoot, theme: { primaryColor: "grape" } },
+        { getRootElement: schemeRootOnceMounted, theme: { primaryColor: "grape" } },
         [
           fixture(
             "Box",
@@ -1443,7 +1459,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       fixture: fixture(
         "OsechiProvider",
         {
-          getRootElement: schemeRoot,
+          getRootElement: schemeRootOnceMounted,
           theme: { primaryColor: "grape", spacing: { sm: "3px", md: "5px" } },
         },
         [
@@ -1492,7 +1508,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       fixture: fixture(
         "OsechiProvider",
         {
-          getRootElement: schemeRoot,
+          getRootElement: schemeRootOnceMounted,
           getStyleNonce: () => "spec-nonce",
           theme: { spacing: { sm: "3px" } },
         },
@@ -1514,7 +1530,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       id: "OsechiProvider.env.read",
       says: "createEnv gives the env of the nearest provider that names one",
       about: "export createEnv",
-      fixture: fixture("OsechiProvider", { getRootElement: schemeRoot }, [
+      fixture: fixture("OsechiProvider", { getRootElement: schemeRootOnceMounted }, [
         fixture("OsechiProvider", { env: "test" }, [
           fixture("OsechiProvider", {}, [fixture("Box", { [schemeRootMark]: "" }, "Content")]),
         ]),

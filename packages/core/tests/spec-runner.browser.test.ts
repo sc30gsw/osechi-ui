@@ -385,3 +385,20 @@ specTest(
     expect(rendered.root.textContent).toBe("ok");
   },
 );
+
+specTest(
+  "a fixture beside the entry's own takes its own updates, and unmount takes away what it rendered and no more",
+  ({ scope }) => {
+    const rendered = mount(scope, fixture("Box", { id: "own" }, "Own"), "light", "function");
+    const beside = rendered.beside(fixture("Box", { id: "beside" }, "Beside"));
+    const shown = () => rendered.container.querySelector("#beside, #changed");
+
+    expect(shown()?.textContent).toBe("Beside");
+    beside.update({ id: "changed" });
+    expect(shown()?.id).toBe("changed");
+    expect(rendered.root.id).toBe("own");
+    beside.unmount();
+    expect(shown()).toBeNull();
+    expect(rendered.root.isConnected).toBe(true);
+  },
+);

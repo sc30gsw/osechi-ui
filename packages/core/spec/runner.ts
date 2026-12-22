@@ -9,6 +9,7 @@ import { sameColour } from "#/spec/computed.ts";
 import {
   type Address,
   type Attribute,
+  type Beside,
   breakpoints,
   type Children,
   type ComponentPath,
@@ -226,6 +227,44 @@ function componentOf(of: ComponentPath | undefined, root: ComponentPath): string
   return (of ?? root).replaceAll(".", "");
 }
 
+function shownIn(
+  scope: Scope,
+  host: HTMLElement,
+  resolved: Resolved,
+  provider: (Fixture | LookFixture)["provider"],
+  given: Props = {},
+): Beside {
+  const [props, setProps] = createStore<Record<string, unknown>>(
+    { ...resolved.props },
+    { shallow: true },
+  );
+  const dispose = render(() => {
+    if (provider === undefined) return created(resolved, props);
+    return createComponent(library.OsechiProvider, {
+      ...givenProps(provider),
+      ...given,
+      getRootElement: () => host,
+      get children() {
+        return created(resolved, props);
+      },
+    });
+  }, host);
+  scope.defer(dispose);
+  flush();
+  return {
+    update: (next) => {
+      setProps((draft) => {
+        Object.assign(draft, next);
+      });
+      flush();
+    },
+    unmount: () => {
+      dispose();
+      flush();
+    },
+  };
+}
+
 export function mount(
   scope: Scope,
   fixture: Fixture | LookFixture,
@@ -237,24 +276,13 @@ export function mount(
   host.setAttribute(library.colorSchemeAttribute, scheme);
   document.body.append(host);
   scope.defer(() => host.remove());
-  const [props, setProps] = createStore<Record<string, unknown>>(
-    { ...resolved.props },
-    { shallow: true },
+  const { update } = shownIn(
+    scope,
+    host,
+    resolved,
+    fixture.provider,
+    kind === "look" ? { forceColorScheme: scheme } : {},
   );
-  const { provider } = fixture;
-  const dispose = render(() => {
-    if (provider === undefined) return created(resolved, props);
-    return createComponent(library.OsechiProvider, {
-      ...givenProps(provider),
-      ...(kind === "look" ? { forceColorScheme: scheme } : {}),
-      getRootElement: () => host,
-      get children() {
-        return created(resolved, props);
-      },
-    });
-  }, host);
-  scope.defer(dispose);
-  flush();
   const classOf = ({ of, part }: Address) => stableClass(componentOf(of, fixture.component), part);
   const rendered = () =>
     host.querySelector<HTMLElement>(`.${classOf({ part: "root" })}`) ??
@@ -290,6 +318,12 @@ export function mount(
         .sort();
     },
     classOf,
+    beside: (other) => {
+      const resolvedBeside = resolve(other);
+      const place = document.createElement("div");
+      host.append(place);
+      return shownIn(scope, place, resolvedBeside, other.provider);
+    },
     axe: async () => {
       const { violations } = await axe.run(host, {
         runOnly: { type: "tag", values: wcag2AAndAATags },
@@ -306,10 +340,7 @@ export function mount(
       }
     },
     update: (next) => {
-      setProps((draft) => {
-        Object.assign(draft, next);
-      });
-      flush();
+      update(next);
       if (rendered() !== root) {
         throw new SpecError(
           `${fixture.component}: the update rendered another root element, so the root this entry holds is no longer in the document, where every computed style reads empty. Mount a fixture for each root instead.`,

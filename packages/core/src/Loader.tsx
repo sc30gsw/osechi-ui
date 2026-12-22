@@ -137,5 +137,6 @@ export function Loader(rawProps: LoaderProps) {
   );
 }
 
+Loader.defaultLoaders = defaultLoaders;
 Loader.extend = extend<LoaderProps>;
 Loader.withProps = withProps(Loader);

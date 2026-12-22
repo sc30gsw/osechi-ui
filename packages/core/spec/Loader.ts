@@ -782,6 +782,23 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       decision: "Q449",
     },
     {
+      id: "Loader.statics.default-loaders",
+      says: "Loader.defaultLoaders holds the built-in loaders by type, and one given back under another type is drawn there",
+      about: "prop loaders",
+      fixture: fixture("Loader", {}),
+      assert: ({ root, update, exports }) => {
+        const defaults: unknown = Reflect.get(Object(exports["Loader"]), "defaultLoaders");
+        expect(Object.keys(Object(defaults)).sort(), "defaultLoaders").toEqual([
+          "bars",
+          "dots",
+          "oval",
+        ]);
+        update({ type: "oval", loaders: { oval: Reflect.get(Object(defaults), "bars") } });
+        expect(shapeOf(root), "bars under oval").toBe("bars");
+      },
+      status: "holds",
+    },
+    {
       id: "Loader.unstyled.keeps-props",
       says: "with unstyled the loader is drawn still, at the size and in the color given, and at the default size with none given",
       about: "every part",

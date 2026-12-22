@@ -220,3 +220,20 @@ test("TextInput keeps the aria-label its attributes give the input when its own 
   expect(labelOf(undefined)).toEqual(["From attributes"]);
   expect(labelOf("From the prop")).toEqual(["From the prop"]);
 });
+
+test.each([
+  ["no attributes", undefined],
+  ["attributes of another name", { input: { "data-carried": "a" } }],
+])("an element given to the component of an Input with %s is created once", (_, attributes) => {
+  let created = 0;
+  const Trigger = (props: { icon?: JSX.Element }) => <button type="button">{props.icon}</button>;
+  const Icon = () => {
+    created += 1;
+    return <i />;
+  };
+  renderToString(() => (
+    <library.Input component={Trigger} attributes={attributes} icon={<Icon />} />
+  ));
+
+  expect(created).toBe(1);
+});

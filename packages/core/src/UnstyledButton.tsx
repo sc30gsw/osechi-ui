@@ -12,6 +12,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
+import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -21,9 +22,10 @@ const styles = stylex.create({
     backgroundColor: "transparent",
     borderStyle: "none",
     borderWidth: 0,
+    boxSizing: "border-box",
     color: "inherit",
     cursor: "pointer",
-    fontFamily: "inherit",
+    font: "inherit",
     fontSize: tokens["--osechi-font-size-md"],
     outlineColor: primaryColors["6"],
     outlineOffset: "0.125rem",
@@ -62,6 +64,7 @@ export function UnstyledButton<T extends ValidComponent = "button">(
   return <Root {...root} {...(needsType() ? { type: "button" } : {})} />;
 }
 
+UnstyledButton.classes = { root: stableClass("UnstyledButton", "root") };
 UnstyledButton.extend = extend<UnstyledButtonProps>;
 const generic: <T extends ValidComponent = "button">(props: UnstyledButtonProps<T>) => JSX.Element =
   UnstyledButton;

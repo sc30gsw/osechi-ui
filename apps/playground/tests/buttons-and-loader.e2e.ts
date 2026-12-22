@@ -1,5 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import { unstyledButtonSectionId } from "#/src/sections/unstyled-button-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
 import { computed } from "#/tests/support/playground.ts";
@@ -17,7 +18,7 @@ describe("UnstyledButton and Loader in a freshly hydrated page", () => {
 
     const link = screen.getByTestId("unstyled-button-link");
     expect(await link.getAttribute("type")).toBeNull();
-    expect(await link.getAttribute("href")).toBe("#unstyled-button");
+    expect(await link.getAttribute("href")).toBe(`#${unstyledButtonSectionId}`);
   });
 
   test("Loader renders oval, bars and dots with role=status and stops animation under reduced motion", async ({

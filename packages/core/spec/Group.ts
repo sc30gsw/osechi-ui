@@ -508,17 +508,22 @@ export const groupSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Group.gap.missing",
-      says: 'gap={null} and gap="initial" keep the md gap, and with grow a null gap still gives each child its share',
+      says: 'gap={null} and gap="initial" keep the md gap, and with grow each child keeps the share it has with gap="md"',
       about: "prop gap",
-      fixture: group({ gap: "md", grow: true, w: 400 }),
+      fixture: unbuilt("Group", { gap: "md", grow: true, w: 200 }, [
+        fixture("Box", { w: 95 }, "One"),
+        fixture("Box", { w: 95 }, "Two"),
+      ]),
       assert: ({ root, update }) => {
         const md = gaps(root);
         const share = widths(root);
+        expect(rows(root), "rows with gap=md").toBe(1);
         update({ gap: null });
         expect(gaps(root), "gap={null}").toEqual(md);
         expect(widths(root), "shares with gap={null}").toEqual(share);
         update({ gap: "initial" });
         expect(gaps(root), "gap=initial").toEqual(md);
+        expect(widths(root), "shares with gap=initial").toEqual(share);
       },
       status: "holds",
     },
@@ -553,7 +558,7 @@ export const groupSpec: FunctionSpec<typeof reference> = {
       about: "prop grow",
       fixture: unbuilt("Group", { grow: true, gap: 0, w: 400 }, [
         fixture("Box", { px: 30 }, "A label that is wider than its share of the row"),
-        fixture("Box", { px: 30 }, "Two"),
+        fixture("Box", { px: 30 }, "A label that is wider than its share of the row"),
       ]),
       assert: ({ root }) => {
         expect(widths(root), "children").toEqual([200, 200]);

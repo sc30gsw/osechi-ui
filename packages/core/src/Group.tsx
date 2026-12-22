@@ -11,9 +11,10 @@ import {
 } from "#/src/parts.ts";
 import { groupVariables } from "#/src/Group.variables.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
-import { variableProperty } from "#/src/style-prop-table.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+
+const drawnGap = `var(--group-gap, ${tokens["--osechi-spacing-md"]})`;
 
 const styles = stylex.create({
   root: {
@@ -26,7 +27,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "row",
     flexWrap: "var(--group-wrap, wrap)",
-    gap: `var(--group-gap, ${tokens["--osechi-spacing-md"]})`,
+    gap: drawnGap,
     justifyContent: "var(--group-justify, flex-start)",
   },
 });
@@ -56,9 +57,10 @@ export function Group(rawProps: GroupProps) {
   const props = withDefaults(defaults, rawProps);
   const resolved = children(() => props.children);
   const present = () => resolved.toArray().filter(rendersSomething);
-  const gap = `var(${variableProperty("group-gap")})`;
   const childWidth = () =>
-    props.preventGrowOverflow ? `calc((100% + ${gap}) / ${present().length} - ${gap})` : "none";
+    props.preventGrowOverflow
+      ? `calc((100% + ${drawnGap}) / ${present().length} - ${drawnGap})`
+      : "none";
   const { root } = createParts(groupVariables, styles, props, {
     variables: {
       "group-align": "align",

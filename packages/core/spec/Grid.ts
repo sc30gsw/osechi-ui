@@ -611,6 +611,36 @@ export const gridSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Grid.nested.own-defaults",
+      says: "a Grid inside a column keeps its own defaults: it takes neither the outer Grid's justify and align, nor its columns the outer column's order and align",
+      about: "every part",
+      decision: "Q463",
+      fixture: grid({ justify: "center", align: "center" }, [
+        unbuilt("GridCol", { order: 2, align: "end" }, [grid({}, oneOf({}))]),
+      ]),
+      assert: ({ all }) => {
+        const [outer, inner] = all(innerPart);
+        const [outerColumn, innerColumn] = all(col);
+        const row = (part: HTMLElement) => [
+          computed(part, "justify-content"),
+          computed(part, "align-items"),
+        ];
+        const place = (column: HTMLElement) => [
+          computed(column, "order"),
+          computed(column, "align-self"),
+        ];
+        expect([row(outer), place(outerColumn)], "the outer Grid").toEqual([
+          ["center", "center"],
+          ["2", "end"],
+        ]);
+        expect([row(inner), place(innerColumn)], "the inner Grid").toEqual([
+          [computedAs("justify-content", "flex-start"), "stretch"],
+          ["0", "auto"],
+        ]);
+      },
+      status: "holds",
+    },
+    {
       id: "Grid.gap.default",
       says: 'with no gap the columns and the rows are spaced as gap="md" spaces them',
       about: "prop gap",

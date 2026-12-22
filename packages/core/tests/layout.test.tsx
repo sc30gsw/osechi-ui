@@ -718,9 +718,9 @@ const columnCases: [what: string, grid: GridProps, column: GridColProps, expecte
     {
       classes: ["sx-col-flex-basis", "sx-col-flex-grow", "sx-col-max-width"],
       style: {
-        "--sx-col-flex-basis": basisOf("12 / 12"),
+        "--sx-col-flex-basis": "100%",
         "--sx-col-flex-grow": "0",
-        "--sx-col-max-width": basisOf("12 / 12"),
+        "--sx-col-max-width": "100%",
       },
     },
   ],

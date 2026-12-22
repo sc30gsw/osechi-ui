@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, onFlush, untrack } from "solid-js";
-import { access } from "#/src/internal-access.ts";
+import { access, accessUntracked } from "#/src/internal-access.ts";
 import { viewOf } from "#/src/internal-node.ts";
 import type { CollapseOptions, CollapseReturn, CollapseState, CollapseStyle } from "#/src/types.ts";
 
@@ -40,7 +40,7 @@ export function createCollapseAxis(axis: CollapseAxis, options: CollapseOptions)
   const panel: { element?: HTMLElement } = {};
   const frame: { cancel?: () => void } = {};
   const [stage, setStage] = createSignal<Stage>({
-    state: untrack(() => access(options.expanded)) ? "entered" : "exited",
+    state: accessUntracked(options.expanded) ? "entered" : "exited",
   });
 
   const stylesOf = (current: Stage): CollapseStyle => {
@@ -116,8 +116,8 @@ export function createCollapseAxis(axis: CollapseAxis, options: CollapseOptions)
   createEffect(
     () => access(options.expanded),
     (expanded) => {
-      const animated = access(options.transitionDuration) !== 0;
-      if (animated) options.onTransitionStart?.();
+      const animated = accessUntracked(options.transitionDuration) !== 0;
+      if (animated) untrack(() => options.onTransitionStart?.());
       onNextFrame((element) => {
         if (!animated) settle(expanded ? "entered" : "exited");
         else if (expanded) enter();

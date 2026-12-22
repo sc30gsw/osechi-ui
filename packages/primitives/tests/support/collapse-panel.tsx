@@ -15,7 +15,7 @@ function Content(): JSX.Element {
   return <div style={{ height: `${contentSize.height}px`, width: `${contentSize.width}px` }} />;
 }
 
-function rendered(
+export function rendered(
   make: Make,
   options: CollapseOptions,
   input: () => CollapsePropsInput = () => ({}),

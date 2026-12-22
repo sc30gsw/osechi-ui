@@ -251,6 +251,39 @@ export const unstyledButtonSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "UnstyledButton.reset.font",
+      says: "the root takes the font family, weight, style, caps and line height of the text around it, at its own 16px size",
+      about: "every part",
+      fixture: fixture("UnstyledButton", {}, label),
+      assert: ({ root, container }) => {
+        container.style.font = "italic small-caps 700 20px/2 Georgia";
+        expect(
+          [
+            "font-family",
+            "font-weight",
+            "font-style",
+            "font-variant-caps",
+            "line-height",
+            "font-size",
+          ].map((property) => computed(root, property)),
+          "the font around it",
+        ).toEqual(["Georgia", "700", "italic", "small-caps", "32px", "16px"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "UnstyledButton.reset.box-sizing",
+      says: "a root that is no native button counts its padding inside its width, as a native button does",
+      about: "prop component",
+      fixture: unbuilt(
+        "UnstyledButton",
+        { component: "a", display: "block", w: 200, p: 10 },
+        label,
+      ),
+      assert: ({ root }) => expect((root as HTMLElement).offsetWidth, "the width").toBe(200),
+      status: "holds",
+    },
+    {
       id: "UnstyledButton.reset.unstyled",
       says: "unstyled drops the reset, the root then looking as the browser's own button, and keeps its stable class and type",
       about: "prop unstyled",

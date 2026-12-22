@@ -99,11 +99,13 @@ export type FormRulesRecord<
 > = Partial<{ [Key in keyof Values]: FormRule<Values[Key], AllValues, Outcome> }> &
   RootRule<Values, AllValues, Outcome>;
 
+type FormRulesErrors = Readonly<Record<string, RuleResult>>;
+
+export type FormRulesResult = FormRulesErrors | Promise<FormRulesErrors>;
+
 export type FormValidateInput<Values> =
   | FormRulesRecord<Values>
-  | ((
-      values: Values,
-    ) => Readonly<Record<string, RuleResult>> | Promise<Readonly<Record<string, RuleResult>>>);
+  | ((values: Values) => FormRulesResult);
 
 export type SyncFormRulesRecord<Values> = FormRulesRecord<Values, Values, RuleResult>;
 

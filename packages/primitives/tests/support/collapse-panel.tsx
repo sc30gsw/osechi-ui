@@ -5,13 +5,13 @@ import type { CollapseOptions, CollapsePropsInput, CollapseReturn } from "#/src/
 import { flush, mount, unmount, watch } from "#/tests/support/browser-harness.ts";
 import { attached, engineWait, stylesheetArrives } from "#/tests/support/dom.ts";
 
-type Axis = "height" | "width";
-type Make = (options: CollapseOptions) => CollapseReturn;
+export type Axis = "height" | "width";
+export type Make = (options: CollapseOptions) => CollapseReturn;
 
 const contentSize = { height: 120, width: 240 } as const;
-const slow = 10_000;
+export const slow = 10_000;
 
-function Content(): JSX.Element {
+export function Content(): JSX.Element {
   return <div style={{ height: `${contentSize.height}px`, width: `${contentSize.width}px` }} />;
 }
 
@@ -42,7 +42,7 @@ export function rendered(
   return { state: collapse.state, states, panel };
 }
 
-function runningTransition(panel: HTMLElement, axis: Axis): CSSTransition | undefined {
+export function runningTransition(panel: HTMLElement, axis: Axis): CSSTransition | undefined {
   return panel
     .getAnimations()
     .filter((animation) => animation instanceof CSSTransition)

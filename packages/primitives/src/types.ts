@@ -131,6 +131,7 @@ export type CollapseProps = {
   inert: boolean;
   ref: RefSetter<HTMLElement>;
   onTransitionEnd: (event: TransitionEvent) => void;
+  onTransitionCancel: (event: TransitionEvent) => void;
   style: CollapseStyle;
 };
 

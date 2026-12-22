@@ -38,7 +38,9 @@ function attachPanel(
     );
     return { collapse: created };
   });
-  panel.addEventListener("transitionend", collapse.getCollapseProps(input).onTransitionEnd);
+  const { onTransitionEnd, onTransitionCancel } = collapse.getCollapseProps(input);
+  panel.addEventListener("transitionend", onTransitionEnd);
+  panel.addEventListener("transitioncancel", onTransitionCancel);
   return { collapse, panel };
 }
 
@@ -225,6 +227,36 @@ export function collapseSpecEntries(
           expect(panel.style.transition).toBe("");
           unmount();
         }
+      },
+    },
+    {
+      id: `${prefix}.transition.settles-when-cut-off`,
+      says: "settles where expanded says and calls onTransitionEnd once when the CSS transition of its size is cancelled",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { library, engineWait } = env;
+        const { panel, ends, toggle } = togglePanel(
+          pick(library),
+          false,
+          { transitionDuration: 5000 },
+          env,
+          { axis },
+        );
+        const cancelMidway = async () => {
+          const transition = await runningTransition(panel, axis, engineWait);
+          await nextFrame();
+          await nextFrame();
+          transition.cancel();
+        };
+        toggle(true);
+        await cancelMidway();
+        await expect.poll(() => ends, engineWait).toEqual(["entered"]);
+        expect(panel.style[axis]).toBe("");
+        toggle(false);
+        await cancelMidway();
+        await expect.poll(() => ends, engineWait).toEqual(["entered", "exited"]);
+        expect(panel.style.display).toBe("none");
       },
     },
     {

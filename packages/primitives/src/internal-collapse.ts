@@ -74,10 +74,9 @@ export function createCollapseAxis(axis: CollapseAxis, options: CollapseOptions)
     };
   };
 
-  const settleUnlessTransitioning = (state: Settled) => {
-    onNextFrame((element) => {
-      if (stage().styles !== undefined && !isTransitioning(element, axis)) settle(state);
-    });
+  const settleUnlessTransitioning = (element: HTMLElement) => {
+    if (stage().styles === undefined || isTransitioning(element, axis)) return;
+    settle(access(options.expanded) ? "entered" : "exited");
   };
 
   const transitionOver = (size: number): CollapseStyle =>
@@ -96,7 +95,7 @@ export function createCollapseAxis(axis: CollapseAxis, options: CollapseOptions)
         return;
       }
       restyle("entering", { ...transitionOver(size), ...sized(axis, size) });
-      settleUnlessTransitioning("entered");
+      onNextFrame(settleUnlessTransitioning);
     });
   };
 
@@ -109,7 +108,7 @@ export function createCollapseAxis(axis: CollapseAxis, options: CollapseOptions)
     restyle("exiting", { ...transitionOver(size), "will-change": axis, ...sized(axis, size) });
     onNextFrame(() => {
       restyle("exiting", { ...sized(axis, 0), overflow: "hidden" });
-      settleUnlessTransitioning("exited");
+      onNextFrame(settleUnlessTransitioning);
     });
   };
 
@@ -128,6 +127,12 @@ export function createCollapseAxis(axis: CollapseAxis, options: CollapseOptions)
     { defer: true },
   );
 
+  const handleTransitionCancel = (event: TransitionEvent): void => {
+    const { element } = panel;
+    if (element === undefined || frame.cancel !== undefined) return;
+    if (event.target === element && event.propertyName === axis) settleUnlessTransitioning(element);
+  };
+
   const handleTransitionEnd = (event: TransitionEvent): void => {
     const { element } = panel;
     const { styles } = stage();
@@ -144,7 +149,7 @@ export function createCollapseAxis(axis: CollapseAxis, options: CollapseOptions)
     }
     restyle("entered", target);
     ended();
-    if (frame.cancel === undefined) settleUnlessTransitioning("entered");
+    if (frame.cancel === undefined) onNextFrame(settleUnlessTransitioning);
   };
 
   return {
@@ -156,10 +161,14 @@ export function createCollapseAxis(axis: CollapseAxis, options: CollapseOptions)
         inert: !expanded,
         ref: (element) => {
           if (panel.element === element) return;
+          if (frame.cancel === undefined && untrack(stage).styles !== undefined) {
+            onNextFrame(settleUnlessTransitioning);
+          }
           panel.element = element;
           input?.ref?.(element);
         },
         onTransitionEnd: handleTransitionEnd,
+        onTransitionCancel: handleTransitionCancel,
         style: { "box-sizing": "border-box", ...input?.style, ...stylesOf(stage()) },
       };
     },

@@ -738,6 +738,39 @@ describe("focus on a failed submit", () => {
     });
   });
 
+  test("moves to the row that an error followed while its validation ran", async () => {
+    const gates: ((error: string | null) => void)[] = [];
+    const form = mountForm({
+      initialValues: { items: [{ id: "a" }, { id: "b" }] },
+      validate: {
+        items: { id: () => new Promise<string | null>((resolve) => gates.push(resolve)) },
+      },
+    });
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => (
+        <form onSubmit={form.onSubmit(() => undefined)}>
+          <input {...form.getInputProps("items.0.id")} />
+          <input {...form.getInputProps("items.1.id")} />
+        </form>
+      ),
+      host,
+    );
+    hosts.push(() => {
+      dispose();
+      host.remove();
+    });
+
+    host.querySelector("form")?.requestSubmit();
+    form.reorderListItem("items", { from: 0, to: 1 });
+    for (const [index, open] of gates.splice(0).entries()) open(index === 0 ? "bad" : null);
+
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(host.querySelectorAll("input")[1]);
+    });
+  });
+
   test("stays where it is with focusFirstErrorOnSubmit false", () => {
     const form = mountForm({
       initialValues: { first: "", second: "" },

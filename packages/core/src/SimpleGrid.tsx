@@ -22,6 +22,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   container: {
+    containerName: "simple-grid",
     containerType: "inline-size",
   },
   root: {

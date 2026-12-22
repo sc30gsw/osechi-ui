@@ -8,7 +8,6 @@ type PartProps = Readonly<Record<string, unknown>>;
 export type Measure = `--${string}`;
 
 export function keepMeasures(part: PartProps, measures: readonly Measure[]): PartProps {
-  if (isServer) return part;
   let element: HTMLElement | undefined;
   let given: WrittenStyle = {};
   let written: WrittenStyle = {};
@@ -27,6 +26,7 @@ export function keepMeasures(part: PartProps, measures: readonly Measure[]): Par
       write();
     },
   );
+  if (isServer) return part;
   const own = (made: HTMLElement) => {
     element = made;
     write();

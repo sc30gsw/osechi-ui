@@ -1,18 +1,6 @@
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
-
-function scroller(): { root: HTMLElement; near: HTMLElement; below: HTMLElement } {
-  const root = document.createElement("div");
-  root.style.cssText = "position: relative; height: 100px; width: 100px; overflow: auto";
-  const at = (top: number) => {
-    const element = document.createElement("div");
-    element.style.cssText = `position: absolute; top: ${top}px; height: 20px; width: 20px`;
-    root.append(element);
-    return element;
-  };
-  document.body.append(root);
-  return { root, near: at(0), below: at(150) };
-}
+import { disconnectsOnDispose, scroller } from "#/spec/intersection-checks.ts";
 
 export const createIntersectionSpec: PrimitiveSpec = {
   entries: [
@@ -186,26 +174,7 @@ export const createIntersectionSpec: PrimitiveSpec = {
       says: "disconnects its observer when its owner is disposed",
       status: "holds",
       env: "browser",
-      check: ({ library, mount, flush, unmount, replaced }) => {
-        let disconnected = 0;
-        class Counting extends IntersectionObserver {
-          override disconnect(): void {
-            disconnected += 1;
-            super.disconnect();
-          }
-        }
-        const restore = replaced(window, "IntersectionObserver", Counting);
-        try {
-          const { ref } = mount(() => library.createIntersection());
-          ref(scroller().near);
-          flush();
-          expect(disconnected).toBe(0);
-          unmount();
-          expect(disconnected).toBe(1);
-        } finally {
-          restore();
-        }
-      },
+      check: (env) => disconnectsOnDispose(env, () => env.library.createIntersection()),
     },
     {
       id: "createIntersection.server.initial-value",

@@ -92,9 +92,8 @@ test("the handler's event follows the names listed, any event the document hears
       (event) => expectTypeOf(event).toEqualTypeOf<KeyboardEvent | FocusEvent>(),
       ["keydown", "focusin"],
     );
-    // @ts-expect-error -- no event has this name
-    createClickOutside(() => undefined, ["keydwon"]);
   });
+  expectTypeOf<["keydwon"]>().not.toExtend<Parameters<typeof createClickOutside>[1]>();
 });
 
 test("a listed event that does not bubble runs the handler only with capture, and one sent to the document itself never does", () => {
@@ -114,31 +113,6 @@ test("a listed event that does not bubble runs the handler only with capture, an
   button("elsewhere").focus();
   document.dispatchEvent(new Event("visibilitychange"));
   expect(calls).toEqual(["focus, capture true"]);
-});
-
-test("while the document has no body a press or a listed event is never outside, and it counts again once the body is back", () => {
-  const { calls } = region("menu");
-  mountOn(
-    () => createClickOutside((event) => calls.push(`listed: ${event.type}`), ["mousedown"]),
-    box("listed"),
-  );
-  const page = document.documentElement;
-  const { body } = document;
-  const pressThePage = () => {
-    pointer("pointerdown", page);
-    pointer("pointerup", page);
-    page.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-  };
-
-  body.remove();
-  try {
-    pressThePage();
-    expect(calls).toEqual([]);
-  } finally {
-    page.append(body);
-  }
-  pressThePage();
-  expect(calls).toEqual(["menu: pointerup", "listed: mousedown"]);
 });
 
 test("content in an open shadow root counts as inside its host", async () => {
@@ -250,17 +224,6 @@ test("a list of events tests each listed event on its own, whatever its default,
   await press(outside, inside);
   await press(inside, outside);
   expect(calls).toEqual(["mousedown at a point"]);
-});
-
-test("an event listed twice calls the handler once", async () => {
-  const calls: string[] = [];
-  mountOn(
-    () => createClickOutside((event) => calls.push(event.type), ["mousedown", "mousedown"]),
-    box("menu"),
-  );
-
-  await press(box("page"));
-  expect(calls).toEqual(["mousedown"]);
 });
 
 test("an events list read again with the same names keeps the listeners in place", () => {

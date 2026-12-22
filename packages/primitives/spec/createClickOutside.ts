@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import type { PrimitiveSpec } from "#/spec/format.ts";
+import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 
 function box(id: string, parent: ParentNode = document.body): HTMLElement {
   const element = document.createElement("div");
@@ -32,17 +32,18 @@ function press(down: EventTarget, up: EventTarget = down): void {
   send(up, "mouseup");
 }
 
-function listenersAdded(during: () => void): number {
+function listenersAdded({ replaced }: PrimitiveBrowserEnv, during: () => void): number {
   const original = document.addEventListener.bind(document);
   let added = 0;
-  document.addEventListener = (...args: Parameters<typeof original>) => {
+  const counting = (...args: Parameters<typeof original>) => {
     added += 1;
     original(...args);
   };
+  const restore = replaced(document, "addEventListener", counting);
   try {
     during();
   } finally {
-    document.addEventListener = original;
+    restore();
   }
   return added;
 }
@@ -149,7 +150,8 @@ export const createClickOutsideSpec: PrimitiveSpec = {
       says: "keeps its listeners when the events list is read again with the same names, and follows another name",
       status: "holds",
       env: "browser",
-      check: ({ library, mount, flush, createSignal }) => {
+      check: (env) => {
+        const { library, mount, flush, createSignal } = env;
         const outside = box("outside");
         const calls: string[] = [];
         const [names, setNames] = createSignal<("mousedown" | "mouseup")[]>(["mousedown"]);
@@ -158,7 +160,7 @@ export const createClickOutsideSpec: PrimitiveSpec = {
         );
         ref(box("inside"));
         flush();
-        const added = listenersAdded(() => {
+        const added = listenersAdded(env, () => {
           setNames(["mousedown"]);
           flush();
         });
@@ -248,7 +250,8 @@ export const createClickOutsideSpec: PrimitiveSpec = {
       says: "a handler that reads a signal sees its newest value, and the change adds no listener",
       status: "holds",
       env: "browser",
-      check: ({ library, mount, flush, createSignal }) => {
+      check: (env) => {
+        const { library, mount, flush, createSignal } = env;
         const outside = box("outside");
         const calls: string[] = [];
         const [name, setName] = createSignal("first");
@@ -256,7 +259,7 @@ export const createClickOutsideSpec: PrimitiveSpec = {
         ref(box("inside"));
         flush();
         press(outside);
-        const added = listenersAdded(() => {
+        const added = listenersAdded(env, () => {
           setName("second");
           flush();
         });

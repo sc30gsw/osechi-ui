@@ -1,18 +1,6 @@
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
-
-function scroller(): { root: HTMLElement; near: HTMLElement; far: HTMLElement } {
-  const root = document.createElement("div");
-  root.style.cssText = "position: relative; height: 100px; width: 100px; overflow: auto";
-  const at = (top: number) => {
-    const element = document.createElement("div");
-    element.style.cssText = `position: absolute; top: ${top}px; height: 20px; width: 20px`;
-    root.append(element);
-    return element;
-  };
-  document.body.append(root);
-  return { root, near: at(0), far: at(400) };
-}
+import { disconnectsOnDispose, scroller } from "#/spec/intersection-checks.ts";
 
 export const createInViewportSpec: PrimitiveSpec = {
   entries: [
@@ -28,7 +16,7 @@ export const createInViewportSpec: PrimitiveSpec = {
         flush();
         expect(inViewport()).toBe(false);
         await expect.poll(inViewport, engineWait).toBe(true);
-        root.scrollTop = 200;
+        root.scrollTop = 50;
         await expect.poll(inViewport, engineWait).toBe(false);
         root.scrollTop = 0;
         await expect.poll(inViewport, engineWait).toBe(true);
@@ -57,15 +45,15 @@ export const createInViewportSpec: PrimitiveSpec = {
       status: "holds",
       env: "browser",
       check: async ({ library, mount, flush, engineWait }) => {
-        const { root, near, far } = scroller();
+        const { root, near, below } = scroller();
         const { ref, inViewport } = mount(() => library.createInViewport());
         ref(near);
         flush();
         await expect.poll(inViewport, engineWait).toBe(true);
-        ref(far);
+        ref(below);
         flush();
         expect(inViewport()).toBe(false);
-        root.scrollTop = 400;
+        root.scrollTop = 70;
         await expect.poll(inViewport, engineWait).toBe(true);
       },
     },
@@ -90,26 +78,7 @@ export const createInViewportSpec: PrimitiveSpec = {
       says: "disconnects its observer when its owner is disposed",
       status: "holds",
       env: "browser",
-      check: ({ library, mount, flush, unmount, replaced }) => {
-        let disconnected = 0;
-        class Counting extends IntersectionObserver {
-          override disconnect(): void {
-            disconnected += 1;
-            super.disconnect();
-          }
-        }
-        const restore = replaced(window, "IntersectionObserver", Counting);
-        try {
-          const { ref } = mount(() => library.createInViewport());
-          ref(scroller().near);
-          flush();
-          expect(disconnected).toBe(0);
-          unmount();
-          expect(disconnected).toBe(1);
-        } finally {
-          restore();
-        }
-      },
+      check: (env) => disconnectsOnDispose(env, () => env.library.createInViewport()),
     },
     {
       id: "createInViewport.server.initial-value",

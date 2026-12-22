@@ -125,6 +125,22 @@ export const createStateHistorySpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createStateHistory.move.no-entry",
+      says: "a move that lands on no entry, such as half a step, changes nothing",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, flush }) => {
+        const [value, handlers, { history, current }] = mount(() => library.createStateHistory(1));
+        handlers.set(2);
+        flush();
+        for (const move of [() => handlers.back(0.5), () => handlers.forward(Number.NaN)]) {
+          move();
+          flush();
+          expect([value(), history(), current()]).toEqual([2, [1, 2], 1]);
+        }
+      },
+    },
+    {
       id: "createStateHistory.reset.one-entry",
       says: "reset returns to one entry, the initial value",
       status: "holds",
@@ -147,17 +163,20 @@ export const createStateHistorySpec: PrimitiveSpec = {
     {
       id: "createStateHistory.reset.latest-initial-value",
       says: "reset returns to the initial value as it is when reset runs",
-      status: { until: "createStateHistory 1", fails: "expected 1 to be 7" },
+      status: "holds",
       env: "browser",
       check: ({ library, mount, flush, createSignal }) => {
         const [initial, setInitial] = createSignal(1);
-        const [value, { set, reset }] = mount(() => library.createStateHistory(initial));
+        const [value, { set, reset }, { history }] = mount(() =>
+          library.createStateHistory(initial),
+        );
         set(2);
         setInitial(7);
         flush();
+        expect(history()).toEqual([1, 2]);
         reset();
         flush();
-        expect(value()).toBe(7);
+        expect([value(), history()]).toEqual([7, [7]]);
       },
     },
     {

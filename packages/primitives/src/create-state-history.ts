@@ -2,7 +2,7 @@ import { type Accessor, createMemo } from "solid-js";
 import { accessUntracked } from "#/src/internal-access.ts";
 import { sameItems } from "#/src/internal-equal.ts";
 import { createValue } from "#/src/internal-value.ts";
-import type { ReadOnce } from "#/src/types.ts";
+import type { MaybeAccessor } from "#/src/types.ts";
 
 export type StateHistoryHandlers<T> = {
   /** Drops every entry after the current one, then appends the value and makes it current. */
@@ -11,7 +11,7 @@ export type StateHistoryHandlers<T> = {
   readonly back: (steps?: number) => void;
   /** Moves forward, 1 step by default, and stops at the last entry. */
   readonly forward: (steps?: number) => void;
-  /** Returns to one entry, the initial value. */
+  /** Returns to one entry, the initial value, read again. */
   readonly reset: () => void;
 };
 
@@ -22,27 +22,28 @@ export type StateHistory<T> = {
 };
 
 /**
- * A value with an undo history. It starts with one entry, `initialValue`. Each request decides on
- * the value staged by the requests before it in the same tick; a request that changes nothing
- * writes nothing.
+ * A value with an undo history. It starts with one entry, `initialValue`. An `initialValue` that
+ * changes reaches the history only at the next `reset`. Each request decides on the value staged by
+ * the requests before it in the same tick; a request that changes nothing writes nothing, and so
+ * does a move that lands on no entry, such as half a step.
  *
  * ```ts
  * const [text, { set, back, forward }, { history, current }] = createStateHistory("");
  * ```
  */
 export function createStateHistory<T>(
-  initialValue: ReadOnce<T>,
+  initialValue: MaybeAccessor<T>,
 ): [value: Accessor<T>, handlers: StateHistoryHandlers<T>, history: StateHistory<T>] {
-  const initial = accessUntracked(initialValue);
+  const initial = () => ({ history: [accessUntracked(initialValue)], current: 0 });
   const state = createValue(
-    { history: [initial], current: 0 },
+    initial(),
     (left, right) => left.current === right.current && sameItems(left.history, right.history),
   );
   const move = (steps: number) => {
-    state.update((staged) => ({
-      history: staged.history,
-      current: Math.min(Math.max(staged.current + steps, 0), staged.history.length - 1),
-    }));
+    state.update((staged) => {
+      const current = Math.min(Math.max(staged.current + steps, 0), staged.history.length - 1);
+      return current in staged.history ? { history: staged.history, current } : staged;
+    });
   };
   return [
     createMemo(() => state.get().history[state.get().current]),
@@ -56,7 +57,7 @@ export function createStateHistory<T>(
       back: (steps = 1) => move(-steps),
       forward: (steps = 1) => move(steps),
       reset: () => {
-        state.update(() => ({ history: [initial], current: 0 }));
+        state.update(initial);
       },
     },
     {

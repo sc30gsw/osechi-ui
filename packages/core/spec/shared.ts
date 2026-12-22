@@ -475,6 +475,8 @@ const stylePropGroups: readonly (readonly [
   ],
 ];
 
+export const styleProps = stylePropGroups.flatMap(([, , props]) => props);
+
 export function stylePropEntries<R extends Reference>(
   component: ComponentName,
   fixture: Fixture,

@@ -8,7 +8,7 @@ import type {
   Props,
   Reference,
 } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { layoutStatuses, sharedSuite, stylePropEntries, styleProps } from "#/spec/shared.ts";
 
 const reference = {
   props: [
@@ -82,20 +82,6 @@ const leftOf = (element: HTMLElement | undefined) =>
 
 const hidden = (element: HTMLElement | undefined) =>
   element !== undefined && getComputedStyle(element).display === "none";
-
-const stylePropCases = [
-  ["m", 1, "margin-top", "1px"],
-  ["p", 2, "padding-top", "2px"],
-  ["c", salmon, "color", salmon],
-  ["bg", olive, "background-color", olive],
-  ["opacity", 0.5, "opacity", "0.5"],
-  ["ff", "Georgia, serif", "font-family", "Georgia, serif"],
-  ["fz", 20, "font-size", "20px"],
-  ["h", 50, "height", "50px"],
-  ["bd", `3px solid ${salmon}`, "border-top-width", "3px"],
-  ["pos", "relative", "position", "relative"],
-  ["display", "flex", "display", "flex"],
-] as const;
 
 function widthShare(container: HTMLElement, element: HTMLElement): number {
   const whole = container.getBoundingClientRect().width;
@@ -508,20 +494,7 @@ export const gridSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
-    {
-      id: "Grid.style-props.root",
-      says: 'with type="container", a style prop of each group (margin, padding, colour, font, size, border, position) sets its property on the root, display included',
-      about: "every part",
-      fixture: grid({ type: "container" }),
-      assert: ({ root, update }) => {
-        for (const [prop, value, property, expected] of stylePropCases) {
-          update({ [prop]: value });
-          expect(computed(root, property), prop).toBe(expected);
-          update({ [prop]: undefined });
-        }
-      },
-      status: "holds",
-    },
+    ...stylePropEntries<typeof reference>("Grid", grid({ type: "container" })),
     {
       id: "Grid.mod.forms",
       says: "mod given a string writes that data attribute, and given a record writes each key with a value as one, on the root alone",
@@ -1139,13 +1112,20 @@ export const gridSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Grid.col.style-props",
-      says: "a style prop of each group (margin, padding, colour, font, size, border, position) sets its property on the column, display included",
+      says: 'every style prop sets its properties on a column with span="content", whose span leaves w its width',
       about: "part col",
-      fixture: grid({}, oneOf(...stylePropCases.map(([prop, value]) => ({ [prop]: value })))),
+      fixture: grid(
+        {},
+        oneOf(...styleProps.map(([prop, value]) => ({ span: "content", [prop]: value }))),
+      ),
       assert: ({ all }) => {
         const found = all(col);
-        for (const [index, [prop, , property, expected]] of stylePropCases.entries()) {
-          expect(computed(found[index] ?? document.body, property), prop).toBe(expected);
+        for (const [index, [prop, , properties, expected]] of styleProps.entries()) {
+          const element = found[index] ?? document.body;
+          expect(
+            properties.map((property) => computed(element, property)),
+            prop,
+          ).toEqual(properties.map(() => expected));
         }
       },
       status: "holds",

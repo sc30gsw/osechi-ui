@@ -2,7 +2,7 @@ import { type Accessor, createMemo } from "solid-js";
 import { accessUntracked } from "#/src/internal-access.ts";
 import { sameItems } from "#/src/internal-equal.ts";
 import { createValue } from "#/src/internal-value.ts";
-import type { MaybeAccessor } from "#/src/types.ts";
+import type { ReadAtReset } from "#/src/types.ts";
 
 export type StateHistoryHandlers<T> = {
   /** Drops every entry after the current one, then appends the value and makes it current. */
@@ -11,7 +11,7 @@ export type StateHistoryHandlers<T> = {
   readonly back: (steps?: number) => void;
   /** Moves forward, 1 step by default, and stops at the last entry. */
   readonly forward: (steps?: number) => void;
-  /** Returns to one entry, the initial value, read again. */
+  /** Returns to one entry, the initial value, read again as of the last flush. */
   readonly reset: () => void;
 };
 
@@ -32,7 +32,7 @@ export type StateHistory<T> = {
  * ```
  */
 export function createStateHistory<T>(
-  initialValue: MaybeAccessor<T>,
+  initialValue: ReadAtReset<T>,
 ): [value: Accessor<T>, handlers: StateHistoryHandlers<T>, history: StateHistory<T>] {
   const initial = () => ({ history: [accessUntracked(initialValue)], current: 0 });
   const state = createValue(

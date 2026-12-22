@@ -29,6 +29,12 @@ export type BrowserValue<T> = Accessor<T> & { readonly [browserValue]: T };
 export type ReadOnce<T> = T | Accessor<T>;
 
 /**
+ * An argument read like a `ReadOnce` one, and read again by the primitive's `reset`, as of the last
+ * flush. A change of it does nothing until then.
+ */
+export type ReadAtReset<T> = T | Accessor<T>;
+
+/**
  * The size and position of an element's box, as a resize observer reports them. `x`, `y`, `top`,
  * `left`, `bottom` and `right` are those of the content box, from `contentRect`. `width` and
  * `height` are the physical width and height of the box the observer watches, in any writing mode.

@@ -20,7 +20,7 @@ export type QueueReturn<T> = {
   readonly add: (...items: T[]) => void;
   /** Replaces every item, `state` then `queue`, with what `fn` returns for a copy of them. */
   readonly update: (fn: (items: T[]) => T[]) => void;
-  /** Drops the items after the first `limit`. */
+  /** Drops the items after the first `limit`, read as of the last flush. */
   readonly cleanQueue: () => void;
 };
 

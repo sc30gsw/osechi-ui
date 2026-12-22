@@ -162,7 +162,7 @@ export const createStateHistorySpec: PrimitiveSpec = {
     },
     {
       id: "createStateHistory.reset.latest-initial-value",
-      says: "reset returns to the initial value as it is when reset runs",
+      says: "reset returns to the initial value as of the last flush",
       status: "holds",
       env: "browser",
       check: ({ library, mount, flush, createSignal }) => {

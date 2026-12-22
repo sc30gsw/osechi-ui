@@ -20,11 +20,9 @@ type ModuleLevelFunction = ts.FunctionDeclaration | ts.ArrowFunction | ts.Functi
 
 const readOnceName = /^(?:initial|default|final)(?:[A-Z]|$)/;
 
-const readOnceType = "ReadOnce";
+const readOnceTypes = new Set(["ReadOnce", "ReadAtReset"]);
 
 const readOnceAccess = "accessUntracked";
-
-const readAgainByReset = new Set(["createCounter", "createStateHistory"]);
 
 const objectAssign = "Object.assign";
 
@@ -59,18 +57,6 @@ function readsAParameter(
     });
 }
 
-function mayBeReadAgain(node: ts.ParameterDeclaration | ts.PropertySignatureDeclaration): boolean {
-  return (
-    ts.isFunctionDeclaration(node.parent) &&
-    node.parent.name !== undefined &&
-    readAgainByReset.has(node.parent.name.text) &&
-    node.name.getText() === "initialValue" &&
-    node.type !== undefined &&
-    ts.isTypeReferenceNode(node.type) &&
-    node.type.typeName.getText() === "MaybeAccessor"
-  );
-}
-
 const readOnceArguments: Rule = (library) => [
   ...library.modules.flatMap((module) =>
     moduleLevelFunctions(module).flatMap((fn) => {
@@ -100,17 +86,16 @@ const readOnceArguments: Rule = (library) => [
           (ts.isParameterDeclaration(node) || ts.isPropertySignatureDeclaration(node)) &&
           ts.isIdentifier(node.name),
       )
-      .filter((node) => !mayBeReadAgain(node))
       .filter((node) => {
         const typedReadOnce =
           node.type !== undefined &&
           ts.isTypeReferenceNode(node.type) &&
-          node.type.typeName.getText() === readOnceType;
+          readOnceTypes.has(node.type.typeName.getText());
         return typedReadOnce !== readOnceName.test(node.name.getText());
       })
       .map(
         (node) =>
-          `${at(module, node)}: ${node.name.getText()} is ${readOnceName.test(node.name.getText()) ? "named" : "typed"} as read once but not ${readOnceName.test(node.name.getText()) ? "typed" : "named"} so. Type an argument read once ${readOnceType}<T> and name it initial*, default* or final*, and type a live one MaybeAccessor<T>.`,
+          `${at(module, node)}: ${node.name.getText()} is ${readOnceName.test(node.name.getText()) ? "named" : "typed"} as read once but not ${readOnceName.test(node.name.getText()) ? "typed" : "named"} so. Type an argument read once ReadOnce<T>, or ReadAtReset<T> when reset reads it again, and name it initial*, default* or final*, and type a live one MaybeAccessor<T>.`,
       ),
   ),
 ];

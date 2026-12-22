@@ -7,6 +7,7 @@ A `CloseButton` renders a circular icon button with `type="button"`, `subtle` an
 - `cb-default`: default `subtle` variant with `type="button"`, accessible name and click counter.
 - `cb-transparent`: `transparent` variant with `lg` size and custom `iconSize`.
 - `cb-disabled`: native `disabled` and `data-disabled` attributes blocking a click on a button that has a click handler.
+- `cb-icon-size`: an `iconSize` in percent, a share of the button.
 
 ## How to get to it (user POV)
 
@@ -21,6 +22,8 @@ Preconditions:
 - **CloseButton variants, click and disabled state.** Click the default `CloseButton` and verify its counter increments, inspect the `transparent` and `lg` button attributes, and confirm the disabled button carries both `disabled` and `data-disabled`. `apps/playground/tests/close-button.e2e.ts` drives "CloseButton renders subtle and transparent variants, handles click, and respects disabled".
 
 - **Enabled and disabled clicks.** Click the enabled `CloseButton` and read its counter, then click the disabled one, which has the same handler, and read the same count. `apps/playground/tests/close-button.e2e.ts` drives "a click on an enabled CloseButton counts, and a click on a disabled one does not".
+
+- **Icon at half the size.** Read the width of the last button, which has `size="xl"` and `iconSize="50%"`, and the width of its icon. The button is 44px wide and the icon 22px. `apps/playground/tests/close-button.e2e.ts` drives "an iconSize of 50% draws the icon at half the button's size".
 
 ## Gotchas
 

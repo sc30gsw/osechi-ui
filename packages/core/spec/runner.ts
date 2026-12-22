@@ -1,4 +1,4 @@
-import { createComponent, type JSX, render, spread } from "@solidjs/web";
+import { createComponent, insert, type JSX, render, spread } from "@solidjs/web";
 import axe from "axe-core";
 import { createStore, flush, merge } from "solid-js";
 import { describe, test } from "vite-plus/test";
@@ -13,6 +13,7 @@ import {
   type Children,
   type ComponentPath,
   describeLook,
+  directionReader,
   type Fixture,
   type FunctionEntry,
   type FunctionSpec,
@@ -50,13 +51,13 @@ export type Scope = { readonly defer: (cleanup: Cleanup) => void };
 
 type Component = (props: Props) => JSX.Element;
 
-type StyledChild = (style: () => JSX.CSSProperties) => JSX.Element;
+type ChildFunction = (style: () => JSX.CSSProperties) => JSX.Element;
 
 type Resolved = {
   readonly path: ComponentPath;
   readonly component: Component;
   readonly props: Props;
-  readonly children?: string | readonly Resolved[] | StyledChild;
+  readonly children?: string | readonly Resolved[] | ChildFunction;
 };
 
 type Kind = "function" | "look";
@@ -165,6 +166,24 @@ function renderStyledChild(style: () => JSX.CSSProperties): HTMLDivElement {
   return child;
 }
 
+function renderDirectionReader(): JSX.Element {
+  const { dir, setDirection, toggleDirection } = library.createDirection();
+  const shown = document.createElement("output");
+  insert(shown, () => dir());
+  const pressed = (name: string, press: () => void) => {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.addEventListener("click", press);
+    return button;
+  };
+  return [
+    shown,
+    pressed("ltr", () => setDirection("ltr")),
+    pressed("rtl", () => setDirection("rtl")),
+    pressed("toggle", () => toggleDirection()),
+  ];
+}
+
 export function resolveProps(props: Props): Props {
   return props.renderRoot === linkRoot ? { ...props, renderRoot: renderLinkRoot } : props;
 }
@@ -193,6 +212,7 @@ function withPropsOf(path: ComponentPath, fixed: Props): Component {
 
 function resolvedChildren(children: Children): NonNullable<Resolved["children"]> {
   if (children === styledChild) return renderStyledChild;
+  if (children === directionReader) return renderDirectionReader;
   return typeof children === "string" ? children : children.map(resolve);
 }
 
@@ -233,6 +253,12 @@ export function mount(
   kind: Kind,
 ): Rendered {
   const resolved = resolve(fixture);
+  const html = document.documentElement;
+  const dirBefore = html.getAttribute("dir");
+  const writeDir = (dir: string | null) =>
+    dir === null ? html.removeAttribute("dir") : html.setAttribute("dir", dir);
+  scope.defer(() => writeDir(dirBefore));
+  if ("pageDir" in fixture && fixture.pageDir !== undefined) writeDir(fixture.pageDir);
   const host = document.createElement("div");
   host.setAttribute(library.colorSchemeAttribute, scheme);
   document.body.append(host);

@@ -80,7 +80,7 @@ function withoutStylexImports() {
   };
 }
 
-export function tokenDefaults() {
+function tokenDefaults() {
   const defaults = { everyScheme: [], perScheme: [] };
   for (const [token, { value, conditions }] of Object.entries(tokenDefinitions())) {
     if (Object.keys(conditions).length > 0) continue;

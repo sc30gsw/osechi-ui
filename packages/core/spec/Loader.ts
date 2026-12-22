@@ -773,6 +773,7 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
         }
       },
       status: "holds",
+      decision: "Q492",
     },
     {
       id: "Loader.children.zero",

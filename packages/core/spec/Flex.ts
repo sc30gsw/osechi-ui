@@ -1,11 +1,6 @@
 import { expect } from "vite-plus/test";
 import { computed, computedAs, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
-import {
-  type FunctionEntry,
-  type FunctionSpec,
-  type Props,
-  type Reference,
-} from "#/spec/format.ts";
+import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 
 const reference = {
@@ -61,14 +56,36 @@ const properties: readonly (readonly [Prop, string, string, string])[] = [
   ["direction", "flex-direction", "column", "column"],
 ];
 
-const responsiveProperties = [
-  "row-gap",
-  "column-gap",
-  "align-items",
-  "justify-content",
-  "flex-wrap",
-  "flex-direction",
-] as const;
+const responsiveProps: readonly (readonly [
+  prop: Prop,
+  value: { readonly base: string | number; readonly md: string | number },
+  property: string,
+  computed: { readonly narrow: string; readonly wide: string },
+])[] = [
+  ["gap", { base: 4, md: 8 }, "row-gap", { narrow: "4px", wide: "8px" }],
+  ["gap", { base: 4, md: 8 }, "column-gap", { narrow: "4px", wide: "8px" }],
+  ["rowGap", { base: 2, md: 6 }, "row-gap", { narrow: "2px", wide: "6px" }],
+  ["columnGap", { base: 3, md: 7 }, "column-gap", { narrow: "3px", wide: "7px" }],
+  [
+    "align",
+    { base: "center", md: "flex-end" },
+    "align-items",
+    { narrow: "center", wide: "flex-end" },
+  ],
+  [
+    "justify",
+    { base: "center", md: "space-between" },
+    "justify-content",
+    { narrow: "center", wide: "space-between" },
+  ],
+  ["wrap", { base: "wrap", md: "nowrap" }, "flex-wrap", { narrow: "wrap", wide: "nowrap" }],
+  [
+    "direction",
+    { base: "column", md: "row-reverse" },
+    "flex-direction",
+    { narrow: "column", wide: "row-reverse" },
+  ],
+];
 
 const display = (root: HTMLElement) => computed(root, "display");
 
@@ -528,28 +545,21 @@ export const flexSpec: FunctionSpec<typeof reference> = {
       assert: async ({ root, update, atWidth }) => {
         const styleElements = () => document.querySelectorAll("style").length;
         const before = styleElements();
-        update({
-          gap: { base: 4, md: 8 },
-          rowGap: { base: 2, md: 6 },
-          align: { base: "center", md: "flex-end" },
-          justify: { base: "center", md: "space-between" },
-          wrap: { base: "wrap", md: "nowrap" },
-          direction: { base: "column", md: "row-reverse" },
-        });
-        expect(styleElements(), "style elements").toBe(before);
-        const read = () => responsiveProperties.map((property) => computed(root, property));
-        const as = (values: readonly string[]) =>
-          values.map((value, at) => computedAs(responsiveProperties[at] ?? "", value));
-        await atWidth(md - 1, () =>
-          expect(read(), "below md").toEqual(
-            as(["2px", "4px", "center", "center", "wrap", "column"]),
-          ),
-        );
-        await atWidth(md, () =>
-          expect(read(), "at md").toEqual(
-            as(["6px", "8px", "flex-end", "space-between", "nowrap", "row-reverse"]),
-          ),
-        );
+        for (const [size, width] of [
+          ["narrow", md - 1],
+          ["wide", md],
+        ] as const) {
+          await atWidth(width, () => {
+            for (const [prop, value, property, expected] of responsiveProps) {
+              update({ [prop]: value });
+              expect(styleElements(), `${prop}: style elements`).toBe(before);
+              expect(computed(root, property), `${prop}: ${property} at ${width}`).toBe(
+                computedAs(property, expected[size]),
+              );
+              update({ [prop]: undefined });
+            }
+          });
+        }
       },
       status: "holds",
     },

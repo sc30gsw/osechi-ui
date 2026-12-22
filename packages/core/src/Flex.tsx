@@ -11,11 +11,13 @@ import {
 import { flexVariables } from "#/src/Flex.variables.ts";
 import type { GapProps, VariableProp } from "#/src/style-props.ts";
 
+const aboveTheGapOfItsComponent = "[class]";
+
 const styles = stylex.create({
   root: {
     "--flex-gap": "initial",
     display: "flex",
-    gap: "var(--flex-gap)",
+    gap: { [aboveTheGapOfItsComponent]: "var(--flex-gap)" },
   },
 });
 

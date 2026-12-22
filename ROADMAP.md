@@ -100,8 +100,8 @@ These packages will ship with v1.0:
 - `@osechi/form`, with `createForm`.
 - `@osechi/dates`, on Temporal and Intl. Of the components in step 17, these wait for others and the rest wait for none:
   - TimePicker waits for Popover, ScrollArea and an Input that can render an element other than a text field.
-  - PickerInputBase and the five inputs whose names end in PickerInput wait for Popover and the same Input.
-  - DateInput and MaskedDateInput wait for Popover.
+  - PickerInputBase, MaskedDateInput and the five inputs whose names end in PickerInput wait for Popover and the same Input.
+  - DateInput waits for Popover.
   - DateTimePicker and InlineDateTimePicker wait for TimePicker, IconButton and Text.
 - `@osechi/modals`, which opens a modal from a function call, such as a confirmation or a modal that the app registered. It waits for no other component.
 - `@osechi/carousel`, on UI SDK's carousel. It waits for VisuallyHidden.

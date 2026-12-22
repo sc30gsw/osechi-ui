@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import { elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
-import type { FunctionSpec, Reference } from "#/spec/format.ts";
+import type { FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
 
 const reference = {
   props: ["label", "error", "success", "required", "inputWrapperOrder", "component", "renderRoot"],
@@ -409,5 +409,36 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    {
+      says: "a TextInput shows no children it is given",
+      about: "shared attributes",
+      fixture: unbuilt("TextInput", { "aria-label": "Name" }, "Words"),
+      assert: ({ root }) => {
+        expect(root.textContent, "no children").toBe("");
+        expect(root.querySelector("input")?.childNodes.length, "none in the input").toBe(0);
+      },
+      status: "holds",
+    },
+    ...(["Input", "InputBase"] as const).flatMap((name) =>
+      [
+        { given: "component", defaultProps: { component: "textarea" } },
+        { given: "renderRoot", defaultProps: { renderRoot: elementRoot("button") } },
+      ].map(({ given, defaultProps }) => ({
+        says: `a theme's ${given} for ${name} leaves a TextInput a native input of type text`,
+        about: "shared attributes" as const,
+        fixture: {
+          ...unbuilt("TextInput", { label: "Name", required: true }),
+          provider: { unbuilt: { theme: { components: { [name]: { defaultProps } } } } },
+        },
+        assert: ({ root }: Rendered) => {
+          const control = root.querySelector(".osechi-TextInput-input");
+          expect(control?.localName, "the element").toBe("input");
+          expect(control?.getAttribute("type"), "its type").toBe("text");
+          expect(control?.hasAttribute("required"), "required").toBe(true);
+          expect(root.querySelector("label")?.getAttribute("for"), "the label").toBe(control?.id);
+        },
+        status: "holds" as const,
+      })),
+    ),
   ],
 };

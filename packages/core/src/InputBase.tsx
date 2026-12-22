@@ -45,6 +45,7 @@ export type InputBaseProps<T extends ValidComponent = "input"> = PolymorphicProp
 const defaults = defaultsOf<InputBaseProps>("InputBase")({
   ...inputFieldDefaults,
   ...inputWrapperDefaults,
+  component: "input",
 });
 
 export function InputBase<T extends ValidComponent = "input">(

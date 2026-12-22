@@ -179,6 +179,18 @@ export const gridSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Grid.gap.one-axis-invalid",
+      says: "a rowGap or columnGap that CSS cannot use leaves the gap of the other axis",
+      about: "prop columnGap",
+      fixture: grid({ rowGap: 8, columnGap: "-8px" }),
+      assert: ({ at, update }) => {
+        expect(computed(at(innerPart), "row-gap"), "row-gap beside a bad columnGap").toBe("8px");
+        update({ rowGap: "-8px", columnGap: 8 });
+        expect(computed(at(innerPart), "column-gap"), "column-gap beside a bad rowGap").toBe("8px");
+      },
+      status: "holds",
+    },
+    {
       id: "Grid.justify.center",
       says: 'justify="center" sets --grid-justify and centres the columns in the inner part',
       about: "variable --grid-justify",
@@ -833,6 +845,16 @@ export const gridSpec: FunctionSpec<typeof reference> = {
           topOf(three),
           topOf(three),
         ]);
+      },
+      status: "holds",
+    },
+    {
+      id: "Grid.col-span.all-columns",
+      says: "a column that spans every column of the Grid is as wide as it, under a gap that CSS cannot use too",
+      about: "prop columns",
+      fixture: grid({ columns: 6, gap: "8px 20px", w: 300 }, oneOf({ span: 6 })),
+      assert: ({ all }) => {
+        expect(all(col).map(widthOf), "widths").toEqual([300]);
       },
       status: "holds",
     },

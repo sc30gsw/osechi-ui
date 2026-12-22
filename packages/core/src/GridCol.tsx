@@ -65,6 +65,7 @@ export function GridCol(rawProps: GridColProps) {
     if (given === "content") return "auto";
     if (given === "auto") return "0rem";
     if (!given) return undefined;
+    if (given === grid.columns()) return "100%";
     return `calc((100% + ${gap}) * ${given} / ${grid.columns()} - ${gap})`;
   };
   const { root } = createParts(gridColVariables, styles, props, {

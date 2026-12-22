@@ -41,10 +41,11 @@ const styles = stylex.create({
   },
   inner: {
     alignItems: "var(--grid-align)",
+    columnGap: "var(--grid-column-gap)",
     display: "flex",
     flexWrap: "wrap",
-    gap: "var(--grid-row-gap) var(--grid-column-gap)",
     justifyContent: "var(--grid-justify)",
+    rowGap: "var(--grid-row-gap)",
   },
 });
 

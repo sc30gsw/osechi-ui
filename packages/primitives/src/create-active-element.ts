@@ -26,11 +26,12 @@ type ActiveElementConfig = { deep: boolean; watchRemovals: boolean };
  * The element that has focus in the document, `document.activeElement`, or the body when nothing
  * has. It is read again on every `focusin`, on a `focusout` that names no element taking focus,
  * and on the window's own `blur`, as when focus moves into a frame. After a `focusout` that names
- * the next element, and after the window's own `focus`, as when focus moves from a frame to nothing
- * in the page, it is read once in the next task. By then the `focusin` of an element that took
- * focus has been read, so a move from one element to another is one change, not two with the body
- * between them, and a move that sends no `focusin`, as from an element in a shadow root to that
- * root's own host, is followed too. Both events are heard on the document and, with `deep`, on each
+ * the next element, after that `blur`, which some browsers send before the page names the frame, and
+ * after the window's own `focus`, as when focus moves from a frame to nothing in the page, it is
+ * read once in the next task. By then the `focusin` of an element that took focus has been read, so
+ * a move from one element to another is one change, not two with the body between them, and a move
+ * that sends no `focusin`, as from an element in a shadow root to that root's own host, is followed
+ * too. Both events are heard on the document and, with `deep`, on each
  * open shadow root on the way to the focused element, since a move between two elements of one
  * shadow root sends neither event outside it. Those roots are found each time it is read after
  * one of these events, so a shadow root attached to an element that already has focus is
@@ -99,7 +100,7 @@ export function createActiveElement(options?: ActiveElementOptions): BrowserValu
       keep(watchFocus(page));
       keep(watchRemovals(page));
       keep(watchEvents(window, ["blur"], follow));
-      keep(watchEvents(window, ["focus"], followInTheNextTask));
+      keep(watchEvents(window, ["blur", "focus"], followInTheNextTask));
     },
     {
       loadingValue: null,

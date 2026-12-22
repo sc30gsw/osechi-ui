@@ -84,17 +84,19 @@ export const createActiveElementSpec: PrimitiveSpec = {
     },
     {
       id: "createActiveElement.focus.out-of-a-frame",
-      says: "gives the body when focus moves from a frame to nothing in the page, which only the window hears",
+      says: "gives the body when a click on a place that takes no focus moves it out of a frame, which only the window hears",
       status: "holds",
       env: "browser",
-      check: async ({ library, mount, engineWait }) => {
+      check: async ({ library, mount, engineWait, click }) => {
         const { frame, body } = framePage();
         const field = placed("input", body);
+        const emptyPlace = placed("p");
+        emptyPlace.textContent = "a place that takes no focus";
         const active = mount(() => library.createActiveElement());
         placed("button").focus();
         field.focus();
         await expect.poll(active, engineWait).toBe(frame);
-        frame.blur();
+        await click(emptyPlace);
         await expect.poll(active, engineWait).toBe(document.body);
       },
     },

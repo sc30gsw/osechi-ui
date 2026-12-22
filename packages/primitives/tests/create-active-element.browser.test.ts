@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createActiveElement } from "#/src/index.ts";
 import {
@@ -277,6 +277,20 @@ test("focus that moves into a frame and back to nothing in the page is followed,
   await expect.poll(() => document.activeElement, engineWait).toBe(document.body);
   await expect.poll(active, engineWait).toBe(document.body);
   expect(heard).toEqual([]);
+});
+
+test("focus that moves into a frame is followed in an engine that tells the window before the page names the frame", async () => {
+  const { frame, focusField } = frameWithField();
+  const active = mount(() => createActiveElement());
+  Object.defineProperty(document, "activeElement", { configurable: true, value: document.body });
+  onTestFinished(() => void Reflect.deleteProperty(document, "activeElement"));
+
+  focusField();
+  flush();
+  expect(active()).toBe(document.body);
+  Reflect.deleteProperty(document, "activeElement");
+  await expect.poll(active, engineWait).toBe(frame);
+  await userEvent.click(box("a place in the page that takes no focus"));
 });
 
 test("focus that moves from a frame to an element of the page is one change", async () => {

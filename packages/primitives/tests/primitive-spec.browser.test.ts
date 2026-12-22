@@ -33,6 +33,7 @@ for (const [section, spec] of primitiveSpecs) {
             witnessed,
             createSignal,
             keyboard: (keys) => userEvent.keyboard(keys),
+            click: (element) => userEvent.click(element),
           });
         };
         if (entry.status === "holds") {

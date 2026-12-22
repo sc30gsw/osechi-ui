@@ -4,6 +4,7 @@ import { expect, test } from "vite-plus/test";
 import { parseAll, parseText } from "#/scripts/syntax.ts";
 import {
   childrenConditionProblems,
+  handWrittenButtonProblems,
   mergeObjectLiteralProblems,
   type Source,
 } from "#/scripts/solid-sources.ts";
@@ -23,13 +24,20 @@ function sourcesOf(files: Record<string, string>): Source[] {
   }));
 }
 
-const beforeBfeffdf2 = join(repositoryRoot, "tests/fixtures/solid-sources/bfeffdf2-parent");
-const modalSourcesBeforeTheFix = Object.fromEntries(
-  ["ModalContent.tsx", "modal-base.ts"].map((file) => [
-    `packages/core/src/${file}`,
-    readFileSync(join(beforeBfeffdf2, `${file}.txt`), "utf8"),
-  ]),
-);
+function coreSourcesBefore(fix: string, files: readonly string[]): Record<string, string> {
+  const recorded = join(repositoryRoot, `tests/fixtures/solid-sources/${fix}-parent`);
+  return Object.fromEntries(
+    files.map((file) => [
+      `packages/core/src/${file}`,
+      readFileSync(join(recorded, `${file}.txt`), "utf8"),
+    ]),
+  );
+}
+
+const modalSourcesBeforeTheFix = coreSourcesBefore("bfeffdf2", [
+  "ModalContent.tsx",
+  "modal-base.ts",
+]);
 
 test(
   "no function given to children() in packages/core/src reads props.children beside a condition that is not a memo, which the Modal content before bfeffdf2 did",
@@ -119,6 +127,55 @@ test(
     expect(mergeObjectLiteralProblems(shapes)).toEqual([
       "parts.ts:1: the function given to merge() returns an object literal. Give merge the object itself, or getters on an object built once.",
       "parts.ts:2: the function given to merge() returns an object literal. Give merge the object itself, or getters on an object built once.",
+    ]);
+  },
+);
+
+const placeOf = (problem: string) => problem.split(". Take")[0];
+
+test(
+  "only button-behaviour.ts in packages/core/src disables or types a button, which CloseButton, Button and UnstyledButton each did by hand before f79c6c87",
+  { tags: ["rule:one-module-writes-button"] },
+  () => {
+    expect(handWrittenButtonProblems(coreSources)).toEqual([]);
+
+    const before = sourcesOf(
+      coreSourcesBefore("f79c6c87", ["CloseButton.tsx", "Button.tsx", "UnstyledButton.tsx"]),
+    );
+    expect(handWrittenButtonProblems(before).map(placeOf)).toEqual([
+      "packages/core/src/CloseButton.tsx:162: writes a button's type by hand",
+      "packages/core/src/CloseButton.tsx:165: writes a button's disabled by hand",
+      "packages/core/src/CloseButton.tsx:166: writes a button's aria-disabled by hand",
+      "packages/core/src/Button.tsx: imports the SDK's button",
+      "packages/core/src/Button.tsx:303: writes a button's type by hand",
+      "packages/core/src/Button.tsx:309: writes a button's disabled by hand",
+      "packages/core/src/Button.tsx:312: writes a button's aria-disabled by hand",
+      "packages/core/src/UnstyledButton.tsx:64: writes a button's type by hand",
+    ]);
+  },
+);
+
+test(
+  "a disabled or a type passed on from a prop and another type are no hand-written button, and each spelling of a written one is",
+  { tags: ["rule:one-module-writes-button"] },
+  () => {
+    const shapes = sourcesOf({
+      "shapes.tsx": [
+        "const a = <CloseButton disabled={props.disabled} type={props.type} />;",
+        'const b = { type: "text", disabled: Boolean(props.disabled) };',
+        'const c = <button type="button" />;',
+        "const d = <Root disabled />;",
+        "const e = <Root disabled={props.shut ? true : undefined} />;",
+        'const f = <Root {...(shut() ? { "aria-disabled": "true" } : {})} />;',
+        'const g = { get type() { return native() ? "button" : undefined; } };',
+      ].join("\n"),
+    });
+    expect(handWrittenButtonProblems(shapes).map(placeOf)).toEqual([
+      "shapes.tsx:3: writes a button's type by hand",
+      "shapes.tsx:4: writes a button's disabled by hand",
+      "shapes.tsx:5: writes a button's disabled by hand",
+      "shapes.tsx:6: writes a button's aria-disabled by hand",
+      "shapes.tsx:7: writes a button's type by hand",
     ]);
   },
 );

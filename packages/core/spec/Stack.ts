@@ -335,6 +335,18 @@ export const stackSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Stack.gap.bare-number",
+      says: 'gap="8" and gap="0" are pixels, as gap={8} and gap={0} are',
+      about: "prop gap",
+      fixture: filled({ gap: "8" }),
+      assert: ({ root, update }) => {
+        expect(topsOf(root), 'gap="8"').toEqual([0, 18, 36]);
+        update({ gap: "0" });
+        expect(topsOf(root), 'gap="0"').toEqual([0, 10, 20]);
+      },
+      status: "holds",
+    },
+    {
       id: "Stack.align.values",
       says: "align sets --stack-align and places the children across the column: left, centre, right, or stretched to the root's width",
       about: "variable --stack-align",

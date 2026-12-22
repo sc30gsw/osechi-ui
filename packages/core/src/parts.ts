@@ -24,7 +24,6 @@ import {
   type CompiledPart,
   consumerClasses,
   consumerStyle,
-  givenPartStyles,
   partClass,
   partStyle,
   type PartStyling,
@@ -40,7 +39,6 @@ import {
   type Styling,
 } from "#/src/part-props.ts";
 import {
-  classesOf,
   inOrder,
   mergedStyle,
   objectStyleOf,
@@ -285,66 +283,57 @@ export function createParts(
   const rootIsGivenAFunction = () => typeof componentOf(props) === "function";
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
   const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
-  const stylesApi = merge(
-    omit(rest, (key) => !isPassedToAComponentRoot(key)),
+  const stylesApi =
     wraps === undefined
-      ? {
-          get classes() {
-            return props.classes === undefined
-              ? undefined
-              : classesOf(props.classes, theme(), props);
+      ? {}
+      : merge(
+          omit(rest, (key) => !isPassedToAComponentRoot(key)),
+          {
+            get classes() {
+              return Object.fromEntries(
+                wrappedParts().map((name) => [
+                  name,
+                  [stableClass(component, name), consumerClasses(styling, name)],
+                ]),
+              );
+            },
+            get styles() {
+              return Object.fromEntries(
+                wrappedParts().map((name) => [name, consumerStyle(styling, name)]),
+              );
+            },
+            get wrappedTheme() {
+              return {
+                classes: Object.fromEntries(
+                  wrappedParts().map((name) => [name, themeClasses(styling, name)]),
+                ),
+                styles: Object.fromEntries(
+                  wrappedParts().map((name) => [name, themeStyle(styling, name)]),
+                ),
+              };
+            },
+            get attributes() {
+              const given = isRecord(props.attributes) ? props.attributes : {};
+              return {
+                ...given,
+                root: {
+                  ...dataOf(carriedAttributes(options?.carried, rootPart, ownership.owned)),
+                  ...(isRecord(given.root) ? given.root : {}),
+                },
+              };
+            },
+            get mod() {
+              return mods();
+            },
           },
-          get styles() {
-            if (props.styles === undefined && props.vars === undefined) return undefined;
-            return givenPartStyles(props, theme());
-          },
-        }
-      : {
-          get classes() {
-            return Object.fromEntries(
-              wrappedParts().map((name) => [
-                name,
-                [stableClass(component, name), consumerClasses(styling, name)],
-              ]),
-            );
-          },
-          get styles() {
-            return Object.fromEntries(
-              wrappedParts().map((name) => [name, consumerStyle(styling, name)]),
-            );
-          },
-          get wrappedTheme() {
-            return {
-              classes: Object.fromEntries(
-                wrappedParts().map((name) => [name, themeClasses(styling, name)]),
-              ),
-              styles: Object.fromEntries(
-                wrappedParts().map((name) => [name, themeStyle(styling, name)]),
-              ),
-            };
-          },
-          get attributes() {
-            const given = isRecord(props.attributes) ? props.attributes : {};
-            return {
-              ...given,
-              root: {
-                ...dataOf(carriedAttributes(options?.carried, rootPart, ownership.owned)),
-                ...(isRecord(given.root) ? given.root : {}),
-              },
-            };
-          },
-          get mod() {
-            return mods();
-          },
-        },
-  );
+        );
   const ownership = ownershipOf(rest, options, {
     givenAFunction: rootIsGivenAFunction,
     wrapsAComponent,
   });
   const heldByTheConsumer = (attributes: readonly object[]): object[] => [
     ownership.over(merge(...attributes, ownership.own)),
-    () => (wrapsAComponent() ? stylesApi : {}),
+    stylesApi,
   ];
   const mods = () =>
     boxAttributes(rest, [
@@ -361,10 +350,7 @@ export function createParts(
       ? [
           mods,
           () => carriedAttributes(options?.carried, rootPart, ownership.owned),
-          () => {
-            const given = givenAttributes(props, rootPart, ownership.owned);
-            return rootIsGivenAFunction() ? dataOf(given) : given;
-          },
+          () => givenAttributes(props, rootPart, ownership.owned),
         ]
       : [];
   const root = merge(

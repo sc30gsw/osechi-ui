@@ -281,9 +281,7 @@ export function Button(rawProps: ButtonProps) {
     }),
     isNativeButton,
   );
-  const wrapsAComponent = () => typeof componentOf(props) === "function";
-  const givenOnRoot = (key: string) =>
-    wrapsAComponent() ? undefined : givenUnder(props.attributes?.root, key);
+  const givenOnRoot = (key: string) => givenUnder(props.attributes?.root, key);
   const handleClick = (
     event: MouseEvent & { currentTarget: HTMLButtonElement; target: Element },
   ) => {

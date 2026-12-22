@@ -823,15 +823,57 @@ test.each(polymorphicComponents)(
   },
 );
 
-test("Box passes unstyled to the Button its component prop names, so the Button carries none of its compiled classes, and starts with them without it", () => {
+const stylesApiProps = ["classes", "styles", "vars", "unstyled", "attributes", "mod"];
+
+test.each(polymorphicComponents)(
+  "%s gives the function its component prop names no Styles API prop, and gives it the root's class, style and every one of the root's attributes as props",
+  { tags: ["rule:component-takes-style-prop"] },
+  (name) => {
+    const received: string[] = [];
+    function Recorded(props: JSX.HTMLAttributes<HTMLElement>) {
+      received.push(...Object.keys(props));
+      return <section {...props} />;
+    }
+
+    const root = rootOf(
+      name,
+      render(name, {
+        component: Recorded,
+        classes: { root: "from-classes" },
+        styles: { root: { color: "red" } },
+        vars: () => ({ root: { "--from-vars": "1" } }),
+        unstyled: true,
+        attributes: {
+          root: { title: "from-attributes", "aria-description": "described", "data-from": "x" },
+        },
+        mod: "marked",
+      }),
+    );
+
+    expect(received).toContain("class");
+    expect(received.filter((prop) => stylesApiProps.includes(prop))).toEqual([]);
+    expect(root.tag).toBe("section");
+    expect(classesOf(root)).toContain("from-classes");
+    expect(
+      classesOf(root).filter((found) => compiled[name][builtRootPart].includes(found)),
+    ).toEqual([]);
+    expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toMatchObject({
+      color: "red",
+      "--from-vars": "1",
+    });
+    expect(valuesOf(root, "title")).toEqual(["from-attributes"]);
+    expect(valuesOf(root, "aria-description")).toEqual(["described"]);
+    expect(valuesOf(root, "data-from")).toEqual(["x"]);
+    expect(root.attributes.map(([attribute]) => attribute)).toContain("data-marked");
+  },
+);
+
+test("the Button that Box's component prop names starts with its compiled classes, with unstyled on the Box and without it", () => {
   const rootOf = (props: Record<string, unknown>) =>
     rootElementOf(render("Box", { component: library.Button, ...props }));
-  const buttonClasses = compiled.Button[builtRootPart];
 
   expectCompiledClassesFirst("Button", builtRootPart, rootOf({}));
-  expect(
-    classesOf(rootOf({ unstyled: true })).filter((found) => buttonClasses.includes(found)),
-  ).toEqual([]);
+  expectCompiledClassesFirst("Button", builtRootPart, rootOf({ unstyled: true }));
 });
 
 test("every --sx- declaration the generator draws for a consumer's style or styles.root is a custom property that a style-prop class reads, aliases included", async (context) => {

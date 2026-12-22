@@ -252,6 +252,28 @@ export const createListStateSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createListState.pop-shift.fill-empty-indices",
+      says: "pop and shift fill the empty indices that stay with undefined, so a later apply visits them",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, flush }) => {
+        const visitedAfter = (command: "pop" | "shift") => {
+          const [, handlers] = mount(() => library.createListState([1]));
+          handlers.setItem(3, 4);
+          handlers[command]();
+          flush();
+          const visited: (number | undefined)[] = [];
+          handlers.apply((item) => {
+            visited.push(item);
+            return item;
+          });
+          return visited;
+        };
+        expect(visitedAfter("pop")).toEqual([1, undefined, undefined]);
+        expect(visitedAfter("shift")).toEqual([undefined, undefined, 4]);
+      },
+    },
+    {
       id: "createListState.set-item-prop.copies-the-object",
       says: "setItemProp sets one key on a copy of the object at an index and leaves the object as it was",
       status: "holds",

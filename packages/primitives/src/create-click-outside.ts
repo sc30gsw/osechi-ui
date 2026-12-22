@@ -39,11 +39,15 @@ function isPresent(node: Element | null | undefined): node is Element {
   return node !== null && node !== undefined;
 }
 
+function bodyOf(page: Document): HTMLElement | null {
+  return page.body;
+}
+
 function isOnPage(target: EventTarget | null): boolean {
   if (!isNode(target) || target.ownerDocument === null) return false;
-  const { body, documentElement }: { body: HTMLElement | null; documentElement: Element } =
-    target.ownerDocument;
-  return body !== null && (target === documentElement || body.contains(target));
+  const body = bodyOf(target.ownerDocument);
+  if (body === null) return false;
+  return target === target.ownerDocument.documentElement || body.contains(target);
 }
 
 function isOutside(event: Event, inside: readonly Element[]): boolean {

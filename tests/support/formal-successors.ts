@@ -51,6 +51,15 @@ import {
   type TrapSignal,
 } from "#/packages/primitives/src/internal-focus-decisions.ts";
 import {
+  directionOf,
+  type Headroom,
+  headroomAfterScroll,
+  headroomAfterShift,
+  headroomAt,
+  headroomCalls,
+  scrolledTo,
+} from "#/packages/primitives/src/internal-scroll-decisions.ts";
+import {
   idleTiming,
   type Timing,
   timingAfter,
@@ -240,8 +249,9 @@ export function buttonStatesSuccessors(vars: Vars): Successor[] {
     phase: nextPhaseOf,
     mounted: isLoaderMounted(nextPhaseOf),
   });
-  const now = buttonFocusAttributes({ disabled, dataDisabled, loading });
-  const decision = decideButtonClick({ disabled, dataDisabled, loading });
+  const interaction = { disabled, dataDisabled, loading };
+  const now = buttonFocusAttributes(interaction);
+  const decision = decideButtonClick(interaction);
   return [
     ...(disabled || !focused
       ? [
@@ -833,6 +843,67 @@ export function focusReturnSuccessors(vars: Vars): Successor[] {
       label: "close",
       to: { ...vars, closed: true, returned: returnsFocus(at, () => shouldReturnFocus) },
     },
+  ];
+}
+
+const headroomPositions = [0, 1, 2, 3, 4] as const;
+
+function headroomPlaceOf(vars: Vars) {
+  const where = "Headroom";
+  const setup = {
+    fixedAt: numberIn(vars.fixedAt, where),
+    distance: numberIn(vars.distance, where),
+  };
+  return { where, y: numberIn(vars.y, where), setup, full: Math.max(setup.distance, 1) };
+}
+
+function headerVars(after: Headroom, before: Headroom | undefined, full: number): Vars {
+  return {
+    progress: Math.round(after.progress * full),
+    fixed: after.fixed,
+    pinned: after.pinnedByDirection,
+    called: [...headroomCalls(after, before)],
+  };
+}
+
+export function headroomGoingLive(vars: Vars): Vars {
+  const { y, setup, full } = headroomPlaceOf(vars);
+  return { ...vars, ...headerVars(headroomAt(y, setup), undefined, full) };
+}
+
+export function headroomSuccessors(vars: Vars): Successor[] {
+  const { where, y, setup, full } = headroomPlaceOf(vars);
+  const settling = booleanIn(vars.settling, where);
+  const direction = stringIn(vars.direction, where);
+  const before: Headroom = {
+    progress: numberIn(vars.progress, where) / full,
+    fixed: booleanIn(vars.fixed, where),
+    pinnedByDirection: booleanIn(vars.pinned, where),
+  };
+  const silent = { ...vars, called: [] };
+  const scrolls = headroomPositions.map((to) => {
+    const header = scrolledTo({ y, state: before, settling }, to, {
+      step: (state, move) => headroomAfterScroll(state, move, setup),
+      shift: (state, at) => headroomAfterShift(state, at, setup),
+    });
+    const turned = scrolledTo({ y, state: direction, settling }, to, {
+      step: (_state, move) => directionOf(move),
+      shift: (state) => state,
+    });
+    return {
+      label: to === y ? "scrollSideways" : "scroll",
+      to: {
+        ...vars,
+        y: header.y,
+        direction: turned.state,
+        ...headerVars(header.state, before, full),
+      },
+    };
+  });
+  return [
+    ...scrolls,
+    { label: "resize", to: { ...silent, settling: true } },
+    ...(settling ? [{ label: "settle", to: { ...silent, settling: false } }] : []),
   ];
 }
 

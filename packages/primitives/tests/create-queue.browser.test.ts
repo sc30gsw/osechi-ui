@@ -59,19 +59,31 @@ test("cleanQueue empties the queue and leaves state as it is", () => {
   expect(lists(queue)).toEqual([[1], []]);
 });
 
-test("a new limit applies from the next command, not before", () => {
+test("a new limit splits the items again with no command, and an item cleanQueue dropped stays gone", () => {
   const [limit, setLimit] = createSignal(1);
   const queue = mount(() => createQueue({ initialValues: [1, 2, 3], limit }));
 
+  setLimit(2);
+  flush();
+  expect(lists(queue)).toEqual([[1, 2], [3]]);
+  queue.cleanQueue();
+  flush();
   setLimit(3);
   flush();
-  expect(lists(queue)).toEqual([[1], [2, 3]]);
-  queue.add();
-  flush();
-  expect(lists(queue)).toEqual([[1, 2, 3], []]);
+  expect(lists(queue)).toEqual([[1, 2], []]);
 });
 
-test("each request decides on the value staged by the requests before it in the same tick, and one that leaves both lists as they were writes nothing", () => {
+test("no command returns a value", () => {
+  const queue = mount(() => createQueue({ initialValues: [1], limit: 1 }));
+
+  expect([queue.add(2), queue.update(() => [3, 4]), queue.cleanQueue()]).toEqual([
+    undefined,
+    undefined,
+    undefined,
+  ]);
+});
+
+test("each request decides on the value staged by the requests before it in the same tick, and one that leaves every item where it was writes nothing", () => {
   const { queue, seenState, seenQueue } = mount(() => {
     const queue = createQueue<number>({ initialValues: [1], limit: 2 });
     return { queue, seenState: watch(queue.state), seenQueue: watch(queue.queue) };
@@ -89,8 +101,8 @@ test("each request decides on the value staged by the requests before it in the 
   expect(seenQueue).toEqual([[], [3], [3, 4]]);
 });
 
-type Lists = { state: number[]; queue: number[]; limit: number };
-type Model = Tick<Lists> & { shownState: number[][]; shownQueue: number[][] };
+type Split = { items: number[]; limit: number };
+type Model = Tick<Split> & { shownState: number[][]; shownQueue: number[][] };
 type Real = {
   queue: QueueReturn<number>;
   setLimit: Setter<number>;
@@ -101,13 +113,12 @@ type Real = {
 const item = fc.integer({ min: 0, max: 5 });
 const limits = fc.integer({ min: 0, max: 4 });
 
-function splitBy(model: Model, items: number[]): Lists {
-  const limit = model.committed.limit;
-  return { state: items.slice(0, limit), queue: items.slice(limit), limit: model.staged.limit };
+function splitOf({ items, limit }: Split): [number[], number[]] {
+  return [items.slice(0, limit), items.slice(limit)];
 }
 
-function everyItem(lists: Lists): number[] {
-  return [...lists.state, ...lists.queue];
+function edit(model: Model, items: number[]): void {
+  model.staged = { ...model.staged, items };
 }
 
 function showIfChanged(shown: number[][], next: number[]): void {
@@ -118,28 +129,28 @@ const commands = [
   fc.array(item, { maxLength: 3 }).map((items) =>
     command<Model, Real>(`add(${items.join(", ")})`, (model, real) => {
       real.queue.add(...items);
-      model.staged = splitBy(model, [...everyItem(model.staged), ...items]);
+      edit(model, [...model.staged.items, ...items]);
     }),
   ),
   item.map((removed) =>
     command<Model, Real>(`update(every item but ${removed})`, (model, real) => {
       real.queue.update((items) => items.filter((kept) => kept !== removed));
-      model.staged = splitBy(
+      edit(
         model,
-        everyItem(model.staged).filter((kept) => kept !== removed),
+        model.staged.items.filter((kept) => kept !== removed),
       );
     }),
   ),
   item.map((first) =>
     command<Model, Real>(`update(${first} first)`, (model, real) => {
       real.queue.update((items) => [first, ...items]);
-      model.staged = splitBy(model, [first, ...everyItem(model.staged)]);
+      edit(model, [first, ...model.staged.items]);
     }),
   ),
   fc.constant(
     command<Model, Real>("cleanQueue()", (model, real) => {
       real.queue.cleanQueue();
-      model.staged = { ...model.staged, queue: [] };
+      edit(model, model.staged.items.slice(0, model.committed.limit));
     }),
   ),
   limits.map((limit) =>
@@ -150,19 +161,17 @@ const commands = [
   ),
   fc.constant(
     flushCommand<Model, Real>((model, real) => {
-      showIfChanged(model.shownState, model.committed.state);
-      showIfChanged(model.shownQueue, model.committed.queue);
-      expect(lists(real.queue), "state and queue after the flush").toEqual([
-        model.committed.state,
-        model.committed.queue,
-      ]);
+      const [state, queue] = splitOf(model.committed);
+      showIfChanged(model.shownState, state);
+      showIfChanged(model.shownQueue, queue);
+      expect(lists(real.queue), "state and queue after the flush").toEqual([state, queue]);
       expect(real.seenState, "every state the accessor showed").toEqual(model.shownState);
       expect(real.seenQueue, "every queue the accessor showed").toEqual(model.shownQueue);
     }),
   ),
 ];
 
-test("for every generated sequence of commands, limit changes and flushes, it agrees with a model of the two lists and shows a list only when its items change", async (context) => {
+test("for every generated sequence of commands, limit changes and flushes, it agrees with a model of the items and the limit and shows a list only when its items change", async (context) => {
   await assertProperty(
     context,
     fc.property(
@@ -175,16 +184,13 @@ test("for every generated sequence of commands, limit changes and flushes, it ag
           const queue = createQueue({ initialValues, limit });
           return { queue, seenState: watch(queue.state), seenQueue: watch(queue.queue) };
         });
-        const first = {
-          state: initialValues.slice(0, start),
-          queue: initialValues.slice(start),
-          limit: start,
-        };
+        const first = { items: initialValues, limit: start };
+        const [state, waiting] = splitOf(first);
         const model: Model = {
           staged: first,
           committed: first,
-          shownState: [first.state],
-          shownQueue: [first.queue],
+          shownState: [state],
+          shownQueue: [waiting],
         };
         fc.modelRun(() => ({ model, real: { queue, setLimit, seenState, seenQueue } }), sequence);
         unmount();

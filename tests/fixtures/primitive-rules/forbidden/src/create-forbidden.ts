@@ -27,6 +27,7 @@ export function createForbidden(
   options: ForbiddenOptions,
   element: HTMLElement,
   { label }: { label: string },
+  initialValue: MaybeAccessor<number>,
 ) {
   const step = options.step;
   const alias = options;

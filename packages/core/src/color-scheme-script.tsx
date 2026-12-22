@@ -77,6 +77,7 @@ export function ColorSchemeScript(props: ColorSchemeScriptProps) {
   return (
     <script
       {...others}
+      data-osechi-script=""
       nonce={props.nonce === false ? false : (nonceOf(props.nonce) ?? pageNonce())}
       innerHTML={colorSchemeScriptText(props)}
     />

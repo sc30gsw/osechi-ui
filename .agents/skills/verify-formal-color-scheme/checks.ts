@@ -5,6 +5,7 @@ const scheme = formalModels.colorScheme;
 const nested = formalModels.nestedScheme;
 const kernel = "packages/core/src/color-scheme-states.ts";
 const differential = "tests/formal-differential.test.ts";
+const rendered = "packages/core/tests/color-scheme-model.browser.test.tsx";
 const replay =
   "the colour scheme model takes, from each state it reaches, the scheme that the kernel in packages/core/src/color-scheme-states.ts holds and writes, and the nested model takes the decision that kernel gives";
 
@@ -12,9 +13,26 @@ export default skillChecks({
   run: [
     { tool: "tlc", model: scheme },
     { tool: "tlc", model: nested },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts", rendered] },
   ],
   breaks: [
+    {
+      name: "the provider drops what another write gives it after the first read",
+      why: "The kernel's steps stay right when the provider stops passing a control's scheme on, so only the rendered replay sees it.",
+      edits: [
+        {
+          file: "packages/core/src/color-scheme.ts",
+          replace: "    push?.(value);\n",
+          with: "",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: [rendered] },
+          expect: { fail: [{ file: rendered, test: "the rendered provider takes each step of the model" }] },
+        },
+      ],
+    },
     {
       name: "a forced provider still accepts a control's change",
       why: "Under forceColorScheme the controls change, store and clear nothing.",

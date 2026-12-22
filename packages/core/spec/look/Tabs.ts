@@ -34,17 +34,18 @@ const pills = tabs({ root: { variant: "pills" } });
 const unstyledRoot = { variant: "pills", unstyled: true } as const;
 const unstyledPills = tabs({ root: unstyledRoot, indicator: true });
 const unstyledRoundedPills = tabs({ root: { ...unstyledRoot, radius: 8 }, indicator: true });
+const roundedPills = tabs({ root: { variant: "pills", radius: 8 }, indicator: true });
 const memberRadius = tabs({
   root: { variant: "pills" },
   firstTab: { style: { "--tabs-radius": "0.125rem" } },
 });
 const unstyledParts = tabs({
-  root: unstyledRoot,
+  root: { variant: "pills" },
   list: { unstyled: true },
   firstTab: { unstyled: true },
 });
 const unstyledRoundedParts = tabs({
-  root: { ...unstyledRoot, radius: 8 },
+  root: { variant: "pills", radius: 8 },
   list: { unstyled: true },
   firstTab: { unstyled: true },
 });
@@ -79,7 +80,32 @@ const indicatedRight = tabs({
   indicator: true,
 });
 const grown = tabs({ list: { grow: true } });
+const verticalGrown = tabs({ root: { orientation: "vertical" }, list: { grow: true } });
 const centred = tabs({ list: { justify: "center" } });
+const defaultTabInPills = tabs({ root: { variant: "pills" }, firstTab: { variant: "default" } });
+const outlineTabInPills = tabs({ root: { variant: "pills" }, firstTab: { variant: "outline" } });
+const outlineTabInVertical = tabs({
+  root: { orientation: "vertical" },
+  firstTab: { variant: "outline" },
+});
+const defaultListInPills = tabs({ root: { variant: "pills" }, list: { variant: "default" } });
+const pillsListInDefault = tabs({ list: { variant: "pills" } });
+const pillBesideLine = tabs({ firstTab: { variant: "pills" }, indicator: true });
+const colouredPillBesideLine = tabs({
+  root: { color: testColours.salmon },
+  firstTab: { variant: "pills" },
+  indicator: true,
+});
+const tabColouredPillBesideLine = tabs({
+  root: { color: "navy" },
+  firstTab: { variant: "pills", color: testColours.salmon },
+  indicator: true,
+});
+const lineBesidePill = tabs({
+  root: { variant: "pills", color: testColours.salmon },
+  firstTab: { variant: "default" },
+  indicator: true,
+});
 
 function coloursIn(scheme: Scheme): LookEntry[] {
   const tokens = visualReference[scheme];
@@ -99,6 +125,7 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(tabColouredPill, "color", "black", undefined, scheme),
     entry(whiteTextTabPill, "color", "white", undefined, scheme),
     entry(indicated, "border-bottom-color", tokens.accent, atIndicator, scheme),
+    entry(indicated, "opacity", "1", atIndicator, scheme),
     entry(indicated, "border-bottom-color", "transparent", undefined, scheme),
     entry(indicatedPills, "background-color", tokens.segment, atIndicator, scheme),
     entry(indicatedPills, "background-color", "transparent", undefined, scheme),
@@ -107,6 +134,17 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(outline, "background-color", tokens.surface, undefined, scheme),
     entry(outline, "border-top-color", tokens.muted, undefined, scheme),
     entry(outline, "border-bottom-color", tokens.muted, atList, scheme),
+    entry(defaultTabInPills, "border-bottom-color", tokens.accent, undefined, scheme),
+    entry(defaultListInPills, "border-bottom-color", tokens.border, atList, scheme),
+    entry(pillBesideLine, "background-color", tokens.segment, undefined, scheme),
+    entry(pillBesideLine, "opacity", "0", atIndicator, scheme),
+    entry(colouredPillBesideLine, "background-color", testColours.salmon, undefined, scheme),
+    entry(colouredPillBesideLine, "color", "black", undefined, scheme),
+    entry(tabColouredPillBesideLine, "background-color", testColours.salmon, undefined, scheme),
+    entry(tabColouredPillBesideLine, "color", "black", undefined, scheme),
+    entry(lineBesidePill, "border-bottom-color", testColours.salmon, undefined, scheme),
+    entry(lineBesidePill, "color", tokens.foreground, undefined, scheme),
+    entry(lineBesidePill, "opacity", "0", atIndicator, scheme),
   ];
 }
 
@@ -116,12 +154,15 @@ function radiiIn(scheme: Scheme): LookEntry[] {
   const radius = (fixture: LookFixture, value: string, spot?: Spot) =>
     entry(fixture, "border-top-left-radius", value, spot, scheme);
   return [
-    radius(unstyledPills, tabsReference.pillRadius),
-    radius(unstyledPills, "1.75rem", atList),
-    radius(unstyledPills, tabsReference.pillRadius, atIndicator),
-    radius(unstyledRoundedPills, "0.5rem"),
-    radius(unstyledRoundedPills, "0.75rem", atList),
-    radius(unstyledRoundedPills, "0.5rem", atIndicator),
+    radius(indicatedPills, "1.75rem", atList),
+    radius(roundedPills, "0.5rem"),
+    radius(roundedPills, "0.75rem", atList),
+    radius(roundedPills, "0.5rem", atIndicator),
+    ...[unstyledPills, unstyledRoundedPills].flatMap((fixture) => [
+      radius(fixture, "0px"),
+      radius(fixture, "0px", atList),
+      radius(fixture, "0px", atIndicator),
+    ]),
     radius(unstyledParts, "0px"),
     radius(unstyledParts, "0px", atList),
     radius(unstyledRoundedParts, "0px"),
@@ -184,6 +225,15 @@ export const tabsLook: LookSpec = [
   entry(rightOutline, "border-left-width", "0px"),
   entry(rightOutline, "border-end-end-radius", tabsReference.radius),
   entry(rightOutline, "border-top-left-radius", "0px"),
+  entry(defaultTabInPills, "border-bottom-width", line),
+  entry(outlineTabInPills, "border-top-width", border),
+  entry(outlineTabInPills, "border-bottom-width", "0px"),
+  entry(outlineTabInPills, "border-top-left-radius", tabsReference.radius),
+  entry(outlineTabInVertical, "border-left-width", "0px"),
+  entry(outlineTabInVertical, "border-right-width", border),
+  entry(defaultListInPills, "border-bottom-width", border, atList),
+  entry(pillsListInDefault, "border-bottom-width", "0px", atList),
   entry(grown, "flex-grow", "1"),
+  entry(verticalGrown, "height", tabsReference.height),
   entry(centred, "justify-content", "center", atList),
 ];

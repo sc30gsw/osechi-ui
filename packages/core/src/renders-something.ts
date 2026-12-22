@@ -8,3 +8,7 @@ export function rendersSomething(resolved: unknown): boolean {
     resolved !== ""
   );
 }
+
+export function given(value: unknown): boolean {
+  return value === true || rendersSomething(value);
+}

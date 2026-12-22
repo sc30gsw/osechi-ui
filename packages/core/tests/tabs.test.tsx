@@ -1,7 +1,7 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import { library } from "#/tests/built-library.ts";
+import { builtComponents, library } from "#/tests/built-library.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
@@ -84,30 +84,41 @@ test(
   },
 );
 
-function compiledClassesOnTabs(unstyled: boolean): string[] {
+function compiledClassesOn(part: string, unstyled: boolean): string[] {
   const html = renderToString(() =>
     createComponent(library.Tabs, {
       unstyled,
       variant: "pills",
       defaultValue: "a",
       get children() {
-        return createComponent(library.Tabs.List, {
-          get children() {
-            return createComponent(library.Tabs.Tab, { value: "a", children: "A" });
-          },
-        });
+        return [
+          createComponent(library.Tabs.List, {
+            get children() {
+              return [
+                createComponent(library.Tabs.Tab, { value: "a", children: "A" }),
+                createComponent(library.Tabs.Indicator, {}),
+              ];
+            },
+          }),
+          createComponent(library.Tabs.Panel, { value: "a", children: "Panel" }),
+        ];
       },
     }),
   );
-  return elementsOf(html)
-    .filter((element) => element.tag === "button")
-    .flatMap((element) => valuesOf(element, "class").flatMap((name) => String(name).split(" ")))
-    .filter((name) => !name.startsWith("osechi-"));
+  const classes = elementsOf(html)
+    .map((element) =>
+      valuesOf(element, "class").flatMap((names) => String(names).split(" ").filter(Boolean)),
+    )
+    .filter((names) => names.includes(`osechi-${part}-root`));
+  expect(classes, `the ${part} with its stable class`).toHaveLength(1);
+  return classes.flat().filter((name) => !name.startsWith("osechi-"));
 }
 
-test("Tabs with unstyled leaves the compiled classes on its tabs", () => {
-  const styled = compiledClassesOnTabs(false);
-
-  expect(styled).not.toEqual([]);
-  expect(compiledClassesOnTabs(true)).toEqual(styled);
+test("Tabs with unstyled drops the compiled classes of every member of Tabs", () => {
+  const members = builtComponents.filter((name) => /^Tabs./.test(name));
+  expect(members).not.toEqual([]);
+  for (const part of members) {
+    expect(compiledClassesOn(part, false), part).not.toEqual([]);
+    expect(compiledClassesOn(part, true), part).toEqual([]);
+  }
 });

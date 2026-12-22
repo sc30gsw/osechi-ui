@@ -8,7 +8,7 @@ import type {
   Props,
   Reference,
 } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite, stylePropEntries, styleProps } from "#/spec/shared.ts";
+import { layoutStatuses, sharedSuite, stylePropCases, stylePropEntries } from "#/spec/shared.ts";
 
 const reference = {
   props: [
@@ -1116,11 +1116,11 @@ export const gridSpec: FunctionSpec<typeof reference> = {
       about: "part col",
       fixture: grid(
         {},
-        oneOf(...styleProps.map(([prop, value]) => ({ span: "content", [prop]: value }))),
+        oneOf(...stylePropCases.map(([prop, value]) => ({ span: "content", [prop]: value }))),
       ),
       assert: ({ all }) => {
         const found = all(col);
-        for (const [index, [prop, , properties, expected]] of styleProps.entries()) {
+        for (const [index, [prop, , properties, expected]] of stylePropCases.entries()) {
           const element = found[index] ?? document.body;
           expect(
             properties.map((property) => computed(element, property)),

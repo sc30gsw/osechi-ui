@@ -1,0 +1,258 @@
+import { expect } from "vite-plus/test";
+import { breakpointPixels, computed, hidden, testColours } from "#/spec/fixtures.ts";
+import type {
+  ComponentName,
+  ContractId,
+  Fixture,
+  FunctionEntry,
+  Props,
+  Reference,
+} from "#/spec/format.ts";
+import { sharedSuite, type SharedSuite, stylePropEntries } from "#/spec/shared.ts";
+
+const { salmon, olive } = testColours;
+
+type SystemEntry = Pick<FunctionEntry, "says" | "fixture" | "assert">;
+
+type Area = `${string}.${string}`;
+
+export type IdOf = (area: Area) => ContractId;
+
+type MemberSuite<R extends Reference> = SharedSuite<R> & {
+  readonly id: IdOf;
+  readonly control?: string;
+};
+
+function breakpointEntry(plain: Fixture, prop: "hiddenFrom" | "visibleFrom"): SystemEntry {
+  const hidesAbove = prop === "hiddenFrom";
+  return {
+    says: `${prop} ${hidesAbove ? "hides the root at and above its breakpoint and shows it" : "shows the root at and above its breakpoint and hides it"} below, for each of xs to xl`,
+    fixture: plain,
+    assert: async ({ root, update, atWidth }) => {
+      for (const [name, width] of Object.entries(breakpointPixels)) {
+        update({ [prop]: name });
+        await atWidth(width, () => expect(hidden(root), `${name} at ${width}px`).toBe(hidesAbove));
+        await atWidth(width - 1, () =>
+          expect(hidden(root), `${name} below ${width}px`).toBe(!hidesAbove),
+        );
+      }
+    },
+  };
+}
+
+function schemeEntry(plain: Fixture, scheme: "light" | "dark"): SystemEntry {
+  const [own, other] =
+    scheme === "light" ? ["lightHidden", "darkHidden"] : ["darkHidden", "lightHidden"];
+  return {
+    says: `in the ${scheme} scheme ${own} hides the root, and ${own}={false} and ${other} show it`,
+    fixture: { ...plain, provider: { props: { defaultColorScheme: scheme } } },
+    assert: ({ root, update }) => {
+      update({ [own]: true });
+      expect(hidden(root), own).toBe(true);
+      update({ [own]: false });
+      expect(hidden(root), `${own}={false}`).toBe(false);
+      update({ [own]: undefined, [other]: true });
+      expect(hidden(root), other).toBe(false);
+    },
+  };
+}
+
+function systemEntries(
+  component: ComponentName,
+  fixture: (props: Props) => Fixture,
+  control: string | undefined,
+): Readonly<Record<string, SystemEntry>> {
+  const plain = fixture({});
+  const takes = control === undefined ? "the root" : `the ${control} inside the root`;
+  const controlOf = (root: HTMLElement) =>
+    control === undefined ? root : root.querySelector(control);
+  let referred: unknown;
+  return {
+    ...Object.fromEntries(
+      stylePropEntries(component, plain).map(({ id, says, fixture: shown, assert }) => [
+        String(id).slice(component.length + 1),
+        { says, fixture: shown, assert },
+      ]),
+    ),
+    "visibility.hidden-from": breakpointEntry(plain, "hiddenFrom"),
+    "visibility.visible-from": breakpointEntry(plain, "visibleFrom"),
+    "visibility.light-hidden": schemeEntry(plain, "light"),
+    "visibility.dark-hidden": schemeEntry(plain, "dark"),
+    "root.class": {
+      says: "class lands on the root beside the class of its part",
+      fixture: fixture({ class: "spec-consumer" }),
+      assert: ({ root, classOf }) => {
+        expect(root.classList.contains("spec-consumer"), "the given class").toBe(true);
+        expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
+      },
+    },
+    "root.others": {
+      says: `an attribute the component does not read, such as data-given or title, and id land on ${takes}`,
+      fixture: fixture({ "data-given": "given", title: "Hint", id: "spec-id" }),
+      assert: ({ root }) => {
+        const taking = controlOf(root);
+        expect(taking?.getAttribute("data-given"), "data-given").toBe("given");
+        expect(taking?.getAttribute("title"), "title").toBe("Hint");
+        expect(taking?.id, "id").toBe("spec-id");
+      },
+    },
+    "root.ref": {
+      says: `ref receives ${takes}`,
+      fixture: fixture({ ref: (element: unknown) => (referred = element) }),
+      assert: ({ root }) => {
+        expect(referred, "the element ref receives").toBe(controlOf(root));
+      },
+    },
+    "style.object": {
+      says: "style given an object puts its declarations on the root",
+      fixture: fixture({ style: { color: salmon } }),
+      assert: ({ root }) => {
+        expect(computed(root, "color"), "style").toBe(salmon);
+      },
+    },
+    "style.list-of-functions": {
+      says: "style given a list of functions calls each with the theme, a later result winning",
+      fixture: fixture({
+        style: [
+          (theme: unknown) => ({
+            color: olive,
+            "outline-color": theme === undefined ? "" : olive,
+          }),
+          () => ({ color: salmon }),
+        ],
+      }),
+      assert: ({ root }) => {
+        expect(computed(root, "outline-color"), "the first, given the theme").toBe(olive);
+        expect(computed(root, "color"), "the later function").toBe(salmon);
+      },
+    },
+    "mod.string": {
+      says: 'mod="test" writes data-test on the root',
+      fixture: fixture({ mod: "test" }),
+      assert: ({ root }) => {
+        expect(root.hasAttribute("data-test"), "data-test").toBe(true);
+      },
+    },
+    "mod.record": {
+      says: "mod given { test: true, test2: false } writes data-test and no data-test2",
+      fixture: fixture({ mod: { test: true, test2: false } }),
+      assert: ({ root }) => {
+        expect(root.hasAttribute("data-test"), "data-test").toBe(true);
+        expect(root.hasAttribute("data-test2"), "data-test2").toBe(false);
+      },
+    },
+    "classes.object": {
+      says: "classes given { root } puts that class on the root",
+      fixture: fixture({ classes: { root: "test-root" } }),
+      assert: ({ root }) => {
+        expect(root.classList.contains("test-root"), "classes.root").toBe(true);
+      },
+    },
+    "styles.object": {
+      says: "styles given { root } puts its declarations on the root, over the component's look",
+      fixture: fixture({ styles: { root: { display: "table", "text-align": "end" } } }),
+      assert: ({ root }) => {
+        expect(computed(root, "display"), "styles.root over the look").toBe("table");
+        expect(computed(root, "text-align"), "styles.root").toBe("end");
+      },
+    },
+    "vars.given": {
+      says: "vars given a function puts the custom properties it returns for the root on the root",
+      fixture: fixture({ vars: () => ({ root: { "--spec-given": "3px" } }) }),
+      assert: ({ root }) => {
+        expect(computed(root, "--spec-given"), "vars").toBe("3px");
+      },
+    },
+    "theme.styles-function": {
+      says: "a theme's components styles given a function of the theme and the props puts its declarations on the root",
+      fixture: {
+        ...fixture({ "data-test": salmon }),
+        provider: {
+          unbuilt: {
+            theme: {
+              components: {
+                [component]: {
+                  styles: (_theme: unknown, props: Record<string, unknown>) => ({
+                    root: { "outline-color": String(props["data-test"]) },
+                  }),
+                },
+              },
+            },
+          },
+        },
+      },
+      assert: ({ root }) => {
+        expect(computed(root, "outline-color"), "theme styles").toBe(salmon);
+      },
+    },
+    "unstyled.look": {
+      says: "unstyled takes every class of the library's look off every part, leaving their stable classes and the classes that set a variable, and unstyled={false} brings the look back",
+      fixture: fixture({ unstyled: true }),
+      assert: ({ parts, all, update }) => {
+        const looked = () =>
+          parts()
+            .flatMap((part) => all({ part }))
+            .flatMap((element) => [...element.classList])
+            .filter((name) => !name.startsWith("osechi-") && !name.startsWith("sx-"));
+        expect(parts(), "the parts").toContain("root");
+        expect(looked(), "classes of the look").toEqual([]);
+        update({ unstyled: false });
+        expect(looked(), "classes of the look").not.toEqual([]);
+      },
+    },
+  };
+}
+
+const givesAnAttribute: ReadonlySet<string> = new Set([
+  "shared extend and withProps",
+  "shared theme defaults",
+]);
+
+function onTheControl(
+  assert: FunctionEntry["assert"],
+  control: string | undefined,
+): FunctionEntry["assert"] {
+  if (control === undefined) return assert;
+  return (rendered) => {
+    const root = rendered.root.querySelector<HTMLElement>(control);
+    if (root === null) throw new Error(`The root holds no ${control}.`);
+    return assert({ ...rendered, root });
+  };
+}
+
+function areaOf(text: string): Area {
+  const [area, ...name] = text.split(".");
+  return `${area}.${name.join(".")}`;
+}
+
+export type MemberEntry = Omit<FunctionEntry, "about" | "id"> & {
+  readonly about: "every part";
+  readonly id: ContractId;
+};
+
+export function named(component: ComponentName, entry: MemberEntry): MemberEntry {
+  return { ...entry, says: `${component}: ${entry.says}` };
+}
+
+export function memberSuite<const R extends Reference>({
+  id,
+  control,
+  ...suite
+}: MemberSuite<R>): MemberEntry[] {
+  const { component, fixture } = suite;
+  const shared = sharedSuite(suite).map(({ id: sharedId, about, ...entry }) => ({
+    ...entry,
+    ...(givesAnAttribute.has(about) ? { assert: onTheControl(entry.assert, control) } : {}),
+    about: "every part" as const,
+    id: id(areaOf(String(sharedId).slice(component.length + 1))),
+  }));
+  const system = Object.entries(systemEntries(component, fixture, control)).map(
+    ([area, entry]) => ({
+      ...entry,
+      about: "every part" as const,
+      id: id(areaOf(area)),
+      status: "holds" as const,
+    }),
+  );
+  return [...shared, ...system].map((entry) => named(component, entry));
+}

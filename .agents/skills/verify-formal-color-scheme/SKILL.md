@@ -1,6 +1,6 @@
 ---
 name: verify-formal-color-scheme
-description: Model-checks with TLC, on hand-written TLA+ models, a colour-scheme provider that reads its manager then writes the computed scheme, refuses its controls under force, and a nested provider that owns a scheme only with getRootElement, and replays every step of each model's state graph against the kernel in packages/core/src/color-scheme-states.ts that createProvidedColorScheme, resolvedColorScheme and OsechiProvider call. Use when a change edits packages/core/src/color-scheme.ts, packages/core/src/color-scheme-states.ts, packages/core/src/color-schemes.ts, packages/core/src/osechi-provider.tsx, formal/color-scheme, tests/formal-differential.test.ts or tests/support/formal-successors.ts.
+description: Model-checks with TLC, on hand-written TLA+ models, a colour-scheme provider that reads its manager then writes the computed scheme, refuses its controls under force, and a nested provider that owns a scheme only with getRootElement, and replays every step of each model's state graph against the kernel in packages/core/src/color-scheme-states.ts that createProvidedColorScheme, resolvedColorScheme and OsechiProvider call and against the rendered provider. Use when a change edits packages/core/src/color-scheme.ts, packages/core/src/color-scheme-states.ts, packages/core/src/color-schemes.ts, packages/core/src/osechi-provider.tsx, formal/color-scheme, tests/formal-differential.test.ts, tests/support/formal-successors.ts or packages/core/tests/color-scheme-model.browser.test.tsx.
 ---
 
 # Verify formal colour scheme
@@ -9,16 +9,17 @@ description: Model-checks with TLC, on hand-written TLA+ models, a colour-scheme
 
 A provider writes nothing of the scheme until it has read its manager. After that it writes the forced scheme, else the stored one, else the default, with `auto` resolved by the system. Under `forceColorScheme` its controls change nothing. A provider inside another owns a scheme only with `getRootElement`; without it, it passes the outer scheme on, and throws when it is given scheme props.
 
-`formal/color-scheme/ColorScheme.tla` is the hand-written TLA+ specification of one provider. `NestedScheme.tla` is the nested decision. TLC checks every rule of each `.cfg`. The models restate the kernel in `packages/core/src/color-scheme-states.ts`, which `createProvidedColorScheme`, `resolvedColorScheme` and `OsechiProvider` call. `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the step the kernel gives is the one the model takes.
+`formal/color-scheme/ColorScheme.tla` is the hand-written TLA+ specification of one provider. `NestedScheme.tla` is the nested decision. TLC checks every rule of each `.cfg`. The models restate the kernel in `packages/core/src/color-scheme-states.ts`, which `createProvidedColorScheme`, `resolvedColorScheme` and `OsechiProvider` call. `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the step the kernel gives is the one the model takes. `packages/core/tests/color-scheme-model.browser.test.tsx` ties the models to the component: it renders the built `OsechiProvider` over local storage and an emulated system scheme, takes every step from each state that has read the manager, and compares the attribute, the held and computed scheme and the stored one with the model. It reads the graphs through `stateGraphOf` in `tests/support/state-graph-command.ts`, which runs TLC in Node.
 
 ## Covered code
 
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/color-scheme-states.ts`: `heldColorScheme`, `writtenColorScheme`, `schemeChangeAccepted`, `nestedScheme` | The kernel the provider, `resolvedColorScheme` and `OsechiProvider` call for the held scheme, the written scheme, whether the controls change it, and the nested decision. |
-| `packages/core/src/color-scheme.ts`: `createProvidedColorScheme`, `packages/core/src/color-schemes.ts`: `resolvedColorScheme`, `packages/core/src/osechi-provider.tsx`: `OsechiProvider` | The provider takes the held and written scheme and whether a change is accepted from the kernel. `resolvedColorScheme` takes the written scheme from the kernel. `OsechiProvider` takes the nested decision from the kernel. No check of this skill renders them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
+| `packages/core/src/color-scheme.ts`: `createProvidedColorScheme`, `packages/core/src/color-schemes.ts`: `resolvedColorScheme`, `packages/core/src/osechi-provider.tsx`: `OsechiProvider` | The provider takes the held and written scheme and whether a change is accepted from the kernel. `resolvedColorScheme` takes the written scheme from the kernel. `OsechiProvider` takes the nested decision from the kernel. The rendered replay runs `createProvidedColorScheme` and `OsechiProvider`. No check of this skill runs `resolvedColorScheme`: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
 | `formal/color-scheme` | The models `ColorScheme.tla` and `NestedScheme.tla` with their `.cfg`, chart setups and views. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: each state graph TLC dumps against the kernel's steps, ColorScheme's 144 states and NestedScheme's 16. |
+| `packages/core/tests/color-scheme-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts`, `packages/core/spec/commands.ts`: `specCommands` | The rendered replay: every step from the 72 states of ColorScheme that have read the manager, each control again under every force, and the 8 setups of NestedScheme. |
 
 ## Run it
 
@@ -43,5 +44,6 @@ node scripts/run-skill-checks.ts verify-formal-color-scheme
 
 ## What this does not check
 
+- That a rendered provider writes nothing before it has read its manager. The rendered replay starts after the read.
 - Token contrast, `light-dark()`, and the cascade, which `verify-color-scheme` checks.
 - The manager in local storage telling another page, which the colour-scheme browser tests check.

@@ -1,5 +1,6 @@
 import {
   getPath,
+  isAtOrUnder,
   isIndexSegment,
   isListIndex,
   isNestedUnder,
@@ -124,17 +125,51 @@ function movedKey(key: string, path: string, operation: ResolvedListOperation): 
   return moved === undefined ? undefined : rest.reduce(joinPath, joinPath(path, String(moved)));
 }
 
+export type Follow = (key: string) => string | undefined;
+
+function followedKeys<Value>(
+  record: Readonly<Record<string, Value>>,
+  follow: Follow,
+): Record<string, Value> {
+  return Object.fromEntries(
+    Object.entries(record).flatMap(([key, value]) => {
+      const moved = follow(key);
+      return moved === undefined ? [] : [[moved, value]];
+    }),
+  );
+}
+
 export function moveListKeys<Value>(
   path: string,
   operation: ListOperation,
   record: Readonly<Record<string, Value>>,
   length: number,
 ): Record<string, Value> {
+  return followedKeys(record, followRows(path, operation, length));
+}
+
+export function followRows(path: string, operation: ListOperation, length: number): Follow {
   const resolved = inRange(operation, length);
-  return Object.fromEntries(
-    Object.entries(record).flatMap(([key, value]) => {
-      const moved = resolved === undefined ? key : movedKey(key, path, resolved);
-      return moved === undefined ? [] : [[moved, value]];
-    }),
+  return (key) => (resolved === undefined ? key : movedKey(key, path, resolved));
+}
+
+export function insertedRow(
+  path: string,
+  operation: ListOperation,
+  length: number,
+): string | undefined {
+  const resolved = inRange(operation, length);
+  return resolved?.kind === "insert" ? joinPath(path, String(resolved.index)) : undefined;
+}
+
+export function landedErrors<Value>(
+  shown: Readonly<Record<string, Value>>,
+  judged: Readonly<Record<string, Value>>,
+  follow: Follow,
+  inserted: readonly string[],
+): Record<string, Value> {
+  const unjudged = followedKeys(shown, (key) =>
+    inserted.some((row) => isAtOrUnder(key, row)) ? key : undefined,
   );
+  return { ...unjudged, ...followedKeys(judged, follow) };
 }

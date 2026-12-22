@@ -4,6 +4,7 @@ export {
   type ClickOutsideHandler,
   type PressEventName,
 } from "#/src/create-click-outside.ts";
+export { createCollapse } from "#/src/create-collapse.ts";
 export { createCounter, type CounterHandlers, type CounterOptions } from "#/src/create-counter.ts";
 export {
   createDisclosure,
@@ -25,6 +26,7 @@ export {
   type HeadroomOptions,
   type HeadroomReturn,
 } from "#/src/create-headroom.ts";
+export { createHorizontalCollapse } from "#/src/create-horizontal-collapse.ts";
 export { createHotkeys } from "#/src/create-hotkeys.ts";
 export { createHover, type HoverReturn } from "#/src/create-hover.ts";
 export { createInViewport, type InViewportReturn } from "#/src/create-in-viewport.ts";
@@ -38,6 +40,7 @@ export { createMutationObserver } from "#/src/create-mutation-observer.ts";
 export { createPageLeave } from "#/src/create-page-leave.ts";
 export { createPrevious } from "#/src/create-previous.ts";
 export { createQueue, type QueueOptions, type QueueReturn } from "#/src/create-queue.ts";
+export { createReducedMotion } from "#/src/create-reduced-motion.ts";
 export { createResizeObserver, type ResizeObserverReturn } from "#/src/create-resize-observer.ts";
 export { createScrollDirection, type ScrollDirection } from "#/src/create-scroll-direction.ts";
 export { createSetState, type SetStatePatch } from "#/src/create-set-state.ts";
@@ -65,6 +68,12 @@ export {
 export { getHotkeyHandler } from "#/src/get-hotkey-handler.ts";
 export type {
   BrowserValue,
+  CollapseOptions,
+  CollapseProps,
+  CollapsePropsInput,
+  CollapseReturn,
+  CollapseState,
+  CollapseStyle,
   HotkeyItem,
   HotkeyItemOptions,
   ListenerOptions,

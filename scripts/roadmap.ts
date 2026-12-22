@@ -12,6 +12,7 @@ type Step = {
   name: string;
   status: StepStatus;
   components: string[];
+  hooks: string[];
   mergedWhen?: string;
 };
 
@@ -19,7 +20,11 @@ type Leaving = { component: string; replacedBy: string[] };
 
 type Roadmap = { steps: Step[]; leaving: Leaving[] };
 
-export type Built = { components: readonly string[]; carriedBy: Readonly<Record<string, string>> };
+export type Built = {
+  components: readonly string[];
+  carriedBy: Readonly<Record<string, string>>;
+  hooks: readonly string[];
+};
 
 export type ConditionState = "missing" | "not listed" | "listed";
 
@@ -39,10 +44,14 @@ const boldBullet = /^- \*\*/;
 const stepLine = /^\d+\. \*\*([^*]+)\*\* \(([^)]+)\)(?:: (.+))?\.$/;
 const leavingLine = /^- \*\*([^*]+)\*\* will leave once (.+) (?:is|are) in the built library\.$/;
 const componentName = /^[A-Z][A-Za-z0-9]*$/;
-const conditionLine = /^ {3}- Merged when: `([^`]+)` exists and `vp run verify` lists it\.$/;
+const conditionLine = /^- Merged when: `([^`]+)` exists and `vp run verify` lists it\.$/;
 const conditionLike = /^\s*- Merged when\b/;
-const conditionTemplate = "   - Merged when: `<test file>` exists and `vp run verify` lists it.";
+const conditionTemplate = "Merged when: `<test file>` exists and `vp run verify` lists it.";
 const listSeparator = /, | and /;
+const hookName = /^`(create[A-Z][A-Za-z0-9]*)`$/;
+const hooksLine = /^- Hooks: (.+)\.$/;
+const hooksLike = /^\s*- Hooks\b/;
+const hooksTemplate = "Hooks: `createName` and `createName`.";
 
 export function linesOf(text: string): Line[] {
   let section = "";
@@ -82,7 +91,39 @@ function isStatus(text: string): text is StepStatus {
   return (stepStatuses as readonly string[]).includes(text);
 }
 
-function stepOf(line: Line, index: number, mergedWhen: string | undefined): Step {
+function indentUnder(step: number): number {
+  return String(step).length + 2;
+}
+
+function underStep(step: number, text: string): string {
+  return `${" ".repeat(indentUnder(step))}- ${text}`;
+}
+
+function readUnderStep(line: Line, step: number, pattern: RegExp, kind: string, template: string) {
+  const indent = indentUnder(step);
+  const found = line.text.startsWith(`${" ".repeat(indent)}- `)
+    ? pattern.exec(line.text.slice(indent))?.[1]
+    : undefined;
+  if (found === undefined) {
+    throw new Error(
+      `${where(line)}: write ${kind} as "${underStep(step, template)}", indented ${indent} spaces under its step.`,
+    );
+  }
+  return found;
+}
+
+function hooksIn(line: Line, step: number): string[] {
+  const listedHooks = readUnderStep(line, step, hooksLine, "the hooks", hooksTemplate);
+  return listedHooks.split(listSeparator).map((text) => {
+    const name = hookName.exec(text)?.[1];
+    if (name === undefined) {
+      throw new Error(`${where(line)}: "${text}" is not a hook name. Write it as \`createName\`.`);
+    }
+    return name;
+  });
+}
+
+function stepOf(line: Line, index: number, lines: readonly Line[]): { step: Step; under: Under } {
   const parts = stepLine.exec(line.text);
   if (!parts || line.subsection !== undefined) {
     throw new Error(
@@ -93,6 +134,7 @@ function stepOf(line: Line, index: number, mergedWhen: string | undefined): Step
   if (number !== index + 1) {
     throw new Error(`${where(line)}: number the steps in order; this one is ${index + 1}.`);
   }
+  const under = underOf(lines, number);
   const [, name, status, listedComponents] = parts;
   if (!isStatus(status)) {
     throw new Error(
@@ -100,19 +142,29 @@ function stepOf(line: Line, index: number, mergedWhen: string | undefined): Step
     );
   }
   const components = listedComponents === undefined ? [] : namesIn(listedComponents, line);
-  if (mergedWhen !== undefined && components.length > 0) {
+  const hooks = under.hooks?.names ?? [];
+  const checked = components.length > 0 ? "components" : hooks.length > 0 ? "hooks" : undefined;
+  const { condition } = under;
+  if (condition !== undefined && checked !== undefined) {
     throw new Error(
-      `${roadmapFile}:${line.number + 1}: ${name} adds components, and the build checks them. Remove the condition.`,
+      `${where(condition.line)}: ${name} adds ${checked}, and the build checks them. Remove the condition.`,
     );
   }
-  if (mergedWhen === undefined && components.length === 0 && status === "merged") {
+  if (condition === undefined && checked === undefined && status === "merged") {
     throw new Error(
-      `${where(line)}: ${name} adds no component, so give it the condition that shows it merged, on the line under it: "${conditionTemplate}"`,
+      `${where(line)}: ${name} adds no component or hook, so give it the condition that shows it merged, on the line under it: "${underStep(number, conditionTemplate)}"`,
     );
   }
-  return mergedWhen === undefined
-    ? { name, status, components }
-    : { name, status, components, mergedWhen };
+  return {
+    step: {
+      name,
+      status,
+      components,
+      hooks,
+      ...(condition === undefined ? {} : { mergedWhen: condition.file }),
+    },
+    under,
+  };
 }
 
 function leavingOf(line: Line): Leaving {
@@ -148,37 +200,57 @@ function placedOnce(placements: readonly { name: string; line: Line }[]): void {
   }
 }
 
-function conditionsUnderSteps(
-  v1: readonly Line[],
-  stepLines: readonly Line[],
-): Map<number, string> {
-  const conditions = new Map<number, string>();
-  for (const line of v1.filter(({ text }) => conditionLike.test(text))) {
-    const file = conditionLine.exec(line.text)?.[1];
-    if (file === undefined) {
-      throw new Error(
-        `${where(line)}: write the condition as "${conditionTemplate}", indented under its step.`,
-      );
+type Under = { condition?: { line: Line; file: string }; hooks?: { line: Line; names: string[] } };
+
+function underOf(lines: readonly Line[], step: number): Under {
+  const under: Under = {};
+  for (const line of lines) {
+    if (conditionLike.test(line.text) && under.condition === undefined) {
+      under.condition = {
+        line,
+        file: readUnderStep(line, step, conditionLine, "the condition", conditionTemplate),
+      };
+    } else if (hooksLike.test(line.text) && under.hooks === undefined) {
+      under.hooks = { line, names: hooksIn(line, step) };
+    } else {
+      throw new Error(`${where(line)}: under a step, write only its Hooks line or its condition.`);
     }
-    const stepAbove = line.number - 1;
-    if (!stepLines.some(({ number }) => number === stepAbove)) {
-      throw new Error(`${where(line)}: a condition goes on the line right under its step.`);
-    }
-    conditions.set(stepAbove, file);
   }
-  return conditions;
+  return under;
+}
+
+function linesUnder(v1: readonly Line[], stepLine: Line): Line[] {
+  const after = v1.slice(v1.indexOf(stepLine) + 1);
+  const end = after.findIndex(
+    (line) =>
+      line.text.trim() === "" || line.subsection !== stepLine.subsection || isStepLine(line),
+  );
+  return end === -1 ? after : after.slice(0, end);
 }
 
 export function parseRoadmap(text: string): Roadmap {
   const v1 = linesOf(text).filter(({ section }) => section === stepsSection);
   const stepLines = v1.filter(isStepLine);
   const leavingLines = v1.filter(isLeavingLine);
-  const conditions = conditionsUnderSteps(v1, stepLines);
-  const steps = stepLines.map((line, index) => stepOf(line, index, conditions.get(line.number)));
+  const linesOfSteps = stepLines.map((line) => linesUnder(v1, line));
+  const stray = v1.find(
+    (line) =>
+      (conditionLike.test(line.text) || hooksLike.test(line.text)) &&
+      !linesOfSteps.some((lines) => lines.includes(line)),
+  );
+  if (stray !== undefined) {
+    const kind = conditionLike.test(stray.text) ? "a condition" : "a Hooks line";
+    throw new Error(`${where(stray)}: ${kind} goes on the line right under its step.`);
+  }
+  const read = stepLines.map((line, index) => stepOf(line, index, linesOfSteps[index]));
+  const steps = read.map(({ step }) => step);
   const leaving = leavingLines.map(leavingOf);
   placedOnce([
     ...steps.flatMap(({ components }, index) =>
       components.map((name) => ({ name, line: stepLines[index] })),
+    ),
+    ...read.flatMap(({ under: { hooks } }) =>
+      hooks === undefined ? [] : hooks.names.map((name) => ({ name, line: hooks.line })),
     ),
     ...leaving.map(({ component }, index) => ({ name: component, line: leavingLines[index] })),
   ]);
@@ -223,30 +295,38 @@ function placed({ steps, leaving }: Roadmap, component: string): boolean {
   );
 }
 
-function mergedStepProblems(steps: readonly Step[], built: Built): string[] {
-  return steps
-    .filter(({ status }) => status === "merged")
-    .flatMap(({ name, components }) => {
-      const missing = components.filter((component) => !built.components.includes(component));
-      return missing.length === 0
-        ? []
-        : [
-            `${roadmapFile}: ${name} is marked merged, but the built library does not export ${listed(missing)}. Mark it in progress, or land them.`,
-          ];
-    });
-}
+type Source = { lacks: string; has: string };
 
-function notStartedStepProblems(steps: readonly Step[], built: Built): string[] {
-  return steps
-    .filter(({ status }) => status === "not started")
-    .flatMap(({ name, components }) => {
-      const landed = components.filter((component) => built.components.includes(component));
-      return landed.length === 0
-        ? []
-        : [
-            `${roadmapFile}: ${name} is marked not started, but the built library exports ${listed(landed)}. Mark it in progress.`,
-          ];
-    });
+const builtLibrary: Source = {
+  lacks: "the built library does not export",
+  has: "the built library exports",
+};
+
+const builtPackages: Source = {
+  lacks: "neither @osechi/core nor @osechi/primitives exports",
+  has: "@osechi/core or @osechi/primitives exports",
+};
+
+function statusProblems(
+  steps: readonly Step[],
+  kind: "components" | "hooks",
+  exported: readonly string[],
+  source: Source,
+): string[] {
+  return steps.flatMap((step) => {
+    const missing = step[kind].filter((name) => !exported.includes(name));
+    const landed = step[kind].filter((name) => exported.includes(name));
+    if (step.status === "merged" && missing.length > 0) {
+      return [
+        `${roadmapFile}: ${step.name} is marked merged, but ${source.lacks} ${listed(missing)}. Mark it in progress, or land them.`,
+      ];
+    }
+    return step.status === "not started" && landed.length > 0
+      ? [
+          `${roadmapFile}: ${step.name} is marked not started, but ${source.has} ${listed(landed)}. Mark it in progress.`,
+        ]
+      : [];
+  });
 }
 
 function placementProblems(roadmap: Roadmap, built: Built): string[] {
@@ -296,8 +376,8 @@ function leavingProblems({ steps, leaving }: Roadmap, built: Built): string[] {
 
 export function roadmapProblems(roadmap: Roadmap, built: Built): string[] {
   return [
-    ...mergedStepProblems(roadmap.steps, built),
-    ...notStartedStepProblems(roadmap.steps, built),
+    ...statusProblems(roadmap.steps, "components", built.components, builtLibrary),
+    ...statusProblems(roadmap.steps, "hooks", built.hooks, builtPackages),
     ...placementProblems(roadmap, built),
     ...leavingProblems(roadmap, built),
   ];

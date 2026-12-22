@@ -73,7 +73,7 @@ export function tabStopCandidates(container: Element, backwards: boolean): Focus
 export function initialFocusCandidates(container: Element): Focusable[] {
   const inside = treeOrder(container);
   return [
-    ...inside.filter((element) => element.matches(autofocus)).filter(isFocusable),
+    ...[container, ...inside].filter((element) => element.matches(autofocus)).filter(isFocusable),
     ...tabStopCandidates(container, false),
     ...inside.filter(isFocusable),
   ];

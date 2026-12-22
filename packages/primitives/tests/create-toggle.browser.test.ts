@@ -89,6 +89,19 @@ test("each request decides on the value staged by the requests before it in the 
   expect(seen).toEqual([false]);
 });
 
+test("a move between options that only Object.is tells apart shows the option moved to", () => {
+  const { toggle, seen } = mount(() => {
+    const [value, toggle] = createToggle([0, -0, Number.NaN, Number.NaN]);
+    return { toggle, seen: watch(value) };
+  });
+
+  for (let step = 0; step < 4; step += 1) {
+    toggle();
+    flush();
+  }
+  expect(seen).toEqual([0, -0, Number.NaN, 0]);
+});
+
 test("the options are read once", () => {
   const options = ["a", "b"];
   const [value, toggle] = mount(() => createToggle(options));

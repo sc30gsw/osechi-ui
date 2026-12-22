@@ -28,7 +28,7 @@ export function createToggle<T>(initialOptions: ReadOnce<readonly T[]>): ToggleR
 export function createToggle<T>(initialOptions?: ReadOnce<readonly T[]>): ToggleReturn<T> {
   const options = [...(accessUntracked(initialOptions) ?? [false, true])] as T[];
   const index = createValue(0);
-  const value = createMemo(() => options[index.get()]);
+  const value = createMemo(() => options[index.get()], { equals: Object.is });
   const toggle = (next?: ToggleRequest<T>) => {
     index.update((staged) => {
       if (options.length === 0) return staged;

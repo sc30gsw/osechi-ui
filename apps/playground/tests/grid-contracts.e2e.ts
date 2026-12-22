@@ -66,7 +66,7 @@ describe("a Grid in the grid section", () => {
     expect((await boxOf(page, "Unstyled block")).width).toBe(360);
   });
 
-  test('takes gap="8" as 8 pixels and keeps its columns in one row', async ({
+  test("takes a string gap of 8 as 8 pixels and keeps its columns in one row", async ({
     browser,
     hydrated,
   }) => {

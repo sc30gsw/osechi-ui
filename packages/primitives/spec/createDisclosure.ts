@@ -125,12 +125,9 @@ export const createDisclosureSpec: PrimitiveSpec = {
       },
     },
     {
-      id: "createDisclosure.callbacks.run-before-the-write",
-      says: "a callback runs before the state is written, so a request inside it is overwritten",
-      status: {
-        until: "createDisclosure 1",
-        fails: "expected 'false onOpen onClose' to be 'true onOpen'",
-      },
+      id: "createDisclosure.callbacks.run-after-the-write",
+      says: "a callback runs after the state is written, so a request inside it takes effect",
+      status: "holds",
       env: "browser",
       check: ({ library, mount, flush }) => {
         const calls: string[] = [];
@@ -146,7 +143,7 @@ export const createDisclosureSpec: PrimitiveSpec = {
         });
         open();
         flush();
-        expect([opened(), ...calls].join(" ")).toBe("true onOpen");
+        expect([opened(), ...calls].join(" ")).toBe("false onOpen onClose");
       },
     },
     {

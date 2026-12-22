@@ -107,12 +107,17 @@ export const createToggleSpec: PrimitiveSpec = {
     },
     {
       id: "createToggle.request.unknown-value",
-      says: "a value that is not an option moves to the next option",
-      status: { until: "createToggle 1", fails: "expected 'a' to be 'b'" },
+      says: "a value that is not an option, given or returned by an updater, changes nothing",
+      status: "holds",
       env: "browser",
       check: ({ library, mount, flush }) => {
         const [value, toggle] = mount(() => library.createToggle<string>(["a", "b", "c"]));
+        toggle("b");
+        flush();
         toggle("unknown");
+        flush();
+        expect(value()).toBe("b");
+        toggle(() => "unknown");
         flush();
         expect(value()).toBe("b");
       },

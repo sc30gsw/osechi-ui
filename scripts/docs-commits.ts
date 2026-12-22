@@ -4,7 +4,7 @@ import { type Commit, git, gitRun } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { commentsIn, parseText, ts } from "#/scripts/syntax.ts";
 
-type FileState = { mode: string; text: string };
+type FileState = { mode: string; text: () => string };
 
 type FileChange = { path: string; before: FileState | undefined; after: FileState | undefined };
 
@@ -95,11 +95,13 @@ export function changesCode(change: FileChange): boolean {
   const { path, before, after } = change;
   const grammar = grammars.get(extname(path));
   if (grammar === undefined || before === undefined || after === undefined) return true;
-  return before.mode !== after.mode || codeOf(before.text, grammar) !== codeOf(after.text, grammar);
+  return (
+    before.mode !== after.mode || codeOf(before.text(), grammar) !== codeOf(after.text(), grammar)
+  );
 }
 
 function fileState(mode: string, blob: string): FileState | undefined {
-  return mode === absent ? undefined : { mode, text: git(["cat-file", "blob", blob]) };
+  return mode === absent ? undefined : { mode, text: () => git(["cat-file", "blob", blob]) };
 }
 
 function changesIn(compared: ComparedCommit["compared"]): FileChange[] {

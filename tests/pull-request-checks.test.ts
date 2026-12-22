@@ -1250,8 +1250,8 @@ describe("a docs commit changes no code", () => {
   ) =>
     changesCode({
       path,
-      before: before === undefined ? undefined : { mode: modeBefore, text: before },
-      after: after === undefined ? undefined : { mode: modeAfter, text: after },
+      before: before === undefined ? undefined : { mode: modeBefore, text: () => before },
+      after: after === undefined ? undefined : { mode: modeAfter, text: () => after },
     });
 
   test.each([

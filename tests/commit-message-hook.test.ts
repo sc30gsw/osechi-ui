@@ -213,6 +213,19 @@ test(
   },
 );
 
+test(
+  "commit-msg refuses a docs commit that adds a submodule, whose entry git cannot read as a file",
+  { tags: ["rule:commit-docs-changes-no-code"] },
+  () => {
+    const { git, runHookGit } = scratchHookRepository();
+    git(["update-index", "--add", "--cacheinfo", `160000,${"1".repeat(40)},vendor`]);
+
+    expect(runHookGit(["commit", "-q", "-m", "docs: add vendor"]).stderr).toContain(
+      '"docs: add vendor" is a docs commit that changes code in vendor.',
+    );
+  },
+);
+
 const defineVariables = (rows: string, comment: string) =>
   `/** ${comment} */
 export function defineVariables<const Rows extends VariableRows>(

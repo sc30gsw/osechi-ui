@@ -18,6 +18,7 @@ import {
   buttonStatesSuccessors,
   controlledTabsSuccessors,
   focusReturnSuccessors,
+  focusWithinSuccessors,
   inputStatesSuccessors,
   modalStackSuccessors,
   modalSuccessors,
@@ -49,6 +50,7 @@ const nestedScheme = formalModels.nestedScheme;
 const trapStack = formalModels.trapStack;
 const bringBack = formalModels.bringBack;
 const focusReturn = formalModels.focusReturn;
+const focusWithin = formalModels.focusWithin;
 
 type Model = FormalModel;
 
@@ -378,6 +380,24 @@ test(
   { tags: ["rule:restated-model-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(focusReturn), focusReturn, focusReturnSuccessors)).toEqual(
+      [],
+    );
+  },
+);
+
+test(
+  "TLC passes FocusWithin and reaches 11 states: focus inside the region, on an element outside or on nothing, what the primitive holds, whether it waits to look again, and the callback of the last step",
+  { tags: ["rule:restated-model-focus-within-tied"] },
+  async () => {
+    expect((await graphOf(focusWithin)).states.size).toBe(11);
+  },
+);
+
+test(
+  "the focus within model takes, from each state it reaches, the value and the callback that insideAfter in packages/primitives/src/internal-focus-within-decisions.ts gives for each move of focus and each look at the page",
+  { tags: ["rule:restated-model-focus-within-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(focusWithin), focusWithin, focusWithinSuccessors)).toEqual(
       [],
     );
   },

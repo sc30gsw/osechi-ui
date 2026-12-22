@@ -1,7 +1,11 @@
 import { expect, test } from "vite-plus/test";
+import { formalModels } from "../../../scripts/formal-models.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
+import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { createFocusWithin, type FocusWithinOptions } from "#/src/index.ts";
-import { flush, mount, record } from "#/tests/support/browser-harness.ts";
+import { flush, mount, record, unmount } from "#/tests/support/browser-harness.ts";
 import { attached, box, button, nextTask, reported, tab, witnessed } from "#/tests/support/dom.ts";
+import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
 import { replaced } from "#/tests/support/replace.ts";
 
 function region(): {
@@ -283,3 +287,85 @@ test("in a frame's page, focus moving between elements inside counts as inside",
   expect(within.focused()).toBe(true);
   expect(calls).toEqual(["focus focusin"]);
 });
+
+const focusWithin = await modelGraph(formalModels.focusWithin);
+const inFocusWithin = "the focus within replay";
+
+function modelledRegion(focus: string) {
+  document.body.replaceChildren();
+  const element = box("region");
+  const inner = Array.from({ length: 12 }, (_, index) => button(`inner ${index}`, element));
+  const outside = button("outside");
+  const focusTheNext = () => inner.shift()?.focus();
+  if (focus === "inside") focusTheNext();
+  if (focus === "outside") outside.focus();
+  const { within, calls } = withCalls();
+  within.ref(element);
+  flush();
+  const steps: Readonly<Record<string, () => void | Promise<void>>> = {
+    enter: focusTheNext,
+    moveInside: focusTheNext,
+    leaveForAnElement: () => outside.focus(),
+    leaveForNothing: () => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    },
+    removedWithNoEvent: () => silencingFocusout(() => document.activeElement?.remove()),
+    moveElsewhere: () => outside.focus(),
+    settle: nextTask,
+  };
+  return {
+    take: ({ label }: GraphEdge) => {
+      const step = steps[label];
+      if (step === undefined) throw new Error(`the page takes no step ${label}.`);
+      calls.length = 0;
+      return step();
+    },
+    got: () => {
+      flush();
+      return { calls: calls.map((call) => call.split(" ")[0]), focused: within.focused() };
+    },
+  };
+}
+
+const calledIn: Readonly<Record<string, readonly string[]>> = {
+  none: [],
+  onFocus: ["focus"],
+  onBlur: ["blur"],
+};
+
+for (const start of focusWithin.initial) {
+  const focus = stringIn(start.vars.focus, inFocusWithin);
+  test(
+    `every step the focus within model takes with focus ${focus} at the start calls what the model says, before the code that moved focus returns, and gives the value it holds`,
+    { tags: ["rule:restated-model-focus-within-tied"] },
+    async () => {
+      const wrong: string[] = [];
+      let taken = 0;
+      for (const from of reachedFrom(focusWithin, start.id)) {
+        for (const edge of focusWithin.out.get(from) ?? []) {
+          const page = modelledRegion(focus);
+          for (const step of [...pathBetween(focusWithin, start.id, from), edge]) {
+            const settling = page.take(step);
+            if (settling !== undefined) await settling;
+          }
+          const got = page.got();
+          const to = varsOf(focusWithin, edge.to);
+          const expected = {
+            calls: calledIn[stringIn(to.called, inFocusWithin)],
+            focused: booleanIn(to.inside, inFocusWithin),
+          };
+          if (JSON.stringify(got) !== JSON.stringify(expected)) {
+            wrong.push(
+              `from ${keyOf(varsOf(focusWithin, from))}, ${edge.label}: ${JSON.stringify(got)}`,
+            );
+          }
+          taken += 1;
+          unmount();
+          await nextTask();
+        }
+      }
+      expect(wrong).toEqual([]);
+      expect(taken).toBeGreaterThan(0);
+    },
+  );
+}

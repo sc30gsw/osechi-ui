@@ -1,6 +1,6 @@
 export type ButtonLoadingPhase = "idle" | "entering" | "loading" | "leaving";
 
-type ButtonInteraction = {
+export type ButtonInteraction = {
   disabled: boolean;
   dataDisabled: boolean;
   loading: boolean;

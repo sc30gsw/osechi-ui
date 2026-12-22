@@ -3,28 +3,28 @@ import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, createMemo, createSignal, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import {
+  buttonAttributes,
+  buttonFallbacks,
+  buttonType,
+  createButtonBehaviour,
+} from "#/src/button-behaviour.ts";
+import {
   buttonFocusAttributes,
   type ButtonLoadingPhase,
-  decideButtonClick,
   isLoaderMounted,
   nextLoadingPhase,
 } from "#/src/button-states.ts";
 import { buttonVariables } from "#/src/Button.variables.ts";
 import { ButtonGroup } from "#/src/ButtonGroup.tsx";
 import { ButtonGroupSection } from "#/src/ButtonGroupSection.tsx";
-import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
-import { button, createBehaviour } from "#/src/headless.ts";
-import { isGiven } from "#/src/is-given.ts";
 import { Loader, type LoaderProps } from "#/src/Loader.tsx";
 import {
-  componentOf,
   createParts,
   defaultsOf,
   extend,
-  givenUnder,
   type PolymorphicProps,
   withDefaults,
   withProps,
@@ -272,54 +272,11 @@ export function Button(rawProps: ButtonProps) {
   const hasExplicitVariantOrColor = () =>
     rawProps.color !== undefined || rawProps.variant !== undefined;
   const isUnstyled = () => "unstyled" in props && Boolean(props.unstyled);
-  const isNativeButton = () => componentOf(props) === "button";
-  const behaviour = createBehaviour(
-    button,
-    () => ({
-      disabled: interaction().disabled || interaction().loading,
-      focusableWhenDisabled: interaction().loading && !interaction().disabled,
-    }),
-    isNativeButton,
-  );
-  const givenOnRoot = (key: string) => givenUnder(props.attributes?.root, key);
-  const handleClick = (
-    event: MouseEvent & { currentTarget: HTMLButtonElement; target: Element },
-  ) => {
-    const decision = decideButtonClick(interaction());
-    if (!decision.callsHandler) {
-      event.preventDefault();
-      return;
-    }
-    callHandler("onClick" in props ? props.onClick : undefined, event);
-  };
+  const { behaviour, owns, root: rootSlot } = createButtonBehaviour(props, interaction);
   const { root, part } = behaviour.bind(
     createParts(buttonVariables, styles, props, {
-      owns: (key) =>
-        key === "onClick" ||
-        (key === "type" && !isGiven(props.type)) ||
-        (key === "aria-disabled" && focusAttrs().ariaDisabled) ||
-        (key === "aria-busy" && focusAttrs().ariaBusy),
-      own: {
-        get type() {
-          return (
-            (givenOnRoot("type") as JSX.ButtonHTMLAttributes<HTMLButtonElement>["type"]) ??
-            (isNativeButton() ? "button" : undefined)
-          );
-        },
-        get disabled() {
-          return focusAttrs().disabled ? true : (givenOnRoot("disabled") as boolean | undefined);
-        },
-        get "aria-disabled"() {
-          return focusAttrs().ariaDisabled
-            ? "true"
-            : (givenOnRoot("aria-disabled") as "true" | "false" | undefined);
-        },
-        get "aria-busy"() {
-          return focusAttrs().ariaBusy
-            ? "true"
-            : (givenOnRoot("aria-busy") as "true" | "false" | undefined);
-        },
-      },
+      owns,
+      own: buttonFallbacks(props),
       keep: [
         "size",
         "disabled",
@@ -351,17 +308,11 @@ export function Button(rawProps: ButtonProps) {
       ],
       color: { variants: variantsOfButton, default: unlistedVariant } satisfies ColorOption,
     }),
-    {
-      root: {
-        slot: "root",
-        own: { onClick: handleClick },
-        ours: ["aria-disabled", "data-disabled", "data-slot", "disabled", "type"],
-      },
-    },
+    { root: rootSlot },
   );
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
-    <Root {...root}>
+    <Root {...root} {...buttonAttributes(props, buttonType(props), focusAttrs())}>
       <Transition
         mounted={Boolean(props.loading)}
         transition="slide-down"

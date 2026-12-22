@@ -229,6 +229,28 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a type of undefined leaves the type attributes.root gives",
+      about: "prop component",
+      fixture: closeButton({ type: undefined, attributes: { root: { type: "submit" } } }),
+      assert: ({ root, update }) => {
+        expect(root.getAttribute("type"), "type from attributes").toBe("submit");
+        update({ type: "reset" });
+        expect(root.getAttribute("type"), "type given as a prop").toBe("reset");
+        update({ type: null });
+        expect(root.getAttribute("type"), "type of null").toBe("submit");
+      },
+      status: "holds",
+    },
+    {
+      says: "a type of undefined leaves the type attributes.root gives a link",
+      about: "prop component",
+      fixture: closeAnchor({ type: undefined, attributes: { root: { type: "text/html" } } }),
+      assert: ({ root }) => {
+        expect(root.getAttribute("type"), "type from attributes").toBe("text/html");
+      },
+      status: "holds",
+    },
+    {
       says: "attributes.root gives the native button its type and its disabled attribute, with no data-disabled",
       about: "prop component",
       fixture: closeButton({ attributes: { root: { type: "reset", disabled: true } } }),

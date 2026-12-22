@@ -7,9 +7,11 @@ import { assertProperty } from "../../../tests/support/properties.ts";
 
 type Item = { id: number };
 
-type Row = { id: number; error: string | undefined };
+type Row = { key: number; id: number; error: string | undefined };
 
-type Run = { scope: "form" | "field"; ids: readonly number[]; current: boolean };
+type Judged = { key: number; id: number };
+
+type Run = { scope: "form" | "field"; judged: readonly Judged[]; current: boolean };
 
 type Model = { rows: Row[]; runs: Run[]; next: number };
 
@@ -34,9 +36,9 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   fc.record({ kind: fc.constant("settle" as const), which: at }),
 );
 
-function superseding(runs: readonly Run[], scope: Run["scope"], ids: readonly number[]): Run[] {
+function superseding(runs: readonly Run[], scope: Run["scope"], key?: number): Run[] {
   return runs.map((run) =>
-    run.scope === scope && (scope === "form" || run.ids[0] === ids[0])
+    run.scope === scope && (scope === "form" || run.judged[0]?.key === key)
       ? { ...run, current: false }
       : run,
   );
@@ -45,9 +47,8 @@ function superseding(runs: readonly Run[], scope: Run["scope"], ids: readonly nu
 function settled(rows: readonly Row[], run: Run): Row[] {
   if (!run.current) return [...rows];
   return rows.map((row) => {
-    const judged = run.ids.includes(row.id);
-    if (run.scope === "field" && !judged) return row;
-    return { ...row, error: judged ? `bad:${row.id}` : undefined };
+    const judged = run.judged.find(({ key }) => key === row.key);
+    return judged === undefined ? row : { ...row, error: `bad:${judged.id}` };
   });
 }
 
@@ -58,12 +59,20 @@ function applied(model: Model, taken: Step): Model {
       return taken.at > rows.length
         ? model
         : {
-            rows: rows.toSpliced(taken.at, 0, { id: next, error: undefined }),
+            rows: rows.toSpliced(taken.at, 0, { key: next, id: next, error: undefined }),
             runs,
             next: next + 1,
           };
-    case "remove":
-      return taken.at >= rows.length ? model : { rows: rows.toSpliced(taken.at, 1), runs, next };
+    case "remove": {
+      const removed = rows[taken.at];
+      return removed === undefined
+        ? model
+        : {
+            rows: rows.toSpliced(taken.at, 1),
+            runs: superseding(runs, "field", removed.key),
+            next,
+          };
+    }
     case "reorder": {
       const moving = rows[taken.from];
       return moving === undefined || taken.to >= rows.length
@@ -77,11 +86,11 @@ function applied(model: Model, taken: Step): Model {
         : { rows: rows.with(taken.at, { ...replaced, id: next }), runs, next: next + 1 };
     }
     case "validate": {
-      const ids = rows.map((row) => row.id);
-      const earlier = superseding(runs, "form", ids);
-      return ids.length === 0
+      const judged = rows.map(({ key, id }) => ({ key, id }));
+      const earlier = superseding(runs, "form");
+      return judged.length === 0
         ? { rows, runs: earlier, next }
-        : { rows, runs: [...earlier, { scope: "form", ids, current: true }], next };
+        : { rows, runs: [...earlier, { scope: "form", judged, current: true }], next };
     }
     case "validateField": {
       const row = rows[taken.at];
@@ -89,8 +98,8 @@ function applied(model: Model, taken: Step): Model {
       return {
         rows,
         runs: [
-          ...superseding(runs, "field", [row.id]),
-          { scope: "field", ids: [row.id], current: true },
+          ...superseding(runs, "field", row.key),
+          { scope: "field", judged: [{ key: row.key, id: row.id }], current: true },
         ],
         next,
       };
@@ -113,15 +122,17 @@ function errorsIn(rows: readonly Row[]): Record<string, string> {
   );
 }
 
-function rowsForm(count: number) {
+function rowsForm(count: number, signals: AbortSignal[] = []) {
   const gates: (() => void)[] = [];
   const form = mount(() =>
     createForm({
       initialValues: { items: Array.from({ length: count }, (_row, id): Item => ({ id })) },
       validate: {
         items: {
-          id: (id: unknown) =>
-            new Promise<string>((resolve) => gates.push(() => resolve(`bad:${String(id)}`))),
+          id: (id: unknown, _values: unknown, _path: string, signal: AbortSignal) => {
+            signals.push(signal);
+            return new Promise<string>((resolve) => gates.push(() => resolve(`bad:${String(id)}`)));
+          },
         },
       },
     }),
@@ -153,7 +164,7 @@ test(
           const { form, runs, started, settle } = rowsForm(count);
           let next = count;
           let model: Model = {
-            rows: Array.from({ length: count }, (_row, id) => ({ id, error: undefined })),
+            rows: Array.from({ length: count }, (_row, id) => ({ key: id, id, error: undefined })),
             runs: [],
             next: count,
           };
@@ -189,18 +200,88 @@ test(
 );
 
 test(
-  "a row's validation in flight resolves superseded and writes nothing once the row is removed",
+  "a row's validation in flight is aborted, resolves superseded and writes nothing once the row is removed",
+  { tags: ["rule:form-list-result-follows-row"] },
+  async () => {
+    const signals: AbortSignal[] = [];
+    const { form, started, settle } = rowsForm(2, signals);
+
+    let validating: unknown;
+    started(() => (validating = form.validateField("items.0.id")));
+    form.removeListItem("items", 0);
+
+    expect(signals.map((signal) => signal.aborted)).toStrictEqual([true]);
+
+    await settle(0);
+
+    await expect(validating).resolves.toMatchObject({ superseded: true });
+    expect({ ...form.errors }).toStrictEqual({});
+  },
+);
+
+test(
+  "a replaced row is the same row, so its validation in flight still lands on it",
   { tags: ["rule:form-list-result-follows-row"] },
   async () => {
     const { form, started, settle } = rowsForm(2);
 
     let validating: unknown;
     started(() => (validating = form.validateField("items.0.id")));
-    form.removeListItem("items", 0);
+    form.replaceListItem("items", 0, { id: 7 });
     await settle(0);
 
-    await expect(validating).resolves.toMatchObject({ superseded: true });
-    expect({ ...form.errors }).toStrictEqual({});
+    await expect(validating).resolves.toStrictEqual({ hasError: true, error: "bad:0" });
+    expect({ ...form.errors }).toStrictEqual({ "items.0.id": "bad:0" });
+  },
+);
+
+test(
+  "validate() resolves with the errors at the paths it judged, and a form result keeps the error of a row inserted after it started",
+  { tags: ["rule:form-list-result-follows-row"] },
+  async () => {
+    const { form, runs, started, settle } = rowsForm(1);
+
+    let validating: unknown;
+    started(() => (validating = form.validate()));
+    form.insertListItem("items", { id: 9 }, 0);
+    started(() => form.validateField("items.0.id"));
+    await settle(runs.length - 1);
+    await settle(0);
+
+    await expect(validating).resolves.toMatchObject({ errors: { "items.0.id": "bad:0" } });
+    expect({ ...form.errors }).toStrictEqual({ "items.0.id": "bad:9", "items.1.id": "bad:0" });
+  },
+);
+
+test(
+  "a rule that changes its own list while it starts leaves nothing validating",
+  { tags: ["rule:form-list-result-follows-row"] },
+  async () => {
+    let inserted = false;
+    const form = mount(() =>
+      createForm({
+        initialValues: { items: [{ id: "a" }, { id: "b" }] },
+        validate: {
+          items: {
+            id: (id: unknown): Promise<string> => {
+              if (!inserted) {
+                inserted = true;
+                form.insertListItem("items", { id: "z" }, 0);
+              }
+              return Promise.resolve(`bad:${String(id)}`);
+            },
+          },
+        },
+      }),
+    );
+
+    void form.validateField("items.1.id");
+    await settleMicrotasks();
+    flush();
+
+    expect({ ...form.errors }).toStrictEqual({ "items.2.id": "bad:b" });
+    expect(form.isValidating()).toBe(false);
+    expect(form.validating).toBe(false);
   },
 );
 
@@ -254,6 +335,76 @@ test(
     expect(judged).toStrictEqual(["typed"]);
     expect({ ...form.errors }).toStrictEqual({ "items.0.name": "bad:typed" });
     vi.useRealTimers();
+  },
+);
+
+test(
+  "a debounced validation of a removed row is cancelled and leaves the next row its own time, and one of a replaced row still runs",
+  { tags: ["rule:form-list-result-follows-row"] },
+  () => {
+    vi.useFakeTimers();
+    const judged: unknown[] = [];
+    const form = mount(() =>
+      createForm({
+        initialValues: { items: [{ name: "a" }, { name: "b" }] },
+        validateInputOnChange: true,
+        validateDebounce: 100,
+        validate: {
+          items: {
+            name: (name: unknown) => {
+              judged.push(name);
+              return null;
+            },
+          },
+        },
+      }),
+    );
+
+    form.setFieldValue("items.0.name", "first");
+    vi.advanceTimersByTime(50);
+    form.setFieldValue("items.1.name", "second");
+    form.removeListItem("items", 0);
+    vi.advanceTimersByTime(50);
+
+    expect(judged).toStrictEqual([]);
+
+    vi.advanceTimersByTime(50);
+
+    expect(judged).toStrictEqual(["second"]);
+
+    form.setFieldValue("items.0.name", "edited");
+    form.replaceListItem("items", 0, { name: "replaced" });
+    vi.advanceTimersByTime(100);
+
+    expect(judged).toStrictEqual(["second", "replaced"]);
+    vi.useRealTimers();
+  },
+);
+
+test(
+  "a valid submit still calls handleSubmit when the list changes while its validation runs",
+  { tags: ["rule:form-list-result-follows-row"] },
+  async () => {
+    const submitted: unknown[] = [];
+    const gates: (() => void)[] = [];
+    const form = mount(() =>
+      createForm({
+        initialValues: { items: [{ id: 0 }, { id: 1 }] },
+        validate: {
+          items: { id: () => new Promise<null>((resolve) => gates.push(() => resolve(null))) },
+        },
+      }),
+    );
+    const submit = form.onSubmit((values) => submitted.push(values));
+
+    submit();
+    form.removeListItem("items", 0);
+    for (const open of gates.splice(0)) open();
+    await settleMicrotasks();
+    flush();
+
+    expect(submitted).toStrictEqual([{ items: [{ id: 0 }, { id: 1 }] }]);
+    expect(form.submitting).toBe(false);
   },
 );
 

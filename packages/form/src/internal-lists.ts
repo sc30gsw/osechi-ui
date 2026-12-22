@@ -127,7 +127,7 @@ function movedKey(key: string, path: string, operation: ResolvedListOperation): 
 
 export type Follow = (key: string) => string | undefined;
 
-export function followedKeys<Value>(
+function followedKeys<Value>(
   record: Readonly<Record<string, Value>>,
   follow: Follow,
 ): Record<string, Value> {
@@ -145,17 +145,31 @@ export function moveListKeys<Value>(
   record: Readonly<Record<string, Value>>,
   length: number,
 ): Record<string, Value> {
-  const resolved = inRange(operation, length);
-  return followedKeys(record, (key) =>
-    resolved === undefined ? key : movedKey(key, path, resolved),
-  );
+  return followedKeys(record, followRows(path, operation, length));
 }
 
 export function followRows(path: string, operation: ListOperation, length: number): Follow {
   const resolved = inRange(operation, length);
-  return (key) => {
-    if (resolved === undefined) return key;
-    if (resolved.kind !== "replace") return movedKey(key, path, resolved);
-    return isAtOrUnder(key, joinPath(path, String(resolved.index))) ? undefined : key;
-  };
+  return (key) => (resolved === undefined ? key : movedKey(key, path, resolved));
+}
+
+export function insertedRow(
+  path: string,
+  operation: ListOperation,
+  length: number,
+): string | undefined {
+  const resolved = inRange(operation, length);
+  return resolved?.kind === "insert" ? joinPath(path, String(resolved.index)) : undefined;
+}
+
+export function landedErrors<Value>(
+  shown: Readonly<Record<string, Value>>,
+  judged: Readonly<Record<string, Value>>,
+  follow: Follow,
+  inserted: readonly string[],
+): Record<string, Value> {
+  const unjudged = followedKeys(shown, (key) =>
+    inserted.some((row) => isAtOrUnder(key, row)) ? key : undefined,
+  );
+  return { ...unjudged, ...followedKeys(judged, follow) };
 }

@@ -4,8 +4,9 @@ import { boundInput, createInputNodes } from "#/src/internal-input.ts";
 import {
   changeListAt,
   type Follow,
-  followedKeys,
   followRows,
+  insertedRow,
+  landedErrors,
   type ListOperation,
   moveListKeys,
   slotsAfter,
@@ -125,12 +126,14 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * `reset` and the first `initialize`.
  *
  * `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` move a validation in
- * flight with its rows: each error lands on the row it judged, and a removed or replaced row gets
- * none. The promise of `validate()` and the handlers of `onSubmit` get the result for the values it
- * judged. `setValues` and `setFieldValue` move nothing.
+ * flight, or one waiting on `validateDebounce`, with its rows: each error lands on the row it
+ * judged. A replaced row is the same row, so its validation still lands on it, and a row inserted
+ * after `validate()` started keeps its errors. Removing a row cancels its waiting validation and
+ * supersedes its `validateField`. The errors `validate()` resolves with and `onSubmit` hands
+ * `handleFailure` keep the paths they were judged at. `setValues` and `setFieldValue` move nothing.
  *
- * A validation that a newer one of the same scope (the form, or one path) or a reset supersedes
- * writes nothing and resolves with `superseded: true`. `onSubmit` then calls neither handler.
+ * A validation that a newer one of the same scope (the form, or one path), a reset or the removal of
+ * its row supersedes writes nothing and resolves with `superseded: true`. `onSubmit` then calls neither handler.
  * `onSubmit` hands `handleSubmit` the transformed values it validated. When validation is
  * asynchronous, it prevents the event's default at once. On success it then resumes the submit
  * with the form's `requestSubmit` and the submit button that was pressed, so the browser checks
@@ -269,8 +272,8 @@ export function createForm<Values extends object, TransformedValues>(
       undefined,
       (signal) =>
         validateValues(options?.validate, state().values, options?.resolveValidationError, signal),
-      (result: FormValidationResult, follow) => {
-        setErrors(followedKeys(result.errors, follow));
+      (result: FormValidationResult, follow, inserted) => {
+        setErrors(landedErrors(state().errors, result.errors, follow, inserted));
         return result;
       },
       () => ({ ...supersededForm }),
@@ -405,7 +408,7 @@ export function createForm<Values extends object, TransformedValues>(
     );
     const follow = followRows(path, operation, length);
     moveTimers(follow);
-    runs.move(follow);
+    runs.move(follow, insertedRow(path, operation, length));
     valuesChanged(previous);
     watchers.notifyChanged(previous, values);
   };

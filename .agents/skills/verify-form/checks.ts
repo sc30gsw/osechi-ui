@@ -85,7 +85,7 @@ export default skillChecks({
       edits: [
         {
           file: "packages/form/src/create-form.ts",
-          replace: "    runs.move(follow);\n",
+          replace: "    runs.move(follow, insertedRow(path, operation, length));\n",
           with: "",
         },
       ],

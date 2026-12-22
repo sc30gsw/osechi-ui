@@ -12,17 +12,22 @@ type TimingCell = {
 
 type Scope = string | undefined;
 
-type Run = { readonly controller: AbortController; path: Scope; follow: Follow };
+type Run = {
+  readonly controller: AbortController;
+  path: Scope;
+  follow: Follow;
+  inserted: readonly string[];
+};
 
 type Runs = {
   advance: (event: TimingEvent, unseen?: boolean) => boolean;
   run: <Result, Given>(
     scope: Scope,
     start: (signal: AbortSignal) => Result | PromiseLike<Result>,
-    current: (result: Result, follow: Follow) => Given,
+    current: (result: Result, follow: Follow, inserted: readonly string[]) => Given,
     superseded: () => Given,
   ) => Given | Promise<Given>;
-  move: (follow: Follow) => void;
+  move: (follow: Follow, inserted: string | undefined) => void;
   stop: () => void;
   disposed: () => boolean;
 };
@@ -50,7 +55,8 @@ export function createRuns(
     running.clear();
   };
 
-  const move = (follow: Follow) => {
+  const move = (follow: Follow, inserted: string | undefined) => {
+    const dropped: AbortController[] = [];
     const before = Array.from(running.values());
     running.clear();
     for (const run of before) {
@@ -61,13 +67,18 @@ export function createRuns(
       };
       const path = run.path === undefined ? undefined : follow(run.path);
       if (run.path !== undefined && path === undefined) {
-        run.controller.abort();
+        dropped.push(run.controller);
         continue;
       }
+      run.inserted = [
+        ...run.inserted.flatMap((row) => follow(row) ?? []),
+        ...(inserted === undefined ? [] : [inserted]),
+      ];
       run.path = path;
       running.set(path, run);
     }
     advance({ kind: "move", follow });
+    for (const controller of dropped) controller.abort();
   };
 
   const owner = getOwner();
@@ -80,15 +91,21 @@ export function createRuns(
 
   const run: Runs["run"] = (scope, start, current, superseded) => {
     running.get(scope)?.controller.abort();
-    const added: Run = { controller: new AbortController(), path: scope, follow: unmoved };
+    const added: Run = {
+      controller: new AbortController(),
+      path: scope,
+      follow: unmoved,
+      inserted: [],
+    };
     running.set(scope, added);
     const outcome = start(added.controller.signal);
-    advance({ kind: "start", path: scope }, !isThenable(outcome));
-    const ticket = cell.read().timing.issued;
+    const live = running.get(added.path) === added;
+    if (live) advance({ kind: "start", path: added.path }, !isThenable(outcome));
+    const ticket = live ? cell.read().timing.issued : -1;
     const settle = (result: Parameters<typeof current>[0]) => {
       if (!advance({ kind: "settle", path: added.path, ticket })) return superseded();
       running.delete(added.path);
-      return current(result, added.follow);
+      return current(result, added.follow, added.inserted);
     };
     if (!isThenable(outcome)) return settle(outcome);
     return Promise.resolve(outcome).then(settle, (error: unknown) => {

@@ -304,7 +304,7 @@ test("a reorder to the same index, or at a path no key names, changes no key", (
   expect(moveListKeys("c", reorder(1, 2), { "a.0": true }, 50)).toStrictEqual({ "a.0": true });
 });
 
-test("a path in flight follows its row, and has none once the row is removed or replaced", () => {
+test("a path in flight follows its row, a replaced row included, and has none once the row is removed", () => {
   const followed = (operation: ListOperation) =>
     ["fruits.0.name", "fruits.1", "fruits.2.name", "name"].map(followRows("fruits", operation, 3));
 
@@ -313,7 +313,7 @@ test("a path in flight follows its row, and has none once the row is removed or 
   expect(followed(reorder(2, 0))).toEqual(["fruits.1.name", "fruits.2", "fruits.0.name", "name"]);
   expect(followed(replaceAt(1, null))).toEqual([
     "fruits.0.name",
-    undefined,
+    "fruits.1",
     "fruits.2.name",
     "name",
   ]);

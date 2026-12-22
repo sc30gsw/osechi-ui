@@ -41,6 +41,13 @@ class Overridden {
   }
 }
 
+class Size {
+  width: number;
+  constructor(width: number) {
+    this.width = width;
+  }
+}
+
 class Point {
   x: number;
   constructor(x: number) {
@@ -58,7 +65,7 @@ test.for([
   ["an instance with toString", () => new Name("a"), () => new Name("b")],
   ["Date", () => new Date(1), () => new Date(2)],
   ["RegExp", () => /a/g, () => /a/i],
-  ["a class instance with fields", () => new Point(1), () => new Point(2)],
+  ["a class instance with fields", () => new Size(1), () => new Size(2)],
   [
     "Temporal.PlainDate",
     () => Temporal.PlainDate.from("2026-01-01"),
@@ -71,13 +78,44 @@ test.for([
   expect(isDeepEqual({ field: [first()] }, { field: [second()] })).toBe(false);
 });
 
-test("isDeepEqual tells two instances apart by a public field and by what their valueOf returns", () => {
-  const yen = new Money(1);
-  const dollars = Object.assign(new Money(1), { currency: "USD" });
+class Moment {
+  readonly #time: number;
+  cached: string | undefined = undefined;
+  constructor(time: number) {
+    this.#time = time;
+  }
+  valueOf(): number {
+    return this.#time;
+  }
+  format(): string {
+    return (this.cached ??= new Date(this.#time).toISOString());
+  }
+}
 
-  expect(isDeepEqual(yen, new Money(1))).toBe(true);
-  expect(isDeepEqual(yen, dollars)).toBe(false);
-  expect(isDeepEqual(yen, new Money(2))).toBe(false);
+class Interval extends Moment {
+  override valueOf(): never {
+    throw new TypeError("an interval has no number");
+  }
+  override toString(): string {
+    return `interval ${this.format()}`;
+  }
+}
+
+test("isDeepEqual lets valueOf alone decide, so a cached field of a date object changes nothing", () => {
+  const read = new Moment(1);
+  read.format();
+
+  expect(isDeepEqual(read, new Moment(1))).toBe(true);
+  expect(isDeepEqual(read, new Moment(2))).toBe(false);
+  const dollars = Object.assign(new Money(1), { currency: "USD" });
+  expect(isDeepEqual(new Money(1), dollars)).toBe(true);
+  expect(isDeepEqual(new Money(1), new Money(2))).toBe(false);
+});
+
+test("isDeepEqual lets toString alone decide where no valueOf answers", () => {
+  expect(isDeepEqual(new Point(1), new Point(2))).toBe(true);
+  expect(isDeepEqual(new Interval(1), new Interval(1))).toBe(true);
+  expect(isDeepEqual(new Interval(1), new Interval(2))).toBe(false);
 });
 
 test(

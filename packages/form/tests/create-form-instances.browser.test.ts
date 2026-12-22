@@ -137,3 +137,28 @@ test("a changed file, list of files, Map or Set makes its field and the form dir
   }
   expect(form.isDirty()).toBe(false);
 });
+
+test("a date object set back to the same moment leaves the form clean, whatever it cached", () => {
+  class Moment {
+    readonly time: number;
+    label: string | undefined = undefined;
+    constructor(time: number) {
+      this.time = time;
+    }
+    valueOf(): number {
+      return this.time;
+    }
+    format(): string {
+      return (this.label ??= new Date(this.time).toISOString());
+    }
+  }
+  const start = new Moment(1);
+  const form = mountForm({ initialValues: { at: start } });
+  start.format();
+
+  form.setFieldValue("at", new Moment(2));
+  expect(form.isDirty("at")).toBe(true);
+  form.setFieldValue("at", new Moment(1));
+  expect(form.isDirty("at")).toBe(false);
+  expect(form.isDirty()).toBe(false);
+});

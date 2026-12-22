@@ -24,7 +24,7 @@ const rules = {
 };
 ```
 
-`matches(regexp)` gives the same answer on every call, also for an expression with the `g` or `y` flag, and leaves its `lastIndex` as it was. The reference calls `regexp.test`, which moves `lastIndex`, so its answer for one value changes from call to call. As in the reference, `isInRange` passes `NaN`, since no comparison with it is true.
+`matches(regexp)` gives the same answer on every call, also for an expression with the `g` or `y` flag, and leaves its `lastIndex` as it was. The reference calls `regexp.test`, which moves `lastIndex`, so its answer for one value changes from call to call.
 
 ```tsx
 import { createForm } from "@osechi/form";

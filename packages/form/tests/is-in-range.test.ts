@@ -20,6 +20,11 @@ test("isInRange fails a number outside its bounds and anything that is not a num
   expect(isInRange({ min: 2 })(0)).toBe(true);
 });
 
-test("isInRange passes NaN, as the reference does", () => {
-  expect(isInRange({ min: 2, max: 5 }, error)(Number.NaN)).toBeNull();
+test("isInRange fails a number that is not finite, also with no bound on its side", () => {
+  for (const value of [Number.NaN, Infinity, -Infinity]) {
+    expect(isInRange({ min: 2, max: 5 }, error)(value)).toBe(error);
+    expect(isInRange({}, error)(value)).toBe(error);
+  }
+  expect(isInRange({ min: 2 }, error)(Infinity)).toBe(error);
+  expect(isInRange({ max: 2 }, error)(-Infinity)).toBe(error);
 });

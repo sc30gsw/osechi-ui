@@ -1,5 +1,17 @@
-import { type JSX, render } from "@solidjs/web";
-import { createSignal, For, onCleanup, Show } from "solid-js";
+import { type JSX, ref as applied, render, spread } from "@solidjs/web";
+import {
+  createEffect,
+  createMemo,
+  createRenderEffect,
+  createRoot,
+  createSignal,
+  createTrackedEffect,
+  For,
+  Loading,
+  onCleanup,
+  onSettled,
+  Show,
+} from "solid-js";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createEventListener, type ListenerOptions } from "#/src/index.ts";
@@ -172,4 +184,273 @@ test("an element whose other props change keeps its listener", () => {
   expect(find("target").title).toBe("two");
   fire(find("target"));
   expect(heard).toEqual(["one", "two"]);
+});
+
+function heardOn(setUp: (listen: (element: Element) => void) => void): Element[] {
+  const heard: Element[] = [];
+  mount(() =>
+    setUp(
+      createEventListener<string, Element>(ping, function () {
+        heard.push(this);
+      }),
+    ),
+  );
+  flush();
+  return heard;
+}
+
+function box(): HTMLElement {
+  return attached(document.createElement("div"));
+}
+
+test.each([
+  [
+    "a native ref",
+    (listen: (element: Element) => void, kept: HTMLElement) => applied(() => listen, kept),
+  ],
+  [
+    "a spread",
+    (listen: (element: Element) => void, kept: HTMLElement) => spread(kept, { ref: listen }),
+  ],
+])(
+  "an element that one branch hands to the next through %s keeps its listener, until no branch has it",
+  (_, put) => {
+    const kept = box();
+    const [branch, setBranch] = createSignal<"first" | "second" | "none">("first");
+    const heard = heardOn((listen) => {
+      onCleanup(
+        render(
+          () => (
+            <Show
+              when={branch() === "first"}
+              fallback={
+                <Show when={branch() === "second"}>
+                  {(() => {
+                    put(listen, kept);
+                    return kept;
+                  })()}
+                </Show>
+              }
+            >
+              {(() => {
+                put(listen, kept);
+                return kept;
+              })()}
+            </Show>
+          ),
+          box(),
+        ),
+      );
+    });
+
+    fire(kept);
+    setBranch("second");
+    flush();
+    fire(kept);
+    expect(heard).toEqual([kept, kept]);
+    setBranch("none");
+    flush();
+    fire(kept);
+    expect(heard).toEqual([kept, kept]);
+  },
+);
+
+test("a listener on an element that two roots share stays until the last of them is disposed", () => {
+  const shared = box();
+  const roots: (() => void)[] = [];
+  const heard = heardOn((listen) => {
+    for (const _ of ["first", "second"]) {
+      roots.push(
+        createRoot((dispose) => {
+          listen(shared);
+          return dispose;
+        }),
+      );
+    }
+  });
+
+  for (const dispose of roots) {
+    fire(shared);
+    dispose();
+    flush();
+  }
+  fire(shared);
+  expect(heard).toEqual([shared, shared]);
+});
+
+test("a computation that runs again with the same element keeps the listener as it is", () => {
+  const kept = box();
+  const heard: string[] = [];
+  const [run, setRun] = createSignal(1);
+  mount(() => {
+    const listen = createEventListener(ping, () => heard.push(`run ${run()}`), { once: true });
+    createRenderEffect(
+      () => {
+        run();
+        listen(kept);
+      },
+      () => undefined,
+    );
+  });
+
+  setRun(2);
+  flush();
+  fire(kept);
+  setRun(3);
+  flush();
+  fire(kept);
+  expect(heard).toEqual(["run 2"]);
+});
+
+test("a ref called in onSettled listens, with no diagnostic", () => {
+  const target = box();
+  const heard = heardOn((listen) => {
+    onSettled(() => listen(target));
+  });
+
+  fire(target);
+  expect(heard).toEqual([target]);
+});
+
+test.each([
+  [
+    "an effect callback",
+    (target: () => HTMLElement, listen: (element: Element) => void) =>
+      createEffect(target, (element) => listen(element)),
+  ],
+  [
+    "a tracked effect",
+    (target: () => HTMLElement, listen: (element: Element) => void) =>
+      createTrackedEffect(() => listen(target())),
+  ],
+])(
+  "a ref that %s calls follows it to its next element, as it has no branch to hold it",
+  (_, follow) => {
+    const [one, two, rendered] = [box(), box(), box()];
+    const [target, setTarget] = createSignal(one);
+    const heard = heardOn((listen) => {
+      listen(rendered);
+      follow(target, listen);
+    });
+
+    for (const element of [one, two, rendered]) fire(element);
+    expect(heard.splice(0)).toEqual([one, rendered]);
+    setTarget(two);
+    flush();
+    for (const element of [one, two, rendered]) fire(element);
+    expect(heard).toEqual([two, rendered]);
+  },
+);
+
+test("a computation that runs again before the listener is on leaves nothing on its first element", () => {
+  const [first, second] = [box(), box()];
+  const [target, setTarget] = createSignal(first);
+  const heard: Element[] = [];
+  const listen = mount(() =>
+    createEventListener<string, Element>(ping, function () {
+      heard.push(this);
+    }),
+  );
+
+  const dispose = createRoot((end) => {
+    createRenderEffect(
+      () => listen(target()),
+      () => undefined,
+    );
+    return end;
+  });
+  setTarget(second);
+  flush();
+  for (const element of [first, second]) fire(element);
+  expect(heard).toEqual([second]);
+  dispose();
+});
+
+test("a keyed Show moves the listener with its key, and a For that reorders its rows keeps each listener", () => {
+  const heard: string[] = [];
+  const [key, setKey] = createSignal("one");
+  const [rows, setRows] = createSignal(["a", "b", "c"]);
+  const find = rendered(() => {
+    const ref = createEventListener<string, HTMLElement>(
+      ping,
+      function () {
+        heard.push(this.id);
+      },
+      { once: true },
+    );
+    return (
+      <>
+        <Show when={key()} keyed>
+          {(id) => <button id={id} ref={ref} />}
+        </Show>
+        <For each={rows()}>{(id) => <button id={id} ref={ref} />}</For>
+      </>
+    );
+  });
+
+  const [one, a, b] = [find("one"), find("a"), find("b")];
+  fire(a);
+  setKey("two");
+  setRows(["c", "b", "a"]);
+  flush();
+  for (const element of [one, find("two"), a, b, find("c")]) fire(element);
+  expect(heard).toEqual(["a", "two", "b", "c"]);
+});
+
+test("a branch that Loading retries has the listener on what it shows in the end, and on what it still shows while the next answer loads", async () => {
+  const heard: Element[] = [];
+  const answers = new Map(["x", "y"].map((name) => [name, Promise.withResolvers<string>()]));
+  const [name, setName] = createSignal("x");
+  const [shown, setShown] = createSignal(true);
+  const tried: HTMLElement[] = [];
+  const kept = box();
+  const host = box();
+  mount(() => {
+    const ref = createEventListener<string, Element>(ping, function () {
+      heard.push(this);
+    });
+    const answer = createMemo(() => answers.get(name())?.promise);
+    onCleanup(
+      render(
+        () => (
+          <Show when={shown()}>
+            <Loading fallback="loading">
+              {(() => {
+                const element = document.createElement("div");
+                tried.push(element);
+                applied(() => ref, element);
+                applied(() => ref, kept);
+                element.append(kept, String(answer()));
+                return element;
+              })()}
+            </Loading>
+          </Show>
+        ),
+        host,
+      ),
+    );
+  });
+  const settle = async (which: string) => {
+    answers.get(which)?.resolve(which);
+    await answers.get(which)?.promise;
+    await new Promise((resolve) => setTimeout(resolve));
+    flush();
+  };
+  const hearFromAll = () => {
+    heard.length = 0;
+    for (const element of [...tried, kept]) element.dispatchEvent(new Event(ping));
+    return heard.map((element) => (element === kept ? "kept" : element.textContent));
+  };
+
+  await settle("x");
+  expect(hearFromAll()).toEqual(["x", "kept"]);
+  setName("y");
+  flush();
+  expect(host.textContent).toBe("x");
+  expect(hearFromAll()).toEqual(expect.arrayContaining(["x", "kept"]));
+  await settle("y");
+  expect(hearFromAll()).toEqual(["y", "kept"]);
+  setShown(false);
+  flush();
+  expect(hearFromAll()).toEqual([]);
 });

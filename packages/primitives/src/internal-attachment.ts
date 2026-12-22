@@ -1,15 +1,6 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  getOwner,
-  isDisposed,
-  mapArray,
-  onCleanup,
-  type Owner,
-  runWithOwner,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, mapArray } from "solid-js";
 import { type LiveConfig, sameValue } from "#/src/internal-equal.ts";
+import { createHeldElements } from "#/src/internal-held-elements.ts";
 import type { RefSetter } from "#/src/types.ts";
 
 export type Attach<Args extends unknown[]> = (...args: Args) => () => void;
@@ -68,34 +59,14 @@ export function createElementAttachment<E extends Element, C>(
   );
 }
 
-type Held<E extends Element> = { readonly element: E; readonly branch: Owner | null };
-
 export function createEachElementAttachment<E extends Element, C>(
   attach: Attach<[element: E, config: C]>,
   config: LiveConfig<C>,
 ): RefSetter<E> {
-  const [held, setHeld] = createSignal<readonly Held<E>[]>([], { ownedWrite: true });
-  const attachments = mapArray(held, (entry) => {
-    const { element, branch } = entry;
-    const letGo = () => {
-      setHeld((all) => all.filter((each) => each !== entry));
-    };
+  const [ref, elements] = createHeldElements<E>();
+  const attachments = mapArray(elements, (element) => {
     createAttachment<C>((current) => attach(element, current), config);
-    // Solid refuses onCleanup inside a ref callback, so the branch is told here, once effects run.
-    createEffect(
-      () => undefined,
-      () => {
-        if (!branch) return;
-        if (isDisposed(branch)) letGo();
-        else runWithOwner(branch, () => onCleanup(letGo));
-      },
-    );
   });
   createEffect(attachments, () => undefined);
-  return (element) => {
-    const branch = getOwner();
-    setHeld((all) =>
-      all.some((each) => each.element === element) ? all : [...all, { element, branch }],
-    );
-  };
+  return ref;
 }

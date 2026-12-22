@@ -77,13 +77,13 @@ export const createEventListenerSpec: PrimitiveSpec = {
         const [first, second, later] = [box(), box(), box()];
         const seen: Event[] = [];
         const ref = mount(() => library.createEventListener(ping, (event) => seen.push(event)));
-        ref(first);
-        ref(second);
+        branch(() => ref(first));
+        branch(() => ref(second));
         flush();
         fire(first);
         fire(second);
         expect(seen.length).toBe(2);
-        ref(later);
+        branch(() => ref(later));
         flush();
         for (const element of [first, second, later]) fire(element);
         expect(seen.length).toBe(5);
@@ -105,6 +105,54 @@ export const createEventListenerSpec: PrimitiveSpec = {
         flush();
         fire(element);
         expect(seen.length).toBe(0);
+      },
+    },
+    {
+      id: "createEventListener.ref.handed-over",
+      says: "keeps listening on an element that one branch hands to the next, until no branch has it",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, flush }) => {
+        const kept = box();
+        const seen: Event[] = [];
+        const ref = mount(() => library.createEventListener(ping, (event) => seen.push(event)));
+        const leaveFirst = branch(() => ref(kept));
+        flush();
+        const leaveSecond = branch(() => ref(kept));
+        leaveFirst();
+        flush();
+        fire(kept);
+        expect(seen.length).toBe(1);
+        leaveSecond();
+        flush();
+        fire(kept);
+        expect(seen.length).toBe(1);
+      },
+    },
+    {
+      id: "createEventListener.ref.no-branch",
+      says: "moves the listener from the last element its ref got outside every branch to the next one it gets so",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, flush }) => {
+        const [first, second, rendered] = [box(), box(), box()];
+        const seen: unknown[] = [];
+        const ref = mount(() =>
+          library.createEventListener(ping, (event) => seen.push(event.target)),
+        );
+        branch(() => ref(rendered));
+        ref(first);
+        flush();
+        fire(first);
+        ref(second);
+        flush();
+        for (const element of [first, second, rendered]) fire(element);
+        const names = new Map<unknown, string>([
+          [first, "first"],
+          [second, "second"],
+          [rendered, "rendered"],
+        ]);
+        expect(seen.map((target) => names.get(target))).toEqual(["first", "second", "rendered"]);
       },
     },
   ],

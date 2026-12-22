@@ -107,7 +107,7 @@ test("createElementAttachment without a config attaches to the element alone", (
   expect(seen).toEqual(["attach first", "detach first"]);
 });
 
-test("createEachElementAttachment attaches to each element its ref receives once, to all of them again when its config changes, and detaches from one when the owner that gave it is disposed", () => {
+test("createEachElementAttachment attaches to each held element once, to all of them again when its config changes, and detaches from one when its last holder is disposed", () => {
   const seen: string[] = [];
   const [config, setConfig] = createSignal({ name: "a" });
   const [first, second] = [box("first"), box("second")];
@@ -123,13 +123,16 @@ test("createEachElementAttachment attaches to each element its ref receives once
     flush();
     return [...seen];
   };
+  const branch = (element: HTMLElement) =>
+    createRoot((dispose) => {
+      ref(element);
+      return dispose;
+    });
 
-  const branch = createRoot((dispose) => {
-    ref(first);
-    return dispose;
-  });
-  expect(step(() => ref(second))).toEqual(["attach first a", "attach second a"]);
-  expect(step(() => ref(first))).toEqual([]);
+  const firstHolder = branch(first);
+  expect(step(() => branch(second))).toEqual(["attach first a", "attach second a"]);
+  const nextHolder = branch(first);
+  expect(step(firstHolder)).toEqual([]);
   expect(step(() => setConfig({ name: "a" }))).toEqual([]);
   expect(step(() => setConfig({ name: "b" })).toSorted()).toEqual([
     "attach first b",
@@ -137,9 +140,9 @@ test("createEachElementAttachment attaches to each element its ref receives once
     "detach first a",
     "detach second a",
   ]);
-  expect(step(branch)).toEqual(["detach first b"]);
+  expect(step(nextHolder)).toEqual(["detach first b"]);
   expect(step(unmount)).toEqual(["detach second b"]);
-  expect(step(() => ref(first))).toEqual([]);
+  expect(step(() => branch(first))).toEqual([]);
 });
 
 test("createEachElementAttachment keeps nothing attached to an element whose branch is gone before the effects run", () => {

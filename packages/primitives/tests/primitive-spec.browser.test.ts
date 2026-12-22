@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
 import { afterEach, describe, expect, test } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import * as built from "#/dist/index.js";
 import type * as Primitives from "#/src/index.ts";
 import { primitiveSpecs } from "#/spec/registry.ts";
@@ -32,6 +32,7 @@ for (const [section, spec] of primitiveSpecs) {
             engineWait,
             witnessed,
             createSignal,
+            keyboard: (keys) => userEvent.keyboard(keys),
           });
         };
         if (entry.status === "holds") {

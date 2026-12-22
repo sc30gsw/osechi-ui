@@ -550,6 +550,32 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "TextInput.theme.family-over-input-base",
+      says: "a theme's defaultProps for InputWrapper and Input win over the ones for InputBase in a TextInput, which hands them to its InputBase as props",
+      about: "shared attributes",
+      fixture: {
+        ...unbuilt("TextInput", { "aria-label": "Name", label: "Name" }),
+        provider: {
+          props: {
+            theme: {
+              components: {
+                InputBase: { defaultProps: { size: "xs", variant: "filled", withAsterisk: false } },
+                InputWrapper: { defaultProps: { withAsterisk: true } },
+                Input: { defaultProps: { size: "lg" } },
+              },
+            },
+          },
+        },
+      },
+      assert: ({ root }) => {
+        const input = root.querySelector("input");
+        expect(root.getAttribute("data-size"), "the size, from Input").toBe("lg");
+        expect(root.textContent, "the asterisk, from InputWrapper").toContain("*");
+        expect(input?.getAttribute("data-variant"), "the variant, from InputBase").toBe("filled");
+      },
+      status: "holds",
+    },
+    {
       id: "TextInput.root.class-and-others",
       says: "the class goes to the root, and every other attribute to the input",
       about: "shared attributes",

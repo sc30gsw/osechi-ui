@@ -23,7 +23,7 @@ export type TextInputProps = ElementProps<
   InputWrapperPart | InputFieldPart
 >;
 
-const defaults = defaultsOf<TextInputProps>("TextInput", ["InputBase", ...inputFamily])({});
+const defaults = defaultsOf<TextInputProps>("TextInput", inputFamily)({});
 
 export function TextInput(rawProps: TextInputProps) {
   const props = withDefaults(defaults, rawProps);

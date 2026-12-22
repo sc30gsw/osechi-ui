@@ -4,6 +4,7 @@ import {
   computed,
   fixture,
   hidden,
+  palettes,
   testColours,
   unbuilt,
 } from "#/spec/fixtures.ts";
@@ -21,23 +22,6 @@ const reference = {
 type LoaderEntry = FunctionEntry<typeof reference>;
 
 const { salmon, olive } = testColours;
-
-const palettes = [
-  "blue",
-  "cyan",
-  "dark",
-  "grape",
-  "gray",
-  "green",
-  "indigo",
-  "lime",
-  "orange",
-  "pink",
-  "red",
-  "teal",
-  "violet",
-  "yellow",
-] as const;
 
 function drawing(root: HTMLElement): SVGElement {
   const svg = root.querySelector("svg");

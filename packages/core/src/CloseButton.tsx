@@ -6,6 +6,7 @@ import {
   buttonAttributes,
   buttonType,
   createButtonBehaviour,
+  givenDataDisabled,
   isNativeButton,
 } from "#/src/button-behaviour.ts";
 import { closeButtonVariables } from "#/src/CloseButton.variables.ts";
@@ -50,6 +51,7 @@ const styles = stylex.create({
     },
     borderStyle: "none",
     borderWidth: 0,
+    boxSizing: "border-box",
     borderRadius: `var(--cb-radius, var(${defaultRadius.property}, 9999px))`,
     color: tokens["--osechi-color-text"],
     cursor: {
@@ -59,7 +61,7 @@ const styles = stylex.create({
     },
     display: "inline-flex",
     fontFamily: tokens["--osechi-font-family"],
-    fontSize: "var(--cb-icon-size, calc(var(--cb-size) * 0.7))",
+    fontSize: "calc(var(--cb-size) * 0.7)",
     height: "var(--cb-size)",
     justifyContent: "center",
     lineHeight: 1,
@@ -156,7 +158,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
         sizeMod(props.size),
         {
           variant: props.variant,
-          disabled: Boolean(props.disabled),
+          disabled: Boolean(props.disabled) || givenDataDisabled(props),
         },
       ],
     }),
@@ -179,6 +181,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
             viewBox="0 0 15 15"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
+            font-size="var(--cb-icon-size)"
             width="1em"
             height="1em"
             aria-hidden="true"

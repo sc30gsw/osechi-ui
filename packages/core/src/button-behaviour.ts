@@ -11,6 +11,7 @@ type ButtonRootProps = {
   readonly attributes?: { readonly root?: unknown };
   readonly type?: unknown;
   readonly onClick?: unknown;
+  readonly "data-disabled"?: unknown;
 };
 
 type ButtonAttributes = Pick<
@@ -24,6 +25,10 @@ export function isNativeButton(props: ButtonRootProps): boolean {
 
 export function buttonType(props: ButtonRootProps): unknown {
   return isGiven(props.type) ? props.type : givenUnder(props.attributes?.root, "type");
+}
+
+export function givenDataDisabled(props: ButtonRootProps): boolean {
+  return isGiven(props["data-disabled"]) && props["data-disabled"] !== false;
 }
 
 export function buttonAttributes(
@@ -60,6 +65,7 @@ export function createButtonBehaviour(
     behaviour,
     owns: (key: PropertyKey) =>
       key === "onClick" ||
+      key === "data-disabled" ||
       (interaction().loading && (key === "aria-disabled" || key === "aria-busy")),
     root: {
       slot: "root",

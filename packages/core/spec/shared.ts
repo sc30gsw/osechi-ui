@@ -1,7 +1,8 @@
 import { expect } from "vite-plus/test";
-import { computed, testColours } from "#/spec/fixtures.ts";
+import { breakpointPixels, computed, hidden, testColours } from "#/spec/fixtures.ts";
 import {
-  type ComponentName,
+  type ComponentPath,
+  type ContractId,
   type Fixture,
   type FunctionEntry,
   type GapItem,
@@ -10,6 +11,7 @@ import {
   type Pinned,
   type Props,
   type Reference,
+  type Rendered,
 } from "#/spec/format.ts";
 
 const sharedPromises = [
@@ -75,7 +77,7 @@ type SharedFor<R extends Reference> = Exclude<
 >;
 
 export type SharedSuite<R extends Reference> = {
-  readonly component: ComponentName;
+  readonly component: ComponentPath;
   readonly reference: R;
   readonly fixture: (props: Props) => Fixture;
   readonly statuses: { readonly [Promise in SharedFor<R>]: "holds" | GapItem };
@@ -86,6 +88,32 @@ type Shared = Pick<FunctionEntry, "says" | "fixture" | "assert"> & {
 };
 
 const { salmon, olive } = testColours;
+
+function kebabCase(name: string): string {
+  return name.replace(/(?!^)[A-Z]/g, "-$&").toLowerCase();
+}
+
+function contractId(component: ComponentPath, promise: `${string}.${string}`): ContractId {
+  const [unit = component, member] = component.split(".");
+  return (
+    member === undefined
+      ? `${unit}.${promise}`
+      : `${unit}.${kebabCase(member)}.${promise.replace(".", "-")}`
+  ) as ContractId;
+}
+
+function themeKeyOf(component: ComponentPath): string {
+  return component.replace(".", "");
+}
+
+function staticOf(
+  exports: Readonly<Record<string, unknown>>,
+  component: ComponentPath,
+  name: string,
+): unknown {
+  const path = [...component.split("."), name];
+  return path.reduce<unknown>((from, key) => Reflect.get(Object(from), key), exports);
+}
 
 function sharedChecks<R extends Reference>({
   component,
@@ -237,7 +265,7 @@ function sharedChecks<R extends Reference>({
       says: `${component}.classes maps each part to its stable class`,
       fixture: plain,
       assert: ({ exports, classOf }) => {
-        expect(Reflect.get(Object(exports[component]), "classes"), "static classes").toEqual(
+        expect(staticOf(exports, component, "classes"), "static classes").toEqual(
           onEveryPart((part) => classOf({ part })),
         );
       },
@@ -250,10 +278,9 @@ function sharedChecks<R extends Reference>({
             says: `${component}.varsResolver is a function`,
             fixture: plain,
             assert: ({ exports }) => {
-              expect(
-                typeof Reflect.get(Object(exports[component]), "varsResolver"),
-                "varsResolver",
-              ).toBe("function");
+              expect(typeof staticOf(exports, component, "varsResolver"), "varsResolver").toBe(
+                "function",
+              );
             },
             pin: "varsResolver: expected 'undefined' to be 'function'",
           },
@@ -262,7 +289,7 @@ function sharedChecks<R extends Reference>({
       fixture: { ...plain, withProps: { "data-fixed": "fixed" } },
       assert: ({ root, update, exports }) => {
         const entry = { defaultProps: {} };
-        const extend: unknown = Reflect.get(Object(exports[component]), "extend");
+        const extend: unknown = staticOf(exports, component, "extend");
         expect(Reflect.apply(Object(extend), undefined, [entry]), "extend").toBe(entry);
         expect(root.getAttribute("data-fixed"), "withProps").toBe("fixed");
         update({ "data-fixed": "caller" });
@@ -273,7 +300,7 @@ function sharedChecks<R extends Reference>({
     "theme defaults": {
       says: "a theme's components defaults fill a prop the caller leaves unset, and the caller's wins",
       fixture: themed({
-        components: { [component]: { defaultProps: { "data-from-theme": "theme" } } },
+        components: { [themeKeyOf(component)]: { defaultProps: { "data-from-theme": "theme" } } },
       }),
       assert: ({ root, update }) => {
         expect(root.getAttribute("data-from-theme"), "theme default").toBe("theme");
@@ -290,7 +317,9 @@ function sharedChecks<R extends Reference>({
           unbuilt: {
             theme: {
               components: {
-                [component]: { classes: onEveryPart((part) => `from-the-theme-${part}`) },
+                [themeKeyOf(component)]: {
+                  classes: onEveryPart((part) => `from-the-theme-${part}`),
+                },
               },
             },
           },
@@ -317,7 +346,7 @@ function sharedChecks<R extends Reference>({
           unbuilt: {
             theme: {
               components: {
-                [component]: {
+                [themeKeyOf(component)]: {
                   styles: { root: { color: salmon, "outline-color": salmon } },
                   vars: () => ({ root: { "--spec-both": "theme", "--spec-theme": "theme" } }),
                 },
@@ -349,7 +378,7 @@ export function sharedSuite<const R extends Reference>(suite: SharedSuite<R>): F
     if (shared === undefined || status === undefined) return [];
     return [
       {
-        id: `${suite.component}.${sharedIds[key]}`,
+        id: contractId(suite.component, sharedIds[key]),
         says: shared.says,
         about: key === "parts" ? "every part" : `shared ${key}`,
         fixture: shared.fixture,
@@ -398,7 +427,7 @@ const stylePropGroups: readonly (readonly [
     "padding",
     "paddings",
     [
-      ["p", 1, sides("padding"), "1px"],
+      ["p", 21, sides("padding"), "21px"],
       ["px", 2, inline("padding"), "2px"],
       ["py", 3, block("padding"), "3px"],
       ["pt", 4, ["padding-top"], "4px"],
@@ -428,7 +457,7 @@ const stylePropGroups: readonly (readonly [
       ["fz", 13, ["font-size"], "13px"],
       ["fw", 700, ["font-weight"], "700"],
       ["lts", 3, ["letter-spacing"], "3px"],
-      ["ta", "center", ["text-align"], "center"],
+      ["ta", "right", ["text-align"], "right"],
       ["lh", "21px", ["line-height"], "21px"],
       ["fs", "italic", ["font-style"], "italic"],
       ["tt", "uppercase", ["text-transform"], "uppercase"],
@@ -442,7 +471,7 @@ const stylePropGroups: readonly (readonly [
       ["w", 111, ["width"], "111px"],
       ["miw", 12, ["min-width"], "12px"],
       ["maw", 13, ["max-width"], "13px"],
-      ["h", 14, ["height"], "14px"],
+      ["h", 140, ["height"], "140px"],
       ["mih", 15, ["min-height"], "15px"],
       ["mah", 16, ["max-height"], "16px"],
     ],
@@ -463,7 +492,7 @@ const stylePropGroups: readonly (readonly [
     "position and display",
     "position",
     [
-      ["pos", "relative", ["position"], "relative"],
+      ["pos", "sticky", ["position"], "sticky"],
       ["top", 1, ["top"], "1px"],
       ["left", 2, ["left"], "2px"],
       ["bottom", 3, ["bottom"], "3px"],
@@ -476,11 +505,11 @@ const stylePropGroups: readonly (readonly [
 ];
 
 export function stylePropEntries<R extends Reference>(
-  component: ComponentName,
+  component: ComponentPath,
   fixture: Fixture,
 ): FunctionEntry<R>[] {
   return stylePropGroups.map(([group, area, props]): FunctionEntry<R> => ({
-    id: `${component}.style-props.${area}`,
+    id: contractId(component, `style-props.${area}`),
     says: `the style props of ${group}, ${props.map(([prop]) => prop).join(", ")}, each change their properties on the root, which take back their values when the prop is taken away`,
     about: "every part",
     fixture,
@@ -498,6 +527,199 @@ export function stylePropEntries<R extends Reference>(
     },
     status: "holds",
   }));
+}
+
+type Promised = Pick<FunctionEntry, "says" | "fixture" | "assert"> & {
+  readonly id: `${string}.${string}`;
+};
+
+export const still = { style: { transition: "none" } } as const;
+
+type RootSuite = {
+  readonly component: ComponentPath;
+  readonly fixture: (props: Props) => Fixture;
+};
+
+async function shownOnlyWhere(
+  { root, update, atWidth }: Rendered,
+  prop: "hiddenFrom" | "visibleFrom",
+): Promise<void> {
+  const shown = computed(root, "display");
+  expect(shown, "display with no visibility prop").not.toBe("none");
+  const [above, below] = prop === "hiddenFrom" ? ["none", shown] : [shown, "none"];
+  for (const [name, width] of Object.entries(breakpointPixels)) {
+    update({ [prop]: name });
+    await atWidth(width, () =>
+      expect(computed(root, "display"), `${name} at ${width}px`).toBe(above),
+    );
+    await atWidth(width - 1, () =>
+      expect(computed(root, "display"), `${name} below ${width}px`).toBe(below),
+    );
+  }
+}
+
+function promises({ component, fixture }: RootSuite): readonly Promised[] {
+  let given: unknown;
+  const inScheme = (scheme: "light" | "dark"): Fixture => ({
+    ...fixture({}),
+    provider: { props: { defaultColorScheme: scheme } },
+  });
+  return [
+    {
+      id: "root.class",
+      says: "class lands on the root beside the class of its part",
+      fixture: fixture({ class: "spec-consumer" }),
+      assert: ({ root, classOf }) => {
+        expect(root.classList.contains("spec-consumer"), "the given class").toBe(true);
+        expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
+      },
+    },
+    {
+      id: "root.others",
+      says: "an attribute the component does not read, such as data-given or title, lands on the root",
+      fixture: fixture({ "data-given": "given", title: "title" }),
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-given"), "data-given").toBe("given");
+        expect(root.getAttribute("title"), "title").toBe("title");
+      },
+    },
+    {
+      id: "root.id",
+      says: 'id="spec-root" lands on the root',
+      fixture: fixture({ id: "spec-root" }),
+      assert: ({ root }) => {
+        expect(root.id, "id").toBe("spec-root");
+      },
+    },
+    {
+      id: "root.ref",
+      says: "ref receives the root element",
+      fixture: fixture({ ref: (element: unknown) => (given = element) }),
+      assert: ({ root }) => {
+        expect(given, "the element ref receives").toBe(root);
+      },
+    },
+    {
+      id: "style.object",
+      says: "style given an object puts its declarations on the root",
+      fixture: fixture({ style: { color: salmon } }),
+      assert: ({ root }) => {
+        expect(computed(root, "color"), "style").toBe(salmon);
+      },
+    },
+    {
+      id: "style.list-of-functions",
+      says: "style given a list of functions calls each with the theme, a later result winning",
+      fixture: fixture({
+        style: [
+          (theme: unknown) => ({ color: olive, "outline-color": theme === undefined ? "" : olive }),
+          () => ({ color: salmon }),
+        ],
+      }),
+      assert: ({ root }) => {
+        expect(computed(root, "outline-color"), "the first function, given the theme").toBe(olive);
+        expect(computed(root, "color"), "the later function").toBe(salmon);
+      },
+    },
+    {
+      id: "visibility.hidden-from",
+      says: "hiddenFrom hides the root at and above its breakpoint and shows it below, for each of xs to xl",
+      fixture: fixture({}),
+      assert: (rendered) => shownOnlyWhere(rendered, "hiddenFrom"),
+    },
+    {
+      id: "visibility.visible-from",
+      says: "visibleFrom shows the root at and above its breakpoint and hides it below, for each of xs to xl",
+      fixture: fixture({}),
+      assert: (rendered) => shownOnlyWhere(rendered, "visibleFrom"),
+    },
+    ...(["light", "dark"] as const).map((scheme): Promised => {
+      const [own, other] =
+        scheme === "light" ? ["lightHidden", "darkHidden"] : ["darkHidden", "lightHidden"];
+      return {
+        id: `visibility.${scheme}-hidden`,
+        says: `in the ${scheme} scheme ${own} hides the root, and ${own}={false} and ${other} show it`,
+        fixture: inScheme(scheme),
+        assert: ({ root, update }) => {
+          update({ [own]: true });
+          expect(hidden(root), own).toBe(true);
+          update({ [own]: false });
+          expect(hidden(root), `${own}={false}`).toBe(false);
+          update({ [own]: undefined, [other]: true });
+          expect(hidden(root), other).toBe(false);
+        },
+      };
+    }),
+    {
+      id: "mod.string",
+      says: 'mod="test" writes data-test on the root',
+      fixture: fixture({ mod: "test" }),
+      assert: ({ root }) => {
+        expect(root.hasAttribute("data-test"), "data-test").toBe(true);
+      },
+    },
+    {
+      id: "mod.record",
+      says: "mod given { test: true, test2: false } writes data-test and no data-test2",
+      fixture: fixture({ mod: { test: true, test2: false } }),
+      assert: ({ root }) => {
+        expect(root.hasAttribute("data-test"), "data-test").toBe(true);
+        expect(root.hasAttribute("data-test2"), "data-test2").toBe(false);
+      },
+    },
+    {
+      id: "classes.object",
+      says: "classes given { root } puts that class on the root",
+      fixture: fixture({ classes: { root: "test-root" } }),
+      assert: ({ root }) => {
+        expect(root.classList.contains("test-root"), "classes.root").toBe(true);
+      },
+    },
+    {
+      id: "styles.object",
+      says: "styles given { root } puts its declarations on the root, over the root's own",
+      fixture: fixture({ styles: { root: { display: "grid", color: salmon } } }),
+      assert: ({ root }) => {
+        expect(computed(root, "display"), "styles.root over the root's own").toBe("grid");
+        expect(computed(root, "color"), "styles.root").toBe(salmon);
+      },
+    },
+    {
+      id: "theme.styles-function",
+      says: "a theme's components styles given a function of the theme and the props puts its declarations on the root",
+      fixture: {
+        ...fixture({ "data-test": salmon }),
+        provider: {
+          unbuilt: {
+            theme: {
+              components: {
+                [themeKeyOf(component)]: {
+                  styles: (_theme: unknown, props: Record<string, unknown>) => ({
+                    root: { "outline-color": String(props["data-test"]) },
+                  }),
+                },
+              },
+            },
+          },
+        },
+      },
+      assert: ({ root }) => {
+        expect(computed(root, "outline-color"), "theme styles").toBe(salmon);
+      },
+    },
+  ];
+}
+
+export function rootPromises<R extends Reference>(suite: RootSuite): FunctionEntry<R>[] {
+  return [
+    ...promises(suite).map(({ id, ...promised }): FunctionEntry<R> => ({
+      id: contractId(suite.component, id),
+      about: "every part",
+      ...promised,
+      status: "holds",
+    })),
+    ...stylePropEntries<R>(suite.component, suite.fixture(still)),
+  ];
 }
 
 export const layoutStatuses = {

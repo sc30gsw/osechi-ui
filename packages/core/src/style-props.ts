@@ -392,7 +392,7 @@ export function variablesResolver<Props extends Readonly<Record<string, unknown>
         ]),
       ),
       queries?.(),
-      (row) => props.unstyled === true && row.children !== undefined,
+      (row) => props.unstyled === true && row.children !== undefined && row.keptUnstyled !== true,
     ),
   );
   report?.(() => resolved().used);

@@ -17,6 +17,10 @@ describe("the focus trap of the Portal section in a freshly hydrated page", () =
     const holdFocus = button("Hold focus");
     const outside = button("After the trap");
     const focusedLabel = () => page.evaluate(() => document.activeElement?.textContent);
+    const focusIsOn = async (label: string, how: string) => {
+      await expect.poll(focusedLabel).toBe(label);
+      await caption(browser, "FocusTrap", `${how} Focus is now on: ${await focusedLabel()}.`);
+    };
 
     await caption(
       browser,
@@ -24,32 +28,25 @@ describe("the focus trap of the Portal section in a freshly hydrated page", () =
       "Hold focus: before (off). A press on After the trap puts focus on that button.",
     );
     await outside.click();
-    await expect.poll(focusedLabel).toBe("After the trap");
+    await focusIsOn("After the trap", "Hold focus is off. After the trap was pressed.");
 
     await holdFocus.click();
     await caption(
       browser,
       "FocusTrap",
-      "Hold focus: after (on). Focus moves to First in the trap, and a press on After the trap brings it back there.",
+      "Hold focus: after (on). Focus moves into the box, and a press on After the trap brings it back there.",
     );
-    await expect.poll(focusedLabel).toBe("First in the trap");
+    await focusIsOn("First in the trap", "Hold focus was turned on.");
     await button("Second in the trap").focus();
     await outside.click();
-    await expect.poll(focusedLabel).toBe("First in the trap");
+    await focusIsOn("First in the trap", "Hold focus is on. After the trap was pressed.");
 
     await page.keyboard.press("Tab");
-    await caption(browser, "FocusTrap", "Tab moves to Second in the trap.");
-    expect(await focusedLabel()).toBe("Second in the trap");
+    await focusIsOn("Second in the trap", "Tab was pressed.");
     await page.keyboard.press("Tab");
-    await caption(browser, "FocusTrap", "Tab on the last button goes back to First in the trap.");
-    expect(await focusedLabel()).toBe("First in the trap");
+    await focusIsOn("First in the trap", "Tab was pressed on the last button.");
     await page.keyboard.press("Shift+Tab");
-    await caption(
-      browser,
-      "FocusTrap",
-      "Shift+Tab on the first button goes to Second in the trap.",
-    );
-    expect(await focusedLabel()).toBe("Second in the trap");
+    await focusIsOn("Second in the trap", "Shift+Tab was pressed on the first button.");
 
     await page.keyboard.press("Escape");
     await expect.poll(() => holdFocus.getAttribute("aria-pressed")).toBe("false");
@@ -59,6 +56,6 @@ describe("the focus trap of the Portal section in a freshly hydrated page", () =
       "Hold focus: off again with Escape. A press on After the trap keeps focus there.",
     );
     await outside.click();
-    await expect.poll(focusedLabel).toBe("After the trap");
+    await focusIsOn("After the trap", "Hold focus is off. After the trap was pressed.");
   });
 });

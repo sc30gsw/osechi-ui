@@ -2,7 +2,7 @@ import { Box, Grid } from "@osechi/core";
 import { createMemo, For, Loading } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
-import { gridSectionId, wideGridColumns } from "#/src/sections/grid-setups.ts";
+import { gridSectionId, wideGridColumns, wideRowsName } from "#/src/sections/grid-setups.ts";
 
 const containerBreakpoints = {
   xs: "10em",
@@ -132,7 +132,14 @@ export function GridSection() {
       <Grid type="container" mt="md">
         <Grid.Col class="in-a-container-grid">Column of a container grid</Grid.Col>
       </Grid>
-      <Box mt="md" h={90} style={{ overflow: "hidden" }}>
+      <Box
+        mt="md"
+        h={90}
+        role="group"
+        aria-label={wideRowsName}
+        tabindex={0}
+        style={{ "overflow-x": "auto", "overflow-y": "hidden" }}
+      >
         <Box style={{ transform: "scale(0.5)", "transform-origin": "0 0" }}>
           <WideGrid name="Over" count={wideGridColumns + 1} />
           <WideGrid name="Full" count={wideGridColumns} />

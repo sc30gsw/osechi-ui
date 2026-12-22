@@ -1,13 +1,15 @@
 import type { Page } from "playwright";
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { gridSectionId } from "#/src/sections/grid-setups.ts";
+import { gridSectionId, wideRowsName } from "#/src/sections/grid-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
 const component = "Grid";
+const narrowScreen = { width: 800, height: 600 };
+const rowWidthAtMost = 2200;
 
 function cell(page: Page, text: string) {
   return inSection(page, gridSectionId).getByText(text, { exact: true });
@@ -51,6 +53,41 @@ describe("a Grid in the grid section", () => {
       "After: the same Grid with 24 columns of span 1. They fill one row, and none wraps.",
     );
     expect(await wraps(page, "Full 1", "Full 24")).toBe(false);
+  });
+
+  test("lets a visitor on a narrow screen scroll the wide rows to their last column, with the wheel or the keyboard", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, gridSectionId, component);
+    const page = playwrightPage(hydrated);
+    await page.setViewportSize(narrowScreen);
+    await cell(page, "Full 1").hover();
+    const lastColumnEnd = async () => {
+      const { x, width } = await boxOf(page, "Full 24");
+      return x + width;
+    };
+
+    await caption(
+      browser,
+      component,
+      "Before: on a narrow screen the row of 24 columns runs past the right edge, and its last column is out of sight.",
+    );
+    expect(await lastColumnEnd()).toBeGreaterThan(narrowScreen.width);
+
+    await page.mouse.wheel(rowWidthAtMost, 0);
+    await expect.poll(lastColumnEnd).toBeLessThanOrEqual(narrowScreen.width);
+    await caption(
+      browser,
+      component,
+      "After: the wheel scrolls the rows sideways, and the 24th column is in the one row with the others.",
+    );
+
+    await inSection(page, gridSectionId)
+      .getByRole("group", { name: wideRowsName, exact: true })
+      .press("ArrowLeft");
+    await expect.poll(lastColumnEnd).toBeGreaterThan(narrowScreen.width);
+    await caption(browser, component, "The left arrow key scrolls the rows back.");
   });
 
   test('lets the page style a column through @container osechi-grid only when type="container"', async ({

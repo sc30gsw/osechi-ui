@@ -66,6 +66,33 @@ describe("a Grid in the grid section", () => {
     expect((await boxOf(page, "Unstyled block")).width).toBe(360);
   });
 
+  test('takes gap="8" as 8 pixels and keeps its columns in one row', async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, gridSectionId, component);
+    const page = playwrightPage(hydrated);
+    await cell(page, "Other spaced half").scrollIntoViewIfNeeded();
+
+    await caption(
+      browser,
+      component,
+      "Before: the first outlined Grid, given gap={0}. Its two columns of span 6 are 180px wide and touch.",
+    );
+    expect((await boxOf(page, "Styled half")).width).toBe(180);
+
+    await caption(
+      browser,
+      component,
+      'After: the third outlined Grid, given gap="8", a string. Its columns are 176px wide, 8px apart, in one row.',
+    );
+    const left = await boxOf(page, "Spaced half");
+    const right = await boxOf(page, "Other spaced half");
+    expect([left.width, right.width]).toEqual([176, 176]);
+    expect(right.x - left.x - left.width).toBe(8);
+    expect(right.y).toBe(left.y);
+  });
+
   test("as wide as its parent and given padding, ends where its parent ends and keeps its padded columns in one row", async ({
     browser,
     hydrated,

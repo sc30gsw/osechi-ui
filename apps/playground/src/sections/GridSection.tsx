@@ -143,6 +143,10 @@ export function GridSection() {
           <Grid.Col span={6}>Unstyled block</Grid.Col>
           <Grid.Col span={6}>Other unstyled block</Grid.Col>
         </Grid>
+        <Grid gap="8" mt="md" style={outlined}>
+          <Grid.Col span={6}>Spaced half</Grid.Col>
+          <Grid.Col span={6}>Other spaced half</Grid.Col>
+        </Grid>
         <Grid gap={0} mt="md" w="100%" p={20} style={outlined}>
           <Grid.Col span={6} p={20} bg="surface">
             Padded half

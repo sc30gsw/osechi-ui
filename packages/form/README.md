@@ -39,6 +39,8 @@ function Profile() {
 
 A list command moves touched state with the items, as it moves errors: after `removeListItem("items", 0)` the touched state of `items.1` is that of `items.0`. The reference leaves touched state where it was.
 
+A list command also moves a validation in flight with its rows, so each error lands on the row it judged, a removed row gets none, and a replaced row counts as the same row. `validate()` and `handleFailure` get the errors at the paths they were judged at, and `form.errors` holds them at the new paths. The reference writes a late result to the old index.
+
 `getInputProps`' handler reads `currentTarget.value` only from an `input`, a `textarea` or a `select`: a custom element that fires `change` does not update the field. The reference reads the value of any target. From a native radio bound with `getInputProps(path, { type: "radio", value })` the handler stores that `value`, so a number stays a number and its radio stays checked; the reference stores the radio's string `value`, which unchecks a radio whose option is not a string.
 
 `resetField(path)` returns a field whose initial value is an own `undefined` to `undefined`, and leaves a path the initial values do not hold as it is. The reference leaves both, since it cannot tell them apart.

@@ -1,7 +1,7 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import { library } from "#/tests/built-library.ts";
+import { builtComponents, library } from "#/tests/built-library.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
@@ -114,8 +114,10 @@ function compiledClassesOn(part: string, unstyled: boolean): string[] {
   return classes.flat().filter((name) => !name.startsWith("osechi-"));
 }
 
-test("Tabs with unstyled drops the compiled classes of its list, tabs, indicator and panels", () => {
-  for (const part of ["TabsList", "TabsTab", "TabsIndicator", "TabsPanel"]) {
+test("Tabs with unstyled drops the compiled classes of every member of Tabs", () => {
+  const members = builtComponents.filter((name) => /^Tabs./.test(name));
+  expect(members).not.toEqual([]);
+  for (const part of members) {
     expect(compiledClassesOn(part, false), part).not.toEqual([]);
     expect(compiledClassesOn(part, true), part).toEqual([]);
   }

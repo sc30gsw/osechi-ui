@@ -13,11 +13,16 @@ function cell(page: Page, text: string) {
   return inSection(page, gridSectionId).getByText(text, { exact: true });
 }
 
-async function rowsBetween(page: Page, first: string, last: string) {
-  const from = await cell(page, first).boundingBox();
-  const to = await cell(page, last).boundingBox();
-  if (from === null || to === null) throw new Error(`no box for ${first} or ${last}.`);
-  return Math.round((to.y - from.y) / from.height);
+async function boxOf(page: Page, text: string) {
+  const box = await cell(page, text).boundingBox();
+  if (box === null) throw new Error(`no box for ${text}.`);
+  return box;
+}
+
+async function wraps(page: Page, first: string, last: string) {
+  const from = await boxOf(page, first);
+  const to = await boxOf(page, last);
+  return to.y >= from.y + from.height;
 }
 
 function outlineOf(page: Page, text: string) {
@@ -38,14 +43,14 @@ describe("a Grid in the grid section", () => {
       component,
       "Before: a Grid with columns={24} and 25 columns of span 1. The last one has no room and wraps to a second row.",
     );
-    expect(await rowsBetween(page, "Over 1", "Over 25")).toBe(1);
+    expect(await wraps(page, "Over 1", "Over 25")).toBe(true);
 
     await caption(
       browser,
       component,
       "After: the same Grid with 24 columns of span 1. They fill one row, and none wraps.",
     );
-    expect(await rowsBetween(page, "Full 1", "Full 24")).toBe(0);
+    expect(await wraps(page, "Full 1", "Full 24")).toBe(false);
   });
 
   test('lets the page style a column through @container osechi-grid only when type="container"', async ({

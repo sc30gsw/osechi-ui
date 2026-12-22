@@ -138,4 +138,35 @@ describe.for([
       expect(ends).toEqual([restOf(next)]);
     }
   });
+
+  test("a toggle before the panel mounts settles at once, and the panel mounts at rest", async () => {
+    for (const next of [true, false]) {
+      const ends: string[] = [];
+      const [expanded, setExpanded] = createSignal(!next);
+      const [version, setVersion] = createSignal(0);
+      const { state, panel } = shownPanel(
+        make,
+        { expanded, ...linear, onTransitionEnd: () => ends.push(state()) },
+        version,
+      );
+      setExpanded(next);
+      flush();
+      expect(state()).toBe(restOf(next));
+      await expect.poll(() => ends, engineWait).toEqual([restOf(next)]);
+      setVersion(1);
+      flush();
+      expect(panel().getAttribute("style")).toBe(restStyleOf(axis, next));
+      expect([panel().ariaHidden, panel().inert]).toEqual([String(!next), !next]);
+      expect(ends).toHaveLength(1);
+    }
+  });
+
+  test("a panel that mounts in the batch that expands it opens with a transition", async () => {
+    const [expanded, setExpanded] = createSignal(false);
+    const { state, panel } = shownPanel(make, { expanded, ...linear }, () => Number(expanded()));
+    setExpanded(true);
+    flush();
+    await transitionRuns(panel);
+    expect(state()).toBe("entering");
+  });
 });

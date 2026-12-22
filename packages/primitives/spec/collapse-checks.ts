@@ -231,11 +231,16 @@ export function collapseSpecEntries(
     },
     {
       id: `${prefix}.transition.settles-when-cut-off`,
-      says: "settles where expanded says and calls onTransitionEnd once when the CSS transition of its size is cancelled",
+      says: "settles where expanded says and calls onTransitionEnd once when the CSS transition of its size is cancelled, and when expanded changes before a panel mounts",
       status: "holds",
       env: "browser",
       check: async (env) => {
-        const { library, engineWait } = env;
+        const { library, mount, flush, createSignal, engineWait } = env;
+        const [expanded, setExpanded] = createSignal(false);
+        const unmounted = mount(() => pick(library)({ expanded }));
+        setExpanded(true);
+        flush();
+        expect(unmounted.state()).toBe("entered");
         const { panel, ends, toggle } = togglePanel(
           pick(library),
           false,

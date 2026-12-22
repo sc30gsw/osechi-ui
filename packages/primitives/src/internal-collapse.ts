@@ -117,8 +117,10 @@ export function createCollapseAxis(axis: CollapseAxis, options: CollapseOptions)
     (expanded) => {
       const animated = accessUntracked(options.transitionDuration) !== 0;
       if (animated) untrack(() => options.onTransitionStart?.());
+      const settled = expanded ? "entered" : "exited";
+      if (panel.element === undefined) settle(settled);
       onNextFrame((element) => {
-        if (!animated) settle(expanded ? "entered" : "exited");
+        if (!animated) settle(settled);
         else if (expanded) enter();
         else exit(element);
       });

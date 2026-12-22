@@ -1,5 +1,4 @@
 import { merge, omit } from "solid-js";
-import { isGiven } from "#/src/is-given.ts";
 import {
   ariaKey,
   ariaName,
@@ -83,12 +82,14 @@ export function ownershipOf(
     owned,
     over: (under) => keptOver(under, kept, fallbackName, root.wrapsAComponent),
     withoutKept: (attributes) => {
-      const isGivenAsAProp = (key: string) =>
-        Object.keys(kept).some(
-          (name) =>
-            asciiLowercase(name) === asciiLowercase(key) && isGiven(Reflect.get(kept, name)),
-        );
-      return Object.fromEntries(Object.entries(attributes).filter(([key]) => !isGivenAsAProp(key)));
+      const props = new Set(
+        Object.keys(kept)
+          .filter((key) => isWritten(Reflect.get(kept, key)))
+          .map(asciiLowercase),
+      );
+      return Object.fromEntries(
+        Object.entries(attributes).filter(([key]) => !props.has(asciiLowercase(key))),
+      );
     },
   };
 }

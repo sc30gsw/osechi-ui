@@ -145,7 +145,7 @@ export type PolymorphicProps<
   Styles,
   OwnProps & {
     component?: T;
-    /** Renders the element `component` names in place of it: it is given every prop of that element, `class` and `style` among them, and the element it returns takes its place. That element is the root, or on `Input` and `InputBase` the control. */
+    /** Renders the element `component` names in place of it: it is given every prop of that element, `class` and `style` among them, and the element it returns takes its place. That element is the root, or on `Input` and `InputBase` the control. Those two refuse `children` when no `component` is given, so put the content of a control that `renderRoot` renders inside the function. */
     renderRoot?: (root: RootGiven) => JSX.Element;
   } & { [Key in RefusedBy<T>]?: never },
   CarriedPart,

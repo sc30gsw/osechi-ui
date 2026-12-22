@@ -19,14 +19,14 @@ type Case = {
   readonly wide: string;
 };
 
-function flexRenderedAs(component: { readonly name: string }): Case {
+function flexRenderedAs(component: { readonly name: string }, ownGap: string): Case {
   return {
-    what: `a Flex rendered as ${component.name} takes no gap from ${component.name} at its base and its own gap at md`,
+    what: `a Flex rendered as ${component.name} keeps the gap of ${component.name} at its base and takes its own at md`,
     component: "Flex",
     props: { component, gap: { md: "2rem" } },
     parent: "",
     property: "row-gap",
-    narrow: "normal",
+    narrow: ownGap,
     wide: "32px",
   };
 }
@@ -113,10 +113,19 @@ const cases: Case[] = [
     narrow: "4px",
     wide: "4px",
   },
-  flexRenderedAs(library.Group),
-  flexRenderedAs(library.Stack),
-  flexRenderedAs(library.SimpleGrid),
-  flexRenderedAs(library.InputWrapper),
+  {
+    what: "a Flex gap inherit at its base gives way to a value at md",
+    component: "Flex",
+    props: { gap: { base: "inherit", md: "2rem" } },
+    parent: "gap: 5px",
+    property: "row-gap",
+    narrow: "5px",
+    wide: "32px",
+  },
+  flexRenderedAs(library.Group, "16px"),
+  flexRenderedAs(library.Stack, "16px"),
+  flexRenderedAs(library.SimpleGrid, "16px"),
+  flexRenderedAs(library.InputWrapper, "4px"),
   {
     what: "a Space variable keyword at its base gives way to a value at md",
     component: "Space",
@@ -190,22 +199,40 @@ const cases: Case[] = [
     wide: "center",
   },
   {
-    what: "with unstyled, a Flex variable value sets nothing",
+    what: "with unstyled, a Flex variable value still sets its property",
     component: "Flex",
     props: { unstyled: true, direction: "column" },
     parent: "flex-direction: column-reverse",
     property: "flex-direction",
-    narrow: "row",
-    wide: "row",
+    narrow: "column",
+    wide: "column",
   },
   {
-    what: "with unstyled, a Flex variable keyword sets nothing, as its value does",
+    what: "with unstyled, a Flex variable keyword still sets its property, as its value does",
     component: "Flex",
     props: { unstyled: true, direction: "inherit" },
     parent: "flex-direction: column-reverse",
     property: "flex-direction",
-    narrow: "row",
-    wide: "row",
+    narrow: "column-reverse",
+    wide: "column-reverse",
+  },
+  {
+    what: "with unstyled, a Flex gap still sets the column gap, at its base and at md",
+    component: "Flex",
+    props: { unstyled: true, gap: { base: "1rem 2rem", md: "3rem 4rem" } },
+    parent: "",
+    property: "column-gap",
+    narrow: "32px",
+    wide: "64px",
+  },
+  {
+    what: "with unstyled, a Flex rowGap at its base alone still beats a gap at md",
+    component: "Flex",
+    props: { unstyled: true, gap: { base: "1rem 2rem", md: "3rem 4rem" }, rowGap: 4 },
+    parent: "",
+    property: "row-gap",
+    narrow: "4px",
+    wide: "4px",
   },
 ];
 

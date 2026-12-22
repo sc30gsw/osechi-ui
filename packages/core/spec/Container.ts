@@ -1,7 +1,14 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  breakpointPixels,
+  computed,
+  fixture,
+  hidden,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Reference } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
 const reference = {
   props: [
@@ -42,71 +49,12 @@ const steps = [
   ["xl", pixels(82.5)],
 ] as const;
 
-const md = 992;
-
-const hidden = (root: HTMLElement) => getComputedStyle(root).display === "none";
+const { md } = breakpointPixels;
 
 const inlineSides = (root: HTMLElement, property: "margin" | "padding") => [
   computed(root, `${property}-left`),
   computed(root, `${property}-right`),
 ];
-
-const stylePropTable = [
-  ["m", 1, "margin-top", "1px"],
-  ["mx", 2, "margin-left", "2px"],
-  ["my", 3, "margin-bottom", "3px"],
-  ["mt", 4, "margin-top", "4px"],
-  ["mb", 5, "margin-bottom", "5px"],
-  ["ml", 6, "margin-left", "6px"],
-  ["mr", 7, "margin-right", "7px"],
-  ["ms", 8, "margin-left", "8px"],
-  ["me", 9, "margin-right", "9px"],
-  ["mis", 10, "margin-left", "10px"],
-  ["mie", 11, "margin-right", "11px"],
-  ["p", 1, "padding-top", "1px"],
-  ["px", 2, "padding-left", "2px"],
-  ["py", 3, "padding-bottom", "3px"],
-  ["pt", 4, "padding-top", "4px"],
-  ["pb", 5, "padding-bottom", "5px"],
-  ["pl", 6, "padding-left", "6px"],
-  ["pr", 7, "padding-right", "7px"],
-  ["ps", 8, "padding-left", "8px"],
-  ["pe", 9, "padding-right", "9px"],
-  ["pis", 10, "padding-left", "10px"],
-  ["pie", 11, "padding-right", "11px"],
-  ["c", salmon, "color", salmon],
-  ["bg", olive, "background-color", olive],
-  ["opacity", 0.5, "opacity", "0.5"],
-  ["ff", "Georgia, serif", "font-family", "Georgia, serif"],
-  ["fz", 13, "font-size", "13px"],
-  ["fw", 700, "font-weight", "700"],
-  ["lts", 3, "letter-spacing", "3px"],
-  ["ta", "center", "text-align", "center"],
-  ["lh", "21px", "line-height", "21px"],
-  ["fs", "italic", "font-style", "italic"],
-  ["tt", "uppercase", "text-transform", "uppercase"],
-  ["td", "underline", "text-decoration-line", "underline"],
-  ["w", 111, "width", "111px"],
-  ["miw", 12, "min-width", "12px"],
-  ["maw", 13, "max-width", "13px"],
-  ["h", 14, "height", "14px"],
-  ["mih", 15, "min-height", "15px"],
-  ["mah", 16, "max-height", "16px"],
-  ["bd", `2px solid ${salmon}`, "border-top-width", "2px"],
-  ["bdrs", 7, "border-top-left-radius", "7px"],
-  ["bgsz", "10px 20px", "background-size", "10px 20px"],
-  ["bgp", "30px 40px", "background-position", "30px 40px"],
-  ["bgr", "no-repeat", "background-repeat", "no-repeat"],
-  ["bga", "fixed", "background-attachment", "fixed"],
-  ["pos", "relative", "position", "relative"],
-  ["top", 1, "top", "1px"],
-  ["left", 2, "left", "2px"],
-  ["bottom", 3, "bottom", "3px"],
-  ["right", 4, "right", "4px"],
-  ["inset", 5, "left", "5px"],
-  ["display", "flex", "display", "flex"],
-  ["flex", "1 1 7px", "flex-basis", "7px"],
-] as const;
 
 const gridChildren = [
   unbuilt("Box", { "data-testid": "plain" }, "In the middle"),
@@ -328,22 +276,7 @@ export const containerSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
-    {
-      id: "Container.style-props.on-root",
-      says: `each style prop, ${stylePropTable.map(([prop]) => prop).join(", ")}, sets its property on the root over the root's own, and the property takes back its value when the prop is taken away`,
-      about: "every part",
-      fixture: fixture("Container", {}, content),
-      assert: ({ root, update }) => {
-        for (const [prop, value, property, expected] of stylePropTable) {
-          const baseline = computed(root, property);
-          update({ [prop]: value });
-          expect(computed(root, property), prop).toBe(expected);
-          update({ [prop]: undefined });
-          expect(computed(root, property), `${prop} taken away`).toBe(baseline);
-        }
-      },
-      status: "holds",
-    },
+    ...stylePropEntries<typeof reference>("Container", fixture("Container", {}, content)),
     {
       id: "Container.style-props.over-grid",
       says: "under strategy=\"grid\", px, maw and display set the root's padding, max-width and display over the grid's own",

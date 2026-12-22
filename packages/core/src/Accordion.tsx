@@ -89,7 +89,7 @@ export type AccordionProps = ElementProps<
     chevronIconSize?: number | string;
     /** Wraps each control in a heading of this level. */
     order?: AccordionHeadingOrder;
-    /** Every control's chevron in place of the default one: text, a number, or a function Accordion calls when a control uses this chevron. The default one is drawn when the given value, or the function's result, is `undefined`, `null`, `true`, `false`, an empty string, or a list in which no item draws a chevron. */
+    /** Every control's chevron in place of the default one: text, a number, or a function Accordion calls when a control uses this chevron. `null`, given or returned, draws none. The default one is drawn when the given value, or the function's result, is `undefined`, `true`, `false`, an empty string, or a list in which no item draws a chevron. */
     chevron?: string | number | boolean | null | (() => JSX.Element);
     radius?: VariableProp<typeof accordionVariables, "accordion-radius">;
     /** Keeps a closed panel's content in the document; `false` removes it once the panel has closed. */
@@ -231,6 +231,7 @@ export function Accordion(rawProps: AccordionProps) {
           chevron: () => {
             const given = props.chevron;
             const made = typeof given === "function" ? given() : given;
+            if (made === null) return null;
             return rendersSomething(made) ? (
               made
             ) : (
@@ -240,7 +241,7 @@ export function Accordion(rawProps: AccordionProps) {
           keepMounted: () => props.keepMounted,
           keepMountedMode: () => props.keepMountedMode,
           onKeyDown: steps.onKeyDown,
-          carried: carrierOf("Accordion", props, theme, { passesUnstyled: false }),
+          carried: carrierOf("Accordion", props, theme, { passesUnstyled: true }),
         }}
       >
         {props.children}

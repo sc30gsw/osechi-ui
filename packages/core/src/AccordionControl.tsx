@@ -134,7 +134,7 @@ export function AccordionControl(rawProps: AccordionControlProps) {
       },
       mod: () => ({
         "accordion-control": true,
-        variant: accordion.variant(),
+        variant: props.variant ?? accordion.variant(),
         active: accordion.isOpen(item.value()),
         "chevron-position": accordion.chevronPosition(),
       }),
@@ -182,7 +182,7 @@ export function AccordionControl(rawProps: AccordionControlProps) {
     </button>
   );
   return (
-    <Switch fallback={<div {...part("container")}>{control}</div>}>
+    <Switch fallback={control}>
       <Match when={accordion.order() === 2}>
         <h2 {...part("container")}>{control}</h2>
       </Match>

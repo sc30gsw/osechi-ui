@@ -16,6 +16,7 @@ import {
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { type GraphReplay, projected, replayGraph } from "#/tests/support/graph-replay.ts";
 import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
+import { expectReadToEqual } from "#/tests/support/late-read.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
 
 afterEach(() => {
@@ -111,12 +112,7 @@ function drawnOn(page: Page): Promise<Drawn> {
 
 async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
   const stack = shown.stack ?? [];
-  await expect
-    .poll(async () => projected({ stack: await orderOn(page) }, shown), {
-      timeout: 1_000,
-      intervals: [50],
-    })
-    .toEqual(shown);
+  await expectReadToEqual(async () => projected({ stack: await orderOn(page) }, shown), shown);
   await expect
     .poll(
       async () => {

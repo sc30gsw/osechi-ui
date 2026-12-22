@@ -3,7 +3,7 @@ import type * as Primitives from "#/src/index.ts";
 
 export type PrimitiveStatus = "holds" | { readonly until: string; readonly fails: string };
 
-type PrimitiveBrowserEnv = {
+export type PrimitiveBrowserEnv = {
   readonly library: typeof Primitives;
   readonly viewport: (width: number, height: number) => Promise<void>;
   readonly hover: (element: Element) => Promise<void>;
@@ -31,7 +31,7 @@ type PrimitiveServerEnv = {
   readonly browserResourcesReadDuring: (run: () => void) => readonly string[];
 };
 
-type PrimitiveEntry =
+export type PrimitiveEntry =
   | {
       readonly id: string;
       readonly says: string;

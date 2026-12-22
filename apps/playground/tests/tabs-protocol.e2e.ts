@@ -1,12 +1,12 @@
 import { afterEach, describe } from "@e2e-dev/web";
-import { type App, expect } from "e2e";
+import { expect } from "e2e";
 import * as fc from "fast-check";
 import type { Page } from "playwright";
 import { startServer } from "../../../tests/support/server-process.ts";
 import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
-import { livePage } from "#/tests/support/e2e-page.ts";
+import { livePage, playgroundUrl } from "#/tests/support/e2e-page.ts";
 import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { type Key, keys } from "#/tests/support/formal.ts";
 import { pressKey } from "#/tests/support/press-key.ts";
@@ -99,10 +99,7 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
       )
       .toMatchObject(expected);
   } catch (cause) {
-    const late =
-      last === undefined
-        ? await snapshotAfterThePoll({ last, inFlight, cause, wait: lateReadWait })
-        : undefined;
+    const late = await snapshotAfterThePoll({ inFlight, cause, wait: lateReadWait });
     if (late !== undefined) last = late;
     if (late !== undefined && agrees(late, list, expected)) {
       return checkTheRest(model, late);
@@ -436,11 +433,6 @@ const firstRunsThatFailedInCi = [
   { seed: -19_020_418, path: "0" },
   { seed: -2_077_914_389, path: "0" },
 ];
-
-function playgroundUrl(app: App): string {
-  if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
-  return `${app.baseUrl}/`;
-}
 
 afterEach(() => {
   expect(

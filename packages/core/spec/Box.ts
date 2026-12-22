@@ -91,6 +91,72 @@ const fontFamilyKeywords = [
 
 const hidden = (root: HTMLElement) => getComputedStyle(root).display === "none";
 
+function probed(root: HTMLElement, property: string, value: string): string {
+  const probe = document.createElement("div");
+  probe.style.setProperty(property, value);
+  root.after(probe);
+  const found = getComputedStyle(probe).getPropertyValue(property);
+  probe.remove();
+  return found;
+}
+
+const computed = (root: HTMLElement, property: string) =>
+  getComputedStyle(root).getPropertyValue(property);
+
+const scaleKeys = ["xs", "sm", "md", "lg", "xl"] as const;
+const headingKeys = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
+
+const themedScales = {
+  spacing: { xs: "3px", sm: "5px", md: "7px", lg: "11px", xl: "13px" },
+  radius: { xs: "2px", sm: "4px", md: "6px", lg: "8px", xl: "10px" },
+  fontSizes: {
+    xs: "9px",
+    sm: "11px",
+    md: "13px",
+    lg: "17px",
+    xl: "19px",
+    h1: "41px",
+    h2: "37px",
+    h3: "31px",
+    h4: "29px",
+    h5: "23px",
+    h6: "21px",
+  },
+  lineHeights: {
+    xs: "14px",
+    sm: "16px",
+    md: "18px",
+    lg: "22px",
+    xl: "24px",
+    h1: "46px",
+    h2: "42px",
+    h3: "36px",
+    h4: "34px",
+    h5: "28px",
+    h6: "26px",
+  },
+} as const;
+
+const brandShade = { 3: olive, 5: "rgb(255, 107, 107)", 6: salmon, 7: "rgb(240, 62, 62)" } as const;
+const themedBlackAndWhite = { white: "rgb(250, 250, 250)", black: "rgb(5, 5, 5)" } as const;
+const withBrand = { colors: { brand: brandShades } } as const;
+
+function valuesAfterUpdates(
+  root: HTMLElement,
+  update: (props: Props) => void,
+  prop: string,
+  property: string,
+  cases: readonly (readonly [given: unknown, expected: string])[],
+): [string, string][] {
+  return cases.map(([given]) => {
+    update({ [prop]: given });
+    return [String(given), computed(root, property)];
+  });
+}
+
+const expectedOf = (cases: readonly (readonly [given: unknown, expected: string])[]) =>
+  cases.map(([given, expected]) => [String(given), expected]);
+
 type StyleProp = readonly [
   prop: string,
   value: string | number,
@@ -461,7 +527,7 @@ export const boxSpec: FunctionSpec<typeof reference> = {
           expect(getComputedStyle(root).fontFamily, keyword).toBe(family);
         }
       },
-      status: { until: "Box 7", fails: "text: expected 'text' to be" },
+      status: "holds",
     },
     {
       id: "Box.style-props.border-theme-colour",
@@ -477,7 +543,402 @@ export const boxSpec: FunctionSpec<typeof reference> = {
         update({ bd: "2 solid" });
         expect(getComputedStyle(root).borderTopWidth, "a unitless width").toBe("2px");
       },
-      status: { until: "Box 8", fails: "brand.3: expected" },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.not-attributes",
+      says: "style props, the logical mis, mie, pis and pie among them, set their properties and land on the root as no attribute, while an attribute Box does not read does",
+      about: "every part",
+      fixture: unbuilt(
+        "Box",
+        { mt: 10, mb: 15, pt: 10, pb: 15, mis: 10, mie: 15, pis: 20, pie: 25, "data-first": "1" },
+        content,
+      ),
+      assert: ({ root }) => {
+        const properties = ["margin-top", "margin-bottom", "padding-top", "padding-bottom"];
+        const logical = ["margin-left", "margin-right", "padding-left", "padding-right"];
+        expect(
+          properties.map((property) => computed(root, property)),
+          "mt, mb, pt, pb",
+        ).toEqual(["10px", "15px", "10px", "15px"]);
+        expect(
+          logical.map((property) => computed(root, property)),
+          "mis, mie, pis, pie",
+        ).toEqual(["10px", "15px", "20px", "25px"]);
+        const names = ["mt", "mb", "pt", "pb", "mis", "mie", "pis", "pie"];
+        expect(
+          root.getAttributeNames().filter((name) => names.includes(name)),
+          "attributes",
+        ).toEqual([]);
+        expect(root.getAttribute("data-first"), "data-first").toBe("1");
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.plain-values",
+      says: 'a style prop given a number, a number written as a string or null sets one value at every width: p={1} and p="1" pad by 1px, and null sets nothing, as the prop left out',
+      about: "every part",
+      fixture: fixture("Box", {}, content),
+      assert: async ({ root, update, atWidth }) => {
+        const baseline = computed(root, "padding-top");
+        for (const p of [1, "1"]) {
+          update({ p });
+          for (const width of [breakpointPixels.xs - 1, breakpointPixels.xl]) {
+            await atWidth(width, () =>
+              expect(computed(root, "padding-top"), `p=${JSON.stringify(p)} at ${width}px`).toBe(
+                "1px",
+              ),
+            );
+          }
+        }
+        for (const prop of ["p", "fz", "bdrs", "bd"]) update({ [prop]: null });
+        expect(computed(root, "padding-top"), "p={null}").toBe(baseline);
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.base-only",
+      says: "a style prop given only a base value, as p={{ base: 4 }}, sets it at every width, as p={4} does",
+      about: "every part",
+      fixture: fixture("Box", { p: { base: 4 } }, content),
+      assert: async ({ root, atWidth }) => {
+        for (const width of [breakpointPixels.xs - 1, breakpointPixels.md, breakpointPixels.xl]) {
+          await atWidth(width, () =>
+            expect(computed(root, "padding-top"), `at ${width}px`).toBe("4px"),
+          );
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.no-base",
+      says: "a style prop given values per breakpoint and no base, as p={{ xs: 2, sm: 3 }}, sets nothing below its first breakpoint and each value from its breakpoint up",
+      about: "every part",
+      fixture: fixture("Box", {}, content),
+      assert: async ({ root, update, atWidth }) => {
+        const baseline = computed(root, "padding-top");
+        update({ p: { xs: 2, sm: 3 } });
+        const padding = () => computed(root, "padding-top");
+        await atWidth(breakpointPixels.xs - 1, () => expect(padding(), "below xs").toBe(baseline));
+        await atWidth(breakpointPixels.xs, () => expect(padding(), "xs").toBe("2px"));
+        await atWidth(breakpointPixels.sm, () => expect(padding(), "sm").toBe("3px"));
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.many-breakpoints",
+      says: "p, mx, c and opacity given a base and values at xs and md, beside mt given one value, take the base below xs, the xs value from xs and the md value from md, while mt keeps its value",
+      about: "every part",
+      fixture: {
+        ...fixture(
+          "Box",
+          {
+            p: { base: "1.5rem", xs: "2rem", md: "3rem" },
+            mx: { base: 32, xs: 64, md: 128 },
+            c: { base: "brand.5", xs: "brand.6", md: "brand.7" },
+            opacity: { base: 0.65, xs: 0.85, md: 1 },
+            mt: 7,
+          },
+          content,
+        ),
+        provider: { props: { theme: withBrand } },
+      },
+      assert: async ({ root, atWidth }) => {
+        const read = () =>
+          ["padding-top", "margin-left", "color", "opacity", "margin-top"].map((property) =>
+            computed(root, property),
+          );
+        await atWidth(breakpointPixels.xs - 1, () =>
+          expect(read(), "base").toEqual(["24px", "32px", brandShade[5], "0.65", "7px"]),
+        );
+        await atWidth(breakpointPixels.xs, () =>
+          expect(read(), "xs").toEqual(["32px", "64px", brandShade[6], "0.85", "7px"]),
+        );
+        await atWidth(breakpointPixels.md, () =>
+          expect(read(), "md").toEqual(["48px", "128px", brandShade[7], "1", "7px"]),
+        );
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.breakpoint-order",
+      says: "a style prop's values per breakpoint apply from the smallest breakpoint up whatever order its keys are written in, as p={{ xl: 4, base: 1, sm: 3, xs: 2 }}",
+      about: "every part",
+      fixture: fixture("Box", { p: { xl: 4, base: 1, sm: 3, xs: 2 } }, content),
+      assert: async ({ root, atWidth }) => {
+        const { xs, sm, xl } = breakpointPixels;
+        for (const [width, expected] of [
+          [xs - 1, "1px"],
+          [xs, "2px"],
+          [sm, "3px"],
+          [xl - 1, "3px"],
+          [xl, "4px"],
+        ] as const) {
+          await atWidth(width, () =>
+            expect(computed(root, "padding-top"), `at ${width}px`).toBe(expected),
+          );
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.border-values",
+      says: "bd given a width alone sets the border's width, a width and a style both, and a width, a style and a colour all three, the colour a palette, a palette's shade or a CSS colour, its spaces kept, and runs of spaces read as one",
+      about: "every part",
+      fixture: { ...fixture("Box", {}, content), provider: { props: { theme: withBrand } } },
+      assert: ({ root, update }) => {
+        const border = () =>
+          ["border-top-width", "border-top-style", "border-top-color"].map((property) =>
+            computed(root, property),
+          );
+        update({ bd: 1, style: { "border-style": "solid" } });
+        expect(computed(root, "border-top-width"), "bd={1}").toBe("1px");
+        update({ bd: "1rem" });
+        expect(computed(root, "border-top-width"), 'bd="1rem"').toBe("16px");
+        update({ style: undefined, bd: "3px dashed" });
+        expect(border(), "3px dashed").toEqual(["3px", "dashed", computed(root, "color")]);
+        for (const [bd, expected] of [
+          ["1px solid brand", ["1px", "solid", brandShade[6]]],
+          ["1rem solid brand.3", ["16px", "solid", brandShade[3]]],
+          ["1rem solid #000", ["16px", "solid", "rgb(0, 0, 0)"]],
+          ["1rem solid rgba(0, 0, 0, .12)", ["16px", "solid", "rgba(0, 0, 0, 0.12)"]],
+          ["1px     solid    brand   ", ["1px", "solid", brandShade[6]]],
+        ] as const) {
+          update({ bd });
+          expect(border(), bd).toEqual(expected);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.theme-colours",
+      says: "bg and c given a palette take its shade at the theme's primaryShade, as red the same as red.6, a palette's shade that shade, white and black the theme's, dimmed the same as the muted colour, bright black in the light scheme, and a CSS colour stays as given",
+      about: "every part",
+      fixture: {
+        ...fixture("Box", {}, content),
+        provider: {
+          props: { defaultColorScheme: "light", theme: { ...withBrand, ...themedBlackAndWhite } },
+        },
+      },
+      assert: ({ root, update }) => {
+        const colours = (c: string) => {
+          update({ c, bg: c });
+          return [computed(root, "color"), computed(root, "background-color")];
+        };
+        expect(colours("red"), "red").toEqual(colours("red.6"));
+        expect(colours("red.5"), "red.5").not.toEqual(colours("red.6"));
+        expect(colours("dimmed"), "dimmed").toEqual(colours("muted"));
+        for (const [c, expected] of [
+          ["#FEFEFE", "rgb(254, 254, 254)"],
+          ["white", themedBlackAndWhite.white],
+          ["black", themedBlackAndWhite.black],
+          ["bright", themedBlackAndWhite.black],
+          ["brand", brandShade[6]],
+          ["brand.3", brandShade[3]],
+        ] as const) {
+          expect(colours(c), c).toEqual([expected, expected]);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.colours-per-scheme",
+      says: "in the dark scheme bg given a palette takes its shade at the theme's dark primaryShade, and c given bright is white",
+      about: "every part",
+      fixture: {
+        ...fixture("Box", {}, content),
+        provider: {
+          props: {
+            defaultColorScheme: "dark",
+            theme: { primaryShade: { light: 6, dark: 3 }, ...withBrand, ...themedBlackAndWhite },
+          },
+        },
+      },
+      assert: ({ root, update }) => {
+        update({ bg: "brand", c: "bright" });
+        expect(computed(root, "background-color"), "bg=brand").toBe(brandShade[3]);
+        expect(computed(root, "color"), "c=bright").toBe(themedBlackAndWhite.white);
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.font-sizes",
+      says: "fz given a key of the font size scale takes the theme's size for it, a number pixels, a length in pixels its size written in rem, and a length in em as given",
+      about: "every part",
+      fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
+      assert: ({ root, update }) => {
+        const cases = [
+          ...scaleKeys.map((key) => [key, themedScales.fontSizes[key]] as const),
+          [12, "12px"],
+          [32, "32px"],
+          ["12px", "12px"],
+          ["1em", probed(root, "font-size", "1em")],
+        ] as const;
+        expect(valuesAfterUpdates(root, update, "fz", "font-size", cases)).toEqual(
+          expectedOf(cases),
+        );
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.heading-sizes",
+      says: "fz and lh given h1 to h6 take the theme's font size and line height of that heading",
+      about: "every part",
+      fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
+      assert: ({ root, update }) => {
+        for (const [prop, property, sizes] of [
+          ["fz", "font-size", themedScales.fontSizes],
+          ["lh", "line-height", themedScales.lineHeights],
+        ] as const) {
+          const cases = headingKeys.map((key) => [key, sizes[key]] as const);
+          update({ fz: undefined, lh: undefined });
+          expect(valuesAfterUpdates(root, update, prop, property, cases), prop).toEqual(
+            expectedOf(cases),
+          );
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.line-heights",
+      says: "lh given a key of the line height scale takes the theme's line height for it, a number stays a factor of the font size, and a length stays as given",
+      about: "every part",
+      fixture: {
+        ...fixture("Box", { fz: 20 }, content),
+        provider: { props: { theme: themedScales } },
+      },
+      assert: ({ root, update }) => {
+        const cases = [
+          ...scaleKeys.map((key) => [key, themedScales.lineHeights[key]] as const),
+          [1.5, "30px"],
+          [2, "40px"],
+          ["12px", "12px"],
+          ["1em", "20px"],
+        ] as const;
+        expect(valuesAfterUpdates(root, update, "lh", "line-height", cases)).toEqual(
+          expectedOf(cases),
+        );
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.radii",
+      says: "bdrs given a key of the radius scale takes the theme's radius for it, a number pixels, a length in pixels its size written in rem, and a length in em as given",
+      about: "every part",
+      fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
+      assert: ({ root, update }) => {
+        const cases = [
+          ...scaleKeys.map((key) => [key, themedScales.radius[key]] as const),
+          [12, "12px"],
+          [32, "32px"],
+          ["12px", "12px"],
+          ["1em", probed(root, "border-top-left-radius", "1em")],
+        ] as const;
+        expect(valuesAfterUpdates(root, update, "bdrs", "border-top-left-radius", cases)).toEqual(
+          expectedOf(cases),
+        );
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.size-values",
+      says: "top and lts given a number take pixels, a negative and a fraction included, top={0} is 0px, and a length stays as given",
+      about: "every part",
+      fixture: fixture("Box", {}, content),
+      assert: ({ root, update }) => {
+        const cases = [
+          [10, "10px"],
+          [-10, "-10px"],
+          [1.5, "1.5px"],
+          [0, "0px"],
+          ["10px", "10px"],
+          ["-10px", "-10px"],
+        ] as const;
+        for (const [prop, property] of [
+          ["top", "top"],
+          ["lts", "letter-spacing"],
+        ] as const) {
+          const shown = prop === "lts" ? cases.filter(([given]) => given !== 0) : cases;
+          expect(valuesAfterUpdates(root, update, prop, property, shown), prop).toEqual(
+            expectedOf(shown),
+          );
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.spacing-values",
+      says: "m given a number takes pixels, a negative and a fraction included, a key of the spacing scale the theme's spacing for it, a length in pixels its size written in rem, a length in another unit as given, and an empty string nothing",
+      about: "every part",
+      fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
+      assert: ({ root, update }) => {
+        const baseline = computed(root, "margin-top");
+        const cases = [
+          [10, "10px"],
+          [-10, "-10px"],
+          [1.5, "1.5px"],
+          [0, "0px"],
+          ...scaleKeys.map((key) => [key, themedScales.spacing[key]] as const),
+          ["10px", "10px"],
+          ["-10px", "-10px"],
+          ["1rem", "16px"],
+          [" 10px", "10px"],
+          ["", baseline],
+        ] as const;
+        expect(valuesAfterUpdates(root, update, "m", "margin-top", cases)).toEqual(
+          expectedOf(cases),
+        );
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.negative-spacing",
+      says: 'a spacing prop given a key of the spacing scale after a minus, as m="-md", takes the theme\'s spacing for the key negated',
+      about: "every part",
+      fixture: { ...fixture("Box", {}, content), provider: { props: { theme: themedScales } } },
+      assert: ({ root, update }) => {
+        for (const key of scaleKeys) {
+          update({ m: `-${key}` });
+          expect(computed(root, "margin-top"), `-${key}`).toBe(`-${themedScales.spacing[key]}`);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Box.style-props.length-in-rem",
+      says: 'under a root font size of 20px, a spacing, radius or font size prop and bd\'s width given pixels or a unitless number follow it, as m="10px" margins by 12.5px, while lts and top keep their pixels',
+      about: "every part",
+      fixture: fixture("Box", {}, content),
+      assert: ({ root, update }) => {
+        const html = document.documentElement;
+        const before = html.style.fontSize;
+        html.style.fontSize = "20px";
+        try {
+          update({
+            m: "10px",
+            w: "100",
+            bdrs: "12px",
+            fz: "12px",
+            bd: "4 solid",
+            lts: "10px",
+            top: "10px",
+          });
+          expect(
+            [
+              "margin-top",
+              "width",
+              "border-top-left-radius",
+              "font-size",
+              "border-top-width",
+              "letter-spacing",
+              "top",
+            ].map((property) => computed(root, property)),
+          ).toEqual(["12.5px", "125px", "15px", "15px", "5px", "10px", "10px"]);
+        } finally {
+          html.style.fontSize = before;
+        }
+      },
+      status: "holds",
     },
     {
       id: "Box.style-props.responsive",

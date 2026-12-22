@@ -37,16 +37,16 @@ function developmentPlayground(engine: string) {
 
 const engines = enginesToVerify();
 
-export function developmentE2eConfig(tests: string | string[], workersPerEngine: number) {
+export function developmentE2eConfig(tests: string | string[]) {
   return defineConfig({
     tests,
     retries: 0,
     filters: [affectedTests({ apps: ["apps/playground"] })],
-    workers: engines.length * workersPerEngine,
+    workers: engines.length,
     services: { developmentDiagnostics },
     targets: engines.map((engine: string) => ({
       name: engine,
-      engine: playgroundEngines[engine],
+      engine: { ...playgroundEngines[engine], workers: 1 },
       app: developmentPlayground(engine),
     })),
   });

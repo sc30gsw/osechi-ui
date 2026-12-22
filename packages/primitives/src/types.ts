@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import type { Accessor } from "solid-js";
 
 /**
@@ -90,3 +91,60 @@ export type HotkeyItem = readonly [
   handler: (event: KeyboardEvent) => void,
   options?: HotkeyItemOptions,
 ];
+
+/** Current transition state of `createCollapse` or `createHorizontalCollapse`. */
+export type CollapseState = "entering" | "entered" | "exiting" | "exited";
+
+/** Inline styles of the panel, keyed by CSS property name, such as `box-sizing`. */
+export type CollapseStyle = JSX.CSSProperties;
+
+export type CollapseOptions = {
+  /** Whether the collapsible content is expanded. */
+  expanded: MaybeAccessor<boolean>;
+  /**
+   * Transition duration in milliseconds; calculated from content size when omitted. With `0` the
+   * panel changes at once: `onTransitionStart` is not called, and `onTransitionEnd` is.
+   */
+  transitionDuration?: MaybeAccessor<number | undefined>;
+  /** Transition timing function; defaults to `ease`. */
+  transitionTimingFunction?: MaybeAccessor<string | undefined>;
+  /** Called when a transition ends, after `state` and the panel's styles have changed. */
+  onTransitionEnd?: () => void;
+  /**
+   * Called when `expanded` changes, before `state` and the panel's styles change. Not called when
+   * `transitionDuration` is `0`.
+   */
+  onTransitionStart?: () => void;
+  /**
+   * When `true`, the collapsed panel keeps its box, with a size of 0, instead of `display: none`.
+   * The content stays in the DOM either way.
+   */
+  keepMounted?: MaybeAccessor<boolean | undefined>;
+};
+
+export type CollapsePropsInput = {
+  /** Inline styles that win over `box-sizing: border-box` and give way to the collapse styles. */
+  style?: CollapseStyle;
+  /** Called with the panel element, once for each element. */
+  ref?: RefSetter<HTMLElement>;
+};
+
+export type CollapseProps = {
+  "aria-hidden": "true" | "false";
+  inert: boolean;
+  ref: RefSetter<HTMLElement>;
+  onTransitionEnd: (event: TransitionEvent) => void;
+  onTransitionCancel: (event: TransitionEvent) => void;
+  style: CollapseStyle;
+};
+
+export type CollapseReturn = {
+  /** Current collapse transition state. */
+  state: Accessor<CollapseState>;
+  /**
+   * Returns the attributes, styles, ref and transition handlers of the panel element. Spread its
+   * result in JSX, as in `<div {...collapse.getCollapseProps()} />`: it reads the current values, so
+   * a result kept in a variable does not change.
+   */
+  getCollapseProps: (input?: CollapsePropsInput) => CollapseProps;
+};

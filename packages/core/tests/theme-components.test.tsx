@@ -2,7 +2,8 @@ import { createComponent, type JSX, renderToString } from "@solidjs/web";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import type { ButtonProps, OsechiTheme, TabsProps } from "#/src/index.ts";
-import { library } from "#/tests/built-library.ts";
+import { builtNamed, library } from "#/tests/built-library.ts";
+import { labelledInputComponents } from "#/tests/fixtures.ts";
 import {
   classesOf,
   declarationsIn,
@@ -35,6 +36,10 @@ function variantOf(html: string): (string | true)[] {
 
 function themeOf(name: string, entry: unknown): OsechiTheme {
   return Object({ components: { [name]: entry } });
+}
+
+function mergedThemes(...themes: readonly OsechiTheme[]): OsechiTheme {
+  return Object({ components: Object.assign({}, ...themes.map(({ components }) => components)) });
 }
 
 const light = themeOf("Button", { defaultProps: { variant: "light" } });
@@ -297,7 +302,7 @@ test("a longhand a consumer's styles give after a shorthand follows that shortha
   ]);
 });
 
-test.each(["InputBase", "TextInput"] as const)(
+test.each(labelledInputComponents)(
   "a theme's defaultProps for InputWrapper style the root of a %s once and those for Input style only the Input in it, and both give the field their size",
   (name) => {
     const defaultProps = {
@@ -336,12 +341,9 @@ test.each(["InputBase", "TextInput"] as const)(
       style: style.toSorted(),
     });
 
-    for (const [entry, onTheRoot, onTheInput] of [
-      ["Input", onlySize, styled],
-      ["InputWrapper", styled, onlySize],
-    ] as const) {
+    const expectStyling = (entry: string, onTheRoot: object, onTheInput: object) => {
       const html = under([themeOf(entry, { defaultProps })], () =>
-        createComponent(library[name], { label: "Name" }),
+        createComponent(builtNamed(name), { label: "Name" }),
       );
       expect(sorted(stylingOn(html, `osechi-${name}-root`)), `${entry}, on the root`).toEqual(
         onTheRoot,
@@ -349,11 +351,14 @@ test.each(["InputBase", "TextInput"] as const)(
       expect(sorted(stylingOn(html, "osechi-Input-root")), `${entry}, on the Input`).toEqual(
         onTheInput,
       );
-    }
+    };
+
+    expectStyling("Input", onlySize, styled);
+    expectStyling("InputWrapper", styled, onlySize);
   },
 );
 
-test.each(["InputBase", "TextInput"] as const)(
+test.each(labelledInputComponents)(
   "a theme's defaultProps for InputWrapper style the label of a %s, and each prop its own entry gives replaces theirs on the root and on the label",
   (name) => {
     const stylingFrom = (from: string, w: string) => ({
@@ -366,8 +371,8 @@ test.each(["InputBase", "TextInput"] as const)(
       mod: { [from]: true },
       attributes: { root: { title: from }, label: { title: from } },
     });
-    const partsUnder = (components: object) => {
-      const html = under([{ components }], () => createComponent(library[name], { label: "Name" }));
+    const partsUnder = (theme: OsechiTheme) => {
+      const html = under([theme], () => createComponent(builtNamed(name), { label: "Name" }));
       return ["root", "label"].map((part) => {
         const element = elementCarrying(html, `osechi-${name}-${part}`);
         return {
@@ -391,29 +396,29 @@ test.each(["InputBase", "TextInput"] as const)(
       },
       { classes: [`${from}-label`], style: [from, from], mods: [], title: [from] },
     ];
-    const InputWrapper = { defaultProps: stylingFrom("wrapper", "50%") };
+    const wrapper = themeOf("InputWrapper", { defaultProps: stylingFrom("wrapper", "50%") });
 
-    expect(partsUnder({ InputWrapper }), "InputWrapper alone").toEqual(
-      styledBy("wrapper", ["50%"]),
-    );
+    expect(partsUnder(wrapper), "InputWrapper alone").toEqual(styledBy("wrapper", ["50%"]));
     expect(
-      partsUnder({ InputWrapper, [name]: { defaultProps: stylingFrom("own", "inherit") } }),
+      partsUnder(
+        mergedThemes(wrapper, themeOf(name, { defaultProps: stylingFrom("own", "inherit") })),
+      ),
       `InputWrapper under ${name}`,
     ).toEqual(styledBy("own", []));
   },
 );
 
-test.each(["InputBase", "TextInput"] as const)(
+test.each(labelledInputComponents)(
   "the attributes a theme's defaultProps for InputWrapper give reach the input in a field made by %s, under those its own entry and the consumer give",
   (name) => {
     const attributesUnder = (own: object, given: object) => {
-      const theme = {
-        components: {
-          InputWrapper: { defaultProps: { dir: "rtl", title: "T", "data-x": "1" } },
-          [name]: { defaultProps: own },
-        },
-      };
-      const html = under([theme], () => createComponent(library[name], { label: "L", ...given }));
+      const theme = mergedThemes(
+        themeOf("InputWrapper", { defaultProps: { dir: "rtl", title: "T", "data-x": "1" } }),
+        themeOf(name, { defaultProps: own }),
+      );
+      const html = under([theme], () =>
+        createComponent(builtNamed(name), { label: "L", ...given }),
+      );
       const input = elementCarrying(html, "osechi-Input-input");
       return ["dir", "title", "data-x"].map((attribute) => valuesOf(input, attribute));
     };

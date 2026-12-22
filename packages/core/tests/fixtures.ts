@@ -76,3 +76,24 @@ export const components = Object.entries(fixtures);
 export const polymorphicComponents = components
   .filter(([, { polymorphic }]) => polymorphic)
   .map(([name]) => name);
+
+function componentsWhere(
+  flag: string,
+  holds: (fixture: Pick<Fixture<unknown>, "controlPart" | "elementProps">) => boolean,
+): string[] {
+  const names = components.filter(([, fixture]) => holds(fixture)).map(([name]) => name);
+  if (names.length === 0) {
+    throw new Error(`packages/core/tests/fixtures: no component's fixture has ${flag}.`);
+  }
+  return names;
+}
+
+export const inputComponents = componentsWhere(
+  'controlPart "input"',
+  ({ controlPart }) => controlPart === "input",
+);
+
+export const labelledInputComponents = componentsWhere(
+  'controlPart "input" and a label',
+  ({ controlPart, elementProps }) => controlPart === "input" && "label" in elementProps,
+);

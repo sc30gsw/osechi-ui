@@ -54,7 +54,11 @@ const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
     errorBoundaries: [{ file: "internal-browser-value.ts", fn: "whereAllowed" }],
   },
   "packages/core": { kind: "components", errorBoundaries: [] },
-  "packages/dates": { kind: "logic", errorBoundaries: [] },
+  "packages/dates": {
+    kind: "logic",
+    errorBoundaries: [],
+    caches: [{ file: "internal-names.ts", name: "nameLists" }],
+  },
   "packages/form": {
     kind: "logic",
     errorBoundaries: [

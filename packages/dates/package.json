@@ -24,6 +24,8 @@
   },
   "devDependencies": {
     "@babel/core": "catalog:",
-    "@babel/preset-typescript": "catalog:"
+    "@babel/preset-typescript": "catalog:",
+    "@js-temporal/polyfill": "catalog:",
+    "temporal-polyfill": "catalog:"
   }
 }

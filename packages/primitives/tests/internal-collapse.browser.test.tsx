@@ -11,9 +11,12 @@ import { flush, mount } from "#/tests/support/browser-harness.ts";
 import {
   type Axis,
   Content,
+  contentSize,
+  halfway,
   type Make,
   rendered,
   runningTransition,
+  sizeOf,
   slow,
 } from "#/tests/support/collapse-panel.tsx";
 import { attached, engineWait, settled, stylesheetArrives } from "#/tests/support/dom.ts";
@@ -168,5 +171,27 @@ describe.for([
     flush();
     await transitionRuns(panel);
     expect(state()).toBe("entering");
+  });
+
+  test("a panel reopened as its close ends opens from 0 and ends once", async () => {
+    const ends: string[] = [];
+    const [expanded, setExpanded] = createSignal(true);
+    const { state, states, panel } = rendered(make, {
+      expanded,
+      ...linear,
+      onTransitionEnd: () => ends.push(state()),
+    });
+    setExpanded(false);
+    flush();
+    const closing = await halfway(panel, axis);
+    closing.finish();
+    setExpanded(true);
+    flush();
+    const opening = await halfway(panel, axis);
+    expect(sizeOf(panel, axis)).toBeCloseTo(contentSize[axis] / 2, 0);
+    expect(ends).toEqual([]);
+    opening.finish();
+    await expect.poll(() => ends, engineWait).toEqual(["entered"]);
+    expect(states).toEqual(["entered", "exiting", "entering", "entered"]);
   });
 });

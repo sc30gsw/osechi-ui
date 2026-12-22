@@ -8,7 +8,7 @@ import { attached, engineWait, stylesheetArrives } from "#/tests/support/dom.ts"
 export type Axis = "height" | "width";
 export type Make = (options: CollapseOptions) => CollapseReturn;
 
-const contentSize = { height: 120, width: 240 } as const;
+export const contentSize = { height: 120, width: 240 } as const;
 export const slow = 10_000;
 
 export function Content(): JSX.Element {
@@ -49,7 +49,7 @@ export function runningTransition(panel: HTMLElement, axis: Axis): CSSTransition
     .find((transition) => transition.transitionProperty === axis);
 }
 
-async function halfway(panel: HTMLElement, axis: Axis): Promise<CSSTransition> {
+export async function halfway(panel: HTMLElement, axis: Axis): Promise<CSSTransition> {
   await expect.poll(() => runningTransition(panel, axis), engineWait).toBeDefined();
   const transition = runningTransition(panel, axis);
   if (transition === undefined) throw new Error(`no ${axis} transition runs`);
@@ -60,7 +60,7 @@ async function halfway(panel: HTMLElement, axis: Axis): Promise<CSSTransition> {
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
-const sizeOf = (panel: HTMLElement, axis: Axis) => panel.getBoundingClientRect()[axis];
+export const sizeOf = (panel: HTMLElement, axis: Axis) => panel.getBoundingClientRect()[axis];
 
 export function testsTheCollapseOf(make: Make, axis: Axis): void {
   const size = contentSize[axis];

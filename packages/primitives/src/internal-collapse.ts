@@ -140,10 +140,12 @@ export function createCollapseAxis(axis: CollapseAxis, options: CollapseOptions)
     const { styles } = stage();
     if (element === undefined || styles === undefined) return;
     if (event.target !== element || event.propertyName !== axis) return;
-    if (!access(options.expanded)) {
-      if (styles[axis] === 0) settle("exited");
+    const expanded = access(options.expanded);
+    if (styles[axis] === 0) {
+      if (!expanded) settle("exited");
       return;
     }
+    if (!expanded) return;
     const target = sized(axis, measure(element, axis));
     if (styles[axis] === target[axis]) {
       settle("entered");

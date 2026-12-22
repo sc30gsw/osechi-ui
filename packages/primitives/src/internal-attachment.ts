@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, mapArray } from "solid-js";
+import { createEffect, createMemo, createSignal } from "solid-js";
 import { type LiveConfig, sameValue } from "#/src/internal-equal.ts";
 import { createHeldElements } from "#/src/internal-held-elements.ts";
 import type { RefSetter } from "#/src/types.ts";
@@ -63,10 +63,26 @@ export function createEachElementAttachment<E extends Element, C>(
   attach: Attach<[element: E, config: C]>,
   config: LiveConfig<C>,
 ): RefSetter<E> {
-  const [ref, elements] = createHeldElements<E>();
-  const attachments = mapArray(elements, (element) => {
-    createAttachment<C>((current) => attach(element, current), config);
-  });
-  createEffect(attachments, () => undefined);
+  const detaches = new Map<E, (() => void) | undefined>();
+  const state: { attachTo?: (element: E) => () => void } = {};
+  const ref = createHeldElements<E>(
+    (element) => detaches.set(element, state.attachTo?.(element)),
+    (element) => {
+      detaches.get(element)?.();
+      detaches.delete(element);
+    },
+  );
+  createAttachment<C>((current) => {
+    const attachTo = (element: E) => attach(element, current);
+    state.attachTo = attachTo;
+    for (const element of detaches.keys()) detaches.set(element, attachTo(element));
+    return () => {
+      state.attachTo = undefined;
+      for (const [element, detach] of detaches) {
+        detach?.();
+        detaches.set(element, undefined);
+      }
+    };
+  }, config);
   return ref;
 }

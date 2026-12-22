@@ -448,3 +448,50 @@ test("a branch that Loading retries has the listener on what it shows in the end
   flush();
   expect(hearFromAll()).toEqual([]);
 });
+
+test("an answer that one branch waits for leaves the listeners of the elements outside it as they are, and the rows that come and go meanwhile", async () => {
+  const heard: string[] = [];
+  const answer = Promise.withResolvers<string>();
+  const [asked, setAsked] = createSignal(false);
+  const [rows, setRows] = createSignal(["r1", "r2"]);
+  const find = rendered(() => {
+    const ref = createEventListener<string, HTMLElement>(ping, function () {
+      heard.push(this.id);
+    });
+    const answered = createMemo(() => (asked() ? answer.promise : "none"));
+    return (
+      <>
+        <Loading fallback="loading">
+          <Show when={asked()} fallback={<button id="before" ref={ref} />}>
+            <button id="after" ref={ref}>
+              {answered()}
+            </button>
+          </Show>
+        </Loading>
+        <For each={rows()}>{(id) => <button id={id} ref={ref} />}</For>
+      </>
+    );
+  });
+  const heardFrom = (...elements: HTMLElement[]) => {
+    heard.length = 0;
+    for (const element of elements) fire(element);
+    return [...heard];
+  };
+
+  const [before, r1, r2] = [find("before"), find("r1"), find("r2")];
+  expect(heardFrom(before, r1, r2)).toEqual(["before", "r1", "r2"]);
+  setAsked(true);
+  flush();
+  expect(find("before")).toBe(before);
+  setRows(["r1", "r3"]);
+  flush();
+  expect(heardFrom(before, r1, r2, find("r3"))).toEqual(["before", "r1", "r3"]);
+  setRows(["r3"]);
+  flush();
+  expect(heardFrom(before, r1, find("r3"))).toEqual(["before", "r3"]);
+  answer.resolve("answered");
+  await expect
+    .poll(() => heardFrom(find("after"), find("r3")), engineWait)
+    .toEqual(["after", "r3"]);
+  expect(heardFrom(before)).toEqual([]);
+});

@@ -130,7 +130,8 @@ test("createEachElementAttachment attaches to each held element once, to all of 
     });
 
   const firstHolder = branch(first);
-  expect(step(() => branch(second))).toEqual(["attach first a", "attach second a"]);
+  expect(seen).toEqual(["attach first a"]);
+  expect(step(() => branch(second))).toEqual(["attach second a"]);
   const nextHolder = branch(first);
   expect(step(firstHolder)).toEqual([]);
   expect(step(() => setConfig({ name: "a" }))).toEqual([]);

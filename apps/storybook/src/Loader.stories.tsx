@@ -98,3 +98,18 @@ export const CustomChildren: Story = {
     await expect(loader).toHaveTextContent("Wait");
   },
 };
+
+export const ButtonAsChildren: Story = {
+  args: { "aria-label": "Upload" },
+  render: (args) => (
+    <Loader {...args}>
+      <button type="button" onClick={(event) => (event.currentTarget.textContent = "Cancelled")}>
+        Cancel the upload
+      </button>
+    </Loader>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Cancel the upload" }));
+    await expect(canvas.getByRole("button", { name: "Cancelled" })).toBeVisible();
+  },
+};

@@ -1,0 +1,84 @@
+import type { Locator } from "playwright";
+import { describe } from "@e2e-dev/web";
+import { expect } from "e2e";
+import { caption, focusOn } from "#/tests/support/captions.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { test } from "#/tests/support/e2e-playground.ts";
+
+const component = "Loader";
+const sectionId = "loader";
+
+const moving = (loader: Locator) =>
+  loader.evaluate((root) => root.getAnimations({ subtree: true }).length > 0);
+
+const drawnWidth = (loader: Locator) =>
+  loader.locator("svg").evaluate((svg) => getComputedStyle(svg).width);
+
+describe("a Loader a user watches and presses", () => {
+  test("a button inside a Loader counts each press", async ({ browser, hydrated }) => {
+    await focusOn(browser, sectionId, component);
+    const button = playwrightPage(hydrated).getByTestId("loader-children").getByRole("button");
+    await caption(
+      browser,
+      component,
+      "Before: a Loader holds a button in place of its drawing. The button keeps its own size and reads 0 presses.",
+    );
+    expect(await button.textContent()).toBe("Cancel the upload (0)");
+    await button.click();
+    await caption(browser, component, "After: one press on the button. It reads 1.");
+    await expect.poll(() => button.textContent()).toBe("Cancel the upload (1)");
+  });
+
+  test("the next loader replaces the oval with three bars, three dots and a custom text", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, component);
+    const page = playwrightPage(hydrated);
+    const loader = page.getByTestId("loader-switched");
+    const next = page.getByRole("button", { name: "Show the next loader" });
+    await caption(browser, component, "Before: the large loader is an oval that turns.");
+    expect(await moving(loader)).toBe(true);
+
+    await next.click();
+    await caption(browser, component, "After: three bars that pulse.");
+    expect(await loader.locator("rect").count()).toBe(3);
+    expect(await moving(loader)).toBe(true);
+
+    await next.click();
+    await caption(browser, component, "After: three dots that pulse.");
+    expect(await loader.locator("circle").count()).toBe(3);
+    expect(await moving(loader)).toBe(true);
+
+    await next.click();
+    await caption(
+      browser,
+      component,
+      "After: a custom loader, the text Working on it, at its own size.",
+    );
+    expect(await loader.textContent()).toBe("Working on it");
+    expect(await loader.locator("svg").count()).toBe(0);
+    expect(await moving(loader)).toBe(false);
+  });
+
+  test("an unstyled Loader keeps its size and stands still", async ({ browser, hydrated }) => {
+    await focusOn(browser, sectionId, component);
+    const page = playwrightPage(hydrated);
+    const loader = page.getByTestId("loader-switched");
+    await caption(
+      browser,
+      component,
+      "Before: the large loader with the library's styles. It turns.",
+    );
+    const styled = await drawnWidth(loader);
+    expect(await moving(loader)).toBe(true);
+    await page.getByRole("button", { name: "Unstyle the loader" }).click();
+    await caption(
+      browser,
+      component,
+      "After: the same loader with unstyled. It is drawn at the same size and stands still.",
+    );
+    expect(await drawnWidth(loader)).toBe(styled);
+    expect(await moving(loader)).toBe(false);
+  });
+});

@@ -475,6 +475,36 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a disabled control that takes no disabled, a link or a div with a role, prevents a click and runs no onClick, which it runs again once enabled",
+      about: "prop component",
+      fixture: unbuilt("Input", { component: "a", href: "#went", disabled: true }, "Go"),
+      assert: ({ root, update }) => {
+        let clicks = 0;
+        const click = () => {
+          const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+          root.querySelector(".osechi-Input-input")?.dispatchEvent(event);
+          return event.defaultPrevented;
+        };
+        const onClick = (event: Event) => {
+          clicks += 1;
+          event.preventDefault();
+        };
+        for (const given of [
+          { component: "a" },
+          { component: "div", role: "button", tabindex: 0 },
+        ]) {
+          clicks = 0;
+          update({ ...given, disabled: true, onClick });
+          expect(click(), "a disabled click is prevented").toBe(true);
+          expect(clicks, "onClick while disabled").toBe(0);
+        }
+        update({ component: "a", disabled: false, onClick });
+        click();
+        expect(clicks, "onClick while enabled").toBe(1);
+      },
+      status: "holds",
+    },
+    {
       says: "a control of another element takes the wrapper's id, label and messages, and aria-invalid",
       about: "prop component",
       fixture: unbuilt(

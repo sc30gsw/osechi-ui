@@ -395,5 +395,19 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    {
+      says: "a disabled InputBase whose component takes no disabled prevents a click and runs no onClick",
+      about: "prop component",
+      fixture: unbuilt("InputBase", { component: "a", href: "#went", label: "City" }, "Go"),
+      assert: ({ root, update }) => {
+        let clicks = 0;
+        update({ disabled: true, onClick: () => (clicks += 1) });
+        const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+        root.querySelector("a")?.dispatchEvent(event);
+        expect(event.defaultPrevented, "the click is prevented").toBe(true);
+        expect(clicks, "onClick").toBe(0);
+      },
+      status: "holds",
+    },
   ],
 };

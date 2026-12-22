@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
+import { callHandler } from "#/src/call-handler.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { controlTakes } from "#/src/input-control-attributes.ts";
 import {
@@ -268,6 +269,13 @@ export function Input(rawProps: InputProps) {
       },
     ],
   });
+  const handleClick = (event: MouseEvent) => {
+    if (props.disabled) {
+      event.preventDefault();
+      return;
+    }
+    callHandler(props.onClick, event);
+  };
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
     <div {...root} ref={(element) => props.rootRef?.(element)}>
@@ -280,6 +288,7 @@ export function Input(rawProps: InputProps) {
       </Show>
       <Control
         {...part("input")}
+        onClick={handleClick}
         id={field()?.id() ?? props.id}
         size={takes("size") ? props.inputSize : undefined}
         disabled={takes("disabled") ? props.disabled : undefined}

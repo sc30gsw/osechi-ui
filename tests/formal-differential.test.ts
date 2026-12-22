@@ -16,6 +16,7 @@ import {
   accordionSuccessors,
   bringBackSuccessors,
   buttonStatesSuccessors,
+  clickOutsideSuccessors,
   controlledTabsSuccessors,
   focusReturnSuccessors,
   inputStatesSuccessors,
@@ -49,6 +50,7 @@ const nestedScheme = formalModels.nestedScheme;
 const trapStack = formalModels.trapStack;
 const bringBack = formalModels.bringBack;
 const focusReturn = formalModels.focusReturn;
+const clickOutside = formalModels.clickOutside;
 
 type Model = FormalModel;
 
@@ -380,6 +382,24 @@ test(
     expect(disagreementsOf(await graphOf(focusReturn), focusReturn, focusReturnSuccessors)).toEqual(
       [],
     );
+  },
+);
+
+test(
+  "TLC passes ClickOutside and reaches 23 states: two pointers whose presses each started inside, outside, outside on an element that left the page since, or not at all, and the handler called by the last step or not",
+  { tags: ["rule:restated-model-tied"] },
+  async () => {
+    expect((await graphOf(clickOutside)).states.size).toBe(23);
+  },
+);
+
+test(
+  "the click outside model takes, from each state it reaches, the starts and the calls that startsAfter and startedOutside in packages/primitives/src/internal-press-decisions.ts give for each event of each pointer",
+  { tags: ["rule:restated-model-tied"] },
+  async () => {
+    expect(
+      disagreementsOf(await graphOf(clickOutside), clickOutside, clickOutsideSuccessors),
+    ).toEqual([]);
   },
 );
 

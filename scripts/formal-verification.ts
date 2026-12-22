@@ -28,6 +28,7 @@ export const kernelModules = [
   "packages/core/src/transition-stop.ts",
   "packages/form/src/internal-timing.ts",
   "packages/primitives/src/internal-focus-decisions.ts",
+  "packages/primitives/src/internal-press-decisions.ts",
 ] as const;
 
 export const kernelReplays = ["tests/support/formal-successors.ts"] as const;

@@ -1,8 +1,12 @@
 import { createSignal } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
+import { formalModels } from "../../../scripts/formal-models.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
+import { booleanIn, keyOf } from "../../../scripts/formal/tla-value.ts";
 import { createClickOutside } from "#/src/index.ts";
 import { flush, mount, mountOn, record, unmount } from "#/tests/support/browser-harness.ts";
 import { box, pointer, press } from "#/tests/support/dom.ts";
+import { modelGraph, pathBetween, varsOf } from "#/tests/support/model-graph.ts";
 
 function region(label: string) {
   const inside = box(label);
@@ -321,3 +325,67 @@ test("a press inside a child layer portaled outside its parent's node calls only
   await press(elsewhere);
   expect([insideEither, [...calls].sort()]).toEqual([["layer"], ["layer", "parent"]]);
 });
+
+const clickOutside = await modelGraph(formalModels.clickOutside);
+
+function modelledPage() {
+  document.body.replaceChildren();
+  const inside = box("inside");
+  const hidden = box("inside a closed root", box("host").attachShadow({ mode: "closed" }));
+  const outside = box("outside");
+  const stopper = box("stops its pointerup");
+  stopper.addEventListener("pointerup", (event) => event.stopPropagation());
+  const calls: string[] = [];
+  mount(() =>
+    createClickOutside(({ pointerId }) => calls.push(`pointer ${pointerId}`), null, [
+      inside,
+      hidden,
+    ]),
+  );
+  const pressed = new Map<number, Element>();
+  const take = ({ label }: GraphEdge) => {
+    calls.length = 0;
+    const [action, name] = label.split("_");
+    const id = name === "first" ? 1 : 2;
+    if (action === "downInside") pointer("pointerdown", inside, id);
+    else if (action === "downHidden") pointer("pointerdown", hidden, id);
+    else if (action === "downOutside") {
+      const target = box(`pressed by ${name}`);
+      pressed.set(id, target);
+      pointer("pointerdown", target, id);
+    } else if (action === "targetLeaves") pressed.get(id)?.remove();
+    else if (action === "upInside") pointer("pointerup", inside, id);
+    else if (action === "upOutside") pointer("pointerup", outside, id);
+    else if (action === "upStopped") pointer("pointerup", stopper, id);
+    else if (action === "cancel") pointer("pointercancel", outside, id);
+    else throw new Error(`the page takes no step ${label}.`);
+    return { calls: [...calls], pointer: `pointer ${id}` };
+  };
+  return take;
+}
+
+test(
+  "every step the click outside model takes calls the handler exactly when the model says, once, with the pointer that ended",
+  { tags: ["rule:restated-model-tied"] },
+  () => {
+    const [start] = clickOutside.initial;
+    if (start === undefined) throw new Error("the model has no initial state.");
+    const wrong: string[] = [];
+    let taken = 0;
+    for (const from of clickOutside.states.keys()) {
+      for (const edge of clickOutside.out.get(from) ?? []) {
+        const take = modelledPage();
+        for (const step of pathBetween(clickOutside, start.id, from)) take(step);
+        const { calls, pointer: own } = take(edge);
+        const called = booleanIn(varsOf(clickOutside, edge.to).called, "the click outside replay");
+        if (calls.join() !== (called ? own : "")) {
+          wrong.push(`from ${keyOf(varsOf(clickOutside, from))}, ${edge.label}: ${calls.join()}`);
+        }
+        taken += 1;
+        unmount();
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(taken).toBe([...clickOutside.out.values()].flat().length);
+  },
+);

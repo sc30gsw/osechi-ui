@@ -2,12 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, createMemo, createSignal, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
-import {
-  buttonAttributes,
-  buttonFallbacks,
-  buttonType,
-  createButtonBehaviour,
-} from "#/src/button-behaviour.ts";
+import { buttonAttributes, buttonType, createButtonBehaviour } from "#/src/button-behaviour.ts";
 import {
   buttonFocusAttributes,
   type ButtonLoadingPhase,
@@ -276,7 +271,6 @@ export function Button(rawProps: ButtonProps) {
   const { root, part } = behaviour.bind(
     createParts(buttonVariables, styles, props, {
       owns,
-      own: buttonFallbacks(props),
       keep: [
         "size",
         "disabled",

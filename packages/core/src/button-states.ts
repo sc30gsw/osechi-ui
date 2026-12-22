@@ -47,7 +47,9 @@ export function buttonFocusAttributes(state: ButtonInteraction): ButtonFocusAttr
   };
 }
 
-export function decideButtonClick(state: ButtonInteraction): ButtonClickDecision {
+export function decideButtonClick(
+  state: Pick<ButtonInteraction, "disabled" | "loading">,
+): ButtonClickDecision {
   if (state.disabled || state.loading) {
     return { callsHandler: false };
   }

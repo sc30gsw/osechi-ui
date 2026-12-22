@@ -40,18 +40,9 @@ export function buttonAttributes(
   return attributes;
 }
 
-export function buttonFallbacks(props: ButtonRootProps) {
-  return {
-    type: undefined,
-    get disabled() {
-      return givenUnder(props.attributes?.root, "disabled") as boolean | undefined;
-    },
-  };
-}
-
 export function createButtonBehaviour(
   props: ButtonRootProps,
-  interaction: () => ButtonInteraction,
+  interaction: () => Pick<ButtonInteraction, "disabled" | "loading">,
 ) {
   const behaviour = createBehaviour(
     button,

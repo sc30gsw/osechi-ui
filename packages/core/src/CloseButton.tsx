@@ -141,7 +141,6 @@ export function CloseButton(rawProps: CloseButtonProps) {
     root: rootSlot,
   } = createButtonBehaviour(props, () => ({
     disabled: Boolean(props.disabled),
-    dataDisabled: false,
     loading: false,
   }));
   const { root } = behaviour.bind(

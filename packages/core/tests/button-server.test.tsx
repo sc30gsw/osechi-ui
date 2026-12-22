@@ -67,7 +67,7 @@ test("a native Button given a type of undefined renders type=button, as one give
   expect(valuesOf(root, "type")).toEqual(["button"]);
 });
 
-test("a Button whose component is a function gives it none of the root's attributes but the data attributes, and its own state", () => {
+test("a Button whose component is a function gives it the root's attributes as props, a value written as a Button's own root writes it", () => {
   const seen: Record<string, unknown>[] = [];
   const Probe = (props: Record<string, unknown>) => {
     seen.push({ ...props });
@@ -83,8 +83,11 @@ test("a Button whose component is a function gives it none of the root's attribu
   );
 
   const [given] = seen;
-  expect(given).toMatchObject({ "data-x": "y" });
-  for (const name of ["type", "disabled", "aria-busy", "title"]) {
-    expect(given?.[name], name).toBeUndefined();
-  }
+  expect(given).toMatchObject({
+    type: "submit",
+    disabled: true,
+    "aria-busy": "false",
+    "data-x": "y",
+    title: "t",
+  });
 });

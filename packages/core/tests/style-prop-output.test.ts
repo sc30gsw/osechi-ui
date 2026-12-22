@@ -362,6 +362,44 @@ test("every variable is named apart from every other variable and every style-pr
   expect(variableClasses.filter((found) => stylePropClasses.includes(found))).toEqual([]);
 });
 
+test(
+  "every rule of a variable that another row's shorthand sets too, at every breakpoint and for every CSS-wide keyword, comes after every rule of that row, so the longhand wins",
+  { tags: ["rule:variable-component-variables"] },
+  () => {
+    const { inside } = stylePropLayerRules();
+    const placesOf = (name: string) => {
+      const selectors = new Set(
+        responsiveKeys.flatMap((key) => {
+          const className = variableClass(name, key);
+          return [
+            `.${className}`,
+            ...cssWideKeywords.map((keyword) => `.${keywordClass(className, keyword)}`),
+          ];
+        }),
+      );
+      return inside.flatMap(({ selector }, index) => (selectors.has(selector) ? [index] : []));
+    };
+    const longhands = variableRows.flatMap(({ name, row }) =>
+      row.within === undefined ? [] : [{ name, shorthand: row.within }],
+    );
+
+    expect(longhands).toEqual(
+      expect.arrayContaining([
+        { name: "flex-row-gap", shorthand: "flex-gap" },
+        { name: "flex-column-gap", shorthand: "flex-gap" },
+      ]),
+    );
+    for (const { name, shorthand } of longhands) {
+      const before = placesOf(shorthand);
+      expect(before.length, `${shorthand}, which ${name} is within, has rules`).toBeGreaterThan(0);
+      expect(
+        Math.max(...before),
+        `every ${shorthand} rule comes before every ${name} rule`,
+      ).toBeLessThan(Math.min(...placesOf(name)));
+    }
+  },
+);
+
 test("each variable sets, from its own --sx- custom property, the property its row names, or else the custom property named for it, at its base and, when it is responsive, then at each breakpoint in ascending order", () => {
   const { inside } = stylePropLayerRules();
   const violations = variableRows.flatMap(({ name, row }) => {

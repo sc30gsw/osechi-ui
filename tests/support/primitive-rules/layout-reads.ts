@@ -102,7 +102,7 @@ const layoutReadExemptions: readonly LayoutReadExemption[] = [
     file: "internal-collapse.ts",
     fn: "measure",
     reason:
-      "collapse measures scrollHeight or scrollWidth only inside requestAnimationFrame during a transition and inside transitionend, and does not keep the measurement across later resizes",
+      "collapse measures scrollHeight or scrollWidth, and the computed box-sizing and padding that turn it into the size it writes, only inside requestAnimationFrame during a transition and inside transitionend, and does not keep the measurement across later resizes",
   },
 ];
 

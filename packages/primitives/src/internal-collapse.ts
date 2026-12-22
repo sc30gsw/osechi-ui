@@ -14,8 +14,17 @@ function autoDuration(size: number): number {
   return Math.round((4 + 15 * constant ** 0.25 + constant / 5) * 10);
 }
 
+function paddingOutsideSize(element: HTMLElement, axis: CollapseAxis): number {
+  const style = viewOf(element)?.getComputedStyle(element);
+  if (style?.boxSizing !== "content-box") return 0;
+  return axis === "height"
+    ? Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom)
+    : Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
+}
+
 function measure(element: HTMLElement, axis: CollapseAxis): number {
-  return axis === "height" ? element.scrollHeight : element.scrollWidth;
+  const padding = paddingOutsideSize(element, axis);
+  return Math.max(0, (axis === "height" ? element.scrollHeight : element.scrollWidth) - padding);
 }
 
 function sized(axis: CollapseAxis, pixels: number): CollapseStyle {
@@ -40,7 +49,7 @@ export function createCollapseAxis(axis: CollapseAxis, options: CollapseOptions)
   const panel: { element?: HTMLElement } = {};
   const frame: { cancel?: () => void } = {};
   const [stage, setStage] = createSignal<Stage>({
-    state: accessUntracked(options.expanded) ? "entered" : "exited",
+    state: untrack(() => access(options.expanded)) ? "entered" : "exited",
   });
 
   const stylesOf = (current: Stage): CollapseStyle => {

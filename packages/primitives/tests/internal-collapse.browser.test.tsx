@@ -194,4 +194,28 @@ describe.for([
     await expect.poll(() => ends, engineWait).toEqual(["entered"]);
     expect(states).toEqual(["entered", "exiting", "entering", "entered"]);
   });
+
+  test("a padded content-box panel moves to its content's size and settles once each way", async () => {
+    const ends: string[] = [];
+    const [expanded, setExpanded] = createSignal(false);
+    const { state, panel } = rendered(
+      make,
+      { expanded, ...linear, onTransitionEnd: () => ends.push(state()) },
+      () => ({ style: { "box-sizing": "content-box", padding: "10px 0 0 10px" } }),
+    );
+    setExpanded(true);
+    flush();
+    const opening = await halfway(panel, axis);
+    expect(panel.style[axis]).toBe(`${contentSize[axis]}px`);
+    opening.finish();
+    await expect.poll(() => ends, engineWait).toEqual(["entered"]);
+    expect([panel.style.boxSizing, panel.style[axis]]).toEqual(["content-box", ""]);
+    const open = sizeOf(panel, axis);
+    setExpanded(false);
+    flush();
+    const closing = await halfway(panel, axis);
+    expect(sizeOf(panel, axis)).toBeCloseTo(10 + (open - 10) / 2, 0);
+    closing.finish();
+    await expect.poll(() => ends, engineWait).toEqual(["entered", "exited"]);
+  });
 });

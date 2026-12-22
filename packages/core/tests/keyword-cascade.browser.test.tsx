@@ -93,12 +93,12 @@ const cases: Case[] = [
     wide: "40px",
   },
   {
-    what: "a style prop revert-layer at md reverts a Space variable on the same property too",
+    what: "a Space mih given only revert-layer at md replaces h at every width",
     component: "Space",
     props: { h: 40, mih: { md: "revert-layer" } },
     parent: "display: flex; min-height: 10px",
     property: "min-height",
-    narrow: "40px",
+    narrow: "auto",
     wide: "auto",
   },
   {

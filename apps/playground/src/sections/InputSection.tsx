@@ -1,7 +1,66 @@
 import { Input, InputBase } from "@osechi/core";
-import { createSignal, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
+import {
+  inputElementNames,
+  inputElementTestId,
+  inputElementValues,
+  parcelSizes,
+} from "#/src/sections/input-setups.ts";
+
+function InputElements() {
+  const [picked, setPicked] = createSignal(false);
+  const [size, setSize] = createSignal<string>(parcelSizes[0]);
+  const [locked, setLocked] = createSignal(false);
+
+  return (
+    <div data-testid={inputElementTestId}>
+      <InputBase
+        component="button"
+        type="button"
+        pointer
+        label={inputElementNames.button}
+        description="InputBase renders a button"
+        disabled={locked()}
+        onClick={() => setPicked((before) => !before)}
+      >
+        <Show
+          when={picked()}
+          fallback={<Input.Placeholder>{inputElementValues.unpicked}</Input.Placeholder>}
+        >
+          {inputElementValues.picked}
+        </Show>
+      </InputBase>
+      <Input.Wrapper
+        label={inputElementNames.textarea}
+        description="Input renders a textarea"
+        required
+      >
+        <Input component="textarea" multiline rows={3} disabled={locked()} />
+      </Input.Wrapper>
+      <InputBase
+        component="select"
+        label={inputElementNames.select}
+        description="InputBase renders a select"
+        disabled={locked()}
+        value={size()}
+        onChange={(event) => setSize(event.currentTarget.value)}
+        success={size() === parcelSizes[0] ? undefined : `${size()} it is`}
+      >
+        <For each={parcelSizes}>{(each) => <option value={each}>{each}</option>}</For>
+      </InputBase>
+      <label>
+        <input
+          type="checkbox"
+          checked={locked()}
+          onChange={(event) => setLocked(event.currentTarget.checked)}
+        />
+        {inputElementNames.lock}
+      </label>
+    </div>
+  );
+}
 
 export function InputSection() {
   const [value, setValue] = createSignal("");
@@ -64,6 +123,7 @@ export function InputSection() {
         </Show>
         <Input data-testid="home-address" placeholder="Home address" />
       </Input.Wrapper>
+      <InputElements />
       <Input.Label ref={refOf("InputLabel")} component="div" required>
         A label on its own
       </Input.Label>

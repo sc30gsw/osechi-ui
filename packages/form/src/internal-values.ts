@@ -44,7 +44,9 @@ function saysSomething(value: object, result: unknown): boolean {
 function readingsEqual(left: object, right: object): readonly boolean[] {
   return readings.flatMap((reading) => {
     const [first, second] = [readWith(reading, left), readWith(reading, right)];
-    return saysSomething(left, first) && saysSomething(right, second) ? [first === second] : [];
+    return saysSomething(left, first) && saysSomething(right, second)
+      ? [isDeepEqual(first, second)]
+      : [];
   });
 }
 

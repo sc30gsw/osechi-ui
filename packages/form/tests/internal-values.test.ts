@@ -97,6 +97,13 @@ test(
   },
 );
 
+test.for([
+  ["invalid Dates", () => new Date(Number.NaN)],
+  ["instances whose private value is NaN", () => new Amount(Number.NaN)],
+] as const)("isDeepEqual takes two %s as equal", ([_name, make]) => {
+  expect(isDeepEqual(make(), make())).toBe(true);
+});
+
 test("isDeepEqual compares a plain object by its fields, also one named valueOf or toString", () => {
   const same = () => ({ valueOf: "a", toString: "b" });
 

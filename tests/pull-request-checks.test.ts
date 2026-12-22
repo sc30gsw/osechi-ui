@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { dirname, join, matchesGlob } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
-import { changesCode, documentationFiles } from "#/scripts/docs-commits.ts";
+import { changesCode, documentationFiles, skillLinks } from "#/scripts/docs-commits.ts";
 import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-tests.ts";
 import type { Commit } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
@@ -1239,12 +1239,26 @@ describe("a fix carries its test", () => {
 });
 
 describe("a docs commit changes no code", () => {
+  const plain = "100644";
+  const executable = "100755";
+  const link = "120000";
+  const changed = (
+    path: string,
+    before: string | undefined,
+    after: string | undefined,
+    [modeBefore, modeAfter]: [string, string] = [plain, plain],
+  ) =>
+    changesCode({
+      path,
+      before: before === undefined ? undefined : { mode: modeBefore, text: before },
+      after: after === undefined ? undefined : { mode: modeAfter, text: after },
+    });
+
   test.each([
     ["AGENTS.md", "a", "b"],
     ["packages/core/README.md", "a", undefined],
     [".agents/rules/a-rule.md", undefined, "a"],
     [".agents/skills/verify-x/SKILL.md", "a", "b"],
-    [".claude/skills/verify-x", undefined, "../../.agents/skills/verify-x"],
     ["scripts/migration/apps/playground/tests/a.json", "[]", "[{}]"],
     ["src/a.ts", "/** One. */\nconst a = 1;", "/** The\n * first. */\nconst a = 1;"],
     ["src/a.ts", "/** One. */\nconst a = 1;", "const a = 1;"],
@@ -1262,7 +1276,7 @@ describe("a docs commit changes no code", () => {
     "%s from %j to %j is no code",
     { tags: ["rule:commit-docs-changes-no-code"] },
     (path, before, after) => {
-      expect(changesCode({ path, before, after })).toBe(false);
+      expect(changed(path, before, after)).toBe(false);
     },
   );
 
@@ -1292,20 +1306,47 @@ describe("a docs commit changes no code", () => {
     ["a shebang", "src/a.mjs", "#!/usr/bin/node\nf();", "#!/usr/bin/env node\nf();"],
     ["a file that is added", "src/a.ts", undefined, "// a"],
     ["a file that is deleted", "src/a.ts", "// a", undefined],
-    ["a file's mode alone", "src/a.ts", "f();", "f();"],
     ["a comment of a kind that is not read", ".github/workflows/a.yml", "# a", "# b"],
     ["a file with no extension", ".vite-hooks/commit-msg", "# a", "# b"],
     ["a manifest", "package.json", "{}", "[]"],
     ["Markdown that a test reads", "tests/fixtures/rules/notes.md", "a", "b"],
+    ["Markdown a skill's check reads", ".agents/skills/x/fixtures/a.md", "a", "b"],
   ])("%s is code", { tags: ["rule:commit-docs-changes-no-code"] }, (_, path, before, after) => {
-    expect(changesCode({ path, before, after })).toBe(true);
+    expect(changed(path, before, after)).toBe(true);
   });
+
+  test.each<[string, string, string | undefined, string, [string, string]]>([
+    ["a file's mode", "src/a.ts", "f();", "f();", [plain, executable]],
+    ["a file's mode beside a comment", "src/a.ts", "// a", "// b", [plain, executable]],
+    ["a file among the skill links", ".claude/skills/a.ts", undefined, "f();", [plain, plain]],
+    ["a skill link made a file", ".claude/skills/a", "../a", "f();", [link, plain]],
+  ])(
+    "%s is code",
+    { tags: ["rule:commit-docs-changes-no-code"] },
+    (_, path, before, after, modes) => {
+      expect(changed(path, before, after, modes)).toBe(true);
+    },
+  );
+
+  test(
+    "a skill link that is added, pointed elsewhere or removed is no code",
+    { tags: ["rule:commit-docs-changes-no-code"] },
+    () => {
+      const path = ".claude/skills/verify-x";
+
+      expect(changed(path, undefined, "../a", [link, link])).toBe(false);
+      expect(changed(path, "../a", "../b", [link, link])).toBe(false);
+      expect(changed(path, "../a", undefined, [link, link])).toBe(false);
+    },
+  );
 
   test("every pattern of documentationFiles matches a tracked file, so the list cannot hold a pattern that no longer means anything", () => {
     const tracked = trackedFiles();
 
     expect(
-      documentationFiles.filter((pattern) => !tracked.some((file) => matchesGlob(file, pattern))),
+      [...documentationFiles, skillLinks].filter(
+        (pattern) => !tracked.some((file) => matchesGlob(file, pattern)),
+      ),
     ).toEqual([]);
   });
 

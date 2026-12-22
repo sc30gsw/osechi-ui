@@ -1,23 +1,27 @@
 import { extname, matchesGlob, relative } from "node:path";
-import { type Commit, gitRun } from "#/scripts/git.ts";
+import { type Commit, git, gitRun } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { commentsIn, parseText, ts } from "#/scripts/syntax.ts";
 
-type FileChange = { path: string; before: string | undefined; after: string | undefined };
+type FileState = { mode: string; text: string };
 
-type ComparedCommit = Pick<Commit, "sha" | "subject" | "files"> & {
-  before: string;
-  after: string;
+type FileChange = { path: string; before: FileState | undefined; after: FileState | undefined };
+
+type ComparedCommit = Pick<Commit, "sha" | "subject"> & {
+  compared: readonly ["--cached"] | readonly [before: string, after: string];
 };
 
 export const documentationFiles = [
   "**/*.md",
   "**/.*/**/*.md",
-  ".claude/skills/*",
   "scripts/migration/**/*.json",
 ] as const;
 
-const fixtures = "**/fixtures/**";
+export const skillLinks = ".claude/skills/*";
+
+const symbolicLink = "120000";
+const absent = "000000";
+const fixtures = "fixtures";
 const spaceAndTrailingCommas = /\s+|,(?=\s*[)\]}>])/g;
 const keepsItsSpace: readonly ((node: ts.Node) => boolean)[] = [
   ts.isStringLiteralLikeNode,
@@ -28,6 +32,7 @@ const keepsItsSpace: readonly ((node: ts.Node) => boolean)[] = [
   ts.isJsxText,
 ];
 const docsType = /^docs(\([^()]*\))?!?:/;
+const rawChange = /:(\d+) (\d+) (\w+) (\w+) \w\0([^\0]+)\0/g;
 const thisModule = relative(repositoryRoot, import.meta.filename);
 const grammars: ReadonlyMap<string, ".ts" | ".tsx"> = new Map([
   [".ts", ".ts"],
@@ -40,9 +45,13 @@ const grammars: ReadonlyMap<string, ".ts" | ".tsx"> = new Map([
   [".jsx", ".tsx"],
 ]);
 
-function isDocumentation(path: string): boolean {
+function isDocumentation({ path, before, after }: FileChange): boolean {
+  if (matchesGlob(path, skillLinks)) {
+    return [before, after].every((state) => state === undefined || state.mode === symbolicLink);
+  }
   return (
-    documentationFiles.some((pattern) => matchesGlob(path, pattern)) && !matchesGlob(path, fixtures)
+    documentationFiles.some((pattern) => matchesGlob(path, pattern)) &&
+    !path.split("/").includes(fixtures)
   );
 }
 
@@ -77,16 +86,35 @@ function codeOf(text: string, grammar: ".ts" | ".tsx"): string {
   return JSON.stringify(pieces);
 }
 
-export function changesCode({ path, before, after }: FileChange): boolean {
-  if (isDocumentation(path)) return false;
+export function changesCode(change: FileChange): boolean {
+  if (isDocumentation(change)) return false;
+  const { path, before, after } = change;
   const grammar = grammars.get(extname(path));
   if (grammar === undefined || before === undefined || after === undefined) return true;
-  return before === after || codeOf(before, grammar) !== codeOf(after, grammar);
+  return before.mode !== after.mode || codeOf(before.text, grammar) !== codeOf(after.text, grammar);
 }
 
-function fileAt(revision: string, path: string): string | undefined {
-  const run = gitRun(["show", `${revision}:${path}`]);
-  return run.status === 0 ? run.stdout : undefined;
+function fileState(mode: string, blob: string): FileState | undefined {
+  return mode === absent ? undefined : { mode, text: git(["cat-file", "blob", blob]) };
+}
+
+function changesIn(compared: ComparedCommit["compared"]): FileChange[] {
+  const raw = git([
+    "diff",
+    "--raw",
+    "-z",
+    "--no-abbrev",
+    "--no-renames",
+    "--no-relative",
+    ...compared,
+  ]);
+  return [...raw.matchAll(rawChange)].map(
+    ([, beforeMode = "", afterMode = "", beforeBlob = "", afterBlob = "", path = ""]) => ({
+      path,
+      before: fileState(beforeMode, beforeBlob),
+      after: fileState(afterMode, afterBlob),
+    }),
+  );
 }
 
 export function madeUnderTheDocsRule({ sha }: Pick<Commit, "sha">): boolean {
@@ -96,10 +124,10 @@ export function madeUnderTheDocsRule({ sha }: Pick<Commit, "sha">): boolean {
 export function docsCommitsChangingCode(commits: readonly ComparedCommit[]): string[] {
   return commits
     .filter(({ subject }) => docsType.test(subject))
-    .flatMap(({ sha, subject, files, before, after }) => {
-      const code = files.filter((path) =>
-        changesCode({ path, before: fileAt(before, path), after: fileAt(after, path) }),
-      );
+    .flatMap(({ sha, subject, compared }) => {
+      const code = changesIn(compared)
+        .filter(changesCode)
+        .map(({ path }) => path);
       return code.length === 0
         ? []
         : [

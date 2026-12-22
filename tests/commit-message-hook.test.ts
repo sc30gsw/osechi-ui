@@ -195,6 +195,13 @@ test(
     write("packages/core/src/variables.ts", defineVariables(rowsBefore, "The rows, by name."));
     expect(runHookGit(["commit", "-q", "-m", subject]).status).toBe(0);
 
+    write("packages/core/src/variables.ts", defineVariables(rowsBefore, "The rows."));
+    git(["update-index", "--chmod=+x", "packages/core/src/variables.ts"]);
+    expect(runHookGit(["commit", "-q", "-m", subject]).stderr).toContain(
+      "changes code in packages/core/src/variables.ts",
+    );
+    git(["reset", "-q", "--hard"]);
+
     git(["checkout", "-q", "-b", "side"]);
     write("packages/core/src/variables.ts", defineVariables(rowsAfter, "The rows, by name."));
     expect(runHookGit(["commit", "-q", "-m", "refactor: type the rows"]).status).toBe(0);

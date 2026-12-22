@@ -51,9 +51,7 @@ const problems = [
     stagedFiles,
     sessions: parseSessionTrailers(trailers.stdout),
   }),
-  ...docsCommitsChangingCode([
-    { sha: "staged", subject, files: stagedFiles, before: "HEAD", after: "" },
-  ]),
+  ...(isMerge ? [] : docsCommitsChangingCode([{ sha: "staged", subject, compared: ["--cached"] }])),
 ];
 
 for (const problem of problems) console.error(problem);

@@ -15,7 +15,7 @@ const problems = [
   ...docsCommitsChangingCode(
     commits
       .filter(madeUnderTheDocsRule)
-      .map((commit) => ({ ...commit, before: `${commit.sha}^`, after: commit.sha })),
+      .map(({ sha, subject }) => ({ sha, subject, compared: [`${sha}^`, sha] })),
   ),
 ];
 for (const problem of problems) console.error(problem);

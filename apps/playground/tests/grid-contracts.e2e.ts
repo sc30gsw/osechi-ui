@@ -77,6 +77,7 @@ describe("a Grid in the grid section", () => {
 
     await page.mouse.wheel(rowWidthAtMost, 0);
     await expect.poll(lastColumnEnd).toBeLessThanOrEqual(narrowScreen.width);
+    expect((await boxOf(page, "Full 24")).x).toBeGreaterThan(0);
     await caption(
       browser,
       component,

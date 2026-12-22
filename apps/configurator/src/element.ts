@@ -53,11 +53,17 @@ export function argSpecsOf(input: ConfiguratorInput): PropSpec[] {
   });
 }
 
+function givenOf(spec: PropSpec, initial: Values, values: Values): unknown {
+  const given = values[spec.name];
+  const blank = given === undefined || (typeof given === "string" && given.trim() === "");
+  return spec.required && blank ? (initial[spec.name] ?? given) : given;
+}
+
 export function elementOf(input: ConfiguratorInput, values: Values): Element {
   const props = [...input.props, ...argSpecsOf(input)].flatMap(
     (spec): (readonly [string, Value])[] => {
       if (spec.name === contentProp || kindOf(spec).kind === "fixed") return [];
-      const value = values[spec.name];
+      const value = givenOf(spec, input.initial, values);
       return isValue(value) && value !== spec.defaultValue ? [[spec.name, value]] : [];
     },
   );

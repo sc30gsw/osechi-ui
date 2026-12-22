@@ -13,6 +13,7 @@ const inTheBrowser = {
   tool: "vitest",
   files: [primitive],
   testNamePattern: "every step the headroom model takes",
+  seed: 830045300,
 } as const;
 const replayFails = {
   run: { tool: "vitest", files: [differential] },
@@ -36,8 +37,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "  return y <= setup.fixedAt ? headroomAt(y, setup) : { ...state, fixed: false };",
-          with: "  return { ...state, fixed: y <= setup.fixedAt };",
+          replace: "  if (y <= setup.fixedAt) return headroomAt(y, setup);\n  return { progress: state.progress, fixed: false,",
+          with: "  return { progress: state.progress, fixed: y <= setup.fixedAt,",
         },
       ],
       steps: [replayFails, browserFails],
@@ -48,8 +49,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "  return y <= setup.fixedAt ? headroomAt(y, setup) : { ...state, fixed: false };",
-          with: "  return y <= setup.fixedAt ? headroomAt(y, setup) : state;",
+          replace: "  return { progress: state.progress, fixed: false,",
+          with: "  return { progress: state.progress, fixed: state.fixed,",
         },
       ],
       steps: [replayFails, browserFails],
@@ -60,8 +61,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "  const state = place.settling",
-          with: "  const state = false",
+          replace: "    state: place.settling\n",
+          with: "    state: false\n",
         },
       ],
       steps: [replayFails, browserFails],

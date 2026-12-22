@@ -147,7 +147,6 @@ function dateTimeOf(fields: Fields, today: Temporal.PlainDate): Temporal.PlainDa
 type ParseOptions = {
   format: string;
   locale: string;
-  /** Fills in what the format does not hold. */
   today: Temporal.PlainDate;
 };
 

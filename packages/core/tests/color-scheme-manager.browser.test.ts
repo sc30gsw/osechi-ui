@@ -21,3 +21,29 @@ test(
     manager.unsubscribe();
   },
 );
+
+test(
+  "a local-storage manager whose set the storage refuses warns in development and still tells the other managers of its key, and one whose set is stored does not warn",
+  { tags: ["rule:colour-scheme-manager-gives"] },
+  () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const key = "refused-by-storage";
+    const manager = localStorageColorSchemeManager({ key });
+    const sibling = localStorageColorSchemeManager({ key });
+    const told = vi.fn();
+    sibling.subscribe(told);
+
+    manager.set("dark");
+    expect(warn).not.toHaveBeenCalled();
+    manager.clear();
+
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    manager.set("auto");
+    sibling.unsubscribe();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain(key);
+    expect(told).toHaveBeenLastCalledWith("auto");
+  },
+);

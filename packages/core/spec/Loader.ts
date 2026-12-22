@@ -616,6 +616,7 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
         box.style.width = before;
       },
       status: "holds",
+      decision: "Q484",
     },
     {
       id: "Loader.size.width-and-height",
@@ -629,6 +630,7 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
         }
       },
       status: "holds",
+      decision: "Q484",
     },
     {
       id: "Loader.size.empty",

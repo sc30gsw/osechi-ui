@@ -370,6 +370,22 @@ function modelledPage() {
   return take;
 }
 
+function disagreementsAfter(start: string, from: string, edge: GraphEdge): string[] {
+  const take = modelledPage();
+  for (const step of pathBetween(clickOutside, start, from)) take(step);
+  const first = stepFrom(edge.to, "upOutside_first");
+  const second = stepFrom(first.to, "upOutside_second");
+  const wrong = [edge, first, second].flatMap((step) => {
+    const { calls, pointer: own } = take(step);
+    const called = booleanIn(varsOf(clickOutside, step.to).called, "the click outside replay");
+    if (calls.join() === (called ? own : "")) return [];
+    const at = keyOf(varsOf(clickOutside, from));
+    return [`from ${at}, ${edge.label}, at ${step.label}: ${calls.join()}`];
+  });
+  unmount();
+  return wrong;
+}
+
 test(
   "every step the click outside model takes, and each pointer's next pointerup outside after it, calls the handler exactly when the model says, once, with the pointer that ended",
   { tags: ["rule:restated-model-click-outside-tied"] },
@@ -380,21 +396,8 @@ test(
     let taken = 0;
     for (const from of clickOutside.states.keys()) {
       for (const edge of clickOutside.out.get(from) ?? []) {
-        const take = modelledPage();
-        for (const step of pathBetween(clickOutside, start.id, from)) take(step);
-        const first = stepFrom(edge.to, "upOutside_first");
-        const second = stepFrom(first.to, "upOutside_second");
-        for (const step of [edge, first, second]) {
-          const { calls, pointer: own } = take(step);
-          const { called } = varsOf(clickOutside, step.to);
-          const expected = booleanIn(called, "the click outside replay") ? own : "";
-          if (calls.join() !== expected) {
-            const start = keyOf(varsOf(clickOutside, from));
-            wrong.push(`from ${start}, ${edge.label}, at ${step.label}: ${calls.join()}`);
-          }
-        }
+        wrong.push(...disagreementsAfter(start.id, from, edge));
         taken += 1;
-        unmount();
       }
     }
     expect(wrong).toEqual([]);

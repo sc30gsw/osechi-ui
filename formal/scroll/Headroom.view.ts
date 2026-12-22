@@ -28,11 +28,11 @@ export function state(vars: HeadroomVars): string[] {
 }
 
 export function step(action: string, from: HeadroomVars, to: HeadroomVars): string {
-  if (action === "resize") return "the window is resized";
+  if (action === "resize") return "the window changes size";
   if (action === "settle") return "300 ms pass with no other resize";
-  if (action === "scrollSideways") return "the page scrolls sideways";
+  if (action === "scrollSideways") return "the page moves sideways";
   if (action !== "scroll") throw new Error(`${action} is no action of the headroom model.`);
   return numberIn(to.y, where) < numberIn(from.y, where)
-    ? "the page scrolls up"
-    : "the page scrolls down";
+    ? "the page moves up"
+    : "the page moves down";
 }

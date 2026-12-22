@@ -187,8 +187,10 @@ test("a scroll that leaves the vertical position where it was is no move: it cha
   expect([calls, shown(headroom)]).toEqual([[], [true, 0.5]]);
 });
 
-function resizeSettled(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, resizeSettleMs));
+async function appliedWithFakeTimers(): Promise<void> {
+  const done = applied();
+  vi.advanceTimersByTime(0);
+  await done;
 }
 
 test("while a resize settles, a scroll into the fixed zone shows it fully and calls onPin and onFix, so a page that a resize shortens to its top never leaves the header hidden", async () => {
@@ -208,15 +210,17 @@ test("while a resize settles, a scroll into the fixed zone shows it fully and ca
 });
 
 test("a scroll out of the fixed zone while a resize settles keeps it shown and calls nothing, and the next scroll up does not hide it", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const scroll = stubbedScroll(0);
   const { headroom, calls } = headroomWithCalls();
   calls.length = 0;
 
   scroll.resize();
   scroll.toAtOnce(200);
-  await applied();
+  await appliedWithFakeTimers();
   expect([shown(headroom), calls]).toEqual([[true, 1], []]);
-  await resizeSettled();
+  vi.advanceTimersByTime(resizeSettleMs);
+  vi.useRealTimers();
   await scrolled(scroll, [190]);
   expect(shown(headroom)).toEqual([true, 1]);
   await scrolled(scroll, [230]);
@@ -368,15 +372,6 @@ const inHeadroom = "Headroom";
 const headroomModel = await modelGraph(formalModels.headroom);
 const modelStep = 25;
 
-function appliedOn(schedule: typeof setTimeout): Promise<void> {
-  return new Promise((resolve) => {
-    schedule(() => {
-      flush();
-      resolve();
-    }, 0);
-  });
-}
-
 function untakenFrom(id: string, taken: ReadonlySet<GraphEdge>): GraphEdge | undefined {
   return headroomModel.out.get(id)?.find((edge) => !taken.has(edge));
 }
@@ -404,7 +399,6 @@ const modelSetups = Map.groupBy(headroomModel.initial, ({ vars }) =>
 
 async function takeStepsFrom(start: GraphState, taken: Set<GraphEdge>): Promise<void> {
   const { fixedAt, distance } = setupOf(start.vars);
-  const schedule = globalThis.setTimeout.bind(globalThis) as typeof setTimeout;
   const scroll = stubbedScroll(numberIn(start.vars.y, inHeadroom) * modelStep);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {
@@ -437,7 +431,7 @@ async function takeStepsFrom(start: GraphState, taken: Set<GraphEdge>): Promise<
     for (let walk = nextWalk(at.id, taken); walk.length > 0; walk = nextWalk(at.id, taken)) {
       for (const edge of walk) {
         take[edge.action](varsOf(headroomModel, edge.to));
-        await appliedOn(schedule);
+        await appliedWithFakeTimers();
         expectTheModels(edge.to, `${edge.label} from ${keyOf(varsOf(headroomModel, at.id))}`);
         taken.add(edge);
         at.id = edge.to;

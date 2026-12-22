@@ -13,6 +13,11 @@ const reference = {
 const closeButton = (props: Record<string, unknown> = {}) =>
   fixture("CloseButton", { "aria-label": "Close", ...props });
 
+const closeAnchor = (props: Record<string, unknown>) =>
+  unbuilt("CloseButton", { component: "a", href: "#close", "aria-label": "Close", ...props });
+
+const calls = { onDisabled: 0, onDataDisabled: 0, onRenderRoot: 0 };
+
 const shared = sharedSuite({
   component: "CloseButton",
   reference,
@@ -207,6 +212,123 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
         root.dispatchEvent(event);
         defaultPrevented = event.defaultPrevented;
         expect(defaultPrevented, "click defaultPrevented").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: 'a type it is given is the native button\'s type, and a type of undefined or null leaves type="button"',
+      about: "prop component",
+      fixture: closeButton({ type: "submit" }),
+      assert: ({ root, update }) => {
+        expect(root.getAttribute("type"), "given type").toBe("submit");
+        update({ type: undefined });
+        expect(root.getAttribute("type"), "type of undefined").toBe("button");
+        update({ type: null });
+        expect(root.getAttribute("type"), "type of null").toBe("button");
+      },
+      status: "holds",
+    },
+    {
+      says: "a type of undefined leaves the type attributes.root gives",
+      about: "prop component",
+      fixture: closeButton({ type: undefined, attributes: { root: { type: "submit" } } }),
+      assert: ({ root, update }) => {
+        expect(root.getAttribute("type"), "type from attributes").toBe("submit");
+        update({ type: "reset" });
+        expect(root.getAttribute("type"), "type given as a prop").toBe("reset");
+        update({ type: null });
+        expect(root.getAttribute("type"), "type of null").toBe("submit");
+      },
+      status: "holds",
+    },
+    {
+      says: "a type of undefined leaves the type attributes.root gives a link",
+      about: "prop component",
+      fixture: closeAnchor({ type: undefined, attributes: { root: { type: "text/html" } } }),
+      assert: ({ root }) => {
+        expect(root.getAttribute("type"), "type from attributes").toBe("text/html");
+      },
+      status: "holds",
+    },
+    {
+      says: "attributes.root gives the native button its type and its disabled attribute, with no data-disabled",
+      about: "prop component",
+      fixture: closeButton({ attributes: { root: { type: "reset", disabled: true } } }),
+      assert: ({ root }) => {
+        expect(root.getAttribute("type"), "type from attributes").toBe("reset");
+        expect(root.hasAttribute("disabled"), "disabled from attributes").toBe(true);
+        expect(root.hasAttribute("data-disabled"), "data-disabled").toBe(false);
+      },
+      status: "holds",
+    },
+    {
+      says: "a disabled native button carries no aria-disabled, tabindex, role or data-slot, takes no focus and calls no onClick, and false undoes it",
+      about: "prop disabled",
+      fixture: closeButton({ disabled: true, onClick: () => (calls.onDisabled += 1) }),
+      assert: ({ root, update }) => {
+        for (const name of ["aria-disabled", "tabindex", "role", "data-slot"]) {
+          expect(root.hasAttribute(name), name).toBe(false);
+        }
+        root.focus();
+        expect(document.activeElement === root, "focused while disabled").toBe(false);
+        const before = calls.onDisabled;
+        root.click();
+        expect(calls.onDisabled - before, "onClick while disabled").toBe(0);
+        update({ disabled: false });
+        expect(root.hasAttribute("disabled"), "disabled after false").toBe(false);
+        expect(root.hasAttribute("data-disabled"), "data-disabled after false").toBe(false);
+        root.focus();
+        expect(document.activeElement === root, "focused after false").toBe(true);
+        root.click();
+        expect(calls.onDisabled - before, "onClick after false").toBe(1);
+      },
+      status: "holds",
+    },
+    {
+      says: "data-disabled leaves the button enabled: no disabled attribute, and a click calls onClick",
+      about: "prop disabled",
+      fixture: closeButton({ "data-disabled": true, onClick: () => (calls.onDataDisabled += 1) }),
+      assert: ({ root }) => {
+        expect(root.hasAttribute("disabled"), "disabled").toBe(false);
+        expect(root.hasAttribute("aria-disabled"), "aria-disabled").toBe(false);
+        const before = calls.onDataDisabled;
+        root.click();
+        expect(calls.onDataDisabled - before, "onClick").toBe(1);
+      },
+      status: "holds",
+    },
+    {
+      says: 'disabled on component="a" says aria-disabled="true" over a given "false" and keeps the link focusable',
+      about: "prop disabled",
+      fixture: closeAnchor({ disabled: true, "aria-disabled": "false" }),
+      assert: ({ root, update }) => {
+        expect(root.getAttribute("aria-disabled"), "aria-disabled").toBe("true");
+        expect(root.hasAttribute("tabindex"), "tabindex").toBe(false);
+        expect(root.hasAttribute("role"), "role").toBe(false);
+        root.focus();
+        expect(document.activeElement === root, "focused while disabled").toBe(true);
+        update({ disabled: false });
+        expect(root.getAttribute("aria-disabled"), "the given aria-disabled").toBe("false");
+      },
+      status: "holds",
+    },
+    {
+      says: "disabled on an element renderRoot returns sets aria-disabled without disabled, stops the click's default and calls no onClick",
+      about: "prop renderRoot",
+      fixture: unbuilt("CloseButton", {
+        renderRoot: linkRoot,
+        disabled: true,
+        onClick: () => (calls.onRenderRoot += 1),
+        "aria-label": "Close",
+      }),
+      assert: ({ root }) => {
+        expect(root.hasAttribute("disabled"), "disabled").toBe(false);
+        expect(root.getAttribute("aria-disabled"), "aria-disabled").toBe("true");
+        const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+        const before = calls.onRenderRoot;
+        root.dispatchEvent(event);
+        expect(event.defaultPrevented, "click defaultPrevented").toBe(true);
+        expect(calls.onRenderRoot - before, "onClick").toBe(0);
       },
       status: "holds",
     },

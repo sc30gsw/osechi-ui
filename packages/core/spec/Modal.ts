@@ -311,6 +311,20 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a disabled Modal.CloseButton is a disabled native button that keeps the dialog's close slot",
+      about: "export ModalCloseButton",
+      fixture: compoundModal({ close: { disabled: true } }),
+      assert: ({ at }) => {
+        const close = at(member.close);
+        expect(close.hasAttribute("disabled"), "disabled").toBe(true);
+        expect(close.hasAttribute("data-disabled"), "data-disabled").toBe(true);
+        expect(close.hasAttribute("aria-disabled"), "aria-disabled").toBe(false);
+        expect(close.getAttribute("type"), "type").toBe("button");
+        expect(close.dataset.slot, "data-slot").toBe("dialog-close");
+      },
+      status: "holds",
+    },
+    {
       says: "Modal.Body holds the Modal's content and takes the styles Modal.Root gives its body part",
       about: "export ModalBody",
       fixture: compoundModal({ root: { styles: { body: { "--given-on-root": "1" } } } }),

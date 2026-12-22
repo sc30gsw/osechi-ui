@@ -1,11 +1,46 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import { caption, focusOn } from "#/tests/support/captions.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { inSection } from "#/tests/support/in-section.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 
+const sectionId = "close-button";
+const component = "CloseButton";
+
 describe("CloseButton in a freshly hydrated page", () => {
+  test("a click on an enabled CloseButton counts, and a click on a disabled one does not", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, component);
+    const section = inSection(playwrightPage(hydrated), sectionId);
+    const count = section.getByRole("status");
+    const enabled = section.getByRole("button", { name: "Dismiss notification", exact: true });
+    const disabled = section.getByRole("button", { name: "Dismiss disabled", exact: true });
+
+    await caption(browser, component, "Before: the first button is enabled. The count reads 0.");
+    expect(await count.textContent()).toBe("0");
+    await enabled.click();
+    await expect.poll(() => count.textContent()).toBe("1");
+    await caption(browser, component, "After: one click on the enabled button. The count reads 1.");
+
+    await caption(browser, component, "Before: the third button is disabled. The count reads 1.");
+    expect(await disabled.isDisabled()).toBe(true);
+    await disabled.click({ force: true });
+    await caption(
+      browser,
+      component,
+      "After: one click on the disabled button. The count stays 1.",
+    );
+    expect(await count.textContent()).toBe("1");
+  });
+
   test("CloseButton renders subtle and transparent variants, handles click, and respects disabled", async ({
+    browser,
     screen,
   }) => {
+    await focusOn(browser, sectionId, component);
     const closeBtn = screen.getByTestId("close-button-default");
     const transparentBtn = screen.getByTestId("close-button-transparent");
     const disabledBtn = screen.getByTestId("close-button-disabled");

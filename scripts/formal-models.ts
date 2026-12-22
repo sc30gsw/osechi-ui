@@ -10,6 +10,7 @@ export const formalModels = {
   seam: "formal/seam/Seam.tla",
   colorScheme: "formal/color-scheme/ColorScheme.tla",
   nestedScheme: "formal/color-scheme/NestedScheme.tla",
+  direction: "formal/direction/Direction.tla",
   trapStack: "formal/focus/TrapStack.tla",
   bringBack: "formal/focus/BringBack.tla",
   focusReturn: "formal/focus/FocusReturn.tla",

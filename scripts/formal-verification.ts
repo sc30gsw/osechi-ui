@@ -19,6 +19,7 @@ export const kernelModules = [
   "packages/core/src/accordion-request.ts",
   "packages/core/src/button-states.ts",
   "packages/core/src/color-scheme-states.ts",
+  "packages/core/src/direction-states.ts",
   "packages/core/src/input-states.ts",
   "packages/core/src/modal-stack.ts",
   "packages/core/src/modal-states.ts",
@@ -34,4 +35,5 @@ export const kernelModules = [
 export const kernelReplays = [
   "tests/support/formal-successors.ts",
   "tests/support/formal-moves-successors.ts",
+  "tests/support/formal-direction-successors.ts",
 ] as const;

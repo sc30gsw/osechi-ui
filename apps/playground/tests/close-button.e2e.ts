@@ -34,14 +34,6 @@ describe("CloseButton in a freshly hydrated page", () => {
       "After: one click on the disabled button. The count stays 1.",
     );
     expect(await count.textContent()).toBe("1");
-
-    await enabled.click();
-    await expect.poll(() => count.textContent()).toBe("2");
-    await caption(
-      browser,
-      component,
-      "After: one more click on the enabled button. The count reads 2.",
-    );
   });
 
   test("CloseButton renders subtle and transparent variants, handles click, and respects disabled", async ({

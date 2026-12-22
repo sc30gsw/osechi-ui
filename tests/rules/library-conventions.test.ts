@@ -536,10 +536,17 @@ function targetProblems(
 
 function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: string): string[] {
   return callsOf(fn, partBinding).flatMap((call) => {
-    const [argument, ...others] = call.arguments;
+    const [argument, given, ...others] = call.arguments;
     const problems: string[] = [];
-    if (!argument || !ts.isStringLiteral(argument) || others.length > 0) {
-      problems.push(`name the part in ${call.getText()} with one string literal.`);
+    if (
+      !argument ||
+      !ts.isStringLiteral(argument) ||
+      (given !== undefined && !ts.isArrowFunction(given)) ||
+      others.length > 0
+    ) {
+      problems.push(
+        `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function.`,
+      );
     }
     const holder = call.parent;
     if (!ts.isJsxSpreadAttribute(holder) || holder.expression !== call) {

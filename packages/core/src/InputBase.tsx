@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX, ValidComponent } from "@solidjs/web";
-import { children, createUniqueId } from "solid-js";
+import { children, createUniqueId, omit } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { Input } from "#/src/Input.tsx";
 import {
@@ -12,9 +12,10 @@ import {
   type InputControlChildren,
   inputWrapperDefaults,
   inputWrapperKeys,
-  wrapperProps,
+  ownWrapperProps,
 } from "#/src/input-field-props.ts";
-import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
+import { joinedLook } from "#/src/joined-look.ts";
+import { InputWrapperContent, textId } from "#/src/input-wrapper-content.tsx";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import {
   carrierOf,
@@ -79,11 +80,17 @@ export function InputBase(rawProps: InputBaseProps) {
   });
   const carried = carrierOf("InputBase", props, theme, { passesUnstyled: true });
   return (
-    <div {...root} ref={(element) => props.rootRef?.(element)}>
+    <div
+      {...root}
+      {...omit(props.wrapperProps ?? {}, "id")}
+      {...joinedLook(root, () => props.wrapperProps, theme)}
+      ref={[(element) => props.rootRef?.(element), props.wrapperProps?.ref]}
+    >
       <InputWrapperContent
         carriers={{ messages: carried, field: carried }}
-        wrapper={wrapperProps(props)}
-        inputId={typeof props.id === "string" ? props.id : generatedId}
+        wrapper={ownWrapperProps(props)}
+        id={textId(props.wrapperProps?.id) ?? textId(props.id)}
+        generatedId={generatedId}
         label={label()}
         description={description()}
         error={error()}

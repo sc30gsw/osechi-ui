@@ -1,8 +1,8 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite } from "#/spec/system-props.ts";
+import { type IdOf, type MemberEntry, memberSuite } from "#/spec/system-props.ts";
 
 export const fieldStatuses = { ...layoutStatuses, "static classes": "holds" } as const;
 
@@ -22,7 +22,7 @@ const wrapperSuite = memberSuite({
   fixture: (props) =>
     wrapper({ label: "Mail", description: "Helps", error: "Wrong", required: true, ...props }),
   statuses: fieldStatuses,
-}).filter(({ id }) => id !== "Input.wrapper-statics.classes");
+}).filter(({ id }) => id !== "Input.wrapper-statics.classes" && id !== "Input.wrapper-root.others");
 
 export function successStylesApi(fixtureOf: (props: Props) => Fixture): EntryBody {
   return {
@@ -43,7 +43,322 @@ export function successStylesApi(fixtureOf: (props: Props) => Fixture): EntryBod
   };
 }
 
+const messageProps = ["description", "error"] as const;
+
+const { salmon, olive } = testColours;
+
+const marksOf = (element: Element) => [
+  computed(element, "color"),
+  element.getAttribute("data-size"),
+  element.getAttribute("data-given"),
+  element.classList.contains("given"),
+];
+
+export function wrapperPartProps(
+  id: IdOf,
+  fixtureOf: (props: Props) => Fixture,
+): readonly MemberEntry[] {
+  const input = (root: HTMLElement) => root.querySelector("input") as HTMLInputElement;
+  const given = { c: salmon, size: "lg", "data-given": "given", class: "given" };
+  return [
+    {
+      ...holds,
+      id: id("part-props.reach"),
+      says: "labelProps, descriptionProps, errorProps and successProps give the label and each message its style props, a size of its own, attributes and a class beside the part's own",
+      fixture: fixtureOf({
+        label: "Mail",
+        description: "Helps",
+        error: "Wrong",
+        size: "xs",
+        labelProps: given,
+        descriptionProps: given,
+        errorProps: given,
+      }),
+      assert: ({ at, update }) => {
+        for (const part of ["label", ...messageProps]) {
+          expect(marksOf(at({ part })), part).toEqual([salmon, "lg", "given", true]);
+        }
+        update({ error: undefined, success: "Fine", successProps: given });
+        expect(marksOf(at({ part: "success" })), "success").toEqual([salmon, "lg", "given", true]);
+        update({ successProps: { c: olive } });
+        expect(marksOf(at({ part: "success" })), "changed").toEqual([olive, "xs", null, false]);
+      },
+    },
+    {
+      ...holds,
+      id: id("part-props.over-styles-api"),
+      says: "what a part's own props give wins over the attributes, the classes and the styles the wrapper gives that part, whose other entries stay",
+      fixture: fixtureOf({
+        label: "Mail",
+        description: "Helps",
+        error: "Wrong",
+        classes: { label: "listed", description: "listed", error: "listed" },
+        ...Object.fromEntries(
+          [
+            ["attributes", { title: "listed", lang: "en" }],
+            ["styles", { color: olive, "text-align": "end" }],
+          ].map(([key, value]) => [key, { label: value, description: value, error: value }]),
+        ),
+        ...Object.fromEntries(
+          ["labelProps", "descriptionProps", "errorProps"].map((key) => [
+            key,
+            { title: "own", class: "given", style: { color: salmon } },
+          ]),
+        ),
+      }),
+      assert: ({ at }) => {
+        for (const part of ["label", ...messageProps]) {
+          const element = at({ part });
+          expect(
+            [
+              element.title,
+              element.lang,
+              computed(element, "color"),
+              computed(element, "text-align"),
+              element.classList.contains("listed"),
+              element.classList.contains("given"),
+            ],
+            part,
+          ).toEqual(["own", "en", salmon, "end", true, true]);
+        }
+      },
+    },
+    {
+      ...holds,
+      id: id("part-props.wiring"),
+      says: "an id given in labelProps, descriptionProps, errorProps or successProps names its part, and the input's aria-labelledby and aria-describedby follow it, while attributes change neither",
+      fixture: fixtureOf({
+        label: "Mail",
+        description: "Helps",
+        error: "Wrong",
+        labelElement: "div",
+        attributes: { label: { id: "listed" }, error: { id: "listed" } },
+        labelProps: { id: "the-label" },
+        descriptionProps: { id: "the-description" },
+      }),
+      assert: ({ root, at, update }) => {
+        const field = input(root);
+        expect(at({ part: "label" }).id, "the label's id").toBe("the-label");
+        expect(field.getAttribute("aria-labelledby"), "labelled by").toBe("the-label");
+        expect(at({ part: "error" }).id, "the error's id").toBe(`${field.id}-error`);
+        expect(field.getAttribute("aria-describedby"), "described by").toBe(
+          `${field.id}-error the-description`,
+        );
+        update({ errorProps: { id: "the-error" } });
+        expect(at({ part: "error" }).id, "the given error id").toBe("the-error");
+        expect(field.getAttribute("aria-describedby"), "the error follows").toBe(
+          "the-error the-description",
+        );
+        update({ error: undefined, success: "Fine", successProps: { id: "the-success" } });
+        expect(at({ part: "success" }).id, "the given success id").toBe("the-success");
+        expect(field.getAttribute("aria-describedby"), "the success follows").toBe(
+          "the-success the-description",
+        );
+      },
+    },
+    {
+      ...holds,
+      id: id("part-props.label-wins"),
+      says: "labelProps win over what the wrapper gives the label: its for, required, variant and element, and undefined leaves the wrapper's",
+      fixture: fixtureOf({
+        label: "Mail",
+        required: true,
+        variant: "filled",
+        size: "xs",
+        labelProps: { for: undefined, required: undefined, variant: undefined, size: undefined },
+      }),
+      assert: ({ root, at, all, update }) => {
+        const label = () => at({ part: "label" });
+        const asterisks = () => all({ part: "required" }).length;
+        const marks = () =>
+          ["for", "data-variant", "data-size"].map((n) => label().getAttribute(n));
+        expect(marks(), "the wrapper's").toEqual([input(root).id, "filled", "xs"]);
+        expect(asterisks(), "the wrapper's required").toBe(1);
+        update({ labelProps: { for: "other", required: false, variant: "own" } });
+        expect(marks(), "given").toEqual(["other", "own", "xs"]);
+        expect(asterisks(), "required given").toBe(0);
+      },
+    },
+    {
+      ...holds,
+      id: id("part-props.label-element"),
+      says: "labelProps={{ component }} renders the label as that element with no for, over labelElement, and the input is then labelled by it",
+      fixture: fixtureOf({ label: "Mail", labelProps: { component: "h2" } }),
+      assert: ({ root, at, update }) => {
+        const label = () => at({ part: "label" });
+        const labelledBy = () => input(root).getAttribute("aria-labelledby");
+        expect(label().localName, "the element").toBe("h2");
+        expect(label().hasAttribute("for"), "for").toBe(false);
+        expect(labelledBy(), "labelled by").toBe(label().id);
+        update({ labelElement: "div", labelProps: { component: "label" } });
+        expect(label().localName, "over labelElement").toBe("label");
+        expect(label().getAttribute("for"), "for a label").toBe(input(root).id);
+        expect(labelledBy(), "not labelled by").toBeNull();
+      },
+    },
+    {
+      ...holds,
+      id: id("part-props.message-variant"),
+      says: "the wrapper's variant wins over the one a message's own props give, which shows when the wrapper has none",
+      fixture: fixtureOf({
+        description: "Helps",
+        error: "Wrong",
+        variant: "filled",
+        descriptionProps: { variant: "own" },
+        errorProps: { variant: "own" },
+      }),
+      assert: ({ at, update }) => {
+        const variants = () =>
+          messageProps.map((part) => at({ part }).getAttribute("data-variant"));
+        expect(variants(), "the wrapper's").toEqual(["filled", "filled"]);
+        update({ variant: undefined });
+        expect(variants(), "their own").toEqual(["own", "own"]);
+      },
+    },
+  ];
+}
+
+const sectionPresses: string[] = [];
+
+export function fieldPartProps(
+  component: "Input" | "InputBase" | "TextInput",
+  id: IdOf,
+): readonly MemberEntry[] {
+  const field = (props: Props) => unbuilt(component, { "aria-label": "Mail", ...props });
+  const rooted: Record<string, unknown> = {};
+  return [
+    {
+      ...holds,
+      id: id("part-props.sections"),
+      says: "leftSectionProps and rightSectionProps give each section its own attributes, handlers, class and style, which join the class and win over the styles of the part",
+      fixture: field({
+        leftSection: "L",
+        rightSection: "R",
+        leftSectionPointerEvents: "all",
+        classes: { section: "listed" },
+        styles: { section: { color: olive, "text-align": "end" } },
+        leftSectionProps: {
+          title: "left",
+          class: "given",
+          style: { color: salmon },
+          onClick: () => sectionPresses.push("left"),
+        },
+        rightSectionProps: { "data-given": "given" },
+      }),
+      assert: ({ all, update }) => {
+        const [left, right] = all({ part: "section" }) as [HTMLElement, HTMLElement];
+        const looks = (section: HTMLElement) => [
+          computed(section, "color"),
+          computed(section, "text-align"),
+          section.classList.contains("listed"),
+          section.classList.contains("given"),
+        ];
+        expect(looks(left), "the left").toEqual([salmon, "end", true, true]);
+        expect(looks(right), "the right").toEqual([olive, "end", true, false]);
+        expect([left.title, right.title], "titles").toEqual(["left", ""]);
+        expect(right.getAttribute("data-given"), "data-given").toBe("given");
+        sectionPresses.length = 0;
+        left.click();
+        expect(sectionPresses, "the handler").toEqual(["left"]);
+        update({ leftSectionProps: { title: "changed", style: "color: green" } });
+        expect([left.title, computed(left, "color")], "changed").toEqual([
+          "changed",
+          "rgb(0, 128, 0)",
+        ]);
+      },
+    },
+    {
+      ...holds,
+      id: id("part-props.sections-order"),
+      says: "attributes.section wins over leftSectionProps and rightSectionProps, and neither changes the side a section says it is on",
+      fixture: field({
+        leftSection: "L",
+        rightSection: "R",
+        attributes: { section: { title: "listed", "data-position": "middle" } },
+        leftSectionProps: { title: "own", lang: "en", "data-position": "middle" },
+        rightSectionProps: { title: "own" },
+      }),
+      assert: ({ all }) => {
+        const sections = all({ part: "section" });
+        expect(
+          sections.map((section) => section.title),
+          "titles",
+        ).toEqual(["listed", "listed"]);
+        expect(sections[0]?.lang, "what attributes leave").toBe("en");
+        expect(
+          sections.map((section) => section.getAttribute("data-position")),
+          "sides",
+        ).toEqual(["left", "right"]);
+      },
+    },
+    {
+      ...holds,
+      id: id("part-props.root"),
+      says: "wrapperProps go to the root: its attributes win over attributes.root, its class joins the root's and its style wins over style, and its ref receives the root as rootRef does",
+      fixture: field({
+        attributes: { root: { title: "listed", lang: "en" } },
+        class: "listed",
+        style: { color: olive, "text-align": "end" },
+        rootRef: (element: unknown) => (rooted["rootRef"] = element),
+        wrapperProps: {
+          title: "own",
+          class: "given",
+          style: { color: salmon },
+          ref: (element: unknown) => (rooted["ref"] = element),
+        },
+      }),
+      assert: ({ root, classOf, update }) => {
+        expect([root.title, root.lang], "attributes").toEqual(["own", "en"]);
+        expect(
+          [classOf({ part: "root" }), "listed", "given"].map((name) =>
+            root.classList.contains(name),
+          ),
+          "classes",
+        ).toEqual([true, true, true]);
+        expect([computed(root, "color"), computed(root, "text-align")], "style").toEqual([
+          salmon,
+          "end",
+        ]);
+        expect(rooted, "refs").toEqual({ rootRef: root, ref: root });
+        expect(root.querySelector("input")?.title, "not on the input").toBe("");
+        update({ wrapperProps: undefined });
+        expect([root.title, computed(root, "color")], "taken away").toEqual(["listed", olive]);
+      },
+    },
+  ];
+}
+
 const wrapperEntries: readonly MemberEntry[] = [
+  ...wrapperPartProps((area) => `Input.wrapper-${area}`, wrapper),
+  {
+    ...holds,
+    id: "Input.wrapper-root.others",
+    says: "an attribute the wrapper does not read, such as data-given or title, lands on its root",
+    fixture: wrapper({ "data-given": "given", title: "Hint" }),
+    assert: ({ root }) => {
+      expect([root.getAttribute("data-given"), root.title]).toEqual(["given", "Hint"]);
+    },
+  },
+  {
+    ...holds,
+    id: "Input.wrapper-id.input",
+    says: "id on Input.Wrapper names the input over the Input's own id, the label's for and the messages' ids follow it, and the wrapper's root has no id, with labelElement div too",
+    fixture: wrapper({ id: "mail", label: "Mail", description: "Helps" }, { id: "own" }),
+    assert: ({ root, at, update }) => {
+      const field = root.querySelector("input");
+      expect(field?.id, "the input").toBe("mail");
+      expect(at({ part: "label" }).getAttribute("for"), "for").toBe("mail");
+      expect(field?.getAttribute("aria-describedby"), "described by").toBe("mail-description");
+      expect(at({ part: "description" }).id, "the description").toBe("mail-description");
+      expect(root.hasAttribute("id"), "the root").toBe(false);
+      update({ labelElement: "div" });
+      expect(root.hasAttribute("id"), "the root, with a div label").toBe(false);
+      update({ id: "post" });
+      expect([field?.id, at({ part: "label" }).id], "another id").toEqual(["post", "post-label"]);
+      update({ id: undefined });
+      expect(field?.id, "with none the Input's own").toBe("own");
+    },
+  },
   { ...successStylesApi(wrapper), id: "Input.wrapper-success.styles-api" },
   {
     ...holds,

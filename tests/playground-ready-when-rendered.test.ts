@@ -3,7 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
 import { expect, test } from "vite-plus/test";
 import { installedVp } from "#/scripts/repository.ts";
-import { localHost, supervisor, viteOnAFreePort } from "#/tests/support/server-process.ts";
+import { answers, localHost, supervisor, viteOnAFreePort } from "#/tests/support/server-process.ts";
 
 const announcedUrl = /http:\/\/127\.0\.0\.1:(\d+)/;
 const readinessPath = "@vite/client";
@@ -11,14 +11,6 @@ const sectionModule = "/src/sections/ButtonSection.tsx";
 const clientEntry = "virtual:solid-ssr-entry-client.tsx";
 const startupTimeout = 90_000;
 const pollInterval = 50;
-
-async function answers(url: string): Promise<boolean> {
-  try {
-    return (await fetch(url)).ok;
-  } catch {
-    return false;
-  }
-}
 
 test.for(["/", "/demo/"])(
   "the development playground served under %s answers its readiness path only after it has rendered its page once, so a browser that arrives next finds the page's modules transformed",

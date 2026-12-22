@@ -8,6 +8,14 @@ function box(id: string, parent: ParentNode = document.body): HTMLElement {
   return element;
 }
 
+function field(id: string): HTMLInputElement {
+  const element = document.createElement("input");
+  element.id = id;
+  element.setAttribute("aria-label", id);
+  document.body.append(element);
+  return element;
+}
+
 function send(target: EventTarget, type: string, pointerId = 1): void {
   const init = { bubbles: true, cancelable: true, composed: true };
   target.dispatchEvent(
@@ -105,6 +113,35 @@ export const createClickOutsideSpec: PrimitiveSpec = {
         press(inside);
         press(outside);
         expect(seen.map((event) => [event.type, event.target])).toEqual([["mousedown", outside]]);
+      },
+    },
+    {
+      id: "createClickOutside.events.any-name",
+      says: "a list may name events that are not presses, such as keydown and focusin, and each one outside runs the handler with that event",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, flush }) => {
+        const inside = field("inside");
+        const outside = field("outside");
+        const seen: string[] = [];
+        const ref = mount(() =>
+          library.createClickOutside(
+            (event) =>
+              seen.push(
+                event instanceof KeyboardEvent
+                  ? `${event.type} ${event.key} on ${(event.target as Element).id}`
+                  : `${event.type} on ${(event.target as Element).id}`,
+              ),
+            ["keydown", "focusin"],
+          ),
+        );
+        ref(inside);
+        flush();
+        for (const input of [inside, outside]) {
+          input.focus();
+          input.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+        }
+        expect(seen).toEqual(["focusin on outside", "keydown Tab on outside"]);
       },
     },
     {

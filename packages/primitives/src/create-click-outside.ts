@@ -10,20 +10,8 @@ import { isNode } from "#/src/internal-node.ts";
 import { type PressStarts, startedOutside, startsAfter } from "#/src/internal-press-decisions.ts";
 import type { MaybeAccessor, RefSetter } from "#/src/types.ts";
 
-type Exactly<T, U> = [T] extends [U] ? ([U] extends [T] ? true : false) : false;
-
-/** The name of an event whose type is `MouseEvent`, `PointerEvent` or `TouchEvent`. */
-export type PressEventName = {
-  [K in keyof DocumentEventMap]: true extends
-    | Exactly<DocumentEventMap[K], MouseEvent>
-    | Exactly<DocumentEventMap[K], PointerEvent>
-    | Exactly<DocumentEventMap[K], TouchEvent>
-    ? K
-    : never;
-}[keyof DocumentEventMap];
-
 /** Runs with the `pointerup` that completed a press outside, or with a listed event outside. */
-export type ClickOutsideHandler<K extends PressEventName = "pointerup"> = (
+export type ClickOutsideHandler<K extends keyof DocumentEventMap = "pointerup"> = (
   event: DocumentEventMap[K],
 ) => void;
 
@@ -117,8 +105,10 @@ function listenToPresses(current: Listening, handler: (event: Event) => void): (
  * read in the document's capture phase, so a widget that stops its `pointerdown` cannot hide it.
  *
  * With a list of `events`, such as `["mousedown", "touchstart"]`, each listed event outside calls
- * the handler on its own, and the handler gets that event. Only mouse, pointer and touch events
- * can be listed.
+ * the handler on its own, and the handler gets that event. Any event of `DocumentEventMap` can be
+ * listed, so `["mousedown", "focusin"]` also closes a menu that the keyboard leaves. One that does
+ * not bubble, such as `focus`, calls the handler only with `capture`, and one whose target is the
+ * document itself, such as `visibilitychange`, never does.
  *
  * Each region decides on its own, by containment alone: it neither reads nor prevents an event's
  * default. So a press outside two regions calls both handlers, and a press inside one and outside
@@ -141,7 +131,7 @@ function listenToPresses(current: Listening, handler: (event: Event) => void): (
  * return <div ref={ref}>Menu</div>;
  * ```
  */
-export function createClickOutside<K extends PressEventName = "pointerup">(
+export function createClickOutside<K extends keyof DocumentEventMap = "pointerup">(
   handler: ClickOutsideHandler<K>,
   events?: MaybeAccessor<readonly K[] | null | undefined>,
   nodes?: MaybeAccessor<readonly (Element | null | undefined)[] | null | undefined>,

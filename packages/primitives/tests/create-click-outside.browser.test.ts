@@ -1,11 +1,11 @@
 import { createSignal } from "solid-js";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, expectTypeOf, test, vi } from "vite-plus/test";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf } from "../../../scripts/formal/tla-value.ts";
 import { createClickOutside } from "#/src/index.ts";
 import { flush, mount, mountOn, record, unmount } from "#/tests/support/browser-harness.ts";
-import { box, pointer, press } from "#/tests/support/dom.ts";
+import { box, button, pointer, press } from "#/tests/support/dom.ts";
 import { modelGraph, pathBetween, varsOf } from "#/tests/support/model-graph.ts";
 
 function region(label: string) {
@@ -83,6 +83,37 @@ test("a press whose target a handler on its path removed from the page is never 
   pointer("pointerdown", removedOnUp);
   pointer("pointerup", removedOnUp);
   expect(calls).toEqual([]);
+});
+
+test("the handler's event follows the names listed, any event the document hears can be listed, and a name that is none is refused", () => {
+  mount(() => {
+    createClickOutside((event) => expectTypeOf(event).toEqualTypeOf<PointerEvent>());
+    createClickOutside(
+      (event) => expectTypeOf(event).toEqualTypeOf<KeyboardEvent | FocusEvent>(),
+      ["keydown", "focusin"],
+    );
+    // @ts-expect-error -- no event has this name
+    createClickOutside(() => undefined, ["keydwon"]);
+  });
+});
+
+test("a listed event that does not bubble runs the handler only with capture, and one sent to the document itself never does", () => {
+  const calls: string[] = [];
+  for (const capture of [false, true]) {
+    const listed = () =>
+      createClickOutside(
+        (event) => calls.push(`${event.type}, capture ${capture}`),
+        ["focus", "visibilitychange"],
+        null,
+        true,
+        capture,
+      );
+    mountOn(listed, box("menu"));
+  }
+
+  button("elsewhere").focus();
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(calls).toEqual(["focus, capture true"]);
 });
 
 test("while the document has no body a press or a listed event is never outside, and it counts again once the body is back", () => {

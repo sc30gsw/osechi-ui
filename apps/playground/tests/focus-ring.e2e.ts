@@ -1,6 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { accordionValues } from "#/src/sections/accordion-setups.ts";
+import { accordionSection, accordionValues } from "#/src/sections/accordion-setups.ts";
 import { tabsLooksValues } from "#/src/sections/tabs-looks-setups.ts";
 import { unstyledButtonSectionId } from "#/src/sections/unstyled-button-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
@@ -14,7 +14,7 @@ const rings = [
   { component: "CloseButton", part: "root", section: "close-button", offset: "2px" },
   { component: "Input", part: "input", section: "input", offset: "0px" },
   {
-    component: "Accordion",
+    component: accordionSection,
     part: "control",
     section: accordionValues.href.slice(1),
     offset: "-2px",

@@ -28,6 +28,10 @@ export function GroupSection() {
         <Box px="xl">First, a label wider than half</Box>
         <Box px="xl">Second, a label wider than half</Box>
       </Group>
+      <Group role="group" aria-label='Children that grow with gap="8"' grow gap="8" w={360} mt="md">
+        <Box px="xl">First, a label wider than half</Box>
+        <Box px="xl">Second, a label wider than half</Box>
+      </Group>
       <Group role="group" aria-label="Justify from the prop" justify="center" w={360} mt="md">
         <Button>From the prop</Button>
       </Group>

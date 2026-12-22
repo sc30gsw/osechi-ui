@@ -47,6 +47,35 @@ describe("a Group in the Group section", () => {
     expect(grown).toMatchObject({ widths: [180, 180], rows: 1 });
   });
 
+  test('takes gap="8" as 8 pixels and keeps the shares of children that grow', async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, groupSectionId, component);
+    const page = playwrightPage(hydrated);
+
+    await caption(
+      browser,
+      component,
+      "Before: grow and gap={0}. The two children take 180 px each and touch.",
+    );
+    expect(await childrenOf(page, "Padded children that grow")).toMatchObject({
+      widths: [180, 180],
+      rows: 1,
+    });
+
+    await caption(
+      browser,
+      component,
+      'After: the same Group with gap="8", a string. The two children take 176 px each, 8 px apart, and still share one row.',
+    );
+    expect(await childrenOf(page, 'Children that grow with gap="8"')).toMatchObject({
+      widths: [176, 176],
+      rows: 1,
+      after: 0,
+    });
+  });
+
   test("follows --group-justify given through vars", async ({ browser, hydrated }) => {
     await focusOn(browser, groupSectionId, component);
     const page = playwrightPage(hydrated);

@@ -119,6 +119,7 @@ describe("error", () => {
     });
 
     await expect(trimmed.validate()).resolves.toBe("Required");
+    expect(trimmed.error).toBe("Required");
 
     const reset = mountField({
       initialValue: "",
@@ -128,7 +129,26 @@ describe("error", () => {
       },
     });
 
-    await expect(reset.validate()).resolves.toBe("Required");
+    await expect(reset.validate()).resolves.toBeNull();
+    expect(reset.error).toBeNull();
+  });
+
+  test("aborts the validation that a rule starts for its own field, on disposal", () => {
+    const signals: AbortSignal[] = [];
+    const field = mountField({
+      initialValue: " x",
+      validateOnChange: true,
+      validate: (value: string, signal: AbortSignal) => {
+        signals.push(signal);
+        if (value !== value.trim()) field.setValue(value.trim());
+        return new Promise<null>(() => {});
+      },
+    });
+
+    void field.validate();
+    unmount();
+
+    expect(signals.map((signal) => signal.aborted)).toStrictEqual([true, true]);
   });
 
   test("gives a rejected validation to resolveValidationError", async () => {

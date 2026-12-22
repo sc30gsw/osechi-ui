@@ -78,18 +78,21 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
   );
   const state = staged.read;
   const runs = createRuns(staged, (shown, next) => validatingIn(shown) === validatingIn(next));
-  const run: { newest?: Promise<FormError | null> } = {};
+  const run: { newest?: Promise<FormError | null>; asked: number } = { asked: 0 };
+
+  const forget = () => {
+    run.newest = undefined;
+    run.asked += 1;
+  };
 
   const stop = () => {
     runs.stop();
-    run.newest = undefined;
+    forget();
   };
 
   const owner = getOwner();
   if (owner !== null) {
-    onCleanup(() => {
-      run.newest = undefined;
-    });
+    onCleanup(forget);
   }
 
   const setError = (error: RuleResult) => {
@@ -99,6 +102,8 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
   const validate = (): Promise<FormError | null> => {
     if (runs.disposed()) return Promise.resolve(state().error);
     const rule = options.validate ?? (() => null);
+    run.asked += 1;
+    const asked = run.asked;
     const settled = Promise.resolve(
       runs.run<RuleResult, FormError | null | Promise<FormError | null>>(
         undefined,
@@ -115,7 +120,7 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
         () => run.newest ?? state().error,
       ),
     );
-    run.newest = settled;
+    if (run.asked === asked) run.newest = settled;
     return settled;
   };
 

@@ -127,14 +127,14 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  *
  * `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` move a validation in
  * flight, or one waiting on `validateDebounce`, with its rows: each error lands on the row it
- * judged. A replaced row is the same row, so its validation still lands on it, and a row inserted
- * after `validate()` started keeps its errors. Removing a row cancels its waiting validation and
- * supersedes its `validateField`. The errors `validate()` resolves with and `onSubmit` hands
- * `handleFailure` keep the paths they were judged at. `setValues` and `setFieldValue` move nothing.
+ * judged, and a removed row gets none. A removed row's waiting validation is cancelled, and its
+ * `validateField` resolves with `superseded: true`. A replaced row is the same row, so its
+ * validation still lands on it, and a row inserted after `validate()` started keeps its errors. The
+ * errors `validate()` resolves with and `onSubmit` hands `handleFailure` keep the paths they were
+ * judged at. `setValues` and `setFieldValue` move nothing.
  *
- * A validation that a newer one of the same scope (the form, or one path), a reset or the removal
- * of its row supersedes writes nothing and resolves with `superseded: true`. `onSubmit` then calls
- * neither handler.
+ * A validation that a newer one of the same scope (the form, or one path) or a reset supersedes
+ * writes nothing and resolves with `superseded: true`. `onSubmit` then calls neither handler.
  * `onSubmit` hands `handleSubmit` the transformed values it validated. When validation is
  * asynchronous, it prevents the event's default at once. On success it then resumes the submit
  * with the form's `requestSubmit` and the submit button that was pressed, so the browser checks

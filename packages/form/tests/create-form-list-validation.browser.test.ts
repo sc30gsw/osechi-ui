@@ -313,6 +313,71 @@ test(
 );
 
 test(
+  "a rule that rewrites its own field and then changes the list puts no error on a row it did not judge",
+  { tags: ["rule:form-list-result-follows-row"] },
+  async () => {
+    const form = mount(() =>
+      createForm({
+        initialValues: { items: [{ id: " a " }, { id: "b" }] },
+        validateInputOnChange: true,
+        validate: {
+          items: {
+            id: async (id: unknown) => {
+              const text = String(id);
+              if (text !== text.trim()) {
+                form.setFieldValue("items.0.id", text.trim());
+                form.insertListItem("items", { id: "new" }, 0);
+                return "untrimmed";
+              }
+              return null;
+            },
+          },
+        },
+      }),
+    );
+
+    void form.validateField("items.0.id");
+    await settleMicrotasks();
+    flush();
+
+    expect({ ...form.errors }).toStrictEqual({});
+    expect(form.validating).toBe(false);
+  },
+);
+
+test(
+  "a validation that throws while it starts leaves nothing validating after a list change",
+  { tags: ["rule:form-list-result-follows-row"] },
+  async () => {
+    const gates: (() => void)[] = [];
+    const form = mount(() =>
+      createForm({
+        initialValues: { items: [{ id: "a" }] },
+        validate: () => {
+          if (gates.length > 0) throw new Error("broken");
+          return new Promise<{ "items.0.id": string }>((resolve) =>
+            gates.push(() => resolve({ "items.0.id": "bad" })),
+          );
+        },
+        resolveValidationError: (error) => {
+          throw error;
+        },
+      }),
+    );
+
+    void form.validateField("items.0.id");
+    expect(() => form.validateField("items.0.id")).toThrow("broken");
+    form.insertListItem("items", { id: "new" }, 0);
+    for (const open of gates) open();
+    await settleMicrotasks();
+    flush();
+
+    expect(form.validating).toBe(false);
+    expect(form.isValidating("items.1.id")).toBe(false);
+  },
+);
+
+test(
   "isValidating follows a row that moves while its validation runs",
   { tags: ["rule:form-list-result-follows-row"] },
   async () => {

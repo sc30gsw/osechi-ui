@@ -17,7 +17,6 @@ type Run = {
   path: Scope;
   follow: Follow;
   inserted: readonly string[];
-  removed: boolean;
 };
 
 type Runs = {
@@ -51,6 +50,13 @@ export function createRuns(
     return step.current;
   };
 
+  const publish = () => {
+    const { timing } = cell.read();
+    if (!lifetime.disposed && !seesSame(cell.published().timing, timing)) {
+      cell.write({ timing: { ...timing } });
+    }
+  };
+
   const stop = () => {
     for (const { controller } of running.values()) controller.abort();
     running.clear();
@@ -68,7 +74,6 @@ export function createRuns(
       };
       const path = run.path === undefined ? undefined : follow(run.path);
       if (run.path !== undefined && path === undefined) {
-        run.removed = true;
         dropped.push(run.controller);
         continue;
       }
@@ -98,23 +103,30 @@ export function createRuns(
       path: scope,
       follow: unmoved,
       inserted: [],
-      removed: false,
     };
     running.set(scope, added);
-    const outcome = start(added.controller.signal);
-    if (!added.removed) {
-      running.set(added.path, added);
-      advance({ kind: "start", path: added.path }, !isThenable(outcome));
+    advance({ kind: "start", path: scope }, true);
+    const ticket = cell.read().timing.issued;
+    const dropTicket = () => {
+      advance({ kind: "settle", path: added.path, ticket });
+    };
+    let outcome: ReturnType<typeof start>;
+    let returned = false;
+    try {
+      outcome = start(added.controller.signal);
+      returned = true;
+    } finally {
+      if (!returned) dropTicket();
     }
-    const ticket = added.removed ? -1 : cell.read().timing.issued;
     const settle = (result: Parameters<typeof current>[0]) => {
       if (!advance({ kind: "settle", path: added.path, ticket })) return superseded();
       running.delete(added.path);
       return current(result, added.follow, added.inserted);
     };
     if (!isThenable(outcome)) return settle(outcome);
+    publish();
     return Promise.resolve(outcome).then(settle, (error: unknown) => {
-      advance({ kind: "settle", path: added.path, ticket });
+      dropTicket();
       throw error;
     });
   };

@@ -2,28 +2,7 @@ import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 const where = "the direction view";
 
-export const title = "The direction a DirectionProvider holds and the dir of <html>";
-
-const pages: Readonly<Record<string, string>> = {
-  none: "has no dir",
-  ltr: "says ltr",
-  rtl: "says rtl",
-  auto: "says auto",
-};
-
-const steps: Readonly<Record<string, string>> = {
-  mount: "the provider mounts",
-  write_none: "the page removes dir",
-  write_ltr: "the page writes ltr",
-  write_rtl: "the page writes rtl",
-  write_auto: "the page writes auto",
-  look: "the provider hears of the change",
-  set_ltr: "your code sets ltr",
-  set_rtl: "your code sets rtl",
-  toggle: "your code toggles the direction",
-  detectOn: "detectDirection is turned on",
-  detectOff: "detectDirection is turned off",
-};
+export const title = "The direction a DirectionProvider holds, on a page with no dir at the start";
 
 type Vars = {
   page: TlaValue;
@@ -33,19 +12,39 @@ type Vars = {
   waiting: TlaValue;
 };
 
-export function state({ page, held, detects, mounted, waiting }: Vars): Record<string, string> {
-  const said = pages[stringIn(page, where)];
-  if (said === undefined) throw new Error(`${where} knows no such page.`);
-  const following = detects === true ? "follows <html>" : "does not follow <html>";
-  return {
-    "The page": `<html> ${said}`,
-    "The provider": mounted === true ? `holds ${stringIn(held, where)}` : "is not on the page yet",
-    Detection: waiting === true ? "a change is still to hear" : following,
-  };
+export function state({ held, detects, mounted, waiting }: Vars): string {
+  if (mounted !== true) return "The provider is not on the page yet";
+  const holds = `It holds ${stringIn(held, where)}`;
+  if (detects !== true) return `${holds} and does not listen`;
+  return waiting === true ? `${holds}, with a change still to hear` : `${holds} and listens`;
 }
 
-export function step(action: string): string {
+const alreadySaid = ", which the page already says";
+
+const steps: Readonly<Record<string, (page: string, held: string) => string>> = {
+  mount: (page) =>
+    page === "rtl"
+      ? "it goes on the page and reads rtl"
+      : "it goes on the page and reads ltr or none",
+  write_none: () => "the page changes dir",
+  write_ltr: () => "the page changes dir",
+  write_rtl: () => "the page changes dir",
+  write_auto: () => "the page changes dir",
+  look: (page, held) =>
+    page === held ? `it hears ${held}` : "it hears a value that is no direction",
+  set_ltr: (_, held) => `your code asks for ${held}`,
+  set_rtl: (_, held) => `your code asks for ${held}`,
+  toggle: (_, held) => `your code asks for ${held}`,
+  detectOn: () => "detectDirection is turned on",
+  detectOff: () => "detectDirection is turned off",
+};
+
+const controls = ["set_ltr", "set_rtl", "toggle"];
+
+export function step(action: string, _: Vars, to: Vars): string {
   const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the direction model.`);
-  return told;
+  const said = told(stringIn(to.page, where), stringIn(to.held, where));
+  const heardAlready = to.detects === true && to.waiting !== true;
+  return controls.includes(action) && heardAlready ? `${said}${alreadySaid}` : said;
 }

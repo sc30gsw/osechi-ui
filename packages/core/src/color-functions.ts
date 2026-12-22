@@ -154,11 +154,11 @@ function ownSlashOf(colour: string): number {
 }
 
 /**
- * The colour with the given opacity from 0 to 1. A `var()` colour mixes with transparent, an `oklch()` colour gets its alpha written in place of its own, and an opacity outside 0 to 1 or a colour that is no string gives opaque black.
+ * The colour with the given opacity from 0 to 1. A `var()` colour mixes with transparent, an `oklch()` colour gets its alpha written in place of its own, and an opacity that is no number from 0 to 1 or a colour that is no string gives opaque black.
  * @public
  */
 export function rgba(color: string, opacity: number): string {
-  if (typeof color !== "string" || opacity > 1 || opacity < 0) return "rgba(0, 0, 0, 1)";
+  if (typeof color !== "string" || !(opacity >= 0 && opacity <= 1)) return "rgba(0, 0, 0, 1)";
   const written = color.trim();
   if (varFunction.test(written)) {
     return `color-mix(in srgb, ${written}, transparent ${(1 - opacity) * 100}%)`;
@@ -175,32 +175,36 @@ export function rgba(color: string, opacity: number): string {
 /** @public */
 export const alpha = rgba;
 
-/**
- * Mixes the colour with black by `amount` from 0 to 1. A `var()` colour is mixed by the browser. Any other colour keeps its alpha, and one that `toRgba` cannot read counts as opaque black.
- * @public
- */
-export function darken(color: string, amount: number): string {
+const mixes = {
+  black: (channel: number, amount: number) => channel * (1 - amount),
+  white: (channel: number, amount: number) => channel + (255 - channel) * amount,
+} as const;
+
+function mixedWith(toward: keyof typeof mixes, color: string, given: number): string {
+  const amount = Number.isFinite(given) ? given : 0;
   const written = color.trim();
   if (varFunction.test(written)) {
-    return `color-mix(in srgb, ${written}, black ${amount * 100}%)`;
+    return `color-mix(in srgb, ${written}, ${toward} ${between(amount, 0, 1) * 100}%)`;
   }
   const { r, g, b, a } = toRgba(written);
-  const dark = (channel: number) => Math.round(channel * (1 - amount));
-  return `rgba(${dark(r)}, ${dark(g)}, ${dark(b)}, ${a})`;
+  const mixed = (channel: number) => between(Math.round(mixes[toward](channel, amount)), 0, 255);
+  return `rgba(${mixed(r)}, ${mixed(g)}, ${mixed(b)}, ${a})`;
 }
 
 /**
- * Mixes the colour with white by `amount` from 0 to 1. A `var()` colour is mixed by the browser. Any other colour keeps its alpha, and one that `toRgba` cannot read counts as opaque black.
+ * Mixes the colour with black by `amount` from 0 to 1. A `var()` colour is mixed by the browser. An amount that is no finite number counts as 0, and no channel or percentage leaves its range. Any other colour keeps its alpha, and one that `toRgba` cannot read counts as opaque black.
+ * @public
+ */
+export function darken(color: string, amount: number): string {
+  return mixedWith("black", color, amount);
+}
+
+/**
+ * Mixes the colour with white by `amount` from 0 to 1. A `var()` colour is mixed by the browser. An amount that is no finite number counts as 0, and no channel or percentage leaves its range. Any other colour keeps its alpha, and one that `toRgba` cannot read counts as opaque black.
  * @public
  */
 export function lighten(color: string, amount: number): string {
-  const written = color.trim();
-  if (varFunction.test(written)) {
-    return `color-mix(in srgb, ${written}, white ${amount * 100}%)`;
-  }
-  const { r, g, b, a } = toRgba(written);
-  const light = (channel: number) => Math.round(channel + (255 - channel) * amount);
-  return `rgba(${light(r)}, ${light(g)}, ${light(b)}, ${a})`;
+  return mixedWith("white", color, amount);
 }
 
 function linear(channel: number): number {

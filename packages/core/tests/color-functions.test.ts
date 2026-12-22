@@ -429,3 +429,18 @@ test(
     });
   },
 );
+
+test(
+  "rgba, darken and lighten given an amount that is no number or is out of range write a colour a browser reads",
+  { tags: ["rule:colour-functions-reference"] },
+  () => {
+    expect(rgba("#ffffff", Number.NaN)).toBe("rgba(0, 0, 0, 1)");
+    expect(rgba("var(--x)", Number.NaN)).toBe("rgba(0, 0, 0, 1)");
+    expect(darken("#ffffff", Number.NaN)).toBe("rgba(255, 255, 255, 1)");
+    expect(darken("#ffffff", 2)).toBe("rgba(0, 0, 0, 1)");
+    expect(darken("#404040", -1)).toBe("rgba(128, 128, 128, 1)");
+    expect(lighten("#000000", 2)).toBe("rgba(255, 255, 255, 1)");
+    expect(darken("var(--x)", 2)).toBe("color-mix(in srgb, var(--x), black 100%)");
+    expect(lighten("var(--x)", Number.NaN)).toBe("color-mix(in srgb, var(--x), white 0%)");
+  },
+);

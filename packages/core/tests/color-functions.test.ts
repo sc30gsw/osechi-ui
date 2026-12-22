@@ -260,7 +260,7 @@ test(
 );
 
 test(
-  "getGradient lays the given gradient over the theme's default over the library's, with a palette at its shade 6",
+  "getGradient lays the given gradient over the theme's default over the library's, with its colours as getThemeColor gives them",
   { tags: ["rule:theme-colour-keys"] },
   () => {
     expect(getGradient(undefined, {})).toBe("linear-gradient(45deg, #228be6 0%, #15aabf 100%)");
@@ -276,6 +276,10 @@ test(
         { colors: { brand }, defaultGradient: { from: "brand", deg: 90 } },
       ),
     ).toBe("linear-gradient(90deg, var(--osechi-color-brand-6) 0%, #000 100%)");
+    const theme = { primaryShade: 4 } as const;
+    expect(getGradient({ from: "blue", to: "dimmed" }, theme)).toBe(
+      "linear-gradient(45deg, var(--osechi-color-blue-4) 0%, var(--osechi-color-muted) 100%)",
+    );
   },
 );
 

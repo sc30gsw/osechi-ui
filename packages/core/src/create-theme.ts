@@ -1,7 +1,6 @@
 import {
   blackAndWhite,
   colorClass,
-  gradientOf,
   isPalette,
   luminanceThresholdProperty,
   type Palette,
@@ -23,6 +22,7 @@ import {
   getContrastColor,
   getPrimaryShade,
   getVirtualColorContrast,
+  gradientOf,
   givenBlackOrWhite,
   givenLuminanceThreshold,
 } from "#/src/color-functions.ts";
@@ -338,11 +338,16 @@ function paletteClassRulesOf(
     });
 }
 
-function gradientDeclarationsOf(
-  defaultGradient: unknown,
-  isPaletteName: (name: string) => boolean,
-): string[] {
-  return Object.entries(gradientOf(defaultGradient, isPaletteName))
+const gradientKeys = [
+  "defaultGradient",
+  "primaryColor",
+  "primaryShade",
+  "colors",
+] as const satisfies readonly (keyof OsechiTheme)[];
+
+function gradientDeclarationsOf(theme: OsechiTheme, merged: OsechiTheme): string[] {
+  if (!gradientKeys.some((key) => isGiven(theme[key]))) return [];
+  return Object.entries(gradientOf(merged.defaultGradient, merged))
     .filter(([, value]) => isWritableValue(value))
     .map(([property, value]) => `${property}:${value};`);
 }
@@ -388,7 +393,6 @@ export function themeStyleSheet(
         ...scaleDeclarationsOf(theme),
         ...fontDeclarationsOf(theme),
         ...defaultRadiusDeclarationsOf(theme.defaultRadius),
-        ...gradientDeclarationsOf(theme.defaultGradient, isPaletteName),
         ...luminanceThresholdDeclarationsOf(theme),
       ],
     ],
@@ -403,6 +407,7 @@ export function themeStyleSheet(
         ),
         ...blackAndWhiteDeclarationsOf(theme),
         ...paletteTokenDeclarationsOf(redeclared, merged),
+        ...gradientDeclarationsOf(theme, merged),
       ],
     ],
     [

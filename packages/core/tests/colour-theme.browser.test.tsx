@@ -482,6 +482,78 @@ test(
 );
 
 test(
+  "a palette as a gradient's stop, given or the theme's default, paints the shade the theme's primaryShade gives it in the nearest scheme",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const palettes = { from: "red", to: "blue", deg: 90 };
+    for (const [scheme, shade] of [
+      ["light", 4],
+      ["dark", 8],
+    ] as const) {
+      const primaryShade = { light: 4, dark: 8 };
+      const shaded = { from: `red.${shade}`, to: `blue.${shade}`, deg: 90 };
+      const image = (theme: object, gradient?: object) =>
+        painted(
+          { theme, scheme, props: { variant: "gradient", ...(gradient && { gradient }) } },
+          "background-image",
+        );
+      const expected = image({}, shaded);
+      expect(image({ primaryShade }, palettes), `given, ${scheme}`).toBe(expected);
+      expect(
+        image({ primaryShade, defaultGradient: palettes }),
+        `the theme's default, ${scheme}`,
+      ).toBe(expected);
+    }
+  },
+);
+
+test(
+  "a gradient's stop may be dimmed or bright, which paint as the style props paint them",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    for (const [scheme, bright] of [
+      ["light", testColours.olive],
+      ["dark", testColours.salmon],
+    ] as const) {
+      const theme = { black: testColours.olive, white: testColours.salmon };
+      const gradient = { from: "bright", to: "dimmed", deg: 90 };
+      const muted = painted({ theme, scheme, probe: "var(--osechi-color-muted)" }, "color");
+      expect(
+        painted({ theme, scheme, props: { variant: "gradient", gradient } }, "background-image"),
+        scheme,
+      ).toBe(`linear-gradient(90deg, ${bright}, ${muted})`);
+    }
+  },
+);
+
+test(
+  "an outer theme's defaultGradient follows the palettes, the primaryColor and the primaryShade an inner theme gives",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const outer = { defaultGradient: { from: "red", to: "primary", deg: 90 } };
+    for (const inner of [
+      { primaryShade: 3 },
+      { primaryColor: "lime" },
+      { colors: { red: brand } },
+    ] as const) {
+      expect(
+        paintedInside({ outer, inner, props: { variant: "gradient" } }, "background-image"),
+        JSON.stringify(inner),
+      ).toBe(
+        paintedInside(
+          {
+            outer: {},
+            inner,
+            props: { variant: "gradient", gradient: outer.defaultGradient },
+          },
+          "background-image",
+        ),
+      );
+    }
+  },
+);
+
+test(
   "a theme palette's text is the theme's black under the same theme's primaryShade too",
   { tags: ["rule:theme-colour-keys"] },
   () => {

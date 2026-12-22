@@ -4,7 +4,7 @@ import {
   contrastLuminance,
   contrastShade,
   defaultGradient,
-  gradientStopsOf,
+  gradientProperties,
   isPrimaryShade,
   isTextColour,
   luminanceWeights,
@@ -19,6 +19,7 @@ import {
   shadePairOf,
   textColours,
 } from "#/src/color-table.ts";
+import { isRecord } from "#/src/box-mod.ts";
 import { contrastingText } from "#/src/color-rules.ts";
 import type { OsechiColorScheme } from "#/src/color-schemes.ts";
 import type { OsechiGradient } from "#/src/colors.ts";
@@ -509,16 +510,46 @@ export function getPrimaryContrastColor(
   return getContrastColor({ color: undefined, theme, colorScheme });
 }
 
+function stopOf(given: unknown, theme: OsechiTheme): string | undefined {
+  return typeof given === "string" &&
+    (isTextColour(given) || parseColor(given, isPaletteOf(theme)) !== undefined)
+    ? getThemeColor(given, theme)
+    : undefined;
+}
+
+const gradientStops = ["from", "to", "deg"] as const;
+
+type GradientStops = { readonly [Stop in (typeof gradientStops)[number]]?: string };
+
+function gradientStopsOf(given: unknown, theme: OsechiTheme): GradientStops {
+  if (!isRecord(given)) return {};
+  const stops = {
+    from: stopOf(given.from, theme),
+    to: stopOf(given.to, theme),
+    deg: Number.isFinite(given.deg) ? `${String(given.deg)}deg` : undefined,
+  };
+  return Object.fromEntries(Object.entries(stops).filter(([, value]) => value !== undefined));
+}
+
+export function gradientOf(given: unknown, theme: OsechiTheme): Record<string, string> {
+  const stops = gradientStopsOf(given, theme);
+  return Object.fromEntries(
+    gradientStops.flatMap((stop) => {
+      const value = stops[stop];
+      return value === undefined ? [] : [[gradientProperties[stop], value]];
+    }),
+  );
+}
+
 /**
- * The gradient the `gradient` variant paints for the given gradient: its colours and angle over the theme's `defaultGradient` over the library's, from `#228be6` to `#15aabf` at 45 degrees, with its stops at 0% and 100%. A colour that is not one `color` takes falls back as one not given does.
+ * The gradient the `gradient` variant paints for the given gradient: its colours and angle over the theme's `defaultGradient` over the library's, from `#228be6` to `#15aabf` at 45 degrees, with its stops at 0% and 100%. Its colours are written as `getThemeColor` gives them, and one that names no colour falls back as one not given does.
  * @public
  */
 export function getGradient(gradient: OsechiGradient | undefined, theme: OsechiTheme): string {
-  const isPaletteName = isPaletteOf(theme);
   const { from, to, deg } = {
     ...defaultGradient,
-    ...gradientStopsOf(theme.defaultGradient, isPaletteName),
-    ...gradientStopsOf(gradient, isPaletteName),
+    ...gradientStopsOf(theme.defaultGradient, theme),
+    ...gradientStopsOf(gradient, theme),
   };
   return `linear-gradient(${deg}, ${from} 0%, ${to} 100%)`;
 }

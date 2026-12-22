@@ -31,7 +31,66 @@ function outlineOf(page: Page, text: string) {
   return cell(page, text).evaluate((element) => getComputedStyle(element).outlineStyle);
 }
 
+function endOfGrid(page: Page, text: string) {
+  return cell(page, text).evaluate((column) => {
+    const grid = column.parentElement?.parentElement;
+    const holder = grid?.parentElement;
+    if (!grid || !holder) throw new Error("the column is in no Grid.");
+    return grid.getBoundingClientRect().right - holder.getBoundingClientRect().right;
+  });
+}
+
 describe("a Grid in the grid section", () => {
+  test("given unstyled, drops the look of its columns too, so each is a block of its own row", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, gridSectionId, component);
+    const page = playwrightPage(hydrated);
+    await cell(page, "Unstyled block").scrollIntoViewIfNeeded();
+
+    await caption(
+      browser,
+      component,
+      "Before: the first outlined Grid, 360px wide, with two columns of span 6. They share one row.",
+    );
+    expect(await wraps(page, "Styled half", "Other styled half")).toBe(false);
+    expect((await boxOf(page, "Styled half")).width).toBe(180);
+
+    await caption(
+      browser,
+      component,
+      "After: the second outlined Grid, the same with unstyled. Its columns lose their look too, and each takes a whole row.",
+    );
+    expect(await wraps(page, "Unstyled block", "Other unstyled block")).toBe(true);
+    expect((await boxOf(page, "Unstyled block")).width).toBe(360);
+  });
+
+  test("as wide as its parent and given padding, ends where its parent ends and keeps its padded columns in one row", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, gridSectionId, component);
+    const page = playwrightPage(hydrated);
+    await cell(page, "Padded half").scrollIntoViewIfNeeded();
+
+    await caption(
+      browser,
+      component,
+      "Before: the first outlined Grid, with no padding. Its two columns of span 6 are 180px wide.",
+    );
+    expect((await boxOf(page, "Styled half")).width).toBe(180);
+
+    await caption(
+      browser,
+      component,
+      'After: the last outlined Grid, given w="100%" and p={20}, with p={20} on each column. It still ends where its parent ends, and its columns share one row.',
+    );
+    expect(await endOfGrid(page, "Padded half")).toBe(0);
+    expect(await wraps(page, "Padded half", "Other padded half")).toBe(false);
+    expect((await boxOf(page, "Padded half")).width).toBe(160);
+  });
+
   test("keeps 24 columns of span 1 in the one row that columns={24} gives, at a fractional width", async ({
     browser,
     hydrated,

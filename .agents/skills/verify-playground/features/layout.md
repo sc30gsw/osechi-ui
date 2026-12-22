@@ -14,6 +14,7 @@ The layout sections show `Box` and the layout components with their style props,
 - `layout-simple-grid` takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names.
 - `layout-grid` gives each column the share of its row that `span` names, after an offset and in the order given.
 - `layout-grid-row` keeps 24 columns of span 1 in one row, which a narrow screen scrolls sideways, and lets the page's `@container osechi-grid` rule reach a column only when `type="container"`.
+- `layout-grid-look` counts the padding of a Grid and of its columns in their size, and drops the look of the columns with that of an `unstyled` Grid.
 - `layout-grid-stream` holds the place of the Grid section's last column while the server still streams it, so the section is as tall before the column arrives as after, and nothing below it moves.
 
 ## How to get to it (user POV)
@@ -30,6 +31,7 @@ Preconditions:
 - **Style props.** Open the page at each width with scripts on and off. `apps/playground/tests/box.e2e.ts` drives the scripts-on cascade cases, and `apps/playground/tests/box.test.ts` keeps the scripts-off case.
 - **Each layout component.** `apps/playground/tests/layout.e2e.ts` drives the scripts-on Space, Center, Stack, Group, Flex, Container, SimpleGrid and Grid cases at each width, and `apps/playground/tests/layout.test.ts` keeps their scripts-off cases.
 - **Full Grid row and named container.** `apps/playground/tests/grid-contracts.e2e.ts` drives the row of 24 columns beside one of 25, scrolls it on a narrow screen with the wheel and the left arrow key, and reads the page's `@container osechi-grid` outline with and without `type="container"`.
+- **Unstyled and padded Grid.** `apps/playground/tests/grid-contracts.e2e.ts` drives "given unstyled, drops the look of its columns too, so each is a block of its own row" and "as wide as its parent and given padding, ends where its parent ends and keeps its padded columns in one row".
 - **Streamed column.** Open the page with scripts off, where the fallback stays, and with scripts on, once the column has arrived. `apps/playground/tests/layout.test.ts` drives "the Grid section is as tall while its last streamed column is still on its way, as the page shows it with scripts off, as once the column has arrived, so nothing below it moves".
 - **Breakpoints.** `apps/playground/tests/layout.e2e.ts` drives "past the lg breakpoint, a Space's mih or miw from md still holds over its h or w" and "a page widened from one pixel below md to md passes the Box's checks and every layout check at md".
 - **Container queries.** `apps/playground/tests/layer-order.test.ts` drives "a column a container query gives 6 of 12 takes about half its row, so the query's rule, outside every layer, outranks the column's own default".

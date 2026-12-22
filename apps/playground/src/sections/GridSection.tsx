@@ -30,6 +30,8 @@ function LateStreamedColumn() {
   return <Grid.Col span={{ base: 12, md: span() }}>Last streamed half</Grid.Col>;
 }
 
+const outlined = { outline: "1px dashed currentcolor" };
+
 const wideGridWidth = "2200.234375px";
 
 function WideGrid(props: { name: string; count: number }) {
@@ -132,6 +134,24 @@ export function GridSection() {
       <Grid type="container" mt="md">
         <Grid.Col class="in-a-container-grid">Column of a container grid</Grid.Col>
       </Grid>
+      <Box w={360} mt="md">
+        <Grid gap={0} style={outlined}>
+          <Grid.Col span={6}>Styled half</Grid.Col>
+          <Grid.Col span={6}>Other styled half</Grid.Col>
+        </Grid>
+        <Grid gap={0} mt="md" unstyled style={outlined}>
+          <Grid.Col span={6}>Unstyled block</Grid.Col>
+          <Grid.Col span={6}>Other unstyled block</Grid.Col>
+        </Grid>
+        <Grid gap={0} mt="md" w="100%" p={20} style={outlined}>
+          <Grid.Col span={6} p={20} bg="surface">
+            Padded half
+          </Grid.Col>
+          <Grid.Col span={6} p={20} bg="surface">
+            Other padded half
+          </Grid.Col>
+        </Grid>
+      </Box>
       <Box
         mt="md"
         h={90}

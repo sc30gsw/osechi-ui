@@ -9,7 +9,13 @@ import type {
   Reference,
   Rendered,
 } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import {
+  expectStyleProps,
+  layoutStatuses,
+  settled,
+  sharedSuite,
+  stylePropCases,
+} from "#/spec/shared.ts";
 
 const reference = {
   props: [
@@ -95,20 +101,6 @@ const sharedStatuses = {
   "mod over the component's data attributes": undefined,
 };
 
-const stylePropCases = [
-  ["m", 1, "margin-top", "1px"],
-  ["p", 2, "padding-top", "2px"],
-  ["c", salmon, "color", salmon],
-  ["bg", olive, "background-color", olive],
-  ["opacity", 0.5, "opacity", "0.5"],
-  ["ff", "Georgia, serif", "font-family", "Georgia, serif"],
-  ["fz", 20, "font-size", "20px"],
-  ["h", 50, "height", "50px"],
-  ["bd", `3px solid ${salmon}`, "border-top-width", "3px"],
-  ["pos", "relative", "position", "relative"],
-  ["display", "grid", "display", "grid"],
-] as const;
-
 const onClick = vi.fn();
 const onKeyDown = vi.fn();
 const transitions: string[] = [];
@@ -133,11 +125,6 @@ function themed(built: Fixture, components: Props): Fixture {
 
 function hidden(element: HTMLElement): boolean {
   return getComputedStyle(element).display === "none";
-}
-
-function look(element: HTMLElement, property: string): string {
-  for (const animation of element.getAnimations()) animation.finish();
-  return computed(element, property);
 }
 
 function thrownBy({ update }: Rendered, component: unknown, props: Props): string {
@@ -225,7 +212,7 @@ function memberContracts({
       ),
       assert: ({ all }) => {
         expect(
-          all(address).map((each) => look(each, "outline-color")),
+          all(address).map((each) => settled(each, "outline-color")),
           "object, function, list, list of functions",
         ).toEqual([salmon, salmon, salmon, salmon]);
       },
@@ -257,13 +244,17 @@ function memberContracts({
     },
     {
       id: `Accordion.${part}.style-props`,
-      says: `a style prop of each group (margin, padding, colour, font, size, border, position) sets its property on the element of ${name}, display included`,
+      says: `each style prop sets its properties on the element of ${name}`,
       about,
       fixture: rows({}, ...of(...stylePropCases.map(([prop, value]) => ({ [prop]: value })))),
       assert: ({ all }) => {
         const found = all(address);
-        for (const [index, [prop, , property, expected]] of stylePropCases.entries()) {
-          expect(look(found[index], property), prop).toBe(expected);
+        expect(found.length, "one item for each").toBe(stylePropCases.length);
+        for (const [index, [prop, , properties, expected]] of stylePropCases.entries()) {
+          expect(
+            properties.map((property) => settled(found[index], property)),
+            prop,
+          ).toEqual(properties.map(() => expected));
         }
       },
       status: "holds",
@@ -314,7 +305,7 @@ function memberContracts({
         for (const each of ["root", ...inner]) {
           expect(at({ of: name, part: each }).classList.contains(`own-${each}`), each).toBe(true);
         }
-        expect(look(found, "outline-color"), "its own style").toBe(salmon);
+        expect(settled(found, "outline-color"), "its own style").toBe(salmon);
         expect(computed(found, "--spec-own"), "vars").toBe("own");
         expect(found.getAttribute("data-own"), "attributes").toBe("own");
       },
@@ -1303,16 +1294,10 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
     })),
     {
       id: "Accordion.style-props.root",
-      says: "a style prop of each group (margin, padding, colour, font, size, border, position) sets its property on the root, display included",
+      says: "each style prop sets its properties on the root, which take back their values when the prop is taken away",
       about: "every part",
       fixture: accordion(),
-      assert: ({ root, update }) => {
-        for (const [prop, value, property, expected] of stylePropCases) {
-          update({ [prop]: value });
-          expect(computed(root, property), prop).toBe(expected);
-          update({ [prop]: undefined });
-        }
-      },
+      assert: (rendered) => expectStyleProps(rendered),
       status: "holds",
     },
     {
@@ -1395,11 +1380,11 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       fixture: rows({ variant: "separated", unstyled: true }, { control: { icon: "i" } }, {}),
       assert: ({ at, all }) => {
         const content = { of: "AccordionPanel", part: "content" } as const;
-        expect(look(all(item)[1], "margin-top"), "the space between two items").toBe("0px");
-        expect(look(at(control), "display"), "a control").toBe("inline-block");
-        expect(look(at(chevron), "transition-duration"), "a chevron").toBe("0s");
-        expect(look(at(panel), "transition-duration"), "a panel").toBe("0s");
-        expect(look(at(content), "padding-bottom"), "a panel's content").toBe("0px");
+        expect(settled(all(item)[1], "margin-top"), "the space between two items").toBe("0px");
+        expect(settled(at(control), "display"), "a control").toBe("inline-block");
+        expect(settled(at(chevron), "transition-duration"), "a chevron").toBe("0s");
+        expect(settled(at(panel), "transition-duration"), "a panel").toBe("0s");
+        expect(settled(at(content), "padding-bottom"), "a panel's content").toBe("0px");
       },
       status: "holds",
     },

@@ -271,3 +271,22 @@ export const AsAButton: Story = {
     await expect(button).toHaveAccessibleDescription("Where you live");
   },
 };
+
+export const RenderRootAsAButton: Story = {
+  render: () => (
+    <InputBase
+      label="City"
+      description="Where you live"
+      renderRoot={(control) => (
+        <button {...control} type="button">
+          Pick a city
+        </button>
+      )}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "City" });
+    await expect(button).toHaveTextContent("Pick a city");
+    await expect(button).toHaveAccessibleDescription("Where you live");
+  },
+};

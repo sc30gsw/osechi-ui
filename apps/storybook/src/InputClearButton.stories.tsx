@@ -109,3 +109,12 @@ export const AsALink: Story = {
     await expect(canvas.getByRole("link", { name: "Clear" })).toHaveAttribute("href", "#clear");
   },
 };
+
+export const RenderRootAsALink: Story = {
+  render: () => (
+    <InputClearButton aria-label="Clear" renderRoot={(root) => <a {...root} href="#clear" />} />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Clear" })).toHaveAttribute("href", "#clear");
+  },
+};

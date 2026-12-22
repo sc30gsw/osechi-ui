@@ -947,18 +947,16 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Loader.statics.default-loaders",
-      says: "Loader.defaultLoaders holds the built-in loaders by type, and one given back under another type is drawn there",
+      says: "Loader.defaultLoaders holds the built-in loaders by type",
       about: "prop loaders",
       fixture: fixture("Loader", {}),
-      assert: ({ root, update, exports }) => {
+      assert: ({ exports }) => {
         const defaults: unknown = Reflect.get(Object(exports["Loader"]), "defaultLoaders");
         expect(Object.keys(Object(defaults)).sort(), "defaultLoaders").toEqual([
           "bars",
           "dots",
           "oval",
         ]);
-        update({ type: "oval", loaders: { oval: Reflect.get(Object(defaults), "bars") } });
-        expect(shapeOf(root), "bars under oval").toBe("bars");
       },
       status: "holds",
     },

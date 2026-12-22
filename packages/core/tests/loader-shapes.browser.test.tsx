@@ -150,6 +150,14 @@ test.each(types)(
   },
 );
 
+test("a default loader given back under another built-in type is drawn there", () => {
+  const root = mounted(() => (
+    <Loader type="oval" loaders={{ oval: Loader.defaultLoaders.bars }} size="50%" />
+  ));
+  expect(root.querySelectorAll("rect"), "the bars").toHaveLength(3);
+  expect(root.getBoundingClientRect().width, "the root's width").toBe(300);
+});
+
 test("a new built-in type keeps the root, so the status region stays the same element", () => {
   const [type, setType] = createSignal<(typeof types)[number]>("oval");
   const root = mounted(() => <Loader type={type()} />);

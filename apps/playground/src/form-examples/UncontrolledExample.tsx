@@ -1,0 +1,42 @@
+import { Button, Group, Stack, TextInput } from "@osechi/core";
+import { createForm, type FormMode } from "@osechi/form";
+import { createSignal, Show } from "solid-js";
+import { Checkbox } from "#/src/form-examples/Checkbox.tsx";
+import { Readout } from "#/src/form-examples/Readout.tsx";
+
+function ModeForm(props: { mode: FormMode }) {
+  const [read, setRead] = createSignal<unknown>("nothing");
+  const form = createForm({
+    get mode() {
+      return props.mode;
+    },
+    initialValues: { member: false, name: "", card: "" },
+  });
+
+  return (
+    <form aria-label={`${props.mode} form`} onSubmit={form.onSubmit(setRead)}>
+      <Stack gap="sm">
+        <TextInput label="Visitor" {...form.getInputProps("name")} />
+        <Checkbox label="Member" input={form.getInputProps("member", { type: "checkbox" })} />
+        <Show when={form.values.member}>
+          <TextInput label="Member card" {...form.getInputProps("card")} />
+        </Show>
+        <Group>
+          <Button onClick={() => setRead(form.getValues().name)}>Read the visitor</Button>
+          <Button onClick={() => form.setFieldValue("name", "Ren")}>Write Ren</Button>
+        </Group>
+        <Readout label="Live visitor" value={form.values.name} />
+        <Readout label="Read visitor" value={read()} />
+      </Stack>
+    </form>
+  );
+}
+
+export function UncontrolledExample() {
+  return (
+    <Stack>
+      <ModeForm mode="controlled" />
+      <ModeForm mode="uncontrolled" />
+    </Stack>
+  );
+}

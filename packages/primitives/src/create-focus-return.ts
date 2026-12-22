@@ -1,4 +1,4 @@
-import { type Accessor, createEffect, untrack } from "solid-js";
+import { type Accessor, createEffect, createMemo, untrack } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import { containsComposed, deepActiveElement } from "#/src/internal-active.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
@@ -53,7 +53,7 @@ function focusAtClose(
  * ```
  */
 export function createFocusReturn(options: FocusReturnOptions): () => void {
-  const state: { remembered: Element | null; opened?: boolean } = { remembered: null };
+  const state: { remembered: Element | null } = { remembered: null };
   const returnFocus = createBrowserCommand(
     () => {
       const target = state.remembered;
@@ -62,14 +62,8 @@ export function createFocusReturn(options: FocusReturnOptions): () => void {
     () => undefined,
   );
   createEffect(
-    () => {
-      const opened = access(options.opened);
-      state.opened ??= opened;
-      return opened;
-    },
+    createMemo(() => access(options.opened)),
     (opened) => {
-      if (opened === state.opened) return;
-      state.opened = opened;
       const page = document;
       const focused = deepActiveElement(page);
       if (opened) {

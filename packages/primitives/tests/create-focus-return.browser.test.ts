@@ -117,6 +117,20 @@ test("a surface open from the start remembers nothing when opened is recomputed 
   expect(focusedId()).toBe("nothing");
 });
 
+test("opened that reads undefined at first, then turns true and false, returns focus", () => {
+  const { trigger } = surface();
+  const [app, setApp] = createSignal<{ opened?: boolean }>({});
+  mount(() => createFocusReturn({ opened: () => app().opened as boolean }));
+
+  trigger.focus();
+  setApp({ opened: true });
+  flush();
+  trigger.blur();
+  setApp({ opened: false });
+  flush();
+  expect(focusedId()).toBe("trigger");
+});
+
 test("a change before the first flush is a change: opening at once remembers the focused element", () => {
   const { trigger } = surface();
   const [opened, setOpened] = createSignal(false);

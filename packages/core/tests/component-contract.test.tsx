@@ -520,6 +520,42 @@ test.for(builtComponents)(
   },
 );
 
+const stableClassPrefix = builtStableClass("", "").slice(0, -1);
+const stylesheetClasses = new Set(
+  [...builtStylesheet.matchAll(/\.([\w-]+)/g)].map(([, className]) => className),
+);
+
+function drawnElementsOf(html: string): Element[] {
+  return elementsOf(html).filter(
+    (element) => !classesOf(element).some((found) => found.startsWith(stableClassPrefix)),
+  );
+}
+
+test.each(components)(
+  "%s puts a class of the library on an element that is no part only where its fixture names a drawing, whose elements carry no style, no class a consumer gives and, with unstyled, no class",
+  (name, { drawings = [] }) => {
+    const drawnClasses = (html: string) => drawnElementsOf(html).flatMap(classesOf);
+    if (drawings.length === 0) {
+      expect(drawnClasses(render(name)).filter((found) => stylesheetClasses.has(found))).toEqual(
+        [],
+      );
+    }
+    for (const drawing of drawings) {
+      const given = { ...drawing, class: "given", classes: { root: "named" } };
+      const styled = render(name, given);
+      const drawn = drawnClasses(styled);
+
+      expect(drawn, "the drawing carries the library's classes").not.toEqual([]);
+      expect(
+        drawn.filter((found) => !stylesheetClasses.has(found)),
+        "and no other",
+      ).toEqual([]);
+      expect(drawnElementsOf(styled).flatMap((element) => valuesOf(element, "style"))).toEqual([]);
+      expect(drawnClasses(render(name, { ...given, unstyled: true })), "unstyled").toEqual([]);
+    }
+  },
+);
+
 function takenBy(takesDisplay: boolean, generated: StylePropCase): StylePropCase {
   if (takesDisplay) return generated;
   return {

@@ -42,6 +42,18 @@ function drawing(root: HTMLElement): SVGElement {
   return svg;
 }
 
+const moves = (element: Element) => computed(element, "animation-name") !== "none";
+
+function customRoot(given: Record<string, unknown>): HTMLElement {
+  const root = document.createElement("em");
+  root.textContent = "Custom spinner";
+  for (const name of ["role", "aria-label", "data-type"]) {
+    root.setAttribute(name, String(given[name]));
+  }
+  root.className = [given["class"]].flat(Infinity).filter(Boolean).join(" ");
+  return root;
+}
+
 function shapeOf(root: HTMLElement): string {
   const svg = drawing(root);
   if (svg.querySelectorAll("rect").length === 3) return "bars";
@@ -246,7 +258,7 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       let given: unknown;
       return {
         id: "Loader.root.ref",
-        says: "ref receives the root element, a span",
+        says: "ref receives the root element, a span with a built-in loader",
         about: "every part",
         fixture: unbuilt("Loader", { ref: (element: unknown) => (given = element) }),
         assert: ({ root }) => {
@@ -254,6 +266,33 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
           expect(given, "the element ref receives").toBe(root);
         },
         status: "holds",
+      } satisfies LoaderEntry;
+    })(),
+    (() => {
+      let given: unknown;
+      return {
+        id: "Loader.children.root",
+        says: "with children the root is a div as wide as its container, which ref receives, keeps the role and the name, carries no data-size and no data-variant, and holds nothing that moves",
+        about: "prop children",
+        fixture: unbuilt(
+          "Loader",
+          { size: "xs", variant: "spec", ref: (element: unknown) => (given = element) },
+          "Wait",
+        ),
+        assert: ({ root }) => {
+          expect(root.localName, "the root").toBe("div");
+          expect(given, "the element ref receives").toBe(root);
+          expect(root.getAttribute("role"), "role").toBe("status");
+          expect(root.getAttribute("aria-label"), "aria-label").toBe("Loading");
+          expect(root.hasAttribute("data-size"), "data-size").toBe(false);
+          expect(root.hasAttribute("data-variant"), "data-variant").toBe(false);
+          expect(root.getAnimations({ subtree: true }), "animations").toEqual([]);
+          expect(root.getBoundingClientRect().width, "the root's width").toBe(
+            root.parentElement?.getBoundingClientRect().width,
+          );
+        },
+        status: "holds",
+        decision: "Q448",
       } satisfies LoaderEntry;
     })(),
     {
@@ -499,18 +538,20 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Loader.type.motion",
-      says: "the oval, the bars and the dots each move, and content given as children does not",
+      says: "the oval turns as a whole and the bars and the dots each move, while the root stands still",
       about: "prop type",
       fixture: fixture("Loader", { type: "oval" }),
       assert: ({ root, update }) => {
-        for (const type of ["oval", "bars", "dots"]) {
+        expect(moves(drawing(root)), "the oval").toBe(true);
+        for (const type of ["bars", "dots", "oval"]) {
           update({ type });
-          expect(computed(root, "animation-name"), type).not.toBe("none");
+          expect(moves(root), `the root of the ${type}`).toBe(false);
+          const pieces = [drawing(root), ...drawing(root).children].filter(moves);
+          expect(pieces.length, `what moves of the ${type}`).toBe(type === "oval" ? 1 : 3);
         }
-        update({ children: "Wait" });
-        expect(computed(root, "animation-name"), "children").toBe("none");
       },
       status: "holds",
+      decision: "Q469",
     },
     {
       id: "Loader.type.pieces-in-turn",
@@ -531,10 +572,8 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
         expect(left, "the outer dots").toBe(right);
         expect(middle, "the middle dot").not.toBe(left);
       },
-      status: {
-        until: "Loader 1",
-        fails: "a piece moves by itself: expected 'none' not to be 'none'",
-      },
+      status: "holds",
+      decision: "Q469",
     },
     {
       id: "Loader.type.unregistered",
@@ -544,7 +583,7 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       assert: ({ root }) => {
         expect(root.getAttribute("data-type"), "unknown data-type").toBe("unknown");
         expect(shapeOf(root), "fallback shape").toBe("oval");
-        expect(computed(root, "animation-name"), "fallback animates").not.toBe("none");
+        expect(moves(drawing(root)), "fallback animates").toBe(true);
       },
       status: "holds",
       decision: "Q449",
@@ -620,25 +659,28 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Loader.size.percentage-by-variable",
-      says: "a percentage that reaches an unstyled built-in loader through a custom property draws it at that share of its container's width",
+      says: "a percentage that reaches a loader through a custom property is a share of its container's width, and with unstyled a share of the font size",
       about: "variable --loader-size",
-      fixture: fixture("Loader", { unstyled: true, style: { "--loader-size": "50%" } }),
+      fixture: fixture("Loader", { style: { "--loader-size": "50%", "font-size": "20px" } }),
       assert: ({ root, update }) => {
         const box = root.parentElement;
         if (box === null) throw new Error("the fixture has no container");
-        const { width: before } = box.style;
+        const { width: before, fontSize } = box.style;
         box.style.width = "200px";
-        const given = computed(drawing(root), "width");
-        update({ size: "var(--half)", style: { "--half": "50%" } });
-        const named = computed(drawing(root), "width");
+        box.style.fontSize = "20px";
+        const drawn = () => computed(drawing(root), "width");
+        const styled = drawn();
+        update({ unstyled: true });
+        const given = drawn();
+        update({ size: "var(--half)", style: { "--half": "50%", "font-size": "20px" } });
+        const named = drawn();
         box.style.width = before;
-        expect(given, "--loader-size").toBe("100px");
-        expect(named, "size through another variable").toBe("100px");
+        box.style.fontSize = fontSize;
+        expect(styled, "--loader-size").toBe("100px");
+        expect(given, "--loader-size with unstyled").toBe("10px");
+        expect(named, "size through another variable with unstyled").toBe("10px");
       },
-      status: {
-        until: "Loader 2",
-        fails: "--loader-size: expected '8px' to be '100px'",
-      },
+      status: "holds",
       decision: "Q491",
     },
     {
@@ -777,38 +819,80 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Loader.children.zero",
-      says: "children of 0 render as 0, and children of an empty string leave the drawing",
+      says: "children of 0 render as 0",
       about: "prop children",
       fixture: unbuilt("Loader", { children: 0 }),
-      assert: ({ root, update }) => {
+      assert: ({ root }) => {
         expect(root.textContent, "a zero").toBe("0");
-        update({ children: "" });
+      },
+      status: "holds",
+      decision: "Q46",
+    },
+    {
+      id: "Loader.children.empty",
+      says: "children of an empty string, null or true leave the drawing",
+      about: "prop children",
+      fixture: unbuilt("Loader", { children: "" }),
+      assert: ({ root, update }) => {
         expect(shapeOf(root), "an empty string").toBe("oval");
+        for (const children of [null, true]) {
+          update({ children });
+          expect(shapeOf(root), String(children)).toBe("oval");
+        }
       },
       status: "holds",
       decision: "Q46",
     },
     {
       id: "Loader.loaders.custom",
-      says: "loaders renders the component it holds under type, at the component's own size",
+      says: "the loader that loaders holds under type is the root, given the root's class, role, name and data attributes",
       about: "prop loaders",
-      fixture: fixture("Loader", {
+      fixture: unbuilt("Loader", {
         type: "custom",
-        size: "xs",
-        loaders: { custom: () => "Custom spinner" },
+        class: "spec-consumer",
+        loaders: { custom: customRoot },
       }),
-      assert: ({ root }) => {
-        expect(root.getAttribute("data-type"), "custom data-type").toBe("custom");
-        expect(root.textContent, "custom loader content").toBe("Custom spinner");
-        expect(root.querySelector("svg"), "no built-in svg").toBeNull();
-        const content = document.createRange();
-        content.selectNodeContents(root);
-        expect(root.getBoundingClientRect().width, "the root's width").toBeCloseTo(
-          content.getBoundingClientRect().width,
-          0,
-        );
+      assert: ({ root, container, classOf }) => {
+        expect(root.localName, "the root").toBe("em");
+        expect([...container.children].filter(({ localName }) => localName !== "style")).toEqual([
+          root,
+        ]);
+        expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
+        expect(root.classList.contains("spec-consumer"), "the given class").toBe(true);
+        expect(root.getAttribute("role"), "role").toBe("status");
+        expect(root.getAttribute("aria-label"), "aria-label").toBe("Loading");
+        expect(root.getAttribute("data-type"), "data-type").toBe("custom");
       },
       status: "holds",
+      decision: "Q448",
+    },
+    {
+      id: "Loader.loaders.custom-box",
+      says: "the library gives a custom loader's root no box: it keeps its own display and size and takes the pointer, whatever size is",
+      about: "prop loaders",
+      fixture: unbuilt("Loader", { type: "custom", size: "xs", loaders: { custom: customRoot } }),
+      assert: ({ root }) => {
+        expect(computed(root, "display"), "display").toBe("inline");
+        expect(computed(root, "pointer-events"), "pointer-events").toBe("auto");
+        expect(root.getBoundingClientRect().width, "the root's width").toBeGreaterThan(12);
+      },
+      status: "holds",
+      decision: "Q448",
+    },
+    {
+      id: "Loader.loaders.custom-ignores",
+      says: "a custom loader that does not write the props it is given loses the class, the role and the name",
+      about: "prop loaders",
+      fixture: unbuilt("Loader", {
+        type: "custom",
+        loaders: { custom: () => document.createElement("em") },
+      }),
+      assert: ({ root }) => {
+        expect(root.localName, "the root").toBe("em");
+        expect(root.getAttributeNames(), "its attributes").toEqual([]);
+      },
+      status: "holds",
+      decision: "Q448",
     },
     {
       id: "Loader.loaders.theme-default",
@@ -821,7 +905,7 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
             theme: {
               components: {
                 Loader: {
-                  defaultProps: { type: "custom", loaders: { custom: () => "Custom spinner" } },
+                  defaultProps: { type: "custom", loaders: { custom: customRoot } },
                 },
               },
             },
@@ -837,7 +921,7 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       id: "Loader.loaders.adds",
       says: "loaders adds to the built-in loaders: a record without a built-in key, or with one set to undefined, still draws the built-in shape",
       about: "prop loaders",
-      fixture: fixture("Loader", { type: "bars", loaders: { custom: () => "Custom spinner" } }),
+      fixture: fixture("Loader", { type: "bars", loaders: { custom: customRoot } }),
       assert: ({ root, update }) => {
         expect(shapeOf(root), "a record without bars").toBe("bars");
         update({ type: "oval", loaders: { oval: undefined } });
@@ -852,7 +936,7 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       about: "prop loaders",
       fixture: fixture("Loader", {
         type: "toString",
-        loaders: { custom: () => "Custom spinner" },
+        loaders: { custom: customRoot },
       }),
       assert: ({ root }) => {
         expect(shapeOf(root), "built-in fallback").toBe("oval");
@@ -886,7 +970,10 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       assert: ({ root, update }) => {
         const size = () => computed(drawing(root), "width");
         const unset = size();
-        expect(computed(root, "animation-name"), "the unstyled motion").toBe("none");
+        for (const type of ["bars", "dots", "oval"]) {
+          update({ type });
+          expect(root.getAnimations({ subtree: true }), `the unstyled ${type}`).toEqual([]);
+        }
         update({ size: "xl", color: salmon });
         expect(size(), "unstyled xl").toBe("40px");
         expect(paintOf(root), "unstyled color").toBe(salmon);

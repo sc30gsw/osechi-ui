@@ -100,6 +100,7 @@ export { FocusTrap, type FocusTrapProps } from "#/src/focus-trap.tsx";
 export {
   type BuiltInLoader,
   type LoaderComponent,
+  type LoaderRootProps,
   type LoadersRecord,
   type LoaderType,
 } from "#/src/loader-types.ts";

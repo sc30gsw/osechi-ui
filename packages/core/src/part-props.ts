@@ -129,7 +129,7 @@ export type ElementProps<
   Omit<Styling, Extract<keyof OwnProps, "style">> &
   Omit<ComponentProps<T>, keyof OwnProps | HandledKey>;
 
-type RootGiven = {
+export type RootGiven = {
   readonly class: JSX.ClassValue;
   readonly style: Style | undefined;
   readonly [attribute: string]: unknown;

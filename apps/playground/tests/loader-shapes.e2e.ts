@@ -4,13 +4,16 @@ import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { moving } from "#/tests/support/moving.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 
 const component = "Loader";
 const sectionId = "loader";
 
-const moving = (loader: Locator) =>
-  loader.evaluate((root) => root.getAnimations({ subtree: true }).length > 0);
+const startsOf = (loader: Locator, piece: "rect" | "circle") =>
+  loader
+    .locator(piece)
+    .evaluateAll((pieces) => pieces.map((drawn) => getComputedStyle(drawn).animationDelay));
 
 const drawnWidth = (loader: Locator) =>
   loader.locator("svg").evaluate((svg) => getComputedStyle(svg).width);
@@ -44,22 +47,32 @@ describe("a Loader a user watches and presses", () => {
     expect(await moving(loader)).toBe(true);
 
     await next.click();
-    await caption(browser, component, "After: three bars that pulse.");
-    expect(await loader.locator("rect").count()).toBe(3);
-    expect(await moving(loader)).toBe(true);
-
-    await next.click();
-    await caption(browser, component, "After: three dots that pulse.");
-    expect(await loader.locator("circle").count()).toBe(3);
+    await caption(
+      browser,
+      component,
+      "After: three bars. Each grows and fades in a moment after the one on its left.",
+    );
+    expect(await startsOf(loader, "rect")).toEqual(["-0.24s", "-0.12s", "0s"]);
     expect(await moving(loader)).toBe(true);
 
     await next.click();
     await caption(
       browser,
       component,
-      "After: a custom loader, the text Working on it, at its own size.",
+      "After: three dots. The middle one shrinks while the outer two grow.",
+    );
+    expect(await startsOf(loader, "circle")).toEqual(["0s", "0.4s", "0s"]);
+    expect(await moving(loader)).toBe(true);
+
+    await next.click();
+    await caption(
+      browser,
+      component,
+      "After: a custom loader, the text Working on it. Its own strong element is the root and keeps the name.",
     );
     expect(await loader.textContent()).toBe("Working on it");
+    expect(await loader.evaluate((root) => root.localName)).toBe("strong");
+    expect(await loader.getAttribute("aria-label")).toBe("Switched loader");
     expect(await loader.locator("svg").count()).toBe(0);
     expect(await moving(loader)).toBe(false);
   });

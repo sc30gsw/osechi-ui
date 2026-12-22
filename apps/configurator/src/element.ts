@@ -53,7 +53,11 @@ export function argSpecsOf(input: ConfiguratorInput): PropSpec[] {
   });
 }
 
-function givenOf(spec: PropSpec, initial: Values, values: Values): unknown {
+export function givenOf(
+  spec: Pick<PropSpec, "name" | "required">,
+  initial: Values,
+  values: Values,
+): unknown {
   const given = values[spec.name];
   const blank = given === undefined || (typeof given === "string" && given.trim() === "");
   return spec.required && blank ? (initial[spec.name] ?? given) : given;

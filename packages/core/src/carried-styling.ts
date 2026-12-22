@@ -23,8 +23,12 @@ export type CarriedStyling<OwnPart extends string = string, OuterPart extends st
   readonly passesUnstyled: boolean;
 };
 
+export function isWrapped(props: object): props is { readonly wrappedTheme: unknown } {
+  return "wrappedTheme" in props;
+}
+
 export function wrappedThemeOf(from: object): WrappedTheme | undefined {
-  if (!("wrappedTheme" in from)) return undefined;
+  if (!isWrapped(from)) return undefined;
   const given = from.wrappedTheme;
   return isRecord(given) ? given : undefined;
 }

@@ -1,4 +1,4 @@
-import type { ButtonProps, OsechiTheme, TransitionName } from "@osechi/core";
+import type { ButtonProps, OsechiTheme, TransitionName, TransitionProps } from "@osechi/core";
 
 export const sizeRadiusMotionSection = "Size, radius and motion";
 
@@ -9,6 +9,7 @@ export const sizeRadiusMotionValues = {
   ownRadius: "xl",
   transition: "fade",
   duration: 400,
+  waiting: { transition: "slide-right", duration: 400, exitDuration: 0, exitDelay: 1500 },
 } as const satisfies {
   href: string;
   themedId: string;
@@ -16,6 +17,7 @@ export const sizeRadiusMotionValues = {
   ownRadius: ButtonProps["radius"];
   transition: TransitionName;
   duration: number;
+  waiting: Pick<TransitionProps, "transition" | "duration" | "exitDuration" | "exitDelay">;
 };
 
 export const sizeRadiusMotionNames = {
@@ -25,4 +27,8 @@ export const sizeRadiusMotionNames = {
   ownRadius: "At its own radius",
   toggle: "Toggle the panel",
   panel: "A panel that fades",
+  waitingPanel: "A panel that waits, then goes at once",
+  noHandler: "no handler so far",
 };
+
+export const lastHandler = (name: string) => `Last handler of the panel that waits: ${name}`;

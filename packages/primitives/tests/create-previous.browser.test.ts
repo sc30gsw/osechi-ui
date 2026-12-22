@@ -43,3 +43,16 @@ test("several writes before a flush are one change, from the value before them",
   flush();
   expect(previous()).toBe("a");
 });
+
+test("0 and -0 are different values, as Object.is tells them apart", () => {
+  const [value, setValue] = createSignal(-0, { equals: Object.is });
+  const previous = mount(() => createPrevious(value));
+  const seen: (number | undefined)[] = [];
+
+  for (const next of [0, 1]) {
+    setValue(next);
+    flush();
+    seen.push(previous());
+  }
+  expect(seen).toEqual([-0, 0]);
+});

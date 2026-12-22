@@ -121,8 +121,12 @@ const specsOfEachComponent = ${JSON.stringify(specs)};
 
 const scenesOfEachComponent = ${JSON.stringify(scenesIn(scenes, (component) => unprintedPropsOf(component, entry), new Set(Object.keys(specs))))};
 
+function exportedNameOf(component) {
+  return Object.keys(argTypesOfEachComponent).find((exported) => library[exported] === component);
+}
+
 function nameOf(component, takenBy) {
-  const name = Object.keys(argTypesOfEachComponent).find((exported) => library[exported] === component);
+  const name = exportedNameOf(component);
   if (name === undefined) {
     throw new Error(\`\${takenBy} takes a component that ${libraryModule} exports.\`);
   }
@@ -141,6 +145,12 @@ export function exportNameOf(component) {
 
 export function specOf(component) {
   return structuredClone(specsOfEachComponent[nameOf(component, "specOf")]);
+}
+
+export function requiredPropsOf(component) {
+  return (specsOfEachComponent[exportedNameOf(component)] ?? [])
+    .filter(({ required }) => required)
+    .map(({ name }) => name);
 }
 
 export function sceneOf(component) {

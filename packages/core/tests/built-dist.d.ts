@@ -5,3 +5,7 @@ declare module "#/dist/headless.js" {
 declare module "#/dist/index.js" {
   export * from "#/src/index.ts";
 }
+
+declare module "#/dist/css-syntax.js" {
+  export * from "#/src/css-syntax.ts";
+}

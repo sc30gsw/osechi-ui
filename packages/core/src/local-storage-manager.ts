@@ -60,7 +60,16 @@ export function localStorageColorSchemeManager({
       return withStorage((storage) => schemeIn(storage.getItem(key)), undefined) ?? given;
     },
     set: (value) => {
-      withStorage((storage) => storage.setItem(key, value), undefined);
+      const saved = withStorage((storage) => {
+        storage.setItem(key, value);
+        return true;
+      }, isServer);
+      if (!saved) {
+        warnInTheBrowserDuringDevelopment(
+          () =>
+            `The colour-scheme manager for the key "${key}" could not store "${value}", because local storage refused it. The scheme changes on this page and is lost at the next load.`,
+        );
+      }
       tell(key, value, own);
     },
     clear: () => {

@@ -8,6 +8,7 @@ import {
   cssVariablesGap,
   cssVariablesId,
   cssVariablesNames,
+  cssVariablesOpenBracket,
   cssVariablesSection,
   cssVariablesTones,
 } from "#/src/sections/css-variables-setups.ts";
@@ -104,6 +105,54 @@ describe("cssVariablesResolver of OsechiProvider in a freshly hydrated page", ()
         background: cssVariablesTones.fallback,
         padding: "0px",
       });
+    },
+  );
+
+  test(
+    "a value whose number runs into an open bracket is left out, and every value after it in the provider's style stays",
+    { tags: ["rule:css-variables-resolver"] },
+    async ({ browser, hydrated }) => {
+      await focusOn(browser, cssVariablesId, component);
+      const page = playwrightPage(hydrated);
+      const section = sectionOf(page);
+      const look = async () => ({
+        own: await lookOf(page, cssVariablesNames.own),
+        island: await lookOf(page, cssVariablesNames.island),
+      });
+      const painted = {
+        own: { background: cssVariablesTones.light, padding: cssVariablesGap },
+        island: { background: cssVariablesTones.dark, padding: cssVariablesGap },
+      };
+
+      await section.getByRole("button", { name: cssVariablesNames.give }).click();
+      await expect.poll(look).toEqual(painted);
+      await caption(
+        browser,
+        component,
+        `Step 1. Before: the resolver gives colours and a gap of ${cssVariablesGap}, and both boxes show them.`,
+      );
+
+      await section.getByRole("button", { name: cssVariablesNames.break }).click();
+      await expect
+        .poll(() => section.getByRole("button", { name: cssVariablesNames.mend }).count())
+        .toBe(1);
+      await caption(
+        browser,
+        component,
+        `Step 2. After adding the value ${cssVariablesOpenBracket} before them: that value is left out, and both boxes keep their colours and gap.`,
+      );
+      expect(await look()).toEqual(painted);
+
+      await section.getByRole("button", { name: cssVariablesNames.mend }).click();
+      await expect
+        .poll(() => section.getByRole("button", { name: cssVariablesNames.break }).count())
+        .toBe(1);
+      await caption(
+        browser,
+        component,
+        "Step 3. After taking the value away: both boxes are as they were.",
+      );
+      expect(await look()).toEqual(painted);
     },
   );
 });

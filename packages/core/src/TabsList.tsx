@@ -10,7 +10,13 @@ import {
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tabsListVariables } from "#/src/TabsList.variables.ts";
-import { type TabsLineSelectors, type TabsVariantSelectors, useTabs } from "#/src/tabs-context.ts";
+import {
+  memberLook,
+  type TabsLineSelectors,
+  type TabsVariant,
+  type TabsVariantSelectors,
+  useTabs,
+} from "#/src/tabs-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const vertical = '[data-orientation="vertical"]';
@@ -28,6 +34,10 @@ const lineAt = {
 
 const styles = stylex.create({
   root: {
+    "--tabs-basis": {
+      default: "auto",
+      "[data-grow]": { default: "0%", [vertical]: "auto" },
+    },
     "--tabs-grow": {
       default: "0",
       "[data-grow]": "1",
@@ -64,10 +74,12 @@ export type TabsListProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The tabs grow to fill the list, each taking an equal share of its free space. */
+    /** The tabs grow to fill the list, each as wide as the others while its label fits. */
     grow?: boolean;
     /** How the tabs sit along the list, as `justify-content`. */
     justify?: VariableProp<typeof tabsListVariables, "tabs-justify">;
+    /** The list's own look, in place of the `variant` of the `Tabs`. */
+    variant?: TabsVariant;
   }
 >;
 
@@ -79,8 +91,8 @@ export function TabsList(rawProps: TabsListProps) {
   const { root } = tabs.behaviour.bind(
     createParts(tabsListVariables, styles, props, {
       variables: { "tabs-justify": "justify" },
-      keep: ["children", "grow"],
-      mod: () => [tabs.look(), { grow: props.grow === true }],
+      keep: ["children", "grow", "variant"],
+      mod: () => [memberLook(tabs.look(), props.variant), { grow: props.grow === true }],
       carried: tabs.carried({ root: "list" }),
     }),
     {

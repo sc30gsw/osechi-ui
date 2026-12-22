@@ -373,7 +373,7 @@ for (const start of focusWithin.initial) {
         wrong.push(...(await mismatchesFrom(start.id, from, edge)));
       }
       expect(wrong).toEqual([]);
-      expect(steps.length).toBeGreaterThan(0);
+      expect(steps).not.toEqual([]);
     },
   );
 }

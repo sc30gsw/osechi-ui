@@ -38,9 +38,12 @@ export type RuleSet = "every" | "shared" | "none";
 
 export type Home = { file: string; fn?: string };
 
+export type ModuleCache = { file: string; name: string };
+
 export type LibraryRegistration = {
   kind: LibraryKind;
   errorBoundaries: readonly Required<Home>[];
+  caches?: readonly ModuleCache[];
 };
 
 export const libraryList = "registeredLibraries in tests/support/workspace.ts";

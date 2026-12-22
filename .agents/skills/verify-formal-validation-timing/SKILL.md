@@ -23,7 +23,7 @@ A form or a field holds only its newest validation. A result that a newer run or
 | `formal/validation-timing` | The model `ValidationTiming.tla` with its `.cfg`, its chart setup `ValidationTiming.chart.ts` and its view `ValidationTiming.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 3027. |
 | `formal/validation-moves` | The model `ValidationMoves.tla` with its `.cfg`, its chart setup `ValidationMoves.chart.ts` and its view `ValidationMoves.view.ts`. |
-| `tests/formal-moves-differential.test.ts`, `tests/support/formal-moves-successors.ts` | The replay of the moves model, and the number of states pinned, 25399. |
+| `tests/formal-moves-differential.test.ts`, `tests/support/formal-moves-successors.ts` | The replay of the moves model, and the number of states pinned, 11669. |
 
 ## Run it
 

@@ -79,30 +79,28 @@ Follow(run, To(_)) ==
                        IF run.spots[k] = 0 THEN 0 ELSE To(run.spots[k])]
        IN IF run.scope = "field" /\ spots[1] = 0 THEN Stale ELSE [run EXCEPT !.spots = spots]
 
-Move(list, To(_), Settled(_)) ==
+Shifted(set, To(_)) == {<<To(e[1]), e[2]>> : e \in {e \in set : To(e[1]) # 0}}
+
+Move(list, To(_)) ==
   /\ moves < MaxMoves
   /\ moves' = moves + 1
   /\ rows' = list
   /\ runs' = [t \in Tickets |-> Follow(runs[t], To)]
-  /\ waiting' = {<<To(w[1]), w[2]>> : w \in {w \in waiting : To(w[1]) # 0}}
-  /\ errors' = Settled(errors)
-
-Shifted(set, To(_)) == {<<To(e[1]), e[2]>> : e \in {e \in set : To(e[1]) # 0}}
+  /\ waiting' = Shifted(waiting, To)
+  /\ errors' = Shifted(errors, To)
 
 Insert(at) ==
   /\ Len(rows) < MaxRows
   /\ at \in 1..(Len(rows) + 1)
   /\ made' = made + 1
   /\ LET To(spot) == IF spot >= at THEN spot + 1 ELSE spot
-         Settled(set) == Shifted(set, To)
-     IN Move(SubSeq(rows, 1, at - 1) \o <<made + 1>> \o SubSeq(rows, at, Len(rows)), To, Settled)
+     IN Move(SubSeq(rows, 1, at - 1) \o <<made + 1>> \o SubSeq(rows, at, Len(rows)), To)
 
 Remove(at) ==
   /\ at \in DOMAIN rows
   /\ UNCHANGED made
   /\ LET To(spot) == IF spot = at THEN 0 ELSE IF spot > at THEN spot - 1 ELSE spot
-         Settled(set) == Shifted(set, To)
-     IN Move(SubSeq(rows, 1, at - 1) \o SubSeq(rows, at + 1, Len(rows)), To, Settled)
+     IN Move(SubSeq(rows, 1, at - 1) \o SubSeq(rows, at + 1, Len(rows)), To)
 
 Reorder(from, onto) ==
   /\ from \in DOMAIN rows
@@ -113,15 +111,13 @@ Reorder(from, onto) ==
                        [] from < spot /\ spot <= onto -> spot - 1
                        [] onto <= spot /\ spot < from -> spot + 1
                        [] OTHER -> spot
-         Settled(set) == Shifted(set, To)
-     IN Move([at \in DOMAIN rows |-> rows[CHOOSE spot \in DOMAIN rows : To(spot) = at]], To, Settled)
+     IN Move([at \in DOMAIN rows |-> rows[CHOOSE spot \in DOMAIN rows : To(spot) = at]], To)
 
 Replace(at) ==
   /\ at \in DOMAIN rows
   /\ UNCHANGED made
   /\ LET To(spot) == spot
-         Settled(set) == set
-     IN Move(rows, To, Settled)
+     IN Move(rows, To)
 
 validate == StartForm /\ TRUE
 

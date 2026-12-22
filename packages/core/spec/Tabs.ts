@@ -1355,6 +1355,22 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Tabs.tab.tab-index",
+      says: "a tab's own tabindex wins over the tab stop the list gives it",
+      about: "prop tabIndex",
+      fixture: given({ TabsTab: { tabindex: -1 } }),
+      assert: ({ all, update }) => {
+        expect(dataOf(all(tab), "tabindex"), "the selected tab's own -1").toEqual([
+          "-1",
+          "-1",
+          "-1",
+        ]);
+        update({ defaultValue: "a", orientation: "vertical" });
+        expect(all(tab)[0].getAttribute("tabindex"), "after an update").toBe("-1");
+      },
+      status: "holds",
+    },
+    {
       id: "Tabs.panel.hidden",
       says: "a panel that is not selected has no box and is out of the accessibility tree, one given a display included",
       about: "export TabsPanel",

@@ -245,7 +245,7 @@ export function TabsTab(rawProps: TabsTabProps) {
   const label = children(() => props.children);
   const rightSection = children(() => props.rightSection);
   return (
-    <button {...root}>
+    <button {...root} tabindex={props.tabindex ?? root.tabindex}>
       <Show when={rendersSomething(leftSection())}>
         <span {...part("tabSection")} data-position="left">
           {leftSection()}

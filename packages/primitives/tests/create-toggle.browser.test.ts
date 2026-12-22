@@ -102,6 +102,19 @@ test("a move between options that only Object.is tells apart shows the option mo
   expect(seen).toEqual([0, -0, Number.NaN, 0]);
 });
 
+test("toggle(NaN) moves to a NaN option, and 0 and -0 find each other", () => {
+  const { toggle, seen } = mount(() => {
+    const [value, toggle] = createToggle([-0, 1, Number.NaN]);
+    return { toggle, seen: watch(value) };
+  });
+
+  for (const next of [Number.NaN, 0]) {
+    toggle(next);
+    flush();
+  }
+  expect(seen).toEqual([-0, Number.NaN, -0]);
+});
+
 test("the options are read once", () => {
   const options = ["a", "b"];
   const [value, toggle] = mount(() => createToggle(options));

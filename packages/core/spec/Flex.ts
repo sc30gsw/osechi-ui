@@ -1,7 +1,14 @@
 import { expect } from "vite-plus/test";
-import { computed, computedAs, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  breakpointPixels,
+  computed,
+  computedAs,
+  fixture,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
 const reference = {
   props: [
@@ -39,7 +46,7 @@ const flex = (props: Props) => unbuilt("Flex", props, content);
 
 const { salmon, olive } = testColours;
 
-const md = 992;
+const { md } = breakpointPixels;
 
 const spacingKeys = ["xs", "sm", "md", "lg", "xl"] as const;
 
@@ -88,122 +95,6 @@ const responsiveProps: readonly (readonly [
 ];
 
 const display = (root: HTMLElement) => computed(root, "display");
-
-type StyleProp = readonly [
-  prop: string,
-  value: string | number,
-  property: string,
-  computed: string,
-];
-
-const stylePropGroups: readonly (readonly [area: string, props: readonly StyleProp[]])[] = [
-  [
-    "margins",
-    [
-      ["m", 1, "margin-bottom", "1px"],
-      ["mx", 2, "margin-left", "2px"],
-      ["my", 3, "margin-top", "3px"],
-      ["mt", 4, "margin-top", "4px"],
-      ["mb", 5, "margin-bottom", "5px"],
-      ["mr", 6, "margin-right", "6px"],
-      ["ml", 7, "margin-left", "7px"],
-      ["me", 8, "margin-right", "8px"],
-      ["ms", 9, "margin-left", "9px"],
-      ["mis", 10, "margin-left", "10px"],
-      ["mie", 11, "margin-right", "11px"],
-    ],
-  ],
-  [
-    "paddings",
-    [
-      ["p", 1, "padding-bottom", "1px"],
-      ["px", 2, "padding-left", "2px"],
-      ["py", 3, "padding-top", "3px"],
-      ["pt", 4, "padding-top", "4px"],
-      ["pb", 5, "padding-bottom", "5px"],
-      ["pr", 6, "padding-right", "6px"],
-      ["pl", 7, "padding-left", "7px"],
-      ["pe", 8, "padding-right", "8px"],
-      ["ps", 9, "padding-left", "9px"],
-      ["pis", 10, "padding-left", "10px"],
-      ["pie", 11, "padding-right", "11px"],
-    ],
-  ],
-  [
-    "colors",
-    [
-      ["c", salmon, "color", salmon],
-      ["bg", olive, "background-color", olive],
-      ["opacity", 0.5, "opacity", "0.5"],
-    ],
-  ],
-  [
-    "fonts",
-    [
-      ["fz", 13, "font-size", "13px"],
-      ["fw", 700, "font-weight", "700"],
-      ["ff", "Georgia, serif", "font-family", "Georgia, serif"],
-      ["lts", 3, "letter-spacing", "3px"],
-      ["ta", "right", "text-align", "right"],
-      ["lh", "21px", "line-height", "21px"],
-      ["fs", "italic", "font-style", "italic"],
-      ["tt", "uppercase", "text-transform", "uppercase"],
-      ["td", "underline", "text-decoration-line", "underline"],
-    ],
-  ],
-  [
-    "sizes",
-    [
-      ["w", 11, "width", "11px"],
-      ["miw", 12, "min-width", "12px"],
-      ["maw", 13, "max-width", "13px"],
-      ["h", 14, "height", "14px"],
-      ["mih", 15, "min-height", "15px"],
-      ["mah", 16, "max-height", "16px"],
-    ],
-  ],
-  [
-    "borders-and-background",
-    [
-      ["bd", `2px solid ${salmon}`, "border-top-width", "2px"],
-      ["bdrs", 7, "border-top-left-radius", "7px"],
-      ["bgsz", "10px 20px", "background-size", "10px 20px"],
-      ["bgp", "30px 40px", "background-position", "30px 40px"],
-      ["bgr", "no-repeat", "background-repeat", "no-repeat"],
-      ["bga", "fixed", "background-attachment", "fixed"],
-    ],
-  ],
-  [
-    "position",
-    [
-      ["pos", "relative", "position", "relative"],
-      ["top", 1, "top", "1px"],
-      ["left", 2, "left", "2px"],
-      ["bottom", 3, "bottom", "3px"],
-      ["right", 4, "right", "4px"],
-      ["inset", 5, "top", "5px"],
-      ["display", "block", "display", "block"],
-      ["flex", "1 1 7px", "flex-basis", "7px"],
-    ],
-  ],
-];
-
-function stylePropEntry(area: string, props: readonly StyleProp[]): FlexEntry {
-  return {
-    id: `Flex.style-props.${area}`,
-    says: `the style props ${props.map(([prop]) => prop).join(", ")} each set their property on the root of a Flex`,
-    about: "every part",
-    fixture: fixture("Flex", {}, content),
-    assert: ({ root, update }) => {
-      for (const [prop, value, property, expected] of props) {
-        update({ [prop]: value });
-        expect(computed(root, property), prop).toBe(expected);
-        update({ [prop]: undefined });
-      }
-    },
-    status: "holds",
-  };
-}
 
 export const flexSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -463,7 +354,7 @@ export const flexSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
-    ...stylePropGroups.map(([area, props]) => stylePropEntry(area, props)),
+    ...stylePropEntries<typeof reference>("Flex", fixture("Flex", {}, content)),
     {
       id: "Flex.gap.length",
       says: 'gap, rowGap and columnGap given "2rem" or 12 set the gaps they name, a number in pixels',
@@ -565,19 +456,32 @@ export const flexSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Flex.unstyled.keeps-props",
-      says: "with unstyled, a Flex made a flex container by display still takes gap and align",
+      says: "with unstyled, a Flex made a flex container by display still takes every Flex prop, rowGap over gap",
       about: "prop unstyled",
       fixture: fixture(
         "Flex",
-        { unstyled: true, display: "flex", gap: "2rem", align: "center" },
+        {
+          unstyled: true,
+          display: "flex",
+          gap: "2rem",
+          rowGap: "1rem",
+          align: "center",
+          justify: "space-between",
+          wrap: "wrap",
+          direction: "column",
+        },
         content,
       ),
       assert: ({ root }) => {
         expect(display(root), "display").toBe("flex");
-        expect(computed(root, "row-gap"), "gap").toBe("32px");
+        expect(computed(root, "column-gap"), "gap").toBe("32px");
+        expect(computed(root, "row-gap"), "rowGap").toBe("16px");
         expect(computed(root, "align-items"), "align").toBe("center");
+        expect(computed(root, "justify-content"), "justify").toBe("space-between");
+        expect(computed(root, "flex-wrap"), "wrap").toBe("wrap");
+        expect(computed(root, "flex-direction"), "direction").toBe("column");
       },
-      status: { until: "Flex 3", fails: "gap: expected" },
+      status: "holds",
     },
   ],
 };

@@ -205,3 +205,35 @@ test("a theme entry for InputLabel beats a theme entry for TextInput on the labe
   });
   expect(html.includes("wrappedTheme")).toBe(false);
 });
+
+test("TextInput keeps the aria-label its attributes give the input when its own aria-label prop is undefined, and a written prop beats it", () => {
+  const labelOf = (label: string | undefined) => {
+    const html = renderToString(() =>
+      createComponent(library.TextInput, {
+        "aria-label": label,
+        attributes: { input: { "aria-label": "From attributes" } },
+      }),
+    );
+    return valuesOf(elementCarrying(html, "osechi-TextInput-input"), "aria-label");
+  };
+
+  expect(labelOf(undefined)).toEqual(["From attributes"]);
+  expect(labelOf("From the prop")).toEqual(["From the prop"]);
+});
+
+test.each([
+  ["no attributes", undefined],
+  ["carried attributes of another name", { input: { "data-carried": "a" } }],
+])("an element given to the component of an InputBase with %s is created once", (_, attributes) => {
+  let created = 0;
+  const Trigger = (props: { icon?: JSX.Element }) => <button type="button">{props.icon}</button>;
+  const Icon = () => {
+    created += 1;
+    return <i />;
+  };
+  renderToString(() => (
+    <library.InputBase component={Trigger} attributes={attributes} icon={<Icon />} />
+  ));
+
+  expect(created).toBe(1);
+});

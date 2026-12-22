@@ -1,0 +1,291 @@
+import { flush } from "solid-js";
+import * as fc from "fast-check";
+import { expect, test, vi } from "vite-plus/test";
+import { createForm } from "#/src/index.ts";
+import { mount, settleMicrotasks, unmount } from "#/tests/support/harness.ts";
+import { assertProperty } from "../../../tests/support/properties.ts";
+
+type Item = { id: number };
+
+type Row = { id: number; error: string | undefined };
+
+type Run = { scope: "form" | "field"; ids: readonly number[]; current: boolean };
+
+type Model = { rows: Row[]; runs: Run[]; next: number };
+
+type Step =
+  | { kind: "insert"; at: number }
+  | { kind: "remove"; at: number }
+  | { kind: "reorder"; from: number; to: number }
+  | { kind: "replace"; at: number }
+  | { kind: "validate" }
+  | { kind: "validateField"; at: number }
+  | { kind: "settle"; which: number };
+
+const at = fc.nat(3);
+
+const step: fc.Arbitrary<Step> = fc.oneof(
+  fc.record({ kind: fc.constant("insert" as const), at }),
+  fc.record({ kind: fc.constant("remove" as const), at }),
+  fc.record({ kind: fc.constant("reorder" as const), from: at, to: at }),
+  fc.record({ kind: fc.constant("replace" as const), at }),
+  fc.record({ kind: fc.constant("validate" as const) }),
+  fc.record({ kind: fc.constant("validateField" as const), at }),
+  fc.record({ kind: fc.constant("settle" as const), which: at }),
+);
+
+function superseding(runs: readonly Run[], scope: Run["scope"], ids: readonly number[]): Run[] {
+  return runs.map((run) =>
+    run.scope === scope && (scope === "form" || run.ids[0] === ids[0])
+      ? { ...run, current: false }
+      : run,
+  );
+}
+
+function settled(rows: readonly Row[], run: Run): Row[] {
+  if (!run.current) return [...rows];
+  return rows.map((row) => {
+    const judged = run.ids.includes(row.id);
+    if (run.scope === "field" && !judged) return row;
+    return { ...row, error: judged ? `bad:${row.id}` : undefined };
+  });
+}
+
+function applied(model: Model, taken: Step): Model {
+  const { rows, runs, next } = model;
+  switch (taken.kind) {
+    case "insert":
+      return taken.at > rows.length
+        ? model
+        : {
+            rows: rows.toSpliced(taken.at, 0, { id: next, error: undefined }),
+            runs,
+            next: next + 1,
+          };
+    case "remove":
+      return taken.at >= rows.length ? model : { rows: rows.toSpliced(taken.at, 1), runs, next };
+    case "reorder": {
+      const moving = rows[taken.from];
+      return moving === undefined || taken.to >= rows.length
+        ? model
+        : { rows: rows.toSpliced(taken.from, 1).toSpliced(taken.to, 0, moving), runs, next };
+    }
+    case "replace": {
+      const replaced = rows[taken.at];
+      return replaced === undefined
+        ? model
+        : { rows: rows.with(taken.at, { ...replaced, id: next }), runs, next: next + 1 };
+    }
+    case "validate": {
+      const ids = rows.map((row) => row.id);
+      const earlier = superseding(runs, "form", ids);
+      return ids.length === 0
+        ? { rows, runs: earlier, next }
+        : { rows, runs: [...earlier, { scope: "form", ids, current: true }], next };
+    }
+    case "validateField": {
+      const row = rows[taken.at];
+      if (row === undefined) return model;
+      return {
+        rows,
+        runs: [
+          ...superseding(runs, "field", [row.id]),
+          { scope: "field", ids: [row.id], current: true },
+        ],
+        next,
+      };
+    }
+    case "settle": {
+      const index = taken.which % runs.length;
+      const run = runs[index];
+      return run === undefined
+        ? model
+        : { rows: settled(rows, run), runs: runs.toSpliced(index, 1), next };
+    }
+  }
+}
+
+function errorsIn(rows: readonly Row[]): Record<string, string> {
+  return Object.fromEntries(
+    rows.flatMap((row, index) =>
+      row.error === undefined ? [] : [[`items.${index}.id`, row.error] as const],
+    ),
+  );
+}
+
+function rowsForm(count: number) {
+  const gates: (() => void)[] = [];
+  const form = mount(() =>
+    createForm({
+      initialValues: { items: Array.from({ length: count }, (_row, id): Item => ({ id })) },
+      validate: {
+        items: {
+          id: (id: unknown) =>
+            new Promise<string>((resolve) => gates.push(() => resolve(`bad:${String(id)}`))),
+        },
+      },
+    }),
+  );
+  const runs: (() => void)[][] = [];
+  const started = (validate: () => unknown) => {
+    const before = gates.length;
+    void validate();
+    if (gates.length > before) runs.push(gates.splice(before));
+  };
+  const settle = async (which: number) => {
+    for (const gate of runs.splice(which, 1).flat()) gate();
+    await settleMicrotasks();
+    flush();
+  };
+  return { form, runs, started, settle };
+}
+
+test(
+  "for generated list changes, validations and results in any order, each error is on the row its validation judged",
+  { tags: ["rule:form-list-result-follows-row"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.asyncProperty(
+        fc.integer({ min: 1, max: 3 }),
+        fc.array(step, { maxLength: 10 }),
+        async (count, steps) => {
+          const { form, runs, started, settle } = rowsForm(count);
+          let next = count;
+          let model: Model = {
+            rows: Array.from({ length: count }, (_row, id) => ({ id, error: undefined })),
+            runs: [],
+            next: count,
+          };
+          for (const taken of steps) {
+            const length = form.getValues().items.length;
+            if (taken.kind === "insert" && taken.at <= length) {
+              form.insertListItem("items", { id: next++ }, taken.at);
+            } else if (taken.kind === "remove" && taken.at < length) {
+              form.removeListItem("items", taken.at);
+            } else if (taken.kind === "reorder" && taken.from < length && taken.to < length) {
+              form.reorderListItem("items", { from: taken.from, to: taken.to });
+            } else if (taken.kind === "replace" && taken.at < length) {
+              form.replaceListItem("items", taken.at, { id: next++ });
+            } else if (taken.kind === "validate") {
+              started(() => form.validate());
+            } else if (taken.kind === "validateField" && taken.at < length) {
+              started(() => form.validateField(`items.${taken.at}.id`));
+            } else if (taken.kind === "settle" && runs.length > 0) {
+              await settle(taken.which % runs.length);
+            }
+            flush();
+            model = applied(model, taken);
+            expect(form.getValues().items.map((item) => item.id)).toStrictEqual(
+              model.rows.map((row) => row.id),
+            );
+            expect({ ...form.errors }).toStrictEqual(errorsIn(model.rows));
+          }
+          unmount();
+        },
+      ),
+    );
+  },
+);
+
+test(
+  "a row's validation in flight resolves superseded and writes nothing once the row is removed",
+  { tags: ["rule:form-list-result-follows-row"] },
+  async () => {
+    const { form, started, settle } = rowsForm(2);
+
+    let validating: unknown;
+    started(() => (validating = form.validateField("items.0.id")));
+    form.removeListItem("items", 0);
+    await settle(0);
+
+    await expect(validating).resolves.toMatchObject({ superseded: true });
+    expect({ ...form.errors }).toStrictEqual({});
+  },
+);
+
+test(
+  "isValidating follows a row that moves while its validation runs",
+  { tags: ["rule:form-list-result-follows-row"] },
+  async () => {
+    const { form, started, settle } = rowsForm(2);
+
+    started(() => form.validateField("items.0.id"));
+    form.reorderListItem("items", { from: 0, to: 1 });
+    flush();
+
+    expect(form.isValidating("items.1.id")).toBe(true);
+    expect(form.isValidating("items.0.id")).toBe(false);
+
+    await settle(0);
+
+    expect(form.isValidating()).toBe(false);
+    expect({ ...form.errors }).toStrictEqual({ "items.1.id": "bad:0" });
+  },
+);
+
+test(
+  "a debounced validation waits for the row that moved, not for its old place",
+  { tags: ["rule:form-list-result-follows-row"] },
+  () => {
+    vi.useFakeTimers();
+    const judged: unknown[] = [];
+    const form = mount(() =>
+      createForm({
+        initialValues: { items: [{ name: "a" }, { name: "b" }] },
+        validateInputOnChange: true,
+        validateDebounce: 100,
+        validate: {
+          items: {
+            name: (name: unknown) => {
+              judged.push(name);
+              return `bad:${String(name)}`;
+            },
+          },
+        },
+      }),
+    );
+
+    form.setFieldValue("items.1.name", "typed");
+    form.removeListItem("items", 0);
+    vi.advanceTimersByTime(100);
+    flush();
+
+    expect(judged).toStrictEqual(["typed"]);
+    expect({ ...form.errors }).toStrictEqual({ "items.0.name": "bad:typed" });
+    vi.useRealTimers();
+  },
+);
+
+test(
+  "a submit goes on when the list changes while its validation runs",
+  { tags: ["rule:form-list-result-follows-row"] },
+  async () => {
+    const submitted: unknown[] = [];
+    const failed: unknown[] = [];
+    const gates: ((error: string | null) => void)[] = [];
+    const form = mount(() =>
+      createForm({
+        initialValues: { items: [{ id: 0 }, { id: 1 }] },
+        validate: {
+          items: { id: () => new Promise<string | null>((resolve) => gates.push(resolve)) },
+        },
+      }),
+    );
+    const submit = form.onSubmit(
+      (values) => submitted.push(values),
+      (errors) => failed.push(errors),
+    );
+
+    submit();
+    form.reorderListItem("items", { from: 0, to: 1 });
+    for (const [index, open] of gates.splice(0).entries()) open(index === 0 ? "bad" : null);
+    await settleMicrotasks();
+    flush();
+
+    expect(submitted).toStrictEqual([]);
+    expect(failed).toStrictEqual([{ "items.0.id": "bad" }]);
+    expect({ ...form.errors }).toStrictEqual({ "items.1.id": "bad" });
+    expect(form.submitting).toBe(false);
+  },
+);

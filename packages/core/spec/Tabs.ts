@@ -297,17 +297,19 @@ function memberEntries({ member, area, about }: (typeof members)[number]): TabsE
     },
     {
       id: `Tabs.${area}.data`,
-      says: `${name} writes data-size from a named size, and mod's data attributes from a string, a record or a list of both`,
+      says: `${name} writes data-variant from its own variant, data-size from a named size, and mod's data attributes from a string, a record or a list of both`,
       about,
       fixture: given({
         [member]: {
+          variant: "own",
           size: "xs",
           mod: ["one", { "data-two": "2", camelCase: "v", off: false }],
         },
       }),
       assert: ({ at }) => {
-        const { size, one, two, camelCase, off } = at(address).dataset;
-        expect({ size, one, two, camelCase, off }, "data attributes").toEqual({
+        const { variant, size, one, two, camelCase, off } = at(address).dataset;
+        expect({ variant, size, one, two, camelCase, off }, "data attributes").toEqual({
+          variant: "own",
           size: "xs",
           one: "",
           two: "2",

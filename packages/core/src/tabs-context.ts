@@ -44,6 +44,10 @@ export function lookAttributes(look: TabsLook) {
   };
 }
 
+export function memberLook(look: ReturnType<typeof lookAttributes>, variant: string | undefined) {
+  return variant === undefined ? look : { ...look, variant };
+}
+
 type TabsContextValue = {
   behaviour: Behaviour<typeof tabs>;
   selected: () => string | null;

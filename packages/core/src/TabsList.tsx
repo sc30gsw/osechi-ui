@@ -10,7 +10,12 @@ import {
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tabsListVariables } from "#/src/TabsList.variables.ts";
-import { type TabsLineSelectors, type TabsVariantSelectors, useTabs } from "#/src/tabs-context.ts";
+import {
+  memberLook,
+  type TabsLineSelectors,
+  type TabsVariantSelectors,
+  useTabs,
+} from "#/src/tabs-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const vertical = '[data-orientation="vertical"]';
@@ -84,7 +89,7 @@ export function TabsList(rawProps: TabsListProps) {
     createParts(tabsListVariables, styles, props, {
       variables: { "tabs-justify": "justify" },
       keep: ["children", "grow"],
-      mod: () => [tabs.look(), { grow: props.grow === true }],
+      mod: () => [memberLook(tabs.look(), props.variant), { grow: props.grow === true }],
       carried: tabs.carried({ root: "list" }),
     }),
     {

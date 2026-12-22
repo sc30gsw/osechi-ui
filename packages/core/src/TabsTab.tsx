@@ -13,7 +13,12 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
-import { type TabsLineSelectors, type TabsVariantSelectors, useTabs } from "#/src/tabs-context.ts";
+import {
+  memberLook,
+  type TabsLineSelectors,
+  type TabsVariantSelectors,
+  useTabs,
+} from "#/src/tabs-context.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { tabsColors } from "#/src/tabs-colors.stylex.ts";
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
@@ -204,7 +209,7 @@ export function TabsTab(rawProps: TabsTabProps) {
         },
       },
       mod: () => [
-        tabs.look(),
+        memberLook(tabs.look(), props.variant),
         { indicated: tabs.indicated(), active: tabs.selected() === props.value },
       ],
       carried: tabs.carried({ root: "tab", tabSection: "tabSection", label: "tabLabel" }),

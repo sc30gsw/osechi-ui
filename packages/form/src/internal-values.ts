@@ -1,9 +1,17 @@
+import { isWrappable } from "solid-js";
+
 export function isContainer(value: unknown): value is object {
   return typeof value === "object" && value !== null;
 }
 
 export function tagOf(value: unknown): string {
   return Object.prototype.toString.call(value);
+}
+
+const plainTag = "[object Object]";
+
+export function isRecord(value: unknown): value is object {
+  return isContainer(value) && tagOf(value) === plainTag && isWrappable(value);
 }
 
 const dateTag = "[object Date]";

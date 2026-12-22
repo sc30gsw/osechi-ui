@@ -1,0 +1,103 @@
+import { flush, markRaw } from "solid-js";
+import { describe, expect, test } from "vite-plus/test";
+import { createField } from "#/src/index.ts";
+import { mount, mountForm } from "#/tests/support/harness.ts";
+
+class Price {
+  readonly #cents: number;
+  constructor(cents: number) {
+    this.#cents = cents;
+  }
+  show(): string {
+    return (this.#cents / 100).toFixed(2);
+  }
+}
+
+class Money {
+  currency: string;
+  readonly #cents: number;
+  constructor(cents: number, currency: string) {
+    this.#cents = cents;
+    this.currency = currency;
+  }
+  show(): string {
+    return `${this.#cents} ${this.currency}`;
+  }
+}
+markRaw(Money);
+
+describe.each([
+  {
+    kind: "a class instance with only private fields",
+    first: () => new Price(150),
+    next: () => new Price(275),
+    before: "1.50",
+    after: "2.75",
+  },
+  {
+    kind: "an instance of a class given to markRaw",
+    first: () => new Money(150, "JPY"),
+    next: () => new Money(275, "JPY"),
+    before: "150 JPY",
+    after: "275 JPY",
+  },
+])("$kind", ({ first, next, before, after }) => {
+  test("keeps its methods in every place a form serves it, before and after a write", () => {
+    const form = mountForm({ initialValues: { price: first(), prices: [first()], name: "" } });
+    const props = form.getInputProps("price");
+    const watched = form.watchValue("price");
+    const shown = () => [
+      form.getValues().price.show(),
+      form.values.price.show(),
+      form.values.prices[0]?.show(),
+      props.value?.show(),
+      watched().show(),
+    ];
+    expect(shown()).toStrictEqual(Array.from({ length: 5 }, () => before));
+
+    form.setFieldValue("name", "a");
+    form.setFieldValue("price", next());
+    form.replaceListItem("prices", 0, next());
+    flush();
+
+    expect(shown()).toStrictEqual(Array.from({ length: 5 }, () => after));
+  });
+
+  test("keeps its methods in a field", () => {
+    const field = mount(() => createField({ initialValue: first() }));
+    expect(field.getInputProps().value.show()).toBe(before);
+
+    field.setValue(next());
+    flush();
+
+    expect(field.getInputProps().value.show()).toBe(after);
+  });
+});
+
+test("a path into an instance of a class given to markRaw writes nothing", () => {
+  const price = new Money(150, "JPY");
+  const form = mountForm({ initialValues: { price } });
+
+  form.setFieldValue("price.currency", "USD");
+
+  expect(form.getValues().price).toBe(price);
+  expect(price.show()).toBe("150 JPY");
+});
+
+test("a path into another class instance writes a copy with its class", () => {
+  class Item {
+    name = "a";
+    greet(): string {
+      return `hello ${this.name}`;
+    }
+  }
+  const item = new Item();
+  const form = mountForm({ initialValues: { items: [item] } });
+
+  form.setFieldValue("items.0.name", "b");
+  flush();
+
+  expect(item.name).toBe("a");
+  expect(form.values.items[0]?.greet()).toBe("hello b");
+  expect(form.getValues().items[0]).toBeInstanceOf(Item);
+});

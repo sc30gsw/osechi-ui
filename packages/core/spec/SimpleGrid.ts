@@ -120,9 +120,9 @@ export const simpleGridSpec: FunctionSpec<typeof reference> = {
       id: "SimpleGrid.style.object",
       says: "style given an object puts its declarations on the root",
       about: "every part",
-      fixture: grid({ type: "container", style: { color: salmon } }),
+      fixture: grid({ type: "container", style: { "outline-color": salmon } }),
       assert: ({ root }) => {
-        expect(getComputedStyle(root).color, "style").toBe(salmon);
+        expect(getComputedStyle(root).outlineColor, "style").toBe(salmon);
       },
       status: "holds",
     },
@@ -263,10 +263,10 @@ export const simpleGridSpec: FunctionSpec<typeof reference> = {
       about: "every part",
       fixture: grid({
         type: "container",
-        styles: { root: { color: salmon }, container: { "outline-color": olive } },
+        styles: { root: { "outline-color": salmon }, container: { "outline-color": olive } },
       }),
       assert: ({ root, at }) => {
-        expect(getComputedStyle(root).color, "root").toBe(salmon);
+        expect(getComputedStyle(root).outlineColor, "root").toBe(salmon);
         expect(getComputedStyle(at({ part: "container" })).outlineColor, "container").toBe(olive);
       },
       status: "holds",
@@ -286,7 +286,7 @@ export const simpleGridSpec: FunctionSpec<typeof reference> = {
                     root: "from-the-theme-root",
                     container: "from-the-theme-container",
                   }),
-                  styles: () => ({ root: { color: salmon } }),
+                  styles: () => ({ root: { "outline-color": salmon } }),
                 },
               },
             },
@@ -299,7 +299,7 @@ export const simpleGridSpec: FunctionSpec<typeof reference> = {
           at({ part: "container" }).classList.contains("from-the-theme-container"),
           "classes.container",
         ).toBe(true);
-        expect(getComputedStyle(root).color, "styles.root").toBe(salmon);
+        expect(getComputedStyle(root).outlineColor, "styles.root").toBe(salmon);
       },
       status: "holds",
     },
@@ -430,7 +430,9 @@ export const simpleGridSpec: FunctionSpec<typeof reference> = {
       ]),
       assert: async ({ all, atWidth }) => {
         const { md } = breakpointPixels;
-        const [responsive, xs, xl] = all(ofGrid).map((root) => () => gaps(root));
+        const grids = all(ofGrid);
+        expect(grids.length, "grids").toBe(3);
+        const [responsive, xs, xl] = grids.map((root) => () => gaps(root));
         await atWidth(md - 1, () => expect(responsive?.(), "below md").toEqual(xs?.()));
         await atWidth(md, () => expect(responsive?.(), "md").toEqual(xl?.()));
       },
@@ -472,12 +474,15 @@ export const simpleGridSpec: FunctionSpec<typeof reference> = {
         unbuilt("SimpleGrid", { cols: 2, verticalSpacing: { base: "lg", lg: "xs" } }, cells),
         unbuilt("SimpleGrid", { cols: 2, spacing: "lg" }, cells),
         unbuilt("SimpleGrid", { cols: 2, spacing: "xs" }, cells),
+        unbuilt("SimpleGrid", { cols: 2 }, cells),
       ]),
       assert: async ({ all, atWidth }) => {
         const { lg } = breakpointPixels;
-        const [responsive, byLg, byXs] = all(ofGrid);
+        const grids = all(ofGrid);
+        expect(grids.length, "grids").toBe(4);
+        const [responsive, byLg, byXs, bySpacing] = grids;
         const expected = (step: HTMLElement | undefined) => ({
-          column: responsive && gaps(responsive).column,
+          column: bySpacing && gaps(bySpacing).column,
           row: step && gaps(step).row,
         });
         await atWidth(lg - 1, () =>
@@ -558,6 +563,39 @@ export const simpleGridSpec: FunctionSpec<typeof reference> = {
         update({ w: 700 });
         expect(columnsOf(root()), "700 pixels wide").toBe(4);
         expect(gaps(root()).column, "gap at 700 pixels").toBe("32px");
+      },
+      status: "holds",
+    },
+    {
+      id: "SimpleGrid.type.container-widths-spacing",
+      says: "with type container, spacing keyed by widths follows the grid's container when no other prop is keyed",
+      about: "prop spacing",
+      fixture: inBox(500, {
+        type: "container",
+        cols: 2,
+        spacing: { base: 0, "40rem": "2rem" },
+      }),
+      assert: ({ at, update }) => {
+        expect(gaps(at(ofGrid)), "500 pixels wide").toEqual({ column: "0px", row: "0px" });
+        update({ w: 700 });
+        expect(gaps(at(ofGrid)), "700 pixels wide").toEqual({ column: "32px", row: "32px" });
+      },
+      status: "holds",
+    },
+    {
+      id: "SimpleGrid.type.container-widths-vertical-spacing",
+      says: "with type container, verticalSpacing keyed by widths follows the grid's container when no other prop is keyed",
+      about: "prop verticalSpacing",
+      fixture: inBox(500, {
+        type: "container",
+        cols: 2,
+        spacing: "1rem",
+        verticalSpacing: { base: 0, "40rem": "2rem" },
+      }),
+      assert: ({ at, update }) => {
+        expect(gaps(at(ofGrid)), "500 pixels wide").toEqual({ column: "16px", row: "0px" });
+        update({ w: 700 });
+        expect(gaps(at(ofGrid)), "700 pixels wide").toEqual({ column: "16px", row: "32px" });
       },
       status: "holds",
     },

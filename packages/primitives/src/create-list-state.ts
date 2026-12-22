@@ -45,55 +45,56 @@ export function createListState<T>(
   initialValue: ReadOnce<T[]> = [],
 ): [list: Accessor<T[]>, handlers: ListStateHandlers<T>] {
   const list = createValue([...accessUntracked(initialValue)], sameItems);
-  const edited = (staged: T[], edit: (copy: T[]) => void) => {
-    const copy = [...staged];
-    edit(copy);
-    return copy;
+  const request = (decide: (staged: T[]) => T[]) => {
+    list.update(decide);
   };
+  const edit = (change: (copy: T[], staged: T[]) => void) =>
+    request((staged) => {
+      const copy = [...staged];
+      change(copy, staged);
+      return copy;
+    });
   return [
     list.get,
     {
-      setState: (next) =>
-        list.update((staged) => (typeof next === "function" ? next(staged) : next)),
-      append: (...items) => list.update((staged) => [...staged, ...items]),
-      prepend: (...items) => list.update((staged) => [...items, ...staged]),
+      setState: (next) => request((staged) => (typeof next === "function" ? next(staged) : next)),
+      append: (...items) => request((staged) => [...staged, ...items]),
+      prepend: (...items) => request((staged) => [...items, ...staged]),
       insert: (index, ...items) =>
-        list.update((staged) => [...staged.slice(0, index), ...items, ...staged.slice(index)]),
-      pop: () => list.update((staged) => staged.slice(0, -1)),
-      shift: () => list.update((staged) => staged.slice(1)),
-      apply: (fn) => list.update((staged) => staged.map(fn)),
+        request((staged) => [...staged.slice(0, index), ...items, ...staged.slice(index)]),
+      pop: () =>
+        edit((copy) => {
+          copy.pop();
+        }),
+      shift: () =>
+        edit((copy) => {
+          copy.shift();
+        }),
+      apply: (fn) => request((staged) => staged.map((item, index) => fn(item, index))),
       applyWhere: (condition, fn) =>
-        list.update((staged) =>
+        request((staged) =>
           staged.map((item, index) => (condition(item, index) ? fn(item, index) : item)),
         ),
       remove: (...indices) =>
-        list.update((staged) => staged.filter((_item, index) => !indices.includes(index))),
+        request((staged) => staged.filter((_item, index) => !indices.includes(index))),
       reorder: (move) =>
-        list.update((staged) =>
-          edited(staged, (copy) => {
-            copy.splice(move.to, 0, ...copy.splice(move.from, 1));
-          }),
-        ),
+        edit((copy) => {
+          copy.splice(move.to, 0, ...copy.splice(move.from, 1));
+        }),
       swap: (move) =>
-        list.update((staged) =>
-          edited(staged, (copy) => {
-            copy[move.from] = staged[move.to];
-            copy[move.to] = staged[move.from];
-          }),
-        ),
+        edit((copy, staged) => {
+          copy[move.from] = staged[move.to];
+          copy[move.to] = staged[move.from];
+        }),
       setItem: (index, item) =>
-        list.update((staged) =>
-          edited(staged, (copy) => {
-            copy[index] = item;
-          }),
-        ),
+        edit((copy) => {
+          copy[index] = item;
+        }),
       setItemProp: (index, prop, value) =>
-        list.update((staged) =>
-          edited(staged, (copy) => {
-            copy[index] = { ...(staged[index] as object), [prop]: value } as T;
-          }),
-        ),
-      filter: (fn) => list.update((staged) => staged.filter(fn)),
+        edit((copy, staged) => {
+          copy[index] = { ...(staged[index] as object), [prop]: value } as T;
+        }),
+      filter: (fn) => request((staged) => staged.filter(fn)),
     },
   ];
 }

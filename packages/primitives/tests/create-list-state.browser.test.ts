@@ -99,6 +99,31 @@ test("setItem replaces an item, and setItemProp copies the object at an index wi
   expect(first.label).toBe("one");
 });
 
+test("apply calls its function with the item and its index and nothing else", () => {
+  const { list, handlers } = listOf([10, 20]);
+
+  expect(after(list, handlers, (h) => h.apply((...given: unknown[]) => given.length))).toEqual([
+    2, 2,
+  ]);
+});
+
+test("setItem past the end skips indices, and a later write to a skipped one lands", () => {
+  const { list, handlers } = listOf([1]);
+
+  expect(after(list, handlers, (h) => h.setItem(2, 3))).toEqual([1, undefined, 3]);
+  expect(after(list, handlers, (h) => h.setItem(1, 2))).toEqual([1, 2, 3]);
+});
+
+test("no command returns a value", () => {
+  const { handlers } = listOf<Item>([{ id: 1, label: "one" }]);
+
+  expect([
+    handlers.append({ id: 2, label: "two" }),
+    handlers.setItemProp(0, "label", "uno"),
+    handlers.filter(() => false),
+  ]).toEqual([undefined, undefined, undefined]);
+});
+
 test("setState takes a list or an updater", () => {
   const { list, handlers } = listOf([1]);
 

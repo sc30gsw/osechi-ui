@@ -68,9 +68,8 @@ function rendersNothing(node: ts.Node): boolean {
 function codeOf(text: string, grammar: ".ts" | ".tsx"): string {
   const source = parseText(text, grammar);
   const code = withoutComments(source);
-  const pieces: unknown[] = [];
+  const pieces: string[] = [];
   const visit = (node: ts.Node): void => {
-    pieces.push(node.kind);
     if (keepsItsSpace.some((isKind) => isKind(node))) {
       pieces.push(code.slice(ts.isJsxText(node) ? node.pos : node.getStart(source), node.end));
       return;

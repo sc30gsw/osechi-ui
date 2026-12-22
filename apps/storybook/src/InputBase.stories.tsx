@@ -1,5 +1,6 @@
 import { InputBase } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
+import { expect } from "storybook/test";
 import { fieldStories, inAContainer, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -256,4 +257,17 @@ export const RightSectionVisiblePainted: Story = {
 export const RightSectionVisibleStroke: Story = {
   ...pointerEventsOf("right", "visibleStroke"),
   play: pointerEventsOf("right", "visibleStroke").play,
+};
+
+export const AsAButton: Story = {
+  render: () => (
+    <InputBase component="button" type="button" pointer label="City" description="Where you live">
+      Pick a city
+    </InputBase>
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "City" });
+    await expect(button).toHaveTextContent("Pick a city");
+    await expect(button).toHaveAccessibleDescription("Where you live");
+  },
 };

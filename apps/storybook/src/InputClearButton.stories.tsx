@@ -102,3 +102,10 @@ export const EveryDisabled: Story = {
   ...everyValueOf(meta, "disabled"),
   play: everyValueOf(meta, "disabled").play,
 };
+
+export const AsALink: Story = {
+  render: () => <InputClearButton component="a" href="#clear" aria-label="Clear" />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Clear" })).toHaveAttribute("href", "#clear");
+  },
+};

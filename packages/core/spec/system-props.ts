@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, testColours } from "#/spec/fixtures.ts";
+import { breakpointPixels, computed, hidden, testColours } from "#/spec/fixtures.ts";
 import type {
   ComponentName,
   ContractId,
@@ -8,91 +8,9 @@ import type {
   Props,
   Reference,
 } from "#/spec/format.ts";
-import { sharedSuite, type SharedSuite } from "#/spec/shared.ts";
-
-type StyleProp = readonly [
-  prop: string,
-  value: string | number,
-  property: string,
-  computed: string,
-];
+import { sharedSuite, type SharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
 const { salmon, olive } = testColours;
-
-const styleProps = {
-  margins: [
-    ["m", 1, "margin-top", "1px"],
-    ["mx", 2, "margin-left", "2px"],
-    ["my", 3, "margin-bottom", "3px"],
-    ["mt", 4, "margin-top", "4px"],
-    ["mb", 5, "margin-bottom", "5px"],
-    ["ml", 6, "margin-left", "6px"],
-    ["mr", 7, "margin-right", "7px"],
-    ["ms", 8, "margin-left", "8px"],
-    ["me", 9, "margin-right", "9px"],
-    ["mis", 10, "margin-left", "10px"],
-    ["mie", 11, "margin-right", "11px"],
-  ],
-  paddings: [
-    ["p", 1, "padding-top", "1px"],
-    ["px", 2, "padding-left", "2px"],
-    ["py", 3, "padding-bottom", "3px"],
-    ["pt", 4, "padding-top", "4px"],
-    ["pb", 5, "padding-bottom", "5px"],
-    ["pl", 6, "padding-left", "6px"],
-    ["pr", 7, "padding-right", "7px"],
-    ["ps", 8, "padding-left", "8px"],
-    ["pe", 9, "padding-right", "9px"],
-    ["pis", 10, "padding-left", "10px"],
-    ["pie", 11, "padding-right", "11px"],
-  ],
-  colors: [
-    ["c", salmon, "color", salmon],
-    ["bg", olive, "background-color", olive],
-    ["opacity", 0.5, "opacity", "0.5"],
-  ],
-  fonts: [
-    ["ff", "Georgia, serif", "font-family", "Georgia, serif"],
-    ["fz", 13, "font-size", "13px"],
-    ["fw", 700, "font-weight", "700"],
-    ["lts", 3, "letter-spacing", "3px"],
-    ["ta", "right", "text-align", "right"],
-    ["lh", "21px", "line-height", "21px"],
-    ["fs", "italic", "font-style", "italic"],
-    ["tt", "uppercase", "text-transform", "uppercase"],
-    ["td", "underline", "text-decoration-line", "underline"],
-  ],
-  sizes: [
-    ["w", 111, "width", "111px"],
-    ["miw", 12, "min-width", "12px"],
-    ["maw", 13, "max-width", "13px"],
-    ["h", 114, "height", "114px"],
-    ["mih", 15, "min-height", "15px"],
-    ["mah", 16, "max-height", "16px"],
-  ],
-  "borders-and-background": [
-    ["bd", `2px solid ${salmon}`, "border-left-width", "2px"],
-    ["bdrs", 7, "border-top-left-radius", "7px"],
-    ["bgsz", "10px 20px", "background-size", "10px 20px"],
-    ["bgp", "30px 40px", "background-position", "30px 40px"],
-    ["bgr", "no-repeat", "background-repeat", "no-repeat"],
-    ["bga", "fixed", "background-attachment", "fixed"],
-  ],
-  position: [
-    ["pos", "absolute", "position", "absolute"],
-    ["top", 1, "top", "1px"],
-    ["left", 2, "left", "2px"],
-    ["bottom", 3, "bottom", "3px"],
-    ["right", 4, "right", "4px"],
-    ["inset", 5, "top", "5px"],
-    ["display", "flex", "display", "flex"],
-    ["flex", "1 1 7px", "flex-basis", "7px"],
-  ],
-} as const satisfies Readonly<Record<string, readonly StyleProp[]>>;
-
-const breakpointPixels = { xs: 576, sm: 768, md: 992, lg: 1200, xl: 1408 } as const;
-
-const hidden = (root: HTMLElement) => computed(root, "display") === "none";
 
 type SystemEntry = Pick<FunctionEntry, "says" | "fixture" | "assert">;
 
@@ -104,27 +22,6 @@ type MemberSuite<R extends Reference> = SharedSuite<R> & {
   readonly id: IdOf;
   readonly control?: string;
 };
-
-function settled(root: HTMLElement, property: string): string {
-  for (const animation of root.getAnimations()) animation.finish();
-  return computed(root, property);
-}
-
-function stylePropEntry(plain: Fixture, props: readonly StyleProp[]): SystemEntry {
-  return {
-    says: `the style props ${props.map(([prop]) => prop).join(", ")} each set their property on the root, which takes back its value when the prop is taken away`,
-    fixture: plain,
-    assert: ({ root, update }) => {
-      for (const [prop, value, property, expected] of props) {
-        const baseline = settled(root, property);
-        update({ [prop]: value });
-        expect(settled(root, property), prop).toBe(expected);
-        update({ [prop]: undefined });
-        expect(settled(root, property), `${prop} taken away`).toBe(baseline);
-      }
-    },
-  };
-}
 
 function breakpointEntry(plain: Fixture, prop: "hiddenFrom" | "visibleFrom"): SystemEntry {
   const hidesAbove = prop === "hiddenFrom";
@@ -172,9 +69,9 @@ function systemEntries(
   let referred: unknown;
   return {
     ...Object.fromEntries(
-      Object.entries(styleProps).map(([area, props]) => [
-        `style-props.${area}`,
-        stylePropEntry(plain, props),
+      stylePropEntries(component, plain).map(({ id, says, fixture: shown, assert }) => [
+        String(id).slice(component.length + 1),
+        { says, fixture: shown, assert },
       ]),
     ),
     "visibility.hidden-from": breakpointEntry(plain, "hiddenFrom"),

@@ -1,7 +1,7 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Locator, Page } from "playwright";
-import { collapseNames, collapseValues } from "#/src/sections/collapse-setups.ts";
+import { collapseNames, collapseSection, collapseValues } from "#/src/sections/collapse-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
@@ -34,7 +34,7 @@ describe("the Collapse section in a freshly hydrated page", () => {
     hydrated,
   }) => {
     const page = playwrightPage(hydrated);
-    await focusOn(hydrated, sectionId, "Collapse");
+    await focusOn(hydrated, sectionId, collapseSection);
     const toggle = page.getByRole("button", { name: collapseNames.toggle, exact: true });
     const vertical = rootOf(page, collapseNames.vertical);
     const horizontal = rootOf(page, collapseNames.horizontal);
@@ -43,7 +43,7 @@ describe("the Collapse section in a freshly hydrated page", () => {
     expect(await computed(vertical, "transition-duration")).toBe(
       `${collapseValues.duration / 1000}s`,
     );
-    await caption(hydrated, "Collapse", "Before the toggle: each Collapse is expanded.");
+    await caption(hydrated, collapseSection, "Before the toggle: each Collapse is expanded.");
     await toggle.click();
     const partway = async (root: Locator, side: "height" | "width") => {
       const now = await sizeOf(root, side);
@@ -62,7 +62,7 @@ describe("the Collapse section in a freshly hydrated page", () => {
       .toBe("none");
     await caption(
       hydrated,
-      "Collapse",
+      collapseSection,
       "After the toggle: each is collapsed, one start and one end.",
     );
 
@@ -78,28 +78,32 @@ describe("the Collapse section in a freshly hydrated page", () => {
     expect(await sizeOf(vertical, "height")).toBe(size);
     expect(await sizeOf(horizontal, "width")).toBe(size);
     await expect.poll(() => page.getByText(collapseNames.unmounted).isVisible()).toBe(true);
-    await caption(hydrated, "Collapse", "After a second toggle: each is expanded again.");
+    await caption(hydrated, collapseSection, "After a second toggle: each is expanded again.");
   });
 
   test("content that reaches past the box shows while expanded, and is cut while the size moves", async ({
     hydrated,
   }) => {
     const page = playwrightPage(hydrated);
-    await focusOn(hydrated, sectionId, "Collapse");
+    await focusOn(hydrated, sectionId, collapseSection);
     const section = inSection(page, sectionId);
     const toggle = section.getByRole("button", { name: collapseNames.toggle, exact: true });
     const vertical = rootOf(section, collapseNames.vertical);
 
-    await caption(hydrated, "Collapse", "Before: expanded. The text beside the box shows.");
+    await caption(hydrated, collapseSection, "Before: expanded. The text beside the box shows.");
     await expect.poll(() => isOnTop(section, collapseNames.outside)).toBe(true);
     await toggle.click();
     await expect.poll(() => computed(vertical, "overflow-x")).toBe("clip");
     expect(await isOnTop(section, collapseNames.outside)).toBe(false);
     await expect.poll(() => count(page, collapseNames.ended)).toBe("1");
-    await caption(hydrated, "Collapse", "After the toggle: collapsed. The content is hidden.");
+    await caption(hydrated, collapseSection, "After the toggle: collapsed. The content is hidden.");
     await toggle.click();
     await expect.poll(() => count(page, collapseNames.ended)).toBe("2");
-    await caption(hydrated, "Collapse", "After a second toggle: the text beside the box is back.");
+    await caption(
+      hydrated,
+      collapseSection,
+      "After a second toggle: the text beside the box is back.",
+    );
     await expect.poll(() => isOnTop(section, collapseNames.outside)).toBe(true);
   });
 
@@ -107,14 +111,14 @@ describe("the Collapse section in a freshly hydrated page", () => {
     hydrated,
   }) => {
     const page = playwrightPage(hydrated);
-    await focusOn(hydrated, sectionId, "Collapse");
+    await focusOn(hydrated, sectionId, collapseSection);
     const section = inSection(page, sectionId);
     const toggle = section.getByRole("button", { name: collapseNames.toggle, exact: true });
     const horizontal = rootOf(section, collapseNames.horizontal);
 
     await toggle.click();
     await expect.poll(() => horizontal.isVisible()).toBe(false);
-    await caption(hydrated, "Collapse", "Before: the horizontal flex row is collapsed.");
+    await caption(hydrated, collapseSection, "Before: the horizontal flex row is collapsed.");
     await toggle.click();
     await expect
       .poll(async () => {
@@ -123,7 +127,7 @@ describe("the Collapse section in a freshly hydrated page", () => {
       })
       .toBe(true);
     await expect.poll(() => computed(horizontal, "display")).toBe("flex");
-    await caption(hydrated, "Collapse", "After: it grew to the width of its content.");
+    await caption(hydrated, collapseSection, "After: it grew to the width of its content.");
     expect(await sizeOf(horizontal, "width")).toBe(collapseValues.contentSize);
   });
 
@@ -134,16 +138,20 @@ describe("the Collapse section in a freshly hydrated page", () => {
     await hydrated.emulateMedia({ reducedMotion: "reduce" });
     await openHydrated(app, hydrated);
     const page = playwrightPage(hydrated);
-    await focusOn(hydrated, sectionId, "Collapse");
+    await focusOn(hydrated, sectionId, collapseSection);
     const toggle = page.getByRole("button", { name: collapseNames.toggle, exact: true });
     const vertical = rootOf(page, collapseNames.vertical);
 
     expect(await computed(vertical, "transition-duration")).toBe("0s");
-    await caption(hydrated, "Collapse", "Reduced motion, before the toggle: expanded.");
+    await caption(hydrated, collapseSection, "Reduced motion, before the toggle: expanded.");
     await toggle.click();
     await expect.poll(() => vertical.isVisible(), { timeout: 200 }).toBe(false);
     await expect.poll(() => count(page, collapseNames.ended)).toBe("1");
-    await caption(hydrated, "Collapse", "Reduced motion, after the toggle: collapsed at once.");
+    await caption(
+      hydrated,
+      collapseSection,
+      "Reduced motion, after the toggle: collapsed at once.",
+    );
     await toggle.click();
     await expect.poll(() => vertical.isVisible(), { timeout: 200 }).toBe(true);
     expect(await sizeOf(vertical, "height")).toBe(collapseValues.contentSize);

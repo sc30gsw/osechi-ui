@@ -166,6 +166,19 @@ export const gridSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Grid.gap.bare-number",
+      says: 'gap="8" and gap="0" are pixels, as gap={8} and gap={0} are, and the columns keep their shares',
+      about: "prop gap",
+      fixture: grid({ gap: "8", w: 300 }, oneOf({ span: 6 }, { span: 6 }, { span: 12 })),
+      assert: ({ all, at, update }) => {
+        expect(all(col).map(widthOf), 'gap="8"').toEqual([146, 146, 300]);
+        expect(computed(at(innerPart), "row-gap"), 'row-gap of gap="8"').toBe("8px");
+        update({ gap: "0" });
+        expect(all(col).map(widthOf), 'gap="0"').toEqual([150, 150, 300]);
+      },
+      status: "holds",
+    },
+    {
       id: "Grid.justify.center",
       says: 'justify="center" sets --grid-justify and centres the columns in the inner part',
       about: "variable --grid-justify",

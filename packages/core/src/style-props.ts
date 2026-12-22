@@ -172,6 +172,9 @@ export function cssValue(
   }
   const token = row.scale === undefined ? undefined : tokenOf(row.scale, written);
   if (token !== undefined) return `var(${token})`;
+  if (row.kind === "length" && written.trim() !== "" && Number.isFinite(Number(written))) {
+    return cssValue(row, Number(written));
+  }
   return row.scale === colorScale ? (colorValueOf(written) ?? written) : written;
 }
 

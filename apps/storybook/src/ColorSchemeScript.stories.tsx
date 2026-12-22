@@ -1,4 +1,4 @@
-import { ColorSchemeScript, colorSchemeAttribute } from "@osechi/core";
+import { ColorSchemeScript, colorSchemeAttribute, osechiHtmlProps } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import { everyValueOf, type Observation } from "#/every-value.tsx";
@@ -24,6 +24,27 @@ export const NamesItsStorageKey: Story = {
     const script = canvasElement.querySelector("script");
     await expect(script).toHaveTextContent(JSON.stringify(storageKey));
     await expect(script).toHaveProperty("nonce", "story-nonce");
+  },
+};
+
+export const CarriesItsMarker: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll("script[data-osechi-script]")).toHaveLength(1);
+  },
+};
+
+export const HtmlPropsGiveTheLightScheme: Story = {
+  render: () => (
+    <section {...{ [colorSchemeAttribute]: "dark" }}>
+      <section {...osechiHtmlProps} aria-label="A page with osechiHtmlProps">
+        A page with osechiHtmlProps is light, also inside a dark one.
+      </section>
+    </section>
+  ),
+  play: async ({ canvas }) => {
+    const page = canvas.getByRole("region");
+    await expect(page).toHaveAttribute(colorSchemeAttribute, "light");
+    await expect(getComputedStyle(page).colorScheme).toBe("light");
   },
 };
 

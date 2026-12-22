@@ -292,6 +292,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
   },
   {
+    file: "packages/core/src/grow-to-content.ts",
+    reason:
+      "it reads the content's height as a panel opens, once Solid has mounted the content that the behaviour measured without",
+  },
+  {
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },

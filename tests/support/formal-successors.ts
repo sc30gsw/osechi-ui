@@ -55,6 +55,7 @@ import {
   type Headroom,
   headroomAfterScroll,
   headroomAfterShift,
+  headroomAt,
   headroomCalls,
   scrolledTo,
 } from "#/packages/primitives/src/internal-scroll-decisions.ts";
@@ -846,14 +847,31 @@ export function focusReturnSuccessors(vars: Vars): Successor[] {
 
 const headroomPositions = [0, 1, 2, 3, 4] as const;
 
-export function headroomSuccessors(vars: Vars): Successor[] {
+function headroomPlaceOf(vars: Vars) {
   const where = "Headroom";
-  const y = numberIn(vars.y, where);
   const setup = {
     fixedAt: numberIn(vars.fixedAt, where),
     distance: numberIn(vars.distance, where),
   };
-  const full = Math.max(setup.distance, 1);
+  return { where, y: numberIn(vars.y, where), setup, full: Math.max(setup.distance, 1) };
+}
+
+function headerVars(after: Headroom, before: Headroom | undefined, full: number): Vars {
+  return {
+    progress: Math.round(after.progress * full),
+    fixed: after.fixed,
+    pinned: after.pinnedByDirection,
+    called: [...headroomCalls(after, before)],
+  };
+}
+
+export function headroomGoingLive(vars: Vars): Vars {
+  const { y, setup, full } = headroomPlaceOf(vars);
+  return { ...vars, ...headerVars(headroomAt(y, setup), undefined, full) };
+}
+
+export function headroomSuccessors(vars: Vars): Successor[] {
+  const { where, y, setup, full } = headroomPlaceOf(vars);
   const settling = booleanIn(vars.settling, where);
   const direction = stringIn(vars.direction, where);
   const before: Headroom = {
@@ -877,10 +895,7 @@ export function headroomSuccessors(vars: Vars): Successor[] {
         ...vars,
         y: header.y,
         direction: turned.state,
-        progress: Math.round(header.state.progress * full),
-        fixed: header.state.fixed,
-        pinned: header.state.pinnedByDirection,
-        called: [...headroomCalls(header.state, before)],
+        ...headerVars(header.state, before, full),
       },
     };
   });

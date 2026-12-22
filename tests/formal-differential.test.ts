@@ -18,6 +18,7 @@ import {
   buttonStatesSuccessors,
   controlledTabsSuccessors,
   focusReturnSuccessors,
+  headroomGoingLive,
   headroomSuccessors,
   inputStatesSuccessors,
   modalStackSuccessors,
@@ -397,7 +398,11 @@ test(
   "the headroom model takes, from each state it reaches, the position, direction, progress and callbacks that the kernel in packages/primitives/src/internal-scroll-decisions.ts gives for a scroll up, down or sideways, a resize and its settle",
   { tags: ["rule:restated-model-tied"] },
   async () => {
-    expect(disagreementsOf(await graphOf(headroom), headroom, headroomSuccessors)).toEqual([]);
+    const graph = await graphOf(headroom);
+    for (const { initial, vars } of graph.states.values()) {
+      if (initial) expect(headroomGoingLive(vars)).toEqual(vars);
+    }
+    expect(disagreementsOf(graph, headroom, headroomSuccessors)).toEqual([]);
   },
 );
 

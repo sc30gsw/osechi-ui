@@ -81,7 +81,10 @@ export function PortalSection() {
           </p>
         </Portal>
       </Show>
-      <p>Focus trap: Tab runs through the two buttons below, and Escape lets go.</p>
+      <p>
+        Focus trap: Tab runs through the two buttons below, a click outside takes focus out, and
+        Escape lets go.
+      </p>
       <FocusTrap active={has("Hold focus")}>
         <div role="group" aria-label="Focus trap" style={box}>
           <Button>First in the trap</Button>

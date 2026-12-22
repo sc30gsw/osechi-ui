@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import type { Plugin, ViteDevServer } from "vite-plus";
 import { compiledSourcesOf, libraryLayout, type SourceLayout } from "#/scripts/dist-specifiers.ts";
@@ -51,6 +51,20 @@ function installedVersionsOf(packageRoot: string): string[] {
   });
 }
 
+function linkedStylesOf(packageRoot: string): string[] {
+  const manifest: { peerDependencies?: Record<string, string> } = JSON.parse(
+    readFileSync(join(packageRoot, "package.json"), "utf8"),
+  );
+  return Object.entries(manifest.peerDependencies ?? {})
+    .filter(([, range]) => range.startsWith("workspace:"))
+    .flatMap(([name]) => {
+      const sources = join(packageRoot, "node_modules", name, "src");
+      return globSync("**/*.stylex.ts", { cwd: sources })
+        .sort()
+        .map((file) => join(sources, file));
+    });
+}
+
 export function digestOf({ layout, buildScript }: BuildRecipe): string {
   const hash = createHash("sha256");
   const add = (label: string, content: string | Buffer) =>
@@ -61,6 +75,9 @@ export function digestOf({ layout, buildScript }: BuildRecipe): string {
   }
   for (const file of buildInputsOf(buildScript)) {
     add(`build input ${posix(relative(layout.packageRoot, file))}`, readFileSync(file));
+  }
+  for (const file of linkedStylesOf(layout.packageRoot)) {
+    add(`linked style ${posix(relative(layout.packageRoot, file))}`, readFileSync(file));
   }
   add("manifest", readFileSync(join(layout.packageRoot, "package.json")));
   add("installed", installedVersionsOf(layout.packageRoot).join("\n"));

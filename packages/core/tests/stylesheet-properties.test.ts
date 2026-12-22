@@ -11,6 +11,7 @@ import {
   LIBRARY_CLASS_PREFIX,
   LIBRARY_CLASS_PREFIXES,
   libraryStylesheet,
+  libraryStylex,
 } from "#/build-pipeline.mjs";
 import { stylePropRules } from "#/src/style-prop-table.ts";
 import { colorLayer, libraryLayers, stylePropLayer } from "#/src/layers.ts";
@@ -167,6 +168,7 @@ test(
           filename: join(packageRoot, "src/Generated.tsx"),
           source: sourceFor(definitions),
           packageRoot,
+          stylex: libraryStylex(packageRoot),
         });
         const stylesheet = postcss.parse(
           libraryStylesheet(

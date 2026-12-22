@@ -32,17 +32,11 @@ function stylesDeclarationEnd(lines, start) {
   throw new Error(`The declaration that starts at "${lines[start]}" never closes.`);
 }
 
-function partImport() {
-  return [
-    "import type { ",
-    PART_TYPE,
-    " } from ",
-    JSON.stringify(`./${PARTS_MODULE}.js`),
-    ";",
-  ].join("");
+function partImport(specifier) {
+  return ["import type { ", PART_TYPE, " } from ", JSON.stringify(specifier), ";"].join("");
 }
 
-export function withoutStylexTypes(text, { importsParts }) {
+export function withoutStylexTypes(text, { partTypeFrom }) {
   const lines = text.split("\n");
   const written = [];
   let replaced = false;
@@ -71,7 +65,9 @@ export function withoutStylexTypes(text, { importsParts }) {
     .join("\n")
     .replace(/^import \* as stylex from "@stylexjs\/stylex";\n/m, "")
     .replace(/stylex\.VarGroup<(Readonly<\{[\s\S]*?\n\}>), symbol>;/g, "$1;");
-  return replaced && importsParts ? `${partImport()}\n${unwrapped}` : unwrapped;
+  return replaced && partTypeFrom !== undefined
+    ? `${partImport(partTypeFrom)}\n${unwrapped}`
+    : unwrapped;
 }
 
 export function withLocalSpecifiers(text, { importer, layout }) {
@@ -115,6 +111,8 @@ export function emitDeclarations(packageRoot, outputDirectory) {
       outputDirectory,
       "--rootDir",
       join(packageRoot, "src"),
+      "--customConditions",
+      "null",
     ],
     { cwd: packageRoot, encoding: "utf8" },
   );
@@ -124,14 +122,14 @@ export function emitDeclarations(packageRoot, outputDirectory) {
   return declarationFiles(outputDirectory);
 }
 
-export function buildDeclarations(packageRoot) {
+export function buildDeclarations(packageRoot, partTypeFrom = `./${PARTS_MODULE}.js`) {
   const layout = libraryLayout(packageRoot, { ".ts": ".js", ".tsx": ".js" });
   for (const file of emitDeclarations(packageRoot, layout.outputDirectory)) {
     const name = relative(layout.outputDirectory, file);
     const source = join(layout.sourceDirectory, `${name.slice(0, -DECLARATION_SUFFIX.length)}.ts`);
     const text = readFileSync(file, "utf8");
     const written = withoutStylexTypes(withLocalSpecifiers(text, { importer: source, layout }), {
-      importsParts: name !== PARTS_DECLARATION,
+      partTypeFrom: name === PARTS_DECLARATION ? undefined : partTypeFrom,
     });
     if (written.includes(STYLEX_MODULE) || /(?<![\w.])stylex\./.test(written)) {
       throw new Error(

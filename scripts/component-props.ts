@@ -159,7 +159,7 @@ export function openLibraryProgram(
   files: readonly string[] = [],
 ): { program: Program; elementFile: string } {
   const elementFile = virtualFile(jsxElementSource, ".tsx");
-  return { program: openProgram([entry, elementFile, ...files]), elementFile };
+  return { program: openProgram([...librarySourcesOf(entry), elementFile, ...files]), elementFile };
 }
 
 function rowField(literal: ts.ObjectLiteralExpression, field: string): string | undefined {

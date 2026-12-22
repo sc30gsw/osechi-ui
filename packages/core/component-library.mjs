@@ -1,0 +1,57 @@
+import { writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildSources } from "../../scripts/dist-specifiers.ts";
+import { buildWithASourceDigest } from "../../scripts/source-digest.ts";
+import { buildDeclarations } from "#/build-declarations.mjs";
+import {
+  compileLibrarySource,
+  componentLibraryLayout,
+  constantRulesOf,
+  definedVariables,
+  extensionNameOf,
+  extensionStylesheet,
+  extensionStylex,
+  tailwindEntry,
+} from "#/build-pipeline.mjs";
+
+const stylesheet = "styles.css";
+const coreRoot = dirname(fileURLToPath(import.meta.url));
+
+export async function buildComponentLibrary(
+  buildScriptUrl,
+  { stylex, partTypeFrom, stylesheetOf },
+) {
+  const buildScript = fileURLToPath(buildScriptUrl);
+  const packageRoot = dirname(buildScript);
+  const layout = componentLibraryLayout(packageRoot);
+  await buildWithASourceDigest({ layout, buildScript }, async () => {
+    const rules = [];
+    await buildSources(layout, async (filename, source) => {
+      const compiled = await compileLibrarySource({ filename, source, packageRoot, stylex });
+      rules.push(...compiled.rules);
+      return compiled.code;
+    });
+    await writeFile(join(layout.outputDirectory, "tailwind.css"), tailwindEntry(stylesheet));
+    await writeFile(
+      join(layout.outputDirectory, stylesheet),
+      await stylesheetOf(rules, layout.outputDirectory),
+    );
+    buildDeclarations(packageRoot, partTypeFrom);
+  });
+}
+
+export async function buildExtension(buildScriptUrl) {
+  const packageRoot = dirname(fileURLToPath(buildScriptUrl));
+  const stylex = extensionStylex(packageRoot);
+  await buildComponentLibrary(buildScriptUrl, {
+    stylex,
+    partTypeFrom: "@osechi/core/authoring",
+    stylesheetOf: async (rules, outputDirectory) =>
+      extensionStylesheet(
+        extensionNameOf(packageRoot),
+        [...rules, ...(await constantRulesOf(coreRoot, stylex))],
+        await definedVariables(outputDirectory),
+      ),
+  });
+}

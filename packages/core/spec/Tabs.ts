@@ -76,7 +76,7 @@ type Given = { readonly [Name in "root" | Member]?: Props };
 
 const { salmon, olive } = testColours;
 
-const breakpointMd = 768;
+const breakpointMd = 992;
 
 const values = ["a", "b", "c"] as const;
 
@@ -387,10 +387,21 @@ function memberEntries({ member, area, about }: (typeof members)[number]): TabsE
       id: `Tabs.${area}.outside`,
       says: `${name} rendered outside Tabs throws, and the message names it and Tabs`,
       about,
-      fixture: given({}),
-      assert: ({ exports }) => {
-        const outside = () => Reflect.apply(Object(exports[member]), undefined, [{ value: "a" }]);
-        expect(outside, "outside Tabs").toThrow(`${name} must be rendered inside Tabs.`);
+      fixture: fixture("Box", {}),
+      assert: ({ exports, update }) => {
+        const thrown = vi.fn();
+        const rendersOutside = () => {
+          try {
+            Reflect.apply(Object(exports[member]), undefined, [{ value: "a" }]);
+          } catch (error) {
+            thrown(String(error));
+          }
+          return {};
+        };
+        update({ style: rendersOutside });
+        expect(thrown, "outside Tabs").toHaveBeenCalledWith(
+          `Error: ${name} must be rendered inside Tabs.`,
+        );
       },
       status: "holds",
     },

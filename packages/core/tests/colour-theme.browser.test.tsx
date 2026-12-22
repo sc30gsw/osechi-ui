@@ -567,7 +567,10 @@ test(
       const [from, to] = stops.split(" ");
       const outer = { defaultGradient: { from, to, deg: 90 } };
       expect(
-        paintedInside({ outer, inner, props: { variant: "gradient" } }, "background-image"),
+        paintedInside(
+          { outer, inner, props: { variant: "gradient" }, scheme: null },
+          "background-image",
+        ),
         JSON.stringify(inner),
       ).toBe(
         paintedInside(
@@ -575,6 +578,7 @@ test(
             outer: {},
             inner,
             props: { variant: "gradient", gradient: outer.defaultGradient },
+            scheme: null,
           },
           "background-image",
         ),

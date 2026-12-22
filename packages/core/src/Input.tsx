@@ -18,6 +18,7 @@ import { InputLabel } from "#/src/InputLabel.tsx";
 import { InputPlaceholder } from "#/src/InputPlaceholder.tsx";
 import { InputSuccess } from "#/src/InputSuccess.tsx";
 import { InputWrapper } from "#/src/InputWrapper.tsx";
+import { isGiven } from "#/src/is-given.ts";
 import { Loader } from "#/src/Loader.tsx";
 import {
   createParts,
@@ -247,8 +248,9 @@ export function Input(rawProps: InputProps) {
       },
     ],
   });
+  const givenDir = () => (isGiven(props.dir) ? { dir: props.dir } : {});
   return (
-    <div {...root} dir={props.dir} ref={(element) => props.rootRef?.(element)}>
+    <div {...root} {...givenDir()} ref={(element) => props.rootRef?.(element)}>
       <Show when={withLeft()}>
         <div {...part("section")} data-position="left">
           <Show when={loaderAt("left")} fallback={leftSection()}>
@@ -258,7 +260,7 @@ export function Input(rawProps: InputProps) {
       </Show>
       <input
         {...part("input")}
-        dir={props.dir}
+        {...givenDir()}
         id={field()?.id() ?? props.id}
         size={props.inputSize}
         disabled={props.disabled}

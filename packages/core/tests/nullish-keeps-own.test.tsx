@@ -157,3 +157,24 @@ test("an aria prop given in two cases keeps the one that holds a value, in eithe
   expect(label({ "ARIA-LABEL": undefined, "aria-label": "mine" })).toBe("mine");
   expect(label({ "aria-label": "mine", "ARIA-LABEL": undefined })).toBe("mine");
 });
+
+test.each(["Input", "InputBase", "TextInput"] as const)(
+  "%s keeps the dir its attributes give the input and the element around it when the consumer gives dir as undefined or null, and a dir given wins",
+  (name) => {
+    const around = name === "Input" ? "root" : "wrapper";
+    const directions = (props: object) =>
+      picked(
+        renderBuilt(name, {
+          attributes: { [around]: { dir: "rtl" }, input: { dir: "rtl" } },
+          ...props,
+        }),
+        ["dir"],
+      );
+
+    expect(directions({}), "unset").toEqual([{ dir: "rtl" }, { dir: "rtl" }]);
+    for (const value of nullish) {
+      expect(directions({ dir: value }), String(value)).toEqual([{ dir: "rtl" }, { dir: "rtl" }]);
+    }
+    expect(directions({ dir: "ltr" }), "given").toEqual([{ dir: "ltr" }, { dir: "ltr" }]);
+  },
+);

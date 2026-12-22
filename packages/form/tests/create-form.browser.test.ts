@@ -367,6 +367,15 @@ describe("dirty", () => {
     expect(form.getDirty()).toStrictEqual({ a: true, b: true });
   });
 
+  test("isDirty of the empty path answers for the field of that name", () => {
+    const form = mountForm({ initialValues: { "": "a", name: "a" } });
+
+    form.setFieldValue("name", "b");
+    expect([form.isDirty(), form.isDirty("")]).toStrictEqual([true, false]);
+    form.setFieldValue("", "b");
+    expect(form.isDirty("")).toBe(true);
+  });
+
   test("resetDirty clears the dirty state and takes the current values as initial", () => {
     const overridden = mountForm({ initialDirty: { a: true } });
     overridden.resetDirty();

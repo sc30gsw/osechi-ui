@@ -33,3 +33,8 @@ test("hasLength fails a value of another length, a string too short once trimmed
   for (const value of ["test", "", [1, 2, 3, 4], { length: 0 }]) expect(between(value)).toBe(error);
   expect(hasLength(1)("")).toBe(true);
 });
+
+test("hasLength fails an object whose length is undefined", () => {
+  expect(hasLength({ min: 2 }, error)({ length: undefined })).toBe(error);
+  expect(hasLength({}, error)({ length: undefined })).toBe(error);
+});

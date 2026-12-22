@@ -205,3 +205,21 @@ test("a theme entry for InputLabel beats a theme entry for TextInput on the labe
   });
   expect(html.includes("wrappedTheme")).toBe(false);
 });
+
+test.each(["InputBase", "TextInput"] as const)(
+  "%s keeps the aria-label its attributes give the input when its own aria-label prop is undefined, and a written prop beats it",
+  (name) => {
+    const labelOf = (label: string | undefined) => {
+      const html = renderToString(() =>
+        createComponent(library[name], {
+          "aria-label": label,
+          attributes: { input: { "aria-label": "From attributes" } },
+        }),
+      );
+      return valuesOf(elementCarrying(html, `osechi-${name}-input`), "aria-label");
+    };
+
+    expect(labelOf(undefined)).toEqual(["From attributes"]);
+    expect(labelOf("From the prop")).toEqual(["From the prop"]);
+  },
+);

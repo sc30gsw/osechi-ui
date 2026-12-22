@@ -868,6 +868,31 @@ test.each(polymorphicComponents.filter((name) => name !== "Box"))(
   },
 );
 
+test.each(
+  polymorphicComponents
+    .filter((name) => name !== "Box")
+    .flatMap((name) => [undefined, null].map((unwritten) => [name, unwritten] as const)),
+)(
+  "%s gives the function its component prop names the aria attribute attributes gives the root under an aria prop given %s, and a written aria prop over it",
+  { tags: ["rule:component-takes-style-prop"] },
+  (name, unwritten) => {
+    const root = rootOf(
+      name,
+      render(name, {
+        component: Card,
+        "aria-label": unwritten,
+        "aria-description": "from-prop",
+        attributes: {
+          root: { "aria-label": "from-attributes", "aria-description": "from-attributes" },
+        },
+      }),
+    );
+
+    expect(valuesOf(root, "aria-label")).toEqual(["from-attributes"]);
+    expect(valuesOf(root, "aria-description")).toEqual(["from-prop"]);
+  },
+);
+
 test("Box hands the function its component prop names classes, styles, unstyled and attributes, and the root's data attributes alone as props of their own", () => {
   const received: Record<string, unknown>[] = [];
   function Recorded(props: Record<string, unknown>) {
@@ -879,14 +904,21 @@ test("Box hands the function its component prop names classes, styles, unstyled 
     component: Recorded,
     classes: { root: "from-classes" },
     styles: { root: { color: "red" } },
+    vars: () => ({ root: { "--from-vars": "1" } }),
     unstyled: true,
     attributes: { root: { title: "from-attributes", "data-from": "x" } },
+    mod: "marked",
   });
 
   const [given] = received;
+  expect(
+    Object.keys(given ?? {})
+      .filter((prop) => stylesApiProps.includes(prop))
+      .sort(),
+  ).toEqual(["attributes", "classes", "styles", "unstyled"]);
   expect(given).toMatchObject({
     classes: { root: "from-classes" },
-    styles: { root: { color: "red" } },
+    styles: { root: { color: "red", "--from-vars": "1" } },
     unstyled: true,
     attributes: { root: { title: "from-attributes", "data-from": "x" } },
     "data-from": "x",

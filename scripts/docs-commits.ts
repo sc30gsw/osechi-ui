@@ -22,7 +22,8 @@ export const skillLinks = ".claude/skills/*";
 const symbolicLink = "120000";
 const absent = "000000";
 const fixtures = "fixtures";
-const spaceAndTrailingCommas = /\s+|,(?=\s*[)\]}>])/g;
+const spaceAndTrailingSeparators = /\s+|[,;](?=\s*})|,(?=\s*[)\]>])/g;
+const blankLines = /^[ \t\r]*\n[ \t\r\n]*$/;
 const keepsItsSpace: readonly ((node: ts.Node) => boolean)[] = [
   ts.isStringLiteralLikeNode,
   ts.isTemplateHead,
@@ -63,6 +64,12 @@ function withoutComments(source: ts.SourceFile): string {
   return text;
 }
 
+function rendersNothing(node: ts.Node): boolean {
+  return ts.isJsxText(node)
+    ? blankLines.test(node.text)
+    : ts.isJsxExpression(node) && node.expression === undefined;
+}
+
 function codeOf(text: string, grammar: ".ts" | ".tsx"): string {
   const source = parseText(text, grammar);
   const code = withoutComments(source);
@@ -75,11 +82,13 @@ function codeOf(text: string, grammar: ".ts" | ".tsx"): string {
     }
     let cursor = node.pos;
     node.forEachChild((child) => {
-      pieces.push(code.slice(cursor, child.pos).replace(spaceAndTrailingCommas, ""));
-      visit(child);
+      if (!rendersNothing(child)) {
+        pieces.push(code.slice(cursor, child.pos).replace(spaceAndTrailingSeparators, ""));
+        visit(child);
+      }
       cursor = child.end;
     });
-    const rest = code.slice(cursor, node.end).replace(spaceAndTrailingCommas, "");
+    const rest = code.slice(cursor, node.end).replace(spaceAndTrailingSeparators, "");
     pieces.push(rest.replace(/[;,]$/, ""), "end");
   };
   visit(source);

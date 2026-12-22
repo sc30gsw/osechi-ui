@@ -79,7 +79,7 @@ export function PrimitivesSection() {
   const clicked = primitives.createEventListener("click", () => setClicks((count) => count + 1));
 
   return (
-    <section aria-labelledby="primitives-heading">
+    <section id="primitives" aria-labelledby="primitives-heading">
       <h2 id="primitives-heading">Primitives</h2>
       <div ref={outside} class="region">
         A region that counts presses outside it

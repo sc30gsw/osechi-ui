@@ -4,6 +4,7 @@ import { expect, test } from "vite-plus/test";
 import { parseAll, parseText } from "#/scripts/syntax.ts";
 import {
   childrenConditionProblems,
+  handWrittenButtonProblems,
   mergeObjectLiteralProblems,
   type Source,
 } from "#/scripts/solid-sources.ts";
@@ -119,6 +120,42 @@ test(
     expect(mergeObjectLiteralProblems(shapes)).toEqual([
       "parts.ts:1: the function given to merge() returns an object literal. Give merge the object itself, or getters on an object built once.",
       "parts.ts:2: the function given to merge() returns an object literal. Give merge the object itself, or getters on an object built once.",
+    ]);
+  },
+);
+
+test(
+  "only button-behaviour.ts in packages/core/src imports the SDK's button or writes a type of button",
+  { tags: ["rule:one-module-writes-button"] },
+  () => {
+    expect(handWrittenButtonProblems(coreSources)).toEqual([]);
+  },
+);
+
+test(
+  "an import of the SDK's button and each spelling of a type of button is a problem, and a type passed on or of another value is not",
+  { tags: ["rule:one-module-writes-button"] },
+  () => {
+    const shapes = sourcesOf({
+      "shapes.tsx": [
+        'import { button, createBehaviour } from "#/src/headless.ts";',
+        'import { button as sdkButton } from "#/src/headless.ts";',
+        'const a = <Root {...(isNativeButton() && !("type" in root && isGiven(root.type)) ? { type: "button" } : {})} />;',
+        'const b = { get type() { return givenOnRoot("type") ?? (isNativeButton() ? "button" : undefined); } };',
+        'const c = <button type="button" />;',
+        "const d = <button type={`button`} />;",
+        'import { createBehaviour as bound, tabs } from "#/src/headless.ts";',
+        "const e = <CloseButton disabled type={props.type} />;",
+        'const f = { type: "text", component: "button" };',
+      ].join("\n"),
+    });
+    expect(handWrittenButtonProblems(shapes).map((problem) => problem.split(". Take")[0])).toEqual([
+      "shapes.tsx:1: imports the SDK's button",
+      "shapes.tsx:2: imports the SDK's button",
+      "shapes.tsx:3: writes a button's type by hand",
+      "shapes.tsx:4: writes a button's type by hand",
+      "shapes.tsx:5: writes a button's type by hand",
+      "shapes.tsx:6: writes a button's type by hand",
     ]);
   },
 );

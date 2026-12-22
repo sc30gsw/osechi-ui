@@ -1,10 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 import { createMemo } from "solid-js";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
-import { isGiven } from "#/src/is-given.ts";
 import {
-  componentOf,
   createParts,
   defaultsOf,
   extend,
@@ -58,10 +57,10 @@ export function UnstyledButton<T extends ValidComponent = "button">(
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts("UnstyledButton", styles, props);
   const Root = dynamic(() => props.renderRoot ?? props.component);
-  const needsType = createMemo(
-    () => componentOf(props) === "button" && !("type" in root && isGiven(root.type)),
-  );
-  return <Root {...root} {...(needsType() ? { type: "button" } : {})} />;
+  const own = createMemo(() => buttonAttributes(props, "type" in root ? root.type : undefined), {
+    equals: (before, after) => before.type === after.type,
+  });
+  return <Root {...root} {...own()} />;
 }
 
 UnstyledButton.classes = { root: stableClass("UnstyledButton", "root") };

@@ -609,6 +609,8 @@ export const inputSpec: FunctionSpec<typeof reference> = {
         expect(root.getAttribute("data-size"), "size").toBe("lg");
         expect(root.getAttribute("data-variant"), "variant").toBe("subtle");
         expect(root.hasAttribute("disabled"), "disabled").toBe(true);
+        expect(root.hasAttribute("data-disabled"), "data-disabled").toBe(true);
+        expect(root.getAttribute("type"), "type").toBe("button");
       },
       status: "holds",
     },

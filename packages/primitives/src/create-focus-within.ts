@@ -98,8 +98,12 @@ export function createFocusWithin<E extends Element = Element>(
         const next = event.relatedTarget;
         if (isNode(next) && element.contains(next)) return;
         state.left = event;
-        if (next === null) queueMicrotask(settleAfterLeaving);
-        leaveAfter(next === null ? "leftForNothing" : "leftForAnElement");
+        if (next !== null) {
+          leaveAfter("leftForAnElement");
+          return;
+        }
+        leaveAfter("leftForNothing");
+        queueMicrotask(settleAfterLeaving);
       }),
       () => {
         state.attached = false;

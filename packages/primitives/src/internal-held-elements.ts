@@ -26,7 +26,7 @@ type Hold<E extends Element> = { readonly element: E; readonly branch: Owner | n
  * element is listed while any call holds it, so the list never drops one that a branch hands to
  * the next in one flush. The last one is the element for a primitive that works on a single one.
  */
-export type HeldElements<E extends Element> = Accessor<readonly E[]>;
+type HeldElements<E extends Element> = Accessor<readonly E[]>;
 
 function withOneBranchless<E extends Element>(holds: readonly Hold<E>[]): readonly Hold<E>[] {
   const latest = holds.findLast((hold) => !hold.branch);

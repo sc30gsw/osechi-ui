@@ -1,4 +1,4 @@
-type ControlAttribute = "disabled" | "required" | "size";
+export type ControlAttribute = "disabled" | "required" | "size";
 
 const elementsTaking: Readonly<Record<ControlAttribute, ReadonlySet<string>>> = {
   disabled: new Set(["button", "fieldset", "input", "select", "textarea"]),
@@ -6,10 +6,23 @@ const elementsTaking: Readonly<Record<ControlAttribute, ReadonlySet<string>>> = 
   size: new Set(["input", "select"]),
 };
 
+const labelable: ReadonlySet<string> = new Set([
+  "button",
+  "input",
+  "meter",
+  "output",
+  "progress",
+  "select",
+  "textarea",
+]);
+
+const isOneOf = (elements: ReadonlySet<string>, component: unknown): boolean =>
+  typeof component !== "string" || component.includes("-") || elements.has(component);
+
 export function controlTakes(attribute: ControlAttribute, component: unknown): boolean {
-  return (
-    typeof component !== "string" ||
-    component.includes("-") ||
-    elementsTaking[attribute].has(component)
-  );
+  return isOneOf(elementsTaking[attribute], component);
+}
+
+export function isLabelable(component: unknown): boolean {
+  return isOneOf(labelable, component);
 }

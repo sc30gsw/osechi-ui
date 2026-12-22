@@ -509,6 +509,24 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a custom element takes disabled, required and size as they are given, and no aria-disabled",
+      about: "prop component",
+      fixture: unbuilt("Input", {
+        component: "city-field",
+        disabled: true,
+        required: true,
+        inputSize: "3",
+      }),
+      assert: ({ root }) => {
+        const field = root.querySelector("city-field");
+        for (const name of ["disabled", "required", "size"]) {
+          expect(field?.hasAttribute(name), name).toBe(true);
+        }
+        expect(field?.hasAttribute("aria-disabled"), "aria-disabled").toBe(false);
+      },
+      status: "holds",
+    },
+    {
       says: "a control of another element takes the wrapper's id, label and messages, and aria-invalid",
       about: "prop component",
       fixture: unbuilt(

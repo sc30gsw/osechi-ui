@@ -410,6 +410,29 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "InputBase names a control that a label's for cannot name, such as a div with a role, by aria-labelledby too, and one it can name by for alone",
+      about: "prop label",
+      fixture: unbuilt("InputBase", {
+        component: "div",
+        role: "combobox",
+        "aria-expanded": "false",
+        tabindex: 0,
+        id: "city",
+        label: "City",
+      }),
+      assert: async ({ root, update, axe }) => {
+        const labelledBy = () =>
+          root.querySelector(".osechi-InputBase-input")?.getAttribute("aria-labelledby");
+        expect(labelledBy(), "a div").toBe("city-label");
+        expect(await axe(), "axe").toEqual([]);
+        update({ component: "input" });
+        expect(labelledBy(), "an input").toBeNull();
+        update({ component: "div", withAria: false });
+        expect(labelledBy(), "without withAria").toBeNull();
+      },
+      status: "holds",
+    },
+    {
       says: "a TextInput shows no children it is given",
       about: "shared attributes",
       fixture: unbuilt("TextInput", { "aria-label": "Name" }, "Words"),

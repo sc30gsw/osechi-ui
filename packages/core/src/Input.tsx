@@ -4,7 +4,11 @@ import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import { controlTakes } from "#/src/input-control-attributes.ts";
+import {
+  type ControlAttribute,
+  controlTakes,
+  isLabelable,
+} from "#/src/input-control-attributes.ts";
 import {
   type InputControlChildren,
   inputFieldDefaults,
@@ -195,6 +199,7 @@ export function Input(rawProps: InputProps) {
     id: () => (typeof props.id === "string" ? props.id : undefined),
     required: () => props.required,
     withAria: () => props.withAria,
+    labelable: () => isLabelable(componentOf(props)),
   });
   const field = () => (claim?.held() ? claim : undefined);
   const carried = wrapper?.field({
@@ -228,8 +233,7 @@ export function Input(rawProps: InputProps) {
     <Value,>(value: () => Value | undefined) =>
     () =>
       props.withAria ? value() : undefined;
-  const takes = (attribute: Parameters<typeof controlTakes>[0]) =>
-    controlTakes(attribute, componentOf(props));
+  const takes = (attribute: ControlAttribute) => controlTakes(attribute, componentOf(props));
   const { root, part } = createParts(inputVariables, styles, props, {
     control: "input",
     fallback: {

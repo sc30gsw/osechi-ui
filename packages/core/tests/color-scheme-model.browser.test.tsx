@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createSignal, Errored, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -140,7 +140,8 @@ test(
     );
     const steps = [...untaken.values()].reduce((sum, edges) => sum + edges.size, 0);
     let taken = 0;
-    for (const { to: start } of starts) {
+    const walks = starts.flatMap(({ to }) => [...(untaken.get(to) ?? [])].map(() => to));
+    for (const start of walks) {
       if (untaken.get(start)?.size === 0) continue;
       let at = start;
       using provider = await providerAt(varsOf(graph, start));
@@ -201,24 +202,35 @@ test(
           })()}
         </OsechiProvider>
       );
-      let dispose = () => {};
+      let refusal: string | undefined;
+      const Attempt = () => (
+        <Errored
+          fallback={(error) => {
+            refusal = String(error());
+            return <p>Refused</p>;
+          }}
+        >
+          <Inner />
+        </Errored>
+      );
+      const dispose = render(
+        () =>
+          vars.inside === true ? (
+            <OsechiProvider forceColorScheme="dark" getRootElement={() => outerRoot}>
+              <Attempt />
+            </OsechiProvider>
+          ) : (
+            <Attempt />
+          ),
+        root,
+      );
       try {
-        dispose = render(
-          () =>
-            vars.inside === true ? (
-              <OsechiProvider forceColorScheme="dark" getRootElement={() => outerRoot}>
-                <Inner />
-              </OsechiProvider>
-            ) : (
-              <Inner />
-            ),
-          root,
-        );
         flush();
+        if (refusal !== undefined) {
+          expect(refusal).toContain("getRootElement");
+          return { vars, decision: "throw" };
+        }
         return { vars, decision: computed?.() === "dark" ? "pass" : "own" };
-      } catch (error) {
-        expect(String(error)).toContain("getRootElement");
-        return { vars, decision: "throw" };
       } finally {
         dispose();
         outerRoot.remove();

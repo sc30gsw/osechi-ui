@@ -33,7 +33,7 @@ export function buttonAttributes(
 ): ButtonAttributes {
   const attributes: ButtonAttributes = {};
   if (isGiven(given)) attributes.type = given as ButtonAttributes["type"];
-  else if (isNativeButton(props)) attributes.type = "button";
+  else if (props.component === "button") attributes.type = "button";
   if (state.disabled) attributes.disabled = true;
   if (state.ariaDisabled) attributes["aria-disabled"] = "true";
   if (state.ariaBusy) attributes["aria-busy"] = "true";

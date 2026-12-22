@@ -61,17 +61,13 @@ function attributeValueOf(value: GivenValue): string | undefined {
   return String(value);
 }
 
-function isNative({ component, renderRoot }: ButtonCase): boolean {
-  return renderRoot === undefined && component === "button";
-}
-
 export function expectedRoot(given: ButtonCase): ExpectedRoot {
   const attributes: Record<string, string> = {};
   for (const [key, value] of Object.entries(given.attributes)) {
     const rendered = attributeValueOf(value);
     if (rendered !== undefined) attributes[attributeNameOf(key)] = rendered;
   }
-  if (isNative(given)) attributes.type = attributes.type ?? "button";
+  if (given.component === "button") attributes.type = attributes.type ?? "button";
   if (given.disabled) attributes.disabled = "";
   if (given.disabled || "data-disabled" in attributes) attributes["data-disabled"] = "";
   if (given.loading) {

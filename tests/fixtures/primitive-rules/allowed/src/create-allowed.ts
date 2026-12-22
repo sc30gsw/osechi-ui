@@ -1,7 +1,7 @@
 import { accessUntracked } from "#/packages/primitives/src/internal-access.ts";
 import { moveFocus } from "#/packages/primitives/src/internal-focus.ts";
 import { createValue } from "#/packages/primitives/src/internal-value.ts";
-import type { MaybeAccessor, ReadOnce } from "#/packages/primitives/src/types.ts";
+import type { MaybeAccessor, ReadAtReset, ReadOnce } from "#/packages/primitives/src/types.ts";
 
 const missing = Symbol("missing");
 const empty = Object.freeze([]);
@@ -18,6 +18,7 @@ export function createAllowed(
   initialValue: ReadOnce<number>,
   element: HTMLElement,
   options?: AllowedOptions,
+  initialCount?: ReadAtReset<number>,
 ) {
   const initial = accessUntracked(initialValue);
   const label = typed<string | undefined>(accessUntracked(options?.defaultLabel));
@@ -25,7 +26,8 @@ export function createAllowed(
   const items = [...(accessUntracked(initialValue) > 0 ? [initial] : limits.names)];
   const copy = (options: { max: number }) => ({ ...options });
   const open = () => element.classList.contains("open") || element.style.display !== "none";
+  const reset = () => value.update(() => accessUntracked(initialCount ?? 0));
   const clamped = () => Math.min(value.get(), accessUntracked(options?.max ?? limits.lowest));
   const focus = () => moveFocus(element);
-  return [value.get, open, clamped, () => [label, missing, empty, items], copy, focus];
+  return [value.get, open, clamped, () => [label, missing, empty, items], copy, focus, reset];
 }

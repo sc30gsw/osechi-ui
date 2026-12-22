@@ -6,8 +6,11 @@ import {
   parseSessionTrailers,
   subjectOf,
 } from "#/scripts/commit-message.ts";
+import { docsCommitsChangingCode } from "#/scripts/docs-commits.ts";
 import { git, gitRun, pathsIn } from "#/scripts/git.ts";
 
+const amendedCodeAdvice =
+  "This hook compares the index with HEAD, so it also refuses an amend that takes the code out of a commit you have not pushed. For that, run git reset --soft HEAD^ and make a new commit.";
 const usage = "usage: check-commit-message.ts <commit message file>";
 
 const [messageFile, ...extra] = process.argv.slice(2);
@@ -39,15 +42,23 @@ const diff = isMerge
   ? ""
   : git(["diff", "--cached", "-U0", "--no-color", "--no-ext-diff", "--no-renames"]);
 
-const problems = commitMessageProblems({
-  subject: subjectOf(cleaned.stdout),
-  message: cleaned.stdout,
-  diff,
-  committerEmail,
-  isMerge,
-  stagedFiles,
-  sessions: parseSessionTrailers(trailers.stdout),
-});
+const subject = subjectOf(cleaned.stdout);
+const problems = [
+  ...commitMessageProblems({
+    subject,
+    message: cleaned.stdout,
+    diff,
+    committerEmail,
+    isMerge,
+    stagedFiles,
+    sessions: parseSessionTrailers(trailers.stdout),
+  }),
+  ...(isMerge
+    ? []
+    : docsCommitsChangingCode([{ sha: "staged", subject, compared: ["--cached"] }]).map(
+        (problem) => `${problem} ${amendedCodeAdvice}`,
+      )),
+];
 
 for (const problem of problems) console.error(problem);
 process.exit(problems.length === 0 ? 0 : 1);

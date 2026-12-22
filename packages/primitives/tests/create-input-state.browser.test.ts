@@ -60,6 +60,17 @@ test("given the change event of a checkbox, it stores whether it is checked", as
   expect(value()).toBe(false);
 });
 
+test("given the event of a custom element whose type is checkbox, it stores whether it is checked", () => {
+  const [value, onChange] = mount(() => createInputState<unknown>(undefined));
+  const control = document.createElement("fancy-checkbox");
+  Object.assign(control, { type: "checkbox", checked: true, value: "on" });
+  listened(control, "change", onChange);
+
+  control.dispatchEvent(new Event("change"));
+  flush();
+  expect(value()).toBe(true);
+});
+
 test("given the change event of a select, it stores the selected value", async () => {
   const [value, onChange] = mount(() => createInputState("a"));
   const select = listened(document.createElement("select"), "change", onChange);

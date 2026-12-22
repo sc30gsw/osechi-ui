@@ -139,9 +139,10 @@ export function consumerStyle(styling: PartStyling, name: string): JSX.CSSProper
 
 export function partClass(styling: PartStyling, name: string): JSX.ClassValue {
   const { component, compiled, props, carried } = styling;
-  const as = carriedAs(carried(), name);
+  const carrier = carried();
+  const as = carriedAs(carrier, name);
   return [
-    props.unstyled || (as !== undefined && as.passesUnstyled && as.from.unstyled)
+    props.unstyled || (carrier !== undefined && carrier.passesUnstyled && carrier.from.unstyled)
       ? undefined
       : compiledClass(compiled[name]),
     stableClass(component, name),

@@ -63,7 +63,7 @@ Written(t) ==
       judged == {<<run.spots[k], run.judged[k]>> : k \in kept}
   IN
   IF run.scope = "form"
-  THEN judged
+  THEN {e \in errors : \A k \in DOMAIN run.judged : run.judged[k] # e[2]} \cup judged
   ELSE {e \in errors : e[1] # run.spots[1]} \cup judged
 
 Arrive(t) ==
@@ -118,10 +118,10 @@ Reorder(from, onto) ==
 
 Replace(at) ==
   /\ at \in DOMAIN rows
-  /\ made' = made + 1
-  /\ LET To(spot) == IF spot = at THEN 0 ELSE spot
-         Settled(set) == {<<e[1], IF e[1] = at THEN made + 1 ELSE e[2]>> : e \in set}
-     IN Move([rows EXCEPT ![at] = made + 1], To, Settled)
+  /\ UNCHANGED made
+  /\ LET To(spot) == spot
+         Settled(set) == set
+     IN Move(rows, To, Settled)
 
 validate == StartForm /\ TRUE
 
@@ -199,4 +199,10 @@ oneCurrentFieldRunPerRow ==
 
 aDebounceWaitsOnTheRowItWasSetFor ==
   \A w \in waiting : w[1] \in DOMAIN rows /\ rows[w[1]] = w[2]
+
+aResultKeepsTheErrorsOfTheRowsItDidNotJudge ==
+  [][\A t \in Tickets :
+       Current(t) /\ runs'[t] = Done =>
+         \A e \in errors :
+           (\A k \in DOMAIN runs[t].judged : runs[t].judged[k] # e[2]) => e \in errors']_vars
 ====

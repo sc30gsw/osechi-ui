@@ -1,8 +1,9 @@
 import {
   changeListAt,
   type Follow,
-  followedKeys,
   followRows,
+  insertedRow,
+  landedErrors,
   type ListOperation,
   moveListKeys,
   slotsAfter,
@@ -191,7 +192,8 @@ export function validationMovesSuccessors(vars: Vars, step = timingAfter): Succe
       const spot = run.spots[Number(key.slice(list.length + 1))];
       return spot === 0 ? undefined : pathOf(spot);
     };
-    return asSet(entriesOf(followedKeys(judged, follow)));
+    const inserted = rows.flatMap((row, at) => (run.judged.includes(row) ? [] : [pathOf(at + 1)]));
+    return asSet(entriesOf(landedErrors(recordOf(errors), judged, follow, inserted)));
   };
 
   const arrivals = tickets.flatMap((ticket): Successor[] => {
@@ -214,33 +216,26 @@ export function validationMovesSuccessors(vars: Vars, step = timingAfter): Succe
   const moved = (label: string, operation: ListOperation<number>): Successor => {
     const follow = followRows(list, operation, rows.length);
     const next = stepped(timing, { kind: "move", follow });
-    const slots = slotsAfter(operation, rows.length);
-    const rowsAfter =
-      operation.kind === "replace"
-        ? changeListAt(list, operation, { [list]: rows })[list]
-        : slots.map((slot) => (slot === undefined ? made + 1 : rows[slot]));
+    const values: unknown = changeListAt(list, operation, { [list]: rows });
+    const placed = numbersIn((values as Vars)[list], where);
+    const rowsAfter = slotsAfter(operation, rows.length).map((slot, at) =>
+      slot === undefined ? placed[at] : rows[slot],
+    );
     const followed = runs.map((run): Run => {
       if (run.phase !== "current") return run;
       return { ...run, spots: run.spots.map((spot) => (spot === 0 ? 0 : indexIn(follow, spot))) };
     });
     const settled = entriesOf(moveListKeys(list, operation, recordOf(errors), rows.length));
-    const adds = operation.kind === "insert" || operation.kind === "replace";
     return {
       label,
       to: {
         ...vars,
-        rows: rowsAfter,
-        made: adds ? made + 1 : made,
+        rows: operation.kind === "replace" ? rows : rowsAfter,
+        made: insertedRow(list, operation, rows.length) === undefined ? made : made + 1,
         moves: moves + 1,
         runs: held(followed, next),
         waiting: waitingIn(next, follow),
-        errors: asSet(
-          settled.map(([index, row]): Entry =>
-            operation.kind === "replace" && index === operation.index + 1
-              ? [index, made + 1]
-              : [index, row],
-          ),
-        ),
+        errors: asSet(settled),
       },
     };
   };

@@ -94,14 +94,13 @@ export default skillChecks({
       ],
     },
     {
-      name: "a replaced row keeps the validation in flight for it",
-      why: "A replaced row is another row, so what was judging the old one must be dropped.",
+      name: "a form result erases the errors of a row inserted while it ran",
+      why: "A form validation never judged a row inserted after it started, so its result must leave that row's errors.",
       edits: [
         {
           file: lists,
-          replace:
-            "    return isAtOrUnder(key, joinPath(path, String(resolved.index))) ? undefined : key;",
-          with: "    return key;",
+          replace: "  return { ...unjudged, ...followedKeys(judged, follow) };",
+          with: "  return followedKeys(judged, follow);",
         },
       ],
       steps: [

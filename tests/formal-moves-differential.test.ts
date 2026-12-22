@@ -15,10 +15,10 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes ValidationMoves and reaches 25399 states: two rows that become at most three by two list changes, with a form validation, a field validation and a debounced one started up to twice in all, or once after one spent start and one list change, each result arriving in any order",
+  "TLC passes ValidationMoves and reaches 11669 states: two rows that become at most three by two list changes, with a form validation, a field validation and a debounced one started up to twice in all, or once after one spent start and one list change, each result arriving in any order",
   { tags: ["rule:restated-model-validation-moves-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(25_399);
+    expect((await graph()).states.size).toBe(11_669);
   },
 );
 

@@ -11,14 +11,14 @@ A form or a field holds only its newest validation. A result that a newer run or
 
 `formal/validation-timing/ValidationTiming.tla` is the hand-written TLA+ specification of that timing for a form validation, a field validation and a submit, started up to three times, with and without a debounce. TLC checks every rule of `ValidationTiming.cfg` over 3027 states, among them that a stale result never writes. The model restates the kernel in `packages/form/src/internal-timing.ts`, which `createForm` and `createField` call for each start, settle, debounce, reset and submit. `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
 
-`formal/validation-moves/ValidationMoves.tla` specifies what `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` do to a form validation, a field validation and a debounced one that are in flight. TLC checks every rule of `ValidationMoves.cfg` over 25399 states: two rows that become at most three by two list changes, and two runs, or one of each already spent. `tests/formal-moves-differential.test.ts` ties it to `internal-timing.ts` and `internal-lists.ts` the same way.
+`formal/validation-moves/ValidationMoves.tla` specifies what `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` do to a form validation, a field validation and a debounced one that are in flight. A replaced row is the same row. TLC checks every rule of `ValidationMoves.cfg` over 11669 states: two rows that become at most three by two list changes, and two runs, or one of each already spent. `tests/formal-moves-differential.test.ts` ties it to `internal-timing.ts` and `internal-lists.ts` the same way.
 
 ## Covered code
 
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/form/src/internal-timing.ts`: `idleTiming`, `timingAfter` | The kernel `createForm` and `createField` call for each start, settle, wait, fire, move, reset and submit. |
-| `packages/form/src/internal-lists.ts`: `followRows`, `followedKeys`, `moveListKeys`, `changeListAt`, `slotsAfter` | Where a list change sends each value, each settled error and each path in flight. |
+| `packages/form/src/internal-lists.ts`: `followRows`, `insertedRow`, `landedErrors`, `moveListKeys`, `changeListAt`, `slotsAfter` | Where a list change sends each value, each settled error and each path in flight, and which errors a form result keeps. |
 | `packages/form/src/create-form.ts`: `createForm`, `packages/form/src/create-field.ts`: `createField` | Each steps its validations through the kernel. No check of this skill runs them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
 | `formal/validation-timing` | The model `ValidationTiming.tla` with its `.cfg`, its chart setup `ValidationTiming.chart.ts` and its view `ValidationTiming.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 3027. |
@@ -37,7 +37,8 @@ node scripts/run-skill-checks.ts verify-formal-validation-timing
 - A reset supersedes every validation in flight.
 - A submit's handler runs only when its validation is valid and current.
 - `submitting` holds while any submit is in flight, and returns to false.
-- After a list change, a result writes only on a row it judged, and nothing for a removed or replaced row.
+- After a list change, a result writes only on a row it judged, and nothing for a removed row. A replaced row is the same row.
+- A form result keeps the errors of a row inserted while it ran.
 - A debounced validation waits on the row it was set for.
 
 ## Assumptions

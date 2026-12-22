@@ -154,6 +154,55 @@ test(
   },
 );
 
+const defineVariables = (rows: string, comment: string) =>
+  `/** ${comment} */
+export function defineVariables<const Rows extends VariableRows>(
+  component: string,
+  rows: ${rows},
+): Variables<Rows> {
+  return { component, rows };
+}
+`;
+const rowsBefore = "Rows";
+const rowsAfter = "Rows & { readonly [Name in keyof Rows]: { readonly within?: keyof Rows } }";
+
+test(
+  "commit-msg refuses a docs commit that changes a type beside a README, as 26868ff8 did, and lets through one that changes the README and a doc comment, and a merge named docs:",
+  { tags: ["rule:commit-docs-changes-no-code"] },
+  () => {
+    const { repository, git, runHookGit } = scratchHookRepository();
+    const write = (file: string, text: string) => {
+      mkdirSync(join(repository, file, ".."), { recursive: true });
+      writeFileSync(join(repository, file), text);
+      git(["add", file]);
+    };
+    write("packages/core/README.md", "Keeps nothing.\n");
+    write("packages/core/src/variables.ts", defineVariables(rowsBefore, "The rows."));
+    expect(runHookGit(["commit", "-q", "-m", "docs: initial"]).stderr).toContain(
+      "is a docs commit that changes code in packages/core/src/variables.ts",
+    );
+    expect(runHookGit(["commit", "-q", "-m", "chore: initial"]).status).toBe(0);
+
+    write("packages/core/README.md", "Keeps the values.\n");
+    write("packages/core/src/variables.ts", defineVariables(rowsAfter, "The rows."));
+    const subject = "docs(core): say that unstyled keeps the values layout props set";
+    const refused = runHookGit(["commit", "-q", "-m", subject]);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain(
+      `"${subject}" is a docs commit that changes code in packages/core/src/variables.ts.`,
+    );
+
+    write("packages/core/src/variables.ts", defineVariables(rowsBefore, "The rows, by name."));
+    expect(runHookGit(["commit", "-q", "-m", subject]).status).toBe(0);
+
+    git(["checkout", "-q", "-b", "side"]);
+    write("packages/core/src/variables.ts", defineVariables(rowsAfter, "The rows, by name."));
+    expect(runHookGit(["commit", "-q", "-m", "refactor: type the rows"]).status).toBe(0);
+    git(["checkout", "-q", "-"]);
+    expect(runHookGit(["merge", "-q", "--no-ff", "-m", "docs: merge side", "side"]).status).toBe(0);
+  },
+);
+
 test(
   "commit-msg refuses a Claude Code commit or merge without a Claude-Session trailer in its last paragraph, handles custom commentChar scissors, and allows non-Claude commits without one",
   { tags: ["rule:commit-pull-request-adds"] },

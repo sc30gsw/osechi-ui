@@ -6,6 +6,7 @@ import {
   parseSessionTrailers,
   subjectOf,
 } from "#/scripts/commit-message.ts";
+import { docsCommitsChangingCode } from "#/scripts/docs-commits.ts";
 import { git, gitRun, pathsIn } from "#/scripts/git.ts";
 
 const usage = "usage: check-commit-message.ts <commit message file>";
@@ -39,15 +40,21 @@ const diff = isMerge
   ? ""
   : git(["diff", "--cached", "-U0", "--no-color", "--no-ext-diff", "--no-renames"]);
 
-const problems = commitMessageProblems({
-  subject: subjectOf(cleaned.stdout),
-  message: cleaned.stdout,
-  diff,
-  committerEmail,
-  isMerge,
-  stagedFiles,
-  sessions: parseSessionTrailers(trailers.stdout),
-});
+const subject = subjectOf(cleaned.stdout);
+const problems = [
+  ...commitMessageProblems({
+    subject,
+    message: cleaned.stdout,
+    diff,
+    committerEmail,
+    isMerge,
+    stagedFiles,
+    sessions: parseSessionTrailers(trailers.stdout),
+  }),
+  ...docsCommitsChangingCode([
+    { sha: "staged", subject, files: stagedFiles, before: "HEAD", after: "" },
+  ]),
+];
 
 for (const problem of problems) console.error(problem);
 process.exit(problems.length === 0 ? 0 : 1);

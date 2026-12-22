@@ -24,6 +24,10 @@ import type { DateStringValue } from "#/src/types.ts";
 
 const cap = `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`;
 
+const inRangeOnly = "[data-in-range]:not([data-selected])";
+const highlighted = "[data-highlight-today][data-today]:not([data-selected]):not([data-in-range])";
+const plain = ":not([data-selected]):not([data-in-range]):not([data-highlight-today][data-today])";
+
 const styles = stylex.create({
   root: {
     "--day-size": {
@@ -40,17 +44,16 @@ const styles = stylex.create({
     aspectRatio: { default: null, "[data-full-width]": "1" },
     backgroundColor: {
       default: "transparent",
-      "[data-highlight-today][data-today]:not([data-selected], [data-in-range])": {
+      [highlighted]: {
         default: primaryColors["1"],
-        ":hover:not([data-static], [data-disabled])": primaryColors["2"],
+        ":hover:not([data-static]):not([data-disabled])": primaryColors["2"],
       },
-      "[data-in-range]:not([data-selected])": primaryColors["1"],
+      [inRangeOnly]: primaryColors["1"],
       "[data-selected]": {
         default: primaryColors["6"],
         ":hover:not([data-static])": primaryColors["7"],
       },
-      ":not([data-static], [data-disabled], [data-selected], [data-in-range], [data-highlight-today][data-today]):hover":
-        tokens["--osechi-color-default"],
+      [`${plain}:hover:not([data-static]):not([data-disabled])`]: tokens["--osechi-color-default"],
     },
     borderEndEndRadius: { default: cap, "[data-in-range]:not([data-last-in-range])": 0 },
     borderEndStartRadius: { default: cap, "[data-in-range]:not([data-first-in-range])": 0 },
@@ -61,18 +64,16 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: tokens["--osechi-color-text"],
-      "[data-highlight-today][data-today]:not([data-selected], [data-in-range], [data-outside])":
-        primaryColors["9"],
-      "[data-outside]:not([data-selected])": tokens["--osechi-color-muted"],
+      [highlighted]: primaryColors["9"],
+      [`[data-outside]${plain}`]: tokens["--osechi-color-gray-8"],
       "[data-selected]": primaryColors.contrast,
-      "[data-weekend]:not([data-selected], [data-highlight-today][data-today])":
-        tokens["--osechi-color-red-9"],
+      [`[data-weekend]${plain}`]: tokens["--osechi-color-red-9"],
     },
     cursor: { default: "pointer", "[data-disabled]": "not-allowed", "[data-static]": "default" },
     display: "inline-flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "calc(var(--day-size) * 7 / 18)",
-    fontWeight: 500,
+    fontWeight: { default: 500, "[data-outside]": 400 },
     height: { default: "var(--day-size)", "[data-full-width]": "auto" },
     justifyContent: "center",
     lineHeight: 1,

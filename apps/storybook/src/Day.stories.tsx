@@ -20,37 +20,82 @@ type Story = ComponentStory<typeof meta>;
 
 export const Configurator: Story = configuratorOf(meta);
 
+const marks = [
+  "data-selected",
+  "data-weekend",
+  "data-outside",
+  "data-in-range",
+  "data-first-in-range",
+  "data-last-in-range",
+  "data-highlight-today",
+  "data-full-width",
+];
+
+function marksOf(day: Element): string[] {
+  return marks.filter((mark) => day.hasAttribute(mark));
+}
+
 export const Default: Story = {
-  play: clickedOnceWith(name, { type: "button", "data-size": "sm", "aria-pressed": "false" }),
+  args: {
+    static: false,
+    weekend: false,
+    outside: false,
+    selected: false,
+    hidden: false,
+    inRange: false,
+    firstInRange: false,
+    lastInRange: false,
+    highlightToday: false,
+    fullWidth: false,
+    disabled: false,
+  },
+  play: async (context) => {
+    await clickedOnceWith(name, {
+      type: "button",
+      "data-size": "sm",
+      "aria-pressed": "false",
+    })(context);
+    await expect(marksOf(context.canvas.getByRole("button"))).toEqual([]);
+  },
+};
+
+export const Large: Story = {
+  args: { size: "lg" },
+  play: async ({ canvas }) => {
+    const { width, height } = canvas.getByRole("button").getBoundingClientRect();
+    await expect([width, height]).toEqual([48, 48]);
+  },
 };
 
 export const Selected: Story = {
   args: { selected: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name, pressed: true })).toHaveAttribute(
+    await expect(marksOf(canvas.getByRole("button", { name, pressed: true }))).toEqual([
       "data-selected",
-    );
+    ]);
   },
 };
 
 export const Today: Story = {
   render: (args) => <Day {...args} date={Temporal.Now.plainDateISO().toString()} highlightToday />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { current: "date" })).toHaveAttribute("data-today");
+    const button = canvas.getByRole("button", { current: "date" });
+    await expect(button).toHaveAttribute("data-today");
+    await expect(button).toHaveAttribute("data-highlight-today");
   },
 };
 
 export const Weekend: Story = {
   args: { date: "2026-01-17", weekend: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button")).toHaveAttribute("data-weekend");
+    await expect(marksOf(canvas.getByRole("button"))).toEqual(["data-weekend"]);
   },
 };
 
 export const OutsideTheMonth: Story = {
   args: { outside: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button")).toHaveAttribute("data-outside");
+    await expect(marksOf(canvas.getByRole("button"))).toEqual(["data-outside"]);
   },
 };
 
@@ -59,7 +104,7 @@ export const Disabled: Story = {
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name });
     await expect(button).toBeDisabled();
-    await expect(button).not.toHaveAttribute("data-selected");
+    await expect(marksOf(button)).toEqual([]);
   },
 };
 
@@ -87,7 +132,11 @@ export const Range: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole("button", { pressed: true })).toHaveLength(2);
+    await expect(canvas.getAllByRole("button").map(marksOf)).toEqual([
+      ["data-selected", "data-in-range", "data-first-in-range"],
+      ["data-in-range"],
+      ["data-selected", "data-in-range", "data-last-in-range"],
+    ]);
   },
 };
 
@@ -107,6 +156,8 @@ export const FullWidth: Story = {
 export const CustomDay: Story = {
   render: (args) => <Day {...args} renderDay={(day) => <strong>{day.slice(-2)}</strong>} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name })).toHaveTextContent("15");
+    await expect(canvas.getByRole("button", { name }).querySelector("strong")).toHaveTextContent(
+      "15",
+    );
   },
 };

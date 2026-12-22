@@ -38,6 +38,7 @@ export const dayLook: LookSpec = [
   looks(day(), "height", dayReference.side),
   looks(day(), "font-size", dayReference.fontSize),
   looks(day(), "font-weight", dayReference.fontWeight),
+  looks(day({ outside: true }), "font-weight", "400"),
   looks(day(), "transform", "scale(0.95)", undefined, { state: "pressed" }),
   looks(day({ static: true }), "transform", "none", undefined, { state: "pressed" }),
   looks(day(), "transition-property", "transform"),
@@ -52,7 +53,7 @@ export const dayLook: LookSpec = [
     corners.map((corner) => looks(fixture, corner, corner.includes("start-radius") ? start : end)),
   ),
   ...schemes.flatMap((scheme) => {
-    const { accent, accentForeground, foreground, muted, neutral, soft, softHover } =
+    const { accent, accentForeground, foreground, neutral, soft, softHover } =
       visualReference[scheme];
     const [accentShare, foregroundShare] = visualReference[scheme].softForeground;
     const softBackground = mix(accent, soft, "transparent");
@@ -83,7 +84,6 @@ export const dayLook: LookSpec = [
       }),
       looks(today({ selected: true }), "background-color", accent, undefined, { scheme }),
       looks(day({ inRange: true }), "background-color", softBackground, undefined, { scheme }),
-      looks(day({ outside: true }), "color", muted, undefined, { scheme }),
       looks(day(), "outline-width", statuses.focusRingWidth, undefined, {
         scheme,
         state: "focus-visible",

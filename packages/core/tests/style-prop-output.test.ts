@@ -15,7 +15,7 @@ import {
   visibilityClasses,
 } from "#/src/style-prop-table.ts";
 import { childRuleLayer } from "#/src/layers.ts";
-import { dist, variableNames, variableRows } from "#/tests/built-library.ts";
+import { coreVariableRows, dist, variableNames } from "#/tests/built-library.ts";
 import { inStylePropLayer, nestedLayerOrder } from "#/tests/cascade-layers.ts";
 
 import {
@@ -125,7 +125,7 @@ test(
         property: stylePropTable[name].property,
         responsive: true,
       })),
-      ...variableRows.flatMap(({ name, row }) =>
+      ...coreVariableRows.flatMap(({ name, row }) =>
         row.property === undefined
           ? []
           : [{ name, property: row.property, responsive: row.responsive }],
@@ -158,7 +158,7 @@ test(
   { tags: ["rule:component-takes-style-prop"] },
   () => {
     const { inside } = stylePropLayerRules();
-    const variableSelectors = variableRows.flatMap(({ name }) =>
+    const variableSelectors = coreVariableRows.flatMap(({ name }) =>
       responsiveKeys.map((key) => `.${variableClass(name, key)}`),
     );
     const ofAVariable = (selector: string) =>
@@ -379,7 +379,7 @@ test(
       );
       return inside.flatMap(({ selector }, index) => (selectors.has(selector) ? [index] : []));
     };
-    const longhands = variableRows.flatMap(({ name, row }) =>
+    const longhands = coreVariableRows.flatMap(({ name, row }) =>
       row.within === undefined ? [] : [{ name, shorthand: row.within }],
     );
 
@@ -402,7 +402,7 @@ test(
 
 test("each variable sets, from its own --sx- custom property, the property its row names, or else the custom property named for it, at its base and, when it is responsive, then at each breakpoint in ascending order", () => {
   const { inside } = stylePropLayerRules();
-  const violations = variableRows.flatMap(({ name, row }) => {
+  const violations = coreVariableRows.flatMap(({ name, row }) => {
     const property = row.property ?? `--${name}`;
     const keys = row.responsive ? ownerBreakpoints : [];
     const expected = [
@@ -451,7 +451,7 @@ test(
       if (rule.params === STYLE_PROP_LAYER) styleProps = rule;
     });
     const { childRules } = stylePropLayerRules();
-    const variableClasses = variableNames.map((name) => variableClass(name, "base"));
+    const variableClasses = coreVariableRows.map(({ name }) => variableClass(name, "base"));
     const problems = childRules.flatMap(({ selector }) => {
       const { compounds, combinators, list } = parseSelector(selector);
       const [owner = "", child, grandchild] = compounds;
@@ -500,7 +500,7 @@ test(
   () => {
     const { outside, childRules } = stylePropLayerRules();
     const readers = [...outside, ...childRules].flatMap(({ declarations }) => declarations);
-    const violations = variableRows.flatMap(({ name, row }) => {
+    const violations = coreVariableRows.flatMap(({ name, row }) => {
       const reads = readers.filter((declaration) =>
         new RegExp(`var\\(--${name}\\s*[,)]`).test(declaration),
       );
@@ -515,7 +515,7 @@ test(
       );
     });
 
-    expect(variableRows.some(({ row }) => row.property !== undefined)).toBe(true);
+    expect(coreVariableRows.some(({ row }) => row.property !== undefined)).toBe(true);
     expect(violations).toEqual([]);
   },
 );

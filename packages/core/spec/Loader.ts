@@ -736,6 +736,22 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Loader.pointer.built-in",
+      says: "a built-in loader laid over a control lets a press through to the control",
+      about: "every part",
+      fixture: fixture("Loader", { size: "xl" }),
+      assert: ({ root, update }) => {
+        for (const type of ["oval", "bars", "dots"]) {
+          update({ type });
+          const { left, top, width, height } = root.getBoundingClientRect();
+          const pressed = document.elementFromPoint(left + width / 2, top + height / 2);
+          expect(pressed, `what lies under the ${type}`).not.toBeNull();
+          expect(root.contains(pressed), `the ${type} takes the press`).toBe(false);
+        }
+      },
+      status: "holds",
+    },
+    {
       id: "Loader.children.zero",
       says: "children of 0 render as 0, and children of an empty string leave the drawing",
       about: "prop children",

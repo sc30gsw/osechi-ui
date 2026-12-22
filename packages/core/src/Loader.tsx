@@ -71,6 +71,7 @@ const styles = stylex.create({
     flexShrink: 0,
     height: { default: null, "[data-builtin]": "var(--loader-size)" },
     justifyContent: "center",
+    pointerEvents: { default: null, "[data-builtin]": "none" },
     stroke: { default: null, '[data-builtin="oval"]': "var(--loader-color)" },
     width: { default: null, "[data-builtin]": "var(--loader-size)" },
   },

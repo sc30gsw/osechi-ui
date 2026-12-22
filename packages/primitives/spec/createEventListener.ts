@@ -1,4 +1,4 @@
-import { createEffect, createRoot } from "solid-js";
+import { createRoot } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
 import { fire, listenerEntries, ping } from "#/spec/listener-checks.ts";
@@ -7,6 +7,13 @@ function box(): HTMLElement {
   const element = document.createElement("div");
   document.body.append(element);
   return element;
+}
+
+function branch(render: () => void): () => void {
+  return createRoot((dispose) => {
+    render();
+    return dispose;
+  });
 }
 
 export const createEventListenerSpec: PrimitiveSpec = {
@@ -20,16 +27,13 @@ export const createEventListenerSpec: PrimitiveSpec = {
     {
       id: "createEventListener.listener.this",
       says: "calls the listener with its element as this",
-      status: {
-        until: "createEventListener 1",
-        fails: "expected [ false ] to deeply equal [ true ]",
-      },
+      status: "holds",
       env: "browser",
       check: ({ library, mount, flush }) => {
         const element = box();
         const selves: unknown[] = [];
         const ref = mount(() =>
-          library.createEventListener(ping, function (this: unknown) {
+          library.createEventListener(ping, function () {
             selves.push(this);
           }),
         );
@@ -41,7 +45,7 @@ export const createEventListenerSpec: PrimitiveSpec = {
     },
     {
       id: "createEventListener.ref.moves",
-      says: "moves the listener to the element its ref receives next",
+      says: "moves the listener when its ref's element gives way to another",
       status: "holds",
       env: "browser",
       check: ({ library, mount, flush }) => {
@@ -50,10 +54,11 @@ export const createEventListenerSpec: PrimitiveSpec = {
         const ref = mount(() =>
           library.createEventListener(ping, (event) => seen.push(event.target)),
         );
-        ref(first);
+        const leave = branch(() => ref(first));
         flush();
         fire(first);
-        ref(second);
+        leave();
+        branch(() => ref(second));
         flush();
         fire(first);
         fire(second);
@@ -65,11 +70,11 @@ export const createEventListenerSpec: PrimitiveSpec = {
     },
     {
       id: "createEventListener.ref.two-elements",
-      says: "listens on both elements when its ref is put on two at once",
-      status: { until: "createEventListener 2", fails: "expected 1 to be 2" },
+      says: "listens on every element its ref is on, put there at once or later",
+      status: "holds",
       env: "browser",
       check: ({ library, mount, flush }) => {
-        const [first, second] = [box(), box()];
+        const [first, second, later] = [box(), box(), box()];
         const seen: Event[] = [];
         const ref = mount(() => library.createEventListener(ping, (event) => seen.push(event)));
         ref(first);
@@ -78,24 +83,22 @@ export const createEventListenerSpec: PrimitiveSpec = {
         fire(first);
         fire(second);
         expect(seen.length).toBe(2);
+        ref(later);
+        flush();
+        for (const element of [first, second, later]) fire(element);
+        expect(seen.length).toBe(5);
       },
     },
     {
       id: "createEventListener.ref.element-removed",
       says: "hears nothing from its element once the branch that rendered it is gone, while its own owner lives",
-      status: { until: "createEventListener 3", fails: "expected 1 to be +0" },
+      status: "holds",
       env: "browser",
       check: ({ library, mount, flush }) => {
         const element = box();
         const seen: Event[] = [];
         const ref = mount(() => library.createEventListener(ping, (event) => seen.push(event)));
-        const leave = createRoot((dispose) => {
-          createEffect(
-            () => undefined,
-            () => ref(element),
-          );
-          return dispose;
-        });
+        const leave = branch(() => ref(element));
         flush();
         leave();
         element.remove();

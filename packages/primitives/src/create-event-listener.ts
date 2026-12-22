@@ -1,5 +1,5 @@
 import { access } from "#/src/internal-access.ts";
-import { createElementAttachment } from "#/src/internal-attachment.ts";
+import { createEachElementAttachment } from "#/src/internal-attachment.ts";
 import {
   type EventOf,
   listenAsAsked,
@@ -9,10 +9,12 @@ import {
 import type { ListenerOptions, MaybeAccessor, RefSetter } from "#/src/types.ts";
 
 /**
- * Listens to `type` on the element its ref is on, an HTML, SVG or MathML element, and returns that
- * ref. Put the ref on one element: the listener moves to each element the ref receives, and is
- * removed when the owner is disposed. Nothing is added on the server, or before the ref receives
- * an element.
+ * Listens to `type` on each element its ref is on, an HTML, SVG or MathML element, and returns that
+ * ref. One ref can be on several elements at once, such as every row of a `<For>`. An element loses
+ * the listener when the branch that rendered it goes, and all of them do when the owner is disposed.
+ * Nothing is added on the server, or before the ref receives an element.
+ *
+ * The listener is called with its element as `this`, unless it is an arrow function.
  *
  * The event is typed by the event map of `E`, an SVG or MathML element's own map or else an HTML
  * element's; a name the map does not hold gives an `Event`. `type` and `options` are live, as
@@ -25,11 +27,12 @@ import type { ListenerOptions, MaybeAccessor, RefSetter } from "#/src/types.ts";
  */
 export function createEventListener<K extends string, E extends Element = Element>(
   type: MaybeAccessor<K>,
-  listener: (event: EventOf<E, K>) => void,
+  listener: (this: E, event: EventOf<E, K>) => void,
   options?: MaybeAccessor<ListenerOptions | undefined>,
 ): RefSetter<E> {
-  return createElementAttachment<E, ListenerSettings<K>>(
-    (element, settings) => listenAsAsked<E, K>(element, settings, listener),
+  return createEachElementAttachment<E, ListenerSettings<K>>(
+    (element, settings) =>
+      listenAsAsked<E, K>(element, settings, (event) => listener.call(element, event)),
     () => listenerSettings(access(type), access(options)),
   );
 }

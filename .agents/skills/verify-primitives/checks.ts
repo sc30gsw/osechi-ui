@@ -11,7 +11,7 @@ const primitiveTests = [
   "packages/primitives/tests/create-disclosure.browser.test.ts",
   "packages/primitives/tests/create-document-visibility.browser.test.ts",
   "packages/primitives/tests/create-element-size.browser.test.ts",
-  "packages/primitives/tests/create-event-listener.browser.test.ts",
+  "packages/primitives/tests/create-event-listener.browser.test.tsx",
   "packages/primitives/tests/create-focus-return.browser.test.ts",
   "packages/primitives/tests/create-focus-trap.browser.test.tsx",
   "packages/primitives/tests/create-focus-within.browser.test.ts",

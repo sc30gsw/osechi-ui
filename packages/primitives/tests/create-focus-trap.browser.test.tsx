@@ -4,6 +4,7 @@ import { type Accessor, createSignal, onCleanup } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createFocusTrap, getHotkeyHandler } from "#/src/index.ts";
+import { deepActiveElement } from "#/src/internal-active.ts";
 import { expectNoAxeViolations } from "#/tests/support/accessibility.ts";
 import { flush, mount, mountOn, record, unmount } from "#/tests/support/browser-harness.ts";
 import {
@@ -48,6 +49,20 @@ async function walk(keys: readonly ("tab" | "shift")[]): Promise<string[]> {
   for (const key of keys) {
     await tab(key === "shift");
     seen.push(focusedId());
+  }
+  return seen;
+}
+
+function deepFocusedId(): string {
+  const active = deepActiveElement(document);
+  return active === null || active === document.body ? "nothing" : active.id;
+}
+
+async function walkDeep(keys: readonly ("tab" | "shift")[]): Promise<string[]> {
+  const seen: string[] = [];
+  for (const key of keys) {
+    await tab(key === "shift");
+    seen.push(deepFocusedId());
   }
   return seen;
 }
@@ -426,6 +441,107 @@ test("a container inside a shadow root keeps focus there", async () => {
     seen.push(shadow.activeElement?.id ?? focusedId());
   }
   expect(seen).toEqual(["b", "a", "b"]);
+});
+
+function pressing(target: Element, init: KeyboardEventInit): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", {
+    key: "Tab",
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    ...init,
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+const noFocusMoves: readonly [string, KeyboardEventInit][] = [
+  ["composing", { isComposing: true }],
+  ["key code 229", { keyCode: 229 }],
+  ["Ctrl", { ctrlKey: true }],
+  ["Alt", { altKey: true }],
+  ["Meta", { metaKey: true }],
+];
+
+test("a Tab press that is no focus move, while an input method composes or with Ctrl, Alt or Meta held, is left alone, and focus a widget moves on it stays where the widget put it", async () => {
+  const outside = button("outside");
+  const region = html(
+    `<div><input id="a" aria-label="A"><div id="tabs"><button id="b">B</button></div></div>`,
+  );
+  region.querySelector("#tabs")?.addEventListener("keydown", (event) => {
+    event.stopPropagation();
+    outside.focus();
+  });
+  await trapped(region);
+  const seen: (string | boolean)[][] = [];
+
+  for (const [name, init] of noFocusMoves) {
+    const field = document.getElementById("a") as HTMLElement;
+    field.focus();
+    const { defaultPrevented } = pressing(field, init);
+    const after = focusedId();
+    const inner = document.getElementById("b") as HTMLElement;
+    inner.focus();
+    pressing(inner, init);
+    await nextTask();
+    seen.push([name, defaultPrevented, after, focusedId()]);
+  }
+  expect(seen).toEqual(noFocusMoves.map(([name]) => [name, false, "a", "outside"]));
+});
+
+test("radio groups of one name in two shadow roots are two stops", async () => {
+  const region = html(
+    `<div><button id="a">A</button><div class="host"></div><div class="host"></div><button id="z">Z</button></div>`,
+  );
+  for (const [index, host] of region.querySelectorAll(".host").entries()) {
+    host.attachShadow({
+      mode: "open",
+    }).innerHTML = `<input type="radio" name="size" id="g${index}x" aria-label="X"><input type="radio" name="size" id="g${index}y" aria-label="Y">`;
+  }
+  await trapped(region);
+
+  expect(await walkDeep(["tab", "tab", "tab", "tab", "shift", "shift"])).toEqual([
+    "g0x",
+    "g1x",
+    "z",
+    "a",
+    "z",
+    "g1y",
+  ]);
+});
+
+test("an element in a slot is a stop at the slot's place, one in no slot is none, and a trap around the slot holds Tab from it", async () => {
+  button("before");
+  const region = html(
+    `<div><button id="a">A</button><div id="host"><button id="light" slot="middle">Light</button><button id="unslotted" slot="none">Unslotted</button></div></div>`,
+  );
+  button("after");
+  const shadow = (region.querySelector("#host") as HTMLElement).attachShadow({ mode: "open" });
+  shadow.innerHTML = `<div><button id="s1">S1</button><slot name="middle"><button id="hidden-fallback">Hidden</button></slot><button id="s2">S2</button><slot name="end"><button id="fallback">Fallback</button></slot></div>`;
+  await trapped(region);
+  const around = await walkDeep(["tab", "tab", "tab", "tab", "tab", "shift", "shift", "shift"]);
+  unmount();
+  await trapped(shadow.firstElementChild as HTMLElement);
+  const within = await walkDeep(["tab", "tab", "tab", "tab", "shift"]);
+
+  expect(around).toEqual(["s1", "light", "s2", "fallback", "a", "fallback", "s2", "light"]);
+  expect(within).toEqual(["light", "s2", "fallback", "s1", "fallback"]);
+});
+
+test("a trap in the document of a frame moves focus in on the next task and holds Tab there", async () => {
+  const frame = attached(document.createElement("iframe"));
+  frame.srcdoc = `<button id="before">Before</button><div><button id="a">A</button><input id="b" aria-label="B"></div><button id="after">After</button>`;
+  await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+  const page = frame.contentDocument as Document;
+  frame.contentWindow?.focus();
+  await trapped(page.querySelector("div") as HTMLElement);
+  const seen = [page.activeElement?.id];
+
+  for (const backwards of [false, false, true, true]) {
+    await tab(backwards);
+    seen.push(page.activeElement?.id);
+  }
+  expect(seen).toEqual(["a", "b", "a", "b", "a"]);
 });
 
 test("a trapped dialog, with focus inside it, has no WCAG 2.2 A or AA violation", async () => {

@@ -84,7 +84,7 @@ No verifier runs on Solid's reactive runtime, so this is not a proof. The model 
 - A key typed in a closed shadow root: `createHotkeys` sees its host, not the element, so the tags it ignores do not apply.
 - Where a press ends inside a closed shadow root: only the press's start is read by a listener on the region.
 - Where the browser sends Tab when focus is outside the trap, on nothing, or in a page inside a frame of the trap, beyond the fixed cases. The engine decides it.
-- The engine's own Tab order over a stop in a closed shadow root or a scroll container, which the trap passes over.
+- The engine's own Tab order over a stop in a closed shadow root, a scroll container or a `<details>` with no `<summary>`, which the trap passes over.
 - Every order of turning nested traps on and off with focus in each place, every Tab in a trap with every list of up to three stops, and every place focus can be at a close: `verify-formal-focus` model-checks those and replays each step in the browser. This skill's tests pin fixed cases of them.
 - Firefox and WebKit on a machine where only Chromium is installed. CI runs every engine.
 - A listener, timer or observer that a primitive registers outside the harness's scope: from a method of an object it returned, such as a `Map` that `createMap` returned, or from an effect that re-runs on a flush the harness did not make.

@@ -5,11 +5,11 @@ import { defaultsOf, withDefaults } from "#/src/parts.ts";
 
 /** @public */
 export type FocusTrapProps = {
-  /** The element to hold focus in. The trap renders no element of its own: it holds focus in this one, and does nothing for anything else. */
+  /** The element to hold Tab in. The trap renders no element of its own: while focus is in this one, Tab stays in it, and it does nothing for anything else. */
   children: JSX.Element;
-  /** `false` lets focus go. */
+  /** `false` lets Tab go. */
   active?: boolean;
-  /** Receives the element the trap holds focus in. */
+  /** Receives the element the trap holds Tab in. */
   innerRef?: (element: HTMLElement) => void;
 };
 

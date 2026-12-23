@@ -1,8 +1,9 @@
 import { access } from "#/src/internal-access.ts";
-import { containsComposed, deepActiveElement } from "#/src/internal-active.ts";
+import { deepActiveElement } from "#/src/internal-active.ts";
 import { createElementAttachmentWhen } from "#/src/internal-attachment.ts";
 import { focusFirst, isFocusTarget, moveFocus } from "#/src/internal-focus.ts";
 import { firstTaking, holdsTab } from "#/src/internal-focus-decisions.ts";
+import { isComposing } from "#/src/internal-hotkey.ts";
 import { disposeAll, handleEvent, watchEvents } from "#/src/internal-listener.ts";
 import { isHtmlElement, viewOf } from "#/src/internal-node.ts";
 import { initialFocusCandidates, tabTargetsFrom } from "#/src/internal-tabbable.ts";
@@ -42,7 +43,7 @@ function focusByTab(targets: Iterable<Element>): void {
 function trapsAround(active: Element): HTMLElement[] {
   const around: HTMLElement[] = [];
   const answer = (container: HTMLElement) => {
-    if (containsComposed(container, active)) around.push(container);
+    around.push(container);
   };
   active.dispatchEvent(
     new CustomEvent(asksForTraps, { bubbles: true, composed: true, detail: answer }),
@@ -50,10 +51,16 @@ function trapsAround(active: Element): HTMLElement[] {
   return around;
 }
 
+function movesFocusByTab(event: KeyboardEvent): boolean {
+  return (
+    event.key === "Tab" && !event.ctrlKey && !event.altKey && !event.metaKey && !isComposing(event)
+  );
+}
+
 type TabPress = { readonly active: Element; readonly targets: readonly Element[] };
 
 function tabPressIn(container: HTMLElement, event: KeyboardEvent): TabPress | undefined {
-  if (event.key !== "Tab") return undefined;
+  if (!movesFocusByTab(event)) return undefined;
   const active = deepActiveElement(container.ownerDocument);
   if (active === null || !holdsTab(container, trapsAround(active))) return undefined;
   return { active, targets: tabTargetsFrom(container, active, event.shiftKey) };
@@ -85,7 +92,7 @@ function trap(container: HTMLElement): () => void {
       if (press !== undefined) correctOnNextTask(event, press);
     }),
     handleEvent(view, "keydown", (event) => {
-      if (event.key !== "Tab") return;
+      if (!movesFocusByTab(event)) return;
       clearTimeout(correction.pending);
       const press = tabPressIn(container, event);
       if (press === undefined) return;
@@ -119,12 +126,14 @@ function trap(container: HTMLElement): () => void {
  * decides where the next Tab goes, which may be outside.
  *
  * A widget inside that handles Tab itself and prevents its default, such as an editor that inserts a
- * tab character, keeps it. An element with stops of its own, such as a date input or a video with
+ * tab character, keeps it. A Tab pressed while an input method composes text, or with Ctrl, Alt or
+ * Meta, is not the trap's. An element with stops of its own, such as a date input or a video with
  * controls, keeps the browser's Tab among them, and focus that leaves it for anywhere but the next
  * stop of the container is brought to that stop on the next task. So is focus after a Tab whose
- * propagation a handler inside stopped. A page inside a frame takes its
- * own keys, so Tab past the last stop of an `<iframe>` goes where the browser sends it. Nor does Tab
- * stop inside a closed shadow root, or at an element that takes focus only because it scrolls.
+ * propagation a handler inside stopped. A page inside a frame takes its own keys, so Tab past the
+ * last stop of an `<iframe>` goes where the browser sends it. Nor does Tab stop inside a closed
+ * shadow root, at an element that takes focus only because it scrolls, or at a `<details>` with no
+ * `<summary>`, which no script can focus.
  *
  * Of nested traps that are on, the innermost one that holds focus holds Tab. Traps side by side hold
  * Tab each while focus is in it. Turning `active` off lets Tab go at once, so the caller's Escape or

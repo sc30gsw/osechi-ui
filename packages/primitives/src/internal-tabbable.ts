@@ -9,12 +9,18 @@ const mediaWithControls = "audio[controls], video[controls]";
 const tabindex = "tabindex";
 const radio = "radio";
 
-function treeOrder(root: ParentNode): Element[] {
-  return Array.from(root.children).flatMap((element) => [
-    element,
-    ...(element.shadowRoot ? treeOrder(element.shadowRoot) : []),
-    ...treeOrder(element),
-  ]);
+function isSlot(element: Element): element is HTMLSlotElement {
+  return isHtmlElement(element) && element.localName === "slot";
+}
+
+function renderedChildren(element: Element): Iterable<Element> {
+  if (element.shadowRoot) return element.shadowRoot.children;
+  if (isSlot(element) && element.assignedNodes().length > 0) return element.assignedElements();
+  return element.children;
+}
+
+function treeOrder(root: Element): Element[] {
+  return Array.from(renderedChildren(root)).flatMap((element) => [element, ...treeOrder(element)]);
 }
 
 function isEditingHost(element: Element): boolean {
@@ -52,7 +58,10 @@ function radioGroupOf(element: Element, among: readonly Focusable[]): HTMLInputE
   }
   return among.filter(
     (other): other is HTMLInputElement =>
-      isInputOfType(other, radio) && other.name === element.name && other.form === element.form,
+      isInputOfType(other, radio) &&
+      other.name === element.name &&
+      other.form === element.form &&
+      other.getRootNode() === element.getRootNode(),
   );
 }
 

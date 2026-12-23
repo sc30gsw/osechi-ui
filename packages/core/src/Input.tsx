@@ -39,7 +39,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
-import { rendersSomething } from "#/src/renders-something.ts";
+import { given, rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { textId } from "#/src/text-id.ts";
@@ -81,6 +81,7 @@ const styles = stylex.create({
       '[data-variant="unstyled"]': "transparent",
       ":focus-visible": primaryColors["6"],
       "[data-error]": tokens["--osechi-color-error"],
+      "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
       ":user-invalid": tokens["--osechi-color-error"],
     },
     borderRadius: {
@@ -183,8 +184,10 @@ export type InputProps<T extends ValidComponent = "input"> = PolymorphicProps<
   typeof styles,
   InputFieldProps &
     InputControlChildren<T> & {
-      error?: boolean;
-      success?: boolean;
+      /** Marks the field as invalid. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it. `Input` would create the element without showing it, and a development build then warns of a missed hydration key on a server-rendered page. */
+      error?: JSX.Element;
+      /** Marks the field as succeeded, unless it has an `error`. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it. */
+      success?: JSX.Element;
     }
 >;
 
@@ -229,10 +232,12 @@ export function Input(rawProps: InputProps) {
     props.loading && props.loadingPosition === position;
   const withLeft = () => loaderAt("left") || rendersSomething(leftSection());
   const withRight = () => loaderAt("right") || rendersSomething(rightSection());
+  const error = children(() => props.error);
+  const success = children(() => props.success);
   const look = () =>
     inputLook({
-      error: Boolean(props.error),
-      success: Boolean(props.success),
+      error: given(error()),
+      success: given(success()),
       withErrorStyles: props.withErrorStyles,
       withSuccessStyles: props.withSuccessStyles,
     });
@@ -248,7 +253,7 @@ export function Input(rawProps: InputProps) {
       "aria-disabled": aria(() =>
         props.disabled && !takes("disabled") ? ("true" as const) : undefined,
       ),
-      "aria-invalid": aria(() => (props.error ? ("true" as const) : undefined)),
+      "aria-invalid": aria(() => (given(error()) ? ("true" as const) : undefined)),
       "aria-labelledby": aria(() => field()?.labelledBy()),
       "aria-required": () =>
         wiring().ariaRequired && takes("required") ? ("true" as const) : undefined,

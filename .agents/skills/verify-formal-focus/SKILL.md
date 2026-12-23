@@ -1,25 +1,25 @@
 ---
 name: verify-formal-focus
-description: Model-checks with TLC, on hand-written TLA+ models, which focus trap guards as traps in two documents turn on and off, where a trap brings back focus that landed inside, before or after it for up to three stops that take focus or not, and whether createFocusReturn gives focus back at a close, replays every step of each model's state graph against the kernel in packages/primitives/src/internal-focus-decisions.ts that createFocusTrap and createFocusReturn call, and against the primitives themselves in the browser project. Use when a change edits createFocusTrap, createFocusReturn, packages/primitives/src/internal-focus-decisions.ts, focusFirst in packages/primitives/src/internal-focus.ts, formal/focus, tests/formal-differential.test.ts, tests/support/formal-successors.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
+description: Model-checks with TLC, on hand-written TLA+ models, which of two nested focus traps and one beside them holds Tab as they turn on and off and focus moves, where Tab and Shift+Tab move focus in a trap with up to three stops that take focus or not, and whether createFocusReturn gives focus back at a close, replays every step of each model's state graph against the kernel in packages/primitives/src/internal-focus-decisions.ts that createFocusTrap and createFocusReturn call, and against the primitives themselves in the browser project. Use when a change edits createFocusTrap, createFocusReturn, packages/primitives/src/internal-focus-decisions.ts, tabTargetsFrom in packages/primitives/src/internal-tabbable.ts, formal/focus, tests/formal-differential.test.ts, tests/support/formal-successors.ts, packages/primitives/tests/support/model-graph.ts or tests/support/state-graph-command.ts.
 ---
 
 # Verify formal focus
 
 ## The promise
 
-Of the focus traps that are on in one document, only the one turned on last guards focus, and turning it off hands guarding back to the one turned on before it. A trap never hears the traps of another document. When focus lands outside the trap that guards, the trap moves it to its last stop that takes focus if focus landed before the trap from an element of the page, and to its first stop that takes focus otherwise, and to the container when no stop takes focus. Focus that lands inside the trap, or on a trap that does not guard, stays where it landed. A surface that closes gives focus back to the element that had it at the open only when `shouldReturnFocus` is on and focus is on nothing, on the body, or inside the surface's element.
+A focus trap that is on holds Tab only while focus is inside it, and of nested traps the innermost one that holds focus does. A click or a script moves focus anywhere, whatever traps are on, and where no trap holds focus Tab is the browser's. Tab in a trap moves focus to the next stop that takes focus, Shift+Tab to the previous one, and both wrap at the ends. Focus stays where it is only when no other stop takes it. A surface that closes gives focus back to the element that had it at the open only when `shouldReturnFocus` is on and focus is on nothing, on the body, or inside the surface's element.
 
-`formal/focus` holds three hand-written TLA+ models, which TLC checks against the rules of their `.cfg` files. `TrapStack.tla` turns three traps in two documents on and off. `BringBack.tla` lands focus once on a trap that guards or not, inside, before or after it, from the page or from outside it, with up to three stops that take focus or not. `FocusReturn.tla` closes a surface once with focus on nothing, the body, inside the surface or elsewhere, a surface given or not and `shouldReturnFocus` on or off. Each model restates the kernel in `packages/primitives/src/internal-focus-decisions.ts`: `createFocusTrap` counts the newer traps of its document with `newerAfter`, guards when `guards` says so, and brings focus back to the edge `bringBackEdge` gives through `focusFirst`, which `firstTaking` drives; `createFocusReturn` decides with `returnsFocus`. `tests/formal-differential.test.ts` ties each model to the kernel: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. The browser project ties each model to the primitive: `packages/primitives/tests/create-focus-trap.browser.test.tsx` takes every step of `TrapStack.tla` on real traps in two frames and every step of `BringBack.tla` on a real trap with real stops, and `packages/primitives/tests/create-focus-return.browser.test.ts` takes the close of `FocusReturn.tla` on a real surface, each comparing where focus goes with the model. The browser test reads each graph through `stateGraphOf`, a browser command in `tests/support/state-graph-command.ts` that runs TLC in Node.
+`formal/focus` holds three hand-written TLA+ models, which TLC checks against the rules of their `.cfg` files. `TabHold.tla` turns a trap, a trap inside it and a trap beside them on and off, moves focus into each, outside them all or to the body, and presses Tab. `TabStep.tla` presses Tab or Shift+Tab once from a stop, from the container or from an element that is no stop, with up to three stops that take focus or not. `FocusReturn.tla` closes a surface once with focus on nothing, the body, inside the surface or elsewhere, a surface given or not and `shouldReturnFocus` on or off. Each model restates the kernel in `packages/primitives/src/internal-focus-decisions.ts`: `createFocusTrap` moves focus only when `holdsTab` says so, to the first stop `tabTargets` lists that takes focus, which `firstTaking` finds; `createFocusReturn` decides with `returnsFocus`. `tests/formal-differential.test.ts` ties each model to the kernel: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. The browser project ties each model to the primitive: `packages/primitives/tests/create-focus-trap.browser.test.tsx` takes every step of `TabHold.tla` on three real traps and every step of `TabStep.tla` on a real trap with real stops, and `packages/primitives/tests/create-focus-return.browser.test.ts` takes the close of `FocusReturn.tla` on a real surface, each comparing where focus goes with the model. The browser test reads each graph through `stateGraphOf`, a browser command in `tests/support/state-graph-command.ts` that runs TLC in Node.
 
 ## Covered code
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/primitives/src/internal-focus-decisions.ts`: `newerAfter`, `guards`, `bringBackEdge`, `firstTaking`, `returnsFocus` | The pure kernel the focus trap and the focus return decide through. |
-| `packages/primitives/src/internal-focus.ts`: `focusFirst` | The one function that moves focus to the first stop that takes it, which `firstTaking` drives; the bring back replay runs it on real stops. |
+| `packages/primitives/src/internal-focus-decisions.ts`: `holdsTab`, `tabTargets`, `firstTaking`, `returnsFocus` | The pure kernel the focus trap and the focus return decide through. |
+| `packages/primitives/src/internal-tabbable.ts`: `tabTargetsFrom` | The function that lists the stops of the page for `tabTargets`; the tab step replay runs it on real stops. |
 | `packages/primitives/src/create-focus-trap.ts`, `packages/primitives/src/create-focus-return.ts` | The primitives that call the kernel, which the browser replays drive. |
-| `formal/focus` | The models `TrapStack.tla`, `BringBack.tla` and `FocusReturn.tla`, each with its `.cfg`, its chart setup and its view. |
-| `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts`, `packages/primitives/tests/internal-focus-decisions.test.ts` | The kernel replay and the number of states pinned for each model, 128, 360 and 32, and what the kernel does that no model state shows: a trap tells its own token from another's, `firstTaking` tries no candidate after the one that takes, and `returnsFocus` reads `shouldReturnFocus` only where a close may return focus. |
+| `formal/focus` | The models `TabHold.tla`, `TabStep.tla` and `FocusReturn.tla`, each with its `.cfg`, its chart setup and its view. |
+| `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts`, `packages/primitives/tests/internal-focus-decisions.test.ts` | The kernel replay and the number of states pinned for each model, 80, 264 and 32, and what the kernel does that no model state shows: `firstTaking` tries no candidate after the one that takes, and `returnsFocus` reads `shouldReturnFocus` only where a close may return focus. |
 | `packages/primitives/tests/create-focus-trap.browser.test.tsx`, `packages/primitives/tests/create-focus-return.browser.test.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of each graph. |
 
 ## Run it
@@ -32,24 +32,25 @@ It runs TLC on the three models, the kernel replay, and the browser replays in e
 
 ## What holds
 
-- Per document, at most one trap guards, one guards while any trap is on, and it is the trap turned on last.
-- A trap that is off counts no newer trap, and a step of one document changes nothing a trap of another counts.
-- A stop focus is brought back to takes focus: the first that does for focus after the trap or from outside the page, the last that does for focus before the trap from the page.
-- Focus moves to the container only when no stop takes it, and moves at all only for a trap that guards and does not hold it.
+- Only a trap that is on and has focus inside holds Tab, and an inner trap holds it before the one around it.
+- The browser moves Tab only when no trap that is on has focus inside.
+- Focus can move to any place from any other, whatever traps are on.
+- Tab lands only on a stop that takes focus, passes over none that does, and wraps only past the last one, to the far end.
+- Focus stays where it is only when no other stop takes it.
 - A close returns focus only from nothing, the body or inside a surface given, and only with `shouldReturnFocus` on.
 
 ## Assumptions
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
-- Three traps and two documents stand for any number: each rule speaks of the last trap on in a document and the rest.
-- The traps' events are synchronous: `dispatchEvent` runs every listener of the document before it returns, so turning a trap on or off is one step of `TrapStack.tla`.
-- Where focus landed is the trap's own reading, inside, before or after the container in tree order, and from outside the page when the focus event has no related target. The browser replay builds each reading with elements before, after and inside the container.
+- Two nested traps and one beside them stand for any number: the rule speaks of the innermost trap around focus and the rest. Two documents need no model, since a trap asks only the traps on the path of the focused element.
+- A click and a script are one step, since the trap reads neither. The browser replay moves focus with a script; `verify-primitives` clicks.
+- A trap that turns on takes focus, on the next task, as one step.
 - A stop that does not take focus is one whose `focus()` leaves it unfocused. The browser replay uses an anchor without `href`, which Chromium lists as a tab stop and does not focus, so there it goes through the trap's pass-over; an engine that does not list it reaches the same place.
 
 ## What this does not check
 
 - The order of the stops: which elements are tab stops and in what order the engine visits them, which `verify-primitives` checks against the engine's own Tab order.
-- Focus that moves into a frame outside the trap, the trap's first focus when it turns on, and the scroll that follows it, which `verify-primitives` checks.
+- Which element takes a trap's first focus, the scroll that follows it, a stop with Tab stops of its own, a radio group, a positive `tabindex` and a frame, which `verify-primitives` checks.
 - Focus on nothing at a close in the browser: a document with a body never has a null `activeElement`, so only the kernel replay takes that state.
 - A press outside a region (`createClickOutside`), which `verify-formal-click-outside` checks, and hotkey matching, which stays in `verify-primitives`: it needs string scanning a model cannot express.
 - What counts as a change of `opened`: the model closes a surface once. That an accessor that runs again to the same value does nothing is the contract `createFocusReturn.open.equal-value-is-no-change` in `packages/primitives/spec/createFocusReturn.ts`, which `verify-component-spec` runs.

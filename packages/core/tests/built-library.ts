@@ -7,6 +7,7 @@ import type * as Colors from "#/src/colors.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import type * as Library from "#/src/index.ts";
 import type * as PartProps from "#/src/part-props.ts";
+import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as Parts from "#/src/parts.ts";
 import type * as QueryContainer from "#/src/query-container.ts";
 import type * as StableClass from "#/src/stable-class.ts";
@@ -60,6 +61,10 @@ export const defaultColorClasses: ReadonlySet<string> = new Set(
 );
 
 export const themeModule = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;
+
+export const { panelMotionClass: builtPanelMotionClass } = (await import(
+  join(dist, "panel-motion.js")
+)) as typeof PanelMotion;
 
 export const { stableClass: builtStableClass } = (await import(
   join(dist, "stable-class.js")

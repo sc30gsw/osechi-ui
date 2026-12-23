@@ -68,7 +68,7 @@ export function expectedAfter(
   slots: readonly Slot[],
   container: HTMLElement,
 ): Element | undefined {
-  if (order.length === 0) return container;
+  if (order.length === 0) return before ?? container;
   const sequence = backwards ? [...order].reverse() : [...order];
   if (before === container) return slots[sequence[0]].control;
   const at = slots.findIndex(({ control }) => control === before);

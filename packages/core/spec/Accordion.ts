@@ -16,6 +16,7 @@ import {
   sharedSuite,
   stylePropCases,
 } from "#/spec/shared.ts";
+import { unstyledLook } from "#/spec/system-props.ts";
 
 const reference = {
   props: [
@@ -122,6 +123,25 @@ function rows(root: Props, ...given: readonly Row[]): Node<"Accordion"> {
 function themed(built: Fixture, components: Props): Fixture {
   return { ...built, provider: { unbuilt: { theme: { components } } } };
 }
+
+const unstyledPanels: readonly (readonly [string, string, (root: Props) => Fixture])[] = [
+  ["on Accordion", "root", (root) => rows({ ...root, unstyled: true }, {}, {})],
+  [
+    "on Accordion.Panel alone",
+    "panel",
+    (root) => rows(root, { panel: { unstyled: true } }, { panel: { unstyled: true } }),
+  ],
+  [
+    "in the theme's Accordion entry",
+    "theme",
+    (root) => themed(rows(root, {}, {}), { Accordion: { defaultProps: { unstyled: true } } }),
+  ],
+  [
+    "in the theme's AccordionPanel entry",
+    "theme-panel",
+    (root) => themed(rows(root, {}, {}), { AccordionPanel: { defaultProps: { unstyled: true } } }),
+  ],
+];
 
 function hidden(element: HTMLElement): boolean {
   return getComputedStyle(element).display === "none";
@@ -1383,9 +1403,45 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
         expect(settled(all(item)[1], "margin-top"), "the space between two items").toBe("0px");
         expect(settled(at(control), "display"), "a control").toBe("inline-block");
         expect(settled(at(chevron), "transition-duration"), "a chevron").toBe("0s");
-        expect(settled(at(panel), "transition-duration"), "a panel").toBe("0s");
+        expect(settled(at(panel), "overflow-wrap"), "a panel").toBe("normal");
         expect(settled(at(content), "padding-bottom"), "a panel's content").toBe("0px");
       },
+      status: "holds",
+    },
+    {
+      ...unstyledLook(rows({ unstyled: true }, {}), "AccordionPanel"),
+      id: "Accordion.unstyled.panel-look",
+      about: "export AccordionPanel",
+      decision: "Q518",
+      status: "holds",
+    },
+    ...unstyledPanels.map(([where, id, build]): AccordionEntry => ({
+      id: `Accordion.unstyled.motion-${id}`,
+      says: `unstyled given ${where} keeps a panel's motion over transitionDuration, and a closed panel stays hidden`,
+      about: "prop transitionDuration",
+      decision: "Q518",
+      fixture: build({ transitionDuration: 400, defaultValue: ["row-0"] }),
+      assert: ({ all }) => {
+        const [opened, closed] = all(panel);
+        const { transitionDuration, transitionProperty, overflowWrap } = getComputedStyle(opened);
+        expect(transitionDuration, "the duration").toBe("0.4s");
+        expect(transitionProperty, "the properties").toBe("height, opacity");
+        expect(overflowWrap, "the look").toBe("normal");
+        expect(computed(opened, "overflow"), "an open panel at rest").toBe("visible");
+        expect(opened.checkVisibility(), "the open panel").toBe(true);
+        expect(closed.checkVisibility(), "the closed panel").toBe(false);
+      },
+      status: "holds",
+    })),
+    {
+      id: "Accordion.unstyled.reduced-motion",
+      says: "a panel of an unstyled Accordion changes at once under prefers-reduced-motion: reduce",
+      about: "prop transitionDuration",
+      decision: "Q518",
+      fixture: rows({ unstyled: true, transitionDuration: 400 }, {}),
+      media: { reducedMotion: true },
+      assert: ({ at }) =>
+        expect(computed(at(panel), "transition-duration"), "the duration").toBe("0s"),
       status: "holds",
     },
     {

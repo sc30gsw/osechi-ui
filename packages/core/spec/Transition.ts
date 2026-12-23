@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
+import { fixture, givesBackItsEntry, unbuilt } from "#/spec/fixtures.ts";
 import {
   type Fixture,
   type FunctionSpec,
@@ -68,6 +68,9 @@ async function hears(calls: readonly string[], expected: readonly string[]): Pro
 }
 
 const passed = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const hiddenTransition = (props: { keepMounted?: boolean } = {}) =>
+  fixture("Transition", { mounted: false, ...props }, styledChild);
 
 type Look = readonly [shown: string, hidden: string, origin: string];
 
@@ -151,6 +154,38 @@ export const transitionSpec: FunctionSpec<typeof reference> = {
         expect(typeof exports.Transition, "Transition").toBe("function");
       },
       status: "holds",
+    },
+    {
+      id: "Transition.statics.extend-with-props",
+      says: "Transition.extend gives back the entry it is given, and Transition.withProps gives a Transition whose unset props are the ones it fixes, the caller's winning",
+      about: "export Transition",
+      fixture: fixture("Box", {}),
+      assert: ({ beside, container, exports }) => {
+        givesBackItsEntry(exports, "Transition");
+        const withProps = { keepMounted: true };
+        beside({ ...hiddenTransition(), withProps });
+        expect(container.textContent, "with the fixed keepMounted").toBe("Content");
+        beside({ ...hiddenTransition({ keepMounted: false }), withProps });
+        expect(container.textContent, "with the caller's keepMounted beside it").toBe("Content");
+      },
+      status: "holds",
+      decision: "Q505",
+    },
+    {
+      id: "Transition.theme.defaults",
+      says: "a theme's defaultProps of Transition fill the props a Transition is given none of, and its own win",
+      about: "export Transition",
+      fixture: fixture("Box", {}),
+      assert: ({ beside, container }) => {
+        const components = { Transition: { defaultProps: { keepMounted: true } } };
+        const provider = { props: { theme: { components } } };
+        beside({ ...hiddenTransition(), provider });
+        expect(container.textContent, "with the theme's keepMounted").toBe("Content");
+        beside({ ...hiddenTransition({ keepMounted: false }), provider });
+        expect(container.textContent, "with the caller's keepMounted beside it").toBe("Content");
+      },
+      status: "holds",
+      decision: "Q505",
     },
     {
       id: "Transition.mounted.shown",

@@ -34,10 +34,13 @@ export type Variables<Rows extends VariableRows = VariableRows> = {
   readonly rows: Rows;
 };
 
-export function defineVariables<const Rows extends VariableRows>(
-  component: string,
+export function defineVariables<
+  const Rows extends VariableRows,
+  const Component extends string = string,
+>(
+  component: Component,
   rows: Rows & { readonly [Name in keyof Rows]: { readonly within?: keyof Rows } },
-): Variables<Rows> {
+): Variables<Rows> & { readonly component: Component } {
   return { component, rows };
 }
 

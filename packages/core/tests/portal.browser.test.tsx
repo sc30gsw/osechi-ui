@@ -1,6 +1,7 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
 const { Portal, OptionalPortal, FocusTrap } = (await import("#/dist/index.js")) as typeof Library;
@@ -137,7 +138,7 @@ test("a portal given an element as target renders its children in it", async () 
   target.remove();
 });
 
-test("a portal given a selector renders in the first match, and in a new node of the body when nothing matches", async () => {
+test("a portal given a selector renders in the first match, and nowhere when nothing matches", async () => {
   const target = document.createElement("section");
   target.id = "portal-target";
   document.body.append(target);
@@ -145,13 +146,12 @@ test("a portal given a selector renders in the first match, and in a new node of
     <>
       <Portal target="#portal-target">matched</Portal>
       <Portal target="#no-such-element" id="fallback">
-        fallen back
+        <span id="unmatched">unmatched</span>
       </Portal>
     </>
   ));
   await expect.poll(() => target.textContent).toBe("matched");
-  await expect.poll(() => document.querySelector("#fallback")?.textContent).toBe("fallen back");
-  expect(document.querySelector("#fallback")?.parentElement).toBe(document.body);
+  expect(document.querySelector("#fallback, #unmatched")).toBeNull();
   target.remove();
 });
 
@@ -229,7 +229,7 @@ test("an OptionalPortal renders in a portal, and in place when withinPortal is f
   await expect.poll(() => page.host.textContent).toBe("content");
 });
 
-test("a focus trap holds focus in its element until it is made inactive", async () => {
+test("a focus trap holds Tab in its element until it is made inactive", async () => {
   const [active, setActive] = createSignal(true);
   const innerRef = vi.fn();
   using page = mounted(() => (
@@ -244,11 +244,11 @@ test("a focus trap holds focus in its element until it is made inactive", async 
   ));
   await expect.poll(() => document.activeElement?.id).toBe("inside");
   expect(innerRef).toHaveBeenCalledWith(page.host.querySelector("#trap"));
-  found("#outside", page.host).focus();
-  await expect.poll(() => document.activeElement?.id).toBe("inside");
+  await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+  expect(document.activeElement?.id).toBe("inside");
   setActive(false);
   flush();
-  found("#outside", page.host).focus();
+  await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
   await expect.poll(() => document.activeElement?.id).toBe("outside");
 });
 
@@ -293,13 +293,13 @@ test("a focus trap lets go of its element when the element is removed", async ()
   await expect.poll(() => document.activeElement?.id).toBe("outside");
 });
 
-test("a portal given a selector waits for the body before it makes a node", async () => {
+test("a portal given an invalid selector waits for the body before it makes a node", async () => {
   const body = document.body;
   body.remove();
   const host = document.createElement("div");
   const dispose = render(
     (() => (
-      <Portal target="#no-such-element" id="late">
+      <Portal target="[[" id="late">
         late
       </Portal>
     )) as () => never,

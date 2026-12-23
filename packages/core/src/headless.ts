@@ -217,6 +217,7 @@ export type Behaviour<P extends Primitive> = {
   readonly api: TypesOf<P>["api"];
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
   use: (feature: Feature<TypesOf<P>["api"]>) => void;
+  subscribe: (listener: () => void) => () => void;
   bind: <Root, Name extends string, Styled, Slots>(
     parts: StyledParts<Root, Name, Styled> & RendersItsChildrenItself<Root>,
     slots: Slots & {
@@ -280,6 +281,7 @@ export function createBehaviour<P extends Primitive>(
     },
     present: (slot, props) => handle.present(slot, props),
     use: (feature) => handle.instance.use(feature),
+    subscribe: (listener) => handle.instance.subscribe(listener),
     bind: bind as Behaviour<P>["bind"],
   };
 }

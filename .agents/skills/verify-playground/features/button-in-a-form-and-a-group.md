@@ -6,6 +6,7 @@ A `Button` inside a form submits it only with `type="submit"`, also when `render
 
 - `button-returned-in-a-form`: a button that `renderRoot` returns leaves the form unsubmitted.
 - `button-compact-group-section`: a compact `Button.GroupSection` has the height of the compact buttons beside it.
+- `button-group-section-border`: `--section-bd` gives a `Button.GroupSection` its whole border, and the group keeps the width of the borders it shares.
 
 ## How to get to it (user POV)
 
@@ -21,7 +22,9 @@ Preconditions:
 
 - **Compact group.** Read the heights of the two buttons and the section of `Compact counter`. Each is 40px. `apps/playground/tests/button-form-and-group.e2e.ts` drives "a compact Button.GroupSection is as high as the compact Buttons beside it".
 
+- **Border of a section.** Read the border of the `42` in `Dashed counter`, whose `--section-bd` is `4px dashed red`. Its top border is 4px, dashed and red, and its left one 1px wide. `apps/playground/tests/button-form-and-group.e2e.ts` drives "--section-bd gives a Button.GroupSection its whole border, and the group keeps the seams".
+
 ## Gotchas
 
-- `verify-component-spec` holds every size, prop and variable of `Button`, `Button.Group` and `Button.GroupSection`; this drive proves two of them live on the hydrated page.
+- `verify-component-spec` holds every size, prop and variable of `Button`, `Button.Group` and `Button.GroupSection`; this drive proves three of them live on the hydrated page.
 - `verify-formal-button-states` holds the loading, disabled, focus and click states.

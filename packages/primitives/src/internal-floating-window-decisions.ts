@@ -1,6 +1,6 @@
 import type { FloatingWindowEdges, FloatingWindowPosition } from "#/src/types.ts";
 
-export type FloatingWindowSize = { readonly width: number; readonly height: number };
+type FloatingWindowSize = { readonly width: number; readonly height: number };
 
 export type FloatingWindowRoom = {
   readonly viewport: FloatingWindowSize;
@@ -9,7 +9,7 @@ export type FloatingWindowRoom = {
   readonly constrained: boolean;
 };
 
-export type FloatingWindowGrab = {
+type FloatingWindowGrab = {
   readonly position: FloatingWindowPosition;
   readonly hold: FloatingWindowPosition;
 };

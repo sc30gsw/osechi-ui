@@ -30,7 +30,7 @@ export function trackedFiles(): string[] {
   return pathsIn(git(["-C", repositoryRoot, "ls-files", "-z"]));
 }
 
-export const libraryKindNames = ["primitives", "components", "logic"] as const;
+export const libraryKindNames = ["primitives", "components", "composed", "logic"] as const;
 
 export type LibraryKind = (typeof libraryKindNames)[number];
 
@@ -54,6 +54,7 @@ const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
     ],
   },
   "packages/core": { kind: "components", errorBoundaries: [] },
+  "packages/modals": { kind: "composed", errorBoundaries: [] },
   "packages/form": {
     kind: "logic",
     errorBoundaries: [
@@ -117,6 +118,10 @@ function thePrimitivesPackageName(): string {
   return name;
 }
 
+function theComponentLibraryNames(): string[] {
+  return librariesOfKind("components").flatMap(({ manifest }) => manifest.name ?? []);
+}
+
 const primitivesPackageName = thePrimitivesPackageName();
 
 export const componentLibraries = librariesOfKind("components");
@@ -141,6 +146,12 @@ export const libraryKinds: Readonly<Record<LibraryKind, LibraryKindTraits>> = {
     what: "a component library",
     project: "scripts",
     allowedNames: [...frameworkPeers, primitivesPackageName],
+    rules: "none",
+  },
+  composed: {
+    what: "a library composed of the components",
+    project: "scripts",
+    allowedNames: [...frameworkPeers, primitivesPackageName, ...theComponentLibraryNames()],
     rules: "none",
   },
   logic: {

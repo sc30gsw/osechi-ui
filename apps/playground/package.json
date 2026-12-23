@@ -14,6 +14,7 @@
   "dependencies": {
     "@osechi/core": "workspace:*",
     "@osechi/form": "workspace:*",
+    "@osechi/modals": "workspace:*",
     "@osechi/primitives": "workspace:*",
     "@solidjs/web": "catalog:",
     "solid-js": "catalog:"

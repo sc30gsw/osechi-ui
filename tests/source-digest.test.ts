@@ -29,6 +29,7 @@ import {
 } from "#/scripts/source-digest.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { libraryPackages } from "#/tests/support/workspace.ts";
 import storybookConfig from "#/apps/storybook/.storybook/main.ts";
 
 const consumedLibraries = unique(
@@ -87,11 +88,12 @@ function namesOf(plugins: unknown): unknown[] {
     );
 }
 
-test("each library the apps consume holds the digest its build wrote of every input it reads", () => {
-  for (const packageRoot of consumedLibraries) {
+test.each(libraryPackages.map(({ path, directory }) => [dirname(path), directory]))(
+  "%s holds the digest its build wrote of every input it reads",
+  (_, packageRoot) => {
     expect(() => assertBuiltFromItsSources(packageRoot)).not.toThrow();
-  }
-});
+  },
+);
 
 test("an app's plugin checks the libraries in packages/ that its manifest depends on, and no other library or app", async () => {
   const dependencies = { used: "workspace:*", shell: "workspace:*", "solid-js": "catalog:" };

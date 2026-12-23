@@ -30,10 +30,10 @@ const servedByVitestOrTheSolidPlugin = ["vite-plus/test", "solid-js", "@solidjs/
 
 const checked = libraryPackages
   .filter(({ kind }) => rulesOfKind(kind).length > 0)
-  .map(({ directory, kind, errorBoundaries }) => ({
+  .map(({ directory, kind, errorBoundaries, caches }) => ({
     name: relative(repositoryRoot, directory),
     kind,
-    library: loadLibrary(directory, { kind, errorBoundaries }),
+    library: loadLibrary(directory, { kind, errorBoundaries, caches }),
   }));
 afterAll(() => {
   for (const { library } of checked) library.dispose();
@@ -594,6 +594,33 @@ test(
     );
     expect(found.find((finding) => finding.startsWith("create-respelled.ts: "))).toBe(
       "create-respelled.ts: handlerFor reads no layout as a primitive goes live, so drop its entry from layoutReadExemptions.",
+    );
+  },
+);
+
+test(
+  "the module state rule passes a cache its library names, and flags one that is missing or holds no state",
+  { tags: ["rule:module-primitives-package-logic"] },
+  () => {
+    const fixture = loadLibrary(join(fixtureDirectory, "forbidden"), {
+      ...fixtureRegistration,
+      caches: [
+        { file: "create-forbidden.ts", name: "cache" },
+        { file: "create-forbidden.ts", name: "missing" },
+        { file: "constants.ts", name: "cache" },
+      ],
+    });
+    const found = primitiveRules.moduleState.rule(fixture);
+    fixture.dispose();
+
+    expect(locationsOf(found).sort()).toEqual(
+      [
+        ...forbiddenFindings.moduleState.filter(
+          (location) => location !== forbiddenAt("src/create-forbidden.ts", "const cache"),
+        ),
+        "create-forbidden.ts",
+        "constants.ts",
+      ].sort(),
     );
   },
 );

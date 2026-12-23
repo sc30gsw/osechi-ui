@@ -1,3 +1,4 @@
+import { createEffect, createMemo, createSignal } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
@@ -250,6 +251,27 @@ test("onBlur gets the browser's focusout where it sent one, and no event where t
     "focus focusin",
     "blur without an event",
   ]);
+});
+
+test("focus that leaves for nothing just before the computation that called it runs again calls nothing", async () => {
+  const { element, first } = region();
+  const calls: string[] = [];
+  const [shown, setShown] = createSignal(true);
+  mount(() => {
+    const component = createMemo(() => {
+      if (!shown()) return;
+      createFocusWithin<HTMLElement>({ onBlur: () => calls.push("blur") }).ref(element);
+    });
+    createEffect(component, () => undefined);
+  });
+  first.focus();
+  await nextTask();
+
+  first.blur();
+  setShown(false);
+  flush();
+  await nextTask();
+  expect(calls).toEqual([]);
 });
 
 test("a widget inside that stops focusin and focusout from propagating hides nothing from it", async () => {

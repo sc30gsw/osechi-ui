@@ -1,5 +1,5 @@
-import { matchesGlob } from "node:path";
-import { isVerificationFile, testFiles } from "#/scripts/fixes-carry-tests.ts";
+import { basename, matchesGlob } from "node:path";
+import { isVerificationFile, specSuites, testFiles } from "#/scripts/fixes-carry-tests.ts";
 import type { Commit } from "#/scripts/git.ts";
 import {
   describeEnd,
@@ -9,11 +9,14 @@ import {
   type ObservedTest,
 } from "#/scripts/skill-checks.ts";
 
+type SpecEntries = { readonly suite: string; readonly section: string };
+
 type Plan =
   | { readonly kind: "skip"; readonly reason: string }
   | {
       readonly kind: "run";
       readonly tests: readonly string[];
+      readonly entries?: readonly SpecEntries[];
       readonly verification: readonly string[];
     };
 
@@ -59,12 +62,53 @@ export function planOf({ files }: Commit, deleted: readonly string[]): Plan {
   return { kind: "run", tests, verification };
 }
 
-function testsIn({ tests }: RunPlan): string {
-  return `tests (${tests.join(", ")})`;
+export function specPlanOf({ files }: Commit, deleted: readonly string[]): RunPlan | undefined {
+  if (files.every(isVerificationFile)) return undefined;
+  const runs = specSuites.flatMap(({ documents, test, suite }) =>
+    files
+      .filter((path) => matchesGlob(path, documents) && !deleted.includes(path))
+      .map((path) => ({ test, suite, section: basename(path, ".ts") })),
+  );
+  if (runs.length === 0) return undefined;
+  return {
+    kind: "run",
+    tests: [...new Set(runs.map(({ test }) => test))],
+    entries: runs,
+    verification: files.filter(isVerificationFile),
+  };
 }
 
-function ranIn({ tests }: RunPlan, observed: Observed): ObservedTest[] {
-  return observed.tests.filter(({ file }) => tests.includes(file));
+export function testNamePatternOf({ entries }: RunPlan): string | undefined {
+  return entries
+    ?.map(({ suite, section }) => `${RegExp.escape(suite)}(?: >)? ${RegExp.escape(section)} `)
+    .join("|");
+}
+
+export function withSpecFinding(ofTests: Finding, ofSpec: Finding): Finding {
+  if (ofSpec.kind === "held") return ofSpec;
+  if (ofSpec.kind === "skipped") return ofTests;
+  if (ofTests.kind === "skipped") return ofSpec;
+  return { kind: ofTests.kind, line: `${ofTests.line}\n${ofSpec.line}` };
+}
+
+function entriesNamed({ suite, section }: SpecEntries): string {
+  return `${suite} ${section}`;
+}
+
+function testsIn({ tests, entries }: RunPlan): string {
+  return entries === undefined
+    ? `tests (${tests.join(", ")})`
+    : `spec entries (${entries.map(entriesNamed).join(", ")} in ${tests.join(", ")})`;
+}
+
+function ranIn({ tests, entries }: RunPlan, observed: Observed): ObservedTest[] {
+  return observed.tests.filter(
+    ({ file, name, collectionError }) =>
+      tests.includes(file) &&
+      (entries === undefined ||
+        collectionError === true ||
+        entries.some((entry) => name.startsWith(`${entriesNamed(entry)} `))),
+  );
 }
 
 function flaggedWithOutput(line: string, observed: Observed): Finding {
@@ -125,8 +169,8 @@ function failureAtCommit(plan: RunPlan, observed: Observed): string {
   const { tests } = observed;
   const failed = tests.filter(({ state }) => state === "failed");
   const ofPlan = new Set(
-    failed
-      .filter(({ file }) => plan.tests.includes(file))
+    ranIn(plan, observed)
+      .filter(({ state }) => state === "failed")
       .map((test) => `${testNameOf(test)}${reasonOf(test)}`),
   );
   if (ofPlan.size > 0) {

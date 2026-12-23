@@ -5,6 +5,9 @@ import {
   commitFindingOf,
   parentFindingOf,
   planOf,
+  specPlanOf,
+  testNamePatternOf,
+  withSpecFinding,
   type Finding,
   type RunPlan,
 } from "#/scripts/fails-first.ts";
@@ -44,12 +47,18 @@ function removeTreesOfEndedChecks(): void {
   }
 }
 
-async function runIn(tree: string, { tests }: RunPlan): Promise<Observed> {
+async function runIn(tree: string, plan: RunPlan): Promise<Observed> {
+  const testNamePattern = testNamePatternOf(plan);
   try {
     installIfNeeded(tree);
     installBrowsersIn(tree);
     return defaultExecute(
-      { tool: "vitest", files: tests, passWithNoTests: true },
+      {
+        tool: "vitest",
+        files: plan.tests,
+        passWithNoTests: true,
+        ...(testNamePattern === undefined ? {} : { testNamePattern }),
+      },
       tree,
       withTheTreesOwnBin(cleanEnvironment(), tree),
     );
@@ -61,6 +70,28 @@ async function runIn(tree: string, { tests }: RunPlan): Promise<Observed> {
 function checkOut(tree: string, ref: string): void {
   resetWorktree(tree);
   git(["-C", tree, "checkout", "--quiet", "--detach", ref]);
+}
+
+type Judged = { readonly finding: Finding; readonly settled: boolean };
+
+async function judge(tree: string, sha: string, named: string, plan: RunPlan): Promise<Judged> {
+  checkOut(tree, sha);
+  const atCommit = await runIn(tree, plan);
+  const decided = commitFindingOf(named, plan, atCommit);
+  if (decided !== undefined) return { finding: decided, settled: decided.kind !== "skipped" };
+  checkOut(tree, `${sha}^`);
+  git([
+    "-C",
+    tree,
+    "restore",
+    `--source=${sha}`,
+    "--staged",
+    "--worktree",
+    "--",
+    ...plan.verification,
+  ]);
+  const finding = parentFindingOf(named, plan, atCommit, await runIn(tree, plan));
+  return { finding, settled: finding.kind === "held" };
 }
 
 async function findingFor(tree: string, commit: Commit): Promise<Finding> {
@@ -79,25 +110,16 @@ async function findingFor(tree: string, commit: Commit): Promise<Finding> {
     ]),
   );
   const plan = planOf(commit, deleted);
-  if (plan.kind === "skip") {
-    return { kind: "skipped", line: `${named}: skipped, because ${plan.reason}.` };
-  }
-  checkOut(tree, sha);
-  const atCommit = await runIn(tree, plan);
-  const decided = commitFindingOf(named, plan, atCommit);
-  if (decided !== undefined) return decided;
-  checkOut(tree, `${sha}^`);
-  git([
-    "-C",
-    tree,
-    "restore",
-    `--source=${sha}`,
-    "--staged",
-    "--worktree",
-    "--",
-    ...plan.verification,
-  ]);
-  return parentFindingOf(named, plan, atCommit, await runIn(tree, plan));
+  const { finding, settled }: Judged =
+    plan.kind === "skip"
+      ? {
+          finding: { kind: "skipped", line: `${named}: skipped, because ${plan.reason}.` },
+          settled: false,
+        }
+      : await judge(tree, sha, named, plan);
+  const specPlan = specPlanOf(commit, deleted);
+  if (settled || specPlan === undefined) return finding;
+  return withSpecFinding(finding, (await judge(tree, sha, named, specPlan)).finding);
 }
 
 const [base, head, ...leftOut] = process.argv.slice(2);

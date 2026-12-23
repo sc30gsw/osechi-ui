@@ -274,32 +274,46 @@ export const WithoutCssVariables: Story = {
 };
 
 const outerThemeName = "Under the outer theme";
-const ownThemeName = "Under a theme from the defaults";
+const ownThemeName = "Under a theme of its own";
 const ownThemeScope = "data-own-theme";
 
-export const WithoutInheritAThemeStartsFromTheDefaults: Story = {
-  args: { inherit: false },
-  render: (args) => (
-    <OnItsOwnElement
-      label="Outer theme"
-      theme={createTheme({
-        defaultRadius: "20px",
-        components: { Button: { defaultProps: { variant: "white" } } },
-      })}
-      cssVariablesSelector='[aria-label="Outer theme"]'
-    >
-      <Button>{outerThemeName}</Button>
-      <OsechiProvider
-        inherit={args.inherit}
-        theme={createTheme({ spacing: { md: themedPadding } })}
-        cssVariablesSelector={`[${ownThemeScope}]`}
+const withinAnOuterTheme = (inherit: boolean) =>
+  ({
+    args: { inherit },
+    render: (args) => (
+      <OnItsOwnElement
+        label="Outer theme"
+        theme={createTheme({
+          defaultRadius: "20px",
+          components: { Button: { defaultProps: { variant: "white" } } },
+        })}
+        cssVariablesSelector='[aria-label="Outer theme"]'
       >
-        <div {...{ [ownThemeScope]: "" }}>
-          <Button>{ownThemeName}</Button>
-        </div>
-      </OsechiProvider>
-    </OnItsOwnElement>
-  ),
+        <Button>{outerThemeName}</Button>
+        <OsechiProvider
+          inherit={args.inherit}
+          theme={createTheme({ spacing: { md: themedPadding } })}
+          cssVariablesSelector={`[${ownThemeScope}]`}
+        >
+          <div {...{ [ownThemeScope]: "" }}>
+            <Button>{ownThemeName}</Button>
+          </div>
+        </OsechiProvider>
+      </OnItsOwnElement>
+    ),
+  }) satisfies Story;
+
+export const WithInheritAThemeStartsFromTheOuterTheme: Story = {
+  ...withinAnOuterTheme(true),
+  play: async ({ canvas }) => {
+    const own = canvas.getByRole("button", { name: ownThemeName });
+    await expect(own).toHaveAttribute("data-variant", "white");
+    await expect(own).toHaveStyle({ borderTopLeftRadius: "20px" });
+  },
+};
+
+export const WithoutInheritAThemeStartsFromTheDefaults: Story = {
+  ...withinAnOuterTheme(false),
   play: async ({ canvas }) => {
     const outer = canvas.getByRole("button", { name: outerThemeName });
     const own = canvas.getByRole("button", { name: ownThemeName });

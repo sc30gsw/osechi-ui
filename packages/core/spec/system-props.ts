@@ -77,8 +77,7 @@ export function unstyledLook(unstyled: Fixture, panel?: MovingPanel): SystemEntr
           .flatMap((element) => [...element.classList]);
       const looked = () =>
         classes().filter(
-          (name) =>
-            !name.startsWith("osechi") && !name.startsWith("sx-") && !motion.includes(name),
+          (name) => !name.startsWith("osechi") && !name.startsWith("sx-") && !motion.includes(name),
         );
       expect(parts(panel), "the parts").toContain("root");
       expect(looked(), "classes of the look").toEqual([]);

@@ -65,11 +65,11 @@ export type InputWrapperOwnProps = {
   label?: JSX.Element;
   /** The props of the `Input.Label` that shows `label`, over what the wrapper gives it: `id`, `for`, `required`, `size`, `variant`, `labelElement` and the `attributes`, `classes` and `styles` of the `label` part. The input's `aria-labelledby` follows its `id`. */
   labelProps?: PartProps<InputLabelProps>;
-  /** The props of the `Input.Description` that shows `description`, over what the wrapper gives it, its `variant` left out. The input's `aria-describedby` follows its `id`. */
+  /** The props of the `Input.Description` that shows `description`, over what the wrapper gives it. Its `variant` applies only when the wrapper has none. The input's `aria-describedby` follows its `id`. */
   descriptionProps?: PartProps<InputDescriptionProps>;
-  /** The props of the `Input.Error` that shows `error`, over what the wrapper gives it, its `variant` left out. The input's `aria-describedby` follows its `id`. */
+  /** The props of the `Input.Error` that shows `error`, over what the wrapper gives it. Its `variant` applies only when the wrapper has none. The input's `aria-describedby` follows its `id`. */
   errorProps?: PartProps<InputErrorProps>;
-  /** The props of the `Input.Success` that shows `success`, over what the wrapper gives it, its `variant` left out. The input's `aria-describedby` follows its `id`. */
+  /** The props of the `Input.Success` that shows `success`, over what the wrapper gives it. Its `variant` applies only when the wrapper has none. The input's `aria-describedby` follows its `id`. */
   successProps?: PartProps<InputSuccessProps>;
   description?: JSX.Element;
   error?: JSX.Element;

@@ -93,20 +93,32 @@ test(
 
 const tile = `import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createParts, type ElementProps } from "@osechi/core/authoring";
+import { createParts, type ElementProps, extend } from "@osechi/core/authoring";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
+import { tileVariables } from "#/src/Tile.variables.ts";
 
 const styles = stylex.create({ root: { color: tokens["--osechi-color-text"] } });
 
 export type TileProps = ElementProps<"div", typeof styles, object>;
 
 export function Tile(props: TileProps): JSX.Element {
-  const { root } = createParts("Tile", styles, props);
+  const { root } = createParts(tileVariables, styles, props, {
+    variables: { "tile-size": () => undefined },
+  });
   return <div {...root} />;
 }
+
+Tile.extend = extend<TileProps>;
 `;
 
-test("a package built with buildExtension ships JSX, declarations and a stylesheet that name only the core's public entries", async () => {
+const tileVariables = `import { defineVariables } from "@osechi/core/authoring";
+
+export const tileVariables = defineVariables("Tile", {
+  "tile-size": { kind: "length", responsive: true, property: "min-height" },
+});
+`;
+
+async function inTheBuiltTile(check: (built: (file: string) => string) => void): Promise<void> {
   await inTemporaryTree(
     {
       "package.json": JSON.stringify({
@@ -121,6 +133,7 @@ test("a package built with buildExtension ships JSX, declarations and a styleshe
       "build.mjs": "",
       "src/index.ts": 'export { Tile, type TileProps } from "#/src/Tile.tsx";\n',
       "src/Tile.tsx": tile,
+      "src/Tile.variables.ts": tileVariables,
     },
     async (packageRoot) => {
       const modules = join(packageRoot, "node_modules");
@@ -132,15 +145,34 @@ test("a package built with buildExtension ships JSX, declarations and a styleshe
 
       await buildExtension(pathToFileURL(join(packageRoot, "build.mjs")).href);
 
-      const built = (file: string) => readFileSync(join(packageRoot, "dist", file), "utf8");
-      expect(built("styles.css")).toContain("{color:var(--osechi-color-text)}");
-      expect(built("Tile.jsx")).toContain(`"sx${extension}-`);
-      expect(built("Tile.jsx")).toContain('from "@osechi/core/authoring"');
-      expect(built("Tile.d.ts")).toContain('from "@osechi/core/authoring"');
-      expect(built("index.d.ts")).toContain("TileProps");
-      expect(built("Tile.jsx") + built("Tile.d.ts")).not.toContain("@stylexjs/stylex");
+      check((file) => readFileSync(join(packageRoot, "dist", file), "utf8"));
     },
   );
+}
+
+test("a package built with buildExtension ships JSX, declarations and a stylesheet that name only the core's public entries", async () => {
+  await inTheBuiltTile((built) => {
+    expect(built("styles.css")).toContain("{color:var(--osechi-color-text)}");
+    expect(built("Tile.jsx")).toContain(`"sx${extension}-`);
+    expect(built("Tile.jsx")).toContain('from "@osechi/core/authoring"');
+    expect(built("Tile.d.ts")).toContain('from "@osechi/core/authoring"');
+    expect(built("index.d.ts")).toContain("TileProps");
+    expect(built("Tile.jsx") + built("Tile.d.ts")).not.toContain("@stylexjs/stylex");
+  });
+});
+
+test("a package that defines a component's variables in a module of their own ships their declaration and their rules", async () => {
+  await inTheBuiltTile((built) => {
+    expect(built("Tile.variables.d.ts")).toContain('import("@osechi/core/authoring").Variables<');
+    expect(built("styles.css")).toContain("{min-height:var(--sx-tile-size)}");
+  });
+});
+
+test("the theme entry of a package's component keeps the type of its props in the declaration", async () => {
+  await inTheBuiltTile((built) => {
+    expect(built("Tile.d.ts")).toContain("ThemeComponent<TileProps>");
+    expect(built("Tile.d.ts")).not.toMatch(/\bany\b/);
+  });
 });
 
 test("the build refuses a StyleX value the core does not export for authoring", async () => {

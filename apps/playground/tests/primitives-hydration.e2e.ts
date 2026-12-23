@@ -135,6 +135,15 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
       },
     };
   },
+  createHash: async (page) => {
+    await page.evaluate(() => {
+      window.location.hash = "revealed";
+    });
+    return {
+      expected: '"#revealed"',
+      restore: () => page.goBack().then(() => scrolledTo(page, 0)),
+    };
+  },
   createHeadroom: async (page) => {
     await scrolledTo(page, 0);
     await scrolledTo(page, 200);
@@ -152,6 +161,10 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
   },
   createInViewport: (page) => scrolledIntoView(page, "createInViewport"),
   createIntersection: (page) => scrolledIntoView(page, "createIntersection"),
+  createLocalStorage: async () => ({
+    expected: '"called while loading"',
+    restore: async () => undefined,
+  }),
   createMediaQuery: async () => ({ expected: "[true,true]", restore: async () => undefined }),
   createReducedMotion: async (page) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -178,6 +191,10 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
     await scrolledTo(page, 80);
     return { expected: '"up"', restore: () => scrolledTo(page, 0) };
   },
+  createSessionStorage: async () => ({
+    expected: '"called while loading"',
+    restore: async () => undefined,
+  }),
   createTextSelection: async (page) => {
     await page.evaluate(() => {
       const heading = document.querySelector("h1");

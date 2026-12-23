@@ -1,3 +1,4 @@
+import { createMemo, createStore, Loading } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
 import { loggedDuring } from "#/spec/logged.ts";
@@ -112,6 +113,94 @@ export const createLoggerSpec: PrimitiveSpec = {
           unmount();
         });
         expect(lines).toEqual([["Draft mounted"], ["Post unmounted"]]);
+      },
+    },
+    {
+      id: "createLogger.log.name-gone",
+      says: "logs unmounted under the last name when the state that gave it is gone at the unmount",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { library, mount, flush, createSignal } = env;
+        const [user, setUser] = createSignal<{ name: string } | undefined>({ name: "Ann" });
+        const name = () => {
+          const current = user();
+          if (!current) throw new Error("The user is gone.");
+          return current.name;
+        };
+        const lines = loggedDuring(env, () => {
+          mount(() =>
+            createMemo(() => {
+              if (user()) library.createLogger(name, [1]);
+            }),
+          );
+          setUser(undefined);
+          flush();
+        });
+        expect(lines).toEqual([["Ann mounted", 1], ["Ann unmounted"]]);
+      },
+    },
+    {
+      id: "createLogger.log.name-loading",
+      says: "waits for a name that is still loading, and logs nothing when the owner is disposed first",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { library, mount, unmount, flush } = env;
+        const { promise, resolve } = Promise.withResolvers<string>();
+        const lines: unknown[][] = [];
+        const under = (name: () => Promise<string>) =>
+          mount(() =>
+            Loading({
+              get children() {
+                library.createLogger(createMemo(name), [1]);
+                return undefined;
+              },
+            }),
+          );
+        const restore = env.replaced(console, "log", (...line: unknown[]) => {
+          lines.push(line);
+        });
+        try {
+          under(() => new Promise<string>(() => {}));
+          unmount();
+          under(() => promise);
+          expect(lines).toEqual([]);
+          resolve("Cart");
+          await promise;
+          await new Promise((settled) => setTimeout(settled));
+          flush();
+          unmount();
+        } finally {
+          restore();
+        }
+        expect(lines).toEqual([["Cart mounted", 1], ["Cart unmounted"]]);
+      },
+    },
+    {
+      id: "createLogger.log.store-list",
+      says: "logs updated when an item of a store's list is added or replaced in place",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { library, mount, flush } = env;
+        const [store, setStore] = createStore({ tags: ["a"] });
+        const lines = loggedDuring(env, () => {
+          mount(() => library.createLogger("Tags", () => store.tags));
+          setStore((draft) => {
+            draft.tags.push("b");
+          });
+          flush();
+          setStore((draft) => {
+            draft.tags[0] = "z";
+          });
+          flush();
+        });
+        expect(lines).toEqual([
+          ["Tags mounted", "a"],
+          ["Tags updated", "a", "b"],
+          ["Tags updated", "z", "b"],
+        ]);
       },
     },
     {

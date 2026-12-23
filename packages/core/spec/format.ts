@@ -97,6 +97,11 @@ export type FunctionStatus = "holds" | Pending<Pinned | Missing>;
 
 export type LookStatus = "holds" | Pending<"differs" | Missing>;
 
+export type Beside = {
+  readonly update: (props: Props) => void;
+  readonly unmount: () => void;
+};
+
 export type Rendered = {
   readonly root: HTMLElement;
   readonly container: HTMLElement;
@@ -106,6 +111,7 @@ export type Rendered = {
   readonly parts: (of?: ComponentPath) => readonly string[];
   readonly classOf: (address: Address) => string;
   readonly update: (props: Props) => void;
+  readonly beside: (fixture: Fixture) => Beside;
   readonly inside: <T>(run: () => T) => T;
   readonly atWidth: (width: number, check: () => void | Promise<void>) => Promise<void>;
   readonly axe: () => Promise<readonly string[]>;

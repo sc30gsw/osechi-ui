@@ -18,6 +18,7 @@ export const formalModels = {
   tabStep: "formal/focus/TabStep.tla",
   focusReturn: "formal/focus/FocusReturn.tla",
   focusWithin: "formal/focus-within/FocusWithin.tla",
+  dropzone: "formal/dropzone/Dropzone.tla",
   headroom: "formal/scroll/Headroom.tla",
   rovingList: "formal/tabs/RovingList.tla",
   stepOver: "formal/tabs/StepOver.tla",

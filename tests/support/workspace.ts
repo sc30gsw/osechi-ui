@@ -54,6 +54,7 @@ const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
     ],
   },
   "packages/core": { kind: "components", errorBoundaries: [] },
+  "packages/dropzone": { kind: "components", errorBoundaries: [] },
   "packages/form": {
     kind: "logic",
     errorBoundaries: [

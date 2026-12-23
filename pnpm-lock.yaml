@@ -567,6 +567,21 @@ importers:
         specifier: 'catalog:'
         version: 2.0.5
 
+  packages/dropzone:
+    devDependencies:
+      '@babel/core':
+        specifier: 'catalog:'
+        version: 8.1.9
+      '@babel/preset-typescript':
+        specifier: 'catalog:'
+        version: 8.1.8(@babel/core@8.1.9)
+      '@solidjs/web':
+        specifier: 'catalog:'
+        version: 2.0.5(solid-js@2.0.5)
+      solid-js:
+        specifier: 'catalog:'
+        version: 2.0.5
+
   packages/form:
     devDependencies:
       '@babel/core':

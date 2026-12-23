@@ -188,7 +188,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneController {
   };
 
   const open = () => {
-    if (!takes()) return;
+    if (!takes() || held.input === undefined) return;
     advance({ type: "dialogOpened" });
     options.onFileDialogOpen?.();
     const pick = options.useFsAccessApi && !held.pickerRefused ? filePicker() : undefined;

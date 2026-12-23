@@ -1,3 +1,10 @@
+export { Dropzone, type DropzoneProps, type DropzoneVariant } from "#/src/Dropzone.tsx";
+export {
+  DropzoneAccept,
+  DropzoneIdle,
+  DropzoneReject,
+  type DropzoneStatusProps,
+} from "#/src/dropzone-status.tsx";
 export {
   ErrorCode,
   EXE_MIME_TYPE,

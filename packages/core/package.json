@@ -51,6 +51,12 @@
       "solid": "./dist/tokens.stylex.js",
       "default": "./dist/tokens.stylex.js"
     },
+    "./authoring/variant-colors.stylex": {
+      "osechi-source": "./src/variant-colors.stylex.ts",
+      "types": "./dist/variant-colors.stylex.d.ts",
+      "solid": "./dist/variant-colors.stylex.js",
+      "default": "./dist/variant-colors.stylex.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./tailwind.css": "./dist/tailwind.css"
   },

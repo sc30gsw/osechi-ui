@@ -6,11 +6,11 @@ import type { AcceptedFiles, FileError, FileRejection, FileWithPath } from "#/sr
 export type FileValidator = (file: FileWithPath) => FileError | readonly FileError[] | null;
 
 export type FileRules = {
-  readonly accept: AcceptedFiles | undefined;
-  readonly maxSize: number;
+  readonly accept?: AcceptedFiles | undefined;
+  readonly maxSize?: number | undefined;
   readonly multiple: boolean;
-  readonly maxFiles: number | undefined;
-  readonly validator: FileValidator | undefined;
+  readonly maxFiles?: number | undefined;
+  readonly validator?: FileValidator | undefined;
 };
 
 export type JudgedFiles = { accepted: FileWithPath[]; rejected: FileRejection[] };
@@ -31,13 +31,14 @@ function wrongType(accept: string | undefined): FileError {
 
 function errorsOf(file: FileWithPath, accept: string | undefined, rules: FileRules): FileError[] {
   const given = rules.validator?.(file) ?? [];
+  const { maxSize = Number.POSITIVE_INFINITY } = rules;
   return [
     ...(isAccepted(file, accept) ? [] : [wrongType(accept)]),
-    ...(file.size > rules.maxSize
+    ...(file.size > maxSize
       ? [
           {
             code: ErrorCode.FileTooLarge,
-            message: `File is larger than ${sizeText(rules.maxSize)}`,
+            message: `File is larger than ${sizeText(maxSize)}`,
           },
         ]
       : []),
@@ -74,10 +75,10 @@ export function judgeDrop(files: readonly FileWithPath[], rules: FileRules): Jud
 function canPassLater(
   item: File | DataTransferItem,
   accept: string | undefined,
-  maxSize: number,
+  maxSize: number | undefined,
 ): boolean {
   if ("getAsFile" in item) return item.type === "" || isAccepted({ type: item.type }, accept);
-  return isAccepted(item, accept) && item.size <= maxSize;
+  return isAccepted(item, accept) && item.size <= (maxSize ?? Number.POSITIVE_INFINITY);
 }
 
 export function judgeDrag(

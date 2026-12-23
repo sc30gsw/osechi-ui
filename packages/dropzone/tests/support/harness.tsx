@@ -41,6 +41,10 @@ function named(files: readonly { name: string }[]): string {
   return files.map(({ name }) => name).join("+");
 }
 
+export function onTeardown(dispose: () => void): void {
+  disposers.push(dispose);
+}
+
 export function unmount(): void {
   for (const dispose of disposers.splice(0).reverse()) dispose();
   flush();
@@ -86,7 +90,7 @@ export function zoneWith(given: Partial<DropzoneOptions> = {}): Zone {
       </div>
     );
   }, parent);
-  disposers.push(() => {
+  onTeardown(() => {
     dispose();
     parent.remove();
   });

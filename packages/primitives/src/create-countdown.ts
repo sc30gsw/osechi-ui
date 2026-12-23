@@ -1,7 +1,7 @@
 import { type Accessor, createEffect, createMemo, onCleanup, untrack } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import type { BrowserCallback } from "#/src/internal-browser-value.ts";
-import { createBrowserCommand } from "#/src/internal-command.ts";
+import { createBrowserCommand, createStateCommand } from "#/src/internal-command.ts";
 import {
   begun,
   changedFrom,
@@ -35,14 +35,15 @@ export type CountdownFormatted = {
 export type CountdownOptions = {
   /**
    * The date to count down to. While it is given, `countStart` is not used. A new date moves a
-   * running countdown to it, and starts a stopped one unless `autoStart` is `false`. Taking it away
-   * stops the countdown at `countStart`. An invalid date gives a `count` of 0, and neither runs nor
-   * completes.
+   * running countdown to it, and starts a stopped one unless `autoStart` is `false`. A new date that
+   * is past completes it at once, with `autoStart` `false` too. Taking the date away stops the
+   * countdown at `countStart`. An invalid date gives a `count` of 0, and neither runs nor completes.
    */
   targetDate?: MaybeAccessor<Date | number | string | null | undefined>;
   /**
    * The milliseconds to count down from when there is no `targetDate`. Default 0, and a negative
-   * one is 0. A change resets `count` unless the countdown is running.
+   * one is 0. `NaN` gives a `count` of 0, and neither runs nor completes. A change resets `count`
+   * unless the countdown is running.
    */
   countStart?: MaybeAccessor<number | undefined>;
   /**
@@ -55,14 +56,18 @@ export type CountdownOptions = {
    * `true` with a `targetDate` and `false` without one.
    */
   autoStart?: MaybeAccessor<boolean | undefined>;
-  /** Called once each time the countdown reaches 0, after `onTick`. */
+  /**
+   * Called when a run ends at 0, after `onTick`, and when a start or a new `targetDate` finds no time
+   * left, unless it has been called since the last run. A `stop` or `reset` that leaves 0 does not
+   * call it.
+   */
   onComplete?: () => void;
   /** Called on each tick with the milliseconds left. */
   onTick?: (count: number) => void;
 };
 
 export type CountdownReturn = {
-  /** The milliseconds left, never less than 0, as of the last tick, stop or reset. */
+  /** The milliseconds left, never less than 0, as of the last tick, command or change of an option. */
   count: Accessor<number>;
   /** `count` split into days, hours, minutes, seconds and milliseconds. */
   formatted: Accessor<CountdownFormatted>;
@@ -85,7 +90,7 @@ function settingsOf(options: CountdownOptions): CountdownSettings {
   return {
     target: date === undefined ? undefined : new Date(date).getTime(),
     from: Math.max(0, access(options.countStart) ?? 0),
-    interval: Math.min(longestTimeout, Math.max(1, access(options.interval) ?? 1000)),
+    interval: Math.min(longestTimeout, Math.max(1, access(options.interval) ?? 1000) || 1000),
     autoStart: access(options.autoStart) ?? date !== undefined,
   };
 }
@@ -108,7 +113,11 @@ function formattedOf(count: number): CountdownFormatted {
  * a `targetDate`, since the server's clock would not match the browser's. It reads the clock once
  * the owner's effects run, before the browser paints a page it renders alone. `start`, `stop` and
  * `reset` do nothing during the server render, in a component's body while the page hydrates, and
- * once the owner is disposed.
+ * once the owner is disposed. To start it as it is created, set `autoStart`: Solid refuses a write
+ * such as `start` in a component's body.
+ *
+ * While an option loads for the first time, `count` and `formatted` wait for it and `running` is
+ * `false`. A command called then throws Solid's `NotReadyError` and changes nothing.
  *
  * `onComplete` and `onTick` run after the countdown has stopped or planned its next tick, so
  * either can call `start`, `stop` or `reset`: `start` in `onComplete` counts `countStart` again.
@@ -124,9 +133,14 @@ function formattedOf(count: number): CountdownFormatted {
  */
 export function createCountdown(options: CountdownOptions = {}): CountdownReturn {
   const settings = createMemo(() => settingsOf(options), { equals: sameValue });
-  const countdown = createValue(idleCountdown(untrack(settings)), sameValue);
+  const countdown = createValue<Countdown | undefined>(undefined, sameValue);
   const held: { settings?: CountdownSettings; cancelTick?: () => void } = {};
   onCleanup(() => held.cancelTick?.());
+
+  const tell = createStateCommand<[callback: () => void], void>(
+    (callback) => untrack(callback),
+    () => undefined,
+  );
 
   const take: BrowserCallback<[step: CountdownStep, current: CountdownSettings], void> = (
     step,
@@ -134,7 +148,8 @@ export function createCountdown(options: CountdownOptions = {}): CountdownReturn
   ) => {
     const now = Date.now();
     const before: Pick<Countdown, "completed" | "run"> = { completed: false, run: undefined };
-    const { value } = countdown.update((staged) => {
+    const { value = idleCountdown(current) } = countdown.update((latest) => {
+      const staged = latest ?? idleCountdown(current);
       before.completed = staged.completed;
       before.run = staged.run;
       return step(staged, now, current);
@@ -146,8 +161,8 @@ export function createCountdown(options: CountdownOptions = {}): CountdownReturn
         held.cancelTick = () => clearTimeout(timer);
       }
     }
-    if (step === ticked && before.run !== undefined) options.onTick?.(value.count);
-    if (value.completed && !before.completed) options.onComplete?.();
+    if (step === ticked && before.run !== undefined) tell(() => options.onTick?.(value.count));
+    if (value.completed && !before.completed) tell(() => options.onComplete?.());
   };
 
   const act = createBrowserCommand<[step?: CountdownStep], void>(
@@ -163,11 +178,11 @@ export function createCountdown(options: CountdownOptions = {}): CountdownReturn
   );
   createEffect(settings, () => act());
 
-  const count = createMemo(() => countdown.get().count);
+  const count = createMemo(() => (countdown.get() ?? idleCountdown(settings())).count);
   return {
     count,
     formatted: createMemo(() => formattedOf(count()), { equals: sameKeys }),
-    running: createMemo(() => countdown.get().run !== undefined),
+    running: createMemo(() => countdown.get()?.run !== undefined),
     start: () => act(started),
     stop: () => act(stopped),
     reset: () => act(restored),

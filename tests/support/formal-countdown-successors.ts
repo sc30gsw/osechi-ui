@@ -19,15 +19,15 @@ const none = -1;
 const invalid = -2;
 const targets = { none, invalid, 2: 2, 5: 5 } as const;
 
-function endOf(target: number): number {
-  return target === invalid ? Number.NaN : target;
+function timeOf(value: number): number {
+  return value === invalid ? Number.NaN : value;
 }
 
 function settingsIn(vars: Vars): CountdownSettings {
   const target = numberIn(vars.target, where);
   return {
-    target: target === none ? undefined : endOf(target),
-    from: numberIn(vars.from, where),
+    target: target === none ? undefined : timeOf(target),
+    from: timeOf(numberIn(vars.from, where)),
     interval: numberIn(vars.interval, where),
     autoStart: booleanIn(vars.auto, where),
   };
@@ -91,7 +91,7 @@ export function countdownSuccessors(vars: Vars, tick: CountdownStep = ticked): S
     taken("stop", stopped),
     taken("reset", restored),
     ...changes("target", targets),
-    ...changes("from", { 0: 0, 3: 3 }),
+    ...changes("from", { invalid, 0: 0, 3: 3 }),
     ...changes("interval", { 1: 1, 2: 2 }),
   ];
 }

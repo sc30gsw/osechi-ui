@@ -5,7 +5,7 @@ Forever == 6
 None == -1
 Invalid == -2
 Targets == {None, Invalid, 2, 5}
-Starts == {0, 3}
+Starts == {Invalid, 0, 3}
 Intervals == {1, 2}
 
 VARIABLES now, target, from, interval, auto, count, running, end, origin, due, completed, called
@@ -17,6 +17,7 @@ Min(a, b) == IF a < b THEN a ELSE b
 Max(a, b) == IF a > b THEN a ELSE b
 
 Left(to) == IF to = Invalid THEN 0 ELSE Max(0, to - now)
+Counted(base) == IF base = Invalid THEN 0 ELSE base
 RoundedUp(left, step) == ((left + step - 1) \div step) * step
 NextLine(from0, step) == now + ((from0 - now - 1) % step) + 1
 NearestLine(from0, step) == from0 + ((2 * (now - from0) + step) \div (2 * step)) * step
@@ -40,7 +41,10 @@ Run(c, to, grid, at) ==
 Finish(to) == Hold(0, completed \/ to # Invalid)
 
 StartFrom(c, to, base, step) ==
-  LET finish == IF to = None THEN now + (IF c > 0 THEN c ELSE base) ELSE to
+  LET finish == IF to # None THEN to
+                ELSE IF c > 0 THEN now + c
+                ELSE IF base = Invalid THEN Invalid
+                ELSE now + base
       left == Left(finish)
       grid == IF to = None THEN now ELSE to
   IN IF left = 0
@@ -48,7 +52,7 @@ StartFrom(c, to, base, step) ==
      ELSE Run(IF to = None THEN left ELSE RoundedUp(left, step),
               finish, grid, Min(finish, NextLine(grid, step)))
 
-Restore(to, base) == Hold(IF to = None THEN base ELSE Left(to), completed)
+Restore(to, base) == Hold(IF to = None THEN Counted(base) ELSE Left(to), completed)
 
 Same == UNCHANGED held
 
@@ -65,7 +69,7 @@ Init ==
   /\ from \in Starts
   /\ interval \in Intervals
   /\ auto \in BOOLEAN
-  /\ count = IF target = None THEN from ELSE 0
+  /\ count = IF target = None THEN Counted(from) ELSE 0
   /\ running = FALSE
   /\ end = 0
   /\ origin = 0
@@ -143,6 +147,7 @@ SetFrom(base) ==
   /\ Calls(FALSE)
   /\ UNCHANGED <<now, target, interval, auto>>
 
+from_invalid == SetFrom(Invalid) /\ TRUE
 from_0 == SetFrom(0) /\ TRUE
 from_3 == SetFrom(3) /\ TRUE
 
@@ -168,6 +173,7 @@ Next ==
   \/ target_invalid
   \/ target_2
   \/ target_5
+  \/ from_invalid
   \/ from_0
   \/ from_3
   \/ interval_1
@@ -190,6 +196,9 @@ itCompletesOnceAtZero ==
   [][Completes => ~completed /\ completed' /\ count' = 0 /\ ~running']_vars
 
 anInvalidTargetNeverCompletes == [][target' = Invalid => ~Completes]_vars
+
+anInvalidStartNeverCompletes ==
+  [][target' = None /\ from' = Invalid /\ ~running => ~Completes]_vars
 
 itCompletesAgainOnlyOnceItHasRun == [][completed /\ ~completed' => running']_vars
 

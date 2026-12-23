@@ -14,15 +14,15 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes Countdown and reaches 3360 states: seven instants of a clock, no date, an invalid one and two others, two values of countStart, two intervals, with and without autoStart, the first three changed at any time",
+  "TLC passes Countdown and reaches 5024 states: seven instants of a clock, no date, an invalid one and two others, three values of countStart with one that is not a number, two intervals, with and without autoStart, the first three changed at any time",
   { tags: ["rule:restated-model-countdown-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(3360);
+    expect((await graph()).states.size).toBe(5024);
   },
 );
 
 test(
-  "the countdown model takes, from each state it reaches, the steps that the kernel in packages/primitives/src/internal-countdown-decisions.ts gives for a mount, a tick on time or late, a start, a stop, a reset and a change of each option",
+  "the countdown model takes, from each state it reaches, the steps that the kernel in packages/primitives/src/internal-countdown-decisions.ts gives for a mount, a tick on time or late, a start, a stop, a reset and a change of targetDate, countStart or interval",
   { tags: ["rule:restated-model-countdown-tied"] },
   async () => {
     expect(disagreementsOf(await graph(), model, (vars) => countdownSuccessors(vars))).toEqual([]);

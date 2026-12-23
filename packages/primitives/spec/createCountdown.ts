@@ -1,3 +1,5 @@
+import { insert, render } from "@solidjs/web";
+import { createComponent, createMemo, Loading, NotReadyError, onCleanup } from "solid-js";
 import { expect, vi } from "vite-plus/test";
 import { atNewYear, newYear } from "#/spec/countdown-checks.ts";
 import type { PrimitiveSpec } from "#/spec/format.ts";
@@ -456,6 +458,83 @@ export const createCountdownSpec: PrimitiveSpec = {
         }),
     },
     {
+      id: "createCountdown.count-start.not-a-number",
+      says: "a countStart of NaN gives 0, and neither runs nor completes",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        atNewYear(env, ({ counted }) => {
+          const countdown = counted({ countStart: Number.NaN, autoStart: true });
+          countdown.start();
+          expect([countdown.read(), countdown.calls]).toEqual([[0, false], []]);
+        }),
+    },
+    {
+      id: "createCountdown.options.loading",
+      says: "with a targetDate that is still loading the page waits, then counts, and the component's body runs once",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush }) => {
+        const answer = Promise.withResolvers<number>();
+        const host = document.createElement("div");
+        const page = { bodies: 0 };
+        const Sale = () => {
+          page.bodies += 1;
+          const date = createMemo(() => answer.promise);
+          const { count, running } = library.createCountdown({ targetDate: date });
+          const left = document.createElement("p");
+          insert(left, () => `${count()} ${running()}`);
+          return left;
+        };
+        mount(() =>
+          onCleanup(
+            render(
+              () =>
+                createComponent(Loading, {
+                  fallback: "loading",
+                  get children() {
+                    return createComponent(Sale, {});
+                  },
+                }),
+              host,
+            ),
+          ),
+        );
+        expect(host.textContent).toBe("loading");
+        answer.resolve(Math.ceil(Date.now() / 1000) * 1000 + 3_600_000);
+        await answer.promise;
+        flush();
+        expect(host.textContent).toMatch(/^3\d{6} true$/);
+        expect(page.bodies).toBe(1);
+      },
+    },
+    {
+      id: "createCountdown.options.loading-command",
+      says: "a command called while an option is still loading throws Solid's NotReadyError and changes nothing",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush }) => {
+        const answer = Promise.withResolvers<number>();
+        const calls: string[] = [];
+        const countdown = mount(() => {
+          const from = createMemo(() => answer.promise);
+          return library.createCountdown({
+            countStart: from,
+            onComplete: () => calls.push("complete"),
+          });
+        });
+        for (const command of [countdown.start, countdown.stop, countdown.reset]) {
+          expect(command).toThrow(NotReadyError);
+        }
+        flush();
+        expect(countdown.running()).toBe(false);
+        answer.resolve(60_000);
+        await answer.promise;
+        flush();
+        expect([countdown.count(), countdown.running(), calls]).toEqual([60_000, false, []]);
+      },
+    },
+    {
       id: "createCountdown.interval.changes",
       says: "a new interval moves the next tick of a running countdown, and one below 1 is 1",
       status: "holds",
@@ -522,8 +601,32 @@ export const createCountdownSpec: PrimitiveSpec = {
         }),
     },
     {
+      id: "createCountdown.callbacks.untracked",
+      says: "a callback that reads a signal is not run again by it, and raises no diagnostic when a past targetDate completes the countdown as it is created or changes",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        atNewYear(env, ({ counted }) => {
+          const [date, setDate] = env.createSignal(newYear - 1000);
+          const [name, setName] = env.createSignal("first");
+          const names: string[] = [];
+          const countdown = counted({ targetDate: date, onComplete: () => names.push(name()) });
+          setName("second");
+          env.flush();
+          expect(names).toEqual(["first"]);
+          setDate(newYear + 5000);
+          env.flush();
+          setDate(newYear - 2000);
+          env.flush();
+          expect([names, countdown.read()]).toEqual([
+            ["first", "second"],
+            [0, false],
+          ]);
+        }),
+    },
+    {
       id: "createCountdown.dispose.no-timer",
-      says: "once its owner is disposed no timer is left and nothing is called",
+      says: "once its owner is disposed no timer is left, nothing is called and start does nothing",
       status: "holds",
       env: "browser",
       check: (env) =>
@@ -532,8 +635,26 @@ export const createCountdownSpec: PrimitiveSpec = {
           expect(vi.getTimerCount()).toBe(1);
           env.unmount();
           expect(vi.getTimerCount()).toBe(0);
+          countdown.start();
+          expect(vi.getTimerCount()).toBe(0);
           passes(3000);
           expect(countdown.calls).toEqual([]);
+        }),
+    },
+    {
+      id: "createCountdown.dispose.in-the-last-tick",
+      says: "an onTick that disposes its owner in the last tick leaves onComplete uncalled",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        atNewYear(env, ({ counted, passes }) => {
+          const countdown = counted({
+            countStart: 1000,
+            autoStart: true,
+            onTick: () => env.unmount(),
+          });
+          passes(1000);
+          expect(countdown.calls).toEqual(["0"]);
         }),
     },
     {

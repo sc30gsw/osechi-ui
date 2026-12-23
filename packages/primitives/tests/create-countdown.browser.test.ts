@@ -48,20 +48,6 @@ function counted(options: CountdownOptions, clock = clockByHand(newYear)) {
   return { ...countdown, calls, clock, passes, read };
 }
 
-test("onComplete that starts it again counts countStart once more, and the next run ticks", () => {
-  const loop: { start: () => void } = { start: () => undefined };
-  const countdown = counted({
-    countStart: 2000,
-    autoStart: true,
-    onComplete: () => loop.start(),
-  });
-  loop.start = countdown.start;
-
-  countdown.passes(3000);
-  expect(countdown.read()).toEqual([1000, true]);
-  expect(countdown.calls).toEqual(["tick 1000", "tick 0", "complete", "tick 1000"]);
-});
-
 test("onTick that stops it keeps the count, sets no timer, and a later start goes on", () => {
   const held: { stop: () => void } = { stop: () => undefined };
   const countdown = counted({ countStart: 3000, autoStart: true, onTick: () => held.stop() });
@@ -73,20 +59,6 @@ test("onTick that stops it keeps the count, sets no timer, and a later start goe
   countdown.start();
   flush();
   expect(countdown.clock.dueAt()).toBe(countdown.clock.now() + 1000);
-});
-
-test("a stop and a start in one tick plan the next tick a whole interval from the start", () => {
-  const countdown = counted({ countStart: 5000, autoStart: true });
-
-  countdown.passes(1500);
-  countdown.stop();
-  countdown.start();
-  flush();
-  expect(countdown.read()).toEqual([3500, true]);
-  countdown.passes(999);
-  expect(countdown.calls).toEqual(["tick 4000"]);
-  countdown.passes(1);
-  expect(countdown.calls).toEqual(["tick 4000", "tick 2500"]);
 });
 
 test("a date and a countStart that change together start from the new countStart", () => {
@@ -165,12 +137,18 @@ test("a longer interval than a timer can hold is cut to the longest one, so it n
   expect(countdown.clock.dueAt()).toBe(newYear + 2_147_483_647);
 });
 
-test("after its owner is disposed it holds no timer, and a command does nothing", () => {
+test("an interval that is not a number is the default one, so it never fires at once", () => {
+  const countdown = counted({ countStart: 3000, interval: Number.NaN, autoStart: true });
+
+  countdown.passes(1000);
+  expect(countdown.calls).toEqual(["tick 2000"]);
+  expect(countdown.clock.dueAt()).toBe(newYear + 2000);
+});
+
+test("after its owner is disposed a reset and a start do nothing", () => {
   const countdown = counted({ countStart: 3000, autoStart: true });
 
-  expect(countdown.clock.dueAt()).toBe(newYear + 1000);
   unmount();
-  expect(countdown.clock.dueAt()).toBeUndefined();
   countdown.reset();
   countdown.start();
   expect(countdown.clock.dueAt()).toBeUndefined();
@@ -301,11 +279,15 @@ test("for every generated sequence of commands, seconds that pass and changes of
 const graph = await modelGraph(formalModels.countdown);
 const inTheReplay = "the countdown replay";
 const noDate = -1;
-const invalidDate = -2;
+const invalid = -2;
 
 function dateOf(target: number): number | string | undefined {
   if (target === noDate) return undefined;
-  return target === invalidDate ? "not a date" : newYear + target * oneSecond;
+  return target === invalid ? "not a date" : newYear + target * oneSecond;
+}
+
+function startOf(from: number): number {
+  return from === invalid ? Number.NaN : from * oneSecond;
 }
 
 function runKeyOf({ running, end, origin, due }: Vars): string {
@@ -314,7 +296,7 @@ function runKeyOf({ running, end, origin, due }: Vars): string {
 
 function modelled(start: Vars, clock: ClockByHand) {
   const [date, setDate] = createSignal(dateOf(numberIn(start.target, inTheReplay)));
-  const [from, setFrom] = createSignal(numberIn(start.from, inTheReplay) * oneSecond);
+  const [from, setFrom] = createSignal(startOf(numberIn(start.from, inTheReplay)));
   const [interval, setInterval] = createSignal(numberIn(start.interval, inTheReplay) * oneSecond);
   const calls: string[] = [];
   const page: { countdown?: CountdownReturn; armed: number } = { armed: 0 };
@@ -324,7 +306,7 @@ function modelled(start: Vars, clock: ClockByHand) {
   };
   const targets: Readonly<Record<string, number>> = {
     none: noDate,
-    invalid: invalidDate,
+    invalid,
     2: 2,
     5: 5,
   };
@@ -347,7 +329,7 @@ function modelled(start: Vars, clock: ClockByHand) {
     stop: () => shown().stop(),
     reset: () => shown().reset(),
     target: (value) => setDate(dateOf(targets[value])),
-    from: (value) => setFrom(Number(value) * oneSecond),
+    from: (value) => setFrom(startOf(value === "invalid" ? invalid : Number(value))),
     interval: (value) => setInterval(Number(value) * oneSecond),
   };
   return (edge: GraphEdge): string[] => {

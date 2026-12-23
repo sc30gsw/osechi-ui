@@ -7,7 +7,7 @@ const primitive = "packages/primitives/src/create-countdown.ts";
 const differential = "tests/formal-countdown-differential.test.ts";
 const page = "packages/primitives/tests/create-countdown.browser.test.ts";
 const replay =
-  "the countdown model takes, from each state it reaches, the steps that the kernel in packages/primitives/src/internal-countdown-decisions.ts gives for a mount, a tick on time or late, a start, a stop, a reset and a change of each option";
+  "the countdown model takes, from each state it reaches, the steps that the kernel in packages/primitives/src/internal-countdown-decisions.ts gives for a mount, a tick on time or late, a start, a stop, a reset and a change of targetDate, countStart or interval";
 const pageReplay =
   "every step the countdown model takes gives the count, the callbacks and the next tick it says, on a clock moved by hand";
 
@@ -46,8 +46,8 @@ export default skillChecks({
       edits: [
         {
           file: primitive,
-          replace: "    if (value.completed && !before.completed) options.onComplete?.();",
-          with: "    if (value.completed) options.onComplete?.();",
+          replace: "    if (value.completed && !before.completed) tell(() => options.onComplete?.());",
+          with: "    if (value.completed) tell(() => options.onComplete?.());",
         },
       ],
       steps: [pageRun],

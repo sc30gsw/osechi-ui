@@ -40,9 +40,13 @@ function finished(countdown: Countdown, end: number): Countdown {
   return { count: 0, completed: countdown.completed || !Number.isNaN(end), run: undefined };
 }
 
+function startOf(settings: CountdownSettings): number {
+  return Number.isNaN(settings.from) ? 0 : settings.from;
+}
+
 export function idleCountdown(settings: CountdownSettings): Countdown {
   return {
-    count: settings.target === undefined ? settings.from : 0,
+    count: settings.target === undefined ? startOf(settings) : 0,
     completed: false,
     run: undefined,
   };
@@ -70,7 +74,7 @@ export const started: CountdownStep = (countdown, now, settings) => {
   if (countdown.count > 0) return startedFor(countdown.count, now, settings.interval);
   return settings.from > 0
     ? startedFor(settings.from, now, settings.interval)
-    : finished(countdown, now);
+    : finished(countdown, now + settings.from);
 };
 
 export const stopped: CountdownStep = (countdown, now) =>
@@ -80,7 +84,7 @@ export const stopped: CountdownStep = (countdown, now) =>
 
 export const restored: CountdownStep = (countdown, now, settings) =>
   idleAt(
-    settings.target === undefined ? settings.from : remainingUntil(settings.target, now),
+    settings.target === undefined ? startOf(settings) : remainingUntil(settings.target, now),
     countdown,
   );
 
@@ -89,9 +93,10 @@ export const begun: CountdownStep = (countdown, now, settings) =>
 
 const retargeted: CountdownStep = (countdown, now, settings) => {
   if (settings.target === undefined) return restored(countdown, now, settings);
-  if (remainingUntil(settings.target, now) === 0) return finished(countdown, settings.target);
-  return countdown.run !== undefined || settings.autoStart
-    ? startedToward(settings.target, now, settings.interval)
+  return countdown.run !== undefined ||
+    settings.autoStart ||
+    remainingUntil(settings.target, now) === 0
+    ? started(idleAt(countdown.count, countdown), now, settings)
     : restored(countdown, now, settings);
 };
 
@@ -99,7 +104,7 @@ export function changedFrom(before: CountdownSettings): CountdownStep {
   return (countdown, now, settings) => {
     if (!Object.is(settings.target, before.target)) return retargeted(countdown, now, settings);
     if (countdown.run === undefined) {
-      return settings.target === undefined && settings.from !== before.from
+      return settings.target === undefined && !Object.is(settings.from, before.from)
         ? restored(countdown, now, settings)
         : countdown;
     }

@@ -13,6 +13,7 @@ export const formalModels = {
   clickOutside: "formal/click-outside/ClickOutside.tla",
   colorScheme: "formal/color-scheme/ColorScheme.tla",
   nestedScheme: "formal/color-scheme/NestedScheme.tla",
+  delayedHover: "formal/delayed-hover/DelayedHover.tla",
   direction: "formal/direction/Direction.tla",
   tabHold: "formal/focus/TabHold.tla",
   tabStep: "formal/focus/TabStep.tla",

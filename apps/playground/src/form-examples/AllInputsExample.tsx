@@ -31,11 +31,7 @@ export function AllInputsExample() {
     <form aria-label="Every input" onSubmit={form.onSubmit(() => undefined)} onReset={form.onReset}>
       <Stack gap="sm">
         <TextInput label="TextInput" {...form.getInputProps("title")} />
-        <Input
-          aria-label="Input"
-          {...form.getInputProps("search")}
-          error={"search" in form.errors}
-        />
+        <Input aria-label="Input" {...form.getInputProps("search")} />
         <InputBase label="InputBase" {...form.getInputProps("memo")} />
         <div>
           <label for="native-select">Native select</label>{" "}

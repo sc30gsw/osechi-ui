@@ -219,8 +219,12 @@ export const Validation: Story = {
 export const SchemaValidation: Story = {
   render: shows("Schema validation"),
   play: async (context) => {
-    for (const name of ["Checked at once", "Checked elsewhere"]) {
+    for (const [name, answers] of [
+      ["Checked at once", "at once"],
+      ["Checked elsewhere", "later"],
+    ] as const) {
       const parcel = inForm(context, name);
+      await parcel.reads("Answers", answers);
       await parcel.press("Send");
       await parcel.says("Sender", "Say who sends it");
       await parcel.says("Postcode", "Seven digits, no dash");
@@ -281,6 +285,13 @@ export const Status: Story = {
     await profile.reads("Any touched", "true");
     await profile.type("City", "Nara");
     await profile.reads("City touched", "true");
+    await profile.reads("City dirty", "true");
+    await profile.press("Reset dirty");
+    await profile.reads("City dirty", "false");
+    await expect(
+      within(context.canvasElement).getByRole("button", { name: "Save the profile" }),
+    ).toBeDisabled();
+    await profile.type("City", "Osaka");
     await profile.reads("City dirty", "true");
     await profile.press("Reset touched");
     await profile.reads("Any touched", "false");

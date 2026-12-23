@@ -254,8 +254,12 @@ describe("the Form section in a freshly hydrated page", () => {
     await focusOn(browser, "form", "@osechi/form");
     const { choose, form } = driving(browser);
     await choose("Schema validation");
-    for (const name of ["Checked at once", "Checked elsewhere"]) {
+    for (const [name, answers] of [
+      ["Checked at once", "at once"],
+      ["Checked elsewhere", "later"],
+    ] as const) {
       const parcel = form(name);
+      await parcel.reads("Answers", answers);
       await caption(
         browser,
         "@osechi/form",

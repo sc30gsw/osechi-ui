@@ -43,6 +43,7 @@ function ParcelForm(props: { name: string; schema: StandardSchema; sync: boolean
             Send
           </Button>
         </Group>
+        <Readout label="Answers" value={form.isValid() instanceof Promise ? "later" : "at once"} />
         <Readout label="Parcel" value={outcome()} />
       </Stack>
     </form>

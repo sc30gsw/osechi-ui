@@ -13,7 +13,6 @@ import {
   controlRoles,
   controlsOf,
   type Mounted,
-  linkTheLibraryStylesheets,
   mountConfigurator,
   openEveryGroup,
 } from "#/tests/support/mount.tsx";
@@ -23,11 +22,12 @@ import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
+import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const mounted: Mounted[] = [];
 let gate: SolidDiagnosticsGate | undefined;
 
-beforeAll(linkTheLibraryStylesheets);
+beforeAll(linkLibraryStylesheets);
 
 beforeEach(() => {
   gate = openSolidDiagnosticsGate({ exclusive: true });

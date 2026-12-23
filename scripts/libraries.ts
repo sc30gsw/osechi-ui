@@ -34,7 +34,7 @@ export const registeredLibraries: Readonly<Record<string, LibraryRegistration>> 
   },
 };
 
-export type NamedLibrary = {
+type NamedLibrary = {
   readonly name: string;
   readonly folder: string;
   readonly directory: string;

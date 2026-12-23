@@ -1,7 +1,16 @@
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, createMemo, onCleanup, onSettled, Show, untrack } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  onCleanup,
+  onSettled,
+  Show,
+  untrack,
+} from "solid-js";
 import { useAccordion, useAccordionItem } from "#/src/accordion-context.ts";
 import { afterTransitions } from "#/src/after-transitions.ts";
+import { atRest, type CollapseMotion, motionAfter } from "#/src/collapse-states.ts";
 import { growToContent } from "#/src/grow-to-content.ts";
 import { partId } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
@@ -17,23 +26,8 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    boxSizing: "border-box",
-    height: {
-      default: "var(--accordion-panel-height)",
-      ":is([data-starting-style], [data-ending-style])": 0,
-    },
-    opacity: {
-      default: 1,
-      ":is(:not([data-open]), [data-starting-style])": 0,
-    },
     overflow: "clip",
     overflowWrap: "break-word",
-    transitionDuration: {
-      default: "var(--accordion-transition-duration, 200ms)",
-      "@media (prefers-reduced-motion: reduce)": "0s",
-    },
-    transitionProperty: "height, opacity",
-    transitionTimingFunction: "ease",
   },
   content: {
     fontSize: tokens["--osechi-font-size-sm"],
@@ -66,6 +60,7 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   const accordion = useAccordion("Accordion.Panel");
   const item = useAccordionItem("Accordion.Panel");
   const open = createMemo(() => accordion.isOpen(item.value()));
+  const [motion, setMotion] = createSignal<CollapseMotion>((last) => motionAfter(last, open()));
   let announced = untrack(open);
   let changingTo: boolean | undefined;
   let panel: HTMLElement | undefined;
@@ -82,6 +77,7 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
       afterTransitions(panel, () => {
         if (settled !== changingTo) return;
         changingTo = undefined;
+        setMotion(atRest);
         untrack(() => props.onTransitionEnd)?.();
       });
     }),
@@ -107,6 +103,8 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
           return partId(accordion.baseId(), "panel", item.value());
         },
       },
+      motion: "AccordionPanel",
+      mod: () => ({ moving: motion().moving }),
       carried: accordion.carried({ root: "panel", content: "content" }),
       hiddenByStyle: () => keepMounted() && keepMountedMode() === "display-none" && !present(),
       hiddenByAttribute: () => !present(),

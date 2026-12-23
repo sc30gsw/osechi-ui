@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { merged, tablesIn } from "#/spec/collected.ts";
 import type * as Library from "#/src/index.ts";
+import type { MovingPanel } from "#/src/panel-motion.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 import type { DisplayPropName } from "#/src/style-prop-table.ts";
 
@@ -54,16 +55,20 @@ type Fixture<Component> = {
   keptStyle?: Readonly<Record<string, string>>;
 };
 
-export type FixtureOf<Name> = Name extends ComponentName ? Fixture<(typeof Library)[Name]> : never;
+type MotionOf<Name> = Name extends MovingPanel
+  ? { keepsMotionUnstyled: true }
+  : { keepsMotionUnstyled?: never };
+
+export type FixtureOf<Name> = Name extends ComponentName
+  ? Fixture<(typeof Library)[Name]> & MotionOf<Name>
+  : never;
 
 type FixtureRows = Readonly<Record<string, object>>;
 
 export interface Fixtures {}
 
 export const fixtures: {
-  [Name in keyof typeof Library as Name extends ComponentName ? Name : never]: Fixture<
-    (typeof Library)[Name]
-  >;
+  [Name in keyof typeof Library as Name extends ComponentName ? Name : never]: FixtureOf<Name>;
 } = merged(
   tablesIn<FixtureRows>(
     "packages/core/tests/fixtures",

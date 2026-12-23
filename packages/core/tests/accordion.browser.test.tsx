@@ -105,6 +105,53 @@ test("a panel reports the end of its opening only once its transition has run, e
   host.remove();
 });
 
+for (const [where, onAccordion, onPanel] of [
+  ["on Accordion", { unstyled: true }, {}],
+  ["on Accordion.Panel alone", {}, { unstyled: true }],
+] as const) {
+  test(`with unstyled ${where} a panel keeps its motion both ways, cut while it moves, and is hidden once closed`, async () => {
+    const duration = 300;
+    const contentSize = 120;
+    const calls: string[] = [];
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => (
+        <Accordion transitionDuration={duration} {...onAccordion}>
+          <Accordion.Item value="shipping">
+            <Accordion.Control>Shipping</Accordion.Control>
+            <Accordion.Panel onTransitionEnd={() => calls.push("end")} {...onPanel}>
+              <div style={{ height: `${contentSize}px` }}>Shipping panel</div>
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
+      ),
+      host,
+    );
+    try {
+      const panel = host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+      expect(panel.checkVisibility(), "closed").toBe(false);
+      for (const open of [true, false]) {
+        calls.length = 0;
+        host.querySelector<HTMLButtonElement>("button")?.click();
+        flush();
+        await new Promise((resolve) => setTimeout(resolve, duration / 2));
+        const { height, opacity, overflow } = getComputedStyle(panel);
+        expect(Number.parseFloat(height), "partway").toBeGreaterThan(0);
+        expect(Number.parseFloat(height), "partway").toBeLessThan(contentSize);
+        expect(Number(opacity), "fading").toBeLessThan(1);
+        expect(overflow, "cut").toBe("clip");
+        await expect.poll(() => calls).toEqual(["end"]);
+        expect(panel.checkVisibility(), "at rest").toBe(open);
+        expect(panel.hasAttribute("data-moving"), "at rest").toBe(false);
+      }
+    } finally {
+      dispose();
+      host.remove();
+    }
+  });
+}
+
 test("a panel taken away while its transition runs reports no end", async () => {
   const calls: string[] = [];
   const host = document.createElement("div");

@@ -53,6 +53,7 @@ export const accordionFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: { children: true },
+    keepsMotionUnstyled: true,
     props: { children: "Content" },
     within: "AccordionItem",
   },

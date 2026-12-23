@@ -101,4 +101,45 @@ describe("the Accordion contracts a visitor can see", () => {
       "After a press on Card: it still opens Card and closes Gift wrap.",
     );
   });
+
+  test("a panel of an unstyled accordion still grows and shrinks over its duration", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, component);
+    const section = inSection(playwrightPage(hydrated), sectionId);
+    const bare = await centred(section.getByTestId(accordionTestIds.bare));
+    const panel = bare.getByRole("region", { name: "Card", exact: true, includeHidden: true });
+    const card = bare.getByRole("button", { name: "Card", exact: true });
+    const partway = () =>
+      panel.evaluate((node) => {
+        const now = node.getBoundingClientRect().height;
+        return now > 0 && now < node.scrollHeight;
+      });
+
+    await caption(
+      browser,
+      component,
+      `Before: "${accordionNames.bare}" is given unstyled and transitionDuration={400}. Card is closed.`,
+    );
+    expect(await panel.isVisible()).toBe(false);
+    await card.click();
+    await expect.poll(partway).toBe(true);
+    await expect.poll(() => panel.evaluate((node) => node.getAnimations().length)).toBe(0);
+    expect(await panel.evaluate((node) => node.clientHeight === node.scrollHeight)).toBe(true);
+    await caption(
+      browser,
+      component,
+      "After a press on Card: its panel grew to its content's height over 400ms.",
+    );
+
+    await bare.getByRole("button", { name: "Gift wrap", exact: true }).click();
+    await expect.poll(partway).toBe(true);
+    await expect.poll(() => panel.isVisible()).toBe(false);
+    await caption(
+      browser,
+      component,
+      "After a press on Gift wrap: Card's panel shrank over 400ms and is hidden.",
+    );
+  });
 });

@@ -2,6 +2,7 @@ import type { ColorSchemeOptions } from "#/src/color-schemes.ts";
 import type * as Library from "#/src/index.ts";
 import type { ComponentName, GapItem } from "#/spec/gaps.ts";
 import type { SharedPromise } from "#/spec/shared.ts";
+import type { MovingPanel } from "#/src/panel-motion.ts";
 
 export type { ComponentName, GapItem } from "#/spec/gaps.ts";
 
@@ -105,6 +106,7 @@ export type Rendered = {
   readonly all: (address: Address) => readonly HTMLElement[];
   readonly parts: (of?: ComponentPath) => readonly string[];
   readonly classOf: (address: Address) => string;
+  readonly motionClasses: (panel: MovingPanel) => readonly string[];
   readonly update: (props: Props) => void;
   readonly inside: <T>(run: () => T) => T;
   readonly atWidth: (width: number, check: () => void | Promise<void>) => Promise<void>;

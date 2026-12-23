@@ -21,6 +21,7 @@ import {
   nothingRefused,
 } from "#/src/part-attributes.ts";
 import { ownershipOf } from "#/src/part-ownership.ts";
+import { type MovingPanel, panelMotionClass } from "#/src/panel-motion.ts";
 import {
   type CompiledPart,
   consumerClasses,
@@ -123,6 +124,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly hiddenByStyle?: () => boolean;
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
+  readonly motion?: MovingPanel;
   readonly attributesOf?: {
     readonly [Name in Exclude<keyof Styles, "root">]?: () => PartAttributes | undefined;
   };
@@ -361,11 +363,13 @@ export function createParts(
           },
         ]
       : [];
+  const motionClass = options?.motion === undefined ? undefined : panelMotionClass(options.motion);
   const root = merge(
     ...(control === undefined && forwards === undefined ? heldByTheConsumer(rootData) : rootData),
     {
       get class() {
         return [
+          motionClass,
           partClass(styling, rootPart),
           resolvers.flatMap(({ resolved }) => resolved().classes),
           props.class,

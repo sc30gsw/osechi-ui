@@ -20,7 +20,7 @@ export function PageEffectsSection() {
   const [items, setItems] = createSignal<number | undefined>(undefined);
   createDocumentTitle(() => {
     const count = unread();
-    return count === undefined ? undefined : count > 0 ? `(${count}) Inbox` : "Inbox";
+    return count === undefined ? undefined : count > 0 ? `(${count}) Mail` : "Mail";
   });
   createFavicon(() => {
     const count = unread();

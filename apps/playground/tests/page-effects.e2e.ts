@@ -31,10 +31,10 @@ describe("the page effects on a freshly hydrated page", () => {
     await caption(browser, name, `Before: no message yet. The tab's title is "${before}".`);
     await receive.click();
     await receive.click();
-    await expect.poll(() => page.title()).toBe("(2) Inbox");
+    await expect.poll(() => page.title()).toBe("(2) Mail");
     await caption(browser, name, `After two messages: the title is "${await page.title()}".`);
     await section.getByRole("button", { name: "Read them all", exact: true }).click();
-    await expect.poll(() => page.title()).toBe("Inbox");
+    await expect.poll(() => page.title()).toBe("Mail");
     await caption(browser, name, `After reading them: the title is "${await page.title()}".`);
   });
 

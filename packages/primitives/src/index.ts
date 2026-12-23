@@ -8,9 +8,11 @@ export {
   type DisclosureHandlers,
   type DisclosureOptions,
 } from "#/src/create-disclosure.ts";
+export { createDocumentTitle } from "#/src/create-document-title.ts";
 export { createDocumentVisibility } from "#/src/create-document-visibility.ts";
 export { createElementSize, type ElementSize } from "#/src/create-element-size.ts";
 export { createEventListener } from "#/src/create-event-listener.ts";
+export { createFavicon } from "#/src/create-favicon.ts";
 export { createFocusReturn, type FocusReturnOptions } from "#/src/create-focus-return.ts";
 export { createFocusTrap } from "#/src/create-focus-trap.ts";
 export {
@@ -30,6 +32,7 @@ export { createInViewport, type InViewportReturn } from "#/src/create-in-viewpor
 export { createInputState, type InputChange } from "#/src/create-input-state.ts";
 export { createIntersection, type IntersectionReturn } from "#/src/create-intersection.ts";
 export { createListState, type ListMove, type ListStateHandlers } from "#/src/create-list-state.ts";
+export { createLogger } from "#/src/create-logger.ts";
 export { createMap } from "#/src/create-map.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
 export { createMutationObserverTarget } from "#/src/create-mutation-observer-target.ts";

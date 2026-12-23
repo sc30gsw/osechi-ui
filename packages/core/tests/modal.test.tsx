@@ -69,7 +69,7 @@ test("the server names a Modal built from its parts by its Modal.Title, and leav
   const { Modal } = library;
   const dialogOf = (titled: boolean) => {
     const html = renderToString(() => (
-      <Modal.Root opened>
+      <Modal.Root withinPortal={false} opened>
         <Modal.Content>
           <Modal.Header>{titled ? <Modal.Title>Profile</Modal.Title> : null}</Modal.Header>
           <Modal.Body>Body</Modal.Body>
@@ -116,6 +116,7 @@ function dialogLabelOf(givens: readonly LabelledBy[], titled: boolean) {
     <OsechiProvider theme={theme}>
       {givens.some((given) => given.way === "Modal attributes") ? (
         <Modal
+          withinPortal={false}
           opened
           label="Profile"
           withCloseButton={false}
@@ -124,7 +125,11 @@ function dialogLabelOf(givens: readonly LabelledBy[], titled: boolean) {
           Body
         </Modal>
       ) : (
-        <Modal.Root opened attributes={{ content: on("Modal.Root attributes") }}>
+        <Modal.Root
+          withinPortal={false}
+          opened
+          attributes={{ content: on("Modal.Root attributes") }}
+        >
           <Modal.Content
             {...on("Modal.Content")}
             attributes={{ root: on("Modal.Content attributes") }}
@@ -216,7 +221,7 @@ test.each(
 test("each Modal.Title with no id of its own gets an id of its own, and the dialog names the first", () => {
   const { Modal } = library;
   const html = renderToString(() => (
-    <Modal.Root opened>
+    <Modal.Root withinPortal={false} opened>
       <Modal.Content>
         <Modal.Title>Profile</Modal.Title>
         <Modal.Title>Settings</Modal.Title>
@@ -232,4 +237,26 @@ test("each Modal.Title with no id of its own gets an id of its own, and the dial
   expect(ids).toHaveLength(2);
   expect(new Set(ids).size, "distinct ids").toBe(2);
   expect(dialog === undefined ? [] : valuesOf(dialog, "aria-labelledby")).toEqual([ids[0]]);
+});
+
+test("the server describes a Modal by its Modal.Body, whose id a Modal with an id derives from it, and writes nothing of an open Modal in its portal", () => {
+  const { Modal } = library;
+  const html = renderToString(() => (
+    <Modal withinPortal={false} opened id="profile" label="Profile">
+      Body
+    </Modal>
+  ));
+  const dialog = elementsOf(html).find((element) => valuesOf(element, "role")[0] === "dialog");
+  if (dialog === undefined) throw new Error(`no dialog in ${html}`);
+  const ids = elementsOf(html).flatMap((element) => valuesOf(element, "id"));
+  expect(valuesOf(dialog, "aria-labelledby")).toEqual(["profile-title"]);
+  expect(valuesOf(dialog, "aria-describedby")).toEqual(["profile-body"]);
+  expect(ids).toEqual(expect.arrayContaining(["profile-title", "profile-body"]));
+  expect(
+    renderToString(() => (
+      <Modal opened label="Profile">
+        Body
+      </Modal>
+    )),
+  ).not.toContain("dialog");
 });

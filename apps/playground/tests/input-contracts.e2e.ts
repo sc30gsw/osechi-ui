@@ -32,6 +32,7 @@ describe("the inputs in the Input section", () => {
     expect(await border()).toBe(expected("--osechi-color-error"));
 
     await field.fill("Ada");
+    await field.blur();
     await expect.poll(() => wrapper.getByText("Looks good", { exact: true }).count()).toBe(1);
     await caption(
       browser,
@@ -43,6 +44,7 @@ describe("the inputs in the Input section", () => {
     expect(await border()).toBe(expected("--osechi-color-teal-8"));
 
     await field.fill("");
+    await field.blur();
     await expect.poll(() => wrapper.getByText("Enter a name", { exact: true }).count()).toBe(1);
     await caption(
       browser,

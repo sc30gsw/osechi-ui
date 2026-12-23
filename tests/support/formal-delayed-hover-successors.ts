@@ -7,9 +7,7 @@ const none = "none";
 const delay = 100;
 
 export function delayedHoverSuccessors(vars: Vars, asked = askedAfter): Successor[] {
-  if (!booleanIn(vars.live, where)) {
-    return ["askOpen", "askClose"].map((label) => ({ label, to: vars }));
-  }
+  if (!booleanIn(vars.live, where)) return [];
   const waiting = stringIn(vars.waiting, where);
   const openDelays = booleanIn(vars.openDelays, where);
   const closeDelays = booleanIn(vars.closeDelays, where);

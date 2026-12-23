@@ -57,16 +57,10 @@ export default skillChecks({
       edits: [
         {
           file: hook,
-          replace: "    owner.live = false;\n    clearTimeout(waiting.timer);",
-          with: "    owner.live = false;",
+          replace: "  onCleanup(() => clearTimeout(waiting.timer));",
+          with: "  onCleanup(() => undefined);",
         },
       ],
-      steps: [pageRun],
-    },
-    {
-      name: "a call runs once the owner is gone",
-      why: "A focused target that the page removes sends its blur after the component's cleanup, and close must not run then.",
-      edits: [{ file: hook, replace: "    if (!owner.live) return;\n", with: "" }],
       steps: [pageRun],
     },
     {

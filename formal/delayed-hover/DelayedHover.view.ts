@@ -18,7 +18,7 @@ const steps: Readonly<Record<string, string | null>> = {
   delayEnds: "the delay ends",
   switchOpenDelay: null,
   switchCloseDelay: null,
-  leave: "the component is removed",
+  leave: "the component leaves the page",
 };
 
 export function state({ waiting, live }: Vars): string {

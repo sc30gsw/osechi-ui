@@ -24,13 +24,10 @@ function valueAt<T>(values: MatchesValues<T>, widest: Breakpoint | undefined): T
 }
 
 /**
- * The value listed for the widest breakpoint that the viewport has reached: `base` below the
- * narrowest one listed, and `undefined` there without a `base`. It follows the viewport, and
- * `values` when that is an accessor. The breakpoints are the library's, the ones the style props
- * use.
- *
- * A breakpoint listed with `undefined` gives `undefined`, where a style prop skips it. So the value
- * is typed without `undefined` only when there is a `base` and no value listed may be `undefined`.
+ * The value listed for the widest breakpoint that the viewport has reached, as a style prop with
+ * the same object takes it: `base` below the narrowest one listed, and `undefined` there without a
+ * `base`. It follows the viewport, and `values` when that is an accessor. The breakpoints are the
+ * library's, the ones the style props use.
  *
  * The server knows no width, so it gives `base`, and the page gives it too until it has hydrated.
  *
@@ -40,8 +37,8 @@ function valueAt<T>(values: MatchesValues<T>, widest: Breakpoint | undefined): T
  * ```
  * @public
  */
-export function createMatches<T, Name extends Breakpoint | "base">(
-  values: MaybeAccessor<Readonly<Record<Name | "base", T>>>,
+export function createMatches<T>(
+  values: MaybeAccessor<MatchesValues<T> & { readonly base: T }>,
 ): Accessor<T>;
 /** @public */
 export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Accessor<T | undefined>;

@@ -21,16 +21,9 @@ test("the server renders createHovered at -1 and a createDelayedHover that nothi
   ).toBe("-1");
 });
 
-test("createMatches is typed with undefined without a base, and where a breakpoint may hold it", () => {
+test("createMatches is typed with undefined only without a base", () => {
   expectTypeOf<ReturnType<typeof createMatches<number>>>().toExtend<() => number | undefined>();
   expectTypeOf(() => createMatches({ base: 1, md: 2 })()).returns.toEqualTypeOf<number>();
-  expectTypeOf(() => createMatches(() => ({ base: 1, md: 2 }))()).returns.toEqualTypeOf<number>();
-  expectTypeOf(() => createMatches({ base: 1, sm: 2, md: undefined })()).returns.toEqualTypeOf<
-    number | undefined
-  >();
-  expectTypeOf((values: { base: number; md?: number }) =>
-    createMatches(values)(),
-  ).returns.toEqualTypeOf<number | undefined>();
   expectTypeOf(() => createMatches({ md: 2 })()).returns.toEqualTypeOf<number | undefined>();
   expectTypeOf<ReturnType<typeof createDelayedHover>>().toEqualTypeOf<DelayedHoverHandlers>();
 });

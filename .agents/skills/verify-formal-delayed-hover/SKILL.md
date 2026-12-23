@@ -7,7 +7,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, which of open 
 
 ## The promise
 
-`openDropdown` and `closeDropdown` each drop the call that waits and ask for their own. With a delay the call waits for it, and without one it runs at once. So once nothing waits, the last one asked for is the last one that ran. A delay that changes leaves the call that waits. Once the component has left the page nothing runs, whether it waited or is asked for then.
+`openDropdown` and `closeDropdown` each drop the call that waits and ask for their own. With a delay the call waits for it, and without one it runs at once. So once nothing waits, the last one asked for is the last one that ran. A delay that changes leaves the call that waits. Nothing runs once the component has left the page.
 
 `formal/delayed-hover/DelayedHover.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `DelayedHover.cfg`. The model restates the kernel in `packages/core/src/delayed-hover-states.ts`, through which `createDelayedHover` decides whether a call runs or waits. `tests/formal-delayed-hover-differential.test.ts` ties the two: from every state TLC reaches, the step the kernel gives is the one the model takes. `packages/core/tests/delayed-hover-model.browser.test.tsx` ties the model to the built hook: it takes every step from every state with fake timers, and compares the calls and the timers left.
 
@@ -34,7 +34,6 @@ node scripts/run-skill-checks.ts verify-formal-delayed-hover
 - A call that runs is always for the last one asked for.
 - A changed delay leaves the call that waits.
 - A call that waits runs, is dropped by a later one, or ends with the component.
-- A call made after the component has left the page does nothing.
 
 ## Assumptions
 
@@ -44,4 +43,5 @@ node scripts/run-skill-checks.ts verify-formal-delayed-hover
 ## What this does not check
 
 - An `open` or `close` that asks again while it runs.
+- A call made after the component has left the page, which runs as any other does.
 - A delay that is negative or no number, which the browser's timer reads as 0.

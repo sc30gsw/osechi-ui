@@ -63,6 +63,7 @@ const primitiveTests = [
   "packages/primitives/tests/internal-tabbable.browser.test.ts",
   "packages/primitives/tests/internal-value.browser.test.ts",
   "packages/primitives/tests/property-runner.browser.test.ts",
+  "packages/primitives/tests/ref-release.browser.test.tsx",
   "packages/primitives/tests/server-render.test.ts",
   "packages/primitives/tests/server-state-commands.test.ts",
 ];
@@ -94,7 +95,7 @@ export default skillChecks({
     {
       name: "the server claims a hydration ref",
       why: "An element attachment must not hand out a ref on the server, or hydration keys diverge.",
-      edits: [{ file: "packages/primitives/src/internal-attachment.ts", replace: "  const [element, setElement] = createSignal<E | undefined>(undefined);\n  createAttachment(attach, () => config(element()));", with: "  const [element, setElement] = createSignal<E | undefined>(undefined);\n  if (typeof document === \"undefined\") {\n    return (next) => {\n      setElement(() => next);\n    };\n  }\n  createAttachment(attach, () => config(element()));" }],
+      edits: [{ file: "packages/primitives/src/internal-attachment.ts", replace: "  const attachments = createAttachments(attach, config);\n  const latest: { element?: E } = {};", with: "  if (typeof document === \"undefined\") return () => undefined;\n  const attachments = createAttachments(attach, config);\n  const latest: { element?: E } = {};" }],
       steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts", test: "each BrowserValue then reads the browser's value" }] } }],
     },
     {

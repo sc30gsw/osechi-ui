@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal } from "solid-js";
+import { createEffect, createMemo } from "solid-js";
 import { type LiveConfig, sameValue } from "#/src/internal-equal.ts";
 import { createHeldElements } from "#/src/internal-held-elements.ts";
 import type { RefSetter } from "#/src/types.ts";
@@ -24,38 +24,88 @@ export function createAttachment<C>(
   createEffect(current, (value) => (value === undefined ? undefined : args[0](value)));
 }
 
-export function createElementAttachmentWhen<E extends Element, C>(
-  attach: Attach<[config: C]>,
-  config: LiveConfig<C | undefined, [element: E | undefined]>,
-): RefSetter<E> {
-  const [element, setElement] = createSignal<E | undefined>(undefined);
-  createAttachment(attach, () => config(element()));
-  return (next) => {
-    setElement(() => next);
+type Attachments<E extends Element> = {
+  readonly started: () => boolean;
+  readonly add: (element: E) => void;
+  readonly remove: (element: E) => void;
+};
+
+function createAttachments<E extends Element, C>(
+  attach: Attach<[element: E, config: C]>,
+  config: LiveConfig<C | undefined>,
+): Attachments<E> {
+  const detaches = new Map<E, (() => void) | undefined>();
+  const state: { started: boolean; attachTo?: (element: E) => () => void } = { started: false };
+  createAttachment<{ given: C | undefined }>(
+    ({ given }) => {
+      state.started = true;
+      if (given === undefined) return () => undefined;
+      const attachTo = (element: E) => attach(element, given);
+      state.attachTo = attachTo;
+      for (const element of detaches.keys()) detaches.set(element, attachTo(element));
+      return () => {
+        state.attachTo = undefined;
+        for (const [element, detach] of detaches) {
+          detach?.();
+          detaches.set(element, undefined);
+        }
+      };
+    },
+    () => ({ given: config() }),
+  );
+  return {
+    started: () => state.started,
+    add: (element) => {
+      detaches.set(element, state.attachTo?.(element));
+    },
+    remove: (element) => {
+      detaches.get(element)?.();
+      detaches.delete(element);
+    },
   };
 }
 
-export function createElementAttachment<E extends Element>(
-  attach: Attach<[element: E]>,
-): RefSetter<E>;
+/**
+ * Attaches to the element that the page got last through the ref, while `config` is defined. An
+ * element the ref gets before the owner's effects run is attached by them. A later one waits until
+ * the page shows it, so an update that waits for an answer takes nothing from the element still on
+ * the page.
+ */
+export function createElementAttachmentWhen<E extends Element, C>(
+  attach: Attach<[element: E, config: C]>,
+  config: LiveConfig<C | undefined>,
+): RefSetter<E> {
+  const attachments = createAttachments(attach, config);
+  const latest: { element?: E } = {};
+  const moveTo = (next: E | undefined) => {
+    if (latest.element === next) return;
+    if (latest.element) attachments.remove(latest.element);
+    latest.element = next;
+    if (next) attachments.add(next);
+  };
+  const hold = createHeldElements<E>(
+    () => undefined,
+    (element) => {
+      if (latest.element === element) moveTo(undefined);
+    },
+  );
+  return (element) => {
+    if (attachments.started()) {
+      hold(element, () => moveTo(element));
+      return;
+    }
+    moveTo(element);
+    hold(element);
+  };
+}
+
 export function createElementAttachment<E extends Element, C>(
   attach: Attach<[element: E, config: C]>,
   config: LiveConfig<C>,
-): RefSetter<E>;
-export function createElementAttachment<E extends Element, C>(
-  ...args:
-    | [attach: Attach<[element: E]>]
-    | [attach: Attach<[element: E, config: C]>, config: LiveConfig<C>]
 ): RefSetter<E> {
-  if (args.length === 1) {
-    return createElementAttachmentWhen<E, E>(
-      (element) => args[0](element),
-      (element) => element,
-    );
-  }
-  return createElementAttachmentWhen<E, { element: E; config: C }>(
-    (current) => args[0](current.element, current.config),
-    (element) => element && { element, config: args[1]() },
+  return createElementAttachmentWhen<E, { given: C }>(
+    (element, { given }) => attach(element, given),
+    () => ({ given: config() }),
   );
 }
 
@@ -63,26 +113,7 @@ export function createEachElementAttachment<E extends Element, C>(
   attach: Attach<[element: E, config: C]>,
   config: LiveConfig<C>,
 ): RefSetter<E> {
-  const detaches = new Map<E, (() => void) | undefined>();
-  const state: { attachTo?: (element: E) => () => void } = {};
-  const ref = createHeldElements<E>(
-    (element) => detaches.set(element, state.attachTo?.(element)),
-    (element) => {
-      detaches.get(element)?.();
-      detaches.delete(element);
-    },
-  );
-  createAttachment<C>((current) => {
-    const attachTo = (element: E) => attach(element, current);
-    state.attachTo = attachTo;
-    for (const element of detaches.keys()) detaches.set(element, attachTo(element));
-    return () => {
-      state.attachTo = undefined;
-      for (const [element, detach] of detaches) {
-        detach?.();
-        detaches.set(element, undefined);
-      }
-    };
-  }, config);
-  return ref;
+  const attachments = createAttachments(attach, config);
+  const hold = createHeldElements<E>(attachments.add, attachments.remove);
+  return (element) => hold(element);
 }

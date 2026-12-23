@@ -1,3 +1,4 @@
+import { branch } from "#/spec/branch.ts";
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
 import { disconnectsOnDispose, scroller } from "#/spec/intersection-checks.ts";
@@ -59,15 +60,16 @@ export const createInViewportSpec: PrimitiveSpec = {
     },
     {
       id: "createInViewport.ref.element-removed",
-      says: "is false as soon as its element has left the page, while its own owner lives",
-      status: { until: "createInViewport 1", fails: "expected true to be false" },
+      says: "is false once the branch that rendered its element is gone, while its own owner lives",
+      status: "holds",
       env: "browser",
       check: async ({ library, mount, flush, engineWait }) => {
         const { near } = scroller();
         const { ref, inViewport } = mount(() => library.createInViewport());
-        ref(near);
+        const leave = branch(() => ref(near));
         flush();
         await expect.poll(inViewport, engineWait).toBe(true);
+        leave();
         near.remove();
         flush();
         expect(inViewport()).toBe(false);

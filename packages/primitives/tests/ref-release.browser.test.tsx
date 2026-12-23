@@ -1,0 +1,360 @@
+import { type JSX, ref as applied, render } from "@solidjs/web";
+import {
+  type Accessor,
+  createMemo,
+  createSignal,
+  For,
+  Loading,
+  onCleanup,
+  onSettled,
+  runWithOwner,
+  Show,
+} from "solid-js";
+import { expect, test } from "vite-plus/test";
+import {
+  createClickOutside,
+  createElementSize,
+  createFocusTrap,
+  createFocusWithin,
+  createHover,
+  createIntersection,
+  createInViewport,
+  createMutationObserver,
+  createResizeObserver,
+  type RefSetter,
+} from "#/src/index.ts";
+import { flush, mount, watch } from "#/tests/support/browser-harness.ts";
+import { attached, engineWait, nextTask } from "#/tests/support/dom.ts";
+
+type Watched = { ref: RefSetter<HTMLElement>; works: () => boolean | Promise<boolean> };
+type Hook = readonly [name: string, create: (on: () => HTMLElement) => Watched];
+
+function press(on: Element): void {
+  for (const type of ["pointerdown", "pointerup"]) {
+    on.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, pointerId: 1 }));
+  }
+}
+
+const hooks: readonly Hook[] = [
+  [
+    "createHover",
+    (on) => {
+      const { ref, hovered } = createHover<HTMLElement>();
+      return {
+        ref,
+        works: () => {
+          if (on().isConnected) on().dispatchEvent(new MouseEvent("mouseenter"));
+          flush();
+          return hovered();
+        },
+      };
+    },
+  ],
+  [
+    "createFocusWithin",
+    (on) => {
+      const { ref, focused } = createFocusWithin<HTMLElement>();
+      return {
+        ref,
+        works: () => {
+          on().focus();
+          on().dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+          flush();
+          return focused();
+        },
+      };
+    },
+  ],
+  [
+    "createClickOutside",
+    () => {
+      const calls: Event[] = [];
+      const ref = createClickOutside((event) => calls.push(event));
+      return {
+        ref,
+        works: () => {
+          calls.length = 0;
+          press(document.body);
+          return calls.length > 0;
+        },
+      };
+    },
+  ],
+  [
+    "createInViewport",
+    () => {
+      const { ref, inViewport } = createInViewport<HTMLElement>();
+      return { ref, works: inViewport };
+    },
+  ],
+  [
+    "createIntersection",
+    () => {
+      const { ref, entry } = createIntersection<HTMLElement>();
+      return { ref, works: () => Boolean(entry()) };
+    },
+  ],
+  [
+    "createResizeObserver",
+    () => {
+      const [ref, rect] = createResizeObserver<HTMLElement>();
+      return { ref, works: () => rect().width > 0 };
+    },
+  ],
+  [
+    "createElementSize",
+    () => {
+      const { ref, width } = createElementSize<HTMLElement>();
+      return { ref, works: () => width() > 0 };
+    },
+  ],
+  [
+    "createMutationObserver",
+    (on) => {
+      const seen: MutationRecord[] = [];
+      const ref = createMutationObserver<HTMLElement>((records) => seen.push(...records), {
+        attributes: true,
+      });
+      return {
+        ref,
+        works: async () => {
+          seen.length = 0;
+          on().toggleAttribute("data-changed");
+          await nextTask();
+          return seen.length > 0;
+        },
+      };
+    },
+  ],
+];
+
+function rendered(view: () => JSX.Element): HTMLElement {
+  const host = attached(document.createElement("div"));
+  mount(() => onCleanup(runWithOwner(null, () => render(view, host))));
+  return host;
+}
+
+function first(host: HTMLElement): HTMLElement {
+  const element = host.querySelector<HTMLElement>("[data-region]");
+  if (!element) throw new Error("no region is on the page");
+  return element;
+}
+
+function Region(props: { ref: RefSetter<HTMLElement>; children?: JSX.Element }): JSX.Element {
+  return (
+    <div data-region tabindex="-1" ref={props.ref}>
+      <button>inside</button>
+      {props.children}
+    </div>
+  );
+}
+
+test.each(hooks)("%s lets go of an element that a Show took away", async (_, create) => {
+  const [shown, setShown] = createSignal(true);
+  const at: { element?: HTMLElement } = {};
+  const watched: { hook?: Watched } = {};
+  const host = rendered(() => {
+    const hook = create(() => at.element ?? document.body);
+    watched.hook = hook;
+    return (
+      <Show when={shown()}>
+        <Region ref={hook.ref} />
+      </Show>
+    );
+  });
+  const works = async () => watched.hook?.works();
+
+  at.element = first(host);
+  await expect.poll(works, engineWait).toBe(true);
+  setShown(false);
+  flush();
+  expect(await works()).toBe(false);
+  setShown(true);
+  flush();
+  at.element = first(host);
+  await expect.poll(works, engineWait).toBe(true);
+});
+
+function hoverOn(view: (ref: RefSetter<Element>) => JSX.Element): {
+  host: HTMLElement;
+  seen: boolean[];
+  enter: (id: string) => void;
+  leave: (id: string) => void;
+} {
+  const watched: { hovered?: Accessor<boolean> } = {};
+  const host = rendered(() => {
+    const { ref, hovered } = createHover();
+    watched.hovered = hovered;
+    return view(ref);
+  });
+  const { hovered } = watched;
+  if (!hovered) throw new Error("the view did not render");
+  const seen = mount(() => watch(hovered));
+  seen.length = 0;
+  const send = (type: string) => (id: string) => {
+    const target = host.querySelector(`#${id}`);
+    if (!target) throw new Error(`nothing on the page has the id ${id}`);
+    target.dispatchEvent(new MouseEvent(type));
+    flush();
+  };
+  return { host, seen, enter: send("mouseenter"), leave: send("mouseleave") };
+}
+
+test("of the rows of a For that share a ref, the hook lets go of the latest when that row goes, and of no row when another goes", () => {
+  const [rows, setRows] = createSignal(["a", "b"]);
+  const { seen, enter } = hoverOn((ref) => (
+    <For each={rows()}>{(id) => <button id={id} ref={ref} />}</For>
+  ));
+
+  enter("b");
+  expect(seen.splice(0)).toEqual([true]);
+  setRows(["b"]);
+  flush();
+  expect(seen.splice(0)).toEqual([]);
+  setRows([]);
+  flush();
+  expect(seen.splice(0)).toEqual([false]);
+  setRows(["c"]);
+  flush();
+  enter("c");
+  expect(seen).toEqual([true]);
+});
+
+test("an element that one branch hands to the next stays the hook's, with no change between, until no branch has it", () => {
+  const kept = document.createElement("button");
+  kept.id = "kept";
+  const [branch, setBranch] = createSignal<"first" | "second" | "none">("first");
+  const { seen, enter } = hoverOn((ref) => {
+    const put = () => {
+      applied(() => ref, kept);
+      return kept;
+    };
+    return (
+      <Show
+        when={branch() === "first"}
+        fallback={<Show when={branch() === "second"}>{put()}</Show>}
+      >
+        {put()}
+      </Show>
+    );
+  });
+
+  enter("kept");
+  setBranch("second");
+  flush();
+  expect(seen.splice(0)).toEqual([true]);
+  setBranch("none");
+  flush();
+  expect(seen).toEqual([false]);
+});
+
+test("while an answer that the next branch waits for loads, the hook works on the element the page still shows, then moves to the next", async () => {
+  const answer = Promise.withResolvers<string>();
+  const [asked, setAsked] = createSignal(false);
+  const [rows, setRows] = createSignal(["r1"]);
+  const { host, seen, enter, leave } = hoverOn((ref) => {
+    const answered = createMemo(() => (asked() ? answer.promise : "none"));
+    return (
+      <>
+        <For each={rows()}>{(id) => <button id={id} ref={ref} />}</For>
+        <Loading fallback="loading">
+          <Show when={asked()} fallback={<button id="before" ref={ref} />}>
+            <button id="after" ref={ref}>
+              {answered()}
+            </button>
+          </Show>
+        </Loading>
+      </>
+    );
+  });
+
+  setAsked(true);
+  flush();
+  enter("before");
+  leave("before");
+  enter("before");
+  expect(seen.splice(0)).toEqual([true, false, true]);
+
+  setRows(["r1", "r2"]);
+  flush();
+  expect(host.querySelector("#r2")).not.toBeNull();
+  expect(seen.splice(0)).toEqual([false]);
+  enter("r2");
+  expect(seen.splice(0)).toEqual([true]);
+
+  answer.resolve("answered");
+  await expect.poll(() => host.querySelector("#after"), engineWait).not.toBeNull();
+  await expect.poll(() => seen.splice(0), engineWait).toEqual([false]);
+  enter("after");
+  expect(seen).toEqual([true]);
+});
+
+test("a branch that is given up while it waits leaves the hook on the element the page still shows", () => {
+  const [asked, setAsked] = createSignal(false);
+  const { host, seen, enter } = hoverOn((ref) => {
+    const answered = createMemo(() => (asked() ? new Promise<string>(() => undefined) : "none"));
+    return (
+      <Loading fallback="loading">
+        <Show when={asked()} fallback={<button id="before" ref={ref} />}>
+          <button id="after" ref={ref}>
+            {answered()}
+          </button>
+        </Show>
+      </Loading>
+    );
+  });
+
+  enter("before");
+  setAsked(true);
+  flush();
+  setAsked(false);
+  flush();
+  expect(host.querySelector("#before")).not.toBeNull();
+  if (!seen.at(-1)) enter("before");
+  expect(seen.at(-1)).toBe(true);
+});
+
+test("a trap that a Show took away gives the guard back to the trap around it", async () => {
+  const [shown, setShown] = createSignal(true);
+  const beside = attached(document.createElement("button"));
+  const host = rendered(() => {
+    const [outer, inner] = [createFocusTrap(), createFocusTrap()];
+    return (
+      <Region ref={outer}>
+        <Show when={shown()}>
+          <Region ref={inner} />
+        </Show>
+      </Region>
+    );
+  });
+
+  await nextTask();
+  setShown(false);
+  flush();
+  beside.focus();
+  await expect.poll(() => document.activeElement, engineWait).toBe(host.querySelector("button"));
+});
+
+test("a hook works on an element that arrives later before the code of its branch runs, as when that code focuses a field", async () => {
+  const [shown, setShown] = createSignal(false);
+  const calls: string[] = [];
+  function Field(): JSX.Element {
+    const field = document.createElement("input");
+    onSettled(() => field.focus());
+    return field;
+  }
+  rendered(() => {
+    const { ref } = createFocusWithin<HTMLElement>({ onFocus: () => calls.push("onFocus") });
+    return (
+      <Show when={shown()}>
+        <div ref={ref}>
+          <Field />
+        </div>
+      </Show>
+    );
+  });
+
+  setShown(true);
+  flush();
+  expect(calls).toEqual(["onFocus"]);
+});

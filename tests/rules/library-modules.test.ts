@@ -297,6 +297,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the content's height as a panel opens, once Solid has mounted the content that the behaviour measured without",
   },
   {
+    file: "packages/core/src/measured-style.ts",
+    reason:
+      "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
+  },
+  {
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },

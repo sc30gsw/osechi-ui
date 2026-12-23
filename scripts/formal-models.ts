@@ -1,6 +1,7 @@
 export const formalModels = {
   accordion: "formal/accordion/Accordion.tla",
   buttonStates: "formal/button-states/ButtonStates.tla",
+  collapse: "formal/collapse/Collapse.tla",
   inputStates: "formal/input-states/InputStates.tla",
   modal: "formal/modal/Modal.tla",
   modalStack: "formal/modal-stack/ModalStack.tla",
@@ -12,6 +13,7 @@ export const formalModels = {
   clickOutside: "formal/click-outside/ClickOutside.tla",
   colorScheme: "formal/color-scheme/ColorScheme.tla",
   nestedScheme: "formal/color-scheme/NestedScheme.tla",
+  direction: "formal/direction/Direction.tla",
   trapStack: "formal/focus/TrapStack.tla",
   bringBack: "formal/focus/BringBack.tla",
   focusReturn: "formal/focus/FocusReturn.tla",

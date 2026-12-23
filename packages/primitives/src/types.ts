@@ -100,6 +100,16 @@ export type HotkeyItem = readonly [
   options?: HotkeyItemOptions,
 ];
 
+/** The system `createOs` finds; `"undetermined"` when the user agent names none of the others. */
+export type OperatingSystem =
+  | "undetermined"
+  | "macos"
+  | "ios"
+  | "windows"
+  | "android"
+  | "linux"
+  | "chromeos";
+
 /** Current transition state of `createCollapse` or `createHorizontalCollapse`. */
 export type CollapseState = "entering" | "entered" | "exiting" | "exited";
 

@@ -18,6 +18,7 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     create: (raw) => primitives.createActiveElement({ deep: () => Math.round(raw()) < 1 }),
     live: true,
   }),
+  createBrowserLanguage: () => ({ create: () => primitives.createBrowserLanguage() }),
   createDocumentVisibility: () => ({ create: () => primitives.createDocumentVisibility() }),
   createHeadroom: () => {
     const scroll = stubbedScroll(0);
@@ -37,6 +38,21 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     create: (raw) => primitives.createMediaQuery(() => `(min-width: ${Math.round(raw())}px)`),
     live: true,
   }),
+  createNetwork: () => ({
+    create: () => {
+      const network = primitives.createNetwork();
+      return () => [network.online(), network.effectiveType()];
+    },
+  }),
+  createOrientation: () => ({
+    create: () => {
+      const orientation = primitives.createOrientation();
+      return () => [orientation.angle(), orientation.type()];
+    },
+  }),
+  createOs: () => ({ create: () => primitives.createOs() }),
+  createPreferredColorScheme: () => ({ create: () => primitives.createPreferredColorScheme() }),
+  createPreferredLanguages: () => ({ create: () => primitives.createPreferredLanguages() }),
   createReducedMotion: () => ({
     create: () => primitives.createReducedMotion(),
   }),
@@ -58,9 +74,23 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
 
 const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createActiveElement: () => replaced(document, "activeElement", undefined),
+  createBrowserLanguage: () => replaced(navigator, "language", undefined),
   createDocumentVisibility: () => replaced(document, "visibilityState", undefined),
   createHeadroom: () => replaced(window, "scrollY", undefined),
   createMediaQuery: () => replaced(window, "matchMedia", undefined),
+  createNetwork: () => {
+    const restores = [
+      replaced(navigator, "onLine", undefined),
+      replaced(navigator, "connection", undefined),
+    ];
+    return () => {
+      for (const restore of restores.reverse()) restore();
+    };
+  },
+  createOrientation: () => replaced(screen, "orientation", undefined),
+  createOs: () => replaced(navigator, "userAgent", undefined),
+  createPreferredColorScheme: () => replaced(window, "matchMedia", undefined),
+  createPreferredLanguages: () => replaced(navigator, "languages", undefined),
   createReducedMotion: () => replaced(window, "matchMedia", undefined),
   createScrollDirection: () => replaced(window, "scrollY", undefined),
   createTextSelection: () => replaced(document, "getSelection", undefined),

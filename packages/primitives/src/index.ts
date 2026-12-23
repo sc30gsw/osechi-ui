@@ -1,4 +1,5 @@
 export { createActiveElement, type ActiveElementOptions } from "#/src/create-active-element.ts";
+export { createBrowserLanguage } from "#/src/create-browser-language.ts";
 export { createClickOutside, type ClickOutsideHandler } from "#/src/create-click-outside.ts";
 export { createCollapse } from "#/src/create-collapse.ts";
 export { createCounter, type CounterHandlers, type CounterOptions } from "#/src/create-counter.ts";
@@ -33,7 +34,16 @@ export { createMap } from "#/src/create-map.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
 export { createMutationObserverTarget } from "#/src/create-mutation-observer-target.ts";
 export { createMutationObserver } from "#/src/create-mutation-observer.ts";
+export { createNetwork, type NetworkReturn } from "#/src/create-network.ts";
+export {
+  createOrientation,
+  type OrientationOptions,
+  type OrientationReturn,
+} from "#/src/create-orientation.ts";
+export { createOs } from "#/src/create-os.ts";
 export { createPageLeave } from "#/src/create-page-leave.ts";
+export { createPreferredColorScheme } from "#/src/create-preferred-color-scheme.ts";
+export { createPreferredLanguages } from "#/src/create-preferred-languages.ts";
 export { createPrevious } from "#/src/create-previous.ts";
 export { createQueue, type QueueOptions, type QueueReturn } from "#/src/create-queue.ts";
 export { createReducedMotion } from "#/src/create-reduced-motion.ts";
@@ -75,6 +85,7 @@ export type {
   ListenerOptions,
   MaybeAccessor,
   ObserverRect,
+  OperatingSystem,
   ReadAtReset,
   ReadOnce,
   RefSetter,

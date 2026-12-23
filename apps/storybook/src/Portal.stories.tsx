@@ -49,11 +49,10 @@ export const IntoAnElementBySelector: Story = {
   },
 };
 
-export const IntoANodeWhenNoElementMatches: Story = {
+export const NowhereWhenNoElementMatches: Story = {
   args: { target: "#no-such-element" },
   play: async () => {
-    await waitFor(() => expect(portaled()).not.toBeNull());
-    await expect(portaled()?.parentElement?.parentElement).toBe(document.body);
+    await expect(portaled()).toBeNull();
   },
 };
 

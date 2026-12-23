@@ -80,13 +80,17 @@ type ThemeKey = keyof typeof scaleOfThemeKey;
 
 type Exports = typeof Library;
 
+type Statics = { readonly extend: unknown; readonly withProps: unknown };
+
 type PropsOf<Component> = Component extends (props: infer Props) => unknown ? Props : never;
 
 type Themed = {
   [Name in keyof Exports]: Exports[Name] extends (props: infer Props) => unknown
     ? "classes" extends keyof Props
       ? Name
-      : never
+      : Exports[Name] extends Statics
+        ? Name
+        : never
     : never;
 }[keyof Exports];
 
@@ -94,8 +98,6 @@ type Factories<
   Components extends Record<keyof Components, Statics>,
   Elements extends ElementKey,
 > = Components & Record<never, Elements>;
-
-type Statics = { readonly extend: unknown; readonly withProps: unknown };
 
 type ThemedExports = Factories<
   Pick<Exports, Themed>,

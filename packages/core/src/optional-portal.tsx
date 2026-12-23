@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { omit, Show } from "solid-js";
 import { createEnv } from "#/src/env.ts";
 import { Portal, type PortalProps } from "#/src/portal.tsx";
-import { defaultsOf, withDefaults } from "#/src/parts.ts";
+import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 
 /** @public */
 export type OptionalPortalProps = PortalProps & {
@@ -23,3 +23,6 @@ export function OptionalPortal(rawProps: OptionalPortalProps): JSX.Element {
     </Show>
   );
 }
+
+OptionalPortal.extend = extend<OptionalPortalProps>;
+OptionalPortal.withProps = withProps(OptionalPortal);

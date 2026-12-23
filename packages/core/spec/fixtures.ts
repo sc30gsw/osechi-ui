@@ -1,3 +1,4 @@
+import { expect } from "vite-plus/test";
 import type {
   Children,
   ComponentPath,
@@ -8,6 +9,7 @@ import type {
   Node,
   Props,
   PropsOf,
+  Rendered,
 } from "#/spec/format.ts";
 
 export function fixture<C extends ComponentPath>(
@@ -28,6 +30,12 @@ export function unbuilt<C extends ComponentPath>(
   children?: Children,
 ): Node<C> {
   return { component, unbuilt: props, ...(children === undefined ? {} : { children }) };
+}
+
+export function givesBackItsEntry(exports: Rendered["exports"], component: string): void {
+  const entry = { defaultProps: {} };
+  const extend: unknown = Reflect.get(Object(exports[component]), "extend");
+  expect(Reflect.apply(Object(extend), undefined, [entry]), "extend").toBe(entry);
 }
 
 export const testColours = { salmon: "rgb(250, 128, 114)", olive: "rgb(128, 128, 0)" } as const;

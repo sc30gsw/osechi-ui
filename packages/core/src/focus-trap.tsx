@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { children, createEffect, createMemo, untrack } from "solid-js";
 import { createFocusTrap } from "@osechi/primitives";
-import { defaultsOf, withDefaults } from "#/src/parts.ts";
+import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 
 /** @public */
 export type FocusTrapProps = {
@@ -34,3 +34,6 @@ export function FocusTrap(rawProps: FocusTrapProps): JSX.Element {
   });
   return <>{resolved()}</>;
 }
+
+FocusTrap.extend = extend<FocusTrapProps>;
+FocusTrap.withProps = withProps(FocusTrap);

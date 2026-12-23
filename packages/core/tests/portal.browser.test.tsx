@@ -137,7 +137,7 @@ test("a portal given an element as target renders its children in it", async () 
   target.remove();
 });
 
-test("a portal given a selector renders in the first match, and in a new node of the body when nothing matches", async () => {
+test("a portal given a selector renders in the first match, and nowhere when nothing matches", async () => {
   const target = document.createElement("section");
   target.id = "portal-target";
   document.body.append(target);
@@ -145,13 +145,12 @@ test("a portal given a selector renders in the first match, and in a new node of
     <>
       <Portal target="#portal-target">matched</Portal>
       <Portal target="#no-such-element" id="fallback">
-        fallen back
+        <span id="unmatched">unmatched</span>
       </Portal>
     </>
   ));
   await expect.poll(() => target.textContent).toBe("matched");
-  await expect.poll(() => document.querySelector("#fallback")?.textContent).toBe("fallen back");
-  expect(document.querySelector("#fallback")?.parentElement).toBe(document.body);
+  expect(document.querySelector("#fallback, #unmatched")).toBeNull();
   target.remove();
 });
 
@@ -293,13 +292,13 @@ test("a focus trap lets go of its element when the element is removed", async ()
   await expect.poll(() => document.activeElement?.id).toBe("outside");
 });
 
-test("a portal given a selector waits for the body before it makes a node", async () => {
+test("a portal given an invalid selector waits for the body before it makes a node", async () => {
   const body = document.body;
   body.remove();
   const host = document.createElement("div");
   const dispose = render(
     (() => (
-      <Portal target="#no-such-element" id="late">
+      <Portal target="[[" id="late">
         late
       </Portal>
     )) as () => never,

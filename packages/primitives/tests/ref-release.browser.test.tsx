@@ -25,8 +25,8 @@ import {
   type RefSetter,
 } from "#/src/index.ts";
 import { createEachElementAttachment, createElementAttachment } from "#/src/internal-attachment.ts";
-import { flush, mount, watch } from "#/tests/support/browser-harness.ts";
-import { attached, engineWait, nextTask } from "#/tests/support/dom.ts";
+import { flush, mount, record, watch } from "#/tests/support/browser-harness.ts";
+import { attached, engineWait, nextTask, tab, witnessed } from "#/tests/support/dom.ts";
 
 type Watched = { ref: RefSetter<HTMLElement>; works: () => boolean | Promise<boolean> };
 type Hook = readonly [name: string, create: (on: () => HTMLElement) => Watched];
@@ -316,9 +316,9 @@ test("a branch that is given up while it waits leaves the hook on the element th
   expect(seen.at(-1)).toBe(true);
 });
 
-test("a trap that a Show took away gives the guard back to the trap around it", async () => {
+test("a trap that a Show took away leaves Tab to the trap around it", async () => {
   const [shown, setShown] = createSignal(true);
-  const beside = attached(document.createElement("button"));
+  attached(document.createElement("button"));
   const host = rendered(() => {
     const [outer, inner] = [createFocusTrap(), createFocusTrap()];
     return (
@@ -333,8 +333,13 @@ test("a trap that a Show took away gives the guard back to the trap around it", 
   await nextTask();
   setShown(false);
   flush();
-  beside.focus();
-  await expect.poll(() => document.activeElement, engineWait).toBe(host.querySelector("button"));
+  const outermost = host.querySelector("button");
+  outermost?.focus();
+  const pressed = record(document, "keydown");
+  await tab();
+  await witnessed(pressed, (events) => events.length > 0, "the Tab key reaching the page");
+  await nextTask();
+  expect(document.activeElement).toBe(outermost);
 });
 
 test("a hook works on an element that arrives later before the code of its branch runs, as when that code focuses a field", async () => {

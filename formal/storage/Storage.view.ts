@@ -1,53 +1,48 @@
-export const title = "What two hooks of a page and one of another tab show for one storage key";
+import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
-type StorageVars = { stored: unknown; waiting: unknown; phase: unknown; held: unknown };
+const where = "the storage view";
 
-const texts: Readonly<Record<string, string>> = {
-  none: "nothing",
-  a: "the default",
-  b: "the second default",
-  x: "this page's value",
-  y: "the other tab's value",
-};
+export const title = "What one hook shows beside another on its page and one in another tab";
 
-const verbs: Readonly<Record<string, string>> = {
-  start: "starts",
-  settle: "stores what it started with",
-  set: "sets a value",
-  unset: "sets no value",
-  remove: "removes the value",
-};
+type StorageVars = { stored: TlaValue; phase: TlaValue; held: TlaValue };
 
-const names: Readonly<Record<string, string>> = {
-  first: "the first hook",
-  second: "the second hook",
-  elsewhere: "the other tab",
-};
-
-function textOf(value: unknown): string {
-  const text = texts[String(value)];
-  if (text === undefined) throw new Error(`${String(value)} is no value of the storage model.`);
-  return text;
+function ofFirst(record: TlaValue): string {
+  return stringIn(Reflect.get(Object(record), "first"), where);
 }
 
-function shownBy(vars: StorageVars, hook: string): string {
-  const phase: unknown = Reflect.get(Object(vars.phase), hook);
-  return phase === "off" ? "off" : textOf(Reflect.get(Object(vars.held), hook));
+export function state({ stored, phase, held }: StorageVars): string {
+  const at = ofFirst(phase);
+  if (at === "off") return "The hook has not started";
+  if (at === "owes") return "It shows what it started with, and has yet to store it";
+  if (ofFirst(held) === stored) return "It shows what is stored";
+  if (stored === "none") return "Nothing is stored, and it shows its default or what it last heard";
+  return "It shows an older value, and has yet to hear of the new one";
 }
 
-export function state(vars: StorageVars): string[] {
-  const waits = Array.isArray(vars.waiting) && vars.waiting.length > 0;
-  return [
-    `The storage holds ${textOf(vars.stored)}${waits ? ", and a tab has yet to hear" : ""}`,
-    `First shows ${shownBy(vars, "first")}, second ${shownBy(vars, "second")}`,
-  ];
-}
+const own: Readonly<Record<string, string>> = {
+  start: "it starts",
+  settle: "it stores what it started with",
+  set: "it sets a value",
+  unset: "it sets no value, which stores its default",
+  remove: "it removes the value",
+};
+
+const others: Readonly<Record<string, string>> = {
+  start: "another hook starts",
+  settle: "another hook stores a value",
+  set: "another hook stores a value",
+  unset: "another hook removes the value",
+  remove: "another hook removes the value",
+};
 
 export function step(action: string): string {
   const [verb, name] = action.split("_");
-  if (verb === "arrive") return `${name === "here" ? "this page" : "the other tab"} hears of it`;
-  if (names[name] === undefined || verbs[verb] === undefined) {
-    throw new Error(`${action} is no action of the storage model.`);
+  if (verb === "arrive") {
+    return name === "here"
+      ? "it hears of the other tab's change"
+      : "the other tab hears of a change";
   }
-  return `${names[name]} ${verbs[verb]}`;
+  const told = (name === "first" ? own : others)[verb];
+  if (told === undefined) throw new Error(`${action} is no action of the storage model.`);
+  return told;
 }

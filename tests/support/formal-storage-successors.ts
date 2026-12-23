@@ -65,7 +65,7 @@ export function storageSuccessors(vars: Vars, step = storageStep): Successor[] {
     const { held: now, stores } = step(signal, fallbackOf(hook));
     const next: World = { ...world, holds: { ...holds, [hook]: now } };
     if (stores === "nothing") return next;
-    const text = stores === "value" ? now.value : undefined;
+    const text = stores === "value" ? (now.value ?? "the text of undefined") : undefined;
     const kept =
       refused || stored === text
         ? next

@@ -171,8 +171,16 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
   createIntersection: (page) => scrolledIntoView(page, "createIntersection"),
   createMediaQuery: async () => ({ expected: "[true,true]", restore: async () => undefined }),
   createMouse: async (page) => {
-    await region(page, "createMouse").hover({ position: { x: 30, y: 12 } });
-    return { expected: "[30,12]", restore: () => mouseAway(page) };
+    const listening = region(page, "createMouse");
+    await listening.scrollIntoViewIfNeeded();
+    const box = await listening.boundingBox();
+    if (box === null) throw new Error("the region of createMouse is not on the page");
+    const [x, y] = [Math.round(box.x) + 30, Math.round(box.y) + 12];
+    await page.mouse.move(x, y);
+    return {
+      expected: JSON.stringify([Math.round(x - box.x), Math.round(y - box.y)]),
+      restore: () => mouseAway(page),
+    };
   },
   createMousePosition: async (page) => {
     await page.mouse.move(20, 30);

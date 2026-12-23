@@ -3,7 +3,7 @@ import {
   clockText,
   onTwelveHours,
   secondsOfTime,
-  type TimeParts,
+  type TimeFields,
   timeParts,
 } from "#/src/internal-time.ts";
 import {
@@ -11,8 +11,6 @@ import {
   type TimePickerFormat,
   type TimePickerPasteSplit,
 } from "#/src/types.ts";
-
-type TimeFields = ReturnType<TimePickerPasteSplit>;
 
 type TimeNotation = { format: TimePickerFormat; amPmLabels: TimePickerAmPmLabels };
 
@@ -29,21 +27,15 @@ function dayPeriodOf(hour: number, labels: TimePickerAmPmLabels): string {
   return hour >= 12 ? labels.pm : labels.am;
 }
 
-function onTwelveHourClock(parts: TimeParts, labels: TimePickerAmPmLabels): TimeFields {
-  if (parts.hours === null) return { hours: null, minutes: null, seconds: null, amPm: null };
-  return {
-    hours: onTwelveHours(parts.hours),
-    minutes: parts.minutes,
-    seconds: parts.seconds,
-    amPm: dayPeriodOf(parts.hours, labels),
-  };
-}
+const noFields = { hours: null, minutes: null, seconds: null, amPm: null } as const;
 
 export function readTimeFields(time: string, notation: TimeNotation): TimeFields {
-  if (time === "") return { hours: null, minutes: null, seconds: null, amPm: null };
+  if (time === "") return noFields;
   const parts = timeParts(time);
-  if (notation.format === "12h") return onTwelveHourClock(parts, notation.amPmLabels);
-  return { ...parts, amPm: null };
+  if (notation.format === "24h") return { ...parts, amPm: null };
+  if (parts.hours === null) return noFields;
+  const amPm = dayPeriodOf(parts.hours, notation.amPmLabels);
+  return { ...parts, hours: onTwelveHours(parts.hours), amPm };
 }
 
 function hourOfTheDay(

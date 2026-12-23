@@ -1,8 +1,8 @@
-export type TimeParts = {
-  hours: number | null;
-  minutes: number | null;
-  seconds: number | null;
-};
+import { type TimePickerPasteSplit } from "#/src/types.ts";
+
+export type TimeFields = ReturnType<TimePickerPasteSplit>;
+
+type TimeParts = Omit<TimeFields, "amPm">;
 
 type TimeLimits = {
   min: string | undefined;
@@ -26,18 +26,21 @@ export function onTwelveHours(hour: number): number {
   return hour % 12 === 0 ? 12 : hour % 12;
 }
 
-function numberIn(part: string | undefined): number | null {
-  const value = Number(part);
+export function numbersIn(time: string): number[] {
+  return time.split(":").map(Number);
+}
+
+function orNull(value: number): number | null {
   return Number.isNaN(value) ? null : value;
 }
 
 export function timeParts(time: string): TimeParts {
-  const [hours, minutes, seconds] = time.split(":");
-  return { hours: numberIn(hours), minutes: numberIn(minutes), seconds: numberIn(seconds) };
+  const [hours = NaN, minutes = NaN, seconds = NaN] = numbersIn(time);
+  return { hours: orNull(hours), minutes: orNull(minutes), seconds: orNull(seconds) };
 }
 
 export function secondsOfTime(time: string): number {
-  const [hours = 0, minutes = 0, seconds = 0] = time.split(":").map(Number);
+  const [hours = 0, minutes = 0, seconds = 0] = numbersIn(time);
   return hours * 3600 + minutes * 60 + seconds;
 }
 

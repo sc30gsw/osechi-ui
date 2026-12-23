@@ -9,7 +9,7 @@ type GetTimeRangeInput = {
 };
 
 /**
- * Lists the times from `startTime` to `endTime` as `HH:mm:ss`, one `interval` apart. An `interval` that is zero, negative or no time gives `startTime` alone.
+ * Lists the times from `startTime` to `endTime` as `HH:mm:ss`, one `interval` apart. An `interval` that is zero, negative or no time gives `startTime` alone. A `startTime` past `endTime`, or one that is no time, gives an empty list.
  *
  * @example getTimeRange({ startTime: "10:00", endTime: "11:15", interval: "00:30" }) // ["10:00:00", "10:30:00", "11:00:00"]
  */

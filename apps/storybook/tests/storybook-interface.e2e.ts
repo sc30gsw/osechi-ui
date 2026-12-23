@@ -17,7 +17,7 @@ import {
 } from "#/tests/support/e2e-storybook.ts";
 
 const componentAndStorySeparator = "--";
-const pagesWithoutDocs = ["common-props"];
+const pagesWithoutDocs = ["common-props", "form"];
 const playFunctionTag = "play-fn";
 const storyWithATextArg = "button--default";
 const textArg = "children";

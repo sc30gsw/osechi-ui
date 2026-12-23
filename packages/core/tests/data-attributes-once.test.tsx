@@ -20,12 +20,16 @@ test("TextInput writes each data attribute of attributes.root once, under the na
 });
 
 test("Modal writes each data attribute of attributes.root once, under the name given", () => {
-  const html = render("Modal", { opened: true, attributes: { root: given } });
+  const html = render("Modal", { withinPortal: false, opened: true, attributes: { root: given } });
   expect(everyDataName(html).sort()).toEqual(["data-empty", "data-testId"]);
 });
 
 test("Modal writes the data attributes of attributes.close on its close button as it writes those of attributes.content", () => {
-  const html = render("Modal", { opened: true, attributes: { content: given, close: given } });
+  const html = render("Modal", {
+    withinPortal: false,
+    opened: true,
+    attributes: { content: given, close: given },
+  });
   const elements = elementsOf(html);
   expect(dataOn(elements.find(isDialog)), "content").toEqual({
     "data-testId": "x",
@@ -40,6 +44,7 @@ test("Modal writes the data attributes of attributes.close on its close button a
 
 test("Modal's closeButtonProps write each data attribute of attributes.root once", () => {
   const html = render("Modal", {
+    withinPortal: false,
     opened: true,
     closeButtonProps: { attributes: { root: given } },
   });
@@ -52,6 +57,7 @@ test("Modal's closeButtonProps write each data attribute of attributes.root once
 
 test("Modal writes mod on its root, under the data attributes of attributes.root", () => {
   const html = render("Modal", {
+    withinPortal: false,
     opened: true,
     centered: true,
     mod: { mine: "mod", over: "mod" },

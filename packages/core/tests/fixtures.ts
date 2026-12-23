@@ -41,7 +41,7 @@ type ElementValued<Props> = {
 type Fixture<Component> = {
   tag: string;
   booleanAttribute: string;
-  takesDisplay: TakesDisplay<PropsOf<Component>>;
+  takesDisplay: true & TakesDisplay<PropsOf<Component>>;
   polymorphic: Polymorphic<Component>;
   elementProps: Record<ElementValued<PropsOf<Component>>, true | "flag" | "state">;
   props: PropsOf<Component>;

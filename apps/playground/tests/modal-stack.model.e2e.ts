@@ -9,7 +9,7 @@ import { numbersIn, type TlaValue } from "../../../scripts/formal/tla-value.ts";
 import {
   closerName,
   modalStackNames,
-  modalStackSection,
+  modalStackValues,
   openerName,
   stackedModals,
 } from "#/src/sections/modal-stack-setups.ts";
@@ -51,7 +51,7 @@ function toldStack(stack: readonly number[]): string {
 
 async function buttonNamed(page: Page, name: string): Promise<Locator> {
   const reachable = page.locator(
-    `section[aria-label="${modalStackSection}"] [role=dialog]:popover-open:not([inert] *)`,
+    `.${modalStackValues.portalClass} [role=dialog]:popover-open:not([inert] *)`,
   );
   const scope = (await reachable.count()) > 0 ? reachable.last() : page;
   return scope.getByRole("button", { name, exact: true });
@@ -83,17 +83,16 @@ async function orderOn(page: Page): Promise<number[]> {
       });
 }
 
-type Drawn = { open: string[]; drawn: string[] };
+type Drawn = { open: string[]; drawn: string[]; uncovered: string[] };
 
 function drawnOn(page: Page): Promise<Drawn> {
-  return page.evaluate((section) => {
-    const dialogs = [
-      ...document.querySelectorAll<HTMLElement>(`section[aria-label="${section}"] [role=dialog]`),
-    ];
+  return page.evaluate((portal) => {
+    const dialogs = [...document.querySelectorAll<HTMLElement>(`.${portal} [role=dialog]`)];
     const open = dialogs.filter((dialog) => dialog.matches(":popover-open"));
     const nameOf = (dialog: HTMLElement) => dialog.querySelector("h2")?.textContent ?? "";
     return {
       open: open.map(nameOf),
+      uncovered: open.filter((dialog) => !dialog.hasAttribute("data-hidden")).map(nameOf),
       drawn: open
         .filter((dialog) => {
           const overlay = dialog.parentElement?.querySelector<HTMLElement>(
@@ -102,12 +101,12 @@ function drawnOn(page: Page): Promise<Drawn> {
           return (
             overlay !== undefined &&
             overlay !== null &&
-            getComputedStyle(overlay).backgroundColor !== "rgba(0, 0, 0, 0)"
+            overlay.checkVisibility({ visibilityProperty: true })
           );
         })
         .map(nameOf),
     };
-  }, modalStackSection);
+  }, modalStackValues.portalClass);
 }
 
 async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
@@ -116,14 +115,15 @@ async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
   await expect
     .poll(
       async () => {
-        const { open, drawn } = await drawnOn(page);
-        return { open: open.sort(), drawn };
+        const { open, ...top } = await drawnOn(page);
+        return { open: open.sort(), ...top };
       },
       { timeout: 2_000, intervals: [50] },
     )
     .toEqual({
       open: stack.map(labelOf).sort(),
-      drawn: stack.length === 0 ? [] : [labelOf(stack[stack.length - 1])],
+      drawn: stack.slice(-1).map(labelOf),
+      uncovered: stack.slice(-1).map(labelOf),
     });
 }
 

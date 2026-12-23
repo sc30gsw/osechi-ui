@@ -11,7 +11,7 @@ export type ComponentName = {
     : never;
 }[keyof LibraryExports];
 
-export type Section = "foundations" | ComponentName;
+export type Section = "foundations" | "ColorTheme" | ComponentName;
 
 type GapKey = `${Section} ${number}` | `step ${number}`;
 

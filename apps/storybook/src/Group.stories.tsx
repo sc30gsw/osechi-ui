@@ -1,6 +1,6 @@
 import { Button, Group } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { everyValueOf, keywordGroupsOfAPropertyNotInherited } from "#/every-value.tsx";
+import { everyValueOf, keywordGroupsOfAPropertySetByAVariable } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -31,7 +31,7 @@ export const Grown: Story = {
 
 const everyWrap = everyValueOf(meta, "wrap", {
   within: { "flex-wrap": "wrap-reverse" },
-  alike: keywordGroupsOfAPropertyNotInherited("nowrap", "wrap-reverse", "wrap"),
+  alike: keywordGroupsOfAPropertySetByAVariable("wrap", "nowrap"),
 });
 export const EveryWrap: Story = { ...everyWrap, play: everyWrap.play };
 

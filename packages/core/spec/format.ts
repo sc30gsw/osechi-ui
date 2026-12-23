@@ -1,6 +1,6 @@
 import type { ColorSchemeOptions } from "#/src/color-schemes.ts";
 import type * as Library from "#/src/index.ts";
-import type { ComponentName, GapItem } from "#/spec/gaps.ts";
+import type { ComponentName, GapItem, Section } from "#/spec/gaps.ts";
 import type { SharedPromise } from "#/spec/shared.ts";
 
 export type { ComponentName, GapItem } from "#/spec/gaps.ts";
@@ -122,7 +122,7 @@ export type Rendered = {
   readonly leave: () => void;
 };
 
-export type ContractId = `${ComponentName | "foundations"}.${string}.${string}`;
+export type ContractId = `${Section}.${string}.${string}`;
 
 export type FunctionEntry<R extends Reference = Reference> = {
   readonly id?: ContractId;
@@ -141,8 +141,6 @@ export type FunctionSpec<R extends Reference = Reference> = {
 };
 
 export const lookProperties = {
-  "animation-duration": "text",
-  "animation-name": "text",
   "background-color": "colour",
   "background-image": "text",
   "border-bottom-color": "colour",

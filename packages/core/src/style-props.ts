@@ -29,7 +29,7 @@ import {
 import type { BoxMod } from "#/src/box-mod.ts";
 import type { ContainerQueries, ContainerWidth, Used } from "#/src/query-container.ts";
 import { type VariableRow, type Variables } from "#/src/variables.ts";
-import { blackOrWhiteText, colorValueOf, parseColor, perScheme } from "#/src/color-table.ts";
+import { colorValueOf, isTextColour, parseColor, textColours } from "#/src/color-table.ts";
 import { getThemeColor } from "#/src/color-functions.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isPaletteOf } from "#/src/theme-palettes.ts";
@@ -176,6 +176,9 @@ export function cssValue(
   }
   const token = row.scale === undefined ? undefined : tokenOf(row.scale, written);
   if (token !== undefined) return `var(${token})`;
+  if (row.kind === "length" && written.trim() !== "" && Number.isFinite(Number(written))) {
+    return cssValue(row, Number(written));
+  }
   return row.scale === colorScale ? (colorValueOf(written) ?? written) : written;
 }
 
@@ -190,11 +193,6 @@ function declare(into: Declared, className: string, value: string, takesKeywords
   into.classes.push(className);
   into.properties[`--${className}`] = value;
 }
-
-const namedColours: Readonly<Record<string, string>> = {
-  dimmed: `var(${"--osechi-color-muted" satisfies Extract<keyof typeof tokens, string>})`,
-  bright: perScheme(blackOrWhiteText("black"), blackOrWhiteText("white")),
-};
 
 function pixelsInRem(word: string): string {
   const pixels = Number(word.replace("px", ""));
@@ -213,8 +211,7 @@ function ownValueOf(record: Readonly<Record<string, string>> | undefined, key: s
 function colourOf(written: string, theme: OsechiTheme): string {
   const token = tokenOf(colorScale, written);
   if (token !== undefined) return `var(${token})`;
-  const named = ownValueOf(namedColours, written);
-  if (named !== undefined) return named;
+  if (isTextColour(written)) return textColours[written];
   return parseColor(written, isPaletteOf(theme)) === undefined
     ? written
     : getThemeColor(written, theme);

@@ -46,6 +46,7 @@ import {
   isBuiltComponent,
   library,
   renderBuilt,
+  renderBuiltWithin,
   builtResolveVariables,
   builtRootPart,
   builtStableClass,
@@ -502,7 +503,7 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
 }
 
 test.for(builtComponents)(
-  "%s with unstyled drops every class of its compiled styles from every part, a member it carries keeping its own, and keeps every stable part class and every consumer class",
+  "%s with unstyled drops every class of its compiled styles from every part, a member it carries, but a Grid's column, keeping its own, and keeps every stable part class and every consumer class",
   async (name, context) => {
     const parts = partsOf(name);
     const everyCompiledClass = Object.values(compiled[name]).flat();
@@ -531,6 +532,75 @@ test.for(builtComponents)(
       }),
       { numRuns: generatedRuns },
     );
+  },
+);
+
+test("a Grid with unstyled drops every class of its column's compiled styles, and the column keeps its stable classes", () => {
+  const compiledOfColumn = Object.values(compiled.GridCol).flat();
+  const classesOfColumn = (unstyled: boolean) =>
+    classesOf(
+      elementsOf(
+        renderBuiltWithin({ carrier: "Grid", props: { unstyled } }, "GridCol", {
+          span: 6,
+          children: "Content",
+        }),
+      )[0],
+    );
+  const stable = [builtStableClass("GridCol", builtRootPart), builtStableClass("Grid", "col")];
+
+  expect(classesOfColumn(false)).toEqual(expect.arrayContaining([...compiledOfColumn, ...stable]));
+  expect(classesOfColumn(true).filter((found) => compiledOfColumn.includes(found))).toEqual([]);
+  expect(classesOfColumn(true)).toEqual(expect.arrayContaining(stable));
+});
+
+test.for(components)(
+  "%s keeps an attribute whose name a module of the library might take for itself",
+  ([name, { drawings = [] }]) => {
+    const attributes = { content: "c", shape: "s", loader: "l", drawing: "d", root: "r" };
+    for (const given of [{}, ...drawings]) {
+      const control = controlOf(name, render(name, { ...given, ...attributes }));
+      for (const [attribute, value] of Object.entries(attributes)) {
+        expect(valuesOf(control, attribute), attribute).toEqual([value]);
+      }
+    }
+  },
+);
+
+const stableClassPrefix = builtStableClass("", "").slice(0, -1);
+const stylesheetClasses = new Set(
+  [...builtStylesheet.matchAll(/\.([\w-]+)/g)].map(([, className]) => className),
+);
+
+function drawnElementsOf(html: string): Element[] {
+  return elementsOf(html).filter(
+    (element) => !classesOf(element).some((found) => found.startsWith(stableClassPrefix)),
+  );
+}
+
+test.each(components)(
+  "%s puts a class of the library on an element that is no part only where its fixture names a drawing, whose elements carry no style, no class a consumer gives and, with unstyled, no class",
+  (name, { drawings = [] }) => {
+    const drawnClasses = (html: string) => drawnElementsOf(html).flatMap(classesOf);
+    const ofADrawing = drawings.flatMap((drawing) => drawnClasses(render(name, drawing)));
+    expect(
+      drawnClasses(render(name)).filter(
+        (found) => stylesheetClasses.has(found) && !ofADrawing.includes(found),
+      ),
+      "the fixture's own props draw no class but a drawing's",
+    ).toEqual([]);
+    for (const drawing of drawings) {
+      const given = { ...drawing, class: "given", classes: { root: "named" } };
+      const styled = render(name, given);
+      const drawn = drawnClasses(styled);
+
+      expect(drawn, "the drawing carries the library's classes").not.toEqual([]);
+      expect(
+        drawn.filter((found) => !stylesheetClasses.has(found)),
+        "and no other",
+      ).toEqual([]);
+      expect(drawnElementsOf(styled).flatMap((element) => valuesOf(element, "style"))).toEqual([]);
+      expect(drawnClasses(render(name, { ...given, unstyled: true })), "unstyled").toEqual([]);
+    }
   },
 );
 

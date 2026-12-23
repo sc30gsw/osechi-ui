@@ -251,10 +251,10 @@ export function wrapperPartProps(
           error: undefined,
           success: "Fine",
           successProps: { component: "div" },
-          descriptionProps: { renderRoot: elementRoot("section") },
+          descriptionProps: { renderRoot: elementRoot("article") },
         });
         expect(names("description", "success"), "renderRoot").toEqual([
-          ["section", description],
+          ["article", description],
           ["div", `${id}-success`],
         ]);
         expect(described(), "still described by").toBe(`${id}-success ${description}`);

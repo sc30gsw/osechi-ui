@@ -166,8 +166,8 @@ export default skillChecks({
     },
     {
       name: "the focus trap reads layout during activation",
-      why: "A primitive that dispatches an event as it turns on must not read layout inside that dispatch.",
-      edits: [{ file: "packages/primitives/src/create-focus-trap.ts", replace: "    watchEvents(container.ownerDocument, [activated], (event) => {\n", with: "    watchEvents(container.ownerDocument, [activated], (event) => {\n      void container.offsetWidth;\n" }],
+      why: "A primitive must not read layout as it turns on.",
+      edits: [{ file: "packages/primitives/src/create-focus-trap.ts", replace: "  const view = viewOf(container) ?? window;\n", with: "  const view = viewOf(container) ?? window;\n  void container.offsetWidth;\n" }],
       steps: [{ run: { tool: "vitest", files: [conventionsFile] }, expect: { fail: [{ file: conventionsFile, test: "what a public function runs as it goes" }] } }],
     },
     {
@@ -194,16 +194,16 @@ export default skillChecks({
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/internal-listener.browser.test.ts", "packages/primitives/tests/create-hover.browser.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/internal-listener.browser.test.ts", test: "watchEvents on an element sees an event that does not bubble" }, { file: "packages/primitives/tests/create-hover.browser.test.ts", test: "the pointer moving from a child onto the element's own area keeps it hovered" }] } }],
     },
     {
-      name: "the focus trap always returns to the first stop",
-      why: "Focus that leaves must move where the engine's Tab order says, forward or backward.",
+      name: "the focus trap takes Shift+Tab for Tab",
+      why: "Focus must move where the engine's Tab order says, forward or backward.",
       edits: [
         {
           file: "packages/primitives/src/create-focus-trap.ts",
-          replace: "  return comesBefore(activeElementOf(container) ?? landed, container) ? \"before\" : \"after\";",
-          with: "  return \"after\";",
+          replace: "tabTargetsFrom(container, active, event.shiftKey)",
+          with: "tabTargetsFrom(container, active, false)",
         },
       ],
-      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-focus-trap.browser.test.tsx"], seed: -1963831030 }, expect: { fail: [{ file: "packages/primitives/tests/create-focus-trap.browser.test.tsx", saying: "focus lands where the engine's order says", test: "after its only stop, a focused input, is removed, Tab brings focus to the container, and two buttons are added, Shift+Tab from the container keeps focus in the trap" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-focus-trap.browser.test.tsx"], seed: -1963831030 }, expect: { fail: [{ file: "packages/primitives/tests/create-focus-trap.browser.test.tsx", saying: "focus lands where the engine's order says", test: "for generated Tab and Shift+Tab presses with focus inside" }] } }],
     },
   ],
 });

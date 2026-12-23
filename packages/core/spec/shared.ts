@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, testColours } from "#/spec/fixtures.ts";
+import { computed, givesBackItsEntry, staticOf, testColours } from "#/spec/fixtures.ts";
 import {
   type ComponentPath,
   type ContractId,
@@ -104,15 +104,6 @@ function contractId(component: ComponentPath, promise: `${string}.${string}`): C
 
 export function themeKeyOf(component: ComponentPath): string {
   return component.replace(".", "");
-}
-
-function staticOf(
-  exports: Readonly<Record<string, unknown>>,
-  component: ComponentPath,
-  name: string,
-): unknown {
-  const path = [...component.split("."), name];
-  return path.reduce<unknown>((from, key) => Reflect.get(Object(from), key), exports);
 }
 
 function sharedChecks<R extends Reference>({
@@ -288,9 +279,7 @@ function sharedChecks<R extends Reference>({
       says: `${component}.extend gives back the entry it is given, and ${component}.withProps gives a component whose unset props are the ones it fixes, the caller's winning`,
       fixture: { ...plain, withProps: { "data-fixed": "fixed" } },
       assert: ({ root, update, exports }) => {
-        const entry = { defaultProps: {} };
-        const extend: unknown = staticOf(exports, component, "extend");
-        expect(Reflect.apply(Object(extend), undefined, [entry]), "extend").toBe(entry);
+        givesBackItsEntry(exports, component);
         expect(root.getAttribute("data-fixed"), "withProps").toBe("fixed");
         update({ "data-fixed": "caller" });
         expect(root.getAttribute("data-fixed"), "caller's prop over withProps").toBe("caller");

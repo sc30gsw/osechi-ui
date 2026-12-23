@@ -22,39 +22,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 
-const styles = stylex.create({
-  root: {
-    "--collapse-transition-duration": "200ms",
-    "--collapse-transition-timing-function": "ease",
-    boxSizing: "border-box",
-    height: {
-      default: "var(--collapsible-panel-height)",
-      '[data-orientation="horizontal"]': null,
-      '[data-orientation="vertical"]:is([data-starting-style], [data-ending-style])': 0,
-    },
-    opacity: {
-      default: 1,
-      ":not([data-fixed-opacity]):is(:not([data-open]), [data-starting-style])": 0,
-    },
-    overflow: { default: null, "[data-moving]": "clip" },
-    transitionDuration: {
-      default: "var(--collapse-transition-duration)",
-      "@media (prefers-reduced-motion: reduce)": "0s",
-    },
-    transitionProperty: {
-      default: "height, opacity",
-      '[data-orientation="horizontal"]': "width, opacity",
-      "[data-fixed-opacity]": "height",
-      '[data-fixed-opacity][data-orientation="horizontal"]': "width",
-    },
-    transitionTimingFunction: "var(--collapse-transition-timing-function)",
-    width: {
-      default: null,
-      '[data-orientation="horizontal"]': "var(--collapsible-panel-width)",
-      '[data-orientation="horizontal"]:is([data-starting-style], [data-ending-style])': 0,
-    },
-  },
-});
+const styles = stylex.create({ root: {} });
 
 export type CollapseProps = ElementProps<
   "div",
@@ -145,6 +113,7 @@ export function Collapse(rawProps: CollapseProps) {
         "onTransitionEnd",
         "children",
       ],
+      motion: "Collapse",
       mod: () => ({
         orientation: props.orientation,
         "fixed-opacity": props.animateOpacity === false,

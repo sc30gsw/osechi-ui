@@ -77,11 +77,6 @@ async function settle(): Promise<void> {
   flush();
 }
 
-async function nextTask(): Promise<void> {
-  await new Promise<void>((done) => setTimeout(done));
-  flush();
-}
-
 const dialogs = () => [...document.querySelectorAll<HTMLElement>("[role=dialog]:not([hidden])")];
 const dialog = () => {
   const [open, ...others] = dialogs();
@@ -496,11 +491,14 @@ describe("a registered modal", () => {
       return <p>{user()}</p>;
     };
     const context = provide({ modals: { user: User } });
-    const modalId = context.openContextModal("user", { innerProps: { id: 1 } });
+    const modalId = context.openContextModal("user", {
+      label: "User",
+      innerProps: { id: 1 },
+    });
     await settle();
     await vi.waitFor(() => expect(dialog().textContent).toContain("Aya"));
     context.updateContextModal({ modalId, label: "Named" });
-    await nextTask();
+    await settle();
     expect(heading()).toBe("Named");
     expect(asked.mock.calls).toEqual([[1]]);
     context.updateContextModal({ modalId, innerProps: { id: 2 } });
@@ -509,6 +507,58 @@ describe("a registered modal", () => {
     await settle();
     expect(context.modals).toEqual([]);
     await closed();
+  });
+
+  test("shows the whole of an update while the app loads what the same tick changed", async () => {
+    const [version, setVersion] = createSignal(1);
+    const Named = (props: ContextModalProps<{ name: string }>) => <p>{props.innerProps.name}</p>;
+    const List = () => {
+      const list = createMemo(() =>
+        version() === 1 ? Promise.resolve("list") : new Promise<string>(() => undefined),
+      );
+      return <p>{list()}</p>;
+    };
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => (
+        <Loading>
+          <List />
+        </Loading>
+      ),
+      host,
+    );
+    disposers.push(dispose, () => host.remove());
+    const context = provide({ modals: { named: Named } });
+    const modalId = context.openContextModal("named", {
+      label: "First",
+      innerProps: { name: "Aya" },
+    });
+    await settle();
+    await vi.waitFor(() => expect(host.textContent).toBe("list"));
+    setVersion(2);
+    context.updateContextModal({ modalId, label: "Second", innerProps: { name: "Ren" } });
+    await settle();
+    expect(heading()).toBe("Second");
+    expect(dialog().textContent).toContain("Ren");
+  });
+
+  test("does not hold what the app writes in the tick of an update that makes it load", async () => {
+    const [count, setCount] = createSignal(0);
+    const User = (props: ContextModalProps<{ id: number }>) => {
+      const user = createMemo(() =>
+        props.innerProps.id === 1 ? Promise.resolve("Aya") : new Promise<string>(() => undefined),
+      );
+      return <p>{user()}</p>;
+    };
+    const context = provide({ modals: { user: User } });
+    const modalId = context.openContextModal("user", { innerProps: { id: 1 } });
+    await settle();
+    await vi.waitFor(() => expect(dialog().textContent).toContain("Aya"));
+    setCount(5);
+    context.updateContextModal({ modalId, innerProps: { id: 2 } });
+    await settle();
+    expect(count()).toBe(5);
   });
 
   test("closes while one update that adds its label and changes its inner props waits for data", async () => {

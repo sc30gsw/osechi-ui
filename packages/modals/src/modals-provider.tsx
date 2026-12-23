@@ -1,7 +1,6 @@
 import { Modal, type ModalProps } from "@osechi/core";
 import { dynamic, type JSX } from "@solidjs/web";
 import {
-  type Accessor,
   type Component,
   createEffect,
   createMemo,
@@ -36,7 +35,6 @@ import type {
 } from "#/src/types.ts";
 
 type OpenedContext = Extract<ModalState, { readonly type: "context" }> & {
-  readonly innerProps: Accessor<object>;
   readonly changeInnerProps: (changes: object) => void;
 };
 
@@ -71,19 +69,19 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
   let current: ModalsState<Opened> = { modals: [], shown: undefined, running: undefined };
   const [state, setState] = createSignal(current);
 
-  const become = (next: ModalsState<Opened>) => {
+  const publishAfterTick = (next: ModalsState<Opened>) => {
     current = next;
     onFlush(() => setState(() => current));
   };
 
   const open = (id: string, modal: Opening) => {
-    become(afterOpen(current, { ...modal, opening: Symbol(id) }));
+    publishAfterTick(afterOpen(current, { ...modal, opening: Symbol(id) }));
     return id;
   };
 
   const close = (asked: Close, canceled = false) => {
     const { state: asking, calls } = askClose(current, asked);
-    become(asking);
+    publishAfterTick(asking);
     if (calls.length === 0) return;
     let finished = false;
     try {
@@ -93,7 +91,7 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
       }
       finished = true;
     } finally {
-      become(finished ? finishClose(current) : abandonClose(current));
+      publishAfterTick(finished ? finishClose(current) : abandonClose(current));
     }
   };
 
@@ -101,7 +99,7 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
     const changed = (modal: Opened) =>
       modal.id === modalId ? ({ ...modal, props: merge(modal.props, changes) } as Opened) : modal;
     if (!current.modals.some((modal) => modal.id === modalId)) return;
-    become({
+    publishAfterTick({
       ...current,
       modals: current.modals.map(changed),
       shown: current.shown && changed(current.shown),
@@ -125,8 +123,8 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
           return innerProps();
         },
       }),
-      innerProps,
-      changeInnerProps: (changes) => setInnerProps((before) => merge(before, changes)),
+      changeInnerProps: (changes) =>
+        onFlush(() => setInnerProps((before) => merge(before, changes))),
     });
   };
 
@@ -208,7 +206,7 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
     );
     return (
       <Loading>
-        <Registered context={context} id={first.id} innerProps={first.innerProps()} />
+        <Registered context={context} id={first.id} innerProps={first.props.innerProps} />
       </Loading>
     );
   };

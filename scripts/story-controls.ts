@@ -74,6 +74,7 @@ function specOf(prop: LibraryProp): PropSpec {
     open: prop.open,
     ...(prop.scale === undefined ? {} : { scale: prop.scale }),
     ...(prop.color === undefined ? {} : { color: prop.color }),
+    ...(prop.entries === undefined ? {} : { entries: prop.entries }),
   };
 }
 

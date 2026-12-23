@@ -29,12 +29,13 @@ function isGrid(columns: number): boolean {
   return columns > 0;
 }
 
-const arrows = new Map<string, { axis: "horizontal" | "vertical"; forward: boolean }>([
-  ["ArrowRight", { axis: "horizontal", forward: true }],
-  ["ArrowLeft", { axis: "horizontal", forward: false }],
-  ["ArrowDown", { axis: "vertical", forward: true }],
-  ["ArrowUp", { axis: "vertical", forward: false }],
-]);
+const arrows: Readonly<Record<string, { axis: "horizontal" | "vertical"; forward: boolean }>> =
+  Object.freeze({
+    ArrowRight: { axis: "horizontal", forward: true },
+    ArrowLeft: { axis: "horizontal", forward: false },
+    ArrowDown: { axis: "vertical", forward: true },
+    ArrowUp: { axis: "vertical", forward: false },
+  });
 
 const gridMoves = {
   horizontal: { forward: "nextInRow", backward: "previousInRow" },
@@ -44,8 +45,8 @@ const gridMoves = {
 const listMoves = { forward: "next", backward: "previous" } as const;
 
 function arrowMove(key: string, layout: RovingLayout): RovingMove | undefined {
-  const arrow = arrows.get(key);
-  if (arrow === undefined) return undefined;
+  if (!Object.hasOwn(arrows, key)) return undefined;
+  const arrow = arrows[key];
   const grid = isGrid(layout.columns);
   if (!grid && layout.orientation !== "both" && layout.orientation !== arrow.axis) return undefined;
   const swapped = arrow.axis === "horizontal" && layout.direction === "rtl";

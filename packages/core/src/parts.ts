@@ -129,6 +129,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly hiddenByStyle?: () => boolean;
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
+  readonly winningStyle?: () => JSX.CSSProperties;
   readonly motion?: Extract<MovingPanel, NameOf<Of>>;
   readonly attributesOf?: {
     readonly [Name in Exclude<keyof Styles, "root">]?: () => PartAttributes | undefined;
@@ -390,6 +391,7 @@ export function createParts(
             partStyle(styling, rootPart),
           ]),
           styleOf(props.style, theme()),
+          options?.winningStyle?.(),
         );
         const hiddenByStyle = options?.hiddenByStyle?.() === true;
         if (!hiddenByStyle && !options?.hiddenByAttribute?.()) return given;

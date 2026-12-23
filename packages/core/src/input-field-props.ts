@@ -15,7 +15,7 @@ type NoChildren = { children?: never };
 
 export type InputDivProps = ComponentProps<"div"> & NoChildren;
 
-type InputLabelPartProps = Omit<InputLabelProps, "component" | "children"> &
+type PartProps<Props> = Omit<Props, "component" | "children"> &
   NoChildren & { component?: ValidComponent };
 
 export type InputFieldProps = {
@@ -64,13 +64,13 @@ export type InputControlChildren<T extends ValidComponent> = {
 export type InputWrapperOwnProps = {
   label?: JSX.Element;
   /** The props of the `Input.Label` that shows `label`, over what the wrapper gives it: `id`, `for`, `required`, `size`, `variant`, `labelElement` and the `attributes`, `classes` and `styles` of the `label` part. The input's `aria-labelledby` follows its `id`. */
-  labelProps?: InputLabelPartProps;
+  labelProps?: PartProps<InputLabelProps>;
   /** The props of the `Input.Description` that shows `description`, over what the wrapper gives it, its `variant` left out. The input's `aria-describedby` follows its `id`. */
-  descriptionProps?: InputDescriptionProps & NoChildren;
+  descriptionProps?: PartProps<InputDescriptionProps>;
   /** The props of the `Input.Error` that shows `error`, over what the wrapper gives it, its `variant` left out. The input's `aria-describedby` follows its `id`. */
-  errorProps?: InputErrorProps & NoChildren;
+  errorProps?: PartProps<InputErrorProps>;
   /** The props of the `Input.Success` that shows `success`, over what the wrapper gives it, its `variant` left out. The input's `aria-describedby` follows its `id`. */
-  successProps?: InputSuccessProps & NoChildren;
+  successProps?: PartProps<InputSuccessProps>;
   description?: JSX.Element;
   error?: JSX.Element;
   success?: JSX.Element;

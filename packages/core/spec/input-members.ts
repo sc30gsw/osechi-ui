@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, elementRoot, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses } from "#/spec/shared.ts";
 import { type IdOf, type MemberEntry, memberSuite } from "#/spec/system-props.ts";
@@ -222,6 +222,42 @@ export function wrapperPartProps(
         update({ error: undefined, success: "Fine" });
         expect(at({ part: "success" }).id, "the success's id").toBe(`${field.id}-success`);
         expect(described(), "the success").toBe(`${field.id}-success ${field.id}-description`);
+      },
+    },
+    {
+      ...holds,
+      id: id("part-props.message-element"),
+      says: "component and renderRoot in descriptionProps, errorProps and successProps render that message as another element, which keeps its id, its live region and its place in the input's aria-describedby",
+      fixture: fixtureOf({
+        description: "Helps",
+        error: "Wrong",
+        descriptionProps: { component: "div" },
+        errorProps: { component: "div" },
+      }),
+      assert: ({ root, at, update }) => {
+        const field = input(root);
+        const described = () => field.getAttribute("aria-describedby");
+        const names = (...parts: readonly string[]) =>
+          parts.map((part) => [at({ part }).localName, at({ part }).id]);
+        const { id } = field;
+        const description = `${id}-description`;
+        expect(names(...messageProps), "component").toEqual([
+          ["div", description],
+          ["div", `${id}-error`],
+        ]);
+        expect(at({ part: "error" }).getAttribute("aria-live"), "live").toBe("polite");
+        expect(described(), "described by").toBe(`${id}-error ${description}`);
+        update({
+          error: undefined,
+          success: "Fine",
+          successProps: { component: "div" },
+          descriptionProps: { renderRoot: elementRoot("section") },
+        });
+        expect(names("description", "success"), "renderRoot").toEqual([
+          ["section", description],
+          ["div", `${id}-success`],
+        ]);
+        expect(described(), "still described by").toBe(`${id}-success ${description}`);
       },
     },
     {
@@ -618,7 +654,6 @@ const messageEntries = messages.flatMap(([area, component, variable]): readonly 
       parts: ["root"],
       variables: [variable],
       exports: [],
-      polymorphic: false,
     } as const satisfies Reference,
     fixture: (props) => unbuilt(component, props, "Text"),
     statuses: fieldStatuses,

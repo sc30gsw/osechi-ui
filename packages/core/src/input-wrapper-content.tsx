@@ -170,7 +170,7 @@ function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
               </InputLabel>
             </Show>
             <Show when={item === "description" && rendersSomething(props.content.description)}>
-              <InputDescription
+              <InputDescription<ValidComponent>
                 {...props.content.wrapper.descriptionProps}
                 {...messageProps("description")}
               >
@@ -183,7 +183,7 @@ function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
                 : field()}
             </Show>
             <Show when={item === "error" && props.message() === "error"}>
-              <InputError
+              <InputError<ValidComponent>
                 {...props.content.wrapper.errorProps}
                 {...messageProps("error")}
               >
@@ -191,7 +191,7 @@ function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
               </InputError>
             </Show>
             <Show when={item === "error" && props.message() === "success"}>
-              <InputSuccess
+              <InputSuccess<ValidComponent>
                 {...props.content.wrapper.successProps}
                 {...messageProps("success")}
               >

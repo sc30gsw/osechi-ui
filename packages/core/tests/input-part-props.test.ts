@@ -16,7 +16,7 @@ test("labelProps take the props of an Input.Label, another element among them, a
   expectTypeOf<Label>().not.toHaveProperty("href");
 });
 
-test("the props of a message take its style props and its size, and no component or children", () => {
+test("the props of a message take its style props and its size, another element and renderRoot among them, and refuse children and what they do not take", () => {
   for (const each of [
     expectTypeOf<Description>(),
     expectTypeOf<ErrorMessage>(),
@@ -24,9 +24,15 @@ test("the props of a message take its style props and its size, and no component
   ]) {
     each.toHaveProperty("c");
     each.toHaveProperty("size");
-    each.not.toHaveProperty("component");
+    each.toHaveProperty("renderRoot");
     each.not.toHaveProperty("required");
+    each.not.toHaveProperty("href");
   }
+  type Messages = Description & ErrorMessage & Success;
+  expectTypeOf<{ component: "div"; c: "red"; size: "lg" }>().toExtend<Messages>();
+  expectTypeOf<{ component: 5 }>().not.toExtend<Description>();
+  expectTypeOf<{ component: 5 }>().not.toExtend<ErrorMessage>();
+  expectTypeOf<{ component: 5 }>().not.toExtend<Success>();
   expectTypeOf<{ children: "Helps" }>().not.toExtend<Description>();
 });
 

@@ -28,3 +28,21 @@ export const Sized: Story = {
     await expect(canvas.getByText("A description message")).toHaveAttribute("data-size", "lg");
   },
 };
+
+export const AsADiv: Story = {
+  render: () => <InputDescription component="div">A description message</InputDescription>,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("A description message").tagName).toBe("DIV");
+  },
+};
+
+export const RenderedAsASection: Story = {
+  render: () => (
+    <InputDescription renderRoot={(root) => <section {...root} />}>
+      A description message
+    </InputDescription>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("A description message").tagName).toBe("SECTION");
+  },
+};

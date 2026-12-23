@@ -720,9 +720,9 @@ const columnCases: [what: string, grid: GridProps, column: GridColProps, expecte
     {
       classes: ["sx-col-flex-basis", "sx-col-flex-grow", "sx-col-max-width"],
       style: {
-        "--sx-col-flex-basis": basisOf("1"),
+        "--sx-col-flex-basis": "100%",
         "--sx-col-flex-grow": "0",
-        "--sx-col-max-width": basisOf("1"),
+        "--sx-col-max-width": "100%",
       },
     },
   ],
@@ -740,12 +740,12 @@ const columnCases: [what: string, grid: GridProps, column: GridColProps, expecte
         "sx-col-max-width-md",
       ],
       style: {
-        "--sx-col-flex-basis": basisOf("0.5"),
-        "--sx-col-flex-basis-md": basisOf("0.25"),
+        "--sx-col-flex-basis": basisOf("12 / 24"),
+        "--sx-col-flex-basis-md": basisOf("6 / 24"),
         "--sx-col-flex-grow": "0",
         "--sx-col-flex-grow-md": "0",
-        "--sx-col-max-width": basisOf("0.5"),
-        "--sx-col-max-width-md": basisOf("0.25"),
+        "--sx-col-max-width": basisOf("12 / 24"),
+        "--sx-col-max-width-md": basisOf("6 / 24"),
       },
     },
   ],
@@ -783,7 +783,7 @@ const columnCases: [what: string, grid: GridProps, column: GridColProps, expecte
     {
       classes: ["sx-col-flex-basis", "sx-col-flex-grow", "sx-col-max-width"],
       style: {
-        "--sx-col-flex-basis": basisOf("0.333333"),
+        "--sx-col-flex-basis": basisOf("4 / 12"),
         "--sx-col-flex-grow": "1",
         "--sx-col-max-width": "100%",
       },
@@ -806,11 +806,11 @@ const columnCases: [what: string, grid: GridProps, column: GridColProps, expecte
       ],
       style: {
         "--sx-col-align-self": "center",
-        "--sx-col-flex-basis": basisOf("0.5"),
+        "--sx-col-flex-basis": basisOf("6 / 12"),
         "--sx-col-flex-grow": "0",
-        "--sx-col-max-width": basisOf("0.5"),
+        "--sx-col-max-width": basisOf("6 / 12"),
         "--sx-col-offset": "0",
-        "--sx-col-offset-lg": "calc((100% + var(--grid-column-gap)) * 0.25)",
+        "--sx-col-offset-lg": "calc((100% + var(--grid-column-gap)) * 3 / 12)",
         "--sx-col-order": "2",
         "--sx-col-order-md": "1",
       },

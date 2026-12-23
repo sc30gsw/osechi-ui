@@ -74,6 +74,7 @@ export function elementOf(input: ConfiguratorInput, values: Values): Element {
   const content = input.scene === undefined ? values[contentProp] : undefined;
   return {
     name: input.name,
+    from: input.from,
     props,
     ...(typeof content === "string" && content.length > 0 ? { children: content } : {}),
   };

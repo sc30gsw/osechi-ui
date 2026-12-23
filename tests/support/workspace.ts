@@ -9,9 +9,16 @@ import {
   scriptFilesInDotDirectoriesIn,
 } from "#/scripts/repository.ts";
 import { type TypeCheckedProject } from "#/scripts/syntax.ts";
+import { type LibraryKind, libraryList, registeredLibraries } from "#/scripts/libraries.ts";
 import { git, pathsIn } from "#/scripts/git.ts";
 
 export { workspaceFile } from "#/scripts/workspace-file.ts";
+export {
+  type Home,
+  libraryKindNames,
+  libraryList,
+  type LibraryRegistration,
+} from "#/scripts/libraries.ts";
 export {
   type Dependent,
   type ExportTarget,
@@ -30,40 +37,7 @@ export function trackedFiles(): string[] {
   return pathsIn(git(["-C", repositoryRoot, "ls-files", "-z"]));
 }
 
-export const libraryKindNames = ["primitives", "components", "logic"] as const;
-
-export type LibraryKind = (typeof libraryKindNames)[number];
-
 export type RuleSet = "every" | "shared" | "none";
-
-export type Home = { file: string; fn?: string };
-
-export type LibraryRegistration = {
-  kind: LibraryKind;
-  errorBoundaries: readonly Required<Home>[];
-};
-
-export const libraryList = "registeredLibraries in tests/support/workspace.ts";
-
-const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
-  "packages/primitives": {
-    kind: "primitives",
-    errorBoundaries: [
-      { file: "internal-attachment.ts", fn: "createAttachments" },
-      { file: "internal-browser-value.ts", fn: "whereAllowed" },
-    ],
-  },
-  "packages/core": { kind: "components", errorBoundaries: [] },
-  "packages/form": {
-    kind: "logic",
-    errorBoundaries: [
-      { file: "internal-validate.ts", fn: "messageOf" },
-      { file: "internal-validate.ts", fn: "runRule" },
-      { file: "internal-values.ts", fn: "readWith" },
-      { file: "is-json-string.ts", fn: "isJSONString" },
-    ],
-  },
-};
 
 export const libraryHome = "packages/*";
 

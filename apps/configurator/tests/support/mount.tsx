@@ -3,6 +3,7 @@ import axe from "axe-core";
 import { flush } from "solid-js";
 import { groupsAttribute, StandaloneConfigurator } from "#/src/Configurator.tsx";
 import { inputOf } from "#/tests/support/inputs.ts";
+import { libraryStylesheets } from "../../../../tests/support/built-libraries.ts";
 
 export type Mounted = { readonly host: HTMLElement; readonly dispose: () => void };
 
@@ -91,12 +92,14 @@ export const controlRoles = new Set([
   "spinbutton",
 ]);
 
-const libraryStylesheet = new URL("../../../../packages/core/dist/styles.css", import.meta.url);
+export async function linkTheLibraryStylesheets(): Promise<void> {
+  for (const href of Object.values(libraryStylesheets)) await linked(href);
+}
 
-export async function linkTheLibraryStylesheet(): Promise<void> {
+async function linked(href: string): Promise<void> {
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = libraryStylesheet.href;
+  link.href = href;
   const loaded = new Promise<void>((resolve, reject) => {
     link.addEventListener("load", () => resolve());
     link.addEventListener("error", () => reject(new Error(`${link.href} did not load.`)));

@@ -7,7 +7,7 @@ import {
 } from "@osechi/configurator";
 import { RESET_STORY_ARGS, UPDATE_STORY_ARGS } from "storybook/internal/core-events";
 import { addons } from "storybook/preview-api";
-import { exportNameOf, sceneOf, specOf } from "virtual:story-controls";
+import { exportNameOf, packageNameOf, sceneOf, specOf } from "virtual:story-controls";
 import type { JSX } from "@solidjs/web";
 import { type BlankArgsParameters, takesBlankArgs } from "#/required-args.ts";
 import type { ComponentMeta } from "#/story-meta.ts";
@@ -21,6 +21,7 @@ function configuratorInputOf(meta: ConfiguredMeta): ConfiguratorInput {
   return {
     component: meta.component as Renders,
     name,
+    from: packageNameOf(meta.component),
     props: specOf(meta.component),
     initial: { ...meta.args },
     ...(render === undefined || text === undefined ? {} : { scene: { render, ...text } }),

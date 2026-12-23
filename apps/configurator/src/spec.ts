@@ -61,6 +61,7 @@ type Scene = {
 export type ConfiguratorInput = {
   readonly component: Renders;
   readonly name: string;
+  readonly from: string;
   readonly props: readonly PropSpec[];
   readonly initial: Values;
   readonly first?: readonly string[];
@@ -69,6 +70,7 @@ export type ConfiguratorInput = {
 
 export type Element = {
   readonly name: string;
+  readonly from: string;
   readonly props: readonly (readonly [string, Value])[];
   readonly children?: string;
 };

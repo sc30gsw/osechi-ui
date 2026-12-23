@@ -5,6 +5,7 @@ import type { Plugin, ViteDevServer } from "vite-plus";
 import { compiledSourcesOf, libraryLayout, type SourceLayout } from "#/scripts/dist-specifiers.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { importClosure } from "#/scripts/import-closure.ts";
+import { componentPackages, logicPackages, primitivePackages } from "#/scripts/libraries.ts";
 import { insideOf, posix } from "#/scripts/subpath.ts";
 
 export type BuildRecipe = {
@@ -22,10 +23,10 @@ export const sourceDigestFile = "source-digest.json";
 const rebuildCommand = "vp run -r build";
 export const staleBuild = /was built from other sources than it holds now/;
 export const consumedLibraries: readonly string[] = [
-  join(repositoryRoot, "packages/core"),
-  join(repositoryRoot, "packages/form"),
-  join(repositoryRoot, "packages/primitives"),
-];
+  ...componentPackages,
+  ...logicPackages,
+  ...primitivePackages,
+].map(({ directory }) => directory);
 
 function shown(path: string): string {
   return insideOf(repositoryRoot, path) ? posix(relative(repositoryRoot, path)) : path;

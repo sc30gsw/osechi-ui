@@ -3,7 +3,6 @@ import axe from "axe-core";
 import { createStore, flush, getOwner, merge, type Owner, runWithOwner } from "solid-js";
 import { describe, test } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
-import type * as Library from "#/src/index.ts";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as StableClass from "#/src/stable-class.ts";
 import { sameColour } from "#/spec/computed.ts";
@@ -37,7 +36,9 @@ import {
   type State,
   styledChild,
 } from "#/spec/format.ts";
+import type { LibraryExports } from "#/spec/library.ts";
 import type { Named } from "#/spec/registry.ts";
+import { builtLibraries, libraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
 import {
@@ -64,13 +65,13 @@ type Resolved = {
 
 type Kind = "function" | "look";
 
-async function built<T>(module: "index" | "panel-motion" | "stable-class"): Promise<T> {
+async function builtInCore<T>(module: "panel-motion" | "stable-class"): Promise<T> {
   return (await import(`../dist/${module}.js`)) as T;
 }
 
-const library = await built<typeof Library>("index");
-const { stableClass } = await built<typeof StableClass>("stable-class");
-const { panelMotionClass } = await built<typeof PanelMotion>("panel-motion");
+const library = await builtLibraries<LibraryExports>();
+const { stableClass } = await builtInCore<typeof StableClass>("stable-class");
+const { panelMotionClass } = await builtInCore<typeof PanelMotion>("panel-motion");
 const builtExports: Readonly<Record<string, unknown>> = library;
 const startingViewport = { width: window.innerWidth, height: window.innerHeight };
 const targetMark = "data-spec-target";
@@ -100,7 +101,7 @@ export async function linkedStylesheet(href: string): Promise<void> {
   }
 }
 
-await linkedStylesheet(new URL("../dist/styles.css", import.meta.url).href);
+for (const href of Object.values(libraryStylesheets)) await linkedStylesheet(href);
 
 if (!solidDevelopmentBuildLoaded()) {
   throw new SpecError(

@@ -11,9 +11,10 @@ import { assertProperty } from "../../../tests/support/properties.ts";
 
 const specs = specsOfEachComponent();
 const components = Object.keys(specs);
+const from = "@osechi/core";
 
 function inputOf(name: string): ConfiguratorInput {
-  return { component: () => undefined, name, props: specs[name] ?? [], initial: {} };
+  return { component: () => undefined, name, from, props: specs[name] ?? [], initial: {} };
 }
 
 type Read = { readonly attributes: Record<string, unknown>; readonly children?: string };
@@ -251,7 +252,7 @@ test(
 
 test("text that JSX would not keep as written, repeated spaces or a tab among them, is printed as a string in braces", () => {
   const printed = (children: string) =>
-    codeOf(printElement({ name: "Button", props: [], children }));
+    codeOf(printElement({ name: "Button", from, props: [], children }));
 
   expect(printed("Save it")).toContain(">Save it</Button>");
   expect(printed("'  !")).toContain(`>{"'  !"}</Button>`);
@@ -260,7 +261,7 @@ test("text that JSX would not keep as written, repeated spaces or a tab among th
 
 test("an object's keys are printed in the object's own order, which decides the order of the declarations it gives", () => {
   const printed = codeOf(
-    printElement({ name: "Box", props: [["styles", { root: { top: 0, left: 1 } }]] }),
+    printElement({ name: "Box", from, props: [["styles", { root: { top: 0, left: 1 } }]] }),
   );
 
   expect(printed).toContain("styles={{ root: { top: 0, left: 1 } }}");

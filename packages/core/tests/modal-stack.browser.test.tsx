@@ -17,7 +17,7 @@ await new Promise((loaded, failed) => {
 
 const ids = ["a", "b", "c"] as const;
 
-function stackOnPage() {
+function stackOnPage(given: Pick<Library.ModalProps, "closeOnClickOutside"> = {}) {
   const stack = library.createModalsStack(ids);
   const host = document.createElement("div");
   document.body.append(host);
@@ -28,7 +28,7 @@ function stackOnPage() {
           return ids.map((id) =>
             createComponent(
               library.Modal,
-              merge(stack.register(id), { label: id, children: `Body ${id}` }) as never,
+              merge(stack.register(id), given, { label: id, children: `Body ${id}` }) as never,
             ),
           );
         },
@@ -145,6 +145,21 @@ test("a press outside the top Modal asks the app to close that one and no other"
   await new Promise((resolve) => setTimeout(resolve, 150));
   await expect.poll(() => page.stack.state.b).toBe(false);
   expect(page.stack.state.a).toBe(true);
+});
+
+test("a press on the overlay of a Modal that stays open keeps focus in it, so it has focus again when the Modal over it closes", async () => {
+  using page = stackOnPage({ closeOnClickOutside: false });
+  await opened(page, "a");
+  const [under] = dialogs(page.host);
+  await expect.poll(() => under.contains(document.activeElement)).toBe(true);
+  await userEvent.click(overlays(page.host)[0], { position: { x: 3, y: 3 } });
+  expect(under.contains(document.activeElement)).toBe(true);
+  await opened(page, "b");
+  await expect.poll(() => dialogs(page.host)[1].contains(document.activeElement)).toBe(true);
+  page.stack.close("b");
+  flush();
+  await expect.poll(() => openIn(page.host)).toEqual(["a"]);
+  expect(under.contains(document.activeElement)).toBe(true);
 });
 
 test("a Modal that unmounts while open leaves the stack, so the Modal under it is uncovered again", async () => {

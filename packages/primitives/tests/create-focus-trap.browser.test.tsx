@@ -300,6 +300,18 @@ test("with no stop that takes focus, Tab and Shift+Tab leave focus on the contai
   expect(await walk(["tab", "shift"])).toEqual(["container", "container"]);
 });
 
+test("with no stop left but focus on an element that stopped being one, Tab and Shift+Tab leave focus on that element", async () => {
+  button("before");
+  const region = html(`<div id="container" tabindex="-1"><button id="only">Only</button></div>`);
+  button("after");
+  await trapped(region);
+  const seen = [focusedId()];
+  document.getElementById("only")?.setAttribute("tabindex", "-1");
+
+  seen.push(...(await walk(["tab", "shift"])));
+  expect(seen).toEqual(["only", "only", "only"]);
+});
+
 test("after the focused element is removed, focus is on nothing and Tab is the browser's, which goes on from where that element was: to the next stop of the trap, or outside past the last one", async () => {
   button("before");
   html(
@@ -657,6 +669,14 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   fc.record({ type: fc.constant("toggle"), at: fc.nat(), change: fc.constantFrom(...changes) }),
 ) as fc.Arbitrary<Step>;
 
+const focusOnAnElementThatStoppedBeingTheOnlyStop: [Kind[], Step[]] = [
+  ["button"],
+  [
+    { type: "toggle", at: 0, change: "minus" },
+    { type: "tab", backwards: false },
+  ],
+];
+
 async function followTheEngineOrder(steps: readonly Step[], initial: readonly Kind[]) {
   document.body.replaceChildren();
   html(`<button>Before</button>`);
@@ -716,7 +736,7 @@ test(
         fc.array(step, { minLength: 1, maxLength: 12 }),
         (initial, steps) => followTheEngineOrder(steps, initial),
       ),
-      { numRuns: 25 },
+      { numRuns: 25, examples: [focusOnAnElementThatStoppedBeingTheOnlyStop] },
     );
   },
 );

@@ -368,12 +368,12 @@ for (const start of focusWithin.initial) {
       const steps = [...reachedFrom(focusWithin, start.id)].flatMap((from) =>
         (focusWithin.out.get(from) ?? []).map((edge) => ({ from, edge })),
       );
+      expect(steps).not.toEqual([]);
       const wrong: string[] = [];
       for (const { from, edge } of steps) {
         wrong.push(...(await mismatchesFrom(start.id, from, edge)));
       }
       expect(wrong).toEqual([]);
-      expect(steps).not.toEqual([]);
     },
   );
 }

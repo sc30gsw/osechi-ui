@@ -9,11 +9,11 @@ import {
   claimStep,
   type ClaimChange,
   fieldHolderOf,
-  given,
   holdsTheField,
   inputLook,
   inputWiring,
   unheldInputWiring,
+  wrapperMessage,
 } from "#/packages/core/src/input-states.ts";
 import { isCovered, stackAfter, topOf } from "#/packages/core/src/modal-stack.ts";
 import {
@@ -373,19 +373,15 @@ function asteriskIn(value: TlaValue, where: string): InputProps["withAsterisk"] 
 }
 
 function inputPage(alive: readonly number[], label: number, props: InputProps): Vars {
-  const message = (shown: boolean) => given(shown ? "message" : undefined);
+  const text = (shown: boolean) => (shown ? "message" : undefined);
   const wired = inputWiring({
     required: props.required,
     marked: props.marked,
     withAsterisk: props.withAsterisk === "unset" ? undefined : props.withAsterisk === "shown",
     withAria: props.withAria,
     labelIsDiv: props.labelIsDiv,
-    shown: {
-      label: true,
-      description: true,
-      error: message(props.error),
-      success: message(props.success),
-    },
+    message: wrapperMessage({ error: text(props.error), success: text(props.success) }),
+    shown: { label: true, description: true },
   });
   const unheld = unheldInputWiring({ required: props.required, withAria: props.withAria });
   const look = inputLook({

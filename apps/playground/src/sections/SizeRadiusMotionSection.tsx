@@ -1,6 +1,7 @@
 import { Box, Button, createTheme, Group, OsechiProvider, Transition } from "@osechi/core";
 import { createSignal } from "solid-js";
 import {
+  lastHandler,
   sizeRadiusMotionNames,
   sizeRadiusMotionSection,
   sizeRadiusMotionValues,
@@ -11,6 +12,7 @@ const radiusTheme = createTheme({ defaultRadius: sizeRadiusMotionValues.defaultR
 
 export function SizeRadiusMotionSection() {
   const [mounted, setMounted] = createSignal(true);
+  const [handler, setHandler] = createSignal(sizeRadiusMotionNames.noHandler);
   return (
     <Box
       component="section"
@@ -20,8 +22,8 @@ export function SizeRadiusMotionSection() {
       <p>
         <a href={sizeRadiusMotionValues.href}>{sizeRadiusMotionNames.link}</a>: a Button at the
         control height, which steps down from 48rem, Buttons under a theme of defaultRadius{" "}
-        {sizeRadiusMotionValues.defaultRadius}, and a panel that fades in and out, at once where the
-        user asks for reduced motion.
+        {sizeRadiusMotionValues.defaultRadius}, a panel that fades in and out, and a panel that
+        waits before it goes, both at once where the user asks for reduced motion.
       </p>
       <Group>
         <Button>{sizeRadiusMotionNames.height}</Button>
@@ -49,6 +51,17 @@ export function SizeRadiusMotionSection() {
         duration={sizeRadiusMotionValues.duration}
       >
         {(style) => <p style={style()}>{sizeRadiusMotionNames.panel}</p>}
+      </Transition>
+      <p>{lastHandler(handler())}</p>
+      <Transition
+        {...sizeRadiusMotionValues.waiting}
+        mounted={mounted()}
+        onEnter={() => setHandler("onEnter")}
+        onEntered={() => setHandler("onEntered")}
+        onExit={() => setHandler("onExit")}
+        onExited={() => setHandler("onExited")}
+      >
+        {(style) => <p style={style()}>{sizeRadiusMotionNames.waitingPanel}</p>}
       </Transition>
     </Box>
   );

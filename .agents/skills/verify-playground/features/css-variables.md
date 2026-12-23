@@ -22,6 +22,7 @@ Preconditions:
 `apps/playground/tests/css-variables-resolver.e2e.ts` isolates the section with `focusOn` and captions each state before and after, as `features/README.md` asks.
 
 - **Give, switch, withdraw.** `css-variables-resolver.e2e.ts` drives "a resolver gives a box the colour of its scheme and a gap, the scheme switch changes the colour, a dark island keeps its own, and withdrawing the resolver takes them away".
+- **A value that opens a bracket.** The same file drives "a value whose number runs into an open bracket is left out, and every value after it in the provider's style stays".
 
 ## Gotchas
 

@@ -44,6 +44,15 @@ export function lookAttributes(look: TabsLook) {
   };
 }
 
+function lineTowardsTheList(look: TabsLook, own: TabsLineSide): TabsLineSide {
+  return lineSide(look) ?? own;
+}
+
+export function memberLook(look: TabsLook, variant: TabsVariant = look.variant) {
+  const own = lookAttributes({ ...look, variant });
+  return { ...own, line: own.line && lineTowardsTheList(look, own.line) };
+}
+
 type TabsContextValue = {
   behaviour: Behaviour<typeof tabs>;
   selected: () => string | null;
@@ -52,11 +61,13 @@ type TabsContextValue = {
   allowTabDeactivation: () => boolean;
   keepMounted: () => boolean;
   keepMountedMode: () => KeepMountedMode;
-  look: () => ReturnType<typeof lookAttributes>;
+  look: () => TabsLook;
   autoContrast: () => boolean | undefined;
   carried: Carrier<TabsCarriedPart>;
   indicated: () => boolean;
   indicate: () => () => void;
+  selectedTabDrawsOwnMark: () => boolean;
+  registerSelfMarkedTab: (selfMarked: () => boolean) => () => void;
 };
 
 export const TabsContext = createContext<TabsContextValue | null>(null);

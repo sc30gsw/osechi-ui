@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { createEffect, createMemo, onCleanup, onSettled, Show, untrack } from "solid-js";
 import { useAccordion, useAccordionItem } from "#/src/accordion-context.ts";
 import { afterTransitions } from "#/src/after-transitions.ts";
+import { growToContent } from "#/src/grow-to-content.ts";
 import { partId } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
@@ -89,6 +90,7 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   createEffect(
     open,
     (opening) => {
+      if (opening) queueMicrotask(() => growToContent(panel, "--accordion-panel-height"));
       if (opening !== announced) announce(opening);
     },
     { defer: true },

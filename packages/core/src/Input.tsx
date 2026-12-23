@@ -42,7 +42,9 @@ import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { given, rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
+import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { wrappedRoot } from "#/src/wrapped-root.ts";
 
 const styles = stylex.create({
   root: {
@@ -204,7 +206,7 @@ export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
   const wrapper = useInputWrapper();
   const claim = wrapper?.claim({
-    id: () => (typeof props.id === "string" ? props.id : undefined),
+    id: () => textId(props.id),
     required: () => props.required,
     withAria: () => props.withAria,
     labelable: () => isLabelable(componentOf(props)),
@@ -292,11 +294,12 @@ export function Input(rawProps: InputProps) {
     }
     callHandler(props.onClick, event);
   };
+  const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
-    <div {...root} {...givenDir()} ref={(element) => props.rootRef?.(element)}>
+    <div {...root} {...givenDir()} {...wrapped}>
       <Show when={withLeft()}>
-        <div {...part("section")} data-position="left">
+        <div {...part("section", () => props.leftSectionProps)} data-position="left">
           <Show when={loaderAt("left")} fallback={leftSection()}>
             <Loader size={loaderSize("left")} {...props.loaderProps} />
           </Show>
@@ -322,7 +325,7 @@ export function Input(rawProps: InputProps) {
         {componentOf(props) === "input" ? undefined : props.children}
       </Control>
       <Show when={withRight()}>
-        <div {...part("section")} data-position="right">
+        <div {...part("section", () => props.rightSectionProps)} data-position="right">
           <Show when={loaderAt("right")} fallback={rightSection()}>
             <Loader size={loaderSize("right")} {...props.loaderProps} />
           </Show>

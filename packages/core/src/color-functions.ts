@@ -48,7 +48,7 @@ const hslSpaces =
 const hslFunction = /^hsla?\(/i;
 const varFunction = /^var\(/i;
 const oklchFunction = /^oklch\(/i;
-const defaultPrimaryShade = 6;
+export const defaultPrimaryShade = 6;
 
 function hexToRgba(color: string): OsechiRgba {
   const digits = color.replace("#", "");

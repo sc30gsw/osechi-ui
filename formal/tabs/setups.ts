@@ -62,6 +62,7 @@ function controlledConfigOf(setup: ControlledSetup): Record<string, TlaValue> {
   const names = tabNamesOf(setup.list);
   return {
     size: names.length,
+    loop: true,
     follows: setup.follows,
     refused: indexIn(names, setup.refused),
     deselects: false,

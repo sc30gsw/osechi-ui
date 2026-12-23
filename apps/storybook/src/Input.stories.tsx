@@ -50,6 +50,11 @@ export const NotLoading: Story = { ...input.NotLoading, play: input.NotLoading.p
 
 export const Sections: Story = { ...input.Sections, play: input.Sections.play };
 
+export const PropsOfTheSectionsAndTheRoot: Story = {
+  ...input.PropsOfTheSectionsAndTheRoot,
+  play: input.PropsOfTheSectionsAndTheRoot.play,
+};
+
 export const Pointer: Story = { ...input.Pointer, play: input.Pointer.play };
 
 export const NotPointer: Story = { ...input.NotPointer, play: input.NotPointer.play };

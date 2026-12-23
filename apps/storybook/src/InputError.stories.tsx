@@ -28,3 +28,19 @@ export const Sized: Story = {
     await expect(canvas.getByText("An error message")).toHaveAttribute("data-size", "lg");
   },
 };
+
+export const AsADiv: Story = {
+  render: () => <InputError component="div">An error message</InputError>,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("An error message").tagName).toBe("DIV");
+  },
+};
+
+export const RenderedAsASection: Story = {
+  render: () => (
+    <InputError renderRoot={(root) => <section {...root} />}>An error message</InputError>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("An error message").tagName).toBe("SECTION");
+  },
+};

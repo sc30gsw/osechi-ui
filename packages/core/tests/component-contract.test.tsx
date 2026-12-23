@@ -46,6 +46,7 @@ import {
   isBuiltComponent,
   library,
   renderBuilt,
+  renderBuiltWithin,
   builtResolveVariables,
   builtRootPart,
   builtStableClass,
@@ -214,7 +215,7 @@ function controlOf(name: string, html: string): Element {
 }
 
 test.for(components)(
-  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it",
+  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out",
   async ([name, component], context) => {
     const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
     await assertProperty(
@@ -242,10 +243,11 @@ test.for(components)(
           expect(classes.includes(token), `class "${token}"`).toBe(applied);
         }
         for (const [attribute, value] of Object.entries(attributes)) {
-          expect(valuesOf(control, attribute.toLowerCase()), attribute).toEqual([value]);
-          expect(valuesInAnyCase(control, attribute), `${attribute} in no other case`).toEqual([
-            value,
-          ]);
+          const written = attribute === "id" && component.rootTakesNoId ? [] : [value];
+          expect(valuesOf(control, attribute.toLowerCase()), attribute).toEqual(written);
+          expect(valuesInAnyCase(control, attribute), `${attribute} in no other case`).toEqual(
+            written,
+          );
         }
         expect(valuesOf(control, component.booleanAttribute)).toEqual(flag ? [true] : []);
       }),
@@ -510,7 +512,7 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
 }
 
 test.for(builtComponents)(
-  "%s with unstyled drops every class of its compiled styles from every part, a member it carries keeping its own, and keeps every stable part class and every consumer class",
+  "%s with unstyled drops every class of its compiled styles from every part, a member it carries, but a Grid's column, keeping its own, and keeps every stable part class and every consumer class",
   async (name, context) => {
     const parts = partsOf(name);
     const everyCompiledClass = Object.values(compiled[name]).flat();
@@ -541,6 +543,24 @@ test.for(builtComponents)(
     );
   },
 );
+
+test("a Grid with unstyled drops every class of its column's compiled styles, and the column keeps its stable classes", () => {
+  const compiledOfColumn = Object.values(compiled.GridCol).flat();
+  const classesOfColumn = (unstyled: boolean) =>
+    classesOf(
+      elementsOf(
+        renderBuiltWithin({ carrier: "Grid", props: { unstyled } }, "GridCol", {
+          span: 6,
+          children: "Content",
+        }),
+      )[0],
+    );
+  const stable = [builtStableClass("GridCol", builtRootPart), builtStableClass("Grid", "col")];
+
+  expect(classesOfColumn(false)).toEqual(expect.arrayContaining([...compiledOfColumn, ...stable]));
+  expect(classesOfColumn(true).filter((found) => compiledOfColumn.includes(found))).toEqual([]);
+  expect(classesOfColumn(true)).toEqual(expect.arrayContaining(stable));
+});
 
 test.for(components)(
   "%s keeps an attribute whose name a module of the library might take for itself",

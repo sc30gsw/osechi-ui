@@ -4,6 +4,7 @@ import {
   computed,
   fixture,
   hidden,
+  paletteNames,
   testColours,
   unbuilt,
 } from "#/spec/fixtures.ts";
@@ -21,23 +22,6 @@ const reference = {
 type LoaderEntry = FunctionEntry<typeof reference>;
 
 const { salmon, olive } = testColours;
-
-const palettes = [
-  "blue",
-  "cyan",
-  "dark",
-  "grape",
-  "gray",
-  "green",
-  "indigo",
-  "lime",
-  "orange",
-  "pink",
-  "red",
-  "teal",
-  "violet",
-  "yellow",
-] as const;
 
 function drawing(root: HTMLElement): SVGElement {
   const svg = root.querySelector("svg");
@@ -631,11 +615,13 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       fixture: fixture("Loader", {}),
       assert: ({ root, update }) => {
         const unset = paintOf(root);
-        const painted = palettes.map((color) => {
+        const painted = paletteNames.map((color) => {
           update({ color });
           return [color, paintOf(root)] as const;
         });
-        expect(new Set(painted.map(([, colour]) => colour)).size, "colours").toBe(palettes.length);
+        expect(new Set(painted.map(([, colour]) => colour)).size, "colours").toBe(
+          paletteNames.length,
+        );
         expect(Object.fromEntries(painted)["blue"], "the primary colour").toBe(unset);
       },
       status: "holds",

@@ -52,12 +52,16 @@ type Pairing = {
 const textMinimum = 4.5;
 const minimumContrast: [property: RegExp, minimum: Minimum][] = [
   [/^color$/, { ratio: textMinimum, criterion: "WCAG 1.4.3" }],
-  [/^(?:border\w*Color|outlineColor)$/, { ratio: 3, criterion: "WCAG 1.4.11" }],
+  [
+    /^(?:border\w*Color|border-(?:block|inline)|outlineColor)$/,
+    { ratio: 3, criterion: "WCAG 1.4.11" },
+  ],
 ];
 const pageBackground = "--osechi-color-body";
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const sourceDirectory = dirname(tokensFile);
 const variantColorsFile = join(repositoryRoot, sourceDirectory, "variant-colors.stylex.ts");
+const variantBorderFile = join(repositoryRoot, sourceDirectory, "variant-border.stylex.ts");
 const primaryColorsFile = join(repositoryRoot, sourceDirectory, "primary-colors.stylex.ts");
 const focusRingFile = join(repositoryRoot, sourceDirectory, "focus-ring.stylex.ts");
 const tabsColorsFile = join(repositoryRoot, sourceDirectory, "tabs-colors.stylex.ts");
@@ -230,10 +234,18 @@ function tokenReferencedBy(
 const fallbackVariantSlot =
   /^var\(--[\w-]+,\s*(?:var\(--[\w-]+,\s*)?var\((--osechic-variant-[\w-]+)\)\)?\)$/;
 
+const readsWithFallback = /^var\(--[\w-]+, $/;
+const colourOfABorder = / var\((--osechic-variant-[\w-]+)\)$/;
+
 function slotReferencedBy(value: ts.Expression | undefined): string | undefined {
   if (value === undefined) return undefined;
   const direct = constantReadBy(value, variantColorsFile);
   if (direct !== undefined) return direct;
+  const border = colourOfABorder.exec(constantValue(value, variantBorderFile) ?? "")?.[1];
+  if (border !== undefined) return border;
+  if (ts.isTemplateExpression(value) && readsWithFallback.test(value.head.text)) {
+    return slotReferencedBy(value.templateSpans[0]?.expression);
+  }
   return ts.isStringLiteral(value) ? fallbackVariantSlot.exec(value.text)?.[1] : undefined;
 }
 

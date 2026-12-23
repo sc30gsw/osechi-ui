@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
 import { computed, elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
-import { fieldStatuses, inputMemberEntries } from "#/spec/input-members.ts";
+import { fieldPartProps, fieldStatuses, inputMemberEntries } from "#/spec/input-members.ts";
 import { type MemberEntry, memberSuite } from "#/spec/system-props.ts";
 
 const reference = {
@@ -78,6 +78,7 @@ const paddingOf = (root: HTMLElement, side: "left" | "right") => {
 const events: string[] = [];
 
 const ownEntries: readonly MemberEntry[] = [
+  ...fieldPartProps("Input", (area) => `Input.${area}`),
   {
     id: "Input.render.defaults",
     says: "with no props the Input has the default variant and the sm size, takes the wiring of its error, and shows no section, no loader and no state",
@@ -506,14 +507,14 @@ export const inputSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Input.wrapper-label.ids",
-      says: "Input.Wrapper renders a label for the Input inside it, with the id <input id>-label, and takes its own id on its root",
+      says: "Input.Wrapper renders a label for the Input inside it, with the id <input id>-label, and gives the Input its id",
       about: "prop label",
-      fixture: wrapped({ label: "Mail" }, { id: "given" }),
+      fixture: wrapped({ label: "Mail" }),
       assert: ({ root }) => {
         const label = root.querySelector("label");
         const id = control(root)?.id ?? "";
-        expect(root.id, "the wrapper's own id").toBe("mail");
-        expect(id, "the Input's own id").toBe("given");
+        expect(root.hasAttribute("id"), "no id on the wrapper's root").toBe(false);
+        expect(id, "the wrapper's id on the input").toBe("mail");
         expect(label?.getAttribute("for"), "for").toBe(id);
         expect(label?.getAttribute("id"), "id").toBe(`${id}-label`);
       },

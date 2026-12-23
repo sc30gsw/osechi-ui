@@ -60,6 +60,10 @@ export const reviewedHeadNote = " (reviewed at ";
 export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
 export const caseLine = "- Case: ";
+export const noImagesLine = "- No images: ";
+export const imagesStart = "<!-- before-after -->";
+export const imagesEnd = "<!-- /before-after -->";
+export const linesPerImage = 20;
 const caseForm = `"${caseLine}<what a user does, step by step> → <what then happens>"`;
 const caseArrow = " → ";
 
@@ -229,18 +233,34 @@ function evidenceLines(lines: readonly string[]): number {
   return markers + Math.min(blocks, evidenceBlocksCap) * evidenceBlockLines;
 }
 
-function lengthProblems({ blocks, lines }: Markdown): string[] {
+const shownImage = /^ {0,3}!\[.*\]\(https:\/\/\S+\)\s*$/;
+
+function imagesBlockOf({ lines, sections }: Markdown): { lines: number; images: number } {
+  const trimmed = lines.map((line) => line.trim());
+  const start = trimmed.lastIndexOf(imagesStart);
+  const end = trimmed.indexOf(imagesEnd, start + 1);
+  if (start === -1 || end === -1) return { lines: 0, images: 0 };
+  const block = lines.slice(trimmed[start - 1] === "" ? start - 1 : start, end + 1);
+  const prose = new Set(sections.flatMap((section) => section.prose));
+  const images = block.filter((line) => shownImage.test(line) && prose.has(line)).length;
+  return { lines: block.length, images };
+}
+
+function lengthProblems(markdown: Markdown): string[] {
+  const { blocks, lines } = markdown;
   const uncounted = Math.min(
     blocks
       .filter(isChart)
       .reduce((sum, block) => sum + Math.min(block.lines.length + 2, chartLineCap), 0),
     chartLinesCap,
   );
-  const counted = lines.length - uncounted - evidenceLines(lines);
+  const block = imagesBlockOf(markdown);
+  const imageLines = Math.min(block.lines, block.images * linesPerImage);
+  const counted = lines.length - uncounted - evidenceLines(lines) - imageLines;
   return counted < lineLimit
     ? []
     : [
-        `The body has ${counted} lines, not counting up to ${chartLineCap} lines of each mermaid chart and ${chartLinesCap} of all of them, the evidence-video marker, or up to ${evidenceBlocksCap} blocks of ${evidenceBlockLines} lines in the shape the owner's bot writes. Keep it a one-minute briefing under ${lineLimit} lines, and keep the history of each review round in the coordinator's private notes.`,
+        `The body has ${counted} lines, not counting up to ${chartLineCap} lines of each mermaid chart and ${chartLinesCap} of all of them, the evidence-video marker, up to ${evidenceBlocksCap} blocks of ${evidenceBlockLines} lines in the shape the owner's bot writes, or up to ${linesPerImage} lines for each image between ${imagesStart} and ${imagesEnd}. Keep it a one-minute briefing under ${lineLimit} lines, and keep the history of each review round in the coordinator's private notes.`,
       ];
 }
 
@@ -592,6 +612,21 @@ function videoMarkerProblems(markdown: Markdown): string[] {
     : [];
 }
 
+const partSource = /^packages\/[^/]+\/src\//;
+
+function imageProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
+  const parts = (changes?.files ?? []).filter((file) => partSource.test(file));
+  if (parts.length === 0 || imagesBlockOf(markdown).images > 0) return [];
+  const reasons = (verificationOf(markdown)?.prose ?? []).filter((line) =>
+    line.startsWith(noImagesLine),
+  );
+  if (reasons.some((line) => hasProse(line.slice(noImagesLine.length)))) return [];
+  const others = parts.length > 1 ? ` and ${parts.length - 1} more under packages/*/src` : "";
+  return [
+    `The pull request changes ${parts[0]}${others}, but the body has no image line between the markers and no line that gives a reason. Put the images, before and after the change and between settings, each on a line of its own and not in a table, as "![<what it shows>](<https URL>)", between the lines "${imagesStart}" and "${imagesEnd}" at the end of the body. When no image can show a difference, write "${noImagesLine}<reason>" in ## Verification.`,
+  ];
+}
+
 function trailerProblems(changes: PullRequestChanges | undefined): string[] {
   return (changes?.commits ?? [])
     .filter(
@@ -680,6 +715,7 @@ export function problemsOf(
     ...videoProblems(markdown, changes),
     ...videoMarkerProblems(markdown),
     ...caseProblems(markdown, changes),
+    ...imageProblems(markdown, changes),
     ...trailerProblems(changes),
     ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),

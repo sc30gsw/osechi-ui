@@ -14,6 +14,7 @@ import {
   runsPerComponent,
   snippetDirectory,
 } from "#/tests/support/round-trip.ts";
+import { valuesOf } from "#/tests/support/values.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { compileErrorsOf } from "../../../scripts/syntax.ts";
 
@@ -104,6 +105,29 @@ test(
     }
     expect(generatedFiles.length).toBeGreaterThan(0);
     expect(errorsOf(generatedFiles, (code) => !refusedByPropType.has(code))).toEqual([]);
+  },
+  typeCheckTimeout,
+);
+
+test(
+  "a value generated for a prop that takes an element's props is one its type takes",
+  async (context) => {
+    const files: string[] = [];
+    for (const name of configuredComponents) {
+      const input = inputOf(name);
+      const parts = input.props.filter(({ entries }) => entries !== undefined);
+      if (parts.length === 0) continue;
+      await assertProperty(
+        context,
+        fc.property(valuesOf(parts), (values) => {
+          const element = elementOf(input, { ...input.initial, ...values });
+          files.push(writeSnippet(name, codeOf(snippetTokens(input, element))));
+        }),
+        { numRuns: runsPerComponent },
+      );
+    }
+    expect(files.length).toBeGreaterThan(0);
+    expect(errorsOf(files, () => true)).toEqual([]);
   },
   typeCheckTimeout,
 );

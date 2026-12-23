@@ -2,7 +2,7 @@ import { flush } from "solid-js";
 import { For, render, type JSX } from "@solidjs/web";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { createField, createForm, type InputProps, isEmail, isNotEmpty } from "#/src/index.ts";
+import { createField, createForm, isEmail, isNotEmpty } from "#/src/index.ts";
 import { mount, mountForm } from "#/tests/support/harness.ts";
 
 const hosts: (() => void)[] = [];
@@ -75,7 +75,7 @@ function ProfileControls(props: { form: ReturnType<typeof profileForm> }) {
       <input
         type="checkbox"
         aria-label="agreed"
-        {...(props.form.getInputProps("agreed", { type: "checkbox" }) as Omit<InputProps, "value">)}
+        {...props.form.getInputProps("agreed", { type: "checkbox" })}
       />
       <For each={["red", "blue"]}>
         {(color) => (

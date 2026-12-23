@@ -1,4 +1,4 @@
-import { Dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { Show } from "solid-js";
 
 type ModalScrollAreaProps = {
@@ -8,13 +8,10 @@ type ModalScrollAreaProps = {
 };
 
 export function ModalScrollArea(props: ModalScrollAreaProps): JSX.Element {
+  const Area = dynamic(() => props.component);
   return (
-    <Show when={props.component} fallback={props.children}>
-      {(component) => (
-        <Dynamic component={component()} style={{ "max-height": props.maxHeight }}>
-          {props.children}
-        </Dynamic>
-      )}
+    <Show when={props.component !== undefined} fallback={props.children}>
+      <Area style={{ "max-height": props.maxHeight }}>{props.children}</Area>
     </Show>
   );
 }

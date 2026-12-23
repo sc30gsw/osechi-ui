@@ -293,7 +293,10 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
   const transition = () => resolvedTransition(props.transitionProps);
   const createPartMotion = (given: PartTransition) => {
     const motion = createMotion(() => resolvedTransition(props.transitionProps, given()));
-    return () => (given() === undefined ? {} : motion());
+    return () => {
+      const own = given();
+      return own === undefined ? {} : motion();
+    };
   };
   const behaviour = createBehaviour(dialog, () => ({
     open: props.opened,
@@ -344,6 +347,9 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     motion: createMotion(transition),
     createContentMotion: createPartMotion,
     createOverlayMotion: (given) =>
-      createPartMotion(() => given() ?? (stacked() === undefined ? undefined : atOnce)),
+      createPartMotion(() => {
+        const stack = stacked();
+        return given() ?? (stack === undefined ? undefined : atOnce);
+      }),
   };
 }

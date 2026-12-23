@@ -671,10 +671,10 @@ test("a closing Modal stays until the longer exit of its overlay has run", async
   });
   await expect.poll(() => content(page.host)?.matches(":popover-open")).toBe(true);
   const overlay = () => page.host.querySelector<HTMLElement>("[data-slot=dialog-backdrop]");
-  await drawnUntil(
-    () => overlay() !== null && getComputedStyle(overlay() as HTMLElement).opacity === "1",
-    "the overlay is not drawn",
-  );
+  await drawnUntil(() => {
+    const drawn = overlay();
+    return drawn !== null && getComputedStyle(drawn).opacity === "1";
+  }, "the overlay is not drawn");
   page.setOpened(false);
   flush();
   await expect.poll(() => overlay()?.hasAttribute("data-ending-style")).toBe(true);

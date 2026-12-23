@@ -97,13 +97,10 @@ test("Accordion chevron takes text, a function, null and false", () => {
   expectTypeOf<JSX.Element>().not.toExtend<NonNullable<AccordionProps["chevron"]>>();
 });
 
-test("the root of a part whose behaviour writes its style takes no style string", () => {
+test("a part whose behaviour measures it takes a style string, as every root does", () => {
   type StyleOf<Props extends { style?: unknown }> = NonNullable<Props["style"]>;
-  expectTypeOf<string>().toExtend<StyleOf<ButtonProps>>();
-  expectTypeOf<string>().not.toExtend<StyleOf<CollapseProps>>();
-  expectTypeOf<string>().not.toExtend<StyleOf<AccordionPanelProps>>();
-  expectTypeOf<string>().not.toExtend<StyleOf<TabsIndicatorProps>>();
-  expectTypeOf<readonly [string]>().not.toExtend<StyleOf<CollapseProps>>();
-  expectTypeOf<{ color: string }>().toExtend<StyleOf<CollapseProps>>();
-  expectTypeOf<() => { color: string }>().toExtend<StyleOf<CollapseProps>>();
+  expectTypeOf<StyleOf<CollapseProps>>().toEqualTypeOf<StyleOf<ButtonProps>>();
+  expectTypeOf<StyleOf<AccordionPanelProps>>().toEqualTypeOf<StyleOf<ButtonProps>>();
+  expectTypeOf<StyleOf<TabsIndicatorProps>>().toEqualTypeOf<StyleOf<ButtonProps>>();
+  expectTypeOf<string>().toExtend<StyleOf<CollapseProps>>();
 });

@@ -60,4 +60,18 @@ onEveryTemporal(() => {
       }),
     ).toBe("multiple: 2021-09-13,2021-10-08");
   });
+
+  test("gives a formatter the fields its input type declares and no other", () => {
+    const input = {
+      type: "default",
+      date: "2021-09-13",
+      locale: "en",
+      format: "YYYY",
+      labelSeparator: "–",
+    } as const;
+
+    expect(
+      getFormattedDate({ ...input, formatter: (given) => Object.keys(given).sort().join() }),
+    ).toBe(Object.keys(input).sort().join());
+  });
 });

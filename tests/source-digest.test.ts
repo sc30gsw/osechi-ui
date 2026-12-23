@@ -28,6 +28,7 @@ import {
 } from "#/scripts/source-digest.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { libraryPackages } from "#/tests/support/workspace.ts";
 import storybookConfig from "#/apps/storybook/.storybook/main.ts";
 
 const pluginName = builtFromItsSources().name;
@@ -81,11 +82,12 @@ function namesOf(plugins: unknown): unknown[] {
     );
 }
 
-test("each library the apps consume holds the digest its build wrote of every input it reads", () => {
-  for (const packageRoot of consumedLibraries) {
+test.each(libraryPackages.map(({ path, directory }) => [dirname(path), directory]))(
+  "%s holds the digest its build wrote of every input it reads",
+  (_, packageRoot) => {
     expect(() => assertBuiltFromItsSources(packageRoot)).not.toThrow();
-  }
-});
+  },
+);
 
 test("the digest changes with a compiled source's content and path, an added source, a file the build script imports, the manifest and an installed dependency's version, and with no file the build does not compile", async () => {
   await inTemporaryTree(library, (root) => {

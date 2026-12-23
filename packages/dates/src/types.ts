@@ -10,7 +10,7 @@ export type PlainDateValue = {
   toString: (options?: { calendarName?: "never" }) => string;
 };
 
-/** A date an app hands over. A `Date` is read by its local fields. What an app gets back is always a string. */
+/** A date an app hands over. A `Date` is read by its local fields. */
 export type DateValue = DateStringValue | Date | PlainDateValue | null;
 
 /** The start and the end of a range, each `null` until it is picked. */

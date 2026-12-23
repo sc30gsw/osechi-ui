@@ -48,6 +48,16 @@ onEveryTemporal(() => {
     expect(toDateString(new Date(Number.NaN))).toBe("Invalid Date");
   });
 
+  test("reads a string up to the first and the last day a Date can hold, and calls one past them no date", () => {
+    expect(toDateString("-271821-04-20")).toBe("-271821-04-20");
+    expect(toDateString("+275760-09-13")).toBe("+275760-09-13");
+
+    for (const outside of ["-271821-04-19", "+275760-09-14", "-999999-01-01", "+999999-01-01"]) {
+      expect(toDateString(outside)).toBe("Invalid Date");
+      expect(toDateTimeString(outside)).toBe("Invalid Date");
+    }
+  });
+
   test("agrees with Date for every day and time of 400 years", async (context) => {
     await assertProperty(
       context,

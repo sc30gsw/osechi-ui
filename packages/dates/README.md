@@ -29,6 +29,8 @@ getFormattedDate({
 
 The package calls the global `Temporal` and bundles no polyfill. In a browser or a server without it, load `temporal-polyfill` 0.3.0 or later, or `@js-temporal/polyfill` 0.5.0 or later, as the global before any date is read. Without either, the first call throws an error that names both.
 
+The types of the package are its TypeScript sources, which name `Temporal` too. Set `lib` in your `tsconfig.json` to `["ESNext", "DOM"]`, or add `"ESNext.Temporal"` to the list you have. With an older `lib`, `tsc` reports `Cannot find namespace 'Temporal'`, and `skipLibCheck` does not hide it.
+
 ## Values
 
 A value goes in as a string, a `Date`, a `Temporal.PlainDate` or a `Temporal.PlainDateTime`, and comes out as a string with no time zone. A plain date of the platform and one of a polyfill are both accepted, whichever the page has as its global.
@@ -36,6 +38,8 @@ A value goes in as a string, a `Date`, a `Temporal.PlainDate` or a `Temporal.Pla
 A `Date`, a number, and a string with an offset such as `2021-09-13T00:00:00Z` name a moment, so the day they give depends on the time zone of the machine that reads them. A server and a browser in two zones can then render two days. A string without an offset gives the same day everywhere.
 
 A string that is not `YYYY-MM-DD`, with or without a time, goes to `new Date(text)`, whose answer for most other forms depends on the engine.
+
+In a string that has that form, a part past its end moves into the next one, so `2021-02-31` is read as `2021-03-03`. A date outside the range of `Date` is written as `Invalid Date`.
 
 ## Format tokens
 

@@ -28,15 +28,16 @@ function fromText(text: string): Temporal.PlainDateTime | null {
   if (matched === null) return fromLocalFields(new Date(text));
   const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] =
     matched;
-  return new (platformTemporal().PlainDateTime)(Number(year), 1, 1)
-    .add({ months: Number(month) - 1 })
-    .add({ days: Number(day) - 1 })
-    .add({
-      hours: Number(hours),
-      minutes: Number(minutes),
-      seconds: Number(seconds),
-      milliseconds: Number(rest.slice(0, 3).padEnd(3, "0")),
-    });
+  const asUtc = new Date(0);
+  asUtc.setUTCFullYear(Number(year), Number(month) - 1, Number(day));
+  asUtc.setUTCHours(
+    Number(hours),
+    Number(minutes),
+    Number(seconds),
+    Number(rest.slice(0, 3).padEnd(3, "0")),
+  );
+  if (Number.isNaN(asUtc.getTime())) return null;
+  return platformTemporal().PlainDateTime.from(asUtc.toISOString().slice(0, -1));
 }
 
 export function readDateTime(value: PresentDate): Temporal.PlainDateTime | null {

@@ -1,6 +1,7 @@
 import { createComponent, render } from "@solidjs/web";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { portalHost } from "#/tests/portal-host.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -20,8 +21,7 @@ afterEach(() => {
 });
 
 function mounted(view: () => unknown) {
-  const host = document.createElement("div");
-  document.body.append(host);
+  const host = portalHost();
   const dispose = render(view as never, host);
   return {
     [Symbol.dispose]() {

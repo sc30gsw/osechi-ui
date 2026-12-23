@@ -64,7 +64,8 @@ test.for(looks)(
   "an Input ($given) whose value the browser finds invalid has the error border, and its own border again once the value is valid",
   async ({ props, valid }) => {
     const host = document.createElement("div");
-    document.body.append(host);
+    const next = document.createElement("input");
+    document.body.append(host, next);
     const dispose = render(
       () => createComponent(library.Input, { "aria-label": "Email", type: "email", ...props }),
       host,
@@ -76,16 +77,22 @@ test.for(looks)(
       return [borderTopColor, borderTopWidth];
     };
 
+    const leave = async () => {
+      await userEvent.tab();
+      expect(document.activeElement, "the focus after Tab").toBe(next);
+    };
+
     expect(border()).toEqual(valid());
     await userEvent.fill(field, "not an address");
-    await userEvent.tab();
+    await leave();
     expect(field.matches(":user-invalid")).toBe(true);
     expect(border()).toEqual(error());
     await userEvent.fill(field, "someone@example.com");
-    await userEvent.tab();
+    await leave();
     expect(border()).toEqual(valid());
 
     dispose();
     host.remove();
+    next.remove();
   },
 );

@@ -10,7 +10,7 @@
     "note": "The scripts-on Modal cases port. Defect check: the dialog forced open with hydration close removed, both suites fail"
   },
   {
-    "tests": ["a modal stays closed with scripts turned off"],
+    "tests": ["a page whose Modal is open on load holds no dialog with scripts turned off"],
     "status": "stays",
     "note": "`web()` has no `javaScriptEnabled`"
   }

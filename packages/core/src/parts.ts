@@ -102,6 +102,8 @@ type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
   ? { readonly variables: { readonly [Variable in keyof Rows & string]: VariableSource<Props> } }
   : { readonly variables?: never };
 
+type NameOf<Of> = Of extends { readonly component: infer Component } ? Component : Of;
+
 type OwnKey<Props> = Exclude<keyof Props, HandledKey | "ref" | `data-${string}` | `on${string}`>;
 
 type OwnGiven<Options> = Options extends { readonly own?: infer Given } ? Given : never;
@@ -124,7 +126,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly hiddenByStyle?: () => boolean;
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
-  readonly motion?: MovingPanel;
+  readonly motion?: Extract<MovingPanel, NameOf<Of>>;
   readonly attributesOf?: {
     readonly [Name in Exclude<keyof Styles, "root">]?: () => PartAttributes | undefined;
   };

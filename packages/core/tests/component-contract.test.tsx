@@ -5,6 +5,7 @@ import * as fc from "fast-check";
 import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
+import type { collapseVariables } from "#/src/Collapse.variables.ts";
 import type { MovingPanel } from "#/src/panel-motion.ts";
 import type * as Library from "#/src/index.ts";
 import type { ElementProps, OwnOnly, PartsOptions, PolymorphicProps } from "#/src/parts.ts";
@@ -813,6 +814,14 @@ test("createParts takes in own an attribute of the root, and refuses a class, a 
   >().toEqualTypeOf<false>();
   expectTypeOf<Own<{ nonsense: "given" }>>().toEqualTypeOf<false>();
   expectTypeOf<Own<{ type: "text"; nonsense: "given" }>>().toEqualTypeOf<false>();
+});
+
+test("createParts takes as motion only the name of the component that calls it, given plainly or by its variables, and none from a component with no panel", () => {
+  type Motion<Of> = PartsOptions<Of, ElementProps<"div", TestStyles>>["motion"];
+
+  expectTypeOf<Motion<"AccordionPanel">>().toEqualTypeOf<"AccordionPanel" | undefined>();
+  expectTypeOf<Motion<typeof collapseVariables>>().toEqualTypeOf<"Collapse" | undefined>();
+  expectTypeOf<Motion<"Button">>().toEqualTypeOf<undefined>();
 });
 
 test.each([

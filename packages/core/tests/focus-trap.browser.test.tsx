@@ -1,6 +1,7 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
 const { FocusTrap } = (await import("#/dist/index.js")) as typeof Library;
@@ -37,7 +38,7 @@ test("a focus trap moves to the element that replaces its child, and gives that 
     setReplaced(true);
     flush();
     await expect.poll(focusedId).toBe("in-second");
-    host.querySelector<HTMLElement>("#outside")?.focus();
+    await userEvent.keyboard("{Tab}");
     expect(focusedId()).toBe("in-second");
     expect(innerRef.mock.calls.map(([element]) => element.id)).toEqual(["first", "second"]);
   } finally {

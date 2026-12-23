@@ -18,6 +18,7 @@ import {
   type SystemEntry,
   themeKeyOf,
 } from "#/spec/shared.ts";
+import type { MovingPanel } from "#/src/panel-motion.ts";
 
 const { salmon, olive } = testColours;
 
@@ -59,6 +60,30 @@ function schemeEntry(plain: Fixture, scheme: "light" | "dark"): SystemEntry {
       expect(hidden(root), `${own}={false}`).toBe(false);
       update({ [own]: undefined, [other]: true });
       expect(hidden(root), other).toBe(false);
+    },
+  };
+}
+
+export function unstyledLook(unstyled: Fixture, panel?: MovingPanel): SystemEntry {
+  const kept = panel === undefined ? "" : ", the classes of its panel's motion";
+  return {
+    says: `unstyled takes every class of the library's look off every part, leaving their stable classes${kept} and the classes that set a variable, and unstyled={false} brings the look back`,
+    fixture: unstyled,
+    assert: ({ parts, all, motionClasses, update }) => {
+      const motion = panel === undefined ? [] : motionClasses(panel);
+      const classes = () =>
+        parts(panel)
+          .flatMap((part) => all({ of: panel, part }))
+          .flatMap((element) => [...element.classList]);
+      const looked = () =>
+        classes().filter(
+          (name) => !name.startsWith("osechi") && !name.startsWith("sx-") && !motion.includes(name),
+        );
+      expect(parts(panel), "the parts").toContain("root");
+      expect(looked(), "classes of the look").toEqual([]);
+      expect(classes(), "classes of the motion").toEqual(expect.arrayContaining([...motion]));
+      update({ unstyled: false });
+      expect(looked(), "classes of the look").not.toEqual([]);
     },
   };
 }
@@ -186,21 +211,7 @@ function systemEntries(
         expect(computed(root, "outline-color"), "theme styles").toBe(salmon);
       },
     },
-    "unstyled.look": {
-      says: "unstyled takes every class of the library's look off every part, leaving their stable classes and the classes that set a variable, and unstyled={false} brings the look back",
-      fixture: fixture({ unstyled: true }),
-      assert: ({ parts, all, update }) => {
-        const looked = () =>
-          parts()
-            .flatMap((part) => all({ part }))
-            .flatMap((element) => [...element.classList])
-            .filter((name) => !name.startsWith("osechi") && !name.startsWith("sx-"));
-        expect(parts(), "the parts").toContain("root");
-        expect(looked(), "classes of the look").toEqual([]);
-        update({ unstyled: false });
-        expect(looked(), "classes of the look").not.toEqual([]);
-      },
-    },
+    "unstyled.look": unstyledLook(fixture({ unstyled: true })),
   };
 }
 

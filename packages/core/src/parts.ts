@@ -22,6 +22,7 @@ import {
   nothingRefused,
 } from "#/src/part-attributes.ts";
 import { ownershipOf } from "#/src/part-ownership.ts";
+import { type MovingPanel, panelMotionClass } from "#/src/panel-motion.ts";
 import {
   type CompiledPart,
   consumerClasses,
@@ -104,6 +105,8 @@ type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
   ? { readonly variables: { readonly [Variable in keyof Rows & string]: VariableSource<Props> } }
   : { readonly variables?: never };
 
+type NameOf<Of> = Of extends { readonly component: infer Component } ? Component : Of;
+
 type OwnKey<Props> = Exclude<keyof Props, HandledKey | "ref" | `data-${string}` | `on${string}`>;
 
 type OwnGiven<Options> = Options extends { readonly own?: infer Given } ? Given : never;
@@ -126,6 +129,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly hiddenByStyle?: () => boolean;
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
+  readonly motion?: Extract<MovingPanel, NameOf<Of>>;
   readonly attributesOf?: {
     readonly [Name in Exclude<keyof Styles, "root">]?: () => PartAttributes | undefined;
   };
@@ -370,6 +374,7 @@ export function createParts(
     {
       get class() {
         return [
+          options?.motion === undefined ? undefined : panelMotionClass(options.motion),
           partClass(styling, rootPart),
           resolvers.flatMap(({ resolved }) => resolved().classes),
           props.class,

@@ -103,6 +103,7 @@ export function AccordionSection() {
         data-testid={accordionTestIds.bare}
         unstyled
         chevron={null}
+        transitionDuration={accordionValues.duration}
         defaultValue="gift"
       >
         <For each={bareItems}>

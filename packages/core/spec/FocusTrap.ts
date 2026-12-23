@@ -1,12 +1,12 @@
 import { expect, vi } from "vite-plus/test";
-import { button, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { button, fixture, givesBackItsEntry, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Node, Reference, Rendered } from "#/spec/format.ts";
 
 const reference = {
   props: ["children", "active", "innerRef"],
   parts: [],
   variables: [],
-  exports: ["FocusTrap.InitialFocus"],
+  exports: ["FocusTrap", "FocusTrap.InitialFocus"],
   factory: false,
 } as const satisfies Reference;
 
@@ -27,6 +27,17 @@ const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 const focused = () => document.activeElement?.textContent;
 
+function pressTab(shiftKey = false): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", {
+    key: "Tab",
+    shiftKey,
+    bubbles: true,
+    cancelable: true,
+  });
+  document.activeElement?.dispatchEvent(event);
+  return event;
+}
+
 function buttonAfter({ container }: Rendered): HTMLButtonElement {
   const outside = document.createElement("button");
   outside.textContent = "Outside";
@@ -34,9 +45,45 @@ function buttonAfter({ container }: Rendered): HTMLButtonElement {
   return outside;
 }
 
+async function staysOffUntilActive(rendered: Rendered): Promise<void> {
+  const outside = buttonAfter(rendered);
+  outside.focus();
+  await nextTask();
+  expect(document.activeElement, "the focused element with active unset").toBe(outside);
+  rendered.update({ active: true });
+  await nextTask();
+  expect(focused(), "the focused button with active given").toBe("First");
+}
+
 export const focusTrapSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
+    {
+      id: "FocusTrap.statics.extend-with-props",
+      says: "FocusTrap.extend gives back the entry it is given, and FocusTrap.withProps gives a FocusTrap whose unset props are the ones it fixes, the caller's winning",
+      about: "export FocusTrap",
+      fixture: { ...trapped(), withProps: { active: false } },
+      assert: async (rendered) => {
+        givesBackItsEntry(rendered.exports, "FocusTrap");
+        await staysOffUntilActive(rendered);
+      },
+      status: "holds",
+      decision: "Q505",
+    },
+    {
+      id: "FocusTrap.theme.defaults",
+      says: "a theme's defaultProps of FocusTrap fill the props a FocusTrap is given none of, and its own win",
+      about: "export FocusTrap",
+      fixture: {
+        ...trapped(),
+        provider: {
+          props: { theme: { components: { FocusTrap: { defaultProps: { active: false } } } } },
+        },
+      },
+      assert: staysOffUntilActive,
+      status: "holds",
+      decision: "Q505",
+    },
     {
       id: "FocusTrap.child.no-own-element",
       says: "a FocusTrap renders its child element as it is, with no element of its own",
@@ -94,17 +141,42 @@ export const focusTrapSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      id: "FocusTrap.active.brings-back",
-      says: "an active FocusTrap brings back focus that a script or a click puts on an element outside it",
+      id: "FocusTrap.active.lets-leave",
+      says: "an active FocusTrap leaves focus on an element outside it that a script or a click puts it on, with Tab the browser's there",
       about: "prop active",
       fixture: trapped({ active: true }),
       assert: async (rendered) => {
         const outside = buttonAfter(rendered);
         await nextTask();
         outside.focus();
-        expect(focused(), "the focused button").toBe("First");
+        await nextTask();
+        expect(document.activeElement, "the focused element").toBe(outside);
+        expect(pressTab().defaultPrevented, "whether Tab outside is prevented").toBe(false);
       },
       status: "holds",
+      decision: "Q497",
+    },
+    {
+      id: "FocusTrap.active.holds-tab",
+      says: "an active FocusTrap with focus inside keeps Tab and Shift+Tab among the stops of its element and wraps at both ends",
+      about: "prop active",
+      fixture: trapped({ active: true }),
+      assert: async (rendered) => {
+        buttonAfter(rendered);
+        await nextTask();
+        const seen = [false, false, true, true].map((shiftKey) => {
+          pressTab(shiftKey);
+          return focused();
+        });
+        expect(seen, "the focused button after each key").toEqual([
+          "Second",
+          "First",
+          "Second",
+          "First",
+        ]);
+      },
+      status: "holds",
+      decision: "Q497",
     },
     {
       id: "FocusTrap.active.off",

@@ -39,8 +39,8 @@ type ActiveElementConfig = { deep: boolean; watchRemovals: boolean };
  * a widget that stops their propagation does not hide them. Its loading value is `null`, and so
  * is its value where the document leaves `activeElement` out.
  *
- * Both options are live, and a change to a different value reads the element again, at once and in
- * the next task, since the change may come between that `blur` and its next task. With
+ * Both options are live, and a change to a different value reads the element again. A read
+ * that a `blur` left for the next task still comes. With
  * `triggerOnRemoval`, a node removed while focus moves from one element to the next, as by a
  * `blur` handler, reads the body between the two. Where the browser has no `MutationObserver`,
  * removals are not watched.
@@ -50,6 +50,7 @@ type ActiveElementConfig = { deep: boolean; watchRemovals: boolean };
  * ```
  */
 export function createActiveElement(options?: ActiveElementOptions): BrowserValue<Element | null> {
+  const nextTask: { read: ReturnType<typeof setTimeout> | undefined } = { read: undefined };
   return createBrowserValue<Element | null, ActiveElementConfig>(
     (deliver, keep, looking) => {
       const page = document;
@@ -57,7 +58,6 @@ export function createActiveElement(options?: ActiveElementOptions): BrowserValu
         roots: [],
         stop: () => undefined,
       };
-      const nextTask: { read: ReturnType<typeof setTimeout> | undefined } = { read: undefined };
       const read = () => {
         const path =
           lookUp(page, "activeElement") === undefined
@@ -102,6 +102,8 @@ export function createActiveElement(options?: ActiveElementOptions): BrowserValu
       keep(watchRemovals(page));
       keep(watchEvents(window, ["blur"], follow));
       keep(watchEvents(window, ["blur", "focus"], followInTheNextTask));
+      if (nextTask.read === undefined) return;
+      nextTask.read = undefined;
       followInTheNextTask();
     },
     {

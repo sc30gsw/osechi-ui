@@ -20,6 +20,7 @@ import {
   witnessed,
 } from "#/tests/support/dom.ts";
 import { replaced, withoutGlobal } from "#/tests/support/replace.ts";
+import { withNoFocusout } from "#/spec/focus-page.ts";
 
 function shadowHost(): { host: HTMLDivElement; inner: HTMLButtonElement } {
   const host = box("host");
@@ -307,6 +308,22 @@ test("an option that changes between the window's blur and the next task does no
   Reflect.deleteProperty(document, "activeElement");
   await expect.poll(active, engineWait).toBe(frame);
   await userEvent.click(box("a place in the page that takes no focus"));
+});
+
+test("an option that changes with no read left for the next task adds none, so a removal it leaves out stays unseen", async () => {
+  const focused = button("focused");
+  const [triggerOnRemoval, setTriggerOnRemoval] = createSignal(true);
+  const active = mount(() => createActiveElement({ triggerOnRemoval }));
+  focused.focus();
+  await expect.poll(active, engineWait).toBe(focused);
+  await nextTask();
+
+  setTriggerOnRemoval(false);
+  flush();
+  withNoFocusout(() => focused.remove());
+  await nextTask();
+  flush();
+  expect(active()).toBe(focused);
 });
 
 test("focus that moves from a frame to an element of the page is one change", async () => {

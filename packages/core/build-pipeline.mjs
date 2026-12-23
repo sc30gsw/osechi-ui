@@ -91,13 +91,13 @@ function tokenDefaults() {
   return defaults;
 }
 
-const TOKEN_DEFAULTS_BINDING = "builtTokenDefaults";
+const TOKEN_DEFAULTS_WRITTEN_BY_THE_BUILD = "tokenDefaultsWrittenByTheBuild";
 
 function withTokenDefaults({ types }) {
   return {
     visitor: {
       ReferencedIdentifier(path) {
-        if (path.node.name !== TOKEN_DEFAULTS_BINDING) return;
+        if (path.node.name !== TOKEN_DEFAULTS_WRITTEN_BY_THE_BUILD) return;
         path.replaceWith(types.valueToNode(tokenDefaults()));
       },
     },

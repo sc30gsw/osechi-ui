@@ -8,8 +8,14 @@ export {
   type DisclosureOptions,
 } from "#/src/create-disclosure.ts";
 export { createDocumentVisibility } from "#/src/create-document-visibility.ts";
+export { createDrag, type DragOptions, type DragReturn } from "#/src/create-drag.ts";
 export { createElementSize, type ElementSize } from "#/src/create-element-size.ts";
 export { createEventListener } from "#/src/create-event-listener.ts";
+export {
+  createFloatingWindow,
+  type FloatingWindowOptions,
+  type FloatingWindowReturn,
+} from "#/src/create-floating-window.ts";
 export { createFocusReturn, type FocusReturnOptions } from "#/src/create-focus-return.ts";
 export { createFocusTrap } from "#/src/create-focus-trap.ts";
 export {
@@ -29,6 +35,11 @@ export { createInViewport, type InViewportReturn } from "#/src/create-in-viewpor
 export { createInputState, type InputChange } from "#/src/create-input-state.ts";
 export { createIntersection, type IntersectionReturn } from "#/src/create-intersection.ts";
 export { createListState, type ListMove, type ListStateHandlers } from "#/src/create-list-state.ts";
+export {
+  createLongPress,
+  type LongPressHandler,
+  type LongPressOptions,
+} from "#/src/create-long-press.ts";
 export { createMap } from "#/src/create-map.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
 export { createMutationObserverTarget } from "#/src/create-mutation-observer-target.ts";
@@ -70,6 +81,9 @@ export type {
   CollapseReturn,
   CollapseState,
   CollapseStyle,
+  DragState,
+  FloatingWindowEdges,
+  FloatingWindowPosition,
   HotkeyItem,
   HotkeyItemOptions,
   ListenerOptions,

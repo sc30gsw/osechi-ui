@@ -102,6 +102,19 @@ async function scrolledIntoView(page: Page, name: string): Promise<Revealed> {
   return { expected: "true", restore: () => scrolledTo(page, 0) };
 }
 
+async function pressed(page: Page, name: string): Promise<Revealed> {
+  await region(page, name).hover();
+  await page.mouse.down();
+  return {
+    expected: "true",
+    restore: async () => {
+      await page.mouse.up();
+      await page.mouse.move(0, 0);
+      await scrolledTo(page, 0);
+    },
+  };
+}
+
 const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> } = {
   createActiveElement: async (page) => {
     await page.evaluate(() => document.querySelector("h1")?.focus());
@@ -121,10 +134,16 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
         }),
     };
   },
+  createDrag: async (page) => {
+    const shown = await pressed(page, "createDrag");
+    await page.mouse.move(0, 0);
+    return shown;
+  },
   createElementSize: async (page) => ({
     expected: "[200,50]",
     restore: await sized(page, "createElementSize"),
   }),
+  createFloatingWindow: (page) => pressed(page, "createFloatingWindow"),
   createFocusWithin: async (page) => {
     await region(page, "createFocusWithin").focus();
     return {

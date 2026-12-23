@@ -161,3 +161,51 @@ export type CollapseReturn = {
    */
   getCollapseProps: (input?: CollapsePropsInput) => CollapseProps;
 };
+
+/** What a drag is doing, as its handler gets it. Each pair is `[x, y]`, in pixels. */
+export type DragState = {
+  /** Where the pointer is in the viewport. */
+  readonly xy: readonly [x: number, y: number];
+  /** Where the pointer went down. */
+  readonly initial: readonly [x: number, y: number];
+  /** How far the pointer is from where it went down, along the allowed axis. */
+  readonly movement: readonly [x: number, y: number];
+  /** How far the pointer moved since the event before, along the allowed axis. */
+  readonly delta: readonly [x: number, y: number];
+  /** `movement` without its sign. */
+  readonly distance: readonly [x: number, y: number];
+  /** The sign of `delta`: `-1`, `0` or `1`. */
+  readonly direction: readonly [x: number, y: number];
+  /** The speed of the last move, in pixels per millisecond, without a sign. */
+  readonly velocity: readonly [x: number, y: number];
+  /** How long the pointer has been down, in milliseconds. */
+  readonly elapsedTime: number;
+  /** Whether this is the first call of the gesture. */
+  readonly first: boolean;
+  /** Whether this is the last call of the gesture. */
+  readonly last: boolean;
+  /** Whether the drag goes on after this call. */
+  readonly active: boolean;
+  /** Whether the gesture was a tap. Only `filterTaps` makes it `true`. */
+  readonly tap: boolean;
+  /** Whether the browser ended the gesture, as when it scrolls the page instead. */
+  readonly canceled: boolean;
+  /** Ends the current gesture, and the handler is not called for it again. */
+  readonly cancel: () => void;
+  /** The pointer event behind this call. */
+  readonly event: PointerEvent;
+};
+
+/** Where a floating window is: how far its left and top edges are from the viewport's, in pixels. */
+export type FloatingWindowPosition = { readonly x: number; readonly y: number };
+
+/**
+ * How far a floating window is from edges of the viewport, in pixels. `left` wins over `right`, and
+ * `top` over `bottom`.
+ */
+export type FloatingWindowEdges = {
+  readonly top?: number;
+  readonly left?: number;
+  readonly right?: number;
+  readonly bottom?: number;
+};

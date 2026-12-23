@@ -19,8 +19,13 @@ import {
   type ModalPartTransitionProps,
   type ModalTransitionProps,
 } from "#/src/modal-motion.ts";
+import { addOpenModal, escapeOpenModals } from "#/src/modal-escape.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
-import { callsOnClose, mountsContent as mountsContentOf } from "#/src/modal-states.ts";
+import {
+  callsOnClose,
+  type ModalCloseReason,
+  mountsContent as mountsContentOf,
+} from "#/src/modal-states.ts";
 import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import type { OpenedProps } from "#/src/part-props.ts";
 import type { PortalProps } from "#/src/portal.tsx";
@@ -37,7 +42,7 @@ export type ModalPart = (typeof modalParts)[number];
 export type ModalRootOwnProps = OpenedProps & {
   /** Names the Modal in a `Modal.Stack`. Of the stack's open Modals only the one opened last draws its overlay. */
   stackId?: string;
-  /** On unless `false`: Escape asks to close the Modal. With `trapFocus` false, only while focus is inside it. An Escape pressed on an element with `data-osechi-stop-propagation="true"` never does. */
+  /** On unless `false`: Escape asks to close the Modal. One Escape asks every open Modal outside a `Modal.Stack` and the top Modal of each stack. It asks a Modal with `trapFocus` false only while focus is inside it. An Escape pressed on an element with `data-osechi-stop-propagation="true"` never does. */
   closeOnEscape?: boolean;
   /** On unless `false`: a press outside the Modal asks to close it. */
   closeOnClickOutside?: boolean;
@@ -159,6 +164,8 @@ export type ModalBase = {
   readonly mountsContent: () => boolean;
   readonly hiddenByStyle: () => boolean;
   readonly returnFocus: () => boolean;
+  readonly setContent: (element: HTMLElement) => void;
+  readonly initialFocus: () => HTMLElement | "auto";
   readonly scrollArea: () => ValidComponent | undefined;
   readonly scrollAreaMaxHeight: () => string;
   readonly overlayMod: () => BoxMod;
@@ -193,10 +200,11 @@ function keepsEscapeToItself(event: Event | undefined): boolean {
   );
 }
 
-const markedForFocus = "[data-autofocus]";
+const dialogContent = "[data-slot=dialog-content]";
 
-export function initialFocusIn(content: HTMLElement | undefined): string {
-  return content?.querySelector(markedForFocus) ? markedForFocus : "auto";
+function initialFocusIn(content: HTMLElement | undefined): HTMLElement | "auto" {
+  const marked = content?.querySelectorAll<HTMLElement>("[data-autofocus]") ?? [];
+  return [...marked].find((element) => element.closest(dialogContent) === content) ?? "auto";
 }
 
 function createNamer(firstId: () => string): Namer {
@@ -262,6 +270,26 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       return () => stack?.remove(id);
     },
   );
+  const covered = () => {
+    const id = stacked();
+    return id !== undefined && stack?.isCovered(id) === true;
+  };
+  let content: HTMLElement | undefined;
+  const closeAsked = (reason: ModalCloseReason) => {
+    const closeOnEscape = untrack(() => props.closeOnEscape);
+    if (callsOnClose(reason, closeOnEscape)) untrack(() => props.onClose)?.();
+  };
+  const holdsFocus = () => content?.contains(content.ownerDocument.activeElement) === true;
+  createEffect(
+    () => props.opened,
+    (opened) => {
+      if (!opened) return;
+      return addOpenModal({
+        takesEscape: () => untrack(() => !covered() && (modal() !== false || holdsFocus())),
+        escaped: () => closeAsked("escape-key"),
+      });
+    },
+  );
   const transition = () => resolvedTransition(props.transitionProps);
   const createPartMotion = (given: PartTransition) => {
     const motion = createMotion(() => resolvedTransition(props.transitionProps, given()));
@@ -284,17 +312,12 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();
-      const closeOnEscape =
-        untrack(() => props.closeOnEscape) && !keepsEscapeToItself(details.event);
-      if (callsOnClose(details.reason, closeOnEscape)) untrack(() => props.onClose)?.();
+      if (details.reason !== "escape-key") closeAsked(details.reason);
+      else if (!keepsEscapeToItself(details.event)) escapeOpenModals();
     },
   }));
   const shown = () => behaviour.present("content");
   const mountsContent = createMemo(() => mountsContentOf(props.keepMounted, shown()));
-  const covered = () => {
-    const id = stacked();
-    return id !== undefined && stack?.isCovered(id) === true;
-  };
   const layoutMod = () => ({ centered: props.centered, fullScreen: props.fullScreen });
   const generatedId = createUniqueId();
   const idWith = (suffix: string) => () =>
@@ -306,6 +329,10 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     mountsContent,
     hiddenByStyle: () => props.keepMounted && props.keepMountedMode === "display-none" && !shown(),
     returnFocus: () => props.returnFocus,
+    setContent: (element) => {
+      content = element;
+    },
+    initialFocus: () => initialFocusIn(content),
     scrollArea: () => props.scrollAreaComponent,
     scrollAreaMaxHeight: () =>
       props.fullScreen

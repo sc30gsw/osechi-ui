@@ -122,7 +122,7 @@ function separateStacks(): ModalEntry {
     ]);
   return {
     id: "Modal.escape.separate-stacks",
-    says: "with a Modal open in each of two stacks one Escape closes both",
+    says: "one Escape closes the top Modal of each Modal.Stack",
     about: "prop closeOnEscape",
     fixture: fixture("Box", {}, [stackWith("first"), stackWith("second")]),
     assert: async ({ all }) => {
@@ -135,7 +135,7 @@ function separateStacks(): ModalEntry {
       const closed = [closes.first, closes.second].filter(({ mock }) => mock.calls.length === 1);
       expect(closed.length, "closed").toBe(2);
     },
-    status: { until: "Modal 4", fails: "closed: expected 1 to be 2" },
+    status: "holds",
     decision: "Q523",
   };
 }

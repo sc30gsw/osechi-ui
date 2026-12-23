@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { children, untrack } from "solid-js";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import { initialFocusIn, useModal } from "#/src/modal-base.ts";
+import { useModal } from "#/src/modal-base.ts";
 import type { ModalPartTransitionProps } from "#/src/modal-motion.ts";
 import { ModalScrollArea } from "#/src/modal-scroll-area.tsx";
 import { modalContentVariables } from "#/src/ModalContent.variables.ts";
@@ -121,7 +121,6 @@ const defaults = defaultsOf<ModalContentProps>(modalContentVariables)({});
 export function ModalContent(rawProps: ModalContentProps) {
   const props = withDefaults(defaults, rawProps);
   const modal = useModal("Modal.Content");
-  let content: HTMLElement | undefined;
   const { root } = modal.behaviour.bind(
     createParts(modalContentVariables, styles, props, {
       keep: ["children", "transitionProps"],
@@ -138,14 +137,10 @@ export function ModalContent(rawProps: ModalContentProps) {
       root: {
         slot: "content",
         ours: ["aria-labelledby", "aria-describedby"],
-        own: {
-          ref: (element: HTMLElement) => {
-            content = element;
-          },
-        },
+        own: { ref: modal.setContent },
         props: () => ({
           get initialFocus() {
-            return initialFocusIn(content);
+            return modal.initialFocus();
           },
           finalFocus: modal.returnFocus() ? "trigger" : "none",
           keepMounted: true,

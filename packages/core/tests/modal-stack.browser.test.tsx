@@ -1,5 +1,5 @@
-import { createComponent, render } from "@solidjs/web";
-import { createSignal, flush, merge, Show } from "solid-js";
+import { createComponent, type JSX, render } from "@solidjs/web";
+import { createSignal, flush, merge, Show, type Signal } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { page as browserPage, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -248,16 +248,121 @@ test("a Modal that unmounts while open leaves the stack, so the Modal under it i
   }
 });
 
-test("one Escape closes the topmost Modal of the page, whichever stack holds it", async () => {
-  using first = stackOnPage();
-  using second = stackOnPage();
-  await opened(first, "b");
-  await opened(second, "a");
-  await userEvent.keyboard("{Escape}");
-  await expect.poll(() => openIn(second.host)).toEqual([]);
-  expect(openIn(first.host)).toEqual(["b"]);
-  await userEvent.keyboard("{Escape}");
-  await expect.poll(() => openIn(first.host)).toEqual([]);
+type OpenModal = (label: string, given?: Partial<Library.ModalProps>) => JSX.Element;
+
+function modalsOnPage(view: (modal: OpenModal) => JSX.Element) {
+  const closes: string[] = [];
+  const states = new Map<string, Signal<boolean>>();
+  const stateOf = (label: string): Signal<boolean> => {
+    const made = states.get(label) ?? createSignal(true);
+    states.set(label, made);
+    return made;
+  };
+  const modalOf: OpenModal = (label, given = {}) => (
+    <library.Modal
+      label={label}
+      opened={stateOf(label)[0]()}
+      onClose={() => {
+        closes.push(label);
+        stateOf(label)[1](false);
+      }}
+      {...given}
+    >
+      {given.children ?? <button>{`In ${label}`}</button>}
+    </library.Modal>
+  );
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(() => view(modalOf), host);
+  const named = (label: string) => browserPage.getByRole("dialog", { name: label, exact: true });
+  return {
+    closes,
+    named,
+    shown: async (...labels: readonly string[]) => {
+      for (const label of labels) await expect.element(named(label)).toBeVisible();
+    },
+    escape: async () => {
+      closes.length = 0;
+      await userEvent.keyboard("{Escape}");
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      return closes.toSorted();
+    },
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+test("one Escape closes the top Modal of each stack and each Modal outside a stack, and leaves the Modals under those", async () => {
+  const { ModalStack } = library;
+  using page = modalsOnPage((modal) => (
+    <>
+      <ModalStack>
+        {modal("under", { stackId: "under" })}
+        {modal("top", { stackId: "top" })}
+      </ModalStack>
+      <ModalStack>{modal("other", { stackId: "other" })}</ModalStack>
+      {modal("alone")}
+      {modal("last")}
+    </>
+  ));
+  await page.shown("top", "other", "alone", "last");
+  expect(await page.escape()).toEqual(["alone", "last", "other", "top"]);
+  expect(await page.escape()).toEqual(["under"]);
+});
+
+test("one Escape leaves open the Modal with closeOnEscape false, on top or under another, and closes the rest", async () => {
+  using page = modalsOnPage((modal) => (
+    <>
+      {modal("kept under", { closeOnEscape: false })}
+      {modal("closes")}
+      {modal("kept on top", { closeOnEscape: false })}
+    </>
+  ));
+  await page.shown("kept under", "closes", "kept on top");
+  expect(await page.escape()).toEqual(["closes"]);
+});
+
+test("one Escape closes a Modal and the Modal written inside it, and calls each onClose once", async () => {
+  using page = modalsOnPage((modal) => modal("outer", { children: modal("inner") }));
+  await page.shown("outer", "inner");
+  expect(await page.escape()).toEqual(["inner", "outer"]);
+});
+
+test("one Escape leaves open a Modal with trapFocus false that does not hold focus", async () => {
+  using page = modalsOnPage((modal) => (
+    <>
+      {modal("beside", { trapFocus: false, withOverlay: false })}
+      {modal("on top")}
+    </>
+  ));
+  await page.shown("beside", "on top");
+  await expect
+    .poll(() => document.activeElement?.closest("[role=dialog]"))
+    .toBe(page.named("on top").element());
+  expect(await page.escape()).toEqual(["on top"]);
+});
+
+test("an Escape that a handler prevented, or pressed on an element that keeps it, closes none of the open Modals", async () => {
+  using page = modalsOnPage((modal) => (
+    <>
+      {modal("first")}
+      {modal("second", {
+        children: (
+          <>
+            <input aria-label="Prevents" onKeyDown={(event) => event.preventDefault()} />
+            <input aria-label="Keeps" data-osechi-stop-propagation="true" />
+          </>
+        ),
+      })}
+    </>
+  ));
+  await page.shown("first", "second");
+  for (const name of ["Prevents", "Keeps"]) {
+    (browserPage.getByRole("textbox", { name }).element() as HTMLElement).focus();
+    expect(await page.escape(), name).toEqual([]);
+  }
 });
 
 test("an Escape from a composition, or one that a handler stopped or prevented, closes nothing, and any other reaches the page's own listeners", async () => {

@@ -613,7 +613,7 @@ test.each(
   },
 );
 
-test("of two Modals in portals, one inside the other, the inner one takes focus, is not inert, and closes first on Escape", async () => {
+test("of two Modals in portals, one inside the other, the inner one takes focus, is not inert, and one Escape closes both", async () => {
   const [outer, setOuter] = createSignal(true);
   const [inner, setInner] = createSignal(true);
   const host = document.createElement("div");
@@ -651,15 +651,29 @@ test("of two Modals in portals, one inside the other, the inner one takes focus,
     expect(field.element().closest("[inert]")).toBe(null);
     expect(host.querySelector("[role=dialog]")).toBe(null);
     await userEvent.keyboard("{Escape}");
-    await expect.poll(inner).toBe(false);
-    expect(outer()).toBe(true);
-    await expect.poll(() => named("Outer").elements().length).toBe(1);
-    await userEvent.keyboard("{Escape}");
-    await expect.poll(outer).toBe(false);
+    await expect.poll(() => [outer(), inner()]).toEqual([false, false]);
+    await expect.poll(() => named("Outer").elements().length).toBe(0);
   } finally {
     dispose();
     host.remove();
   }
+});
+
+test("a Modal that opens focuses the element it marks data-autofocus itself, not one a closed Modal inside it marks", async () => {
+  const { Modal } = library;
+  const [opened, setOpened] = createSignal(false);
+  using page = mountedParts(() => (
+    <Modal opened={opened()} label="Outer" withinPortal={false}>
+      <Modal opened={false} label="Inner" keepMounted withinPortal={false}>
+        <input aria-label="Inner field" data-autofocus="" />
+      </Modal>
+      <input aria-label="Outer field" data-autofocus="" />
+    </Modal>
+  ));
+  setOpened(true);
+  flush();
+  await shown(page.host).toBe(true);
+  await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Outer field");
 });
 
 test("a closing Modal stays until the longer exit of its overlay has run", async () => {

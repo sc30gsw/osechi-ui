@@ -2,18 +2,15 @@ import { createEffect, createMemo } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import type { MaybeAccessor } from "#/src/types.ts";
 
-const mimeTypes = {
-  ico: "image/x-icon",
-  png: "image/png",
-  svg: "image/svg+xml",
-  gif: "image/gif",
-} as const;
+const mimeTypes = new Map([
+  ["ico", "image/x-icon"],
+  ["png", "image/png"],
+  ["svg", "image/svg+xml"],
+  ["gif", "image/gif"],
+]);
 
 function mimeTypeOf(url: string): string | undefined {
-  const extension = url.slice(url.lastIndexOf(".") + 1).toLowerCase();
-  return Object.hasOwn(mimeTypes, extension)
-    ? mimeTypes[extension as keyof typeof mimeTypes]
-    : undefined;
+  return mimeTypes.get(url.slice(url.lastIndexOf(".") + 1).toLowerCase());
 }
 
 function pageIcon(): HTMLLinkElement {
@@ -29,9 +26,11 @@ function pageIcon(): HTMLLinkElement {
  * and again each time `url` changes. An empty or `undefined` `url` leaves the icon as it is, and so
  * does the owner's disposal: the last icon set stays.
  *
- * It replaces every `<link>` whose `rel` holds `icon`, an `apple-touch-icon` among them, by one of
- * its own, whose `type` it takes from the extension `ico`, `png`, `svg` or `gif`. Of two calls on
- * one page, the one whose `url` changed last shows. It does nothing on the server.
+ * When it first sets an icon, and again once its own `<link>` has left the page, it replaces every
+ * `<link>` whose `rel` holds `icon`, an `apple-touch-icon` among them, by one of its own. An icon
+ * that other code adds later stays. It takes the `type` from the extension `ico`, `png`, `svg` or
+ * `gif`. Of two calls on one page, the one whose `url` changed last shows. It does nothing on the
+ * server.
  *
  * ```ts
  * createFavicon(() => (props.unread > 0 ? "/unread.svg" : "/icon.svg"));

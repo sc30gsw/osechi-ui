@@ -293,6 +293,22 @@ test("focus that moves into a frame is followed in an engine that tells the wind
   await userEvent.click(box("a place in the page that takes no focus"));
 });
 
+test("an option that changes between the window's blur and the next task does not drop the read left for that task", async () => {
+  const { frame, focusField } = frameWithField();
+  const [deep, setDeep] = createSignal(true);
+  const active = mount(() => createActiveElement({ deep }));
+  Object.defineProperty(document, "activeElement", { configurable: true, value: document.body });
+  onTestFinished(() => void Reflect.deleteProperty(document, "activeElement"));
+
+  focusField();
+  setDeep(false);
+  flush();
+  expect(active()).toBe(document.body);
+  Reflect.deleteProperty(document, "activeElement");
+  await expect.poll(active, engineWait).toBe(frame);
+  await userEvent.click(box("a place in the page that takes no focus"));
+});
+
 test("focus that moves from a frame to an element of the page is one change", async () => {
   const { frame, focusField } = frameWithField();
   const first = button("first");

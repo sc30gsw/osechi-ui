@@ -34,6 +34,7 @@ export const kernelModules = [
   "packages/primitives/src/internal-focus-decisions.ts",
   "packages/primitives/src/internal-focus-within-decisions.ts",
   "packages/primitives/src/internal-press-decisions.ts",
+  "packages/primitives/src/internal-roving-decisions.ts",
   "packages/primitives/src/internal-scroll-decisions.ts",
 ] as const;
 
@@ -41,5 +42,6 @@ export const kernelReplays = [
   "tests/support/formal-successors.ts",
   "tests/support/formal-moves-successors.ts",
   "tests/support/formal-direction-successors.ts",
+  "tests/support/formal-roving-index-successors.ts",
   "tests/support/formal-transition-successors.ts",
 ] as const;

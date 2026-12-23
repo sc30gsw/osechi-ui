@@ -34,11 +34,30 @@ export { createMediaQuery } from "#/src/create-media-query.ts";
 export { createMutationObserverTarget } from "#/src/create-mutation-observer-target.ts";
 export { createMutationObserver } from "#/src/create-mutation-observer.ts";
 export { createPageLeave } from "#/src/create-page-leave.ts";
+export {
+  createPagination,
+  type PaginationItem,
+  type PaginationOptions,
+  type PaginationReturn,
+} from "#/src/create-pagination.ts";
 export { createPrevious } from "#/src/create-previous.ts";
 export { createQueue, type QueueOptions, type QueueReturn } from "#/src/create-queue.ts";
 export { createReducedMotion } from "#/src/create-reduced-motion.ts";
 export { createResizeObserver, type ResizeObserverReturn } from "#/src/create-resize-observer.ts";
+export {
+  createRovingIndex,
+  type RovingIndexOptions,
+  type RovingIndexReturn,
+  type RovingItemInput,
+  type RovingItemProps,
+} from "#/src/create-roving-index.ts";
 export { createScrollDirection, type ScrollDirection } from "#/src/create-scroll-direction.ts";
+export {
+  createSelection,
+  type SelectionHandlers,
+  type SelectionOptions,
+  type SelectionReturn,
+} from "#/src/create-selection.ts";
 export { createSetState, type SetStatePatch } from "#/src/create-set-state.ts";
 export { createSet } from "#/src/create-set.ts";
 export {

@@ -69,6 +69,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Direction](./direction.md)
 - [Input](./input.md)
 - [Layout](./layout.md)
+- [List hooks](./list-hooks.md)
 - [Modal built from parts](./modal-parts.md)
 - [Modal stack](./modal-stack.md)
 - [Modal](./modal.md)

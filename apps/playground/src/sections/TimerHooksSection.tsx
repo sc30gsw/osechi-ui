@@ -35,7 +35,7 @@ export function TimerHooksSection() {
         </button>
         <button
           type="button"
-          disabled={undoing() === undefined}
+          disabled={!undoing()}
           onClick={() => {
             removal.clear();
             setUndoing(undefined);

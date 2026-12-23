@@ -5,7 +5,7 @@ const where = "the splitter panes view";
 const names = ["first", "second", "third"] as const;
 
 export const title =
-  "Three panes of a splitter, the first and the third collapsible, sharing space between neighbours";
+  "Three panes of a splitter with too little room for all, the first and the third collapsible, taking from the nearest";
 
 type Vars = { sizes: object };
 

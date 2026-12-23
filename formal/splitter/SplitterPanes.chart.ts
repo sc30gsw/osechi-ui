@@ -1,1 +1,1 @@
-export const setup = { list: 1, sharing: "neighbours" };
+export const setup = { list: 3, sharing: "nearest" };

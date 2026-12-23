@@ -11,7 +11,8 @@ Pane(size, min, max, collapsible, threshold) ==
 
 Lists == <<
   <<Pane(2, 1, 6, TRUE, 1), Pane(2, 1, 6, FALSE, 1), Pane(2, 1, 6, TRUE, 1)>>,
-  <<Pane(2, 1, 4, TRUE, 2), Pane(3, 1, 6, TRUE, 2), Pane(1, 0, 3, FALSE, 0)>>
+  <<Pane(2, 1, 4, TRUE, 2), Pane(3, 1, 6, TRUE, 2), Pane(1, 0, 3, FALSE, 0)>>,
+  <<Pane(0, 2, 6, TRUE, 2), Pane(4, 3, 6, FALSE, 3), Pane(2, 2, 6, TRUE, 2)>>
 >>
 
 VARIABLES list, sharing, sizes, before, told
@@ -21,7 +22,7 @@ panes == Lists[list]
 defaults(l) == [i \in Panes |-> Lists[l][i].size]
 
 Init ==
-  /\ list \in 1..2
+  /\ list \in 1..3
   /\ sharing \in {"neighbours", "nearest"}
   /\ sizes = defaults(list)
   /\ before = defaults(list)

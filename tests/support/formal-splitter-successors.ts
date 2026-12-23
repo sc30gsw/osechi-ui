@@ -35,6 +35,11 @@ const modelledPanes: readonly (readonly SplitterPanel[])[] = [
     { defaultSize: 3, min: 1, max: 6, collapsible: true, collapseThreshold: 2 },
     { defaultSize: 1, min: 0, max: 3 },
   ],
+  [
+    { defaultSize: 0, min: 2, max: 6, collapsible: true },
+    { defaultSize: 4, min: 3, max: 6 },
+    { defaultSize: 2, min: 2, max: 6, collapsible: true },
+  ],
 ];
 
 type PaneKernel = {

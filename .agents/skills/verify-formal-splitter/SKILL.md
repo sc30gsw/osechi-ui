@@ -19,7 +19,7 @@ However handles move and panes collapse and expand, the panes of `createSplitter
 | `packages/primitives/src/internal-splitter-sizes.ts` | The units and the limits the kernel reads, in percentages. |
 | `packages/primitives/src/internal-splitter.ts`: `createSplitterPanes` | The listeners, the frames and the callbacks, which the browser replay drives. |
 | `formal/splitter` | The two models with their `.cfg`, their chart setups and their views. |
-| `tests/formal-splitter-differential.test.ts`, `tests/support/formal-splitter-successors.ts` | The kernel replays, and the number of states pinned, 3847 and 84. |
+| `tests/formal-splitter-differential.test.ts`, `tests/support/formal-splitter-successors.ts` | The kernel replays, and the number of states pinned, 4063 and 84. |
 | `packages/primitives/tests/create-splitter.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the drag's graph. |
 
 ## Run it
@@ -40,7 +40,7 @@ node scripts/run-skill-checks.ts verify-formal-splitter
 ## Assumptions
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
-- The panes model holds two lists of three panes in whole sizes, whose sum is 6, and moves of 1, 2 and 6.
+- The panes model holds three lists of three panes in whole sizes, whose sum is 6, one of them too small for all of its mins, and moves of 1, 2 and 6.
 - A handle that is turned off, a handle that leaves the page and a disposed owner are one step of the drag model. The browser replay takes it by turning the handle off.
 
 ## What this does not check

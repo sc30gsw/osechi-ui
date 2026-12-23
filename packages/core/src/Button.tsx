@@ -30,7 +30,7 @@ import { statuses } from "#/src/statuses.stylex.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-import { OwnTransition, TransitionSpan } from "#/src/transition.tsx";
+import { TransitionWithoutThemeDefaults, TransitionSpan } from "#/src/transition.tsx";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const styles = stylex.create({
@@ -307,7 +307,7 @@ export function Button(rawProps: ButtonProps) {
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
     <Root {...root} {...buttonAttributes(props, buttonType(props), focusAttrs())}>
-      <OwnTransition
+      <TransitionWithoutThemeDefaults
         mounted={Boolean(props.loading)}
         transition="slide-down"
         duration={150}
@@ -329,7 +329,7 @@ export function Button(rawProps: ButtonProps) {
             </span>
           </Show>
         )}
-      </OwnTransition>
+      </TransitionWithoutThemeDefaults>
       <span {...part("inner")}>
         <Show when={hasLeftSection()}>
           <span {...part("section")} data-position="left">

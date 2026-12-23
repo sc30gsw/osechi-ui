@@ -75,9 +75,10 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
     panel?.toggleAttribute("data-moving", next.moving);
   };
   const follow = () => {
+    if (removed) return;
     const value = untrack(item.value);
     const next = itemMotionAfter(motion, value, accordion.behaviour.api.isOpen(value));
-    if (removed || next === motion) return;
+    if (next === motion) return;
     move(next);
     if (next.moving) untrack(() => props.onTransitionStart)?.();
   };

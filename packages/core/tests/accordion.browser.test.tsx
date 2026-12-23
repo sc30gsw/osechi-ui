@@ -7,6 +7,7 @@ import {
   flush,
   Loading,
   onSettled,
+  Show,
 } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -324,6 +325,50 @@ test("a panel closed again before it has opened, all during one fetch, reports t
   expect(accordion.panel().hasAttribute("data-moving")).toBe(false);
   expect(accordion.panel().checkVisibility()).toBe(false);
 });
+
+for (const duration of [0, 100]) {
+  test(`an item whose own press takes it away throws nothing and reports no end, over ${duration}ms`, async () => {
+    const [item, setItem] = createSignal<{ id: string } | null>({ id: "shipping" });
+    const calls: string[] = [];
+    const errors: string[] = [];
+    const caught = (event: ErrorEvent) => {
+      errors.push(event.message);
+      event.preventDefault();
+    };
+    window.addEventListener("error", caught);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => (
+        <Accordion transitionDuration={duration} onChange={() => setItem(null)}>
+          <Show when={item()}>
+            {(shown) => (
+              <Accordion.Item value={shown().id}>
+                <Accordion.Control>Shipping</Accordion.Control>
+                <Accordion.Panel onTransitionEnd={() => calls.push("end")}>
+                  Shipping panel
+                </Accordion.Panel>
+              </Accordion.Item>
+            )}
+          </Show>
+        </Accordion>
+      ),
+      host,
+    );
+    try {
+      host.querySelector<HTMLButtonElement>("button")?.click();
+      flush();
+      await settles();
+      expect(host.querySelector("button"), "the item is gone").toBeNull();
+      expect(errors).toEqual([]);
+      expect(calls).toEqual([]);
+    } finally {
+      window.removeEventListener("error", caught);
+      dispose();
+      host.remove();
+    }
+  });
+}
 
 test("a panel taken away while its transition runs reports no end", async () => {
   const calls: string[] = [];

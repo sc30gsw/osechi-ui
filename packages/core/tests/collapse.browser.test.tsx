@@ -101,6 +101,26 @@ test("collapsing animates the height to zero over transitionDuration, then hides
   expect(collapse.content(), "kept in the document").not.toBeNull();
 });
 
+for (const orientation of ["vertical", "horizontal"] as const) {
+  test(`an unstyled ${orientation} Collapse keeps its motion both ways, cut while it moves, and is hidden once collapsed`, async () => {
+    using collapse = mounted({ unstyled: true, orientation });
+    collapse.host.style.display = "flex";
+    const side = orientation === "vertical" ? "height" : "width";
+    expect(collapse.root().checkVisibility(), "collapsed").toBe(false);
+    for (const expanded of [true, false]) {
+      collapse.calls.length = 0;
+      collapse.expand(expanded);
+      await halfway();
+      expect(collapse.size(side), "partway").toBeGreaterThan(0);
+      expect(collapse.size(side), "partway").toBeLessThan(contentSize);
+      expect(Number(getComputedStyle(collapse.root()).opacity), "fading").toBeLessThan(1);
+      expect(getComputedStyle(collapse.root()).overflow, "cut").toBe("clip");
+      await expect.poll(() => collapse.calls).toEqual(["start", "end"]);
+      expect(collapse.root().checkVisibility(), "at rest").toBe(expanded);
+    }
+  });
+}
+
 test('orientation="horizontal" in a row animates the width instead of the height', async () => {
   using collapse = mounted({ orientation: "horizontal" });
   collapse.host.style.display = "flex";

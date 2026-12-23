@@ -1,6 +1,13 @@
 import { expect, vi } from "vite-plus/test";
 import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
-import type { FunctionEntry, FunctionSpec, Props, PropsOf, Reference } from "#/spec/format.ts";
+import type {
+  Fixture,
+  FunctionEntry,
+  FunctionSpec,
+  Props,
+  PropsOf,
+  Reference,
+} from "#/spec/format.ts";
 import { expectStyleProps, sharedSuite } from "#/spec/shared.ts";
 
 const reference = {
@@ -37,6 +44,20 @@ const given = (props: Props) => unbuilt("Collapse", { expanded: true, ...props }
 
 const collapse = (props: Partial<PropsOf<"Collapse">> = {}) =>
   fixture("Collapse", { expanded: true, ...props }, content);
+
+const unstyledCollapses: readonly (readonly [string, string, (props: Props) => Fixture])[] = [
+  ["on Collapse", "prop", (props) => given({ unstyled: true, ...props })],
+  [
+    "in the theme",
+    "theme",
+    (props) => ({
+      ...given(props),
+      provider: {
+        unbuilt: { theme: { components: { Collapse: { defaultProps: { unstyled: true } } } } },
+      },
+    }),
+  ],
+];
 
 const calls: string[] = [];
 
@@ -392,6 +413,42 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
         expect(root.getAttribute("data-camel-case"), "camelCase").toBe("v");
         expect(root.hasAttribute("data-off"), "false").toBe(false);
       },
+      status: "holds",
+    },
+    ...unstyledCollapses.map(([where, id, build]): CollapseEntry => ({
+      id: `Collapse.unstyled.motion-${id}`,
+      says: `unstyled given ${where} keeps the motion over transitionDuration and its clip`,
+      about: "prop transitionDuration",
+      decision: "Q518",
+      fixture: build({ transitionDuration: 400 }),
+      assert: ({ root, update }) => {
+        expect(computed(root, "transition-duration"), "the duration").toBe("0.4s");
+        expect(computed(root, "transition-property"), "the properties").toBe("height, opacity");
+        update({ animateOpacity: false });
+        expect(computed(root, "transition-property"), "no fade").toBe("height");
+        update({ expanded: false });
+        expect(computed(root, "overflow-y"), "collapsing").toBe("clip");
+      },
+      status: "holds",
+    })),
+    ...unstyledCollapses.map(([where, id, build]): CollapseEntry => ({
+      id: `Collapse.unstyled.hidden-${id}`,
+      says: `unstyled given ${where} leaves collapsed content hidden`,
+      about: "prop expanded",
+      decision: "Q518",
+      fixture: build({ expanded: false }),
+      assert: ({ root }) => expect(root.checkVisibility(), "shown").toBe(false),
+      status: "holds",
+    })),
+    {
+      id: "Collapse.unstyled.reduced-motion",
+      says: "an unstyled Collapse changes at once under prefers-reduced-motion: reduce",
+      about: "prop transitionDuration",
+      decision: "Q518",
+      fixture: collapse({ unstyled: true, transitionDuration: 400 }),
+      media: { reducedMotion: true },
+      assert: ({ root }) =>
+        expect(computed(root, "transition-duration"), "the duration").toBe("0s"),
       status: "holds",
     },
     {

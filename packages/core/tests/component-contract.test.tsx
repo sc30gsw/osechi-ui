@@ -5,6 +5,8 @@ import * as fc from "fast-check";
 import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
+import type { collapseVariables } from "#/src/Collapse.variables.ts";
+import type { MovingPanel } from "#/src/panel-motion.ts";
 import type * as Library from "#/src/index.ts";
 import type { ElementProps, OwnOnly, PartsOptions, PolymorphicProps } from "#/src/parts.ts";
 import {
@@ -47,6 +49,7 @@ import {
   library,
   renderBuilt,
   renderBuiltWithin,
+  builtPanelMotionClass,
   builtResolveVariables,
   builtRootPart,
   builtStableClass,
@@ -102,6 +105,9 @@ const contractSkill = ".agents/skills/verify-component-contract/SKILL.md";
 const styleOverride = new RegExp(`^--${LIBRARY_CLASS_PREFIX}-`);
 const registeredCustomProperties = new Set(
   [...builtStylesheet.matchAll(/@property\s+(--[\w-]+)/g)].map(([, property]) => property),
+);
+const everyMotionClass = new Set(
+  builtComponents.flatMap((name) => motionClassesOf(name, builtRootPart)),
 );
 const compiled: Record<string, Record<string, string[]>> = Object.fromEntries(
   builtComponents.map((name) => [name, compiledClassesOf(name)]),
@@ -167,10 +173,21 @@ function keptStyleOf(name: string): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
+function keepsMotionUnstyled(name: string): name is MovingPanel {
+  return fixtures[name as keyof typeof fixtures]?.keepsMotionUnstyled === true;
+}
+
+function motionClassesOf(name: string, part: string): string[] {
+  return part === builtRootPart && keepsMotionUnstyled(name)
+    ? builtPanelMotionClass(name).split(" ")
+    : [];
+}
+
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
   return [
     ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
+    ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),
     builtStableClass(name, part),
   ];
@@ -504,7 +521,7 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
 }
 
 test.for(builtComponents)(
-  "%s with unstyled drops every class of its compiled styles from every part, a member it carries, but a Grid's column, keeping its own, and keeps every stable part class and every consumer class",
+  "%s with unstyled drops every class of its compiled styles from every part, a member it carries, but a Grid's column, keeping its own, and keeps every stable part class, every consumer class and, on the root of a component whose fixture says so, exactly the classes of its panel's motion",
   async (name, context) => {
     const parts = partsOf(name);
     const everyCompiledClass = Object.values(compiled[name]).flat();
@@ -529,6 +546,10 @@ test.for(builtComponents)(
           elements.flatMap((element) => partsOn(name, element)),
           "every stable part class, on the same elements in the same order",
         ).toEqual(marked);
+        expect(
+          classesOf(rootOf(name, html)).filter((found) => everyMotionClass.has(found)),
+          "the classes of a panel's motion",
+        ).toEqual(motionClassesOf(name, builtRootPart));
         expectClassesOnTheirParts(name, html, tokens);
       }),
       { numRuns: generatedRuns },
@@ -864,6 +885,14 @@ test("createParts takes in own an attribute of the root, and refuses a class, a 
   >().toEqualTypeOf<false>();
   expectTypeOf<Own<{ nonsense: "given" }>>().toEqualTypeOf<false>();
   expectTypeOf<Own<{ type: "text"; nonsense: "given" }>>().toEqualTypeOf<false>();
+});
+
+test("createParts takes as motion only the name of the component that calls it, given plainly or by its variables, and none from a component with no panel", () => {
+  type Motion<Of> = PartsOptions<Of, ElementProps<"div", TestStyles>>["motion"];
+
+  expectTypeOf<Motion<"AccordionPanel">>().toEqualTypeOf<"AccordionPanel" | undefined>();
+  expectTypeOf<Motion<typeof collapseVariables>>().toEqualTypeOf<"Collapse" | undefined>();
+  expectTypeOf<Motion<"Button">>().toEqualTypeOf<undefined>();
 });
 
 test.each([

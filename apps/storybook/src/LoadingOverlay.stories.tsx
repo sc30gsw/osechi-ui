@@ -1,6 +1,7 @@
-import { LoadingOverlay, type LoadingOverlayProps, TextInput } from "@osechi/core";
+import { Button, LoadingOverlay, type LoadingOverlayProps, TextInput } from "@osechi/core";
+import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
-import { expect } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
@@ -31,9 +32,49 @@ export const Default: Story = {
 };
 
 export const Hidden: Story = {
-  args: { visible: false },
+  args: { visible: false, transitionProps: { keepMounted: true } },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByTestId("loading-overlay")).toBeNull();
+    await expect(canvas.getByTestId("loading-overlay")).not.toBeVisible();
+  },
+};
+
+export const ZIndex: Story = {
+  args: { zIndex: 10 },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByTestId("loading-overlay")).zIndex).toBe("10");
+  },
+};
+
+export const LeavesAndEntersCallingItsHandlers: Story = {
+  args: {
+    transitionProps: { duration: 50 },
+    onEnter: fn(),
+    onEntered: fn(),
+    onExit: fn(),
+    onExited: fn(),
+  },
+  render: (args) => {
+    const [visible, setVisible] = createSignal(args.visible);
+    return (
+      <>
+        <Button onClick={() => setVisible((shown) => !shown)}>Toggle</Button>
+        <div style={{ position: "relative", padding: "1rem", "max-width": "24rem" }}>
+          <TextInput label="Your name" />
+          <LoadingOverlay {...args} visible={visible()} data-testid="loading-overlay" />
+        </div>
+      </>
+    );
+  },
+  play: async ({ args, canvas }) => {
+    const toggle = canvas.getByRole("button", { name: "Toggle" });
+    await userEvent.click(toggle);
+    await waitFor(() => expect(args.onExited).toHaveBeenCalledOnce());
+    await expect(args.onExit).toHaveBeenCalledOnce();
+    await waitFor(() => expect(canvas.queryByTestId("loading-overlay")).toBeNull());
+    await userEvent.click(toggle);
+    await waitFor(() => expect(args.onEntered).toHaveBeenCalledOnce());
+    await expect(args.onEnter).toHaveBeenCalledOnce();
+    await expect(canvas.getByTestId("loading-overlay")).toBeVisible();
   },
 };
 

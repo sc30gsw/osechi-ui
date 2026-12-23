@@ -24,7 +24,7 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
       });
 
     await caption(browser, "LoadingOverlay", "Loading: before (off). The form takes presses.");
-    expect(await overlay.count()).toBe(0);
+    expect(await overlay.isVisible()).toBe(false);
     expect(await coversTheField()).toBe(false);
 
     await toggle("Loading");
@@ -77,7 +77,7 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
       "Fade slowly: before (off). The overlay leaves at once.",
     );
     await toggle("Loading");
-    expect(await overlay.count()).toBe(0);
+    expect(await overlay.isVisible()).toBe(false);
     await toggle("Fade slowly");
     await toggle("Loading");
     await caption(
@@ -86,8 +86,8 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
       "Fade slowly: after (on). The overlay fades in and out.",
     );
     await toggle("Loading");
-    expect(await overlay.count()).toBe(1);
-    await overlay.waitFor({ state: "detached" });
+    expect(await overlay.isVisible()).toBe(true);
+    await overlay.waitFor({ state: "hidden" });
     expect(await coversTheField()).toBe(false);
   });
 });

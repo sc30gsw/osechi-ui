@@ -153,11 +153,11 @@ describe("the move and mouse hooks on a freshly hydrated page", () => {
     await expect.poll(() => onPage.textContent()).toBe(`${inside.x}, ${inside.y}`);
     await expect.poll(() => inArea.textContent()).toMatch(/^(99|100|101), (39|40|41)$/);
     await caption(browser, name, "After a move over the area: both places are shown.");
-    const last = await inArea.textContent();
     await moveTo(page, away);
     await expect.poll(() => onPage.textContent()).toBe(`${away.x}, ${away.y}`);
-    expect(await inArea.textContent()).not.toBe("0, 0");
-    await caption(browser, name, `After leaving: the area keeps its last place, near ${last}.`);
+    const last = await inArea.textContent();
+    expect(last).not.toBe("0, 0");
+    await caption(browser, name, `After leaving: the area keeps the last place in it, ${last}.`);
     await reset.check();
     await moveTo(page, inside);
     await expect.poll(() => inArea.textContent()).not.toBe("0, 0");

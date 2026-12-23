@@ -21,7 +21,8 @@ type BehaviourGap = {
     | "a TLA+ model, not yet written"
     | "verify-formal-accordion"
     | "verify-formal-button-states"
-    | "verify-formal-tabs";
+    | "verify-formal-tabs"
+    | "verify-formal-transition";
 };
 
 export type Gaps = {

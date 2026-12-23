@@ -18,6 +18,8 @@ import {
   buttonStatesSuccessors,
   controlledTabsSuccessors,
   focusReturnSuccessors,
+  headroomGoingLive,
+  headroomSuccessors,
   inputStatesSuccessors,
   modalStackSuccessors,
   modalSuccessors,
@@ -49,6 +51,7 @@ const nestedScheme = formalModels.nestedScheme;
 const trapStack = formalModels.trapStack;
 const bringBack = formalModels.bringBack;
 const focusReturn = formalModels.focusReturn;
+const headroom = formalModels.headroom;
 
 type Model = FormalModel;
 
@@ -378,6 +381,26 @@ test(
     expect(disagreementsOf(await graphOf(focusReturn), focusReturn, focusReturnSuccessors)).toEqual(
       [],
     );
+  },
+);
+
+test(
+  "TLC passes Headroom and reaches 486 states: a header fixed at 0 or 1 that hides over 0, 2 or 3 steps, five scroll positions, a resize that settles or none, the last direction, the progress and the callbacks the last step ran",
+  { tags: ["rule:restated-model-tied"] },
+  async () => {
+    expect((await graphOf(headroom)).states.size).toBe(486);
+  },
+);
+
+test(
+  "the headroom model takes, from each state it reaches, the position, direction, progress and callbacks that the kernel in packages/primitives/src/internal-scroll-decisions.ts gives for a scroll up, down or sideways, a resize and its settle",
+  { tags: ["rule:restated-model-tied"] },
+  async () => {
+    const graph = await graphOf(headroom);
+    for (const { initial, vars } of graph.states.values()) {
+      if (initial) expect(headroomGoingLive(vars)).toEqual(vars);
+    }
+    expect(disagreementsOf(graph, headroom, headroomSuccessors)).toEqual([]);
   },
 );
 

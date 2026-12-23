@@ -82,6 +82,27 @@ test("each request decides on the value staged by the requests before it in the 
   ]);
 });
 
+test("each value is told apart as Object.is does, so NaN with a new verdict shows once and 0 replaces -0", () => {
+  const verdict = { passes: true };
+  const { setValue, values, lastValidValues } = mount(() => {
+    const [state, setValue] = createValidatedState<number>(1, () => verdict.passes);
+    return { setValue, values: watch(state.value), lastValidValues: watch(state.lastValidValue) };
+  });
+
+  setValue(Number.NaN);
+  flush();
+  verdict.passes = false;
+  setValue(Number.NaN);
+  flush();
+  verdict.passes = true;
+  for (const next of [-0, 0]) {
+    setValue(next);
+    flush();
+  }
+  expect(values).toEqual([1, Number.NaN, -0, 0]);
+  expect(lastValidValues).toEqual([1, Number.NaN, -0, 0]);
+});
+
 type Verdict = [value: string, lastValidValue: string | undefined, valid: boolean];
 type Model = Tick<Verdict> & { shown: Verdict[] };
 type Real = { state: ValidatedState<string>; setValue: (value: string) => void; seen: Verdict[] };

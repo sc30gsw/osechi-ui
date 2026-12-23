@@ -65,3 +65,52 @@ test.each(labelledInputComponents)(
     host.remove();
   },
 );
+
+test.each(["Input", ...labelledInputComponents])(
+  "%s gives its root to rootRef and to the ref in wrapperProps once each, however often the root's attributes change",
+  (name) => {
+    const Field: (props: Library.TextInputProps) => JSX.Element = Reflect.get(library, name);
+    const [error, setError] = createSignal(false);
+    const [title, setTitle] = createSignal("before");
+    const given: [string, Element][] = [];
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => (
+        <Field
+          error={error()}
+          rootRef={(element) => given.push(["rootRef", element])}
+          wrapperProps={{
+            title: title(),
+            ref: (element) => given.push(["wrapperProps", element]),
+          }}
+        />
+      ),
+      host,
+    );
+    flush();
+    const root = host.firstElementChild as HTMLElement;
+    const marked = () => [root.title, root.hasAttribute("data-error")];
+    expect(marked(), "the root at first").toEqual(["before", false]);
+
+    setError(true);
+    flush();
+    expect(marked(), "with the error").toEqual(["before", true]);
+    setError(false);
+    flush();
+    setTitle("after");
+    flush();
+    expect(marked(), "with the new title").toEqual(["after", false]);
+
+    expect(given.map(([to]) => to).toSorted(), "one call each").toEqual([
+      "rootRef",
+      "wrapperProps",
+    ]);
+    expect(
+      given.every(([, element]) => element === root),
+      "both take the root",
+    ).toBe(true);
+    dispose();
+    host.remove();
+  },
+);

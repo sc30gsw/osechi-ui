@@ -1,3 +1,4 @@
+import { applyRef } from "@solidjs/web";
 import { merge } from "solid-js";
 import type { InputDivProps, InputFieldProps } from "#/src/input-field-props.ts";
 import { joinedLook, type Look } from "#/src/joined-look.ts";
@@ -9,8 +10,10 @@ export function wrappedRoot(
   given: () => InputDivProps | undefined,
 ) {
   return merge(given, joinedLook(own, given, useTheme()), {
-    get ref(): InputDivProps["ref"] {
-      return [(element) => props.rootRef?.(element), given()?.ref];
+    ref: (element: HTMLDivElement) => {
+      props.rootRef?.(element);
+      const ref = given()?.ref;
+      if (ref) applyRef(ref as (element: HTMLDivElement) => void, element);
     },
   });
 }

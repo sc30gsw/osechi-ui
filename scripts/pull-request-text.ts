@@ -237,7 +237,7 @@ const shownImage = /^ {0,3}!\[.*\]\(https:\/\/\S+\)\s*$/;
 
 function imagesBlockOf({ lines, sections }: Markdown): { lines: number; images: number } {
   const trimmed = lines.map((line) => line.trim());
-  const start = trimmed.indexOf(imagesStart);
+  const start = trimmed.lastIndexOf(imagesStart);
   const end = trimmed.indexOf(imagesEnd, start + 1);
   if (start === -1 || end === -1) return { lines: 0, images: 0 };
   const block = lines.slice(trimmed[start - 1] === "" ? start - 1 : start, end + 1);
@@ -623,7 +623,7 @@ function imageProblems(markdown: Markdown, changes: PullRequestChanges | undefin
   if (reasons.some((line) => hasProse(line.slice(noImagesLine.length)))) return [];
   const others = parts.length > 1 ? ` and ${parts.length - 1} more under packages/*/src` : "";
   return [
-    `The pull request changes ${parts[0]}${others}, but the body shows no image and gives no reason. Put the images, before and after the change and between settings, each on a line of its own as "![<what it shows>](<https URL>)", between the lines "${imagesStart}" and "${imagesEnd}" at the end of the body. When no image can show a difference, write "${noImagesLine}<reason>" in ## Verification.`,
+    `The pull request changes ${parts[0]}${others}, but the body has no image line between the markers and no line that gives a reason. Put the images, before and after the change and between settings, each on a line of its own and not in a table, as "![<what it shows>](<https URL>)", between the lines "${imagesStart}" and "${imagesEnd}" at the end of the body. When no image can show a difference, write "${noImagesLine}<reason>" in ## Verification.`,
   ];
 }
 

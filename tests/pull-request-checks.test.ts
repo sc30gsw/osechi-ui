@@ -1133,7 +1133,7 @@ describe("the images of a pull request that changes a part", () => {
   const imagesOf = (...lines: string[]) => [imagesStart, "", ...lines, "", imagesEnd].join("\n");
   const problems = (body: string, files: readonly string[] = [part]) =>
     problemsOf({ title, body }, changesOf(files));
-  const asked = [expect.stringContaining("shows no image and gives no reason")];
+  const asked = [expect.stringContaining("has no image line between the markers")];
 
   test.for([
     [part, true],
@@ -1158,6 +1158,9 @@ describe("the images of a pull request that changes a part", () => {
       const bare = bodyWith(minimal);
 
       expect(problems(bodyWith(minimal, imagesOf(image)))).toEqual([]);
+      expect(
+        problems(bodyWith(minimal, `\`\`\`md\n${imagesOf("Text.")}\n\`\`\`\n\n${imagesOf(image)}`)),
+      ).toEqual([]);
       expect(problems(inVerification(bare, `${noImagesLine}only names inside change`))).toEqual([]);
       for (const wayToPass of [imagesStart, imagesEnd, noImagesLine]) {
         expect(problems(bare).join("\n")).toContain(wayToPass);
@@ -1170,6 +1173,7 @@ describe("the images of a pull request that changes a part", () => {
     ["an image outside the markers", bodyWith(minimal, image)],
     ["a start marker with no end", bodyWith(minimal, `${imagesStart}\n\n${image}`)],
     ["a link where the image was", bodyWith(minimal, imagesOf(image.slice(1)))],
+    ["an image in a table", bodyWith(minimal, imagesOf("| Before |", "| --- |", `| ${image} |`))],
     ["an image in fenced code", bodyWith(minimal, `\`\`\`md\n${imagesOf(image)}\n\`\`\``)],
     ["an image in a comment", bodyWith(minimal, imagesOf("<!--", image, "-->"))],
     ["an empty reason", inVerification(bodyWith(minimal), noImagesLine)],

@@ -2,15 +2,18 @@ import { createEffect, createMemo } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import type { MaybeAccessor } from "#/src/types.ts";
 
-const mimeTypes = new Map([
-  ["ico", "image/x-icon"],
-  ["png", "image/png"],
-  ["svg", "image/svg+xml"],
-  ["gif", "image/gif"],
-]);
+const mimeTypes = {
+  ico: "image/x-icon",
+  png: "image/png",
+  svg: "image/svg+xml",
+  gif: "image/gif",
+} as const;
 
 function mimeTypeOf(url: string): string | undefined {
-  return mimeTypes.get(url.slice(url.lastIndexOf(".") + 1).toLowerCase());
+  const extension = url.slice(url.lastIndexOf(".") + 1).toLowerCase();
+  return Object.hasOwn(mimeTypes, extension)
+    ? mimeTypes[extension as keyof typeof mimeTypes]
+    : undefined;
 }
 
 function pageIcon(): HTMLLinkElement {

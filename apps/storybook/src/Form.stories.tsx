@@ -224,6 +224,8 @@ export const SchemaValidation: Story = {
       ["Checked elsewhere", "later"],
     ] as const) {
       const parcel = inForm(context, name);
+      await parcel.reads("Answers", "not asked");
+      await parcel.press("Ask the schema");
       await parcel.reads("Answers", answers);
       await parcel.press("Send");
       await parcel.says("Sender", "Say who sends it");
@@ -332,7 +334,6 @@ export const ControlledAndUncontrolled: Story = {
   play: async (context) => {
     for (const mode of ["controlled", "uncontrolled"]) {
       const { type, press, click, holds, reads } = inForm(context, `${mode} form`);
-      await reads("Mode given", mode);
       await type("Visitor", "Aya");
       await reads("Live visitor", "Aya");
       await press("Read the visitor");

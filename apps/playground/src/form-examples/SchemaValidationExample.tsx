@@ -25,6 +25,7 @@ const askedSchema: StandardSchema = {
 
 function ParcelForm(props: { name: string; schema: StandardSchema; sync: boolean }) {
   const [outcome, setOutcome] = createSignal("nothing sent");
+  const [answers, setAnswers] = createSignal("not asked");
   const form = createForm({
     initialValues: { sender: "", to: { postcode: "" } },
     validate: (values: Parcel) => schemaResolver(props.schema, { sync: props.sync })(values),
@@ -42,8 +43,14 @@ function ParcelForm(props: { name: string; schema: StandardSchema; sync: boolean
           <Button type="submit" loading={form.submitting}>
             Send
           </Button>
+          <Button
+            variant="default"
+            onClick={() => setAnswers(form.isValid() instanceof Promise ? "later" : "at once")}
+          >
+            Ask the schema
+          </Button>
         </Group>
-        <Readout label="Answers" value={form.isValid() instanceof Promise ? "later" : "at once"} />
+        <Readout label="Answers" value={answers()} />
         <Readout label="Parcel" value={outcome()} />
       </Stack>
     </form>

@@ -259,6 +259,8 @@ describe("the Form section in a freshly hydrated page", () => {
       ["Checked elsewhere", "later"],
     ] as const) {
       const parcel = form(name);
+      await parcel.reads("Answers", "not asked");
+      await parcel.press("Ask the schema");
       await parcel.reads("Answers", answers);
       await caption(
         browser,
@@ -405,7 +407,6 @@ describe("the Form section in a freshly hydrated page", () => {
     for (const mode of ["controlled", "uncontrolled"]) {
       const name = `${mode} form`;
       const { field, press, type, reads, holds } = form(name);
-      await reads("Mode given", mode);
       expect(await field("Member card").count()).toBe(0);
       await caption(browser, "@osechi/form", `The ${name}: before. It has no card field.`);
       await type("Visitor", "Aya");

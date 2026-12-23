@@ -5,13 +5,12 @@ import { Readout } from "#/src/form-examples/Readout.tsx";
 
 function ModeForm(props: { mode: FormMode }) {
   const [read, setRead] = createSignal<unknown>("nothing");
-  const options = {
+  const form = createForm({
     get mode() {
       return props.mode;
     },
     initialValues: { member: false, name: "", card: "" },
-  };
-  const form = createForm(options);
+  });
 
   return (
     <form aria-label={`${props.mode} form`} onSubmit={form.onSubmit(setRead)}>
@@ -31,7 +30,6 @@ function ModeForm(props: { mode: FormMode }) {
           <Button onClick={() => setRead(form.getValues().name)}>Read the visitor</Button>
           <Button onClick={() => form.setFieldValue("name", "Ren")}>Write Ren</Button>
         </Group>
-        <Readout label="Mode given" value={options.mode} />
         <Readout label="Live visitor" value={form.values.name} />
         <Readout label="Read visitor" value={read()} />
       </Stack>

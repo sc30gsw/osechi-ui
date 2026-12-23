@@ -61,9 +61,15 @@ test("a fade shows over an opacity that style gives the root", async () => {
       container,
     ),
   );
+  const shown: string[] = [];
+  const record = () => {
+    const root = container.querySelector<HTMLElement>(`.${LoadingOverlay.classes.root}`);
+    if (root && shown.at(-1) !== root.style.opacity) shown.push(root.style.opacity);
+  };
+  const observer = new MutationObserver(record);
+  observer.observe(container, { attributes: true, childList: true, subtree: true });
+  disposers.push(() => observer.disconnect());
   setVisible(true);
   flush();
-  const root = container.querySelector<HTMLElement>(`.${LoadingOverlay.classes.root}`);
-  expect(root?.style.opacity).toBe("0");
-  await vi.waitFor(() => expect(root?.style.opacity).toBe("1"));
+  await vi.waitFor(() => expect(shown).toEqual(["0", "1"]));
 });

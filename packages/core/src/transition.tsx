@@ -53,7 +53,9 @@ const entersIn = (phase: TransitionPhase) =>
 type TransitionWithoutThemeDefaultsProps = TransitionProps &
   Required<Pick<TransitionProps, "transition" | "duration">>;
 
-type TransitionRun = Omit<TransitionProps, "children">;
+type TransitionRun = Omit<TransitionProps, "children" | "transition"> & {
+  readonly transition?: TransitionProps["transition"];
+};
 
 export function createTransition(props: TransitionRun) {
   const { durationOf, delayOf } = createTransitionTiming(props);
@@ -133,7 +135,7 @@ export function createTransition(props: TransitionRun) {
     if (now === "exited") return { display: "none" };
     const duration = durationOf(entersIn(now));
     if (duration === 0) return {};
-    return transitionStyles(props.transition, now, {
+    return transitionStyles(props.transition ?? "fade", now, {
       duration,
       timingFunction: props.timingFunction || tokens["--osechi-ease-smooth"],
     });

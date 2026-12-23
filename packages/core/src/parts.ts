@@ -384,16 +384,15 @@ export function createParts(
         ];
       },
       get style() {
-        const chosen = withConsumerStyle(
+        const given = withConsumerStyle(
           inOrder([
             options?.keptStyle?.() ?? {},
             ...resolvers.map(({ resolved }) => resolved().properties),
             partStyle(styling, rootPart),
           ]),
           styleOf(props.style, theme()),
+          options?.winningStyle?.(),
         );
-        const winning = options?.winningStyle?.();
-        const given = winning === undefined ? chosen : mergedStyle([chosen, winning]);
         const hiddenByStyle = options?.hiddenByStyle?.() === true;
         if (!hiddenByStyle && !options?.hiddenByAttribute?.()) return given;
         const yielding = typeof given === "string" ? withoutImportantOn("display", given) : given;

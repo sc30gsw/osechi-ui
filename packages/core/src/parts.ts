@@ -363,13 +363,12 @@ export function createParts(
           },
         ]
       : [];
-  const motionClass = options?.motion === undefined ? undefined : panelMotionClass(options.motion);
   const root = merge(
     ...(control === undefined && forwards === undefined ? heldByTheConsumer(rootData) : rootData),
     {
       get class() {
         return [
-          motionClass,
+          options?.motion === undefined ? undefined : panelMotionClass(options.motion),
           partClass(styling, rootPart),
           resolvers.flatMap(({ resolved }) => resolved().classes),
           props.class,

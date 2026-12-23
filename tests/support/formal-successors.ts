@@ -56,6 +56,12 @@ import {
   tabTargets,
 } from "#/packages/primitives/src/internal-focus-decisions.ts";
 import {
+  type PressSignal,
+  type PressStarts,
+  startedOutside,
+  startsAfter,
+} from "#/packages/primitives/src/internal-press-decisions.ts";
+import {
   directionOf,
   type Headroom,
   headroomAfterScroll,
@@ -820,6 +826,72 @@ export function focusReturnSuccessors(vars: Vars): Successor[] {
       to: { ...vars, closed: true, returned: returnsFocus(at, () => shouldReturnFocus) },
     },
   ];
+}
+
+const pressTargets = { inside: "stays", outside: "stays", left: "gone" } as const;
+const pressPointers = ["first", "second"] as const;
+
+type PressTarget = (typeof pressTargets)[keyof typeof pressTargets];
+
+export function clickOutsideSuccessors(vars: Vars): Successor[] {
+  const where = "ClickOutside";
+  const held = vars.start;
+  if (typeof held !== "object" || held === null || Array.isArray(held)) {
+    throw new Error(`${where}: the model holds ${tlaText(held)}, not a start for each pointer.`);
+  }
+  const starts: PressStarts<PressTarget> = new Map(
+    pressPointers.flatMap((name, pointer) => {
+      const start = stringIn(held[name], where);
+      if (start === "none") return [];
+      if (start !== "inside" && start !== "outside" && start !== "left") {
+        throw new Error(`${where}: ${start} is no way a press starts.`);
+      }
+      return [[pointer, { target: pressTargets[start], outside: start !== "inside" }] as const];
+    }),
+  );
+  const isOnPage = (target: PressTarget) => target === "stays";
+  const shown = (after: PressStarts<PressTarget>, called: boolean) => ({
+    called,
+    start: Object.fromEntries(
+      pressPointers.map((name, pointer) => {
+        const start = after.get(pointer);
+        if (start === undefined) return [name, "none"];
+        if (!start.outside) return [name, "inside"];
+        return [name, isOnPage(start.target) ? "outside" : "left"];
+      }),
+    ),
+  });
+  return pressPointers.flatMap((name, pointer) => {
+    const signalled = (...signals: PressSignal<PressTarget>[]) =>
+      signals.reduce<PressStarts<PressTarget>>(startsAfter, starts);
+    const down = (outside: boolean): PressSignal<PressTarget> => ({
+      type: "down",
+      pointer,
+      start: { target: "stays", outside },
+    });
+    const ended = signalled({ type: "end", pointer });
+    const start = starts.get(pointer);
+    return [
+      { label: `downInside_${name}`, to: shown(signalled(down(false)), false) },
+      {
+        label: `downHidden_${name}`,
+        to: shown(signalled(down(true), { type: "downInside", pointer }), false),
+      },
+      { label: `downOutside_${name}`, to: shown(signalled(down(true)), false) },
+      ...(start?.outside && isOnPage(start.target)
+        ? [
+            {
+              label: `targetLeaves_${name}`,
+              to: shown(new Map(starts).set(pointer, { ...start, target: "gone" }), false),
+            },
+          ]
+        : []),
+      { label: `upInside_${name}`, to: shown(ended, false) },
+      { label: `upOutside_${name}`, to: shown(ended, startedOutside(start, isOnPage)) },
+      { label: `upStopped_${name}`, to: shown(ended, false) },
+      { label: `cancel_${name}`, to: shown(ended, false) },
+    ];
+  });
 }
 
 const headroomPositions = [0, 1, 2, 3, 4] as const;

@@ -65,3 +65,16 @@ test("options equal by value keep the observer, and a change of threshold builds
     [1, 1],
   ]);
 });
+
+test("an option given as undefined is the same as one left out, so the entry stays", async () => {
+  const [options, setOptions] = createSignal<IntersectionObserverInit | undefined>(undefined);
+  const { ref, entry } = mount(() => createIntersection<HTMLElement>(options));
+  ref(box("watched"));
+  flush();
+  await expect.poll(() => entry()?.isIntersecting, engineWait).toBe(true);
+  const before = entry();
+
+  setOptions({ root: undefined, rootMargin: undefined, threshold: undefined });
+  flush();
+  expect(entry()).toBe(before);
+});

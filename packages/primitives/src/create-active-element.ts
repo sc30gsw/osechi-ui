@@ -39,7 +39,8 @@ type ActiveElementConfig = { deep: boolean; watchRemovals: boolean };
  * a widget that stops their propagation does not hide them. Its loading value is `null`, and so
  * is its value where the document leaves `activeElement` out.
  *
- * Both options are live, and a change to a different value reads the element again. With
+ * Both options are live, and a change to a different value reads the element again, at once and in
+ * the next task, since the change may come between that `blur` and its next task. With
  * `triggerOnRemoval`, a node removed while focus moves from one element to the next, as by a
  * `blur` handler, reads the body between the two. Where the browser has no `MutationObserver`,
  * removals are not watched.
@@ -101,6 +102,7 @@ export function createActiveElement(options?: ActiveElementOptions): BrowserValu
       keep(watchRemovals(page));
       keep(watchEvents(window, ["blur"], follow));
       keep(watchEvents(window, ["blur", "focus"], followInTheNextTask));
+      followInTheNextTask();
     },
     {
       loadingValue: null,

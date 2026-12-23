@@ -18,9 +18,15 @@ function defaultFormatter(input: DateFormatterInput): string {
  *
  * @example getFormattedDate({ type: "range", date: ["2021-09-13", "2021-10-08"], locale: "en", format: "MMM D", labelSeparator: "–" }) // "Sep 13 – Oct 8"
  */
-export function getFormattedDate({
-  formatter = defaultFormatter,
-  ...input
-}: DateFormatterInput & { formatter?: DateFormatter }): string {
-  return formatter(input);
+export function getFormattedDate(
+  input: DateFormatterInput & { formatter?: DateFormatter },
+): string {
+  if (input.formatter === undefined) return defaultFormatter(input);
+  return input.formatter({
+    type: input.type,
+    date: input.date,
+    locale: input.locale,
+    format: input.format,
+    labelSeparator: input.labelSeparator,
+  });
 }

@@ -496,6 +496,19 @@ export function declarationsIn(text: string): (readonly [property: string, value
   });
 }
 
+export function withoutImportantOn(property: string, text: string): string {
+  let written = "";
+  let at = 0;
+  for (const group of groupsOf(scan(text).tokens).groups) {
+    const [first, last] = [group[0], group.at(-1)];
+    const [name, value] = declarationOf(text, group) ?? [];
+    if (!first || !last || name?.toLowerCase() !== property) continue;
+    written += `${text.slice(at, first.start)}${property}:${value}`;
+    at = last.end;
+  }
+  return written + text.slice(at);
+}
+
 export function isWritable(text: string): boolean {
   return (
     declarable(text) !== undefined && !characterThatLeavesItsPlace.test(text) && isClosed(text)

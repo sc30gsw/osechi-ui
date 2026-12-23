@@ -7,6 +7,8 @@ A `Toggle the collapses` button collapses and expands four `Collapse`s at once: 
 - `collapse-expanded` shows every Collapse expanded, at its content's height, with scripts on and off.
 - `collapse-height` animates the height between zero and the content's height over `transitionDuration`.
 - `collapse-width` animates the width with `orientation="horizontal"`.
+- `collapse-flex-row` grows a horizontal Collapse whose string `style` makes it a flex row from no width, and lays it out as that row at rest.
+- `collapse-overflow` shows content that reaches past the box while expanded, and cuts it while the size moves.
 - `collapse-handlers` calls `onTransitionStart` and `onTransitionEnd` once per change.
 - `collapse-keep-mounted` removes the content with `keepMounted={false}` and writes `display: none` with `keepMountedMode="display-none"`.
 - `collapse-reduced-motion` collapses and expands at once under `prefers-reduced-motion: reduce`.
@@ -24,6 +26,8 @@ Preconditions:
 
 - **Expanded.** Open the page with scripts on and off. `apps/playground/tests/collapse.test.ts` drives "every Collapse shows its content expanded, and the section has its link".
 - **Collapse and expand.** Press the toggle twice. `apps/playground/tests/collapse.e2e.ts` drives "the toggle collapses each Collapse over its duration and expands it again, calling its handlers once per change": the height and the width are partway, then the content is hidden, removed or `display: none`, and the counters read 1, then 2.
+- **Content past the box.** Look at the words beside the first content, press the toggle, wait for the end, and press it again. `apps/playground/tests/collapse.e2e.ts` drives "content that reaches past the box shows while expanded, and is cut while the size moves".
+- **Flex row.** Press the toggle twice and watch the second content widen. `apps/playground/tests/collapse.e2e.ts` drives "a horizontal Collapse that lays its content out as a flex row grows from no width".
 - **Reduced motion.** Press the toggle twice with reduced motion. `apps/playground/tests/collapse.e2e.ts` drives "where the user asks for reduced motion, each Collapse collapses and expands at once".
 
 ## Gotchas

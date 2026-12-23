@@ -1,5 +1,6 @@
 import { access } from "#/src/internal-access.ts";
 import { createElementAttachmentWhen } from "#/src/internal-attachment.ts";
+import { lookUp } from "#/src/internal-browser-api.ts";
 import {
   disposeAll,
   listenAsAsked,
@@ -7,22 +8,11 @@ import {
   watchEvents,
 } from "#/src/internal-listener.ts";
 import { isNode } from "#/src/internal-node.ts";
+import { type PressStarts, startedOutside, startsAfter } from "#/src/internal-press-decisions.ts";
 import type { MaybeAccessor, RefSetter } from "#/src/types.ts";
 
-type Exactly<T, U> = [T] extends [U] ? ([U] extends [T] ? true : false) : false;
-
-/** The name of an event whose type is `MouseEvent`, `PointerEvent` or `TouchEvent`. */
-export type PressEventName = {
-  [K in keyof DocumentEventMap]: true extends
-    | Exactly<DocumentEventMap[K], MouseEvent>
-    | Exactly<DocumentEventMap[K], PointerEvent>
-    | Exactly<DocumentEventMap[K], TouchEvent>
-    ? K
-    : never;
-}[keyof DocumentEventMap];
-
 /** Runs with the `pointerup` that completed a press outside, or with a listed event outside. */
-export type ClickOutsideHandler<K extends PressEventName = "pointerup"> = (
+export type ClickOutsideHandler<K extends keyof DocumentEventMap = "pointerup"> = (
   event: DocumentEventMap[K],
 ) => void;
 
@@ -40,9 +30,9 @@ function isPresent(node: Element | null | undefined): node is Element {
 
 function isOnPage(target: EventTarget | null): boolean {
   if (!isNode(target) || target.ownerDocument === null) return false;
-  return (
-    target === target.ownerDocument.documentElement || target.ownerDocument.body.contains(target)
-  );
+  const body = lookUp(target.ownerDocument, "body");
+  if (!body) return false;
+  return target === target.ownerDocument.documentElement || body.contains(target);
 }
 
 function isOutside(event: Event, inside: readonly Element[]): boolean {
@@ -61,7 +51,7 @@ function listenToEvents(
   handler: (event: Event) => void,
 ): () => void {
   return disposeAll(
-    events.map((type) =>
+    [...new Set(events)].map((type) =>
       listenAsAsked(pageOf(current), listenerSettings(type, current.capture), (event) => {
         if (isOutside(event, current.inside)) handler(event);
       }),
@@ -71,28 +61,27 @@ function listenToEvents(
 
 function listenToPresses(current: Listening, handler: (event: Event) => void): () => void {
   const page = pageOf(current);
-  const started = new Map<number, { target: EventTarget | null; outside: boolean }>();
+  let starts: PressStarts<EventTarget | null> = new Map();
   const endingOutside = new WeakSet<Event>();
   return disposeAll([
     watchEvents(page, [press.start], (event) => {
-      started.set(event.pointerId, {
-        target: event.target,
-        outside: isOutside(event, current.inside),
+      starts = startsAfter(starts, {
+        type: "down",
+        pointer: event.pointerId,
+        start: { target: event.target, outside: isOutside(event, current.inside) },
       });
     }),
     ...current.inside.map((node) =>
       watchEvents(node, [press.start], (event) => {
-        const start = started.get(event.pointerId);
-        if (start) start.outside = false;
+        starts = startsAfter(starts, { type: "downInside", pointer: event.pointerId });
       }),
     ),
     watchEvents(page, [press.end], (event) => {
-      const start = started.get(event.pointerId);
-      started.delete(event.pointerId);
-      if (start?.outside && isOnPage(start.target)) endingOutside.add(event);
+      if (startedOutside(starts.get(event.pointerId), isOnPage)) endingOutside.add(event);
+      starts = startsAfter(starts, { type: "end", pointer: event.pointerId });
     }),
     watchEvents(page, [press.cancel], (event) => {
-      started.delete(event.pointerId);
+      starts = startsAfter(starts, { type: "end", pointer: event.pointerId });
     }),
     listenAsAsked(page, listenerSettings(press.end, current.capture), (event) => {
       if (endingOutside.has(event) && isOutside(event, current.inside)) handler(event);
@@ -113,8 +102,10 @@ function listenToPresses(current: Listening, handler: (event: Event) => void): (
  * read in the document's capture phase, so a widget that stops its `pointerdown` cannot hide it.
  *
  * With a list of `events`, such as `["mousedown", "touchstart"]`, each listed event outside calls
- * the handler on its own, and the handler gets that event. Only mouse, pointer and touch events
- * can be listed.
+ * the handler on its own, and the handler gets that event. Any event of `DocumentEventMap` can be
+ * listed, so `["mousedown", "focusin"]` also closes a menu that the keyboard leaves. One that does
+ * not bubble, such as `focus`, calls the handler only with `capture`, and one whose target is the
+ * document itself, such as `visibilitychange`, never does.
  *
  * Each region decides on its own, by containment alone: it neither reads nor prevents an event's
  * default. So a press outside two regions calls both handlers, and a press inside one and outside
@@ -126,7 +117,7 @@ function listenToPresses(current: Listening, handler: (event: Event) => void): (
  * host. A closed shadow root hides its content from that path, so there a listener on each inside
  * node tells a press that starts inside, and the rest of the press, or a listed event, is decided
  * on the path the page sees. An event whose target has left the page, removed by the same press,
- * is never outside.
+ * is never outside, and neither is any event while the document has no body.
  *
  * `events`, `nodes`, `enabled` (default `true`) and `capture` (default `false`) are live, and the
  * lists are compared by value. `capture` puts the listener that ends a press, or the listed events'
@@ -137,7 +128,7 @@ function listenToPresses(current: Listening, handler: (event: Event) => void): (
  * return <div ref={ref}>Menu</div>;
  * ```
  */
-export function createClickOutside<K extends PressEventName = "pointerup">(
+export function createClickOutside<K extends keyof DocumentEventMap = "pointerup">(
   handler: ClickOutsideHandler<K>,
   events?: MaybeAccessor<readonly K[] | null | undefined>,
   nodes?: MaybeAccessor<readonly (Element | null | undefined)[] | null | undefined>,

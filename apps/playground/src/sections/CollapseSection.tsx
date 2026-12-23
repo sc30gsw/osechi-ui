@@ -30,16 +30,29 @@ export function CollapseSection() {
       <Collapse
         ref={refOf("Collapse")}
         expanded={expanded()}
+        pos="relative"
+        w={collapseValues.verticalWidth}
         transitionDuration={collapseValues.duration}
         onTransitionStart={() => setStarted((count) => count + 1)}
         onTransitionEnd={() => setEnded((count) => count + 1)}
       >
         <p style={{ height: size, margin: 0 }}>{collapseNames.vertical}</p>
+        <span
+          style={{
+            position: "absolute",
+            "inset-block-start": "0",
+            "inset-inline-start": "100%",
+            "white-space": "nowrap",
+          }}
+        >
+          {collapseNames.outside}
+        </span>
       </Collapse>
       <Group align="flex-start" wrap="nowrap">
         <Collapse
           expanded={expanded()}
           orientation="horizontal"
+          style="display: flex"
           transitionDuration={collapseValues.duration}
         >
           <p style={{ width: size, margin: 0 }}>{collapseNames.horizontal}</p>

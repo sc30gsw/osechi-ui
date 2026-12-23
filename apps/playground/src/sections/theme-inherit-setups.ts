@@ -9,6 +9,8 @@ export const themeInheritHeading = {
 
 export const themeInheritScope = "own-theme-scope";
 
+export const themeInheritSwitchScope = "theme-switch-scope";
+
 export const themeInheritNames = {
   leave: "Leave the outer theme",
   follow: "Follow the outer theme",

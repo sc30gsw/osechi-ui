@@ -7,6 +7,7 @@ import {
   themeInheritRadius,
   themeInheritScope,
   themeInheritSection,
+  themeInheritSwitchScope,
 } from "#/src/sections/theme-inherit-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
@@ -23,10 +24,14 @@ export function ThemeInheritSection() {
       <h2>
         <a href={themeInheritHeading.href}>{themeInheritHeading.link}</a>
       </h2>
-      <Button onClick={() => setInherit((now) => !now)}>
-        {inherit() ? themeInheritNames.leave : themeInheritNames.follow}
-      </Button>
       <OsechiProvider theme={outerTheme} cssVariablesSelector={`#${themeInheritId}`}>
+        <OsechiProvider inherit={false} cssVariablesSelector={`.${themeInheritSwitchScope}`}>
+          <div class={themeInheritSwitchScope}>
+            <Button onClick={() => setInherit((now) => !now)}>
+              {inherit() ? themeInheritNames.leave : themeInheritNames.follow}
+            </Button>
+          </div>
+        </OsechiProvider>
         <Button>{themeInheritNames.outer}</Button>
         <OsechiProvider inherit={inherit()} cssVariablesSelector={`.${themeInheritScope}`}>
           <div class={themeInheritScope}>

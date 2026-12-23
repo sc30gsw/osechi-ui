@@ -395,6 +395,114 @@ test.each([
   },
 );
 
+test("focus that a Show takes away with its region calls onBlur once, which reads and writes signals, and the region that comes next is heard", async () => {
+  const [region, setRegion] = createSignal<string | undefined>("first");
+  const [left, setLeft] = createSignal(0);
+  const calls: string[] = [];
+  const watched: { focused?: Accessor<boolean> } = {};
+  const host = rendered(() => {
+    const { ref, focused } = createFocusWithin<HTMLElement>({
+      onFocus: () => calls.push("onFocus"),
+      onBlur: () => {
+        calls.push("onBlur");
+        setLeft(left() + 1);
+      },
+    });
+    watched.focused = focused;
+    return (
+      <Show when={region()} keyed>
+        {(name) => <Region ref={ref}>{name}</Region>}
+      </Show>
+    );
+  });
+  const focus = async () => {
+    first(host).focus();
+    await nextTask();
+    flush();
+    calls.length = 0;
+  };
+
+  await focus();
+  setRegion(undefined);
+  flush();
+  await nextTask();
+  flush();
+  expect(calls).toEqual(["onBlur"]);
+  expect([left(), watched.focused?.()]).toEqual([1, false]);
+
+  setRegion("second");
+  flush();
+  await focus();
+  setRegion("third");
+  flush();
+  await nextTask();
+  expect(calls).toEqual(["onBlur"]);
+  first(host).focus();
+  expect(calls).toEqual(["onBlur", "onFocus"]);
+});
+
+test("a region that goes together with the owner of createFocusWithin calls nothing", async () => {
+  const [shown, setShown] = createSignal(true);
+  const calls: string[] = [];
+  function Owner(): JSX.Element {
+    const { ref } = createFocusWithin<HTMLElement>({ onBlur: () => calls.push("onBlur") });
+    return <Region ref={ref} />;
+  }
+  const host = rendered(() => (
+    <Show when={shown()}>
+      <Owner />
+    </Show>
+  ));
+
+  first(host).focus();
+  await nextTask();
+  setShown(false);
+  flush();
+  await nextTask();
+  expect(calls).toEqual([]);
+});
+
+test("an onBlur that throws as its region goes reaches the Errored around the hook, which recovers on the region that took its place", async () => {
+  const [region, setRegion] = createSignal("first");
+  const calls: string[] = [];
+  const caught: { reset?: () => void } = {};
+  function Owner(): JSX.Element {
+    const { ref } = createFocusWithin<HTMLElement>({
+      onFocus: () => calls.push("onFocus"),
+      onBlur: () => {
+        throw new Error("onBlur failed");
+      },
+    });
+    return (
+      <Show when={region()} keyed>
+        {(name) => <Region ref={ref}>{name}</Region>}
+      </Show>
+    );
+  }
+  const host = rendered(() => (
+    <Errored
+      fallback={(error, reset) => {
+        caught.reset = reset;
+        return String(error());
+      }}
+    >
+      <Owner />
+    </Errored>
+  ));
+
+  first(host).focus();
+  await nextTask();
+  setRegion("second");
+  flush();
+  expect(host.textContent).toBe("Error: onBlur failed");
+  caught.reset?.();
+  flush();
+  expect(host.textContent).toBe("insidesecond");
+  calls.length = 0;
+  first(host).focus();
+  expect(calls).toEqual(["onFocus"]);
+});
+
 test.each([
   ["at once", true],
   ["later", false],

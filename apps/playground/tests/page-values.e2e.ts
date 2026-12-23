@@ -118,7 +118,13 @@ describe("the page values on a freshly hydrated page", () => {
     await expect
       .poll(() => layout.textContent())
       .toContain(follows ? "The screen is upright" : "The screen is wide");
-    await caption(browser, name, "After the screen turns: portrait-primary. It sits above them.");
+    await caption(
+      browser,
+      name,
+      follows
+        ? "After the screen turns: portrait-primary. It sits above them."
+        : "After the screen turns: this browser does not say so. It stays beside them.",
+    );
   });
 
   test("createOs shows the search shortcut of the user's system", async ({ browser, hydrated }) => {

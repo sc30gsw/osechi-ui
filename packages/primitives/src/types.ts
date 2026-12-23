@@ -100,6 +100,44 @@ export type HotkeyItem = readonly [
   options?: HotkeyItemOptions,
 ];
 
+/** What reads a value of the browser's storage. */
+export type StorageReadOptions<T> = {
+  /** The key the value is stored under. */
+  key: string;
+  /** The value where the storage holds none, or refuses to be read. */
+  defaultValue?: ReadOnce<T>;
+  /**
+   * Turns the stored text into the value. Default `JSON.parse`, and the text itself where that
+   * refuses it. An `undefined` it returns counts as no stored value.
+   */
+  deserialize?: (text: string) => T;
+};
+
+export type StorageOptions<T> = {
+  /** The key the value is stored under. A change of it moves to the value of the new key. */
+  key: MaybeAccessor<string>;
+  /**
+   * The value where the storage holds none, which is then stored. Read again when `key` changes
+   * and when the value is removed.
+   */
+  defaultValue?: ReadAtReset<T>;
+  /** Whether a change made by another hook or another tab is followed. Default `true`. */
+  sync?: MaybeAccessor<boolean>;
+  /** Turns a value into the text to store. Default `JSON.stringify`. */
+  serialize?: (value: T) => string;
+  /**
+   * Turns the stored text into the value. Default `JSON.parse`, and the text itself where that
+   * refuses it. An `undefined` it returns counts as no stored value.
+   */
+  deserialize?: (text: string) => T;
+};
+
+export type StorageReturn<T> = [
+  value: BrowserValue<T>,
+  setValue: (value: T | ((previous: T) => T)) => void,
+  removeValue: () => void,
+];
+
 /** Current transition state of `createCollapse` or `createHorizontalCollapse`. */
 export type CollapseState = "entering" | "entered" | "exiting" | "exited";
 

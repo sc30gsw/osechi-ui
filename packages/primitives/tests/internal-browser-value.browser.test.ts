@@ -5,6 +5,7 @@ import {
   createBrowserValue,
   createBrowserMemo,
   createElementValue,
+  createSettableBrowserValue,
   mapBrowserValue,
   readOn,
   type Subscription,
@@ -262,4 +263,27 @@ test("createElementValue starts at its initial value, reads the element when it 
   unmount();
   seen.push(label());
   expect(seen).toEqual(["none", "first read", "delivered", "second read", "none"]);
+});
+
+test("a settable browser value shows what it is given at the next flush, in order with what its subscription delivers, and starts over when its config changes", async () => {
+  const [first, second] = [new EventTarget(), new EventTarget()];
+  const [target, setTarget] = createSignal<EventTarget>(first);
+  const [value, show] = mount(() =>
+    createSettableBrowserValue(counter(5), { loadingValue: 0, config: target }),
+  );
+
+  show(40);
+  flush();
+  expect(value()).toBe(40);
+  await pinged(first);
+  expect(value()).toBe(6);
+  show(41);
+  flush();
+  setTarget(second);
+  flush();
+  expect(value()).toBe(5);
+  unmount();
+  show(42);
+  flush();
+  expect(value()).toBe(5);
 });

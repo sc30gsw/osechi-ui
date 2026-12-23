@@ -17,6 +17,7 @@ export {
   type FocusWithinOptions,
   type FocusWithinReturn,
 } from "#/src/create-focus-within.ts";
+export { createHash, type HashReturn } from "#/src/create-hash.ts";
 export {
   createHeadroom,
   type HeadroomOptions,
@@ -29,6 +30,7 @@ export { createInViewport, type InViewportReturn } from "#/src/create-in-viewpor
 export { createInputState, type InputChange } from "#/src/create-input-state.ts";
 export { createIntersection, type IntersectionReturn } from "#/src/create-intersection.ts";
 export { createListState, type ListMove, type ListStateHandlers } from "#/src/create-list-state.ts";
+export { createLocalStorage } from "#/src/create-local-storage.ts";
 export { createMap } from "#/src/create-map.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
 export { createMutationObserverTarget } from "#/src/create-mutation-observer-target.ts";
@@ -39,6 +41,7 @@ export { createQueue, type QueueOptions, type QueueReturn } from "#/src/create-q
 export { createReducedMotion } from "#/src/create-reduced-motion.ts";
 export { createResizeObserver, type ResizeObserverReturn } from "#/src/create-resize-observer.ts";
 export { createScrollDirection, type ScrollDirection } from "#/src/create-scroll-direction.ts";
+export { createSessionStorage } from "#/src/create-session-storage.ts";
 export { createSetState, type SetStatePatch } from "#/src/create-set-state.ts";
 export { createSet } from "#/src/create-set.ts";
 export {
@@ -62,6 +65,8 @@ export {
   type WindowScrollReturn,
 } from "#/src/create-window-scroll.ts";
 export { getHotkeyHandler } from "#/src/get-hotkey-handler.ts";
+export { readLocalStorageValue } from "#/src/read-local-storage-value.ts";
+export { readSessionStorageValue } from "#/src/read-session-storage-value.ts";
 export type {
   BrowserValue,
   CollapseOptions,
@@ -78,4 +83,7 @@ export type {
   ReadAtReset,
   ReadOnce,
   RefSetter,
+  StorageOptions,
+  StorageReadOptions,
+  StorageReturn,
 } from "#/src/types.ts";

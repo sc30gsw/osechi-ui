@@ -19,6 +19,12 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     live: true,
   }),
   createDocumentVisibility: () => ({ create: () => primitives.createDocumentVisibility() }),
+  createHash: () => ({
+    create: () => {
+      const [hash] = primitives.createHash();
+      return hash;
+    },
+  }),
   createHeadroom: () => {
     const scroll = stubbedScroll(0);
     return {
@@ -33,6 +39,16 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
       live: true,
     };
   },
+  createLocalStorage: () => ({
+    create: (raw) => {
+      const [value] = primitives.createLocalStorage({
+        key: () => `contract-${Math.round(raw())}`,
+        defaultValue: "default",
+      });
+      return value;
+    },
+    live: true,
+  }),
   createMediaQuery: () => ({
     create: (raw) => primitives.createMediaQuery(() => `(min-width: ${Math.round(raw())}px)`),
     live: true,
@@ -41,6 +57,16 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     create: () => primitives.createReducedMotion(),
   }),
   createScrollDirection: () => ({ create: () => primitives.createScrollDirection() }),
+  createSessionStorage: () => ({
+    create: (raw) => {
+      const [value] = primitives.createSessionStorage({
+        key: () => `contract-${Math.round(raw())}`,
+        defaultValue: "default",
+      });
+      return value;
+    },
+    live: true,
+  }),
   createTextSelection: () => ({ create: () => primitives.createTextSelection() }),
   createViewportSize: () => ({
     create: () => {
@@ -59,10 +85,13 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
 const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createActiveElement: () => replaced(document, "activeElement", undefined),
   createDocumentVisibility: () => replaced(document, "visibilityState", undefined),
+  createHash: () => () => undefined,
   createHeadroom: () => replaced(window, "scrollY", undefined),
+  createLocalStorage: () => replaced(window, "localStorage", undefined),
   createMediaQuery: () => replaced(window, "matchMedia", undefined),
   createReducedMotion: () => replaced(window, "matchMedia", undefined),
   createScrollDirection: () => replaced(window, "scrollY", undefined),
+  createSessionStorage: () => replaced(window, "sessionStorage", undefined),
   createTextSelection: () => replaced(document, "getSelection", undefined),
   createViewportSize: () => {
     const restores = [

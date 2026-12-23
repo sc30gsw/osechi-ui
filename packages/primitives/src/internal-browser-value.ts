@@ -126,6 +126,45 @@ export function createBrowserValue<T, C>(
   return branded(() => delivered().value);
 }
 
+type Shown<T> = { since: object; value: T };
+
+export function createSettableBrowserValue<T, C>(
+  subscribe: Subscription<T, C>,
+  options: { loadingValue: T; config: LiveConfig<C> },
+): [value: BrowserValue<T>, show: (value: T) => void] {
+  const [later, setLater] = createSignal<Shown<T> | undefined>(undefined);
+  const live: { since?: object } = {};
+  const first = createBrowserValue<Shown<T>, C>(
+    (deliver, keep, config) => {
+      const since = {};
+      subscribe(
+        (value) => (live.since === since ? setLater({ since, value }) : deliver({ since, value })),
+        keep,
+        config,
+      );
+      live.since = since;
+      keep(() => {
+        if (live.since === since) live.since = undefined;
+      });
+    },
+    {
+      loadingValue: { since: live, value: options.loadingValue },
+      equals: false,
+      config: options.config,
+    },
+  );
+  const value = mapBrowserValue(first, (started) => {
+    const shown = later();
+    return shown?.since === started.since ? shown.value : started.value;
+  });
+  return [
+    value,
+    (next) => {
+      if (live.since) setLater({ since: live.since, value: next });
+    },
+  ];
+}
+
 export function readOn<T, R extends EventTarget, C = undefined>(
   target: BrowserCallback<[config: C], R | null | undefined>,
   types: readonly string[],

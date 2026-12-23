@@ -166,6 +166,13 @@ const cases = {
     },
     ref: ({ ref }) => ref,
   }),
+  createHash: valueCase({
+    create: (createHash) => createHash(),
+    value: {
+      read: ([hash]) => hash(),
+      expected: "",
+    },
+  }),
   createHeadroom: valueCase({
     create: (createHeadroom, called) =>
       createHeadroom({
@@ -230,6 +237,15 @@ const cases = {
       run: ([, handlers]) => handlers.append(3),
       after: [1, 2, 3],
     },
+  }),
+  createLocalStorage: valueCase({
+    create: (createLocalStorage) =>
+      createLocalStorage({ key: "osechi-local-case", defaultValue: () => "default" }),
+    value: {
+      read: ([value]) => value(),
+      expected: "default",
+    },
+    browserCommands: ([, setValue]) => setValue("called while loading"),
   }),
   createMap: valueCase({
     create: (createMap) => createMap([["key", 1]]),
@@ -318,6 +334,15 @@ const cases = {
       read: (direction) => direction(),
       expected: "unknown",
     },
+  }),
+  createSessionStorage: valueCase({
+    create: (createSessionStorage) =>
+      createSessionStorage({ key: "osechi-session-case", defaultValue: () => "default" }),
+    value: {
+      read: ([value]) => value(),
+      expected: "default",
+    },
+    browserCommands: ([, setValue]) => setValue("called while loading"),
   }),
   createSet: valueCase({
     create: (createSet) => createSet(["member"]),

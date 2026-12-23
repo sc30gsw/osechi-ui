@@ -48,7 +48,11 @@ export const libraryList = "registeredLibraries in tests/support/workspace.ts";
 const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
   "packages/primitives": {
     kind: "primitives",
-    errorBoundaries: [{ file: "internal-browser-value.ts", fn: "whereAllowed" }],
+    errorBoundaries: [
+      { file: "internal-browser-value.ts", fn: "whereAllowed" },
+      { file: "internal-storage.ts", fn: "parsedOrAsWritten" },
+      { file: "internal-storage.ts", fn: "unlessRefused" },
+    ],
   },
   "packages/core": { kind: "components", errorBoundaries: [] },
   "packages/form": {

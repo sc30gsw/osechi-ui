@@ -38,30 +38,54 @@ function colourOf(token: string): string {
   return color;
 }
 
-test("an Input with a success whose value the browser finds invalid has the error border, and the success border again once the value is valid", async () => {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const dispose = render(
-    () => createComponent(library.Input, { "aria-label": "Email", type: "email", success: true }),
-    host,
-  );
-  flush();
-  const field = host.querySelector("input") as HTMLInputElement;
-  const border = () => {
-    const { borderTopColor, borderTopWidth } = getComputedStyle(field);
-    return [borderTopColor, borderTopWidth];
-  };
-  const succeeded = [colourOf("--osechi-color-teal-8"), "1px"];
+const error = () => [colourOf("--osechi-color-error"), "2px"];
+const success = () => [colourOf("--osechi-color-teal-8"), "1px"];
 
-  expect(border()).toEqual(succeeded);
-  await userEvent.fill(field, "not an address");
-  await userEvent.tab();
-  expect(field.matches(":user-invalid")).toBe(true);
-  expect(border()).toEqual([colourOf("--osechi-color-error"), "2px"]);
-  await userEvent.fill(field, "someone@example.com");
-  await userEvent.tab();
-  expect(border()).toEqual(succeeded);
+const looks: readonly {
+  readonly given: string;
+  readonly props: Library.InputProps;
+  readonly valid: () => readonly string[];
+}[] = [
+  {
+    given: "default",
+    props: {},
+    valid: () => [colourOf("--osechi-color-border"), "1px"],
+  },
+  { given: "default with a success", props: { success: true }, valid: success },
+  {
+    given: "filled",
+    props: { variant: "filled" },
+    valid: () => ["rgba(0, 0, 0, 0)", "1px"],
+  },
+  { given: "filled with a success", props: { variant: "filled", success: true }, valid: success },
+];
 
-  dispose();
-  host.remove();
-});
+test.for(looks)(
+  "an Input ($given) whose value the browser finds invalid has the error border, and its own border again once the value is valid",
+  async ({ props, valid }) => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => createComponent(library.Input, { "aria-label": "Email", type: "email", ...props }),
+      host,
+    );
+    flush();
+    const field = host.querySelector("input") as HTMLInputElement;
+    const border = () => {
+      const { borderTopColor, borderTopWidth } = getComputedStyle(field);
+      return [borderTopColor, borderTopWidth];
+    };
+
+    expect(border()).toEqual(valid());
+    await userEvent.fill(field, "not an address");
+    await userEvent.tab();
+    expect(field.matches(":user-invalid")).toBe(true);
+    expect(border()).toEqual(error());
+    await userEvent.fill(field, "someone@example.com");
+    await userEvent.tab();
+    expect(border()).toEqual(valid());
+
+    dispose();
+    host.remove();
+  },
+);

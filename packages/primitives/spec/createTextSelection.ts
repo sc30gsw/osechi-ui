@@ -1,10 +1,9 @@
 import { type Accessor, createEffect } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
+import { nextTask } from "#/spec/scroll.ts";
 
 type Reported = (Selection | null)[];
-
-const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 function reportsOf(selection: Accessor<Selection | null>): Reported {
   const seen: Reported = [];

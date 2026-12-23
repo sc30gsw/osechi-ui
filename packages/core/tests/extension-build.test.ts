@@ -1,5 +1,6 @@
-import { mkdirSync, symlinkSync } from "node:fs";
+import { mkdirSync, readFileSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
 import {
@@ -15,6 +16,7 @@ import {
   extensionVariableLayer,
   libraryLayers,
 } from "#/src/layers.ts";
+import { buildExtension } from "#/component-library.mjs";
 import { defineVariables } from "#/src/variables.ts";
 import { layersAround, nestedLayerOrder } from "#/tests/cascade-layers.ts";
 import { inTemporaryTree } from "../../../tests/support/temporary-tree.ts";
@@ -88,6 +90,58 @@ test(
     ).toEqual([".sx-tile-size"]);
   },
 );
+
+const tile = `import * as stylex from "@stylexjs/stylex";
+import type { JSX } from "@solidjs/web";
+import { createParts, type ElementProps } from "@osechi/core/authoring";
+import { tokens } from "@osechi/core/authoring/tokens.stylex";
+
+const styles = stylex.create({ root: { color: tokens["--osechi-color-text"] } });
+
+export type TileProps = ElementProps<"div", typeof styles, object>;
+
+export function Tile(props: TileProps): JSX.Element {
+  const { root } = createParts("Tile", styles, props);
+  return <div {...root} />;
+}
+`;
+
+test("a package built with buildExtension ships JSX, declarations and a stylesheet that name only the core's public entries", async () => {
+  await inTemporaryTree(
+    {
+      "package.json": JSON.stringify({
+        name: `@osechi/${extension}`,
+        type: "module",
+        imports: { "#/*": "./*" },
+      }),
+      "tsconfig.json": JSON.stringify({
+        extends: join(coreRoot, "tsconfig.json"),
+        include: ["src"],
+      }),
+      "build.mjs": "",
+      "src/index.ts": 'export { Tile, type TileProps } from "#/src/Tile.tsx";\n',
+      "src/Tile.tsx": tile,
+    },
+    async (packageRoot) => {
+      const modules = join(packageRoot, "node_modules");
+      mkdirSync(join(modules, "@osechi"), { recursive: true });
+      symlinkSync(coreRoot, join(modules, "@osechi/core"));
+      for (const name of ["@solidjs", "@stylexjs", "solid-js"]) {
+        symlinkSync(join(coreRoot, "node_modules", name), join(modules, name));
+      }
+
+      await buildExtension(pathToFileURL(join(packageRoot, "build.mjs")).href);
+
+      const built = (file: string) => readFileSync(join(packageRoot, "dist", file), "utf8");
+      expect(built("styles.css")).toContain("{color:var(--osechi-color-text)}");
+      expect(built("Tile.jsx")).toContain(`"sx${extension}-`);
+      expect(built("Tile.jsx")).toContain('from "@osechi/core/authoring"');
+      expect(built("Tile.d.ts")).toContain('from "@osechi/core/authoring"');
+      expect(built("index.d.ts")).toContain("TileProps");
+      expect(built("Tile.jsx") + built("Tile.d.ts")).not.toContain("@stylexjs/stylex");
+    },
+  );
+});
 
 test("the build refuses a StyleX value the core does not export for authoring", async () => {
   await expect(

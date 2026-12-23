@@ -3,7 +3,7 @@ import type { Plugin, ViteDevServer } from "vite-plus";
 import {
   type ComponentProp,
   type Control,
-  type Entries,
+  type LibraryEntries,
   type LibraryProp,
   type Option,
   forgetComponentProps,
@@ -86,7 +86,7 @@ function isOption(value: unknown): value is Option {
 }
 
 export function specsOfEachComponent(
-  entries: Entries = libraryEntries,
+  entries: LibraryEntries = libraryEntries,
 ): Record<string, readonly PropSpec[]> {
   return Object.fromEntries(
     Object.entries(libraryComponentProps(entries)).map(([component, props]) => [
@@ -98,7 +98,7 @@ export function specsOfEachComponent(
 
 export function unprintedPropsOf(
   component: string,
-  entries: Entries = libraryEntries,
+  entries: LibraryEntries = libraryEntries,
 ): Set<string> {
   return new Set(
     (libraryComponentProps(entries)[component] ?? [])
@@ -108,7 +108,7 @@ export function unprintedPropsOf(
 }
 
 export function argTypesOfEachComponent(
-  entries: Entries = libraryEntries,
+  entries: LibraryEntries = libraryEntries,
 ): Record<string, Record<string, GeneratedArgType>> {
   return Object.fromEntries(
     Object.entries(libraryComponentProps(entries)).map(([component, props]) => [
@@ -120,7 +120,7 @@ export function argTypesOfEachComponent(
 
 function storyControlsSource(
   libraries: readonly string[],
-  entries: Entries,
+  entries: LibraryEntries,
   scenes: string,
 ): string {
   const specs = specsOfEachComponent(entries);
@@ -180,7 +180,7 @@ export function sceneOf(component) {
 }
 
 export function storyControls(
-  entries: Entries = libraryEntries,
+  entries: LibraryEntries = libraryEntries,
   scenes: string = sceneDirectory,
 ): Plugin {
   const isLibrarySource = (file: string) => entries.some((entry) => insideOf(dirname(entry), file));

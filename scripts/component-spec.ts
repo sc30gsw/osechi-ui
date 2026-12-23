@@ -2,7 +2,7 @@ import {
   type ComponentProp,
   componentsIn,
   type LibraryComponent,
-  type Entries,
+  type LibraryEntries,
   libraryEntries,
   openLibraryProgram,
   rememberLibrary,
@@ -121,7 +121,7 @@ function specOf(
   }));
 }
 
-export function openSpecProgram(entries: Entries = libraryEntries): {
+export function openSpecProgram(entries: LibraryEntries = libraryEntries): {
   program: Program;
   components: SpecComponent[];
 } {

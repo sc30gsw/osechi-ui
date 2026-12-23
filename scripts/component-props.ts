@@ -61,9 +61,9 @@ type Library = {
   readonly packages: Packages;
 };
 
-export type Entries = readonly string[];
+export type LibraryEntries = readonly string[];
 
-export const libraryEntries: Entries = componentPackages.map(({ entry }) => entry);
+export const libraryEntries: LibraryEntries = componentPackages.map(({ entry }) => entry);
 const packageOfEntry = new Map(componentPackages.map(({ entry, name }) => [entry, name]));
 const librarySource = join(repositoryRoot, "packages/core/src");
 export const sharedPropTypes = join(librarySource, "part-props.ts");
@@ -142,7 +142,7 @@ function sourceFileOf(program: Program, file: string): ts.SourceFile {
 export function exportsReturningAJsxElement(
   program: Program,
   elementFile: string,
-  entries: Entries = libraryEntries,
+  entries: LibraryEntries = libraryEntries,
 ): ts.Identifier[] {
   const jsxElementAliases = declaredValues(sourceFileOf(program, elementFile)).flatMap((name) =>
     aliasDeclarationsOfTypeAt(program, name),
@@ -159,7 +159,7 @@ export function exportsReturningAJsxElement(
     );
 }
 
-export function librarySourcesOf(entries: Entries = libraryEntries): string[] {
+export function librarySourcesOf(entries: LibraryEntries = libraryEntries): string[] {
   const found = entries
     .map(dirname)
     .flatMap((directory) =>
@@ -169,7 +169,7 @@ export function librarySourcesOf(entries: Entries = libraryEntries): string[] {
 }
 
 export function openLibraryProgram(
-  entries: Entries = libraryEntries,
+  entries: LibraryEntries = libraryEntries,
   files: readonly string[] = [],
 ): { program: Program; elementFile: string } {
   const elementFile = virtualFile(jsxElementSource, ".tsx");
@@ -531,7 +531,7 @@ function withFacts(program: Program, prop: ComponentProp, facts: Facts): Library
 export function componentsIn(
   program: Program,
   elementFile: string,
-  entries: Entries = libraryEntries,
+  entries: LibraryEntries = libraryEntries,
 ): LibraryComponent[] {
   const facts: Facts = {
     shared: sharedDeclarations(program, elementFile),
@@ -562,7 +562,7 @@ function libraryFrom(components: readonly LibraryComponent[]): Library {
   };
 }
 
-function libraryOf(entries: Entries): Library {
+function libraryOf(entries: LibraryEntries): Library {
   const { program, elementFile } = openLibraryProgram(entries);
   try {
     return libraryFrom(componentsIn(program, elementFile, entries));
@@ -571,33 +571,36 @@ function libraryOf(entries: Entries): Library {
   }
 }
 
-export function componentPropsOf(entries: Entries): ComponentProps {
+export function componentPropsOf(entries: LibraryEntries): ComponentProps {
   return libraryOf(entries).props;
 }
 
 const resolved = new Map<string, Library>();
 
-function resolvedLibrary(entries: Entries): Library {
+function resolvedLibrary(entries: LibraryEntries): Library {
   const key = entries.join("\n");
   const library = resolved.get(key) ?? libraryOf(entries);
   resolved.set(key, library);
   return library;
 }
 
-export function rememberLibrary(entries: Entries, components: readonly LibraryComponent[]): void {
+export function rememberLibrary(
+  entries: LibraryEntries,
+  components: readonly LibraryComponent[],
+): void {
   const key = entries.join("\n");
   if (!resolved.has(key)) resolved.set(key, libraryFrom(components));
 }
 
-export function libraryComponentProps(entries: Entries = libraryEntries): ComponentProps {
+export function libraryComponentProps(entries: LibraryEntries = libraryEntries): ComponentProps {
   return resolvedLibrary(entries).props;
 }
 
-export function libraryStaticParts(entries: Entries = libraryEntries): StaticParts {
+export function libraryStaticParts(entries: LibraryEntries = libraryEntries): StaticParts {
   return resolvedLibrary(entries).staticParts;
 }
 
-export function packageOfEachComponent(entries: Entries = libraryEntries): Packages {
+export function packageOfEachComponent(entries: LibraryEntries = libraryEntries): Packages {
   return resolvedLibrary(entries).packages;
 }
 

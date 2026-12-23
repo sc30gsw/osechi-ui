@@ -30,7 +30,7 @@ export function fakeClock(replaced: PrimitiveBrowserEnv["replaced"]): FakeClock 
     setInterval: schedule(true),
     clearInterval: cancel,
   } as unknown as Pick<
-    typeof window,
+    typeof globalThis,
     "setTimeout" | "clearTimeout" | "setInterval" | "clearInterval"
   >;
   const restores = [

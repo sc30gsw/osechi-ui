@@ -1,3 +1,4 @@
+import { createMemo } from "solid-js";
 import { expect, onTestFinished } from "vite-plus/test";
 import { fakeTimers } from "#/spec/fake-timers.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
@@ -25,10 +26,10 @@ function fakeClipboard({ replaced }: Pick<PrimitiveBrowserEnv, "replaced">): Wri
   return writes;
 }
 
-function clipboard(env: PrimitiveBrowserEnv, options?: ClipboardOptions) {
+function clipboard(env: PrimitiveBrowserEnv, options?: () => ClipboardOptions) {
   const writes = fakeClipboard(env);
   const timers = fakeTimers(env);
-  const { copy, reset, copied, error } = env.mount(() => env.library.createClipboard(options));
+  const { copy, reset, copied, error } = env.mount(() => env.library.createClipboard(options?.()));
   const shown = () => {
     env.flush();
     return { copied: copied(), error: error() };
@@ -152,7 +153,7 @@ export const createClipboardSpec: PrimitiveSpec = {
       env: "browser",
       check: async (env) => {
         const [timeout, setTimeoutOption] = env.createSignal<number | undefined>(500);
-        const { writes, timers, copy } = clipboard(env, { timeout });
+        const { writes, timers, copy } = clipboard(env, () => ({ timeout }));
         for (const [index, [next, delay]] of [
           [500, 500],
           [0, 0],
@@ -164,6 +165,30 @@ export const createClipboardSpec: PrimitiveSpec = {
           await writes[index].land();
           expect(timers.delays()).toEqual([delay]);
         }
+      },
+    },
+    {
+      id: "createClipboard.timeout.loading",
+      says: "shows a copy that lands while timeout is still loading, and ends it by the default",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const answer = Promise.withResolvers<number>();
+        const { writes, timers, copy, shown } = clipboard(env, () => ({
+          timeout: createMemo(() => answer.promise),
+        }));
+        copy("a link");
+        await writes[0].land();
+        expect(shown()).toEqual(success);
+        expect(timers.delays()).toEqual([2000]);
+        timers.end();
+        expect(shown()).toEqual(nothing);
+        answer.resolve(500);
+        await answer.promise;
+        env.flush();
+        copy("a link");
+        await writes[1].land();
+        expect(timers.delays()).toEqual([500]);
       },
     },
     {

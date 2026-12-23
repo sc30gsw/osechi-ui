@@ -1,5 +1,5 @@
 import { type Accessor, onCleanup } from "solid-js";
-import { accessUntracked } from "#/src/internal-access.ts";
+import { optionIfLoaded } from "#/src/internal-access.ts";
 import { browserMethod, lookUp } from "#/src/internal-browser-api.ts";
 import type { BrowserCallback } from "#/src/internal-browser-value.ts";
 import {
@@ -14,7 +14,10 @@ import { createValue } from "#/src/internal-value.ts";
 import type { MaybeAccessor } from "#/src/types.ts";
 
 export type ClipboardOptions = {
-  /** How long `copied` stays `true`, in milliseconds. Default `2000`; read when a copy lands. */
+  /**
+   * How long `copied` stays `true`, in milliseconds. Default `2000`, also while it is still loading;
+   * read when a copy lands.
+   */
   timeout?: MaybeAccessor<number | undefined>;
 };
 
@@ -23,9 +26,9 @@ export type ClipboardReturn = {
   copy: (value: unknown) => void;
   /** Clears `copied` and `error`, and ignores a copy that has not landed yet. */
   reset: () => void;
-  /** Whether the latest copy landed less than `timeout` milliseconds ago. */
+  /** Whether the last copy that settled landed, less than `timeout` milliseconds ago. */
   copied: Accessor<boolean>;
-  /** Why the latest copy failed, or `null`. */
+  /** Why the last copy that settled failed, or `null`. */
   error: Accessor<Error | null>;
 };
 
@@ -58,19 +61,20 @@ export function createClipboard(options: ClipboardOptions = {}): ClipboardReturn
     expiry: undefined,
   };
   const take: BrowserCallback<[event: CopyEvent], number> = (event) => {
-    const next = copyAfter(held.state, event);
-    if (next.outcome !== held.state.outcome) {
+    const before = held.state;
+    const next = copyAfter(before, event);
+    held.state = next;
+    if (next.outcome !== before.outcome) {
       clearTimeout(held.expiry);
+      outcome.update(() => next.outcome);
       held.expiry =
         next.outcome.kind === "copied"
           ? setTimeout(
               () => take({ kind: "expire" }),
-              accessUntracked(options.timeout) ?? defaultTimeout,
+              optionIfLoaded(() => options.timeout) ?? defaultTimeout,
             )
           : undefined;
-      outcome.update(() => next.outcome);
     }
-    held.state = next;
     return next.latest;
   };
   const copy = createBrowserCommand(

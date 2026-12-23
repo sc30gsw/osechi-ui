@@ -1,3 +1,4 @@
+import { createEffect, createMemo, createRoot } from "solid-js";
 import { expect, onTestFinished } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 import { nextTask } from "#/spec/scroll.ts";
@@ -27,19 +28,35 @@ function pick(input: HTMLInputElement, ...names: string[]): void {
   input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-function dialog(env: PrimitiveBrowserEnv, options: FileDialogOptions = {}) {
+function dialogsAsked({ replaced }: Pick<PrimitiveBrowserEnv, "replaced">): HTMLInputElement[] {
   const asked: HTMLInputElement[] = [];
   onTestFinished(
-    env.replaced(HTMLInputElement.prototype, "click", function (this: HTMLInputElement) {
+    replaced(HTMLInputElement.prototype, "click", function (this: HTMLInputElement) {
       asked.push(this);
     }),
   );
+  return asked;
+}
+
+function loading<T>(): { option: () => () => T; loads: (value: T) => Promise<void> } {
+  const answer = Promise.withResolvers<T>();
+  return {
+    option: () => createMemo(() => answer.promise),
+    loads: async (value) => {
+      answer.resolve(value);
+      await answer.promise;
+    },
+  };
+}
+
+function dialog(env: PrimitiveBrowserEnv, options: () => FileDialogOptions = () => ({})) {
+  const asked = dialogsAsked(env);
   const calls: unknown[] = [];
   const { files, open, reset } = env.mount(() =>
     env.library.createFileDialog({
       onChange: (next) => calls.push(namesIn(next)),
       onCancel: () => calls.push("cancel"),
-      ...options,
+      ...options(),
     }),
   );
   const shown = async () => {
@@ -86,12 +103,12 @@ export const createFileDialogSpec: PrimitiveSpec = {
       env: "browser",
       check: (env) => {
         const [photos, setPhotos] = env.createSignal(false);
-        const { asked, open } = dialog(env, {
+        const { asked, open } = dialog(env, () => ({
           multiple: () => !photos(),
           accept: () => (photos() ? "image/*" : undefined),
           capture: () => (photos() ? "environment" : undefined),
           directory: photos,
-        });
+        }));
         open();
         setPhotos(true);
         env.flush();
@@ -107,6 +124,118 @@ export const createFileDialogSpec: PrimitiveSpec = {
           [true, "*", null, false],
           [false, "image/*", "environment", true],
         ]);
+      },
+    },
+    {
+      id: "createFileDialog.open.loading",
+      says: "opens while an option is still loading and asks with its default, and with its value once it has loaded",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const multiple = loading<boolean>();
+        const accept = loading<string>();
+        const capture = loading<string>();
+        const directory = loading<boolean>();
+        const resetOnOpen = loading<boolean>();
+        const { asked, calls, open } = dialog(env, () => ({
+          multiple: multiple.option(),
+          accept: accept.option(),
+          capture: capture.option(),
+          directory: directory.option(),
+          resetOnOpen: resetOnOpen.option(),
+        }));
+        expect(inputsOnPage()).toHaveLength(1);
+        open();
+        await multiple.loads(false);
+        await accept.loads("image/*");
+        await capture.loads("user");
+        await directory.loads(true);
+        await resetOnOpen.loads(true);
+        await nextTask();
+        env.flush();
+        expect(calls).toEqual([]);
+        open();
+        expect(
+          asked.map((input) => [
+            input.multiple,
+            input.accept,
+            input.getAttribute("capture"),
+            input.webkitdirectory,
+          ]),
+        ).toEqual([
+          [true, "*", null, false],
+          [false, "image/*", "user", true],
+        ]);
+        expect(calls).toEqual([null]);
+      },
+    },
+    {
+      id: "createFileDialog.open.hidden",
+      says: "keeps its input hidden on a page whose own CSS shows every input",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const style = document.createElement("style");
+        style.textContent = "input { display: block }";
+        document.head.append(style);
+        onTestFinished(() => style.remove());
+        const { open } = dialog(env);
+        expect(inputsOnPage().map((input) => input.checkVisibility())).toEqual([false]);
+        open();
+        expect(inputsOnPage().map((input) => input.checkVisibility())).toEqual([false]);
+      },
+    },
+    {
+      id: "createFileDialog.open.owner-gone",
+      says: "opens nothing and throws nothing when the onChange that resetOnOpen calls disposes the owner",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const asked = dialogsAsked(env);
+        const { open, dispose } = env.mount(() =>
+          createRoot((dispose) => ({
+            ...env.library.createFileDialog({ resetOnOpen: true, onChange: () => dispose() }),
+            dispose,
+          })),
+        );
+        onTestFinished(() => dispose());
+        open();
+        expect([asked, inputsOnPage()]).toEqual([[], []]);
+      },
+    },
+    {
+      id: "createFileDialog.open.from-an-effect",
+      says: "reads its options and callbacks untracked when an effect calls open or reset",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const asked = dialogsAsked(env);
+        const calls: unknown[] = [];
+        const [accept, setAccept] = env.createSignal("image/*");
+        const [listening] = env.createSignal(true);
+        const [turn, setTurn] = env.createSignal(0);
+        env.mount(() => {
+          const { open, reset } = env.library.createFileDialog({
+            get accept() {
+              return accept();
+            },
+            get onChange() {
+              return listening() ? (files: FileList | null) => void calls.push(files) : undefined;
+            },
+          });
+          createEffect(turn, () => {
+            open();
+            reset();
+          });
+        });
+        env.flush();
+        setAccept("text/*");
+        env.flush();
+        expect(asked.map((input) => input.accept)).toEqual(["image/*"]);
+        setTurn(1);
+        env.flush();
+        expect(asked.map((input) => input.accept)).toEqual(["image/*", "text/*"]);
+        expect(calls).toEqual([null, null]);
       },
     },
     {
@@ -170,6 +299,22 @@ export const createFileDialogSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createFileDialog.pick.answers-once",
+      says: "counts one answer for each dialog, and lets go of its input then",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { asked, calls, open } = dialog(env);
+        open();
+        pick(asked[0], "a.txt");
+        asked[0].dispatchEvent(new Event("cancel", { bubbles: true }));
+        open();
+        asked[1].dispatchEvent(new Event("cancel", { bubbles: true }));
+        pick(asked[1], "b.txt");
+        expect(calls).toEqual([["a.txt"], "cancel"]);
+      },
+    },
+    {
       id: "createFileDialog.pick.latest-callback",
       says: "calls the callback that is set when the user picks",
       status: "holds",
@@ -221,7 +366,7 @@ export const createFileDialogSpec: PrimitiveSpec = {
       env: "browser",
       check: async (env) => {
         const [resetOnOpen, setResetOnOpen] = env.createSignal(false);
-        const { asked, calls, open, shown } = dialog(env, { resetOnOpen });
+        const { asked, calls, open, shown } = dialog(env, () => ({ resetOnOpen }));
         open();
         pick(asked[0], "a.txt");
         open();
@@ -249,7 +394,7 @@ export const createFileDialogSpec: PrimitiveSpec = {
           [[], []],
           [undefined, null],
         ] as const) {
-          const { calls, files, shown } = dialog(env, { initialFiles });
+          const { calls, files, shown } = dialog(env, () => ({ initialFiles }));
           expect([await shown(), calls]).toEqual([expected, []]);
           if (initialFiles === list) expect(files()).toBe(list);
         }
@@ -262,9 +407,34 @@ export const createFileDialogSpec: PrimitiveSpec = {
       env: "browser",
       check: async (env) => {
         const [initialFiles, setInitialFiles] = env.createSignal([file("a.txt")]);
-        const { shown } = dialog(env, { initialFiles });
+        const { shown } = dialog(env, () => ({ initialFiles }));
         setInitialFiles([file("b.txt")]);
         expect(await shown()).toEqual(["a.txt"]);
+      },
+    },
+    {
+      id: "createFileDialog.initial.loading",
+      says: "shows initialFiles once they have loaded, and opens meanwhile, where a pick or a reset wins over them",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        for (const answer of ["none", "pick", "reset"] as const) {
+          const initialFiles = loading<File[]>();
+          const { asked, open, reset, shown } = dialog(env, () => ({
+            initialFiles: initialFiles.option(),
+          }));
+          if (answer !== "none") open();
+          if (answer === "pick") pick(asked[0], "picked.txt");
+          if (answer === "reset") reset();
+          if (answer !== "none") {
+            expect(await shown(), answer).toEqual(answer === "pick" ? ["picked.txt"] : null);
+          }
+          await initialFiles.loads([file("initial.txt")]);
+          expect(await shown(), answer).toEqual(
+            { none: ["initial.txt"], pick: ["picked.txt"], reset: null }[answer],
+          );
+          env.unmount();
+        }
       },
     },
     {

@@ -1,4 +1,3 @@
-import { untrack } from "solid-js";
 import { createBrowserValue } from "#/src/internal-browser-value.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
 import type { BrowserValue } from "#/src/types.ts";
@@ -37,10 +36,10 @@ function eyeDropperOf(view: Window): EyeDropperClass | undefined {
  * Lets the user pick a colour from anywhere on the screen, with the browser's `EyeDropper`.
  *
  * `supported` is `false` on the server, in a browser without `EyeDropper`, and in Opera, which has
- * the class but counts as unsupported. `open` resolves with the colour, and rejects with the browser's error when
- * the user cancels, when `signal` is aborted, or when no user gesture asked for it. It resolves
- * with `undefined` and opens nothing where `supported` is `false`, during the server render, and
- * once the owner is disposed.
+ * the class but counts as unsupported. `open` resolves with the colour. It rejects with the
+ * browser's error when the user cancels or no user gesture asked for it, and with the signal's
+ * reason when `signal` is aborted. It resolves with `undefined` and opens nothing where `supported`
+ * is `false`, during the server render, and once the owner is disposed.
  *
  * ```tsx
  * const { supported, open } = createEyeDropper();
@@ -55,7 +54,7 @@ export function createEyeDropper(): EyeDropperReturn {
   );
   const open = createBrowserCommand(
     async (options: EyeDropperOpenOptions = {}): Promise<EyeDropperColor | undefined> => {
-      const EyeDropper = untrack(supported) ? eyeDropperOf(window) : undefined;
+      const EyeDropper = eyeDropperOf(window);
       return EyeDropper && new EyeDropper().open(options);
     },
     () => Promise.resolve(undefined),

@@ -1,7 +1,5 @@
 import type { BrowserCallback } from "#/src/internal-browser-value.ts";
 
-type FullscreenPage = Document | DocumentOrShadowRoot;
-
 const elementNames = [
   "fullscreenElement",
   "webkitFullscreenElement",
@@ -29,13 +27,9 @@ export const fullscreenEvents = [
   "webkitfullscreenchange",
   "mozfullscreenchange",
   "msfullscreenchange",
-  "fullscreenerror",
-  "webkitfullscreenerror",
-  "mozfullscreenerror",
-  "msfullscreenerror",
 ] as const;
 
-export function fullscreenElementOf(page: FullscreenPage): unknown {
+export function fullscreenElementOf(page: DocumentOrShadowRoot): unknown {
   return elementNames.map((name) => Reflect.get(page, name)).find(Boolean);
 }
 

@@ -41,4 +41,4 @@ node scripts/run-skill-checks.ts verify-formal-clipboard
 ## What this does not check
 
 - That a copy that lands starts the timeout again, that `timeout` is read then, a page with no clipboard, and what happens once the owner is disposed, which the contracts of `verify-primitives` hold.
-- The browser's own clipboard, which the playground's drive writes to and reads back.
+- The browser's own clipboard. `apps/playground/tests/browser-requests.e2e.ts` writes to it by a click and pastes the text back.

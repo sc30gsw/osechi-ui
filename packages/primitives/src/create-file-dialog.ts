@@ -1,11 +1,16 @@
-import { accessUntracked } from "#/src/internal-access.ts";
+import { createEffect, onCleanup, untrack } from "solid-js";
+import { accessUntracked, optionIfLoaded } from "#/src/internal-access.ts";
 import { lookUp } from "#/src/internal-browser-api.ts";
 import { type BrowserCallback, createBrowserValue } from "#/src/internal-browser-value.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
 import { watchEvents } from "#/src/internal-listener.ts";
+import { createValue } from "#/src/internal-value.ts";
 import type { BrowserValue, MaybeAccessor, ReadOnce } from "#/src/types.ts";
 
-/** Each option but `initialFiles` is read when the dialog opens, and a callback when it is called. */
+/**
+ * Each option but `initialFiles` is read when the dialog opens, and one still loading then takes its
+ * default. A callback is read when it is called.
+ */
 export type FileDialogOptions = {
   /** Whether the user can pick more than one file. Default `true`. */
   multiple?: MaybeAccessor<boolean | undefined>;
@@ -34,7 +39,7 @@ export type FileDialogReturn = {
   reset: () => void;
 };
 
-type Page = { input: HTMLInputElement; show: (files: FileList | null) => void };
+type Picked = { files: FileList | null };
 
 const fileListOf: BrowserCallback<[files: FileList | readonly File[]], FileList | null> = (
   files,
@@ -47,6 +52,13 @@ const fileListOf: BrowserCallback<[files: FileList | readonly File[]], FileList 
   return transfer.files;
 };
 
+const hiddenFileInput: BrowserCallback<[], HTMLInputElement> = () => {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.style.display = "none";
+  return input;
+};
+
 /**
  * Asks the user for files with the browser's dialog, with no file input in your markup.
  *
@@ -55,8 +67,9 @@ const fileListOf: BrowserCallback<[files: FileList | readonly File[]], FileList 
  * dialog the user closes without a pick calls `onCancel` and leaves `files` as they are. After its
  * owner is disposed the input is gone, and a pick in a dialog still open calls nothing.
  *
- * `files` is `null` on the server and while the page hydrates, `initialFiles` given or not. `open`
- * and `reset` do nothing during the server render, and nothing once the owner is disposed. Call
+ * `files` is `null` on the server and while the page hydrates, `initialFiles` given or not. While
+ * `initialFiles` still loads, `files` waits for it, or for the first pick or `reset`. `open` and
+ * `reset` do nothing during the server render, and nothing once the owner is disposed. Call
  * `open` from an event handler, since a browser opens no dialog anywhere else.
  *
  * ```tsx
@@ -65,60 +78,66 @@ const fileListOf: BrowserCallback<[files: FileList | readonly File[]], FileList 
  * ```
  */
 export function createFileDialog(options: FileDialogOptions = {}): FileDialogReturn {
-  const held: { page: Page | undefined } = { page: undefined };
+  const picked = createValue<Picked | undefined>(undefined);
+  const files = createBrowserValue<FileList | null, Picked | undefined>(
+    (deliver, _keep, latest) => {
+      if (latest) return deliver(latest.files);
+      const initial = accessUntracked(options.initialFiles);
+      deliver(initial ? fileListOf(initial) : null);
+    },
+    { loadingValue: null, config: picked.get },
+  );
+  const take = (next: FileList | null) => {
+    picked.update(() => ({ files: next }));
+    untrack(() => options.onChange?.(next));
+  };
+
+  const held: { input: HTMLInputElement | undefined } = { input: undefined };
   const waiting = new Set<() => void>();
-  const putInput: BrowserCallback<[show: Page["show"]], HTMLInputElement> = (show) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.hidden = true;
-    input.multiple = accessUntracked(options.multiple) ?? true;
-    input.accept = accessUntracked(options.accept) ?? "*";
-    input.webkitdirectory = accessUntracked(options.directory) ?? false;
-    const capture = accessUntracked(options.capture);
+  const putInput: BrowserCallback<[], HTMLInputElement> = () => {
+    const input = hiddenFileInput();
+    input.multiple = optionIfLoaded(() => options.multiple) ?? true;
+    input.accept = optionIfLoaded(() => options.accept) ?? "*";
+    input.webkitdirectory = optionIfLoaded(() => options.directory) ?? false;
+    const capture = optionIfLoaded(() => options.capture);
     if (capture) input.setAttribute("capture", capture);
-    const once = (event: "change" | "cancel", run: () => void) => {
-      const stop = watchEvents(input, [event], () => {
-        stop();
-        waiting.delete(stop);
-        run();
-      });
-      waiting.add(stop);
-    };
-    once("change", () => {
-      show(input.files);
-      options.onChange?.(input.files);
+    const stop = watchEvents(input, ["change", "cancel"], ({ type }) => {
+      stop();
+      waiting.delete(stop);
+      if (type === "change") take(input.files);
+      else untrack(() => options.onCancel?.());
     });
-    once("cancel", () => options.onCancel?.());
-    held.page?.input.remove();
-    held.page = { input, show };
+    waiting.add(stop);
+    held.input?.remove();
+    held.input = input;
     document.body.append(input);
     return input;
   };
-  const files = createBrowserValue<FileList | null>(
-    (deliver, keep) => {
-      const initial = accessUntracked(options.initialFiles);
-      deliver(initial ? fileListOf(initial) : null);
-      putInput(deliver);
-      keep(() => {
-        for (const stop of waiting) stop();
-        held.page?.input.remove();
-        held.page = undefined;
-      });
+  createEffect(
+    () => undefined,
+    () => {
+      if (!held.input) putInput();
     },
-    { loadingValue: null },
   );
-  const clear = () => {
-    held.page?.show(null);
-    options.onChange?.(null);
-  };
+  onCleanup(() => {
+    for (const stop of waiting) stop();
+    held.input?.remove();
+  });
+
+  const ask = createBrowserCommand(
+    () => putInput().click(),
+    () => undefined,
+  );
   const open = createBrowserCommand(
     () => {
-      if (!held.page) return;
-      if (accessUntracked(options.resetOnOpen)) clear();
-      putInput(held.page.show).click();
+      if (optionIfLoaded(() => options.resetOnOpen)) take(null);
+      ask();
     },
     () => undefined,
   );
-  const reset = createBrowserCommand(clear, () => undefined);
+  const reset = createBrowserCommand(
+    () => take(null),
+    () => undefined,
+  );
   return { files, open, reset };
 }

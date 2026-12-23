@@ -31,9 +31,11 @@ function isFullscreen(element: Element): boolean {
  * `false` on the server.
  *
  * `toggle` leaves fullscreen when anything on the page is in it, this element or not. It rejects
- * with the browser's error when it refuses, as it does outside an event handler. It does nothing
- * where the browser cannot show the element fullscreen, during the server render, and once the
- * owner is disposed. Safari on iPhone may show only a `<video>` fullscreen, and does not report it.
+ * with the browser's error when it refuses, as it does outside an event handler, for an element
+ * that is not on the page, and while the ref has no element and nothing is fullscreen. It does
+ * nothing where the browser has no way to show the element fullscreen, during the server render,
+ * and once the owner is disposed. Safari on iPhone may show only a `<video>` fullscreen, and does
+ * not report it.
  *
  * ```tsx
  * const { ref, toggle, fullscreen } = createFullscreenElement();

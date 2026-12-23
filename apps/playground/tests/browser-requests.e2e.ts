@@ -49,6 +49,33 @@ describe("the hooks that ask the browser for something, on a freshly hydrated pa
     await caption(browser, name, "After Clear the copy: there is no error.");
   });
 
+  test("createClipboard writes the browser's own clipboard, and a paste gives the text back", async ({
+    browser,
+    hydrated,
+  }) => {
+    const name = "createClipboard";
+    await focusOn(browser, sectionId, name);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, sectionId);
+    if (page.context().browser()?.browserType().name() === "chromium") {
+      await page.context().grantPermissions(["clipboard-write"]);
+    }
+    await page.evaluate((id) => {
+      const field = document.createElement("textarea");
+      field.setAttribute("aria-label", "Pasted text");
+      document.getElementById(id)?.append(field);
+    }, sectionId);
+    const field = section.getByRole("textbox", { name: "Pasted text", exact: true });
+
+    await caption(browser, name, "Before: the field is empty.");
+    await section.getByRole("button", { name: "Copy the link", exact: true }).click();
+    await section.getByRole("button", { name: "Copied", exact: true }).waitFor();
+    expect(await section.getByTestId("copy-error").textContent()).toBe("none");
+    await field.press("ControlOrMeta+V");
+    await expect.poll(() => field.inputValue()).toBe("https://example.com/shared");
+    await caption(browser, name, "After a copy and a paste: the field holds the link.");
+  });
+
   test("createEyeDropper gives the colour the user picks", async ({ browser, hydrated }) => {
     const name = "createEyeDropper";
     await focusOn(browser, sectionId, name);

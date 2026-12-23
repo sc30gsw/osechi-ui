@@ -3,6 +3,7 @@ import { expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { createFileDialog, type FileDialogReturn } from "#/src/index.ts";
 import { mount, unmount } from "#/tests/support/browser-harness.ts";
+import { command, flushCommand, type Tick } from "#/tests/support/model.ts";
 import { applied } from "#/tests/support/scroll.ts";
 import { replaced } from "#/tests/support/replace.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -38,27 +39,15 @@ test("its input takes no Tab stop and no place on the page", () => {
 });
 
 type Names = string[] | null;
-type Model = { files: Names; asking: HTMLInputElement[]; calls: unknown[] };
+type Model = Tick<Names> & { asking: HTMLInputElement[]; calls: unknown[] };
 type Real = Pick<FileDialogReturn, "files" | "open" | "reset"> & {
   asked: HTMLInputElement[];
   calls: unknown[];
 };
 
-type Command = fc.AsyncCommand<Model, Real>;
-
-function command(label: string, run: (model: Model, real: Real) => void | Promise<void>): Command {
-  return {
-    check: () => true,
-    run: async (model, real) => {
-      await run(model, real);
-    },
-    toString: () => label,
-  };
-}
-
 const answered = (label: string, answer: (input: HTMLInputElement, model: Model) => void) =>
   fc.nat(3).map((pick) =>
-    command(`${label} in open dialog ${pick}`, (model) => {
+    command<Model, Real>(`${label} in open dialog ${pick}`, (model) => {
       const [input] = model.asking.splice(pick % Math.max(1, model.asking.length), 1);
       if (input) answer(input, model);
     }),
@@ -68,7 +57,7 @@ const names = fc.array(fc.constantFrom("a.txt", "b.txt"), { minLength: 1, maxLen
 
 const commands = [
   fc.constant(
-    command("open", (model, real) => {
+    command<Model, Real>("open", (model, real) => {
       real.open();
       model.asking.push(real.asked[real.asked.length - 1]);
     }),
@@ -79,7 +68,7 @@ const commands = [
       for (const name of picked) transfer.items.add(new File([name], name));
       input.files = transfer.files;
       input.dispatchEvent(new Event("change", { bubbles: true }));
-      model.files = picked;
+      model.staged = picked;
       model.calls.push(picked);
     }),
   ),
@@ -88,16 +77,15 @@ const commands = [
     model.calls.push("cancel");
   }),
   fc.constant(
-    command("reset", (model, real) => {
+    command<Model, Real>("reset", (model, real) => {
       real.reset();
-      model.files = null;
+      model.staged = null;
       model.calls.push(null);
     }),
   ),
   fc.constant(
-    command("the page settles", async (model, real) => {
-      await applied();
-      expect([namesIn(real.files()), real.calls]).toEqual([model.files, model.calls]);
+    flushCommand<Model, Real>((model, real) => {
+      expect([namesIn(real.files()), real.calls]).toEqual([model.committed, model.calls]);
     }),
   ),
 ];
@@ -111,21 +99,18 @@ test("for every generated sequence of opens, picks and cancels in any dialog sti
   );
   await assertProperty(
     context,
-    fc.asyncProperty(
-      fc.commands(commands, { maxCommands: 30, size: "medium" }),
-      async (sequence) => {
-        asked.length = 0;
-        const calls: unknown[] = [];
-        const dialog = mount(() =>
-          createFileDialog({
-            onChange: (picked) => calls.push(namesIn(picked)),
-            onCancel: () => calls.push("cancel"),
-          }),
-        );
-        const model: Model = { files: null, asking: [], calls: [] };
-        await fc.asyncModelRun(() => ({ model, real: { ...dialog, asked, calls } }), sequence);
-        unmount();
-      },
-    ),
+    fc.property(fc.commands(commands, { maxCommands: 30, size: "medium" }), (sequence) => {
+      asked.length = 0;
+      const calls: unknown[] = [];
+      const dialog = mount(() =>
+        createFileDialog({
+          onChange: (picked) => calls.push(namesIn(picked)),
+          onCancel: () => calls.push("cancel"),
+        }),
+      );
+      const model: Model = { staged: null, committed: null, asking: [], calls: [] };
+      fc.modelRun(() => ({ model, real: { ...dialog, asked, calls } }), sequence);
+      unmount();
+    }),
   );
 });

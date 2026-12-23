@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, givesBackItsEntry, testColours } from "#/spec/fixtures.ts";
+import { computed, givesBackItsEntry, staticOf, testColours } from "#/spec/fixtures.ts";
 import {
   type ComponentPath,
   type ContractId,
@@ -104,15 +104,6 @@ function contractId(component: ComponentPath, promise: `${string}.${string}`): C
 
 export function themeKeyOf(component: ComponentPath): string {
   return component.replace(".", "");
-}
-
-function staticOf(
-  exports: Readonly<Record<string, unknown>>,
-  component: ComponentPath,
-  name: string,
-): unknown {
-  const path = [...component.split("."), name];
-  return path.reduce<unknown>((from, key) => Reflect.get(Object(from), key), exports);
 }
 
 function sharedChecks<R extends Reference>({

@@ -34,12 +34,18 @@ export function unbuilt<C extends ComponentPath>(
   return { component, unbuilt: props, ...(children === undefined ? {} : { children }) };
 }
 
-export function givesBackItsEntry(exports: Rendered["exports"], component: string): void {
+export function staticOf(
+  exports: Readonly<Record<string, unknown>>,
+  component: ComponentPath,
+  name: string,
+): unknown {
+  const path = [...component.split("."), name];
+  return path.reduce<unknown>((from, key) => Reflect.get(Object(from), key), exports);
+}
+
+export function givesBackItsEntry(exports: Rendered["exports"], component: ComponentPath): void {
   const entry = { defaultProps: {} };
-  const extend = [...component.split("."), "extend"].reduce<unknown>(
-    (from, key) => Reflect.get(Object(from), key),
-    exports,
-  );
+  const extend = staticOf(exports, component, "extend");
   expect(Reflect.apply(Object(extend), undefined, [entry]), "extend").toBe(entry);
 }
 

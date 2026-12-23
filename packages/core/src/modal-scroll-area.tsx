@@ -10,7 +10,7 @@ type ModalScrollAreaProps = {
 export function ModalScrollArea(props: ModalScrollAreaProps): JSX.Element {
   const Area = dynamic(() => props.component);
   return (
-    <Show when={props.component !== undefined} fallback={props.children}>
+    <Show when={props.component} fallback={props.children}>
       <Area style={{ "max-height": props.maxHeight }}>{props.children}</Area>
     </Show>
   );

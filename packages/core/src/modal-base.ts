@@ -348,8 +348,8 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     createContentMotion: createPartMotion,
     createOverlayMotion: (given) =>
       createPartMotion(() => {
-        const stack = stacked();
-        return given() ?? (stack === undefined ? undefined : atOnce);
+        const stackId = stacked();
+        return given() ?? (stackId === undefined ? undefined : atOnce);
       }),
   };
 }

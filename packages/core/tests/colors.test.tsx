@@ -53,6 +53,7 @@ const primaryRoots = ":root,[data-osechi-color-scheme]";
 const variantColorsFile = "packages/core/src/variant-colors.stylex.ts";
 const named = namedPalettes;
 const variants = Object.keys(colorVariantTable);
+const variantsOfButton = variants.filter((variant) => variant !== "dot");
 const slots = Object.keys(colorVariantTable.default.palette);
 
 type Placed = { selector: string; declarations: Record<string, string>; layers: string[] };
@@ -279,7 +280,7 @@ test("any other CSS colour, a hex colour of 3, 4, 6 or 8 digits, a system colour
           )
           .map((color) => ({ color, valid: false })),
       ),
-      fc.constantFrom(...variants),
+      fc.constantFrom(...variantsOfButton),
       ({ color, valid }, variant) => {
         const props = { color, variant };
         const classes = classesOf(rootOf(props));
@@ -453,6 +454,8 @@ function tokenIn(name: string, scheme: Scheme): Oklch {
   return evaluated(`var(${name})`, {}, scheme);
 }
 
+const neutralVariants = ["default", "dot"];
+
 const documentedMixes: Record<string, (given: Given, scheme: Scheme) => Painted> = {
   filled: (given, scheme) => {
     const colour = given.colour(scheme);
@@ -540,7 +543,7 @@ const givenCssColour = fc
 
 test("a given shade or CSS colour is painted with the documented mixes in every variant, filled with its text black or white, whichever contrasts more, and its hover 90% toward that text, light at 15% and hovered at 20%, outline hovered at 5%, subtle hovered at 12%, transparent, white on the surface, and gradient under the gradient on itself, in both schemes; its contrast is the consumer's", async (context) => {
   expect(Object.keys(documentedMixes).toSorted()).toEqual(
-    variants.filter((variant) => variant !== "default").toSorted(),
+    variants.filter((variant) => !neutralVariants.includes(variant)).toSorted(),
   );
   await assertProperty(
     context,

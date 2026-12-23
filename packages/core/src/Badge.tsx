@@ -1,0 +1,192 @@
+import * as stylex from "@stylexjs/stylex";
+import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { children, Show } from "solid-js";
+import { type BadgeSize, badgeSizeLengths } from "#/src/badge-size.ts";
+import { badgeVariables } from "#/src/Badge.variables.ts";
+import { sizeMod } from "#/src/box-mod.ts";
+import type { ColorOption, ColorProps } from "#/src/colors.ts";
+import {
+  createParts,
+  defaultsOf,
+  extend,
+  type PolymorphicProps,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { rendersSomething } from "#/src/renders-something.ts";
+import { stableClass } from "#/src/stable-class.ts";
+import type { VariableProp } from "#/src/style-props.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+import { variantColors } from "#/src/variant-colors.stylex.ts";
+
+const styles = stylex.create({
+  root: {
+    "--badge-bd": `0.0625rem solid ${variantColors.border}`,
+    "--badge-bg": variantColors.background,
+    "--badge-color": variantColors.color,
+    "--badge-dot-color": {
+      default: null,
+      '[data-variant="dot"]': "var(--osechic-shade-filled)",
+    },
+    "--badge-fz": tokens["--osechi-font-size-xs"],
+    "--badge-height": "1.5rem",
+    "--badge-padding-x": "0.5rem",
+    "--badge-radius": {
+      default: tokens["--osechi-radius-2xl"],
+      "[data-circle]": "9999px",
+    },
+    WebkitTapHighlightColor: "transparent",
+    alignItems: "center",
+    backgroundColor: "var(--badge-bg)",
+    backgroundImage: variantColors.image,
+    "border-block": "var(--badge-bd)",
+    "border-inline": "var(--badge-bd)",
+    borderRadius: "var(--badge-radius)",
+    boxSizing: "border-box",
+    color: "var(--badge-color)",
+    columnGap: "0.125rem",
+    cursor: "default",
+    display: {
+      default: "inline-grid",
+      "[data-block]": "flex",
+      "[data-circle]": "flex",
+    },
+    fontFamily: tokens["--osechi-font-family"],
+    fontSize: "var(--badge-fz)",
+    fontWeight: 500,
+    gridAutoFlow: "column",
+    gridTemplateColumns: {
+      default: "1fr",
+      "[data-with-left-section]": "auto 1fr",
+      '[data-variant="dot"]': "auto 1fr",
+      '[data-variant="dot"][data-with-left-section]': "auto auto 1fr",
+    },
+    height: "var(--badge-height)",
+    justifyContent: "center",
+    lineHeight: "calc(var(--badge-height) - 0.125rem)",
+    overflow: "hidden",
+    paddingBlock: 0,
+    paddingInline: {
+      default: "var(--badge-padding-x)",
+      "[data-circle]": 0,
+    },
+    textDecoration: "none",
+    width: {
+      default: "fit-content",
+      "[data-block]:not([data-circle])": "100%",
+      "[data-circle]": "var(--badge-height)",
+    },
+    "::before": {
+      backgroundColor: "var(--badge-dot-color)",
+      borderRadius: "9999px",
+      content: {
+        default: null,
+        '[data-variant="dot"]': '""',
+      },
+      flexShrink: 0,
+      height: "calc(var(--badge-height) / 3.4)",
+      width: "calc(var(--badge-height) / 3.4)",
+    },
+  },
+  label: {
+    overflow: "hidden",
+    paddingInline: "0.125rem",
+    textAlign: "center",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  section: {
+    alignItems: "center",
+    display: "inline-flex",
+    flexShrink: 0,
+    justifyContent: "center",
+    maxHeight: "calc(var(--badge-height) - 0.125rem)",
+  },
+});
+
+const variantsOfBadge = [
+  "default",
+  "dot",
+  "filled",
+  "light",
+  "outline",
+  "transparent",
+  "white",
+  "gradient",
+] as const;
+
+export type BadgeProps<T extends ValidComponent = "div"> = PolymorphicProps<
+  T,
+  typeof styles,
+  ColorProps<(typeof variantsOfBadge)[number]> & {
+    /** `xs` to `xl` sets its height, padding and font size, `md` when unset; a number of pixels or any CSS length sets all three to that length. */
+    size?: VariableProp<typeof badgeVariables, "badge-height", BadgeSize>;
+    /** As wide as it is high, fully round and with no padding. `radius` does nothing beside it. */
+    circle?: boolean;
+    radius?: VariableProp<typeof badgeVariables, "badge-radius">;
+    fullWidth?: boolean;
+    leftSection?: JSX.Element;
+    rightSection?: JSX.Element;
+    children?: JSX.Element;
+  }
+>;
+
+const unlistedVariant = "filled";
+const defaults = defaultsOf<BadgeProps>(badgeVariables)({
+  component: "div",
+  variant: unlistedVariant,
+});
+
+export function Badge<T extends ValidComponent = "div">(props: BadgeProps<T>): JSX.Element;
+export function Badge(props: BadgeProps): JSX.Element;
+export function Badge(rawProps: BadgeProps) {
+  const props = withDefaults(defaults, rawProps);
+  const left = children(() => props.leftSection);
+  const right = children(() => props.rightSection);
+  const hasLeftSection = () => rendersSomething(left());
+  const hasRightSection = () => rendersSomething(right());
+  const { root, part } = createParts(badgeVariables, styles, props, {
+    keep: ["size", "circle", "radius", "fullWidth", "leftSection", "rightSection", "children"],
+    variables: {
+      "badge-fz": () => badgeSizeLengths(props.size).fontSize,
+      "badge-height": () => badgeSizeLengths(props.size).height,
+      "badge-padding-x": () => badgeSizeLengths(props.size).paddingX,
+      "badge-radius": () => (props.circle ? undefined : props.radius),
+    },
+    mod: () => [
+      sizeMod(props.size),
+      {
+        block: Boolean(props.fullWidth),
+        circle: Boolean(props.circle),
+        "with-left-section": hasLeftSection(),
+        "with-right-section": hasRightSection(),
+      },
+    ],
+    color: { variants: variantsOfBadge, default: unlistedVariant } satisfies ColorOption,
+  });
+  const Root = dynamic(() => props.renderRoot ?? props.component);
+  return (
+    <Root {...root}>
+      <Show when={hasLeftSection()}>
+        <span {...part("section")} data-position="left">
+          {left()}
+        </span>
+      </Show>
+      <span {...part("label")}>{props.children}</span>
+      <Show when={hasRightSection()}>
+        <span {...part("section")} data-position="right">
+          {right()}
+        </span>
+      </Show>
+    </Root>
+  );
+}
+
+Badge.classes = {
+  root: stableClass("Badge", "root"),
+  label: stableClass("Badge", "label"),
+  section: stableClass("Badge", "section"),
+};
+Badge.extend = extend<BadgeProps>;
+const generic: <T extends ValidComponent = "div">(props: BadgeProps<T>) => JSX.Element = Badge;
+Badge.withProps = withProps(generic);

@@ -169,8 +169,12 @@ function valueUnder(values: Conditional, condition: string): ts.Expression | und
   return values.get(condition) ?? values.get(nearestWithin(values, condition) ?? "default");
 }
 
+const variableAlone = /^var\((--[\w-]+)\)$/;
+
 function variableIn(root: Block | undefined, value: ts.Expression): Conditional | undefined {
-  return ts.isPropertyAccessExpression(value) ? root?.properties.get(value.getText()) : undefined;
+  if (ts.isPropertyAccessExpression(value)) return root?.properties.get(value.getText());
+  const name = ts.isStringLiteral(value) ? variableAlone.exec(value.text)?.[1] : undefined;
+  return name === undefined ? undefined : root?.properties.get(name);
 }
 
 function keyOf(value: ts.Expression): string | undefined {
@@ -234,7 +238,7 @@ function tokenReferencedBy(
 const fallbackVariantSlot =
   /^var\(--[\w-]+,\s*(?:var\(--[\w-]+,\s*)?var\((--osechic-variant-[\w-]+)\)\)?\)$/;
 
-const readsWithFallback = /^var\(--[\w-]+, $/;
+const beforeTheColour = /^(?:var\(--[\w-]+, |[\d.]+rem solid )$/;
 const colourOfABorder = / var\((--osechic-variant-[\w-]+)\)$/;
 
 function slotReferencedBy(value: ts.Expression | undefined): string | undefined {
@@ -243,7 +247,7 @@ function slotReferencedBy(value: ts.Expression | undefined): string | undefined 
   if (direct !== undefined) return direct;
   const border = colourOfABorder.exec(constantValue(value, variantBorderFile) ?? "")?.[1];
   if (border !== undefined) return border;
-  if (ts.isTemplateExpression(value) && readsWithFallback.test(value.head.text)) {
+  if (ts.isTemplateExpression(value) && beforeTheColour.test(value.head.text)) {
     return slotReferencedBy(value.templateSpans[0]?.expression);
   }
   return ts.isStringLiteral(value) ? fallbackVariantSlot.exec(value.text)?.[1] : undefined;

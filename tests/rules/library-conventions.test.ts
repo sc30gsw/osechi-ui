@@ -537,10 +537,10 @@ function targetProblems(
 function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: string): string[] {
   return callsOf(fn, partBinding).flatMap((call) => {
     const [argument, given, ...others] = call.arguments;
+    const name = argument && ts.isStringLiteral(argument) ? argument.text : undefined;
     const problems: string[] = [];
     if (
-      !argument ||
-      !ts.isStringLiteral(argument) ||
+      name === undefined ||
       (given !== undefined && !ts.isArrowFunction(given)) ||
       others.length > 0
     ) {
@@ -562,16 +562,9 @@ function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: st
         : element.getText();
     const isDynamicControl =
       control !== undefined &&
-      argument !== undefined &&
-      ts.isStringLiteral(argument) &&
-      argument.text === control &&
+      name === control &&
       isDynamicRoot(variableNamed(fn, tag)?.initializer);
-    const isCarriedControl =
-      carried !== undefined &&
-      argument !== undefined &&
-      ts.isStringLiteral(argument) &&
-      argument.text === carried &&
-      isLibraryComponent(tag);
+    const isCarriedControl = carried !== undefined && name === carried && isLibraryComponent(tag);
     if (!intrinsicElement.test(tag) && !isDynamicControl && !isCarriedControl) {
       problems.push(
         `spread {...${call.getText()}} on an element such as <div>, not on <${tag}>: a part is one element of the component's own markup.`,

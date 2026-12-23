@@ -397,9 +397,12 @@ export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
     ),
     inTheBrowser(
       "tabs.other-storage",
-      "ignores what another page stores under the same key of the other storage",
+      "does not read its value again when another page stores one under the same key of the other storage",
       async ({ env, hook }) => {
-        const [value] = hook({ defaultValue: "original" });
+        const [value] = hook({
+          defaultValue: "original",
+          serialize: (text) => JSON.stringify(text.toUpperCase()),
+        });
         const other = area === "localStorage" ? "sessionStorage" : "localStorage";
         const page = anotherPage(other);
         const heard = env.record(window, "storage");

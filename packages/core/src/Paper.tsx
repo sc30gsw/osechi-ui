@@ -1,0 +1,82 @@
+import * as stylex from "@stylexjs/stylex";
+import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { paperVariables } from "#/src/Paper.variables.ts";
+import {
+  createParts,
+  defaultsOf,
+  extend,
+  type PolymorphicProps,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { stableClass } from "#/src/stable-class.ts";
+import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+
+const styles = stylex.create({
+  root: {
+    "--paper-radius": "initial",
+    "--paper-shadow": "initial",
+    WebkitTapHighlightColor: "transparent",
+    backgroundColor: tokens["--osechi-color-surface"],
+    borderColor: tokens["--osechi-color-border"],
+    borderRadius: `var(--paper-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]})))`,
+    borderStyle: {
+      default: "none",
+      "[data-with-border]": "solid",
+    },
+    borderWidth: "1px",
+    boxShadow: "var(--paper-shadow, none)",
+    boxSizing: "border-box",
+    color: tokens["--osechi-color-text"],
+    display: "block",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: {
+      default: "none",
+      ":focus-visible": "solid",
+    },
+    outlineWidth: focusRing.width,
+    textDecoration: "none",
+    touchAction: "manipulation",
+  },
+});
+
+export type PaperProps<T extends ValidComponent = "div"> = PolymorphicProps<
+  T,
+  typeof styles,
+  {
+    /** A key of the `shadow` scale or any CSS `box-shadow`. No shadow unless given. */
+    shadow?: VariableProp<
+      typeof paperVariables,
+      "paper-shadow",
+      ScaleKey<"shadow"> | (string & {})
+    >;
+    /** The theme's `defaultRadius` unless given, and `3xl` when the theme has none. */
+    radius?: VariableProp<typeof paperVariables, "paper-radius">;
+    /** Draws a border of one pixel around the surface. */
+    withBorder?: boolean;
+  }
+>;
+
+const defaults = defaultsOf<PaperProps>(paperVariables)({ component: "div" });
+
+export function Paper<T extends ValidComponent = "div">(props: PaperProps<T>): JSX.Element;
+export function Paper(props: PaperProps): JSX.Element;
+export function Paper<T extends ValidComponent = "div">(rawProps: PaperProps<T>) {
+  const props = withDefaults(defaults, rawProps);
+  const { root } = createParts(paperVariables, styles, props, {
+    keep: ["withBorder"],
+    variables: { "paper-radius": "radius", "paper-shadow": "shadow" },
+    mod: () => ({ withBorder: props.withBorder }),
+  });
+  const Root = dynamic(() => props.renderRoot ?? props.component);
+  return <Root {...root} />;
+}
+
+Paper.classes = { root: stableClass("Paper", "root") };
+Paper.extend = extend<PaperProps>;
+const generic: <T extends ValidComponent = "div">(props: PaperProps<T>) => JSX.Element = Paper;
+Paper.withProps = withProps(generic);

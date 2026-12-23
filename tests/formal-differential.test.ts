@@ -16,6 +16,8 @@ import {
   accordionSuccessors,
   bringBackSuccessors,
   buttonStatesSuccessors,
+  clickOutsideSuccessors,
+  collapseSuccessors,
   controlledTabsSuccessors,
   focusReturnSuccessors,
   headroomGoingLive,
@@ -39,6 +41,7 @@ const rovingList = formalModels.rovingList;
 const stepOver = formalModels.stepOver;
 const controlledTabs = formalModels.controlledTabs;
 const buttonStates = formalModels.buttonStates;
+const collapse = formalModels.collapse;
 const accordion = accordionModel;
 const inputStates = formalModels.inputStates;
 const modalStack = formalModels.modalStack;
@@ -51,6 +54,7 @@ const nestedScheme = formalModels.nestedScheme;
 const trapStack = formalModels.trapStack;
 const bringBack = formalModels.bringBack;
 const focusReturn = formalModels.focusReturn;
+const clickOutside = formalModels.clickOutside;
 const headroom = formalModels.headroom;
 
 type Model = FormalModel;
@@ -206,6 +210,22 @@ test(
     ]) {
       expect(() => accordionStartOf({ ...modelledAccordion, items })).toThrow(accordionModel);
     }
+  },
+);
+
+test(
+  "TLC passes Collapse and reaches 60 states: one Collapse that is expanded or not, moves or rests, waits for transitions of this change or an interrupted one, keeps its content or not, and is on the page or gone",
+  { tags: ["rule:restated-model-collapse-tied"] },
+  async () => {
+    expect((await graphOf(collapse)).states.size).toBe(60);
+  },
+);
+
+test(
+  "the collapse model takes, from each state it reaches, the steps that the kernel in packages/core/src/collapse-states.ts gives",
+  { tags: ["rule:restated-model-collapse-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(collapse), collapse, collapseSuccessors)).toEqual([]);
   },
 );
 
@@ -387,10 +407,28 @@ test(
 );
 
 test(
+  "TLC passes ClickOutside and reaches 23 states: two pointers whose presses each started inside, outside, outside on an element that left the page since, or not at all, and the handler called by the last step or not",
+  { tags: ["rule:restated-model-click-outside-tied"] },
+  async () => {
+    expect((await graphOf(clickOutside)).states.size).toBe(23);
+  },
+);
+
+test(
   "TLC passes Headroom and reaches 486 states: a header fixed at 0 or 1 that hides over 0, 2 or 3 steps, five scroll positions, a resize that settles or none, the last direction, the progress and the callbacks the last step ran",
   { tags: ["rule:restated-model-tied"] },
   async () => {
     expect((await graphOf(headroom)).states.size).toBe(486);
+  },
+);
+
+test(
+  "the click outside model takes, from each state it reaches, the starts and the calls that startsAfter and startedOutside in packages/primitives/src/internal-press-decisions.ts give for each event of each pointer",
+  { tags: ["rule:restated-model-click-outside-tied"] },
+  async () => {
+    expect(
+      disagreementsOf(await graphOf(clickOutside), clickOutside, clickOutsideSuccessors),
+    ).toEqual([]);
   },
 );
 

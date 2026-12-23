@@ -6,6 +6,7 @@ import { callHandler } from "#/src/call-handler.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputLabelVariables } from "#/src/InputLabel.variables.ts";
 import {
+  componentOf,
   createParts,
   defaultsOf,
   extend,
@@ -65,9 +66,13 @@ export function InputLabel<T extends ValidComponent = "label">(rawProps: InputLa
     callHandler("onMouseDown" in root ? root.onMouseDown : undefined, event);
     if (!event.defaultPrevented && event.detail > 1) event.preventDefault();
   };
+  const takesFor = () => {
+    const element = componentOf(props);
+    return typeof element !== "string" || element === "label";
+  };
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
-    <Root {...root} onMouseDown={handleMouseDown}>
+    <Root {...root} {...(takesFor() ? {} : { for: undefined })} onMouseDown={handleMouseDown}>
       {props.children}
       <Show when={props.required}>
         <span {...part("required")} aria-hidden="true">

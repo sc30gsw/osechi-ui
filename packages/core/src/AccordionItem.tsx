@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { AccordionItemContext, useAccordion } from "#/src/accordion-context.ts";
+import { notBlank } from "#/src/headless.ts";
 import {
   createParts,
   defaultsOf,
@@ -59,7 +60,7 @@ export type AccordionItemProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** Names the item in the value of the `Accordion`. */
+    /** Names the item in the value of the `Accordion`. A blank one throws. */
     value: string;
   }
 >;
@@ -69,18 +70,22 @@ const defaults = defaultsOf<AccordionItemProps>("AccordionItem")({});
 export function AccordionItem(rawProps: AccordionItemProps) {
   const props = withDefaults(defaults, rawProps);
   const accordion = useAccordion("Accordion.Item");
+  const value = () => notBlank("Accordion.Item", props.value);
   const settled = new Set<(open: boolean) => void>();
   const { root } = accordion.behaviour.bind(
     createParts("AccordionItem", styles, props, {
       keep: ["value", "children"],
-      mod: () => ({ variant: accordion.variant(), active: accordion.isOpen(props.value) }),
+      mod: () => ({
+        variant: props.variant ?? accordion.variant(),
+        active: accordion.isOpen(value()),
+      }),
       carried: accordion.carried({ root: "item" }),
     }),
     {
       root: {
         slot: "item",
         props: () => ({
-          value: props.value,
+          value: value(),
           onOpenChangeComplete: (open: boolean) => {
             for (const handler of settled) handler(open);
           },
@@ -92,7 +97,7 @@ export function AccordionItem(rawProps: AccordionItemProps) {
     <div {...root}>
       <AccordionItemContext
         value={{
-          value: () => props.value,
+          value,
           settle: (handler) => {
             settled.add(handler);
             return () => settled.delete(handler);

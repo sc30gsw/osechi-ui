@@ -18,21 +18,27 @@ export function isFormalVerificationFile(path: string): boolean {
 export const kernelModules = [
   "packages/core/src/accordion-request.ts",
   "packages/core/src/button-states.ts",
+  "packages/core/src/collapse-states.ts",
   "packages/core/src/color-scheme-states.ts",
+  "packages/core/src/direction-states.ts",
   "packages/core/src/input-states.ts",
   "packages/core/src/modal-stack.ts",
   "packages/core/src/modal-states.ts",
   "packages/core/src/roving-step.ts",
   "packages/core/src/seam-states.ts",
   "packages/core/src/tabs-request.ts",
+  "packages/core/src/transition-states.ts",
   "packages/core/src/transition-stop.ts",
   "packages/form/src/internal-lists.ts",
   "packages/form/src/internal-timing.ts",
   "packages/primitives/src/internal-focus-decisions.ts",
+  "packages/primitives/src/internal-press-decisions.ts",
   "packages/primitives/src/internal-scroll-decisions.ts",
 ] as const;
 
 export const kernelReplays = [
   "tests/support/formal-successors.ts",
   "tests/support/formal-moves-successors.ts",
+  "tests/support/formal-direction-successors.ts",
+  "tests/support/formal-transition-successors.ts",
 ] as const;

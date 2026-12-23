@@ -27,6 +27,7 @@ import { InputLabel } from "#/src/InputLabel.tsx";
 import { InputPlaceholder } from "#/src/InputPlaceholder.tsx";
 import { InputSuccess } from "#/src/InputSuccess.tsx";
 import { InputWrapper } from "#/src/InputWrapper.tsx";
+import { isGiven } from "#/src/is-given.ts";
 import { Loader } from "#/src/Loader.tsx";
 import {
   componentOf,
@@ -185,9 +186,13 @@ export type InputProps<T extends ValidComponent = "input"> = PolymorphicProps<
     }
 >;
 
+const loaderSize = (position: "left" | "right") =>
+  `calc(var(--input-${position}-section-width, var(--input-height, var(--osechi-control-height-sm))) / 2)`;
+
 const defaults = defaultsOf<InputProps>(inputVariables)({
   ...inputFieldDefaults,
   component: "input",
+  variant: "default",
 });
 
 export function Input<T extends ValidComponent = "input">(props: InputProps<T>): JSX.Element;
@@ -246,7 +251,7 @@ export function Input(rawProps: InputProps) {
       "aria-required": () =>
         wiring().ariaRequired && takes("required") ? ("true" as const) : undefined,
     },
-    keep: [...inputFieldKeys, "children", "error", "success"],
+    keep: [...inputFieldKeys, "children", "dir", "error", "success"],
     variables: {
       "input-fz": "size",
       "input-height": "size",
@@ -274,6 +279,7 @@ export function Input(rawProps: InputProps) {
       },
     ],
   });
+  const givenDir = () => (isGiven(props.dir) ? { dir: props.dir } : {});
   const handleClick = (event: MouseEvent) => {
     if (props.disabled) {
       event.preventDefault();
@@ -283,16 +289,17 @@ export function Input(rawProps: InputProps) {
   };
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
-    <div {...root} ref={(element) => props.rootRef?.(element)}>
+    <div {...root} {...givenDir()} ref={(element) => props.rootRef?.(element)}>
       <Show when={withLeft()}>
         <div {...part("section")} data-position="left">
           <Show when={loaderAt("left")} fallback={leftSection()}>
-            <Loader size="xs" {...props.loaderProps} />
+            <Loader size={loaderSize("left")} {...props.loaderProps} />
           </Show>
         </div>
       </Show>
       <Control
         {...part("input")}
+        {...givenDir()}
         onClick={handleClick}
         id={field()?.id() ?? props.id}
         size={takes("size") ? props.inputSize : undefined}
@@ -312,7 +319,7 @@ export function Input(rawProps: InputProps) {
       <Show when={withRight()}>
         <div {...part("section")} data-position="right">
           <Show when={loaderAt("right")} fallback={rightSection()}>
-            <Loader size="xs" {...props.loaderProps} />
+            <Loader size={loaderSize("right")} {...props.loaderProps} />
           </Show>
         </div>
       </Show>

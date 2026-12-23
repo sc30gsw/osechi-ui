@@ -51,7 +51,7 @@ It runs TLC on the three models, the kernel replay, and the browser replays in e
 - The order of the stops: which elements are tab stops and in what order the engine visits them, which `verify-primitives` checks against the engine's own Tab order.
 - Focus that moves into a frame outside the trap, the trap's first focus when it turns on, and the scroll that follows it, which `verify-primitives` checks.
 - Focus on nothing at a close in the browser: a document with a body never has a null `activeElement`, so only the kernel replay takes that state.
+- A press outside a region (`createClickOutside`), which `verify-formal-click-outside` checks, and hotkey matching, which stays in `verify-primitives`: it needs string scanning a model cannot express.
 - What counts as a change of `opened`: the model closes a surface once. That an accessor that runs again to the same value does nothing is the contract `createFocusReturn.open.equal-value-is-no-change` in `packages/primitives/spec/createFocusReturn.ts`, which `verify-component-spec` runs.
-- A press outside a region (`createClickOutside`) and hotkey matching, which stay in `verify-primitives`: the press needs a model of pointers with real pointer events, and the matching needs string scanning a model cannot express.
 - How the Modal uses the trap and the return, which the Modal's own skills check.
 - Firefox and WebKit on a machine where only Chromium is installed. CI runs every engine.

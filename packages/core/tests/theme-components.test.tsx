@@ -2,8 +2,15 @@ import { createComponent, type JSX, renderToString } from "@solidjs/web";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import type { ButtonProps, OsechiTheme, TabsProps } from "#/src/index.ts";
-import { library } from "#/tests/built-library.ts";
-import { declarationsIn, elementCarrying, elementsOf, valuesOf } from "#/tests/markup.ts";
+import { builtNamed, library } from "#/tests/built-library.ts";
+import { labelledInputComponents } from "#/tests/fixtures.ts";
+import {
+  classesOf,
+  declarationsIn,
+  elementCarrying,
+  elementsOf,
+  valuesOf,
+} from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 const { Button, OsechiProvider } = library;
@@ -29,6 +36,10 @@ function variantOf(html: string): (string | true)[] {
 
 function themeOf(name: string, entry: unknown): OsechiTheme {
   return Object({ components: { [name]: entry } });
+}
+
+function mergedThemes(...themes: readonly OsechiTheme[]): OsechiTheme {
+  return Object({ components: Object.assign({}, ...themes.map(({ components }) => components)) });
 }
 
 const light = themeOf("Button", { defaultProps: { variant: "light" } });
@@ -290,3 +301,129 @@ test("a longhand a consumer's styles give after a shorthand follows that shortha
     ["padding-left", "2rem"],
   ]);
 });
+
+test.each(labelledInputComponents)(
+  "a theme's defaultProps for InputWrapper style the root of a %s once and those for Input style only the Input in it, and both give the field their size",
+  (name) => {
+    const defaultProps = {
+      w: "50%",
+      class: "from-class",
+      classes: { root: "from-classes" },
+      style: { "--from": "style" },
+      mod: { themed: true },
+      attributes: { root: { title: "from-attributes" } },
+      size: "lg",
+    };
+    const stylingOn = (html: string, stable: string) => {
+      const element = elementCarrying(html, stable);
+      return {
+        classes: classesOf(element).filter((found) => found.startsWith("from-")),
+        style: declarationsIn(valuesOf(element, "style")[0])
+          .map(([, value]) => value)
+          .filter((value) => ["50%", "style"].includes(value)),
+        mod: valuesOf(element, "data-themed").length,
+        title: valuesOf(element, "title"),
+        size: valuesOf(element, "data-size"),
+      };
+    };
+    const onlySize = { classes: [], style: [], mod: 0, title: [], size: ["lg"] };
+    const styled = {
+      classes: ["from-class", "from-classes"],
+      style: ["50%", "style"],
+      mod: 1,
+      title: ["from-attributes"],
+      size: ["lg"],
+    };
+
+    const sorted = ({ classes, style, ...rest }: ReturnType<typeof stylingOn>) => ({
+      ...rest,
+      classes: classes.toSorted(),
+      style: style.toSorted(),
+    });
+
+    const expectStyling = (entry: string, onTheRoot: object, onTheInput: object) => {
+      const html = under([themeOf(entry, { defaultProps })], () =>
+        createComponent(builtNamed(name), { label: "Name" }),
+      );
+      expect(sorted(stylingOn(html, `osechi-${name}-root`)), `${entry}, on the root`).toEqual(
+        onTheRoot,
+      );
+      expect(sorted(stylingOn(html, "osechi-Input-root")), `${entry}, on the Input`).toEqual(
+        onTheInput,
+      );
+    };
+
+    expectStyling("Input", onlySize, styled);
+    expectStyling("InputWrapper", styled, onlySize);
+  },
+);
+
+test.each(labelledInputComponents)(
+  "a theme's defaultProps for InputWrapper style the label of a %s, and each prop its own entry gives replaces theirs on the root and on the label",
+  (name) => {
+    const stylingFrom = (from: string, w: string) => ({
+      w,
+      class: `${from}-class`,
+      classes: { root: `${from}-root`, label: `${from}-label` },
+      style: { "--style": from },
+      styles: { label: { "--styles": from } },
+      vars: () => ({ label: { "--vars": from } }),
+      mod: { [from]: true },
+      attributes: { root: { title: from }, label: { title: from } },
+    });
+    const partsUnder = (theme: OsechiTheme) => {
+      const html = under([theme], () => createComponent(builtNamed(name), { label: "Name" }));
+      return ["root", "label"].map((part) => {
+        const element = elementCarrying(html, `osechi-${name}-${part}`);
+        return {
+          classes: classesOf(element)
+            .filter((found) => /^(?:wrapper|own)-/.test(found))
+            .toSorted(),
+          style: declarationsIn(valuesOf(element, "style")[0])
+            .map(([, value]) => value)
+            .filter((value) => ["50%", "wrapper", "own"].includes(value)),
+          mods: ["data-wrapper", "data-own"].filter((mod) => valuesOf(element, mod).length > 0),
+          title: valuesOf(element, "title"),
+        };
+      });
+    };
+    const styledBy = (from: string, width: readonly string[]) => [
+      {
+        classes: [`${from}-class`, `${from}-root`],
+        style: [...width, from],
+        mods: [`data-${from}`],
+        title: [from],
+      },
+      { classes: [`${from}-label`], style: [from, from], mods: [], title: [from] },
+    ];
+    const wrapper = themeOf("InputWrapper", { defaultProps: stylingFrom("wrapper", "50%") });
+
+    expect(partsUnder(wrapper), "InputWrapper alone").toEqual(styledBy("wrapper", ["50%"]));
+    expect(
+      partsUnder(
+        mergedThemes(wrapper, themeOf(name, { defaultProps: stylingFrom("own", "inherit") })),
+      ),
+      `InputWrapper under ${name}`,
+    ).toEqual(styledBy("own", []));
+  },
+);
+
+test.each(labelledInputComponents)(
+  "the attributes a theme's defaultProps for InputWrapper give reach the input in a field made by %s, under those its own entry and the consumer give",
+  (name) => {
+    const attributesUnder = (own: object, given: object) => {
+      const theme = mergedThemes(
+        themeOf("InputWrapper", { defaultProps: { dir: "rtl", title: "T", "data-x": "1" } }),
+        themeOf(name, { defaultProps: own }),
+      );
+      const html = under([theme], () =>
+        createComponent(builtNamed(name), { label: "L", ...given }),
+      );
+      const input = elementCarrying(html, "osechi-Input-input");
+      return ["dir", "title", "data-x"].map((attribute) => valuesOf(input, attribute));
+    };
+
+    expect(attributesUnder({}, {})).toEqual([["rtl"], ["T"], ["1"]]);
+    expect(attributesUnder({ title: "own" }, { dir: "ltr" })).toEqual([["ltr"], ["own"], ["1"]]);
+  },
+);

@@ -30,7 +30,9 @@ function tabValuesIn(text: string): string[] | undefined {
   try {
     const parsed: unknown = JSON.parse(text);
     if (!Array.isArray(parsed)) return undefined;
-    const values = parsed.filter((value): value is string => typeof value === "string");
+    const values = parsed.filter(
+      (value): value is string => typeof value === "string" && value.trim() !== "",
+    );
     return values.length === parsed.length && new Set(values).size === values.length
       ? values
       : undefined;

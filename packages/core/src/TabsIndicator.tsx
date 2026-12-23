@@ -6,13 +6,17 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
-  type ObjectStyled,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
 import { tabsColors } from "#/src/tabs-colors.stylex.ts";
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
-import { type TabsLineSelectors, type TabsVariantSelectors, useTabs } from "#/src/tabs-context.ts";
+import {
+  lookAttributes,
+  type TabsLineSelectors,
+  type TabsVariantSelectors,
+  useTabs,
+} from "#/src/tabs-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const variant = {
@@ -60,7 +64,7 @@ const styles = stylex.create({
     left: "var(--active-tab-left)",
     opacity: {
       default: 0,
-      "[data-visible]": 1,
+      "[data-visible]": { default: 1, "[data-self-marked]": 0 },
     },
     pointerEvents: "none",
     position: "absolute",
@@ -76,7 +80,16 @@ const styles = stylex.create({
   },
 });
 
-export type TabsIndicatorProps = ElementProps<"span", typeof styles, ObjectStyled>;
+export type TabsIndicatorProps = ElementProps<"span", typeof styles>;
+
+const indicatorMeasures = [
+  "--active-tab-left",
+  "--active-tab-right",
+  "--active-tab-top",
+  "--active-tab-bottom",
+  "--active-tab-width",
+  "--active-tab-height",
+] as const;
 
 const defaults = defaultsOf<TabsIndicatorProps>("TabsIndicator")({});
 
@@ -87,11 +100,11 @@ export function TabsIndicator(rawProps: TabsIndicatorProps) {
   onSettled(() => tabs.indicate());
   const { root } = tabs.behaviour.bind(
     createParts("TabsIndicator", styles, props, {
-      keep: ["style", "children"],
-      sdkWritesStyle: true,
-      mod: tabs.look,
+      keep: ["children"],
+      mod: () => [lookAttributes(tabs.look()), { "self-marked": tabs.selectedTabDrawsOwnMark() }],
+      carried: tabs.carried({}),
     }),
-    { root: { slot: "indicator" } },
+    { root: { slot: "indicator", measures: indicatorMeasures } },
   );
   return <span {...root}>{props.children}</span>;
 }

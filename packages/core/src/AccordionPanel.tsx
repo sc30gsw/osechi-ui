@@ -2,13 +2,13 @@ import * as stylex from "@stylexjs/stylex";
 import { createEffect, createMemo, onCleanup, onSettled, Show, untrack } from "solid-js";
 import { useAccordion, useAccordionItem } from "#/src/accordion-context.ts";
 import { afterTransitions } from "#/src/after-transitions.ts";
+import { growToContent } from "#/src/grow-to-content.ts";
 import { partId } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
   createParts,
   defaultsOf,
   type ElementProps,
-  type ObjectStyled,
   extend,
   withDefaults,
   withProps,
@@ -56,7 +56,7 @@ export type AccordionPanelProps = ElementProps<
     onTransitionStart?: () => void;
     /** Called once the panel has opened or closed, after its transition. A change interrupted by another reports no end. */
     onTransitionEnd?: () => void;
-  } & ObjectStyled
+  }
 >;
 
 const defaults = defaultsOf<AccordionPanelProps>("AccordionPanel")({});
@@ -89,6 +89,7 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   createEffect(
     open,
     (opening) => {
+      if (opening) queueMicrotask(() => growToContent(panel, "--accordion-panel-height"));
       if (opening !== announced) announce(opening);
     },
     { defer: true },
@@ -100,26 +101,20 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   const present = () => open() || shown();
   const { root, part } = accordion.behaviour.bind(
     createParts("AccordionPanel", styles, props, {
-      keep: [
-        "keepMounted",
-        "keepMountedMode",
-        "onTransitionStart",
-        "onTransitionEnd",
-        "style",
-        "children",
-      ],
+      keep: ["keepMounted", "keepMountedMode", "onTransitionStart", "onTransitionEnd", "children"],
       own: {
         get id() {
           return partId(accordion.baseId(), "panel", item.value());
         },
       },
-      sdkWritesStyle: true,
       carried: accordion.carried({ root: "panel", content: "content" }),
       hiddenByStyle: () => keepMounted() && keepMountedMode() === "display-none" && !present(),
+      hiddenByAttribute: () => !present(),
     }),
     {
       root: {
         slot: "panel",
+        measures: ["--accordion-panel-height", "--accordion-panel-width"],
         own: { ref: (element: HTMLElement) => (panel = element) },
         props: () => ({ value: item.value(), keepMounted: true }),
       },

@@ -150,7 +150,7 @@ test("setDirection sets the direction and writes it on <html>, and toggleDirecti
   expect(shown(page.host)).toBe("rtl");
 });
 
-test("setDirection writes dir on <html> each time, even when <html> already has that direction", async () => {
+test("setDirection and toggleDirection write dir on <html> only when it changes", async () => {
   html.setAttribute("dir", "rtl");
   const { Reader, controls } = reader();
   using _page = mounted(() => (
@@ -163,10 +163,13 @@ test("setDirection writes dir on <html> each time, even when <html> already has 
   watching.observe(html, { attributeFilter: ["dir"], attributeOldValue: true });
   controls().setDirection("rtl");
   await settled();
+  expect(controls().dir()).toBe("rtl");
+  expect(writes).toEqual([]);
+  controls().toggleDirection();
+  await settled();
   watching.disconnect();
   expect(writes.map((write) => write.oldValue)).toEqual(["rtl"]);
-  expect(html.getAttribute("dir")).toBe("rtl");
-  expect(controls().dir()).toBe("rtl");
+  expect(html.getAttribute("dir")).toBe("ltr");
 });
 
 test("a provider stops following <html> once it is disposed", async () => {

@@ -131,6 +131,23 @@ export const createFullscreenDocumentSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createFullscreenDocument.follows.element-removed",
+      says: "is true again once the element that was fullscreen over the page has left the page",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const page = fullscreenPage(env);
+        const { shown } = mounted(env);
+        const element = placed("div");
+        page.enter(document.documentElement);
+        page.enter(element);
+        expect(await shown()).toBe(false);
+        element.remove();
+        page.leave();
+        expect(await shown()).toBe(true);
+      },
+    },
+    {
       id: "createFullscreenDocument.mount.already-fullscreen",
       says: "is true at once on a page that is fullscreen already",
       status: "holds",

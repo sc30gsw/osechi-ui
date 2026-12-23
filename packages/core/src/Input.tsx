@@ -79,7 +79,7 @@ const styles = stylex.create({
       '[data-variant="unstyled"]': "transparent",
       ":focus-visible": primaryColors["6"],
       "[data-error]": tokens["--osechi-color-error"],
-      "[data-success]": tokens["--osechi-color-teal-8"],
+      "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
       ":user-invalid": tokens["--osechi-color-error"],
     },
     borderRadius: {
@@ -182,7 +182,9 @@ export type InputProps<T extends ValidComponent = "input"> = PolymorphicProps<
   typeof styles,
   InputFieldProps &
     InputControlChildren<T> & {
+      /** Marks the field as invalid. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it. `Input` would create the element without showing it, and a development build then warns of a missed hydration key on a server-rendered page. */
       error?: JSX.Element;
+      /** Marks the field as succeeded, unless it has an `error`. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it, for the reason `error` gives. */
       success?: JSX.Element;
     }
 >;

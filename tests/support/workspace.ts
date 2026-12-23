@@ -9,16 +9,17 @@ import {
   scriptFilesInDotDirectoriesIn,
 } from "#/scripts/repository.ts";
 import { type TypeCheckedProject } from "#/scripts/syntax.ts";
-import { type LibraryKind, libraryList, registeredLibraries } from "#/scripts/libraries.ts";
+import {
+  isRegistered,
+  type LibraryFolder,
+  type LibraryKind,
+  libraryList,
+  registeredLibraries,
+} from "#/scripts/libraries.ts";
 import { git, pathsIn } from "#/scripts/git.ts";
 
 export { workspaceFile } from "#/scripts/workspace-file.ts";
-export {
-  type Home,
-  libraryKindNames,
-  libraryList,
-  type LibraryRegistration,
-} from "#/scripts/libraries.ts";
+export { libraryKindNames, libraryList } from "#/scripts/libraries.ts";
 export {
   type Dependent,
   type ExportTarget,
@@ -38,6 +39,28 @@ export function trackedFiles(): string[] {
 }
 
 export type RuleSet = "every" | "shared" | "none";
+
+export type Home = { file: string; fn?: string };
+
+export type LibraryRegistration = {
+  kind: LibraryKind;
+  errorBoundaries: readonly Required<Home>[];
+};
+
+export const errorBoundaryList = "errorBoundaries in tests/support/workspace.ts";
+
+const errorBoundaries: { readonly [Folder in LibraryFolder]?: readonly Required<Home>[] } = {
+  "packages/primitives": [
+    { file: "internal-attachment.ts", fn: "createAttachments" },
+    { file: "internal-browser-value.ts", fn: "whereAllowed" },
+  ],
+  "packages/form": [
+    { file: "internal-validate.ts", fn: "messageOf" },
+    { file: "internal-validate.ts", fn: "runRule" },
+    { file: "internal-values.ts", fn: "readWith" },
+    { file: "is-json-string.ts", fn: "isJSONString" },
+  ],
+};
 
 export const libraryHome = "packages/*";
 
@@ -65,15 +88,20 @@ export const packages = manifestPaths().map((path) => ({
 
 export const unlistedLibraries = packages
   .map(({ path }) => dirname(path))
-  .filter((directory) => inTheLibraryHome.test(directory) && !(directory in registeredLibraries));
+  .filter((directory) => inTheLibraryHome.test(directory) && !isRegistered(directory));
 
 export const listedButAbsent = Object.keys(registeredLibraries).filter(
   (directory) => !packages.some(({ path }) => dirname(path) === directory),
 );
 
 export const libraryPackages = packages.flatMap((found) => {
-  const registration = registeredLibraries[dirname(found.path)];
-  return registration === undefined ? [] : [{ ...found, ...registration }];
+  const folder = dirname(found.path);
+  if (!isRegistered(folder)) return [];
+  const registration: LibraryRegistration = {
+    kind: registeredLibraries[folder],
+    errorBoundaries: errorBoundaries[folder] ?? [],
+  };
+  return [{ ...found, ...registration }];
 });
 
 function librariesOfKind(kind: LibraryKind): typeof libraryPackages {

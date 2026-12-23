@@ -5,34 +5,19 @@ export const libraryKindNames = ["primitives", "components", "logic"] as const;
 
 export type LibraryKind = (typeof libraryKindNames)[number];
 
-export type Home = { file: string; fn?: string };
-
-export type LibraryRegistration = {
-  kind: LibraryKind;
-  errorBoundaries: readonly Required<Home>[];
-};
-
 export const libraryList = "registeredLibraries in scripts/libraries.ts";
 
-export const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
-  "packages/primitives": {
-    kind: "primitives",
-    errorBoundaries: [
-      { file: "internal-attachment.ts", fn: "createAttachments" },
-      { file: "internal-browser-value.ts", fn: "whereAllowed" },
-    ],
-  },
-  "packages/core": { kind: "components", errorBoundaries: [] },
-  "packages/form": {
-    kind: "logic",
-    errorBoundaries: [
-      { file: "internal-validate.ts", fn: "messageOf" },
-      { file: "internal-validate.ts", fn: "runRule" },
-      { file: "internal-values.ts", fn: "readWith" },
-      { file: "is-json-string.ts", fn: "isJSONString" },
-    ],
-  },
-};
+export const registeredLibraries = {
+  "packages/primitives": "primitives",
+  "packages/core": "components",
+  "packages/form": "logic",
+} as const satisfies Readonly<Record<string, LibraryKind>>;
+
+export type LibraryFolder = keyof typeof registeredLibraries;
+
+export function isRegistered(folder: string): folder is LibraryFolder {
+  return Object.hasOwn(registeredLibraries, folder);
+}
 
 type NamedLibrary = {
   readonly name: string;
@@ -41,17 +26,11 @@ type NamedLibrary = {
   readonly entry: string;
 };
 
-function librariesOfKind(kind: LibraryKind): NamedLibrary[] {
-  return Object.entries(registeredLibraries)
-    .filter(([, registration]) => registration.kind === kind)
-    .map(([folder]) => {
-      const { name } = manifestAt(join(folder, "package.json"));
-      if (name === undefined) throw new Error(`${folder}/package.json: give the library a name.`);
-      const directory = join(repositoryRoot, folder);
-      return { name, folder, directory, entry: join(directory, "src/index.ts") };
-    });
-}
-
-export const componentPackages: readonly NamedLibrary[] = librariesOfKind("components");
-export const logicPackages: readonly NamedLibrary[] = librariesOfKind("logic");
-export const primitivePackages: readonly NamedLibrary[] = librariesOfKind("primitives");
+export const componentPackages: readonly NamedLibrary[] = Object.entries(registeredLibraries)
+  .filter(([, kind]) => kind === "components")
+  .map(([folder]) => {
+    const { name } = manifestAt(join(folder, "package.json"));
+    if (name === undefined) throw new Error(`${folder}/package.json: give the library a name.`);
+    const directory = join(repositoryRoot, folder);
+    return { name, folder, directory, entry: join(directory, "src/index.ts") };
+  });

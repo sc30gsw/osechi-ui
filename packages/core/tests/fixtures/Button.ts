@@ -9,6 +9,7 @@ export const buttonFixtures = {
     polymorphic: true,
     elementProps: { children: true, leftSection: true, rightSection: true },
     props: { children: "Label", leftSection: "L", rightSection: "R", loading: true },
+    drawings: [{ loading: true }],
   },
   ButtonGroup: {
     tag: "div",

@@ -3,7 +3,6 @@ import {
   colorProperty,
   type ColorVariant,
   customColorClass,
-  gradientOf,
   type Palette,
   paletteClass,
   type ParsedColor,
@@ -12,9 +11,11 @@ import {
   type Shade,
   shadeClass,
   shadeProperty,
+  type TextColour,
   variantAttribute,
   whiteTextClass,
 } from "#/src/color-table.ts";
+import { gradientOf } from "#/src/color-functions.ts";
 import { createMemo } from "solid-js";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isPaletteOf } from "#/src/theme-palettes.ts";
@@ -32,9 +33,9 @@ export type OsechiColor =
 
 /** @public */
 export type OsechiGradient = {
-  /** A palette gives its solid shade. */
-  from?: OsechiColor;
-  to?: OsechiColor;
+  /** A palette gives the shade its `filled` variant paints: 6, or the theme's `primaryShade`. */
+  from?: OsechiColor | TextColour;
+  to?: OsechiColor | TextColour;
   /** In degrees. */
   deg?: number;
 };
@@ -128,7 +129,7 @@ export function resolveColor(
     classes: withoutContrast(props.autoContrast, theme)
       ? [...resolved.classes, whiteTextClass]
       : resolved.classes,
-    properties: { ...resolved.properties, ...gradientOf(props.gradient, isPaletteName) },
+    properties: { ...resolved.properties, ...gradientOf(props.gradient, theme) },
     mod: {
       [variantAttribute]:
         option.variants.find((variant) => variant === props.variant) ?? option.default,

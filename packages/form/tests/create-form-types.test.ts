@@ -3,6 +3,7 @@ import {
   type CreateFormInput,
   type CreateFormReturn,
   type FormArrayElement,
+  type FormErrors,
   type FormValidationResult,
   type InputProps,
   type TransformedValues,
@@ -96,6 +97,17 @@ test("createForm types the values a validate function gets, and what validate() 
   expectTypeOf<
     ReturnType<ReturnType<typeof later>["getTransformedValues"]>
   >().toEqualTypeOf<number>();
+});
+
+test("explicit type arguments make validate() a result or a promise unless they name the result", () => {
+  const named = () => createForm<Values>({ initialValues: { a: "" }, validate: () => ({}) });
+  const full = () =>
+    createForm<Values, Values, FormErrors>({ initialValues: { a: "" }, validate: () => ({}) });
+
+  expectTypeOf<ReturnType<ReturnType<typeof named>["isValid"]>>().toEqualTypeOf<
+    boolean | Promise<boolean>
+  >();
+  expectTypeOf<ReturnType<ReturnType<typeof full>["isValid"]>>().toEqualTypeOf<boolean>();
 });
 
 test("the props of a checkbox carry checked and no value, and those of other inputs a value", () => {

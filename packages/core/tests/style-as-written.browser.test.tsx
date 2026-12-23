@@ -70,7 +70,7 @@ test.each(["--x: #url(a(b); color: rgb(1, 2, 3)", "--x: a\\ url(a(b); color: rgb
     using page = mounted(() => (
       <>
         <Box style={[style, { "background-color": "rgb(4, 5, 6)" }]}>x</Box>
-        <Collapse expanded style={[style, { "background-color": "rgb(4, 5, 6)" }] as never}>
+        <Collapse expanded style={[style, { "background-color": "rgb(4, 5, 6)" }]}>
           x
         </Collapse>
       </>
@@ -86,7 +86,7 @@ test("a string style that gives a url spelled with a hex escape keeps the declar
   using page = mounted(() => (
     <>
       <Box style={[style, { "background-color": "rgb(4, 5, 6)" }]}>x</Box>
-      <Collapse expanded style={style as never}>
+      <Collapse expanded style={style}>
         x
       </Collapse>
     </>
@@ -102,7 +102,7 @@ test("a string style that gives a url spelled with a hex escape keeps the declar
 test("a string style on Collapse keeps the earlier value when a later one is only a comment, as a plain element does", () => {
   const style = "color: rgb(1, 2, 3); color: /* placeholder */";
   using page = mounted(() => (
-    <Collapse expanded style={style as never}>
+    <Collapse expanded style={style}>
       x
     </Collapse>
   ));
@@ -114,7 +114,7 @@ test("a string style on Collapse keeps the earlier value when a later one is onl
 test("a string style on Collapse drops an at-keyword property name, as a plain element does", () => {
   const style = "color: rgb(1, 2, 3); @color: rgb(4, 5, 6)";
   using page = mounted(() => (
-    <Collapse expanded style={style as never}>
+    <Collapse expanded style={style}>
       x
     </Collapse>
   ));
@@ -126,7 +126,7 @@ test("a string style on Collapse drops an at-keyword property name, as a plain e
 test("a string style on Collapse drops a comment in a property name, as a plain element does", () => {
   const style = "color/*x*/: rgb(1, 2, 3)";
   using page = mounted(() => (
-    <Collapse expanded style={style as never}>
+    <Collapse expanded style={style}>
       x
     </Collapse>
   ));
@@ -138,7 +138,7 @@ test("a string style on Collapse drops a comment in a property name, as a plain 
 test("a string style on Collapse keeps a comment between two name parts from joining them, as a plain element does", () => {
   const style = "col/*x*/or: rgb(1, 2, 3)";
   using page = mounted(() => (
-    <Collapse expanded style={style as never}>
+    <Collapse expanded style={style}>
       x
     </Collapse>
   ));
@@ -150,7 +150,7 @@ test("a string style on Collapse keeps a comment between two name parts from joi
 test("a string style on Collapse drops a custom property whose name a comment splits, as a plain element does", () => {
   const style = "--fo/*x*/o: 1; color: var(--fo\\ o, rgb(9, 9, 9))";
   using page = mounted(() => (
-    <Collapse expanded style={style as never}>
+    <Collapse expanded style={style}>
       x
     </Collapse>
   ));
@@ -165,7 +165,7 @@ test("a string style on Collapse drops a custom property whose name a comment sp
 test("a string style on Collapse keeps a comment after a hex escape from joining the name, as a plain element does", () => {
   const style = "\\63/*x*/olor: rgb(1, 2, 3)";
   using page = mounted(() => (
-    <Collapse expanded style={style as never}>
+    <Collapse expanded style={style}>
       x
     </Collapse>
   ));
@@ -177,7 +177,7 @@ test("a string style on Collapse keeps a comment after a hex escape from joining
 test("a string style on Collapse keeps a mismatched closer open, as a plain element does", () => {
   const style = "--x: {a]; color: rgb(1, 2, 3); --y: 1}";
   using page = mounted(() => (
-    <Collapse expanded style={style as never}>
+    <Collapse expanded style={style}>
       x
     </Collapse>
   ));
@@ -189,7 +189,7 @@ test("a string style on Collapse keeps a mismatched closer open, as a plain elem
 test("a string style on Collapse keeps an at-keyword after an exclamation, as a plain element does", () => {
   const style = "color: rgb(1, 2, 3) !@important";
   using page = mounted(() => (
-    <Collapse expanded style={style as never}>
+    <Collapse expanded style={style}>
       x
     </Collapse>
   ));
@@ -201,7 +201,7 @@ test("a string style on Collapse keeps an at-keyword after an exclamation, as a 
 test("a string style on Collapse keeps an escaped exclamation before important, as a plain element does", () => {
   const style = "font-family: a\\!important; color: rgb(1, 2, 3)";
   using page = mounted(() => (
-    <Collapse expanded style={style as never}>
+    <Collapse expanded style={style}>
       x
     </Collapse>
   ));
@@ -219,7 +219,7 @@ test("a string style on Collapse keeps an escaped exclamation before important, 
 test("a string style on Collapse sets a custom property whose name holds an escaped space, as a plain element does", () => {
   const style = "--x\\ : 1; color: rgb(1, 2, 3)";
   using page = mounted(() => (
-    <Collapse expanded style={style as never}>
+    <Collapse expanded style={style}>
       x
     </Collapse>
   ));
@@ -250,7 +250,7 @@ test.each([
 
 test("a string style on Collapse that gives a custom property an empty value sets it", () => {
   using page = mounted(() => (
-    <Collapse expanded style={"--on: ; color: var(--on) rgb(1, 2, 3)" as never}>
+    <Collapse expanded style={"--on: ; color: var(--on) rgb(1, 2, 3)"}>
       x
     </Collapse>
   ));
@@ -273,7 +273,7 @@ test("a string style on Box keeps a quoted value whose backslash escapes a CR LF
 
 test("a string style on Collapse keeps a quoted value whose backslash escapes a CR LF line break, as a plain element does", () => {
   using page = mounted(() => (
-    <Collapse expanded style={escapedLineBreaks as never}>
+    <Collapse expanded style={escapedLineBreaks}>
       x
     </Collapse>
   ));
@@ -288,7 +288,7 @@ test.each(["font-family: a\\ ; color: rgb(1, 2, 3)", "font-family: a\\\t; color:
     using page = mounted(() => (
       <>
         <Box style={style}>x</Box>
-        <Collapse expanded style={style as never}>
+        <Collapse expanded style={style}>
           x
         </Collapse>
       </>

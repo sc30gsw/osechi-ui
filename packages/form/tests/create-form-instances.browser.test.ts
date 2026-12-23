@@ -181,3 +181,24 @@ test("a Map, a Set or a file of another window is compared by what it holds too"
   expect(form.getDirty()).toStrictEqual({ tags: true, counts: true, photo: true });
   frame.remove();
 });
+
+test("a Map or a Set whose contents point back to it is written and compared as any other", () => {
+  const start = (title: string) => {
+    const folder = { title, files: new Map<string, unknown>(), tags: new Set<unknown>() };
+    folder.files.set("parent", folder);
+    folder.tags.add(folder);
+    return { files: folder.files, tags: folder.tags };
+  };
+  const form = mountForm({ initialValues: start("a") });
+  const next = start("b");
+
+  form.setFieldValue("files", next.files);
+  form.setFieldValue("tags", next.tags);
+  flush();
+
+  expect(form.values.files).toBe(next.files);
+  expect(form.values.tags).toBe(next.tags);
+  expect(form.getDirty()).toStrictEqual({ files: true, tags: true });
+  form.setValues(start("a"));
+  expect(form.isDirty()).toBe(false);
+});

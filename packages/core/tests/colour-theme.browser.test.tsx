@@ -482,6 +482,112 @@ test(
 );
 
 test(
+  "a palette as a gradient's stop, given or the theme's default, paints the shade the theme's primaryShade gives it in the nearest scheme",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const palettes = { from: "red", to: "blue", deg: 90 };
+    for (const [scheme, shade] of [
+      ["light", 4],
+      ["dark", 8],
+    ] as const) {
+      const primaryShade = { light: 4, dark: 8 };
+      const shaded = { from: `red.${shade}`, to: `blue.${shade}`, deg: 90 };
+      const image = (theme: object, gradient?: object) =>
+        painted(
+          { theme, scheme, props: { variant: "gradient", ...(gradient && { gradient }) } },
+          "background-image",
+        );
+      const expected = image({}, shaded);
+      expect(image({ primaryShade }, palettes), `given, ${scheme}`).toBe(expected);
+      expect(
+        image({ primaryShade, defaultGradient: palettes }),
+        `the theme's default, ${scheme}`,
+      ).toBe(expected);
+    }
+  },
+);
+
+test(
+  "a gradient's stop may be dimmed or bright, which paint as the style props paint them",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    for (const [scheme, bright] of [
+      ["light", testColours.olive],
+      ["dark", testColours.salmon],
+    ] as const) {
+      const theme = { black: testColours.olive, white: testColours.salmon };
+      const gradient = { from: "bright", to: "dimmed", deg: 90 };
+      const muted = painted({ theme, scheme, probe: "var(--osechi-color-muted)" }, "color");
+      expect(
+        painted({ theme, scheme, props: { variant: "gradient", gradient } }, "background-image"),
+        scheme,
+      ).toBe(`linear-gradient(90deg, ${bright}, ${muted})`);
+    }
+  },
+);
+
+test(
+  "a theme palette named dimmed or bright is that palette to a virtual colour over it, to color and to a gradient, and c keeps the text colour of that name",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const theme = {
+      colors: {
+        bright: library.colorsTuple("#90ee90"),
+        dimmed: library.colorsTuple("#ff8c00"),
+        v: library.virtualColor({ name: "v", light: "bright" as "blue", dark: "blue" }),
+      },
+    };
+    const light = (props: Record<string, unknown>, property: string, given: object = theme) =>
+      painted({ theme: given, scheme: "light", props }, property);
+    for (const color of ["bright", "v"]) {
+      expect(light({ color }, background), color).toBe("rgb(144, 238, 144)");
+      expect(inSrgb(light({ color }, "color")), `the text on ${color}`).toBe("color(srgb 0 0 0)");
+    }
+    const gradient = { from: "dimmed", to: "bright", deg: 90 };
+    expect(light({ variant: "gradient", gradient }, "background-image")).toBe(
+      "linear-gradient(90deg, rgb(255, 140, 0), rgb(144, 238, 144))",
+    );
+    for (const c of ["dimmed", "bright"]) {
+      expect(light({ c }, "color"), `c ${c}`).toBe(light({ c }, "color", {}));
+    }
+  },
+);
+
+test(
+  "an outer theme's defaultGradient follows the white, black, palettes, primaryColor and primaryShade an inner theme gives",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    for (const [stops, inner] of [
+      ["red primary", { primaryShade: 3 }],
+      ["red primary", { primaryColor: "lime" }],
+      ["red primary", { colors: { red: brand } }],
+      ["white bright", { white: testColours.salmon }],
+      ["white bright", { black: testColours.olive }],
+    ] as const) {
+      const [from, to] = stops.split(" ");
+      const outer = { defaultGradient: { from, to, deg: 90 } };
+      expect(
+        paintedInside(
+          { outer, inner, props: { variant: "gradient" }, scheme: null },
+          "background-image",
+        ),
+        JSON.stringify(inner),
+      ).toBe(
+        paintedInside(
+          {
+            outer: {},
+            inner,
+            props: { variant: "gradient", gradient: outer.defaultGradient },
+            scheme: null,
+          },
+          "background-image",
+        ),
+      );
+    }
+  },
+);
+
+test(
   "a theme palette's text is the theme's black under the same theme's primaryShade too",
   { tags: ["rule:theme-colour-keys"] },
   () => {

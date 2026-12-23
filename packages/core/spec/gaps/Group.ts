@@ -2,8 +2,8 @@ import type { Gaps } from "#/spec/gaps.ts";
 
 export const groupGaps = {
   parity: {
-    "Group 1":
-      "--group-align, --group-justify and --group-wrap on the root, under the reference's names",
+    "Group 2":
+      "with unstyled, grow keeps --group-child-width on the root and drops only the rule that reads it",
   },
 } as const satisfies Gaps;
 

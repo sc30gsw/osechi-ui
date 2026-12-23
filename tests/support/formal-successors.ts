@@ -6,6 +6,14 @@ import {
   type ButtonLoadingPhase,
 } from "#/packages/core/src/button-states.ts";
 import {
+  atRest,
+  type CollapseMotion,
+  holdsContent,
+  isSettledBy,
+  motionAfter,
+  reportsEnd,
+} from "#/packages/core/src/collapse-states.ts";
+import {
   claimStep,
   type ClaimChange,
   fieldHolderOf,
@@ -50,6 +58,12 @@ import {
   returnsFocus,
   type TrapSignal,
 } from "#/packages/primitives/src/internal-focus-decisions.ts";
+import {
+  type PressSignal,
+  type PressStarts,
+  startedOutside,
+  startsAfter,
+} from "#/packages/primitives/src/internal-press-decisions.ts";
 import {
   directionOf,
   type Headroom,
@@ -842,6 +856,72 @@ export function focusReturnSuccessors(vars: Vars): Successor[] {
   ];
 }
 
+const pressTargets = { inside: "stays", outside: "stays", left: "gone" } as const;
+const pressPointers = ["first", "second"] as const;
+
+type PressTarget = (typeof pressTargets)[keyof typeof pressTargets];
+
+export function clickOutsideSuccessors(vars: Vars): Successor[] {
+  const where = "ClickOutside";
+  const held = vars.start;
+  if (typeof held !== "object" || held === null || Array.isArray(held)) {
+    throw new Error(`${where}: the model holds ${tlaText(held)}, not a start for each pointer.`);
+  }
+  const starts: PressStarts<PressTarget> = new Map(
+    pressPointers.flatMap((name, pointer) => {
+      const start = stringIn(held[name], where);
+      if (start === "none") return [];
+      if (start !== "inside" && start !== "outside" && start !== "left") {
+        throw new Error(`${where}: ${start} is no way a press starts.`);
+      }
+      return [[pointer, { target: pressTargets[start], outside: start !== "inside" }] as const];
+    }),
+  );
+  const isOnPage = (target: PressTarget) => target === "stays";
+  const shown = (after: PressStarts<PressTarget>, called: boolean) => ({
+    called,
+    start: Object.fromEntries(
+      pressPointers.map((name, pointer) => {
+        const start = after.get(pointer);
+        if (start === undefined) return [name, "none"];
+        if (!start.outside) return [name, "inside"];
+        return [name, isOnPage(start.target) ? "outside" : "left"];
+      }),
+    ),
+  });
+  return pressPointers.flatMap((name, pointer) => {
+    const signalled = (...signals: PressSignal<PressTarget>[]) =>
+      signals.reduce<PressStarts<PressTarget>>(startsAfter, starts);
+    const down = (outside: boolean): PressSignal<PressTarget> => ({
+      type: "down",
+      pointer,
+      start: { target: "stays", outside },
+    });
+    const ended = signalled({ type: "end", pointer });
+    const start = starts.get(pointer);
+    return [
+      { label: `downInside_${name}`, to: shown(signalled(down(false)), false) },
+      {
+        label: `downHidden_${name}`,
+        to: shown(signalled(down(true), { type: "downInside", pointer }), false),
+      },
+      { label: `downOutside_${name}`, to: shown(signalled(down(true)), false) },
+      ...(start?.outside && isOnPage(start.target)
+        ? [
+            {
+              label: `targetLeaves_${name}`,
+              to: shown(new Map(starts).set(pointer, { ...start, target: "gone" }), false),
+            },
+          ]
+        : []),
+      { label: `upInside_${name}`, to: shown(ended, false) },
+      { label: `upOutside_${name}`, to: shown(ended, startedOutside(start, isOnPage)) },
+      { label: `upStopped_${name}`, to: shown(ended, false) },
+      { label: `cancel_${name}`, to: shown(ended, false) },
+    ];
+  });
+}
+
 const headroomPositions = [0, 1, 2, 3, 4] as const;
 
 function headroomPlaceOf(vars: Vars) {
@@ -1042,4 +1122,85 @@ export function nestedSchemeSuccessors(vars: Vars): Successor[] {
       },
     },
   ];
+}
+
+export function collapseSuccessors(vars: Vars): Successor[] {
+  const where = "Collapse";
+  const now: CollapseMotion = {
+    expanded: booleanIn(vars.expanded, where),
+    moving: booleanIn(vars.moving, where),
+  };
+  const interrupted: CollapseMotion = { ...now };
+  const shown = booleanIn(vars.shown, where);
+  const kept = booleanIn(vars.kept, where);
+  const onPage = booleanIn(vars.onPage, where);
+  const heard = stringIn(vars.heard, where);
+  const waits = Array.isArray(vars.waits) ? vars.waits.map((wait) => stringIn(wait, where)) : [];
+  const waitsWith = (wait: string) => [...new Set([...waits, wait])].toSorted();
+  const waitsWithout = (wait: string) => waits.filter((other) => other !== wait);
+  const ended = (change: CollapseMotion) => {
+    const reports = reportsEnd(now, change, !onPage);
+    const { moving } = reports ? atRest(now) : now;
+    return { moving, heard: reports ? "end" : heard };
+  };
+  const steps: Successor[] = [];
+  if (onPage) {
+    const next = motionAfter(now, !now.expanded);
+    steps.push(
+      {
+        label: "change",
+        to: {
+          ...vars,
+          ...next,
+          shown: true,
+          waits: waits.length === 0 ? [] : ["stale"],
+          content: holdsContent(kept, next.expanded, true),
+          heard: next.moving ? "start" : heard,
+        },
+      },
+      {
+        label: "switchKeep",
+        to: { ...vars, kept: !kept, content: holdsContent(!kept, now.expanded, shown) },
+      },
+      { label: "remove", to: { ...vars, onPage: false } },
+    );
+    if (isSettledBy(now, now.expanded) && !waits.includes("current")) {
+      steps.push({
+        label: "settle",
+        to: {
+          ...vars,
+          shown: now.expanded,
+          waits: waitsWith("current"),
+          content: holdsContent(kept, now.expanded, now.expanded),
+        },
+      });
+    }
+  }
+  if (waits.includes("current")) {
+    steps.push({
+      label: "finish",
+      to: { ...vars, ...ended(now), waits: waitsWithout("current") },
+    });
+  }
+  if (waits.includes("stale")) {
+    steps.push({
+      label: "finishStale",
+      to: { ...vars, ...ended(interrupted), waits: waitsWithout("stale") },
+    });
+  }
+  if (!onPage && waits.length === 0) {
+    const mounted = motionAfter(undefined, now.expanded);
+    steps.push({
+      label: "mount",
+      to: {
+        ...vars,
+        ...mounted,
+        shown: mounted.expanded,
+        content: holdsContent(kept, mounted.expanded, mounted.expanded),
+        onPage: true,
+        heard: "nothing",
+      },
+    });
+  }
+  return steps;
 }

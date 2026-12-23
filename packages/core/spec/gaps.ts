@@ -11,7 +11,7 @@ export type ComponentName = {
     : never;
 }[keyof LibraryExports];
 
-export type Section = "foundations" | ComponentName;
+export type Section = "foundations" | "ColorTheme" | ComponentName;
 
 type GapKey = `${Section} ${number}` | `step ${number}`;
 
@@ -21,6 +21,7 @@ type BehaviourGap = {
     | "a TLA+ model, not yet written"
     | "verify-formal-accordion"
     | "verify-formal-button-states"
+    | "verify-formal-direction"
     | "verify-formal-tabs"
     | "verify-formal-transition";
 };

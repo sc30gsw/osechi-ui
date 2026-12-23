@@ -199,8 +199,9 @@ function thresholdDeclarations(given: unknown): string[] {
 
 function defaultRadiusDeclarations(given: unknown): string[] {
   const property = "--osechi-radius-default";
-  if (typeof given === "number") {
-    return Number.isFinite(given) ? [`${property}:${given / 16}rem`] : [];
+  const bareNumber = typeof given === "string" && given.trim() !== "" ? Number(given) : given;
+  if (typeof bareNumber === "number" && Number.isFinite(bareNumber)) {
+    return [`${property}:${bareNumber / 16}rem`];
   }
   if (!isWritten(given)) return [];
   const token = `--osechi-radius-${given}`;

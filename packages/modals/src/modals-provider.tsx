@@ -143,9 +143,10 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
             props: {
               ...modal.props,
               ...changes,
-              ...(modal.type === "context" && {
-                innerProps: merge(modal.props.innerProps, innerProps),
-              }),
+              ...(modal.type === "context" &&
+                innerProps !== undefined && {
+                  innerProps: merge(modal.props.innerProps, innerProps),
+                }),
             },
           }) as Opened,
       ),
@@ -197,9 +198,10 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
     const Registered = dynamic(
       () => props.modals?.[first.ctx] as Component<ContextModalProps<object>> | undefined,
     );
+    const innerProps = createMemo(() => given().innerProps);
     return (
-      <Loading>
-        <Registered context={context} id={first.id} innerProps={given().innerProps} />
+      <Loading on={[innerProps()]}>
+        <Registered context={context} id={first.id} innerProps={innerProps()} />
       </Loading>
     );
   };

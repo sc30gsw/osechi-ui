@@ -128,6 +128,34 @@ describe("ModalsProvider", () => {
     expect(dialog().querySelector("p")?.textContent).toBe("3");
   });
 
+  test("keeps content that loads again as it is while another prop changes", async () => {
+    const context = provide();
+    const [page, setPage] = createSignal(1);
+    const Body = () => {
+      const data = createMemo(() => {
+        const asked = page();
+        return asked === 1 ? Promise.resolve("first") : new Promise<string>(() => undefined);
+      });
+      return (
+        <>
+          <p>{data()}</p>
+          <input aria-label="Name" />
+        </>
+      );
+    };
+    const modalId = context.openModal({ label: "Before", children: () => <Body /> });
+    flush();
+    await vi.waitFor(() => expect(dialog().textContent).toContain("first"));
+    const input = dialog().querySelector("input");
+    setPage(2);
+    flush();
+    context.updateModal({ modalId, label: "After" });
+    flush();
+    expect(heading()).toBe("After");
+    expect(dialog().querySelector("p")?.textContent).toBe("first");
+    expect(dialog().querySelector("input")).toBe(input);
+  });
+
   test("keeps the last content on the page until the exit transition has run", async () => {
     const context = provide({ modalProps: { transitionProps: { duration: 200 } } });
     const id = context.openModal({ label: "Leaving", children: "Still here" });
@@ -382,6 +410,32 @@ describe("a registered modal", () => {
     setName("Ren");
     flush();
     expect(buttonNamed("Bye Ren")).toBeDefined();
+  });
+
+  test("closes while an update of its inner props waits for its data, and asks for none when they stay", async () => {
+    const asked = vi.fn();
+    const User = (props: ContextModalProps<{ id: number }>) => {
+      const user = createMemo(() => {
+        const { id } = props.innerProps;
+        asked(id);
+        return id === 1 ? Promise.resolve("Aya") : new Promise<string>(() => undefined);
+      });
+      return <p>{user()}</p>;
+    };
+    const context = provide({ modals: { user: User } });
+    const modalId = context.openContextModal("user", { innerProps: { id: 1 } });
+    flush();
+    await vi.waitFor(() => expect(dialog().textContent).toContain("Aya"));
+    context.updateContextModal({ modalId, label: "Named" });
+    flush();
+    expect(heading()).toBe("Named");
+    expect(asked.mock.calls).toEqual([[1]]);
+    context.updateContextModal({ modalId, innerProps: { id: 2 } });
+    flush();
+    context.closeModal(modalId);
+    flush();
+    expect(context.modals).toEqual([]);
+    await closed();
   });
 
   test("throws for a name the provider does not register", () => {

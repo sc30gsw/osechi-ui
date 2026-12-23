@@ -5,18 +5,18 @@ import type { ModalsContent } from "#/src/types.ts";
 type ContentProps = { readonly content: ModalsContent };
 
 function Called(props: ContentProps): JSX.Element {
-  const given = createMemo(() => props.content);
   const rendered = createMemo(() => {
-    const held = given();
+    const held = props.content;
     return typeof held === "function" ? held() : held;
   });
   return <>{rendered()}</>;
 }
 
 export function Rendered(props: ContentProps): JSX.Element {
+  const given = createMemo(() => props.content);
   return (
-    <Loading on={[props.content]}>
-      <Called content={props.content} />
+    <Loading on={[given()]}>
+      <Called content={given()} />
     </Loading>
   );
 }

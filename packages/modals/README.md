@@ -29,7 +29,7 @@ Code outside components calls the same functions from `modals`, such as `modals.
 
 Give `children`, `label` and a button's name as text or as a function that returns JSX. A function runs inside the provider, so what it renders reads the contexts around it and follows the signals it reads. JSX written without a function is created at the call, outside every provider, and is never disposed, so use a function for JSX that reads a signal. Other props are read once, at the call. `updateModal` changes them later.
 
-Only the top modal's content is on the page. When another modal opens over it, its content is disposed, and it is made again when it shows again, so keep what a user typed outside it. Content that waits for data leaves its place empty and does not keep the modal from closing. Wrap it in a `Loading` of your own to show a fallback.
+Only the top modal's content is on the page. When another modal opens over it, its content is disposed, and it is made again when it shows again, so keep what a user typed outside it. Content that waits for data leaves its place empty and does not keep the modal from closing. Wrap it in a `Loading` of your own to show a fallback, and in an `Errored` when it can fail: an error that nothing catches stops the whole app. Give a button name that waits for data as a function too.
 
 ## Registered modals
 

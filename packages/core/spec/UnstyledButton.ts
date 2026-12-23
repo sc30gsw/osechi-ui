@@ -245,7 +245,6 @@ export const unstyledButtonSpec: FunctionSpec<typeof reference> = {
       ),
       assert: ({ root }) => {
         expect(root.localName, "renderRoot tag").toBe("a");
-        expect(root.hasAttribute("type"), "no default type on renderRoot").toBe(false);
         expect(root.getAttribute("href"), "renderRoot href").toBe("#test-link");
         expect(root.getAttribute("data-given"), "given attribute").toBe("yes");
         expect(root.hasAttribute("data-active"), "mod attribute").toBe(true);
@@ -261,10 +260,7 @@ export const unstyledButtonSpec: FunctionSpec<typeof reference> = {
       assert: ({ root }) => {
         expect(root.getAttribute("type"), "type under renderRoot").toBe("button");
       },
-      status: {
-        until: "UnstyledButton 1",
-        fails: "type under renderRoot: expected null to be 'button'",
-      },
+      status: "holds",
     },
     (() => {
       const calls: string[] = [];

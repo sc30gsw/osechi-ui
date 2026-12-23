@@ -29,10 +29,12 @@ WalkPast(walk, walked) ==
            ELSE IF IsDisabledAt(index) THEN WalkPast(walk, walked + 1)
            ELSE index
 
+MovesToAnEnabledTab(index) == index # from /\ IsEnabled(List, index)
+
 StepPastDisabled ==
-  IF WalkOf.by = 0 \/ ~IsDisabledAt(IndexOf(WalkOf, 0))
+  IF WalkOf.by = 0 \/ MovesToAnEnabledTab(IndexOf(WalkOf, 0))
   THEN [handled |-> FALSE]
-  ELSE [handled |-> TRUE, to |-> WalkPast(WalkOf, 1)]
+  ELSE [handled |-> TRUE, to |-> WalkPast(WalkOf, 0)]
 
 SdkMoveIndex ==
   IF key = "Home" THEN 0
@@ -72,6 +74,6 @@ Spec == Init /\ [][Next]_vars
 theKeyMovesFocusWhereTheRovingListSays ==
   stepped = Null \/ ComposedStep(stepped) = DestinationOf(List, from, key)
 
-theSdkIsLeftOnlyKeysThatPointAtAnEnabledTab ==
-  stepped = Null \/ stepped.handled \/ SdkMoveIndex = from \/ IsEnabled(List, SdkMoveIndex)
+theSdkIsLeftOnlyKeysThatMoveToAnEnabledTab ==
+  stepped = Null \/ stepped.handled \/ IsAcross(List, key) \/ MovesToAnEnabledTab(SdkMoveIndex)
 ====

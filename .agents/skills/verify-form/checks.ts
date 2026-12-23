@@ -9,6 +9,8 @@ const formTests = [
   "packages/form/tests/create-form-async.browser.test.ts",
   "packages/form/tests/create-form-context.browser.test.tsx",
   "packages/form/tests/create-form-fields.browser.test.ts",
+  "packages/form/tests/create-form-histories.browser.test.ts",
+  "packages/form/tests/create-form-instances.browser.test.ts",
   "packages/form/tests/create-form-list-validation.browser.test.ts",
   "packages/form/tests/create-form-lists.browser.test.ts",
   "packages/form/tests/create-form-model.browser.test.ts",
@@ -28,6 +30,7 @@ const formTests = [
   "packages/form/tests/internal-status.test.ts",
   "packages/form/tests/internal-timing.test.ts",
   "packages/form/tests/internal-validate.test.ts",
+  "packages/form/tests/internal-values.test.ts",
   "packages/form/tests/is-email.test.ts",
   "packages/form/tests/is-in-range.test.ts",
   "packages/form/tests/is-json-string.test.ts",
@@ -54,6 +57,10 @@ const serverRender = "packages/form/tests/server-render.test.ts";
 const listValidation = "packages/form/tests/create-form-list-validation.browser.test.ts";
 const listValidationTest =
   "for generated list changes, validations and results in any order, each error is on the row its validation judged";
+
+const histories = "packages/form/tests/create-form-histories.browser.test.ts";
+const historiesTest =
+  "for every history of edits, changes to a list and to a list inside it, debounced and direct validations, submits, resets and results in any order, each field shows the verdict of the last result of its own that counts";
 
 export default skillChecks({
   run: [{ tool: "check" }, { tool: "vitest", files: formTests, seed }],
@@ -93,6 +100,23 @@ export default skillChecks({
         {
           run: { tool: "vitest", files: [listValidation], seed },
           expect: { fail: [{ file: listValidation, test: listValidationTest }] },
+        },
+      ],
+    },
+    {
+      name: "a list change leaves a debounced validation where it started",
+      why: "A validation that waits on its debounce must move with its row, also when the row's list is inside a row that moves.",
+      edits: [
+        {
+          file: "packages/form/src/create-form.ts",
+          replace: "    moveTimers(follow);\n",
+          with: "",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: [histories], seed },
+          expect: { fail: [{ file: histories, saying: "Counterexample", test: historiesTest }] },
         },
       ],
     },

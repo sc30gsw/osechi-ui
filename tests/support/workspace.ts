@@ -59,6 +59,7 @@ const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
     errorBoundaries: [
       { file: "internal-validate.ts", fn: "messageOf" },
       { file: "internal-validate.ts", fn: "runRule" },
+      { file: "internal-values.ts", fn: "readWith" },
       { file: "is-json-string.ts", fn: "isJSONString" },
     ],
   },

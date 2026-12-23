@@ -57,6 +57,20 @@ describe("values", () => {
     expect(spy).toHaveBeenCalledWith({ a: 3, b: 2 }, { a: 1, b: 2 });
   });
 
+  test("setFieldValue of undefined on a field the values do not hold changes nothing", () => {
+    const spy = vi.fn();
+    const form = mountForm<{ name: string; nickname?: string }>({
+      initialValues: { name: "a" },
+      onValuesChange: spy,
+    });
+
+    form.setFieldValue("nickname", undefined);
+
+    expect(form.getValues()).toStrictEqual({ name: "a" });
+    expect(form.isDirty()).toBe(false);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   test("setValues clears errors unless clearInputErrorOnChange is false", () => {
     const clearing = mountForm<{ a?: number; b?: number }>({ initialErrors: { a: 1, b: 2 } });
     const keeping = mountForm<{ a?: number; b?: number }>({
@@ -351,6 +365,55 @@ describe("dirty", () => {
     expect(form.isDirty("a")).toBe(true);
     form.setDirty((current) => ({ ...current, b: true }));
     expect(form.getDirty()).toStrictEqual({ a: true, b: true });
+  });
+
+  test("isDirty of a dotted path reads the flag set for exactly that path", () => {
+    const form = mountForm({
+      initialValues: { address: { city: "Kyoto", zip: "600" } },
+      initialDirty: { "address.zip": true },
+    });
+    const dirty = () => [
+      form.isDirty(),
+      form.isDirty("address"),
+      form.isDirty("address.city"),
+      form.isDirty("address.zip"),
+    ];
+
+    expect(dirty()).toStrictEqual([true, false, false, true]);
+    form.setDirty({ "address.city": true });
+    expect(dirty()).toStrictEqual([true, false, true, false]);
+    form.setFieldValue("address.city", "Osaka");
+    form.setDirty({ "address.city": false });
+    expect(dirty()).toStrictEqual([false, true, false, false]);
+    form.setFieldValue("address.city", "Nara");
+    expect(dirty()).toStrictEqual([true, true, true, false]);
+    form.resetDirty();
+    expect(dirty()).toStrictEqual([false, false, false, false]);
+  });
+
+  test("an instance with private fields is dirty after a write to its public field, and clean once it is restored", () => {
+    class Money {
+      currency = "JPY";
+      readonly #cents = 1;
+      valueOf(): number {
+        return this.#cents;
+      }
+    }
+    const form = mountForm({ initialValues: { price: new Money() } });
+
+    form.setFieldValue("price.currency", "USD");
+    expect([form.isDirty("price"), form.isDirty()]).toStrictEqual([true, true]);
+    form.setFieldValue("price.currency", "JPY");
+    expect([form.isDirty("price"), form.isDirty()]).toStrictEqual([false, false]);
+  });
+
+  test("isDirty of the empty path answers for the field of that name", () => {
+    const form = mountForm({ initialValues: { "": "a", name: "a" } });
+
+    form.setFieldValue("name", "b");
+    expect([form.isDirty(), form.isDirty("")]).toStrictEqual([true, false]);
+    form.setFieldValue("", "b");
+    expect(form.isDirty("")).toBe(true);
   });
 
   test("resetDirty clears the dirty state and takes the current values as initial", () => {

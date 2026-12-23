@@ -139,6 +139,18 @@ const commanded: readonly (readonly [name: string, create: Create])[] = [
   ["createInterval", (length, autoInvoke) => createInterval(noop, length, { autoInvoke })],
 ];
 
+const idleOnActivity: readonly [name: string, create: Create] = [
+  "createIdle",
+  (length) => {
+    createIdle(length);
+    return {
+      start: () => {
+        document.dispatchEvent(new Event("mousemove", { bubbles: true }));
+      },
+    };
+  },
+];
+
 async function withAFakeClock(check: (clock: FakeClock) => void | Promise<void>): Promise<void> {
   const clock = fakeClock(replaced);
   try {
@@ -185,20 +197,7 @@ test.each(commanded)(
     }),
 );
 
-test.each([
-  ...commanded,
-  [
-    "createIdle",
-    (length) => {
-      createIdle(length);
-      return {
-        start: () => {
-          document.dispatchEvent(new Event("mousemove", { bubbles: true }));
-        },
-      };
-    },
-  ] as const satisfies readonly [string, Create],
-])(
+test.each([...commanded, idleOnActivity])(
   "%s, started again after its owner's disposal has reached it, leaves nothing waiting",
   (_name, create) =>
     withAFakeClock((clock) => {
@@ -213,31 +212,32 @@ test.each([
     }),
 );
 
-test.each(
-  commanded.flatMap(
+test.each([
+  ...[...commanded, idleOnActivity].map(
     ([name, create]) =>
       [
-        [
-          name,
-          "its length",
-          (answer: Promise<number>) =>
-            create(
-              createMemo(() => answer),
-              () => true,
-            ),
-        ],
-        [
-          name,
-          "autoInvoke",
-          (answer: Promise<number>) =>
-            create(
-              () => 100,
-              createMemo(() => answer.then((ms) => ms > 0)),
-            ),
-        ],
+        name,
+        "its length",
+        (answer: Promise<number>) =>
+          create(
+            createMemo(() => answer),
+            () => true,
+          ),
       ] as const,
   ),
-)("%s waits for %s that is still loading, then starts on its own", (_name, _what, create) =>
+  ...commanded.map(
+    ([name, create]) =>
+      [
+        name,
+        "autoInvoke",
+        (answer: Promise<number>) =>
+          create(
+            () => 100,
+            createMemo(() => answer.then((ms) => ms > 0)),
+          ),
+      ] as const,
+  ),
+])("%s waits for %s that is still loading, then starts on its own", (_name, _what, create) =>
   withAFakeClock(async (clock) => {
     const answer = Promise.withResolvers<number>();
     const shown = shownInBoundaries(() => {

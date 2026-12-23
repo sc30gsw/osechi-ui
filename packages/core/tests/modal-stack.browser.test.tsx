@@ -1,7 +1,7 @@
 import { createComponent, render } from "@solidjs/web";
 import { createSignal, flush, merge, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page as browserPage, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
@@ -161,6 +161,45 @@ test("a press on the overlay of a Modal that stays open keeps focus in it, so it
   await expect.poll(() => openIn(page.host)).toEqual(["a"]);
   expect(under.contains(document.activeElement)).toBe(true);
 });
+
+test.each([true, false])(
+  "a stacked Modal written inside another, with withinPortal %s, takes a click on its button and a press on its overlay",
+  async (withinPortal) => {
+    const { Modal } = library;
+    const stack = library.createModalsStack(ids);
+    let saved = 0;
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => (
+        <library.ModalStack>
+          <Modal {...stack.register("a")} label="a" withinPortal={withinPortal}>
+            <Modal {...stack.register("b")} label="b" withinPortal={withinPortal}>
+              <button onClick={() => (saved += 1)}>Save</button>
+            </Modal>
+          </Modal>
+        </library.ModalStack>
+      ),
+      host,
+    );
+    try {
+      for (const id of ["a", "b"] as const) {
+        stack.open(id);
+        flush();
+        await expect.element(browserPage.getByRole("dialog", { name: id })).toBeVisible();
+      }
+      await browserPage.getByRole("button", { name: "Save" }).click();
+      expect(saved, "clicks on Save").toBe(1);
+      await browserPage
+        .elementLocator(document.documentElement)
+        .click({ position: { x: 2, y: 2 }, force: true });
+      await expect.poll(() => ({ ...stack.state })).toEqual({ a: true, b: false, c: false });
+    } finally {
+      dispose();
+      host.remove();
+    }
+  },
+);
 
 test("a Modal that unmounts while open leaves the stack, so the Modal under it is uncovered again", async () => {
   const stack = library.createModalsStack(ids);

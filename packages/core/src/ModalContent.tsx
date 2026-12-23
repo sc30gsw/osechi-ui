@@ -68,7 +68,7 @@ const styles = stylex.create({
     overscrollBehavior: "contain",
     padding: 0,
     pointerEvents: {
-      default: null,
+      default: "auto",
       "[data-hidden]": "none",
     },
     transform: {

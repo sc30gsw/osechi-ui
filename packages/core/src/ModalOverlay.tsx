@@ -28,6 +28,7 @@ const styles = stylex.create({
     },
     overflow: "clip",
     padding: 0,
+    pointerEvents: "auto",
     transitionDelay: {
       default: "var(--modal-enter-delay, 0ms)",
       "[data-ending-style]": "var(--modal-exit-delay, 0ms)",

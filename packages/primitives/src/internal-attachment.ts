@@ -28,7 +28,7 @@ type Attachments<E extends Element> = {
   readonly started: () => boolean;
   readonly add: (element: E) => void;
   readonly remove: (element: E) => void;
-  readonly replace: (last: E | undefined, next: E | undefined) => void;
+  readonly replaceFailingInOwner: (last: E | undefined, next: E | undefined) => void;
 };
 
 function createAttachments<E extends Element, C>(
@@ -42,6 +42,18 @@ function createAttachments<E extends Element, C>(
     failed?: { error: unknown };
   } = { started: false };
   const [failures, setFailures] = createSignal(0);
+  const detachAll = () => {
+    const thrown: { first?: { error: unknown } } = {};
+    for (const [element, detach] of detaches) {
+      detaches.set(element, undefined);
+      try {
+        detach?.();
+      } catch (error) {
+        thrown.first ??= { error };
+      }
+    }
+    if (thrown.first) throw thrown.first.error;
+  };
   createAttachment<{ given: C | undefined; failures: number }>(
     ({ given }) => {
       state.started = true;
@@ -54,10 +66,7 @@ function createAttachments<E extends Element, C>(
       for (const element of detaches.keys()) detaches.set(element, attachTo(element));
       return () => {
         state.attachTo = undefined;
-        for (const [element, detach] of detaches) {
-          detach?.();
-          detaches.set(element, undefined);
-        }
+        detachAll();
       };
     },
     () => ({ given: config(), failures: failures() }),
@@ -70,7 +79,7 @@ function createAttachments<E extends Element, C>(
     detaches.delete(element);
     detach?.();
   };
-  const throwInOwner = (run: () => void) => {
+  const failInOwner = (run: () => void) => {
     try {
       run();
     } catch (error) {
@@ -83,11 +92,11 @@ function createAttachments<E extends Element, C>(
     started: () => state.started,
     add,
     remove,
-    replace: (last, next) => {
-      if (last) throwInOwner(() => remove(last));
+    replaceFailingInOwner: (last, next) => {
+      if (last) failInOwner(() => remove(last));
       if (!next) return;
       detaches.set(next, undefined);
-      throwInOwner(() => add(next));
+      failInOwner(() => add(next));
     },
   };
 }
@@ -97,8 +106,9 @@ function createAttachments<E extends Element, C>(
  * element the ref gets before the owner's effects run is attached by them. A later one waits until
  * the page shows it, so an update that waits for an answer takes nothing from the element still on
  * the page. An error thrown then, by `attach` or by the detach of the element before, is thrown
- * again in the owner's effects, so the `<Errored>` around the owner gets it, the first of two
- * first, and its `reset` attaches again.
+ * again in the owner's effects, so the `<Errored>` around the owner gets it, and its `reset`
+ * attaches again. When both throw, the `<Errored>` gets the detach error, and the attach error
+ * after its `reset`.
  */
 export function createElementAttachmentWhen<E extends Element, C>(
   attach: Attach<[element: E, config: C]>,
@@ -110,7 +120,7 @@ export function createElementAttachmentWhen<E extends Element, C>(
     const { element } = latest;
     if (element === next) return;
     latest.element = next;
-    attachments.replace(element, next);
+    attachments.replaceFailingInOwner(element, next);
   };
   const hold = createHeldElements<E>(
     () => undefined,

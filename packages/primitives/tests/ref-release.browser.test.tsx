@@ -24,7 +24,7 @@ import {
   createResizeObserver,
   type RefSetter,
 } from "#/src/index.ts";
-import { createElementAttachment } from "#/src/internal-attachment.ts";
+import { createEachElementAttachment, createElementAttachment } from "#/src/internal-attachment.ts";
 import { flush, mount, watch } from "#/tests/support/browser-harness.ts";
 import { attached, engineWait, nextTask } from "#/tests/support/dom.ts";
 
@@ -590,4 +590,45 @@ test("when the detach of an element and the attach of the next both throw, the E
   flush();
   expect(host.textContent).toBe("second");
   expect(attachedTo).toEqual(["first broken", "second fixed"]);
+});
+
+test("when the config changes and one detach throws, createEachElementAttachment detaches from the other elements too, and the reset of the Errored attaches to each once", () => {
+  const [config, setConfig] = createSignal("old");
+  const calls: string[] = [];
+  const caught: { reset?: () => void } = {};
+  function Owner(): JSX.Element {
+    const ref = createEachElementAttachment<HTMLElement, string>((element, current) => {
+      const name = `${element.textContent} ${current}`;
+      calls.push(`+${name}`);
+      return () => {
+        calls.push(`-${name}`);
+        if (name === "first old") throw new Error("detach failed");
+      };
+    }, config);
+    return (
+      <>
+        <p ref={ref}>first</p>
+        <p ref={ref}>second</p>
+      </>
+    );
+  }
+  const host = rendered(() => (
+    <Errored
+      fallback={(error, reset) => {
+        caught.reset = reset;
+        return <>{String(error())}</>;
+      }}
+    >
+      <Owner />
+    </Errored>
+  ));
+
+  setConfig("new");
+  flush();
+  expect(host.textContent).toBe("Error: detach failed");
+  expect(calls).toEqual(["+first old", "+second old", "-first old", "-second old"]);
+  caught.reset?.();
+  flush();
+  expect(host.textContent).toBe("firstsecond");
+  expect(calls.slice(4)).toEqual(["+first new", "+second new"]);
 });

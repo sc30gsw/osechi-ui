@@ -56,3 +56,14 @@ test("each component takes the part props of the parts it has", () => {
   expectTypeOf<Given<InputBaseProps>>().toEqualTypeOf<Messages | Field>();
   expectTypeOf<Given<TextInputProps>>().toEqualTypeOf<Messages | Field>();
 });
+
+test("no part prop takes what would replace the content the component writes in that part", () => {
+  type Content = { innerHTML: string } | { innerText: string } | { textContent: string };
+  type Refused<Props> = Extract<Content, Props>;
+  expectTypeOf<Refused<Section>>().toBeNever();
+  expectTypeOf<Refused<Root>>().toBeNever();
+  expectTypeOf<Refused<Label>>().toBeNever();
+  expectTypeOf<Refused<Description>>().toBeNever();
+  expectTypeOf<Refused<ErrorMessage>>().toBeNever();
+  expectTypeOf<Refused<Success>>().toBeNever();
+});

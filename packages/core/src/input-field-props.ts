@@ -11,12 +11,17 @@ import type { InputSuccessProps } from "#/src/InputSuccess.tsx";
 import type { LoaderProps } from "#/src/Loader.tsx";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 
-type NoChildren = { children?: never };
+type NoContent = {
+  children?: never;
+  innerHTML?: never;
+  innerText?: never;
+  textContent?: never;
+};
 
-export type InputDivProps = ComponentProps<"div"> & NoChildren;
+export type InputDivProps = ComponentProps<"div"> & NoContent;
 
-type PartProps<Props> = Omit<Props, "component" | "children"> &
-  NoChildren & { component?: ValidComponent };
+type PartProps<Props> = Omit<Props, "component" | keyof NoContent> &
+  NoContent & { component?: ValidComponent };
 
 export type InputFieldProps = {
   required?: boolean;

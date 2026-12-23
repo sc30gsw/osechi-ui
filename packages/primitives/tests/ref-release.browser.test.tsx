@@ -3,6 +3,7 @@ import {
   type Accessor,
   createMemo,
   createSignal,
+  Errored,
   For,
   Loading,
   onCleanup,
@@ -358,3 +359,37 @@ test("a hook works on an element that arrives later before the code of its branc
   flush();
   expect(calls).toEqual(["onFocus"]);
 });
+
+test.each([
+  ["at once", true],
+  ["later", false],
+])(
+  "an error that a hook throws on an element that comes %s reaches the Errored around the hook, and the page beside it goes on",
+  { tags: ["rule:nothing-packages-primitives"] },
+  (_, atOnce) => {
+    const [shown, setShown] = createSignal(atOnce);
+    const [beside, setBeside] = createSignal("beside");
+    function Broken(): JSX.Element {
+      const ref = createMutationObserver(() => undefined, {});
+      return (
+        <Show when={shown()}>
+          <p ref={ref}>observed</p>
+        </Show>
+      );
+    }
+    const host = rendered(() => (
+      <>
+        <Errored fallback="caught">
+          <Broken />
+        </Errored>
+        <i>{beside()}</i>
+      </>
+    ));
+
+    setShown(true);
+    flush();
+    setBeside(" and still beside");
+    flush();
+    expect(host.textContent).toBe("caught and still beside");
+  },
+);

@@ -1,4 +1,4 @@
-import { createEffect, createMemo } from "solid-js";
+import { createEffect, createMemo, createSignal } from "solid-js";
 import { type LiveConfig, sameValue } from "#/src/internal-equal.ts";
 import { createHeldElements } from "#/src/internal-held-elements.ts";
 import type { RefSetter } from "#/src/types.ts";
@@ -65,17 +65,33 @@ function createAttachments<E extends Element, C>(
   };
 }
 
+function createThrowInOwner(): (run: () => void) => void {
+  const [failure, setFailure] = createSignal<{ error: unknown } | undefined>(undefined);
+  createEffect(failure, (failed) => {
+    if (failed) throw failed.error;
+  });
+  return (run) => {
+    try {
+      run();
+    } catch (error) {
+      setFailure({ error });
+    }
+  };
+}
+
 /**
  * Attaches to the element that the page got last through the ref, while `config` is defined. An
  * element the ref gets before the owner's effects run is attached by them. A later one waits until
  * the page shows it, so an update that waits for an answer takes nothing from the element still on
- * the page.
+ * the page. An error that `attach` throws then reaches the `<Errored>` around the owner, as one it
+ * throws in the owner's effects does.
  */
 export function createElementAttachmentWhen<E extends Element, C>(
   attach: Attach<[element: E, config: C]>,
   config: LiveConfig<C | undefined>,
 ): RefSetter<E> {
   const attachments = createAttachments(attach, config);
+  const throwInOwner = createThrowInOwner();
   const latest: { element?: E } = {};
   const moveTo = (next: E | undefined) => {
     if (latest.element === next) return;
@@ -91,7 +107,7 @@ export function createElementAttachmentWhen<E extends Element, C>(
   );
   return (element) => {
     if (attachments.started()) {
-      hold(element, () => moveTo(element));
+      hold(element, () => throwInOwner(() => moveTo(element)));
       return;
     }
     moveTo(element);

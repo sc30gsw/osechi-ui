@@ -5,6 +5,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  flush,
   Loading,
   merge,
   omit,
@@ -69,9 +70,15 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
   let current: ModalsState<Opened> = { modals: [], shown: undefined, running: undefined };
   const [state, setState] = createSignal(current);
 
+  const innerPropsChanges: (() => void)[] = [];
+
   const publishAfterTick = (next: ModalsState<Opened>) => {
     current = next;
-    onFlush(() => setState(() => current));
+    onFlush(() => {
+      for (const change of innerPropsChanges.splice(0)) change();
+      flush();
+      setState(() => current);
+    });
   };
 
   const open = (id: string, modal: Opening) => {
@@ -123,8 +130,9 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
           return innerProps();
         },
       }),
-      changeInnerProps: (changes) =>
-        onFlush(() => setInnerProps((before) => merge(before, changes))),
+      changeInnerProps: (changes) => {
+        innerPropsChanges.push(() => setInnerProps((before) => merge(before, changes)));
+      },
     });
   };
 

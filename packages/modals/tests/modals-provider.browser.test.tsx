@@ -7,6 +7,7 @@ import {
   flush,
   Loading,
   onCleanup,
+  untrack,
   useContext,
 } from "solid-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
@@ -541,6 +542,46 @@ describe("a registered modal", () => {
     await settle();
     expect(heading()).toBe("Second");
     expect(dialog().textContent).toContain("Ren");
+  });
+
+  describe("mounts with the inner props that the same tick gave it last", () => {
+    const Draft = (props: ContextModalProps<{ name: string }>) => {
+      const [draft] = createSignal(untrack(() => props.innerProps.name));
+      return <p>{draft()}</p>;
+    };
+    const provideDraft = () => provide({ modals: { draft: Draft } });
+
+    test("when it opens and is updated", async () => {
+      const context = provideDraft();
+      const modalId = context.openContextModal("draft", { innerProps: { name: "old" } });
+      context.updateContextModal({ modalId, innerProps: { name: "new" } });
+      await settle();
+      expect(dialog().textContent).toContain("new");
+    });
+
+    test("when the modal over it closes before the update", async () => {
+      const context = provideDraft();
+      const modalId = context.openContextModal("draft", { innerProps: { name: "old" } });
+      const over = context.openModal({ children: "Over" });
+      await settle();
+      context.closeModal(over);
+      context.updateContextModal({ modalId, innerProps: { name: "new" } });
+      await settle();
+      expect(dialog().textContent).toContain("new");
+    });
+
+    test("when the modal over it updates it from onClose", async () => {
+      const context = provideDraft();
+      const modalId = context.openContextModal("draft", { innerProps: { name: "old" } });
+      const over = context.openModal({
+        children: "Over",
+        onClose: () => context.updateContextModal({ modalId, innerProps: { name: "new" } }),
+      });
+      await settle();
+      context.closeModal(over);
+      await settle();
+      expect(dialog().textContent).toContain("new");
+    });
   });
 
   test("does not hold what the app writes in the tick of an update that makes it load", async () => {

@@ -18,7 +18,7 @@ function RulesForm() {
       password: hasLength({ min: 6 }, "Six characters or more"),
       repeated: (value, values) => (value === values.password ? null : "Not the same password"),
       contact: {
-        [formRootRule]: ({ phone, mail }: { phone: string; mail: string }) =>
+        [formRootRule]: ({ phone, mail }) =>
           phone === "" && mail === "" ? "Give a phone number or a mail address" : null,
       },
       guests: { [formRootRule]: isNotEmpty("Invite someone") },
@@ -62,7 +62,7 @@ function RulesForm() {
 function FunctionForm() {
   const form = createForm({
     initialValues: { from: "9", until: "8" },
-    validate: ({ from, until }: { from: string; until: string }) => ({
+    validate: ({ from, until }) => ({
       until: Number(until) > Number(from) ? null : `Close after ${from}`,
     }),
   });
@@ -119,7 +119,7 @@ function AskingForm() {
     validateDebounce: 300,
     initialValues: { name: "" },
     validate: {
-      name: async (value: string, _values: unknown, _path: string, signal: AbortSignal) => {
+      name: async (value, _values, _path, signal) => {
         setAsked((count) => count + 1);
         return value === "" ? "Choose a name" : await nameRefusal(value, signal);
       },

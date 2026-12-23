@@ -1,7 +1,6 @@
 import { Button, Group, Input, Stack, TextInput } from "@osechi/core";
 import { createForm, isEmail, isNotEmpty } from "@osechi/form";
 import { createSignal, Show } from "solid-js";
-import { Checkbox } from "#/src/form-examples/Checkbox.tsx";
 import { Readout } from "#/src/form-examples/Readout.tsx";
 
 export function UseFormExample() {
@@ -25,10 +24,13 @@ export function UseFormExample() {
     >
       <Stack gap="sm">
         <TextInput label="Send it to" {...form.getInputProps("email")} />
-        <Checkbox
-          label="I accept the terms"
-          input={form.getInputProps("terms", { type: "checkbox" })}
-        />
+        <label>
+          <input
+            type="checkbox"
+            {...form.getInputProps("terms", { type: "checkbox", withError: false })}
+          />{" "}
+          I accept the terms
+        </label>
         <Show when={form.errors.terms}>
           <Input.Error>{form.errors.terms}</Input.Error>
         </Show>

@@ -1,7 +1,6 @@
 import { Button, Group, Stack, TextInput } from "@osechi/core";
 import { createForm, type FormMode } from "@osechi/form";
 import { createSignal, Show } from "solid-js";
-import { Checkbox } from "#/src/form-examples/Checkbox.tsx";
 import { Readout } from "#/src/form-examples/Readout.tsx";
 
 function ModeForm(props: { mode: FormMode }) {
@@ -17,7 +16,13 @@ function ModeForm(props: { mode: FormMode }) {
     <form aria-label={`${props.mode} form`} onSubmit={form.onSubmit(setRead)}>
       <Stack gap="sm">
         <TextInput label="Visitor" {...form.getInputProps("name")} />
-        <Checkbox label="Member" input={form.getInputProps("member", { type: "checkbox" })} />
+        <label>
+          <input
+            type="checkbox"
+            {...form.getInputProps("member", { type: "checkbox", withError: false })}
+          />{" "}
+          Member
+        </label>
         <Show when={form.values.member}>
           <TextInput label="Member card" {...form.getInputProps("card")} />
         </Show>

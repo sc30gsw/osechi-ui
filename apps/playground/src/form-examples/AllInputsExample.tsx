@@ -1,7 +1,6 @@
 import { Button, Group, Input, InputBase, Stack, TextInput } from "@osechi/core";
 import { createForm, isNotEmpty } from "@osechi/form";
 import { For } from "solid-js";
-import { Checkbox } from "#/src/form-examples/Checkbox.tsx";
 import { Readout } from "#/src/form-examples/Readout.tsx";
 
 const months = ["January", "February"] as const;
@@ -56,10 +55,13 @@ export function AllInputsExample() {
         <label>
           Native textarea <textarea {...form.getInputProps("letter", { withError: false })} />
         </label>
-        <Checkbox
-          label="Native checkbox"
-          input={form.getInputProps("gift", { type: "checkbox" })}
-        />
+        <label>
+          <input
+            type="checkbox"
+            {...form.getInputProps("gift", { type: "checkbox", withError: false })}
+          />{" "}
+          Native checkbox
+        </label>
         <fieldset>
           <legend>Native radio</legend>
           <For each={speeds}>

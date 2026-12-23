@@ -2,7 +2,6 @@ import { Button, Collapse, Group, Stack, TextInput } from "@osechi/core";
 import { createForm } from "@osechi/form";
 import { createSignal, For } from "solid-js";
 import { answered } from "#/src/form-examples/lookups.ts";
-import { Checkbox } from "#/src/form-examples/Checkbox.tsx";
 import { Readout } from "#/src/form-examples/Readout.tsx";
 
 type Booking = { guest: string; seats: string };
@@ -96,10 +95,13 @@ function WatchedOrder() {
           </Button>
         </Group>
         <Readout label="Total" value={total()} />
-        <Checkbox
-          label="Send it abroad"
-          input={form.getInputProps("abroad", { type: "checkbox" })}
-        />
+        <label>
+          <input
+            type="checkbox"
+            {...form.getInputProps("abroad", { type: "checkbox", withError: false })}
+          />{" "}
+          Send it abroad
+        </label>
         <Collapse expanded={abroad()} keepMounted={false}>
           <TextInput label="Destination" {...form.getInputProps("address.city")} />
         </Collapse>

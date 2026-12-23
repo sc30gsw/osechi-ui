@@ -2,7 +2,7 @@ import { Box, Button, Group } from "@osechi/core";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { Rendered } from "#/src/internal-rendered.tsx";
-import type { ConfirmLabels, ConfirmModalProps } from "#/src/types.ts";
+import type { ConfirmLabels, ConfirmModalProps, ConfirmPress } from "#/src/types.ts";
 
 type ConfirmContentProps = {
   readonly settings: ConfirmModalProps;
@@ -10,24 +10,18 @@ type ConfirmContentProps = {
   readonly close: () => void;
 };
 
-type Press = MouseEvent & { currentTarget: HTMLButtonElement; target: Element };
-
-function callOnClick(onClick: unknown, event: Press): void {
-  if (typeof onClick === "function") Reflect.apply(onClick, event.currentTarget, [event]);
-}
-
 export function ConfirmContent(props: ConfirmContentProps): JSX.Element {
   const given = () => Boolean(props.settings.children);
   const labels = () => props.settings.labels ?? props.providerLabels;
-  const cancel = (event: Press) => {
+  const cancel = (event: ConfirmPress) => {
     const { cancelProps, onCancel, closeOnCancel = true } = props.settings;
-    callOnClick(cancelProps?.onClick, event);
+    cancelProps?.onClick?.(event);
     onCancel?.();
     if (closeOnCancel) props.close();
   };
-  const confirm = (event: Press) => {
+  const confirm = (event: ConfirmPress) => {
     const { confirmProps, onConfirm, closeOnConfirm = true } = props.settings;
-    callOnClick(confirmProps?.onClick, event);
+    confirmProps?.onClick?.(event);
     onConfirm?.();
     if (closeOnConfirm) props.close();
   };

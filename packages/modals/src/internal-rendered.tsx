@@ -1,16 +1,22 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo } from "solid-js";
+import { createMemo, Loading } from "solid-js";
 import type { ModalsContent } from "#/src/types.ts";
 
-export function createRendered(content: () => ModalsContent): () => JSX.Element {
-  const given = createMemo(content);
-  return createMemo(() => {
+type ContentProps = { readonly content: ModalsContent };
+
+function Called(props: ContentProps): JSX.Element {
+  const given = createMemo(() => props.content);
+  const rendered = createMemo(() => {
     const held = given();
     return typeof held === "function" ? held() : held;
   });
+  return <>{rendered()}</>;
 }
 
-export function Rendered(props: { readonly content: ModalsContent }): JSX.Element {
-  const rendered = createRendered(() => props.content);
-  return <>{rendered()}</>;
+export function Rendered(props: ContentProps): JSX.Element {
+  return (
+    <Loading on={[props.content]}>
+      <Called content={props.content} />
+    </Loading>
+  );
 }

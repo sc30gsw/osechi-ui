@@ -1,5 +1,13 @@
 import { type JSX, render } from "@solidjs/web";
-import { createContext, createRoot, createSignal, flush, onCleanup, useContext } from "solid-js";
+import {
+  createContext,
+  createMemo,
+  createRoot,
+  createSignal,
+  flush,
+  onCleanup,
+  useContext,
+} from "solid-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import {
   openSolidDiagnosticsGate,
@@ -225,6 +233,51 @@ describe("ModalsProvider", () => {
     await closed();
     await vi.waitFor(() => expect(disposed).toHaveBeenCalledOnce());
   });
+
+  test("renders a label inside the provider and disposes it with the modal", async () => {
+    const context = provide();
+    const disposed = vi.fn();
+    const Head = () => {
+      onCleanup(disposed);
+      return <b>{createModals().modals.length} open</b>;
+    };
+    const id = context.openModal({ label: () => <Head /> });
+    flush();
+    expect(heading()).toBe("1 open");
+    context.closeModal(id);
+    flush();
+    await closed();
+    await vi.waitFor(() => expect(disposed).toHaveBeenCalledOnce());
+  });
+
+  test("closes modals while the content or the label of the top one still waits for its data", async () => {
+    const context = provide();
+    const Waiting = () => {
+      const data = createMemo(() => new Promise<string>(() => undefined));
+      return <p>{data()}</p>;
+    };
+    context.openModal({ label: "Under" });
+    context.openModal({ label: "Over", children: () => <Waiting /> });
+    flush();
+    expect(heading()).toBe("Over");
+    context.closeModal(context.modals.at(-1)?.id ?? "");
+    flush();
+    expect(heading()).toBe("Under");
+    context.openModal({ label: () => <Waiting />, children: "Text" });
+    flush();
+    expect(dialog().textContent).toContain("Text");
+    context.updateModal({
+      modalId: context.modals.at(-1)?.id ?? "",
+      label: "Named",
+      children: () => <Waiting />,
+    });
+    flush();
+    expect(heading()).toBe("Named");
+    context.closeAll();
+    flush();
+    expect(context.modals).toEqual([]);
+    await closed();
+  });
 });
 
 describe("a confirm modal", () => {
@@ -311,6 +364,24 @@ describe("a registered modal", () => {
     button.click();
     flush();
     expect(context.modals).toEqual([]);
+  });
+
+  test("follows the signals in its inner props after an update of another one", () => {
+    const context = provide({ modals: { greeting: Greeting } });
+    const [name, setName] = createSignal("Aya");
+    const modalId = context.openContextModal("greeting", {
+      innerProps: {
+        get name() {
+          return name();
+        },
+        greeting: "Hello",
+      },
+    });
+    flush();
+    context.updateContextModal({ modalId, innerProps: { greeting: "Bye" } });
+    setName("Ren");
+    flush();
+    expect(buttonNamed("Bye Ren")).toBeDefined();
   });
 
   test("throws for a name the provider does not register", () => {

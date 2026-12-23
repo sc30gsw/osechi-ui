@@ -52,7 +52,7 @@ import {
 const [library] = componentLibraries;
 const libraryName = library.manifest.name ?? "";
 const fixtures = join(repositoryRoot, "tests/fixtures/tarball-consumer");
-const formRulesFixture = "form-rules.ts";
+const typeCheckedFixtures = ["form-rules.ts", "registered-modals.tsx"];
 const installAndBuildTimeout = 240_000;
 const packTimeout = packageManagerAnswerTimeout * libraryPackages.length;
 const fromOutsideTheRepository = allowedRuntimeDependencyNames();
@@ -231,7 +231,9 @@ describe("installed into a consumer outside the workspace", () => {
     const versionOf = (name: string) => catalog[name];
     mkdirSync(join(app, "src"));
     copyFileSync(join(fixtures, "vite.config.ts"), join(app, "vite.config.ts"));
-    copyFileSync(join(fixtures, formRulesFixture), join(app, "src", formRulesFixture));
+    for (const fixture of typeCheckedFixtures) {
+      copyFileSync(join(fixtures, fixture), join(app, "src", fixture));
+    }
     writeFileSync(
       join(app, "package.json"),
       JSON.stringify({

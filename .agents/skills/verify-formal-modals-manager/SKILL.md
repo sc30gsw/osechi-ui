@@ -30,7 +30,7 @@ node scripts/run-skill-checks.ts verify-formal-modals-manager
 ## What holds
 
 - A modal is listed once, and the shown modal is the one opened last.
-- Only open modals are called, before they are taken out.
+- Only modals open when the close is asked for are called. The model runs the handlers of one close as one step, so it does not see a handler that takes out a modal whose own handler has yet to run.
 - A handler starts no other handler.
 - A close that ends takes out what it named, and one whose handler throws takes out nothing.
 - The last modal stays shown after it closes.

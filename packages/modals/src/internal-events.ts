@@ -9,7 +9,7 @@ import type {
 type ModalsEvents = {
   openModal: ModalSettings;
   openConfirmModal: OpenConfirmModal;
-  openContextModal: OpenContextModal & { modal: string };
+  openContextModal: OpenContextModal<object> & { modal: string };
   closeModal: string;
   closeAllModals: undefined;
   updateModal: ModalUpdate;

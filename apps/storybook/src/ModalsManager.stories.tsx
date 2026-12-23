@@ -35,9 +35,10 @@ function manager({ canvas, canvasElement, userEvent }: PlayContext) {
     open: (name: string) => userEvent.click(canvas.getByRole("button", { name })),
     press: async (heading: string, name: string) =>
       userEvent.click(within(await named(heading)).getByRole("button", { name })),
-    shows: async (heading: string) => {
+    shows: async (heading: string, text = heading) => {
       const dialog = await named(heading);
       await waitFor(() => expect(dialog).toBeVisible());
+      await waitFor(() => expect(dialog).toHaveTextContent(text));
     },
     closed: () => waitFor(() => expect(page.queryByRole("dialog")).toBeNull()),
     told: (text: string) => expect(canvas.getByRole("status")).toHaveTextContent(text),
@@ -80,7 +81,7 @@ export const Registered: Story = {
     const { open, press, shows } = manager(context);
     await open(openers.registered);
     await press(headings.registered, inside.greet);
-    await shows(headings.registered);
+    await shows(headings.registered, "Hello, Ren.");
   },
 };
 

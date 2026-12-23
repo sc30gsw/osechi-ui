@@ -1,6 +1,16 @@
 import { Modal, type ModalProps } from "@osechi/core";
 import { dynamic, type JSX } from "@solidjs/web";
-import { type Component, createEffect, createMemo, createSignal, Show, untrack } from "solid-js";
+import {
+  type Component,
+  createEffect,
+  createMemo,
+  createSignal,
+  Loading,
+  merge,
+  omit,
+  Show,
+  untrack,
+} from "solid-js";
 import { ConfirmContent } from "#/src/internal-confirm-content.tsx";
 import { ModalsContext } from "#/src/internal-context.ts";
 import { listenForModalsEvents } from "#/src/internal-events.ts";
@@ -13,42 +23,35 @@ import {
   finishClose,
   type ModalsState,
 } from "#/src/internal-order.ts";
-import { createRendered, Rendered } from "#/src/internal-rendered.tsx";
+import { Rendered } from "#/src/internal-rendered.tsx";
 import type {
+  ConfirmModalProps,
   ContextModalProps,
   ModalsContextValue,
   ModalsProviderProps,
   ModalState,
+  OpenContextModal,
 } from "#/src/types.ts";
 
 type Opened = ModalState & { readonly opening: symbol };
 
-function modalPropsOf(modal: ModalState): Partial<ModalProps> {
-  if (modal.type === "content") {
-    const { children: _children, label: _label, ...rest } = modal.props;
-    return rest;
-  }
-  if (modal.type === "context") {
-    const { children: _children, label: _label, innerProps: _innerProps, ...rest } = modal.props;
-    return rest;
-  }
-  const {
-    children: _children,
-    label: _label,
-    onCancel: _onCancel,
-    onConfirm: _onConfirm,
-    closeOnConfirm: _closeOnConfirm,
-    closeOnCancel: _closeOnCancel,
-    cancelProps: _cancelProps,
-    confirmProps: _confirmProps,
-    groupProps: _groupProps,
-    labels: _labels,
-    ...rest
-  } = modal.props;
-  return rest;
-}
+const ownProps = {
+  children: true,
+  label: true,
+  innerProps: true,
+  onCancel: true,
+  onConfirm: true,
+  closeOnConfirm: true,
+  closeOnCancel: true,
+  cancelProps: true,
+  confirmProps: true,
+  groupProps: true,
+  labels: true,
+} satisfies Record<keyof ConfirmModalProps | "label" | "innerProps", true>;
 
-const overAnotherModal = 201;
+function modalPropsOf(modal: ModalState): Partial<ModalProps> {
+  return omit(modal.props as Record<string, unknown>, ...Object.keys(ownProps));
+}
 
 /**
  * Shows the modals that `createModals` and the functions of this package open, one at a time with
@@ -98,6 +101,16 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
       };
     });
 
+  const openRegistered = (modal: string, { modalId, ...settings }: OpenContextModal<object>) => {
+    if (untrack(() => props.modals?.[modal]) === undefined) {
+      throw new Error(
+        `[@osechi/modals] ModalsProvider registers no modal named "${modal}". Add it to the provider's modals.`,
+      );
+    }
+    const id = modalIdOf({ modalId });
+    return open(id, { id, type: "context", ctx: modal, props: settings });
+  };
+
   const closeModal = (id: string, canceled?: boolean) => close({ closes: id }, canceled);
 
   const context: ModalsContextValue = {
@@ -115,15 +128,7 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
       const id = modalIdOf({ modalId });
       return open(id, { id, type: "confirm", props: settings });
     },
-    openContextModal: (modal, { modalId, ...settings }) => {
-      if (untrack(() => props.modals?.[modal]) === undefined) {
-        throw new Error(
-          `[@osechi/modals] ModalsProvider registers no modal named "${modal}". Add it to the provider's modals.`,
-        );
-      }
-      const id = modalIdOf({ modalId });
-      return open(id, { id, type: "context", ctx: modal, props: settings });
-    },
+    openContextModal: openRegistered,
     closeModal,
     closeContextModal: closeModal,
     closeAll: () => close({ closesAll: true }),
@@ -139,7 +144,7 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
               ...modal.props,
               ...changes,
               ...(modal.type === "context" && {
-                innerProps: { ...modal.props.innerProps, ...innerProps },
+                innerProps: merge(modal.props.innerProps, innerProps),
               }),
             },
           }) as Opened,
@@ -152,7 +157,7 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
       listenForModalsEvents({
         openModal: context.openModal,
         openConfirmModal: context.openConfirmModal,
-        openContextModal: ({ modal, ...settings }) => context.openContextModal(modal, settings),
+        openContextModal: ({ modal, ...settings }) => openRegistered(modal, settings),
         closeModal: (id) => context.closeModal(id),
         closeAllModals: context.closeAll,
         updateModal: context.updateModal,
@@ -161,7 +166,6 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
   );
 
   const opening = createMemo(() => state().shown?.opening);
-  const label = createRendered(() => state().shown?.props.label ?? props.modalProps?.label);
   const settings = createMemo(() => {
     const { shown } = state();
     return shown === undefined ? {} : modalPropsOf(shown);
@@ -191,18 +195,21 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
     }
     const given = propsOf(first);
     const Registered = dynamic(
-      () => props.modals?.[first.ctx] as Component<ContextModalProps> | undefined,
+      () => props.modals?.[first.ctx] as Component<ContextModalProps<object>> | undefined,
     );
-    return <Registered context={context} id={first.id} innerProps={given().innerProps} />;
+    return (
+      <Loading>
+        <Registered context={context} id={first.id} innerProps={given().innerProps} />
+      </Loading>
+    );
   };
 
   return (
     <ModalsContext value={context}>
       <Modal
-        zIndex={overAnotherModal}
         {...props.modalProps}
         {...settings()}
-        label={label()}
+        label={<Rendered content={state().shown?.props.label ?? props.modalProps?.label} />}
         opened={state().modals.length > 0}
         onClose={() => {
           const top = untrack(() => state().shown);

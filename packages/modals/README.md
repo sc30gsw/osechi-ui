@@ -27,7 +27,9 @@ Code outside components calls the same functions from `modals`, such as `modals.
 
 ## Content
 
-Give `children`, `label` and a button's name as text or as a function that returns JSX. A function runs inside the provider, so what it renders reads the contexts around it and follows the signals it reads. JSX written without a function is created at the call, outside every provider.
+Give `children`, `label` and a button's name as text or as a function that returns JSX. A function runs inside the provider, so what it renders reads the contexts around it and follows the signals it reads. JSX written without a function is created at the call, outside every provider, and is never disposed, so use a function for JSX that reads a signal. Other props are read once, at the call. `updateModal` changes them later.
+
+Only the top modal's content is on the page. When another modal opens over it, its content is disposed, and it is made again when it shows again, so keep what a user typed outside it. Content that waits for data leaves its place empty and does not keep the modal from closing. Wrap it in a `Loading` of your own to show a fallback.
 
 ## Registered modals
 
@@ -49,12 +51,12 @@ declare module "@osechi/modals" {
 <ModalsProvider modals={registered}>...</ModalsProvider>;
 ```
 
-`openContextModal("greeting", { innerProps: { name: "Aya" } })` then takes only registered names and their props. It throws for a name the provider does not hold.
+`openContextModal("greeting", { innerProps: { name: "Aya" } })` then takes only registered names and their props. `createModals().openContextModal` throws for a name the provider does not hold. `modals.openContextModal` does not throw: each provider without the name reports an error on `window`.
 
 ## Closing
 
 - A close calls `onClose` once, then takes the modal out. A close that a handler asks for takes the modal out and calls no handler.
-- `closeAll` calls each `onClose` from the top modal down.
+- `closeAll` calls each `onClose` from the top modal down, then takes every modal out, one that a handler opened meanwhile among them.
 - When `onClose` throws, the modal stays open and the next close calls it again. The reference calls no handler after that.
 - A modal closed in the tick that opened it still gets its `onClose`. The reference calls none.
 - The confirm and cancel buttons have no name of their own. Give `labels` to the provider or to the modal, or assistive technology announces two buttons without a name.

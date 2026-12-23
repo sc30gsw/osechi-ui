@@ -6,8 +6,9 @@ type DataAttributes = { [name: `data-${string}`]: unknown };
 
 /**
  * What a modal opened by a function call shows. Give a function, `() => <p>Saved</p>`: it runs
- * inside `ModalsProvider`, so what it renders reads the contexts around the provider and is
- * disposed with the modal. JSX written outside a function is created at the call, outside them.
+ * inside `ModalsProvider` while the modal shows, so what it renders reads the contexts around the
+ * provider and is disposed when the modal has left the page or another one opens over it. JSX
+ * written outside a function is created at the call, outside them, and is never disposed.
  */
 export type ModalsContent = JSX.Element | (() => JSX.Element);
 
@@ -22,10 +23,13 @@ export type ModalSettings = Partial<Omit<ModalProps, "opened" | "children" | "la
     children?: ModalsContent;
   };
 
+export type ConfirmPress = MouseEvent & { currentTarget: HTMLButtonElement; target: Element };
+
 /** The names of a confirm modal's two buttons. */
 export type ConfirmLabels = Readonly<Record<"confirm" | "cancel", ModalsContent>>;
 
-type ConfirmButtonProps = Partial<ButtonProps> & DataAttributes;
+type ConfirmButtonProps = Partial<Omit<ButtonProps, "onClick">> &
+  DataAttributes & { onClick?: (event: ConfirmPress) => void };
 
 export type ConfirmModalProps = {
   /** What the modal's body holds above the two buttons. */
@@ -94,7 +98,7 @@ export type ContextModalUpdate<InnerProps extends object = Record<string, unknow
 export type ModalState = { readonly id: string } & (
   | { readonly type: "content"; readonly props: ModalSettings }
   | { readonly type: "confirm"; readonly props: OpenConfirmModal }
-  | { readonly type: "context"; readonly props: OpenContextModal; readonly ctx: string }
+  | { readonly type: "context"; readonly props: OpenContextModal<object>; readonly ctx: string }
 );
 
 /** What `createModals` gives. */
@@ -113,6 +117,7 @@ export type ModalsContextValue = {
   closeModal: (id: string, canceled?: boolean) => void;
   /** The same as `closeModal`. */
   closeContextModal: (id: string, canceled?: boolean) => void;
+  /** Calls each `onClose`, from the top modal down, then takes every modal out. */
   closeAll: () => void;
   updateModal: (update: ModalUpdate) => void;
   /** Changes an open registered modal. The `innerProps` given are laid over those it has. */

@@ -8,7 +8,8 @@ test("the types take every Modal prop but opened, and refuse what the provider w
     NonNullable<ModalSettings["label"]>
   >();
   type Shared = NonNullable<ModalsProviderProps["modalProps"]>;
-  expectTypeOf<{ onClose: () => void }>().not.toEqualTypeOf<Shared>();
+  expectTypeOf<Shared>().not.toHaveProperty("onClose");
+  expectTypeOf<Shared>().not.toHaveProperty("children");
   expectTypeOf<Shared>().not.toHaveProperty("modalId");
   expectTypeOf<(props: ContextModalProps<{ name: string }>) => null>().toExtend<
     NonNullable<ModalsProviderProps["modals"]>[string]

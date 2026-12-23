@@ -38,7 +38,7 @@ export function closeModal(id: string): void {
   sendModalsEvent("closeModal", id);
 }
 
-/** Closes every open modal, from the top one down. */
+/** Calls the `onClose` of every open modal, from the top one down, then closes them all. */
 export function closeAllModals(): void {
   sendModalsEvent("closeAllModals", undefined);
 }

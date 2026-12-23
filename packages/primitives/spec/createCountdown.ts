@@ -210,6 +210,31 @@ export const createCountdownSpec: PrimitiveSpec = {
         }),
     },
     {
+      id: "createCountdown.complete.stop-in-the-last-tick",
+      says: "stop in the onTick of a last tick that comes early leaves the count at 0, and onComplete is called once",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        atNewYear(env, ({ counted, passes, clockJumps }) => {
+          const held: { stop: () => void } = { stop: () => undefined };
+          const countdown = counted({
+            targetDate: newYear + 1500,
+            interval: 500,
+            onTick: (count) => {
+              if (count === 0) held.stop();
+            },
+          });
+          held.stop = countdown.stop;
+          passes(500);
+          clockJumps(300);
+          passes(500);
+          expect([countdown.read(), countdown.calls]).toEqual([
+            [0, false],
+            ["1000", "0", "complete"],
+          ]);
+        }),
+    },
+    {
       id: "createCountdown.tick.short-last-one",
       says: "the last tick comes at the end, not an interval after the one before it",
       status: "holds",

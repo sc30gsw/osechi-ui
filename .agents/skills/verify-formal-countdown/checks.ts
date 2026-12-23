@@ -16,7 +16,7 @@ const kernelRun = {
   expect: { fail: [{ file: differential, test: replay }] },
 } as const;
 const pageRun = {
-  run: { tool: "vitest", files: [page], testNamePattern: "model takes" },
+  run: { tool: "vitest", files: [page], testNamePattern: "model takes", seed: 517300921 },
   expect: { fail: [{ file: page, test: pageReplay }] },
 } as const;
 
@@ -24,7 +24,7 @@ export default skillChecks({
   run: [
     { tool: "tlc", model },
     { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
-    { tool: "vitest", files: [page], testNamePattern: "model takes" },
+    { tool: "vitest", files: [page], testNamePattern: "model takes", seed: 517300921 },
   ],
   breaks: [
     {

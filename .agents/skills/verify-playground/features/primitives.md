@@ -31,6 +31,7 @@ Preconditions:
 - **Press outside.** `apps/playground/tests/primitives-hydration.e2e.ts` drives "the primitives attached after hydration: a press inside the click-outside region does nothing and one outside counts, and a click on the listening region counts".
 - **Pointer hooks.** `apps/playground/tests/pointer-hooks.e2e.ts` shows `createClickOutside`, with its default press and with `focusin` listed, `createHover`, `createInViewport` and `createIntersection` one at a time, with a caption before and after each change.
 - **Event hooks.** `apps/playground/tests/event-hooks.e2e.ts` shows `createActiveElement` as focus enters and leaves a frame, a shadow root and a field that is removed, and `createEventListener` with one ref on two buttons, in the section under the heading `Event hooks`.
+- **Countdown.** `apps/playground/tests/countdown.e2e.ts` shows `createCountdown` from a duration, started, stopped, reset and started again in `onComplete`, and to a date that is set, changed and invalid, in the section under the heading `Countdown`.
 - **Development build.** `apps/playground/tests/dev-diagnostics.test.ts` drives the same page under Solid's development build, which reports no diagnostic of our own code.
 
 ## Gotchas

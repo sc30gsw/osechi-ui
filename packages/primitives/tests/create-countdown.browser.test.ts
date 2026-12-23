@@ -121,6 +121,28 @@ test("an option that recomputes to an equal date or number keeps the run and its
   expect(countdown.calls).toEqual([]);
 });
 
+test("a countStart that changes while a tick is overdue leaves its timer as it was", () => {
+  const [from, setFrom] = createSignal(5000);
+  const countdown = counted({ countStart: from, autoStart: true });
+  const due = countdown.clock.dueAt();
+
+  countdown.clock.pass(1300);
+  setFrom(8000);
+  flush();
+  expect(countdown.clock.dueAt()).toBe(due);
+});
+
+test("a tick after the clock was set back plans the next one", () => {
+  const countdown = counted({ countStart: 5000, autoStart: true });
+  const due = countdown.clock.dueAt();
+
+  countdown.clock.pass(-400);
+  countdown.clock.fire();
+  flush();
+  expect(countdown.calls).toEqual(["tick 5000"]);
+  expect(countdown.clock.dueAt()).toBe(due);
+});
+
 test("a stop in the first run of an effect created before it comes after its start by itself", () => {
   const clock = clockByHand(newYear);
   const page: { countdown?: CountdownReturn } = {};
@@ -286,6 +308,10 @@ function dateOf(target: number): number | string | undefined {
   return target === invalidDate ? "not a date" : newYear + target * oneSecond;
 }
 
+function runKeyOf({ running, end, origin, due }: Vars): string {
+  return keyOf({ running, end, origin, due });
+}
+
 function modelled(start: Vars, clock: ClockByHand) {
   const [date, setDate] = createSignal(dateOf(numberIn(start.target, inTheReplay)));
   const [from, setFrom] = createSignal(numberIn(start.from, inTheReplay) * oneSecond);
@@ -331,8 +357,10 @@ function modelled(start: Vars, clock: ClockByHand) {
     calls.length = 0;
     step(value);
     flush();
-    if (name !== "wait") page.armed = clock.now();
     const to = varsOf(graph, edge.to);
+    if (name === "tick" || runKeyOf(varsOf(graph, edge.from)) !== runKeyOf(to)) {
+      page.armed = clock.now();
+    }
     const running = booleanIn(to.running, inTheReplay);
     const due = newYear + numberIn(to.due, inTheReplay) * oneSecond;
     const expected = {

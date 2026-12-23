@@ -5,6 +5,7 @@ import { createBrowserCommand } from "#/src/internal-command.ts";
 import {
   begun,
   changedFrom,
+  type Countdown,
   type CountdownSettings,
   type CountdownStep,
   idleCountdown,
@@ -132,18 +133,20 @@ export function createCountdown(options: CountdownOptions = {}): CountdownReturn
     current,
   ) => {
     const now = Date.now();
-    const before = { completed: false, running: false };
+    const before: Pick<Countdown, "completed" | "run"> = { completed: false, run: undefined };
     const { value } = countdown.update((staged) => {
       before.completed = staged.completed;
-      before.running = staged.run !== undefined;
+      before.run = staged.run;
       return step(staged, now, current);
     });
-    held.cancelTick?.();
-    if (value.run !== undefined) {
-      const timer = setTimeout(() => act(ticked), Math.max(0, value.run.due - now));
-      held.cancelTick = () => clearTimeout(timer);
+    if (value.run !== before.run || step === ticked) {
+      held.cancelTick?.();
+      if (value.run !== undefined) {
+        const timer = setTimeout(() => act(ticked), Math.max(0, value.run.due - now));
+        held.cancelTick = () => clearTimeout(timer);
+      }
     }
-    if (step === ticked && before.running) options.onTick?.(value.count);
+    if (step === ticked && before.run !== undefined) options.onTick?.(value.count);
     if (value.completed && !before.completed) options.onComplete?.();
   };
 

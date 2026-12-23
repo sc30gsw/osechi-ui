@@ -1,0 +1,65 @@
+import * as fc from "fast-check";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
+import { assignTime } from "#/src/index.ts";
+import { assertProperty } from "../../../tests/support/properties.ts";
+import { onEveryTemporal } from "#/tests/support/temporals.ts";
+import { wholeTimes } from "#/tests/support/times.ts";
+
+onEveryTemporal(() => {
+  test.each([
+    ["2021-01-01", "12:34:56", "2021-01-01 12:34:56"],
+    ["2021-01-01 12:34:56", "01:02:03", "2021-01-01 01:02:03"],
+    ["2021-01-01 12:34:56", "01:02", "2021-01-01 01:02:00"],
+    ["2021-01-01 12:34:56", "", "2021-01-01 12:34:56"],
+    ["2021-12-31", "24:00", "2022-01-01 00:00:00"],
+    ["2021-01-01", "10:60:60", "2021-01-01 11:01:00"],
+    ["2021-01-01", "-1:00", "2020-12-31 23:00:00"],
+    ["2021-01-01", "12", "Invalid Date"],
+    ["2021-01-01", "noon", "Invalid Date"],
+    ["2021-01-01", "9:30 AM", "Invalid Date"],
+    ["2021-01-01", "Infinity:00", "Invalid Date"],
+    ["not a date", "12:34:56", "Invalid Date"],
+    ["not a date", "", "Invalid Date"],
+  ])("puts on %s the time %o as %s", (date, time, written) => {
+    expect(assignTime(date, time)).toBe(written);
+  });
+
+  test("puts the time on today when there is no date, and writes now when there is no time", () => {
+    vi.useFakeTimers({ now: new Date(2026, 4, 17, 8, 9, 10), toFake: ["Date"] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+
+    expect(assignTime(null, "12:34:56")).toBe("2026-05-17 12:34:56");
+    expect(assignTime(null, "")).toBe("2026-05-17 08:09:10");
+  });
+
+  test.each([
+    ["America/New_York", "skips", 3],
+    ["Asia/Tokyo", "has", 2],
+  ])("keeps the day and the time given in %s, which %s that time", (zone, _, hourOfADate) => {
+    vi.stubEnv("TZ", zone);
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+
+    expect(new Date(2026, 2, 8, 2, 30).getHours()).toBe(hourOfADate);
+    expect(assignTime("2026-03-08", "02:30")).toBe("2026-03-08 02:30:00");
+  });
+
+  test("a time of the day replaces the time and keeps the day", async (context) => {
+    const days = fc.date({
+      min: new Date(Date.UTC(0, 0, 1)),
+      max: new Date(Date.UTC(9999, 11, 31)),
+      noInvalidDate: true,
+    });
+    await assertProperty(
+      context,
+      fc.property(days, wholeTimes(), (day, { text }) => {
+        const value = day.toISOString().slice(0, 19).replace("T", " ");
+
+        expect(assignTime(value, text)).toBe(`${value.slice(0, 10)} ${text}`);
+      }),
+    );
+  });
+});

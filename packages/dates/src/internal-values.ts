@@ -20,6 +20,20 @@ function fromLocalFields(date: Date): Temporal.PlainDateTime | null {
   );
 }
 
+function fromUtcFields(date: Date): Temporal.PlainDateTime | null {
+  if (Number.isNaN(date.getTime())) return null;
+  return platformTemporal().PlainDateTime.from(date.toISOString().slice(0, -1));
+}
+
+export function atTime(
+  dateTime: Temporal.PlainDateTime,
+  time: { hours: number; minutes: number; seconds: number },
+): Temporal.PlainDateTime | null {
+  const asUtc = new Date(`${dateStringOf(dateTime)}T00:00:00Z`);
+  asUtc.setUTCHours(time.hours, time.minutes, time.seconds);
+  return fromUtcFields(asUtc);
+}
+
 function fromText(text: string): Temporal.PlainDateTime | null {
   const matched =
     /^([+-]\d{6}|\d{4})(?:[-/]?(\d{1,2})(?:[-/]?(\d{1,2}))?)?(?:[T\s]+(\d{1,2})(?::?(\d{1,2})(?::?(\d{1,2})(?:[.:](\d+))?)?)?)?$/i.exec(
@@ -36,8 +50,7 @@ function fromText(text: string): Temporal.PlainDateTime | null {
     Number(seconds),
     Number(rest.slice(0, 3).padEnd(3, "0")),
   );
-  if (Number.isNaN(asUtc.getTime())) return null;
-  return platformTemporal().PlainDateTime.from(asUtc.toISOString().slice(0, -1));
+  return fromUtcFields(asUtc);
 }
 
 export function readDateTime(value: PresentDate): Temporal.PlainDateTime | null {

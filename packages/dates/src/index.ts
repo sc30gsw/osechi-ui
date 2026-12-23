@@ -1,3 +1,4 @@
+export { assignTime } from "#/src/assign-time.ts";
 export { getFormattedDate } from "#/src/get-formatted-date.ts";
 export { getTimeRange } from "#/src/get-time-range.ts";
 export { isTimeAfter } from "#/src/is-time-after.ts";

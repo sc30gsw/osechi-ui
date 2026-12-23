@@ -250,8 +250,8 @@ export default skillChecks({
       edits: [
         {
           file: "apps/storybook/src/Group.stories.tsx",
-          replace: '  alike: keywordGroupsOfAPropertyNotInherited("nowrap", "wrap-reverse", "wrap"),\n',
-          with: '  alike: keywordGroupsOfAPropertyNotInherited("nowrap", "wrap-reverse", "wrap").map((group) => ({ ...group, because: { ...group.because, reason: "another because" } })),\n',
+          replace: '  alike: keywordGroupsOfAPropertySetByAVariable("wrap", "nowrap"),\n',
+          with: '  alike: keywordGroupsOfAPropertySetByAVariable("wrap", "nowrap").map((group) => ({ ...group, because: { ...group.because, reason: "another because" } })),\n',
         },
       ],
       steps: [
@@ -261,7 +261,7 @@ export default skillChecks({
             fail: [
               {
                 file: "apps/storybook/tests/every-value-stories.test.ts",
-                test: "declares them alike only through one of the two keyword helpers",
+                test: "declares them alike only through one of the keyword helpers",
               },
             ],
           },

@@ -1,10 +1,10 @@
-import { Button, Group, Loader } from "@osechi/core";
+import { Button, Group, Loader, type LoaderRootProps } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
 const shapes = ["oval", "bars", "dots", "text"] as const;
-const text = { text: () => <span>Working on it</span> };
+const text = { text: (root: LoaderRootProps) => <strong {...root}>Working on it</strong> };
 
 export function LoaderSection() {
   const [shown, setShown] = createSignal(0);

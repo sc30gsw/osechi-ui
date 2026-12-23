@@ -109,7 +109,9 @@ export const Succeeded: Story = {
     await expect(input).toHaveAttribute("data-success");
     const teal = canvasElement.appendChild(document.createElement("span"));
     teal.style.color = "var(--osechi-color-teal-8)";
-    await expect(getComputedStyle(input).borderTopColor).toBe(getComputedStyle(teal).color);
+    const { color } = getComputedStyle(teal);
+    teal.remove();
+    await expect(getComputedStyle(input).borderTopColor).toBe(color);
   },
 };
 

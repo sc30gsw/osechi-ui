@@ -258,6 +258,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "OsechiProvider.env.test",
       says: 'env="test" gives a Collapse a transition of 0',
       about: "prop env",
       fixture: {

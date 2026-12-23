@@ -685,6 +685,7 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "TextInput.input-base.component",
       says: "InputBase gives component, its children and that element's attributes to the control, and labels and describes it",
       about: "prop component",
       fixture: unbuilt(
@@ -714,6 +715,7 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "TextInput.input-base.render-root",
       says: "InputBase gives renderRoot to the control, with its attributes and class",
       about: "prop renderRoot",
       fixture: unbuilt("InputBase", {
@@ -731,6 +733,7 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "TextInput.input-base.disabled-click",
       says: "a disabled InputBase whose component takes no disabled prevents a click and runs no onClick",
       about: "prop component",
       fixture: unbuilt("InputBase", { component: "a", href: "#went", label: "City" }, "Go"),
@@ -745,6 +748,7 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "TextInput.input-base.labelled-by",
       says: "InputBase names a control that a label's for cannot name, such as a div with a role, by aria-labelledby too, and one it can name by for alone",
       about: "prop label",
       fixture: unbuilt("InputBase", {
@@ -768,6 +772,7 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "TextInput.attributes.no-children",
       says: "a TextInput shows no children it is given",
       about: "shared attributes",
       fixture: unbuilt("TextInput", { "aria-label": "Name" }, "Words"),
@@ -782,6 +787,7 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
         { given: "component", defaultProps: { component: "textarea" } },
         { given: "renderRoot", defaultProps: { renderRoot: elementRoot("button") } },
       ].map(({ given, defaultProps }) => ({
+        id: `TextInput.theme.${name}-${given}` as const,
         says: `a theme's ${given} for ${name} leaves a TextInput a native input of type text`,
         about: "shared attributes" as const,
         fixture: {

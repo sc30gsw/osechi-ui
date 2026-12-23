@@ -101,6 +101,7 @@ export { osechiHtmlProps } from "#/src/html-props.ts";
 export {
   type BuiltInLoader,
   type LoaderComponent,
+  type LoaderRootProps,
   type LoadersRecord,
   type LoaderType,
 } from "#/src/loader-types.ts";

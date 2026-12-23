@@ -254,6 +254,28 @@ export const createLongPressSpec: PrimitiveSpec = {
         }),
     },
     {
+      id: "createLongPress.touch.second-finger-ends-it",
+      says: "ends the press, with onCancel once and no timer left, when either of two fingers lifts",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        pressable(env, {}, ({ element, calls, passes, waiting }) => {
+          for (const end of ["touchend", "touchcancel"]) {
+            calls.length = 0;
+            touch(element, "touchstart");
+            passes(200);
+            touch(element, "touchstart", [
+              [0, 0],
+              [9, 9],
+            ]);
+            touch(element, end, [[0, 0]], [[9, 9]]);
+            expect(waiting()).toBe(0);
+            passes(1000);
+            expect(calls).toEqual(["start touchstart", `cancel ${end}`]);
+          }
+        }),
+    },
+    {
       id: "createLongPress.events.touch-only",
       says: "hears a finger and no mouse when events is touch alone",
       status: "holds",

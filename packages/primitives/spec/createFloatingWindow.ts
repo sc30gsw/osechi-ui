@@ -303,6 +303,28 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createFloatingWindow.constrain.late-element",
+      says: "keeps an element that its ref gets later inside when that one grows",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { ref, style } = floating(env, {
+          initialPosition: { right: 0, bottom: 0 },
+          constrainToViewport: true,
+        });
+        const next = placed({ position: "fixed" });
+        ref(next);
+        env.flush();
+        next.style.width = "160px";
+        await expect
+          .poll(() => {
+            env.flush();
+            return style().left;
+          }, env.engineWait)
+          .toBe(`${window.innerWidth - 160}px`);
+      },
+    },
+    {
       id: "createFloatingWindow.constrain.changes",
       says: "comes inside from where it is when a constraint changes, tells no change of position, and keeps a drag going",
       status: "holds",
@@ -383,6 +405,27 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
           drag([25, 35], [35, 35], bar);
           expect(calls).toEqual(["start", "30,30", "end"]);
         }
+      },
+    },
+    {
+      id: "createFloatingWindow.handle.live",
+      says: "reads both selectors when a press starts",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [dragHandleSelector, setHandle] = env.createSignal(".bar");
+        const [excludeDragHandleSelector, setExcluded] = env.createSignal("button");
+        const { element, calls, drag } = floating(env, {
+          ...corner,
+          dragHandleSelector,
+          excludeDragHandleSelector,
+        });
+        const icon = childOf(element, "button");
+        setHandle("button");
+        setExcluded("p");
+        env.flush();
+        drag([25, 35], [35, 35], icon);
+        expect(calls).toEqual(["start", "30,30", "end"]);
       },
     },
     {

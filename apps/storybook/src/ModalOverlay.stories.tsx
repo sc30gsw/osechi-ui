@@ -48,7 +48,7 @@ export const GradientWithCentredChildren: Story = {
 };
 
 export const ChildrenAtTheTop: Story = {
-  args: { center: false, children: "Saving" },
+  args: { center: false, children: "Saving", gradient: "linear-gradient(white, white)" },
   play: afterOpening(async (dialog) => {
     await expect(overlayOf(dialog)).not.toHaveAttribute("data-center");
   }),

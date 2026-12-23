@@ -23,15 +23,6 @@ const statuses = {
 
 const memberStatuses = { ...statuses, vars: undefined, "static varsResolver": undefined } as const;
 
-const ofADisplay = [
-  "visibility.hidden-from",
-  "visibility.visible-from",
-  "visibility.light-hidden",
-  "visibility.dark-hidden",
-  "style-props.position",
-  "styles.object",
-];
-
 type StyleProp = (typeof stylePropCases)[number];
 
 const named = (...names: readonly string[]) =>
@@ -55,39 +46,18 @@ function stylePropsEntry(
   };
 }
 
-function withoutADisplay(
-  idOf: (area: string) => ContractId,
-  component: ComponentName,
-  plain: Fixture,
-  entries: readonly MemberEntry[],
-): MemberEntry[] {
-  const left = new Set<ContractId>(ofADisplay.map(idOf));
-  return [
-    ...entries.filter(({ id }) => !left.has(id)),
-    stylePropsEntry(idOf("style-props.position"), component, plain, [
-      ...named("pos"),
-      ...placeProps,
-    ]),
-  ];
-}
-
 const dialog = (props: Props): Fixture =>
   unbuilt("Modal", { label: "Dialog", opened: true, ...props }, "Body");
 
 const wholeId = (area: string): ContractId => `Modal.${area}` as ContractId;
 
-const whole = withoutADisplay(
-  wholeId,
-  "Modal",
-  dialog({}),
-  memberSuite({
-    component: "Modal",
-    id: wholeId,
-    reference: modalReference,
-    fixture: dialog,
-    statuses,
-  }),
-);
+const whole = memberSuite({
+  component: "Modal",
+  id: wholeId,
+  reference: modalReference,
+  fixture: dialog,
+  statuses,
+});
 
 const members = [
   "ModalOverlay",
@@ -161,7 +131,7 @@ const ownStyleProps: Readonly<
 };
 
 function seenFrom(name: Member, rendered: Rendered): Rendered {
-  const here = (address: Address): Address => ({ of: name, ...address });
+  const here = (address: Address): Address => ({ ...address, of: address.of ?? name });
   return {
     ...rendered,
     root: rendered.at({ of: name, part: "root" }),
@@ -242,18 +212,13 @@ const itsPartsApart = new Set<ContractId>(
   ["parts.stable-class", "statics.classes"].map(compoundId),
 );
 
-const root = withoutADisplay(
-  compoundId,
-  "ModalRoot",
-  compound({}),
-  memberSuite({
-    component: "ModalRoot",
-    id: compoundId,
-    reference: { ...modalReference, parts: ["root"] },
-    fixture: compound,
-    statuses,
-  }).filter(({ id }) => !itsPartsApart.has(id)),
-);
+const root = memberSuite({
+  component: "ModalRoot",
+  id: compoundId,
+  reference: { ...modalReference, parts: ["root"] },
+  fixture: compound,
+  statuses,
+}).filter(({ id }) => !itsPartsApart.has(id));
 
 const rootClasses: MemberEntry = {
   id: compoundId("statics.classes"),

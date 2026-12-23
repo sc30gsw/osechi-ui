@@ -119,17 +119,17 @@ export const brandShades = [
   "#c92a2a",
 ] as const;
 
-function settled(element: HTMLElement): CSSStyleDeclaration {
+function styleAfterAnimations(element: HTMLElement): CSSStyleDeclaration {
   for (const animation of element.getAnimations()) animation.finish();
   return getComputedStyle(element);
 }
 
 export function backgroundOf(element: HTMLElement): string {
-  return settled(element).backgroundColor;
+  return styleAfterAnimations(element).backgroundColor;
 }
 
 export function textOf(element: HTMLElement): string {
-  return settled(element).color;
+  return styleAfterAnimations(element).color;
 }
 
 export const buttonLabel = "Save";

@@ -173,9 +173,11 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
-function inOptionalPortal(returned: ts.Expression): ts.Node {
+const placements = ["OptionalPortal", "Show"];
+
+function inItsPlacement(returned: ts.Expression): ts.Node {
   if (!ts.isJsxElement(returned)) return returned;
-  if (returned.openingElement.tagName.getText() !== "OptionalPortal") return returned;
+  if (!placements.includes(returned.openingElement.tagName.getText())) return returned;
   const [only, ...others] = rendered(returned.children);
   return only === undefined || others.length > 0 ? returned : only;
 }
@@ -184,7 +186,7 @@ function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
   return descendants(fn).flatMap((node): JsxTag[] => {
     if (!ts.isReturnStatement(node) || !node.expression) return [];
     const returned = unwrapped(node.expression);
-    const placed = inOptionalPortal(returned);
+    const placed = inItsPlacement(returned);
     if (ts.isJsxFragment(placed)) return rootAfterItsRules(placed);
     const tag = tagOf(placed);
     return tag ? [tag] : [];

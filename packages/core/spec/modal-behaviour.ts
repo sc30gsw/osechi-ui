@@ -105,6 +105,32 @@ function closingEntry({ id, says, about, given = {}, children, calls, act }: Clo
   };
 }
 
+function separateStacks(): ModalEntry {
+  const closes = { first: vi.fn(), second: vi.fn() };
+  const stackWith = (label: "first" | "second") =>
+    unbuilt("ModalStack", {}, [
+      unbuilt("Modal", { label, stackId: label, opened: true, onClose: closes[label] }, "Body"),
+    ]);
+  return {
+    id: "Modal.escape.separate-stacks",
+    says: "with a Modal open in each of two stacks one Escape closes both",
+    about: "prop closeOnEscape",
+    fixture: fixture("Box", {}, [stackWith("first"), stackWith("second")]),
+    assert: async ({ all }) => {
+      const shown = () => all({ of: "Modal", part: "content" }).map(isOpen);
+      await vi.waitFor(() => expect(shown(), "open").toEqual([true, true]));
+      closes.first.mockClear();
+      closes.second.mockClear();
+      escape();
+      await pause();
+      const closed = [closes.first, closes.second].filter(({ mock }) => mock.calls.length === 1);
+      expect(closed.length, "closed").toBe(2);
+    },
+    status: { until: "Modal 4", fails: "closed: expected 1 to be 2" },
+    decision: "Q523",
+  };
+}
+
 const closings: readonly ModalEntry[] = [
   closingEntry({
     id: "Modal.press.outside",
@@ -156,6 +182,15 @@ const closings: readonly ModalEntry[] = [
     calls: 1,
     act: () => void escape(),
   }),
+  closingEntry({
+    id: "Modal.close.prevented",
+    says: "an onClick of the app's own on the Close button that prevents the default keeps the Modal open",
+    about: "prop closeButtonProps",
+    given: { closeButtonProps: { onClick: (event: Event) => event.preventDefault() } },
+    calls: 0,
+    act: ({ at }) => at({ part: "close" }).click(),
+  }),
+  separateStacks(),
   closingEntry({
     id: "Modal.escape.off",
     says: "with closeOnEscape={false} Escape calls nothing",
@@ -878,14 +913,25 @@ const structure: readonly ModalEntry[] = [
   },
   {
     id: "Modal.portal.in-place",
-    says: "a Modal given no withinPortal renders where it is written",
+    says: "with withinPortal={false} a Modal renders where it is written",
     about: "prop withinPortal",
-    fixture: plain(),
+    fixture: plain({ withinPortal: false }),
     assert: ({ root, container }) => {
       expect(root.closest("[data-portal]"), "a portal").toBeNull();
       expect(container.contains(root), "in place").toBe(true);
     },
     status: "holds",
+  },
+  {
+    id: "Modal.portal.default",
+    says: "a Modal given no withinPortal renders in a portal",
+    about: "prop withinPortal",
+    fixture: plain(),
+    assert: ({ root }) => {
+      expect(root.closest("[data-portal]") !== null, "in a portal").toBe(true);
+    },
+    status: { until: "Modal 3", fails: "in a portal: expected false to be true" },
+    decision: "Q522",
   },
   {
     id: "Modal.portal.within",
@@ -1085,6 +1131,34 @@ const accessibility: readonly ModalEntry[] = [
       }),
     status: "holds",
   })),
+  {
+    id: "Modal.focus.return-untrapped",
+    says: "with trapFocus={false} closing the Modal still puts focus back on the element that had it",
+    about: "prop returnFocus",
+    fixture: plain({ opened: false, trapFocus: false }),
+    assert: ({ at, update }) =>
+      withBehind(async (opener) => {
+        opener.focus();
+        update({ opened: true });
+        const content = at({ part: "content" });
+        await vi.waitFor(() => expect(content.contains(focused()), "inside").toBe(true));
+        update({ opened: false });
+        await vi.waitFor(() => expect(focused() === opener, "on the opener").toBe(true));
+      }),
+    status: "holds",
+    decision: "Q525",
+  },
+  {
+    id: "Modal.visibility.by-width",
+    says: "hiddenFrom hides the Modal at and above its width",
+    about: "part root",
+    fixture: plain({ hiddenFrom: "xs" }),
+    assert: ({ at }) => {
+      expect(at({ part: "content" }).checkVisibility(), "shown").toBe(false);
+    },
+    status: { until: "Modal 5", fails: "shown: expected true to be false" },
+    decision: "Q524",
+  },
   {
     id: "Modal.scroll.lock",
     says: "the page behind an open Modal is locked, and scrolls again once the Modal has closed",

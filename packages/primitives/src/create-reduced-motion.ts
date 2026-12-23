@@ -1,4 +1,5 @@
 import { createMediaQuery } from "#/src/create-media-query.ts";
+import { reducedMotionQuery } from "#/src/internal-reduced-motion.ts";
 import type { BrowserValue, ReadOnce } from "#/src/types.ts";
 
 /**
@@ -13,5 +14,5 @@ import type { BrowserValue, ReadOnce } from "#/src/types.ts";
  * ```
  */
 export function createReducedMotion(initialValue?: ReadOnce<boolean>): BrowserValue<boolean> {
-  return createMediaQuery("(prefers-reduced-motion: reduce)", initialValue);
+  return createMediaQuery(reducedMotionQuery, initialValue);
 }

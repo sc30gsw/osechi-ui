@@ -1,5 +1,9 @@
 import { type Accessor, createEffect, createMemo, createSignal, from, untrack } from "solid-js";
-import { type Attach, createElementAttachment } from "#/src/internal-attachment.ts";
+import {
+  type Attach,
+  createAttachment,
+  createElementAttachment,
+} from "#/src/internal-attachment.ts";
 import { type LiveConfig, sameValue } from "#/src/internal-equal.ts";
 import { watchEvents } from "#/src/internal-listener.ts";
 import type { BrowserValue, RefSetter } from "#/src/types.ts";
@@ -171,4 +175,17 @@ export function createElementValue<E extends Element, T, C>(
     () => config?.(),
   );
   return [ref, value];
+}
+
+export function createSettledBrowserValue<T, C>(
+  loadingValue: T,
+  watch: Attach<[deliver: Deliver<T>, config: C]>,
+  config: LiveConfig<C>,
+): BrowserValue<T> {
+  const [value, deliver] = createBrowserSignal(loadingValue);
+  createAttachment<{ given: C }>(
+    ({ given }) => watch(deliver, given),
+    () => ({ given: config() }),
+  );
+  return value;
 }

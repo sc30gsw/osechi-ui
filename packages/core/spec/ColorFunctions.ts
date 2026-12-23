@@ -176,10 +176,21 @@ export const colorFunctionsSpec: FunctionSpec<typeof reference> = {
           ["hsl(0 0% 100% / 300%)", "hsl(0 0% 100%)"],
           ["hsl(0, 0%, 150%)", "hsl(0, 0%, 100%)"],
           ["hsl(120 120% 50% / 150%)", "hsl(120 100% 50%)"],
-          ["hsl(0 200% 30%)", "hsl(0 100% 30%)"],
         ] as const) {
           expect(toRgba(color), color).toStrictEqual(toRgba(held));
           expect(painted(container, color), color).toBe(painted(container, held));
+        }
+      },
+    }),
+    functionEntry({
+      id: "ColorTheme.toRgba.saturation-range",
+      says: "toRgba holds a saturation above 100% at 100%, whatever the browser paints, since the engines differ there",
+      about: "export toRgba",
+      assert: ({ exports }) => {
+        const toRgba = exportedFunction(exports, "toRgba");
+
+        for (const color of ["hsl(0 200% 30%)", "hsl(0, 200%, 30%)"]) {
+          expect(toRgba(color), color).toStrictEqual({ r: 153, g: 0, b: 0, a: 1 });
         }
       },
     }),

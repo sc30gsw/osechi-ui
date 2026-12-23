@@ -2,6 +2,7 @@ import { Tabs } from "@osechi/core";
 import { merge } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent } from "storybook/test";
+import { expectLook } from "#/story-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -45,4 +46,45 @@ export const Disabled: Story = {
 
 export const WithItsOwnColor: Story = {
   args: { color: "red" },
+};
+
+export const DefaultVariant: Story = {
+  args: { variant: "default" },
+  play: async ({ canvas }) => {
+    const security = canvas.getByRole("tab", { name: "Security" });
+    await userEvent.click(security);
+    await expectLook(security, {
+      "background-color": "transparent",
+      "border-block-end-color": "var(--osechi-color-primary-6)",
+      "border-block-end-width": "2px",
+      "border-inline-start-width": "0px",
+    });
+  },
+};
+
+export const OutlineVariant: Story = {
+  args: { variant: "outline" },
+  play: async ({ canvas }) => {
+    const security = canvas.getByRole("tab", { name: "Security" });
+    await userEvent.click(security);
+    await expectLook(security, {
+      "background-color": "var(--osechi-color-surface)",
+      "border-inline-start-color": "var(--osechi-color-muted)",
+      "border-block-end-width": "0px",
+      "border-inline-start-width": "1px",
+    });
+  },
+};
+
+export const PillsVariant: Story = {
+  args: { variant: "pills" },
+  play: async ({ canvas }) => {
+    const security = canvas.getByRole("tab", { name: "Security" });
+    await userEvent.click(security);
+    await expectLook(security, {
+      "background-color": "var(--osechi-color-segment)",
+      "border-block-end-width": "0px",
+      "border-inline-start-width": "0px",
+    });
+  },
 };

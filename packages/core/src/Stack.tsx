@@ -14,11 +14,15 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    alignItems: "stretch",
+    "--stack-align": "stretch",
+    "--stack-gap": tokens["--osechi-spacing-md"],
+    "--stack-justify": "flex-start",
+    alignItems: "var(--stack-align, stretch)",
+    boxSizing: "border-box",
     display: "flex",
     flexDirection: "column",
-    gap: tokens["--osechi-spacing-md"],
-    justifyContent: "flex-start",
+    gap: `var(--stack-gap, ${tokens["--osechi-spacing-md"]})`,
+    justifyContent: "var(--stack-justify, flex-start)",
   },
 });
 

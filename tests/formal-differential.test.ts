@@ -19,6 +19,7 @@ import {
   collapseSuccessors,
   controlledTabsSuccessors,
   focusReturnSuccessors,
+  focusWithinSuccessors,
   headroomGoingLive,
   headroomSuccessors,
   inputStatesSuccessors,
@@ -54,6 +55,7 @@ const nestedScheme = formalModels.nestedScheme;
 const tabHold = formalModels.tabHold;
 const tabStep = formalModels.tabStep;
 const focusReturn = formalModels.focusReturn;
+const focusWithin = formalModels.focusWithin;
 const clickOutside = formalModels.clickOutside;
 const headroom = formalModels.headroom;
 
@@ -407,6 +409,14 @@ test(
 );
 
 test(
+  "TLC passes FocusWithin and reaches 11 states: focus inside the region, on an element outside or on nothing, what the primitive holds, whether it waits to look again, and the callback of the last step",
+  { tags: ["rule:restated-model-focus-within-tied"] },
+  async () => {
+    expect((await graphOf(focusWithin)).states.size).toBe(11);
+  },
+);
+
+test(
   "TLC passes ClickOutside and reaches 23 states: two pointers whose presses each started inside, outside, outside on an element that left the page since, or not at all, and the handler called by the last step or not",
   { tags: ["rule:restated-model-click-outside-tied"] },
   async () => {
@@ -419,6 +429,16 @@ test(
   { tags: ["rule:restated-model-tied"] },
   async () => {
     expect((await graphOf(headroom)).states.size).toBe(486);
+  },
+);
+
+test(
+  "the focus within model takes, from each state it reaches, the value and the callback that insideAfter in packages/primitives/src/internal-focus-within-decisions.ts gives for each move of focus and each look at the page",
+  { tags: ["rule:restated-model-focus-within-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(focusWithin), focusWithin, focusWithinSuccessors)).toEqual(
+      [],
+    );
   },
 );
 

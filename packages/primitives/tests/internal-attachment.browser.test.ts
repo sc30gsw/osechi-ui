@@ -1,7 +1,8 @@
-import { createSignal } from "solid-js";
+import { createRoot, createSignal } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import {
   createAttachment,
+  createEachElementAttachment,
   createElementAttachment,
   createElementAttachmentWhen,
 } from "#/src/internal-attachment.ts";
@@ -104,4 +105,63 @@ test("createElementAttachment without a config attaches to the element alone", (
   flush();
   unmount();
   expect(seen).toEqual(["attach first", "detach first"]);
+});
+
+test("createEachElementAttachment attaches to each held element once, to all of them again when its config changes, and detaches from one when its last holder is disposed", () => {
+  const seen: string[] = [];
+  const [config, setConfig] = createSignal({ name: "a" });
+  const [first, second] = [box("first"), box("second")];
+  const ref = mount(() =>
+    createEachElementAttachment<HTMLElement, { name: string }>((element, current) => {
+      seen.push(`attach ${element.textContent} ${current.name}`);
+      return () => seen.push(`detach ${element.textContent} ${current.name}`);
+    }, config),
+  );
+  const step = (act: () => void) => {
+    seen.length = 0;
+    act();
+    flush();
+    return [...seen];
+  };
+  const branch = (element: HTMLElement) =>
+    createRoot((dispose) => {
+      ref(element);
+      return dispose;
+    });
+
+  const firstHolder = branch(first);
+  expect(seen).toEqual(["attach first a"]);
+  expect(step(() => branch(second))).toEqual(["attach second a"]);
+  const nextHolder = branch(first);
+  expect(step(firstHolder)).toEqual([]);
+  expect(step(() => setConfig({ name: "a" }))).toEqual([]);
+  expect(step(() => setConfig({ name: "b" })).toSorted()).toEqual([
+    "attach first b",
+    "attach second b",
+    "detach first a",
+    "detach second a",
+  ]);
+  expect(step(nextHolder)).toEqual(["detach first b"]);
+  expect(step(unmount)).toEqual(["detach second b"]);
+  expect(step(() => branch(first))).toEqual([]);
+});
+
+test("createEachElementAttachment keeps nothing attached to an element whose branch is gone before the effects run", () => {
+  const attachedTo = new Set<Element>();
+  const ref = mount(() =>
+    createEachElementAttachment<HTMLElement, string>(
+      (element) => {
+        attachedTo.add(element);
+        return () => attachedTo.delete(element);
+      },
+      () => "config",
+    ),
+  );
+
+  createRoot((dispose) => {
+    ref(box("first"));
+    dispose();
+  });
+  flush();
+  expect(attachedTo.size).toBe(0);
 });

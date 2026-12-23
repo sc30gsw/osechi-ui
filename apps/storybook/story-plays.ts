@@ -57,3 +57,25 @@ export function givingRefTheNode(portaled: () => HTMLElement | null) {
     },
   } as const;
 }
+
+function computedIn(element: HTMLElement, property: string, value: string): string {
+  const probe = document.createElement("span");
+  probe.style.borderStyle = "solid";
+  probe.style.setProperty(property, value);
+  element.append(probe);
+  const computed = getComputedStyle(probe).getPropertyValue(property);
+  probe.remove();
+  return computed;
+}
+
+export async function expectLook(
+  element: HTMLElement,
+  look: Readonly<Record<string, string>>,
+): Promise<void> {
+  for (const [property, value] of Object.entries(look)) {
+    const wanted = computedIn(element, property, value);
+    await waitFor(() =>
+      expect(getComputedStyle(element).getPropertyValue(property), property).toBe(wanted),
+    );
+  }
+}

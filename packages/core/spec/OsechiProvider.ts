@@ -13,6 +13,7 @@ const reference = {
     "forceColorScheme",
     "getRootElement",
     "getStyleNonce",
+    "inherit",
     "theme",
     "withCssVariables",
   ],
@@ -99,6 +100,43 @@ function provider(props: ProviderProps): Fixture {
   return fixture("OsechiProvider", { getRootElement: schemeRootOnceMounted, ...props }, [
     fixture("Box", { [schemeRootMark]: "", p: "sm", m: "md" }, "Content"),
   ]);
+}
+
+function insideAThemed(inner: ProviderProps): Fixture {
+  return fixture(
+    "OsechiProvider",
+    {
+      getRootElement: schemeRootOnceMounted,
+      colorSchemeManager: inMemory("dark").manager,
+      getStyleNonce: () => "spec-nonce",
+      env: "test",
+      cssVariablesSelector: "[data-spec-outer]",
+      theme: {
+        primaryColor: "grape",
+        defaultRadius: "9px",
+        spacing: { sm: "3px", md: "5px" },
+        components: { Box: { defaultProps: { "data-outer": "" } } },
+      },
+    },
+    [
+      fixture("Box", { "data-spec-outer": "", p: "sm", m: "md" }, [
+        fixture("OsechiProvider", inner, [
+          fixture(
+            "Box",
+            {
+              [schemeRootMark]: "",
+              p: "sm",
+              m: "md",
+              style: (theme: Theme) => ({
+                "--spec-merged": `${theme.primaryColor} ${theme.spacing?.sm} ${theme.spacing?.md}`,
+              }),
+            },
+            "Content",
+          ),
+        ]),
+      ]),
+    ],
+  );
 }
 
 function inMemory(first?: Scheme) {
@@ -1481,6 +1519,108 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         expect(computed(schemeRoot(), "--spec-merged"), "merged").toBe("grape 4px 5px");
       },
       status: "holds",
+    },
+    {
+      id: "OsechiProvider.inherit.default",
+      says: "a provider inside another given inherit={true} gives the outer theme with its own keys over it, as one given no inherit does",
+      about: "prop inherit",
+      fixture: insideAThemed({ inherit: true, theme: { spacing: { sm: "4px" } } }),
+      assert: () => {
+        expect(computed(schemeRoot(), "--spec-merged"), "merged").toBe("grape 4px 5px");
+        expect(computed(schemeRoot(), "margin-top"), "the outer md").toBe("5px");
+      },
+      status: "holds",
+      decision: "Q507",
+    },
+    {
+      id: "OsechiProvider.inherit.off",
+      says: "inherit={false} starts the theme from the defaults, so a function form is given the provider's own keys alone and no outer defaultProps reach a component",
+      about: "prop inherit",
+      fixture: insideAThemed({ inherit: false, theme: { spacing: { sm: "4px" } } }),
+      assert: () => {
+        expect(computed(schemeRoot(), "--spec-merged"), "merged").toBe("undefined 4px undefined");
+        expect(schemeRoot().dataset.outer, "the outer defaultProps").toBeUndefined();
+      },
+      status: "holds",
+      decision: "Q507",
+    },
+    {
+      id: "OsechiProvider.inherit.variables",
+      says: "inherit={false} writes the library's tokens under the provider's own selector, with its theme's over them, and the outer theme keeps its own outside it",
+      about: "prop inherit",
+      fixture: insideAThemed({
+        inherit: false,
+        cssVariablesSelector: `[${schemeRootMark}]`,
+        theme: { spacing: { sm: "4px" } },
+      }),
+      assert: ({ container }) => {
+        const spaces = (element: HTMLElement) =>
+          ["padding-top", "margin-top"].map((property) => computed(element, property));
+        expect(spaces(schemeRoot()), "its own sm, the library's md").toEqual(["4px", "16px"]);
+        const outside = container.querySelector<HTMLElement>("[data-spec-outer]");
+        if (outside === null) throw new Error("The outer provider holds no element.");
+        expect(spaces(outside), "the outer sm and md").toEqual(["3px", "5px"]);
+      },
+      status: "holds",
+      decision: "Q507",
+    },
+    {
+      id: "OsechiProvider.inherit.page-selector",
+      says: "inherit={false} under the page's own selectors, :root and :host, writes no library token, so the outer theme's properties stay",
+      about: "prop inherit",
+      fixture: insideAThemed({ inherit: false }),
+      assert: ({ container }) => {
+        const styles = container.querySelectorAll('style[data-osechi-rules="theme"]');
+        expect(styles, "the outer theme's style alone").toHaveLength(1);
+        const spaces = ["padding-top", "margin-top"].map((property) =>
+          computed(schemeRoot(), property),
+        );
+        expect(spaces, "the outer sm and md").toEqual(["3px", "5px"]);
+      },
+      status: "holds",
+      decision: "Q507",
+    },
+    {
+      id: "OsechiProvider.inherit.outermost",
+      says: "a provider inside no other, given inherit={false} and a selector of its own, writes its theme alone, for there is no outer theme to take back",
+      about: "prop inherit",
+      fixture: provider({
+        colorSchemeManager: inMemory().manager,
+        inherit: false,
+        cssVariablesSelector: `[${schemeRootMark}]`,
+        theme: { spacing: { sm: "3px" } },
+      }),
+      assert: ({ container, update }) => {
+        const written = () =>
+          [...container.querySelectorAll('style[data-osechi-rules="theme"]')].map(
+            (style) => style.textContent,
+          );
+        const alone = written();
+        update({ inherit: true });
+        expect(alone, "one style").toHaveLength(1);
+        expect(alone, "what it writes with inherit").toEqual(written());
+      },
+      status: "holds",
+      decision: "Q507",
+    },
+    {
+      id: "OsechiProvider.inherit.theme-alone",
+      says: "inherit={false} leaves the colour scheme, the nonce and the env of the outer provider passed on",
+      about: "prop inherit",
+      fixture: insideAThemed({ inherit: false, theme: { fontFamily: "serif" } }),
+      assert: async ({ container, exports, inside }) => {
+        const { computedColorScheme } = controlsOf({ exports, inside });
+        await writes("dark", "the outer element");
+        expect(computedColorScheme(), "scheme").toBe("dark");
+        const nonces = [
+          ...container.querySelectorAll<HTMLStyleElement>('style[data-osechi-rules="theme"]'),
+        ].map((style) => style.nonce);
+        expect(nonces, "outer, inner").toEqual(["spec-nonce", "spec-nonce"]);
+        const createEnv = exported(exports, "createEnv") as () => () => string;
+        expect(inside(createEnv)(), "env").toBe("test");
+      },
+      status: "holds",
+      decision: "Q507",
     },
     {
       id: "OsechiProvider.theme.no-provider",

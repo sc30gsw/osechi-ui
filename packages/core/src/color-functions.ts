@@ -40,7 +40,7 @@ const hslCommas =
   /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(?:deg)?\s*,\s*((?:\d*\.)?\d+%)\s*,\s*((?:\d*\.)?\d+%)\s*(?:,\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
 const hslSpaces =
   /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(?:deg)?\s+((?:\d*\.)?\d+%)\s+((?:\d*\.)?\d+%)\s*(?:\/\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
-const defaultPrimaryShade = 6;
+export const defaultPrimaryShade = 6;
 
 function hexToRgba(color: string): OsechiRgba {
   const digits = color.replace("#", "");

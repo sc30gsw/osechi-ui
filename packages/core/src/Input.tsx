@@ -79,6 +79,7 @@ const styles = stylex.create({
       '[data-variant="unstyled"]': "transparent",
       ":focus-visible": primaryColors["6"],
       "[data-error]": tokens["--osechi-color-error"],
+      "[data-success]": tokens["--osechi-color-teal-8"],
       ":user-invalid": tokens["--osechi-color-error"],
     },
     borderRadius: {

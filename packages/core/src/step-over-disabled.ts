@@ -11,7 +11,10 @@ export type SteppedList<Value> = {
 };
 
 function isShown(item: HTMLElement): boolean {
-  return item.closest("[inert]") === null && item.checkVisibility({ visibilityProperty: true });
+  return (
+    item.closest("[inert]") === null &&
+    (item.checkVisibility?.({ visibilityProperty: true }) ?? item.closest("[hidden]") === null)
+  );
 }
 
 export function stepOverDisabled<Value>(options: {
@@ -52,8 +55,9 @@ export function stepOverDisabled<Value>(options: {
             rightToLeft: container.getAttribute(orientation) !== vertical && isRTL(container),
           }
         : options.layoutOf(container);
+    const disabled = items.map((item) => item.matches(options.disabled ?? tabsDisabled));
     const step = stepPastDisabled(
-      items.map((item) => item.matches(options.disabled ?? tabsDisabled)),
+      disabled,
       from,
       event.key,
       { ...layout, loop: options.loop() },
@@ -68,6 +72,7 @@ export function stepOverDisabled<Value>(options: {
     }
     if (next === undefined) return;
     const focusStays = step.to === from;
+    if (focusStays && disabled[from] === true) return;
     if (!focusStays) next.focus();
     const value = valueOf.get(next);
     if (value !== undefined) options.activate(value(), event, focusStays);

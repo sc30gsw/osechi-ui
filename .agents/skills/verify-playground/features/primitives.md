@@ -32,6 +32,7 @@ Preconditions:
 - **Pointer hooks.** `apps/playground/tests/pointer-hooks.e2e.ts` shows `createClickOutside`, with its default press and with `focusin` listed, `createHover`, `createInViewport` and `createIntersection` one at a time, with a caption before and after each change.
 - **Event hooks.** `apps/playground/tests/event-hooks.e2e.ts` shows `createActiveElement` as focus enters and leaves a frame, a shadow root and a field that is removed, and `createEventListener` with one ref on two buttons, in the section under the heading `Event hooks`.
 - **Page values.** `apps/playground/tests/page-values.e2e.ts` shows `createBrowserLanguage`, `createPreferredLanguages`, `createNetwork`, `createOrientation`, `createOs` and `createPreferredColorScheme`, each before and after the browser's value changes, in the section under the heading `Page values`.
+- **Page effects.** `apps/playground/tests/page-effects.e2e.ts` shows `createDocumentTitle`, `createFavicon` and `createLogger`: the tab's title and icon as messages arrive and are read, and what the console says as a component comes, changes and goes, in the section under the heading `Page effects`.
 - **Development build.** `apps/playground/tests/dev-diagnostics.test.ts` drives the same page under Solid's development build, which reports no diagnostic of our own code.
 
 ## Gotchas

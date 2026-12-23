@@ -52,10 +52,15 @@ export type ObserverRect = {
 
 /**
  * The ref an element primitive returns. Put it on one element, alone or in a ref array:
- * `<div ref={[props.ref, trap]}>`. The primitive works on the latest element the ref received.
- * Solid never calls a ref with `null`, so an element that leaves the page stays current until
- * another element arrives or the owner is disposed. `createEventListener` differs, as its own doc
- * says: its ref can be on several elements at once.
+ * `<div ref={[props.ref, trap]}>`. The primitive works on the latest element the page got through
+ * the ref. It lets go of that element, and works on none until the next one arrives, once every
+ * branch that gave it is gone, such as a `<Show>` that closes or a row a `<For>` drops, or once the
+ * primitive's owner is disposed. An element that one branch hands to the next in one update stays.
+ *
+ * A ref called outside every branch, as in an event handler, an effect callback or `onSettled`,
+ * keeps its element until the next such call. An element that code takes out of the page by hand,
+ * as with `element.remove()`, stays too, since no branch went. `createEventListener` differs, as
+ * its own doc says: its ref can be on several elements at once.
  */
 export type RefSetter<E extends Element> = (element: E) => void;
 

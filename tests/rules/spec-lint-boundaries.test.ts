@@ -357,9 +357,17 @@ test(
   },
 );
 
-const functionSuites = ["shared", "system-props", "input-members", "button-members"].map(
-  (module) => `packages/core/spec/${module}.ts`,
-);
+const functionSuites = [
+  "shared",
+  "system-props",
+  "input-members",
+  "button-members",
+  "modal-reference",
+  "modal-members",
+  "modal-actions",
+  "modal-behaviour",
+  "modal-stack-behaviour",
+].map((module) => `packages/core/spec/${module}.ts`);
 
 const token = /--osechi-[\w-]+/g;
 

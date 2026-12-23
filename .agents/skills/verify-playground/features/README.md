@@ -18,6 +18,7 @@ This directory is the maintained source for verifying what a user and a consumer
 - `e2e.stylex.config.ts`
 - `packages/core/build-pipeline.mjs`
 - `packages/core/src`
+- `packages/form/src`
 - `packages/primitives/src`
 - `scripts/app-server.ts`
 - `tests/support`
@@ -68,6 +69,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Core hooks](./core-hooks.md)
 - [CSS variables resolver](./css-variables.md)
 - [Direction](./direction.md)
+- [Form](./form.md)
 - [Input](./input.md)
 - [Layout](./layout.md)
 - [Modal built from parts](./modal-parts.md)

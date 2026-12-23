@@ -8,15 +8,20 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
     alignItems: "center",
+    backgroundColor: tokens["--osechi-color-body"],
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     justifyContent: "space-between",
     padding: `var(--mb-padding, ${tokens["--osechi-spacing-md"]})`,
+    position: "sticky",
+    top: 0,
+    zIndex: 1000,
   },
 });
 
@@ -34,5 +39,6 @@ export function ModalHeader(rawProps: ModalHeaderProps) {
   return <header {...root}>{props.children}</header>;
 }
 
+ModalHeader.classes = { root: stableClass("ModalHeader", "root") };
 ModalHeader.extend = extend<ModalHeaderProps>;
 ModalHeader.withProps = withProps(ModalHeader);

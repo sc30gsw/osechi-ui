@@ -13,7 +13,7 @@ const scriptsRunUnderTheCollector = [staticBuildScript];
 const buildTimeout = 300_000;
 const componentAndStorySeparator = "--";
 const docsEntry = "docs";
-const pagesWithoutDocs = ["common-props"];
+const pagesWithoutDocs = ["common-props", "form"];
 let docs: StoryIndexEntry[] = [];
 
 const telemetry = collectTelemetry();
@@ -59,7 +59,7 @@ test(
 );
 
 test(
-  "every component of the story index has a docs page, and only the shared props' stories have none",
+  "every component of the story index has a docs page, and only the shared props' and the form's stories have none",
   { tags: ["rule:public-prop-component-library"] },
   () => {
     const components = [...new Set(stories.map(componentIdOf))].filter(

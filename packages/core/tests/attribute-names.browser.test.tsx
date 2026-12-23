@@ -39,6 +39,7 @@ const cases: Case[] = [
     "a key of another part's attributes",
     untyped(library.Modal),
     {
+      withinPortal: false,
       label: "Dialog",
       opened: true,
       attributes: { close: { ...notAttributeNames, "data-kept": "y" } },

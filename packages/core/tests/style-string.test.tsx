@@ -6,7 +6,9 @@ import type * as StylesApi from "#/src/styles-api.ts";
 import { dist } from "#/tests/built-library.ts";
 
 const { bindSlot } = (await import(join(dist, "headless.js"))) as typeof Headless;
-const { isWritable } = (await import(join(dist, "css-syntax.js"))) as typeof CssSyntax;
+const { isWritable, withoutImportantOn } = (await import(
+  join(dist, "css-syntax.js")
+)) as typeof CssSyntax;
 const { objectStyleOf, styleOf } = (await import(join(dist, "styles-api.js"))) as typeof StylesApi;
 
 const theme = { primaryColor: "grape" } as const;
@@ -265,3 +267,18 @@ test.each(["1rem", "1url(a)", "url(a.png)", "url(a.png )", 'url("a b")'])(
     expect(isWritable(value)).toBe(true);
   },
 );
+
+test.each([
+  ["display: flex !important", "display:flex"],
+  [
+    "color: red !important; DISPLAY : grid ! important ; margin: 0",
+    "color: red !important;display:grid; margin: 0",
+  ],
+  ["display: flex; display: grid !important", "display:flex;display:grid"],
+  [
+    `content: "display: flex !important"; color: red`,
+    `content: "display: flex !important"; color: red`,
+  ],
+])("withoutImportantOn takes the mark off display alone in %s", (given, written) => {
+  expect(withoutImportantOn("display", given)).toBe(written);
+});

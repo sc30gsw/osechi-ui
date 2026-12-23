@@ -152,9 +152,14 @@ test.for(themed.flatMap((name) => changes.map(([what, to]) => [name, what, to] a
       runs += 1;
       return document.createElement("i");
     };
+    const standing = new Set(document.body.querySelectorAll("*"));
+    const added = () =>
+      [...document.body.querySelectorAll(":not(style)")].filter(
+        (element) => !standing.has(element),
+      );
     using mounted = mount(name, theme, child);
     flush();
-    const before = [...mounted.host.querySelectorAll(":not(style)")];
+    const before = added().filter((element) => element !== mounted.host);
     const ranBefore = runs;
     expect(before.length + ranBefore, "what it rendered").toBeGreaterThan(0);
 
@@ -162,7 +167,7 @@ test.for(themed.flatMap((name) => changes.map(([what, to]) => [name, what, to] a
     flush();
 
     expect(runs, "the child ran again").toBe(ranBefore);
-    const after = [...mounted.host.querySelectorAll(":not(style)")];
+    const after = added().filter((element) => element !== mounted.host);
     expect(after, "as many elements").toHaveLength(before.length);
     expect(
       after.every((element, index) => element === before[index]),

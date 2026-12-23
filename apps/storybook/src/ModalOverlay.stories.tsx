@@ -43,6 +43,14 @@ export const GradientWithCentredChildren: Story = {
   play: afterOpening(async (dialog) => {
     await expect(styleOf(dialog).backgroundImage).toContain("linear-gradient");
     await expect(overlayOf(dialog)).toHaveTextContent("Saving");
+    await expect(overlayOf(dialog)).toHaveAttribute("data-center");
+  }),
+};
+
+export const ChildrenAtTheTop: Story = {
+  args: { center: false, children: "Saving" },
+  play: afterOpening(async (dialog) => {
+    await expect(overlayOf(dialog)).not.toHaveAttribute("data-center");
   }),
 };
 

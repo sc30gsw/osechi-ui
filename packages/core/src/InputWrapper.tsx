@@ -6,7 +6,7 @@ import {
   inputWrapperDefaults,
   inputWrapperKeys,
   type InputWrapperOwnProps,
-  wrapperProps,
+  ownWrapperProps,
 } from "#/src/input-field-props.ts";
 import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
@@ -36,6 +36,8 @@ export type InputWrapperProps = ElementProps<
   "div",
   typeof styles,
   InputWrapperOwnProps & {
+    /** Names the input, over the `id` of the `Input` inside. The label's `for` and the ids of the label and the messages follow it, and the root has none. */
+    id?: string;
     size?: ScaleValue<"font-size">;
     children?: JSX.Element;
   },
@@ -47,13 +49,13 @@ const defaults = defaultsOf<InputWrapperProps>("InputWrapper")(inputWrapperDefau
 export function InputWrapper(rawProps: InputWrapperProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  const inputId = createUniqueId();
+  const generatedId = createUniqueId();
   const label = children(() => props.label);
   const description = children(() => props.description);
   const error = children(() => props.error);
   const success = children(() => props.success);
   const { root } = createParts("InputWrapper", styles, props, {
-    keep: [...inputWrapperKeys, "children", "size"],
+    keep: [...inputWrapperKeys, "children", "id", "size"],
     mod: () => [
       sizeMod(props.size),
       { success: given(success()) && !given(error()), error: given(error()) },
@@ -66,8 +68,9 @@ export function InputWrapper(rawProps: InputWrapperProps) {
           messages: carrierOf("InputWrapper", props, theme, { passesUnstyled: true }),
           field: () => undefined,
         }}
-        wrapper={wrapperProps(props)}
-        inputId={inputId}
+        wrapper={ownWrapperProps(props)}
+        id={props.id}
+        generatedId={generatedId}
         label={label()}
         description={description()}
         error={error()}

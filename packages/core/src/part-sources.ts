@@ -137,14 +137,19 @@ export function consumerStyle(styling: PartStyling, name: string): JSX.CSSProper
   return inOrder(givenSourcesOf(styling, name).map(givenStyle));
 }
 
+export function isUnstyled(
+  props: { readonly unstyled?: boolean },
+  carrier: CarriedStyling | undefined,
+): boolean | undefined {
+  return props.unstyled || (carrier?.passesUnstyled && carrier.from.unstyled);
+}
+
 export function partClass(styling: PartStyling, name: string): JSX.ClassValue {
   const { component, compiled, props, carried } = styling;
   const carrier = carried();
   const as = carriedAs(carrier, name);
   return [
-    props.unstyled || (carrier !== undefined && carrier.passesUnstyled && carrier.from.unstyled)
-      ? undefined
-      : compiledClass(compiled[name]),
+    isUnstyled(props, carrier) ? undefined : compiledClass(compiled[name]),
     stableClass(component, name),
     as === undefined ? undefined : stableClass(as.component, as.as),
     sourceClasses(styling, name),

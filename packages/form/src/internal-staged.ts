@@ -1,5 +1,5 @@
-import { createStore, reconcile } from "solid-js";
-import { isContainer, tagOf } from "#/src/internal-values.ts";
+import { createStore, markRaw, reconcile } from "solid-js";
+import { isClassInstance, isContainer, isRecord } from "#/src/internal-values.ts";
 
 type Staged<State extends object, View extends object> = {
   read: () => State;
@@ -16,12 +16,10 @@ type Mirror<View> = { view: View; revision: number };
 
 type Rows = { next: number };
 
-const plainTag = "[object Object]";
-
 const rowKey = Symbol("row");
 
-function isPlain(value: unknown): value is object {
-  return isContainer(value) && tagOf(value) === plainTag;
+function isKeylessInstance(value: object): boolean {
+  return isClassInstance(value) && Reflect.ownKeys(value).length === 0;
 }
 
 function slotsOf(list: readonly unknown[], before: readonly unknown[]): (number | undefined)[] {
@@ -95,14 +93,15 @@ function freshCopy<Value>(
       moved,
     ) as Value;
   }
-  if (!isPlain(value)) return value;
+  if (!isRecord(value)) return value;
+  if (isKeylessInstance(value)) return markRaw(value);
   const copy: object = Object.create(Object.getPrototypeOf(value));
   for (const [key, member] of Object.entries(value)) {
     Object.defineProperty(copy, key, {
       value: freshCopy(
         member,
-        isPlain(before) ? Reflect.get(before, key) : undefined,
-        isPlain(shown) ? Reflect.get(shown, key) : undefined,
+        isRecord(before) ? Reflect.get(before, key) : undefined,
+        isRecord(shown) ? Reflect.get(shown, key) : undefined,
         rows,
         under(moved, key),
       ),

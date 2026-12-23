@@ -2,7 +2,14 @@ import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, createMemo, createSignal, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
-import { buttonAttributes, buttonType, createButtonBehaviour } from "#/src/button-behaviour.ts";
+import {
+  buttonAttributes,
+  buttonType,
+  createButtonBehaviour,
+  disabledMark,
+  givenDataDisabled,
+} from "#/src/button-behaviour.ts";
+import { type ButtonSize, buttonSizeLengths } from "#/src/button-size.ts";
 import {
   buttonFocusAttributes,
   type ButtonLoadingPhase,
@@ -15,6 +22,7 @@ import { ButtonGroupSection } from "#/src/ButtonGroupSection.tsx";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { hasVariant } from "#/src/has-variant.ts";
 import { Loader, type LoaderProps } from "#/src/Loader.tsx";
 import {
   createParts,
@@ -27,40 +35,26 @@ import {
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
-import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
+import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-import { Transition, TransitionSpan } from "#/src/transition.tsx";
+import { TransitionWithoutThemeDefaults, TransitionSpan } from "#/src/transition.tsx";
+import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const styles = stylex.create({
   root: {
     "--button-bd": {
       default: null,
-      "[data-has-variant]": `var(--button-border-width, 0.0625rem) solid ${variantColors.border}`,
+      "[data-has-variant]": variantBorder.whole,
     },
     "--button-bg": {
       default: null,
       "[data-has-variant]": variantColors.background,
     },
     "--button-color": variantColors.color,
-    "--button-fz": {
-      default: tokens["--osechi-font-size-sm"],
-      '[data-size="xs"]': tokens["--osechi-font-size-sm"],
-      '[data-size="compact-xs"]': tokens["--osechi-font-size-sm"],
-      '[data-size="compact-sm"]': tokens["--osechi-font-size-sm"],
-      '[data-size="compact-md"]': tokens["--osechi-font-size-md"],
-      '[data-size="compact-lg"]': tokens["--osechi-font-size-lg"],
-      '[data-size="compact-xl"]': tokens["--osechi-font-size-xl"],
-    },
-    "--button-height": {
-      default: tokens["--osechi-control-height-sm"],
-      '[data-size="compact-xs"]': "1.75rem",
-      '[data-size="compact-sm"]': "2rem",
-      '[data-size="compact-md"]': "2.25rem",
-      '[data-size="compact-lg"]': "2.5rem",
-      '[data-size="compact-xl"]': "3rem",
-    },
+    "--button-fz": tokens["--osechi-font-size-sm"],
+    "--button-height": tokens["--osechi-control-height-sm"],
     "--button-hover": {
       default: null,
       "[data-has-variant]": variantColors.hover,
@@ -69,24 +63,17 @@ const styles = stylex.create({
       default: null,
       "[data-has-variant]": variantColors.color,
     },
-    "--button-padding-x": {
-      default: tokens["--osechi-control-padding-sm"],
-      '[data-size="compact-xs"]': "0.4375rem",
-      '[data-size="compact-sm"]': "0.5rem",
-      '[data-size="compact-md"]': "0.625rem",
-      '[data-size="compact-lg"]': "0.75rem",
-      '[data-size="compact-xl"]': "0.875rem",
-    },
+    "--button-padding-x": tokens["--osechi-control-padding-sm"],
     alignItems: "center",
     backgroundColor: {
       default: "var(--button-bg, var(--osechic-variant-background))",
       ":hover": "var(--button-hover, var(--osechic-variant-hover))",
     },
     backgroundImage: variantColors.image,
-    borderColor: variantColors.border,
+    "border-block": `var(--button-bd, ${variantBorder.whole})`,
+    "border-inline": `var(--button-bd, ${variantBorder.whole})`,
     borderRadius: `var(--button-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
-    borderStyle: "solid",
-    borderWidth: "var(--button-border-width, 0.0625rem)",
+    boxSizing: "border-box",
     color: {
       default: "var(--button-color, var(--osechic-variant-color))",
       ":hover": "var(--button-hover-color, var(--button-color, var(--osechic-variant-color)))",
@@ -127,6 +114,7 @@ const styles = stylex.create({
       ":focus-visible": "solid",
     },
     outlineWidth: focusRing.width,
+    paddingBlock: 0,
     paddingInline: "var(--button-padding-x)",
     pointerEvents: {
       default: null,
@@ -197,18 +185,12 @@ const variantsOfButton = [
   "gradient",
 ] as const;
 
-type CompactSize = `compact-${"xs" | "sm" | "md" | "lg" | "xl"}`;
-
 export type ButtonProps<T extends ValidComponent = "button"> = PolymorphicProps<
   T,
   typeof styles,
   ColorProps<(typeof variantsOfButton)[number]> & {
     /** A key of the `control-height` scale or a `compact-*` key sets its height, padding and font size; a number of pixels or any CSS length sets all three to that length. */
-    size?: VariableProp<
-      typeof buttonVariables,
-      "button-height",
-      ScaleValue<"control-height"> | CompactSize
-    >;
+    size?: VariableProp<typeof buttonVariables, "button-height", ButtonSize>;
     radius?: VariableProp<typeof buttonVariables, "button-radius">;
     justify?: JSX.CSSProperties["justify-content"];
     fullWidth?: boolean;
@@ -227,31 +209,18 @@ const defaults = defaultsOf<ButtonProps>(buttonVariables)({
   variant: unlistedVariant,
 });
 
-function isCompactSize(size: unknown): size is CompactSize {
-  return (
-    size === "compact-xs" ||
-    size === "compact-sm" ||
-    size === "compact-md" ||
-    size === "compact-lg" ||
-    size === "compact-xl"
-  );
-}
-
-function isPresentAttribute(value: unknown): boolean {
-  return value !== undefined && value !== false && value !== null;
-}
-
 export function Button<T extends ValidComponent = "button">(props: ButtonProps<T>): JSX.Element;
 export function Button(props: ButtonProps): JSX.Element;
 export function Button(rawProps: ButtonProps) {
   const props = withDefaults(defaults, rawProps);
+  const isPainted = hasVariant(buttonVariables, rawProps);
   const left = children(() => props.leftSection);
   const right = children(() => props.rightSection);
   const hasLeftSection = () => rendersSomething(left());
   const hasRightSection = () => rendersSomething(right());
   const interaction = createMemo(() => ({
     disabled: Boolean(props.disabled),
-    dataDisabled: "data-disabled" in props && isPresentAttribute(props["data-disabled"]),
+    dataDisabled: givenDataDisabled(props) !== undefined,
     loading: Boolean(props.loading),
   }));
   const focusAttrs = createMemo(() => buttonFocusAttributes(interaction()));
@@ -264,8 +233,6 @@ export function Button(rawProps: ButtonProps) {
   );
   const isTransitioning = () => loadingPhase() === "entering" || loadingPhase() === "leaving";
   const loaderVisible = createMemo(() => isLoaderMounted(loadingPhase()));
-  const hasExplicitVariantOrColor = () =>
-    rawProps.color !== undefined || rawProps.variant !== undefined;
   const isUnstyled = () => "unstyled" in props && Boolean(props.unstyled);
   const { behaviour, owns, root: rootSlot } = createButtonBehaviour(props, interaction);
   const { root, part } = behaviour.bind(
@@ -282,11 +249,10 @@ export function Button(rawProps: ButtonProps) {
         "children",
       ],
       variables: {
-        "button-fz": () =>
-          isCompactSize(props.size) || props.size === "xs" ? undefined : props.size,
-        "button-height": () => (isCompactSize(props.size) ? undefined : props.size),
+        "button-fz": () => buttonSizeLengths(props.size).fontSize,
+        "button-height": () => buttonSizeLengths(props.size).height,
         "button-justify": "justify",
-        "button-padding-x": () => (isCompactSize(props.size) ? undefined : props.size),
+        "button-padding-x": () => buttonSizeLengths(props.size).paddingX,
         "button-radius": "radius",
       },
       mod: () => [
@@ -295,9 +261,9 @@ export function Button(rawProps: ButtonProps) {
           block: Boolean(props.fullWidth),
           "with-left-section": hasLeftSection(),
           "with-right-section": hasRightSection(),
-          disabled: focusAttrs().dataDisabled,
+          disabled: focusAttrs().dataDisabled && disabledMark(props),
           loading: focusAttrs().dataLoading,
-          "has-variant": hasExplicitVariantOrColor(),
+          "has-variant": isPainted(),
         },
       ],
       color: { variants: variantsOfButton, default: unlistedVariant } satisfies ColorOption,
@@ -307,7 +273,7 @@ export function Button(rawProps: ButtonProps) {
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
     <Root {...root} {...buttonAttributes(props, buttonType(props), focusAttrs())}>
-      <Transition
+      <TransitionWithoutThemeDefaults
         mounted={Boolean(props.loading)}
         transition="slide-down"
         duration={150}
@@ -329,7 +295,7 @@ export function Button(rawProps: ButtonProps) {
             </span>
           </Show>
         )}
-      </Transition>
+      </TransitionWithoutThemeDefaults>
       <span {...part("inner")}>
         <Show when={hasLeftSection()}>
           <span {...part("section")} data-position="left">

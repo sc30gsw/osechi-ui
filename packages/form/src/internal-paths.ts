@@ -1,12 +1,10 @@
-import { isContainer, tagOf } from "#/src/internal-values.ts";
+import { isContainer, isCopyable } from "#/src/internal-values.ts";
 
 export type PathSegments = readonly [string, ...string[]];
 
 const unsafeSegments: readonly string[] = ["__proto__"] as const;
 
 const lengthKey = "length";
-
-const plainTag = "[object Object]";
 
 const longestList = 2 ** 32 - 1;
 
@@ -66,10 +64,6 @@ export function hasPath(path: unknown, values: unknown): boolean {
   return (
     parent !== null && parent !== undefined && Object.hasOwn(Object(parent), segments.at(-1) ?? "")
   );
-}
-
-function isCopyable(value: unknown): value is object {
-  return Array.isArray(value) || (isContainer(value) && tagOf(value) === plainTag);
 }
 
 function emptyCopyOf(target: object): object {

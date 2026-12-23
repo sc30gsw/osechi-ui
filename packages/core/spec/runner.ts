@@ -4,6 +4,7 @@ import { createStore, flush, getOwner, merge, type Owner, runWithOwner } from "s
 import { describe, test } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as StableClass from "#/src/stable-class.ts";
 import { sameColour } from "#/spec/computed.ts";
 import {
@@ -63,12 +64,13 @@ type Resolved = {
 
 type Kind = "function" | "look";
 
-async function built<T>(module: "index" | "stable-class"): Promise<T> {
+async function built<T>(module: "index" | "panel-motion" | "stable-class"): Promise<T> {
   return (await import(`../dist/${module}.js`)) as T;
 }
 
 const library = await built<typeof Library>("index");
 const { stableClass } = await built<typeof StableClass>("stable-class");
+const { panelMotionClass } = await built<typeof PanelMotion>("panel-motion");
 const builtExports: Readonly<Record<string, unknown>> = library;
 const startingViewport = { width: window.innerWidth, height: window.innerHeight };
 const targetMark = "data-spec-target";
@@ -386,6 +388,7 @@ export function mount(
         .sort();
     },
     classOf,
+    motionClasses: (panel) => panelMotionClass(panel).split(" "),
     beside: (other) => {
       const resolvedBeside = resolve(other);
       const place = document.createElement("div");

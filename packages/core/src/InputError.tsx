@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import type { JSX } from "@solidjs/web";
+import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { sizeMod } from "#/src/box-mod.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputErrorVariables } from "#/src/InputError.variables.ts";
@@ -7,8 +7,8 @@ import { messageSize } from "#/src/message-size.ts";
 import {
   createParts,
   defaultsOf,
-  type ElementProps,
   extend,
+  type PolymorphicProps,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -29,8 +29,8 @@ const styles = stylex.create({
   },
 });
 
-export type InputErrorProps = ElementProps<
-  "p",
+export type InputErrorProps<T extends ValidComponent = "p"> = PolymorphicProps<
+  T,
   typeof styles,
   {
     size?: VariableProp<typeof inputErrorVariables, "input-error-size", ScaleValue<"font-size">>;
@@ -38,8 +38,10 @@ export type InputErrorProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<InputErrorProps>(inputErrorVariables)({});
+const defaults = defaultsOf<InputErrorProps>(inputErrorVariables)({ component: "p" });
 
+export function InputError<T extends ValidComponent = "p">(props: InputErrorProps<T>): JSX.Element;
+export function InputError(props: InputErrorProps): JSX.Element;
 export function InputError(rawProps: InputErrorProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(inputErrorVariables, styles, props, {
@@ -49,9 +51,12 @@ export function InputError(rawProps: InputErrorProps) {
     mod: () => sizeMod(props.size),
     carried: useInputWrapper()?.messages({ root: "error" }),
   });
-  return <p {...root}>{props.children}</p>;
+  const Root = dynamic(() => props.renderRoot ?? props.component);
+  return <Root {...root}>{props.children}</Root>;
 }
 
 InputError.classes = { root: stableClass("InputError", "root") };
 InputError.extend = extend<InputErrorProps>;
-InputError.withProps = withProps(InputError);
+const generic: <T extends ValidComponent = "p">(props: InputErrorProps<T>) => JSX.Element =
+  InputError;
+InputError.withProps = withProps(generic);

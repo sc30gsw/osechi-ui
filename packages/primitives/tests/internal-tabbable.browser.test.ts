@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { initialFocusCandidates, tabStopCandidates } from "#/src/internal-tabbable.ts";
+import { initialFocusCandidates, tabTargetsFrom } from "#/src/internal-tabbable.ts";
 import "#/tests/support/browser-harness.ts";
 import { html } from "#/tests/support/dom.ts";
 
@@ -7,7 +7,7 @@ function ids(elements: readonly Element[]): string[] {
   return elements.map((element) => element.id);
 }
 
-test("the tab stop candidates come in the browser's order: positive tabindex ascending, then the rest in tree order, skipping disabled, inert, hidden and tabindex -1 elements", () => {
+test("the stops Tab tries from the container come in the browser's order: positive tabindex ascending, then the rest in tree order, skipping disabled, inert, hidden and tabindex -1 elements", () => {
   const region = html(`<div>
     <button id="zero-a">Zero A</button>
     <button id="two" tabindex="2">Two</button>
@@ -22,7 +22,7 @@ test("the tab stop candidates come in the browser's order: positive tabindex asc
     <div id="zero-b" tabindex="0">Zero B</div>
   </div>`);
 
-  expect(ids(tabStopCandidates(region, false))).toEqual([
+  expect(ids(tabTargetsFrom(region, region, false))).toEqual([
     "one",
     "two",
     "zero-a",
@@ -30,8 +30,8 @@ test("the tab stop candidates come in the browser's order: positive tabindex asc
     "editor",
     "zero-b",
   ]);
-  expect(ids(tabStopCandidates(region, true))).toEqual(
-    ids(tabStopCandidates(region, false)).reverse(),
+  expect(ids(tabTargetsFrom(region, region, true))).toEqual(
+    ids(tabTargetsFrom(region, region, false)).reverse(),
   );
 });
 
@@ -43,7 +43,10 @@ test("a radio group is one candidate: the checked radio, or with none checked th
     <input type="radio" name="tone" id="dark" aria-label="Dark" checked>
   </div>`);
 
-  expect([ids(tabStopCandidates(region, false)), ids(tabStopCandidates(region, true))]).toEqual([
+  expect([
+    ids(tabTargetsFrom(region, region, false)),
+    ids(tabTargetsFrom(region, region, true)),
+  ]).toEqual([
     ["small", "dark"],
     ["dark", "large"],
   ]);
@@ -54,7 +57,7 @@ test("the content of an open shadow root follows its host", () => {
   const shadow = region.children[0].attachShadow({ mode: "open" });
   shadow.innerHTML = `<button id="inner">Inner</button>`;
 
-  expect(ids(tabStopCandidates(region, false))).toEqual(["inner", "after"]);
+  expect(ids(tabTargetsFrom(region, region, false))).toEqual(["inner", "after"]);
 });
 
 test("the first focus candidates are the elements marked data-autofocus, then the tab stops, then every focusable element", () => {

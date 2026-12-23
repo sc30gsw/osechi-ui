@@ -28,3 +28,19 @@ export const Sized: Story = {
     await expect(canvas.getByText("A success message")).toHaveAttribute("data-size", "lg");
   },
 };
+
+export const AsADiv: Story = {
+  render: () => <InputSuccess component="div">A success message</InputSuccess>,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("A success message").tagName).toBe("DIV");
+  },
+};
+
+export const RenderedAsASection: Story = {
+  render: () => (
+    <InputSuccess renderRoot={(root) => <section {...root} />}>A success message</InputSuccess>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("A success message").tagName).toBe("SECTION");
+  },
+};

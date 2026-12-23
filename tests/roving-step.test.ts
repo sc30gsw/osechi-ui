@@ -19,7 +19,7 @@ function sameStep(step: Step, expected: Step): boolean {
 }
 
 function tabsStep(disabled: readonly boolean[], from: number, key: string, layout: Layout): Step {
-  return stepPastDisabled(disabled, from, key, layout, "disabledTarget");
+  return stepPastDisabled(disabled, from, key, layout, "exceptPlainMoves");
 }
 
 function accordionStep(
@@ -81,9 +81,8 @@ function firstEnabled(list: readonly boolean[], visits: readonly number[], from:
 function tabsExpected(list: readonly boolean[], from: number, key: string, layout: Layout): Step {
   const visits = visitsOf(list.length, from, key, layout);
   const [first] = visits ?? [];
-  if (visits === undefined || first === undefined || list[first] !== true) {
-    return { handled: false };
-  }
+  const moves = first !== undefined && first !== from && list[first] === false;
+  if (visits === undefined || list.length === 0 || moves) return { handled: false };
   return { handled: true, to: firstEnabled(list, visits, from) };
 }
 
@@ -110,7 +109,7 @@ test(
 );
 
 test(
-  "the tabs step leaves a key to the SDK unless the first item it points at is disabled, then walks to the next enabled item that way, for every list of up to five items, every disabled set, start, key and layout",
+  "the tabs step leaves a key to the SDK when the first item it points at is another enabled one, and otherwise walks to the next enabled item that way or stays where it is, for every list of up to five items, every disabled set, start, key and layout",
   { tags: ["rule:restated-model-tied"] },
   () => {
     const answers = lists.flatMap((list) =>
@@ -130,7 +129,7 @@ test(
 
     expect(answers.filter(({ step, expected }) => !sameStep(step, expected))).toEqual([]);
     expect(answers.length).toBe(16_640);
-    expect(answers.filter(({ step }) => step.handled).length).toBe(3880);
+    expect(answers.filter(({ step }) => step.handled).length).toBe(4880);
   },
 );
 

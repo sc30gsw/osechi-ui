@@ -8,6 +8,7 @@ import {
 import * as ts from "#/scripts/syntax/ast.ts";
 import {
   declarationsOfSymbol,
+  isFileOfPackage,
   isPackageFile,
   symbolOf,
   unionMembersOf,
@@ -36,6 +37,12 @@ export type Substitute =
 
 type Open = false | "text" | "number" | "text-or-number";
 
+type Entry = {
+  readonly literals: readonly (Option | null)[];
+  readonly open: Open;
+  readonly object: boolean;
+};
+
 type InstantiatedAlias = {
   readonly name: string;
   readonly declarations: readonly ts.Node[];
@@ -58,6 +65,7 @@ export type ComponentProp = {
   readonly values?: readonly Option[];
   readonly defaultValue?: string;
   readonly substitute?: Substitute;
+  readonly entries?: Readonly<Record<string, Entry>>;
 };
 
 type PropsOptions = {
@@ -76,6 +84,9 @@ const whitespace = /\s+/;
 const maxCallbackDepth = 2;
 const maxAliasDepth = 4;
 const literalTypes = TypeFlags.StringLiteral | TypeFlags.NumberLiteral | TypeFlags.BooleanLiteral;
+const anything = TypeFlags.Any | TypeFlags.Unknown;
+const elementProp = "ref";
+const jsxPackages = ["@solidjs"];
 const absent = TypeFlags.Undefined | TypeFlags.Null | TypeFlags.Void;
 const stringLike = TypeFlags.String | TypeFlags.TemplateLiteral | TypeFlags.StringMapping;
 
@@ -137,9 +148,7 @@ function isCallable(program: Program, type: Type): boolean {
 }
 
 function takesNothing(type: Type): boolean {
-  return unionMembersOf(type).some(
-    (member) => (member.flags & (absent | TypeFlags.Any | TypeFlags.Unknown)) !== 0,
-  );
+  return unionMembersOf(type).some((member) => (member.flags & (absent | anything)) !== 0);
 }
 
 function firstLiteralOf(type: Type): Option | undefined {
@@ -261,6 +270,54 @@ function chosenFor(members: readonly Member[]): Chosen {
   return { control: { type: false } };
 }
 
+function entryOf(program: Program, type: Type): Entry | undefined {
+  if ((type.flags & anything) !== 0) {
+    return { literals: [true, false, null], open: "text-or-number", object: true };
+  }
+  const parts = unionMembersOf(type);
+  const members = parts.flatMap((part) => memberOf(program, part));
+  const literals = [
+    ...literalsOf(members),
+    ...(parts.some((part) => (part.flags & TypeFlags.Null) !== 0) ? [null] : []),
+  ];
+  const open = openOf(members);
+  const object = members.some(({ kind }) => kind === "object");
+  return literals.length === 0 && open === false && !object
+    ? undefined
+    : { literals, open, object };
+}
+
+function isPropsOfAnElement(properties: readonly CheckerSymbol[]): boolean {
+  return properties.some(
+    (property) =>
+      property.name === elementProp &&
+      declarationsOfSymbol(property).some((declaration) =>
+        isFileOfPackage(declaration.getSourceFile().fileName, jsxPackages),
+      ),
+  );
+}
+
+function entriesOf(program: Program, type: Type): Record<string, Entry> | undefined {
+  const { checker } = program;
+  const properties = checker.getPropertiesOfType(type);
+  if (!isPropsOfAnElement(properties)) return undefined;
+  const named = properties.map((property): [string, Type | undefined] => [
+    property.name,
+    checker.getTypeOfSymbol(property),
+  ]);
+  const patterned = checker
+    .getIndexInfosOfType(type)
+    .flatMap(({ keyType, valueType }): [string, Type][] =>
+      keyType.isTemplateLiteralType() ? [[keyType.texts.join("*"), valueType]] : [],
+    );
+  return Object.fromEntries(
+    [...named, ...patterned].flatMap(([name, given]) => {
+      const entry = given && entryOf(program, given);
+      return entry === undefined ? [] : [[name, entry]];
+    }),
+  );
+}
+
 export function literalTypeAt(program: Program, node: ts.Node): string | undefined {
   const type = program.checker.getTypeAtLocation(node);
   return type && (type.flags & literalTypes) !== 0 ? program.checker.typeToString(type) : undefined;
@@ -373,6 +430,7 @@ function propOf(
     ...(values === undefined ? {} : { values }),
     ...(defaultValue === undefined ? {} : { defaultValue }),
     ...optional("substitute", substituteOf(program, declared, members, values)),
+    ...optional("entries", control.type === "object" ? entriesOf(program, present) : undefined),
   };
 }
 

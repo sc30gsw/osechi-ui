@@ -2,6 +2,7 @@ import type { ColorSchemeOptions } from "#/src/color-schemes.ts";
 import type * as Library from "#/src/index.ts";
 import type { ComponentName, GapItem, Section } from "#/spec/gaps.ts";
 import type { SharedPromise } from "#/spec/shared.ts";
+import type { MovingPanel } from "#/src/panel-motion.ts";
 
 export type { ComponentName, GapItem } from "#/spec/gaps.ts";
 
@@ -113,6 +114,7 @@ export type Rendered = {
   readonly all: (address: Address) => readonly HTMLElement[];
   readonly parts: (of?: ComponentPath) => readonly string[];
   readonly classOf: (address: Address) => string;
+  readonly motionClasses: (panel: MovingPanel) => readonly string[];
   /** Gives props to the fixture's root, or to the component at `place` in the order the fixture writes them, the root being 0. */
   readonly update: (props: Props, place?: number) => void;
   readonly beside: (fixture: Fixture) => Beside;

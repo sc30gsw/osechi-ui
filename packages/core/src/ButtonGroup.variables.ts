@@ -8,9 +8,10 @@ export const buttonGroupVariables = defineVariables("ButtonGroup", {
       {
         when: '[data-orientation="horizontal"]',
         path: ["*:not(:last-child)"],
-        set: () => ({
+        set: (own) => ({
           "border-end-end-radius": "0px",
           "border-start-end-radius": "0px",
+          "border-inline-end-width": own,
         }),
       },
       {
@@ -19,15 +20,17 @@ export const buttonGroupVariables = defineVariables("ButtonGroup", {
         set: (own) => ({
           "border-start-start-radius": "0px",
           "border-end-start-radius": "0px",
+          "border-inline-start-width": own,
           "margin-inline-start": `calc(${own} * -1)`,
         }),
       },
       {
         when: '[data-orientation="vertical"]',
         path: ["*:not(:last-child)"],
-        set: () => ({
+        set: (own) => ({
           "border-end-start-radius": "0px",
           "border-end-end-radius": "0px",
+          "border-block-end-width": own,
         }),
       },
       {
@@ -36,6 +39,7 @@ export const buttonGroupVariables = defineVariables("ButtonGroup", {
         set: (own) => ({
           "border-start-start-radius": "0px",
           "border-start-end-radius": "0px",
+          "border-block-start-width": own,
           "margin-block-start": `calc(${own} * -1)`,
         }),
       },

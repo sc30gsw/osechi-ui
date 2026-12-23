@@ -26,7 +26,7 @@ export function kindOf(spec: PropSpec): ControlKind {
         : { kind: "select", options, unset: canBeUnset(spec) };
     }
     case "object":
-      return { kind: "json" };
+      return { kind: "json", entries: spec.entries };
     case "number":
       return { kind: "number" };
     case "text": {

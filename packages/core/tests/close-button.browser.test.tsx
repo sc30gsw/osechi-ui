@@ -89,10 +89,37 @@ test("a CloseButton with no type in a form submits nothing, and one given type=s
   expect(submits).toBe(1);
 });
 
-test("a CloseButton writes no type on an element that renderRoot or a component gives its own type", () => {
+test("a button that a CloseButton's renderRoot returns submits no form, and one with its own type after the spread keeps it", () => {
+  let submits = 0;
+  using page = mounted(() => (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        submits += 1;
+      }}
+    >
+      {created(library.CloseButton, {
+        "aria-label": "Default",
+        renderRoot: (root: object) => <button {...root} />,
+      })}
+      {created(library.CloseButton, {
+        "aria-label": "Own",
+        renderRoot: (root: object) => <button {...root} type="submit" />,
+      })}
+    </form>
+  ));
+  const [own, submitting] = page.host.querySelectorAll("button");
+
+  own?.click();
+  expect(submits).toBe(0);
+  submitting?.click();
+  expect(submits).toBe(1);
+});
+
+test("a CloseButton gives renderRoot no type when its component is not a button, and gives a function component none", () => {
   const reset = (root: object) => <button type="reset" {...root} />;
   using page = mounted(() => [
-    created(library.CloseButton, { renderRoot: reset, "aria-label": "One" }),
+    created(library.CloseButton, { component: "a", renderRoot: reset, "aria-label": "One" }),
     created(library.CloseButton, { component: reset, "aria-label": "Two" }),
   ]);
 

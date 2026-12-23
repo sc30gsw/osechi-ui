@@ -11,8 +11,9 @@ import {
 } from "solid-js";
 import { isServer } from "@solidjs/web";
 import { isValue, sameValue } from "#/src/element.ts";
+import { refusalOf } from "#/src/entries.ts";
 import { canBeUnset, kindOf } from "#/src/kind-of.ts";
-import type { ControlKind, Literal, FreeEntry, PropSpec, Value } from "#/src/spec.ts";
+import type { ControlKind, Entries, Literal, FreeEntry, PropSpec, Value } from "#/src/spec.ts";
 
 type ControlProps = {
   readonly spec: PropSpec;
@@ -555,10 +556,17 @@ function TextControl(props: KindProps<"text" | "number">) {
   );
 }
 
-function parsed(text: string): { readonly value?: Value; readonly error?: string } {
+function parsed(
+  text: string,
+  entries: Entries | undefined,
+): { readonly value?: Value; readonly error?: string } {
   if (text.trim().length === 0) return {};
   try {
     const value: unknown = JSON.parse(text);
+    if (entries !== undefined) {
+      const error = refusalOf(entries, value);
+      if (error !== undefined) return { error };
+    }
     return isValue(value) && typeof value === "object"
       ? { value }
       : { error: "Write a JSON object or list." };
@@ -574,7 +582,7 @@ function JsonControl(props: KindProps<"json">) {
     () => (props.value === undefined ? "" : JSON.stringify(props.value)),
     sameValue,
   );
-  const error = () => parsed(draft.get()).error;
+  const error = () => parsed(draft.get(), props.kind.entries).error;
   reportPending(props.id, () => {
     const message = error();
     return message !== undefined;
@@ -595,7 +603,7 @@ function JsonControl(props: KindProps<"json">) {
         onBlur={() => draft.clearOwn()}
         onInput={(event: InputEvent & { currentTarget: HTMLTextAreaElement }) => {
           const text = event.currentTarget.value;
-          const read = parsed(text);
+          const read = parsed(text, props.kind.entries);
           if (read.error === undefined) draft.markOwn(read.value);
           draft.set(text);
           if (read.error === undefined) props.onChange(props.spec.name, read.value);

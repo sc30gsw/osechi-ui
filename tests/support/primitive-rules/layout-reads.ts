@@ -96,7 +96,7 @@ const layoutReadExemptions: readonly LayoutReadExemption[] = [
     file: "create-focus-trap.ts",
     fn: "focusInitially",
     reason:
-      "it runs on the next task after the trap turns on and reads the layout once, to pick the element it focuses and to decide whether that element lies outside the viewport, as the browser's own focus does; it keeps neither answer, and a later move of focus reads the layout again. The trap's own focus listeners, which its focus move runs, read the layout only to bring focus back, as they do at any later move",
+      "it runs on the next task after the trap turns on and reads the layout once, to pick the element it focuses and to decide whether that element lies outside the viewport, as the browser's own focus does; it keeps neither answer, and a later move of focus reads the layout again",
   },
   {
     file: "internal-collapse.ts",

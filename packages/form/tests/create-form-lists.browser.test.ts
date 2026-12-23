@@ -29,6 +29,20 @@ describe("insertListItem", () => {
     expect(form.values.a).toStrictEqual([{ b: 1 }, { b: 2 }, { b: 3 }, { b: 4 }, { b: 5 }]);
   });
 
+  test("an appended row takes no error or touched flag that was kept for its index", () => {
+    const form = mountForm({
+      initialValues: { a: [{ b: 1 }] },
+      initialErrors: { "a.0.b": "error-1", "a.1.b": "stale" },
+      initialTouched: { "a.1.b": true },
+    });
+
+    form.insertListItem("a", { b: 2 });
+    flush();
+
+    expect(form.errors).toStrictEqual({ "a.0.b": "error-1", "a.2.b": "stale" });
+    expect(form.isTouched("a.1.b")).toBe(false);
+  });
+
   test("shifts the errors and touched state of the items after the index", () => {
     const form = mountForm({
       initialValues: { name: "", a: [{ b: 1 }, { b: 2 }, { b: 3 }] },

@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
-import { defaultsOf, withDefaults } from "#/src/parts.ts";
+import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import {
   settledPhase,
@@ -42,14 +42,20 @@ export type TransitionProps = {
   children: (style: () => JSX.CSSProperties) => JSX.Element;
 };
 
-const defaults = defaultsOf<TransitionProps>()({ transition: "fade", duration: defaultDuration });
+const defaults = defaultsOf<TransitionProps>("Transition")({
+  transition: "fade",
+  duration: defaultDuration,
+});
 
 const entersIn = (phase: TransitionPhase) =>
   phase === "entered" || phase === "entering" || phase === "pre-entering";
 
-/** @public */
-export function Transition(rawProps: TransitionProps): JSX.Element {
-  const props = withDefaults(defaults, rawProps);
+type TransitionWithoutThemeDefaultsProps = TransitionProps &
+  Required<Pick<TransitionProps, "transition" | "duration">>;
+
+export function TransitionWithoutThemeDefaults(
+  props: TransitionWithoutThemeDefaultsProps,
+): JSX.Element {
   const { durationOf, delayOf } = createTransitionTiming(props);
   const atOnce = (mounted: boolean) => durationOf(mounted) === 0 && delayOf(mounted) === undefined;
   const [phase, setPhase] = createSignal<TransitionPhase>(
@@ -137,6 +143,14 @@ export function Transition(rawProps: TransitionProps): JSX.Element {
     </Show>
   );
 }
+
+/** @public */
+export function Transition(rawProps: TransitionProps): JSX.Element {
+  return <TransitionWithoutThemeDefaults {...withDefaults(defaults, rawProps)} />;
+}
+
+Transition.extend = extend<TransitionProps>;
+Transition.withProps = withProps(Transition);
 
 export function TransitionSpan(props: {
   transitionStyle: JSX.CSSProperties | undefined;

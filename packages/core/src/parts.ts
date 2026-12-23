@@ -13,6 +13,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import { type Variables } from "#/src/variables.ts";
 import { withoutImportantOn } from "#/src/css-syntax.ts";
 import { isGiven } from "#/src/is-given.ts";
+import { type GivenLook, joinedLook } from "#/src/joined-look.ts";
 import {
   carriedAttributes,
   dataOf,
@@ -21,6 +22,7 @@ import {
   nothingRefused,
 } from "#/src/part-attributes.ts";
 import { ownershipOf } from "#/src/part-ownership.ts";
+import { type MovingPanel, panelMotionClass } from "#/src/panel-motion.ts";
 import {
   type CompiledPart,
   consumerClasses,
@@ -86,6 +88,8 @@ type Part = {
   readonly style: Style | undefined;
 };
 
+type GivenToPart = () => GivenLook | undefined;
+
 type Compiled = Record<typeof rootPart, CompiledPart> & Readonly<Record<string, CompiledPart>>;
 
 type RootProps<Props, KeptOffRoot extends keyof Props> = Omit<Props, HandledKey | KeptOffRoot> &
@@ -100,6 +104,8 @@ type CarriedPartOf<Props, Styles> = Props extends { readonly attributes?: infer 
 type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
   ? { readonly variables: { readonly [Variable in keyof Rows & string]: VariableSource<Props> } }
   : { readonly variables?: never };
+
+type NameOf<Of> = Of extends { readonly component: infer Component } ? Component : Of;
 
 type OwnKey<Props> = Exclude<keyof Props, HandledKey | "ref" | `data-${string}` | `on${string}`>;
 
@@ -123,6 +129,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly hiddenByStyle?: () => boolean;
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
+  readonly motion?: Extract<MovingPanel, NameOf<Of>>;
   readonly attributesOf?: {
     readonly [Name in Exclude<keyof Styles, "root">]?: () => PartAttributes | undefined;
   };
@@ -176,12 +183,13 @@ type Parts<
 > = [Control | Forwarded] extends [never]
   ? {
       root: RootProps<Props, KeptOffRoot>;
-      part: (name: OtherPart<Styles>) => Part;
+      part: (name: OtherPart<Styles>, given?: GivenToPart) => Part;
     }
   : {
       root: Part;
       part: <Name extends OtherPart<Styles> | Control | Forwarded>(
         name: Name,
+        ...given: Name extends Control | Forwarded ? [] : [given?: GivenToPart]
       ) => Name extends Control
         ? RootProps<Props, KeptOffRoot>
         : Name extends Forwarded
@@ -368,6 +376,7 @@ export function createParts(
     {
       get class() {
         return [
+          options?.motion === undefined ? undefined : panelMotionClass(options.motion),
           partClass(styling, rootPart),
           resolvers.flatMap(({ resolved }) => resolved().classes),
           props.class,
@@ -396,8 +405,9 @@ export function createParts(
       name,
       refusedOn(name),
     );
-  const partOf = (name: string): Part => {
+  const partOf = (name: string, givenToPart?: GivenToPart): Part => {
     const attributes = [
+      () => givenToPart?.() ?? {},
       () =>
         control === name
           ? ownership.withoutKept(carriedAttributes(options?.carried, name, nothingRefused))
@@ -405,21 +415,25 @@ export function createParts(
       () => attributesOfOption(name),
       () => givenAttributes(props, name, refusedOn(name)),
     ];
-    const given = merge(...(control === name ? heldByTheConsumer(attributes) : attributes), {
+    const own = {
       get class() {
         return partClass(styling, name);
       },
       get style() {
         return withConsumerStyle(partStyle(styling, name));
       },
-    });
+    };
+    const given = merge(
+      ...(control === name ? heldByTheConsumer(attributes) : attributes),
+      givenToPart === undefined ? own : joinedLook(own, givenToPart, theme),
+    );
     return fallenBackOn(name, given);
   };
   const controlPart = control === undefined ? undefined : partOf(control);
   const forwardedPart = forwardedPartOf(component, options, () => ownership.over(ownership.own));
-  const part = (name: string): Part => {
+  const part = (name: string, given?: GivenToPart): Part => {
     if (forwardedPart !== undefined && name === forwards) return forwardedPart;
-    return controlPart !== undefined && name === control ? controlPart : partOf(name);
+    return controlPart !== undefined && name === control ? controlPart : partOf(name, given);
   };
   return { root: fallenBackOn(rootPart, root), part };
 }

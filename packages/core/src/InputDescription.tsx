@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import type { JSX } from "@solidjs/web";
+import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { sizeMod } from "#/src/box-mod.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputDescriptionVariables } from "#/src/InputDescription.variables.ts";
@@ -7,8 +7,8 @@ import { messageSize } from "#/src/message-size.ts";
 import {
   createParts,
   defaultsOf,
-  type ElementProps,
   extend,
+  type PolymorphicProps,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -29,8 +29,8 @@ const styles = stylex.create({
   },
 });
 
-export type InputDescriptionProps = ElementProps<
-  "p",
+export type InputDescriptionProps<T extends ValidComponent = "p"> = PolymorphicProps<
+  T,
   typeof styles,
   {
     size?: VariableProp<
@@ -42,8 +42,12 @@ export type InputDescriptionProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<InputDescriptionProps>(inputDescriptionVariables)({});
+const defaults = defaultsOf<InputDescriptionProps>(inputDescriptionVariables)({ component: "p" });
 
+export function InputDescription<T extends ValidComponent = "p">(
+  props: InputDescriptionProps<T>,
+): JSX.Element;
+export function InputDescription(props: InputDescriptionProps): JSX.Element;
 export function InputDescription(rawProps: InputDescriptionProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(inputDescriptionVariables, styles, props, {
@@ -52,9 +56,12 @@ export function InputDescription(rawProps: InputDescriptionProps) {
     mod: () => sizeMod(props.size),
     carried: useInputWrapper()?.messages({ root: "description" }),
   });
-  return <p {...root}>{props.children}</p>;
+  const Root = dynamic(() => props.renderRoot ?? props.component);
+  return <Root {...root}>{props.children}</Root>;
 }
 
 InputDescription.classes = { root: stableClass("InputDescription", "root") };
 InputDescription.extend = extend<InputDescriptionProps>;
-InputDescription.withProps = withProps(InputDescription);
+const generic: <T extends ValidComponent = "p">(props: InputDescriptionProps<T>) => JSX.Element =
+  InputDescription;
+InputDescription.withProps = withProps(generic);

@@ -43,7 +43,7 @@ type Seen = {
 
 const graph = await checkedGraph(model);
 
-const dialogOf = (page: Page) => inSection(page, sectionId).locator("[role=dialog]");
+const dialogOf = (page: Page) => inSection(page, `${sectionId}-portal`).locator("[role=dialog]");
 
 const switchOf = (page: Page, name: Switch) =>
   inSection(page, sectionId).getByRole("button", { name: switches[name], exact: true });

@@ -14,11 +14,11 @@ describe("a modal built from its parts in a freshly hydrated page", () => {
     await focusOn(browser, "modal-parts", component);
     const page = playwrightPage(hydrated);
     const dialog = page.getByRole("dialog", { name: "Profile" });
-    const content = page.locator("#modal-parts [data-slot=dialog-content]");
+    const content = page.locator("#modal-parts-portal [data-slot=dialog-content]");
     const isOpen = () => content.evaluate((node) => node.matches(":popover-open"));
     const opener = page.getByRole("button", { name: "Open profile" });
     const readout = page.getByText(/^The app records the profile as/);
-    const nickname = page.locator("#modal-parts input");
+    const nickname = page.locator("#modal-parts-portal input");
 
     await caption(browser, component, "Before (closed). The kept Nickname field is hidden.");
     expect(await isOpen()).toBe(false);

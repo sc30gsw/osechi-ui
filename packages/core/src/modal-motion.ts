@@ -34,6 +34,8 @@ export type ModalTransitionProps = {
   onExited?: () => void;
 };
 
+export type ModalPartTransitionProps = Omit<ModalTransitionProps, "onEntered" | "onExited">;
+
 export type ModalMotionTiming = {
   readonly enter: number;
   readonly exit: number;

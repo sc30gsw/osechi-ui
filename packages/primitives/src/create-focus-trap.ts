@@ -149,8 +149,7 @@ function trap(container: HTMLElement): () => void {
  * ```
  */
 export function createFocusTrap(active?: MaybeAccessor<boolean>): RefSetter<HTMLElement> {
-  return createElementAttachmentWhen<HTMLElement, HTMLElement>(
-    (container) => trap(container),
-    (element) => (access(active ?? true) ? element : undefined),
+  return createElementAttachmentWhen<HTMLElement, true>(trap, () =>
+    access(active ?? true) ? true : undefined,
   );
 }

@@ -420,6 +420,25 @@ specTest(
 );
 
 specTest(
+  "an update given a place reaches the component written there, the root being 0, and a place the fixture does not have is a SpecError",
+  ({ scope }) => {
+    const tree = fixture("Box", { id: "zero" }, [
+      fixture("Box", { id: "one" }, [fixture("Box", { id: "two" })]),
+      fixture("Box", { id: "three" }),
+    ]);
+    const rendered = mount(scope, tree, "light", "function");
+    const ids = () => [...rendered.container.querySelectorAll("[id]")].map((element) => element.id);
+    expect(ids()).toEqual(["zero", "one", "two", "three"]);
+    rendered.update({ id: "changed" }, 2);
+    expect(ids()).toEqual(["zero", "one", "changed", "three"]);
+    rendered.update({ id: "last" }, 3);
+    rendered.update({ id: "first" });
+    expect(ids()).toEqual(["first", "one", "changed", "last"]);
+    expect(() => rendered.update({}, 4)).toThrow(SpecError);
+  },
+);
+
+specTest(
   "a fixture beside the entry's own takes its own updates, and unmount takes away what it rendered and no more",
   ({ scope }) => {
     const rendered = mount(scope, fixture("Box", { id: "own" }, "Own"), "light", "function");

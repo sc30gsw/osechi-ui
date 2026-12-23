@@ -291,6 +291,7 @@ test("a Modal takes styles and vars as functions of the theme on its parts", () 
   const elements = rendered(
     within({ primaryColor: "grape" }, () =>
       createComponent(library.Modal, {
+        withinPortal: false,
         label: "Label",
         opened: true,
         styles: (theme) => ({ root: { "--a": "styles", "--b": theme.primaryColor ?? "" } }),

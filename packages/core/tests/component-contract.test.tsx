@@ -48,6 +48,7 @@ import {
   isBuiltComponent,
   library,
   renderBuilt,
+  renderBuiltWithin,
   builtPanelMotionClass,
   builtResolveVariables,
   builtRootPart,
@@ -519,7 +520,7 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
 }
 
 test.for(builtComponents)(
-  "%s with unstyled drops every class of its compiled styles from every part, a member it carries keeping its own, and keeps every stable part class, every consumer class and, on the root of a component whose fixture says so, exactly the classes of its panel's motion",
+  "%s with unstyled drops every class of its compiled styles from every part, a member it carries, but a Grid's column, keeping its own, and keeps every stable part class, every consumer class and, on the root of a component whose fixture says so, exactly the classes of its panel's motion",
   async (name, context) => {
     const parts = partsOf(name);
     const everyCompiledClass = Object.values(compiled[name]).flat();
@@ -554,6 +555,24 @@ test.for(builtComponents)(
     );
   },
 );
+
+test("a Grid with unstyled drops every class of its column's compiled styles, and the column keeps its stable classes", () => {
+  const compiledOfColumn = Object.values(compiled.GridCol).flat();
+  const classesOfColumn = (unstyled: boolean) =>
+    classesOf(
+      elementsOf(
+        renderBuiltWithin({ carrier: "Grid", props: { unstyled } }, "GridCol", {
+          span: 6,
+          children: "Content",
+        }),
+      )[0],
+    );
+  const stable = [builtStableClass("GridCol", builtRootPart), builtStableClass("Grid", "col")];
+
+  expect(classesOfColumn(false)).toEqual(expect.arrayContaining([...compiledOfColumn, ...stable]));
+  expect(classesOfColumn(true).filter((found) => compiledOfColumn.includes(found))).toEqual([]);
+  expect(classesOfColumn(true)).toEqual(expect.arrayContaining(stable));
+});
 
 test.for(components)(
   "%s keeps an attribute whose name a module of the library might take for itself",

@@ -169,7 +169,9 @@ test.each(stackCases)("Stack: %s", (_, props, expected) => {
   expect(libraryOf("Stack", props)).toEqual(expected);
 });
 
-const threeChildren = "calc((100% + var(--group-gap)) / 3 - var(--group-gap))";
+const drawnGap = "var(--group-gap, var(--osechi-spacing-md))";
+
+const threeChildren = `calc((100% + ${drawnGap}) / 3 - ${drawnGap})`;
 
 const groupCases: [
   what: string,
@@ -197,9 +199,9 @@ const groupCases: [
     },
   ],
   [
-    "gives a CSS-wide keyword to the property its variable feeds, through a class of its own and no custom property",
+    "gives a CSS-wide keyword to its variable, as it gives any other value",
     { wrap: "revert" },
-    { classes: ["sx-group-wrap-revert"], style: {}, grow: [], children: 3 },
+    { classes: ["sx-group-wrap"], style: { "--sx-group-wrap": "revert" }, grow: [], children: 3 },
   ],
   [
     "with grow, marks itself and keeps each child to its share of the row",
@@ -271,7 +273,7 @@ test("Group renders a 0 child, and counts it among the children it grows", () =>
 
   expect(html.replaceAll(/<!--[^>]*-->/g, "")).toMatch(/>0<span/);
   expect(libraryOf("Group", { grow: true, children: [0, null, false, "", "a"] }).style).toEqual({
-    "--sx-group-child-width": "calc((100% + var(--group-gap)) / 2 - var(--group-gap))",
+    "--sx-group-child-width": `calc((100% + ${drawnGap}) / 2 - ${drawnGap})`,
   });
 });
 
@@ -718,9 +720,9 @@ const columnCases: [what: string, grid: GridProps, column: GridColProps, expecte
     {
       classes: ["sx-col-flex-basis", "sx-col-flex-grow", "sx-col-max-width"],
       style: {
-        "--sx-col-flex-basis": basisOf("1"),
+        "--sx-col-flex-basis": "100%",
         "--sx-col-flex-grow": "0",
-        "--sx-col-max-width": basisOf("1"),
+        "--sx-col-max-width": "100%",
       },
     },
   ],
@@ -738,12 +740,12 @@ const columnCases: [what: string, grid: GridProps, column: GridColProps, expecte
         "sx-col-max-width-md",
       ],
       style: {
-        "--sx-col-flex-basis": basisOf("0.5"),
-        "--sx-col-flex-basis-md": basisOf("0.25"),
+        "--sx-col-flex-basis": basisOf("12 / 24"),
+        "--sx-col-flex-basis-md": basisOf("6 / 24"),
         "--sx-col-flex-grow": "0",
         "--sx-col-flex-grow-md": "0",
-        "--sx-col-max-width": basisOf("0.5"),
-        "--sx-col-max-width-md": basisOf("0.25"),
+        "--sx-col-max-width": basisOf("12 / 24"),
+        "--sx-col-max-width-md": basisOf("6 / 24"),
       },
     },
   ],
@@ -781,7 +783,7 @@ const columnCases: [what: string, grid: GridProps, column: GridColProps, expecte
     {
       classes: ["sx-col-flex-basis", "sx-col-flex-grow", "sx-col-max-width"],
       style: {
-        "--sx-col-flex-basis": basisOf("0.333333"),
+        "--sx-col-flex-basis": basisOf("4 / 12"),
         "--sx-col-flex-grow": "1",
         "--sx-col-max-width": "100%",
       },
@@ -804,11 +806,11 @@ const columnCases: [what: string, grid: GridProps, column: GridColProps, expecte
       ],
       style: {
         "--sx-col-align-self": "center",
-        "--sx-col-flex-basis": basisOf("0.5"),
+        "--sx-col-flex-basis": basisOf("6 / 12"),
         "--sx-col-flex-grow": "0",
-        "--sx-col-max-width": basisOf("0.5"),
+        "--sx-col-max-width": basisOf("6 / 12"),
         "--sx-col-offset": "0",
-        "--sx-col-offset-lg": "calc((100% + var(--grid-column-gap)) * 0.25)",
+        "--sx-col-offset-lg": "calc((100% + var(--grid-column-gap)) * 3 / 12)",
         "--sx-col-order": "2",
         "--sx-col-order-md": "1",
       },

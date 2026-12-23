@@ -46,6 +46,7 @@ function mounted(duration: number, controlled: boolean) {
   const control = () => host.querySelector<HTMLButtonElement>("button");
   return {
     calls,
+    panel: () => host.querySelector<HTMLElement>('[role="region"]') as HTMLElement,
     press: async (callsAfter: number) => {
       control()?.click();
       flush();
@@ -145,6 +146,64 @@ for (const [where, onAccordion, onPanel] of [
         expect(panel.checkVisibility(), "at rest").toBe(open);
         expect(panel.hasAttribute("data-moving"), "at rest").toBe(false);
       }
+    } finally {
+      dispose();
+      host.remove();
+    }
+  });
+}
+
+for (const controlled of [false, true]) {
+  test(`${controlled ? "a controlled" : "an uncontrolled"} panel with no transition to run is at rest after it opens and after it closes`, async () => {
+    using accordion = mounted(0, controlled);
+
+    await accordion.press(2);
+    expect(accordion.panel().hasAttribute("data-moving"), "after the opening").toBe(false);
+    await accordion.press(4);
+    expect(accordion.panel().hasAttribute("data-moving"), "after the closing").toBe(false);
+  });
+}
+
+for (const [from, to, change] of [
+  ["a", "b", "open"],
+  ["b", "a", "closed"],
+] as const) {
+  test(`an item given the value of ${change === "open" ? "an open" : "a closed"} item shows another item, with no movement and no report of one`, async () => {
+    const [value, setValue] = createSignal<string>(from);
+    const calls: string[] = [];
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => (
+        <Accordion unstyled defaultValue="b" transitionDuration={50}>
+          <Accordion.Item value={value()}>
+            <Accordion.Control>Shipping</Accordion.Control>
+            <Accordion.Panel
+              onTransitionStart={() => calls.push("start")}
+              onTransitionEnd={() => calls.push("end")}
+            >
+              Shipping panel
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
+      ),
+      host,
+    );
+    try {
+      const panel = host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+      setValue(to);
+      flush();
+      expect(panel.hasAttribute("data-moving"), "at the change").toBe(false);
+      await settles();
+      expect(panel.hasAttribute("data-moving"), "after it").toBe(false);
+      expect(getComputedStyle(panel).overflow).toBe("visible");
+      expect(panel.checkVisibility()).toBe(change === "open");
+      expect(calls).toEqual([]);
+
+      host.querySelector<HTMLButtonElement>("button")?.click();
+      flush();
+      await expect.poll(() => calls).toEqual(["start", "end"]);
+      expect(panel.hasAttribute("data-moving"), "after a press").toBe(false);
     } finally {
       dispose();
       host.remove();

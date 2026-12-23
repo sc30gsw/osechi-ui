@@ -10,7 +10,13 @@ import {
 } from "solid-js";
 import { useAccordion, useAccordionItem } from "#/src/accordion-context.ts";
 import { afterTransitions } from "#/src/after-transitions.ts";
-import { atRest, type CollapseMotion, motionAfter } from "#/src/collapse-states.ts";
+import {
+  atRest,
+  type CollapseMotion,
+  isSettledBy,
+  motionAfter,
+  reportsEnd,
+} from "#/src/collapse-states.ts";
 import { growToContent } from "#/src/grow-to-content.ts";
 import { partId } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
@@ -53,6 +59,14 @@ export type AccordionPanelProps = ElementProps<
   }
 >;
 
+type ItemMotion = CollapseMotion & { readonly item: string };
+
+function itemMotionAfter(last: ItemMotion | undefined, item: string, open: boolean): ItemMotion {
+  const before = last?.item === item ? last : undefined;
+  const motion = motionAfter(before, open);
+  return motion === before ? before : { ...motion, item };
+}
+
 const defaults = defaultsOf<AccordionPanelProps>("AccordionPanel")({});
 
 export function AccordionPanel(rawProps: AccordionPanelProps) {
@@ -60,33 +74,28 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   const accordion = useAccordion("Accordion.Panel");
   const item = useAccordionItem("Accordion.Panel");
   const open = createMemo(() => accordion.isOpen(item.value()));
-  const [motion, setMotion] = createSignal<CollapseMotion>((last) => motionAfter(last, open()));
-  let announced = untrack(open);
-  let changingTo: boolean | undefined;
-  let panel: HTMLElement | undefined;
-  onCleanup(() => (changingTo = undefined));
-  const announce = (opening: boolean) => {
-    announced = opening;
-    changingTo = opening;
-    untrack(() => props.onTransitionStart)?.();
-  };
-  onSettled(() =>
-    item.settle((settled) => {
-      if (settled !== announced) announce(settled);
-      if (settled !== changingTo) return;
-      afterTransitions(panel, () => {
-        if (settled !== changingTo) return;
-        changingTo = undefined;
-        setMotion(atRest);
-        untrack(() => props.onTransitionEnd)?.();
-      });
-    }),
+  const [motion, setMotion] = createSignal<ItemMotion>((last) =>
+    itemMotionAfter(last, item.value(), open()),
   );
+  let panel: HTMLElement | undefined;
+  let removed = false;
+  onCleanup(() => (removed = true));
+  const settle = (settled: boolean) => {
+    const change = untrack(motion);
+    if (!isSettledBy(change, settled)) return;
+    afterTransitions(panel, () => {
+      if (!reportsEnd(untrack(motion), change, removed)) return;
+      setMotion({ item: change.item, ...atRest(change) });
+      untrack(() => props.onTransitionEnd)?.();
+    });
+  };
+  onSettled(() => item.settle((settled) => queueMicrotask(() => settle(settled))));
   createEffect(
-    open,
-    (opening) => {
-      if (opening) queueMicrotask(() => growToContent(panel, "--accordion-panel-height"));
-      if (opening !== announced) announce(opening);
+    motion,
+    ({ expanded, moving }) => {
+      if (!moving) return;
+      if (expanded) queueMicrotask(() => growToContent(panel, "--accordion-panel-height"));
+      untrack(() => props.onTransitionStart)?.();
     },
     { defer: true },
   );

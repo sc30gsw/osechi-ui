@@ -133,15 +133,14 @@ function containersEqual(left: object, right: object, verdicts: Verdicts): boole
 }
 
 function equalUnlessRefuted(left: object, right: object, verdicts: Verdicts): boolean {
-  const { known, assumed } = verdicts;
-  const ofLeft = known.get(left) ?? new Map<object, boolean>();
+  const ofLeft = verdicts.known.get(left) ?? new Map<object, boolean>();
   const verdict = ofLeft.get(right);
   if (verdict !== undefined) return verdict;
-  const start = assumed.length;
-  known.set(left, ofLeft.set(right, true));
-  assumed.push([left, right]);
+  const start = verdicts.assumed.length;
+  verdicts.known.set(left, ofLeft.set(right, true));
+  verdicts.assumed.push([left, right]);
   if (containersEqual(left, right, verdicts)) return true;
-  for (const [one, other] of assumed.splice(start)) known.get(one)?.delete(other);
+  for (const [one, other] of verdicts.assumed.splice(start)) verdicts.known.get(one)?.delete(other);
   ofLeft.set(right, false);
   return false;
 }

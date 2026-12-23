@@ -21,6 +21,7 @@ import {
   nextTask,
   press,
   settled,
+  tab,
   witnessed,
 } from "#/tests/support/dom.ts";
 
@@ -125,9 +126,12 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
       actsOn: async (element) => {
         await nextTask();
         const outside = button("outside");
-        outside.focus();
+        element.querySelector("button")?.focus();
+        await tab();
+        await nextTask();
+        const held = element.contains(document.activeElement);
         outside.remove();
-        return element.contains(document.activeElement);
+        return held;
       },
     }),
   },

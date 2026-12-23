@@ -76,7 +76,7 @@ export type ModalRootOwnProps = OpenedProps & {
   xOffset?: VariableProp<typeof modalRootVariables, "modal-x-offset">;
   /** A component around what the content holds, such as a scroll area. It is given the children and a `style` whose `max-height` is the most the content can show, so it scrolls in place of the content. */
   scrollAreaComponent?: ValidComponent;
-  /** On unless `false`: the Modal renders in a `Portal`, out of the element it is written in, so a hidden element does not hide it and a form does not take its fields. The server writes nothing of a Modal in a portal, and the browser adds it once the page runs. `false` renders the Modal where it is written, also on the server. The open Modal is over the page either way. */
+  /** On unless `false`: the Modal renders in a `Portal`, out of the element it is written in, so a hidden element does not hide it and a form does not take its fields. The server writes nothing of a Modal in a portal, and the browser adds it once the page runs. `false` renders the Modal where it is written, also on the server. The open Modal is over the page either way. A Modal in a portal takes its colour scheme from the page, not from the element it is written in; give `portalProps` a `target` inside that element, or `false` here, to keep it. */
   withinPortal?: boolean;
   /** The props of the `Portal` that the Modal renders in while `withinPortal` is on. */
   portalProps?: Omit<PortalProps, "children">;
@@ -279,7 +279,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     const closeOnEscape = untrack(() => props.closeOnEscape);
     if (callsOnClose(reason, closeOnEscape)) untrack(() => props.onClose)?.();
   };
-  const holdsFocus = () => content?.contains(content.ownerDocument.activeElement) === true;
+  const holdsFocus = () => content?.matches(":focus-within") === true;
   createEffect(
     () => props.opened,
     (opened) => {

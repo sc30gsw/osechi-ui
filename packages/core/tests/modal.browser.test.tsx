@@ -697,3 +697,29 @@ test("a Modal written in a form gives the form none of its fields, and a submit 
   expect([...new FormData(form).keys()]).toEqual([]);
   expect(submits).toBe(0);
 });
+
+test("with trapFocus false in a shadow root, Escape closes the Modal while focus is inside it", async () => {
+  const host = portalHost();
+  const root = host.attachShadow({ mode: "open" });
+  let closed = 0;
+  const dispose = render(
+    () => (
+      <library.Modal
+        opened
+        trapFocus={false}
+        withinPortal={false}
+        label="Dialog"
+        onClose={() => (closed += 1)}
+      >
+        <input aria-label="Field" />
+      </library.Modal>
+    ),
+    root,
+  );
+  await expect.poll(() => root.querySelector("[role=dialog]")?.matches(":popover-open")).toBe(true);
+  root.querySelector("input")?.focus();
+  await userEvent.keyboard("{Escape}");
+  expect(closed).toBe(1);
+  dispose();
+  host.remove();
+});

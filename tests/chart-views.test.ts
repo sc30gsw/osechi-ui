@@ -14,11 +14,12 @@ import * as stepOver from "#/formal/tabs/StepOver.view.ts";
 const noRequest = "Undefined";
 const onDrafts = { value: 0, focused: 1, asked: noRequest, refused: 2 };
 
-test("a click on the tab that has focus is told as a click, and Enter or Space on it as a key", () => {
+test("a click on the tab that has focus is told as a click, and a key that stays on it by its name", () => {
   const asked = { ...onDrafts, asked: 1 };
 
   expect(controlled.step("click_1", onDrafts, asked)).toBe("you click Drafts, which has focus");
-  expect(controlled.step("press_Enter", onDrafts, asked)).toBe("you press Enter or Space");
+  expect(controlled.step("press_Enter", onDrafts, asked)).toBe("you press Enter");
+  expect(controlled.step("press_End", onDrafts, asked)).toBe("you press End");
   expect(controlled.step("click_2", onDrafts, { ...onDrafts, focused: 2 })).toBe(
     "you click Locked, which it refuses",
   );

@@ -178,6 +178,23 @@ test("no two entries share an id, and each id an entry carries begins with its s
   ]).toEqual([]);
 });
 
+function withoutId(section: string, entries: FunctionSpec["entries"]): string[] {
+  if (entries.every(({ id }) => id === undefined)) return [];
+  return entries
+    .filter(({ id }) => id === undefined)
+    .map(({ says }) => `${section}: give the entry "${says}" an id, as its other entries have.`);
+}
+
+test(
+  "a function spec that gives one entry an id gives every entry one",
+  { tags: ["rule:registry-packages-core-spec"] },
+  () => {
+    expect(functionSpecs.flatMap(([section, spec]) => withoutId(section, spec.entries))).toEqual(
+      [],
+    );
+  },
+);
+
 type CoverageRow = { readonly function?: unknown; readonly coveredBy?: string };
 
 function invalidCoveredBy(entries: Readonly<Record<string, CoverageRow>>): string[] {

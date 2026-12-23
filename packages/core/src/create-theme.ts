@@ -389,16 +389,17 @@ const noDeclarations = { everyScheme: [], perScheme: [], filledShades: [] } as c
 const defaultDeclarations = {
   everyScheme: [
     ...tokenDefaults.everyScheme,
-    ...[
-      defaultRadius.property,
-      ...Object.values(gradientProperties),
-      luminanceThresholdProperty,
-    ].map((property) => `${property}:initial;`),
+    ...[defaultRadius.property, luminanceThresholdProperty].map(
+      (property) => `${property}:initial;`,
+    ),
   ],
   perScheme: [
     ...tokenDefaults.perScheme,
     ...pointersAt(primaryPalette),
-    ...Object.values(blackAndWhite).map(({ token }) => `${token}:initial;`),
+    ...[
+      ...Object.values(blackAndWhite).map(({ token }) => token),
+      ...Object.values(gradientProperties),
+    ].map((property) => `${property}:initial;`),
   ],
   filledShades: primaryShadeDeclarationsOf(defaultPrimaryShade),
 } as const;

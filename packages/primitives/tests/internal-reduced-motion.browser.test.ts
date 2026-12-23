@@ -8,10 +8,10 @@ test.each([
   ["does not match", { matches: false }, false],
 ])("a media query list that %s is the answer", (_name, list, answer) => {
   const asked: string[] = [];
-  const restore = replaced(window, "matchMedia", ((query: string) => {
+  const restore = replaced(window, "matchMedia", (query: string) => {
     asked.push(query);
     return list;
-  }) as typeof window.matchMedia);
+  });
 
   expect([prefersReducedMotion(), asked]).toEqual([answer, [reducedMotionQuery]]);
   restore();

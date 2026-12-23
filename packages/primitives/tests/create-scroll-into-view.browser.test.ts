@@ -127,15 +127,15 @@ const modelDuration = 2 * frameMs;
 
 function take({ hook, frames, settings }: Page, { label }: GraphEdge): void {
   const steps: Readonly<Record<string, () => void>> = {
-    scroll: () => hook.scrollIntoView(),
-    scrollAtOnce: () => {
+    startScroll: () => hook.scrollIntoView(),
+    startAtOnce: () => {
       settings.duration = 0;
       hook.scrollIntoView();
       settings.duration = modelDuration;
     },
-    frame: () => frames.pass(frameMs),
+    nextFrame: () => frames.pass(frameMs),
     userScrolls: wheel,
-    cancel: () => hook.cancel(),
+    cancelScroll: () => hook.cancel(),
     switchCancelable: () => {
       settings.cancelable = !settings.cancelable;
     },

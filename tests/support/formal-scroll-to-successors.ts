@@ -62,17 +62,17 @@ export function scrollIntoViewSuccessors(vars: Vars, after = phaseAfter): Succes
     return { label, to: { progress, cancelable, ...change, ...reached } };
   };
   return [
-    step("scroll", ["cancelled", "started", "frame"], { progress: 0 }),
-    step("scrollAtOnce", ["cancelled", "started", "lastFrame"], { progress: lastFrame }),
+    step("startScroll", ["cancelled", "started", "frame"], { progress: 0 }),
+    step("startAtOnce", ["cancelled", "started", "lastFrame"], { progress: lastFrame }),
     ...(phase === "idle"
       ? []
       : [
-          step("frame", [progress + 1 === lastFrame ? "lastFrame" : "frame"], {
+          step("nextFrame", [progress + 1 === lastFrame ? "lastFrame" : "frame"], {
             progress: progress + 1,
           }),
         ]),
     step("userScrolls", cancelable ? ["interrupted"] : []),
-    step("cancel", ["cancelled"]),
+    step("cancelScroll", ["cancelled"]),
     step("switchCancelable", [], { cancelable: !cancelable }),
   ];
 }

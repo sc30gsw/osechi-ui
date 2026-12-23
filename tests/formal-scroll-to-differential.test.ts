@@ -86,7 +86,7 @@ test(
   "TLC refuses a scroll into view model whose cancel calls onScrollCancel, and the model disagrees with a kernel that finishes a scroll the user stopped",
   { tags: ["rule:restated-model-scroll-to-tied"] },
   async () => {
-    const silent = 'cancel ==\n  /\\ phase\' = "idle"\n  /\\ called\' = "none"';
+    const silent = 'cancelScroll ==\n  /\\ phase\' = "idle"\n  /\\ called\' = "none"';
     const broken = await runTlc(scrollIntoView, {
       source: replacedIn(
         scrollIntoView,

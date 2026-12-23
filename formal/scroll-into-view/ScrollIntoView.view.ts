@@ -11,11 +11,11 @@ const phases: Readonly<Record<string, string>> = {
 };
 
 const steps: Readonly<Record<string, string>> = {
-  scroll: "scrollIntoView is called",
-  scrollAtOnce: "scrollIntoView is called with no duration",
-  frame: "a frame passes",
+  startScroll: "scrollIntoView is called",
+  startAtOnce: "scrollIntoView is called with no duration",
+  nextFrame: "a frame passes",
   userScrolls: "the user turns the wheel or moves a finger [while cancelable]",
-  cancel: "cancel is called",
+  cancelScroll: "cancel is called",
   switchCancelable: "cancelable is switched",
 };
 

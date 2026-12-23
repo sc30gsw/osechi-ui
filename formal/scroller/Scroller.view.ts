@@ -9,7 +9,7 @@ const steps: Readonly<Record<string, string>> = {
   moveNear: "the mouse moves by five pixels or less",
   moveFar: "the mouse moves by more than five pixels",
   release: "the button goes up",
-  leave: "the pointer leaves the element",
+  leave: "the pointer goes off the element",
   clickInside: "a click arrives",
   switchDraggable: "draggable is switched",
 };

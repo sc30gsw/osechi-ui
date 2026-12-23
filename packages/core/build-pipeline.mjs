@@ -1,22 +1,25 @@
-import { readdirSync, readFileSync, realpathSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { parseSync, transformAsync } from "@babel/core";
 import syntaxJsx from "@babel/plugin-syntax-jsx";
 import presetTypescript from "@babel/preset-typescript";
 import stylexPlugin from "@stylexjs/babel-plugin";
 import postcss from "postcss";
 import { distSpecifiers, libraryLayout } from "../../scripts/dist-specifiers.ts";
+import { isRelative, posix } from "../../scripts/subpath.ts";
 import { tokensPerScheme } from "../../scripts/tokens-per-scheme.ts";
 import { schemeValues, tokenDefinitions } from "../../scripts/tokens.ts";
 import { colorClassPrefix, perScheme } from "#/src/color-table.ts";
 import { colorSchemeRules, defaultColorScheme } from "#/src/color-schemes.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
 
-import { stylePropClassPrefix } from "#/src/style-prop-table.ts";
+import { stylePropClassPrefix, variableRules } from "#/src/style-prop-table.ts";
 import {
   behaviourSdkLayer,
   colorSchemeLayer,
   componentLayer,
+  extensionLayer,
+  extensionVariableLayer,
   hiddenLayer,
   libraryCascadeLayer,
   libraryLayerOrder,
@@ -104,7 +107,79 @@ function withTokenDefaults({ types }) {
   };
 }
 
-export async function compileLibrarySource({ filename, source, packageRoot }) {
+const SOURCE_CONDITION = "osechi-source";
+const packageOfSpecifier = /^(?:@[^/]+\/)?[^/]+/;
+
+function manifestIn(packageRoot) {
+  return JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
+}
+
+function linkedSource(packageRoot, specifier) {
+  const name = packageOfSpecifier.exec(specifier)[0];
+  const linkedRoot = realpathSync(join(packageRoot, "node_modules", name));
+  const source =
+    manifestIn(linkedRoot).exports[`.${specifier.slice(name.length)}`]?.[SOURCE_CONDITION];
+  if (source === undefined) {
+    throw new Error(
+      `${specifier}: ${name} gives this subpath no "${SOURCE_CONDITION}" file in its exports, so the build cannot read the StyleX values it holds.`,
+    );
+  }
+  return join(linkedRoot, source);
+}
+
+function packageRootHolding(file) {
+  const directory = dirname(file);
+  return existsSync(join(directory, "package.json")) ? directory : packageRootHolding(directory);
+}
+
+function canonicalPathOf(file) {
+  const packageRoot = packageRootHolding(file);
+  return `${manifestIn(packageRoot).name}:${posix(relative(packageRoot, file))}`;
+}
+
+function extensionModuleResolution(packageRoot) {
+  return {
+    type: "custom",
+    filePathResolver: (specifier, importer) =>
+      isRelative(specifier)
+        ? resolve(dirname(importer), specifier.replace(/\.js$/, ".ts"))
+        : linkedSource(packageRoot, specifier),
+    getCanonicalFilePath: canonicalPathOf,
+  };
+}
+
+export function extensionNameOf(packageRoot) {
+  return manifestIn(packageRoot).name.replace(/^@[^/]+\//, "");
+}
+
+export function extensionStylex(packageRoot) {
+  return {
+    classNamePrefix: `${LIBRARY_CLASS_PREFIX}${extensionNameOf(packageRoot)}-`,
+    unstable_moduleResolution: extensionModuleResolution(packageRoot),
+  };
+}
+
+export function libraryStylex(packageRoot) {
+  return {
+    classNamePrefix: LIBRARY_CLASS_PREFIX,
+    unstable_moduleResolution: { type: "commonJS", rootDir: packageRoot },
+  };
+}
+
+export async function constantRulesOf(packageRoot, stylex) {
+  const { sourceDirectory } = componentLibraryLayout(packageRoot);
+  const files = readdirSync(sourceDirectory).filter((entry) => entry.endsWith(".stylex.ts"));
+  const compiled = await Promise.all(
+    files.map((entry) => {
+      const filename = join(sourceDirectory, entry);
+      const source = readFileSync(filename, "utf8");
+      return compileLibrarySource({ filename, source, packageRoot, stylex });
+    }),
+  );
+  return compiled.flatMap(({ rules }) => rules.filter(([, rule]) => rule.constKey !== undefined));
+}
+
+export async function compileLibrarySource({ filename, source, packageRoot, stylex }) {
   const result = await transformAsync(source, {
     filename,
     babelrc: false,
@@ -118,9 +193,8 @@ export async function compileLibrarySource({ filename, source, packageRoot }) {
         {
           dev: false,
           runtimeInjection: false,
-          classNamePrefix: LIBRARY_CLASS_PREFIX,
           treeshakeCompensation: true,
-          unstable_moduleResolution: { type: "commonJS", rootDir: packageRoot },
+          ...stylex,
         },
       ],
       withoutStylexImports,
@@ -257,6 +331,37 @@ export function libraryStylesheet(rules, rulesByLayer, behaviourSdkRules) {
     ...libraryLayers.flatMap((layer) =>
       written[layer] === undefined ? [] : [`@layer ${layer} {`, written[layer], "}"],
     ),
+    "}",
+    "",
+  ].join("\n");
+}
+
+export function extensionStylesheet(name, rules, variables) {
+  const { css, tokens } = tokensPerScheme(
+    stylexPlugin.processStylexRules(rules, { useLayers: true }),
+    defaultColorScheme,
+  );
+  const [token] = tokens.light;
+  if (token !== undefined) {
+    throw new Error(
+      `${token[0]}: an extension declares no value per colour scheme, since the scheme rules sit in the core's stylesheet. Declare the token in packages/core/src/tokens.stylex.ts and read it from there.`,
+    );
+  }
+  return [
+    outerLayerOrder,
+    `@layer ${LIBRARY_CASCADE_LAYER} {`,
+    libraryLayerOrder,
+    `@layer ${extensionLayer} {`,
+    `@layer ${name} {`,
+    `@layer ${componentLayer}, ${extensionVariableLayer};`,
+    `@layer ${componentLayer} {`,
+    css,
+    "}",
+    `@layer ${extensionVariableLayer} {`,
+    variableRules(variables),
+    "}",
+    "}",
+    "}",
     "}",
     "",
   ].join("\n");

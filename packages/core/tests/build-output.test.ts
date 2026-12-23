@@ -17,6 +17,7 @@ import {
   colorLayer,
   colorSchemeLayer,
   componentLayer,
+  extensionLayer,
   libraryLayerOrder,
   libraryLayers,
   outerLayerOrder,
@@ -240,12 +241,13 @@ test("input validity compiles to the platform's own selector", () => {
 });
 
 test(
-  "the library layer ranks its colours, then its components, then its style props, then the colour-scheme rules, and the hidden layer last",
+  "the library layer ranks its colours, then its components, then the component libraries built on it, then its style props, then the colour-scheme rules, and the hidden layer last",
   { tags: ["rule:stylesheet-starts-one-order"] },
   () => {
     expect(libraryLayers).toEqual([
       colorLayer,
       componentLayer,
+      extensionLayer,
       STYLE_PROP_LAYER,
       colorSchemeLayer,
       HIDDEN_LAYER,

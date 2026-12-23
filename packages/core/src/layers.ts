@@ -1,6 +1,8 @@
 export const colorLayer = "colors";
 export const libraryCascadeLayer = "osechi";
 export const componentLayer = "components";
+export const extensionLayer = "extensions";
+export const extensionVariableLayer = "variables";
 export const stylePropLayer = "style-props";
 export const colorSchemeLayer = "color-scheme";
 export const childRuleLayer = "child-rules";
@@ -11,6 +13,7 @@ const outerLayers = [behaviourSdkLayer, libraryCascadeLayer] as const;
 export const libraryLayers = [
   colorLayer,
   componentLayer,
+  extensionLayer,
   stylePropLayer,
   colorSchemeLayer,
   hiddenLayer,

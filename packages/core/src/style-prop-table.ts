@@ -261,31 +261,31 @@ function rowsOf(variables: readonly Variables[]): [name: string, row: VariableRo
   return variables.flatMap(({ rows }) => Object.entries(rows));
 }
 
-function readerGroups(variables: readonly Variables[]): Reader[][] {
-  const depths = [...new Set(canonicalStylePropNames.map(shorthandDepth))].sort(
-    (shallower, deeper) => shallower - deeper,
-  );
-  const variableReaders = (longhands: boolean) =>
+function variableReaderGroups(variables: readonly Variables[]): Reader[][] {
+  return [false, true].map((longhands) =>
     rowsOf(variables)
       .filter(([, { within }]) => (within !== undefined) === longhands)
       .map(([name, row]) => ({
         name,
         property: row.property ?? variableProperty(name),
         responsive: row.responsive,
-      }));
-  return [
-    variableReaders(false),
-    variableReaders(true),
-    ...depths.map((depth) =>
-      canonicalStylePropNames
-        .filter((name) => shorthandDepth(name) === depth)
-        .map((name) => ({
-          name,
-          property: stylePropTable[name].property,
-          responsive: true,
-        })),
-    ),
-  ];
+      })),
+  );
+}
+
+function stylePropReaderGroups(): Reader[][] {
+  const depths = [...new Set(canonicalStylePropNames.map(shorthandDepth))].sort(
+    (shallower, deeper) => shallower - deeper,
+  );
+  return depths.map((depth) =>
+    canonicalStylePropNames
+      .filter((name) => shorthandDepth(name) === depth)
+      .map((name) => ({
+        name,
+        property: stylePropTable[name].property,
+        responsive: true,
+      })),
+  );
 }
 
 function keysOf({ responsive }: Reader): ResponsiveKey[] {
@@ -331,14 +331,24 @@ function childRules(variables: readonly Variables[]): string[] {
   );
 }
 
-export function stylePropRules(variables: readonly Variables[]): string {
-  const groups = readerGroups(variables);
+function readerRules(groups: Reader[][]): string[] {
   const registrations = groups
     .flat()
     .flatMap((reader) =>
       keysOf(reader).map((key) => registrationRule(responsiveClass(reader.name, key))),
     );
-  const ordered = groups.flatMap(readersAtEveryBreakpoint);
+  return [...registrations, ...groups.flatMap(readersAtEveryBreakpoint)];
+}
+
+function childRuleBlock(variables: readonly Variables[]): string {
+  return `@layer ${childRuleLayer}{\n${childRules(variables).join("\n")}\n}`;
+}
+
+export function variableRules(variables: readonly Variables[]): string {
+  return [childRuleBlock(variables), ...readerRules(variableReaderGroups(variables))].join("\n");
+}
+
+export function stylePropRules(variables: readonly Variables[]): string {
   const visibility = visibilityPropNames.flatMap((name) => {
     const row: HiddenAtAWidth | HiddenInAScheme = visibilityTable[name];
     return "query" in row
@@ -350,9 +360,8 @@ export function stylePropRules(variables: readonly Variables[]): string {
       : [];
   });
   return [
-    `@layer ${childRuleLayer}{\n${childRules(variables).join("\n")}\n}`,
-    ...registrations,
-    ...ordered,
+    childRuleBlock(variables),
+    ...readerRules([...variableReaderGroups(variables), ...stylePropReaderGroups()]),
     ...visibility,
   ].join("\n");
 }

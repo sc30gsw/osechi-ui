@@ -32,6 +32,7 @@ export const kernelModules = [
   "packages/dropzone/src/internal-dropzone-states.ts",
   "packages/form/src/internal-lists.ts",
   "packages/form/src/internal-timing.ts",
+  "packages/modals/src/internal-order.ts",
   "packages/primitives/src/internal-focus-decisions.ts",
   "packages/primitives/src/internal-focus-within-decisions.ts",
   "packages/primitives/src/internal-press-decisions.ts",
@@ -43,5 +44,6 @@ export const kernelReplays = [
   "tests/support/formal-moves-successors.ts",
   "tests/support/formal-direction-successors.ts",
   "tests/support/formal-dropzone-successors.ts",
+  "tests/support/formal-modals-manager-successors.ts",
   "tests/support/formal-transition-successors.ts",
 ] as const;

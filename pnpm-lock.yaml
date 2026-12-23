@@ -415,6 +415,9 @@ importers:
       '@osechi/form':
         specifier: workspace:*
         version: link:../../packages/form
+      '@osechi/modals':
+        specifier: workspace:*
+        version: link:../../packages/modals
       '@osechi/primitives':
         specifier: workspace:*
         version: link:../../packages/primitives
@@ -590,6 +593,30 @@ importers:
       '@babel/preset-typescript':
         specifier: 'catalog:'
         version: 8.1.8(@babel/core@8.1.9)
+      '@solidjs/web':
+        specifier: 'catalog:'
+        version: 2.0.5(solid-js@2.0.5)
+      solid-js:
+        specifier: 'catalog:'
+        version: 2.0.5
+
+  packages/modals:
+    devDependencies:
+      '@babel/core':
+        specifier: 'catalog:'
+        version: 8.1.9
+      '@babel/plugin-syntax-jsx':
+        specifier: 'catalog:'
+        version: 8.1.5(@babel/core@8.1.9)
+      '@babel/preset-typescript':
+        specifier: 'catalog:'
+        version: 8.1.8(@babel/core@8.1.9)
+      '@osechi/core':
+        specifier: workspace:*
+        version: link:../core
+      '@osechi/primitives':
+        specifier: workspace:*
+        version: link:../primitives
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.5(solid-js@2.0.5)

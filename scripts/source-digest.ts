@@ -24,6 +24,7 @@ export const staleBuild = /was built from other sources than it holds now/;
 export const consumedLibraries: readonly string[] = [
   join(repositoryRoot, "packages/core"),
   join(repositoryRoot, "packages/form"),
+  join(repositoryRoot, "packages/modals"),
   join(repositoryRoot, "packages/primitives"),
 ];
 

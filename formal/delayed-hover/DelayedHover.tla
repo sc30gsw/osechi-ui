@@ -30,8 +30,12 @@ Ask(request) ==
      ELSE waiting' = None /\ Call(request)
   /\ UNCHANGED <<openDelays, closeDelays, live>>
 
-askOpen == Ask("open") /\ TRUE
-askClose == Ask("close") /\ TRUE
+AskOnceItLeft ==
+  /\ ~live
+  /\ UNCHANGED vars
+
+askOpen == (Ask("open") \/ AskOnceItLeft) /\ TRUE
+askClose == (Ask("close") \/ AskOnceItLeft) /\ TRUE
 
 delayEnds ==
   /\ live

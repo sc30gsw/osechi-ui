@@ -1,5 +1,3 @@
-export const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
-
 export function placed<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   parent: ParentNode = document.body,

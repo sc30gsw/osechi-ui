@@ -1,7 +1,7 @@
 import { type Accessor, createEffect } from "solid-js";
 import { expect } from "vite-plus/test";
-import { nextTask } from "#/spec/focus-page.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
+import { nextTask } from "#/spec/scroll.ts";
 
 function reportsOf(visibility: Accessor<DocumentVisibilityState>): DocumentVisibilityState[] {
   const seen: DocumentVisibilityState[] = [];

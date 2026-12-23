@@ -21,7 +21,10 @@ export const modalStackNames = {
   none: "No Modal",
 };
 
-export const modalStackValues = { href: "#modal-stack" } as const;
+export const modalStackValues = {
+  href: "#modal-stack",
+  portalClass: "modal-stack-portal",
+} as const;
 
 export function openerName(label: string): string {
   return `Open ${label}`;

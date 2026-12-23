@@ -10,8 +10,19 @@ import {
   type ModalTitleProps,
   TextInput,
 } from "@osechi/core";
+import type { JSX } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { opener } from "#/modal-plays.ts";
+
+type ScrollAreaProps = { readonly style: JSX.CSSProperties; readonly children: JSX.Element };
+
+export function ScrollArea(props: ScrollAreaProps) {
+  return (
+    <div data-scroll-area="" tabindex={0} style={{ ...props.style, overflow: "auto" }}>
+      {props.children}
+    </div>
+  );
+}
 
 type ModalSceneProps = {
   readonly root?: Partial<ModalRootProps>;

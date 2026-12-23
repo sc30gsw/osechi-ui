@@ -92,12 +92,12 @@ export function createSplitterPanes<E extends Element>(
 
   const pixelMode = createMemo(() => usesPixels(panels(), [step(), shiftStep(), ...sizes()]));
   const measured = createValue<Ruler>({ container: 0, rem: defaultRem }, sameValue);
-  const watchContainer = createElementAttachmentWhen<E, { element: E; orientation: Orientation }>(
-    (config) =>
-      observe("ResizeObserver", config.element, undefined, () => {
-        measured.update(() => rulerOn(config.element, config.orientation));
+  const watchContainer = createElementAttachmentWhen<E, Orientation>(
+    (element, axis) =>
+      observe("ResizeObserver", element, undefined, () => {
+        measured.update(() => rulerOn(element, axis));
       }),
-    (element) => (element && pixelMode() ? { element, orientation: orientation() } : undefined),
+    () => (pixelMode() ? orientation() : undefined),
   );
 
   const rulerNow = (): Ruler | undefined => {

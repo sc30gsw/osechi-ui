@@ -2,6 +2,7 @@ import { createComponent, type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { portalHost } from "#/tests/portal-host.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -21,8 +22,7 @@ afterEach(() => {
 });
 
 function mounted(ui: () => JSX.Element) {
-  const host = document.createElement("div");
-  document.body.append(host);
+  const host = portalHost();
   const dispose = render(ui, host);
   return {
     host,

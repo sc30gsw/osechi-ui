@@ -230,12 +230,8 @@ function resolve(node: Node<ComponentPath> | Fixture | LookFixture): Resolved {
   };
 }
 
-function created(
-  resolved: Resolved,
-  props: Props,
-  within: (owner: Owner | null) => void,
-): JSX.Element {
-  const { children } = resolved;
+function created(resolved: Resolved, within: (owner: Owner | null) => void): JSX.Element {
+  const { children, props } = resolved;
   if (children === undefined) return createComponent(resolved.component, props);
   return createComponent(
     resolved.component,
@@ -244,7 +240,7 @@ function created(
         within(getOwner());
         return typeof children === "string" || typeof children === "function"
           ? children
-          : children.map((child) => created(child, child.props, within));
+          : children.map((child) => created(child, within));
       },
     }),
   );
@@ -254,29 +250,54 @@ function componentOf(of: ComponentPath | undefined, root: ComponentPath): string
   return (of ?? root).replaceAll(".", "");
 }
 
+type Shown = Omit<Beside, "update"> & {
+  readonly update: (next: Props, place?: number) => void;
+  readonly innermost: () => Owner | null;
+};
+
+type Giver = (next: Props) => void;
+
+function live(resolved: Resolved, givers: Giver[]): Resolved {
+  const [props, setProps] = createStore<Record<string, unknown>>(
+    { ...resolved.props },
+    { shallow: true },
+  );
+  givers.push((next) =>
+    setProps((draft) => {
+      Object.assign(draft, next);
+    }),
+  );
+  const { children } = resolved;
+  return {
+    ...resolved,
+    props,
+    ...(Array.isArray(children)
+      ? { children: children.map((child: Resolved) => live(child, givers)) }
+      : {}),
+  };
+}
+
 function shownIn(
   scope: Scope,
   host: HTMLElement,
   resolved: Resolved,
   provider: (Fixture | LookFixture)["provider"],
   given: Props = {},
-): Beside & { readonly innermost: () => Owner | null } {
-  const [props, setProps] = createStore<Record<string, unknown>>(
-    { ...resolved.props },
-    { shallow: true },
-  );
+): Shown {
+  const givers: Giver[] = [];
+  const root = live(resolved, givers);
   let innermost: Owner | null = null;
   const within = (owner: Owner | null) => {
     innermost = owner;
   };
   const dispose = render(() => {
-    if (provider === undefined) return created(resolved, props, within);
+    if (provider === undefined) return created(root, within);
     return createComponent(library.OsechiProvider, {
       ...givenProps(provider),
       ...given,
       getRootElement: () => host,
       get children() {
-        return created(resolved, props, within);
+        return created(root, within);
       },
     });
   }, host);
@@ -284,10 +305,10 @@ function shownIn(
   flush();
   return {
     innermost: () => innermost,
-    update: (next) => {
-      setProps((draft) => {
-        Object.assign(draft, next);
-      });
+    update: (next, place = 0) => {
+      const give = givers[place];
+      if (give === undefined) throw new SpecError(`The fixture has no component at ${place}.`);
+      give(next);
       flush();
     },
     unmount: () => {
@@ -295,6 +316,16 @@ function shownIn(
       flush();
     },
   };
+}
+
+function holdsAModal({ path, children }: Resolved): boolean {
+  return path.startsWith("Modal") || (Array.isArray(children) && children.some(holdsAModal));
+}
+
+function sharedPortalNode(): HTMLElement {
+  const node = document.createElement("div");
+  node.setAttribute("data-osechi-shared-portal-node", "true");
+  return node;
 }
 
 export function mount(
@@ -312,6 +343,7 @@ export function mount(
   if ("pageDir" in fixture && fixture.pageDir !== undefined) writeDir(fixture.pageDir);
   const host = document.createElement("div");
   host.setAttribute(library.colorSchemeAttribute, scheme);
+  if (holdsAModal(resolved)) host.append(sharedPortalNode());
   document.body.append(host);
   scope.defer(() => host.remove());
   const { innermost, update, unmount } = shownIn(
@@ -388,8 +420,8 @@ export function mount(
       }
     },
     leave: unmount,
-    update: (next) => {
-      update(next);
+    update: (next, place) => {
+      update(next, place);
       if (rendered() !== root) {
         throw new SpecError(
           `${fixture.component}: the update rendered another root element, so the root this entry holds is no longer in the document, where every computed style reads empty. Mount a fixture for each root instead.`,

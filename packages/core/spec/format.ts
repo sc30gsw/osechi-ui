@@ -19,6 +19,8 @@ export const linkRoot = Symbol("osechi.spec.linkRoot");
 
 export const styledChild = Symbol("osechi.spec.styledChild");
 
+export const directionReader = Symbol("osechi.spec.directionReader");
+
 export type Scheme = "light" | "dark";
 
 export type State = "rest" | "hover" | "pressed" | "focus-visible";
@@ -50,7 +52,7 @@ export type Node<C extends ComponentPath> = Given<PropsOf<C>> & {
 
 type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
 
-export type Children = string | readonly AnyNode[] | typeof styledChild;
+export type Children = string | readonly AnyNode[] | typeof styledChild | typeof directionReader;
 
 type ProviderProps = Omit<PropsOf<"OsechiProvider">, "getRootElement">;
 
@@ -61,6 +63,7 @@ type SchemeFree<P> = P & { readonly [K in SchemeKey]?: never };
 export type Fixture<C extends ComponentPath = ComponentPath> = AnyNode<C> & {
   readonly provider?: Given<ProviderProps>;
   readonly withProps?: Props;
+  readonly pageDir?: string;
 };
 
 export type LookFixture<C extends ComponentPath = ComponentPath> = AnyNode<C> & {

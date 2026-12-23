@@ -325,7 +325,7 @@ const projects = [
         include: specTestsInTheirRoot,
         preBundled: preBundledForSpecTests,
         leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
-        commands: specCommands,
+        commands: { ...specCommands, ...formalCommands },
       }),
     ),
     {

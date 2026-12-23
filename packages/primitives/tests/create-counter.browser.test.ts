@@ -92,21 +92,31 @@ test("each request decides on the value staged by the requests before it in the 
   expect(seen).toEqual([0, 2]);
 });
 
-test("the initial value is read once", () => {
+test("a changed initial value leaves the count alone, and reset goes to it, clamped", () => {
   const [initial, setInitial] = createSignal(3);
-  const [count, { set, reset }] = mount(() => createCounter(initial));
+  const [count, { reset }] = mount(() => createCounter(initial, { max: 10 }));
 
   setInitial(7);
-  set(1);
+  flush();
+  expect(count()).toBe(3);
+  reset();
+  flush();
+  expect(count()).toBe(7);
+  setInitial(20);
   flush();
   reset();
   flush();
-  expect(count()).toBe(3);
+  expect(count()).toBe(10);
 });
 
 type Bounds = { min: number; max: number; step: number };
-type Model = Tick<{ count: number; bounds: Bounds }> & { initial: number };
-type Real = { count: () => number; handlers: CounterHandlers; setBounds: Setter<Bounds> };
+type Model = Tick<{ count: number; bounds: Bounds; initial: number }>;
+type Real = {
+  count: () => number;
+  handlers: CounterHandlers;
+  setBounds: Setter<Bounds>;
+  setInitial: Setter<number>;
+};
 
 function clamp(value: number, bounds: Bounds): number {
   return Math.min(Math.max(value, bounds.min), bounds.max);
@@ -156,7 +166,7 @@ const commands = [
     move(
       "reset()",
       (handlers) => handlers.reset(),
-      (model) => model.initial,
+      (model) => model.committed.initial,
     ),
   ),
   bounds.map((next) =>
@@ -168,6 +178,12 @@ const commands = [
       },
     ),
   ),
+  small.map((next) =>
+    command<Model, Real>(`the consumer sets the initial value to ${next}`, (model, real) => {
+      real.setInitial(next);
+      model.staged = { ...model.staged, initial: next };
+    }),
+  ),
   fc.constant(
     flushCommand<Model, Real>((model, real) => {
       expect(real.count(), "the count after the flush").toBe(model.committed.count);
@@ -175,7 +191,7 @@ const commands = [
   ),
 ];
 
-test("for every generated sequence of moves, bound changes and flushes, it agrees with a model of the count", async (context) => {
+test("for every generated sequence of moves, bound changes, initial value changes and flushes, it agrees with a model of the count", async (context) => {
   await assertProperty(
     context,
     fc.property(
@@ -184,17 +200,18 @@ test("for every generated sequence of moves, bound changes and flushes, it agree
       fc.commands(commands, { maxCommands: 30, size: "medium" }),
       (initial, start, sequence) => {
         const [current, setBounds] = createSignal(start);
+        const [initialValue, setInitial] = createSignal(initial);
         const [count, handlers] = mount(() =>
-          createCounter(initial, {
+          createCounter(initialValue, {
             min: () => current().min,
             max: () => current().max,
             step: () => current().step,
           }),
         );
-        const first = { count: clamp(initial, start), bounds: start };
-        const model: Model = { initial, staged: first, committed: first };
+        const first = { count: clamp(initial, start), bounds: start, initial };
+        const model: Model = { staged: first, committed: first };
         expect(count(), "the first count").toBe(first.count);
-        fc.modelRun(() => ({ model, real: { count, handlers, setBounds } }), sequence);
+        fc.modelRun(() => ({ model, real: { count, handlers, setBounds, setInitial } }), sequence);
         unmount();
       },
     ),

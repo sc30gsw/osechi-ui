@@ -59,6 +59,10 @@ import {
   type TrapSignal,
 } from "#/packages/primitives/src/internal-focus-decisions.ts";
 import {
+  type FocusWithinSignal,
+  insideAfter,
+} from "#/packages/primitives/src/internal-focus-within-decisions.ts";
+import {
   type PressSignal,
   type PressStarts,
   startedOutside,
@@ -853,6 +857,46 @@ export function focusReturnSuccessors(vars: Vars): Successor[] {
       label: "close",
       to: { ...vars, closed: true, returned: returnsFocus(at, () => shouldReturnFocus) },
     },
+  ];
+}
+
+export function focusWithinSuccessors(vars: Vars): Successor[] {
+  const where = "FocusWithin";
+  const focus = stringIn(vars.focus, where);
+  const inside = booleanIn(vars.inside, where);
+  const waiting = booleanIn(vars.waiting, where);
+  const step = (
+    label: string,
+    signal: FocusWithinSignal | undefined,
+    after: { focus: string; waiting: boolean },
+  ): Successor => {
+    const now = signal === undefined ? inside : insideAfter(inside, signal);
+    const change = now ? "onFocus" : "onBlur";
+    return { label, to: { ...after, inside: now, called: now === inside ? "none" : change } };
+  };
+  const settled = waiting
+    ? [
+        step("settle", focus === "inside" ? "foundInside" : "foundOutside", {
+          focus,
+          waiting: false,
+        }),
+      ]
+    : [];
+  if (focus === "inside") {
+    return [
+      step("moveInside", "entered", { focus, waiting }),
+      step("leaveForAnElement", "leftForAnElement", { focus: "outside", waiting }),
+      step("leaveForNothing", undefined, { focus: "nothing", waiting: true }),
+      step("removedWithNoEvent", undefined, { focus: "nothing", waiting: true }),
+      ...settled,
+    ];
+  }
+  return [
+    step("enter", "entered", { focus: "inside", waiting }),
+    ...(focus === "nothing"
+      ? [step("moveElsewhere", undefined, { focus: "outside", waiting })]
+      : []),
+    ...settled,
   ];
 }
 

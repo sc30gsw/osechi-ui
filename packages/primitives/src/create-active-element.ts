@@ -26,10 +26,12 @@ type ActiveElementConfig = { deep: boolean; watchRemovals: boolean };
  * The element that has focus in the document, `document.activeElement`, or the body when nothing
  * has. It is read again on every `focusin`, on a `focusout` that names no element taking focus,
  * and on the window's own `blur`, as when focus moves into a frame. After a `focusout` that names
- * the next element it is read once in the next task. By then that element's `focusin` has been
- * read, so a move from one element to another is one change, not two with the body between
- * them, and a move that sends no `focusin`, as from an element in a shadow root to that root's
- * own host, is followed too. Both events are heard on the document and, with `deep`, on each
+ * the next element, after that `blur`, which some browsers send before the page names the frame, and
+ * after the window's own `focus`, as when focus moves from a frame to nothing in the page, it is
+ * read once in the next task. By then the `focusin` of an element that took focus has been read, so
+ * a move from one element to another is one change, not two with the body between them, and a move
+ * that sends no `focusin`, as from an element in a shadow root to that root's own host, is followed
+ * too. Both events are heard on the document and, with `deep`, on each
  * open shadow root on the way to the focused element, since a move between two elements of one
  * shadow root sends neither event outside it. Those roots are found each time it is read after
  * one of these events, so a shadow root attached to an element that already has focus is
@@ -37,7 +39,8 @@ type ActiveElementConfig = { deep: boolean; watchRemovals: boolean };
  * a widget that stops their propagation does not hide them. Its loading value is `null`, and so
  * is its value where the document leaves `activeElement` out.
  *
- * Both options are live, and a change to a different value reads the element again. With
+ * Both options are live, and a change to a different value reads the element again. A read
+ * that a `blur` left for the next task still comes. With
  * `triggerOnRemoval`, a node removed while focus moves from one element to the next, as by a
  * `blur` handler, reads the body between the two. Where the browser has no `MutationObserver`,
  * removals are not watched.
@@ -47,6 +50,7 @@ type ActiveElementConfig = { deep: boolean; watchRemovals: boolean };
  * ```
  */
 export function createActiveElement(options?: ActiveElementOptions): BrowserValue<Element | null> {
+  const nextTask: { read: ReturnType<typeof setTimeout> | undefined } = { read: undefined };
   return createBrowserValue<Element | null, ActiveElementConfig>(
     (deliver, keep, looking) => {
       const page = document;
@@ -54,7 +58,6 @@ export function createActiveElement(options?: ActiveElementOptions): BrowserValu
         roots: [],
         stop: () => undefined,
       };
-      const nextTask: { read: ReturnType<typeof setTimeout> | undefined } = { read: undefined };
       const read = () => {
         const path =
           lookUp(page, "activeElement") === undefined
@@ -98,6 +101,10 @@ export function createActiveElement(options?: ActiveElementOptions): BrowserValu
       keep(watchFocus(page));
       keep(watchRemovals(page));
       keep(watchEvents(window, ["blur"], follow));
+      keep(watchEvents(window, ["blur", "focus"], followInTheNextTask));
+      if (nextTask.read === undefined) return;
+      nextTask.read = undefined;
+      followInTheNextTask();
     },
     {
       loadingValue: null,

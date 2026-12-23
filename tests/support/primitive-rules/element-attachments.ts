@@ -15,16 +15,20 @@ import {
   type Rule,
 } from "#/tests/support/primitive-rules/library.ts";
 
-const attachmentHelper = { file: "internal-attachment.ts", name: "createElementAttachmentWhen" };
+const attachmentFile = "internal-attachment.ts";
+const attachmentHelpers = ["createElementAttachmentWhen", "createEachElementAttachment"];
 const refSetterType = "RefSetter";
 const reactiveNodesTheHelperOwns = ["createEffect", "createMemo", "createSignal"];
+
+const helper = `${attachmentHelpers.join(" or ")} in ${attachmentFile}`;
 
 const elementAttachments: Rule = (library) =>
   publicModules(library).flatMap((module) => {
     const { first: fn, all } = exportedFunctions(module);
     if (!fn || !returnsAlias(library.compiled, fn, refSetterType)) return [];
-    const helper = `${attachmentHelper.name} in ${attachmentHelper.file}`;
-    const missing = reaches(library, all, attachmentHelper)
+    const missing = attachmentHelpers.some((name) =>
+      reaches(library, all, { file: attachmentFile, name }),
+    )
       ? []
       : [
           `${at(module, fn.name)}: ${fn.name.text} returns a ${refSetterType}, alone or in a tuple or object, so build it on ${helper}, directly or through another primitive.`,
@@ -48,6 +52,6 @@ const elementAttachments: Rule = (library) =>
 
 export const elementAttachmentsRule: PrimitiveRule = {
   description:
-    "every public primitive that returns a RefSetter, alone or in a tuple or object, reaches createElementAttachmentWhen and refers to no Solid createEffect, createMemo or createSignal",
+    "every public primitive that returns a RefSetter, alone or in a tuple or object, reaches createElementAttachmentWhen or createEachElementAttachment and refers to no Solid createEffect, createMemo or createSignal",
   rule: elementAttachments,
 };

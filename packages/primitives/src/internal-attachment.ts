@@ -28,6 +28,7 @@ type Attachments<E extends Element> = {
   readonly started: () => boolean;
   readonly add: (element: E) => void;
   readonly remove: (element: E) => void;
+  readonly replace: (last: E | undefined, next: E | undefined) => void;
 };
 
 function createAttachments<E extends Element, C>(
@@ -35,10 +36,18 @@ function createAttachments<E extends Element, C>(
   config: LiveConfig<C | undefined>,
 ): Attachments<E> {
   const detaches = new Map<E, (() => void) | undefined>();
-  const state: { started: boolean; attachTo?: (element: E) => () => void } = { started: false };
-  createAttachment<{ given: C | undefined }>(
+  const state: {
+    started: boolean;
+    attachTo?: (element: E) => () => void;
+    failed?: { error: unknown };
+  } = { started: false };
+  const [failures, setFailures] = createSignal(0);
+  createAttachment<{ given: C | undefined; failures: number }>(
     ({ given }) => {
       state.started = true;
+      const { failed } = state;
+      state.failed = undefined;
+      if (failed) throw failed.error;
       if (given === undefined) return () => undefined;
       const attachTo = (element: E) => attach(element, given);
       state.attachTo = attachTo;
@@ -51,31 +60,35 @@ function createAttachments<E extends Element, C>(
         }
       };
     },
-    () => ({ given: config() }),
+    () => ({ given: config(), failures: failures() }),
   );
-  return {
-    started: () => state.started,
-    add: (element) => {
-      detaches.set(element, state.attachTo?.(element));
-    },
-    remove: (element) => {
-      detaches.get(element)?.();
-      detaches.delete(element);
-    },
+  const add = (element: E) => {
+    detaches.set(element, state.attachTo?.(element));
   };
-}
-
-function createThrowInOwner(): (run: () => void) => void {
-  const [failure, setFailure] = createSignal<{ error: unknown } | undefined>(undefined);
-  createEffect(failure, (failed) => {
-    if (failed) throw failed.error;
-  });
-  return (run) => {
+  const remove = (element: E) => {
+    const detach = detaches.get(element);
+    detaches.delete(element);
+    detach?.();
+  };
+  const throwInOwner = (run: () => void) => {
     try {
       run();
     } catch (error) {
-      setFailure({ error });
+      if (state.failed) return;
+      state.failed = { error };
+      setFailures((count) => count + 1);
     }
+  };
+  return {
+    started: () => state.started,
+    add,
+    remove,
+    replace: (last, next) => {
+      if (last) throwInOwner(() => remove(last));
+      if (!next) return;
+      detaches.set(next, undefined);
+      throwInOwner(() => add(next));
+    },
   };
 }
 
@@ -83,21 +96,21 @@ function createThrowInOwner(): (run: () => void) => void {
  * Attaches to the element that the page got last through the ref, while `config` is defined. An
  * element the ref gets before the owner's effects run is attached by them. A later one waits until
  * the page shows it, so an update that waits for an answer takes nothing from the element still on
- * the page. An error that `attach` throws then reaches the `<Errored>` around the owner, as one it
- * throws in the owner's effects does.
+ * the page. An error thrown then, by `attach` or by the detach of the element before, is thrown
+ * again in the owner's effects, so the `<Errored>` around the owner gets it, the first of two
+ * first, and its `reset` attaches again.
  */
 export function createElementAttachmentWhen<E extends Element, C>(
   attach: Attach<[element: E, config: C]>,
   config: LiveConfig<C | undefined>,
 ): RefSetter<E> {
   const attachments = createAttachments(attach, config);
-  const throwInOwner = createThrowInOwner();
   const latest: { element?: E } = {};
   const moveTo = (next: E | undefined) => {
-    if (latest.element === next) return;
-    if (latest.element) attachments.remove(latest.element);
+    const { element } = latest;
+    if (element === next) return;
     latest.element = next;
-    if (next) attachments.add(next);
+    attachments.replace(element, next);
   };
   const hold = createHeldElements<E>(
     () => undefined,
@@ -107,7 +120,7 @@ export function createElementAttachmentWhen<E extends Element, C>(
   );
   return (element) => {
     if (attachments.started()) {
-      hold(element, () => throwInOwner(() => moveTo(element)));
+      hold(element, () => moveTo(element));
       return;
     }
     moveTo(element);

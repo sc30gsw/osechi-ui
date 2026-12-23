@@ -95,7 +95,7 @@ export default skillChecks({
     {
       name: "the server claims a hydration ref",
       why: "An element attachment must not hand out a ref on the server, or hydration keys diverge.",
-      edits: [{ file: "packages/primitives/src/internal-attachment.ts", replace: "  const attachments = createAttachments(attach, config);\n  const throwInOwner = createThrowInOwner();", with: "  if (typeof document === \"undefined\") return () => undefined;\n  const attachments = createAttachments(attach, config);\n  const throwInOwner = createThrowInOwner();" }],
+      edits: [{ file: "packages/primitives/src/internal-attachment.ts", replace: "  const attachments = createAttachments(attach, config);\n  const latest: { element?: E } = {};", with: "  if (typeof document === \"undefined\") return () => undefined;\n  const attachments = createAttachments(attach, config);\n  const latest: { element?: E } = {};" }],
       steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts", test: "each BrowserValue then reads the browser's value" }] } }],
     },
     {

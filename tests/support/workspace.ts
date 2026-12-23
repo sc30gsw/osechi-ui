@@ -49,7 +49,7 @@ const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
   "packages/primitives": {
     kind: "primitives",
     errorBoundaries: [
-      { file: "internal-attachment.ts", fn: "createThrowInOwner" },
+      { file: "internal-attachment.ts", fn: "createAttachments" },
       { file: "internal-browser-value.ts", fn: "whereAllowed" },
     ],
   },

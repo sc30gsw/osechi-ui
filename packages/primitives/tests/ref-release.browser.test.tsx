@@ -24,6 +24,7 @@ import {
   createResizeObserver,
   type RefSetter,
 } from "#/src/index.ts";
+import { createElementAttachment } from "#/src/internal-attachment.ts";
 import { flush, mount, watch } from "#/tests/support/browser-harness.ts";
 import { attached, engineWait, nextTask } from "#/tests/support/dom.ts";
 
@@ -393,3 +394,92 @@ test.each([
     expect(host.textContent).toBe("caught and still beside");
   },
 );
+
+test.each([
+  ["at once", true],
+  ["later", false],
+])(
+  "the reset of an Errored that caught an error on an element that comes %s attaches again, and catches again while the cause is there",
+  async (_, atOnce) => {
+    const [shown, setShown] = createSignal(atOnce);
+    const seen: MutationRecord[] = [];
+    const [init, setInit] = createSignal<MutationObserverInit>({});
+    const caught: { reset?: () => void } = {};
+    function Broken(): JSX.Element {
+      const ref = createMutationObserver((records) => seen.push(...records), init);
+      return (
+        <Show when={shown()}>
+          <p ref={ref}>observed</p>
+        </Show>
+      );
+    }
+    const host = rendered(() => (
+      <Errored
+        fallback={(_error, reset) => {
+          caught.reset = reset;
+          return "caught";
+        }}
+      >
+        <Broken />
+      </Errored>
+    ));
+    const reset = () => {
+      caught.reset?.();
+      flush();
+      return host.textContent;
+    };
+
+    setShown(true);
+    flush();
+    expect(host.textContent).toBe("caught");
+    expect(reset()).toBe("caught");
+    setInit({ attributes: true });
+    expect(reset()).toBe("observed");
+    host.querySelector("p")?.toggleAttribute("data-changed");
+    await nextTask();
+    expect(seen.length).toBe(1);
+  },
+);
+
+test("when the detach of an element and the attach of the next both throw, the Errored gets the first, then the second after its reset, and recovers when the config changes", () => {
+  const [region, setRegion] = createSignal("first");
+  const [config, setConfig] = createSignal("broken");
+  const attachedTo: string[] = [];
+  const caught: { reset?: () => void } = {};
+  function Owner(): JSX.Element {
+    const ref = createElementAttachment<HTMLElement, string>((element, current) => {
+      const name = element.textContent;
+      if (name === "second" && current === "broken") throw new Error("attach failed");
+      attachedTo.push(`${name} ${current}`);
+      return () => {
+        if (name === "first") throw new Error("detach failed");
+      };
+    }, config);
+    return (
+      <Show when={region()} keyed>
+        {(name) => <p ref={ref}>{name}</p>}
+      </Show>
+    );
+  }
+  const host = rendered(() => (
+    <Errored
+      fallback={(error, reset) => {
+        caught.reset = reset;
+        return <>{String(error())}</>;
+      }}
+    >
+      <Owner />
+    </Errored>
+  ));
+
+  setRegion("second");
+  flush();
+  expect(host.textContent).toBe("Error: detach failed");
+  caught.reset?.();
+  flush();
+  expect(host.textContent).toBe("Error: attach failed");
+  setConfig("fixed");
+  flush();
+  expect(host.textContent).toBe("second");
+  expect(attachedTo).toEqual(["first broken", "second fixed"]);
+});

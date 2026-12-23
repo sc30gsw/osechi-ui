@@ -54,13 +54,13 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/parts.ts",
-          replace: "          motionClass,\n",
-          with: "          props.unstyled ? undefined : motionClass,\n",
+          replace: "options?.motion === undefined ? undefined",
+          with: "options?.motion === undefined || props.unstyled ? undefined",
         },
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["packages/core/tests/component-contract.test.tsx"] },
+          run: { tool: "vitest", files: ["packages/core/tests/component-contract.test.tsx"], seed: -413326733 },
           expect: {
             fail: [
               {

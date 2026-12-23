@@ -42,7 +42,7 @@ beforeEach(() => {
   restores.push(
     replaced(window, "requestAnimationFrame", kept(frames)),
     replaced(window, "cancelAnimationFrame", (id: number) => frames.delete(id)),
-    replaced(window, "setTimeout", kept(tasks) as unknown as typeof window.setTimeout),
+    replaced(window, "setTimeout", kept(tasks) as unknown as Window["setTimeout"]),
     replaced(window, "clearTimeout", (id: number) => tasks.delete(id)),
   );
 });

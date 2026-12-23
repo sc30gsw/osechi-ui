@@ -14,36 +14,40 @@ export type ScrubSignal =
   | "gone"
   | "disposed";
 
-export type MoveCall = "start" | "change" | "end";
+type MoveCall = "start" | "change" | "end";
 
-export type RadialMoveCall = MoveCall | "changeEnd";
+type RadialMoveCall = MoveCall | "changeEnd";
 
 export type ScrubStep<Call> = { readonly scrub: Scrub; readonly calls: readonly Call[] };
 
 export const resting: Scrub = Object.freeze({ active: false, waiting: false, ending: false });
 
+function afterADragOfMove(scrub: Scrub, signal: ScrubSignal): ScrubStep<MoveCall> {
+  const waited: readonly MoveCall[] = scrub.waiting ? ["change"] : [];
+  if (signal === "move") {
+    return { scrub: { active: true, waiting: true, ending: false }, calls: [] };
+  }
+  if (signal === "frame") {
+    return { scrub: { active: true, waiting: false, ending: false }, calls: waited };
+  }
+  if (signal === "release" || signal === "cancel") {
+    return { scrub: { active: false, waiting: false, ending: true }, calls: waited };
+  }
+  return signal === "gone" ? { scrub: resting, calls: ["end"] } : { scrub, calls: [] };
+}
+
 export function moveAfter(scrub: Scrub, signal: ScrubSignal): ScrubStep<MoveCall> {
   if (signal === "disposed") return { scrub: resting, calls: [] };
+  if (scrub.active && signal !== "press") return afterADragOfMove(scrub, signal);
+  const last: readonly MoveCall[] = scrub.ending ? ["end"] : [];
   if (signal === "press") {
-    const last: readonly MoveCall[] = scrub.ending ? ["end"] : [];
     return {
       scrub: { active: true, waiting: true, ending: false },
       calls: scrub.active ? [] : [...last, "start"],
     };
   }
-  if (signal === "settle" && scrub.ending) return { scrub: resting, calls: ["end"] };
-  if (signal === "gone" && (scrub.active || scrub.ending))
-    return { scrub: resting, calls: ["end"] };
-  if (!scrub.active) return { scrub, calls: [] };
-  if (signal === "move")
-    return { scrub: { active: true, waiting: true, ending: false }, calls: [] };
-  const waited: readonly MoveCall[] = scrub.waiting ? ["change"] : [];
-  if (signal === "frame")
-    return { scrub: { active: true, waiting: false, ending: false }, calls: waited };
-  if (signal === "release" || signal === "cancel") {
-    return { scrub: { active: false, waiting: false, ending: true }, calls: waited };
-  }
-  return { scrub, calls: [] };
+  const isOver = signal === "settle" || signal === "gone";
+  return isOver ? { scrub: resting, calls: last } : { scrub, calls: [] };
 }
 
 export function radialMoveAfter(scrub: Scrub, signal: ScrubSignal): ScrubStep<RadialMoveCall> {

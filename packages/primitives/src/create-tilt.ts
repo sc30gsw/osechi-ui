@@ -38,7 +38,8 @@ export type TiltReturn<E extends Element> = {
  * for a card that tilts. On a device that reports its orientation, `roll` is `-beta / 90` and
  * `tilt` is `gamma / 90`, and the mouse counts no more. A first report that is empty or flat is
  * no sign of a sensor and changes nothing. Some browsers report the orientation only after the
- * page asks for permission, which this does not do.
+ * page asks for permission, which this does not do. Firefox writes a warning to its console that
+ * the orientation sensor is deprecated.
  *
  * The options are live, and an adjust function runs again when a signal it reads changes. With no
  * element, on the server, and when the ref moves to another element, `roll` and `tilt` are `0`

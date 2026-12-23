@@ -1,6 +1,7 @@
 import type {
   Children,
   ComponentPath,
+  FunctionEntry,
   GapItem,
   LookEntry,
   LookFixture,
@@ -8,6 +9,7 @@ import type {
   Node,
   Props,
   PropsOf,
+  Reference,
 } from "#/spec/format.ts";
 
 export function fixture<C extends ComponentPath>(
@@ -28,6 +30,36 @@ export function unbuilt<C extends ComponentPath>(
   children?: Children,
 ): Node<C> {
   return { component, unbuilt: props, ...(children === undefined ? {} : { children }) };
+}
+
+export function functionEntry<R extends Reference>(
+  entry: Omit<FunctionEntry<R>, "fixture" | "status">,
+): FunctionEntry<R> {
+  return { ...entry, fixture: fixture("Box", {}, "Content"), status: "holds" };
+}
+
+export function painted(
+  container: HTMLElement,
+  value: unknown,
+  scheme = "light",
+  property = "background-color",
+): string {
+  const probe = document.createElement("div");
+  probe.setAttribute("data-osechi-color-scheme", scheme);
+  probe.style.setProperty(property, String(value));
+  container.append(probe);
+  const read = getComputedStyle(probe).getPropertyValue(property);
+  probe.remove();
+  return read;
+}
+
+export function exportedFunction(
+  exports: Readonly<Record<string, unknown>>,
+  name: string,
+): (...given: unknown[]) => unknown {
+  const found: unknown = Reflect.get(exports, name);
+  if (typeof found !== "function") throw new Error(`The library exports no function ${name}.`);
+  return (...given) => Reflect.apply(found, undefined, given);
 }
 
 export const testColours = { salmon: "rgb(250, 128, 114)", olive: "rgb(128, 128, 0)" } as const;

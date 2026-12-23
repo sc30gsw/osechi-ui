@@ -9,6 +9,7 @@ import {
   type KeywordCall,
   keywordGroupsOfAnInheritedProperty,
   keywordGroupsOfAPropertyNotInherited,
+  keywordGroupsOfAPropertySetByAVariable,
 } from "#/every-value.tsx";
 import type { AlikeGroup } from "#/every-value-judge.ts";
 import { type IndexedStoryFile, indexedStoryFiles } from "#/tests/support/stories.ts";
@@ -42,6 +43,17 @@ type StoryLike = {
 type MetaLike = {
   readonly argTypes?: Readonly<Record<string, { readonly options?: readonly unknown[] }>>;
 };
+
+function groupsFrom(call: KeywordCall) {
+  switch (call.helper) {
+    case "notInherited":
+      return keywordGroupsOfAPropertyNotInherited(...call.values);
+    case "inherited":
+      return keywordGroupsOfAnInheritedProperty(...call.values);
+    case "variable":
+      return keywordGroupsOfAPropertySetByAVariable(...call.values);
+  }
+}
 
 async function everyValueStoriesIn({ file, stories: names }: IndexedStoryFile) {
   const module: Record<string, StoryLike | undefined> & { default?: MetaLike } = await import(
@@ -98,7 +110,7 @@ test("every prop that takes a breakpoint has an everyValueOf story at each width
 });
 
 test(
-  "every everyValueOf story of a prop that takes CSS-wide keywords declares them alike only through one of the two keyword helpers, for its own values",
+  "every everyValueOf story of a prop that takes CSS-wide keywords declares them alike only through one of the keyword helpers, for its own values",
   { tags: ["rule:story-everyvalueof-apps-storybook"] },
   () => {
     const withKeywords = stories.filter(({ options }) => options.some(isCssWideKeyword));
@@ -108,10 +120,7 @@ test(
       if (from === undefined) {
         return [`${name} declares its CSS-wide keywords alike without a keyword helper`];
       }
-      const given =
-        from.helper === "notInherited"
-          ? keywordGroupsOfAPropertyNotInherited(...from.values)
-          : keywordGroupsOfAnInheritedProperty(...from.values);
+      const given = groupsFrom(from);
       const own = options.filter((value) => !isCssWideKeyword(value));
       return [
         ...(JSON.stringify(given) === JSON.stringify(declared)

@@ -528,6 +528,95 @@ test("an element in a slot is a stop at the slot's place, one in no slot is none
   expect(within).toEqual(["light", "s2", "fallback", "s1", "fallback"]);
 });
 
+function shadowIn(region: HTMLElement, init: ShadowRootInit, content: string): void {
+  const host = region.querySelector("#host") as HTMLElement;
+  host.attachShadow(init).innerHTML = content;
+}
+
+test("a shadow host that delegates its focus is no stop of its own, so Shift+Tab goes on past it", async () => {
+  const region = html(
+    `<div><button id="a">A</button><div id="host" tabindex="0"></div><button id="z">Z</button></div>`,
+  );
+  shadowIn(
+    region,
+    { mode: "open", delegatesFocus: true },
+    `<button id="i">I</button><button id="j">J</button>`,
+  );
+  await trapped(region);
+
+  expect(await walkDeep(["shift", "shift", "shift", "shift", "tab", "tab", "tab"])).toEqual([
+    "z",
+    "j",
+    "i",
+    "a",
+    "i",
+    "j",
+    "z",
+  ]);
+});
+
+for (const [name, light, content] of [
+  [
+    "a shadow host with a negative tabindex",
+    `<div id="host" tabindex="-1"></div>`,
+    `<button id="i">I</button><button id="j">J</button>`,
+  ],
+  [
+    "a slot with a negative tabindex",
+    `<div id="host"><button id="i">I</button><button id="j">J</button></div>`,
+    `<slot tabindex="-1"></slot>`,
+  ],
+] as const) {
+  test(`Tab passes over the stops of ${name}, and from a clicked one goes through them and on from there`, async () => {
+    const region = html(`<div><button id="a">A</button>${light}<button id="z">Z</button></div>`);
+    shadowIn(region, { mode: "open" }, content);
+    await trapped(region);
+    const past = await walkDeep(["tab", "shift"]);
+    const clicked =
+      region.querySelector<HTMLElement>("#i") ??
+      (region.querySelector("#host")?.shadowRoot?.querySelector("#i") as HTMLElement);
+    await userEvent.click(clicked);
+    const forwards = await walkDeep(["tab", "tab"]);
+    await userEvent.click(clicked);
+    const backwards = await walkDeep(["shift"]);
+
+    expect({ past, forwards, backwards }).toEqual({
+      past: ["z", "a"],
+      forwards: ["j", "z"],
+      backwards: ["a"],
+    });
+  });
+}
+
+test("the first focus lands on an element inside a shadow host with a negative tabindex when the trap has no tab stop", async () => {
+  const region = html(`<div><div id="host" tabindex="-1"></div></div>`);
+  shadowIn(region, { mode: "open", delegatesFocus: true }, `<button id="i">I</button>`);
+  await trapped(region);
+
+  expect(deepFocusedId()).toBe("i");
+});
+
+test("a positive tabindex in a shadow root or a slot orders the stops of that scope alone", async () => {
+  const region = html(
+    `<div><button id="a">A</button><div id="host"><button id="l">L</button><button id="m" tabindex="1">M</button></div><button id="z">Z</button></div>`,
+  );
+  shadowIn(
+    region,
+    { mode: "open" },
+    `<button id="i">I</button><slot></slot><button id="j" tabindex="2">J</button>`,
+  );
+  await trapped(region);
+
+  expect(await walkDeep(["tab", "tab", "tab", "tab", "tab", "tab"])).toEqual([
+    "j",
+    "i",
+    "m",
+    "l",
+    "z",
+    "a",
+  ]);
+});
+
 test("a trap in the document of a frame moves focus in on the next task and holds Tab there", async () => {
   const frame = attached(document.createElement("iframe"));
   frame.srcdoc = `<button id="before">Before</button><div><button id="a">A</button><input id="b" aria-label="B"></div><button id="after">After</button>`;

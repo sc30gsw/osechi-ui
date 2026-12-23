@@ -13,8 +13,7 @@ const reported = [`warning: ${warning}`, `error: ${error}`, `pageerror: Error: $
 const notices = {
   "a test page moves under its own address":
     '"“127.0.0.1” has been classified as a bounce tracker. If it does not receive user activation within the next 3,600 seconds it will have its state purged."',
-  "a page listens to the device's orientation":
-    '"Use of the orientation sensor is deprecated." {file: "http://127.0.0.1:4173/assets/entry.js" line: 1}',
+  "a page listens to the device's orientation": `"Use of the orientation sensor is deprecated." {file: "${origin}/assets/entry.js" line: 1}`,
 };
 
 async function problemsOfAPageThatReports(

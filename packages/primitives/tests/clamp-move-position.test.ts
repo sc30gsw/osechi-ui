@@ -12,8 +12,9 @@ test("for any position, each number is between 0 and 1, and one that is already 
       const clamped = clampMovePosition(position);
       for (const axis of ["x", "y"] as const) {
         const given = position[axis];
-        expect(clamped[axis]).toBe(given < 0 ? 0 : given > 1 ? 1 : given);
+        expect(clamped[axis]).toBe(given <= 0 ? 0 : given > 1 ? 1 : given);
       }
     }),
+    { examples: [[{ x: -0, y: 0 }]] },
   );
 });

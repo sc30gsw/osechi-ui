@@ -15,6 +15,15 @@ const isOpen = (element: Element | undefined) => element?.matches(":popover-open
 
 const pause = (duration = 150) => new Promise((done) => setTimeout(done, duration));
 
+function scrollArea(props: { children: unknown; style: Record<string, string> }): HTMLElement {
+  const area = document.createElement("section");
+  area.dataset.area = "";
+  area.style.overflow = "auto";
+  area.style.maxHeight = props.style["max-height"];
+  area.append(...[props.children].flat(3).filter((child) => child instanceof Node));
+  return area;
+}
+
 function escape(target: EventTarget = document.activeElement ?? document.body, init = {}): Event {
   const event = new KeyboardEvent("keydown", {
     key: "Escape",
@@ -888,14 +897,7 @@ const structure: readonly ModalEntry[] = [
       {
         size: 200,
         yOffset: 40,
-        scrollAreaComponent: (props: { children: unknown; style: Record<string, string> }) => {
-          const area = document.createElement("section");
-          area.dataset.area = "";
-          area.style.overflow = "auto";
-          area.style.maxHeight = props.style["max-height"];
-          area.append(...[props.children].flat(3).filter((child) => child instanceof Node));
-          return area;
-        },
+        scrollAreaComponent: scrollArea,
       },
       lines,
     ),
@@ -908,6 +910,20 @@ const structure: readonly ModalEntry[] = [
       expect(window.innerHeight - box(content).bottom, "below").toBeCloseTo(40, 0);
       update({ fullScreen: true });
       expect(content.scrollHeight, "nor on a full screen").toBe(content.clientHeight);
+    },
+    status: "holds",
+  },
+  {
+    id: "Modal.scroll-area.unstyled",
+    says: "the scroll area of an unstyled Modal is no taller than the page",
+    about: "prop scrollAreaComponent",
+    fixture: plain({ unstyled: true, size: 200, scrollAreaComponent: scrollArea }, lines),
+    assert: ({ at }) => {
+      const area = at({ part: "content" }).querySelector("[data-area]") as HTMLElement;
+      expect(Number.parseFloat(computed(area, "max-height")), "its greatest height").toBeCloseTo(
+        window.innerHeight * 0.9 - 2,
+        0,
+      );
     },
     status: "holds",
   },

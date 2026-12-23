@@ -310,7 +310,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     scrollAreaMaxHeight: () =>
       props.fullScreen
         ? `calc(100dvh - ${contentBorders})`
-        : `calc(100dvh - 2 * var(--modal-y-offset) - ${contentBorders})`,
+        : `calc(100dvh - 2 * var(--modal-y-offset, 5dvh) - ${contentBorders})`,
     overlayMod: () => ({ covered: covered() }),
     layoutMod,
     contentMod: () => ({ modalContent: true, hidden: covered(), ...layoutMod() }),

@@ -11,6 +11,7 @@ type ButtonRootProps = {
   readonly attributes?: { readonly root?: unknown };
   readonly type?: unknown;
   readonly onClick?: unknown;
+  readonly "data-disabled"?: unknown;
 };
 
 type ButtonAttributes = Pick<
@@ -26,6 +27,22 @@ export function buttonType(props: ButtonRootProps): unknown {
   return isGiven(props.type) ? props.type : givenUnder(props.attributes?.root, "type");
 }
 
+type DataDisabled = string | number | true | undefined;
+
+export function givenDataDisabled(props: ButtonRootProps): DataDisabled {
+  const given = isGiven(props["data-disabled"])
+    ? props["data-disabled"]
+    : givenUnder(props.attributes?.root, "data-disabled");
+  if (given === undefined || given === false) return undefined;
+  return (typeof given === "string" && given !== "") || typeof given === "number" ? given : true;
+}
+
+export function disabledMark(
+  props: ButtonRootProps & { readonly disabled?: boolean },
+): DataDisabled {
+  return props.disabled ? true : givenDataDisabled(props);
+}
+
 export function buttonAttributes(
   props: ButtonRootProps,
   given: unknown,
@@ -33,7 +50,7 @@ export function buttonAttributes(
 ): ButtonAttributes {
   const attributes: ButtonAttributes = {};
   if (isGiven(given)) attributes.type = given as ButtonAttributes["type"];
-  else if (isNativeButton(props)) attributes.type = "button";
+  else if (props.component === "button") attributes.type = "button";
   if (state.disabled) attributes.disabled = true;
   if (state.ariaDisabled) attributes["aria-disabled"] = "true";
   if (state.ariaBusy) attributes["aria-busy"] = "true";
@@ -60,6 +77,7 @@ export function createButtonBehaviour(
     behaviour,
     owns: (key: PropertyKey) =>
       key === "onClick" ||
+      key === "data-disabled" ||
       (interaction().loading && (key === "aria-disabled" || key === "aria-busy")),
     root: {
       slot: "root",

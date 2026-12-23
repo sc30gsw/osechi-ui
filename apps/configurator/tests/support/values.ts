@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { kindOf } from "#/src/kind-of.ts";
-import type { ControlKind, PlainData, PropSpec, Value } from "#/src/spec.ts";
+import { anyRest } from "#/src/entries.ts";
+import type { ControlKind, Entries, Entry, PlainData, PropSpec, Value } from "#/src/spec.ts";
 
 const runsItsText = "script";
 const hexDigit = fc.constantFrom(..."0123456789abcdef".split(""));
@@ -33,6 +34,53 @@ const plainData: fc.Arbitrary<PlainData> = fc.oneof(
   fc.array(scalar, { maxLength: 4 }),
 );
 
+const word = fc
+  .array(fc.constantFrom(..."abcxyz".split("")), { minLength: 1, maxLength: 6 })
+  .map((letters) => letters.join(""));
+const objectsTaken: Readonly<Record<string, fc.Arbitrary<PlainData>>> = {
+  class: fc.oneof(
+    fc.dictionary(word, fc.boolean(), { maxKeys: 3 }),
+    fc.array(fc.oneof(word, fc.boolean(), fc.constant(null)), { maxLength: 3 }),
+  ),
+  style: fc.record(
+    {
+      color: fc.constantFrom("red", "var(--osechi-color-text)"),
+      "padding-inline-start": freeLength,
+      "z-index": fc.integer({ min: -5, max: 5 }),
+      "--own": fc.oneof(word, freeNumber),
+    },
+    { requiredKeys: [] },
+  ),
+};
+
+function entryValue(name: string, { literals, open }: Entry): fc.Arbitrary<Value | null> {
+  const objects = objectsTaken[name];
+  return fc.oneof(
+    ...(literals.length === 0 ? [] : [fc.constantFrom(...literals)]),
+    ...(open === "text" || open === "text-or-number" ? [fc.string({ maxLength: 12 })] : []),
+    ...(open === "number" || open === "text-or-number" ? [freeNumber] : []),
+    ...(objects === undefined ? [] : [objects]),
+  );
+}
+
+function entriesValue(entries: Entries): fc.Arbitrary<PlainData> {
+  const entry = fc.oneof(
+    ...Object.entries(entries).map(([key, given]) => {
+      const name = key.endsWith(anyRest)
+        ? word.map((rest) => key.slice(0, -anyRest.length) + rest)
+        : fc.constant(key);
+      return fc.tuple(name, entryValue(key, given));
+    }),
+  );
+  const joinedLook = fc.constantFrom(...Object.keys(objectsTaken)).chain((name) => {
+    const given = entries[name];
+    return given === undefined ? entry : fc.tuple(fc.constant(name), entryValue(name, given));
+  });
+  return fc
+    .uniqueArray(fc.oneof(entry, joinedLook), { selector: ([name]) => name, maxLength: 4 })
+    .map((given) => Object.fromEntries(given));
+}
+
 export function controlValue(kind: ControlKind, text = fc.string({ maxLength: 24 })) {
   const given = ((): fc.Arbitrary<Value> => {
     switch (kind.kind) {
@@ -63,7 +111,7 @@ export function controlValue(kind: ControlKind, text = fc.string({ maxLength: 24
       case "number":
         return freeNumber;
       case "json":
-        return plainData;
+        return kind.entries === undefined ? plainData : entriesValue(kind.entries);
       case "fixed":
         return fc.constant(false);
     }

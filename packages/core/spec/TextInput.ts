@@ -1,7 +1,12 @@
 import { expect } from "vite-plus/test";
 import { computed, elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { ComponentName, FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
-import { fieldStatuses, successStylesApi } from "#/spec/input-members.ts";
+import {
+  fieldPartProps,
+  fieldStatuses,
+  successStylesApi,
+  wrapperPartProps,
+} from "#/spec/input-members.ts";
 import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-props.ts";
 
 const reference = {
@@ -59,6 +64,19 @@ function fieldEntries(component: "TextInput" | "InputBase", id: IdOf): readonly 
     statuses: fieldStatuses,
   }).filter((entry) => entry.id !== id("statics.classes"));
   const entries: readonly MemberEntry[] = [
+    ...wrapperPartProps(id, (props) => unbuilt(component, { "aria-label": "Mail", ...props })),
+    ...fieldPartProps(component, id),
+    {
+      ...holds,
+      id: id("part-props.root-id"),
+      says: "an id in wrapperProps names the input, as an id on Input.Wrapper does, and the root has none",
+      fixture: unbuilt(component, { label: "Name", id: "own", wrapperProps: { id: "wrapped" } }),
+      assert: ({ root, at }) => {
+        expect(at({ part: "input" }).id, "the input").toBe("wrapped");
+        expect(at({ part: "label" }).getAttribute("for"), "for").toBe("wrapped");
+        expect(root.hasAttribute("id"), "the root").toBe(false);
+      },
+    },
     {
       ...successStylesApi((props) => unbuilt(component, { label: "Name", ...props })),
       id: id("success.styles-api"),

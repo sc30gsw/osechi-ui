@@ -39,6 +39,25 @@ export const InsideGroup: Story = {
   },
 };
 
+export const CompactInsideGroup: Story = {
+  render: () => (
+    <ButtonGroup aria-label="Compact counter">
+      <Button variant="default" size="compact-md">
+        -
+      </Button>
+      <ButtonGroupSection size="compact-md">42</ButtonGroupSection>
+      <Button variant="default" size="compact-md">
+        +
+      </Button>
+    </ButtonGroup>
+  ),
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("group", { name: "Compact counter" });
+    const heights = [...group.children].map((child) => child.getBoundingClientRect().height);
+    await expect(heights).toEqual([36, 36, 36]);
+  },
+};
+
 export const Colored: Story = {
   args: { color: "red", size: "lg", radius: "xl" },
   play: async ({ canvas }) => {

@@ -573,6 +573,37 @@ test("a free field gives its value as it is typed, a number field keeps only wha
   expect(breakpoints.element().getAttribute("aria-invalid")).toBeNull();
 });
 
+test(
+  "a field for an element's props takes what the element takes, and says what it does not take",
+  { tags: ["rule:configurator-draws-prop-control"] },
+  async () => {
+    const host = mount("Input");
+    openEveryGroup(host);
+    const area = page
+      .elementLocator(host)
+      .getByRole("textbox", { name: "rightSectionProps", exact: true })
+      .element();
+    const write = async (text: string) => {
+      await userEvent.fill(area, text);
+      flush();
+      const about = area.getAttribute("aria-describedby")?.split(" ") ?? [];
+      return {
+        invalid: area.getAttribute("aria-invalid"),
+        says: about.map((id) => document.getElementById(id)?.textContent).at(-1),
+      };
+    };
+
+    expect(await write('{"title":"User name"}')).toMatchObject({ invalid: null });
+    expect(code(host)).toContain('rightSectionProps={{ title: "User name" }}');
+    expect(await write("[]")).toEqual({ invalid: "true", says: "Write a JSON object." });
+    expect(await write('{"root":{}}')).toEqual({
+      invalid: "true",
+      says: 'This prop takes no "root".',
+    });
+    expect(code(host)).toContain('rightSectionProps={{ title: "User name" }}');
+  },
+);
+
 test.for(configuredComponents)("%s's groups come in one order", (name) => {
   const order = ["Styles API", "Style props", "Visibility", "Element"];
   const host = mount(name);

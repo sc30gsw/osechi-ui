@@ -84,12 +84,27 @@ export function afterClick(list: RovingList, state: Selection, tab: number): Sel
   return { selected: list.deselects && state.selected === tab ? null : tab, focused: tab };
 }
 
+function requestOfKey(
+  list: RovingList,
+  selected: number | null,
+  from: number,
+  to: number,
+  key: Move,
+): number | null {
+  const deselects =
+    list.deselects && to === from && selected === from && key !== "Home" && key !== "End";
+  return deselects ? null : to;
+}
+
 export function afterKey(list: RovingList, state: Selection, key: Key): Selection {
   if (state.focused === null) return state;
   if (isPress(key)) return afterClick(list, state, state.focused);
   const to = destinationOf(list, state.focused, key);
   return {
-    selected: list.selectsOnMove && to !== state.focused ? to : state.selected,
+    selected:
+      list.selectsOnMove && !isAcross(list, key)
+        ? requestOfKey(list, state.selected, state.focused, to, key)
+        : state.selected,
     focused: to,
   };
 }

@@ -1,7 +1,10 @@
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { assertProperty } from "../../../tests/support/properties.ts";
-import { plainKey, readsItsValueAsAFunction } from "#/tests/support/values.ts";
+import { refusalOf } from "#/src/entries.ts";
+import { kindOf } from "#/src/kind-of.ts";
+import { controlValue, plainKey, readsItsValueAsAFunction } from "#/tests/support/values.ts";
+import { specsOfEachComponent } from "../../../scripts/story-controls.ts";
 
 test(
   "generated keys never name a key Solid reads as a function",
@@ -14,5 +17,45 @@ test(
       }),
       { numRuns: 300_000, seed: 1 },
     );
+  },
+);
+
+const partProps = Object.entries(specsOfEachComponent()).flatMap(([component, specs]) =>
+  specs.flatMap(({ entries, ...spec }) =>
+    entries === undefined
+      ? []
+      : [{ named: `${component}'s ${spec.name}`, entries, kind: kindOf({ ...spec, entries }) }],
+  ),
+);
+
+test(
+  "the control takes every value generated for a prop that takes an element's props",
+  { tags: ["rule:configurator-draws-prop-control"] },
+  async (context) => {
+    expect(partProps.map(({ named }) => named)).toContain("Input's rightSectionProps");
+    for (const { named, entries, kind } of partProps) {
+      await assertProperty(
+        context,
+        fc.property(controlValue(kind), (value) => {
+          if (value !== undefined) expect(refusalOf(entries, value), named).toBeUndefined();
+        }),
+      );
+    }
+  },
+);
+
+test(
+  "a prop that takes an element's props refuses a list, a name the element does not have and a value the name does not take",
+  { tags: ["rule:configurator-draws-prop-control"] },
+  () => {
+    const [part] = partProps;
+    const refusal = (value: unknown) => refusalOf(part?.entries ?? {}, value);
+
+    expect(refusal([])).toBe("Write a JSON object.");
+    expect(refusal({ root: {} })).toBe('This prop takes no "root".');
+    expect(refusal({ title: {} })).toBe('"title" does not take {}.');
+    expect(refusal({ title: null })).toBe('"title" does not take null.');
+    expect(refusal({ onClick: "x" })).toBe('This prop takes no "onClick".');
+    expect(refusal({ title: "User name", "data-x": 1, style: { color: "red" } })).toBeUndefined();
   },
 );

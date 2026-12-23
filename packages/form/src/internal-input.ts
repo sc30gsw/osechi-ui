@@ -1,5 +1,5 @@
 import { deep, snapshot } from "solid-js";
-import { isContainer, tagOf } from "#/src/internal-values.ts";
+import { isCopyable } from "#/src/internal-values.ts";
 import { type GetInputPropsType } from "#/src/types.ts";
 
 const elementNode = 1;
@@ -74,12 +74,8 @@ type BoundProps = {
   [prop: string]: unknown;
 };
 
-const plainTag = "[object Object]";
-
 function plainOf(value: unknown): unknown {
-  return isContainer(value) && (Array.isArray(value) || tagOf(value) === plainTag)
-    ? snapshot(deep(value))
-    : value;
+  return isCopyable(value) ? snapshot(deep(value)) : value;
 }
 
 function getterOf(read: () => unknown): PropertyDescriptor {

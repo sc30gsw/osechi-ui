@@ -14,7 +14,8 @@ import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
  * handle, which the handle captures, so another finger or a frame under the pointer does not
  * disturb it, and the pointer keeps the handle's `cursor`. It ends when the pointer is released or
  * cancelled, when the handle is disabled, and when the owner is disposed, which calls `onResizeEnd`
- * a microtask later. No text is selected meanwhile. Give the handle a name, and `touch-action: none`, or a touch scrolls the page instead.
+ * a microtask later. No text is selected meanwhile. Give the handle a name, and
+ * `touch-action: none`, or a touch scrolls the page instead.
  *
  * Each request decides on the sizes staged by the requests before it in the same tick, and one that
  * changes nothing calls nothing. A change of the number of panes gives every pane its `defaultSize`.

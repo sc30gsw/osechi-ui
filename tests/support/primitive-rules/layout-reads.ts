@@ -99,6 +99,18 @@ const layoutReadExemptions: readonly LayoutReadExemption[] = [
       "it runs on the next task after the trap turns on and reads the layout once, to pick the element it focuses and to decide whether that element lies outside the viewport, as the browser's own focus does; it keeps neither answer, and a later move of focus reads the layout again",
   },
   {
+    file: "create-move.ts",
+    fn: "positionIn",
+    reason:
+      "it runs only for a position a drag gives, in the frame after a press or a move or at the release, and keeps nothing: the next position reads the element's box again. When the element goes, no position is given",
+  },
+  {
+    file: "create-radial-move.ts",
+    fn: "angleOf",
+    reason:
+      "it runs only for a value a drag gives, inside the listener of a press, a move or a release, and keeps nothing: the next value reads the element's box again. When the element goes, no value is read",
+  },
+  {
     file: "internal-collapse.ts",
     fn: "measure",
     reason:

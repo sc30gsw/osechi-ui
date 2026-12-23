@@ -37,6 +37,12 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     create: (raw) => primitives.createMediaQuery(() => `(min-width: ${Math.round(raw())}px)`),
     live: true,
   }),
+  createMousePosition: () => ({
+    create: () => {
+      const { x, y } = primitives.createMousePosition();
+      return () => [x(), y()];
+    },
+  }),
   createReducedMotion: () => ({
     create: () => primitives.createReducedMotion(),
   }),
@@ -61,6 +67,7 @@ const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createDocumentVisibility: () => replaced(document, "visibilityState", undefined),
   createHeadroom: () => replaced(window, "scrollY", undefined),
   createMediaQuery: () => replaced(window, "matchMedia", undefined),
+  createMousePosition: () => replaced(window, "MouseEvent", undefined),
   createReducedMotion: () => replaced(window, "matchMedia", undefined),
   createScrollDirection: () => replaced(window, "scrollY", undefined),
   createTextSelection: () => replaced(document, "getSelection", undefined),

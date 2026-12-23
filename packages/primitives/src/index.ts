@@ -1,3 +1,4 @@
+export { clampMovePosition, type MovePosition } from "#/src/clamp-move-position.ts";
 export { createActiveElement, type ActiveElementOptions } from "#/src/create-active-element.ts";
 export { createClickOutside, type ClickOutsideHandler } from "#/src/create-click-outside.ts";
 export { createCollapse } from "#/src/create-collapse.ts";
@@ -31,11 +32,19 @@ export { createIntersection, type IntersectionReturn } from "#/src/create-inters
 export { createListState, type ListMove, type ListStateHandlers } from "#/src/create-list-state.ts";
 export { createMap } from "#/src/create-map.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
+export { createMousePosition, type MousePosition } from "#/src/create-mouse-position.ts";
+export { createMouse, type MouseOptions, type MouseReturn } from "#/src/create-mouse.ts";
+export { createMove, type MoveHandlers, type MoveReturn } from "#/src/create-move.ts";
 export { createMutationObserverTarget } from "#/src/create-mutation-observer-target.ts";
 export { createMutationObserver } from "#/src/create-mutation-observer.ts";
 export { createPageLeave } from "#/src/create-page-leave.ts";
 export { createPrevious } from "#/src/create-previous.ts";
 export { createQueue, type QueueOptions, type QueueReturn } from "#/src/create-queue.ts";
+export {
+  createRadialMove,
+  type RadialMoveOptions,
+  type RadialMoveReturn,
+} from "#/src/create-radial-move.ts";
 export { createReducedMotion } from "#/src/create-reduced-motion.ts";
 export { createResizeObserver, type ResizeObserverReturn } from "#/src/create-resize-observer.ts";
 export { createScrollDirection, type ScrollDirection } from "#/src/create-scroll-direction.ts";
@@ -47,6 +56,12 @@ export {
   type StateHistoryHandlers,
 } from "#/src/create-state-history.ts";
 export { createTextSelection } from "#/src/create-text-selection.ts";
+export {
+  createTilt,
+  type TiltOptions,
+  type TiltReturn,
+  type TiltSource,
+} from "#/src/create-tilt.ts";
 export { createToggle, type ToggleRequest, type ToggleReturn } from "#/src/create-toggle.ts";
 export {
   createUncontrolled,
@@ -62,6 +77,7 @@ export {
   type WindowScrollReturn,
 } from "#/src/create-window-scroll.ts";
 export { getHotkeyHandler } from "#/src/get-hotkey-handler.ts";
+export { normalizeRadialValue } from "#/src/normalize-radial-value.ts";
 export type {
   BrowserValue,
   CollapseOptions,

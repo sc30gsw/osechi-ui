@@ -102,6 +102,23 @@ async function scrolledIntoView(page: Page, name: string): Promise<Revealed> {
   return { expected: "true", restore: () => scrolledTo(page, 0) };
 }
 
+async function mouseAway(page: Page): Promise<void> {
+  await page.mouse.move(0, 0);
+  await scrolledTo(page, 0);
+}
+
+async function pressed(page: Page, name: string): Promise<Revealed> {
+  await region(page, name).hover();
+  await page.mouse.down();
+  return {
+    expected: "true",
+    restore: async () => {
+      await page.mouse.up();
+      await mouseAway(page);
+    },
+  };
+}
+
 const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> } = {
   createActiveElement: async (page) => {
     await page.evaluate(() => document.querySelector("h1")?.focus());
@@ -153,6 +170,17 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
   createInViewport: (page) => scrolledIntoView(page, "createInViewport"),
   createIntersection: (page) => scrolledIntoView(page, "createIntersection"),
   createMediaQuery: async () => ({ expected: "[true,true]", restore: async () => undefined }),
+  createMouse: async (page) => {
+    await region(page, "createMouse").hover({ position: { x: 30, y: 12 } });
+    return { expected: "[30,12]", restore: () => mouseAway(page) };
+  },
+  createMousePosition: async (page) => {
+    await page.mouse.move(20, 30);
+    await page.mouse.move(40, 50);
+    return { expected: "[40,50]", restore: () => mouseAway(page) };
+  },
+  createMove: (page) => pressed(page, "createMove"),
+  createRadialMove: (page) => pressed(page, "createRadialMove"),
   createReducedMotion: async (page) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     return {
@@ -186,6 +214,15 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
     return {
       expected: '"Range"',
       restore: () => page.evaluate(() => document.getSelection()?.removeAllRanges()),
+    };
+  },
+  createTilt: async (page) => {
+    await page.evaluate(() =>
+      window.dispatchEvent(Object.assign(new Event("deviceorientation"), { beta: -45, gamma: 9 })),
+    );
+    return {
+      expected: '[0.5,0.1,"deviceOrientation"]',
+      restore: async () => undefined,
     };
   },
   createViewportSize: async (page) => ({

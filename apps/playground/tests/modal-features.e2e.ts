@@ -39,7 +39,7 @@ describe("what a Modal shows and where it stands in a freshly hydrated page", ()
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component);
+    await focusOn(browser, "modal", component, [], "bottom");
     const { page, dialog, clickButton, open, close } = modalOn(hydrated);
     const headerTop = () =>
       dialog.evaluate(
@@ -83,7 +83,7 @@ describe("what a Modal shows and where it stands in a freshly hydrated page", ()
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component);
+    await focusOn(browser, "modal", component, [], "bottom");
     const { overlay, clickButton, open, close } = modalOn(hydrated);
     const look = () =>
       overlay.evaluate((node) => {
@@ -113,7 +113,7 @@ describe("what a Modal shows and where it stands in a freshly hydrated page", ()
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component);
+    await focusOn(browser, "modal", component, [], "bottom");
     const { page, dialog, clickButton, open, close } = modalOn(hydrated);
     const gapAtTheEnd = () =>
       dialog.evaluate((node) => {
@@ -152,7 +152,7 @@ describe("what a Modal shows and where it stands in a freshly hydrated page", ()
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component);
+    await focusOn(browser, "modal", component, [], "bottom");
     const { page, dialog, clickButton, open, close } = modalOn(hydrated);
     const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim() ?? "");
 
@@ -176,7 +176,7 @@ describe("what a Modal shows and where it stands in a freshly hydrated page", ()
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component, ["[data-portal]"]);
+    await focusOn(browser, "modal", component, ["[data-portal]"], "bottom");
     const inside = modalOn(hydrated);
     const portalled = modalOn(hydrated, "modal-portal");
 

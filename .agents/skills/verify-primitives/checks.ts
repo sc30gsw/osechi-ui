@@ -105,6 +105,12 @@ export default skillChecks({
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/server-state-commands.test.ts", "packages/primitives/tests/internal-value.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/server-state-commands.test.ts", saying: "SERVER_WRITE", test: "every state command, called inside a server render, reads none of the browser resources and writes no signal" }, { file: "packages/primitives/tests/internal-value.test.ts", test: "on the server an update decides on the value staged before it and raises no Solid diagnostic" }] } }],
     },
     {
+      name: "a state command learns that its owner goes from the owner's own cleanups",
+      why: "The owner runs the cleanup registered last first, so a command that a later cleanup calls still writes, and Solid's development build throws.",
+      edits: [{ file: "packages/primitives/src/internal-command.ts", replace: "  return createRoot(() => whileOwned(() => true, run, idle), { transparent: true });", with: "  return whileOwned(() => true, run, idle);" }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/internal-command.browser.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/internal-command.browser.test.ts", test: "a state command that its own owner calls in a cleanup is idle" }] } }],
+    },
+    {
       name: "a server state command reads the window",
       why: "A state command called in a server render must read no browser resource, and the read must fail the test's assertion, not the server's ReferenceError, which no law judges.",
       edits: [{ file: "packages/primitives/src/create-toggle.ts", replace: "  const toggle = (next?: ToggleRequest<T>) => {\n", with: "  const toggle = (next?: ToggleRequest<T>) => {\n    if (window.innerWidth < 0) return;\n" }],

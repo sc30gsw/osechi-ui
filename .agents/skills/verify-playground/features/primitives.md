@@ -11,12 +11,14 @@ The primitives section shows a value from each primitive of `@osechi/primitives`
 - `primitives-scrolled-headroom` calls no headroom callback on a page that hydrates scrolled past `fixedAt`, and calls `onPin` and `onFix` on one that hydrates at the top.
 - `primitives-press-outside` counts a press outside the click-outside region and a click on the listening region, and not a press inside.
 - `primitives-region-deleted` clears the hover and focus values of a region that its own button deletes, calls `onBlur` once, and counts no press outside it until it is back.
+- `primitives-component-leaves` calls no `onBlur` and no `onClose` for a component that has left the page.
 
 ## How to get to it (user POV)
 
 - Read the section under the heading `Primitives`.
 - Press inside and outside the region with the text "A region that counts presses outside it".
 - Press "Delete this region", then "Bring the region back".
+- Press "Remove the note" and "Remove the panel" under the heading `Components that leave the page`.
 - Open the page scrolled down, or at the top.
 
 ## Driving it with the playground's tests
@@ -33,6 +35,7 @@ Preconditions:
 - **Press outside.** `apps/playground/tests/primitives-hydration.e2e.ts` drives "the primitives attached after hydration: a press inside the click-outside region does nothing and one outside counts, and a click on the listening region counts".
 - **Pointer hooks.** `apps/playground/tests/pointer-hooks.e2e.ts` shows `createClickOutside`, with its default press and with `focusin` listed, `createHover`, `createInViewport` and `createIntersection` one at a time, with a caption before and after each change. It also drives "a region deleted with the pointer and focus on it is left by createHover, createFocusWithin and createClickOutside, and is heard again once it is back".
 - **Event hooks.** `apps/playground/tests/event-hooks.e2e.ts` shows `createActiveElement` as focus enters and leaves a frame, a shadow root and a field that is removed, and `createEventListener` with one ref on two buttons, in the section under the heading `Event hooks`.
+- **Components that leave.** `apps/playground/tests/leaving-components.e2e.ts` shows `createFocusWithin` and `createDisclosure` in components that their own buttons remove: `onBlur` and `onClose` run while the component is on the page, and not as it leaves.
 - **Development build.** `apps/playground/tests/dev-diagnostics.test.ts` drives the same page under Solid's development build, which reports no diagnostic of our own code.
 
 ## Gotchas

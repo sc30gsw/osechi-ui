@@ -50,7 +50,10 @@ function isCollection(value: object): value is Collection {
   return collectionTags.includes(tagOf(value));
 }
 
-type Verdicts = { known: Map<object, Map<object, boolean>>; assumed: [object, object][] };
+type Verdicts = {
+  known: Map<object, Map<object, boolean>>;
+  assumed: { left: object; right: object }[];
+};
 
 function memberShape(value: unknown): string {
   return isContainer(value) || typeof value === "function"
@@ -136,11 +139,13 @@ function equalUnlessRefuted(left: object, right: object, verdicts: Verdicts): bo
   const ofLeft = verdicts.known.get(left) ?? new Map<object, boolean>();
   const verdict = ofLeft.get(right);
   if (verdict !== undefined) return verdict;
-  const start = verdicts.assumed.length;
+  const pair = { left, right };
   verdicts.known.set(left, ofLeft.set(right, true));
-  verdicts.assumed.push([left, right]);
+  verdicts.assumed.push(pair);
   if (containersEqual(left, right, verdicts)) return true;
-  for (const [one, other] of verdicts.assumed.splice(start)) verdicts.known.get(one)?.delete(other);
+  for (const later of verdicts.assumed.splice(verdicts.assumed.lastIndexOf(pair))) {
+    verdicts.known.get(later.left)?.delete(later.right);
+  }
   ofLeft.set(right, false);
   return false;
 }

@@ -1,0 +1,62 @@
+import { describe } from "@e2e-dev/web";
+import { expect } from "e2e";
+import { caption, focusOn } from "#/tests/support/captions.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
+
+const sectionId = "input";
+const component = "Input.Wrapper and Input";
+
+describe("the inputs in the Input section", () => {
+  test("a wrapper given an error and a success shows the error alone, shows the success in its place once the error is gone, and an Input's loader takes half its section's width", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, component);
+    const section = inSection(playwrightPage(hydrated), sectionId);
+    const wrapper = section.getByTestId("input-wrapper");
+    const field = section.getByRole("textbox", { name: "Account name", exact: true });
+    const id = (await field.getAttribute("id")) ?? "";
+
+    await caption(
+      browser,
+      component,
+      "Before: the field is empty, and the wrapper has an error and a success. Only the error shows.",
+    );
+    await expect.poll(() => wrapper.getByText("Enter a name", { exact: true }).count()).toBe(1);
+    expect(await wrapper.getByText("Looks good", { exact: true }).count()).toBe(0);
+    expect(await field.getAttribute("aria-describedby")).toBe(`${id}-error ${id}-description`);
+
+    await field.fill("Ada");
+    await expect.poll(() => wrapper.getByText("Looks good", { exact: true }).count()).toBe(1);
+    await caption(
+      browser,
+      component,
+      "After: the field has a name, so the error is gone. The success takes its place and describes the field.",
+    );
+    expect(await wrapper.getByText("Enter a name", { exact: true }).count()).toBe(0);
+    expect(await field.getAttribute("aria-describedby")).toBe(`${id}-success ${id}-description`);
+
+    await field.fill("");
+    await expect.poll(() => wrapper.getByText("Enter a name", { exact: true }).count()).toBe(1);
+    await caption(browser, component, "The field is empty again: the error is back, alone.");
+    expect(await wrapper.getByText("Looks good", { exact: true }).count()).toBe(0);
+
+    await caption(
+      browser,
+      component,
+      "The loading Input: its loader is half as wide as the section that holds it.",
+    );
+    const widths = await section
+      .getByRole("textbox", { name: "Loading input", exact: true })
+      .evaluate((input) => {
+        const right = input.parentElement?.querySelector('[data-position="right"]');
+        return [right, right?.firstElementChild].map((element) =>
+          element ? Number.parseFloat(getComputedStyle(element).width) : 0,
+        );
+      });
+    expect(widths[0]).toBeGreaterThan(0);
+    expect(widths[1]).toBeCloseTo((widths[0] ?? 0) / 2, 1);
+  });
+});

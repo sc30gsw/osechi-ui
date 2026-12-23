@@ -357,6 +357,10 @@ test(
   },
 );
 
+const functionSuites = ["shared", "system-props", "input-members"].map(
+  (module) => `packages/core/spec/${module}.ts`,
+);
+
 const token = /--osechi-[\w-]+/g;
 
 function tokensNamedIn(files: readonly string[]): string[] {
@@ -375,10 +379,15 @@ test(
     const functionOverride = effectiveOverride("packages/core/spec/Button.ts");
     expect(functionOverride).toBeDefined();
     const documents = functionOverride === undefined ? [] : filesOf(functionOverride);
-    const files = globSync([...documents, "packages/core/spec/shared.ts"], { cwd: repositoryRoot });
+    const files = globSync([...documents, ...functionSuites], { cwd: repositoryRoot });
 
     expect(files).toContain("packages/core/spec/Button.ts");
-    expect(files).toContain("packages/core/spec/shared.ts");
+    for (const suite of functionSuites) {
+      expect(files).toContain(suite);
+      expect(effectiveOverride(suite)).toBe(
+        effectiveOverride("packages/core/spec/look/reference.ts"),
+      );
+    }
     expect(tokensNamedIn(files)).toEqual([]);
   },
 );

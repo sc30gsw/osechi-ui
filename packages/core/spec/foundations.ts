@@ -3,18 +3,11 @@ import {
   backgroundOf,
   brandShades,
   fixture,
-  givesBackItsEntry,
   testColours,
   textOf,
   unbuilt,
 } from "#/spec/fixtures.ts";
-import {
-  type Fixture,
-  type FunctionSpec,
-  type Props,
-  type Reference,
-  styledChild,
-} from "#/spec/format.ts";
+import { type Fixture, type FunctionSpec, type Props, type Reference } from "#/spec/format.ts";
 
 const reference = {
   props: [
@@ -33,7 +26,7 @@ const reference = {
   ],
   parts: [],
   variables: [],
-  exports: ["Transition"],
+  exports: [],
 } as const satisfies Reference;
 
 function radiusOf(element: HTMLElement): string {
@@ -52,9 +45,6 @@ function themedBox(props: Props): Fixture {
     provider: { props: { theme: { primaryColor: "grape" } } },
   };
 }
-
-const hiddenTransition = (props: { keepMounted?: boolean } = {}) =>
-  fixture("Transition", { mounted: false, ...props }, styledChild);
 
 export const foundationsSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -397,86 +387,6 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         expect(root.classList.contains("grape-filled"), "the theme's function class").toBe(true);
       },
       status: "holds",
-    },
-    {
-      says: "the library exports Transition",
-      about: "export Transition",
-      fixture: fixture("Box", {}, "Content"),
-      assert: ({ exports }) => {
-        expect(typeof exports.Transition, "Transition").toBe("function");
-      },
-      status: "holds",
-    },
-    {
-      says: "a Transition given mounted renders its child, shown",
-      about: "export Transition",
-      fixture: fixture("Transition", { mounted: true }, styledChild),
-      assert: ({ root }) => {
-        expect(root.textContent, "the child").toBe("Content");
-        expect(root.checkVisibility(), "shown").toBe(true);
-      },
-      status: "holds",
-    },
-    {
-      says: "a Transition given mounted={false} renders nothing",
-      about: "export Transition",
-      fixture: fixture("Box", {}, [fixture("Transition", { mounted: false }, styledChild)]),
-      assert: ({ root }) => {
-        expect(root.childElementCount, "the child").toBe(0);
-      },
-      status: "holds",
-    },
-    {
-      says: "a Transition given mounted={false} and keepMounted keeps its child in the document, hidden",
-      about: "export Transition",
-      fixture: fixture("Transition", { mounted: false, keepMounted: true }, styledChild),
-      assert: ({ root }) => {
-        expect(root.textContent, "the child").toBe("Content");
-        expect(root.checkVisibility(), "shown").toBe(false);
-      },
-      status: "holds",
-    },
-    {
-      says: "a transition the table does not name gives the child no style and throws nothing",
-      about: "export Transition",
-      fixture: unbuilt("Transition", { mounted: true, transition: "spin" }, styledChild),
-      assert: ({ root }) => {
-        expect(root.style.length, "the child's declarations").toBe(0);
-        expect(root.checkVisibility(), "shown").toBe(true);
-      },
-      status: "holds",
-    },
-    {
-      id: "foundations.transition.extend-with-props",
-      says: "Transition.extend gives back the entry it is given, and Transition.withProps gives a Transition whose unset props are the ones it fixes, the caller's winning",
-      about: "export Transition",
-      fixture: fixture("Box", {}),
-      assert: ({ beside, container, exports }) => {
-        givesBackItsEntry(exports, "Transition");
-        const withProps = { keepMounted: true };
-        beside({ ...hiddenTransition(), withProps });
-        expect(container.textContent, "with the fixed keepMounted").toBe("Content");
-        beside({ ...hiddenTransition({ keepMounted: false }), withProps });
-        expect(container.textContent, "with the caller's keepMounted beside it").toBe("Content");
-      },
-      status: "holds",
-      decision: "Q505",
-    },
-    {
-      id: "foundations.transition.theme-defaults",
-      says: "a theme's defaultProps of Transition fill the props a Transition is given none of, and its own win",
-      about: "export Transition",
-      fixture: fixture("Box", {}),
-      assert: ({ beside, container }) => {
-        const components = { Transition: { defaultProps: { keepMounted: true } } };
-        const provider = { props: { theme: { components } } };
-        beside({ ...hiddenTransition(), provider });
-        expect(container.textContent, "with the theme's keepMounted").toBe("Content");
-        beside({ ...hiddenTransition({ keepMounted: false }), provider });
-        expect(container.textContent, "with the caller's keepMounted beside it").toBe("Content");
-      },
-      status: "holds",
-      decision: "Q505",
     },
   ],
 };

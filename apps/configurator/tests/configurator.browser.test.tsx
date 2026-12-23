@@ -826,6 +826,27 @@ test("a number field stays empty when cleared after editing, accepts negative an
   expect(code(colHost)).toContain("order={1.5}");
 });
 
+test("a required text prop left blank keeps its first value in the preview and the code, and its field stays empty", async () => {
+  const host = mount("AccordionItem");
+  const field = page.elementLocator(host).getByRole("textbox", { name: "value", exact: true });
+
+  await userEvent.clear(field);
+  flush();
+
+  expect((field.element() as HTMLInputElement).value).toBe("");
+  expect(code(host)).toContain('value="returns"');
+  expect(
+    page
+      .elementLocator(preview(host))
+      .getByRole("button", { name: "Shipping", exact: true })
+      .query(),
+  ).not.toBeNull();
+
+  await userEvent.fill(field, "care");
+  flush();
+  expect(code(host)).toContain('value="care"');
+});
+
 test("JsonControl clears invalid JSON and aria-invalid on Reset and preserves formatted whitespace while typing valid JSON", async () => {
   const host = mount("Grid");
   const within = page.elementLocator(host);
@@ -1161,6 +1182,32 @@ test("editing a Tabs.Panel value keeps the open panel visible and the renamed pa
   const visible = [...preview(host).querySelectorAll('[role="tabpanel"]:not([hidden])')];
   expect(visible).toHaveLength(1);
 });
+
+test.for([
+  { name: "TabsTab", initial: "security" },
+  { name: "TabsPanel", initial: "profile" },
+])(
+  "a $name whose value field is blank keeps its first value in the preview and the code",
+  async ({ name, initial }) => {
+    const host = mount(name);
+    const field = page.elementLocator(host).getByRole("textbox", { name: "value", exact: true });
+    const tabs = () =>
+      [...preview(host).querySelectorAll('[role="tab"]')].map((tab) => tab.textContent);
+
+    for (const blank of ["", " "]) {
+      await userEvent.fill(field, blank);
+      flush();
+      expect(field).toHaveValue(blank);
+      expect(code(host)).toContain(`value="${initial}"`);
+      expect(tabs()).toEqual(["Profile", "Security"]);
+    }
+
+    await userEvent.fill(field, "billing");
+    flush();
+    expect(code(host)).toContain('value="billing"');
+    expect(tabs()).toEqual(["Profile", "Security"]);
+  },
+);
 
 test.for([
   [true, true],

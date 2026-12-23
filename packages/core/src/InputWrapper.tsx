@@ -2,7 +2,6 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, createUniqueId } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
-import { given } from "#/src/input-states.ts";
 import {
   inputWrapperDefaults,
   inputWrapperKeys,
@@ -20,6 +19,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { given } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleValue } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
@@ -74,6 +74,7 @@ export function InputWrapper(rawProps: InputWrapperProps) {
         success={success()}
         withAria
         size={props.size}
+        variant={props.variant}
       >
         {props.children}
       </InputWrapperContent>

@@ -2,6 +2,12 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import {
+  settledPhase,
+  type TransitionCall,
+  transitionStart,
+  transitionStep,
+} from "#/src/transition-states.ts";
 import { createTransitionTiming, defaultDuration } from "#/src/transition-timing.ts";
 import {
   type TransitionName,
@@ -41,50 +47,75 @@ const defaults = defaultsOf<TransitionProps>("Transition")({
   duration: defaultDuration,
 });
 
-const settled = (mounted: boolean): TransitionPhase => (mounted ? "entered" : "exited");
+const entersIn = (phase: TransitionPhase) =>
+  phase === "entered" || phase === "entering" || phase === "pre-entering";
 
 /** @public */
 export function Transition(rawProps: TransitionProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { durationOf, delayOf } = createTransitionTiming(props);
   const atOnce = (mounted: boolean) => durationOf(mounted) === 0 && delayOf(mounted) === undefined;
-  const [phase, setPhase] = createSignal(settled(untrack(() => props.mounted)));
-  const shown = () => (atOnce(props.mounted) ? settled(props.mounted) : phase());
+  const [phase, setPhase] = createSignal<TransitionPhase>(
+    settledPhase(untrack(() => props.mounted)),
+  );
+  const shown = () => (atOnce(props.mounted) ? settledPhase(props.mounted) : phase());
 
   createEffect(
     () => props.mounted,
     (mounted) => {
-      if (untrack(phase) === settled(mounted)) return;
-      const { before, after, duration, delay } = untrack(() => ({
-        before: mounted ? props.onEnter : props.onExit,
-        after: mounted ? props.onEntered : props.onExited,
+      const { handlers, duration, delay } = untrack(() => ({
+        handlers: {
+          onEnter: props.onEnter,
+          onEntered: props.onEntered,
+          onExit: props.onExit,
+          onExited: props.onExited,
+        } satisfies Record<TransitionCall, unknown>,
         duration: durationOf(mounted),
         delay: delayOf(mounted),
       }));
+      const instant = duration === 0;
+      let run = transitionStart(untrack(phase), mounted, {
+        instant,
+        delayed: delay !== undefined,
+      });
+      let current = true;
       let frame = 0;
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const settle = () => {
-        after?.();
-        setPhase(settled(mounted));
-      };
-      const start = () => {
-        if (duration === 0) {
-          before?.();
-          settle();
-          return;
+      const wait = () => {
+        switch (run.stage) {
+          case "rest":
+            return;
+          case "delay":
+            timer = setTimeout(advance, delay);
+            return;
+          case "at-once":
+            queueMicrotask(advance);
+            return;
+          case "first-frame":
+          case "second-frame":
+            frame = requestAnimationFrame(advance);
+            return;
+          case "running":
+            timer = setTimeout(advance, duration);
+            return;
+          default: {
+            const exhaustive: never = run.stage;
+            return exhaustive;
+          }
         }
-        frame = requestAnimationFrame(() => {
-          setPhase(mounted ? "pre-entering" : "pre-exiting");
-          frame = requestAnimationFrame(() => {
-            before?.();
-            setPhase(mounted ? "entering" : "exiting");
-            timer = setTimeout(settle, duration);
-          });
-        });
       };
-      if (delay === undefined) frame = requestAnimationFrame(start);
-      else timer = setTimeout(start, delay);
+      const advance = () => {
+        if (!current) return;
+        const { calls, ...next } = transitionStep(run, mounted, instant);
+        run = next;
+        for (const call of calls) handlers[call]?.();
+        if (!current) return;
+        setPhase(run.phase);
+        wait();
+      };
+      wait();
       return () => {
+        current = false;
         cancelAnimationFrame(frame);
         clearTimeout(timer);
       };
@@ -95,10 +126,11 @@ export function Transition(rawProps: TransitionProps): JSX.Element {
   const style = (): JSX.CSSProperties => {
     const now = shown();
     if (now === "exited") return { display: "none" };
-    if (durationOf(props.mounted) === 0) return {};
+    const duration = durationOf(entersIn(now));
+    if (duration === 0) return {};
     return transitionStyles(props.transition, now, {
-      duration: durationOf(props.mounted),
-      timingFunction: props.timingFunction ?? tokens["--osechi-ease-smooth"],
+      duration,
+      timingFunction: props.timingFunction || tokens["--osechi-ease-smooth"],
     });
   };
 

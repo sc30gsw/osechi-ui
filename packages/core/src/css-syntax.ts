@@ -20,6 +20,8 @@ const whitespace = [" ", "\t", ...lineBreaks];
 
 const hexDigit = /[0-9a-f]/i;
 
+const leadingNumber = /^[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?/i;
+
 const closerOf: Readonly<Record<string, string>> = { "(": ")", "[": "]", "{": "}" };
 
 const replacement = "\uFFFD";
@@ -32,6 +34,7 @@ type TokenKind =
   | "url"
   | "bad-url"
   | "ident"
+  | "number"
   | "hash"
   | "open"
   | "close"
@@ -59,7 +62,7 @@ function isNonPrintable(character: string): boolean {
 }
 
 function isNameStart(character: string): boolean {
-  return /[a-z_]/i.test(character) || character.charCodeAt(0) >= 0x80;
+  return /[a-z_\0]/i.test(character) || character.charCodeAt(0) >= 0x80;
 }
 
 function isName(character: string): boolean {
@@ -273,6 +276,14 @@ function scanIdentOrUrl(text: string, at: number): Token {
   };
 }
 
+function scanNumber(text: string, at: number): Token | undefined {
+  const digits = leadingNumber.exec(text.slice(at))?.[0];
+  if (digits === undefined) return undefined;
+  const end = at + digits.length;
+  const unit = startsIdent(text, end) ? afterName(text, end) : { end, decoded: "" };
+  return token("number", text, at, unit.end, digits + unit.decoded, false);
+}
+
 function scanHash(text: string, at: number): Token {
   const name = afterName(text, at + 1);
   return token("hash", text, at, name.end, name.decoded, false);
@@ -309,6 +320,8 @@ function nextToken(text: string, at: number, open: string[]): Token {
   }
   if (character === "/" && text[at + 1] === "*") return scanComment(text, at);
   if (quotes.includes(character)) return scanString(text, at);
+  const number = scanNumber(text, at);
+  if (number !== undefined) return number;
   if (startsIdent(text, at)) return scanIdentOrUrl(text, at);
   if (startsHash(text, at)) return scanHash(text, at);
   const atRule = scanAt(text, at);

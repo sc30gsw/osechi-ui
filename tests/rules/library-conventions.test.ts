@@ -499,6 +499,17 @@ function rootProblems(
   return [...problems, ...targetProblems(name, fn, shape, call, root)];
 }
 
+function forwardedPartProblems(fn: ts.FunctionDeclaration, forwards: string): string[] {
+  const spread = `${partBinding}("${forwards}")`;
+  const at = jsxTags(fn).find((found) => spreadsOn(found).includes(spread));
+  const tag = at?.tagName.getText() ?? "nothing";
+  return at !== undefined && isLibraryComponent(tag)
+    ? []
+    : [
+        `spread {...${spread}}, the part the forwards option of ${partsHelper} names, on the library component that renders it, not on <${tag}>.`,
+      ];
+}
+
 function targetProblems(
   name: string,
   fn: ts.FunctionDeclaration,
@@ -507,16 +518,7 @@ function targetProblems(
   root: JsxTag,
 ): string[] {
   const forwards = partNamedBy(call, "forwards");
-  if (forwards !== undefined) {
-    const spread = `${partBinding}("${forwards}")`;
-    const at = jsxTags(fn).find((found) => spreadsOn(found).includes(spread));
-    const tag = at?.tagName.getText() ?? "nothing";
-    return at !== undefined && isLibraryComponent(tag)
-      ? []
-      : [
-          `spread {...${spread}}, the part the forwards option of ${partsHelper} names, on the library component that renders it, not on <${tag}>.`,
-        ];
-  }
+  if (forwards !== undefined) return forwardedPartProblems(fn, forwards);
   const target = targetOf(fn, root, call);
   if (typeof target === "string") return [target];
   const tag = target.tagName.getText();

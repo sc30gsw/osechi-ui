@@ -198,6 +198,34 @@ export function wrapperPartProps(
     },
     {
       ...holds,
+      id: id("part-props.empty-id"),
+      says: "an empty id in labelProps, descriptionProps, errorProps or successProps counts as none, so each part keeps the wrapper's id and the input points at it",
+      fixture: fixtureOf({
+        label: "Mail",
+        description: "Helps",
+        error: "Wrong",
+        labelElement: "div",
+        labelProps: { id: "" },
+        descriptionProps: { id: "" },
+        errorProps: { id: "" },
+        successProps: { id: "" },
+      }),
+      assert: ({ root, at, update }) => {
+        const field = input(root);
+        const described = () => field.getAttribute("aria-describedby");
+        expect(at({ part: "label" }).id, "the label's id").toBe(`${field.id}-label`);
+        expect(field.getAttribute("aria-labelledby"), "labelled by").toBe(`${field.id}-label`);
+        for (const part of messageProps) {
+          expect(at({ part }).id, part).toBe(`${field.id}-${part}`);
+        }
+        expect(described(), "described by").toBe(`${field.id}-error ${field.id}-description`);
+        update({ error: undefined, success: "Fine" });
+        expect(at({ part: "success" }).id, "the success's id").toBe(`${field.id}-success`);
+        expect(described(), "the success").toBe(`${field.id}-success ${field.id}-description`);
+      },
+    },
+    {
+      ...holds,
       id: id("part-props.message-variant"),
       says: "the wrapper's variant wins over the one a message's own props give, which shows when the wrapper has none",
       fixture: fixtureOf({

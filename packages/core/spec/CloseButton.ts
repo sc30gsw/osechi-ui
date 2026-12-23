@@ -175,8 +175,50 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
       says: "an iconSize in percent is that share of the button, so half of 28 pixels is 14",
       about: "prop iconSize",
       fixture: closeButton({ iconSize: "50%" }),
-      assert: ({ root }) => {
+      assert: ({ root, update }) => {
         expect(iconBox(root), "the icon").toEqual(["14px", "14px"]);
+        update({ iconSize: "calc(50% + 2px)" });
+        expect(iconBox(root), "a share and a length").toEqual(["16px", "16px"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "CloseButton.icon-size.font-relative",
+      says: "an iconSize in em is that many of the button's font size, counted once",
+      about: "prop iconSize",
+      fixture: closeButton({ size: "xl", iconSize: "2em" }),
+      assert: ({ root }) => {
+        expect(iconBox(root), "the icon").toEqual(["32px", "32px"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "CloseButton.icon-size.font-size",
+      says: "fz leaves the icon at its size, with and without an iconSize",
+      about: "prop iconSize",
+      fixture: closeButton(),
+      assert: ({ root, update }) => {
+        const unset = iconBox(root);
+        update({ fz: 40 });
+        expect(iconBox(root), "no iconSize").toEqual(unset);
+        update({ iconSize: 12 });
+        expect(iconBox(root), "an iconSize").toEqual(["12px", "12px"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "CloseButton.icon-size.consumer-style",
+      says: "a --cb-icon-size the caller's style or styles gives sizes the icon over an iconSize, one in percent among them",
+      about: "variable --cb-icon-size",
+      fixture: unbuilt("CloseButton", {
+        "aria-label": "Close",
+        iconSize: "50%",
+        style: { "--cb-icon-size": "10px" },
+      }),
+      assert: ({ root, update }) => {
+        expect(iconBox(root), "style").toEqual(["10px", "10px"]);
+        update({ style: undefined, styles: { root: { "--cb-icon-size": "12px" } } });
+        expect(iconBox(root), "styles").toEqual(["12px", "12px"]);
       },
       status: "holds",
     },
@@ -207,13 +249,13 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "CloseButton.icon-size.custom-icon",
-      says: "iconSize leaves a custom icon and the children as they are",
+      says: "a custom icon and the children have the md font size, 16 pixels, whatever the iconSize and the size",
       about: "prop iconSize",
       fixture: unbuilt("CloseButton", { icon: "X", iconSize: 40, "aria-label": "Close" }, "Label"),
       assert: ({ root, update }) => {
-        const given = computed(root, "font-size");
-        update({ iconSize: undefined });
-        expect(given, "the font size").toBe(computed(root, "font-size"));
+        expect(computed(root, "font-size"), "an iconSize").toBe("16px");
+        update({ iconSize: undefined, size: "xl" });
+        expect(computed(root, "font-size"), "a size").toBe("16px");
       },
       status: "holds",
     },

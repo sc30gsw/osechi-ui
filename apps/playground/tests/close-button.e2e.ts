@@ -51,7 +51,26 @@ describe("CloseButton in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      'The last button has size="xl" and iconSize="50%": 44px wide, its icon 22px.',
+      'The button with size="xl" and iconSize="50%" is 44px wide, its icon 22px.',
+    );
+  });
+
+  test("an iconSize of 2em draws the icon at twice the button's font size", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, component);
+    const button = inSection(playwrightPage(hydrated), sectionId).getByRole("button", {
+      name: "Dismiss with a 2em icon",
+      exact: true,
+    });
+
+    expect((await button.boundingBox())?.width).toBe(44);
+    expect((await button.locator("svg").boundingBox())?.width).toBe(32);
+    await caption(
+      browser,
+      component,
+      'The last button has size="xl" and iconSize="2em": 44px wide, its icon 32px, inside the button.',
     );
   });
 

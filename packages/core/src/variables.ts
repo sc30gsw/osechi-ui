@@ -20,13 +20,11 @@ export type VariableRow =
       readonly property: RootProperty;
       readonly within?: string;
       readonly children?: never;
-      readonly keptUnstyled?: never;
     })
   | (RowValue & {
       readonly property?: never;
       readonly within?: never;
       readonly children?: readonly ChildRule[];
-      readonly keptUnstyled?: true;
     });
 
 type VariableRows = Readonly<Record<string, VariableRow>>;

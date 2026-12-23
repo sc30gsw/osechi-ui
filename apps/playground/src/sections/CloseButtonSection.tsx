@@ -35,6 +35,12 @@ export function CloseButtonSection() {
         iconSize="50%"
         aria-label="Dismiss with a half-size icon"
       />
+      <CloseButton
+        data-testid="close-button-em-icon"
+        size="xl"
+        iconSize="2em"
+        aria-label="Dismiss with a 2em icon"
+      />
       <output data-testid="close-button-count">{closed()}</output>
     </section>
   );

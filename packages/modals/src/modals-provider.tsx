@@ -35,13 +35,9 @@ import type {
   OpenContextModal,
 } from "#/src/types.ts";
 
-type OpenedContext = Extract<ModalState, { readonly type: "context" }> & {
-  readonly changeInnerProps: (changes: object) => void;
-};
+type Opened = ModalState & { readonly opening: symbol };
 
-type Opening = Exclude<ModalState, { readonly type: "context" }> | OpenedContext;
-
-type Opened = Opening & { readonly opening: symbol };
+type OnPage = { readonly opening: symbol; readonly setInnerProps: (innerProps: object) => void };
 
 const ownProps = {
   children: true,
@@ -70,18 +66,21 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
   let current: ModalsState<Opened> = { modals: [], shown: undefined, running: undefined };
   const [state, setState] = createSignal(current);
 
-  const innerPropsChanges: (() => void)[] = [];
+  let onPage: OnPage | undefined;
 
   const publishAfterTick = (next: ModalsState<Opened>) => {
     current = next;
     onFlush(() => {
-      for (const change of innerPropsChanges.splice(0)) change();
-      flush();
+      const { shown } = current;
+      if (shown?.type === "context" && shown.opening === onPage?.opening) {
+        onPage.setInnerProps(shown.props.innerProps);
+        flush();
+      }
       setState(() => current);
     });
   };
 
-  const open = (id: string, modal: Opening) => {
+  const open = (id: string, modal: ModalState) => {
     publishAfterTick(afterOpen(current, { ...modal, opening: Symbol(id) }));
     return id;
   };
@@ -120,19 +119,11 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
       );
     }
     const id = modalIdOf({ modalId });
-    const [innerProps, setInnerProps] = createSignal(settings.innerProps);
     return open(id, {
       id,
       type: "context",
       ctx: modal,
-      props: merge(settings, {
-        get innerProps() {
-          return innerProps();
-        },
-      }),
-      changeInnerProps: (changes) => {
-        innerPropsChanges.push(() => setInnerProps((before) => merge(before, changes)));
-      },
+      props: settings,
     });
   };
 
@@ -160,10 +151,12 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
     updateModal: ({ modalId, ...changes }) => update(modalId, changes),
     updateContextModal: ({ modalId, innerProps, ...changes }) => {
       const modal = current.modals.find((each) => each.id === modalId);
-      if (innerProps !== undefined && modal?.type === "context") {
-        modal.changeInnerProps(innerProps);
-      }
-      update(modalId, changes);
+      update(
+        modalId,
+        innerProps === undefined || modal?.type !== "context"
+          ? changes
+          : merge(changes, { innerProps: merge(modal.props.innerProps, innerProps) }),
+      );
     },
   };
 
@@ -212,9 +205,11 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
     const Registered = dynamic(
       () => props.modals?.[first.ctx] as Component<ContextModalProps<object>> | undefined,
     );
+    const [innerProps, setInnerProps] = createSignal<object>(first.props.innerProps);
+    onPage = { opening: first.opening, setInnerProps: (next) => setInnerProps(() => next) };
     return (
       <Loading>
-        <Registered context={context} id={first.id} innerProps={first.props.innerProps} />
+        <Registered context={context} id={first.id} innerProps={innerProps()} />
       </Loading>
     );
   };

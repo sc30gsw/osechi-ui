@@ -1,6 +1,7 @@
 import { type JSX, render } from "@solidjs/web";
 import {
   createContext,
+  createEffect,
   createMemo,
   createRoot,
   createSignal,
@@ -569,6 +570,32 @@ describe("a registered modal", () => {
       await settle();
       expect(dialog().textContent).toContain("new");
     });
+
+    for (const under of [false, true]) {
+      test(`when an effect of an updated modal ${under ? "closes over" : "opens"} and updates it`, async () => {
+        const Step = (props: ContextModalProps<{ step: number }>) => {
+          createEffect(
+            () => props.innerProps.step,
+            (step) => {
+              if (step === 1) return;
+              if (under) props.context.closeModal(props.id);
+              else openDraft();
+              context.updateContextModal({ modalId: "draft", innerProps: { name: "new" } });
+            },
+          );
+          return <p>Step</p>;
+        };
+        const context = provide({ modals: { draft: Draft, step: Step } });
+        const openDraft = () =>
+          context.openContextModal("draft", { modalId: "draft", innerProps: { name: "old" } });
+        if (under) openDraft();
+        const modalId = context.openContextModal("step", { innerProps: { step: 1 } });
+        await settle();
+        context.updateContextModal({ modalId, innerProps: { step: 2 } });
+        await vi.waitFor(() => expect(dialog().textContent).toMatch(/old|new/));
+        expect(dialog().textContent).toContain("new");
+      });
+    }
 
     test("when the modal over it updates it from onClose", async () => {
       const context = provideDraft();

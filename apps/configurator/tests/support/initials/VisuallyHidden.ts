@@ -1,1 +1,1 @@
-export const VisuallyHidden = { children: "Hidden label" };
+export const VisuallyHidden = { children: "Like post" };

@@ -7,6 +7,7 @@ import { test } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
 const sectionId = "move";
+const transparent = "rgba(0, 0, 0, 0)";
 
 type Place = (x: number, y: number) => { x: number; y: number };
 
@@ -30,6 +31,9 @@ async function placesIn(element: Locator): Promise<Place> {
   return (x, y) => ({ x: box.x + x * box.width, y: box.y + y * box.height });
 }
 
+const backgroundOf = (element: Locator) =>
+  element.evaluate((node) => getComputedStyle(node).backgroundColor);
+
 async function moveTo(page: Page, { x, y }: { x: number; y: number }): Promise<void> {
   await page.mouse.move(x, y, { steps: 12 });
 }
@@ -52,6 +56,7 @@ describe("the move and mouse hooks on a freshly hydrated page", () => {
         .toEqual([values, state]);
 
     await shows("20, 60", "off, started 0, ended 0");
+    expect(await backgroundOf(pad.locator(".move-thumb"))).not.toBe(transparent);
     await caption(browser, name, "Before: no drag. The position is 20, 60.");
     await moveTo(page, at(0.25, 0.5));
     await page.mouse.down();
@@ -173,6 +178,7 @@ describe("the move and mouse hooks on a freshly hydrated page", () => {
     const at = await placesIn(section.getByTestId("tilt-card"));
 
     await expect.poll(() => values.textContent()).toBe("0.00, 0.00");
+    expect(await backgroundOf(section.locator(".move-card"))).not.toBe(transparent);
     await caption(browser, name, "Before: the card is level.");
     await moveTo(page, at(0.95, 0.1));
     await expect.poll(() => values.textContent()).toMatch(/^0\.(39|40|41), 0\.(44|45|46)$/);

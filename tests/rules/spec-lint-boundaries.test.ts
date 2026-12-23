@@ -357,7 +357,7 @@ test(
   },
 );
 
-const functionSuites = ["shared", "system-props", "input-members"].map(
+const functionSuites = ["shared", "system-props", "input-members", "button-members"].map(
   (module) => `packages/core/spec/${module}.ts`,
 );
 

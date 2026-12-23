@@ -2,19 +2,24 @@ import { expect } from "vite-plus/test";
 import { breakpointPixels, computed, hidden, testColours } from "#/spec/fixtures.ts";
 import type {
   ComponentName,
+  ComponentPath,
   ContractId,
   Fixture,
   FunctionEntry,
   Props,
   Reference,
 } from "#/spec/format.ts";
-import { sharedSuite, type SharedSuite, stylePropEntries } from "#/spec/shared.ts";
+import {
+  type Area,
+  rootEntries,
+  sharedSuite,
+  type SharedSuite,
+  stylePropSystemEntries,
+  type SystemEntry,
+  themeKeyOf,
+} from "#/spec/shared.ts";
 
 const { salmon, olive } = testColours;
-
-type SystemEntry = Pick<FunctionEntry, "says" | "fixture" | "assert">;
-
-type Area = `${string}.${string}`;
 
 export type IdOf = (area: Area) => ContractId;
 
@@ -59,22 +64,17 @@ function schemeEntry(plain: Fixture, scheme: "light" | "dark"): SystemEntry {
 }
 
 function systemEntries(
-  component: ComponentName,
+  component: ComponentPath,
   fixture: (props: Props) => Fixture,
-  control: string | undefined,
-): Readonly<Record<string, SystemEntry>> {
+  control?: string,
+): Readonly<Record<Area, SystemEntry>> {
   const plain = fixture({});
   const takes = control === undefined ? "the root" : `the ${control} inside the root`;
   const controlOf = (root: HTMLElement) =>
     control === undefined ? root : root.querySelector(control);
   let referred: unknown;
   return {
-    ...Object.fromEntries(
-      stylePropEntries(component, plain).map(({ id, says, fixture: shown, assert }) => [
-        String(id).slice(component.length + 1),
-        { says, fixture: shown, assert },
-      ]),
-    ),
+    ...stylePropSystemEntries(plain),
     "visibility.hidden-from": breakpointEntry(plain, "hiddenFrom"),
     "visibility.visible-from": breakpointEntry(plain, "visibleFrom"),
     "visibility.light-hidden": schemeEntry(plain, "light"),
@@ -151,9 +151,9 @@ function systemEntries(
     },
     "styles.object": {
       says: "styles given { root } puts its declarations on the root, over the component's look",
-      fixture: fixture({ styles: { root: { display: "table", "text-align": "end" } } }),
+      fixture: fixture({ styles: { root: { display: "grid", "text-align": "end" } } }),
       assert: ({ root }) => {
-        expect(computed(root, "display"), "styles.root over the look").toBe("table");
+        expect(computed(root, "display"), "styles.root over the look").toBe("grid");
         expect(computed(root, "text-align"), "styles.root").toBe("end");
       },
     },
@@ -172,7 +172,7 @@ function systemEntries(
           unbuilt: {
             theme: {
               components: {
-                [component]: {
+                [themeKeyOf(component)]: {
                   styles: (_theme: unknown, props: Record<string, unknown>) => ({
                     root: { "outline-color": String(props["data-test"]) },
                   }),
@@ -194,7 +194,7 @@ function systemEntries(
           parts()
             .flatMap((part) => all({ part }))
             .flatMap((element) => [...element.classList])
-            .filter((name) => !name.startsWith("osechi-") && !name.startsWith("sx-"));
+            .filter((name) => !name.startsWith("osechi") && !name.startsWith("sx-"));
         expect(parts(), "the parts").toContain("root");
         expect(looked(), "classes of the look").toEqual([]);
         update({ unstyled: false });
@@ -202,6 +202,13 @@ function systemEntries(
       },
     },
   };
+}
+
+export function rootPromises<R extends Reference>(
+  component: ComponentPath,
+  fixture: (props: Props) => Fixture,
+): FunctionEntry<R>[] {
+  return rootEntries<R>(component, systemEntries(component, fixture));
 }
 
 const givesAnAttribute: ReadonlySet<string> = new Set([

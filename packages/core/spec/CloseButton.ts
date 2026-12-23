@@ -8,7 +8,8 @@ import {
   unbuilt,
 } from "#/spec/fixtures.ts";
 import { type FunctionEntry, type FunctionSpec, linkRoot, type Reference } from "#/spec/format.ts";
-import { rootPromises, sharedSuite, still } from "#/spec/shared.ts";
+import { sharedSuite, still } from "#/spec/shared.ts";
+import { rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
   props: ["size", "radius", "iconSize", "icon", "variant", "disabled", "component", "renderRoot"],
@@ -62,10 +63,9 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
     ...shared,
-    ...rootPromises<typeof reference>({
-      component: "CloseButton",
-      fixture: (props) => unbuilt("CloseButton", { "aria-label": "Close", ...props }),
-    }),
+    ...rootPromises<typeof reference>("CloseButton", (props) =>
+      unbuilt("CloseButton", { "aria-label": "Close", ...props }),
+    ),
     {
       id: "CloseButton.root.children",
       says: "children render inside the root after the icon",
@@ -264,7 +264,7 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      id: "CloseButton.unstyled.look",
+      id: "CloseButton.unstyled.keeps",
       says: "unstyled drops the look and keeps the stable class, the type, the data attributes and the icon",
       about: "every part",
       fixture: closeButton({ unstyled: true, ...still }),

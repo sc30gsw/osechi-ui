@@ -32,7 +32,7 @@ export function unbuilt<C extends ComponentPath>(
 
 export const testColours = { salmon: "rgb(250, 128, 114)", olive: "rgb(128, 128, 0)" } as const;
 
-export const palettes = [
+export const paletteNames = [
   "blue",
   "cyan",
   "dark",

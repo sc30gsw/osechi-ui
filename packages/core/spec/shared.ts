@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { breakpointPixels, computed, hidden, testColours } from "#/spec/fixtures.ts";
+import { computed, testColours } from "#/spec/fixtures.ts";
 import {
   type ComponentPath,
   type ContractId,
@@ -102,7 +102,7 @@ function contractId(component: ComponentPath, promise: `${string}.${string}`): C
   ) as ContractId;
 }
 
-function themeKeyOf(component: ComponentPath): string {
+export function themeKeyOf(component: ComponentPath): string {
   return component.replace(".", "");
 }
 
@@ -529,212 +529,43 @@ export function expectStyleProps(
   }
 }
 
-export function stylePropEntries<R extends Reference>(
+export type SystemEntry = Pick<FunctionEntry, "says" | "fixture" | "assert">;
+
+export type Area = `${string}.${string}`;
+
+export function stylePropSystemEntries(fixture: Fixture): Readonly<Record<Area, SystemEntry>> {
+  return Object.fromEntries(
+    stylePropGroups.map(([group, area, props]): [Area, SystemEntry] => [
+      `style-props.${area}`,
+      {
+        says: `the style props of ${group}, ${props.map(([prop]) => prop).join(", ")}, each change their properties on the root, which take back their values when the prop is taken away`,
+        fixture,
+        assert: (rendered) => expectStyleProps(rendered, props),
+      },
+    ]),
+  );
+}
+
+export function rootEntries<R extends Reference>(
   component: ComponentPath,
-  fixture: Fixture,
+  entries: Readonly<Record<Area, SystemEntry>>,
 ): FunctionEntry<R>[] {
-  return stylePropGroups.map(([group, area, props]): FunctionEntry<R> => ({
-    id: contractId(component, `style-props.${area}`),
-    says: `the style props of ${group}, ${props.map(([prop]) => prop).join(", ")}, each change their properties on the root, which take back their values when the prop is taken away`,
+  return Object.entries(entries).map(([area, entry]): FunctionEntry<R> => ({
+    ...entry,
+    id: contractId(component, area as Area),
     about: "every part",
-    fixture,
-    assert: (rendered) => expectStyleProps(rendered, props),
     status: "holds",
   }));
 }
 
-type Promised = Pick<FunctionEntry, "says" | "fixture" | "assert"> & {
-  readonly id: `${string}.${string}`;
-};
+export function stylePropEntries<R extends Reference>(
+  component: ComponentPath,
+  fixture: Fixture,
+): FunctionEntry<R>[] {
+  return rootEntries<R>(component, stylePropSystemEntries(fixture));
+}
 
 export const still = { style: { transition: "none" } } as const;
-
-type RootSuite = {
-  readonly component: ComponentPath;
-  readonly fixture: (props: Props) => Fixture;
-};
-
-async function shownOnlyWhere(
-  { root, update, atWidth }: Rendered,
-  prop: "hiddenFrom" | "visibleFrom",
-): Promise<void> {
-  const shown = computed(root, "display");
-  expect(shown, "display with no visibility prop").not.toBe("none");
-  const [above, below] = prop === "hiddenFrom" ? ["none", shown] : [shown, "none"];
-  for (const [name, width] of Object.entries(breakpointPixels)) {
-    update({ [prop]: name });
-    await atWidth(width, () =>
-      expect(computed(root, "display"), `${name} at ${width}px`).toBe(above),
-    );
-    await atWidth(width - 1, () =>
-      expect(computed(root, "display"), `${name} below ${width}px`).toBe(below),
-    );
-  }
-}
-
-function promises({ component, fixture }: RootSuite): readonly Promised[] {
-  let given: unknown;
-  const inScheme = (scheme: "light" | "dark"): Fixture => ({
-    ...fixture({}),
-    provider: { props: { defaultColorScheme: scheme } },
-  });
-  return [
-    {
-      id: "root.class",
-      says: "class lands on the root beside the class of its part",
-      fixture: fixture({ class: "spec-consumer" }),
-      assert: ({ root, classOf }) => {
-        expect(root.classList.contains("spec-consumer"), "the given class").toBe(true);
-        expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
-      },
-    },
-    {
-      id: "root.others",
-      says: "an attribute the component does not read, such as data-given or title, lands on the root",
-      fixture: fixture({ "data-given": "given", title: "title" }),
-      assert: ({ root }) => {
-        expect(root.getAttribute("data-given"), "data-given").toBe("given");
-        expect(root.getAttribute("title"), "title").toBe("title");
-      },
-    },
-    {
-      id: "root.id",
-      says: 'id="spec-root" lands on the root',
-      fixture: fixture({ id: "spec-root" }),
-      assert: ({ root }) => {
-        expect(root.id, "id").toBe("spec-root");
-      },
-    },
-    {
-      id: "root.ref",
-      says: "ref receives the root element",
-      fixture: fixture({ ref: (element: unknown) => (given = element) }),
-      assert: ({ root }) => {
-        expect(given, "the element ref receives").toBe(root);
-      },
-    },
-    {
-      id: "style.object",
-      says: "style given an object puts its declarations on the root",
-      fixture: fixture({ style: { color: salmon } }),
-      assert: ({ root }) => {
-        expect(computed(root, "color"), "style").toBe(salmon);
-      },
-    },
-    {
-      id: "style.list-of-functions",
-      says: "style given a list of functions calls each with the theme, a later result winning",
-      fixture: fixture({
-        style: [
-          (theme: unknown) => ({ color: olive, "outline-color": theme === undefined ? "" : olive }),
-          () => ({ color: salmon }),
-        ],
-      }),
-      assert: ({ root }) => {
-        expect(computed(root, "outline-color"), "the first function, given the theme").toBe(olive);
-        expect(computed(root, "color"), "the later function").toBe(salmon);
-      },
-    },
-    {
-      id: "visibility.hidden-from",
-      says: "hiddenFrom hides the root at and above its breakpoint and shows it below, for each of xs to xl",
-      fixture: fixture({}),
-      assert: (rendered) => shownOnlyWhere(rendered, "hiddenFrom"),
-    },
-    {
-      id: "visibility.visible-from",
-      says: "visibleFrom shows the root at and above its breakpoint and hides it below, for each of xs to xl",
-      fixture: fixture({}),
-      assert: (rendered) => shownOnlyWhere(rendered, "visibleFrom"),
-    },
-    ...(["light", "dark"] as const).map((scheme): Promised => {
-      const [own, other] =
-        scheme === "light" ? ["lightHidden", "darkHidden"] : ["darkHidden", "lightHidden"];
-      return {
-        id: `visibility.${scheme}-hidden`,
-        says: `in the ${scheme} scheme ${own} hides the root, and ${own}={false} and ${other} show it`,
-        fixture: inScheme(scheme),
-        assert: ({ root, update }) => {
-          update({ [own]: true });
-          expect(hidden(root), own).toBe(true);
-          update({ [own]: false });
-          expect(hidden(root), `${own}={false}`).toBe(false);
-          update({ [own]: undefined, [other]: true });
-          expect(hidden(root), other).toBe(false);
-        },
-      };
-    }),
-    {
-      id: "mod.string",
-      says: 'mod="test" writes data-test on the root',
-      fixture: fixture({ mod: "test" }),
-      assert: ({ root }) => {
-        expect(root.hasAttribute("data-test"), "data-test").toBe(true);
-      },
-    },
-    {
-      id: "mod.record",
-      says: "mod given { test: true, test2: false } writes data-test and no data-test2",
-      fixture: fixture({ mod: { test: true, test2: false } }),
-      assert: ({ root }) => {
-        expect(root.hasAttribute("data-test"), "data-test").toBe(true);
-        expect(root.hasAttribute("data-test2"), "data-test2").toBe(false);
-      },
-    },
-    {
-      id: "classes.object",
-      says: "classes given { root } puts that class on the root",
-      fixture: fixture({ classes: { root: "test-root" } }),
-      assert: ({ root }) => {
-        expect(root.classList.contains("test-root"), "classes.root").toBe(true);
-      },
-    },
-    {
-      id: "styles.object",
-      says: "styles given { root } puts its declarations on the root, over the root's own",
-      fixture: fixture({ styles: { root: { display: "grid", color: salmon } } }),
-      assert: ({ root }) => {
-        expect(computed(root, "display"), "styles.root over the root's own").toBe("grid");
-        expect(computed(root, "color"), "styles.root").toBe(salmon);
-      },
-    },
-    {
-      id: "theme.styles-function",
-      says: "a theme's components styles given a function of the theme and the props puts its declarations on the root",
-      fixture: {
-        ...fixture({ "data-test": salmon }),
-        provider: {
-          unbuilt: {
-            theme: {
-              components: {
-                [themeKeyOf(component)]: {
-                  styles: (_theme: unknown, props: Record<string, unknown>) => ({
-                    root: { "outline-color": String(props["data-test"]) },
-                  }),
-                },
-              },
-            },
-          },
-        },
-      },
-      assert: ({ root }) => {
-        expect(computed(root, "outline-color"), "theme styles").toBe(salmon);
-      },
-    },
-  ];
-}
-
-export function rootPromises<R extends Reference>(suite: RootSuite): FunctionEntry<R>[] {
-  return [
-    ...promises(suite).map(({ id, ...promised }): FunctionEntry<R> => ({
-      id: contractId(suite.component, id),
-      about: "every part",
-      ...promised,
-      status: "holds",
-    })),
-    ...stylePropEntries<R>(suite.component, suite.fixture(still)),
-  ];
-}
 
 export const layoutStatuses = {
   parts: "holds",

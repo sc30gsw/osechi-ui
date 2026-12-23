@@ -1,11 +1,20 @@
-import { createSignal } from "solid-js";
+import {
+  type Accessor,
+  children,
+  createMemo,
+  createSignal,
+  Errored,
+  Loading,
+  onCleanup,
+} from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, numberIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
-import { fakeClock } from "#/spec/fake-clock.ts";
+import { type FakeClock, fakeClock } from "#/spec/fake-clock.ts";
 import { createIdle, createInterval, createTimeout } from "#/src/index.ts";
-import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
+import { flush, mount, unmount, watch } from "#/tests/support/browser-harness.ts";
+import { engineWait } from "#/tests/support/dom.ts";
 import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
 import { replaced } from "#/tests/support/replace.ts";
 
@@ -117,3 +126,141 @@ test(
     expect(replayed).toBeGreaterThan(timers.states.size);
   },
 );
+
+const noop = () => undefined;
+
+type Create = (
+  length: Accessor<number>,
+  autoInvoke?: Accessor<boolean>,
+) => { readonly start: () => void };
+
+const commanded: readonly (readonly [name: string, create: Create])[] = [
+  ["createTimeout", (length, autoInvoke) => createTimeout(noop, length, { autoInvoke })],
+  ["createInterval", (length, autoInvoke) => createInterval(noop, length, { autoInvoke })],
+];
+
+async function withAFakeClock(check: (clock: FakeClock) => void | Promise<void>): Promise<void> {
+  const clock = fakeClock(replaced);
+  try {
+    await check(clock);
+  } finally {
+    unmount();
+    clock.restore();
+  }
+}
+
+function shownInBoundaries(content: () => string): unknown[] {
+  return mount(() =>
+    watch(
+      children(() =>
+        Errored({
+          fallback: "errored",
+          get children() {
+            return Loading({
+              fallback: "loading",
+              get children() {
+                return content();
+              },
+            });
+          },
+        }),
+      ),
+    ),
+  );
+}
+
+test.each(commanded)(
+  "%s, started while its owner waits for an answer, leaves nothing waiting once the owner is disposed",
+  (_name, create) =>
+    withAFakeClock((clock) => {
+      const handle: { start?: () => void } = {};
+      const shown = shownInBoundaries(() => {
+        handle.start = create(() => 100).start;
+        return createMemo(() => new Promise<string>(noop))();
+      });
+      handle.start?.();
+      expect([shown, clock.waits()]).toEqual([["loading"], [100]]);
+      unmount();
+      expect(clock.waits()).toEqual([]);
+    }),
+);
+
+test.each([
+  ...commanded,
+  [
+    "createIdle",
+    (length) => {
+      createIdle(length);
+      return {
+        start: () => {
+          document.dispatchEvent(new Event("mousemove", { bubbles: true }));
+        },
+      };
+    },
+  ] as const satisfies readonly [string, Create],
+])(
+  "%s, started again after its owner's disposal has reached it, leaves nothing waiting",
+  (_name, create) =>
+    withAFakeClock((clock) => {
+      const handle: { start?: () => void } = {};
+      mount(() => {
+        onCleanup(() => handle.start?.());
+        handle.start = create(() => 100).start;
+      });
+      handle.start?.();
+      unmount();
+      expect(clock.waits()).toEqual([]);
+    }),
+);
+
+test.each(
+  commanded.flatMap(
+    ([name, create]) =>
+      [
+        [
+          name,
+          "its length",
+          (answer: Promise<number>) =>
+            create(
+              createMemo(() => answer),
+              () => true,
+            ),
+        ],
+        [
+          name,
+          "autoInvoke",
+          (answer: Promise<number>) =>
+            create(
+              () => 100,
+              createMemo(() => answer.then((ms) => ms > 0)),
+            ),
+        ],
+      ] as const,
+  ),
+)("%s waits for %s that is still loading, then starts on its own", (_name, _what, create) =>
+  withAFakeClock(async (clock) => {
+    const answer = Promise.withResolvers<number>();
+    const shown = shownInBoundaries(() => {
+      create(answer.promise);
+      return "shown";
+    });
+    expect([shown, clock.waits()]).toEqual([["shown"], []]);
+    answer.resolve(100);
+    await expect.poll(() => clock.waits(), engineWait).toEqual([100]);
+    expect(shown).toEqual(["shown"]);
+  }),
+);
+
+test("createIdle starts its wait again on an activity while a new timeout is still loading", () =>
+  withAFakeClock((clock) => {
+    const [asked, setAsked] = createSignal(false);
+    mount(() => {
+      const loading = createMemo(() => new Promise<number>(noop));
+      createIdle(() => (asked() ? loading() : 100));
+    });
+    setAsked(true);
+    flush();
+    clock.advance(40);
+    document.dispatchEvent(new Event("mousemove", { bubbles: true }));
+    expect(clock.waits()).toEqual([100]);
+  }));

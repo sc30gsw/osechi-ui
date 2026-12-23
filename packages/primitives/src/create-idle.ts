@@ -44,14 +44,16 @@ export function createIdle(
   options?: IdleOptions,
 ): Accessor<boolean> {
   const idle = createValue(accessUntracked(options?.initialState) ?? true);
+  const latest = { wait: 0 };
+  const timer = oneShotTimer(
+    () => {
+      idle.update(() => true);
+    },
+    () => latest.wait,
+  );
   createAttachment(
     ({ wait, events }) => {
-      const timer = oneShotTimer(
-        () => {
-          idle.update(() => true);
-        },
-        () => wait,
-      );
+      latest.wait = wait;
       timer("start");
       return disposeAll([
         watchEvents(

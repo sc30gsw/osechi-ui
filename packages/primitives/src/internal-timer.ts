@@ -1,3 +1,4 @@
+import { onCleanup } from "solid-js";
 import type { BrowserCallback } from "#/src/internal-browser-value.ts";
 import { type TimerSignal, timerWork } from "#/src/internal-timer-decisions.ts";
 
@@ -31,12 +32,14 @@ function timerOn<Args extends unknown[]>(
   schedule: BrowserCallback<[scheduled: Scheduled, ...args: Args], () => void>,
 ): Timer<Args> {
   const scheduled: Scheduled = { cancel: undefined };
+  const cancel = () => {
+    scheduled.cancel?.();
+    scheduled.cancel = undefined;
+  };
+  onCleanup(cancel);
   return (signal, ...args) => {
     const work = timerWork(scheduled.cancel !== undefined, signal);
-    if (work !== "none") {
-      scheduled.cancel?.();
-      scheduled.cancel = undefined;
-    }
+    if (work !== "none") cancel();
     if (work === "schedule") scheduled.cancel = schedule(scheduled, ...args);
     return scheduled.cancel !== undefined;
   };

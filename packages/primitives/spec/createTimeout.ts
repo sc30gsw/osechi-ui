@@ -160,6 +160,28 @@ export const createTimeoutSpec: PrimitiveSpec = {
         }),
     },
     {
+      id: "createTimeout.autoInvoke.keeps-what-start-began",
+      says: "keeps the wait that start began while autoInvoke was off at the first change of the delay after it is turned on, and waits the new delay from the next change",
+      status: "holds",
+      env: "browser",
+      check: (env) =>
+        onAFakeClock(env, (clock, passes) => {
+          const [delay, setDelay] = env.createSignal(100);
+          const [autoInvoke, setAutoInvoke] = env.createSignal(false);
+          const { heard, start } = recordingTimeout(env, delay, { autoInvoke });
+          start("by hand");
+          setAutoInvoke(true);
+          setDelay(200);
+          env.flush();
+          expect(clock.waits()).toEqual([100]);
+          setDelay(300);
+          env.flush();
+          expect(clock.waits()).toEqual([300]);
+          passes(300);
+          expect(heard).toEqual([undefined]);
+        }),
+    },
+    {
       id: "createTimeout.delay.keeps-what-waits",
       says: "leaves a waiting timeout as it is when the delay changes, and gives the next one the new delay",
       status: "holds",

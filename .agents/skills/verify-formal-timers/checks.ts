@@ -51,12 +51,12 @@ export default skillChecks({
       steps: [pageRun],
     },
     {
-      name: "a disposed timeout still calls",
+      name: "a timer outlives its owner",
       why: "A callback that runs after its owner is gone reaches a component that is gone.",
       edits: [
         {
-          file: "packages/primitives/src/create-timeout.ts",
-          replace: "  onCleanup(stop);",
+          file: "packages/primitives/src/internal-timer.ts",
+          replace: "  onCleanup(cancel);",
           with: "  onCleanup(() => undefined);",
         },
       ],

@@ -16,7 +16,7 @@ At most one timer waits for each hook. A `start` while one waits keeps its wait.
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/primitives/src/internal-timer-decisions.ts`: `timerWork` | The pure kernel that turns a command into work on the timer. |
-| `packages/primitives/src/internal-timer.ts`: `oneShotTimer`, `repeatingTimer` | The one timer each hook holds, which the browser replay drives through the hooks. |
+| `packages/primitives/src/internal-timer.ts`: `oneShotTimer`, `repeatingTimer` | The one timer each hook holds, which cancels itself once its owner is disposed. The browser replay drives it through the hooks. |
 | `packages/primitives/src/create-timeout.ts`, `packages/primitives/src/create-interval.ts`, `packages/primitives/src/create-idle.ts` | The hooks that step the kernel. |
 | `formal/timers` | The model `Timers.tla` with its `.cfg`, its chart setup and its view. |
 | `tests/formal-timers-differential.test.ts`, `tests/support/formal-timers-successors.ts` | The kernel replay, and the number of states pinned, 61. |
@@ -40,4 +40,5 @@ node scripts/run-skill-checks.ts verify-formal-timers
 
 ## What this does not check
 
+- In the model and its replays, an owner disposed before its effects ran, and a length or `autoInvoke` that is still loading. The other tests of `packages/primitives/tests/internal-timer.browser.test.ts` hold those.
 - The browser's own clock, a callback that throws, the arguments of `start`, commands of one tick, `autoInvoke` read again, and which events count as activity. The contracts and tests of `verify-primitives` hold those.

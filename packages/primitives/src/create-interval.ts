@@ -8,7 +8,10 @@ import { createValue } from "#/src/internal-value.ts";
 import type { MaybeAccessor } from "#/src/types.ts";
 
 export type IntervalOptions = {
-  /** Starts the interval once, when the owner's effects first run. Default `false`. */
+  /**
+   * Starts the interval once, when the owner's effects first run and `interval` has loaded. This is
+   * how to start it at creation. Default `false`.
+   */
   autoInvoke?: MaybeAccessor<boolean>;
 };
 
@@ -19,7 +22,7 @@ export type IntervalReturn = {
   readonly stop: () => void;
   /** Stops the interval while it runs, and starts it otherwise. */
   readonly toggle: () => void;
-  /** Whether the interval runs. */
+  /** Whether the interval runs. It keeps its last value once the owner is disposed. */
   readonly active: Accessor<boolean>;
 };
 
@@ -56,12 +59,17 @@ export function createInterval(
     },
     () => access(interval),
   );
-  createAttachment(() => {
-    if (accessUntracked(options?.autoInvoke ?? false)) signal("start");
-    return () => {
-      timer("stop");
-    };
-  });
+  createAttachment(
+    () => {
+      if (accessUntracked(options?.autoInvoke ?? false)) signal("start");
+      return () => undefined;
+    },
+    () => {
+      access(options?.autoInvoke ?? false);
+      access(interval);
+      return "ready";
+    },
+  );
   return {
     start: () => send("start"),
     stop: () => send("stop"),

@@ -10,6 +10,13 @@ export type SteppedList<Value> = {
   item: (value: () => Value) => (element: Element) => void;
 };
 
+type ListLayout = { vertical: boolean; rightToLeft: boolean };
+
+function layoutByOrientation(container: HTMLElement): ListLayout {
+  const isVertical = container.getAttribute(orientation) === vertical;
+  return { vertical: isVertical, rightToLeft: !isVertical && isRTL(container) };
+}
+
 function isShown(item: HTMLElement): boolean {
   return (
     item.closest("[inert]") === null &&
@@ -24,7 +31,7 @@ export function stepOverDisabled<Value>(options: {
   claims?: "exceptPlainMoves" | "everyMove";
   disabled?: string;
   itemsOf?: (currentTarget: HTMLElement) => HTMLElement[];
-  layoutOf?: (container: HTMLElement) => { vertical: boolean; rightToLeft: boolean };
+  layoutOf?: (container: HTMLElement) => ListLayout;
   leavePrevented?: boolean;
 }): SteppedList<Value> {
   const valueOf = new WeakMap<Element, () => Value>();
@@ -48,19 +55,12 @@ export function stepOverDisabled<Value>(options: {
     const from =
       fromControl !== -1 ? fromControl : items.findIndex((item) => item === event.target);
     if (from === -1) return;
-    const layout =
-      options.layoutOf === undefined
-        ? {
-            vertical: container.getAttribute(orientation) === vertical,
-            rightToLeft: container.getAttribute(orientation) !== vertical && isRTL(container),
-          }
-        : options.layoutOf(container);
     const disabled = items.map((item) => item.matches(options.disabled ?? tabsDisabled));
     const step = stepPastDisabled(
       disabled,
       from,
       event.key,
-      { ...layout, loop: options.loop() },
+      { ...(options.layoutOf ?? layoutByOrientation)(container), loop: options.loop() },
       options.claims ?? "exceptPlainMoves",
     );
     if (!step.handled) return;
@@ -71,8 +71,8 @@ export function stepOverDisabled<Value>(options: {
       return;
     }
     if (next === undefined) return;
+    if (disabled[step.to] === true) return;
     const focusStays = step.to === from;
-    if (focusStays && disabled[from] === true) return;
     if (!focusStays) next.focus();
     const value = valueOf.get(next);
     if (value !== undefined) options.activate(value(), event, focusStays);

@@ -108,10 +108,9 @@ describe("a Button", { tags: ["ported"] }, () => {
       const other = palettes.find((palette) => palette !== primaryPalette) ?? primaryPalette;
       const shade = (name: Parameters<typeof paletteToken>[1]) =>
         expected(paletteToken(other, name));
-      const rule = themeModule.themeStyleSheet(
-        library.createTheme({ primaryColor: other }),
-        ":root",
-      );
+      const rule = themeModule.themeStyleSheet(library.createTheme({ primaryColor: other }), {
+        selector: ":root",
+      });
       await browser.evaluate(writePrimaryOverride, rule ?? "");
       const button = browser.locator('[data-testid="default"]');
       const light = browser.locator('[data-testid="light"]');

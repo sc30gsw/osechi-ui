@@ -1,0 +1,261 @@
+import type { Accessor } from "solid-js";
+import { access } from "#/src/internal-access.ts";
+import { activeElementOf } from "#/src/internal-active.ts";
+import { createElementAttachment } from "#/src/internal-attachment.ts";
+import { createStateCommand } from "#/src/internal-command.ts";
+import { isComposing } from "#/src/internal-hotkey.ts";
+import { disposeAll, handleEvent, watchEvents } from "#/src/internal-listener.ts";
+import {
+  arrowTarget,
+  blurredField,
+  caretLimit,
+  changeBetween,
+  changedText,
+  clampedCaret,
+  editedField,
+  emptyField,
+  erasedBackward,
+  erasedForward,
+  erasedToStart,
+  insertedText,
+  type MaskEdit,
+  type MaskStep,
+  type MaskView,
+  redoneField,
+  type Selection,
+  typedKey,
+  undoneField,
+} from "#/src/internal-mask-decisions.ts";
+import { createMaskField, type MaskFieldState } from "#/src/internal-mask-field.ts";
+import { viewOf } from "#/src/internal-node.ts";
+import type { MaskOptions, RefSetter } from "#/src/types.ts";
+
+export type MaskReturn = {
+  ref: RefSetter<HTMLInputElement>;
+  /** What the field shows, empty slots included while they show. */
+  value: Accessor<string>;
+  /** The characters in the slots, without the literals. */
+  rawValue: Accessor<string>;
+  /** Whether every slot that is not optional is filled. */
+  isComplete: Accessor<boolean>;
+  /**
+   * Clears the value and the undo history, and calls `onChangeRaw` with two empty strings. The empty
+   * slots show again on the next key or focus, or at once with `alwaysShowMask`.
+   */
+  reset: () => void;
+};
+
+const ariaInvalid = "aria-invalid";
+
+function selectionOf(input: HTMLInputElement): Selection {
+  return {
+    start: input.selectionStart ?? input.value.length,
+    end: input.selectionEnd ?? input.value.length,
+  };
+}
+
+function hasFocus(input: HTMLInputElement): boolean {
+  return activeElementOf(input) === input;
+}
+
+function putCaret(input: HTMLInputElement, caret: number): void {
+  if (hasFocus(input)) input.setSelectionRange(caret, caret);
+}
+
+function show(input: HTMLInputElement, view: MaskView): void {
+  if (input.value === view.display) return;
+  input.value = view.display;
+  putCaret(input, caretLimit(view));
+}
+
+function isEditable(input: HTMLInputElement): boolean {
+  return !input.readOnly && !input.disabled;
+}
+
+function watchField(
+  input: HTMLInputElement,
+  field: MaskFieldState,
+  report: (before: MaskView, now: MaskView) => void,
+): () => void {
+  const view = viewOf(input);
+  const frame = { pending: 0 };
+  const take = (step: MaskStep) => {
+    const before = field.shown();
+    field.change(() => ({ ...step.field, focused: hasFocus(input) }));
+    show(input, field.shown());
+    putCaret(input, step.caret);
+    report(before, field.shown());
+  };
+  const edit = (next: MaskEdit, caretBefore = selectionOf(input).start) => {
+    if (next) take(editedField(field.staged(), next, caretBefore, field.rules()));
+  };
+  const adoptText = () => {
+    if (input.value === field.shown().display) return;
+    const raw = field.rawIn(input.value);
+    field.change((staged) => ({ ...staged, raw }));
+  };
+  const clampSoon = (target: (caret: number) => number) => {
+    view?.cancelAnimationFrame(frame.pending);
+    frame.pending = view?.requestAnimationFrame(() => clamp(target)) ?? 0;
+  };
+  const clamp = (target: (caret: number) => number) => {
+    const { start, end } = selectionOf(input);
+    if (start === end && target(start) !== start) putCaret(input, target(start));
+  };
+  const intoValue = (caret: number) => clampedCaret(caret, field.shown());
+  const beforeTheEnd = (caret: number) => Math.min(caret, caretLimit(field.shown()));
+  const readChange = (inputType: string) => {
+    const current = field.shown();
+    if (input.value === current.display) return;
+    const { start } = selectionOf(input);
+    const { inserted, ...range } = changeBetween(current.display, input.value, start);
+    const text = field.incoming(inserted);
+    const next = changedText(current, { ...range, inserted: text }, inputType);
+    edit(next ?? { raw: current.raw, caret: start }, range.end);
+  };
+  const press = (event: KeyboardEvent) => {
+    const { key } = event;
+    if (typeof key !== "string" || isComposing(event)) return;
+    const command = event.metaKey || (event.ctrlKey && !event.altKey);
+    const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
+    const selection = selectionOf(input);
+    if (plain && !event.shiftKey && (key === "ArrowLeft" || key === "ArrowRight")) {
+      if (selection.start !== selection.end) return;
+      const target = arrowTarget(field.shown(), selection.start, key === "ArrowRight");
+      if (target === undefined) return;
+      event.preventDefault();
+      putCaret(input, target);
+      return;
+    }
+    if (!isEditable(input)) return;
+    const letter = key.toLowerCase();
+    if (command && (letter === "z" || (letter === "y" && !event.shiftKey))) {
+      event.preventDefault();
+      const turn = letter === "z" && !event.shiftKey ? undoneField : redoneField;
+      take(turn(field.staged(), selection.start, field.rules()));
+    } else if (key === "Backspace") {
+      event.preventDefault();
+      edit((command ? erasedToStart : erasedBackward)(field.shown(), selection));
+    } else if (key === "Delete") {
+      event.preventDefault();
+      edit(erasedForward(field.shown(), selection));
+    } else if (plain && key.length === 1) {
+      event.preventDefault();
+      edit(typedKey(field.shown(), selection, field.incoming(key)));
+    }
+  };
+
+  const focusOn = (focused: boolean) => {
+    field.change((staged) => ({ ...staged, focused }));
+    show(input, field.shown());
+    if (focused) clampSoon(intoValue);
+  };
+
+  if (input.value !== "") adoptText();
+  focusOn(hasFocus(input));
+
+  return disposeAll([
+    watchEvents<HTMLInputElement, "input">(input, ["input"], (event) => {
+      const { inputType, isComposing: composing } = event as InputEvent;
+      if (!composing) readChange(inputType ?? "");
+    }),
+    watchEvents(input, ["compositionend"], () => readChange("")),
+    watchEvents(input, ["focus"], () => focusOn(true)),
+    watchEvents(input, ["blur"], () => {
+      const before = field.shown();
+      adoptText();
+      field.change((staged) => blurredField(staged, field.rules()));
+      const now = field.shown();
+      show(input, now);
+      report(before, now.raw === "" ? { ...now, display: "" } : now);
+    }),
+    watchEvents(input, ["mousedown"], () => clampSoon(beforeTheEnd)),
+    watchEvents(input, ["mouseup"], () => clamp(intoValue)),
+    handleEvent(input, "keydown", press),
+    handleEvent(input, "paste", (event) => {
+      event.preventDefault();
+      if (!isEditable(input)) return;
+      const text = event.clipboardData?.getData("text") ?? "";
+      edit(insertedText(field.shown(), selectionOf(input), field.incoming(text)));
+    }),
+    () => {
+      view?.cancelAnimationFrame(frame.pending);
+      field.change((staged) => ({ ...staged, focused: false }));
+    },
+  ]);
+}
+
+/**
+ * Keeps a text field in a mask, such as a phone number, a date or a card number, while a user types,
+ * deletes, pastes, drops and undoes, and returns the ref of the field, the text it shows and the raw
+ * value without the mask.
+ *
+ * A key that the next slot does not take changes nothing. Literals come by themselves, and Backspace,
+ * Delete and the arrow keys step over them. Ctrl or Cmd with Backspace erases from the caret to the
+ * start. Ctrl or Cmd with Z undoes, and with Shift and Z, or Y, redoes, up to 100 changes back. A
+ * click or a focus past the value puts the caret at its end. Text from an input method, such as a
+ * Japanese one, is read when its composition ends, and so is what a phone's keyboard, a fill-in or a
+ * drop writes. A field that is `readOnly` or `disabled` changes nothing.
+ *
+ * Text the field holds when the ref receives it, as in markup from the server, is read as the value,
+ * and calls nothing. The mask, its options and the callbacks are live. The primitive writes the
+ * text into the field, so give the field no `value` of your own. A typed key sends no `input`
+ * event: read `value`, `rawValue` or `onChangeRaw`.
+ *
+ * ```tsx
+ * const phone = createMask({ mask: "(999) 999-9999", onComplete: (_shown, raw) => search(raw) });
+ * return <input ref={phone.ref} type="tel" aria-label="Phone" />;
+ * ```
+ */
+export function createMask(options: MaskOptions): MaskReturn {
+  const field = createMaskField(options);
+  const attached: { input?: HTMLInputElement } = {};
+  const watch = createElementAttachment<HTMLInputElement>((input) => {
+    attached.input = input;
+    const stop = watchField(input, field, (before, now) => {
+      if (now.raw === before.raw) return;
+      options.onChangeRaw?.(now.raw, now.display);
+      if (now.complete && !before.complete) options.onComplete?.(now.display, now.raw);
+    });
+    return () => {
+      attached.input = undefined;
+      stop();
+    };
+  });
+  const followText = createElementAttachment<HTMLInputElement, string>(
+    (input) => {
+      show(input, field.shown());
+      return () => undefined;
+    },
+    () => field.display(),
+  );
+  const mark = createElementAttachment<HTMLInputElement, boolean | undefined>(
+    (input, invalid) => {
+      if (invalid === undefined) return () => undefined;
+      if (!invalid) input.removeAttribute(ariaInvalid);
+      else input.setAttribute(ariaInvalid, "true");
+      return () => {
+        if (invalid) input.removeAttribute(ariaInvalid);
+      };
+    },
+    () => access(options.invalid),
+  );
+  return {
+    ref: (input) => {
+      watch(input);
+      followText(input);
+      mark(input);
+    },
+    value: field.display,
+    rawValue: field.raw,
+    isComplete: field.complete,
+    reset: createStateCommand(
+      () => {
+        field.change(() => emptyField);
+        if (attached.input) show(attached.input, field.shown());
+        options.onChangeRaw?.("", "");
+      },
+      () => undefined,
+    ),
+  };
+}

@@ -3,6 +3,8 @@ export const formalModels = {
   buttonStates: "formal/button-states/ButtonStates.tla",
   collapse: "formal/collapse/Collapse.tla",
   inputStates: "formal/input-states/InputStates.tla",
+  maskEdit: "formal/mask/MaskEdit.tla",
+  maskHistory: "formal/mask/MaskHistory.tla",
   modal: "formal/modal/Modal.tla",
   modalStack: "formal/modal-stack/ModalStack.tla",
   transition: "formal/transition/Transition.tla",

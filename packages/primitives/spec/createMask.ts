@@ -1,0 +1,991 @@
+import { expect } from "vite-plus/test";
+import { placed, shadowIn } from "#/spec/focus-page.ts";
+import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
+import { lateWindowEventsPass } from "#/spec/scroll.ts";
+import { readOnTheServer } from "#/spec/server.ts";
+import type { MaskOptions } from "#/src/index.ts";
+
+const phone = "(999) 999-9999";
+
+type Env = Pick<PrimitiveBrowserEnv, "library" | "mount" | "flush">;
+
+function masked(
+  { library, mount, flush }: Env,
+  options: MaskOptions,
+  prepared: { parent?: ParentNode; text?: string } = {},
+) {
+  const input = placed("input", prepared.parent);
+  input.value = prepared.text ?? "";
+  const calls: string[] = [];
+  const mask = mount(() =>
+    library.createMask({
+      onChangeRaw: (raw, shown) => calls.push(`change ${raw} | ${shown}`),
+      onComplete: (shown, raw) => calls.push(`complete ${shown} | ${raw}`),
+      ...options,
+    }),
+  );
+  mask.ref(input);
+  flush();
+  return {
+    ...mask,
+    input,
+    calls,
+    focus: async () => {
+      input.focus();
+      await lateWindowEventsPass();
+    },
+    seen: () => {
+      flush();
+      expect(mask.value()).toBe(input.value);
+      return { shown: input.value, raw: mask.rawValue(), complete: mask.isComplete() };
+    },
+    caret: () => [input.selectionStart, input.selectionEnd],
+  };
+}
+
+function pasted(input: HTMLInputElement, text: string): void {
+  const clipboardData = new DataTransfer();
+  clipboardData.setData("text", text);
+  input.dispatchEvent(
+    new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+  );
+}
+
+function browserWrites(
+  input: HTMLInputElement,
+  text: string,
+  caret: number,
+  init: InputEventInit = {},
+): void {
+  input.value = text;
+  input.setSelectionRange(caret, caret);
+  input.dispatchEvent(new InputEvent("input", { bubbles: true, ...init }));
+}
+
+export const createMaskSpec: PrimitiveSpec = {
+  entries: [
+    {
+      id: "createMask.start.empty",
+      says: "starts with no text, no raw value and not complete, shows nothing in the field without focus, and returns a ref and a reset",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { seen, ref, reset, calls } = masked(env, { mask: phone, alwaysShowMask: false });
+        expect(seen()).toEqual({ shown: "", raw: "", complete: false });
+        expect([typeof ref, typeof reset, calls]).toEqual(["function", "function", []]);
+      },
+    },
+    {
+      id: "createMask.start.always-shown",
+      says: "shows the empty slots without focus with alwaysShowMask, each with slotChar, or with its own character of a longer slotChar and _ past its end, and none after the first empty slot for null or an empty string",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const shownWith = (slotChar: string | null | undefined, mask = "99/99/9999") => {
+          const { shown } = masked(env, { mask, alwaysShowMask: true, slotChar }).seen();
+          return shown;
+        };
+        expect([
+          shownWith(undefined),
+          shownWith("#"),
+          shownWith("DD/MM/YYYY"),
+          shownWith("DD/MM"),
+          shownWith(null, phone),
+          shownWith("", phone),
+        ]).toEqual(["__/__/____", "##/##/####", "DD/MM/YYYY", "DD/MM/____", "(", "("]);
+      },
+    },
+    {
+      id: "createMask.start.text-in-the-field",
+      says: "reads the text the field holds as its value, literals and transform included, and calls nothing",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const upper = (char: string) => char.toUpperCase();
+        const plain = masked(env, { mask: "AAA", transform: upper }, { text: "abc" });
+        const literals = masked(
+          env,
+          { mask: "(999) AAA", transform: upper },
+          { text: "(123) abc" },
+        );
+        expect(plain.seen()).toEqual({ shown: "ABC", raw: "ABC", complete: true });
+        expect(literals.seen()).toEqual({ shown: "(123) ABC", raw: "123ABC", complete: true });
+        expect([plain.calls, literals.calls]).toEqual([[], []]);
+      },
+    },
+    {
+      id: "createMask.start.focused-field",
+      says: "shows the empty slots at once in a field that has focus when the ref receives it",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const input = placed("input");
+        input.focus();
+        const mask = env.mount(() => env.library.createMask({ mask: "(99)" }));
+        mask.ref(input);
+        env.flush();
+        await lateWindowEventsPass();
+        expect([input.value, input.selectionStart]).toEqual(["(__)", 1]);
+      },
+    },
+    {
+      id: "createMask.invalid.attribute",
+      says: "writes aria-invalid while invalid is true, takes it away when it is false, and leaves the attribute alone when invalid is left out",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [invalid, setInvalid] = env.createSignal(true);
+        const { input } = masked(env, { mask: "999", invalid });
+        const before = input.getAttribute("aria-invalid");
+        setInvalid(false);
+        env.flush();
+        const after = input.getAttribute("aria-invalid");
+        const own = placed("input");
+        own.setAttribute("aria-invalid", "true");
+        env.mount(() => env.library.createMask({ mask: "999" })).ref(own);
+        env.flush();
+        expect([before, after, own.getAttribute("aria-invalid")]).toEqual(["true", null, "true"]);
+      },
+    },
+    {
+      id: "createMask.focus.nothing-typed",
+      says: "shows the empty slots on focus with the caret in the first one, hides them on blur, and calls nothing",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret, calls } = masked(env, { mask: phone });
+        await focus();
+        expect([seen().shown, caret()]).toEqual(["(___) ___-____", [1, 1]]);
+        input.blur();
+        expect(seen()).toEqual({ shown: "", raw: "", complete: false });
+        expect(calls).toEqual([]);
+      },
+    },
+    {
+      id: "createMask.focus.typed-and-erased",
+      says: "is empty again on blur once every typed character is erased",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("1{Backspace}");
+        input.blur();
+        expect(seen()).toEqual({ shown: "", raw: "", complete: false });
+      },
+    },
+    {
+      id: "createMask.focus.partial-value",
+      says: "keeps a value that is not complete on blur, without its empty slots, and shows them on the next focus",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("1234");
+        input.blur();
+        const blurred = seen().shown;
+        await focus();
+        expect([blurred, seen().shown]).toEqual(["(123) 4", "(123) 4__-____"]);
+      },
+    },
+    {
+      id: "createMask.focus.optional-slots",
+      says: "hides the empty optional slots of a complete value on blur too",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen } = masked(env, { mask: "99? x99" });
+        await focus();
+        await env.keyboard("12");
+        const focused = seen();
+        input.blur();
+        expect([focused, seen()]).toEqual([
+          { shown: "12 x__", raw: "12", complete: true },
+          { shown: "12 x", raw: "12", complete: true },
+        ]);
+      },
+    },
+    {
+      id: "createMask.focus.show-mask-on-focus-off",
+      says: "shows no slot on focus with showMaskOnFocus false, and shows them from the first character on",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { focus, seen } = masked(env, { mask: phone, showMaskOnFocus: false });
+        await focus();
+        const untouched = seen().shown;
+        await env.keyboard("1");
+        const typed = seen().shown;
+        await env.keyboard("{Backspace}");
+        expect([untouched, typed, seen().shown]).toEqual(["", "(1__) ___-____", ""]);
+      },
+    },
+    {
+      id: "createMask.focus.auto-clear",
+      says: "clears a value that is not complete on blur with autoClear and calls onChangeRaw with two empty strings, back to the slots with alwaysShowMask, and keeps a complete one",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const left = async (options: Partial<MaskOptions>, keys: string) => {
+          const field = masked(env, { mask: "99:99", autoClear: true, ...options });
+          await field.focus();
+          await env.keyboard(keys);
+          field.calls.length = 0;
+          field.input.blur();
+          return [field.seen().shown, field.seen().raw, field.calls];
+        };
+        expect([
+          await left({}, "12"),
+          await left({ alwaysShowMask: true }, "12"),
+          await left({}, "1234"),
+          await left({ autoClear: false }, "12"),
+        ]).toEqual([
+          ["", "", ["change  | "]],
+          ["__:__", "", ["change  | "]],
+          ["12:34", "1234", []],
+          ["12:", "12", []],
+        ]);
+      },
+    },
+    {
+      id: "createMask.focus.text-changed-by-a-script",
+      says: "reads on blur the text that a script wrote into the field without an event, and calls onChangeRaw for it",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, calls } = masked(env, { mask: phone });
+        await focus();
+        input.value = "5551234567";
+        input.blur();
+        expect(seen()).toEqual({ shown: "(555) 123-4567", raw: "5551234567", complete: true });
+        input.value = "";
+        await focus();
+        input.value = "";
+        input.blur();
+        expect(seen().raw).toBe("");
+        expect(calls).toEqual([
+          "change 5551234567 | (555) 123-4567",
+          "complete (555) 123-4567 | 5551234567",
+          "change  | ",
+        ]);
+      },
+    },
+    {
+      id: "createMask.caret.outside-the-value",
+      says: "puts a caret that a click leaves before the first slot or past the value at the end of the value, and keeps a selection",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, caret } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("123");
+        const end = caret();
+        input.setSelectionRange(0, 0);
+        input.dispatchEvent(new MouseEvent("mouseup"));
+        const before = caret();
+        input.setSelectionRange(14, 14);
+        input.dispatchEvent(new MouseEvent("mousedown"));
+        await lateWindowEventsPass();
+        const past = caret();
+        input.setSelectionRange(0, 14);
+        input.dispatchEvent(new MouseEvent("mousedown"));
+        await lateWindowEventsPass();
+        input.dispatchEvent(new MouseEvent("mouseup"));
+        expect([end, before, past, caret()]).toEqual([
+          [6, 6],
+          [6, 6],
+          [6, 6],
+          [0, 14],
+        ]);
+      },
+    },
+    {
+      id: "createMask.caret.real-click",
+      says: "puts the caret at the end of the value after a click in the empty part of the field",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, caret } = masked(env, { mask: phone }, { text: "12" });
+        await env.click(input);
+        await lateWindowEventsPass();
+        expect(caret()).toEqual([3, 3]);
+      },
+    },
+    {
+      id: "createMask.caret.arrows",
+      says: "steps over literals with the arrow keys, goes where the browser goes among slots, and leaves an arrow with Shift, Ctrl or a selection to the browser",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, caret } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("123456");
+        const visited: unknown[] = [];
+        const from = async (start: number, end: number, keys: string) => {
+          input.setSelectionRange(start, end);
+          await env.keyboard(keys);
+          visited.push(caret());
+        };
+        await from(6, 6, "{ArrowLeft}");
+        await from(3, 3, "{ArrowRight}");
+        await from(7, 7, "{ArrowRight}");
+        await from(7, 7, "{ArrowLeft}");
+        await from(1, 1, "{ArrowLeft}");
+        await from(3, 7, "{ArrowRight}");
+        await from(3, 3, "{Shift>}{ArrowRight}{/Shift}");
+        expect(visited).toEqual([
+          [4, 4],
+          [6, 6],
+          [8, 8],
+          [6, 6],
+          [0, 0],
+          [7, 7],
+          [3, 4],
+        ]);
+      },
+    },
+    {
+      id: "createMask.caret.shadow-root",
+      says: "keeps the caret in a field inside a shadow root",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const field = masked(env, { mask: phone }, { parent: shadowIn().root });
+        await field.focus();
+        await env.keyboard("12");
+        expect([field.seen().shown, field.caret()]).toEqual(["(12_) ___-____", [3, 3]]);
+      },
+    },
+    {
+      id: "createMask.type.fills",
+      says: "fills the slots as keys are pressed, writes the literals by itself, and calls onChangeRaw for each and onComplete once, when the last slot fills",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { focus, seen, calls } = masked(env, { mask: "(9) 99" });
+        await focus();
+        await env.keyboard("1234");
+        expect(seen()).toEqual({ shown: "(1) 23", raw: "123", complete: true });
+        expect(calls).toEqual([
+          "change 1 | (1) __",
+          "change 12 | (1) 2_",
+          "change 123 | (1) 23",
+          "complete (1) 23 | 123",
+        ]);
+      },
+    },
+    {
+      id: "createMask.type.placeholders-are-not-text",
+      says: "never reads an empty slot back as typed text, with a literal that a slot would take and with a slotChar that a slot takes",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const date = masked(env, { mask: "99.08.2026" });
+        await date.focus();
+        const shown = [date.seen().shown];
+        for (const key of ["0", "1"]) {
+          await env.keyboard(key);
+          shown.push(date.seen().shown);
+        }
+        const zeros = masked(env, { mask: "99-99", slotChar: "0" });
+        await zeros.focus();
+        browserWrites(zeros.input, "100-00", 1);
+        expect([shown, date.calls.at(-1), zeros.seen()]).toEqual([
+          ["__.08.2026", "0_.08.2026", "01.08.2026"],
+          "complete 01.08.2026 | 01",
+          { shown: "10-00", raw: "1", complete: false },
+        ]);
+      },
+    },
+    {
+      id: "createMask.type.refuses",
+      says: "changes nothing for a character the slot does not take or one past the last slot, and calls nothing",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { focus, seen, calls, caret } = masked(env, { mask: "a-9" });
+        await focus();
+        await env.keyboard("1");
+        expect([seen().shown, calls]).toEqual(["_-_", []]);
+        await env.keyboard("bc2");
+        calls.length = 0;
+        await env.keyboard("3");
+        expect([seen().shown, calls, caret()]).toEqual(["b-2", [], [3, 3]]);
+      },
+    },
+    {
+      id: "createMask.type.in-the-middle",
+      says: "puts a character in at the caret, moves the ones after it on, and replaces a selection",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("12456");
+        input.setSelectionRange(3, 3);
+        await env.keyboard("3");
+        const inserted = [seen().shown, caret()];
+        input.setSelectionRange(2, 7);
+        await env.keyboard("9");
+        expect([inserted, [seen().shown, caret()]]).toEqual([
+          ["(123) 456-____", [6, 6]],
+          ["(195) 6__-____", [3, 3]],
+        ]);
+      },
+    },
+    {
+      id: "createMask.type.transform-once",
+      says: "gives each character that comes in to transform once, before its slot tests it",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const given: string[] = [];
+        const { input, focus, seen } = masked(env, {
+          mask: "AA-AA",
+          transform: (char) => {
+            given.push(char);
+            return char === "ß" ? "SS" : char.toUpperCase();
+          },
+        });
+        await focus();
+        await env.keyboard("ab");
+        const typed = [seen().shown, given.join("")];
+        browserWrites(input, "AB-ß__", 4);
+        expect([typed, seen().shown]).toEqual([["AB-__", "ab"], "AB-SS"]);
+      },
+    },
+    {
+      id: "createMask.type.read-only",
+      says: "changes nothing in a field that is readOnly, for a key, an erasing, a paste and an undo",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, calls } = masked(env, { mask: "99-99" });
+        await focus();
+        await env.keyboard("12");
+        calls.length = 0;
+        input.readOnly = true;
+        await env.keyboard("3{Backspace}{Delete}{Control>}z{/Control}");
+        pasted(input, "4");
+        expect([seen().raw, calls]).toEqual(["12", []]);
+      },
+    },
+    {
+      id: "createMask.erase.backspace",
+      says: "takes the character before the caret with Backspace, over literals, and the selected ones, and changes nothing before the first slot",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret, calls } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("1234567");
+        const erased = async (start: number, end: number) => {
+          input.setSelectionRange(start, end);
+          await env.keyboard("{Backspace}");
+          return [seen().raw, caret()];
+        };
+        expect(await erased(6, 6)).toEqual(["124567", [3, 3]]);
+        expect(await erased(2, 7)).toEqual(["167", [2, 2]]);
+        calls.length = 0;
+        expect([await erased(1, 1), calls]).toEqual([["167", [1, 1]], []]);
+      },
+    },
+    {
+      id: "createMask.erase.to-the-start",
+      says: "takes every character before the caret with Ctrl or Cmd and Backspace, and only the selected ones when there is a selection",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("1234567");
+        input.setSelectionRange(8, 9);
+        await env.keyboard("{Control>}{Backspace}{/Control}");
+        const selected = seen().raw;
+        input.setSelectionRange(7, 7);
+        await env.keyboard("{Meta>}{Backspace}{/Meta}");
+        expect([selected, seen().raw, caret()]).toEqual(["123457", "57", [0, 0]]);
+      },
+    },
+    {
+      id: "createMask.erase.delete",
+      says: "takes the character after the caret with Delete, over literals, and the selected ones, and changes nothing past the value",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret, calls } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("1234567");
+        const erased = async (start: number, end: number) => {
+          input.setSelectionRange(start, end);
+          await env.keyboard("{Delete}");
+          return [seen().raw, caret()];
+        };
+        expect(await erased(4, 4)).toEqual(["123567", [4, 4]]);
+        expect(await erased(2, 7)).toEqual(["167", [2, 2]]);
+        calls.length = 0;
+        expect([await erased(5, 5), calls]).toEqual([["167", [5, 5]], []]);
+      },
+    },
+    {
+      id: "createMask.erase.without-a-key",
+      says: "takes a character when a phone's keyboard erases a literal and sends no key, back or forward",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("1234");
+        browserWrites(input, "(123)4__-____", 5, { inputType: "deleteContentBackward" });
+        const back = [seen().raw, caret()];
+        browserWrites(input, "(124 ___-____", 4, { inputType: "deleteContentForward" });
+        expect([back, seen().raw]).toEqual([["124", [3, 3]], "124"]);
+      },
+    },
+    {
+      id: "createMask.text.without-a-key",
+      says: "leaves a keydown that names no key alone, and reads the text a fill-in writes",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { input, seen, calls } = masked(env, { mask: "a9a 9a9", slotChar: null });
+        const event = new Event("keydown", { bubbles: true, cancelable: true });
+        input.dispatchEvent(event);
+        expect([event.defaultPrevented, calls]).toEqual([false, []]);
+        browserWrites(input, "K1A0B1", 6);
+        expect(seen()).toEqual({ shown: "K1A 0B1", raw: "K1A0B1", complete: true });
+        expect(calls).toEqual(["change K1A0B1 | K1A 0B1", "complete K1A 0B1 | K1A0B1"]);
+      },
+    },
+    {
+      id: "createMask.text.cut",
+      says: "puts the caret where a cut took text away, in a full value and in one with empty slots",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const cut = async (keys: string, end: number) => {
+          const field = masked(env, { mask: phone });
+          await field.focus();
+          await env.keyboard(keys);
+          field.input.setSelectionRange(6, end);
+          await env.keyboard("{Control>}x{/Control}");
+          return [field.seen().raw, field.caret()];
+        };
+        expect([await cut("3334445555", 9), await cut("12345", 7)]).toEqual([
+          ["3335555", [6, 6]],
+          ["1235", [6, 6]],
+        ]);
+      },
+    },
+    {
+      id: "createMask.text.among-equal-characters",
+      says: "puts the caret after text written without a key among equal characters",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret } = masked(env, { mask: "9999" });
+        await focus();
+        await env.keyboard("333");
+        browserWrites(input, "3333_", 2, { inputType: "insertText" });
+        expect([seen().raw, caret()]).toEqual(["3333", [2, 2]]);
+      },
+    },
+    {
+      id: "createMask.text.composition",
+      says: "leaves the field alone while an input method composes, keys included, and reads the text when the composition ends",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, calls } = masked(env, {
+          mask: "99-99",
+          transform: (char) => char.normalize("NFKC"),
+        });
+        await focus();
+        input.dispatchEvent(new CompositionEvent("compositionstart"));
+        const key = new KeyboardEvent("keydown", { key: "1", isComposing: true, cancelable: true });
+        input.dispatchEvent(key);
+        browserWrites(input, "１２__-__", 2, { isComposing: true });
+        expect([input.value, key.defaultPrevented, calls]).toEqual(["１２__-__", false, []]);
+        input.dispatchEvent(new CompositionEvent("compositionend", { data: "１２" }));
+        expect([seen().shown, calls]).toEqual(["12-__", ["change 12 | 12-__"]]);
+      },
+    },
+    {
+      id: "createMask.paste.at-the-caret",
+      says: "puts pasted text in at the caret or in place of the selection, without what fits no slot, and the caret after it",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("3335555");
+        input.setSelectionRange(4, 4);
+        pasted(input, "4-4x4");
+        const inserted = [seen().shown, caret()];
+        input.setSelectionRange(1, 9);
+        pasted(input, "12");
+        expect([inserted, seen().raw, caret()]).toEqual([
+          ["(333) 444-5555", [10, 10]],
+          "125555",
+          [3, 3],
+        ]);
+      },
+    },
+    {
+      id: "createMask.paste.with-its-literals",
+      says: "reads a pasted or filled-in text that starts with the mask's first literal as masked text, so a digit of the literals is no character of the value",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, reset } = masked(env, { mask: "+1 (999) 999-9999" });
+        await focus();
+        pasted(input, "+1 (555) 123-4567");
+        const whole = seen().raw;
+        reset();
+        browserWrites(input, "+15551234567", 12);
+        const filled = seen().raw;
+        reset();
+        pasted(input, "5551234567");
+        expect([whole, filled, seen().raw]).toEqual(["5551234567", "5551234567", "5551234567"]);
+      },
+    },
+    {
+      id: "createMask.history.undo",
+      says: "undoes the last change with Ctrl or Cmd and Z and puts the caret back, one change at a time, and changes nothing when none is left",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("123");
+        input.setSelectionRange(3, 3);
+        await env.keyboard("{Backspace}");
+        const erased = seen().raw;
+        await env.keyboard("{Control>}z{/Control}");
+        const back = [seen().raw, caret()];
+        await env.keyboard("{Meta>}zzzz{/Meta}");
+        expect([erased, back, seen().raw]).toEqual(["13", ["123", [3, 3]], ""]);
+      },
+    },
+    {
+      id: "createMask.history.redo",
+      says: "redoes with Ctrl or Cmd, Shift and Z, and with Ctrl or Cmd and Y, until a new change",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { focus, seen } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("12{Control>}z{/Control}");
+        const undone = seen().raw;
+        await env.keyboard("{Control>}{Shift>}Z{/Shift}{/Control}");
+        const shiftZ = seen().raw;
+        await env.keyboard("{Control>}zy{/Control}");
+        const y = seen().raw;
+        await env.keyboard("{Control>}z{/Control}9{Control>}y{/Control}");
+        expect([undone, shiftZ, y, seen().raw]).toEqual(["1", "12", "12", "19"]);
+      },
+    },
+    {
+      id: "createMask.history.no-change-no-step",
+      says: "keeps no step for a key that changed nothing",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen } = masked(env, { mask: "99" });
+        await focus();
+        await env.keyboard("12");
+        input.setSelectionRange(0, 0);
+        await env.keyboard("{Control>}{Backspace}{/Control}{Control>}z{/Control}");
+        expect(seen().raw).toBe("1");
+      },
+    },
+    {
+      id: "createMask.history.limit",
+      says: "keeps the last 100 changes",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen } = masked(env, { mask: "9".repeat(110) });
+        await focus();
+        const press = (key: string, init?: KeyboardEventInit) =>
+          input.dispatchEvent(new KeyboardEvent("keydown", { key, cancelable: true, ...init }));
+        for (let typed = 0; typed < 105; typed += 1) press("1");
+        for (let undone = 0; undone < 105; undone += 1) press("z", { ctrlKey: true });
+        expect(seen().raw).toBe("1".repeat(5));
+      },
+    },
+    {
+      id: "createMask.reset.clears",
+      says: "clears the text and the history and calls onChangeRaw with two empty strings, in an empty field too, and goes back to the slots with alwaysShowMask",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { focus, seen, reset, calls } = masked(env, { mask: "999" });
+        reset();
+        expect([seen().raw, calls]).toEqual(["", ["change  | "]]);
+        await focus();
+        await env.keyboard("1");
+        reset();
+        expect(seen()).toEqual({ shown: "", raw: "", complete: false });
+        await env.keyboard("{Control>}z{/Control}");
+        expect(seen().raw).toBe("");
+        const always = masked(env, { mask: "99/99", alwaysShowMask: true }, { text: "12" });
+        always.reset();
+        expect(always.seen().shown).toBe("__/__");
+      },
+    },
+    {
+      id: "createMask.options.live",
+      says: "fits the value again when the mask, a token or the slot character changes, and calls nothing",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [mask, setMask] = env.createSignal("999-999");
+        const [hex, setHex] = env.createSignal(/[0-9]/);
+        const [slotChar, setSlotChar] = env.createSignal("_");
+        const { seen, calls } = masked(
+          env,
+          { mask, slotChar, alwaysShowMask: true, tokens: () => ({ h: hex() }) },
+          { text: "123456" },
+        );
+        const shown = [seen().shown];
+        setMask("99/99/99/99");
+        shown.push(seen().shown);
+        setSlotChar("*");
+        shown.push(seen().shown);
+        setMask("hh-hh");
+        shown.push(seen().shown);
+        setHex(/[4-6]/);
+        shown.push(seen().shown);
+        expect([shown, calls]).toEqual([
+          ["123-456", "12/34/56/__", "12/34/56/**", "12-34", "45-6*"],
+          [],
+        ]);
+      },
+    },
+    {
+      id: "createMask.options.modify",
+      says: "takes the mask, the tokens and the slot character that modify gives for the raw value, and the options' own where it gives none",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { focus, seen } = masked(env, {
+          mask: "9999 9999",
+          modify: (raw) => {
+            if (raw.startsWith("34")) return { mask: "9999 99x", tokens: { x: /[a-z]/ } };
+            return raw.startsWith("5") ? { slotChar: "." } : undefined;
+          },
+        });
+        await focus();
+        const shown = [seen().shown];
+        for (const keys of ["34", "56789z", "{Control>}{Backspace}{/Control}5"]) {
+          await env.keyboard(keys);
+          shown.push(seen().shown);
+        }
+        expect(shown).toEqual(["____ ____", "34__ ___", "3456 78z", "5... ...."]);
+      },
+    },
+    {
+      id: "createMask.options.latest-callbacks",
+      says: "runs the callbacks the options hold when a change comes",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const seen: string[] = [];
+        const options: MaskOptions = { mask: "99", onChangeRaw: () => seen.push("first") };
+        const input = placed("input");
+        env.mount(() => env.library.createMask(options)).ref(input);
+        env.flush();
+        options.onChangeRaw = () => seen.push("second");
+        input.focus();
+        await env.keyboard("1");
+        expect(seen).toEqual(["second"]);
+      },
+    },
+    {
+      id: "createMask.ref.moves",
+      says: "writes the value into an empty field that takes the ref, leaves the one before, and keeps the value when the same field comes again",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, ref, seen, value } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("123");
+        ref(input);
+        expect(seen().shown).toBe("(123) ___-____");
+        const next = placed("input");
+        ref(next);
+        env.flush();
+        expect([next.value, value()]).toEqual(["(123) ", "(123) "]);
+        next.focus();
+        await env.keyboard("4");
+        expect(next.value).toBe("(123) 4__-____");
+      },
+    },
+    {
+      id: "createMask.lifecycle.dispose",
+      says: "leaves the field to the browser once its owner is disposed, and reset does nothing",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, reset, calls } = masked(env, { mask: "99" });
+        await focus();
+        env.unmount();
+        input.value = "";
+        await env.keyboard("ab");
+        reset();
+        expect([input.value, calls]).toEqual(["ab", []]);
+      },
+    },
+    {
+      id: "createMask.server.values",
+      says: "gives an empty value on the server, or the empty slots with alwaysShowMask, and reads no browser global there",
+      status: "holds",
+      env: "server",
+      check: (env) => {
+        const { touched, seen } = readOnTheServer(env, (see) => {
+          const plain = env.library.createMask({ mask: phone });
+          const always = env.library.createMask({ mask: "99/99", alwaysShowMask: true });
+          see(plain.value(), plain.rawValue(), plain.isComplete(), always.value());
+        });
+        expect([touched, seen]).toEqual([[], ["", "", false, "__/__"]]);
+      },
+    },
+    {
+      id: "createMask.format.writes",
+      says: "formatMask writes a raw value into the mask up to the first empty slot, cuts what does not fit, and gives nothing for nothing",
+      status: "holds",
+      env: "server",
+      check: ({ library: { formatMask } }) => {
+        expect([
+          formatMask("1234567890", { mask: phone }),
+          formatMask("123", { mask: phone }),
+          formatMask("", { mask: "999-999" }),
+          formatMask("12345", { mask: "999" }),
+          formatMask("12252023", { mask: "99/99/9999" }),
+          formatMask("123456789", { mask: "999-99-9999" }),
+        ]).toEqual(["(123) 456-7890", "(123) ", "", "123", "12/25/2023", "123-45-6789"]);
+      },
+    },
+    {
+      id: "createMask.format.leaves-out",
+      says: "formatMask leaves out a character its slot does not take, after transform has changed it",
+      status: "holds",
+      env: "server",
+      check: ({ library: { formatMask } }) => {
+        const transform = (char: string) => char.toUpperCase();
+        expect([
+          formatMask("1a2b3", { mask: "999" }),
+          formatMask("abc", { mask: "AAA", transform }),
+          formatMask("123", { mask: "AAA", transform }),
+        ]).toEqual(["123", "ABC", ""]);
+      },
+    },
+    {
+      id: "createMask.format.tokens",
+      says: "a mask string takes 9 for a digit, a for a letter, A for an uppercase one, * for either and # for a digit or a sign, its own tokens, and \\ before a literal",
+      status: "holds",
+      env: "server",
+      check: ({ library: { formatMask } }) => {
+        expect([
+          formatMask("AB", { mask: "aa-aa" }),
+          formatMask("AB", { mask: "AA" }),
+          formatMask("ab", { mask: "AA" }),
+          formatMask("a1B2", { mask: "****" }),
+          formatMask("+123", { mask: "####" }),
+          formatMask("ff00aa", { mask: "hh:hh:hh", tokens: { h: /[0-9a-fA-F]/ } }),
+          formatMask("99123", { mask: "\\A99-999" }),
+          formatMask("1", { mask: "9\\" }),
+        ]).toEqual(["AB-", "AB", "", "a1B2", "+123", "ff:00:aa", "A99-123", "1\\"]);
+      },
+    },
+    {
+      id: "createMask.format.list",
+      says: "a mask list takes a regular expression for a slot, one with the g flag too, and a string of any length for literals",
+      status: "holds",
+      env: "server",
+      check: ({ library: { formatMask, unformatMask } }) => {
+        const mask = ["+44 (", /[1-9]/g, /\d/g, /\d/g, ")"];
+        expect([
+          formatMask("123", { mask: ["(", /[1-9]/, /\d/, /\d/, ")"] }),
+          formatMask("0123", { mask }),
+          unformatMask("+44 (123)", { mask }),
+        ]).toEqual(["(123)", "+44 (123)", "123"]);
+      },
+    },
+    {
+      id: "createMask.unformat.reads",
+      says: "unformatMask gives the characters in the slots of a masked value, whole, partial or empty",
+      status: "holds",
+      env: "server",
+      check: ({ library: { unformatMask } }) => {
+        expect([
+          unformatMask("(123) 456-7890", { mask: phone }),
+          unformatMask("12/25/2023", { mask: "99/99/9999" }),
+          unformatMask("", { mask: "999-999" }),
+          unformatMask("(12", { mask: phone }),
+        ]).toEqual(["1234567890", "12252023", "", "12"]);
+      },
+    },
+    {
+      id: "createMask.unformat.modify",
+      says: "unformatMask and isMaskComplete take the mask that modify gives for the raw value in the text",
+      status: "holds",
+      env: "server",
+      check: ({ library: { formatMask, unformatMask, isMaskComplete } }) => {
+        const options = {
+          mask: "9999 9999 9999 9999",
+          modify: (raw: string) =>
+            raw.startsWith("34") ? { mask: "9999 999999 99999" } : undefined,
+        };
+        const card = formatMask("341234567890123", options);
+        expect([card, unformatMask(card, options), isMaskComplete(card, options)]).toEqual([
+          "3412 345678 90123",
+          "341234567890123",
+          true,
+        ]);
+      },
+    },
+    {
+      id: "createMask.complete.tells",
+      says: "isMaskComplete tells whether every slot that is not optional holds a character it takes",
+      status: "holds",
+      env: "server",
+      check: ({ library: { isMaskComplete } }) => {
+        expect([
+          isMaskComplete("(123) 456-7890", { mask: phone }),
+          isMaskComplete("12/25/2023", { mask: "99/99/9999" }),
+          isMaskComplete("(123) 456-7890", { mask: `${phone}? x9999` }),
+          isMaskComplete("(123) 456-", { mask: phone }),
+          isMaskComplete("", { mask: "999" }),
+          isMaskComplete("1_3", { mask: "999" }),
+        ]).toEqual([true, true, true, false, false, false]);
+      },
+    },
+    {
+      id: "createMask.pattern.source",
+      says: "generatePattern gives a source for the pattern attribute, with a group for each slot in full and none in full-inexact, literals escaped and optional slots optional",
+      status: "holds",
+      env: "server",
+      check: ({ library: { generatePattern } }) => {
+        expect([
+          generatePattern("full", { mask: "(99)?9" }),
+          generatePattern("full-inexact", { mask: "99" }),
+          generatePattern("full-inexact", { mask: "9.?9" }),
+        ]).toEqual(["\\(([0-9])([0-9])\\)([0-9])?", "[0-9][0-9]", "[0-9]\\.[0-9]?"]);
+        for (const mode of ["full", "full-inexact"] as const) {
+          const signed = new RegExp(`^(?:${generatePattern(mode, { mask: "#999" })})$`, "v");
+          const either = new RegExp(`^(?:${generatePattern(mode, { mask: [/a|b/, "-"] })})$`, "v");
+          expect([
+            ["-123", "+123", "1234", "a123"].map((text) => signed.test(text)),
+            ["a-", "b-", "a"].map((text) => either.test(text)),
+          ]).toEqual([
+            [true, true, true, false],
+            [true, true, false],
+          ]);
+        }
+      },
+    },
+  ],
+};

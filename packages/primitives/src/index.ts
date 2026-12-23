@@ -30,6 +30,7 @@ export { createInputState, type InputChange } from "#/src/create-input-state.ts"
 export { createIntersection, type IntersectionReturn } from "#/src/create-intersection.ts";
 export { createListState, type ListMove, type ListStateHandlers } from "#/src/create-list-state.ts";
 export { createMap } from "#/src/create-map.ts";
+export { createMask, type MaskReturn } from "#/src/create-mask.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
 export { createMutationObserverTarget } from "#/src/create-mutation-observer-target.ts";
 export { createMutationObserver } from "#/src/create-mutation-observer.ts";
@@ -61,7 +62,10 @@ export {
   type ScrollPosition,
   type WindowScrollReturn,
 } from "#/src/create-window-scroll.ts";
+export { formatMask } from "#/src/format-mask.ts";
+export { generatePattern } from "#/src/generate-pattern.ts";
 export { getHotkeyHandler } from "#/src/get-hotkey-handler.ts";
+export { isMaskComplete } from "#/src/is-mask-complete.ts";
 export type {
   BrowserValue,
   CollapseOptions,
@@ -73,9 +77,15 @@ export type {
   HotkeyItem,
   HotkeyItemOptions,
   ListenerOptions,
+  MaskFormat,
+  MaskFormatOptions,
+  MaskOptions,
+  MaskPattern,
+  MaskTokens,
   MaybeAccessor,
   ObserverRect,
   ReadAtReset,
   ReadOnce,
   RefSetter,
 } from "#/src/types.ts";
+export { unformatMask } from "#/src/unformat-mask.ts";

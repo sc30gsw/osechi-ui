@@ -1,6 +1,7 @@
 import { Modal, type ModalProps } from "@osechi/core";
 import { dynamic, type JSX } from "@solidjs/web";
 import {
+  type Accessor,
   type Component,
   createEffect,
   createMemo,
@@ -8,6 +9,7 @@ import {
   Loading,
   merge,
   omit,
+  onFlush,
   Show,
   untrack,
 } from "solid-js";
@@ -33,7 +35,14 @@ import type {
   OpenContextModal,
 } from "#/src/types.ts";
 
-type Opened = ModalState & { readonly opening: symbol };
+type OpenedContext = Extract<ModalState, { readonly type: "context" }> & {
+  readonly innerProps: Accessor<object>;
+  readonly changeInnerProps: (changes: object) => void;
+};
+
+type Opening = Exclude<ModalState, { readonly type: "context" }> | OpenedContext;
+
+type Opened = Opening & { readonly opening: symbol };
 
 const ownProps = {
   children: true,
@@ -59,24 +68,22 @@ function modalPropsOf(modal: ModalState): Partial<ModalProps> {
  * `OsechiProvider`.
  */
 export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
-  const [state, setState] = createSignal<ModalsState<Opened>>({
-    modals: [],
-    shown: undefined,
-    running: undefined,
-  });
+  let current: ModalsState<Opened> = { modals: [], shown: undefined, running: undefined };
+  const [state, setState] = createSignal(current);
 
-  const open = (id: string, modal: ModalState) => {
-    setState((current) => afterOpen(current, { ...modal, opening: Symbol(id) }));
+  const become = (next: ModalsState<Opened>) => {
+    current = next;
+    onFlush(() => setState(() => current));
+  };
+
+  const open = (id: string, modal: Opening) => {
+    become(afterOpen(current, { ...modal, opening: Symbol(id) }));
     return id;
   };
 
   const close = (asked: Close, canceled = false) => {
-    let calls: readonly Opened[] = [];
-    setState((current) => {
-      const answer = askClose(current, asked);
-      calls = answer.calls;
-      return answer.state;
-    });
+    const { state: asking, calls } = askClose(current, asked);
+    become(asking);
     if (calls.length === 0) return;
     let finished = false;
     try {
@@ -86,20 +93,20 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
       }
       finished = true;
     } finally {
-      setState(finished ? finishClose : abandonClose);
+      become(finished ? finishClose(current) : abandonClose(current));
     }
   };
 
-  const update = (id: string, change: (modal: Opened) => Opened) =>
-    setState((current) => {
-      const changed = (modal: Opened) => (modal.id === id ? change(modal) : modal);
-      if (!current.modals.some((modal) => modal.id === id)) return current;
-      return {
-        ...current,
-        modals: current.modals.map(changed),
-        shown: current.shown && changed(current.shown),
-      };
+  const update = (modalId: string, changes: object) => {
+    const changed = (modal: Opened) =>
+      modal.id === modalId ? ({ ...modal, props: merge(modal.props, changes) } as Opened) : modal;
+    if (!current.modals.some((modal) => modal.id === modalId)) return;
+    become({
+      ...current,
+      modals: current.modals.map(changed),
+      shown: current.shown && changed(current.shown),
     });
+  };
 
   const openRegistered = (modal: string, { modalId, ...settings }: OpenContextModal<object>) => {
     if (untrack(() => props.modals?.[modal]) === undefined) {
@@ -108,7 +115,19 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
       );
     }
     const id = modalIdOf({ modalId });
-    return open(id, { id, type: "context", ctx: modal, props: settings });
+    const [innerProps, setInnerProps] = createSignal(settings.innerProps);
+    return open(id, {
+      id,
+      type: "context",
+      ctx: modal,
+      props: merge(settings, {
+        get innerProps() {
+          return innerProps();
+        },
+      }),
+      innerProps,
+      changeInnerProps: (changes) => setInnerProps((before) => merge(before, changes)),
+    });
   };
 
   const closeModal = (id: string, canceled?: boolean) => close({ closes: id }, canceled);
@@ -132,24 +151,14 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
     closeModal,
     closeContextModal: closeModal,
     closeAll: () => close({ closesAll: true }),
-    updateModal: ({ modalId, ...changes }) =>
-      update(modalId, (modal) => ({ ...modal, props: { ...modal.props, ...changes } }) as Opened),
-    updateContextModal: ({ modalId, innerProps, ...changes }) =>
-      update(
-        modalId,
-        (modal) =>
-          ({
-            ...modal,
-            props: {
-              ...modal.props,
-              ...changes,
-              ...(modal.type === "context" &&
-                innerProps !== undefined && {
-                  innerProps: merge(modal.props.innerProps, innerProps),
-                }),
-            },
-          }) as Opened,
-      ),
+    updateModal: ({ modalId, ...changes }) => update(modalId, changes),
+    updateContextModal: ({ modalId, innerProps, ...changes }) => {
+      const modal = current.modals.find((each) => each.id === modalId);
+      if (innerProps !== undefined && modal?.type === "context") {
+        modal.changeInnerProps(innerProps);
+      }
+      update(modalId, changes);
+    },
   };
 
   createEffect(
@@ -194,14 +203,12 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
       const given = propsOf(first);
       return <Rendered content={given().children} />;
     }
-    const given = propsOf(first);
     const Registered = dynamic(
       () => props.modals?.[first.ctx] as Component<ContextModalProps<object>> | undefined,
     );
-    const innerProps = createMemo(() => given().innerProps);
     return (
-      <Loading on={[innerProps()]}>
-        <Registered context={context} id={first.id} innerProps={innerProps()} />
+      <Loading>
+        <Registered context={context} id={first.id} innerProps={first.innerProps()} />
       </Loading>
     );
   };

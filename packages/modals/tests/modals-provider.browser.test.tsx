@@ -5,6 +5,7 @@ import {
   createRoot,
   createSignal,
   flush,
+  Loading,
   onCleanup,
   useContext,
 } from "solid-js";
@@ -22,6 +23,15 @@ import {
   ModalsProvider,
   type ModalsProviderProps,
 } from "#/src/index.ts";
+
+const stylesheet = document.createElement("link");
+stylesheet.rel = "stylesheet";
+stylesheet.href = new URL("../../core/dist/styles.css", import.meta.url).href;
+await new Promise((loaded, failed) => {
+  stylesheet.addEventListener("load", loaded);
+  stylesheet.addEventListener("error", () => failed(new Error(`${stylesheet.href} did not load.`)));
+  document.head.append(stylesheet);
+});
 
 const disposers: (() => void)[] = [];
 const atOnce = { transitionProps: { duration: 0 } };
@@ -62,6 +72,16 @@ function provide(props: ModalsProviderProps = {}): ModalsContextValue {
   return held.context;
 }
 
+async function settle(): Promise<void> {
+  await Promise.resolve();
+  flush();
+}
+
+async function nextTask(): Promise<void> {
+  await new Promise<void>((done) => setTimeout(done));
+  flush();
+}
+
 const dialogs = () => [...document.querySelectorAll<HTMLElement>("[role=dialog]:not([hidden])")];
 const dialog = () => {
   const [open, ...others] = dialogs();
@@ -84,46 +104,46 @@ describe("ModalsProvider", () => {
     const onClose = vi.fn();
 
     const id = context.openModal({ label: "Greeting", children: () => <p>Hello</p>, onClose });
-    flush();
+    await settle();
     expect(heading()).toBe("Greeting");
     expect(dialog().textContent).toContain("Hello");
     expect(context.modals.map((modal) => modal.id)).toEqual([id]);
 
     context.closeModal(id);
-    flush();
+    await settle();
     expect(onClose).toHaveBeenCalledOnce();
     expect(context.modals).toEqual([]);
     await closed();
   });
 
-  test("keeps the first of two modals opened with one id", () => {
+  test("keeps the first of two modals opened with one id", async () => {
     const context = provide();
     context.openModal({ modalId: "same", label: "First" });
     context.openModal({ modalId: "same", label: "Second" });
-    flush();
+    await settle();
     expect(heading()).toBe("First");
     expect(context.modals).toHaveLength(1);
   });
 
-  test("calls onClose of a modal that closes in the tick that opened it", () => {
+  test("calls onClose of a modal that closes in the tick that opened it", async () => {
     const context = provide();
     const onClose = vi.fn();
     context.closeModal(context.openModal({ onClose }));
-    flush();
+    await settle();
     expect(onClose).toHaveBeenCalledOnce();
     expect(dialogs()).toEqual([]);
   });
 
-  test("shows one dialog, with the modal opened last, and the one under it after that closes", () => {
+  test("shows one dialog, with the modal opened last, and the one under it after that closes", async () => {
     const context = provide();
     const [count, setCount] = createSignal(0);
     context.openModal({ label: "Under", children: () => <p>{count()}</p> });
     const over = context.openModal({ label: "Over", children: "Text" });
-    flush();
+    await settle();
     expect(heading()).toBe("Over");
     context.closeModal(over);
     setCount(3);
-    flush();
+    await settle();
     expect(heading()).toBe("Under");
     expect(dialog().querySelector("p")?.textContent).toBe("3");
   });
@@ -144,29 +164,49 @@ describe("ModalsProvider", () => {
       );
     };
     const modalId = context.openModal({ label: "Before", children: () => <Body /> });
-    flush();
+    await settle();
     await vi.waitFor(() => expect(dialog().textContent).toContain("first"));
     const input = dialog().querySelector("input");
     setPage(2);
-    flush();
+    await settle();
     context.updateModal({ modalId, label: "After" });
-    flush();
+    await settle();
     expect(heading()).toBe("After");
     expect(dialog().querySelector("p")?.textContent).toBe("first");
     expect(dialog().querySelector("input")).toBe(input);
   });
 
+  test("closes while content that loads again in the tick of an update waits", async () => {
+    const context = provide();
+    const [page, setPage] = createSignal(1);
+    const Body = () => {
+      const data = createMemo(() =>
+        page() === 1 ? Promise.resolve("first") : new Promise<string>(() => undefined),
+      );
+      return <p>{data()}</p>;
+    };
+    const modalId = context.openModal({ children: () => <Body /> });
+    await settle();
+    await vi.waitFor(() => expect(dialog().textContent).toContain("first"));
+    setPage(2);
+    context.updateModal({ modalId, label: "Loading" });
+    await vi.waitFor(() => expect(heading()).toBe("Loading"));
+    context.closeModal(modalId);
+    await closed();
+    expect(context.modals).toEqual([]);
+  });
+
   test("keeps the last content on the page until the exit transition has run", async () => {
     const context = provide({ modalProps: { transitionProps: { duration: 200 } } });
     const id = context.openModal({ label: "Leaving", children: "Still here" });
-    flush();
+    await vi.waitFor(() => expect(getComputedStyle(dialog()).opacity).toBe("1"));
     context.closeModal(id);
-    flush();
+    await vi.waitFor(() => expect(Number(getComputedStyle(dialog()).opacity)).toBeLessThan(1));
     expect(dialog().textContent).toContain("Still here");
     await closed();
   });
 
-  test("closes all from the top down, and a close asked by onClose calls no handler", () => {
+  test("closes all from the top down, and a close asked by onClose calls no handler", async () => {
     const context = provide();
     const calls: string[] = [];
     const opens = (name: string) =>
@@ -179,37 +219,37 @@ describe("ModalsProvider", () => {
       });
     for (const name of ["a", "b", "c"]) opens(name);
     context.closeAll();
-    flush();
+    await settle();
     expect(calls).toEqual(["c", "b", "a"]);
     expect(context.modals).toEqual([]);
   });
 
-  test("leaves the modals open when an onClose throws, and closes them at the next close", () => {
+  test("leaves the modals open when an onClose throws, and closes them at the next close", async () => {
     const context = provide();
     const onClose = vi.fn(() => {
       throw new Error("not yet");
     });
     const id = context.openModal({ onClose });
     expect(() => context.closeModal(id)).toThrow("not yet");
-    flush();
+    await settle();
     expect(context.modals).toHaveLength(1);
     onClose.mockImplementation(() => undefined as never);
     context.closeModal(id);
-    flush();
+    await settle();
     expect(context.modals).toEqual([]);
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
-  test("lays a modal's own props over the provider's", () => {
+  test("lays a modal's own props over the provider's", async () => {
     const context = provide({ modalProps: { size: "xl", centered: true, label: "Shared" } });
     const root = () => dialog().closest(".osechi-Modal-root");
     context.openModal({ centered: false });
-    flush();
+    await settle();
     expect(heading()).toBe("Shared");
     expect(root()?.hasAttribute("data-centered")).toBe(false);
   });
 
-  test("updates an open modal and keeps the content it does not change", () => {
+  test("updates an open modal and keeps the content it does not change", async () => {
     const context = provide();
     const made = vi.fn();
     const Body = () => {
@@ -217,14 +257,14 @@ describe("ModalsProvider", () => {
       return <input aria-label="Name" />;
     };
     const modalId = context.openModal({ label: "Before", children: () => <Body /> });
-    flush();
+    await settle();
     context.updateModal({ modalId, label: "After" });
     context.updateModal({ modalId: "none", label: "Nobody" });
-    flush();
+    await settle();
     expect(heading()).toBe("After");
     expect(made).toHaveBeenCalledOnce();
     context.updateModal({ modalId, children: "New" });
-    flush();
+    await settle();
     expect(dialog().textContent).toContain("New");
   });
 
@@ -254,10 +294,10 @@ describe("ModalsProvider", () => {
       return <p>{useContext(Name)}</p>;
     };
     const id = held.context?.openModal({ children: () => <Body /> }) ?? "";
-    flush();
+    await settle();
     expect(dialog().querySelector("p")?.textContent).toBe("inside");
     held.context?.closeModal(id);
-    flush();
+    await settle();
     await closed();
     await vi.waitFor(() => expect(disposed).toHaveBeenCalledOnce());
   });
@@ -270,10 +310,10 @@ describe("ModalsProvider", () => {
       return <b>{createModals().modals.length} open</b>;
     };
     const id = context.openModal({ label: () => <Head /> });
-    flush();
+    await settle();
     expect(heading()).toBe("1 open");
     context.closeModal(id);
-    flush();
+    await settle();
     await closed();
     await vi.waitFor(() => expect(disposed).toHaveBeenCalledOnce());
   });
@@ -286,23 +326,23 @@ describe("ModalsProvider", () => {
     };
     context.openModal({ label: "Under" });
     context.openModal({ label: "Over", children: () => <Waiting /> });
-    flush();
+    await settle();
     expect(heading()).toBe("Over");
     context.closeModal(context.modals.at(-1)?.id ?? "");
-    flush();
+    await settle();
     expect(heading()).toBe("Under");
     context.openModal({ label: () => <Waiting />, children: "Text" });
-    flush();
+    await settle();
     expect(dialog().textContent).toContain("Text");
     context.updateModal({
       modalId: context.modals.at(-1)?.id ?? "",
       label: "Named",
       children: () => <Waiting />,
     });
-    flush();
+    await settle();
     expect(heading()).toBe("Named");
     context.closeAll();
-    flush();
+    await settle();
     expect(context.modals).toEqual([]);
     await closed();
   });
@@ -311,25 +351,25 @@ describe("ModalsProvider", () => {
 describe("a confirm modal", () => {
   const labels = { confirm: "Yes", cancel: "No" };
 
-  test("takes its button names from the provider, its own labels and its button props, in that order", () => {
+  test("takes its button names from the provider, its own labels and its button props, in that order", async () => {
     const context = provide({ labels });
     context.openConfirmModal({});
-    flush();
+    await settle();
     expect(buttonNamed("Yes")).toBeDefined();
     context.openConfirmModal({
       labels: { confirm: () => <b>Delete</b>, cancel: "Keep" },
       cancelProps: { children: "Back" },
     });
-    flush();
+    await settle();
     expect(buttonNamed("Delete").querySelector("b")).not.toBeNull();
     expect(buttonNamed("Back")).toBeDefined();
   });
 
-  test("runs the button's onClick, the answer's handler and onClose in order, then closes", () => {
+  test("runs the button's onClick, the answer's handler and onClose in order, then closes", async () => {
     const context = provide({ labels });
     const calls: string[] = [];
     const log = (name: string) => () => void calls.push(name);
-    const open = () => {
+    const open = async () => {
       context.openConfirmModal({
         cancelProps: { onClick: log("cancel click") },
         confirmProps: { onClick: log("confirm click") },
@@ -337,36 +377,69 @@ describe("a confirm modal", () => {
         onConfirm: log("confirm"),
         onClose: log("close"),
       });
-      flush();
+      await settle();
     };
-    open();
+    await open();
     buttonNamed("Yes").click();
-    flush();
-    open();
+    await settle();
+    await open();
     buttonNamed("No").click();
-    flush();
+    await settle();
     expect(calls).toEqual(["confirm click", "confirm", "close", "cancel click", "cancel", "close"]);
     expect(context.modals).toEqual([]);
   });
 
-  test("stays open with closeOnConfirm and closeOnCancel false", () => {
+  test("closes at once when its answer makes the app load", async () => {
+    const held: { context?: ModalsContextValue } = {};
+    const host = document.createElement("div");
+    document.body.append(host);
+    const [version, setVersion] = createSignal(1);
+    const List = () => {
+      held.context = createModals();
+      const list = createMemo(() =>
+        version() === 1 ? Promise.resolve("two files") : new Promise<string>(() => undefined),
+      );
+      return (
+        <Loading>
+          <p>{list()}</p>
+        </Loading>
+      );
+    };
+    const dispose = render(
+      () => (
+        <ModalsProvider modalProps={atOnce} labels={labels}>
+          <List />
+        </ModalsProvider>
+      ),
+      host,
+    );
+    disposers.push(dispose, () => host.remove());
+    await vi.waitFor(() => expect(host.textContent).toContain("two files"));
+    held.context?.openConfirmModal({ onConfirm: () => setVersion(2) });
+    await vi.waitFor(() => expect(dialogs()).toHaveLength(1));
+    buttonNamed("Yes").click();
+    await closed();
+    expect(host.textContent).toContain("two files");
+  });
+
+  test("stays open with closeOnConfirm and closeOnCancel false", async () => {
     const context = provide({ labels });
     context.openConfirmModal({ closeOnConfirm: false, closeOnCancel: false });
-    flush();
+    await settle();
     buttonNamed("Yes").click();
     buttonNamed("No").click();
-    flush();
+    await settle();
     expect(context.modals).toHaveLength(1);
   });
 
-  test("calls onCancel for a canceled close only", () => {
+  test("calls onCancel for a canceled close only", async () => {
     const context = provide({ labels });
     const onCancel = vi.fn();
     context.closeModal(context.openConfirmModal({ onCancel }));
     expect(onCancel).not.toHaveBeenCalled();
     context.closeModal(context.openConfirmModal({ onCancel }), true);
     expect(onCancel).toHaveBeenCalledOnce();
-    flush();
+    await settle();
   });
 });
 
@@ -379,22 +452,22 @@ describe("a registered modal", () => {
     );
   }
 
-  test("gets its inner props and its updates, and can close itself", () => {
+  test("gets its inner props and its updates, and can close itself", async () => {
     const context = provide({ modals: { greeting: Greeting } });
     const modalId = context.openContextModal("greeting", {
       innerProps: { name: "Aya", greeting: "Hello" },
     });
-    flush();
+    await settle();
     const button = buttonNamed("Hello Aya");
     context.updateContextModal({ modalId, innerProps: { name: "Ren" } });
-    flush();
+    await settle();
     expect(button.textContent).toBe("Hello Ren");
     button.click();
-    flush();
+    await settle();
     expect(context.modals).toEqual([]);
   });
 
-  test("follows the signals in its inner props after an update of another one", () => {
+  test("follows the signals in its inner props after an update of another one", async () => {
     const context = provide({ modals: { greeting: Greeting } });
     const [name, setName] = createSignal("Aya");
     const modalId = context.openContextModal("greeting", {
@@ -405,10 +478,10 @@ describe("a registered modal", () => {
         greeting: "Hello",
       },
     });
-    flush();
+    await settle();
     context.updateContextModal({ modalId, innerProps: { greeting: "Bye" } });
     setName("Ren");
-    flush();
+    await settle();
     expect(buttonNamed("Bye Ren")).toBeDefined();
   });
 
@@ -424,18 +497,63 @@ describe("a registered modal", () => {
     };
     const context = provide({ modals: { user: User } });
     const modalId = context.openContextModal("user", { innerProps: { id: 1 } });
-    flush();
+    await settle();
     await vi.waitFor(() => expect(dialog().textContent).toContain("Aya"));
     context.updateContextModal({ modalId, label: "Named" });
-    flush();
+    await nextTask();
     expect(heading()).toBe("Named");
     expect(asked.mock.calls).toEqual([[1]]);
     context.updateContextModal({ modalId, innerProps: { id: 2 } });
-    flush();
+    await settle();
     context.closeModal(modalId);
-    flush();
+    await settle();
     expect(context.modals).toEqual([]);
     await closed();
+  });
+
+  test("closes while one update that adds its label and changes its inner props waits for data", async () => {
+    const User = (props: ContextModalProps<{ id: number }>) => {
+      const user = createMemo(() =>
+        props.innerProps.id === 1 ? Promise.resolve("Aya") : new Promise<string>(() => undefined),
+      );
+      return <p>{user()}</p>;
+    };
+    const context = provide({ modals: { user: User } });
+    const modalId = context.openContextModal("user", { innerProps: { id: 1 } });
+    await settle();
+    await vi.waitFor(() => expect(dialog().textContent).toContain("Aya"));
+    context.updateContextModal({ modalId, label: "Named", innerProps: { id: 2 } });
+    await settle();
+    context.closeModal(modalId);
+    await settle();
+    expect(context.modals).toEqual([]);
+    await closed();
+  });
+
+  test("keeps its content and the focus while an inner prop it does not load by changes", async () => {
+    const Profile = (props: ContextModalProps<{ id: number; note: string }>) => {
+      const user = createMemo(() => {
+        const { id } = props.innerProps;
+        return new Promise<string>((resolve) => setTimeout(() => resolve(`user ${id}`), 50));
+      });
+      return (
+        <>
+          <p>{user()}</p>
+          <input aria-label={props.innerProps.note} />
+        </>
+      );
+    };
+    const context = provide({ modals: { profile: Profile } });
+    const modalId = context.openContextModal("profile", { innerProps: { id: 1, note: "a" } });
+    await settle();
+    await vi.waitFor(() => expect(dialog().textContent).toContain("user 1"));
+    const input = dialog().querySelector("input");
+    input?.focus();
+    context.updateContextModal({ modalId, innerProps: { note: "b" } });
+    await settle();
+    expect(dialog().textContent).toContain("user 1");
+    await vi.waitFor(() => expect(input?.getAttribute("aria-label")).toBe("b"));
+    expect(document.activeElement).toBe(input);
   });
 
   test("throws for a name the provider does not register", () => {
@@ -447,22 +565,22 @@ describe("a registered modal", () => {
 });
 
 describe("the functions outside components", () => {
-  test("open, update and close modals of the mounted provider, and nothing after it is gone", () => {
+  test("open, update and close modals of the mounted provider, and nothing after it is gone", async () => {
     const context = provide({ labels: { confirm: "Yes", cancel: "No" } });
     const modalId = modals.open({ label: "One" });
     modals.updateModal({ modalId, label: "Two" });
-    flush();
+    await settle();
     expect(heading()).toBe("Two");
     modals.openConfirmModal({ modalId: "confirm" });
     modals.close(modalId);
-    flush();
+    await settle();
     expect(context.modals.map((modal) => modal.id)).toEqual(["confirm"]);
     closeAllModals();
-    flush();
+    await settle();
     expect(context.modals).toEqual([]);
     for (const dispose of disposers.splice(0)) dispose();
     modals.open({ label: "Nobody hears" });
-    flush();
+    await settle();
     expect(dialogs()).toEqual([]);
   });
 });

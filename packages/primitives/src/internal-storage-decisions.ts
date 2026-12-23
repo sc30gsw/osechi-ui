@@ -5,7 +5,7 @@ export type StorageSignal<T> =
   | { readonly kind: "remove" }
   | { readonly kind: "settle"; readonly held: Held<T> };
 
-export type StorageStep<T> = {
+type StorageStep<T> = {
   readonly held: Held<T>;
   readonly stores: "value" | "removal" | "nothing";
 };

@@ -1,23 +1,18 @@
-import { numbersIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { charactersIn } from "#/formal/mask/characters.ts";
 
 const where = "the mask history view";
 
 export const title = "What createMask holds and calls through edits, undo, redo, focus and reset";
 
-type Vars = {
-  raw: TlaValue;
-  focused: TlaValue;
-  undone: TlaValue;
-  redone: TlaValue;
-  called: TlaValue;
-};
+type Vars = { raw: TlaValue; focused: TlaValue; called: TlaValue };
 
 const steps: Readonly<Record<string, string>> = {
-  type_1: "1 is typed",
-  type_2: "2 is typed",
+  type_1: "a character is typed",
+  type_2: "a character is typed",
   backspace: "Backspace",
-  undo: "undo",
-  redo: "redo",
+  undo: "undo or redo",
+  redo: "undo or redo",
   focus: "the field takes focus",
   blur: "the field loses focus",
   reset: "reset",
@@ -29,15 +24,9 @@ const callbacks: Readonly<Record<string, string>> = {
   complete: ", and onChangeRaw and onComplete run",
 };
 
-function left(entries: TlaValue): number {
-  if (!Array.isArray(entries)) throw new Error(`${where} shows no history.`);
-  return entries.length;
-}
-
-export function state({ raw, focused, undone, redone }: Vars): string {
-  const place = focused === true ? "with focus" : "without focus";
-  const steps = `${left(undone)} to undo and ${left(redone)} to redo`;
-  return `The value is "${numbersIn(raw, where).join("")}" ${place}, ${steps}`;
+export function state({ raw, focused }: Vars): string {
+  const value = ["Empty", "Unfinished", "Complete"][charactersIn(raw, where)];
+  return `${value} ${focused === true ? "with" : "without"} focus`;
 }
 
 export function step(action: string, _from: Vars, to: Vars): string {

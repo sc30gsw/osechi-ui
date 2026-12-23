@@ -1,1 +1,1 @@
-export const setup = { raw: [1], start: 2, end: 2 };
+export const setup = { start: 2, end: 2 };

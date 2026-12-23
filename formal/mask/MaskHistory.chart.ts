@@ -1,1 +1,1 @@
-export const setup = { raw: [], focused: false, undone: [], redone: [], clears: false };
+export const setup = { focused: false, clears: false };

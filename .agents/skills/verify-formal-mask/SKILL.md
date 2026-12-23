@@ -38,7 +38,7 @@ node scripts/run-skill-checks.ts verify-formal-mask
 ## Assumptions
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
-- `MaskEdit` has a mask of a literal, a slot, a literal and a slot, and two characters that every slot takes. `MaskHistory` has two slots and no literal, and keeps two changes.
+- `MaskEdit` has a mask of a literal, a slot, a literal and a slot, and two characters that every slot takes. `MaskHistory` has two slots and no literal, and keeps two changes, so it never erases from a complete value.
 - The browser replay dispatches the key, input and paste events. The arrow keys are real ones, since the browser moves the caret for some of them.
 
 ## What this does not check

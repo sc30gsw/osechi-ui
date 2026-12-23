@@ -412,6 +412,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/form':
+        specifier: workspace:*
+        version: link:../../packages/form
       '@osechi/primitives':
         specifier: workspace:*
         version: link:../../packages/primitives

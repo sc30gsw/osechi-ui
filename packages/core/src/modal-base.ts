@@ -3,21 +3,32 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  createUniqueId,
   onCleanup,
   untrack,
   useContext,
 } from "solid-js";
-import { isServer, type JSX } from "@solidjs/web";
+import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import { modalMotion, type ModalTransitionProps } from "#/src/modal-motion.ts";
+import {
+  modalMotion,
+  type ModalPartTransitionProps,
+  type ModalTransitionProps,
+} from "#/src/modal-motion.ts";
+import { addOpenModal, escapeOpenModals } from "#/src/modal-escape.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
-import { callsOnClose, mountsContent as mountsContentOf } from "#/src/modal-states.ts";
+import {
+  callsOnClose,
+  type ModalCloseReason,
+  mountsContent as mountsContentOf,
+} from "#/src/modal-states.ts";
 import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import type { OpenedProps } from "#/src/part-props.ts";
+import type { PortalProps } from "#/src/portal.tsx";
 import type { WithDefaults } from "#/src/defaults.ts";
 import type { Carrier } from "#/src/carried-styling.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
@@ -31,15 +42,15 @@ export type ModalPart = (typeof modalParts)[number];
 export type ModalRootOwnProps = OpenedProps & {
   /** Names the Modal in a `Modal.Stack`. Of the stack's open Modals only the one opened last draws its overlay. */
   stackId?: string;
-  /** On unless `false`: Escape asks to close the Modal. With `trapFocus` false, only while focus is inside it. */
+  /** On unless `false`: Escape asks to close the Modal. One Escape asks every open Modal outside a `Modal.Stack` and the top Modal of each stack. It asks a Modal with `trapFocus` false only while focus is inside it. An Escape pressed on an element with `data-osechi-stop-propagation="true"` never does. */
   closeOnEscape?: boolean;
   /** On unless `false`: a press outside the Modal asks to close it. */
   closeOnClickOutside?: boolean;
-  /** On unless `false`: focus stays inside the open Modal; `false` also leaves the page behind it usable and the dialog not `aria-modal`. */
+  /** On unless `false`: focus stays inside the open Modal; `false` also lets Tab reach the page behind it and leaves the dialog not `aria-modal`. The overlay still takes the presses on that page. */
   trapFocus?: boolean;
   /** On unless `false`: closing the Modal returns focus to where it was before it opened. */
   returnFocus?: boolean;
-  /** On unless `false`: the page behind the open Modal does not scroll; `false` also leaves it clickable and the dialog not `aria-modal`, because the UI SDK ties the three together. A Modal with `trapFocus` false leaves the page scrollable whatever this is. */
+  /** On unless `false`: the page behind the open Modal does not scroll; `false` also leaves the dialog not `aria-modal`, because the UI SDK ties the two together. The overlay still takes the presses on that page. A Modal with `trapFocus` false leaves the page scrollable whatever this is. */
   lockScroll?: boolean;
   /** Keeps the Modal's content mounted while it is closed. */
   keepMounted?: boolean;
@@ -63,6 +74,12 @@ export type ModalRootOwnProps = OpenedProps & {
   yOffset?: VariableProp<typeof modalRootVariables, "modal-y-offset">;
   /** The least space on each side of the content, `--modal-x-offset`: a number of pixels or any CSS length, `5vw` unless given. */
   xOffset?: VariableProp<typeof modalRootVariables, "modal-x-offset">;
+  /** A component around what the content holds, such as a scroll area. It is given the children and a `style` whose `max-height` is the most the content can show, so it scrolls in place of the content. */
+  scrollAreaComponent?: ValidComponent;
+  /** On unless `false`: the Modal renders in a `Portal`, out of the element it is written in, so a hidden element does not hide it and a form does not take its fields. The server writes nothing of a Modal in a portal, and the browser adds it once the page runs. `false` renders the Modal where it is written, also on the server. The open Modal is over the page either way. A Modal in a portal takes its colour scheme from the page, not from the element it is written in; give `portalProps` a `target` inside that element, or `false` here, to keep it. */
+  withinPortal?: boolean;
+  /** The props of the `Portal` that the Modal renders in while `withinPortal` is on. */
+  portalProps?: Omit<PortalProps, "children">;
   /** How the content and the overlay enter and leave, `{ duration: 200, transition: "fade-down" }` unless given: the content takes the transition, and the overlay fades with its timing. The dialog stays on the page until its exit transition has run. */
   transitionProps?: ModalTransitionProps;
   /** Called once each time the Modal opens, after its enter transition has run; a Modal that mounts open runs none and calls nothing. */
@@ -78,10 +95,15 @@ const defaultTransitionProps = {
 
 type ResolvedTransition = ModalTransitionProps & typeof defaultTransitionProps;
 
-const resolvedTransition = (given: ModalTransitionProps | undefined): ResolvedTransition => ({
-  ...defaultTransitionProps,
-  ...Object.fromEntries(Object.entries(given ?? {}).filter(([, value]) => isGiven(value))),
-});
+const givenOf = (transition: ModalTransitionProps | undefined) =>
+  Object.fromEntries(Object.entries(transition ?? {}).filter(([, value]) => isGiven(value)));
+
+const resolvedTransition = (
+  root: ModalTransitionProps | undefined,
+  part?: ModalPartTransitionProps,
+): ResolvedTransition => ({ ...defaultTransitionProps, ...givenOf(root), ...givenOf(part) });
+
+const atOnce = { duration: 0, exitDuration: 0, enterDelay: 0, exitDelay: 0 } as const;
 
 export const modalRootPropNames = everyKeyOf<ModalRootOwnProps>()([
   "opened",
@@ -103,6 +125,9 @@ export const modalRootPropNames = everyKeyOf<ModalRootOwnProps>()([
   "fullScreen",
   "yOffset",
   "xOffset",
+  "scrollAreaComponent",
+  "withinPortal",
+  "portalProps",
   "transitionProps",
   "onEnterTransitionEnd",
   "onExitTransitionEnd",
@@ -116,21 +141,39 @@ export const modalRootDefaults = {
   lockScroll: true,
   keepMounted: false,
   keepMountedMode: "activity",
+  withinPortal: true,
 } as const;
 
-type ModalBaseInput = Readonly<WithDefaults<ModalRootOwnProps, typeof modalRootDefaults>>;
+type ModalBaseInput = Readonly<
+  WithDefaults<ModalRootOwnProps, typeof modalRootDefaults> & { id?: unknown }
+>;
+
+type PartTransition = () => ModalPartTransitionProps | undefined;
+
+type Motion = () => JSX.CSSProperties;
+
+type Namer = {
+  readonly current: () => string | undefined;
+  readonly add: (given: () => unknown) => () => string;
+};
 
 export type ModalBase = {
   readonly behaviour: Behaviour<typeof dialog>;
-  readonly labelledBy: () => string | undefined;
-  readonly entitle: (id: () => string) => void;
+  readonly title: Namer;
+  readonly body: Namer;
   readonly mountsContent: () => boolean;
   readonly hiddenByStyle: () => boolean;
   readonly returnFocus: () => boolean;
+  readonly setContent: (element: HTMLElement) => void;
+  readonly initialFocus: () => HTMLElement | "auto";
+  readonly scrollArea: () => ValidComponent | undefined;
+  readonly scrollAreaMaxHeight: () => string;
   readonly overlayMod: () => BoxMod;
   readonly layoutMod: () => BoxMod;
   readonly contentMod: () => BoxMod;
-  readonly motion: () => JSX.CSSProperties;
+  readonly motion: Motion;
+  readonly createContentMotion: (given: PartTransition) => Motion;
+  readonly createOverlayMotion: (given: PartTransition) => Motion;
 };
 
 export type ModalContextValue = ModalBase & {
@@ -148,19 +191,49 @@ export function useModal(part: string): ModalContextValue {
 const modalOf = (trapFocus: boolean, lockScroll: boolean): boolean | "trap-focus" =>
   trapFocus ? (lockScroll ? true : "trap-focus") : false;
 
-export function createModalBase(props: ModalBaseInput): ModalBase {
-  const modal = () => modalOf(props.trapFocus, props.lockScroll);
-  const stack = useContext(ModalStackContext);
-  const stacked = () => (stack === null ? undefined : props.stackId);
-  createEffect(
-    () => (props.opened ? stacked() : undefined),
-    (id) => {
-      if (id === undefined) return;
-      stack?.add(id);
-      return () => stack?.remove(id);
-    },
+const contentBorders = "2px";
+
+function keepsEscapeToItself(event: Event | undefined): boolean {
+  const target = event?.target;
+  return (
+    target instanceof Element && target.getAttribute("data-osechi-stop-propagation") === "true"
   );
-  const transition = () => resolvedTransition(props.transitionProps);
+}
+
+const dialogContent = "[data-slot=dialog-content]";
+
+function initialFocusIn(content: HTMLElement | undefined): HTMLElement | "auto" {
+  const marked = content?.querySelectorAll<HTMLElement>("[data-autofocus]") ?? [];
+  return [...marked].find((element) => element.closest(dialogContent) === content) ?? "auto";
+}
+
+function createNamer(firstId: () => string): Namer {
+  let ids: readonly (() => string)[] = [];
+  const [changed, setChanged] = createSignal(0, { ownedWrite: true });
+  const change = (next: readonly (() => string)[]) => {
+    ids = next;
+    if (!isServer) setChanged((count) => count + 1);
+  };
+  return {
+    current: () => {
+      changed();
+      return ids[0]?.();
+    },
+    add: (given) => {
+      const laterId = createUniqueId();
+      const fallback = ids.length === 0 ? firstId : () => laterId;
+      const id = () => {
+        const own = given();
+        return typeof own === "string" ? own : fallback();
+      };
+      change([...ids, id]);
+      if (!isServer) onCleanup(() => change(ids.filter((each) => each !== id)));
+      return id;
+    },
+  };
+}
+
+function createMotion(transition: () => ResolvedTransition): Motion {
   const timing = createTransitionTiming({
     get duration() {
       return transition().duration;
@@ -175,6 +248,56 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       return transition().exitDelay;
     },
   });
+  return () =>
+    modalMotion(transition().transition, {
+      enter: timing.durationOf(true),
+      exit: timing.durationOf(false),
+      enterDelay: timing.delayOf(true),
+      exitDelay: timing.delayOf(false),
+      timingFunction: transition().timingFunction ?? tokens["--osechi-ease-smooth"],
+    });
+}
+
+export function createModalBase(props: ModalBaseInput): ModalBase {
+  const modal = () => modalOf(props.trapFocus, props.lockScroll);
+  const stack = useContext(ModalStackContext);
+  const stacked = () => (stack === null ? undefined : props.stackId);
+  createEffect(
+    () => (props.opened ? stacked() : undefined),
+    (id) => {
+      if (id === undefined) return;
+      stack?.add(id);
+      return () => stack?.remove(id);
+    },
+  );
+  const covered = () => {
+    const id = stacked();
+    return id !== undefined && stack?.isCovered(id) === true;
+  };
+  let content: HTMLElement | undefined;
+  const closeAsked = (reason: ModalCloseReason) => {
+    const closeOnEscape = untrack(() => props.closeOnEscape);
+    if (callsOnClose(reason, closeOnEscape)) untrack(() => props.onClose)?.();
+  };
+  const holdsFocus = () => content?.matches(":focus-within") === true;
+  createEffect(
+    () => props.opened,
+    (opened) => {
+      if (!opened) return;
+      return addOpenModal({
+        takesEscape: () => untrack(() => !covered() && (modal() !== false || holdsFocus())),
+        escaped: () => closeAsked("escape-key"),
+      });
+    },
+  );
+  const transition = () => resolvedTransition(props.transitionProps);
+  const createPartMotion = (given: PartTransition) => {
+    const motion = createMotion(() => resolvedTransition(props.transitionProps, given()));
+    return () => {
+      const own = given();
+      return own === undefined ? {} : motion();
+    };
+  };
   const behaviour = createBehaviour(dialog, () => ({
     open: props.opened,
     modal: modal(),
@@ -192,46 +315,41 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();
-      const closeOnEscape = untrack(() => props.closeOnEscape);
-      if (callsOnClose(details.reason, closeOnEscape)) untrack(() => props.onClose)?.();
+      if (details.reason !== "escape-key") closeAsked(details.reason);
+      else if (!keepsEscapeToItself(details.event)) escapeOpenModals();
     },
   }));
   const shown = () => behaviour.present("content");
   const mountsContent = createMemo(() => mountsContentOf(props.keepMounted, shown()));
-  const covered = () => {
-    const id = stacked();
-    return id !== undefined && stack?.isCovered(id) === true;
-  };
   const layoutMod = () => ({ centered: props.centered, fullScreen: props.fullScreen });
-  let titles: readonly (() => string)[] = [];
-  const [retitled, setRetitled] = createSignal(0, { ownedWrite: true });
-  const retitle = (next: readonly (() => string)[]) => {
-    titles = next;
-    if (!isServer) setRetitled((count) => count + 1);
-  };
+  const generatedId = createUniqueId();
+  const idWith = (suffix: string) => () =>
+    `${typeof props.id === "string" ? props.id : generatedId}-${suffix}`;
   return {
     behaviour,
-    labelledBy: () => {
-      retitled();
-      return titles[0]?.();
-    },
-    entitle: (id) => {
-      retitle([...titles, id]);
-      if (!isServer) onCleanup(() => retitle(titles.filter((each) => each !== id)));
-    },
+    title: createNamer(idWith("title")),
+    body: createNamer(idWith("body")),
     mountsContent,
     hiddenByStyle: () => props.keepMounted && props.keepMountedMode === "display-none" && !shown(),
     returnFocus: () => props.returnFocus,
-    overlayMod: () => ({ through: modal() !== true, covered: covered() }),
+    setContent: (element) => {
+      content = element;
+    },
+    initialFocus: () => initialFocusIn(content),
+    scrollArea: () => props.scrollAreaComponent,
+    scrollAreaMaxHeight: () =>
+      props.fullScreen
+        ? `calc(100dvh - ${contentBorders})`
+        : `calc(100dvh - 2 * var(--modal-y-offset, 5dvh) - ${contentBorders})`,
+    overlayMod: () => ({ covered: covered() }),
     layoutMod,
-    contentMod: () => ({ modalContent: true, ...layoutMod() }),
-    motion: () =>
-      modalMotion(transition().transition, {
-        enter: timing.durationOf(true),
-        exit: timing.durationOf(false),
-        enterDelay: timing.delayOf(true),
-        exitDelay: timing.delayOf(false),
-        timingFunction: transition().timingFunction ?? tokens["--osechi-ease-smooth"],
+    contentMod: () => ({ modalContent: true, hidden: covered(), ...layoutMod() }),
+    motion: createMotion(transition),
+    createContentMotion: createPartMotion,
+    createOverlayMotion: (given) =>
+      createPartMotion(() => {
+        const stackId = stacked();
+        return given() ?? (stackId === undefined ? undefined : atOnce);
       }),
   };
 }

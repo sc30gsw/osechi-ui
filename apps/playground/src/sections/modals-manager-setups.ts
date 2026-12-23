@@ -1,8 +1,8 @@
 export const modalsManagerSection = "Modals manager";
 
-export const modalsManagerId = "modals-manager";
+export const modalsManagerId = "modals-manager-section";
 
-export const portalClass = `${modalsManagerId}-portal`;
+export const portalId = `${modalsManagerId}-portal`;
 
 export const openers = {
   content: "Open a message",

@@ -14,7 +14,7 @@ import {
   modalsManagerSection,
   nothingYet,
   openers,
-  portalClass,
+  portalId,
   type Setting,
   settings,
 } from "#/src/sections/modals-manager-setups.ts";
@@ -139,7 +139,7 @@ export function ModalsManagerSection() {
         modals={{ greeting: Greeting }}
         modalProps={{
           centered: has("Centered"),
-          portalProps: { class: portalClass, reuseTargetNode: false },
+          portalProps: { id: portalId, reuseTargetNode: false },
         }}
       >
         <Openers has={has} />

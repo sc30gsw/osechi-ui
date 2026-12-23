@@ -39,7 +39,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 16. **The remaining hooks** (not started).
     - Hooks: `createBrowserLanguage`, `createDebouncedState`, `createDebouncedValue`, `createDocumentTitle`, `createDrag`, `createFavicon`, `createFileDialog`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMatches`, `createMouse`, `createMousePosition`, `createNetwork`, `createOrientation`, `createOs`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRovingIndex`, `createScrollIntoView`, `createSelection`, `createSessionStorage`, `createThrottledCallback`, `createThrottledState` and `createThrottledValue`.
 17. **Dates** (not started): DatesProvider, Day, WeekdaysRow, Month, PickerControl, YearsList, MonthsList, QuartersList, CalendarHeader, DecadeLevel, YearLevel, QuarterLevel, MonthLevel, LevelsGroup, DecadeLevelGroup, YearLevelGroup, QuarterLevelGroup, MonthLevelGroup, Calendar, DatePicker, WeekPicker, MonthPicker, QuarterPicker, YearPicker, MiniCalendar, HiddenDatesInput, TimeValue, TimeGrid, TimeInput, TimePicker, PickerInputBase, DateInput, MaskedDateInput, DatePickerInput, WeekPickerInput, MonthPickerInput, QuarterPickerInput, YearPickerInput, DateTimePicker, InlineDateTimePicker.
-18. **Modals manager** (not started): ModalsProvider.
+18. **Modals manager** (in progress): ModalsProvider.
     - Hooks: `createModals`.
 19. **Carousel** (not started): Carousel.
 20. **Dropzone** (not started): Dropzone.

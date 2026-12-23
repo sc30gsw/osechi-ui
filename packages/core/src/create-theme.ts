@@ -396,15 +396,19 @@ const defaultDeclarations = {
   filledShades: primaryShadeDeclarationsOf(defaultPrimaryShade),
 } as const;
 
+type ThemeStyleSheetOptions = {
+  selector: string;
+  merged?: OsechiTheme;
+  resolved?: readonly string[];
+  resetsOuterTheme?: boolean;
+};
+
 export function themeStyleSheet(
   theme: OsechiTheme,
-  selector: string,
-  resolved: readonly string[] = [],
-  merged: OsechiTheme = theme,
-  inherit = true,
+  { selector, merged = theme, resolved = [], resetsOuterTheme = false }: ThemeStyleSheetOptions,
 ): string | undefined {
   const defaults =
-    inherit || pageSelectors.includes(selector) ? noDeclarations : defaultDeclarations;
+    resetsOuterTheme && !pageSelectors.includes(selector) ? defaultDeclarations : noDeclarations;
   const isPaletteName = isPaletteOf(merged);
   const own = ownPalettesOf(theme, merged);
   const redeclared = redeclaredPalettesOf(theme, own, merged);

@@ -1581,6 +1581,29 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       decision: "Q507",
     },
     {
+      id: "OsechiProvider.inherit.outermost",
+      says: "a provider inside no other, given inherit={false} and a selector of its own, writes its theme alone, for there is no outer theme to take back",
+      about: "prop inherit",
+      fixture: provider({
+        colorSchemeManager: inMemory().manager,
+        inherit: false,
+        cssVariablesSelector: `[${schemeRootMark}]`,
+        theme: { spacing: { sm: "3px" } },
+      }),
+      assert: ({ container, update }) => {
+        const written = () =>
+          [...container.querySelectorAll('style[data-osechi-rules="theme"]')].map(
+            (style) => style.textContent,
+          );
+        const alone = written();
+        update({ inherit: true });
+        expect(alone, "one style").toHaveLength(1);
+        expect(alone, "what it writes with inherit").toEqual(written());
+      },
+      status: "holds",
+      decision: "Q507",
+    },
+    {
       id: "OsechiProvider.inherit.theme-alone",
       says: "inherit={false} leaves the colour scheme, the nonce and the env of the outer provider passed on",
       about: "prop inherit",

@@ -3,6 +3,13 @@ export { createClickOutside, type ClickOutsideHandler } from "#/src/create-click
 export { createCollapse } from "#/src/create-collapse.ts";
 export { createCounter, type CounterHandlers, type CounterOptions } from "#/src/create-counter.ts";
 export {
+  createDebouncedCallback,
+  type DebouncedCallback,
+  type DebouncedCallbackOptions,
+} from "#/src/create-debounced-callback.ts";
+export { createDebouncedState } from "#/src/create-debounced-state.ts";
+export { createDebouncedValue, type DebouncedValueHandlers } from "#/src/create-debounced-value.ts";
+export {
   createDisclosure,
   type DisclosureHandlers,
   type DisclosureOptions,
@@ -47,6 +54,9 @@ export {
   type StateHistoryHandlers,
 } from "#/src/create-state-history.ts";
 export { createTextSelection } from "#/src/create-text-selection.ts";
+export { createThrottledCallback } from "#/src/create-throttled-callback.ts";
+export { createThrottledState } from "#/src/create-throttled-state.ts";
+export { createThrottledValue } from "#/src/create-throttled-value.ts";
 export { createToggle, type ToggleRequest, type ToggleReturn } from "#/src/create-toggle.ts";
 export {
   createUncontrolled,
@@ -70,11 +80,13 @@ export type {
   CollapseReturn,
   CollapseState,
   CollapseStyle,
+  DebounceOptions,
   HotkeyItem,
   HotkeyItemOptions,
   ListenerOptions,
   MaybeAccessor,
   ObserverRect,
+  PacedStateRequest,
   ReadAtReset,
   ReadOnce,
   RefSetter,

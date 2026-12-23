@@ -24,7 +24,7 @@ type Source = {
   readonly theme: () => OsechiTheme;
 };
 
-function compiledClass(style: CompiledPart): string {
+export function compiledClass(style: CompiledPart): string {
   return Object.entries(style)
     .filter(([key, value]) => key !== "$$css" && typeof value === "string")
     .map(([, value]) => value)
@@ -137,13 +137,19 @@ export function consumerStyle(styling: PartStyling, name: string): JSX.CSSProper
   return inOrder(givenSourcesOf(styling, name).map(givenStyle));
 }
 
+export function isUnstyled(
+  props: { readonly unstyled?: boolean },
+  carrier: CarriedStyling | undefined,
+): boolean | undefined {
+  return props.unstyled || (carrier?.passesUnstyled && carrier.from.unstyled);
+}
+
 export function partClass(styling: PartStyling, name: string): JSX.ClassValue {
   const { component, compiled, props, carried } = styling;
-  const as = carriedAs(carried(), name);
+  const carrier = carried();
+  const as = carriedAs(carrier, name);
   return [
-    props.unstyled || (as !== undefined && as.passesUnstyled && as.from.unstyled)
-      ? undefined
-      : compiledClass(compiled[name]),
+    isUnstyled(props, carrier) ? undefined : compiledClass(compiled[name]),
     stableClass(component, name),
     as === undefined ? undefined : stableClass(as.component, as.as),
     sourceClasses(styling, name),

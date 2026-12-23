@@ -14,10 +14,14 @@ import { checkedGraph, runTlc } from "#/scripts/formal/tlc.ts";
 import { stringIn } from "#/scripts/formal/tla-value.ts";
 import {
   accordionSuccessors,
-  bringBackSuccessors,
   buttonStatesSuccessors,
+  clickOutsideSuccessors,
+  collapseSuccessors,
   controlledTabsSuccessors,
   focusReturnSuccessors,
+  focusWithinSuccessors,
+  headroomGoingLive,
+  headroomSuccessors,
   inputStatesSuccessors,
   modalStackSuccessors,
   modalSuccessors,
@@ -27,7 +31,8 @@ import {
   nestedSchemeSuccessors,
   seamSuccessors,
   transitionStopSuccessors,
-  trapStackSuccessors,
+  tabHoldSuccessors,
+  tabStepSuccessors,
   validationTimingSuccessors,
 } from "#/tests/support/formal-successors.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
@@ -37,6 +42,7 @@ const rovingList = formalModels.rovingList;
 const stepOver = formalModels.stepOver;
 const controlledTabs = formalModels.controlledTabs;
 const buttonStates = formalModels.buttonStates;
+const collapse = formalModels.collapse;
 const accordion = accordionModel;
 const inputStates = formalModels.inputStates;
 const modalStack = formalModels.modalStack;
@@ -46,9 +52,12 @@ const validationTiming = formalModels.validationTiming;
 const seam = formalModels.seam;
 const colorScheme = formalModels.colorScheme;
 const nestedScheme = formalModels.nestedScheme;
-const trapStack = formalModels.trapStack;
-const bringBack = formalModels.bringBack;
+const tabHold = formalModels.tabHold;
+const tabStep = formalModels.tabStep;
 const focusReturn = formalModels.focusReturn;
+const focusWithin = formalModels.focusWithin;
+const clickOutside = formalModels.clickOutside;
+const headroom = formalModels.headroom;
 
 type Model = FormalModel;
 
@@ -63,19 +72,16 @@ function graphOf(model: Model): Promise<StateGraph> {
 }
 
 const reachedStates: [Model, number][] = [
-  [rovingList, 33_280],
+  [rovingList, 32_880],
   [stepOver, 8_352],
 ];
 
-test.each(reachedStates)(
-  "TLC passes %s and reaches %i states, the number tla-ts 0.0.10 reached on the same model before it moved to TLC",
-  async (model, reached) => {
-    expect((await graphOf(model)).states.size).toBe(reached);
-  },
-);
+test.each(reachedStates)("TLC passes %s and reaches %i states", async (model, reached) => {
+  expect((await graphOf(model)).states.size).toBe(reached);
+});
 
-test("TLC passes ControlledTabs and reaches 3417 states: a list of 2 to 4 tabs, an app that follows or holds, a refused tab or none, a list that deselects or keeps a tab, a value, the focused tab and the request the app has not heard, whether a user or an agent made it", async () => {
-  expect((await graphOf(controlledTabs)).states.size).toBe(3417);
+test("TLC passes ControlledTabs and reaches 6834 states: a list of 2 to 4 tabs, one that wraps or not, an app that follows or holds, a refused tab or none, a list that deselects or keeps a tab, a value, the focused tab and the request the app has not heard, whether a user or an agent made it", async () => {
+  expect((await graphOf(controlledTabs)).states.size).toBe(6834);
 });
 
 test(
@@ -128,6 +134,7 @@ test(
   () => {
     const asked = controlledTabsSuccessors({
       size: 2,
+      loop: true,
       follows: true,
       refused: null,
       deselects: true,
@@ -203,6 +210,22 @@ test(
     ]) {
       expect(() => accordionStartOf({ ...modelledAccordion, items })).toThrow(accordionModel);
     }
+  },
+);
+
+test(
+  "TLC passes Collapse and reaches 60 states: one Collapse that is expanded or not, moves or rests, waits for transitions of this change or an interrupted one, keeps its content or not, and is on the page or gone",
+  { tags: ["rule:restated-model-collapse-tied"] },
+  async () => {
+    expect((await graphOf(collapse)).states.size).toBe(60);
+  },
+);
+
+test(
+  "the collapse model takes, from each state it reaches, the steps that the kernel in packages/core/src/collapse-states.ts gives",
+  { tags: ["rule:restated-model-collapse-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(collapse), collapse, collapseSuccessors)).toEqual([]);
   },
 );
 
@@ -328,40 +351,40 @@ test("a kernel that ends one tab early and a spec that ignores the wrap each dis
       0,
       "End",
       { vertical: false, rightToLeft: false, loop: false },
-      "disabledTarget",
+      "exceptPlainMoves",
     ),
   ).toEqual({ handled: false });
 });
 
 test(
-  "TLC passes TrapStack and reaches 128 states: for each of the 8 ways to put three traps in two documents, the 16 orders in which the traps that are on were turned on, one with none on, 3 with one, 6 with two and 6 with three",
+  "TLC passes TabHold and reaches 80 states: three traps, one of them inside another, each on or off, with focus in each, outside them all or on the body, before Tab and after it",
   { tags: ["rule:restated-model-tied"] },
   async () => {
-    expect((await graphOf(trapStack)).states.size).toBe(128);
+    expect((await graphOf(tabHold)).states.size).toBe(80);
   },
 );
 
 test(
-  "the trap stack model takes, from each state it reaches, the newer traps each trap counts and the traps that guard that newerAfter and guards in packages/primitives/src/internal-focus-decisions.ts give for each trap turned on or off",
+  "the tab hold model takes, from each state it reaches, the trap that holdsTab in packages/primitives/src/internal-focus-decisions.ts gives Tab to, or the browser",
   { tags: ["rule:restated-model-tied"] },
   async () => {
-    expect(disagreementsOf(await graphOf(trapStack), trapStack, trapStackSuccessors)).toEqual([]);
+    expect(disagreementsOf(await graphOf(tabHold), tabHold, tabHoldSuccessors)).toEqual([]);
   },
 );
 
 test(
-  "TLC passes BringBack and reaches 360 states: 180 landings, a trap that guards or not, focus inside, before or after it, from the page or from outside it, and 15 lists of up to three stops that take focus or not, each before and after the trap decides",
+  "TLC passes TabStep and reaches 264 states: Tab or Shift+Tab from each stop that takes focus and from each place that is no stop, in 15 lists of up to three stops that take focus or not, each before and after the press",
   { tags: ["rule:restated-model-tied"] },
   async () => {
-    expect((await graphOf(bringBack)).states.size).toBe(360);
+    expect((await graphOf(tabStep)).states.size).toBe(264);
   },
 );
 
 test(
-  "the bring back model takes, from each landing, the place that bringBackEdge and firstTaking in packages/primitives/src/internal-focus-decisions.ts give focus",
+  "the tab step model takes, from each place focus is at, the stop that tabTargets and firstTaking in packages/primitives/src/internal-focus-decisions.ts give focus",
   { tags: ["rule:restated-model-tied"] },
   async () => {
-    expect(disagreementsOf(await graphOf(bringBack), bringBack, bringBackSuccessors)).toEqual([]);
+    expect(disagreementsOf(await graphOf(tabStep), tabStep, tabStepSuccessors)).toEqual([]);
   },
 );
 
@@ -380,6 +403,62 @@ test(
     expect(disagreementsOf(await graphOf(focusReturn), focusReturn, focusReturnSuccessors)).toEqual(
       [],
     );
+  },
+);
+
+test(
+  "TLC passes FocusWithin and reaches 11 states: focus inside the region, on an element outside or on nothing, what the primitive holds, whether it waits to look again, and the callback of the last step",
+  { tags: ["rule:restated-model-focus-within-tied"] },
+  async () => {
+    expect((await graphOf(focusWithin)).states.size).toBe(11);
+  },
+);
+
+test(
+  "TLC passes ClickOutside and reaches 23 states: two pointers whose presses each started inside, outside, outside on an element that left the page since, or not at all, and the handler called by the last step or not",
+  { tags: ["rule:restated-model-click-outside-tied"] },
+  async () => {
+    expect((await graphOf(clickOutside)).states.size).toBe(23);
+  },
+);
+
+test(
+  "TLC passes Headroom and reaches 486 states: a header fixed at 0 or 1 that hides over 0, 2 or 3 steps, five scroll positions, a resize that settles or none, the last direction, the progress and the callbacks the last step ran",
+  { tags: ["rule:restated-model-tied"] },
+  async () => {
+    expect((await graphOf(headroom)).states.size).toBe(486);
+  },
+);
+
+test(
+  "the focus within model takes, from each state it reaches, the value and the callback that insideAfter in packages/primitives/src/internal-focus-within-decisions.ts gives for each move of focus and each look at the page",
+  { tags: ["rule:restated-model-focus-within-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(focusWithin), focusWithin, focusWithinSuccessors)).toEqual(
+      [],
+    );
+  },
+);
+
+test(
+  "the click outside model takes, from each state it reaches, the starts and the calls that startsAfter and startedOutside in packages/primitives/src/internal-press-decisions.ts give for each event of each pointer",
+  { tags: ["rule:restated-model-click-outside-tied"] },
+  async () => {
+    expect(
+      disagreementsOf(await graphOf(clickOutside), clickOutside, clickOutsideSuccessors),
+    ).toEqual([]);
+  },
+);
+
+test(
+  "the headroom model takes, from each state it reaches, the position, direction, progress and callbacks that the kernel in packages/primitives/src/internal-scroll-decisions.ts gives for a scroll up, down or sideways, a resize and its settle",
+  { tags: ["rule:restated-model-tied"] },
+  async () => {
+    const graph = await graphOf(headroom);
+    for (const { initial, vars } of graph.states.values()) {
+      if (initial) expect(headroomGoingLive(vars)).toEqual(vars);
+    }
+    expect(disagreementsOf(graph, headroom, headroomSuccessors)).toEqual([]);
   },
 );
 

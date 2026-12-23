@@ -11,7 +11,7 @@ const primitiveTests = [
   "packages/primitives/tests/create-disclosure.browser.test.ts",
   "packages/primitives/tests/create-document-visibility.browser.test.ts",
   "packages/primitives/tests/create-element-size.browser.test.ts",
-  "packages/primitives/tests/create-event-listener.browser.test.ts",
+  "packages/primitives/tests/create-event-listener.browser.test.tsx",
   "packages/primitives/tests/create-focus-return.browser.test.ts",
   "packages/primitives/tests/create-focus-trap.browser.test.tsx",
   "packages/primitives/tests/create-focus-within.browser.test.ts",
@@ -45,6 +45,7 @@ const primitiveTests = [
   "packages/primitives/tests/get-hotkey-handler.test.ts",
   "packages/primitives/tests/internal-access.test.ts",
   "packages/primitives/tests/internal-active.browser.test.ts",
+  "packages/primitives/tests/internal-attachment-histories.browser.test.ts",
   "packages/primitives/tests/internal-attachment.browser.test.ts",
   "packages/primitives/tests/internal-browser-api.test.ts",
   "packages/primitives/tests/internal-browser-value.browser.test.ts",
@@ -52,6 +53,7 @@ const primitiveTests = [
   "packages/primitives/tests/internal-dom-observer.browser.test.ts",
   "packages/primitives/tests/internal-equal.test.ts",
   "packages/primitives/tests/internal-focus.browser.test.ts",
+  "packages/primitives/tests/internal-held-elements.browser.test.ts",
   "packages/primitives/tests/internal-hotkey.test.ts",
   "packages/primitives/tests/internal-listener.browser.test.ts",
   "packages/primitives/tests/internal-listener.test.ts",
@@ -61,6 +63,7 @@ const primitiveTests = [
   "packages/primitives/tests/internal-tabbable.browser.test.ts",
   "packages/primitives/tests/internal-value.browser.test.ts",
   "packages/primitives/tests/property-runner.browser.test.ts",
+  "packages/primitives/tests/ref-release.browser.test.tsx",
   "packages/primitives/tests/server-render.test.ts",
   "packages/primitives/tests/server-state-commands.test.ts",
 ];
@@ -92,7 +95,7 @@ export default skillChecks({
     {
       name: "the server claims a hydration ref",
       why: "An element attachment must not hand out a ref on the server, or hydration keys diverge.",
-      edits: [{ file: "packages/primitives/src/internal-attachment.ts", replace: "  const [element, setElement] = createSignal<E | undefined>(undefined);\n  createAttachment(attach, () => config(element()));", with: "  const [element, setElement] = createSignal<E | undefined>(undefined);\n  if (typeof document === \"undefined\") {\n    return (next) => {\n      setElement(() => next);\n    };\n  }\n  createAttachment(attach, () => config(element()));" }],
+      edits: [{ file: "packages/primitives/src/internal-attachment.ts", replace: "  const attachments = createAttachments(attach, config);\n  const latest: { element?: E } = {};", with: "  if (typeof document === \"undefined\") return () => undefined;\n  const attachments = createAttachments(attach, config);\n  const latest: { element?: E } = {};" }],
       steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts", test: "each BrowserValue then reads the browser's value" }] } }],
     },
     {
@@ -134,7 +137,7 @@ export default skillChecks({
     {
       name: "the fixed scroll threshold excludes equality",
       why: "A scroll exactly at fixedAt is inside the fixed zone, as the model says.",
-      edits: [{ file: "packages/primitives/src/create-headroom.ts", replace: "  const fixed = move.to <= setup.fixedAt;", with: "  const fixed = move.to < setup.fixedAt;" }],
+      edits: [{ file: "packages/primitives/src/internal-scroll-decisions.ts", replace: "  if (move.to <= setup.fixedAt) return headroomAt(move.to, setup);", with: "  if (move.to < setup.fixedAt) return headroomAt(move.to, setup);" }],
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-headroom.browser.test.ts"], seed: 830045300 }, expect: { fail: [{ file: "packages/primitives/tests/create-headroom.browser.test.ts", test: "its progress, pinned state and callbacks agree with a model of the header" }] } }],
     },
     {
@@ -163,8 +166,8 @@ export default skillChecks({
     },
     {
       name: "the focus trap reads layout during activation",
-      why: "A primitive that dispatches an event as it turns on must not read layout inside that dispatch.",
-      edits: [{ file: "packages/primitives/src/create-focus-trap.ts", replace: "    watchEvents(container.ownerDocument, [activated], (event) => {\n", with: "    watchEvents(container.ownerDocument, [activated], (event) => {\n      void container.offsetWidth;\n" }],
+      why: "A primitive must not read layout as it turns on.",
+      edits: [{ file: "packages/primitives/src/create-focus-trap.ts", replace: "  const view = viewOf(container) ?? window;\n", with: "  const view = viewOf(container) ?? window;\n  void container.offsetWidth;\n" }],
       steps: [{ run: { tool: "vitest", files: [conventionsFile] }, expect: { fail: [{ file: conventionsFile, test: "what a public function runs as it goes" }] } }],
     },
     {
@@ -191,16 +194,16 @@ export default skillChecks({
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/internal-listener.browser.test.ts", "packages/primitives/tests/create-hover.browser.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/internal-listener.browser.test.ts", test: "watchEvents on an element sees an event that does not bubble" }, { file: "packages/primitives/tests/create-hover.browser.test.ts", test: "the pointer moving from a child onto the element's own area keeps it hovered" }] } }],
     },
     {
-      name: "the focus trap always returns to the first stop",
-      why: "Focus that leaves must move where the engine's Tab order says, forward or backward.",
+      name: "the focus trap takes Shift+Tab for Tab",
+      why: "Focus must move where the engine's Tab order says, forward or backward.",
       edits: [
         {
           file: "packages/primitives/src/create-focus-trap.ts",
-          replace: "  return comesBefore(activeElementOf(container) ?? landed, container) ? \"before\" : \"after\";",
-          with: "  return \"after\";",
+          replace: "tabTargetsFrom(container, active, event.shiftKey)",
+          with: "tabTargetsFrom(container, active, false)",
         },
       ],
-      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-focus-trap.browser.test.tsx"], seed: -1963831030 }, expect: { fail: [{ file: "packages/primitives/tests/create-focus-trap.browser.test.tsx", saying: "focus lands where the engine's order says", test: "after its only stop, a focused input, is removed, Tab brings focus to the container, and two buttons are added, Shift+Tab from the container keeps focus in the trap" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-focus-trap.browser.test.tsx"], seed: -1963831030 }, expect: { fail: [{ file: "packages/primitives/tests/create-focus-trap.browser.test.tsx", saying: "focus lands where the engine's order says", test: "for generated Tab and Shift+Tab presses with focus inside" }] } }],
     },
   ],
 });

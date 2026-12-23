@@ -59,7 +59,6 @@ const stylesFactory = "stylex.create";
 const containerPart = "container";
 const variablesOption = "variables";
 const keepOption = "keep";
-const displayPropsRefused = "Partial<Record<DisplayPropName, never>>";
 const colorPropsType = "ColorProps";
 const colorPropsFile = "packages/core/src/colors.ts";
 const colorOption = "color";
@@ -174,12 +173,20 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
+function inOptionalPortal(returned: ts.Expression): ts.Node {
+  if (!ts.isJsxElement(returned)) return returned;
+  if (returned.openingElement.tagName.getText() !== "OptionalPortal") return returned;
+  const [only, ...others] = rendered(returned.children);
+  return only === undefined || others.length > 0 ? returned : only;
+}
+
 function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
   return descendants(fn).flatMap((node): JsxTag[] => {
     if (!ts.isReturnStatement(node) || !node.expression) return [];
     const returned = unwrapped(node.expression);
-    if (ts.isJsxFragment(returned)) return rootAfterItsRules(returned);
-    const tag = tagOf(returned);
+    const placed = inOptionalPortal(returned);
+    if (ts.isJsxFragment(placed)) return rootAfterItsRules(placed);
+    const tag = tagOf(placed);
     return tag ? [tag] : [];
   });
 }
@@ -194,6 +201,14 @@ function spreadsOn(tag: JsxTag): string[] {
   return tag.attributes.properties.flatMap((property) =>
     ts.isJsxSpreadAttribute(property) ? [property.expression.getText()] : [],
   );
+}
+
+const loaderRoot = "LoaderRoot";
+
+function takesTheRoot(tag: JsxTag): boolean {
+  return tag.tagName.getText() === loaderRoot
+    ? tag.attributes.properties.some((given) => given.getText() === `root={${rootBinding}}`)
+    : spreadsOn(tag).includes(rootBinding);
 }
 
 const dynamicRootSource = "props.renderRoot ?? props.component";
@@ -310,12 +325,7 @@ function ownPropNames(ownProps: ts.TypeNode | undefined): OwnPropNames {
   return {
     names: [...new Set(literalMembers.flatMap((member) => staticPropertyName(member) ?? []))],
     unread: [
-      ...members.filter(
-        (member) =>
-          !ts.isTypeLiteralNode(member) &&
-          member.getText() !== displayPropsRefused &&
-          !isColorProps(member),
-      ),
+      ...members.filter((member) => !ts.isTypeLiteralNode(member) && !isColorProps(member)),
       ...literalMembers.filter((member) => staticPropertyName(member) === undefined),
     ].map((member) => member.getText()),
   };
@@ -383,7 +393,7 @@ function keptOffRootProblems(
   return [
     ...unread.map(
       (member) =>
-        `write ${member} in the own props of ${name}Props as an inline type literal, such as { label: string }, so this check reads each key it declares and requires it off the root. Only ${displayPropsRefused} and ${colorPropsType}, whose members the ${colorOption} option that ${partsHelper} requires for them by type keeps off the root, may stand on their own. A type alias the library declares for a type literal, or for an intersection or union of them, reads as what it aliases.`,
+        `write ${member} in the own props of ${name}Props as an inline type literal, such as { label: string }, so this check reads each key it declares and requires it off the root. Only ${colorPropsType}, whose members the ${colorOption} option that ${partsHelper} requires for them by type keeps off the root, may stand on its own. A type alias the library declares for a type literal, or for an intersection or union of them, reads as what it aliases.`,
     ),
     ...handledByTheComponent
       .filter((prop) => !kept.includes(prop))
@@ -467,7 +477,7 @@ function rootProblems(
   shape: PropsShape,
   call: ts.CallExpression,
 ): string[] {
-  const rootSpreads = jsxTags(fn).filter((tag) => spreadsOn(tag).includes(rootBinding));
+  const rootSpreads = jsxTags(fn).filter(takesTheRoot);
   const wrapped = builtComponents.includes(name) && containerPart in compiledClassesOf(name);
   const roots = wrapped ? rootSpreads : returnedRoots(fn);
   const [root] = roots;
@@ -491,6 +501,17 @@ function rootProblems(
   return [...problems, ...targetProblems(name, fn, shape, call, root)];
 }
 
+function forwardedPartProblems(fn: ts.FunctionDeclaration, forwards: string): string[] {
+  const spread = `${partBinding}("${forwards}")`;
+  const at = jsxTags(fn).find((found) => spreadsOn(found).includes(spread));
+  const tag = at?.tagName.getText() ?? "nothing";
+  return at !== undefined && isLibraryComponent(tag)
+    ? []
+    : [
+        `spread {...${spread}}, the part the forwards option of ${partsHelper} names, on the library component that renders it, not on <${tag}>.`,
+      ];
+}
+
 function targetProblems(
   name: string,
   fn: ts.FunctionDeclaration,
@@ -499,16 +520,7 @@ function targetProblems(
   root: JsxTag,
 ): string[] {
   const forwards = partNamedBy(call, "forwards");
-  if (forwards !== undefined) {
-    const spread = `${partBinding}("${forwards}")`;
-    const at = jsxTags(fn).find((found) => spreadsOn(found).includes(spread));
-    const tag = at?.tagName.getText() ?? "nothing";
-    return at !== undefined && isLibraryComponent(tag)
-      ? []
-      : [
-          `spread {...${spread}}, the part the forwards option of ${partsHelper} names, on the library component that renders it, not on <${tag}>.`,
-        ];
-  }
+  if (forwards !== undefined) return forwardedPartProblems(fn, forwards);
   const target = targetOf(fn, root, call);
   if (typeof target === "string") return [target];
   const tag = target.tagName.getText();
@@ -527,19 +539,27 @@ function targetProblems(
           `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>(name)({ ... })\`, name being the component's export name or its variables, merged into the props with withDefaults.`,
         ];
   }
-  return tag === shape.element
+  const expected = name === "Loader" ? loaderRoot : shape.element;
+  return tag === expected
     ? []
     : [
-        `return the <${shape.element ?? "element"}> that ${elementPropsType} names as the root, not <${tag}>.`,
+        `return <${expected ?? "element"}> as the root, not <${tag}>: the element ${elementPropsType} names, or ${loaderRoot} for Loader.`,
       ];
 }
 
 function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: string): string[] {
   return callsOf(fn, partBinding).flatMap((call) => {
-    const [argument, ...others] = call.arguments;
+    const [argument, given, ...others] = call.arguments;
+    const name = argument && ts.isStringLiteral(argument) ? argument.text : undefined;
     const problems: string[] = [];
-    if (!argument || !ts.isStringLiteral(argument) || others.length > 0) {
-      problems.push(`name the part in ${call.getText()} with one string literal.`);
+    if (
+      name === undefined ||
+      (given !== undefined && !ts.isArrowFunction(given)) ||
+      others.length > 0
+    ) {
+      problems.push(
+        `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function.`,
+      );
     }
     const holder = call.parent;
     if (!ts.isJsxSpreadAttribute(holder) || holder.expression !== call) {
@@ -555,16 +575,9 @@ function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: st
         : element.getText();
     const isDynamicControl =
       control !== undefined &&
-      argument !== undefined &&
-      ts.isStringLiteral(argument) &&
-      argument.text === control &&
+      name === control &&
       isDynamicRoot(variableNamed(fn, tag)?.initializer);
-    const isCarriedControl =
-      carried !== undefined &&
-      argument !== undefined &&
-      ts.isStringLiteral(argument) &&
-      argument.text === carried &&
-      isLibraryComponent(tag);
+    const isCarriedControl = carried !== undefined && name === carried && isLibraryComponent(tag);
     if (!intrinsicElement.test(tag) && !isDynamicControl && !isCarriedControl) {
       problems.push(
         `spread {...${call.getText()}} on an element such as <div>, not on <${tag}>: a part is one element of the component's own markup.`,

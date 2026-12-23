@@ -6,6 +6,7 @@ export type PrimitiveStatus = "holds" | { readonly until: string; readonly fails
 export type PrimitiveBrowserEnv = {
   readonly library: typeof Primitives;
   readonly viewport: (width: number, height: number) => Promise<void>;
+  readonly hover: (element: Element) => Promise<void>;
   readonly mount: <T>(setup: () => T) => T;
   readonly flush: () => void;
   readonly unmount: () => void;
@@ -22,9 +23,11 @@ export type PrimitiveBrowserEnv = {
     label: string,
   ) => Promise<void>;
   readonly createSignal: <T>(initial: T) => [Accessor<T>, (next: T) => void];
+  readonly keyboard: (keys: string) => Promise<void>;
+  readonly click: (element: Element) => Promise<void>;
 };
 
-type PrimitiveServerEnv = {
+export type PrimitiveServerEnv = {
   readonly library: typeof Primitives;
   readonly render: (setup: () => string) => string;
   readonly browserResourcesReadDuring: (run: () => void) => readonly string[];

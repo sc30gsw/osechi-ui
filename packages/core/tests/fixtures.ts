@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { merged, tablesIn } from "#/spec/collected.ts";
 import type * as Library from "#/src/index.ts";
+import type { MovingPanel } from "#/src/panel-motion.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 import type { DisplayPropName } from "#/src/style-prop-table.ts";
 
@@ -40,28 +41,36 @@ type ElementValued<Props> = {
 type Fixture<Component> = {
   tag: string;
   booleanAttribute: string;
-  takesDisplay: TakesDisplay<PropsOf<Component>>;
+  takesDisplay: true & TakesDisplay<PropsOf<Component>>;
   polymorphic: Polymorphic<Component>;
-  elementProps: Record<ElementValued<PropsOf<Component>>, true | "flag">;
+  elementProps: Record<ElementValued<PropsOf<Component>>, true | "flag" | "state">;
   props: PropsOf<Component>;
+  drawings?: readonly PropsOf<Component>[];
+  hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
   within?: ComponentName;
   carrier?: ComponentName;
   controlPart?: string;
+  rootTakesNoId?: true;
+  controlOwner?: ComponentName;
   wraps?: string;
   keptStyle?: Readonly<Record<string, string>>;
 };
 
-export type FixtureOf<Name> = Name extends ComponentName ? Fixture<(typeof Library)[Name]> : never;
+type MotionOf<Name> = Name extends MovingPanel
+  ? { keepsMotionUnstyled: true }
+  : { keepsMotionUnstyled?: never };
+
+export type FixtureOf<Name> = Name extends ComponentName
+  ? Fixture<(typeof Library)[Name]> & MotionOf<Name>
+  : never;
 
 type FixtureRows = Readonly<Record<string, object>>;
 
 export interface Fixtures {}
 
 export const fixtures: {
-  [Name in keyof typeof Library as Name extends ComponentName ? Name : never]: Fixture<
-    (typeof Library)[Name]
-  >;
+  [Name in keyof typeof Library as Name extends ComponentName ? Name : never]: FixtureOf<Name>;
 } = merged(
   tablesIn<FixtureRows>(
     "packages/core/tests/fixtures",
@@ -75,3 +84,24 @@ export const components = Object.entries(fixtures);
 export const polymorphicComponents = components
   .filter(([, { polymorphic }]) => polymorphic)
   .map(([name]) => name);
+
+function componentsWhere(
+  flag: string,
+  holds: (fixture: Pick<Fixture<unknown>, "controlPart" | "elementProps">) => boolean,
+): string[] {
+  const names = components.filter(([, fixture]) => holds(fixture)).map(([name]) => name);
+  if (names.length === 0) {
+    throw new Error(`packages/core/tests/fixtures: no component's fixture has ${flag}.`);
+  }
+  return names;
+}
+
+export const inputComponents = componentsWhere(
+  'controlPart "input"',
+  ({ controlPart }) => controlPart === "input",
+);
+
+export const labelledInputComponents = componentsWhere(
+  'controlPart "input" and a label',
+  ({ controlPart, elementProps }) => controlPart === "input" && "label" in elementProps,
+);

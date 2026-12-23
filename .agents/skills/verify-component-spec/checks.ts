@@ -35,7 +35,7 @@ export default skillChecks({
     {
       name: "Button drops its default type",
       why: "A native Button must carry type=button by default in the markup the server renders, since the SDK writes it only after the button hydrates.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: '(isNativeButton() ? "button" : undefined)', with: "undefined" }],
+      edits: [{ file: "packages/core/src/button-behaviour.ts", replace: '  else if (props.component === "button") attributes.type = "button";\n', with: "" }],
       steps: [{ run: { tool: "vitest", files: ["packages/core/tests/button-server.test.tsx"], seed: 2129404205 }, expect: { fail: [{ file: "packages/core/tests/button-server.test.tsx", test: "a native Button given a type of undefined renders type=button" }] } }],
     },
     {
@@ -47,7 +47,7 @@ export default skillChecks({
     {
       name: "Button's size prop is disconnected",
       why: "The size prop must write every size variable the spec promises.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: '      "button-height": () => (isCompactSize(props.size) ? undefined : props.size),\n', with: '      "button-height": () => undefined,\n' }],
+      edits: [{ file: "packages/core/src/Button.tsx", replace: '      "button-height": () => buttonSizeLengths(props.size).height,\n', with: '      "button-height": () => undefined,\n' }],
       steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "follows the size", test: "size=\"lg\" sets --button-height on the root" }] } }],
     },
     {
@@ -89,7 +89,7 @@ export default skillChecks({
     {
       name: "a function spec may import the look reference",
       why: "Function specs must not compare against the visual reference's literal values.",
-      edits: [{ file: "vite.config.ts", replace: '...["format", "fixtures", "shared", "gaps"].map((module) => `\\\\#/spec/${module}.ts`),', with: '...["format", "fixtures", "shared", "gaps", "look/reference"].map((module) => `\\\\#/spec/${module}.ts`),' }],
+      edits: [{ file: "vite.config.ts", replace: '    "button-members",\n  ].map(', with: '    "button-members",\n    "look/reference",\n  ].map(' }],
       steps: [{ run: lintRun, expect: { fail: [{ file: lintFile, test: "reference's literal values" }] } }],
     },
     {
@@ -131,13 +131,16 @@ export default skillChecks({
     {
       name: "a waiting entry names the wrong gap item",
       why: "Every parity-gap item must be waited on by the entry that names it.",
-      edits: [{ file: "packages/core/spec/ColorSchemeScript.ts", replace: 'until: "ColorSchemeScript 2",', with: 'until: "ColorSchemeScript 4",' }],
+      edits: [{ file: "packages/core/spec/FocusTrap.ts", replace: 'until: "FocusTrap 1",', with: 'until: "step 14",' }],
       steps: [{ run: { tool: "vitest", files: [registryFile] }, expect: { fail: [{ file: registryFile, test: "every parity-gap item" }] } }],
     },
     {
       name: "a prop entry is labelled behaviour",
       why: "The registry must promise every public prop through an entry labelled as that prop.",
-      edits: [{ file: "packages/core/spec/Button.ts", replace: 'about: "prop fullWidth",', with: 'about: "behaviour",' }],
+      edits: [
+        { file: "packages/core/spec/Button.ts", replace: 'root",\n    about: "prop fullWidth",', with: 'root",\n    about: "behaviour",' },
+        { file: "packages/core/spec/Button.ts", replace: 'counted",\n    about: "prop fullWidth",', with: 'counted",\n    about: "behaviour",' },
+      ],
       steps: [
         { run: { tool: "check" }, expect: { fail: [{ file: "packages/core/spec/Button.ts", saying: "'\"behaviour\"' is not assignable to type 'About" }] } },
         { run: { tool: "vitest", files: [registryFile] }, expect: { fail: [{ file: registryFile, test: "every prop, part, variable and export" }] } },

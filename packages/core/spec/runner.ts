@@ -1,18 +1,21 @@
-import { createComponent, type JSX, render, spread } from "@solidjs/web";
+import { createComponent, insert, type JSX, render, spread } from "@solidjs/web";
 import axe from "axe-core";
-import { createStore, flush, merge } from "solid-js";
+import { createStore, flush, getOwner, merge, type Owner, runWithOwner } from "solid-js";
 import { describe, test } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as StableClass from "#/src/stable-class.ts";
 import { sameColour } from "#/spec/computed.ts";
 import {
   type Address,
   type Attribute,
+  type Beside,
   breakpoints,
   type Children,
   type ComponentPath,
   describeLook,
+  directionReader,
   type Fixture,
   type FunctionEntry,
   type FunctionSpec,
@@ -50,23 +53,24 @@ export type Scope = { readonly defer: (cleanup: Cleanup) => void };
 
 type Component = (props: Props) => JSX.Element;
 
-type StyledChild = (style: () => JSX.CSSProperties) => JSX.Element;
+type ChildFunction = (style: () => JSX.CSSProperties) => JSX.Element;
 
 type Resolved = {
   readonly path: ComponentPath;
   readonly component: Component;
   readonly props: Props;
-  readonly children?: string | readonly Resolved[] | StyledChild;
+  readonly children?: string | readonly Resolved[] | ChildFunction;
 };
 
 type Kind = "function" | "look";
 
-async function built<T>(module: "index" | "stable-class"): Promise<T> {
+async function built<T>(module: "index" | "panel-motion" | "stable-class"): Promise<T> {
   return (await import(`../dist/${module}.js`)) as T;
 }
 
 const library = await built<typeof Library>("index");
 const { stableClass } = await built<typeof StableClass>("stable-class");
+const { panelMotionClass } = await built<typeof PanelMotion>("panel-motion");
 const builtExports: Readonly<Record<string, unknown>> = library;
 const startingViewport = { width: window.innerWidth, height: window.innerHeight };
 const targetMark = "data-spec-target";
@@ -165,6 +169,24 @@ function renderStyledChild(style: () => JSX.CSSProperties): HTMLDivElement {
   return child;
 }
 
+function renderDirectionReader(): JSX.Element {
+  const { dir, setDirection, toggleDirection } = library.createDirection();
+  const shown = document.createElement("output");
+  insert(shown, () => dir());
+  const pressed = (name: string, press: () => void) => {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.addEventListener("click", press);
+    return button;
+  };
+  return [
+    shown,
+    pressed("ltr", () => setDirection("ltr")),
+    pressed("rtl", () => setDirection("rtl")),
+    pressed("toggle", () => toggleDirection()),
+  ];
+}
+
 export function resolveProps(props: Props): Props {
   return props.renderRoot === linkRoot ? { ...props, renderRoot: renderLinkRoot } : props;
 }
@@ -193,6 +215,7 @@ function withPropsOf(path: ComponentPath, fixed: Props): Component {
 
 function resolvedChildren(children: Children): NonNullable<Resolved["children"]> {
   if (children === styledChild) return renderStyledChild;
+  if (children === directionReader) return renderDirectionReader;
   return typeof children === "string" ? children : children.map(resolve);
 }
 
@@ -207,16 +230,17 @@ function resolve(node: Node<ComponentPath> | Fixture | LookFixture): Resolved {
   };
 }
 
-function created(resolved: Resolved, props: Props): JSX.Element {
-  const { children } = resolved;
+function created(resolved: Resolved, within: (owner: Owner | null) => void): JSX.Element {
+  const { children, props } = resolved;
   if (children === undefined) return createComponent(resolved.component, props);
   return createComponent(
     resolved.component,
     merge(props, {
       get children() {
+        within(getOwner());
         return typeof children === "string" || typeof children === "function"
           ? children
-          : children.map((child) => created(child, child.props));
+          : children.map((child) => created(child, within));
       },
     }),
   );
@@ -226,6 +250,84 @@ function componentOf(of: ComponentPath | undefined, root: ComponentPath): string
   return (of ?? root).replaceAll(".", "");
 }
 
+type Shown = Omit<Beside, "update"> & {
+  readonly update: (next: Props, place?: number) => void;
+  readonly innermost: () => Owner | null;
+};
+
+type Giver = (next: Props) => void;
+
+function live(resolved: Resolved, givers: Giver[]): Resolved {
+  const [props, setProps] = createStore<Record<string, unknown>>(
+    { ...resolved.props },
+    { shallow: true },
+  );
+  givers.push((next) =>
+    setProps((draft) => {
+      Object.assign(draft, next);
+    }),
+  );
+  const { children } = resolved;
+  return {
+    ...resolved,
+    props,
+    ...(Array.isArray(children)
+      ? { children: children.map((child: Resolved) => live(child, givers)) }
+      : {}),
+  };
+}
+
+function shownIn(
+  scope: Scope,
+  host: HTMLElement,
+  resolved: Resolved,
+  provider: (Fixture | LookFixture)["provider"],
+  given: Props = {},
+): Shown {
+  const givers: Giver[] = [];
+  const root = live(resolved, givers);
+  let innermost: Owner | null = null;
+  const within = (owner: Owner | null) => {
+    innermost = owner;
+  };
+  const dispose = render(() => {
+    if (provider === undefined) return created(root, within);
+    return createComponent(library.OsechiProvider, {
+      ...givenProps(provider),
+      ...given,
+      getRootElement: () => host,
+      get children() {
+        return created(root, within);
+      },
+    });
+  }, host);
+  scope.defer(dispose);
+  flush();
+  return {
+    innermost: () => innermost,
+    update: (next, place = 0) => {
+      const give = givers[place];
+      if (give === undefined) throw new SpecError(`The fixture has no component at ${place}.`);
+      give(next);
+      flush();
+    },
+    unmount: () => {
+      dispose();
+      flush();
+    },
+  };
+}
+
+function holdsAModal({ path, children }: Resolved): boolean {
+  return path.startsWith("Modal") || (Array.isArray(children) && children.some(holdsAModal));
+}
+
+function sharedPortalNode(): HTMLElement {
+  const node = document.createElement("div");
+  node.setAttribute("data-osechi-shared-portal-node", "true");
+  return node;
+}
+
 export function mount(
   scope: Scope,
   fixture: Fixture | LookFixture,
@@ -233,28 +335,24 @@ export function mount(
   kind: Kind,
 ): Rendered {
   const resolved = resolve(fixture);
+  const html = document.documentElement;
+  const dirBefore = html.getAttribute("dir");
+  const writeDir = (dir: string | null) =>
+    dir === null ? html.removeAttribute("dir") : html.setAttribute("dir", dir);
+  scope.defer(() => writeDir(dirBefore));
+  if ("pageDir" in fixture && fixture.pageDir !== undefined) writeDir(fixture.pageDir);
   const host = document.createElement("div");
   host.setAttribute(library.colorSchemeAttribute, scheme);
+  if (holdsAModal(resolved)) host.append(sharedPortalNode());
   document.body.append(host);
   scope.defer(() => host.remove());
-  const [props, setProps] = createStore<Record<string, unknown>>(
-    { ...resolved.props },
-    { shallow: true },
+  const { innermost, update, unmount } = shownIn(
+    scope,
+    host,
+    resolved,
+    fixture.provider,
+    kind === "look" ? { forceColorScheme: scheme } : {},
   );
-  const { provider } = fixture;
-  const dispose = render(() => {
-    if (provider === undefined) return created(resolved, props);
-    return createComponent(library.OsechiProvider, {
-      ...givenProps(provider),
-      ...(kind === "look" ? { forceColorScheme: scheme } : {}),
-      getRootElement: () => host,
-      get children() {
-        return created(resolved, props);
-      },
-    });
-  }, host);
-  scope.defer(dispose);
-  flush();
   const classOf = ({ of, part }: Address) => stableClass(componentOf(of, fixture.component), part);
   const rendered = () =>
     host.querySelector<HTMLElement>(`.${classOf({ part: "root" })}`) ??
@@ -290,11 +388,27 @@ export function mount(
         .sort();
     },
     classOf,
+    motionClasses: (panel) => panelMotionClass(panel).split(" "),
+    beside: (other) => {
+      const resolvedBeside = resolve(other);
+      const place = document.createElement("div");
+      host.append(place);
+      return shownIn(scope, place, resolvedBeside, other.provider);
+    },
     axe: async () => {
       const { violations } = await axe.run(host, {
         runOnly: { type: "tag", values: wcag2AAndAATags },
       });
       return violations.map(({ id }) => id);
+    },
+    inside: (run) => {
+      const owner = innermost();
+      if (owner === null) {
+        throw new SpecError(
+          `${fixture.component}: nothing renders inside it, so no function can run there. Give the fixture children.`,
+        );
+      }
+      return runWithOwner(owner, run);
     },
     atWidth: async (width, check) => {
       const found = { width: window.innerWidth, height: window.innerHeight };
@@ -305,11 +419,9 @@ export function mount(
         await page.viewport(found.width, found.height);
       }
     },
-    update: (next) => {
-      setProps((draft) => {
-        Object.assign(draft, next);
-      });
-      flush();
+    leave: unmount,
+    update: (next, place) => {
+      update(next, place);
       if (rendered() !== root) {
         throw new SpecError(
           `${fixture.component}: the update rendered another root element, so the root this entry holds is no longer in the document, where every computed style reads empty. Mount a fixture for each root instead.`,
@@ -434,6 +546,7 @@ function requireAttribute(root: HTMLElement, requires: Attribute | undefined): v
 }
 
 async function checkFunction(scope: Scope, entry: FunctionEntry): Promise<void> {
+  await under(scope, entry.media);
   await held(entry.says, entry.status, async () => {
     await entry.assert(mount(scope, entry.fixture, "light", "function"));
   });

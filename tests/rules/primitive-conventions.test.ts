@@ -315,6 +315,7 @@ const forbiddenFindings: Record<PrimitiveRuleName, string[]> = {
     forbiddenAt("src/create-forbidden.ts", "const max"),
     forbiddenAt("src/create-forbidden.ts", "value: ReadOnce<number>"),
     forbiddenAt("src/create-forbidden.ts", "initialCount: MaybeAccessor<number>"),
+    forbiddenAt("src/create-forbidden.ts", "initialValue: MaybeAccessor<number>"),
   ],
   argumentReads: [
     forbiddenAt("src/create-forbidden.ts", "{ label }: { label: string }"),

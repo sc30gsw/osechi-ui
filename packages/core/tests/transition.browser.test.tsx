@@ -1,9 +1,9 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
-const { Button, Transition } = (await import("#/dist/index.js")) as typeof Library;
+const { Button, OsechiProvider, Transition } = (await import("#/dist/index.js")) as typeof Library;
 
 const duration = 300;
 
@@ -146,6 +146,54 @@ test("a Transition shown again within its exit delay keeps its child entered and
   expect(transition.calls).toEqual([]);
 });
 
+function heldFrames() {
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+  onTestFinished(() => void vi.unstubAllGlobals());
+  return () => {
+    for (const callback of frames.splice(0)) callback(performance.now());
+    flush();
+  };
+}
+
+test("a Transition shows its out styles in the first frame after mounted changes and moves in the second", () => {
+  const nextFrame = heldFrames();
+  using transition = mounted();
+  transition.show(true);
+  expect(transition.child()).toBeNull();
+  nextFrame();
+  expect(transition.child()?.style.opacity).toBe("0");
+  expect(transition.calls).toEqual([]);
+  nextFrame();
+  expect(transition.child()?.style.opacity).toBe("1");
+  expect(transition.calls).toEqual(["enter"]);
+});
+
+test("a Transition of duration 0 calls its handlers where the page draws no frame", async () => {
+  heldFrames();
+  using transition = mounted({ duration: 0 });
+  transition.show(true);
+  expect(transition.child()).not.toBeNull();
+  await Promise.resolve();
+  expect(transition.calls).toEqual(["enter", "entered"]);
+});
+
+test("a Transition with an exitDuration of 0 and an exitDelay keeps its child's styles until the delay ends", async () => {
+  using transition = mounted({ duration: 40, exitDuration: 0, exitDelay: 60 });
+  transition.show(true);
+  await expect.poll(() => transition.calls).toEqual(["enter", "entered"]);
+  transition.show(false);
+  expect(transition.child()?.style.opacity).toBe("1");
+  expect(transition.child()?.style.transitionDuration).toBe("40ms");
+  await expect.poll(() => transition.child()).toBeNull();
+});
+
+test("a Transition given an empty timing function declares the default one", async () => {
+  using transition = mounted({ timingFunction: "" });
+  transition.show(true);
+  await expect.poll(() => transition.child()?.style.transitionTimingFunction).toMatch(/^var\(/);
+});
+
 test("Button loader applies pre-entering opacity 0 before entering when loading flips from false to true", async () => {
   const [busy, setBusy] = createSignal(false);
   const host = document.createElement("div");
@@ -169,4 +217,43 @@ test("Button loader applies pre-entering opacity 0 before entering when loading 
     dispose();
     host.remove();
   }
+});
+
+test("a theme's defaults of Transition leave the loader of a Button as it is", async () => {
+  const [busy, setBusy] = createSignal(false);
+  const heard: string[] = [];
+  const theme: Library.OsechiTheme = {
+    components: {
+      Transition: {
+        defaultProps: {
+          enterDelay: 60_000,
+          exitDelay: 60_000,
+          exitDuration: 60_000,
+          onEnter: () => heard.push("enter"),
+          onExit: () => heard.push("exit"),
+        },
+      },
+    },
+  };
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <OsechiProvider theme={theme}>
+        <Button loading={busy()}>Save</Button>
+      </OsechiProvider>
+    ),
+    host,
+  );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  const loader = () => host.querySelector(".osechi-Button-loader > span");
+
+  setBusy(true);
+  await expect.poll(() => loader()?.checkVisibility()).toBe(true);
+  setBusy(false);
+  await expect.poll(loader).toBeNull();
+  expect(heard, "the theme's handlers").toEqual([]);
 });

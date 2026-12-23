@@ -1,7 +1,12 @@
 import { Input, InputWrapper } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
-import { inAContainer, inWrapperOrder } from "#/input-plays.ts";
+import {
+  inAContainer,
+  inWrapperOrder,
+  propsOfTheLabelAndTheDescription,
+  propsOfTheMessage,
+} from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -92,6 +97,29 @@ export const LabelAsDiv: Story = {
     await expect(canvas.getByText("Email").tagName).toBe("DIV");
     await expect(canvas.getByRole("textbox", { name: "Email" })).toBeInTheDocument();
   },
+};
+
+export const NamesItsInput: Story = {
+  args: { id: "email", description: "We keep it private" },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole("textbox", { name: "Email" })).toHaveAttribute("id", "email");
+    await expect(canvasElement.querySelectorAll('[id="email"]')).toHaveLength(1);
+  },
+};
+
+export const PropsOfTheLabelAndTheDescription: Story = {
+  ...propsOfTheLabelAndTheDescription,
+  play: propsOfTheLabelAndTheDescription.play,
+};
+
+export const PropsOfTheError: Story = {
+  ...propsOfTheMessage("error"),
+  play: propsOfTheMessage("error").play,
+};
+
+export const PropsOfTheSuccess: Story = {
+  ...propsOfTheMessage("success"),
+  play: propsOfTheMessage("success").play,
 };
 
 export const InWrapperOrder: Story = {

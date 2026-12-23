@@ -3,8 +3,14 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { dialogAfterOpening, entered, modalLookStories, modalPlays } from "#/modal-plays.ts";
-import { ModalScene } from "#/modal-scene.tsx";
+import {
+  dialogAfterOpening,
+  entered,
+  modalLookStories,
+  modalPlays,
+  onPage,
+} from "#/modal-plays.ts";
+import { ModalScene, ScrollArea } from "#/modal-scene.tsx";
 
 const meta = {
   component: Modal.Root,
@@ -21,15 +27,15 @@ export const Configurator: Story = configuratorOf(meta);
 
 export const Closed: Story = {
   args: { opened: false },
-  play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("dialog")).toBeNull();
+  play: async () => {
+    await expect(onPage().queryByRole("dialog")).toBeNull();
   },
 };
 
 export const Opened: Story = {
   args: { opened: true },
-  play: async ({ canvas }) => {
-    const dialog = await canvas.findByRole("dialog", { name: "Settings" });
+  play: async () => {
+    const dialog = await onPage().findByRole("dialog", { name: "Settings" });
     await entered(dialog);
     await expect(dialog).toBeVisible();
   },
@@ -117,6 +123,26 @@ export const LetsThePageScrollWithoutLockScroll: Story = {
 export const LocksThePageScrollWithLockScroll: Story = {
   args: { lockScroll: true },
   play: modalPlays.locksThePageScroll,
+};
+
+export const WithAScrollAreaOfItsOwn: Story = {
+  args: { scrollAreaComponent: ScrollArea },
+  play: modalPlays.scrollsInItsScrollArea,
+};
+
+export const WithinAPortal: Story = {
+  args: { withinPortal: true, portalProps: { reuseTargetNode: false } },
+  play: modalPlays.rendersInAPortal,
+};
+
+export const InPlaceWithoutAPortal: Story = {
+  args: { withinPortal: false },
+  play: modalPlays.rendersInPlace,
+};
+
+export const HiddenFromAWidth: Story = {
+  args: { opened: true, hiddenFrom: "xs" },
+  play: modalPlays.isHiddenByItsRoot,
 };
 
 const look = modalLookStories();

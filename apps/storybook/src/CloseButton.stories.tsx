@@ -38,6 +38,14 @@ export const CustomSizeAndIconSize: Story = {
   },
 };
 
+export const IconSizeInPercent: Story = {
+  args: { size: "xl", iconSize: "50%" },
+  play: async ({ canvas }) => {
+    const icon = canvas.getByRole("button", { name: "Close" }).querySelector("svg");
+    await expect(icon?.getBoundingClientRect().width).toBe(22);
+  },
+};
+
 export const CustomIcon: Story = {
   render: (args) => <CloseButton {...args} icon="×" />,
   play: async ({ canvas }) => {

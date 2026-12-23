@@ -45,6 +45,7 @@ const contentTheme = themeOf("ModalContent", {
 test("a consumer's styles, vars and classes on Modal or Modal.Root beat a theme entry for ModalContent", () => {
   const fromModal = under(contentTheme, () =>
     createComponent(library.Modal, {
+      withinPortal: false,
       label: "Label",
       opened: true,
       classes: { content: "from-modal" },
@@ -55,6 +56,7 @@ test("a consumer's styles, vars and classes on Modal or Modal.Root beat a theme 
   );
   const fromRoot = under(contentTheme, () =>
     createComponent(library.ModalRoot, {
+      withinPortal: false,
       opened: true,
       classes: { content: "from-root" },
       styles: { content: { color: "green", "--from": "root" } },
@@ -166,7 +168,13 @@ test("a theme entry for ModalContent beats a theme entry for Modal on the conten
         vars: () => ({ root: { "--carried": "content" } }),
       }),
     ),
-    () => createComponent(library.Modal, { opened: true, label: "Label", children: "Body" }),
+    () =>
+      createComponent(library.Modal, {
+        withinPortal: false,
+        opened: true,
+        label: "Label",
+        children: "Body",
+      }),
   );
 
   expect(classesOn(html, "osechi-ModalContent-root")).toContain("theme-modal");
@@ -204,4 +212,36 @@ test("a theme entry for InputLabel beats a theme entry for TextInput on the labe
     "--carried": "label",
   });
   expect(html.includes("wrappedTheme")).toBe(false);
+});
+
+test("TextInput keeps the aria-label its attributes give the input when its own aria-label prop is undefined, and a written prop beats it", () => {
+  const labelOf = (label: string | undefined) => {
+    const html = renderToString(() =>
+      createComponent(library.TextInput, {
+        "aria-label": label,
+        attributes: { input: { "aria-label": "From attributes" } },
+      }),
+    );
+    return valuesOf(elementCarrying(html, "osechi-TextInput-input"), "aria-label");
+  };
+
+  expect(labelOf(undefined)).toEqual(["From attributes"]);
+  expect(labelOf("From the prop")).toEqual(["From the prop"]);
+});
+
+test.each([
+  ["no attributes", undefined],
+  ["carried attributes of another name", { input: { "data-carried": "a" } }],
+])("an element given to the component of an InputBase with %s is created once", (_, attributes) => {
+  let created = 0;
+  const Trigger = (props: { icon?: JSX.Element }) => <button type="button">{props.icon}</button>;
+  const Icon = () => {
+    created += 1;
+    return <i />;
+  };
+  renderToString(() => (
+    <library.InputBase component={Trigger} attributes={attributes} icon={<Icon />} />
+  ));
+
+  expect(created).toBe(1);
 });

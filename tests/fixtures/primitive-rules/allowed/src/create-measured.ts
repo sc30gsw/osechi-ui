@@ -87,7 +87,7 @@ function aliasedVia(target: HTMLElement, options: Aliased): () => void {
 /** Holds what the rules allow. */
 export function createMeasured(): [ref: RefSetter<HTMLElement>, width: () => number] {
   return [
-    createElementAttachment<HTMLElement>((element) => {
+    createElementAttachment<HTMLElement, undefined>((element) => {
       const onResize = () => void element.clientWidth;
       const stop = watchEvents(element, ["resize"], onResize);
       const stopBound = watchEvents(element, ["scroll"], measureNow.bind(null, element));
@@ -127,7 +127,7 @@ export function createMeasured(): [ref: RefSetter<HTMLElement>, width: () => num
         stopOther();
         void element.getBoundingClientRect();
       };
-    }),
+    }, () => undefined),
     () => 0,
   ];
 }

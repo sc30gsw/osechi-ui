@@ -1,4 +1,4 @@
-export type LiveConfig<C, Args extends unknown[] = []> = (...args: Args) => C;
+export type LiveConfig<C> = () => C;
 
 function isPlain(value: unknown): value is Record<PropertyKey, unknown> {
   if (typeof value !== "object" || value === null) return false;
@@ -22,7 +22,12 @@ export function sameValue(left: unknown, right: unknown): boolean {
 }
 
 export function sameItems<T>(left: readonly T[], right: readonly T[]): boolean {
-  return left.length === right.length && left.every((item, index) => Object.is(item, right[index]));
+  return (
+    left.length === right.length &&
+    left.findIndex(
+      (item, index) => !Object.is(item, right[index]) || index in left !== index in right,
+    ) === -1
+  );
 }
 
 export function sameKeys<T extends object>(left: T, right: T): boolean {

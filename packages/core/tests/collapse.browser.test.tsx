@@ -1,6 +1,6 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { holdBackStartedTransitions } from "#/tests/unstarted-transition.ts";
 
@@ -101,6 +101,26 @@ test("collapsing animates the height to zero over transitionDuration, then hides
   expect(collapse.content(), "kept in the document").not.toBeNull();
 });
 
+for (const orientation of ["vertical", "horizontal"] as const) {
+  test(`an unstyled ${orientation} Collapse keeps its motion both ways, cut while it moves, and is hidden once collapsed`, async () => {
+    using collapse = mounted({ unstyled: true, orientation });
+    collapse.host.style.display = "flex";
+    const side = orientation === "vertical" ? "height" : "width";
+    expect(collapse.root().checkVisibility(), "collapsed").toBe(false);
+    for (const expanded of [true, false]) {
+      collapse.calls.length = 0;
+      collapse.expand(expanded);
+      await halfway();
+      expect(collapse.size(side), "partway").toBeGreaterThan(0);
+      expect(collapse.size(side), "partway").toBeLessThan(contentSize);
+      expect(Number(getComputedStyle(collapse.root()).opacity), "fading").toBeLessThan(1);
+      expect(getComputedStyle(collapse.root()).overflow, "cut").toBe("clip");
+      await expect.poll(() => collapse.calls).toEqual(["start", "end"]);
+      expect(collapse.root().checkVisibility(), "at rest").toBe(expanded);
+    }
+  });
+}
+
 test('orientation="horizontal" in a row animates the width instead of the height', async () => {
   using collapse = mounted({ orientation: "horizontal" });
   collapse.host.style.display = "flex";
@@ -176,4 +196,94 @@ test("expanding reports its end only once its transition has run, even when the 
   collapse.expand(true);
   await expect.poll(() => opacities.length, { timeout: 5000 }).toBe(1);
   expect(opacities, "the opacity when the end was reported").toEqual(["1"]);
+});
+
+const overflowOf = (collapse: { root: () => HTMLElement }) =>
+  getComputedStyle(collapse.root()).overflow;
+
+test("content that reaches past the box is cut while the size moves, and shows again at rest", async () => {
+  using collapse = mounted({}, true);
+  expect(overflowOf(collapse), "expanded from the first render").toBe("visible");
+
+  collapse.expand(false);
+  expect(overflowOf(collapse), "from the start of the collapse").toBe("clip");
+  await halfway();
+  expect(overflowOf(collapse), "partway").toBe("clip");
+  await expect.poll(() => collapse.calls).toEqual(["start", "end"]);
+
+  collapse.expand(true);
+  await halfway();
+  expect(overflowOf(collapse), "partway to expanded").toBe("clip");
+  await expect.poll(() => collapse.calls).toEqual(["start", "end", "start", "end"]);
+  expect(overflowOf(collapse), "expanded").toBe("visible");
+});
+
+test("a collapse interrupted by an expand stays cut until the expand ends", async () => {
+  using collapse = mounted({}, true);
+  collapse.expand(false);
+  await halfway();
+  collapse.expand(true);
+  expect(overflowOf(collapse), "at the turn").toBe("clip");
+  await expect.poll(() => collapse.calls).toEqual(["start", "start", "end"]);
+  expect(overflowOf(collapse), "expanded").toBe("visible");
+});
+
+test("content that is collapsing takes no focus, and takes it again from the start of an expand", async () => {
+  using collapse = mounted({}, true);
+  const control = collapse.root().firstElementChild as HTMLElement;
+  control.tabIndex = 0;
+  collapse.expand(false);
+  await halfway();
+  control.focus();
+  expect(document.activeElement, "while it collapses").not.toBe(control);
+  collapse.expand(true);
+  control.focus();
+  expect(document.activeElement, "while it expands").toBe(control);
+});
+
+for (const display of ["flex", "inline-grid"]) {
+  test(`a horizontal Collapse given display: ${display} grows from zero, then lays its content out as given`, async () => {
+    using collapse = mounted({ orientation: "horizontal", style: { display } });
+    collapse.expand(true);
+    await expect
+      .poll(() => collapse.size("width"))
+      .toSatisfy((width: number) => width > 0 && width < contentSize);
+    await expect.poll(() => collapse.calls).toEqual(["start", "end"]);
+    expect(getComputedStyle(collapse.root()).display, "expanded").toBe(display);
+  });
+}
+
+function runningTransition(): CSSTransition {
+  const probe = document.createElement("div");
+  probe.style.cssText = "opacity: 1; transition: opacity 60s";
+  document.body.append(probe);
+  onTestFinished(() => probe.remove());
+  getComputedStyle(probe).getPropertyValue("opacity");
+  probe.style.opacity = "0";
+  return probe.getAnimations()[0] as CSSTransition;
+}
+
+test("a transition that outlives a change made and undone in one task ends none of the changes after it", async () => {
+  using collapse = mounted();
+  const element = collapse.root();
+  const late = runningTransition();
+  const animationsOf = element.getAnimations.bind(element);
+  const setProperty = element.style.setProperty.bind(element.style);
+  let outlives = false;
+  element.style.setProperty = (name, value, priority) => {
+    if (value === "auto") outlives = true;
+    setProperty(name, value, priority);
+  };
+  element.getAnimations = (options) => [...animationsOf(options), ...(outlives ? [late] : [])];
+  collapse.expand(true);
+  await expect.poll(() => outlives).toBe(true);
+  outlives = false;
+  element.style.setProperty = setProperty;
+
+  collapse.expand(false);
+  collapse.expand(true);
+  late.finish();
+  await halfway();
+  expect(collapse.calls, "while the last change moves").toEqual(["start", "start", "start"]);
+  await expect.poll(() => collapse.calls).toEqual(["start", "start", "start", "end"]);
 });

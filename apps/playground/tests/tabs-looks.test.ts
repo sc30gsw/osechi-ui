@@ -1,7 +1,7 @@
 import type { Locator, Page } from "playwright";
 import { describe, expect, inject, test } from "vite-plus/test";
 import { contrastShade, paletteToken } from "../../../packages/core/src/color-table.ts";
-import { tabsLooksNames, tabsLooksValues } from "#/src/sections/tabs-looks-setups.ts";
+import { grownList, tabsLooksNames, tabsLooksValues } from "#/src/sections/tabs-looks-setups.ts";
 import { computed, inEveryEngine, openPage, scriptModes } from "#/tests/support/playground.ts";
 
 const url = inject("playgroundUrl");
@@ -52,7 +52,7 @@ inEveryEngine((browser) => {
         expect(await style("Pills in yellow with a tab in green", "color")).toBe(
           expected(paletteToken(tabsLooksValues.pillTabColor, contrastShade)),
         );
-        expect(await style("Grown", "flex-grow")).toBe("1");
+        expect(await style(grownList, "flex-grow")).toBe("1");
         expect(await computed(list(page, "Centred"), "justify-content")).toBe(
           tabsLooksValues.justify,
         );

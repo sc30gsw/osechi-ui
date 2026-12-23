@@ -17,11 +17,13 @@ import {
 } from "#/tests/support/e2e-storybook.ts";
 
 const componentAndStorySeparator = "--";
-const pagesWithoutDocs = ["common-props"];
+const pagesWithoutDocs = ["common-props", "form"];
 const playFunctionTag = "play-fn";
 const storyWithATextArg = "button--default";
 const textArg = "children";
 const typedArg = "Saved again";
+const namingArg = "value";
+const typedNamingArg = "elsewhere";
 const selectedProp = "variant";
 const configuratorStory = "button--configurator";
 const switchedArg = "fullWidth";
@@ -60,6 +62,26 @@ function setFrameColorScheme(chosen: string): null {
   if (!(frame instanceof HTMLIFrameElement)) throw new Error("The docs page has no preview frame.");
   frame.contentDocument?.documentElement.setAttribute("data-osechi-color-scheme", chosen);
   return null;
+}
+
+function previewShows(): "the story" | "the error page" | "neither" {
+  const frame = document.querySelector("#storybook-preview-iframe");
+  if (!(frame instanceof HTMLIFrameElement)) return "neither";
+  const shown = frame.contentDocument?.body.classList;
+  if (shown?.contains("sb-show-errordisplay")) return "the error page";
+  return shown?.contains("sb-show-main") ? "the story" : "neither";
+}
+
+function storiesNamedByARequiredText(stories: readonly StoryIndexEntry[]): StoryIndexEntry[] {
+  return Object.entries(libraryComponentProps()).flatMap(([component, props]) => {
+    const prop = props.find(({ name }) => name === namingArg);
+    if (prop?.required !== true || prop.control.type !== "text") return [];
+    const story = stories.find(
+      ({ id, title }) => title === component && !id.endsWith("--configurator"),
+    );
+    if (story === undefined) throw new Error(`${component} has no story but its configurator.`);
+    return [story];
+  });
 }
 
 type AxeOnThePage = {
@@ -264,6 +286,46 @@ for (const mode of interfaceModes) {
         })
         .toBe(typedArg);
     });
+
+    test(
+      "a required text arg cleared in the controls panel leaves the story as its first value draws it, and a value typed after that reaches the preview",
+      { timeout: 180_000 },
+      async ({ app, browser, screen, services }) => {
+        const stories = storiesNamedByARequiredText(services.staticStorybook.stories);
+        expect(stories.length).toBeGreaterThan(0);
+
+        for (const { id } of stories) {
+          await openInterface(app, browser, {
+            path: storybookPath(`/story/${id}`),
+            waitUntil: "networkidle",
+            withoutIdleCallbacks: mode.withoutIdleCallbacks,
+          });
+          await screen.getByRole("tab", /controls/i).click();
+          const control = browser.locator(`#control-${namingArg}`);
+          await control.waitFor({ timeout: panelTimeout });
+          const first = await control.inputValue();
+          const settled = () =>
+            browser.evaluate(async () => {
+              await new Promise((resolve) => setTimeout(resolve, 1000));
+              return null;
+            });
+          await settled();
+          const drawnFirst = await browser.evaluate(previewHtml);
+          expect(drawnFirst, id).toContain(first);
+
+          await control.fill("");
+          await settled();
+          expect(await browser.evaluate(previewShows), `${id}, cleared`).toBe("the story");
+          expect(await browser.evaluate(previewHtml), `${id}, cleared`).toBe(drawnFirst);
+
+          await control.pressSequentially(typedNamingArg);
+          await expect
+            .poll(() => browser.evaluate(previewHtml), { timeout: panelTimeout })
+            .toContain(typedNamingArg);
+          expect(await browser.evaluate(previewShows), `${id}, typed`).toBe("the story");
+        }
+      },
+    );
 
     test("a select the type checker gives a prop of the story's component, in the controls panel, reaches the preview", async ({
       app,

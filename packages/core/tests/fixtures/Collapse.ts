@@ -8,6 +8,7 @@ export const collapseFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: { children: true },
+    keepsMotionUnstyled: true,
     props: { expanded: true, children: "Content" },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

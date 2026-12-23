@@ -11,7 +11,7 @@ import {
   moveListKeys,
   slotsAfter,
 } from "#/src/internal-lists.ts";
-import { getPath, hasPath, setPath, splitPath } from "#/src/internal-paths.ts";
+import { childOf, getPath, hasPath, setPath, splitPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import { filterErrors, getStatus, isError, updatedDirty } from "#/src/internal-status.ts";
 import { isThenable, thenOrNow } from "#/src/internal-outcome.ts";
@@ -40,7 +40,7 @@ import {
   type FormFieldValidationResult,
   type FormMembers,
   type FormValidateInput,
-  type FormPathValue,
+  type FormRulesResult,
   type FormValidationResult,
   type FormStatus,
   type GetInputPropsOptions,
@@ -125,6 +125,10 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * `getInputProps` always gets a live `value` or `checked`, and `form.key(path)` changes only on
  * `reset` and the first `initialize`.
  *
+ * `isDirty(path)` answers with the flag set for exactly that path, dotted paths included, by a
+ * write, `setDirty` or `initialDirty`. With no such flag it compares the value with the initial
+ * one. `isDirty()` is true when any flag is, and compares all values when there is none.
+ *
  * `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` move a validation in
  * flight, or one waiting on `validateDebounce`, with its rows: each error lands on the row it
  * judged, and a removed row gets none. A removed row's waiting validation is cancelled, and its
@@ -152,6 +156,15 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * <input {...form.getInputProps("email")} />;
  * ```
  */
+export function createForm<
+  Values extends object,
+  TransformedValues = Values,
+  Result extends FormRulesResult = FormRulesResult,
+>(
+  options: CreateFormInput<Values, TransformedValues, (values: Values) => Result> & {
+    validate: (values: Values) => Result;
+  },
+): CreateFormReturn<Values, TransformedValues, (values: Values) => Result>;
 export function createForm<
   Values extends object,
   TransformedValues = Values,
@@ -224,8 +237,8 @@ export function createForm<Values extends object, TransformedValues>(
     if (path === undefined) {
       return Object.keys(dirty).length > 0 ? getStatus(dirty) : !isDeepEqual(values, snapshot);
     }
-    const overridden = getPath(path, dirty);
-    if (typeof overridden === "boolean") return overridden;
+    const flag = childOf(dirty, path);
+    if (typeof flag === "boolean") return flag;
     return !isDeepEqual(getPath(path, values), getPath(path, snapshot));
   };
   const watchers = createWatchers(
@@ -257,7 +270,7 @@ export function createForm<Values extends object, TransformedValues>(
     const current = getPath(path, previous);
     const next =
       typeof value === "function" ? (value as (current: unknown) => unknown)(current) : value;
-    const values = setPath(path, next, previous);
+    const values = !clear && Object.is(current, next) ? previous : setPath(path, next, previous);
     staged.write({
       values,
       dirty: updatedDirty(state().dirty, path, values, state().snapshot, clear),
@@ -615,8 +628,7 @@ export function createForm<Values extends object, TransformedValues>(
       event?.preventDefault();
       reset();
     },
-    getInputProps: (path, inputOptions) =>
-      getInputProps(path, inputOptions) as InputProps<FormPathValue<Values, typeof path>>,
+    getInputProps: getInputProps as FormReturn["getInputProps"],
     getInputNode: nodes.first,
     key: (path) => `${staged.view().formKey}-${path}`,
     watch: (path, subscriber) => {

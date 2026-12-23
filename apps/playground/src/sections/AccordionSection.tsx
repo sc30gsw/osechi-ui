@@ -9,6 +9,7 @@ import {
   modelledAccordion,
   keptAccordion,
   accordionPanelOf,
+  bareItems,
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
@@ -60,6 +61,7 @@ export function AccordionSection() {
         multiple={keptAccordion.multiple}
         disableCollapse={keptAccordion.disableCollapse}
         loop={keptAccordion.loop}
+        keepMounted={false}
       >
         <For each={keptAccordion.items}>
           {(item) => (
@@ -95,6 +97,24 @@ export function AccordionSection() {
       <p>
         {accordionNames.opened}: <output>{opened().join(", ")}</output>
       </p>
+      <h3>{accordionNames.bare}</h3>
+      <Accordion
+        aria-label={accordionNames.bare}
+        data-testid={accordionTestIds.bare}
+        unstyled
+        chevron={null}
+        transitionDuration={accordionValues.duration}
+        defaultValue="gift"
+      >
+        <For each={bareItems}>
+          {(item) => (
+            <Accordion.Item value={item.value}>
+              <Accordion.Control>{item.label}</Accordion.Control>
+              <Accordion.Panel>{item.panel}</Accordion.Panel>
+            </Accordion.Item>
+          )}
+        </For>
+      </Accordion>
     </Box>
   );
 }

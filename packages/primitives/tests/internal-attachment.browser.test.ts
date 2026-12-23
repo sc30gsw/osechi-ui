@@ -1,7 +1,8 @@
-import { createSignal } from "solid-js";
+import { createRoot, createSignal } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import {
   createAttachment,
+  createEachElementAttachment,
   createElementAttachment,
   createElementAttachmentWhen,
 } from "#/src/internal-attachment.ts";
@@ -42,26 +43,29 @@ test("createAttachment without a config attaches once the owner's effects run an
   expect(seen).toEqual(["attach", "mounted", "detach"]);
 });
 
-test("createElementAttachmentWhen hands the config the element its ref received, and attaches nothing once the owner is disposed", () => {
+test("createElementAttachmentWhen attaches while its config is defined, and nothing once the owner is disposed", () => {
   const seen: string[] = [];
-  const first = box("first");
+  const [config, setConfig] = createSignal<string | undefined>("a");
   const ref = mount(() =>
-    createElementAttachmentWhen<HTMLElement, string>(
-      (current) => {
-        seen.push(`attach ${current}`);
-        return () => seen.push(`detach ${current}`);
-      },
-      (element) => element?.textContent ?? undefined,
-    ),
+    createElementAttachmentWhen<HTMLElement, string>((element, current) => {
+      seen.push(`attach ${element.textContent} ${current}`);
+      return () => seen.push(`detach ${element.textContent} ${current}`);
+    }, config),
   );
 
   flush();
-  ref(first);
+  ref(box("first"));
   flush();
-  unmount();
+  setConfig(undefined);
+  flush();
   ref(box("second"));
   flush();
-  expect(seen).toEqual(["attach first", "detach first"]);
+  setConfig("b");
+  flush();
+  unmount();
+  ref(box("third"));
+  flush();
+  expect(seen).toEqual(["attach first a", "detach first a", "attach second b", "detach second b"]);
 });
 
 test("createElementAttachment attaches to each element its ref receives, again when its config changes to a different value, and not for one equal by value", () => {
@@ -91,17 +95,61 @@ test("createElementAttachment attaches to each element its ref receives, again w
   ]);
 });
 
-test("createElementAttachment without a config attaches to the element alone", () => {
+test("createEachElementAttachment attaches to each held element once, to all of them again when its config changes, and detaches from one when its last holder is disposed", () => {
   const seen: string[] = [];
+  const [config, setConfig] = createSignal({ name: "a" });
+  const [first, second] = [box("first"), box("second")];
   const ref = mount(() =>
-    createElementAttachment<HTMLElement>((element) => {
-      seen.push(`attach ${element.textContent}`);
-      return () => seen.push(`detach ${element.textContent}`);
-    }),
+    createEachElementAttachment<HTMLElement, { name: string }>((element, current) => {
+      seen.push(`attach ${element.textContent} ${current.name}`);
+      return () => seen.push(`detach ${element.textContent} ${current.name}`);
+    }, config),
+  );
+  const step = (act: () => void) => {
+    seen.length = 0;
+    act();
+    flush();
+    return [...seen];
+  };
+  const branch = (element: HTMLElement) =>
+    createRoot((dispose) => {
+      ref(element);
+      return dispose;
+    });
+
+  const firstHolder = branch(first);
+  expect(seen).toEqual(["attach first a"]);
+  expect(step(() => branch(second))).toEqual(["attach second a"]);
+  const nextHolder = branch(first);
+  expect(step(firstHolder)).toEqual([]);
+  expect(step(() => setConfig({ name: "a" }))).toEqual([]);
+  expect(step(() => setConfig({ name: "b" })).toSorted()).toEqual([
+    "attach first b",
+    "attach second b",
+    "detach first a",
+    "detach second a",
+  ]);
+  expect(step(nextHolder)).toEqual(["detach first b"]);
+  expect(step(unmount)).toEqual(["detach second b"]);
+  expect(step(() => branch(first))).toEqual([]);
+});
+
+test("createEachElementAttachment keeps nothing attached to an element whose branch is gone before the effects run", () => {
+  const attachedTo = new Set<Element>();
+  const ref = mount(() =>
+    createEachElementAttachment<HTMLElement, string>(
+      (element) => {
+        attachedTo.add(element);
+        return () => attachedTo.delete(element);
+      },
+      () => "config",
+    ),
   );
 
-  ref(box("first"));
+  createRoot((dispose) => {
+    ref(box("first"));
+    dispose();
+  });
   flush();
-  unmount();
-  expect(seen).toEqual(["attach first", "detach first"]);
+  expect(attachedTo.size).toBe(0);
 });

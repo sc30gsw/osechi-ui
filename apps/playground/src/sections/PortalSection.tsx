@@ -9,6 +9,7 @@ const toggles = [
   "Shared node",
   "Own node",
   "Selector target",
+  "Frame target",
   "Move the paragraph",
   "Hold focus",
 ] as const;
@@ -45,6 +46,7 @@ export function PortalSection() {
       return () => document.removeEventListener("keydown", letGo);
     },
   );
+  let frame: HTMLIFrameElement | undefined;
   return (
     <Box component="section" id="portal" aria-label="Portal">
       <h2>Portal</h2>
@@ -67,6 +69,18 @@ export function PortalSection() {
           </Portal>
         </Show>
       </div>
+      <p>Frame box: a Portal lands in the document of the frame.</p>
+      <iframe
+        ref={(element) => (frame = element)}
+        title="Frame box"
+        data-testid="portal-frame"
+        style={{ ...box, height: "4rem" }}
+      />
+      <Show when={has("Frame target")}>
+        <Portal target={frame?.contentDocument?.body}>
+          <p data-testid="portal-framed">Portal in the document of a frame</p>
+        </Portal>
+      </Show>
       <Show when={has("Shared node")}>
         <Portal>
           <p data-testid="portal-shared" style={badge("left")}>
@@ -81,7 +95,10 @@ export function PortalSection() {
           </p>
         </Portal>
       </Show>
-      <p>Focus trap: Tab runs through the two buttons below, and Escape lets go.</p>
+      <p>
+        Focus trap: Tab runs through the two buttons below, a click outside takes focus out, and
+        Escape lets go.
+      </p>
       <FocusTrap active={has("Hold focus")}>
         <div role="group" aria-label="Focus trap" style={box}>
           <Button>First in the trap</Button>

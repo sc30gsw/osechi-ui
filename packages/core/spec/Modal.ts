@@ -1,58 +1,9 @@
 import { expect, vi } from "vite-plus/test";
 import { compoundModal, computed, drawnUntil, fixture, modal, unbuilt } from "#/spec/fixtures.ts";
-import type { FunctionSpec, Reference } from "#/spec/format.ts";
-
-const reference = {
-  props: [
-    "zIndex",
-    "withOverlay",
-    "withCloseButton",
-    "closeButtonProps",
-    "overlayProps",
-    "keepMounted",
-    "keepMountedMode",
-    "stackId",
-    "size",
-    "radius",
-    "padding",
-    "shadow",
-    "centered",
-    "fullScreen",
-    "yOffset",
-    "xOffset",
-    "transitionProps",
-    "onEnterTransitionEnd",
-    "onExitTransitionEnd",
-  ],
-  parts: [],
-  variables: [
-    "--mb-z-index",
-    "--modal-size",
-    "--modal-radius",
-    "--mb-padding",
-    "--mb-shadow",
-    "--modal-y-offset",
-    "--modal-x-offset",
-  ],
-  exports: [
-    "ModalRoot",
-    "ModalOverlay",
-    "ModalContent",
-    "ModalHeader",
-    "ModalTitle",
-    "ModalCloseButton",
-    "ModalBody",
-  ],
-} as const satisfies Reference;
-
-const member = {
-  overlay: { of: "Modal.Overlay", part: "root" },
-  content: { of: "Modal.Content", part: "root" },
-  header: { of: "Modal.Header", part: "root" },
-  title: { of: "Modal.Title", part: "root" },
-  close: { of: "Modal.CloseButton", part: "root" },
-  body: { of: "Modal.Body", part: "root" },
-} as const;
+import type { FunctionSpec } from "#/spec/format.ts";
+import { modalBehaviour } from "#/spec/modal-behaviour.ts";
+import { modalMembers } from "#/spec/modal-members.ts";
+import { modalMember as member, modalReference as reference } from "#/spec/modal-reference.ts";
 
 const closed = (props: Record<string, unknown>) =>
   fixture("Modal", { label: "Dialog", opened: false, ...props }, "Body");
@@ -82,6 +33,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
     {
+      id: "Modal.stack.no-provider",
       says: "a Modal whose stackId names no Modal.Stack draws its overlay as a lone Modal does",
       about: "prop stackId",
       fixture: fixture("Modal", { label: "Dialog", opened: true, stackId: "settings" }, "Body"),
@@ -94,6 +46,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.overlay.toggle",
       says: "an open Modal draws its overlay, and withOverlay={false} draws none",
       about: "prop withOverlay",
       fixture: modal(),
@@ -105,6 +58,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.close-button.toggle",
       says: "an open Modal has a Close button in its header, and withCloseButton={false} has none",
       about: "prop withCloseButton",
       fixture: modal(),
@@ -120,6 +74,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.close-button.attributes",
       says: "closeButtonProps reach the Close button, which keeps its type",
       about: "prop closeButtonProps",
       fixture: fixture(
@@ -140,6 +95,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.parts.compound",
       says: "Modal.Root with Modal.Overlay, Modal.Content, Modal.Header, Modal.Title, Modal.CloseButton and Modal.Body renders an open modal dialog that its title names, with the Close button in its header",
       about: "export ModalRoot",
       fixture: compoundModal(),
@@ -159,6 +115,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.unstyled.members",
       says: "unstyled on Modal.Root drops the library's look from every member, and each keeps its stable class",
       about: "export ModalRoot",
       fixture: compoundModal({ root: { unstyled: true } }),
@@ -176,6 +133,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.overlay.backdrop",
       says: "Modal.Overlay is the open Modal's backdrop and takes the classes, styles and attributes Modal.Root gives its overlay part",
       about: "export ModalOverlay",
       fixture: compoundModal({
@@ -196,6 +154,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.keep-mounted.content",
       says: "Modal.Content mounts its children only while the Modal is open, unless Modal.Root keeps them mounted",
       about: "export ModalContent",
       fixture: compoundModal({ root: { opened: false } }),
@@ -207,6 +166,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.aria.no-title",
       says: "a Modal.Content with no Modal.Title gives the dialog no aria-labelledby",
       about: "export ModalContent",
       fixture: compoundModal({ titled: false }),
@@ -216,6 +176,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.aria.labelledby-own",
       says: "an aria-labelledby a consumer gives Modal.Content names the dialog, over a Modal.Title",
       about: "export ModalContent",
       fixture: compoundModal({
@@ -230,6 +191,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.aria.labelledby-own-untitled",
       says: "an aria-labelledby a consumer gives Modal.Content names a dialog with no Modal.Title",
       about: "export ModalContent",
       fixture: compoundModal({
@@ -245,6 +207,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.aria.labelledby-attributes",
       says: "an aria-labelledby Modal.Root's attributes give its content part names the dialog, over a Modal.Title",
       about: "export ModalContent",
       fixture: compoundModal({
@@ -259,6 +222,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.aria.labelledby-any-case",
       says: "an aria-labelledby written in any case that Modal.Root's attributes give its content part names the dialog, over a Modal.Title",
       about: "export ModalContent",
       fixture: compoundModal({
@@ -273,6 +237,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.header.element",
       says: "Modal.Header is a header element and takes the classes Modal.Root gives its header part",
       about: "export ModalHeader",
       fixture: compoundModal({ root: { classes: { header: "given-on-root" } } }),
@@ -285,6 +250,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.title.attributes-id",
       says: "attributes cannot move Modal.Title's id, which the dialog's aria-labelledby names",
       about: "export ModalTitle",
       fixture: compoundModal({ root: { attributes: { title: { id: "elsewhere" } } } }),
@@ -297,6 +263,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.close.close-button",
       says: "Modal.CloseButton is a CloseButton named Close, which takes CloseButton's size and variant",
       about: "export ModalCloseButton",
       fixture: compoundModal({ close: { size: "lg", variant: "transparent" } }),
@@ -311,6 +278,22 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.close.disabled",
+      says: "a disabled Modal.CloseButton is a disabled native button that keeps the dialog's close slot",
+      about: "export ModalCloseButton",
+      fixture: compoundModal({ close: { disabled: true } }),
+      assert: ({ at }) => {
+        const close = at(member.close);
+        expect(close.hasAttribute("disabled"), "disabled").toBe(true);
+        expect(close.hasAttribute("data-disabled"), "data-disabled").toBe(true);
+        expect(close.hasAttribute("aria-disabled"), "aria-disabled").toBe(false);
+        expect(close.getAttribute("type"), "type").toBe("button");
+        expect(close.dataset.slot, "data-slot").toBe("dialog-close");
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.body.content",
       says: "Modal.Body holds the Modal's content and takes the styles Modal.Root gives its body part",
       about: "export ModalBody",
       fixture: compoundModal({ root: { styles: { body: { "--given-on-root": "1" } } } }),
@@ -323,6 +306,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.overlay.props-reach",
       says: "overlayProps reach the Modal's overlay",
       about: "prop overlayProps",
       fixture: modal({ overlayProps: { class: "given-overlay", "data-given": "overlay" } }),
@@ -334,6 +318,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.close-button.props",
       says: "closeButtonProps reach the Close button as the props of a CloseButton",
       about: "prop closeButtonProps",
       fixture: modal({ closeButtonProps: { size: "lg", variant: "transparent" } }),
@@ -345,6 +330,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.keep-mounted.closed",
       says: "a closed Modal mounts no header and no body, and keepMounted keeps both",
       about: "prop keepMounted",
       fixture: closed({}),
@@ -358,6 +344,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.keep-mounted.mode",
       says: 'a kept closed Modal with keepMountedMode="display-none" writes display: none on its root, and "activity" does not',
       about: "prop keepMountedMode",
       fixture: closed({ keepMounted: true }),
@@ -369,6 +356,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.size.value",
       says: "size sets --modal-size on the root, a number of pixels in rem or a CSS length as given, and the content is that wide",
       about: "prop size",
       fixture: modal({ size: 300 }),
@@ -381,6 +369,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.size.scale",
       says: "a key of the modal-size scale names data-size on the root and sets --modal-size, and a wider key makes a wider content",
       about: "prop size",
       fixture: modal({ size: "xs" }),
@@ -394,6 +383,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.size.auto",
       says: 'size="auto" makes the content as wide as what it holds',
       about: "prop size",
       fixture: modal({ size: "auto" }),
@@ -407,6 +397,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.variables.modal-size",
       says: "--modal-size given in the root's style sizes the content",
       about: "variable --modal-size",
       fixture: modal({ style: { "--modal-size": "250px" } }),
@@ -416,6 +407,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.radius.value",
       says: "radius sets --modal-radius on the root, which rounds the content, and with no radius --modal-radius is not set",
       about: "prop radius",
       fixture: modal({ radius: 12 }),
@@ -430,6 +422,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.variables.modal-radius",
       says: "--modal-radius given in the root's style rounds the content",
       about: "variable --modal-radius",
       fixture: modal({ style: { "--modal-radius": "3px" } }),
@@ -441,6 +434,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.padding.value",
       says: "padding sets --mb-padding on the root, which pads the header and the body, and the body takes no top padding under the header",
       about: "prop padding",
       fixture: modal({ padding: 10 }),
@@ -456,6 +450,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.body.only-child",
       says: "a Modal.Body that is the only child of its Modal.Content takes the top padding too",
       about: "export ModalBody",
       fixture: unbuilt("Modal.Root", { opened: true, padding: 10 }, [
@@ -467,6 +462,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.variables.mb-padding",
       says: "--mb-padding given in the root's style pads the body",
       about: "variable --mb-padding",
       fixture: modal({ style: { "--mb-padding": "7px" } }),
@@ -476,6 +472,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.shadow.value",
       says: "shadow sets --mb-shadow on the root, the content's shadow, and with no shadow --mb-shadow is not set",
       about: "prop shadow",
       fixture: modal({ shadow: "0 0 0 3px rgb(255, 0, 0)" }),
@@ -490,6 +487,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.variables.mb-shadow",
       says: "--mb-shadow given in the root's style is the content's shadow",
       about: "variable --mb-shadow",
       fixture: modal({ style: { "--mb-shadow": "0 0 0 2px rgb(0, 128, 0)" } }),
@@ -501,6 +499,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.layout.centered",
       says: "centered sets data-centered on the root and the content, whose middle is then the page's",
       about: "prop centered",
       fixture: modal({ centered: true }),
@@ -516,6 +515,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.layout.full-screen",
       says: "fullScreen sets data-full-screen on the root and the content, which then fills the page with square corners",
       about: "prop fullScreen",
       fixture: modal({ fullScreen: true }),
@@ -538,6 +538,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.layout.y-offset",
       says: "yOffset sets --modal-y-offset on the root, the space above the content",
       about: "prop yOffset",
       fixture: modal({ yOffset: 40 }),
@@ -548,6 +549,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.variables.modal-y-offset",
       says: "--modal-y-offset given in the root's style is the space above the content",
       about: "variable --modal-y-offset",
       fixture: modal({ style: { "--modal-y-offset": "24px" } }),
@@ -557,6 +559,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.layout.x-offset",
       says: "xOffset sets --modal-x-offset on the root, the least space beside the content",
       about: "prop xOffset",
       fixture: modal({ xOffset: 30, size: 100_000 }),
@@ -567,6 +570,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.variables.modal-x-offset",
       says: "--modal-x-offset given in the root's style is the least space beside the content",
       about: "variable --modal-x-offset",
       fixture: modal({ size: 100_000, style: { "--modal-x-offset": "12px" } }),
@@ -576,6 +580,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.content.marker",
       says: "Modal.Content carries data-modal-content",
       about: "export ModalContent",
       fixture: compoundModal(),
@@ -587,6 +592,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.transition.default",
       says: "with no transitionProps the content fades down in 200ms and the overlay fades with it",
       about: "prop transitionProps",
       fixture: modal(),
@@ -605,6 +611,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.transition.given",
       says: "transitionProps names the content's transition, its duration, timing function and delay",
       about: "prop transitionProps",
       fixture: modal({
@@ -627,6 +634,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.transition.callback-only",
       says: "a transitionProps that names only a callback keeps the default transition and its 200ms duration",
       about: "prop transitionProps",
       fixture: modal({ transitionProps: { onEntered: () => undefined } }),
@@ -640,6 +648,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.transition.entered",
       says: "opening calls onEnterTransitionEnd once, after the enter transition has run",
       about: "prop onEnterTransitionEnd",
       fixture: timed(false, opensEnds),
@@ -658,6 +667,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.transition.exited",
       says: "closing keeps the dialog shown until its exit transition has run, and then calls onExitTransitionEnd once",
       about: "prop onExitTransitionEnd",
       fixture: timed(true, closesEnds),
@@ -682,6 +692,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.transition.test-env",
       says: "in the test environment the Modal runs no transition and waits no delay: it hides as it closes, and still calls onEnterTransitionEnd and onExitTransitionEnd once each",
       about: "prop transitionProps",
       fixture: {
@@ -709,6 +720,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.z-index.zero",
       says: "zIndex={0} sets --mb-z-index to 0 on the Modal's root and --overlay-z-index to 0 on its overlay",
       about: "prop zIndex",
       fixture: modal({ zIndex: 0 }),
@@ -722,6 +734,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       decision: "Q173",
     },
     {
+      id: "Modal.z-index.default",
       says: "with no zIndex, --mb-z-index is set to the default layer",
       about: "variable --mb-z-index",
       fixture: modal(),
@@ -734,6 +747,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       decision: "Q173",
     },
     {
+      id: "Modal.attributes.parts",
       says: "attributes add to the root and to the parts they name, label the dialog by the content's aria-labelledby, and change no other attribute the Modal gives them",
       about: "shared attributes",
       fixture: fixture(
@@ -765,6 +779,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.attributes.names",
       says: "a prop, or a key of the root's or a part's attributes, whose name is not an attribute name writes nothing, and the others are written",
       about: "shared attributes",
       fixture: unbuilt(
@@ -790,5 +805,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    ...modalMembers,
+    ...modalBehaviour,
   ],
 };

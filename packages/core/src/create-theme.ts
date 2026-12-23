@@ -1,7 +1,7 @@
 import {
   blackAndWhite,
   colorClass,
-  gradientOf,
+  gradientProperties,
   isPalette,
   luminanceThresholdProperty,
   type Palette,
@@ -20,12 +20,15 @@ import {
   shades,
 } from "#/src/color-table.ts";
 import {
+  defaultPrimaryShade,
   getContrastColor,
   getPrimaryShade,
   getVirtualColorContrast,
+  gradientOf,
   givenBlackOrWhite,
   givenLuminanceThreshold,
 } from "#/src/color-functions.ts";
+import { tokenDefaults } from "#/src/token-defaults.ts";
 import type { ElementValued } from "#/src/element-valued.ts";
 import { declaredBesideAPalette, paletteDeclarations } from "#/src/color-rules.ts";
 import type { OsechiGradient } from "#/src/colors.ts";
@@ -80,13 +83,17 @@ type ThemeKey = keyof typeof scaleOfThemeKey;
 
 type Exports = typeof Library;
 
+type Statics = { readonly extend: unknown; readonly withProps: unknown };
+
 type PropsOf<Component> = Component extends (props: infer Props) => unknown ? Props : never;
 
 type Themed = {
   [Name in keyof Exports]: Exports[Name] extends (props: infer Props) => unknown
     ? "classes" extends keyof Props
       ? Name
-      : never
+      : Exports[Name] extends Statics
+        ? Name
+        : never
     : never;
 }[keyof Exports];
 
@@ -94,8 +101,6 @@ type Factories<
   Components extends Record<keyof Components, Statics>,
   Elements extends ElementKey,
 > = Components & Record<never, Elements>;
-
-type Statics = { readonly extend: unknown; readonly withProps: unknown };
 
 type ThemedExports = Factories<
   Pick<Exports, Themed>,
@@ -338,11 +343,18 @@ function paletteClassRulesOf(
     });
 }
 
-function gradientDeclarationsOf(
-  defaultGradient: unknown,
-  isPaletteName: (name: string) => boolean,
-): string[] {
-  return Object.entries(gradientOf(defaultGradient, isPaletteName))
+const gradientKeys = [
+  "defaultGradient",
+  "primaryColor",
+  "primaryShade",
+  "colors",
+  "white",
+  "black",
+] as const satisfies readonly (keyof OsechiTheme)[];
+
+function gradientDeclarationsOf(theme: OsechiTheme, merged: OsechiTheme): string[] {
+  if (!gradientKeys.some((key) => isGiven(theme[key]))) return [];
+  return Object.entries(gradientOf(merged.defaultGradient, merged))
     .filter(([, value]) => isWritableValue(value))
     .map(([property, value]) => `${property}:${value};`);
 }
@@ -372,12 +384,41 @@ function scaleDeclarationsOf(theme: OsechiTheme): string[] {
   });
 }
 
+const pageSelectors: readonly string[] = [":root", ":host"];
+
+const noDeclarations = { everyScheme: [], perScheme: [], filledShades: [] } as const;
+
+const defaultDeclarations = {
+  everyScheme: [
+    ...tokenDefaults.everyScheme,
+    ...[defaultRadius.property, luminanceThresholdProperty].map(
+      (property) => `${property}:initial;`,
+    ),
+  ],
+  perScheme: [
+    ...tokenDefaults.perScheme,
+    ...pointersAt(primaryPalette),
+    ...[
+      ...Object.values(blackAndWhite).map(({ token }) => token),
+      ...Object.values(gradientProperties),
+    ].map((property) => `${property}:initial;`),
+  ],
+  filledShades: primaryShadeDeclarationsOf(defaultPrimaryShade),
+} as const;
+
+type ThemeStyleSheetOptions = {
+  selector: string;
+  merged?: OsechiTheme;
+  resolved?: readonly string[];
+  resetsOuterTheme?: boolean;
+};
+
 export function themeStyleSheet(
   theme: OsechiTheme,
-  selector: string,
-  resolved: readonly string[] = [],
-  merged: OsechiTheme = theme,
+  { selector, merged = theme, resolved = [], resetsOuterTheme = false }: ThemeStyleSheetOptions,
 ): string | undefined {
+  const defaults =
+    resetsOuterTheme && !pageSelectors.includes(selector) ? defaultDeclarations : noDeclarations;
   const isPaletteName = isPaletteOf(merged);
   const own = ownPalettesOf(theme, merged);
   const redeclared = redeclaredPalettesOf(theme, own, merged);
@@ -385,16 +426,17 @@ export function themeStyleSheet(
     [
       (block) => `:where(${selector})${block}`,
       [
+        ...defaults.everyScheme,
         ...scaleDeclarationsOf(theme),
         ...fontDeclarationsOf(theme),
         ...defaultRadiusDeclarationsOf(theme.defaultRadius),
-        ...gradientDeclarationsOf(theme.defaultGradient, isPaletteName),
         ...luminanceThresholdDeclarationsOf(theme),
       ],
     ],
     [
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       [
+        ...defaults.perScheme,
         ...primaryDeclarationsOf(
           theme,
           merged,
@@ -403,11 +445,12 @@ export function themeStyleSheet(
         ),
         ...blackAndWhiteDeclarationsOf(theme),
         ...paletteTokenDeclarationsOf(redeclared, merged),
+        ...gradientDeclarationsOf(theme, merged),
       ],
     ],
     [
       (block) => `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass}))${block}}`,
-      primaryShadeDeclarationsOf(theme.primaryShade),
+      [...defaults.filledShades, ...primaryShadeDeclarationsOf(theme.primaryShade)],
     ],
     ...paletteClassRulesOf(own, selector, merged.primaryShade),
     [(block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`, resolved],

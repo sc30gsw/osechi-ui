@@ -2,12 +2,17 @@ import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
-import { callHandler } from "#/src/call-handler.ts";
+import {
+  buttonAttributes,
+  buttonType,
+  createButtonBehaviour,
+  disabledMark,
+  isNativeButton,
+} from "#/src/button-behaviour.ts";
 import { closeButtonVariables } from "#/src/CloseButton.variables.ts";
-import { isGiven } from "#/src/is-given.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
-  componentOf,
   createParts,
   defaultsOf,
   extend,
@@ -15,7 +20,6 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
@@ -28,8 +32,14 @@ const namedCloseButtonSizes = new Set(["xs", "sm", "md", "lg", "xl"]);
 const isNamedCloseButtonSize = (value: unknown): boolean =>
   typeof value === "string" && namedCloseButtonSizes.has(value);
 
+const sharesOfTheButton = (iconSize: string | number | null | undefined) =>
+  typeof iconSize === "string" && iconSize.includes("%")
+    ? `calc(${iconSize.replace(/([\d.]+)%/g, "(var(--cb-size) * $1 / 100)")})`
+    : iconSize;
+
 const styles = stylex.create({
   root: {
+    "--cb-icon-length": "var(--cb-icon-size, calc(var(--cb-size) * 0.7))",
     "--cb-size": {
       default: "1.75rem",
       '[data-size="xs"]': "1.125rem",
@@ -47,6 +57,7 @@ const styles = stylex.create({
     },
     borderStyle: "none",
     borderWidth: 0,
+    boxSizing: "border-box",
     borderRadius: `var(--cb-radius, var(${defaultRadius.property}, 9999px))`,
     color: tokens["--osechi-color-text"],
     cursor: {
@@ -56,7 +67,7 @@ const styles = stylex.create({
     },
     display: "inline-flex",
     fontFamily: tokens["--osechi-font-family"],
-    fontSize: "var(--cb-icon-size, calc(var(--cb-size) * 0.7))",
+    fontSize: tokens["--osechi-font-size-md"],
     height: "var(--cb-size)",
     justifyContent: "center",
     lineHeight: 1,
@@ -67,13 +78,13 @@ const styles = stylex.create({
       ":disabled": statuses.disabledOpacity,
       "[data-disabled]": statuses.disabledOpacity,
     },
-    outlineColor: primaryColors["6"],
-    outlineOffset: "0.125rem",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
     outlineStyle: {
       default: "none",
       ":focus-visible": "solid",
     },
-    outlineWidth: statuses.focusRingWidth,
+    outlineWidth: focusRing.width,
     padding: 0,
     pointerEvents: {
       default: null,
@@ -128,44 +139,46 @@ export function CloseButton<T extends ValidComponent = "button">(
   props: CloseButtonProps<T>,
 ): JSX.Element;
 export function CloseButton(props: CloseButtonProps): JSX.Element;
-export function CloseButton<T extends ValidComponent = "button">(rawProps: CloseButtonProps<T>) {
+export function CloseButton(rawProps: CloseButtonProps) {
   const props = withDefaults(defaults, rawProps);
   const customIcon = children(() => props.icon);
   const content = children(() => props.children);
-  const { root } = createParts(closeButtonVariables, styles, props, {
-    keep: ["variant", "size", "icon", "disabled", "children"],
-    variables: {
-      "cb-icon-size": "iconSize",
-      "cb-radius": "radius",
-      "cb-size": () => (isNamedCloseButtonSize(props.size) ? undefined : props.size),
-    },
-    mod: () => [
-      sizeMod(props.size),
-      {
-        variant: props.variant,
-        disabled: Boolean(props.disabled),
+  const {
+    behaviour,
+    owns,
+    root: rootSlot,
+  } = createButtonBehaviour(props, () => ({
+    disabled: Boolean(props.disabled),
+    loading: false,
+  }));
+  const { root } = behaviour.bind(
+    createParts(closeButtonVariables, styles, props, {
+      owns,
+      keep: ["variant", "size", "icon", "iconSize", "disabled", "children"],
+      variables: {
+        "cb-icon-size": () => sharesOfTheButton(props.iconSize),
+        "cb-radius": "radius",
+        "cb-size": () => (isNamedCloseButtonSize(props.size) ? undefined : props.size),
       },
-    ],
-  });
-  const isNativeButton = () => componentOf(props) === "button";
-  const handleClick = (event: MouseEvent) => {
-    if (props.disabled) {
-      event.preventDefault();
-      return;
-    }
-    callHandler("onClick" in root ? root.onClick : undefined, event);
-  };
+      mod: () => [
+        sizeMod(props.size),
+        {
+          variant: props.variant,
+          disabled: disabledMark(props),
+        },
+      ],
+    }),
+    { root: rootSlot },
+  );
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
     <Root
       {...root}
-      {...(isNativeButton() && !("type" in root && isGiven(root.type)) ? { type: "button" } : {})}
-      {...(props.disabled
-        ? isNativeButton()
-          ? { disabled: true }
-          : { "aria-disabled": "true" }
-        : {})}
-      onClick={handleClick}
+      {...buttonAttributes(
+        props,
+        buttonType(props),
+        isNativeButton(props) ? { disabled: props.disabled } : { ariaDisabled: props.disabled },
+      )}
     >
       <Show
         when={rendersSomething(customIcon())}
@@ -174,6 +187,8 @@ export function CloseButton<T extends ValidComponent = "button">(rawProps: Close
             viewBox="0 0 15 15"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
+            font-size="var(--cb-icon-length, var(--cb-icon-size))"
+            overflow="visible"
             width="1em"
             height="1em"
             aria-hidden="true"

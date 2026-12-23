@@ -13,6 +13,7 @@ import { DelegatedEvents, isServer, type JSX } from "@solidjs/web";
 import { merge, omit, untrack, useContext } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ChangeDetails } from "#/src/change-details.ts";
+import { keepMeasures, type Measure } from "#/src/measured-style.ts";
 import { rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
 import {
@@ -110,6 +111,11 @@ export function partId(base: string | undefined, part: string, value: string): s
   return base === undefined ? undefined : `${base}-${part}-${idPart(value)}`;
 }
 
+export function notBlank(part: string, value: unknown): string {
+  if (typeof value === "string" && value.trim() !== "") return value;
+  throw new Error(`${part} must be given a value that is not blank.`);
+}
+
 function oursAlone(names: readonly string[], attributes: AnyProps): AnyProps {
   return Object.defineProperties(
     {},
@@ -180,10 +186,13 @@ type SlotPropsGetter<P extends Primitive, Slot extends SlotName<P>> =
     : { props: () => PropsOf<P, Slot> };
 
 type Bound<P extends Primitive, Own = ComponentProps> = {
-  [Slot in SlotName<P>]: { slot: Slot; own?: Own; ours?: readonly string[] } & SlotPropsGetter<
-    P,
-    Slot
-  >;
+  [Slot in SlotName<P>]: {
+    slot: Slot;
+    own?: Own;
+    ours?: readonly string[];
+    measures?: readonly Measure[];
+    block?: () => boolean;
+  } & SlotPropsGetter<P, Slot>;
 }[SlotName<P>];
 
 type StyledParts<Root, Name extends string, Styled> = {
@@ -208,6 +217,7 @@ export type Behaviour<P extends Primitive> = {
   readonly api: TypesOf<P>["api"];
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
   use: (feature: Feature<TypesOf<P>["api"]>) => void;
+  subscribe: (listener: () => void) => () => void;
   bind: <Root, Name extends string, Styled, Slots>(
     parts: StyledParts<Root, Name, Styled> & RendersItsChildrenItself<Root>,
     slots: Slots & {
@@ -245,17 +255,20 @@ export function createBehaviour<P extends Primitive>(
     slots: Readonly<Record<string, Bound<P>>>,
   ): StyledParts<AnyProps, string, AnyProps> => {
     const bound = new Map(
-      Object.entries(slots).map(([name, { slot, props, own = nothingOfItsOwn, ours }]) => {
-        const styled = name === rootPart ? parts.root : parts.part(name);
-        const behaved = bindSlot(
-          styled,
-          own,
-          (attributes) => handle.slot(slot, props, attributes),
-          ours,
-        );
-        const unbehaved = bindSlot(styled, own, (attributes) => attributes);
-        return [name, merge(() => (applies() ? behaved : unbehaved))];
-      }),
+      Object.entries(slots).map(
+        ([name, { slot, props, own = nothingOfItsOwn, ours, measures, block }]) => {
+          const styled = name === rootPart ? parts.root : parts.part(name);
+          const behaved = bindSlot(
+            styled,
+            own,
+            (attributes) => handle.slot(slot, props, attributes),
+            ours,
+          );
+          const unbehaved = bindSlot(styled, own, (attributes) => attributes);
+          const part = merge(() => (applies() ? behaved : unbehaved));
+          return [name, measures === undefined ? part : keepMeasures(part, measures, block)];
+        },
+      ),
     );
     return {
       root: bound.get(rootPart) ?? parts.root,
@@ -268,6 +281,7 @@ export function createBehaviour<P extends Primitive>(
     },
     present: (slot, props) => handle.present(slot, props),
     use: (feature) => handle.instance.use(feature),
+    subscribe: (listener) => handle.instance.subscribe(listener),
     bind: bind as Behaviour<P>["bind"],
   };
 }

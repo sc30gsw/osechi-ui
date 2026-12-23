@@ -13,6 +13,7 @@ import {
   cssVariablesHeading,
   cssVariablesId,
   cssVariablesNames,
+  cssVariablesOpenBracket,
   cssVariablesSection,
   cssVariablesTones,
 } from "#/src/sections/css-variables-setups.ts";
@@ -23,6 +24,11 @@ const resolver: OsechiCssVariablesResolver = () => ({
   light: { "--resolved-tone": cssVariablesTones.light, "--resolved-ink": "rgb(0, 0, 0)" },
   dark: { "--resolved-tone": cssVariablesTones.dark, "--resolved-ink": "rgb(255, 255, 255)" },
 });
+
+const resolverWithAnOpenBracket: OsechiCssVariablesResolver = (theme) => {
+  const { variables, ...schemes } = resolver(theme) ?? {};
+  return { variables: { "--resolved-note": cssVariablesOpenBracket, ...variables }, ...schemes };
+};
 
 const painted = {
   "background-color": `var(--resolved-tone, ${cssVariablesTones.fallback})`,
@@ -46,6 +52,8 @@ function Switch() {
 export function CssVariablesSection() {
   const [held, setHeld] = createSignal<OsechiColorScheme>();
   const [given, setGiven] = createSignal(false);
+  const [broken, setBroken] = createSignal(false);
+  const givenResolver = () => (broken() ? resolverWithAnOpenBracket : resolver);
   const manager: OsechiColorSchemeManager = {
     get: (defaultValue) => held() ?? defaultValue,
     set: setHeld,
@@ -67,10 +75,13 @@ export function CssVariablesSection() {
         colorSchemeManager={manager}
         getRootElement={() => section}
         cssVariablesSelector={`#${cssVariablesId}`}
-        cssVariablesResolver={given() ? resolver : undefined}
+        cssVariablesResolver={given() ? givenResolver() : undefined}
       >
         <Button onClick={() => setGiven((now) => !now)}>
           {given() ? cssVariablesNames.withdraw : cssVariablesNames.give}
+        </Button>
+        <Button onClick={() => setBroken((now) => !now)}>
+          {broken() ? cssVariablesNames.mend : cssVariablesNames.break}
         </Button>
         <Switch />
         <Box aria-label={cssVariablesNames.own} style={painted}>

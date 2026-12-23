@@ -52,13 +52,18 @@ type Pairing = {
 const textMinimum = 4.5;
 const minimumContrast: [property: RegExp, minimum: Minimum][] = [
   [/^color$/, { ratio: textMinimum, criterion: "WCAG 1.4.3" }],
-  [/^(?:border\w*Color|outlineColor)$/, { ratio: 3, criterion: "WCAG 1.4.11" }],
+  [
+    /^(?:border\w*Color|border-(?:block|inline)|outlineColor)$/,
+    { ratio: 3, criterion: "WCAG 1.4.11" },
+  ],
 ];
 const pageBackground = "--osechi-color-body";
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const sourceDirectory = dirname(tokensFile);
 const variantColorsFile = join(repositoryRoot, sourceDirectory, "variant-colors.stylex.ts");
+const variantBorderFile = join(repositoryRoot, sourceDirectory, "variant-border.stylex.ts");
 const primaryColorsFile = join(repositoryRoot, sourceDirectory, "primary-colors.stylex.ts");
+const focusRingFile = join(repositoryRoot, sourceDirectory, "focus-ring.stylex.ts");
 const tabsColorsFile = join(repositoryRoot, sourceDirectory, "tabs-colors.stylex.ts");
 
 const remLength = /^\d+(?:\.\d+)?rem$/;
@@ -192,7 +197,7 @@ function importedFrom(identifier: ts.Identifier): string | undefined {
 
 const readProperty = /^var\((?:--[\w-]+, ?var\()?(--[\w-]+)\)?\)$/;
 
-function constantReadBy(value: ts.Expression, file: string): string | undefined {
+function constantValue(value: ts.Expression, file: string): string | undefined {
   const key = keyOf(value);
   if (
     key === undefined ||
@@ -202,7 +207,11 @@ function constantReadBy(value: ts.Expression, file: string): string | undefined 
   ) {
     return undefined;
   }
-  return readProperty.exec(tokenValues(relative(repositoryRoot, file))[key] ?? "")?.[1];
+  return tokenValues(relative(repositoryRoot, file))[key];
+}
+
+function constantReadBy(value: ts.Expression, file: string): string | undefined {
+  return readProperty.exec(constantValue(value, file) ?? "")?.[1];
 }
 
 function tokenReferencedBy(
@@ -214,7 +223,9 @@ function tokenReferencedBy(
     if (property === "backgroundColor" && value.text === "transparent") return pageBackground;
     if (property === "color" && value.text === "inherit") return "--osechi-color-text";
   }
-  const read = constantReadBy(value, primaryColorsFile) ?? constantReadBy(value, tabsColorsFile);
+  const read = [primaryColorsFile, focusRingFile, tabsColorsFile]
+    .map((file) => constantReadBy(value, file))
+    .find((name) => name !== undefined);
   if (read !== undefined) return read;
   const key = ts.isElementAccessExpression(value) ? keyOf(value) : undefined;
   return key !== undefined && key in tokens ? key : undefined;
@@ -223,10 +234,18 @@ function tokenReferencedBy(
 const fallbackVariantSlot =
   /^var\(--[\w-]+,\s*(?:var\(--[\w-]+,\s*)?var\((--osechic-variant-[\w-]+)\)\)?\)$/;
 
+const readsWithFallback = /^var\(--[\w-]+, $/;
+const colourOfABorder = / var\((--osechic-variant-[\w-]+)\)$/;
+
 function slotReferencedBy(value: ts.Expression | undefined): string | undefined {
   if (value === undefined) return undefined;
   const direct = constantReadBy(value, variantColorsFile);
   if (direct !== undefined) return direct;
+  const border = colourOfABorder.exec(constantValue(value, variantBorderFile) ?? "")?.[1];
+  if (border !== undefined) return border;
+  if (ts.isTemplateExpression(value) && readsWithFallback.test(value.head.text)) {
+    return slotReferencedBy(value.templateSpans[0]?.expression);
+  }
   return ts.isStringLiteral(value) ? fallbackVariantSlot.exec(value.text)?.[1] : undefined;
 }
 
@@ -305,9 +324,10 @@ function inEachPaletteAndVariant(pairing: Pairing): Pairing[] {
 }
 
 function drawnOutside(property: string, offset: ts.Expression | undefined): boolean {
-  return (
-    property === "outlineColor" && !(offset?.getText() ?? "").replace(/^["'`]/, "").startsWith("-")
-  );
+  if (property !== "outlineColor") return false;
+  const length =
+    offset && (constantValue(offset, focusRingFile) ?? offset.getText().replace(/^["'`]/, ""));
+  return !length?.startsWith("-");
 }
 
 function isTransparent({ written }: Side): boolean {

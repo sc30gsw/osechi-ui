@@ -8,8 +8,8 @@ import { componentExports } from "#/tests/built-library.ts";
 
 const slots: readonly Registered[] = Object.values(registry);
 
-test("the registry names the shared foundations and exactly the components the built library exports", () => {
-  const sections = ["foundations", ...componentExports()];
+test("the registry names the shared foundations, the colours and theme functions and exactly the components the built library exports", () => {
+  const sections = ["foundations", "ColorTheme", ...componentExports()];
   expect([
     ...sections
       .filter((section) => !Object.hasOwn(registry, section))
@@ -177,6 +177,23 @@ test("no two entries share an id, and each id an entry carries begins with its s
       ),
   ]).toEqual([]);
 });
+
+function withoutId(section: string, entries: FunctionSpec["entries"]): string[] {
+  if (entries.every(({ id }) => id === undefined)) return [];
+  return entries
+    .filter(({ id }) => id === undefined)
+    .map(({ says }) => `${section}: give the entry "${says}" an id, as its other entries have.`);
+}
+
+test(
+  "a function spec that gives one entry an id gives every entry one",
+  { tags: ["rule:registry-packages-core-spec"] },
+  () => {
+    expect(functionSpecs.flatMap(([section, spec]) => withoutId(section, spec.entries))).toEqual(
+      [],
+    );
+  },
+);
 
 type CoverageRow = { readonly function?: unknown; readonly coveredBy?: string };
 

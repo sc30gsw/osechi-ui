@@ -1,0 +1,88 @@
+import type { JSX } from "@solidjs/web";
+import { decideButtonClick, type ButtonInteraction } from "#/src/button-states.ts";
+import { callHandler } from "#/src/call-handler.ts";
+import { button, createBehaviour } from "#/src/headless.ts";
+import { isGiven } from "#/src/is-given.ts";
+import { componentOf, givenUnder } from "#/src/parts.ts";
+
+type ButtonRootProps = {
+  readonly component?: unknown;
+  readonly renderRoot?: unknown;
+  readonly attributes?: { readonly root?: unknown };
+  readonly type?: unknown;
+  readonly onClick?: unknown;
+  readonly "data-disabled"?: unknown;
+};
+
+type ButtonAttributes = Pick<
+  JSX.ButtonHTMLAttributes<HTMLButtonElement>,
+  "type" | "disabled" | "aria-disabled" | "aria-busy"
+>;
+
+export function isNativeButton(props: ButtonRootProps): boolean {
+  return componentOf(props) === "button";
+}
+
+export function buttonType(props: ButtonRootProps): unknown {
+  return isGiven(props.type) ? props.type : givenUnder(props.attributes?.root, "type");
+}
+
+type DataDisabled = string | number | true | undefined;
+
+export function givenDataDisabled(props: ButtonRootProps): DataDisabled {
+  const given = isGiven(props["data-disabled"])
+    ? props["data-disabled"]
+    : givenUnder(props.attributes?.root, "data-disabled");
+  if (given === undefined || given === false) return undefined;
+  return (typeof given === "string" && given !== "") || typeof given === "number" ? given : true;
+}
+
+export function disabledMark(
+  props: ButtonRootProps & { readonly disabled?: boolean },
+): DataDisabled {
+  return props.disabled ? true : givenDataDisabled(props);
+}
+
+export function buttonAttributes(
+  props: ButtonRootProps,
+  given: unknown,
+  state: { disabled?: boolean; ariaDisabled?: boolean; ariaBusy?: boolean } = {},
+): ButtonAttributes {
+  const attributes: ButtonAttributes = {};
+  if (isGiven(given)) attributes.type = given as ButtonAttributes["type"];
+  else if (props.component === "button") attributes.type = "button";
+  if (state.disabled) attributes.disabled = true;
+  if (state.ariaDisabled) attributes["aria-disabled"] = "true";
+  if (state.ariaBusy) attributes["aria-busy"] = "true";
+  return attributes;
+}
+
+export function createButtonBehaviour(
+  props: ButtonRootProps,
+  interaction: () => Pick<ButtonInteraction, "disabled" | "loading">,
+) {
+  const behaviour = createBehaviour(
+    button,
+    () => ({
+      disabled: interaction().disabled || interaction().loading,
+      focusableWhenDisabled: interaction().loading && !interaction().disabled,
+    }),
+    () => isNativeButton(props),
+  );
+  const onClick = (event: MouseEvent) => {
+    if (decideButtonClick(interaction()).callsHandler) callHandler(props.onClick, event);
+    else event.preventDefault();
+  };
+  return {
+    behaviour,
+    owns: (key: PropertyKey) =>
+      key === "onClick" ||
+      key === "data-disabled" ||
+      (interaction().loading && (key === "aria-disabled" || key === "aria-busy")),
+    root: {
+      slot: "root",
+      own: { onClick },
+      ours: ["aria-disabled", "data-disabled", "data-slot", "disabled", "type"],
+    },
+  } as const;
+}

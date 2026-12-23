@@ -1,5 +1,6 @@
 import { InputBase } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
+import { expect } from "storybook/test";
 import { fieldStories, inAContainer, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -81,6 +82,26 @@ export const LoadingOnTheLeft: Story = {
 export const NotLoading: Story = { ...input.NotLoading, play: input.NotLoading.play };
 
 export const Sections: Story = { ...input.Sections, play: input.Sections.play };
+
+export const PropsOfTheSectionsAndTheRoot: Story = {
+  ...input.PropsOfTheSectionsAndTheRoot,
+  play: input.PropsOfTheSectionsAndTheRoot.play,
+};
+
+export const PropsOfTheLabelAndTheDescription: Story = {
+  ...fieldStories.PropsOfTheLabelAndTheDescription,
+  play: fieldStories.PropsOfTheLabelAndTheDescription.play,
+};
+
+export const PropsOfTheError: Story = {
+  ...fieldStories.PropsOfTheError,
+  play: fieldStories.PropsOfTheError.play,
+};
+
+export const PropsOfTheSuccess: Story = {
+  ...fieldStories.PropsOfTheSuccess,
+  play: fieldStories.PropsOfTheSuccess.play,
+};
 
 export const Pointer: Story = { ...input.Pointer, play: input.Pointer.play };
 
@@ -256,4 +277,36 @@ export const RightSectionVisiblePainted: Story = {
 export const RightSectionVisibleStroke: Story = {
   ...pointerEventsOf("right", "visibleStroke"),
   play: pointerEventsOf("right", "visibleStroke").play,
+};
+
+export const AsAButton: Story = {
+  render: () => (
+    <InputBase component="button" type="button" pointer label="City" description="Where you live">
+      Pick a city
+    </InputBase>
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "City" });
+    await expect(button).toHaveTextContent("Pick a city");
+    await expect(button).toHaveAccessibleDescription("Where you live");
+  },
+};
+
+export const RenderRootAsAButton: Story = {
+  render: () => (
+    <InputBase
+      label="City"
+      description="Where you live"
+      renderRoot={(control) => (
+        <button {...control} type="button">
+          Pick a city
+        </button>
+      )}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "City" });
+    await expect(button).toHaveTextContent("Pick a city");
+    await expect(button).toHaveAccessibleDescription("Where you live");
+  },
 };

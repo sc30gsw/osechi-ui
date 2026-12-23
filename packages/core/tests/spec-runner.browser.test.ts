@@ -100,6 +100,22 @@ test(
   },
 );
 
+specTest(
+  "a function run inside a fixture reads the contexts of its innermost children, and a fixture with no children has no inside",
+  ({ scope }) => {
+    const nested = fixture("OsechiProvider", { env: "default" }, [
+      fixture("OsechiProvider", { env: "test" }, "Content"),
+    ]);
+    const { exports, inside } = mount(scope, fixture("Box", {}, [nested]), "light", "function");
+    const createEnv = Reflect.get(exports, "createEnv") as () => () => string;
+
+    expect(inside(createEnv)()).toBe("test");
+    expect(() => mount(scope, fixture("Box"), "light", "function").inside(() => undefined)).toThrow(
+      SpecError,
+    );
+  },
+);
+
 function readUntracked(): void {
   const [count] = createSignal(0);
   const dispose = createRoot((dispose) => {
@@ -285,6 +301,23 @@ specTest("a function fixture's provider keeps the scheme props it is given", ({ 
   expect(container.getAttribute(String(exports.colorSchemeAttribute))).toBe("dark");
 });
 
+test("a fixture's pageDir is the dir of <html> while its entry runs, and the earlier dir comes back", async () => {
+  const html = document.documentElement;
+  for (const before of [null, "ltr"]) {
+    if (before === null) html.removeAttribute("dir");
+    else html.setAttribute("dir", before);
+    const { scope, close } = scoped();
+
+    mount(scope, { ...fixture("Box", {}, "One"), pageDir: "rtl" }, "light", "function");
+    expect(html.getAttribute("dir")).toBe("rtl");
+    html.setAttribute("dir", "auto");
+    await close();
+
+    expect(html.getAttribute("dir")).toBe(before);
+  }
+  html.removeAttribute("dir");
+});
+
 specTest("a look entry's scheme reaches its provider as the forced scheme", ({ scope }) => {
   const given = { ...fixture("Box", {}, "Content"), provider: { props: {} } };
 
@@ -383,5 +416,41 @@ specTest(
     );
     flush();
     expect(rendered.root.textContent).toBe("ok");
+  },
+);
+
+specTest(
+  "an update given a place reaches the component written there, the root being 0, and a place the fixture does not have is a SpecError",
+  ({ scope }) => {
+    const tree = fixture("Box", { id: "zero" }, [
+      fixture("Box", { id: "one" }, [fixture("Box", { id: "two" })]),
+      fixture("Box", { id: "three" }),
+    ]);
+    const rendered = mount(scope, tree, "light", "function");
+    const ids = () => [...rendered.container.querySelectorAll("[id]")].map((element) => element.id);
+    expect(ids()).toEqual(["zero", "one", "two", "three"]);
+    rendered.update({ id: "changed" }, 2);
+    expect(ids()).toEqual(["zero", "one", "changed", "three"]);
+    rendered.update({ id: "last" }, 3);
+    rendered.update({ id: "first" });
+    expect(ids()).toEqual(["first", "one", "changed", "last"]);
+    expect(() => rendered.update({}, 4)).toThrow(SpecError);
+  },
+);
+
+specTest(
+  "a fixture beside the entry's own takes its own updates, and unmount takes away what it rendered and no more",
+  ({ scope }) => {
+    const rendered = mount(scope, fixture("Box", { id: "own" }, "Own"), "light", "function");
+    const beside = rendered.beside(fixture("Box", { id: "beside" }, "Beside"));
+    const shown = () => rendered.container.querySelector("#beside, #changed");
+
+    expect(shown()?.textContent).toBe("Beside");
+    beside.update({ id: "changed" });
+    expect(shown()?.id).toBe("changed");
+    expect(rendered.root.id).toBe("own");
+    beside.unmount();
+    expect(shown()).toBeNull();
+    expect(rendered.root.isConnected).toBe(true);
   },
 );

@@ -4,7 +4,7 @@ import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const e2eFiles = globSync("apps/playground/tests/*.e2e.ts", { cwd: repositoryRoot }).sort();
-const legacyCap = 27;
+const legacyCap = 26;
 const captionsModule = "#/tests/support/captions.ts";
 const legacy = new Set([
   "accordion.e2e.ts",
@@ -14,8 +14,6 @@ const legacy = new Set([
   "button-states.e2e.ts",
   "button.e2e.ts",
   "buttons-and-loader.e2e.ts",
-  "close-button.e2e.ts",
-  "collapse.e2e.ts",
   "color-scheme.e2e.ts",
   "colour-variants.e2e.ts",
   "console-recorder.e2e.ts",

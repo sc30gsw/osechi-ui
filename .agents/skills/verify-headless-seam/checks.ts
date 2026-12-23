@@ -80,8 +80,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/headless.ts",
-          replace: "return [name, merge(() => (applies() ? behaved : unbehaved))];",
-          with: "return [name, merge(() => behaved)];",
+          replace: "const part = merge(() => (applies() ? behaved : unbehaved));",
+          with: "const part = merge(() => behaved);",
         },
       ],
       steps: [
@@ -98,8 +98,8 @@ export default skillChecks({
       why: "Only a native button root may be bound to the SDK's button, since the SDK gives any other root a role, a tab stop and key activation.",
       edits: [
         {
-          file: "packages/core/src/Button.tsx",
-          replace: "    }),\n    isNativeButton,\n  );",
+          file: "packages/core/src/button-behaviour.ts",
+          replace: "    }),\n    () => isNativeButton(props),\n  );",
           with: "    }),\n    () => true,\n  );",
         },
       ],

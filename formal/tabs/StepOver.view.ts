@@ -9,7 +9,7 @@ export const title = `Stepping over a disabled tab in the playground's ${account
 
 export const colors = {
   "Before the key": "tan",
-  "The list steps over": "teal",
+  "The list handles the key": "teal",
   "The SDK's roving focus": "blue",
 } as const;
 
@@ -17,14 +17,15 @@ type Vars = { stepped: { handled?: unknown; to?: unknown } | "Null"; from: unkno
 
 export function group({ stepped }: Vars): keyof typeof colors {
   if (isNull(stepped)) return "Before the key";
-  return stepped.handled === true ? "The list steps over" : "The SDK's roving focus";
+  return stepped.handled === true ? "The list handles the key" : "The SDK's roving focus";
 }
 
 export function state({ stepped, from }: Vars): string {
   if (isNull(stepped)) return `focus on ${tab(from)}`;
-  return stepped.handled === true
-    ? `the list steps focus over to ${tab(stepped.to)}`
-    : "the key is left to the SDK's roving focus";
+  if (stepped.handled !== true) return "the key is left to the SDK's roving focus";
+  return stepped.to === from
+    ? `the list keeps focus on ${tab(from)}`
+    : `the list steps focus over to ${tab(stepped.to)}`;
 }
 
 export function step(action: string, from: { key: unknown }): string {

@@ -23,6 +23,17 @@ function makeButton(id: string): HTMLButtonElement {
   return el;
 }
 
+function pressTab(shiftKey = false): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", {
+    key: "Tab",
+    shiftKey,
+    bubbles: true,
+    cancelable: true,
+  });
+  document.activeElement?.dispatchEvent(event);
+  return event;
+}
+
 function spyFocus(element: HTMLElement): number[] {
   const calls: number[] = [];
   const original = element.focus.bind(element);
@@ -223,70 +234,92 @@ export const createFocusTrapSpec: PrimitiveSpec = {
       },
     },
     {
-      id: "createFocusTrap.focus.brings-back-from-outside-without-preventing-tab",
-      says: "brings focus back to the first stop from after and last stop from before while leaving Tab unprevented",
+      id: "createFocusTrap.focus.leaves-by-click-or-script",
+      says: "lets a script put focus outside, leaves Tab from there to the browser, and holds Tab again once focus is inside",
       status: "holds",
       env: "browser",
       check: async ({ library, mount, flush }) => {
-        const before = makeButton("before");
         const container = appendHtml(
           `<div><button id="a" type="button">A</button><button id="b" type="button">B</button></div>`,
         );
-        const after = makeButton("after");
+        const outside = makeButton("outside");
         try {
           const ref = mount(() => library.createFocusTrap());
           ref(container);
           flush();
           await nextTask();
-          const a = container.querySelector("#a") as HTMLButtonElement;
-          const b = container.querySelector("#b") as HTMLButtonElement;
-          const tabEvent = new KeyboardEvent("keydown", {
-            key: "Tab",
-            bubbles: true,
-            cancelable: true,
-          });
-          a.dispatchEvent(tabEvent);
-          expect(tabEvent.defaultPrevented).toBe(false);
-          after.focus();
-          expect(document.activeElement).toBe(a);
-          b.focus();
-          before.focus();
-          expect(document.activeElement).toBe(b);
+          outside.focus();
+          await nextTask();
+          expect(document.activeElement).toBe(outside);
+          expect(pressTab().defaultPrevented).toBe(false);
+          expect(document.activeElement).toBe(outside);
+          (container.querySelector("#b") as HTMLButtonElement).focus();
+          expect(pressTab().defaultPrevented).toBe(true);
+          expect(document.activeElement?.id).toBe("a");
         } finally {
           document.body.replaceChildren();
         }
       },
     },
     {
-      id: "createFocusTrap.stack.last-activated-guards",
-      says: "for nested active traps, the last activated trap guards focus and releasing it resumes the outer trap",
+      id: "createFocusTrap.tab.stays-inside",
+      says: "moves focus to the next stop on Tab and the previous one on Shift+Tab, wraps at both ends, and leaves a Tab whose default is prevented alone",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush }) => {
+        makeButton("before");
+        const container = appendHtml(
+          `<div><button id="a" type="button">A</button><button id="b" type="button">B</button></div>`,
+        );
+        makeButton("after");
+        try {
+          const ref = mount(() => library.createFocusTrap());
+          ref(container);
+          flush();
+          await nextTask();
+          const seen: (string | undefined)[] = [];
+          for (const shiftKey of [false, false, true, true]) {
+            pressTab(shiftKey);
+            seen.push(document.activeElement?.id);
+          }
+          expect(seen).toEqual(["b", "a", "b", "a"]);
+          container.addEventListener("keydown", (event) => event.preventDefault());
+          pressTab();
+          expect(document.activeElement?.id).toBe("a");
+        } finally {
+          document.body.replaceChildren();
+        }
+      },
+    },
+    {
+      id: "createFocusTrap.nested.innermost-holds-tab",
+      says: "for nested active traps, the innermost one that holds focus holds Tab, whichever was turned on last, and turning it off gives Tab to the outer trap",
       status: "holds",
       env: "browser",
       check: async ({ library, mount, flush, createSignal }) => {
-        const before = makeButton("before");
         const outer = appendHtml(
           `<div><button id="outer-a" type="button">Outer A</button><div id="inner"><button id="inner-a" type="button">Inner A</button><button id="inner-b" type="button">Inner B</button></div><button id="outer-b" type="button">Outer B</button></div>`,
         );
-        const after = makeButton("after");
         const inner = outer.querySelector("#inner") as HTMLElement;
+        const lastInside = outer.querySelector("#inner-b") as HTMLButtonElement;
         try {
           const [innerActive, setInnerActive] = createSignal(true);
-          const outerRef = mount(() => library.createFocusTrap());
-          outerRef(outer);
-          flush();
-          await nextTask();
           const innerRef = mount(() => library.createFocusTrap(innerActive));
           innerRef(inner);
           flush();
           await nextTask();
-          after.focus();
+          const outerRef = mount(() => library.createFocusTrap());
+          outerRef(outer);
+          flush();
+          await nextTask();
+          lastInside.focus();
+          pressTab();
           expect(document.activeElement?.id).toBe("inner-a");
-          before.focus();
-          expect(document.activeElement?.id).toBe("inner-b");
           setInnerActive(false);
           flush();
-          after.focus();
-          expect(document.activeElement?.id).toBe("outer-a");
+          lastInside.focus();
+          pressTab();
+          expect(document.activeElement?.id).toBe("outer-b");
         } finally {
           document.body.replaceChildren();
         }
@@ -294,7 +327,7 @@ export const createFocusTrapSpec: PrimitiveSpec = {
     },
     {
       id: "createFocusTrap.active.default-and-inactive",
-      says: "defaults active to true, and when active is false neither moves initial focus nor pulls outside focus back",
+      says: "defaults active to true, and when active is false neither moves initial focus nor holds Tab",
       status: "holds",
       env: "browser",
       check: async ({ library, mount, flush, unmount }) => {
@@ -311,8 +344,7 @@ export const createFocusTrapSpec: PrimitiveSpec = {
           await nextTask();
           expect(document.activeElement).toBe(outside);
           inside.focus();
-          outside.focus();
-          expect(document.activeElement).toBe(outside);
+          expect(pressTab().defaultPrevented).toBe(false);
           unmount();
           outside.focus();
           const defaultRef = mount(() => library.createFocusTrap());
@@ -320,7 +352,7 @@ export const createFocusTrapSpec: PrimitiveSpec = {
           flush();
           await nextTask();
           expect(document.activeElement).toBe(inside);
-          outside.focus();
+          expect(pressTab().defaultPrevented).toBe(true);
           expect(document.activeElement).toBe(inside);
         } finally {
           document.body.replaceChildren();

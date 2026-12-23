@@ -2,13 +2,20 @@ import * as stylex from "@stylexjs/stylex";
 import { createEffect, createMemo, onCleanup, onSettled, Show, untrack } from "solid-js";
 import { useAccordion, useAccordionItem } from "#/src/accordion-context.ts";
 import { afterTransitions } from "#/src/after-transitions.ts";
+import {
+  atRest,
+  type CollapseMotion,
+  isSettledBy,
+  motionAfter,
+  reportsEnd,
+} from "#/src/collapse-states.ts";
+import { growToContent } from "#/src/grow-to-content.ts";
 import { partId } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
   createParts,
   defaultsOf,
   type ElementProps,
-  type ObjectStyled,
   extend,
   withDefaults,
   withProps,
@@ -17,23 +24,8 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    boxSizing: "border-box",
-    height: {
-      default: "var(--accordion-panel-height)",
-      ":is([data-starting-style], [data-ending-style])": 0,
-    },
-    opacity: {
-      default: 1,
-      ":is(:not([data-open]), [data-starting-style])": 0,
-    },
     overflow: "clip",
     overflowWrap: "break-word",
-    transitionDuration: {
-      default: "var(--accordion-transition-duration, 200ms)",
-      "@media (prefers-reduced-motion: reduce)": "0s",
-    },
-    transitionProperty: "height, opacity",
-    transitionTimingFunction: "ease",
   },
   content: {
     fontSize: tokens["--osechi-font-size-sm"],
@@ -56,8 +48,16 @@ export type AccordionPanelProps = ElementProps<
     onTransitionStart?: () => void;
     /** Called once the panel has opened or closed, after its transition. A change interrupted by another reports no end. */
     onTransitionEnd?: () => void;
-  } & ObjectStyled
+  }
 >;
+
+type ItemMotion = CollapseMotion & { readonly item: string };
+
+function itemMotionAfter(last: ItemMotion | undefined, item: string, open: boolean): ItemMotion {
+  const before = last?.item === item ? last : undefined;
+  const motion = motionAfter(before, open);
+  return motion === before ? before : { ...motion, item };
+}
 
 const defaults = defaultsOf<AccordionPanelProps>("AccordionPanel")({});
 
@@ -66,30 +66,39 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   const accordion = useAccordion("Accordion.Panel");
   const item = useAccordionItem("Accordion.Panel");
   const open = createMemo(() => accordion.isOpen(item.value()));
-  let announced = untrack(open);
-  let changingTo: boolean | undefined;
+  let motion: ItemMotion = untrack(() => itemMotionAfter(undefined, item.value(), open()));
   let panel: HTMLElement | undefined;
-  onCleanup(() => (changingTo = undefined));
-  const announce = (opening: boolean) => {
-    announced = opening;
-    changingTo = opening;
-    untrack(() => props.onTransitionStart)?.();
+  let removed = false;
+  onCleanup(() => (removed = true));
+  const move = (next: ItemMotion) => {
+    motion = next;
+    panel?.toggleAttribute("data-moving", next.moving);
   };
-  onSettled(() =>
-    item.settle((settled) => {
-      if (settled !== announced) announce(settled);
-      if (settled !== changingTo) return;
-      afterTransitions(panel, () => {
-        if (settled !== changingTo) return;
-        changingTo = undefined;
-        untrack(() => props.onTransitionEnd)?.();
-      });
-    }),
-  );
+  const follow = () => {
+    if (removed) return;
+    const value = untrack(item.value);
+    const next = itemMotionAfter(motion, value, accordion.behaviour.api.isOpen(value));
+    if (next === motion) return;
+    move(next);
+    if (next.moving) untrack(() => props.onTransitionStart)?.();
+  };
+  const settle = (settled: boolean) => {
+    follow();
+    const change = motion;
+    if (!isSettledBy(change, settled)) return;
+    afterTransitions(panel, () => {
+      if (!reportsEnd(motion, change, removed)) return;
+      move({ item: change.item, ...atRest(change) });
+      untrack(() => props.onTransitionEnd)?.();
+    });
+  };
+  onSettled(() => item.settle((settled) => queueMicrotask(() => settle(settled))));
+  onSettled(() => accordion.behaviour.subscribe(() => queueMicrotask(follow)));
   createEffect(
-    open,
-    (opening) => {
-      if (opening !== announced) announce(opening);
+    () => ({ value: item.value(), opening: open() }),
+    ({ opening }) => {
+      follow();
+      if (opening) queueMicrotask(() => growToContent(panel, "--accordion-panel-height"));
     },
     { defer: true },
   );
@@ -100,26 +109,21 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   const present = () => open() || shown();
   const { root, part } = accordion.behaviour.bind(
     createParts("AccordionPanel", styles, props, {
-      keep: [
-        "keepMounted",
-        "keepMountedMode",
-        "onTransitionStart",
-        "onTransitionEnd",
-        "style",
-        "children",
-      ],
+      keep: ["keepMounted", "keepMountedMode", "onTransitionStart", "onTransitionEnd", "children"],
       own: {
         get id() {
           return partId(accordion.baseId(), "panel", item.value());
         },
       },
-      sdkWritesStyle: true,
+      motion: "AccordionPanel",
       carried: accordion.carried({ root: "panel", content: "content" }),
       hiddenByStyle: () => keepMounted() && keepMountedMode() === "display-none" && !present(),
+      hiddenByAttribute: () => !present(),
     }),
     {
       root: {
         slot: "panel",
+        measures: ["--accordion-panel-height", "--accordion-panel-width"],
         own: { ref: (element: HTMLElement) => (panel = element) },
         props: () => ({ value: item.value(), keepMounted: true }),
       },

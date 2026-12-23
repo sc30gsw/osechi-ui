@@ -16,7 +16,7 @@ A Button never calls `onClick` while it is disabled or loading, takes focus unle
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/button-states.ts`: `nextLoadingPhase`, `isLoaderMounted`, `buttonFocusAttributes`, `decideButtonClick` | The pure kernel that `Button` calls for its loading phase, its attributes and its click gating. |
-| `packages/core/src/Button.tsx`: `Button` | `Button` takes its loading phase, whether its loader is mounted, its focus attributes and whether a click is handled from the kernel. No check of this skill renders it: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
+| `packages/core/src/Button.tsx`: `Button`, and `packages/core/src/button-behaviour.ts`: `createButtonBehaviour` | `Button` takes its loading phase, whether its loader is mounted and its focus attributes from the kernel, and `createButtonBehaviour` takes from it whether a click on a `Button` or a `CloseButton` is handled. No check of this skill renders it: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
 | `formal/button-states` | The model `ButtonStates.tla` with its `.cfg`, its chart setup `ButtonStates.chart.ts` and its view `ButtonStates.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned. |
 

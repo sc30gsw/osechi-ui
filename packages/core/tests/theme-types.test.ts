@@ -8,11 +8,15 @@ import type {
   Button,
   ButtonProps,
   CollapseProps,
+  FocusTrap,
+  OptionalPortal,
   OsechiTheme,
+  Portal,
   Tabs,
   TabsIndicatorProps,
   TabsTab,
   TabsTabProps,
+  Transition,
 } from "#/src/index.ts";
 
 type Entries = NonNullable<OsechiTheme["components"]>;
@@ -51,11 +55,32 @@ test("what withProps gives carries extend and withProps", () => {
   expectTypeOf<ReturnType<typeof link>>().toHaveProperty("withProps");
 });
 
-test("a theme's components map names each exported component that takes classes, and nothing else", () => {
+test("a theme's components map names each exported component that has extend and withProps, and nothing else", () => {
   expectTypeOf<Entries>().toHaveProperty("Box");
   expectTypeOf<Entries>().toHaveProperty("TabsTab");
   expectTypeOf<Entries>().not.toHaveProperty("colorSchemeAttribute");
   expectTypeOf<Entries>().not.toHaveProperty("OsechiProvider");
+  expectTypeOf<Entries>().not.toHaveProperty("DirectionProvider");
+  expectTypeOf<Entries>().not.toHaveProperty("ModalStack");
+});
+
+type Partless = "FocusTrap" | "OptionalPortal" | "Portal" | "Transition";
+
+test("a theme's entry for a component with no parts takes its defaultProps, and no classes, styles or vars", () => {
+  expectTypeOf<DefaultsOf<"Portal">>().toEqualTypeOf<FixedBy<typeof Portal>>();
+  expectTypeOf<DefaultsOf<"OptionalPortal">>().toEqualTypeOf<FixedBy<typeof OptionalPortal>>();
+  expectTypeOf<DefaultsOf<"FocusTrap">>().toEqualTypeOf<FixedBy<typeof FocusTrap>>();
+  expectTypeOf<DefaultsOf<"Transition">>().toEqualTypeOf<FixedBy<typeof Transition>>();
+  expectTypeOf<{ target: string; reuseTargetNode: false }>().toExtend<DefaultsOf<"Portal">>();
+  expectTypeOf<{ target: 5 }>().not.toExtend<DefaultsOf<"Portal">>();
+  expectTypeOf<{ withinPortal: false }>().toExtend<DefaultsOf<"OptionalPortal">>();
+  expectTypeOf<{ active: false }>().toExtend<DefaultsOf<"FocusTrap">>();
+  expectTypeOf<{ duration: 100 }>().toExtend<DefaultsOf<"Transition">>();
+  expectTypeOf<DefaultsOf<Partless>>().not.toHaveProperty("children");
+  type Entry = NonNullable<Entries[Partless]>;
+  expectTypeOf<{ classes: { root: string } }>().not.toExtend<Entry>();
+  expectTypeOf<{ styles: { root: { color: string } } }>().not.toExtend<Entry>();
+  expectTypeOf<{ vars: () => { root: object } }>().not.toExtend<Entry>();
 });
 
 test("a theme's defaultProps and withProps take no element, and still take a function", () => {
@@ -97,13 +122,10 @@ test("Accordion chevron takes text, a function, null and false", () => {
   expectTypeOf<JSX.Element>().not.toExtend<NonNullable<AccordionProps["chevron"]>>();
 });
 
-test("the root of a part whose behaviour writes its style takes no style string", () => {
+test("a part whose behaviour measures it takes a style string, as every root does", () => {
   type StyleOf<Props extends { style?: unknown }> = NonNullable<Props["style"]>;
-  expectTypeOf<string>().toExtend<StyleOf<ButtonProps>>();
-  expectTypeOf<string>().not.toExtend<StyleOf<CollapseProps>>();
-  expectTypeOf<string>().not.toExtend<StyleOf<AccordionPanelProps>>();
-  expectTypeOf<string>().not.toExtend<StyleOf<TabsIndicatorProps>>();
-  expectTypeOf<readonly [string]>().not.toExtend<StyleOf<CollapseProps>>();
-  expectTypeOf<{ color: string }>().toExtend<StyleOf<CollapseProps>>();
-  expectTypeOf<() => { color: string }>().toExtend<StyleOf<CollapseProps>>();
+  expectTypeOf<StyleOf<CollapseProps>>().toEqualTypeOf<StyleOf<ButtonProps>>();
+  expectTypeOf<StyleOf<AccordionPanelProps>>().toEqualTypeOf<StyleOf<ButtonProps>>();
+  expectTypeOf<StyleOf<TabsIndicatorProps>>().toEqualTypeOf<StyleOf<ButtonProps>>();
+  expectTypeOf<string>().toExtend<StyleOf<CollapseProps>>();
 });

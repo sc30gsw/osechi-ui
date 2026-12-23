@@ -1,7 +1,18 @@
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import {
+  action,
+  createEffect,
+  createMemo,
+  createSignal,
+  flush,
+  Loading,
+  onSettled,
+  Show,
+} from "solid-js";
 import { expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 import { holdBackStartedTransitions } from "#/tests/unstarted-transition.ts";
 
 const { Accordion } = (await import("#/dist/index.js")) as typeof Library;
@@ -44,6 +55,7 @@ function mounted(duration: number, controlled: boolean) {
   const control = () => host.querySelector<HTMLButtonElement>("button");
   return {
     calls,
+    panel: () => host.querySelector<HTMLElement>('[role="region"]') as HTMLElement,
     press: async (callsAfter: number) => {
       control()?.click();
       flush();
@@ -103,6 +115,261 @@ test("a panel reports the end of its opening only once its transition has run, e
   host.remove();
 });
 
+for (const [where, onAccordion, onPanel] of [
+  ["on Accordion", { unstyled: true }, {}],
+  ["on Accordion.Panel alone", {}, { unstyled: true }],
+] as const) {
+  test(`with unstyled ${where} a panel keeps its motion both ways, cut while it moves, and is hidden once closed`, async () => {
+    const duration = 300;
+    const contentSize = 120;
+    const calls: string[] = [];
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => (
+        <Accordion transitionDuration={duration} {...onAccordion}>
+          <Accordion.Item value="shipping">
+            <Accordion.Control>Shipping</Accordion.Control>
+            <Accordion.Panel onTransitionEnd={() => calls.push("end")} {...onPanel}>
+              <div style={{ height: `${contentSize}px` }}>Shipping panel</div>
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
+      ),
+      host,
+    );
+    try {
+      const panel = host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+      expect(panel.checkVisibility(), "closed").toBe(false);
+      for (const open of [true, false]) {
+        calls.length = 0;
+        host.querySelector<HTMLButtonElement>("button")?.click();
+        flush();
+        await new Promise((resolve) => setTimeout(resolve, duration / 2));
+        const { height, opacity, overflow } = getComputedStyle(panel);
+        expect(Number.parseFloat(height), "partway").toBeGreaterThan(0);
+        expect(Number.parseFloat(height), "partway").toBeLessThan(contentSize);
+        expect(Number(opacity), "fading").toBeLessThan(1);
+        expect(overflow, "cut").toBe("clip");
+        await expect.poll(() => calls).toEqual(["end"]);
+        expect(panel.checkVisibility(), "at rest").toBe(open);
+        expect(panel.hasAttribute("data-moving"), "at rest").toBe(false);
+      }
+    } finally {
+      dispose();
+      host.remove();
+    }
+  });
+}
+
+for (const controlled of [false, true]) {
+  test(`${controlled ? "a controlled" : "an uncontrolled"} panel with no transition to run is at rest after it opens and after it closes`, async () => {
+    using accordion = mounted(0, controlled);
+
+    await accordion.press(2);
+    expect(accordion.panel().hasAttribute("data-moving"), "after the opening").toBe(false);
+    await accordion.press(4);
+    expect(accordion.panel().hasAttribute("data-moving"), "after the closing").toBe(false);
+  });
+}
+
+for (const [from, to, change] of [
+  ["a", "b", "open"],
+  ["b", "a", "closed"],
+] as const) {
+  test(`an item given the value of ${change === "open" ? "an open" : "a closed"} item shows another item, with no movement and no report of one`, async () => {
+    const [value, setValue] = createSignal<string>(from);
+    const calls: string[] = [];
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => (
+        <Accordion unstyled defaultValue="b" transitionDuration={50}>
+          <Accordion.Item value={value()}>
+            <Accordion.Control>Shipping</Accordion.Control>
+            <Accordion.Panel
+              onTransitionStart={() => calls.push("start")}
+              onTransitionEnd={() => calls.push("end")}
+            >
+              Shipping panel
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
+      ),
+      host,
+    );
+    try {
+      const panel = host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+      setValue(to);
+      flush();
+      expect(panel.hasAttribute("data-moving"), "at the change").toBe(false);
+      await settles();
+      expect(panel.hasAttribute("data-moving"), "after it").toBe(false);
+      expect(getComputedStyle(panel).overflow).toBe("visible");
+      expect(panel.checkVisibility()).toBe(change === "open");
+      expect(calls).toEqual([]);
+
+      host.querySelector<HTMLButtonElement>("button")?.click();
+      flush();
+      await expect.poll(() => calls).toEqual(["start", "end"]);
+      expect(panel.hasAttribute("data-moving"), "after a press").toBe(false);
+    } finally {
+      dispose();
+      host.remove();
+    }
+  });
+}
+
+const fetchTime = 400;
+
+function mountedBesideAFetch(duration: number) {
+  const [tab, setTab] = createSignal<string | null>(null);
+  const calls: string[] = [];
+  const host = document.createElement("div");
+  document.body.append(host);
+  const Fetched = () => {
+    const page = createMemo(async () => {
+      const shown = tab();
+      await new Promise((resolve) => setTimeout(resolve, fetchTime));
+      return `Page ${shown}`;
+    });
+    return <output>{page()}</output>;
+  };
+  const dispose = render(
+    () => (
+      <>
+        <Accordion unstyled transitionDuration={duration} onChange={(next) => setTab(next)}>
+          <Accordion.Item value="shipping">
+            <Accordion.Control>Shipping</Accordion.Control>
+            <Accordion.Panel
+              onTransitionStart={() => calls.push("start")}
+              onTransitionEnd={() => calls.push("end")}
+            >
+              Shipping panel
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
+        <Loading fallback="Loading">
+          <Fetched />
+        </Loading>
+      </>
+    ),
+    host,
+  );
+  return {
+    calls,
+    page: () => host.querySelector("output")?.textContent,
+    panel: () => host.querySelector<HTMLElement>('[role="region"]') as HTMLElement,
+    press: () => host.querySelector<HTMLButtonElement>("button")?.click(),
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+for (const duration of [0, 50]) {
+  for (const flushed of [true, false]) {
+    test(`a panel moving for ${duration}ms, pressed ${flushed ? "with" : "without"} a flush, reports each start and end once and is left at rest when its onChange starts a longer fetch`, async () => {
+      using accordion = mountedBesideAFetch(duration);
+      await expect.poll(accordion.page).toBe("Page null");
+      const reported: string[] = [];
+      for (const opened of ["shipping", null]) {
+        accordion.press();
+        if (flushed) flush();
+        reported.push("start", "end");
+        await expect
+          .poll(() => accordion.calls, { timeout: fetchTime / 2, interval: 10 })
+          .toEqual(reported);
+        expect(accordion.page(), "the fetch still holds the page").not.toBe(`Page ${opened}`);
+        await expect
+          .poll(() => accordion.panel().hasAttribute("data-moving"), { interval: 10 })
+          .toBe(false);
+
+        await expect.poll(accordion.page).toBe(`Page ${opened}`);
+        await settles();
+        expect(accordion.calls, "once the page has come").toEqual(reported);
+        expect(accordion.panel().hasAttribute("data-moving"), "at rest").toBe(false);
+        expect(accordion.panel().checkVisibility()).toBe(opened !== null);
+        if (opened !== null)
+          expect(getComputedStyle(accordion.panel()).overflow, "open at rest").toBe("visible");
+      }
+    });
+  }
+}
+
+test("an unstyled panel is cut while it moves, both ways, when its onChange starts a fetch that outlasts the movement", async () => {
+  using accordion = mountedBesideAFetch(200);
+  await expect.poll(accordion.page).toBe("Page null");
+  for (const opened of ["shipping", null]) {
+    accordion.calls.length = 0;
+    accordion.press();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(accordion.calls, "partway").toEqual(["start"]);
+    expect(getComputedStyle(accordion.panel()).overflow, "partway").toBe("clip");
+    await expect.poll(accordion.page).toBe(`Page ${opened}`);
+    await settles();
+    expect(accordion.calls).toEqual(["start", "end"]);
+  }
+});
+
+test("a panel closed again before it has opened, all during one fetch, reports two starts and one end", async () => {
+  using accordion = mountedBesideAFetch(200);
+  await expect.poll(accordion.page).toBe("Page null");
+  accordion.press();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  accordion.press();
+  await expect.poll(() => accordion.calls).toEqual(["start", "start", "end"]);
+  await new Promise((resolve) => setTimeout(resolve, fetchTime * 2));
+  expect(accordion.calls).toEqual(["start", "start", "end"]);
+  expect(accordion.panel().hasAttribute("data-moving")).toBe(false);
+  expect(accordion.panel().checkVisibility()).toBe(false);
+});
+
+for (const duration of [0, 100]) {
+  test(`an item whose own press takes it away throws nothing and reports no end, over ${duration}ms`, async () => {
+    const [item, setItem] = createSignal<{ id: string } | null>({ id: "shipping" });
+    const calls: string[] = [];
+    const errors: string[] = [];
+    const caught = (event: ErrorEvent) => {
+      errors.push(event.message);
+      event.preventDefault();
+    };
+    window.addEventListener("error", caught);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => (
+        <Accordion transitionDuration={duration} onChange={() => setItem(null)}>
+          <Show when={item()}>
+            {(shown) => (
+              <Accordion.Item value={shown().id}>
+                <Accordion.Control>Shipping</Accordion.Control>
+                <Accordion.Panel onTransitionEnd={() => calls.push("end")}>
+                  Shipping panel
+                </Accordion.Panel>
+              </Accordion.Item>
+            )}
+          </Show>
+        </Accordion>
+      ),
+      host,
+    );
+    try {
+      host.querySelector<HTMLButtonElement>("button")?.click();
+      flush();
+      await settles();
+      expect(host.querySelector("button"), "the item is gone").toBeNull();
+      expect(errors).toEqual([]);
+      expect(calls).toEqual([]);
+    } finally {
+      window.removeEventListener("error", caught);
+      dispose();
+      host.remove();
+    }
+  });
+}
+
 test("a panel taken away while its transition runs reports no end", async () => {
   const calls: string[] = [];
   const host = document.createElement("div");
@@ -128,4 +395,401 @@ test("a panel taken away while its transition runs reports no end", async () => 
   host.remove();
   await new Promise((resolve) => setTimeout(resolve, 400));
   expect(calls).toEqual([]);
+});
+
+for (const controlled of [false, true]) {
+  test(`${controlled ? "a controlled" : "an uncontrolled"} panel whose content is mounted only while it is open grows to its content's height over its transition`, async () => {
+    const [value, setValue] = createSignal<string | null>(null);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => (
+        <Accordion
+          keepMounted={false}
+          transitionDuration={400}
+          {...(controlled ? { value: value(), onChange: setValue } : {})}
+        >
+          <Accordion.Item value="shipping">
+            <Accordion.Control>Shipping</Accordion.Control>
+            <Accordion.Panel>
+              <div style={{ height: "100px" }}>Shipping panel</div>
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
+      ),
+      host,
+    );
+    try {
+      const panel = host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+      expect(panel.childElementCount, "the closed panel's children").toBe(0);
+      host.querySelector<HTMLButtonElement>("button")?.click();
+      flush();
+      await expect
+        .poll(
+          () => {
+            const { height } = panel.getBoundingClientRect();
+            return height > 0 && height < 100;
+          },
+          { interval: 10, timeout: 400, message: "a height on the way to the content's" },
+        )
+        .toBe(true);
+      await expect
+        .poll(() => panel.getBoundingClientRect().height, { timeout: 5000 })
+        .toBeGreaterThanOrEqual(100);
+    } finally {
+      dispose();
+      host.remove();
+    }
+  });
+}
+
+test("a panel mounted on opening grows to the height of an accordion in it whose item is open", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Accordion keepMounted={false} transitionDuration={400}>
+        <Accordion.Item value="outer">
+          <Accordion.Control>Outer</Accordion.Control>
+          <Accordion.Panel>
+            <Accordion defaultValue="inner">
+              <Accordion.Item value="inner">
+                <Accordion.Control>Inner</Accordion.Control>
+                <Accordion.Panel>
+                  <div style={{ height: "200px" }}>Inner panel</div>
+                </Accordion.Panel>
+              </Accordion.Item>
+            </Accordion>
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+    host,
+  );
+  try {
+    const panel = host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+    host.querySelector<HTMLButtonElement>("button")?.click();
+    flush();
+    await expect
+      .poll(() => panel.style.getPropertyValue("--accordion-panel-height"), {
+        interval: 10,
+        timeout: 400,
+      })
+      .toMatch(/^2[0-9]{2}(?:\.\d+)?px$/);
+    await expect
+      .poll(() => panel.getBoundingClientRect().height, { timeout: 5000 })
+      .toBeGreaterThanOrEqual(200);
+  } finally {
+    dispose();
+    host.remove();
+  }
+});
+
+for (const [from, pressFrom] of [
+  ["onSettled", (press: () => void) => onSettled(press)],
+  [
+    "the body of an action",
+    (press: () => void) => {
+      const run = action(function* () {
+        press();
+        yield Promise.resolve();
+      });
+      onSettled(() => {
+        queueMicrotask(() => void run());
+      });
+    },
+  ],
+  [
+    "an effect's apply function",
+    (press: () => void) =>
+      createEffect(
+        () => true,
+        () => press(),
+      ),
+  ],
+] as const) {
+  test(`a control pressed from ${from} opens its item with no error and no Solid diagnostic`, async () => {
+    const diagnostics = openSolidDiagnosticsGate();
+    const errors: string[] = [];
+    const caught = (event: ErrorEvent | PromiseRejectionEvent) => {
+      event.preventDefault();
+      errors.push(String("reason" in event ? event.reason : event.error));
+    };
+    window.addEventListener("error", caught);
+    window.addEventListener("unhandledrejection", caught);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const Pressed = () => {
+      pressFrom(() => host.querySelector<HTMLButtonElement>("button")?.click());
+      return (
+        <Accordion>
+          <Accordion.Item value="shipping">
+            <Accordion.Control>Shipping</Accordion.Control>
+            <Accordion.Panel>Shipping panel</Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
+      );
+    };
+    const dispose = render(() => <Pressed />, host);
+    try {
+      await expect
+        .poll(() => host.querySelector("button")?.getAttribute("aria-expanded"))
+        .toBe("true");
+      await settles();
+      expect({ errors, diagnostics: diagnostics.rotateDescribed() }).toEqual({
+        errors: [],
+        diagnostics: [],
+      });
+    } finally {
+      dispose();
+      host.remove();
+      window.removeEventListener("error", caught);
+      window.removeEventListener("unhandledrejection", caught);
+      diagnostics.finish();
+    }
+  });
+}
+
+type OneTickPresses = {
+  name: string;
+  multiple?: boolean;
+  disableCollapse?: boolean;
+  open: string[];
+  presses: string[];
+  calls: (string | null | string[])[];
+  expanded: string[];
+  kinds: ("a controlled" | "an uncontrolled")[];
+};
+
+const pressedInOneTick: OneTickPresses[] = [
+  {
+    name: "a press on every control opens every item",
+    multiple: true,
+    open: [],
+    presses: ["a", "b", "c"],
+    calls: [["a"], ["a", "b"], ["a", "b", "c"]],
+    expanded: ["a", "b", "c"],
+    kinds: ["an uncontrolled"],
+  },
+  {
+    name: "a press on every control closes every item",
+    multiple: true,
+    open: ["a", "b", "c"],
+    presses: ["a", "b", "c"],
+    calls: [["b", "c"], ["c"], []],
+    expanded: [],
+    kinds: ["an uncontrolled"],
+  },
+  {
+    name: "two presses on one control open and close its item",
+    multiple: true,
+    open: [],
+    presses: ["a", "a"],
+    calls: [["a"], []],
+    expanded: [],
+    kinds: ["an uncontrolled"],
+  },
+  {
+    name: "a press on every control leaves the last item open",
+    open: [],
+    presses: ["a", "b", "c"],
+    calls: ["a", "b", "c"],
+    expanded: ["c"],
+    kinds: ["an uncontrolled", "a controlled"],
+  },
+  {
+    name: "two presses on one control open and close its item",
+    open: [],
+    presses: ["a", "a"],
+    calls: ["a", null],
+    expanded: [],
+    kinds: ["an uncontrolled"],
+  },
+  {
+    name: "a press on another control and on the open item's opens that item again",
+    open: ["a"],
+    presses: ["b", "a"],
+    calls: ["b", "a"],
+    expanded: ["a"],
+    kinds: ["an uncontrolled"],
+  },
+  {
+    name: "two presses on one control leave its item open",
+    disableCollapse: true,
+    open: [],
+    presses: ["a", "a"],
+    calls: ["a"],
+    expanded: ["a"],
+    kinds: ["an uncontrolled", "a controlled"],
+  },
+  {
+    name: "a press on another control and on the open item's opens that item again",
+    disableCollapse: true,
+    open: ["a"],
+    presses: ["b", "a"],
+    calls: ["b", "a"],
+    expanded: ["a"],
+    kinds: ["an uncontrolled"],
+  },
+];
+
+function threeItems(props: object, host: HTMLElement = document.createElement("div")) {
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Accordion {...props}>
+        {["a", "b", "c"].map((value) => (
+          <Accordion.Item value={value}>
+            <Accordion.Control>{value}</Accordion.Control>
+            <Accordion.Panel>{`Panel ${value}`}</Accordion.Panel>
+          </Accordion.Item>
+        ))}
+      </Accordion>
+    ),
+    host,
+  );
+  const controls = () => [...host.querySelectorAll("button")];
+  return {
+    press: (value: string) =>
+      controls()
+        .find((control) => control.textContent === value)
+        ?.click(),
+    expanded: () =>
+      controls()
+        .filter((control) => control.getAttribute("aria-expanded") === "true")
+        .map((control) => control.textContent),
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+for (const { name, multiple = false, disableCollapse = false, ...given } of pressedInOneTick) {
+  for (const held of given.kinds) {
+    const controlled = held === "a controlled";
+    const kind = `${held} accordion${multiple ? " with multiple" : ""}${disableCollapse ? " with disableCollapse" : ""}`;
+    test(`in one tick, in ${kind}, ${name}`, async () => {
+      const first = multiple ? given.open : (given.open[0] ?? null);
+      const [value, setValue] = createSignal<string | null | string[]>(first);
+      const calls: unknown[] = [];
+      using accordion = threeItems({
+        multiple,
+        disableCollapse,
+        onChange: (next: string | null | string[]) => {
+          calls.push(next);
+          setValue(next);
+        },
+        defaultValue: controlled ? undefined : first,
+        get value() {
+          return controlled ? value() : undefined;
+        },
+      });
+      await settles();
+      expect(accordion.expanded(), "before the presses").toEqual(given.open);
+
+      for (const pressed of given.presses) accordion.press(pressed);
+      await settles();
+
+      expect({ calls, expanded: accordion.expanded() }).toEqual({
+        calls: given.calls,
+        expanded: given.expanded,
+      });
+    });
+  }
+}
+
+test("a controlled accordion whose app refuses a press asks for the next press from the app's value", async () => {
+  const calls: unknown[] = [];
+  using accordion = threeItems({
+    multiple: true,
+    value: ["c"],
+    onChange: (next: string[]) => calls.push(next),
+  });
+  for (const pressed of ["a", "b"]) {
+    accordion.press(pressed);
+    await settles();
+  }
+  expect({ calls, expanded: accordion.expanded() }).toEqual({
+    calls: [
+      ["c", "a"],
+      ["c", "b"],
+    ],
+    expanded: ["c"],
+  });
+});
+
+test("a click sent to a control in a disabled fieldset opens nothing", async () => {
+  const calls: unknown[] = [];
+  const fieldset = document.createElement("fieldset");
+  fieldset.disabled = true;
+  using accordion = threeItems({ onChange: (next: string | null) => calls.push(next) }, fieldset);
+  await settles();
+  fieldset
+    .querySelector("button")
+    ?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  await settles();
+  expect({ calls, expanded: accordion.expanded() }).toEqual({ calls: [], expanded: [] });
+});
+
+const pressedByHand = {
+  "a click": (control: HTMLElement) => userEvent.click(control),
+  Enter: (control: HTMLElement) => {
+    control.focus();
+    return userEvent.keyboard("{Enter}");
+  },
+};
+
+for (const [by, press] of Object.entries(pressedByHand)) {
+  test(`focus that the app's onChange moves stays where the app put it after ${by} on a control`, async () => {
+    const host = document.createElement("div");
+    const field = document.createElement("input");
+    document.body.append(field);
+    try {
+      using accordion = threeItems({ onChange: () => field.focus() }, host);
+      await press(host.querySelector("button") as HTMLButtonElement);
+      await settles();
+      expect({
+        focused: document.activeElement === field,
+        expanded: accordion.expanded(),
+      }).toEqual({ focused: true, expanded: ["a"] });
+    } finally {
+      field.remove();
+    }
+  });
+}
+
+test("a click that a listener on an ancestor prevents opens nothing", async () => {
+  const host = document.createElement("div");
+  host.addEventListener("click", (event) => event.preventDefault());
+  using accordion = threeItems({}, host);
+  await userEvent.click(host.querySelector("button") as HTMLButtonElement);
+  await settles();
+  expect(accordion.expanded()).toEqual([]);
+});
+
+test("a click that a control's child prevents opens nothing", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Accordion>
+        <Accordion.Item value="shipping">
+          <Accordion.Control>
+            <b onClick={(event) => event.preventDefault()}>Shipping</b>
+          </Accordion.Control>
+          <Accordion.Panel>Shipping panel</Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+    host,
+  );
+  try {
+    await userEvent.click(host.querySelector("button b") as HTMLElement);
+    await settles();
+    expect(host.querySelector("button")?.getAttribute("aria-expanded")).toBe("false");
+  } finally {
+    dispose();
+    host.remove();
+  }
 });

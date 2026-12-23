@@ -49,6 +49,35 @@ export default skillChecks({
       ],
     },
     {
+      name: "unstyled drops a panel's motion",
+      why: "An unstyled Collapse or Accordion.Panel must still open and close over its transitionDuration, so unstyled keeps the classes of its motion.",
+      edits: [
+        {
+          file: "packages/core/src/parts.ts",
+          replace: "options?.motion === undefined ? undefined",
+          with: "options?.motion === undefined || props.unstyled ? undefined",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/component-contract.test.tsx"], seed: -413326733 },
+          expect: {
+            fail: [
+              {
+                file: "packages/core/tests/component-contract.test.tsx",
+                test: "Collapse with unstyled drops every class of its compiled styles",
+              },
+              {
+                file: "packages/core/tests/component-contract.test.tsx",
+                test: "AccordionPanel with unstyled drops every class of its compiled styles",
+              },
+            ],
+            othersPass: true,
+          },
+        },
+      ],
+    },
+    {
       name: "a carried part puts the carrier's consumer props under its own theme entry",
       why: "A consumer's styles, vars and classes on Modal, Modal.Root, Tabs or Accordion must beat a theme entry keyed by the carried export, such as ModalContent.",
       edits: [

@@ -2,12 +2,11 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, createUniqueId } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
-import { given } from "#/src/input-states.ts";
 import {
   inputWrapperDefaults,
   inputWrapperKeys,
   type InputWrapperOwnProps,
-  wrapperProps,
+  ownWrapperProps,
 } from "#/src/input-field-props.ts";
 import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
@@ -20,8 +19,10 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { given } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleValue } from "#/src/style-props.ts";
+import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
 const styles = stylex.create({
@@ -36,6 +37,8 @@ export type InputWrapperProps = ElementProps<
   "div",
   typeof styles,
   InputWrapperOwnProps & {
+    /** Names the input, over the `id` of the `Input` inside. The label's `for` and the ids of the label and the messages follow it, and the root has none. */
+    id?: string;
     size?: ScaleValue<"font-size">;
     children?: JSX.Element;
   },
@@ -47,13 +50,13 @@ const defaults = defaultsOf<InputWrapperProps>("InputWrapper")(inputWrapperDefau
 export function InputWrapper(rawProps: InputWrapperProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  const inputId = createUniqueId();
+  const generatedId = createUniqueId();
   const label = children(() => props.label);
   const description = children(() => props.description);
   const error = children(() => props.error);
   const success = children(() => props.success);
   const { root } = createParts("InputWrapper", styles, props, {
-    keep: [...inputWrapperKeys, "children", "size"],
+    keep: [...inputWrapperKeys, "children", "id", "size"],
     mod: () => [
       sizeMod(props.size),
       { success: given(success()) && !given(error()), error: given(error()) },
@@ -66,14 +69,16 @@ export function InputWrapper(rawProps: InputWrapperProps) {
           messages: carrierOf("InputWrapper", props, theme, { passesUnstyled: true }),
           field: () => undefined,
         }}
-        wrapper={wrapperProps(props)}
-        inputId={inputId}
+        wrapper={ownWrapperProps(props)}
+        id={textId(props.id)}
+        generatedId={generatedId}
         label={label()}
         description={description()}
         error={error()}
         success={success()}
         withAria
         size={props.size}
+        variant={props.variant}
       >
         {props.children}
       </InputWrapperContent>

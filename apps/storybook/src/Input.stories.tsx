@@ -1,6 +1,6 @@
 import { Input } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
 import { inputStories, pointerEventsOf } from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -49,6 +49,11 @@ export const LoadingOnTheLeft: Story = {
 export const NotLoading: Story = { ...input.NotLoading, play: input.NotLoading.play };
 
 export const Sections: Story = { ...input.Sections, play: input.Sections.play };
+
+export const PropsOfTheSectionsAndTheRoot: Story = {
+  ...input.PropsOfTheSectionsAndTheRoot,
+  play: input.PropsOfTheSectionsAndTheRoot.play,
+};
 
 export const Pointer: Story = { ...input.Pointer, play: input.Pointer.play };
 
@@ -99,8 +104,14 @@ export const Valid: Story = {
 
 export const Succeeded: Story = {
   args: { success: true },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("textbox", { name: "Email" })).toHaveAttribute("data-success");
+  play: async ({ canvas, canvasElement }) => {
+    const input = canvas.getByRole("textbox", { name: "Email" });
+    await expect(input).toHaveAttribute("data-success");
+    const teal = canvasElement.appendChild(document.createElement("span"));
+    teal.style.color = "var(--osechi-color-teal-8)";
+    const { color } = getComputedStyle(teal);
+    teal.remove();
+    await expect(getComputedStyle(input).borderTopColor).toBe(color);
   },
 };
 
@@ -272,4 +283,57 @@ export const RightSectionVisiblePainted: Story = {
 export const RightSectionVisibleStroke: Story = {
   ...pointerEventsOf("right", "visibleStroke"),
   play: pointerEventsOf("right", "visibleStroke").play,
+};
+
+export const AsAButton: Story = {
+  render: () => (
+    <Input component="button" type="button" pointer>
+      Pick a city
+    </Input>
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Pick a city" });
+    await expect(button).toHaveAttribute("type", "button");
+    await expect(button).toHaveAttribute("data-pointer");
+  },
+};
+
+export const AsATextarea: Story = {
+  render: () => <Input component="textarea" multiline rows={4} aria-label="Notes" />,
+  play: async ({ canvas }) => {
+    const area = canvas.getByRole("textbox", { name: "Notes" });
+    await userEvent.type(area, "One{enter}Two");
+    await expect(area).toHaveValue("One\nTwo");
+  },
+};
+
+export const AsASelect: Story = {
+  render: () => (
+    <Input component="select" aria-label="Tea">
+      <option value="sencha">Sencha</option>
+      <option value="hojicha">Hojicha</option>
+    </Input>
+  ),
+  play: async ({ canvas }) => {
+    const select = canvas.getByRole("combobox", { name: "Tea" });
+    await userEvent.selectOptions(select, "hojicha");
+    await expect(select).toHaveValue("hojicha");
+  },
+};
+
+export const RenderedAsAButton: Story = {
+  render: () => (
+    <Input
+      renderRoot={(control) => (
+        <button {...control} type="button">
+          Pick a city
+        </button>
+      )}
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Pick a city" })).toHaveClass(
+      "osechi-Input-input",
+    );
+  },
 };

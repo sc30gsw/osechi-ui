@@ -2,6 +2,7 @@ import { createComponent, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
 import { library, renderBuilt } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixture-markup.ts";
+import { inputComponents, labelledInputComponents } from "#/tests/fixtures.ts";
 import { type Element, elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
 
 const { Accordion, Modal, Tabs } = library;
@@ -110,6 +111,7 @@ test.each([...nullish, "mine"])(
   (id) => {
     const html = renderToString(() =>
       created(Modal.Root, {
+        withinPortal: false,
         opened: true,
         get children() {
           return created(Modal.Content, {
@@ -129,6 +131,7 @@ test.each([...nullish, "mine"])(
 test.each(nullish)("the close button given aria-label %s keeps the name Close", (value) => {
   const throughModal = renderToString(() =>
     created(Modal, {
+      withinPortal: false,
       opened: true,
       label: "Dialog",
       children: "Body",
@@ -137,6 +140,7 @@ test.each(nullish)("the close button given aria-label %s keeps the name Close", 
   );
   const asAPart = renderToString(() =>
     created(Modal.Root, {
+      withinPortal: false,
       opened: true,
       get children() {
         return created(Modal.Content, {
@@ -157,3 +161,24 @@ test("an aria prop given in two cases keeps the one that holds a value, in eithe
   expect(label({ "ARIA-LABEL": undefined, "aria-label": "mine" })).toBe("mine");
   expect(label({ "aria-label": "mine", "ARIA-LABEL": undefined })).toBe("mine");
 });
+
+test.each(inputComponents)(
+  "%s keeps the dir its attributes give the input and the element around it when the consumer gives dir as undefined or null, and a dir given wins",
+  (name) => {
+    const around = labelledInputComponents.includes(name) ? "wrapper" : "root";
+    const directions = (props: object) =>
+      picked(
+        renderBuilt(name, {
+          attributes: { [around]: { dir: "rtl" }, input: { dir: "rtl" } },
+          ...props,
+        }),
+        ["dir"],
+      );
+
+    expect(directions({}), "unset").toEqual([{ dir: "rtl" }, { dir: "rtl" }]);
+    for (const value of nullish) {
+      expect(directions({ dir: value }), String(value)).toEqual([{ dir: "rtl" }, { dir: "rtl" }]);
+    }
+    expect(directions({ dir: "ltr" }), "given").toEqual([{ dir: "ltr" }, { dir: "ltr" }]);
+  },
+);

@@ -1,5 +1,7 @@
+import { getOwner, isDisposed } from "solid-js";
 import { createElementValue } from "#/src/internal-browser-value.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
+import { type FocusWithinSignal, insideAfter } from "#/src/internal-focus-within-decisions.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import { isNode, isShadowRoot } from "#/src/internal-node.ts";
 import type { BrowserValue, RefSetter } from "#/src/types.ts";
@@ -32,7 +34,9 @@ function removalRoots(element: Element): Node[] {
  * Whether focus is on the element its ref is on or inside it, and that ref. A `focusin` from
  * outside makes it `true` and calls `onFocus`; focus that moves between elements inside calls
  * nothing. Focus that leaves, to a node outside or to nothing, makes it `false` and calls `onBlur`
- * once, and so does removing the focused element, or the element the ref is on, in every browser.
+ * once, and so does removing the focused element, or the element the ref is on, in every browser,
+ * also when a branch such as a `<Show>` takes it away. Once the owner is disposed, nothing is
+ * called.
  * A `focusout` that names the element taking focus is decided at once: nothing is called when
  * that element is inside, and `onBlur` is called before the code that moved focus returns when it
  * is outside. A `focusout` that names none, and a removal, are decided in a microtask after the
@@ -51,6 +55,7 @@ function removalRoots(element: Element): Node[] {
 export function createFocusWithin<E extends Element = Element>(
   options?: FocusWithinOptions,
 ): FocusWithinReturn<E> {
+  const owner = getOwner();
   const [ref, focused] = createElementValue<E, boolean>(false, holdsFocus, (element, deliver) => {
     const state: {
       attached: boolean;
@@ -63,15 +68,20 @@ export function createFocusWithin<E extends Element = Element>(
       left: undefined,
       stopWatching: () => undefined,
     };
-    const leave = () => {
-      if (!state.attached || !state.inside) return;
-      state.inside = false;
+    const changesAfter = (signal: FocusWithinSignal) => {
+      const inside = insideAfter(state.inside, signal);
+      const changes = inside !== state.inside;
+      state.inside = inside;
+      return changes;
+    };
+    const leaveAfter = (signal: FocusWithinSignal) => {
+      if (!changesAfter(signal)) return;
       state.stopWatching();
       deliver(false);
       options?.onBlur?.(state.left);
     };
     const settleAfterLeaving = () => {
-      if (!holdsFocus(element)) leave();
+      if (state.attached) leaveAfter(holdsFocus(element) ? "foundInside" : "foundOutside");
     };
     const watchRemovals = () =>
       disposeAll(
@@ -83,8 +93,7 @@ export function createFocusWithin<E extends Element = Element>(
     return disposeAll([
       watchEvents<Element, "focusin">(element, ["focusin"], (event) => {
         state.left = undefined;
-        if (state.inside) return;
-        state.inside = true;
+        if (!changesAfter("entered")) return;
         state.stopWatching = watchRemovals();
         deliver(true);
         options?.onFocus?.(event);
@@ -93,10 +102,14 @@ export function createFocusWithin<E extends Element = Element>(
         const next = event.relatedTarget;
         if (isNode(next) && element.contains(next)) return;
         state.left = event;
-        if (next === null) queueMicrotask(settleAfterLeaving);
-        else leave();
+        if (next !== null) {
+          leaveAfter("leftForAnElement");
+          return;
+        }
+        queueMicrotask(settleAfterLeaving);
       }),
       () => {
+        if (!owner || !isDisposed(owner)) settleAfterLeaving();
         state.attached = false;
         state.stopWatching();
       },

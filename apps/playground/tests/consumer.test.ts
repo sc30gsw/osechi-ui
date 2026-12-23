@@ -21,7 +21,7 @@ describe("a consumer with no StyleX build setup", () => {
     expect(stylexPackages).toEqual([]);
   });
 
-  test("gets server-rendered markup whose parts carry their stable classes, and a closed dialog", async () => {
+  test("gets server-rendered markup whose parts carry their stable classes, and no Modal, which its portal adds in the browser", async () => {
     const html = await (await fetch(url)).text();
 
     expect(html).toMatch(
@@ -30,11 +30,7 @@ describe("a consumer with no StyleX build setup", () => {
     expect(html).toMatch(
       new RegExp(`<div[^>]*class="[^"]*${builtStableClass("AccordionPanel", "content")}`),
     );
-    expect(html).toMatch(
-      new RegExp(
-        `<div(?=[^>]*\\sdata-closed)(?=[^>]*\\shidden)[^>]*class="[^"]*${builtStableClass("Modal", "content")}`,
-      ),
-    );
+    expect(html).not.toContain(builtStableClass("Modal", "content"));
   });
 
   test(

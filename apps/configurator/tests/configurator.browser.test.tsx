@@ -573,6 +573,37 @@ test("a free field gives its value as it is typed, a number field keeps only wha
   expect(breakpoints.element().getAttribute("aria-invalid")).toBeNull();
 });
 
+test(
+  "a field for an element's props takes what the element takes, and says what it does not take",
+  { tags: ["rule:configurator-draws-prop-control"] },
+  async () => {
+    const host = mount("Input");
+    openEveryGroup(host);
+    const area = page
+      .elementLocator(host)
+      .getByRole("textbox", { name: "rightSectionProps", exact: true })
+      .element();
+    const write = async (text: string) => {
+      await userEvent.fill(area, text);
+      flush();
+      const about = area.getAttribute("aria-describedby")?.split(" ") ?? [];
+      return {
+        invalid: area.getAttribute("aria-invalid"),
+        says: about.map((id) => document.getElementById(id)?.textContent).at(-1),
+      };
+    };
+
+    expect(await write('{"title":"User name"}')).toMatchObject({ invalid: null });
+    expect(code(host)).toContain('rightSectionProps={{ title: "User name" }}');
+    expect(await write("[]")).toEqual({ invalid: "true", says: "Write a JSON object." });
+    expect(await write('{"root":{}}')).toEqual({
+      invalid: "true",
+      says: 'This prop takes no "root".',
+    });
+    expect(code(host)).toContain('rightSectionProps={{ title: "User name" }}');
+  },
+);
+
 test.for(configuredComponents)("%s's groups come in one order", (name) => {
   const order = ["Styles API", "Style props", "Visibility", "Element"];
   const host = mount(name);
@@ -591,7 +622,7 @@ test("dismissing an opened Modal turns opened off and typing its label does not 
   const within = page.elementLocator(host);
   const opened = within.getByRole("switch", { name: "opened", exact: true });
   const label = within.getByRole("textbox", { name: "label", exact: true });
-  const dialog = () => preview(host).querySelector("[role=dialog]");
+  const dialog = () => document.querySelector("[role=dialog]");
   const shown = () => dialog()?.matches(":popover-open") ?? false;
 
   const toggle = opened.element() as HTMLInputElement;
@@ -641,9 +672,9 @@ test("PreviewOf tracks each prop independently so changing label updates the dia
     },
   });
   flush();
-  const dialog = host.querySelector<HTMLElement>("[role=dialog]");
-  const shown = () => dialog?.matches(":popover-open") ?? false;
+  const shown = () => document.querySelector("[role=dialog]")?.matches(":popover-open") ?? false;
   await expect.poll(shown).toBe(true);
+  const dialog = document.querySelector<HTMLElement>("[role=dialog]");
   dialog?.hidePopover();
   await expect.poll(shown).toBe(false);
 
@@ -824,6 +855,27 @@ test("a number field stays empty when cleared after editing, accepts negative an
   await userEvent.keyboard("{Backspace}1.5");
   flush();
   expect(code(colHost)).toContain("order={1.5}");
+});
+
+test("a required text prop left blank keeps its first value in the preview and the code, and its field stays empty", async () => {
+  const host = mount("AccordionItem");
+  const field = page.elementLocator(host).getByRole("textbox", { name: "value", exact: true });
+
+  await userEvent.clear(field);
+  flush();
+
+  expect((field.element() as HTMLInputElement).value).toBe("");
+  expect(code(host)).toContain('value="returns"');
+  expect(
+    page
+      .elementLocator(preview(host))
+      .getByRole("button", { name: "Shipping", exact: true })
+      .query(),
+  ).not.toBeNull();
+
+  await userEvent.fill(field, "care");
+  flush();
+  expect(code(host)).toContain('value="care"');
 });
 
 test("JsonControl clears invalid JSON and aria-invalid on Reset and preserves formatted whitespace while typing valid JSON", async () => {
@@ -1161,6 +1213,32 @@ test("editing a Tabs.Panel value keeps the open panel visible and the renamed pa
   const visible = [...preview(host).querySelectorAll('[role="tabpanel"]:not([hidden])')];
   expect(visible).toHaveLength(1);
 });
+
+test.for([
+  { name: "TabsTab", initial: "security" },
+  { name: "TabsPanel", initial: "profile" },
+])(
+  "a $name whose value field is blank keeps its first value in the preview and the code",
+  async ({ name, initial }) => {
+    const host = mount(name);
+    const field = page.elementLocator(host).getByRole("textbox", { name: "value", exact: true });
+    const tabs = () =>
+      [...preview(host).querySelectorAll('[role="tab"]')].map((tab) => tab.textContent);
+
+    for (const blank of ["", " "]) {
+      await userEvent.fill(field, blank);
+      flush();
+      expect(field).toHaveValue(blank);
+      expect(code(host)).toContain(`value="${initial}"`);
+      expect(tabs()).toEqual(["Profile", "Security"]);
+    }
+
+    await userEvent.fill(field, "billing");
+    flush();
+    expect(code(host)).toContain('value="billing"');
+    expect(tabs()).toEqual(["Profile", "Security"]);
+  },
+);
 
 test.for([
   [true, true],

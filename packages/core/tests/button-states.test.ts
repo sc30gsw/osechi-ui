@@ -1,17 +1,16 @@
 import { expect, test } from "vite-plus/test";
-import { decideButtonClick } from "#/src/button-states.ts";
+import { type ButtonInteraction, decideButtonClick } from "#/src/button-states.ts";
 
-test("decideButtonClick answers only whether the click calls the handler", () => {
-  expect(decideButtonClick({ disabled: true, dataDisabled: false, loading: false })).toEqual({
-    callsHandler: false,
-  });
-  expect(decideButtonClick({ disabled: false, dataDisabled: false, loading: true })).toEqual({
-    callsHandler: false,
-  });
-  expect(decideButtonClick({ disabled: false, dataDisabled: true, loading: false })).toEqual({
-    callsHandler: true,
-  });
-  expect(decideButtonClick({ disabled: false, dataDisabled: false, loading: false })).toEqual({
-    callsHandler: true,
-  });
-});
+const cases: [state: ButtonInteraction, callsHandler: boolean][] = [
+  [{ disabled: true, dataDisabled: false, loading: false }, false],
+  [{ disabled: false, dataDisabled: false, loading: true }, false],
+  [{ disabled: false, dataDisabled: true, loading: false }, true],
+  [{ disabled: false, dataDisabled: false, loading: false }, true],
+];
+
+test.each(cases)(
+  "decideButtonClick answers only whether the click calls the handler: %j is %s",
+  (state, callsHandler) => {
+    expect(decideButtonClick(state)).toEqual({ callsHandler });
+  },
+);

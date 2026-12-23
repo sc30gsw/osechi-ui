@@ -5,6 +5,8 @@ import * as fc from "fast-check";
 import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
+import type { collapseVariables } from "#/src/Collapse.variables.ts";
+import type { MovingPanel } from "#/src/panel-motion.ts";
 import type * as Library from "#/src/index.ts";
 import type { ElementProps, OwnOnly, PartsOptions, PolymorphicProps } from "#/src/parts.ts";
 import {
@@ -15,7 +17,6 @@ import {
   libraryStyleMark,
   canonicalStylePropNames,
   type DisplayPropName,
-  displayPropNames,
   type ResponsiveKey,
   responsiveKeys,
   stylePropClass,
@@ -46,6 +47,8 @@ import {
   isBuiltComponent,
   library,
   renderBuilt,
+  renderBuiltWithin,
+  builtPanelMotionClass,
   builtResolveVariables,
   builtRootPart,
   builtStableClass,
@@ -101,6 +104,9 @@ const contractSkill = ".agents/skills/verify-component-contract/SKILL.md";
 const styleOverride = new RegExp(`^--${LIBRARY_CLASS_PREFIX}-`);
 const registeredCustomProperties = new Set(
   [...builtStylesheet.matchAll(/@property\s+(--[\w-]+)/g)].map(([, property]) => property),
+);
+const everyMotionClass = new Set(
+  builtComponents.flatMap((name) => motionClassesOf(name, builtRootPart)),
 );
 const compiled: Record<string, Record<string, string[]>> = Object.fromEntries(
   builtComponents.map((name) => [name, compiledClassesOf(name)]),
@@ -166,10 +172,21 @@ function keptStyleOf(name: string): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
+function keepsMotionUnstyled(name: string): name is MovingPanel {
+  return fixtures[name as keyof typeof fixtures]?.keepsMotionUnstyled === true;
+}
+
+function motionClassesOf(name: string, part: string): string[] {
+  return part === builtRootPart && keepsMotionUnstyled(name)
+    ? builtPanelMotionClass(name).split(" ")
+    : [];
+}
+
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
   return [
     ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
+    ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),
     builtStableClass(name, part),
   ];
@@ -196,15 +213,25 @@ test(
   },
 );
 
+function controlPartOf(name: string): string {
+  return fixtures[name as keyof typeof fixtures]?.controlPart ?? builtRootPart;
+}
+
+function controlOwnerOf(name: string): string {
+  return fixtures[name as keyof typeof fixtures]?.controlOwner ?? name;
+}
+
+function hasItsOwnRootStyles(name: string): boolean {
+  const fixture = fixtures[name as keyof typeof fixtures];
+  return fixture?.controlPart !== undefined || fixture?.keptStyle !== undefined;
+}
+
 function controlOf(name: string, html: string): Element {
-  const part = fixtures[name as keyof typeof fixtures]?.controlPart;
-  return part === undefined
-    ? rootOf(name, html)
-    : elementCarrying(html, builtStableClass(name, part));
+  return elementCarrying(html, builtStableClass(name, controlPartOf(name)));
 }
 
 test.for(components)(
-  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it",
+  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out",
   async ([name, component], context) => {
     const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
     await assertProperty(
@@ -232,10 +259,11 @@ test.for(components)(
           expect(classes.includes(token), `class "${token}"`).toBe(applied);
         }
         for (const [attribute, value] of Object.entries(attributes)) {
-          expect(valuesOf(control, attribute.toLowerCase()), attribute).toEqual([value]);
-          expect(valuesInAnyCase(control, attribute), `${attribute} in no other case`).toEqual([
-            value,
-          ]);
+          const written = attribute === "id" && component.rootTakesNoId ? [] : [value];
+          expect(valuesOf(control, attribute.toLowerCase()), attribute).toEqual(written);
+          expect(valuesInAnyCase(control, attribute), `${attribute} in no other case`).toEqual(
+            written,
+          );
         }
         expect(valuesOf(control, component.booleanAttribute)).toEqual(flag ? [true] : []);
       }),
@@ -355,20 +383,32 @@ test.each(components)(
 const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []];
 
 test.each(components)(
-  "%s renders a 0 given to a prop of its type that takes an element, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop",
+  "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state",
   { tags: ["rule:exported-component-reads-prop"] },
-  (name, { elementProps, props }) => {
+  (name, { elementProps, hiddenBy, props }) => {
     const rendered = Object.keys(elementProps);
+    const hides = new Map(Object.entries(hiddenBy ?? {}));
     for (const [prop, kind] of Object.entries(elementProps)) {
-      const without = render(name, { [prop]: undefined });
+      const hiding = hides.get(prop);
+      const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
+      const without = render(name, { ...shown, [prop]: undefined });
 
-      expect(render(name, { [prop]: 0 }), `${prop}={0}`).toContain(">0<");
+      const zero = render(name, { ...shown, [prop]: 0 });
+      if (kind === "state") {
+        expect(zero, `${prop}={0} sets the state`).not.toBe(without);
+        const set = render(name, { ...shown, [prop]: true });
+        expect(zero, `${prop}={0} as true`).toBe(set);
+        expect(render(name, { ...shown, [prop]: "Text" }), `${prop}="Text" as true`).toBe(set);
+      } else {
+        expect(zero, `${prop}={0}`).toContain(">0<");
+      }
       for (const nothing of valuesThePlatformRendersNothingFor.filter(
-        (value) => !(kind === "flag" && value === true),
+        (value) => kind === true || value !== true,
       )) {
-        expect(render(name, { [prop]: nothing }), `${prop}={${JSON.stringify(nothing)}}`).toBe(
-          without,
-        );
+        expect(
+          render(name, { ...shown, [prop]: nothing }),
+          `${prop}={${JSON.stringify(nothing)}}`,
+        ).toBe(without);
       }
     }
     expect(Object.keys(props)).toEqual(expect.arrayContaining(rendered));
@@ -488,7 +528,7 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
 }
 
 test.for(builtComponents)(
-  "%s with unstyled drops every class of its compiled styles from every part, a member it carries keeping its own, and keeps every stable part class and every consumer class",
+  "%s with unstyled drops every class of its compiled styles from every part, a member it carries, but a Grid's column, keeping its own, and keeps every stable part class, every consumer class and, on the root of a component whose fixture says so, exactly the classes of its panel's motion",
   async (name, context) => {
     const parts = partsOf(name);
     const everyCompiledClass = Object.values(compiled[name]).flat();
@@ -513,6 +553,10 @@ test.for(builtComponents)(
           elements.flatMap((element) => partsOn(name, element)),
           "every stable part class, on the same elements in the same order",
         ).toEqual(marked);
+        expect(
+          classesOf(rootOf(name, html)).filter((found) => everyMotionClass.has(found)),
+          "the classes of a panel's motion",
+        ).toEqual(motionClassesOf(name, builtRootPart));
         expectClassesOnTheirParts(name, html, tokens);
       }),
       { numRuns: generatedRuns },
@@ -520,16 +564,74 @@ test.for(builtComponents)(
   },
 );
 
-function takenBy(takesDisplay: boolean, generated: StylePropCase): StylePropCase {
-  if (takesDisplay) return generated;
-  return {
-    ...generated,
-    styleProps: generated.styleProps.filter(
-      ([prop]) => !displayPropNames.some((display) => display === prop),
-    ),
-    visibility: {},
-  };
+test("a Grid with unstyled drops every class of its column's compiled styles, and the column keeps its stable classes", () => {
+  const compiledOfColumn = Object.values(compiled.GridCol).flat();
+  const classesOfColumn = (unstyled: boolean) =>
+    classesOf(
+      elementsOf(
+        renderBuiltWithin({ carrier: "Grid", props: { unstyled } }, "GridCol", {
+          span: 6,
+          children: "Content",
+        }),
+      )[0],
+    );
+  const stable = [builtStableClass("GridCol", builtRootPart), builtStableClass("Grid", "col")];
+
+  expect(classesOfColumn(false)).toEqual(expect.arrayContaining([...compiledOfColumn, ...stable]));
+  expect(classesOfColumn(true).filter((found) => compiledOfColumn.includes(found))).toEqual([]);
+  expect(classesOfColumn(true)).toEqual(expect.arrayContaining(stable));
+});
+
+test.for(components)(
+  "%s keeps an attribute whose name a module of the library might take for itself",
+  ([name, { drawings = [] }]) => {
+    const attributes = { content: "c", shape: "s", loader: "l", drawing: "d", root: "r" };
+    for (const given of [{}, ...drawings]) {
+      const control = controlOf(name, render(name, { ...given, ...attributes }));
+      for (const [attribute, value] of Object.entries(attributes)) {
+        expect(valuesOf(control, attribute), attribute).toEqual([value]);
+      }
+    }
+  },
+);
+
+const stableClassPrefix = builtStableClass("", "").slice(0, -1);
+const stylesheetClasses = new Set(
+  [...builtStylesheet.matchAll(/\.([\w-]+)/g)].map(([, className]) => className),
+);
+
+function drawnElementsOf(html: string): Element[] {
+  return elementsOf(html).filter(
+    (element) => !classesOf(element).some((found) => found.startsWith(stableClassPrefix)),
+  );
 }
+
+test.each(components)(
+  "%s puts a class of the library on an element that is no part only where its fixture names a drawing, whose elements carry no style, no class a consumer gives and, with unstyled, no class",
+  (name, { drawings = [] }) => {
+    const drawnClasses = (html: string) => drawnElementsOf(html).flatMap(classesOf);
+    const ofADrawing = drawings.flatMap((drawing) => drawnClasses(render(name, drawing)));
+    expect(
+      drawnClasses(render(name)).filter(
+        (found) => stylesheetClasses.has(found) && !ofADrawing.includes(found),
+      ),
+      "the fixture's own props draw no class but a drawing's",
+    ).toEqual([]);
+    for (const drawing of drawings) {
+      const given = { ...drawing, class: "given", classes: { root: "named" } };
+      const styled = render(name, given);
+      const drawn = drawnClasses(styled);
+
+      expect(drawn, "the drawing carries the library's classes").not.toEqual([]);
+      expect(
+        drawn.filter((found) => !stylesheetClasses.has(found)),
+        "and no other",
+      ).toEqual([]);
+      expect(drawnElementsOf(styled).flatMap((element) => valuesOf(element, "style"))).toEqual([]);
+      expect(drawnClasses(render(name, { ...given, unstyled: true })), "unstyled").toEqual([]);
+    }
+  },
+);
 
 function expectStylePropsOnRoot(name: string, root: Element, generated: StylePropCase): void {
   const { styleProps, visibility, classTokens: tokensOfClass } = generated;
@@ -619,7 +721,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
 
 test.for(components)(
   "%s gives every kept style-prop value it takes one class and the one custom property that class reads, drops null, an empty or blank string and every value that holds ;, { or }, keeps the consumer's class and style on top, renders the element component names, and renders the same markup twice",
-  async ([name, { tag, takesDisplay, polymorphic }], context) => {
+  async ([name, { tag, polymorphic }], context) => {
     await assertProperty(
       context,
       fc.property(
@@ -634,8 +736,9 @@ test.for(components)(
           const root = rootOf(name, html);
 
           expect(render(name, props), "a second render gives the same markup").toBe(html);
-          expect(root.tag).toBe(component ?? tag);
-          expectStylePropsOnRoot(name, root, takenBy(takesDisplay, generated));
+          const named = component ?? tag;
+          expect((component === undefined ? root : controlOf(name, html)).tag).toBe(named);
+          expectStylePropsOnRoot(name, root, generated);
         },
       ),
       { numRuns: generatedRuns },
@@ -675,14 +778,30 @@ test("PolymorphicProps takes the attributes of the element component names and t
   >().toEqualTypeOf<false>();
 });
 
+test("Input and InputBase refuse children on a native input alone, and take the attributes of the element component names, as Input.ClearButton does; TextInput takes no component", () => {
+  type ChildrenOf<Props extends { children?: unknown }> = Exclude<Props["children"], undefined>;
+
+  expectTypeOf<ChildrenOf<Library.InputProps>>().toEqualTypeOf<never>();
+  expectTypeOf<ChildrenOf<Library.InputBaseProps>>().toEqualTypeOf<never>();
+  expectTypeOf<ChildrenOf<Library.TextInputProps>>().toEqualTypeOf<never>();
+  expectTypeOf<string>().toExtend<Library.InputProps<"button">["children"]>();
+  expectTypeOf<string>().toExtend<Library.InputBaseProps<"select">["children"]>();
+  expectTypeOf<"rows">().toExtend<keyof Library.InputProps<"textarea">>();
+  expectTypeOf<"rows">().toExtend<keyof Library.InputBaseProps<"textarea">>();
+  expectTypeOf<"rows">().not.toExtend<keyof Library.InputProps>();
+  expectTypeOf<"tone">().toExtend<keyof Library.InputProps<typeof TakesTone>>();
+  expectTypeOf<"href">().toExtend<keyof Library.InputClearButtonProps<"a">>();
+  expectTypeOf<"href">().not.toExtend<keyof Library.InputClearButtonProps>();
+  expectTypeOf<"component">().not.toExtend<keyof Library.TextInputProps>();
+});
+
 test.each(polymorphicComponents)(
   "%s renders the element its component prop names, with that element's attributes",
   (name) => {
-    const root = rootOf(name, render(name, { component: "a", href: elsewhere }));
+    const control = controlOf(name, render(name, { component: "a", href: elsewhere }));
 
-    expect(root.tag).toBe("a");
-    expect(valuesOf(root, "href")).toEqual([elsewhere]);
-    expect(classesOf(root)).toContain(builtStableClass(name, builtRootPart));
+    expect(control.tag).toBe("a");
+    expect(valuesOf(control, "href")).toEqual([elsewhere]);
   },
 );
 
@@ -692,24 +811,24 @@ test("renderRoot is a prop of a polymorphic component alone", () => {
 });
 
 test.each(polymorphicComponents)(
-  "%s renders the root renderRoot returns, which carries the root's class, style and attributes",
+  "%s renders the element renderRoot returns, which carries that part's class and attributes, and its root carries the style",
   (name) => {
-    const root = rootOf(
-      name,
-      render(name, {
-        component: "span",
-        renderRoot: (given: JSX.HTMLAttributes<HTMLAnchorElement>) => (
-          <a href={elsewhere} {...given} />
-        ),
-        "data-given": "given",
-        style: { color: "red" },
-      }),
-    );
+    const html = render(name, {
+      component: "span",
+      renderRoot: (given: JSX.HTMLAttributes<HTMLAnchorElement>) => (
+        <a href={elsewhere} {...given} />
+      ),
+      "data-given": "given",
+      style: { color: "red" },
+    });
+    const control = controlOf(name, html);
 
-    expect(root.tag).toBe("a");
-    expect(valuesOf(root, "href")).toEqual([elsewhere]);
-    expect(valuesOf(root, "data-given")).toEqual(["given"]);
-    expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toMatchObject({
+    expect(control.tag).toBe("a");
+    expect(valuesOf(control, "href")).toEqual([elsewhere]);
+    expect(valuesOf(control, "data-given")).toEqual(["given"]);
+    expect(
+      Object.fromEntries(declarationsIn(valuesOf(rootOf(name, html), "style")[0])),
+    ).toMatchObject({
       color: "red",
     });
   },
@@ -718,26 +837,27 @@ test.each(polymorphicComponents)(
 test.each(polymorphicComponents)(
   "%s gives renderRoot no classes, styles, unstyled or attributes prop when its component prop names a function component",
   (name) => {
-    const root = rootOf(
+    const part = controlPartOf(name);
+    const control = controlOf(
       name,
       render(name, {
         component: Card,
         renderRoot: (given: JSX.HTMLAttributes<HTMLAnchorElement>) => <a {...given} />,
-        classes: { root: "from-classes" },
-        styles: { root: { color: "red" } },
+        classes: { [part]: "from-classes" },
+        styles: { [part]: { color: "red" } },
         unstyled: true,
-        attributes: { root: { "data-from": "attributes" } },
+        attributes: { [part]: { "data-from": "attributes" } },
       }),
     );
 
-    expect(root.tag).toBe("a");
+    expect(control.tag).toBe("a");
     expect(
-      root.attributes
+      control.attributes
         .map(([attribute]) => attribute)
         .filter((attribute) => ["classes", "styles", "unstyled", "attributes"].includes(attribute)),
     ).toEqual([]);
-    expect(classesOf(root)).toContain("from-classes");
-    expect(valuesOf(root, "data-from")).toEqual(["attributes"]);
+    expect(classesOf(control)).toContain("from-classes");
+    expect(valuesOf(control, "data-from")).toEqual(["attributes"]);
   },
 );
 
@@ -761,6 +881,14 @@ test("createParts takes in own an attribute of the root, and refuses a class, a 
   >().toEqualTypeOf<false>();
   expectTypeOf<Own<{ nonsense: "given" }>>().toEqualTypeOf<false>();
   expectTypeOf<Own<{ type: "text"; nonsense: "given" }>>().toEqualTypeOf<false>();
+});
+
+test("createParts takes as motion only the name of the component that calls it, given plainly or by its variables, and none from a component with no panel", () => {
+  type Motion<Of> = PartsOptions<Of, ElementProps<"div", TestStyles>>["motion"];
+
+  expectTypeOf<Motion<"AccordionPanel">>().toEqualTypeOf<"AccordionPanel" | undefined>();
+  expectTypeOf<Motion<typeof collapseVariables>>().toEqualTypeOf<"Collapse" | undefined>();
+  expectTypeOf<Motion<"Button">>().toEqualTypeOf<undefined>();
 });
 
 test.each([
@@ -797,26 +925,38 @@ test.each(polymorphicComponents)(
     ],
   },
   (name) => {
-    const root = rootOf(
-      name,
-      render(name, { component: Card, display: "flex", hiddenFrom: "sm", darkHidden: true, p: 4 }),
-    );
+    const html = render(name, {
+      component: Card,
+      display: "flex",
+      hiddenFrom: "sm",
+      darkHidden: true,
+      p: 4,
+    });
+    const root = rootOf(name, html);
+    const control = controlOf(name, html);
+    const styleClassesOf = (element: Element) =>
+      classesOf(element).filter(
+        (found) => found.startsWith(`${LIBRARY_CLASS_PREFIX}-`) && !defaultColorClasses.has(found),
+      );
+    const bare = hasItsOwnRootStyles(name) ? [rootOf(name, render(name, { component: Card }))] : [];
 
-    expect(root.tag).toBe("section");
-    expect(
-      classesOf(root)
-        .filter(
-          (found) =>
-            found.startsWith(`${LIBRARY_CLASS_PREFIX}-`) && !defaultColorClasses.has(found),
-        )
-        .sort(),
-    ).toEqual(["sx-dark-hidden", "sx-display", "sx-hidden-from-sm", "sx-p"]);
+    expect(control.tag).toBe("section");
+    expect(styleClassesOf(root).sort()).toEqual(
+      [
+        ...bare.flatMap(styleClassesOf),
+        "sx-dark-hidden",
+        "sx-display",
+        "sx-hidden-from-sm",
+        "sx-p",
+      ].sort(),
+    );
     expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toEqual({
+      ...Object.fromEntries(bare.flatMap((own) => declarationsIn(valuesOf(own, "style")[0]))),
       "--sx-display": "flex",
       "--sx-p": "0.25rem",
     });
     expect(
-      root.attributes.filter(([attribute]) =>
+      [...root.attributes, ...control.attributes].filter(([attribute]) =>
         ["display", "hiddenfrom", "darkhidden"].includes(attribute.toLowerCase()),
       ),
     ).toEqual([]);
@@ -826,7 +966,7 @@ test.each(polymorphicComponents)(
 const stylesApiProps = ["classes", "styles", "vars", "unstyled", "attributes", "mod"];
 
 test.each(polymorphicComponents.filter((name) => name !== "Box"))(
-  "%s gives the function its component prop names no Styles API prop, and gives it the root's class, style and every one of the root's attributes as props",
+  "%s gives the function its component prop names no Styles API prop, and gives it that part's class, style and every one of its attributes as props",
   { tags: ["rule:component-takes-style-prop"] },
   (name) => {
     const received: string[] = [];
@@ -835,36 +975,35 @@ test.each(polymorphicComponents.filter((name) => name !== "Box"))(
       return <section {...props} />;
     }
 
-    const root = rootOf(
-      name,
-      render(name, {
-        component: Recorded,
-        classes: { root: "from-classes" },
-        styles: { root: { color: "red" } },
-        vars: () => ({ root: { "--from-vars": "1" } }),
-        unstyled: true,
-        attributes: {
-          root: { title: "from-attributes", "aria-description": "described", "data-from": "x" },
-        },
-        mod: "marked",
-      }),
-    );
+    const part = controlPartOf(name);
+    const html = render(name, {
+      component: Recorded,
+      classes: { [part]: "from-classes" },
+      styles: { [part]: { color: "red" } },
+      vars: () => ({ [part]: { "--from-vars": "1" } }),
+      unstyled: true,
+      attributes: {
+        [part]: { title: "from-attributes", "aria-description": "described", "data-from": "x" },
+      },
+      mod: "marked",
+    });
+    const control = controlOf(name, html);
 
     expect(received).toContain("class");
     expect(received.filter((prop) => stylesApiProps.includes(prop))).toEqual([]);
-    expect(root.tag).toBe("section");
-    expect(classesOf(root)).toContain("from-classes");
+    expect(control.tag).toBe("section");
+    expect(classesOf(control)).toContain("from-classes");
     expect(
-      classesOf(root).filter((found) => compiled[name][builtRootPart].includes(found)),
+      classesOf(control).filter((found) => compiled[controlOwnerOf(name)][part].includes(found)),
     ).toEqual([]);
-    expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toMatchObject({
+    expect(Object.fromEntries(declarationsIn(valuesOf(control, "style")[0]))).toMatchObject({
       color: "red",
       "--from-vars": "1",
     });
-    expect(valuesOf(root, "title")).toEqual(["from-attributes"]);
-    expect(valuesOf(root, "aria-description")).toEqual(["described"]);
-    expect(valuesOf(root, "data-from")).toEqual(["x"]);
-    expect(root.attributes.map(([attribute]) => attribute)).toContain("data-marked");
+    expect(valuesOf(control, "title")).toEqual(["from-attributes"]);
+    expect(valuesOf(control, "aria-description")).toEqual(["described"]);
+    expect(valuesOf(control, "data-from")).toEqual(["x"]);
+    expect(rootOf(name, html).attributes.map(([attribute]) => attribute)).toContain("data-marked");
   },
 );
 
@@ -876,20 +1015,21 @@ test.each(
   "%s gives the function its component prop names the aria attribute attributes gives the root under an aria prop given %s, and a written aria prop over it",
   { tags: ["rule:component-takes-style-prop"] },
   (name, unwritten) => {
-    const root = rootOf(
+    const part = controlPartOf(name);
+    const control = controlOf(
       name,
       render(name, {
         component: Card,
         "aria-label": unwritten,
         "aria-description": "from-prop",
         attributes: {
-          root: { "aria-label": "from-attributes", "aria-description": "from-attributes" },
+          [part]: { "aria-label": "from-attributes", "aria-description": "from-attributes" },
         },
       }),
     );
 
-    expect(valuesOf(root, "aria-label")).toEqual(["from-attributes"]);
-    expect(valuesOf(root, "aria-description")).toEqual(["from-prop"]);
+    expect(valuesOf(control, "aria-label")).toEqual(["from-attributes"]);
+    expect(valuesOf(control, "aria-description")).toEqual(["from-prop"]);
   },
 );
 
@@ -1263,7 +1403,7 @@ function ownAttributesByPart(name: string): Record<string, Record<string, string
 test.for(builtComponents)(
   "%s keeps each aria attribute it writes on its control part when a consumer passes that attribute directly as null, undefined, an array or an object",
   (name) => {
-    const controlPart = fixtures[name as keyof typeof fixtures]?.controlPart ?? builtRootPart;
+    const controlPart = controlPartOf(name);
     const own = ownAttributesByPart(name)[controlPart] ?? {};
     for (const [key, baseline] of Object.entries(own)) {
       if (!key.startsWith("aria-")) continue;
@@ -1285,7 +1425,7 @@ test.for(builtComponents)(
   "%s merges attributes.<part> for every part in any case, keeps a component's own or lower-source attribute when a higher source passes an unwritten value, and lets a written consumer attribute win",
   async (name, context) => {
     const parts = partsOf(name);
-    const controlPart = fixtures[name as keyof typeof fixtures]?.controlPart ?? builtRootPart;
+    const controlPart = controlPartOf(name);
     const ownByPart = ownAttributesByPart(name);
     const ownKeysByPart = Object.fromEntries(
       parts.map((part) => [part, Object.keys(ownByPart[part] ?? {})]),

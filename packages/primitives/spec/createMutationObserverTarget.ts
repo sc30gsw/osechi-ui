@@ -1,7 +1,6 @@
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
-
-const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+import { nextTask } from "#/spec/scroll.ts";
 
 function recorder() {
   const targets: Node[] = [];

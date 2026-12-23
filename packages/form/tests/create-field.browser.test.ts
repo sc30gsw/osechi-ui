@@ -75,6 +75,16 @@ describe("dirty", () => {
     expect(field.isDirty()).toBe(false);
   });
 
+  test("reset runs no rule, also with validateOnChange", () => {
+    const validate = vi.fn(() => "error");
+    const field = mountField({ initialValue: "test", validateOnChange: true, validate });
+    field.setValue("new value");
+    field.reset();
+    flush();
+    expect(validate).toHaveBeenCalledTimes(1);
+    expect(field.error).toBeNull();
+  });
+
   test("compares by identity, so an equal copy of an object is dirty", () => {
     const initialValue = { a: 1 };
     const field = mountField({ initialValue });

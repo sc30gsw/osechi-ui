@@ -29,6 +29,12 @@ export type BrowserValue<T> = Accessor<T> & { readonly [browserValue]: T };
 export type ReadOnce<T> = T | Accessor<T>;
 
 /**
+ * An argument read like a `ReadOnce` one, and read again by the primitive's `reset`, as of the last
+ * flush. A change of it does nothing until then.
+ */
+export type ReadAtReset<T> = T | Accessor<T>;
+
+/**
  * The size and position of an element's box, as a resize observer reports them. `x`, `y`, `top`,
  * `left`, `bottom` and `right` are those of the content box, from `contentRect`. `width` and
  * `height` are the physical width and height of the box the observer watches, in any writing mode.
@@ -46,9 +52,15 @@ export type ObserverRect = {
 
 /**
  * The ref an element primitive returns. Put it on one element, alone or in a ref array:
- * `<div ref={[props.ref, trap]}>`. The primitive works on the latest element the ref received.
- * Solid never calls a ref with `null`, so an element that leaves the page stays current until
- * another element arrives or the owner is disposed.
+ * `<div ref={[props.ref, trap]}>`. The primitive works on the latest element the page got through
+ * the ref. It lets go of that element, and works on none until the next one arrives, once every
+ * branch that gave it is gone, such as a `<Show>` that closes or a row a `<For>` drops, or once the
+ * primitive's owner is disposed. An element that one branch hands to the next in one update stays.
+ *
+ * A ref called outside every branch, as in an event handler, an effect callback or `onSettled`,
+ * keeps its element until the next such call. An element that code takes out of the page by hand,
+ * as with `element.remove()`, stays too, since no branch went. `createEventListener` differs, as
+ * its own doc says: its ref can be on several elements at once.
  */
 export type RefSetter<E extends Element> = (element: E) => void;
 
@@ -67,8 +79,8 @@ export type HotkeyItemOptions = {
   preventDefault?: boolean;
   /**
    * Compare the physical key, `event.code`, instead of the character, `event.key`, so a shortcut
-   * survives a change of keyboard layout. `a` then matches `KeyA` and `1` matches `Digit1`, but not
-   * `Numpad1`.
+   * survives a change of keyboard layout. `a` or `KeyA` then matches the code `KeyA`, and `1` or
+   * `Digit1` matches `Digit1`, but not `Numpad1`.
    */
   usePhysicalKeys?: boolean;
 };
@@ -78,7 +90,8 @@ export type HotkeyItemOptions = {
  * case-insensitive and joins with `+` any of the modifiers `alt`, `ctrl`, `meta`, `shift` and
  * `mod`, which is Ctrl or Meta, to one key. A key is a character or a name such as `escape`
  * (`esc`), `enter`, `space`, `tab`, `backspace`, `delete`, `arrowup` (`up`), `plus` (`[plus]`),
- * `minus`, `asterisk` or `slash`.
+ * `minus`, `asterisk` or `slash`. Of two keys the first counts, so `mod+S+A` is `mod+S`, and an
+ * empty first key, as in `mod++S`, names no key and never matches.
  *
  * Each item whose hotkey matches runs, in the order of the list, and prevents the key's default
  * unless its options say otherwise. Matching is exact: every modifier the key carries must be

@@ -292,6 +292,16 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
   },
   {
+    file: "packages/core/src/grow-to-content.ts",
+    reason:
+      "it reads the content's height as a panel opens, once Solid has mounted the content that the behaviour measured without",
+  },
+  {
+    file: "packages/core/src/measured-style.ts",
+    reason:
+      "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
+  },
+  {
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },
@@ -509,6 +519,100 @@ test("no array or argument list outside the style-prop table names two or more s
   expect(names.length).toBeGreaterThan(0);
   expect(violations).toEqual([]);
 });
+
+const focusRingOffsets = ["outside", "flush", "inside"].map((offset) => `focusRing.${offset}`);
+const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
+  outlineColor: ["focusRing.color"],
+  outlineOffset: focusRingOffsets,
+  outlineStyle: ['{default:"none",":focus-visible":"solid"}'],
+  outlineWidth: ["focusRing.width"],
+};
+
+function otherOutlinesIn(source: ts.SourceFile): string[] {
+  const styles = descendants(source).filter(
+    (node) => ts.isCallExpression(node) && node.expression.getText() === "stylex.create",
+  );
+  return styles.flatMap(descendants).flatMap((node) => {
+    if (!ts.isObjectLiteralExpression(node)) return [];
+    const outlines = new Map(
+      node.properties.flatMap((property): [string, string][] => {
+        if (!ts.isPropertyAssignment(property)) return [];
+        const name = staticPropertyName(property);
+        if (name === undefined || !name.startsWith("outline")) return [];
+        return [[name, property.initializer.getText().replace(/\s+/g, "").replace(",}", "}")]];
+      }),
+    );
+    if (outlines.size === 0) return [];
+    const wrong = [...new Set([...Object.keys(focusRingDeclarations), ...outlines.keys()])].filter(
+      (name) => !focusRingDeclarations[name]?.includes(outlines.get(name) ?? ""),
+    );
+    if (wrong.length === 0) return [];
+    const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+    return [
+      `${relativePath(source.fileName)}:${line}: ${wrong.join(", ")} is not the focus ring's. Write outlineColor: focusRing.color, outlineOffset: ${focusRingOffsets.join(" or ")}, outlineStyle: { default: "none", ":focus-visible": "solid" } and outlineWidth: focusRing.width, from packages/core/src/focus-ring.stylex.ts.`,
+    ];
+  });
+}
+
+const theRing = `outlineColor: focusRing.color, outlineOffset: focusRing.outside,
+  outlineStyle: { default: "none", ":focus-visible": "solid" }, outlineWidth: focusRing.width`;
+
+test.each([
+  ["the whole ring", theRing, 0],
+  ["a width of its own", theRing.replace("focusRing.width", '"0.125rem"'), 1],
+  ["a colour of its own", theRing.replace("focusRing.color", 'primaryColors["6"]'), 1],
+  ["no offset", theRing.replace("outlineOffset: focusRing.outside,", ""), 1],
+  ["a ring on every focus", theRing.replace(":focus-visible", ":focus"), 1],
+  ["the outline shorthand", 'outline: "none"', 1],
+])("a style with %s is judged as the focus ring rule says", (_, declarations, problems) => {
+  const source = parseText(`stylex.create({ root: { ${declarations} } });`, ".tsx");
+
+  expect(otherOutlinesIn(source)).toHaveLength(problems);
+});
+
+test(
+  "every outline of a component is the one focus ring",
+  { tags: ["rule:focus-ring-values-once"] },
+  () => {
+    const styled = components.map(({ file }) => parse(file));
+
+    expect(styled.some((source) => source.text.includes("focusRing.color"))).toBe(true);
+    expect(styled.flatMap(otherOutlinesIn)).toEqual([]);
+  },
+);
+
+const functionSpecs = join(repositoryRoot, "packages/core/spec");
+const sharedSpec = "packages/core/spec/shared.ts";
+
+function stylePropRowsIn(source: ts.SourceFile, names: readonly string[]): string[] {
+  return descendants(source).flatMap((node) => {
+    if (!ts.isArrayLiteralExpression(node)) return [];
+    const props = node.elements.flatMap((row) => {
+      if (!ts.isArrayLiteralExpression(row) || row.elements.length < 4) return [];
+      const [prop] = row.elements;
+      return ts.isStringLiteralLikeNode(prop) && names.includes(prop.text) ? [prop.text] : [];
+    });
+    if (props.length < 2) return [];
+    const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+    return [
+      `${relativePath(source.fileName)}:${line}: this table gives the value and the property of the style props ${props.join(", ")}. Call stylePropEntries of ${sharedSpec} instead of writing its table again.`,
+    ];
+  });
+}
+
+test(
+  "no function spec but the shared one holds a table of style props with their values and properties",
+  { tags: ["rule:style-prop-spec-table-once"] },
+  () => {
+    const files = globSync("*.ts", { cwd: functionSpecs })
+      .map((name) => join(functionSpecs, name))
+      .filter((file) => relativePath(file) !== sharedSpec);
+
+    expect(files.length).toBeGreaterThan(0);
+    expect(stylePropRowsIn(parse(join(repositoryRoot, sharedSpec)), stylePropKeys)).not.toEqual([]);
+    expect(files.flatMap((file) => stylePropRowsIn(parse(file), stylePropKeys))).toEqual([]);
+  },
+);
 
 function libraryNamespaces(source: ts.SourceFile): string[] {
   return source.statements.flatMap((statement) => {

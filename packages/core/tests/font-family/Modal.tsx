@@ -34,6 +34,7 @@ export const modalFontFamily: FontFamilySection = {
   markup: () => (
     <>
       <Modal
+        withinPortal={false}
         data-testid="Modal"
         label="Dialog"
         opened={false}
@@ -42,7 +43,13 @@ export const modalFontFamily: FontFamilySection = {
       >
         Body
       </Modal>
-      <Modal.Root data-testid="Modal.Root" opened={false} keepMounted onClose={() => undefined}>
+      <Modal.Root
+        withinPortal={false}
+        data-testid="Modal.Root"
+        opened={false}
+        keepMounted
+        onClose={() => undefined}
+      >
         <Modal.Overlay data-testid="Modal.Overlay" />
         <Modal.Content data-testid="Modal.Content">
           <Modal.Header data-testid="Modal.Header">
@@ -59,7 +66,14 @@ export const modalFontFamily: FontFamilySection = {
     {
       name: "Modal",
       markup: (props) => (
-        <Modal {...props} label="Dialog" opened={false} keepMounted onClose={() => undefined}>
+        <Modal
+          withinPortal={false}
+          {...props}
+          label="Dialog"
+          opened={false}
+          keepMounted
+          onClose={() => undefined}
+        >
           Body
         </Modal>
       ),

@@ -12,7 +12,7 @@ export default skillChecks({
     {
       name: "Button's focus outline moves",
       why: "The visual spec must catch a change to the focus ring offset in every variant.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: 'outlineOffset: "0.125rem",', with: 'outlineOffset: "0.25rem",' }],
+      edits: [{ file: "packages/core/src/Button.tsx", replace: 'outlineOffset: focusRing.outside,', with: 'outlineOffset: "0.25rem",' }],
       steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], test: "Button variant=filled, focus-visible" }] } }],
     },
     {
@@ -33,7 +33,7 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/Button.tsx",
-          replace: '      "button-height": () => (isCompactSize(props.size) ? undefined : props.size),\n',
+          replace: '      "button-height": () => buttonSizeLengths(props.size).height,\n',
           with: '      "button-height": () => undefined,\n',
         },
       ],

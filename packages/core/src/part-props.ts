@@ -6,7 +6,6 @@ import { stylePropKeys } from "#/src/style-prop-table.ts";
 import type { StyleProps } from "#/src/style-props.ts";
 import type {
   CustomProperties,
-  ObjectStyle,
   PartRecord,
   Style,
   StyleValue,
@@ -99,11 +98,6 @@ export type Styling = {
   style?: StyleValue;
 };
 
-export type ObjectStyled = {
-  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. It takes no string, because the root's behaviour writes its style too, as an object. */
-  style?: ObjectStyle;
-};
-
 type GivenTo<OwnProps> = Readonly<OwnProps & Omit<DataProps, keyof OwnProps>>;
 
 type RefusedBy<T extends ValidComponent> = {
@@ -126,10 +120,10 @@ export type ElementProps<
     Extract<keyof OwnProps, OwnableKey>
   > &
   StyleProps &
-  Omit<Styling, Extract<keyof OwnProps, "style">> &
+  Styling &
   Omit<ComponentProps<T>, keyof OwnProps | HandledKey>;
 
-type RootGiven = {
+export type RootGiven = {
   readonly class: JSX.ClassValue;
   readonly style: Style | undefined;
   readonly [attribute: string]: unknown;
@@ -139,14 +133,15 @@ export type PolymorphicProps<
   T extends ValidComponent,
   Styles,
   OwnProps extends object = object,
+  CarriedPart extends string = never,
 > = ElementProps<
   T,
   Styles,
   OwnProps & {
     component?: T;
-    /** Renders the root in place of `component`: it is given every prop of the root, `class` and `style` among them, and the element it returns is the root. */
+    /** Renders the element `component` names in place of it: it is given every prop of that element, `class` and `style` among them, and the element it returns takes its place. That element is the root, or on `Input` and `InputBase` the control. Those two refuse `children` when no `component` is given, so put the content of a control that `renderRoot` renders inside the function. */
     renderRoot?: (root: RootGiven) => JSX.Element;
   } & { [Key in RefusedBy<T>]?: never },
-  never,
+  CarriedPart,
   OwnProps
 >;

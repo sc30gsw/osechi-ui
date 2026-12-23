@@ -4,7 +4,7 @@ import type { RegistryRows } from "#/spec/registry.ts";
 
 export const modalRows = {
   Modal: {
-    function: { written: modalSpec, completedBy: "step 13" },
+    function: { written: modalSpec },
     look: { written: modalLook, completedBy: "step 13" },
   },
   ModalBody: { coveredBy: "Modal" },

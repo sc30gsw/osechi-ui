@@ -614,6 +614,36 @@ describe("the event's default", () => {
     expect(blocked).not.toHaveBeenCalled();
   });
 
+  test("a file swapped while asynchronous rules run keeps the form from being submitted natively", async () => {
+    const blocked = nativeSubmits();
+    const submits = submissions();
+    const pending = deferred();
+    const form = mountForm({
+      initialValues: { photo: new File(["a"], "a.png") },
+      validate: { photo: () => pending.promise },
+      onSubmitPreventDefault: "never",
+    });
+    const handleSubmit = vi.fn();
+    const host = renderView(() => (
+      <form onSubmit={form.onSubmit(handleSubmit)}>
+        <button type="submit">Send</button>
+      </form>
+    ));
+
+    buttonIn(host).click();
+    form.setFieldValue("photo", new File(["b"], "b.png"));
+    pending.resolve(null);
+    await vi.waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledTimes(1);
+    });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+
+    expect(submits.filter((submit) => !submit.prevented)).toStrictEqual([]);
+    expect(blocked).not.toHaveBeenCalled();
+  });
+
   test("a browser without requestSubmit gets submit() once asynchronous rules pass", async () => {
     const blocked = nativeSubmits();
     const prototype: HTMLFormElement = Object.getPrototypeOf(document.createElement("form"));

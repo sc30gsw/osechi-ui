@@ -13,6 +13,7 @@ import {
   inAShadowRoot,
   panelOf,
   tabNames,
+  tabsSectionId,
   tabsSetups,
   valueOf,
 } from "#/src/sections/tabs-setups.ts";
@@ -30,7 +31,9 @@ function tabValuesIn(text: string): string[] | undefined {
   try {
     const parsed: unknown = JSON.parse(text);
     if (!Array.isArray(parsed)) return undefined;
-    const values = parsed.filter((value): value is string => typeof value === "string");
+    const values = parsed.filter(
+      (value): value is string => typeof value === "string" && value.trim() !== "",
+    );
     return values.length === parsed.length && new Set(values).size === values.length
       ? values
       : undefined;
@@ -88,7 +91,7 @@ export function TabsSection() {
   };
 
   return (
-    <Box component="section" aria-label="Tabs">
+    <Box component="section" id={tabsSectionId} aria-label="Tabs">
       <For each={tabsSetups}>
         {(setup) => (
           <Tabs

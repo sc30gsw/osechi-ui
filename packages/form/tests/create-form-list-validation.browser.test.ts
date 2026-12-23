@@ -274,6 +274,32 @@ test(
 );
 
 test(
+  "an error set on a row inserted after validate() started moves with the row when another is inserted before it",
+  { tags: ["rule:form-list-result-follows-row"] },
+  async () => {
+    const gates: ((error: string | null) => void)[] = [];
+    const form = mount(() =>
+      createForm({
+        initialValues: { l: [{ id: 1 }] },
+        validate: {
+          l: { id: () => new Promise<string | null>((resolve) => gates.push(resolve)) },
+        },
+      }),
+    );
+
+    void form.validate();
+    form.insertListItem("l", { id: 2 }, 0);
+    form.setFieldError("l.0.id", "mine");
+    form.insertListItem("l", { id: 3 }, 0);
+    for (const open of gates) open(null);
+    await settleMicrotasks();
+    flush();
+
+    expect({ ...form.errors }).toStrictEqual({ "l.1.id": "mine" });
+  },
+);
+
+test(
   "a rule that changes its own list while it starts leaves nothing validating",
   { tags: ["rule:form-list-result-follows-row"] },
   async () => {

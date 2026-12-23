@@ -214,7 +214,7 @@ function controlOf(name: string, html: string): Element {
 }
 
 test.for(components)(
-  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which names its input",
+  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out",
   async ([name, component], context) => {
     const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
     await assertProperty(

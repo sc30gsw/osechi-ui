@@ -20,7 +20,7 @@ const attributesDrawn: fc.Arbitrary<Record<string, GivenValue>> = fc
     role: sometimes(fc.constantFrom("button", "link", "switch")),
     tabIndex: sometimes(fc.constantFrom(0, -1)),
     "data-slot": sometimes(word),
-    "data-disabled": sometimes(fc.constant(true)),
+    "data-disabled": sometimes(fc.constantFrom(true, "true")),
     "data-state": sometimes(word),
     "aria-label": sometimes(word),
     "aria-disabled": sometimes(fc.constantFrom("true", "false")),

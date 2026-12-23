@@ -7,9 +7,10 @@ import type * as Library from "#/src/index.ts";
 const { createAgent } = await import("#/dist/headless.js");
 const library = (await import("#/dist/index.js")) as typeof Library;
 
+type TabAttributes = Partial<Record<string, Partial<Library.TabsTabProps>>>;
 type Heard = [value: string | null, details: Library.TabsChangeDetails];
 
-function tabs(props: Partial<Library.TabsProps>, disabled: readonly string[] = []) {
+function tabs(props: Partial<Library.TabsProps>, attributes: TabAttributes = {}) {
   const given = props as Library.TabsProps;
   Object.defineProperty(given, "children", {
     enumerable: true,
@@ -19,13 +20,21 @@ function tabs(props: Partial<Library.TabsProps>, disabled: readonly string[] = [
           "aria-label": "changes",
           get children() {
             return [
-              createComponent(library.Tabs.Tab, { value: "one", children: "One" }),
+              createComponent(library.Tabs.Tab, {
+                value: "one",
+                children: "One",
+                ...attributes["one"],
+              }),
               createComponent(library.Tabs.Tab, {
                 value: "two",
-                disabled: disabled.includes("two"),
                 children: "Two",
+                ...attributes["two"],
               }),
-              createComponent(library.Tabs.Tab, { value: "three", children: "Three" }),
+              createComponent(library.Tabs.Tab, {
+                value: "three",
+                children: "Three",
+                ...attributes["three"],
+              }),
             ];
           },
         }),
@@ -38,10 +47,10 @@ function tabs(props: Partial<Library.TabsProps>, disabled: readonly string[] = [
   return createComponent(library.Tabs, given);
 }
 
-function mount(props: Partial<Library.TabsProps>, disabled: readonly string[] = []) {
+function mount(props: Partial<Library.TabsProps>, attributes: TabAttributes = {}) {
   const host = document.createElement("div");
   document.body.append(host);
-  const dispose = render(() => tabs(props, disabled), host);
+  const dispose = render(() => tabs(props, attributes), host);
   return {
     tab: (name: string) =>
       [...host.querySelectorAll<HTMLElement>('[role="tab"]')].find(
@@ -94,7 +103,7 @@ test("an arrow key reports list-navigation from the keyboard", async () => {
 
 test("an arrow key that steps over a disabled tab reports list-navigation from the keyboard", async () => {
   const { heard, onChange } = recorder();
-  const probe = mount({ defaultValue: "one", onChange }, ["two"]);
+  const probe = mount({ defaultValue: "one", onChange }, { two: { disabled: true } });
   try {
     probe.tab("One").focus();
     await userEvent.keyboard("{ArrowRight}");
@@ -102,6 +111,56 @@ test("an arrow key that steps over a disabled tab reports list-navigation from t
       { value: "three", reason: "list-navigation", source: "keyboard" },
     ]);
   } finally {
+    probe.close();
+  }
+});
+
+test("an arrow key with no tab to move to and Home on the tab it then leaves unselected report list-navigation from the keyboard", async () => {
+  const { heard, onChange } = recorder();
+  const probe = mount({ defaultValue: "one", allowTabDeactivation: true, loop: false, onChange });
+  try {
+    probe.tab("One").focus();
+    await userEvent.keyboard("{ArrowLeft}{Home}");
+    expect(heard.map(facts)).toEqual([
+      { value: null, reason: "list-navigation", source: "keyboard" },
+      { value: "one", reason: "list-navigation", source: "keyboard" },
+    ]);
+    expect(probe.selected()).toBe("One");
+  } finally {
+    probe.close();
+  }
+});
+
+test("a key that leaves focus on a tab the app marks aria-disabled asks for nothing", async () => {
+  const { heard, onChange } = recorder();
+  const probe = mount(
+    { defaultValue: "one", loop: false, onChange },
+    { three: { "aria-disabled": "true" } },
+  );
+  try {
+    probe.tab("Three").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(probe.tab("Three"));
+    expect(heard).toEqual([]);
+    expect(probe.selected()).toBe("One");
+  } finally {
+    probe.close();
+  }
+});
+
+test("where the browser has no checkVisibility, the keys still move and select, and skip a hidden tab", async () => {
+  const method = Object.getOwnPropertyDescriptor(Element.prototype, "checkVisibility");
+  if (method === undefined) throw new Error("This engine has no checkVisibility to take away.");
+  const { heard, onChange } = recorder();
+  const probe = mount({ defaultValue: "one", onChange }, { two: { hidden: true } });
+  Reflect.deleteProperty(Element.prototype, "checkVisibility");
+  try {
+    probe.tab("One").focus();
+    await userEvent.keyboard("{ArrowRight}{Home}{End}{ArrowLeft}");
+    expect(heard.map(([value]) => value)).toEqual(["three", "one", "three", "one"]);
+    expect(probe.selected()).toBe("One");
+  } finally {
+    Object.defineProperty(Element.prototype, "checkVisibility", method);
     probe.close();
   }
 });

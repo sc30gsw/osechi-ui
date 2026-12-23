@@ -1,0 +1,6 @@
+[
+  {
+    "status": "stays",
+    "note": "It compares the page with the server's markup with scripts off and after hydration, and `web()` has no `javaScriptEnabled`"
+  }
+]

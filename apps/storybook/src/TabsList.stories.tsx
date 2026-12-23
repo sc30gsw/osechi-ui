@@ -1,6 +1,7 @@
 import { Tabs } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
+import { expectLook } from "#/story-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -44,4 +45,36 @@ export const NotGrown: Story = {
 
 export const Justified: Story = {
   args: { justify: "center" },
+};
+
+export const DefaultVariant: Story = {
+  args: { variant: "default" },
+  play: async ({ canvas }) => {
+    await expectLook(canvas.getByRole("tablist"), {
+      "background-color": "transparent",
+      "border-block-end-color": "var(--osechi-color-border)",
+      "border-block-end-width": "1px",
+    });
+  },
+};
+
+export const OutlineVariant: Story = {
+  args: { variant: "outline" },
+  play: async ({ canvas }) => {
+    await expectLook(canvas.getByRole("tablist"), {
+      "background-color": "transparent",
+      "border-block-end-color": "var(--osechi-color-muted)",
+      "border-block-end-width": "1px",
+    });
+  },
+};
+
+export const PillsVariant: Story = {
+  args: { variant: "pills" },
+  play: async ({ canvas }) => {
+    await expectLook(canvas.getByRole("tablist"), {
+      "background-color": "var(--osechi-color-default)",
+      "border-block-end-width": "0px",
+    });
+  },
 };

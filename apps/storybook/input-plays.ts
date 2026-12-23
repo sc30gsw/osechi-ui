@@ -94,6 +94,20 @@ export function inputStories<const Mark extends true | string>({
         await expect(emailBox(canvas)).toHaveAttribute("size", "20");
       },
     },
+    PropsOfTheSectionsAndTheRoot: {
+      args: {
+        leftSection: "L",
+        rightSection: "R",
+        leftSectionProps: { title: "The left section" },
+        rightSectionProps: { title: "The right section" },
+        wrapperProps: { title: "The root" },
+      },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(canvas.getByTitle("The left section")).toHaveTextContent("L");
+        await expect(canvas.getByTitle("The right section")).toHaveTextContent("R");
+        await expect(canvas.getByTitle("The root")).toContainElement(emailBox(canvas));
+      },
+    },
     Pointer: {
       args: { pointer: true },
       play: async ({ canvas }: CanvasContext) => {
@@ -163,6 +177,38 @@ export function inWrapperOrder(label: string) {
 export async function inAContainer({ canvas }: CanvasContext): Promise<void> {
   const container = canvas.getByTestId("container");
   await expect(within(container).getByRole("textbox", { name: "Email" })).toBeInTheDocument();
+}
+
+export const propsOfTheLabelAndTheDescription = {
+  args: {
+    label: "Email address",
+    description: "We keep it private",
+    labelProps: { component: "h2", size: "lg", my: 0 },
+    descriptionProps: { fs: "italic" },
+  },
+  play: async ({ canvas }: CanvasContext) => {
+    await expect(canvas.getByRole("heading", { name: "Email address" })).toHaveAttribute(
+      "data-size",
+      "lg",
+    );
+    await expect(canvas.getByText("We keep it private")).toHaveStyle({ fontStyle: "italic" });
+    await expect(canvas.getByRole("textbox", { name: "Email address" })).toBeInTheDocument();
+  },
+} as const;
+
+export function propsOfTheMessage(message: "error" | "success") {
+  const text = message === "error" ? "Enter an address" : "Looks good";
+  const given = { id: `the-${message}`, fw: 700 };
+  return {
+    args:
+      message === "error"
+        ? { label: "Email address", error: text, errorProps: given }
+        : { label: "Email address", success: text, successProps: given },
+    play: async ({ canvas }: CanvasContext) => {
+      await expect(canvas.getByText(text)).toHaveStyle({ fontWeight: "700" });
+      await expect(canvas.getByRole("textbox")).toHaveAccessibleDescription(text);
+    },
+  };
 }
 
 export const fieldStories = {
@@ -235,6 +281,9 @@ export const fieldStories = {
       await expect(canvas.getByRole("textbox")).not.toHaveAttribute("aria-describedby");
     },
   },
+  PropsOfTheLabelAndTheDescription: propsOfTheLabelAndTheDescription,
+  PropsOfTheError: propsOfTheMessage("error"),
+  PropsOfTheSuccess: propsOfTheMessage("success"),
   InWrapperOrder: {
     args: {
       label: "Email address",

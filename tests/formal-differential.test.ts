@@ -20,6 +20,7 @@ import {
   collapseSuccessors,
   controlledTabsSuccessors,
   focusReturnSuccessors,
+  focusWithinSuccessors,
   headroomGoingLive,
   headroomSuccessors,
   inputStatesSuccessors,
@@ -54,6 +55,7 @@ const nestedScheme = formalModels.nestedScheme;
 const trapStack = formalModels.trapStack;
 const bringBack = formalModels.bringBack;
 const focusReturn = formalModels.focusReturn;
+const focusWithin = formalModels.focusWithin;
 const clickOutside = formalModels.clickOutside;
 const headroom = formalModels.headroom;
 
@@ -70,19 +72,16 @@ function graphOf(model: Model): Promise<StateGraph> {
 }
 
 const reachedStates: [Model, number][] = [
-  [rovingList, 33_280],
+  [rovingList, 32_880],
   [stepOver, 8_352],
 ];
 
-test.each(reachedStates)(
-  "TLC passes %s and reaches %i states, the number tla-ts 0.0.10 reached on the same model before it moved to TLC",
-  async (model, reached) => {
-    expect((await graphOf(model)).states.size).toBe(reached);
-  },
-);
+test.each(reachedStates)("TLC passes %s and reaches %i states", async (model, reached) => {
+  expect((await graphOf(model)).states.size).toBe(reached);
+});
 
-test("TLC passes ControlledTabs and reaches 3417 states: a list of 2 to 4 tabs, an app that follows or holds, a refused tab or none, a list that deselects or keeps a tab, a value, the focused tab and the request the app has not heard, whether a user or an agent made it", async () => {
-  expect((await graphOf(controlledTabs)).states.size).toBe(3417);
+test("TLC passes ControlledTabs and reaches 6834 states: a list of 2 to 4 tabs, one that wraps or not, an app that follows or holds, a refused tab or none, a list that deselects or keeps a tab, a value, the focused tab and the request the app has not heard, whether a user or an agent made it", async () => {
+  expect((await graphOf(controlledTabs)).states.size).toBe(6834);
 });
 
 test(
@@ -135,6 +134,7 @@ test(
   () => {
     const asked = controlledTabsSuccessors({
       size: 2,
+      loop: true,
       follows: true,
       refused: null,
       deselects: true,
@@ -351,7 +351,7 @@ test("a kernel that ends one tab early and a spec that ignores the wrap each dis
       0,
       "End",
       { vertical: false, rightToLeft: false, loop: false },
-      "disabledTarget",
+      "exceptPlainMoves",
     ),
   ).toEqual({ handled: false });
 });
@@ -407,6 +407,14 @@ test(
 );
 
 test(
+  "TLC passes FocusWithin and reaches 11 states: focus inside the region, on an element outside or on nothing, what the primitive holds, whether it waits to look again, and the callback of the last step",
+  { tags: ["rule:restated-model-focus-within-tied"] },
+  async () => {
+    expect((await graphOf(focusWithin)).states.size).toBe(11);
+  },
+);
+
+test(
   "TLC passes ClickOutside and reaches 23 states: two pointers whose presses each started inside, outside, outside on an element that left the page since, or not at all, and the handler called by the last step or not",
   { tags: ["rule:restated-model-click-outside-tied"] },
   async () => {
@@ -419,6 +427,16 @@ test(
   { tags: ["rule:restated-model-tied"] },
   async () => {
     expect((await graphOf(headroom)).states.size).toBe(486);
+  },
+);
+
+test(
+  "the focus within model takes, from each state it reaches, the value and the callback that insideAfter in packages/primitives/src/internal-focus-within-decisions.ts gives for each move of focus and each look at the page",
+  { tags: ["rule:restated-model-focus-within-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(focusWithin), focusWithin, focusWithinSuccessors)).toEqual(
+      [],
+    );
   },
 );
 

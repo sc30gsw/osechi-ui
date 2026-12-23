@@ -146,7 +146,7 @@ type Walk = {
   readonly rightToLeft?: true;
   readonly members?: Omit<Given, "root">;
   readonly from?: number;
-  readonly steps: readonly (readonly [key: string, focused: number, selected: number])[];
+  readonly steps: readonly (readonly [key: string, focused: number, selected: number | null])[];
 };
 
 function walked({
@@ -176,7 +176,7 @@ function walked({
           expect(
             { focused: focusedIn(all(tab)), selected: selectedIn(all(tab)) },
             `after ${key}`,
-          ).toEqual({ focused, selected: [selected] }),
+          ).toEqual({ focused, selected: selected === null ? [] : [selected] }),
         );
       }
     },
@@ -1227,6 +1227,84 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
         ["End", 2, 2],
       ],
     }),
+    walked({
+      id: "Tabs.keys.none-selected",
+      says: "with no tab selected, a key that leaves focus on its tab selects it",
+      about: "prop activateTabWithKeyboard",
+      root: { defaultValue: null, loop: false },
+      steps: [
+        ["ArrowDown", 0, null],
+        ["Home", 0, 0],
+      ],
+    }),
+    walked({
+      id: "Tabs.keys.deselect-at-an-end",
+      says: "with allowTabDeactivation and loop={false}, an arrow key at an end deselects the selected tab, and Home or End there selects it again",
+      about: "prop allowTabDeactivation",
+      root: { allowTabDeactivation: true, loop: false },
+      steps: [
+        ["ArrowLeft", 0, null],
+        ["Home", 0, 0],
+        ["End", 2, 2],
+        ["ArrowRight", 2, null],
+        ["ArrowRight", 2, 2],
+      ],
+    }),
+    walked({
+      id: "Tabs.keys.deselect-the-only-tab",
+      says: "with allowTabDeactivation, an arrow key on the list's only enabled tab deselects it, though the list wraps",
+      about: "prop allowTabDeactivation",
+      root: { allowTabDeactivation: true },
+      disabled: ["b", "c"],
+      steps: [
+        ["ArrowRight", 0, null],
+        ["ArrowLeft", 0, 0],
+        ["End", 0, 0],
+      ],
+    }),
+    walked({
+      id: "Tabs.keys.deselect-beside-a-hidden-tab",
+      says: "a tab the page hides is no tab to move to, so an arrow key towards it alone deselects as at an end",
+      about: "export TabsTab",
+      root: { allowTabDeactivation: true, defaultValue: "b", loop: false },
+      members: { TabsTab: { display: "none" } },
+      from: 1,
+      steps: [
+        ["ArrowLeft", 1, null],
+        ["Home", 1, 1],
+      ],
+    }),
+    walked({
+      id: "Tabs.keys.manual-at-an-end",
+      says: "with activateTabWithKeyboard={false} a key that leaves focus on its tab selects and deselects nothing",
+      about: "prop activateTabWithKeyboard",
+      root: { activateTabWithKeyboard: false, allowTabDeactivation: true, loop: false },
+      steps: [
+        ["ArrowLeft", 0, 0],
+        ["End", 2, 0],
+        ["End", 2, 0],
+      ],
+    }),
+    {
+      id: "Tabs.keys.held-value",
+      says: "while the app holds another value, each key that leaves focus on its tab asks onChange for that tab again",
+      about: "prop value",
+      fixture: given({ root: { value: "a", loop: false, onChange } }),
+      assert: async ({ all }) => {
+        onChange.mockClear();
+        all(tab)[0].focus();
+        for (const key of ["End", "End", "ArrowRight", "Home", "ArrowLeft"]) {
+          pressed(key);
+          await new Promise((settled) => setTimeout(settled, 50));
+        }
+        expect(
+          onChange.mock.calls.map(([value]) => value),
+          "onChange",
+        ).toEqual(["c", "c", "c"]);
+        expect(shownTabs(all), "the app's value").toEqual({ selected: [0], shown: [0] });
+      },
+      status: "holds",
+    },
     {
       id: "Tabs.keys.claimed",
       says: "a key the list handles is prevented, so the page does not scroll, and a key of the other axis is left to the page",

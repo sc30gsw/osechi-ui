@@ -64,6 +64,31 @@ export function exportedFunction(
 
 export const testColours = { salmon: "rgb(250, 128, 114)", olive: "rgb(128, 128, 0)" } as const;
 
+export const paletteNames = [
+  "blue",
+  "cyan",
+  "dark",
+  "grape",
+  "gray",
+  "green",
+  "indigo",
+  "lime",
+  "orange",
+  "pink",
+  "red",
+  "teal",
+  "violet",
+  "yellow",
+] as const;
+
+export const radiusLengths = {
+  xs: "2px",
+  sm: "4px",
+  md: "6px",
+  lg: "8px",
+  xl: "12px",
+} as const;
+
 export const brandShades = [
   "#fff5f5",
   "#ffe3e3",

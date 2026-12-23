@@ -1,7 +1,11 @@
 import { expect, test } from "vite-plus/test";
+import { formalModels } from "../../../scripts/formal-models.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
+import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { createFocusWithin, type FocusWithinOptions } from "#/src/index.ts";
-import { flush, mount, record } from "#/tests/support/browser-harness.ts";
+import { flush, mount, record, unmount } from "#/tests/support/browser-harness.ts";
 import { attached, box, button, nextTask, reported, tab, witnessed } from "#/tests/support/dom.ts";
+import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
 import { replaced } from "#/tests/support/replace.ts";
 
 function region(): {
@@ -283,3 +287,93 @@ test("in a frame's page, focus moving between elements inside counts as inside",
   expect(within.focused()).toBe(true);
   expect(calls).toEqual(["focus focusin"]);
 });
+
+const focusWithin = await modelGraph(formalModels.focusWithin);
+const inFocusWithin = "the focus within replay";
+
+function modelledRegion(focus: string) {
+  document.body.replaceChildren();
+  const element = box("region");
+  const inner = Array.from({ length: 12 }, (_, index) => button(`inner ${index}`, element));
+  const outside = button("outside");
+  const focusTheNext = () => inner.shift()?.focus();
+  if (focus === "inside") focusTheNext();
+  if (focus === "outside") outside.focus();
+  const { within, calls } = withCalls();
+  within.ref(element);
+  flush();
+  const steps: Readonly<Record<string, () => void | Promise<void>>> = {
+    enter: focusTheNext,
+    moveInside: focusTheNext,
+    leaveForAnElement: () => outside.focus(),
+    leaveForNothing: () => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    },
+    removedWithNoEvent: () => silencingFocusout(() => document.activeElement?.remove()),
+    moveElsewhere: () => outside.focus(),
+    settle: nextTask,
+  };
+  return {
+    take: ({ label }: GraphEdge) => {
+      const step = steps[label];
+      if (step === undefined) throw new Error(`the page takes no step ${label}.`);
+      calls.length = 0;
+      return step();
+    },
+    got: () => {
+      flush();
+      return { calls: calls.map((call) => call.split(" ")[0]), focused: within.focused() };
+    },
+  };
+}
+
+const calledIn: Readonly<Record<string, readonly string[]>> = {
+  none: [],
+  onFocus: ["focus"],
+  onBlur: ["blur"],
+};
+
+function mismatch(got: unknown, step: GraphEdge): string[] {
+  const to = varsOf(focusWithin, step.to);
+  const expected = {
+    calls: calledIn[stringIn(to.called, inFocusWithin)],
+    focused: booleanIn(to.inside, inFocusWithin),
+  };
+  return JSON.stringify(got) === JSON.stringify(expected)
+    ? []
+    : [`${JSON.stringify(got)} at ${step.label}`];
+}
+
+async function mismatchesFrom(start: string, from: string, edge: GraphEdge): Promise<string[]> {
+  const page = modelledRegion(stringIn(varsOf(focusWithin, start).focus, inFocusWithin));
+  const path = pathBetween(focusWithin, start, from);
+  const left = focusWithin.out.get(edge.to)?.filter(({ label }) => label === "settle");
+  const wrong: string[] = [];
+  for (const [index, step] of [...path, edge, ...(left ?? [])].entries()) {
+    const settling = page.take(step);
+    if (settling !== undefined) await settling;
+    if (index >= path.length) wrong.push(...mismatch(page.got(), step));
+  }
+  unmount();
+  await nextTask();
+  return wrong.map((found) => `from ${keyOf(varsOf(focusWithin, from))}, ${edge.label}: ${found}`);
+}
+
+for (const start of focusWithin.initial) {
+  const focus = stringIn(start.vars.focus, inFocusWithin);
+  test(
+    `every step the focus within model takes with focus ${focus} at the start, and the second look it leaves waiting, calls what the model says and gives the value it holds`,
+    { tags: ["rule:restated-model-focus-within-tied"] },
+    async () => {
+      const steps = [...reachedFrom(focusWithin, start.id)].flatMap((from) =>
+        (focusWithin.out.get(from) ?? []).map((edge) => ({ from, edge })),
+      );
+      expect(steps).not.toEqual([]);
+      const wrong: string[] = [];
+      for (const { from, edge } of steps) {
+        wrong.push(...(await mismatchesFrom(start.id, from, edge)));
+      }
+      expect(wrong).toEqual([]);
+    },
+  );
+}

@@ -1,9 +1,5 @@
 export { createActiveElement, type ActiveElementOptions } from "#/src/create-active-element.ts";
-export {
-  createClickOutside,
-  type ClickOutsideHandler,
-  type PressEventName,
-} from "#/src/create-click-outside.ts";
+export { createClickOutside, type ClickOutsideHandler } from "#/src/create-click-outside.ts";
 export { createCollapse } from "#/src/create-collapse.ts";
 export { createCounter, type CounterHandlers, type CounterOptions } from "#/src/create-counter.ts";
 export {

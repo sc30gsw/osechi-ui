@@ -1,6 +1,51 @@
 import type { JSX } from "@solidjs/web";
-import { dynamicComponent } from "solid-js";
-import type { BuiltInLoader, LoaderComponent } from "#/src/loader-types.ts";
+import * as stylex from "@stylexjs/stylex";
+import { createContext, dynamicComponent, useContext } from "solid-js";
+import type { BuiltInLoader, LoaderComponent, LoaderRootProps } from "#/src/loader-types.ts";
+import { type CompiledPart, compiledClass } from "#/src/part-sources.ts";
+import { stableClass } from "#/src/stable-class.ts";
+
+const turn = stylex.keyframes({
+  from: { transform: "rotate(0deg)" },
+  to: { transform: "rotate(360deg)" },
+});
+
+const rise = stylex.keyframes({
+  "0%": { opacity: 0, transform: "scale(0.6)" },
+  "50%, 100%": { transform: "scale(1)" },
+});
+
+const shrink = stylex.keyframes({
+  "0%, 100%": { opacity: 1, transform: "scale(1)" },
+  "50%": { opacity: 0.5, transform: "scale(0.6)" },
+});
+
+const motions = stylex.create({
+  oval: {
+    animationDuration: "0.75s",
+    animationIterationCount: "infinite",
+    animationName: { default: turn, "@media (prefers-reduced-motion: reduce)": "none" },
+    animationTimingFunction: "linear",
+  },
+  bar: {
+    animationDelay: { default: "0s", ":nth-child(1)": "-0.24s", ":nth-child(2)": "-0.12s" },
+    animationDuration: "1.2s",
+    animationIterationCount: "infinite",
+    animationName: { default: rise, "@media (prefers-reduced-motion: reduce)": "none" },
+    animationTimingFunction: "cubic-bezier(0, 0.5, 0.5, 1)",
+    transformBox: "fill-box",
+    transformOrigin: "center",
+  },
+  dot: {
+    animationDelay: { default: "0s", ":nth-child(2)": "0.4s" },
+    animationDuration: "0.8s",
+    animationIterationCount: "infinite",
+    animationName: { default: shrink, "@media (prefers-reduced-motion: reduce)": "none" },
+    animationTimingFunction: "linear",
+    transformBox: "fill-box",
+    transformOrigin: "center",
+  },
+});
 
 const color = "var(--loader-color, currentColor)";
 
@@ -13,77 +58,112 @@ function Oval() {
   );
 }
 
-function Bars() {
+type PieceProps = { class: string | undefined };
+
+function Bars(props: PieceProps) {
   return (
     <>
-      <rect x="0" y="0" width="6" height="30" rx="2" />
-      <rect x="12" y="0" width="6" height="30" rx="2" />
-      <rect x="24" y="0" width="6" height="30" rx="2" />
+      <rect x="0" y="0" width="6" height="30" rx="2" class={props.class} />
+      <rect x="12" y="0" width="6" height="30" rx="2" class={props.class} />
+      <rect x="24" y="0" width="6" height="30" rx="2" class={props.class} />
     </>
   );
 }
 
-function Dots() {
+function Dots(props: PieceProps) {
   return (
     <>
-      <circle cx="4" cy="15" r="4" />
-      <circle cx="15" cy="15" r="4" />
-      <circle cx="26" cy="15" r="4" />
+      <circle cx="4" cy="15" r="4" class={props.class} />
+      <circle cx="15" cy="15" r="4" class={props.class} />
+      <circle cx="26" cy="15" r="4" class={props.class} />
     </>
   );
 }
 
 const shapes: Readonly<
-  Record<BuiltInLoader, { viewBox: string; outlined: boolean; Pieces: () => JSX.Element }>
+  Record<
+    BuiltInLoader,
+    {
+      viewBox: string;
+      outlined: boolean;
+      Pieces: (props: PieceProps) => JSX.Element;
+      whole?: CompiledPart;
+      piece?: CompiledPart;
+    }
+  >
 > = {
-  oval: { viewBox: "0 0 24 24", outlined: true, Pieces: Oval },
-  bars: { viewBox: "0 0 30 30", outlined: false, Pieces: Bars },
-  dots: { viewBox: "0 0 30 30", outlined: false, Pieces: Dots },
+  oval: { viewBox: "0 0 24 24", outlined: true, Pieces: Oval, whole: motions.oval },
+  bars: { viewBox: "0 0 30 30", outlined: false, Pieces: Bars, piece: motions.bar },
+  dots: { viewBox: "0 0 30 30", outlined: false, Pieces: Dots, piece: motions.dot },
 };
 
-function isBuiltInLoader(type: string): type is BuiltInLoader {
+export function isBuiltInLoader(type: string): type is BuiltInLoader {
   return Object.hasOwn(shapes, type);
 }
-
-export const builtInLoaders = Object.keys(shapes).filter(isBuiltInLoader);
 
 const loaderSizeAsFontSize = "var(--loader-size, var(--osechi-loader-size-md))";
 const oneFontSize = "1em";
 const wholeRoot = "100%";
 
-type LoaderShapeProps = {
-  type: BuiltInLoader;
-  inStyledRoot?: boolean;
-  size?: string | number | null | undefined;
+type LoaderDrawingSize = string | number | null | undefined;
+
+export type LoaderDrawing = {
+  readonly unstyled?: boolean | undefined;
+  readonly size?: LoaderDrawingSize;
 };
 
-function shareOfContainer(size: LoaderShapeProps["size"]): string | undefined {
+export const LoaderDrawingContext = createContext<() => LoaderDrawing>(() => ({}));
+
+function shareOfContainer(size: LoaderDrawingSize): string | undefined {
   return typeof size === "string" && size.includes("%") ? size : undefined;
 }
 
+const rootMark = stableClass("Loader", "root");
+
+function carriesTheRootMark(given: JSX.ClassValue): boolean {
+  if (Array.isArray(given)) return given.some(carriesTheRootMark);
+  return typeof given === "string" && given.split(/\s+/).includes(rootMark);
+}
+
+type LoaderShapeProps = {
+  readonly shape: BuiltInLoader;
+  readonly root: Partial<LoaderRootProps>;
+};
+
 export function LoaderShape(props: LoaderShapeProps) {
-  const shape = () => shapes[props.type];
+  const drawing = useContext(LoaderDrawingContext);
+  const sizedByRoot = () => !drawing().unstyled && carriesTheRootMark(props.root.class);
+  const shape = () => shapes[props.shape];
+  const motionClass = (motion: CompiledPart | undefined) =>
+    drawing().unstyled || motion === undefined ? undefined : compiledClass(motion);
   const extent = () =>
-    props.inStyledRoot ? wholeRoot : (shareOfContainer(props.size) ?? oneFontSize);
+    sizedByRoot() ? wholeRoot : (shareOfContainer(drawing().size) ?? oneFontSize);
   const Pieces = dynamicComponent(() => shape().Pieces);
   return (
-    <svg
-      aria-hidden="true"
-      viewBox={shape().viewBox}
-      font-size={props.inStyledRoot ? undefined : loaderSizeAsFontSize}
-      width={extent()}
-      height={extent()}
-      fill={shape().outlined ? "none" : props.inStyledRoot ? undefined : color}
-      stroke={shape().outlined && !props.inStyledRoot ? color : undefined}
-      pointer-events="none"
-    >
-      <Pieces />
-    </svg>
+    <span data-builtin={props.shape} {...props.root}>
+      <svg
+        aria-hidden="true"
+        class={motionClass(shape().whole)}
+        viewBox={shape().viewBox}
+        font-size={sizedByRoot() ? undefined : loaderSizeAsFontSize}
+        width={extent()}
+        height={extent()}
+        fill={shape().outlined ? "none" : sizedByRoot() ? undefined : color}
+        stroke={shape().outlined && !sizedByRoot() ? color : undefined}
+        pointer-events="none"
+      >
+        <Pieces class={motionClass(shape().piece)} />
+      </svg>
+    </span>
   );
 }
 
+function defaultLoader(shape: BuiltInLoader) {
+  return (root: Partial<LoaderRootProps>) => <LoaderShape shape={shape} root={root} />;
+}
+
 export const defaultLoaders = {
-  oval: () => <LoaderShape type="oval" />,
-  bars: () => <LoaderShape type="bars" />,
-  dots: () => <LoaderShape type="dots" />,
+  oval: defaultLoader("oval"),
+  bars: defaultLoader("bars"),
+  dots: defaultLoader("dots"),
 } as const satisfies Readonly<Record<BuiltInLoader, LoaderComponent>>;

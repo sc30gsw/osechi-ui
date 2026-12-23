@@ -22,6 +22,7 @@ import {
 import { given } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleValue } from "#/src/style-props.ts";
+import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
 const styles = stylex.create({
@@ -69,7 +70,7 @@ export function InputWrapper(rawProps: InputWrapperProps) {
           field: () => undefined,
         }}
         wrapper={ownWrapperProps(props)}
-        id={props.id}
+        id={textId(props.id)}
         generatedId={generatedId}
         label={label()}
         description={description()}

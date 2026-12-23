@@ -161,7 +161,7 @@ function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
                   props.content.wrapper.labelProps?.component ?? props.content.wrapper.labelElement
                 }
                 id={props.ids.label()}
-                for={props.content.wrapper.labelProps?.for ?? props.inputId()}
+                for={props.content.wrapper.labelProps?.for || props.inputId()}
                 required={props.content.wrapper.labelProps?.required ?? props.asterisk()}
                 size={props.content.wrapper.labelProps?.size ?? props.content.size}
                 variant={props.content.wrapper.labelProps?.variant ?? props.content.variant}

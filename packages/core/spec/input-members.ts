@@ -199,8 +199,9 @@ export function wrapperPartProps(
     {
       ...holds,
       id: id("part-props.empty-id"),
-      says: "an empty id in labelProps, descriptionProps, errorProps or successProps counts as none, so each part keeps the wrapper's id and the input points at it",
+      says: "an empty id of the wrapper, or in labelProps, descriptionProps, errorProps or successProps, and an empty for in labelProps count as none, so the input and each part keep the id the wrapper makes and point at each other",
       fixture: fixtureOf({
+        id: "",
         label: "Mail",
         description: "Helps",
         error: "Wrong",
@@ -213,6 +214,7 @@ export function wrapperPartProps(
       assert: ({ root, at, update }) => {
         const field = input(root);
         const described = () => field.getAttribute("aria-describedby");
+        expect(field.id, "the input's id").not.toBe("");
         expect(at({ part: "label" }).id, "the label's id").toBe(`${field.id}-label`);
         expect(field.getAttribute("aria-labelledby"), "labelled by").toBe(`${field.id}-label`);
         for (const part of messageProps) {
@@ -222,6 +224,8 @@ export function wrapperPartProps(
         update({ error: undefined, success: "Fine" });
         expect(at({ part: "success" }).id, "the success's id").toBe(`${field.id}-success`);
         expect(described(), "the success").toBe(`${field.id}-success ${field.id}-description`);
+        update({ labelElement: "label", labelProps: { for: "" } });
+        expect(at({ part: "label" }).getAttribute("for"), "the label's for").toBe(field.id);
       },
     },
     {

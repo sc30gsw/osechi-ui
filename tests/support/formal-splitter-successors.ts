@@ -24,7 +24,7 @@ const handles = [0, 1] as const;
 const deltas = [-6, -2, -1, 1, 2, 6] as const;
 const noPointer = 0;
 
-export const modelledPanes: readonly (readonly SplitterPanel[])[] = [
+const modelledPanes: readonly (readonly SplitterPanel[])[] = [
   [
     { defaultSize: 2, min: 1, max: 6, collapsible: true },
     { defaultSize: 2, min: 1, max: 6 },

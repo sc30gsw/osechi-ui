@@ -145,7 +145,7 @@ export function deltaToDefault(resize: PanesResize): number {
   return (shown[resize.handle] + shown[resize.handle + 1]) * share - shown[resize.handle];
 }
 
-export type SplitterKey =
+type SplitterKey =
   | { readonly kind: "resize"; readonly delta: number }
   | { readonly kind: "toggle"; readonly index: number };
 

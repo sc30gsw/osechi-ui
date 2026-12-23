@@ -254,7 +254,7 @@ export type GripSignal =
   | { readonly kind: "frame" }
   | { readonly kind: "letGo" };
 
-export type GripStep = {
+type GripStep = {
   readonly grip: Grip | undefined;
   /** Whether the drag ends in this step. */
   readonly ends: boolean;

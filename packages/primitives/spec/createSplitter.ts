@@ -1,6 +1,7 @@
 import { createEffect } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
+import { tellingCalls } from "#/spec/splitter-calls.ts";
 import type {
   SplitterHandleProps,
   SplitterOptions,
@@ -33,13 +34,7 @@ function splitterOn(
   });
   const inputOf = (index: number) => ({ index, disabled: index === 0 && disabled() });
   const splitter: Splitter = mount(() => {
-    const created = library.createSplitter<HTMLElement>({
-      onSizeChange: (sizes) => calls.push(["sizes", ...sizes]),
-      onResizeStart: (index) => calls.push(["start", index]),
-      onResizeEnd: (index, sizes) => calls.push(["end", index, ...sizes]),
-      onCollapseChange: (index, collapsed) => calls.push(["collapsed", index, collapsed]),
-      ...options,
-    });
+    const created = library.createSplitter<HTMLElement>(tellingCalls(options, calls));
     for (const [index, handle] of handles.entries()) {
       createEffect(
         () => created.getHandleProps(inputOf(index)),

@@ -1,6 +1,7 @@
 import { render } from "@solidjs/web";
 import { createSignal, For, onCleanup } from "solid-js";
 import { onTestFinished } from "vite-plus/test";
+import { tellingCalls } from "#/spec/splitter-calls.ts";
 import {
   createSplitter,
   type SplitterOptions,
@@ -111,17 +112,7 @@ export function pointerAt(
 
 export function logged(options: SplitterOptions, disabled?: () => boolean) {
   const calls: unknown[][] = [];
-  const rendered = renderedSplitter(
-    {
-      onSizeChange: (sizes) => calls.push(["sizes", ...sizes]),
-      onResizeStart: (index) => calls.push(["start", index]),
-      onResizeEnd: (index, sizes) => calls.push(["end", index, ...sizes]),
-      onCollapseChange: (index, collapsed) => calls.push(["collapsed", index, collapsed]),
-      ...options,
-    },
-    disabled,
-  );
-  return { ...rendered, calls };
+  return { ...renderedSplitter(tellingCalls(options, calls), disabled), calls };
 }
 
 export function pressed(target: Element, name: string, init?: KeyboardEventInit): boolean {

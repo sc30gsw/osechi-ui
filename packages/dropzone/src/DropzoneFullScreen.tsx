@@ -14,8 +14,8 @@ import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { omit } from "solid-js";
-import { Dropzone, type DropzoneProps } from "#/src/Dropzone.tsx";
 import { dropzoneFullScreenVariables } from "#/src/DropzoneFullScreen.variables.ts";
+import { DropzoneBase, type DropzoneProps } from "#/src/internal-dropzone-base.tsx";
 import { createFilesOverPage } from "#/src/internal-full-screen.ts";
 
 const styles = stylex.create({
@@ -118,7 +118,7 @@ export function DropzoneFullScreen(rawProps: DropzoneFullScreenProps): JSX.Eleme
   return (
     <OptionalPortal {...props.portalProps} withinPortal={props.withinPortal}>
       <div {...root}>
-        <Dropzone
+        <DropzoneBase
           {...passed}
           onDrop={props.onDrop}
           {...part("dropzone")}

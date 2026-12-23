@@ -9,8 +9,10 @@ export const inputFixtures = {
     polymorphic: true,
     elementProps: {
       bottomSection: true,
+      error: "state",
       leftSection: true,
       rightSection: true,
+      success: "state",
     },
     props: {
       error: true,
@@ -19,6 +21,7 @@ export const inputFixtures = {
       rightSection: "R",
       bottomSection: "B",
     },
+    hiddenBy: { success: "error" },
     controlPart: "input",
   },
   InputClearButton: {

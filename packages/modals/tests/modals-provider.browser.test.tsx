@@ -194,12 +194,14 @@ describe("ModalsProvider", () => {
   });
 
   test("keeps the last content on the page until the exit transition has run", async () => {
-    const context = provide({ modalProps: { transitionProps: { duration: 200 } } });
+    const heldOpen = { duration: 0, exitDuration: 60_000 };
+    const context = provide({ modalProps: { transitionProps: heldOpen } });
     const id = context.openModal({ label: "Leaving", children: "Still here" });
     await vi.waitFor(() => expect(getComputedStyle(dialog()).opacity).toBe("1"));
     context.closeModal(id);
-    await vi.waitFor(() => expect(Number(getComputedStyle(dialog()).opacity)).toBeLessThan(1));
+    await vi.waitFor(() => expect(dialog().getAnimations()).not.toEqual([]));
     expect(dialog().textContent).toContain("Still here");
+    for (const animation of document.getAnimations()) animation.finish();
     await closed();
   });
 

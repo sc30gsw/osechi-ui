@@ -4,7 +4,7 @@ import type { ReadAtReset, StorageOptions, StorageReturn } from "#/src/types.ts"
 /**
  * A value kept in `sessionStorage`, which lasts as long as the tab. It works as
  * `createLocalStorage` does, but no other tab shares it. Only hooks on the page and in its frames
- * of the same site follow each other.
+ * of the same origin follow each other.
  *
  * ```tsx
  * const [step, setStep] = createSessionStorage({ key: "checkout-step", defaultValue: 1 });

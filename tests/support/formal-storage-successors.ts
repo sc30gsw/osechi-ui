@@ -57,12 +57,12 @@ export function storageSuccessors(vars: Vars, step = storageStep): Successor[] {
     ...from,
     holds: forEachHook((hook) =>
       listeners.includes(hook)
-        ? step({ kind: "hear", value }, fallbackOf(hook)).held
+        ? step({ kind: "hear", value }, () => fallbackOf(hook)).held
         : from.holds[hook],
     ),
   });
   const taken = (hook: Hook, signal: StorageSignal<string>): World => {
-    const { held: now, stores } = step(signal, fallbackOf(hook));
+    const { held: now, stores } = step(signal, () => fallbackOf(hook));
     const next: World = { ...world, holds: { ...holds, [hook]: now } };
     if (stores === "nothing") return next;
     const text = stores === "value" ? (now.value ?? "the text of undefined") : undefined;
@@ -88,17 +88,24 @@ export function storageSuccessors(vars: Vars, step = storageStep): Successor[] {
     held: forEachHook((hook) => named(next.holds[hook]?.value)),
   });
 
+  const read = () => (refused ? undefined : stored);
   const steps = hooks.flatMap((hook): Successor[] => {
     const hold = holds[hook];
     if (hold === undefined) {
       if (refused && hook === "elsewhere") return [];
-      const value = refused ? undefined : stored;
-      return [{ label: `start_${hook}`, to: varsOf(taken(hook, { kind: "start", value })) }];
+      return [
+        { label: `start_${hook}`, to: varsOf(taken(hook, { kind: "start", value: read() })) },
+      ];
     }
     const written = hook === "elsewhere" ? "y" : "x";
     return [
       ...(hold.owes
-        ? [{ label: `settle_${hook}`, to: varsOf(taken(hook, { kind: "settle", held: hold })) }]
+        ? [
+            {
+              label: `settle_${hook}`,
+              to: varsOf(taken(hook, { kind: "settle", held: hold, read })),
+            },
+          ]
         : []),
       { label: `set_${hook}`, to: varsOf(taken(hook, { kind: "set", value: written })) },
       ...(hook === "elsewhere"

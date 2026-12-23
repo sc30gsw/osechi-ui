@@ -15,10 +15,10 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes Storage and reaches 2755 states: two hooks of one page and one of another on one key, started in any order, each set and removed at any time, with the storage refused or not, the second hook following or not and with a default of its own or none",
+  "TLC passes Storage and reaches 2514 states: two hooks of one page and one of another on one key, started in any order, each set and removed at any time, with the storage refused or not, the second hook following or not and with a default of its own or none",
   { tags: ["rule:restated-model-storage-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(2755);
+    expect((await graph()).states.size).toBe(2514);
   },
 );
 
@@ -48,6 +48,32 @@ test(
     expect(broken.rule).toBe("aHookThatHeardOfARemovalDoesNotStoreItsDefaultAgain");
     expect(
       disagreementsOf(await graph(), model, (vars) => storageSuccessors(vars, owing)),
+    ).not.toEqual([]);
+  },
+);
+
+test(
+  "TLC refuses the storage model when a settle stores what the hook started with, and the model disagrees with a kernel that does",
+  { tags: ["rule:restated-model-storage-tied"] },
+  async () => {
+    const readAgain = "  /\\ LET now == OrDefault(Read, hook) IN\n     IF now";
+    const source = readFileSync(join(repositoryRoot, model), "utf8");
+    expect(source).toContain(readAgain);
+    const broken = await runTlc(model, {
+      source: source.replace(
+        readAgain,
+        "  /\\ LET now == OrDefault(held[hook], hook) IN\n     IF now",
+      ),
+    });
+    const remembering: typeof storageStep = (signal, fallback) =>
+      storageStep(
+        signal.kind === "settle" ? { ...signal, read: () => signal.held.value } : signal,
+        fallback,
+      );
+
+    expect(broken.rule).toBe("aHookThatSettlesTakesWhatIsStored");
+    expect(
+      disagreementsOf(await graph(), model, (vars) => storageSuccessors(vars, remembering)),
     ).not.toEqual([]);
   },
 );

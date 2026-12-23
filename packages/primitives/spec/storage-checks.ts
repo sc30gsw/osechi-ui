@@ -1,3 +1,12 @@
+import { insert, render } from "@solidjs/web";
+import {
+  createComponent,
+  createEffect,
+  createMemo,
+  Loading,
+  NotReadyError,
+  onCleanup,
+} from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveEntry } from "#/spec/format.ts";
 import { readOnTheServer } from "#/spec/server.ts";
@@ -48,6 +57,42 @@ function silenced({ replaced }: PrimitiveBrowserEnv, run: (warnings: unknown[]) 
   } finally {
     restore();
   }
+}
+
+function answered<T>() {
+  const { promise, resolve } = Promise.withResolvers<T>();
+  return {
+    option: () => createMemo(() => promise),
+    answer: async (env: PrimitiveBrowserEnv, value: T) => {
+      resolve(value);
+      await promise;
+      env.flush();
+    },
+  };
+}
+
+function pageOf(env: PrimitiveBrowserEnv, body: () => () => unknown) {
+  const host = document.createElement("div");
+  const page = { text: () => host.textContent, bodies: 0 };
+  const Part = () => {
+    page.bodies += 1;
+    const read = body();
+    const text = document.createElement("p");
+    insert(text, () => String(read()));
+    return text;
+  };
+  const dispose = render(
+    () =>
+      createComponent(Loading, {
+        fallback: "loading",
+        get children() {
+          return createComponent(Part, {});
+        },
+      }),
+    host,
+  );
+  env.mount(() => onCleanup(dispose));
+  return page;
 }
 
 export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
@@ -154,6 +199,27 @@ export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
         storage.setItem(key, "plain text");
         const [value] = hook({ defaultValue: "default" });
         expect([value(), storage.getItem(key)]).toEqual(["plain text", '"plain text"']);
+      },
+    ),
+    inTheBrowser(
+      "start.newer-value",
+      "a hook that starts as another one sets the key keeps the newer value, with sync off too",
+      ({ env, storage }) => {
+        for (const sync of [true, false]) {
+          storage.setItem(key, '"old"');
+          const [first, second] = env.mount(() => {
+            const [value, setValue] = kind.create(env.library, { key });
+            createEffect(
+              () => undefined,
+              () => setValue("new"),
+            );
+            const [other] = kind.create(env.library, { key, sync, defaultValue: "default" });
+            return [value, other] as const;
+          });
+          env.flush();
+          expect([first(), second(), storage.getItem(key)]).toEqual(["new", "new", '"new"']);
+          env.unmount();
+        }
       },
     ),
     inTheBrowser(
@@ -268,6 +334,26 @@ export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
       },
     ),
     inTheBrowser(
+      "codec.untracked",
+      "a signal that deserialize or the updater reads is not followed",
+      ({ env, storage, hook }) => {
+        storage.setItem(key, "stored");
+        const [suffix, setSuffix] = env.createSignal("!");
+        const [value, setValue] = hook({
+          deserialize: (text) => text + suffix(),
+          serialize: (text) => text,
+        });
+        expect(value()).toBe("stored!");
+        setSuffix("?");
+        env.flush();
+        expect(value()).toBe("stored!");
+        setValue((previous) => `${previous}${suffix()}`);
+        setSuffix(".");
+        env.flush();
+        expect(value()).toBe("stored!?");
+      },
+    ),
+    inTheBrowser(
       "codec.undefined",
       "takes an undefined from deserialize for no stored value",
       ({ storage, hook }) => {
@@ -314,6 +400,125 @@ export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
           null,
           '"default"',
         ]);
+      },
+    ),
+    inTheBrowser(
+      "key.held",
+      "while Solid holds a change of key back for async work, a set stores under the key the page shows and reaches its other hooks at once, and the new key's default is stored once the change shows",
+      async ({ env, storage }) => {
+        const [name, setName] = env.createSignal(key);
+        const work = Promise.withResolvers<string>();
+        const made: { set?: (value: string) => void } = {};
+        const page = pageOf(env, () => {
+          const [value, setValue] = kind.create(env.library, { key: name, defaultValue: "none" });
+          const loaded = createMemo(() => (name() === key ? "ready" : work.promise));
+          made.set = setValue;
+          return () => `${value()} ${loaded()}`;
+        });
+        const [peer] = env.mount(() => kind.create(env.library, { key, defaultValue: "none" }));
+        env.flush();
+        setName("other");
+        env.flush();
+        made.set?.("typed");
+        env.flush();
+        expect([peer(), storage.getItem(key)]).toEqual(["typed", '"typed"']);
+        expect(storage.getItem("other")).toBe(null);
+        work.resolve("done");
+        await work.promise;
+        env.flush();
+        expect([page.text(), storage.getItem(key), storage.getItem("other")]).toEqual([
+          "none done",
+          '"typed"',
+          '"none"',
+        ]);
+      },
+    ),
+    inTheBrowser(
+      "loading.key",
+      "with a key that is still loading the page waits, a set and a remove throw Solid's NotReadyError and store nothing, and then it shows the stored value, with the component's body run once",
+      async ({ env, storage }) => {
+        storage.setItem(key, '"stored"');
+        const name = answered<string>();
+        const made: { commands?: readonly (() => void)[] } = {};
+        const page = pageOf(env, () => {
+          const [value, setValue, removeValue] = kind.create(env.library, {
+            key: name.option(),
+            defaultValue: "default",
+          });
+          made.commands = [() => setValue("early"), removeValue];
+          return value;
+        });
+        expect(page.text()).toBe("loading");
+        for (const command of made.commands ?? []) expect(command).toThrow(NotReadyError);
+        expect([storage.length, storage.getItem(key)]).toEqual([1, '"stored"']);
+        await name.answer(env, key);
+        expect([page.text(), page.bodies]).toEqual(["stored", 1]);
+      },
+    ),
+    inTheBrowser(
+      "loading.default",
+      "with a defaultValue that is still loading the page waits, then shows and stores it, with the component's body run once, and a stored value shows at once",
+      async ({ env, storage }) => {
+        const user = answered<string>();
+        const page = pageOf(
+          env,
+          () => kind.create(env.library, { key, defaultValue: user.option() })[0],
+        );
+        storage.setItem("other", '"stored"');
+        const stored = pageOf(
+          env,
+          () => kind.create(env.library, { key: "other", defaultValue: user.option() })[0],
+        );
+        expect([page.text(), storage.getItem(key), stored.text()]).toEqual([
+          "loading",
+          null,
+          "stored",
+        ]);
+        await user.answer(env, "Ada");
+        expect([page.text(), storage.getItem(key), page.bodies]).toEqual(["Ada", '"Ada"', 1]);
+        expect(stored.text()).toBe("stored");
+      },
+    ),
+    inTheBrowser(
+      "loading.default-command",
+      "while defaultValue is loading a set stores and shows its value, one that needs the default throws Solid's NotReadyError and changes nothing, and a removal by another hook shows the default once it has loaded",
+      async ({ env, storage, hook }) => {
+        const load = Promise.withResolvers<string>();
+        const [value, setValue, removeValue] = env.mount(() => {
+          const user = createMemo(() => load.promise);
+          return kind.create(env.library, { key, defaultValue: user });
+        });
+        const [, , removeOther] = hook();
+        setValue("typed");
+        env.flush();
+        expect([value(), storage.getItem(key)]).toEqual(["typed", '"typed"']);
+        for (const command of [() => setValue(undefined), removeValue]) {
+          expect(command).toThrow(NotReadyError);
+        }
+        env.flush();
+        expect([value(), storage.getItem(key)]).toEqual(["typed", '"typed"']);
+        removeOther();
+        env.flush();
+        load.resolve("Ada");
+        await load.promise;
+        env.flush();
+        expect([value(), storage.getItem(key)]).toEqual(["Ada", null]);
+      },
+    ),
+    inTheBrowser(
+      "loading.sync",
+      "a hook whose sync is still loading follows the others, as by default, and stops once it has loaded as false",
+      async ({ env, hook }) => {
+        const sync = answered<boolean>();
+        const [value] = env.mount(() => kind.create(env.library, { key, sync: sync.option() }));
+        const [, setOther] = hook();
+        setOther("followed");
+        env.flush();
+        expect(value()).toBe("followed");
+        await sync.answer(env, false);
+        setOther("alone");
+        env.flush();
+        expect(value()).toBe("followed");
       },
     ),
     inTheBrowser(
@@ -366,7 +571,7 @@ export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
     ),
     inTheBrowser(
       "tabs.follow",
-      "follows a value another page of the site stores, and shows defaultValue once that page removes it",
+      "follows a value another page of the origin stores, and shows defaultValue once that page removes it",
       async ({ storage, hook, elsewhere }) => {
         const [value] = hook({ defaultValue: "default" });
         await elsewhere((theirs) => theirs.setItem(key, '"theirs"'));
@@ -467,7 +672,7 @@ export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
           env.flush();
           expect([value() === large, other() === large]).toEqual([true, true]);
           expect(warnings).toEqual([
-            `[osechi] ${area} is refused, so the value lives only on this page.`,
+            `[osechi] ${area} refused to be read or written. What a hook sets then lives only on this page.`,
           ]);
         });
         expect(storage.getItem(key)).toBe('"default"');

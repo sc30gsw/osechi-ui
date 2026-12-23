@@ -13,6 +13,7 @@ vars == <<refused, secondFollows, secondDefault, stored, waiting, phase, held>>
 
 Default(hook) == IF hook = "second" THEN secondDefault ELSE "a"
 Follows(hook) == hook = "second" => secondFollows
+Read == IF refused THEN "none" ELSE stored
 OrDefault(value, hook) == IF value = "none" THEN Default(hook) ELSE value
 
 Init ==
@@ -43,15 +44,18 @@ Tell(hook, value) ==
 Start(hook) ==
   /\ phase[hook] = "off"
   /\ phase' = [phase EXCEPT ![hook] = "owes"]
-  /\ held' = [held EXCEPT ![hook] = OrDefault(IF refused THEN "none" ELSE stored, hook)]
+  /\ held' = [held EXCEPT ![hook] = Read]
   /\ UNCHANGED <<setup, stored, waiting>>
 
 Settle(hook) ==
   /\ phase[hook] = "owes"
   /\ UNCHANGED setup
-  /\ IF held[hook] = "none"
-     THEN phase' = [phase EXCEPT ![hook] = "kept"] /\ UNCHANGED <<stored, waiting, held>>
-     ELSE Store(held[hook], PageOf(hook)) /\ Tell(hook, held[hook])
+  /\ LET now == OrDefault(Read, hook) IN
+     IF now = "none"
+     THEN /\ phase' = [phase EXCEPT ![hook] = "kept"]
+          /\ held' = [held EXCEPT ![hook] = now]
+          /\ UNCHANGED <<stored, waiting>>
+     ELSE Store(now, PageOf(hook)) /\ Tell(hook, now)
 
 Set(hook, value) ==
   /\ phase[hook] # "off"
@@ -116,13 +120,17 @@ everyStateIsKnown ==
   /\ phase \in [Hooks -> {"off", "owes", "kept"}]
   /\ held \in [Hooks -> Values]
 
-aHookWithADefaultIsNeverEmpty ==
-  \A hook \in Hooks : Runs(hook) /\ held[hook] = "none" => Default(hook) = "none"
+aSettledHookWithADefaultIsNeverEmpty ==
+  \A hook \in Hooks : phase[hook] = "kept" /\ held[hook] = "none" => Default(hook) = "none"
 
 everyHookShowsWhatIsStoredOnceNothingWaits ==
   ~refused /\ stored # "none" =>
     \A hook \in Hooks :
       Runs(hook) /\ Follows(hook) /\ PageOf(hook) \notin waiting => held[hook] = stored
+
+aHookThatSettlesTakesWhatIsStored ==
+  [][settle /\ ~refused /\ stored # "none" =>
+       stored' = stored /\ (settle_second => held'["second"] = stored)]_vars
 
 aRefusedStorageNeverChanges ==
   [][refused => stored' = stored]_vars

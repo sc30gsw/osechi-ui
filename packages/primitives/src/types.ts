@@ -105,7 +105,6 @@ export type HotkeyItem = readonly [
   options?: HotkeyItemOptions,
 ];
 
-/** What reads a value of the browser's storage. */
 export type StorageReadOptions<T> = {
   /** The key the value is stored under. */
   key: string;
@@ -119,14 +118,23 @@ export type StorageReadOptions<T> = {
 };
 
 export type StorageOptions<T> = {
-  /** The key the value is stored under. A change of it moves to the value of the new key. */
+  /**
+   * The key the value is stored under. A change of it moves to the value of the new key. While it
+   * is still loading the value waits, and `setValue` and `removeValue` throw Solid's
+   * `NotReadyError` and change nothing. While Solid holds a change of it back for async work, both
+   * act on the old key, whose new value shows in the other hooks and not in this one.
+   */
   key: MaybeAccessor<string>;
   /**
-   * The value where the storage holds none, which is then stored. Read again when `key` changes
-   * and when the value is removed.
+   * The value where the storage holds none, which is then stored. Read again when `key` changes,
+   * when the value is removed and when it is set to `undefined`. Where it is needed and still
+   * loading, the value waits for it.
    */
   defaultValue?: ReadAtReset<T>;
-  /** Whether a change made by another hook or another tab is followed. Default `true`. */
+  /**
+   * Whether a change made by another hook or another tab is followed. Default `true`, also while
+   * it is still loading.
+   */
   sync?: MaybeAccessor<boolean>;
   /** Turns a value into the text to store. Default `JSON.stringify`. */
   serialize?: (value: T) => string;
@@ -139,7 +147,7 @@ export type StorageOptions<T> = {
 
 export type StorageReturn<T> = [
   value: BrowserValue<T>,
-  setValue: (value: T | ((previous: T) => T)) => void,
+  setValue: (value: T | undefined | ((previous: T) => T | undefined)) => void,
   removeValue: () => void,
 ];
 

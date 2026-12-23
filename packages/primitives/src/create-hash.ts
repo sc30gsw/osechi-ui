@@ -23,13 +23,10 @@ export type HashReturn = [hash: BrowserValue<string>, setHash: (hash: string) =>
  * ```
  */
 export function createHash(): HashReturn {
-  const [hash, show] = createSettableBrowserValue<string, undefined>(
-    (deliver, keep) => {
-      const read = () => deliver(window.location.hash);
-      read();
-      keep(watchEvents(window, ["hashchange"], read));
-    },
-    { loadingValue: "", config: () => undefined },
+  const [hash, show] = createSettableBrowserValue(
+    () => window.location.hash,
+    (follow) => watchEvents(window, ["hashchange"], () => follow(window.location.hash)),
+    "",
   );
   const setHash = createBrowserCommand(
     (next: string) => {

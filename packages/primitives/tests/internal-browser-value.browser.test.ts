@@ -10,6 +10,7 @@ import {
   readOn,
   type Subscription,
 } from "#/src/internal-browser-value.ts";
+import { watchEvents } from "#/src/internal-listener.ts";
 import {
   flush,
   mount,
@@ -265,25 +266,30 @@ test("createElementValue starts at its initial value, reads the element when it 
   expect(seen).toEqual(["none", "first read", "delivered", "second read", "none"]);
 });
 
-test("a settable browser value shows what it is given at the next flush, in order with what its subscription delivers, and starts over when its config changes", async () => {
-  const [first, second] = [new EventTarget(), new EventTarget()];
-  const [target, setTarget] = createSignal<EventTarget>(first);
-  const [value, show] = mount(() =>
-    createSettableBrowserValue(counter(5), { loadingValue: 0, config: target }),
-  );
+test("a settable browser value shows what it is given at the next flush, in order with what it follows, and starts over with each owner", async () => {
+  const target = new EventTarget();
+  const count = { pings: 5 };
+  const settable = () =>
+    createSettableBrowserValue(
+      () => count.pings,
+      (follow) =>
+        watchEvents(target, [ping], () => {
+          count.pings += 1;
+          follow(count.pings);
+        }),
+      0,
+    );
+  const [value, show] = mount(settable);
 
+  expect(value()).toBe(5);
   show(40);
   flush();
   expect(value()).toBe(40);
-  await pinged(first);
+  await pinged(target);
   expect(value()).toBe(6);
-  show(41);
-  flush();
-  setTarget(second);
-  flush();
-  expect(value()).toBe(5);
   unmount();
   show(42);
   flush();
-  expect(value()).toBe(5);
+  expect(value()).toBe(6);
+  expect(mount(settable)[0]()).toBe(6);
 });

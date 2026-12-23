@@ -13,7 +13,7 @@ function ofFirst(record: TlaValue): string {
 export function state({ stored, phase, held }: StorageVars): string {
   const at = ofFirst(phase);
   if (at === "off") return "The hook has not started";
-  if (at === "owes") return "It shows what it started with, and has yet to store it";
+  if (at === "owes") return "It shows what it started with, and has yet to read the storage again";
   if (ofFirst(held) === stored) return "It shows what is stored";
   if (stored === "none") return "Nothing is stored, and it shows its default or what it last heard";
   return "It shows an older value, and has yet to hear of the new one";
@@ -21,7 +21,7 @@ export function state({ stored, phase, held }: StorageVars): string {
 
 const own: Readonly<Record<string, string>> = {
   start: "it starts",
-  settle: "it stores what it started with",
+  settle: "it reads the storage again, and stores its default where nothing is stored",
   set: "it sets a value",
   unset: "it sets no value, which stores its default",
   remove: "it removes the value",
@@ -29,7 +29,7 @@ const own: Readonly<Record<string, string>> = {
 
 const others: Readonly<Record<string, string>> = {
   start: "another hook starts",
-  settle: "another hook stores a value",
+  settle: "another hook takes what is stored, or stores its default",
   set: "another hook stores a value",
   unset: "another hook removes the value",
   remove: "another hook removes the value",

@@ -48,7 +48,9 @@ function branded<T>(read: Accessor<T>): BrowserValue<T> {
   return read as BrowserValue<T>;
 }
 
-function createBrowserSignal<T>(initial: T): [value: BrowserValue<T>, deliver: (value: T) => void] {
+export function createBrowserSignal<T>(
+  initial: T,
+): [value: BrowserValue<T>, deliver: (value: T) => void] {
   const [box, setBox] = createSignal<{ value: T }>(
     { value: initial },
     { equals: (left, right) => sameValue(left.value, right.value) },
@@ -126,42 +128,30 @@ export function createBrowserValue<T, C>(
   return branded(() => delivered().value);
 }
 
-type Shown<T> = { since: object; value: T };
-
-export function createSettableBrowserValue<T, C>(
-  subscribe: Subscription<T, C>,
-  options: { loadingValue: T; config: LiveConfig<C> },
-): [value: BrowserValue<T>, show: (value: T) => void] {
-  const [later, setLater] = createSignal<Shown<T> | undefined>(undefined);
-  const live: { since?: object } = {};
-  const first = createBrowserValue<Shown<T>, C>(
-    (deliver, keep, config) => {
-      const since = {};
-      subscribe(
-        (value) => (live.since === since ? setLater({ since, value }) : deliver({ since, value })),
-        keep,
-        config,
-      );
-      live.since = since;
+export function createSettableBrowserValue<T>(
+  read: BrowserCallback<[], T>,
+  watch: BrowserCallback<[show: Deliver<T>], () => void>,
+  loadingValue: T,
+): [value: BrowserValue<T>, show: Deliver<T>] {
+  const live: { show?: Deliver<T> } = {};
+  const followed = createBrowserValue<BrowserValue<T> | undefined>(
+    (deliver, keep) => {
+      const [value, show] = createBrowserSignal(read());
+      live.show = show;
       keep(() => {
-        if (live.since === since) live.since = undefined;
+        live.show = undefined;
       });
+      keep(watch(show));
+      deliver(value);
     },
-    {
-      loadingValue: { since: live, value: options.loadingValue },
-      equals: false,
-      config: options.config,
-    },
+    { loadingValue: undefined },
   );
-  const value = mapBrowserValue(first, (started) => {
-    const shown = later();
-    return shown?.since === started.since ? shown.value : started.value;
-  });
   return [
-    value,
-    (next) => {
-      if (live.since) setLater({ since: live.since, value: next });
-    },
+    branded(() => {
+      const value = followed();
+      return value ? value() : loadingValue;
+    }),
+    (next) => live.show?.(next),
   ];
 }
 

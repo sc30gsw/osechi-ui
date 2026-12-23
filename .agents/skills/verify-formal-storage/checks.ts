@@ -34,8 +34,20 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: '        stores: signal.value === undefined && fallback === undefined ? "removal" : "value",',
-          with: '        stores: "value",',
+          replace: 'stores: value === undefined ? "removal" : "value"',
+          with: 'stores: "value"',
+        },
+      ],
+      steps: [kernelRun],
+    },
+    {
+      name: "a settle stores what the hook started with",
+      why: "A hook that settles after another one set the key would put the older value back.",
+      edits: [
+        {
+          file: kernel,
+          replace: "orDefault(signal.read())",
+          with: "orDefault(signal.held.value)",
         },
       ],
       steps: [kernelRun],
@@ -58,8 +70,8 @@ export default skillChecks({
       edits: [
         {
           file: primitive,
-          replace: "          if (!concerns || event.storageArea === null || !follows()) return;",
-          with: "          if (concerns || event.storageArea === null || !follows()) return;",
+          replace: "          if (!concerns || event.storageArea === null || !followsNow()) return;",
+          with: "          if (concerns || event.storageArea === null || !followsNow()) return;",
         },
       ],
       steps: [pageRun(pageReplay)],

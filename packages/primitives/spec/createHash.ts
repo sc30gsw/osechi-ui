@@ -1,12 +1,7 @@
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveEntry, PrimitiveSpec } from "#/spec/format.ts";
+import { atHash } from "#/spec/hash.ts";
 import { readOnTheServer } from "#/spec/server.ts";
-
-function atHash(hash: string): void {
-  const address = new URL(window.location.href);
-  address.hash = hash;
-  window.history.replaceState(window.history.state, "", address);
-}
 
 function inTheBrowser(
   id: string,
@@ -20,12 +15,12 @@ function inTheBrowser(
     env: "browser",
     check: async (env) => {
       const before = window.location.hash;
-      atHash("");
+      await atHash("");
       try {
         await check(env);
       } finally {
         env.unmount();
-        atHash(before);
+        await atHash(before);
       }
     },
   };
@@ -47,10 +42,10 @@ export const createHashSpec: PrimitiveSpec = {
     inTheBrowser(
       "value.reads-at-once",
       "gives the address's hash with its # at its first read in a client-rendered page, or an empty string",
-      ({ library, mount, unmount }) => {
+      async ({ library, mount, unmount }) => {
         expect(mount(() => library.createHash())[0]()).toBe("");
         unmount();
-        atHash("#hello");
+        await atHash("#hello");
         expect(mount(() => library.createHash())[0]()).toBe("#hello");
       },
     ),
@@ -82,8 +77,8 @@ export const createHashSpec: PrimitiveSpec = {
     inTheBrowser(
       "set.equivalent",
       "keeps the browser's writing when a hash equal to it is set",
-      ({ library, mount, flush }) => {
-        atHash("#hello%20world");
+      async ({ library, mount, flush }) => {
+        await atHash("#hello%20world");
         const [hash, setHash] = mount(() => library.createHash());
         setHash("hello world");
         flush();

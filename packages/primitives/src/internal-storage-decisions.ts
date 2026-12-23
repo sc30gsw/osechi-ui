@@ -3,33 +3,33 @@ export type Held<T> = { readonly value: T | undefined; readonly owes: boolean };
 export type StorageSignal<T> =
   | { readonly kind: "start" | "hear" | "set"; readonly value: T | undefined }
   | { readonly kind: "remove" }
-  | { readonly kind: "settle"; readonly held: Held<T> };
+  | { readonly kind: "settle"; readonly held: Held<T>; readonly read: () => T | undefined };
 
 type StorageStep<T> = {
   readonly held: Held<T>;
   readonly stores: "value" | "removal" | "nothing";
 };
 
-function shown<T>(value: T | undefined, fallback: T | undefined, owes: boolean): Held<T> {
-  return { value: value === undefined ? fallback : value, owes };
-}
-
-export function storageStep<T>(signal: StorageSignal<T>, fallback: T | undefined): StorageStep<T> {
+export function storageStep<T>(
+  signal: StorageSignal<T>,
+  fallback: () => T | undefined,
+): StorageStep<T> {
+  const orDefault = (value: T | undefined) => (value === undefined ? fallback() : value);
   switch (signal.kind) {
-    case "settle":
-      return {
-        held: { value: signal.held.value, owes: false },
-        stores: signal.held.owes && signal.held.value !== undefined ? "value" : "nothing",
-      };
+    case "settle": {
+      if (!signal.held.owes) return { held: signal.held, stores: "nothing" };
+      const value = orDefault(signal.read());
+      return { held: { value, owes: false }, stores: value === undefined ? "nothing" : "value" };
+    }
     case "remove":
-      return { held: { value: fallback, owes: false }, stores: "removal" };
+      return { held: { value: fallback(), owes: false }, stores: "removal" };
     case "start":
+      return { held: { value: signal.value, owes: true }, stores: "nothing" };
     case "hear":
-      return { held: shown(signal.value, fallback, signal.kind === "start"), stores: "nothing" };
-    case "set":
-      return {
-        held: shown(signal.value, fallback, false),
-        stores: signal.value === undefined && fallback === undefined ? "removal" : "value",
-      };
+      return { held: { value: orDefault(signal.value), owes: false }, stores: "nothing" };
+    case "set": {
+      const value = orDefault(signal.value);
+      return { held: { value, owes: false }, stores: value === undefined ? "removal" : "value" };
+    }
   }
 }

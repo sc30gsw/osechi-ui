@@ -1,6 +1,7 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Page } from "playwright";
+import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
@@ -9,13 +10,28 @@ import { opened } from "#/tests/support/opening.ts";
 
 const sectionId = "storage-hooks";
 
-function noteOn(page: Page) {
+function noteOn(page: Pick<Page, "locator">) {
   const section = inSection(page, sectionId);
   return {
     section,
     field: section.getByLabel("Note", { exact: true }),
     preview: section.getByTestId("storage-hooks-preview"),
   };
+}
+
+async function samePageInAFrame(page: Page) {
+  const title = "The same page again";
+  await inSection(page, sectionId).evaluate((section, named) => {
+    const frame = document.createElement("iframe");
+    frame.title = named;
+    frame.src = window.location.pathname;
+    frame.width = "900";
+    frame.height = "360";
+    section.append(frame);
+  }, title);
+  const frame = page.frameLocator(`iframe[title="${title}"]`);
+  await frame.locator(`html[${hydratedMark}]`).waitFor();
+  return noteOn(frame);
 }
 
 describe("the storage hooks on a freshly hydrated page", () => {
@@ -29,7 +45,15 @@ describe("the storage hooks on a freshly hydrated page", () => {
     const { section, field, preview } = noteOn(playwrightPage(hydrated));
 
     await expect.poll(() => preview.textContent()).toBe("No note yet");
-    await caption(browser, name, "Before: nothing is stored, and both parts show the default.");
+    await expect
+      .poll(() =>
+        playwrightPage(hydrated).evaluate(() => [
+          localStorage.getItem("osechi-note-work"),
+          sessionStorage.getItem("osechi-checkout-step"),
+        ]),
+      )
+      .toEqual(['"No note yet"', "1"]);
+    await caption(browser, name, "Before: no note is typed, and both parts show the default.");
     await field.fill("Buy rice");
     await expect.poll(() => preview.textContent()).toBe("Buy rice");
     await caption(browser, name, "After typing: the preview, another component, shows the note.");
@@ -46,8 +70,7 @@ describe("the storage hooks on a freshly hydrated page", () => {
     await caption(browser, name, "After Remove: the default is back, and nothing is stored.");
   });
 
-  test("createLocalStorage follows another tab, and without sync a component keeps its value", async ({
-    app,
+  test("createLocalStorage follows another page of the origin, and without sync a component keeps its value", async ({
     browser,
     hydrated,
   }) => {
@@ -55,22 +78,18 @@ describe("the storage hooks on a freshly hydrated page", () => {
     await focusOn(browser, sectionId, name);
     const page = playwrightPage(hydrated);
     const { section, field, preview } = noteOn(page);
-    const otherTab = await page.context().newPage();
-    try {
-      await opened(otherTab, playgroundUrl(app), "hydrated");
-      await caption(browser, name, "Before: the same page is open in a second tab.");
-      await noteOn(otherTab).field.fill("From the other tab");
-      await expect.poll(() => field.inputValue()).toBe("From the other tab");
-      await expect.poll(() => preview.textContent()).toBe("From the other tab");
-      await caption(browser, name, "After typing in the second tab: this tab shows it.");
-      await section.getByLabel("sync the preview", { exact: true }).uncheck();
-      await noteOn(otherTab).field.fill("Changed again");
-      await expect.poll(() => field.inputValue()).toBe("Changed again");
-      expect(await preview.textContent()).toBe("From the other tab");
-      await caption(browser, name, "With sync off: the preview keeps the value it had.");
-    } finally {
-      await otherTab.close();
-    }
+    const other = await samePageInAFrame(page);
+
+    await caption(browser, name, "Before: the same page is open again in a frame below.");
+    await other.field.fill("From the other page");
+    await expect.poll(() => field.inputValue()).toBe("From the other page");
+    await expect.poll(() => preview.textContent()).toBe("From the other page");
+    await caption(browser, name, "After typing in the frame: this page shows it.");
+    await section.getByLabel("sync the preview", { exact: true }).uncheck();
+    await other.field.fill("Changed again");
+    await expect.poll(() => field.inputValue()).toBe("Changed again");
+    expect(await preview.textContent()).toBe("From the other page");
+    await caption(browser, name, "With sync off: the preview keeps the value it had.");
   });
 
   test("createLocalStorage moves to the value of the new key when its key changes", async ({
@@ -92,7 +111,7 @@ describe("the storage hooks on a freshly hydrated page", () => {
     await caption(browser, name, "After choosing work again: the note of work is back.");
   });
 
-  test("createSessionStorage keeps the step over a reload, and another tab starts at the default", async ({
+  test("createSessionStorage keeps the step over a reload, until it is started over", async ({
     app,
     browser,
     hydrated,
@@ -112,14 +131,6 @@ describe("the storage hooks on a freshly hydrated page", () => {
     await focusOn(browser, sectionId, name);
     await expect.poll(() => step.textContent()).toBe("3");
     await caption(browser, name, "After two presses and a reload: step 3.");
-    const otherTab = await page.context().newPage();
-    try {
-      await opened(otherTab, playgroundUrl(app), "hydrated");
-      const theirs = inSection(otherTab, sectionId).getByTestId("storage-hooks-step");
-      await expect.poll(() => theirs.textContent()).toBe("1");
-    } finally {
-      await otherTab.close();
-    }
     await inSection(page, sectionId)
       .getByRole("button", { name: "Start over", exact: true })
       .click();

@@ -1,16 +1,11 @@
 import * as fc from "fast-check";
 import { afterEach, expect, test } from "vite-plus/test";
+import { atHash } from "#/spec/hash.ts";
 import { createHash } from "#/src/index.ts";
 import { flush, mount } from "#/tests/support/browser-harness.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-function clearHash(): void {
-  const address = new URL(window.location.href);
-  address.hash = "";
-  window.history.replaceState(window.history.state, "", address);
-}
-
-afterEach(clearHash);
+afterEach(() => atHash(""));
 
 test("for generated text it shows the hash that the browser's URL parser gives, with one # added where the text has none", async (context) => {
   const [hash, setHash] = mount(() => createHash());

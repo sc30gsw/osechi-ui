@@ -2,7 +2,6 @@ import type { SplitterPanel, SplitterPaneSize, SplitterResolvedPanel } from "#/s
 
 export type SplitterSizes = readonly SplitterPaneSize[];
 
-/** The container and the root font size in pixels. Without one, sizes are percentages. */
 export type Ruler = { readonly container: number; readonly rem: number };
 
 export const sizeTolerance = 1e-6;
@@ -64,11 +63,6 @@ function shrinkToFit(sizes: SplitterSizes, ruler: Ruler): number {
   return fixed > ruler.container ? ruler.container / fixed : 1;
 }
 
-/**
- * The sizes as the page shows them, in one unit: percentages without a ruler, and pixels with one,
- * where fixed panes keep their size, shrunk to fit when they overflow the container, and flexible
- * panes share what is left by weight.
- */
 export function shownSizes(sizes: SplitterSizes, ruler: Ruler | undefined): number[] {
   if (ruler === undefined) return sizes.map(magnitude);
   const shrink = shrinkToFit(sizes, ruler);
@@ -124,9 +118,7 @@ export function zeroIn(size: SplitterPaneSize): SplitterPaneSize {
 }
 
 export type PanesResize = {
-  /** The sizes the resize starts from, such as those at the start of a drag. */
   readonly from: SplitterSizes;
-  /** The sizes it replaces. */
   readonly current: SplitterSizes;
   readonly panels: readonly SplitterPanel[];
   readonly handle: number;
@@ -137,7 +129,6 @@ function defaultShare(before: number, after: number): number {
   return before + after === 0 ? 1 / 2 : before / (before + after);
 }
 
-/** How far the handle moves to give its two panes their default ratio again. */
 export function deltaToDefault(resize: PanesResize): number {
   const shown = shownSizes(resize.from, resize.ruler);
   const defaults = resize.panels.map((panel) => resolvedSize(panel.defaultSize, resize.ruler));
@@ -174,7 +165,6 @@ function toggledByEnter(resize: PanesResize, shown: readonly number[]): Splitter
   return beforeCollapses ? { kind: "toggle", index: resize.handle } : undefined;
 }
 
-/** What a key does on a handle, or `undefined` for a key the handle leaves to the page. */
 export function keyOnHandle(settings: KeySettings, resize: PanesResize): SplitterKey | undefined {
   const arrow = arrowDelta(settings);
   if (arrow !== undefined) return { kind: "resize", delta: arrow };

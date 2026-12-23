@@ -23,7 +23,6 @@ type Rendered = {
   removeHandles: () => void;
 };
 
-/** A splitter 1000 px long with one 10 px handle over each edge between two panes. */
 export function renderedSplitter(
   options: SplitterOptions,
   disabled: () => boolean = () => false,

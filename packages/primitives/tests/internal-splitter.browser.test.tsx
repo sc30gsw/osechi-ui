@@ -1,7 +1,10 @@
-import { createSignal } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { render } from "@solidjs/web";
+import { createMemo, createSignal, Loading, Show } from "solid-js";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { flush } from "#/tests/support/browser-harness.ts";
+import { createSplitter, type SplitterPaneSize } from "#/src/index.ts";
+import { flush, mount } from "#/tests/support/browser-harness.ts";
+import { attached } from "#/tests/support/dom.ts";
 import { halves, logged, pointerAt, pressed } from "#/tests/support/splitter-panes.tsx";
 
 test("in pixels a fixed pane reads its size from the container, and again when the container resizes", async () => {
@@ -63,4 +66,66 @@ test("a mouse that drags has its pointer captured by the handle, and selects no 
   await userEvent.pointer([{ target: text, keys: "[/MouseLeft]" }]);
   await expect.poll(() => calls.at(-1)?.[0]).toBe("end");
   expect(text.dispatchEvent(selection())).toBe(true);
+});
+
+test("a mouse that jumps from the handle, or from what it holds, into a frame goes on dragging", async () => {
+  for (const pressesChild of [false, true]) {
+    const { handle, container, calls } = logged({ panels: halves });
+    const child = document.createElement("span");
+    child.style.cssText = "display: block; width: 10px; height: 20px";
+    handle().append(child);
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position: absolute; left: 100px; width: 200px; height: 200px";
+    container.append(frame);
+
+    const target = pressesChild ? child : handle();
+    await userEvent.pointer([{ target, keys: "[MouseLeft>]" }, { target: frame }]);
+    await userEvent.pointer([{ target: frame, keys: "[/MouseLeft]" }]);
+    await expect.poll(() => calls.map(([kind]) => kind)).toEqual(["start", "sizes", "end"]);
+  }
+});
+
+test("while an answer that the next container waits for loads, the one still on the page drags, in percentages and in pixels", async () => {
+  for (const defaultSize of [30, "300px"] as const) {
+    const [asked, setAsked] = createSignal(false);
+    const resizing = vi.fn<(sizes: readonly SplitterPaneSize[]) => void>();
+    const splitter = mount(() =>
+      createSplitter({ panels: [{ defaultSize }, { defaultSize: 70 }], onSizeChange: resizing }),
+    );
+    const host = attached(document.createElement("div"));
+    const style = { width: "1000px", height: "50px" };
+    onTestFinished(
+      render(() => {
+        const answered = createMemo(() =>
+          asked() ? new Promise<string>(() => undefined) : "none",
+        );
+        return (
+          <Loading fallback="loading">
+            <Show
+              when={asked()}
+              fallback={
+                <div ref={splitter.ref} style={style}>
+                  <div aria-label="handle" {...splitter.getHandleProps({ index: 0 })} />
+                </div>
+              }
+            >
+              <div ref={splitter.ref} style={style}>
+                {answered()}
+              </div>
+            </Show>
+          </Loading>
+        );
+      }, host),
+    );
+    flush();
+
+    setAsked(true);
+    flush();
+    const handle = host.querySelector("[data-index]");
+    if (handle === null) throw new Error("the first container is not on the page");
+    pointerAt("pointerdown", handle, 300);
+    pointerAt("pointerup", document, 400);
+    flush();
+    expect(resizing.mock.calls).toEqual([[[defaultSize === 30 ? 40 : "400px", 60]]]);
+  }
 });

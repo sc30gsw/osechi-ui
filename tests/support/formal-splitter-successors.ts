@@ -42,19 +42,7 @@ const modelledPanes: readonly (readonly SplitterPanel[])[] = [
   ],
 ];
 
-type PaneKernel = {
-  resized: typeof resizedPanes;
-  collapsed: typeof collapsedPane;
-  expanded: typeof expandedPane;
-};
-
-const paneKernel: PaneKernel = {
-  resized: resizedPanes,
-  collapsed: collapsedPane,
-  expanded: expandedPane,
-};
-
-export function splitterPanesSuccessors(vars: Vars, kernel = paneKernel): Successor[] {
+export function splitterPanesSuccessors(vars: Vars): Successor[] {
   const panels = modelledPanes[numberIn(vars.list, inPanes) - 1];
   const sizes = numbersIn(vars.sizes, inPanes);
   const before = numbersIn(vars.before, inPanes);
@@ -76,7 +64,7 @@ export function splitterPanesSuccessors(vars: Vars, kernel = paneKernel): Succes
       deltas.map((delta) =>
         taken(
           "resize",
-          kernel.resized(
+          resizedPanes(
             { from: sizes, current: sizes, panels, handle, ruler: undefined },
             delta,
             redistribute,
@@ -85,10 +73,10 @@ export function splitterPanesSuccessors(vars: Vars, kernel = paneKernel): Succes
       ),
     ),
     ...panels.flatMap((_panel, index) => [
-      taken("collapse", toggled(kernel.collapsed(sizes, panels, index, undefined), index, true)),
+      taken("collapse", toggled(collapsedPane(sizes, panels, index, undefined), index, true)),
       taken(
         "expand",
-        toggled(kernel.expanded(sizes, panels, index, undefined, before[index]), index, false),
+        toggled(expandedPane(sizes, panels, index, undefined, before[index]), index, false),
       ),
     ]),
   ];

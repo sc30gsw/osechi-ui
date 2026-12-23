@@ -197,7 +197,6 @@ function neighbourOf(index: number): number {
   return index === 0 ? 1 : index - 1;
 }
 
-/** `undefined` when the pane is collapsed already or cannot be. */
 export function collapsedPane(
   sizes: SplitterSizes,
   panels: readonly SplitterPanel[],
@@ -221,7 +220,6 @@ function sizeToRestore(
   return beforeCollapse === undefined || isCollapsed(beforeCollapse) ? declared : beforeCollapse;
 }
 
-/** `undefined` when the pane is not collapsed, or when its neighbour has no space to give. */
 export function expandedPane(
   sizes: SplitterSizes,
   panels: readonly SplitterPanel[],
@@ -243,7 +241,6 @@ export function expandedPane(
     .map((next, at) => inUnitOf(sizes[at], next, ruler));
 }
 
-/** The pointer that holds a handle, and whether it has moved since the last frame. */
 export type Grip = { readonly pointer: number; readonly moved: boolean };
 
 export type GripSignal =
@@ -256,11 +253,8 @@ export type GripSignal =
 
 type GripStep = {
   readonly grip: Grip | undefined;
-  /** Whether the drag ends in this step. */
   readonly ends: boolean;
-  /** Whether a drag starts in this step, after the one that ends. */
   readonly starts: boolean;
-  /** Which position the panes are resized to in this step, before the drag ends. */
   readonly resizesTo: "nothing" | "lastMove" | "thisEvent";
 };
 

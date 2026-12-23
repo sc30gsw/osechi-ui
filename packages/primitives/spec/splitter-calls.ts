@@ -1,6 +1,5 @@
 import type { SplitterOptions } from "#/src/types.ts";
 
-/** The options with callbacks that write each call, by a short name, into `calls`. */
 export function tellingCalls(options: SplitterOptions, calls: unknown[][]): SplitterOptions {
   return {
     onSizeChange: (sizes) => calls.push(["sizes", ...sizes]),

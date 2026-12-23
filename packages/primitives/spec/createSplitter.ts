@@ -1,4 +1,12 @@
-import { createEffect } from "solid-js";
+import { insert, render } from "@solidjs/web";
+import {
+  createComponent,
+  createEffect,
+  createMemo,
+  Loading,
+  NotReadyError,
+  onCleanup,
+} from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 import { tellingCalls } from "#/spec/splitter-calls.ts";
@@ -98,6 +106,34 @@ function rounded(sizes: readonly SplitterPaneSize[]): readonly SplitterPaneSize[
   });
 }
 
+function handlesThatTellErrors(splitter: Splitter) {
+  const container = document.createElement("div");
+  container.style.cssText = "width: 1000px; height: 1000px";
+  const handle = document.createElement("div");
+  container.append(handle);
+  document.body.append(container);
+  splitter.ref(container);
+  const thrown: unknown[] = [];
+  const told = (run: () => void) => {
+    try {
+      run();
+    } catch (error) {
+      thrown.push(error);
+    }
+  };
+  const props = () => splitter.getHandleProps({ index: 0 });
+  handle.addEventListener("pointerdown", (event) => told(() => props().onPointerDown(event)));
+  handle.addEventListener("keydown", (event) => told(() => props().onKeyDown(event)));
+  handle.addEventListener("dblclick", () => told(() => props().onDblClick()));
+  return {
+    thrown,
+    press: () =>
+      handle.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: 500 })),
+    arrow: () => handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" })),
+    doubleClick: () => handle.dispatchEvent(new MouseEvent("dblclick")),
+  };
+}
+
 const thirds = (...mins: number[]): readonly SplitterPanel[] =>
   [20, 30, 50].map((defaultSize, index) => ({ defaultSize, min: mins[index] ?? 0 }));
 
@@ -170,6 +206,38 @@ export const createSplitterSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createSplitter.sizes.pane-count-again",
+      says: "a pane added and removed again leaves the defaultSize of every pane, a size kept from before the change is not what expand gives, and sizes set together with the panes are theirs",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [panels, setPanels] = env.createSignal(halves);
+        const { splitter } = splitterOn(env, { panels });
+        const changed = (next: readonly SplitterPanel[], sizes?: readonly number[]) => {
+          setPanels(next);
+          if (sizes) splitter.setSizes(sizes);
+          env.flush();
+          return splitter.sizes();
+        };
+        splitter.setSizes([10, 90]);
+        env.flush();
+        expect(changed(thirds())).toEqual([20, 30, 50]);
+        expect(changed([...halves])).toEqual([50, 50]);
+        expect(changed(thirds(), [10, 20, 70])).toEqual([10, 20, 70]);
+        expect(changed([...halves])).toEqual([50, 50]);
+        expect(changed(thirds())).toEqual([20, 30, 50]);
+
+        changed([{ defaultSize: 60, collapsible: true }, { defaultSize: 40 }]);
+        splitter.collapse(0);
+        env.flush();
+        const closed = { defaultSize: 0, collapsible: true };
+        expect(changed([closed, { defaultSize: 20 }, { defaultSize: 80 }])).toEqual([0, 20, 80]);
+        splitter.expand(0);
+        env.flush();
+        expect(splitter.sizes()).toEqual([0, 20, 80]);
+      },
+    },
+    {
       id: "createSplitter.handle.attributes",
       says: "a handle is a separator in the tab order, with the size, the min and the max of the pane before it, its axis and its index",
       status: "holds",
@@ -215,8 +283,8 @@ export const createSplitterSpec: PrimitiveSpec = {
           { disabled },
         );
         const state = (index: number) => {
-          const { tabindex, "aria-disabled": aria, "data-disabled": data } = props(index);
-          return [tabindex, aria, data];
+          const shown = props(index);
+          return [shown.tabindex, shown["aria-disabled"], shown["data-disabled"]];
         };
         const useIt = () => {
           for (const name of ["ArrowRight", "Home", "End", "Enter"]) expect(key(name)).toBe(false);
@@ -528,6 +596,74 @@ export const createSplitterSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createSplitter.dispose.idle",
+      says: "once its owner is disposed a handle still on the page starts no drag and takes no key, every command does nothing, and a drag it ended is told once",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { calls, handle, splitter } = splitterOn(env, {
+          panels: [{ defaultSize: 50, collapsible: true }, halves[1]],
+        });
+        const { onPointerDown, onKeyDown, onDblClick } = splitter.getHandleProps({ index: 0 });
+        handle().addEventListener("pointerdown", onPointerDown);
+        handle().addEventListener("keydown", onKeyDown);
+        handle().addEventListener("dblclick", onDblClick);
+        const press = () => {
+          handle().dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: 500 }));
+        };
+        press();
+        const told = calls.length;
+        env.unmount();
+        press();
+        document.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 700 }));
+        const event = new KeyboardEvent("keydown", { key: "ArrowRight", cancelable: true });
+        handle().dispatchEvent(event);
+        handle().dispatchEvent(new MouseEvent("dblclick"));
+        splitter.setSizes([10, 90]);
+        splitter.collapse(0);
+        splitter.expand(0);
+        splitter.toggleCollapse(0);
+        splitter.reset(0);
+        await Promise.resolve();
+        env.flush();
+        expect(event.defaultPrevented).toBe(false);
+        expect(calls.slice(told)).toEqual([["end", 0, 50, 50]]);
+      },
+    },
+    {
+      id: "createSplitter.dispose.in-a-callback",
+      says: "an onSizeChange that disposes the owner as a drag is released leaves one onResizeEnd, a microtask later",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const ends: number[] = [];
+        const { pointer } = splitterOn(env, {
+          panels: halves,
+          onSizeChange: () => env.unmount(),
+          onResizeEnd: (index) => ends.push(index),
+        });
+        pointer("down", 500);
+        pointer("up", 600);
+        await Promise.resolve();
+        expect(ends).toEqual([0]);
+      },
+    },
+    {
+      id: "createSplitter.drag.child-click",
+      says: "a button inside a handle gets its click",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { handle } = splitterOn(env, { panels: halves });
+        const button = document.createElement("button");
+        button.textContent = "Collapse";
+        handle().append(button);
+        const clicks = env.record(button, "click");
+        await env.click(button);
+        expect(clicks).toHaveLength(1);
+      },
+    },
+    {
       id: "createSplitter.drag.no-container-size",
       says: "in a container of size 0 a drag leaves the sizes as they are, and with no container a press starts none",
       status: "holds",
@@ -785,6 +921,41 @@ export const createSplitterSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createSplitter.pixels.same-tick",
+      says: "a request after a setSizes that brings the first px size, in the same tick or once the sizes are percentages again, gives the sizes it gives with a flush between",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const panels = [{ defaultSize: 30, collapsible: true }, { defaultSize: 70 }];
+        const { splitter, calls } = splitterOn(env, { panels });
+        splitter.setSizes(["200px", 80]);
+        splitter.collapse(0);
+        splitter.expand(0);
+        env.flush();
+        expect(calls.filter(([kind]) => kind === "sizes")).toEqual([
+          ["sizes", "200px", 80],
+          ["sizes", "0px", 100],
+          ["sizes", "200px", 80],
+        ]);
+        const keyed = splitterOn(env, { panels });
+        keyed.splitter.setSizes(["200px", 80]);
+        keyed.key("ArrowRight");
+        expect(keyed.splitter.sizes()).toEqual(["210px", 79]);
+
+        const { splitter: again } = splitterOn(env, { panels });
+        for (const ask of [
+          () => again.setSizes(["200px", 80]),
+          () => again.collapse(0),
+          () => again.setSizes([0, 100]),
+          () => again.expand(0),
+        ]) {
+          ask();
+          env.flush();
+        }
+        expect(again.sizes()).toEqual([20, 80]);
+      },
+    },
+    {
       id: "createSplitter.pixels.collapse",
       says: "a fixed pane collapses to 0 of its own unit, by a call or a drag, and expands to the size it had",
       status: "holds",
@@ -924,6 +1095,143 @@ export const createSplitterSpec: PrimitiveSpec = {
           doubleClick();
           expect(value()).toBe(expected);
         }
+      },
+    },
+    {
+      id: "createSplitter.options.loading",
+      says: "with panes that are still loading the page waits, then shows their sizes, and the component's body runs once",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush }) => {
+        const answer = Promise.withResolvers<readonly SplitterPanel[]>();
+        const host = document.createElement("div");
+        const page = { bodies: 0 };
+        const Panes = () => {
+          page.bodies += 1;
+          const panels = createMemo(() => answer.promise);
+          const { sizes } = library.createSplitter({ panels });
+          const shown = document.createElement("p");
+          insert(shown, () => sizes().join(" "));
+          return shown;
+        };
+        mount(() =>
+          onCleanup(
+            render(
+              () =>
+                createComponent(Loading, {
+                  fallback: "loading",
+                  get children() {
+                    return createComponent(Panes, {});
+                  },
+                }),
+              host,
+            ),
+          ),
+        );
+        expect(host.textContent).toBe("loading");
+        answer.resolve(thirds());
+        await answer.promise;
+        flush();
+        expect(host.textContent).toBe("20 30 50");
+        expect(page.bodies).toBe(1);
+      },
+    },
+    {
+      id: "createSplitter.options.loading-command",
+      says: "a command, a press, a key or a double click that needs an option still loading throws Solid's NotReadyError and changes nothing, and works once it has loaded",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush }) => {
+        const panes = Promise.withResolvers<readonly SplitterPanel[]>();
+        const calls: unknown[][] = [];
+        const waiting = mount(() =>
+          library.createSplitter<HTMLElement>(
+            tellingCalls({ panels: createMemo(() => panes.promise) }, calls),
+          ),
+        );
+        for (const command of [
+          () => waiting.setSizes([10, 90]),
+          () => waiting.collapse(0),
+          () => waiting.expand(0),
+          () => waiting.toggleCollapse(0),
+          () => waiting.reset(0),
+        ]) {
+          expect(command).toThrow(NotReadyError);
+        }
+        panes.resolve([{ defaultSize: 40, collapsible: true }, { defaultSize: 60 }]);
+        await panes.promise;
+        flush();
+        expect([waiting.sizes(), calls]).toEqual([[40, 60], []]);
+        waiting.collapse(0);
+        waiting.expand(0);
+        flush();
+        expect(waiting.sizes()).toEqual([40, 60]);
+
+        calls.length = 0;
+        const dir = Promise.withResolvers<"ltr" | "rtl">();
+        const resets = Promise.withResolvers<boolean>();
+        const splitter = mount(() =>
+          library.createSplitter<HTMLElement>(
+            tellingCalls(
+              {
+                panels: halves,
+                dir: createMemo(() => dir.promise),
+                resetOnDoubleClick: createMemo(() => resets.promise),
+              },
+              calls,
+            ),
+          ),
+        );
+        const { thrown, press, arrow, doubleClick } = handlesThatTellErrors(splitter);
+        flush();
+        press();
+        arrow();
+        doubleClick();
+        expect(thrown.map((error) => error instanceof NotReadyError)).toEqual([true, true, true]);
+        expect([splitter.activeHandle(), calls]).toEqual([-1, []]);
+        dir.resolve("rtl");
+        resets.resolve(true);
+        await Promise.all([dir.promise, resets.promise]);
+        flush();
+        press();
+        document.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 400 }));
+        flush();
+        expect(calls).toEqual([
+          ["start", 0],
+          ["sizes", 60, 40],
+          ["end", 0, 60, 40],
+        ]);
+      },
+    },
+    {
+      id: "createSplitter.callbacks.untracked",
+      says: "a callback that reads a signal is not run again by it, and raises no diagnostic when a handle turned off ends a drag",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [name, setName] = env.createSignal("first");
+        const [disabled, setDisabled] = env.createSignal(false);
+        const told: string[] = [];
+        const tell = (what: string) => () => void told.push(`${what} ${name()}`);
+        const { pointer, splitter } = splitterOn(
+          env,
+          {
+            panels: [{ defaultSize: 50, collapsible: true }, halves[1]],
+            onResizeStart: tell("start"),
+            onResizeEnd: tell("end"),
+            onSizeChange: tell("sizes"),
+            onCollapseChange: tell("collapsed"),
+          },
+          { disabled },
+        );
+        pointer("down", 500);
+        setDisabled(true);
+        env.flush();
+        splitter.collapse(0);
+        env.flush();
+        setName("second");
+        env.flush();
+        expect(told).toEqual(["start first", "end first", "sizes first", "collapsed first"]);
       },
     },
     {

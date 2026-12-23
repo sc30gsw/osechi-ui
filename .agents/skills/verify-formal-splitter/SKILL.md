@@ -7,7 +7,7 @@ description: Model-checks with TLC, on hand-written TLA+ models, the sizes of th
 
 ## The promise
 
-However handles move and panes collapse and expand, the panes of `createSplitter` fill the container, none is under its `min` unless it can collapse, and each collapse is told. A drag belongs to the pointer that pressed the handle: another one neither moves nor ends it, and each drag that starts ends once.
+However handles move and panes collapse and expand, the panes of `createSplitter` fill the container, none is under its `min` unless it can collapse, and each collapse is told. A drag belongs to the pointer that pressed the handle: another one neither moves nor ends it, and each drag that starts ends once. Once the owner is gone, a handle still on the page starts none.
 
 `formal/splitter/SplitterPanes.tla` and `formal/splitter/SplitterDrag.tla` are the hand-written TLA+ specifications of that behaviour. TLC checks every rule of their `.cfg`. They restate the kernel in `packages/primitives/src/internal-splitter-decisions.ts`, through which `createSplitter` decides each resize and each step of a drag. `tests/formal-splitter-differential.test.ts` ties the two: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. `packages/primitives/tests/create-splitter.browser.test.tsx` ties the drag model to the primitive: it takes every step from every state with dispatched pointer events, and compares the callbacks, the active handle, the waiting frame and the size.
 
@@ -20,6 +20,7 @@ However handles move and panes collapse and expand, the panes of `createSplitter
 | `packages/primitives/src/internal-splitter.ts`: `createSplitterPanes` | The listeners, the frames and the callbacks, which the browser replay drives. |
 | `formal/splitter` | The two models with their `.cfg`, their chart setups and their views. |
 | `tests/formal-splitter-differential.test.ts`, `tests/support/formal-splitter-successors.ts` | The kernel replays, and the number of states pinned, 4063 and 84. |
+| `packages/primitives/spec/createSplitter.ts` | Its entries for a disposed owner, which the drag model does not go past. |
 | `packages/primitives/tests/create-splitter.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the drag's graph. |
 
 ## Run it
@@ -41,9 +42,10 @@ node scripts/run-skill-checks.ts verify-formal-splitter
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
 - The panes model holds three lists of three panes in whole sizes, whose sum is 6, one of them too small for all of its mins, and moves of 1, 2 and 6.
-- A handle that is turned off, a handle that leaves the page and a disposed owner are one step of the drag model. The browser replay takes it by turning the handle off.
+- A handle that is turned off, a handle that leaves the page and a disposed owner are one step of the drag model. The browser replay takes it by turning the handle off. The model does not go on after the owner is gone: `createSplitter.dispose.idle` and `createSplitter.dispose.in-a-callback` in the function spec hold that a disposed splitter ends its drag once and starts none.
 
 ## What this does not check
 
 - `equal`, a function as `redistribute`, a reset and sizes in pixels, which the property and the fixed cases of `internal-splitter-decisions.test.ts` and `internal-splitter-sizes.test.ts` hold.
-- The pointer capture and the selection of text, which `internal-splitter.browser.test.tsx` holds with a real mouse.
+- The pointer capture and the selection of text, which `internal-splitter.browser.test.tsx` holds with a real mouse, and the click of a button inside a handle, which `createSplitter.drag.child-click` holds.
+- Another number of panes, an option that is still loading and a size set in another unit, which the function spec holds.

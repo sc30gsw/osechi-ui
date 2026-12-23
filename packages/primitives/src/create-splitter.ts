@@ -12,13 +12,20 @@ import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
  *
  * A drag resizes at most once per animation frame. It belongs to the pointer that pressed the
  * handle, which the handle captures, so another finger or a frame under the pointer does not
- * disturb it, and the pointer keeps the handle's `cursor`. It ends when the pointer is released or
- * cancelled, when the handle is disabled, and when the owner is disposed, which calls `onResizeEnd`
- * a microtask later. No text is selected meanwhile. Give the handle a name, and
+ * disturb it, and the pointer keeps the handle's `cursor`. A pointer that pressed an element inside
+ * the handle is captured once it leaves that element, so a button there gets its click. The drag
+ * ends when the pointer is released or cancelled, when the handle is disabled, at the next event of
+ * a pointer once the handle has left the page, and when the owner is disposed, which calls
+ * `onResizeEnd` a microtask later. No text is selected meanwhile. Give the handle a name, and
  * `touch-action: none`, or a touch scrolls the page instead.
  *
  * Each request decides on the sizes staged by the requests before it in the same tick, and one that
- * changes nothing calls nothing. A change of the number of panes gives every pane its `defaultSize`.
+ * changes nothing calls nothing. A change of the number of panes gives every pane its `defaultSize`,
+ * unless `setSizes` gives sizes for the new number in the same update.
+ *
+ * While an option loads for the first time, `sizes` waits for it. A command, a press or a key that
+ * needs it then throws Solid's `NotReadyError` and changes nothing. Once the owner is disposed,
+ * every command and handler does nothing.
  *
  * ```tsx
  * const splitter = createSplitter({

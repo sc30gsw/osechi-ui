@@ -1,7 +1,7 @@
 import { createMemo, onCleanup, untrack } from "solid-js";
 import { createUncontrolled } from "#/src/create-uncontrolled.ts";
 import { access } from "#/src/internal-access.ts";
-import { createElementAttachmentWhen } from "#/src/internal-attachment.ts";
+import { createElementAttachment } from "#/src/internal-attachment.ts";
 import { browserMethod } from "#/src/internal-browser-api.ts";
 import type { BrowserCallback } from "#/src/internal-browser-value.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
@@ -31,12 +31,17 @@ import {
   usesPixels,
 } from "#/src/internal-splitter-sizes.ts";
 import { createValue } from "#/src/internal-value.ts";
-import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
+import type { SplitterOptions, SplitterPaneSize, SplitterReturn } from "#/src/types.ts";
 
 type Orientation = "horizontal" | "vertical";
 
+type Layout = { readonly id: number; readonly defaults: SplitterSizes };
+
+type LaidSizes = { readonly sizes: SplitterSizes; readonly layout: number };
+
 type Drag = {
   readonly handle: number;
+  readonly layout: number;
   readonly element: Element;
   readonly start: number;
   readonly container: number;
@@ -68,42 +73,82 @@ function positionOf(event: PointerEvent, orientation: Orientation): number {
   return orientation === "horizontal" ? event.clientX : event.clientY;
 }
 
+function capturePointer(handle: Element, pressed: PointerEvent): () => void {
+  const capture = () => {
+    if (pressed.isTrusted) browserMethod(handle, "setPointerCapture")?.(pressed.pointerId);
+  };
+  if (pressed.target === handle || !isHtmlOrSvgElement(pressed.target)) {
+    capture();
+    return () => undefined;
+  }
+  return watchEvents(pressed.target, ["pointerleave"], (event) => {
+    if (event.pointerId === pressed.pointerId) capture();
+  });
+}
+
 export function createSplitterPanes<E extends Element>(
   options: SplitterOptions,
 ): SplitterReturn<E> {
   const panels = createMemo(() => access(options.panels));
   const orientation = () => access(options.orientation) ?? "horizontal";
-  const defaultSizes = () => panels().map(({ defaultSize }) => defaultSize);
+  const isMirrored = () => orientation() === "horizontal" && access(options.dir) === "rtl";
   const step = () => access(options.step) ?? 1;
   const shiftStep = () => access(options.shiftStep) ?? 10;
 
-  const [held, setHeld] = createUncontrolled<SplitterSizes>({
-    value: () => options.sizes?.(),
-    finalValue: defaultSizes,
-    onChange: (next) => options.onSizeChange?.(next),
+  const layout = createMemo<Layout>((last) => {
+    const defaults = panels().map(({ defaultSize }) => defaultSize);
+    if (last?.defaults.length === defaults.length) return last;
+    return { id: (last?.id ?? 0) + 1, defaults };
   });
-  const sizes = createMemo(() => (held().length === panels().length ? held() : defaultSizes()));
+  const sizesOf = (laid: LaidSizes | undefined): SplitterSizes => {
+    const { id, defaults } = layout();
+    const fits = laid?.layout === id && laid.sizes.length === defaults.length;
+    return fits ? laid.sizes : defaults;
+  };
+  const [held, setHeld] = createUncontrolled<LaidSizes>({
+    value: () => {
+      const given = options.sizes?.();
+      return given && { sizes: given, layout: layout().id };
+    },
+    onChange: (next) => untrack(() => options.onSizeChange?.(next.sizes)),
+  });
+  const sizes = createMemo(() => sizesOf(held()));
   const requested = createValue<{ sizes: SplitterSizes } | undefined>(undefined);
   const activeHandle = createValue(noHandle);
   const container: { element?: E } = {};
-  const state: { grip?: Grip; drag?: Drag; beforeCollapse: SplitterSizes } = {
-    beforeCollapse: untrack(defaultSizes),
+  const state: { isOver: boolean; grip?: Grip; drag?: Drag; beforeCollapse?: LaidSizes } = {
+    isOver: false,
   };
 
-  const pixelMode = createMemo(() => usesPixels(panels(), [step(), shiftStep(), ...sizes()]));
+  const needsPixels = (used: readonly (SplitterPaneSize | undefined)[]) =>
+    usesPixels(panels(), [step(), shiftStep(), ...used]);
+  const pixelMode = createMemo(() => needsPixels(sizes()));
   const measured = createValue<Ruler>({ container: 0, rem: defaultRem }, sameValue);
-  const watchContainer = createElementAttachmentWhen<E, Orientation>(
-    (element, axis) =>
-      observe("ResizeObserver", element, undefined, () => {
-        measured.update(() => rulerOn(element, axis));
-      }),
-    () => (pixelMode() ? orientation() : undefined),
+  const watchContainer = createElementAttachment<E, { axis: Orientation; pixels: boolean }>(
+    (element, { axis, pixels }) => {
+      container.element = element;
+      const stop = pixels
+        ? observe("ResizeObserver", element, undefined, () => {
+            measured.update(() => rulerOn(element, axis));
+          })
+        : undefined;
+      return () => {
+        container.element = undefined;
+        stop?.();
+      };
+    },
+    () => ({ axis: orientation(), pixels: pixelMode() }),
   );
 
-  const rulerNow = (): Ruler | undefined => {
-    if (!untrack(pixelMode)) return undefined;
+  const rulerFor = (used: readonly (SplitterPaneSize | undefined)[]): Ruler | undefined => {
+    if (!untrack(() => needsPixels(used))) return undefined;
     const { element } = container;
     return element ? rulerOn(element, untrack(orientation)) : untrack(measured.get);
+  };
+
+  const laid = (next: SplitterSizes): LaidSizes => {
+    const { id, defaults } = untrack(layout);
+    return { sizes: next, layout: next.length === defaults.length ? id : id + 1 };
   };
 
   const latestSizes = (): SplitterSizes => {
@@ -116,48 +161,58 @@ export function createSplitterPanes<E extends Element>(
     next: SplitterSizes | undefined,
     toggles: { before?: readonly PaneToggle[]; after?: readonly PaneToggle[] } = {},
   ) => {
-    if (next === undefined || sameItems(next, latestSizes())) return;
+    if (state.isOver || next === undefined || sameItems(next, latestSizes())) return;
     if (!requested.update(() => ({ sizes: next })).changed) return;
     const report = (toggled: readonly PaneToggle[] = []) => {
-      for (const { index, collapsed } of toggled) options.onCollapseChange?.(index, collapsed);
+      for (const { index, collapsed } of toggled) {
+        if (!state.isOver) untrack(() => options.onCollapseChange?.(index, collapsed));
+      }
     };
     report(toggles.before);
-    setHeld(next);
+    setHeld(laid(next));
     report(toggles.after);
   };
 
   const requestResize = ({ sizes: next, toggled }: PanesChange, from: SplitterSizes) => {
-    if (toggled.some(({ collapsed }) => collapsed)) state.beforeCollapse = from;
+    if (toggled.some(({ collapsed }) => collapsed)) state.beforeCollapse = laid(from);
     request(next, { before: toggled });
   };
 
   const collapse = (index: number) => {
+    if (state.isOver) return;
     const from = latestSizes();
-    const next = collapsedPane(from, untrack(panels), index, rulerNow());
-    if (next !== undefined) state.beforeCollapse = from;
+    const next = collapsedPane(from, untrack(panels), index, rulerFor(from));
+    if (next !== undefined) state.beforeCollapse = laid(from);
     request(next, { after: [{ index, collapsed: true }] });
   };
 
   const expand = (index: number) => {
-    const before = state.beforeCollapse[index];
-    const next = expandedPane(latestSizes(), untrack(panels), index, rulerNow(), before);
+    if (state.isOver) return;
+    const from = latestSizes();
+    const before = untrack(() => sizesOf(state.beforeCollapse))[index];
+    const next = expandedPane(from, untrack(panels), index, rulerFor([...from, before]), before);
     request(next, { after: [{ index, collapsed: false }] });
   };
 
   const toggleCollapse = (index: number) => {
+    if (state.isOver) return;
     const size = latestSizes()[index];
     if (size !== undefined && isCollapsed(size)) expand(index);
     else collapse(index);
   };
 
   const resizeAt = (handle: number): PanesResize | undefined => {
+    if (state.isOver) return undefined;
     const current = latestSizes();
-    const ruler = rulerNow();
+    const ruler = rulerFor(current);
     const declared = untrack(panels);
     const between = declared[handle] !== undefined && declared[handle + 1] !== undefined;
     if (!between || ruler?.container === 0) return undefined;
     return { from: current, current, panels: declared, handle, ruler };
   };
+
+  const redistributed = (resize: PanesResize, delta: number) =>
+    untrack(() => resizedPanes(resize, delta, options.redistribute));
 
   const reset = (handle: number) => {
     const resize = resizeAt(handle);
@@ -172,13 +227,16 @@ export function createSplitterPanes<E extends Element>(
   const resizeTo = (drag: Drag, event: PointerEvent) => {
     const axis = untrack(orientation);
     const declared = untrack(panels);
-    if (drag.container === 0 || declared.length !== drag.from.length) return;
-    const isMirrored = axis === "horizontal" && untrack(() => access(options.dir)) === "rtl";
-    const moved = (positionOf(event, axis) - drag.start) * (isMirrored ? -1 : 1);
+    if (drag.container === 0 || drag.layout !== untrack(layout).id) return;
+    const moved = (positionOf(event, axis) - drag.start) * (untrack(isMirrored) ? -1 : 1);
     const delta = drag.ruler === undefined ? (moved / drag.container) * 100 : moved;
     const { from, handle, ruler } = drag;
     const resize = { from, current: latestSizes(), panels: declared, handle, ruler };
-    requestResize(resizedPanes(resize, delta, options.redistribute), from);
+    requestResize(redistributed(resize, delta), from);
+  };
+
+  const tellEnd = ({ handle }: Drag) => {
+    untrack(() => options.onResizeEnd?.(handle, [...latestSizes()]));
   };
 
   const signalDrag = (signal: GripSignal, event?: PointerEvent, begin?: () => Drag) => {
@@ -188,21 +246,21 @@ export function createSplitterPanes<E extends Element>(
     if (drag !== undefined) {
       const to = next.resizesTo === "thisEvent" ? event : drag.lastMove;
       if (next.resizesTo !== "nothing" && to !== undefined) resizeTo(drag, to);
-      if (next.ends) {
+      if (next.ends && !state.isOver) {
         state.drag = undefined;
         drag.stop();
         activeHandle.update(() => noHandle);
-        options.onResizeEnd?.(drag.handle, [...latestSizes()]);
+        tellEnd(drag);
       }
     }
-    if (!next.starts || begin === undefined) return;
+    if (state.isOver || !next.starts || begin === undefined) return;
     const begun = begin();
     state.drag = begun;
     activeHandle.update(() => begun.handle);
-    options.onResizeStart?.(begun.handle);
+    untrack(() => options.onResizeStart?.(begun.handle));
   };
 
-  const followPointer = (drag: Drag): (() => void) => {
+  const followPointer = (drag: Drag, pressed: PointerEvent): (() => void) => {
     const { element } = drag;
     const view = viewOf(element);
     const page = element.ownerDocument;
@@ -223,6 +281,7 @@ export function createSplitterPanes<E extends Element>(
       watchEvents(page, ["pointerup"], (event) => signal("release", event)),
       watchEvents(page, ["pointercancel"], (event) => signal("cancel", event)),
       handleEvent(page, "selectstart", (event) => event.preventDefault()),
+      capturePointer(element, pressed),
     ]);
   };
 
@@ -230,11 +289,13 @@ export function createSplitterPanes<E extends Element>(
     const handleElement = event.currentTarget;
     const { element } = container;
     if (event.button !== 0 || element === undefined || !isHtmlOrSvgElement(handleElement)) return;
+    const axis = untrack(orientation);
+    untrack(isMirrored);
+    const ruler = rulerFor(latestSizes());
     signalDrag({ kind: "press", pointer: event.pointerId }, event, () => {
-      const axis = untrack(orientation);
-      const ruler = rulerNow();
       const drag: Drag = {
         handle,
+        layout: untrack(layout).id,
         element: handleElement,
         start: positionOf(event, axis),
         container: ruler?.container ?? lengthOf(element, axis),
@@ -242,8 +303,7 @@ export function createSplitterPanes<E extends Element>(
         from: latestSizes(),
         stop: () => undefined,
       };
-      drag.stop = followPointer(drag);
-      if (event.isTrusted) browserMethod(handleElement, "setPointerCapture")?.(event.pointerId);
+      drag.stop = followPointer(drag, event);
       return drag;
     });
   };
@@ -257,32 +317,31 @@ export function createSplitterPanes<E extends Element>(
         key: event.key,
         step: resolvedSize(distance, resize.ruler),
         horizontal: untrack(orientation) === "horizontal",
-        rtl: untrack(() => access(options.dir)) === "rtl",
+        rtl: untrack(isMirrored),
       },
       resize,
     );
     if (action === undefined) return;
     event.preventDefault();
     if (action.kind === "toggle") toggleCollapse(action.index);
-    else if (action.delta !== 0) {
-      requestResize(resizedPanes(resize, action.delta, options.redistribute), resize.from);
-    }
+    else if (action.delta !== 0) requestResize(redistributed(resize, action.delta), resize.from);
   };
 
   const endWithoutOwner: BrowserCallback<[drag: Drag], void> = (drag) => {
     drag.stop();
-    queueMicrotask(() => options.onResizeEnd?.(drag.handle, [...latestSizes()]));
+    queueMicrotask(() => tellEnd(drag));
   };
 
   onCleanup(() => {
-    if (state.drag !== undefined) endWithoutOwner(state.drag);
+    const { drag } = state;
+    state.isOver = true;
+    state.grip = undefined;
+    state.drag = undefined;
+    if (drag !== undefined) endWithoutOwner(drag);
   });
 
   return {
-    ref: (element) => {
-      container.element = element;
-      watchContainer(element);
-    },
+    ref: watchContainer,
     sizes,
     pixelMode,
     collapsed: createMemo(() => sizes().map(isCollapsed), { equals: sameItems }),

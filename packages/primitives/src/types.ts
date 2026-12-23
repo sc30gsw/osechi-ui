@@ -215,7 +215,7 @@ export type SplitterOptions = {
   orientation?: MaybeAccessor<"horizontal" | "vertical" | undefined>;
   /** While it reads anything but `undefined`, the sizes are controlled and these are they. */
   sizes?: Accessor<readonly SplitterPaneSize[] | undefined>;
-  /** Called with the requested sizes, each in the unit its pane was declared in. */
+  /** Called with the requested sizes, in the units that `sizes` of the splitter describes. */
   onSizeChange?: (sizes: readonly SplitterPaneSize[]) => void;
   /** Called when a drag of a handle starts. */
   onResizeStart?: (handleIndex: number) => void;
@@ -270,7 +270,10 @@ export type SplitterHandleProps = {
 export type SplitterReturn<E extends Element> = {
   /** Goes on the element that holds the panes and the handles. */
   ref: RefSetter<E>;
-  /** The size of each pane, in the unit it was declared in. */
+  /**
+   * The size of each pane, in the unit of its `defaultSize`, until `setSizes` or the controlled
+   * `sizes` give it one in another unit, which it then keeps.
+   */
   sizes: Accessor<readonly SplitterPaneSize[]>;
   /**
    * Whether a resize is computed in pixels, because a pane, a step or a current size is in `px` or

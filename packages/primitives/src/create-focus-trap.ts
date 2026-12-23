@@ -107,10 +107,7 @@ function trap(container: HTMLElement): () => void {
     watchEvents(container, [focusout], (event) => {
       if (event.relatedTarget === null) bringBackFromFrameOnNextTask();
     }),
-    watchEvents(view, [blur], () => {
-      bringBackFromFrame();
-      bringBackFromFrameOnNextTask();
-    }),
+    watchEvents(view, [blur], bringBackFromFrameOnNextTask),
   ]);
   container.ownerDocument.dispatchEvent(new CustomEvent(activated, { detail: token }));
   const initial = setTimeout(() => {

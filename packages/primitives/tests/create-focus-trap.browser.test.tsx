@@ -223,6 +223,23 @@ test("a frame inside the trap keeps its own stops, and focus that Tab moves out 
   expect(inside).toEqual([true, true, true, true, true]);
 });
 
+test("focus that Shift+Tab moves into a frame before the trap comes back with the keyboard", async () => {
+  const frame = attached(document.createElement("iframe"));
+  frame.srcdoc = "<p>No tab stop</p>";
+  await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+  const region = html(`<div><button id="a">A</button><button id="b">B</button></div>`);
+  const pressed: string[] = [];
+  region.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") pressed.push(focusedId());
+  });
+  await trapped(region);
+
+  await tab(true);
+  await expect.poll(focusedId, engineWait).toBe("b");
+  await userEvent.keyboard("{Escape}");
+  expect(pressed).toEqual(["b"]);
+});
+
 test("with no stop that takes focus, focus that leaves comes back to the container", async () => {
   button("before");
   const region = html(`<div id="container" tabindex="-1"><button disabled>Off</button></div>`);

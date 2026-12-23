@@ -5,6 +5,7 @@ import {
   twoLetterWeekdayNames,
   weekdayNames,
 } from "#/src/internal-names.ts";
+import { onTwelveHours } from "#/src/internal-time.ts";
 import { namesADay, partsOf, type Token } from "#/src/internal-tokens.ts";
 
 type Printed = {
@@ -15,10 +16,6 @@ type Printed = {
 
 function padded(value: number | undefined, length: number): string {
   return String(value ?? "").padStart(length, "0");
-}
-
-function onTwelveHours(hour: number): number {
-  return hour % 12 || 12;
 }
 
 function millisecondsSinceTheEpoch(dateTime: Temporal.PlainDateTime): number {

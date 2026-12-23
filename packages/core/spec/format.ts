@@ -113,7 +113,8 @@ export type Rendered = {
   readonly all: (address: Address) => readonly HTMLElement[];
   readonly parts: (of?: ComponentPath) => readonly string[];
   readonly classOf: (address: Address) => string;
-  readonly update: (props: Props) => void;
+  /** Gives props to the fixture's root, or to the component at `place` in the order the fixture writes them, the root being 0. */
+  readonly update: (props: Props, place?: number) => void;
   readonly beside: (fixture: Fixture) => Beside;
   readonly inside: <T>(run: () => T) => T;
   readonly atWidth: (width: number, check: () => void | Promise<void>) => Promise<void>;

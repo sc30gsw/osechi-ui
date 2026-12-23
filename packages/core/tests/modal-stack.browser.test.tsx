@@ -55,9 +55,7 @@ const overlays = (host: HTMLElement) =>
     overlay.matches(":popover-open"),
   );
 const drawn = (host: HTMLElement) =>
-  overlays(host).filter(
-    (overlay) => getComputedStyle(overlay).backgroundColor !== "rgba(0, 0, 0, 0)",
-  );
+  overlays(host).filter((overlay) => overlay.checkVisibility({ visibilityProperty: true }));
 
 async function opened(page: ReturnType<typeof stackOnPage>, ...order: (typeof ids)[number][]) {
   for (const id of order) {

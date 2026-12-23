@@ -4,7 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { dialogAfterOpening, entered, modalLookStories, modalPlays } from "#/modal-plays.ts";
-import { ModalScene } from "#/modal-scene.tsx";
+import { ModalScene, ScrollArea } from "#/modal-scene.tsx";
 
 const meta = {
   component: Modal.Root,
@@ -117,6 +117,16 @@ export const LetsThePageScrollWithoutLockScroll: Story = {
 export const LocksThePageScrollWithLockScroll: Story = {
   args: { lockScroll: true },
   play: modalPlays.locksThePageScroll,
+};
+
+export const WithAScrollAreaOfItsOwn: Story = {
+  args: { scrollAreaComponent: ScrollArea },
+  play: modalPlays.scrollsInItsScrollArea,
+};
+
+export const WithinAPortal: Story = {
+  args: { withinPortal: true, portalProps: { reuseTargetNode: false } },
+  play: modalPlays.rendersInAPortal,
 };
 
 const look = modalLookStories();

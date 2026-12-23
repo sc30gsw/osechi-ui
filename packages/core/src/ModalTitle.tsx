@@ -1,5 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import { createUniqueId } from "solid-js";
 import { useModal } from "#/src/modal-base.ts";
 import {
   createParts,
@@ -9,6 +8,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { stableClass } from "#/src/stable-class.ts";
 
 const styles = stylex.create({
   root: {
@@ -24,9 +24,7 @@ const defaults = defaultsOf<ModalTitleProps>("ModalTitle")({});
 export function ModalTitle(rawProps: ModalTitleProps) {
   const props = withDefaults(defaults, rawProps);
   const modal = useModal("Modal.Title");
-  const generated = createUniqueId();
-  const id = () => (typeof props.id === "string" ? props.id : generated);
-  modal.entitle(id);
+  const id = modal.title.add(() => props.id);
   const { root } = modal.behaviour.bind(
     createParts("ModalTitle", styles, props, {
       keep: ["children"],
@@ -42,5 +40,6 @@ export function ModalTitle(rawProps: ModalTitleProps) {
   return <h2 {...root}>{props.children}</h2>;
 }
 
+ModalTitle.classes = { root: stableClass("ModalTitle", "root") };
 ModalTitle.extend = extend<ModalTitleProps>;
 ModalTitle.withProps = withProps(ModalTitle);

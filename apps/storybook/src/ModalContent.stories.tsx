@@ -23,3 +23,17 @@ export const Default: Story = {
     await expect(dialog).toHaveAttribute("aria-modal", "true");
   }),
 };
+
+export const WithItsOwnCornersShadowAndTransition: Story = {
+  args: {
+    radius: 4,
+    shadow: "0 0 0 3px rgb(255, 0, 0)",
+    transitionProps: { transition: "scale", duration: 50 },
+  },
+  play: afterOpening(async (dialog) => {
+    const style = getComputedStyle(dialog);
+    await expect(style.borderTopLeftRadius).toBe("4px");
+    await expect(style.boxShadow).toContain("0px 0px 0px 3px");
+    await expect(style.transitionDuration).toBe("0.05s");
+  }),
+};

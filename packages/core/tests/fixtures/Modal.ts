@@ -22,7 +22,7 @@ export const modalFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: false,
     polymorphic: false,
-    elementProps: { children: true },
+    elementProps: { children: true, label: true },
     props: { label: "Label", opened: true, children: "Content" },
     wraps: "ModalRoot",
     keptStyle: modalMotionStyle,
@@ -72,6 +72,7 @@ export const modalFixtures = {
     elementProps: { children: true },
     props: { children: "Content" },
     carrier: "ModalRoot",
+    wraps: "Overlay",
   },
   ModalRoot: {
     tag: "div",

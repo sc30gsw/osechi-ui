@@ -27,7 +27,7 @@ function dialogsOn(page: Page) {
           throw new Error("the Modal has no backdrop");
         return {
           name: dialog.querySelector("h2")?.textContent ?? "",
-          dimmed: getComputedStyle(backdrop).backgroundColor !== "rgba(0, 0, 0, 0)",
+          dimmed: backdrop.checkVisibility({ visibilityProperty: true }),
         };
       });
   }, section);
@@ -69,7 +69,7 @@ describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "Step 3. Account is open over Settings. Account is on top and dims the page, Settings stays open under it.",
+      "Step 3. Account is open over Settings. Account alone is shown and dims the page, and Settings waits hidden under it.",
     );
     expect(await dialogsOn(page)).toEqual([
       { name: modalLabels.account, dimmed: true },

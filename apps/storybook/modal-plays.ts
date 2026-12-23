@@ -99,6 +99,20 @@ export const modalPlays = {
       "rgba(0, 0, 0, 0)",
     );
   },
+  rendersInAPortal: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: opener }));
+    const dialog = await within(document.body).findByRole("dialog", { name: "Settings" });
+    await entered(dialog);
+    await expect(dialog.closest("[data-portal]")).not.toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(dialog).not.toBeVisible());
+  },
+  scrollsInItsScrollArea: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    const area = dialog.querySelector("[data-scroll-area]");
+    await expect(area).toContainElement(within(dialog).getByRole("heading", { name: "Settings" }));
+    await expect(dialog.scrollHeight).toBe(dialog.clientHeight);
+  },
   keepsItsContentWhileClosed: async ({ canvas }) => {
     await expect(nameInput(canvas)).toBeInTheDocument();
     await expect(canvas.queryByRole("dialog", { name: "Settings" })).toBeNull();

@@ -9,9 +9,12 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { stableClass } from "#/src/stable-class.ts";
 
 const styles = stylex.create({
-  root: {},
+  root: {
+    marginInlineStart: "auto",
+  },
 });
 
 export type ModalCloseButtonProps = ElementProps<
@@ -55,5 +58,6 @@ export function ModalCloseButton(rawProps: ModalCloseButtonProps) {
   );
 }
 
+ModalCloseButton.classes = { root: stableClass("ModalCloseButton", "root") };
 ModalCloseButton.extend = extend<ModalCloseButtonProps>;
 ModalCloseButton.withProps = withProps(ModalCloseButton);

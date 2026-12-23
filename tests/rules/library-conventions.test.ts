@@ -174,12 +174,20 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
+function inOptionalPortal(returned: ts.Expression): ts.Node {
+  if (!ts.isJsxElement(returned)) return returned;
+  if (returned.openingElement.tagName.getText() !== "OptionalPortal") return returned;
+  const [only, ...others] = rendered(returned.children);
+  return only === undefined || others.length > 0 ? returned : only;
+}
+
 function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
   return descendants(fn).flatMap((node): JsxTag[] => {
     if (!ts.isReturnStatement(node) || !node.expression) return [];
     const returned = unwrapped(node.expression);
-    if (ts.isJsxFragment(returned)) return rootAfterItsRules(returned);
-    const tag = tagOf(returned);
+    const placed = inOptionalPortal(returned);
+    if (ts.isJsxFragment(placed)) return rootAfterItsRules(placed);
+    const tag = tagOf(placed);
     return tag ? [tag] : [];
   });
 }

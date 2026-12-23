@@ -8,6 +8,7 @@ import {
   modalRootPropNames,
   type ModalRootOwnProps,
 } from "#/src/modal-base.ts";
+import { OptionalPortal } from "#/src/optional-portal.tsx";
 import { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import {
   carrierOf,
@@ -18,6 +19,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { stableClass } from "#/src/stable-class.ts";
 import { type DisplayPropName, displayPropNames } from "#/src/style-prop-table.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -64,18 +66,29 @@ export function ModalRoot(rawProps: ModalRootProps) {
     keptStyle: base.motion,
   });
   return (
-    <div {...root}>
-      <ModalContext
-        value={{
-          ...base,
-          carried: carrierOf("ModalRoot", props, theme, { passesUnstyled: true }),
-        }}
-      >
-        {props.children}
-      </ModalContext>
-    </div>
+    <OptionalPortal {...props.portalProps} withinPortal={props.withinPortal}>
+      <div {...root}>
+        <ModalContext
+          value={{
+            ...base,
+            carried: carrierOf("ModalRoot", props, theme, { passesUnstyled: true }),
+          }}
+        >
+          {props.children}
+        </ModalContext>
+      </div>
+    </OptionalPortal>
   );
 }
 
+ModalRoot.classes = {
+  root: stableClass("ModalRoot", "root"),
+  overlay: stableClass("ModalRoot", "overlay"),
+  content: stableClass("ModalRoot", "content"),
+  header: stableClass("ModalRoot", "header"),
+  title: stableClass("ModalRoot", "title"),
+  close: stableClass("ModalRoot", "close"),
+  body: stableClass("ModalRoot", "body"),
+};
 ModalRoot.extend = extend<ModalRootProps>;
 ModalRoot.withProps = withProps(ModalRoot);

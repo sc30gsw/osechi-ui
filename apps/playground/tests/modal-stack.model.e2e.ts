@@ -102,7 +102,7 @@ function drawnOn(page: Page): Promise<Drawn> {
           return (
             overlay !== undefined &&
             overlay !== null &&
-            getComputedStyle(overlay).backgroundColor !== "rgba(0, 0, 0, 0)"
+            overlay.checkVisibility({ visibilityProperty: true })
           );
         })
         .map(nameOf),

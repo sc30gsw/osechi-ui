@@ -233,3 +233,25 @@ test("each Modal.Title with no id of its own gets an id of its own, and the dial
   expect(new Set(ids).size, "distinct ids").toBe(2);
   expect(dialog === undefined ? [] : valuesOf(dialog, "aria-labelledby")).toEqual([ids[0]]);
 });
+
+test("the server describes a Modal by its Modal.Body, whose id a Modal with an id derives from it, and writes a Modal within a portal nowhere", () => {
+  const { Modal } = library;
+  const html = renderToString(() => (
+    <Modal opened id="profile" label="Profile">
+      Body
+    </Modal>
+  ));
+  const dialog = elementsOf(html).find((element) => valuesOf(element, "role")[0] === "dialog");
+  if (dialog === undefined) throw new Error(`no dialog in ${html}`);
+  const ids = elementsOf(html).flatMap((element) => valuesOf(element, "id"));
+  expect(valuesOf(dialog, "aria-labelledby")).toEqual(["profile-title"]);
+  expect(valuesOf(dialog, "aria-describedby")).toEqual(["profile-body"]);
+  expect(ids).toEqual(expect.arrayContaining(["profile-title", "profile-body"]));
+  expect(
+    renderToString(() => (
+      <Modal opened withinPortal label="Profile">
+        Body
+      </Modal>
+    )),
+  ).not.toContain("dialog");
+});

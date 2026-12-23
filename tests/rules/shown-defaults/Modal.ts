@@ -11,6 +11,7 @@ export const modalDefaults = {
     trapFocus: "true",
     withCloseButton: "true",
     withOverlay: "true",
+    withinPortal: "false",
   },
   ModalRoot: {
     closeOnClickOutside: "true",
@@ -20,5 +21,6 @@ export const modalDefaults = {
     lockScroll: "true",
     returnFocus: "true",
     trapFocus: "true",
+    withinPortal: "false",
   },
 } satisfies { readonly [Name in keyof typeof Library]?: Readonly<Record<string, string>> };

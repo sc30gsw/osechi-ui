@@ -44,7 +44,7 @@ const backdropOf = (dialog: HTMLElement) => {
 };
 
 const drawn = (dialog: HTMLElement) =>
-  getComputedStyle(backdropOf(dialog)).backgroundColor !== "rgba(0, 0, 0, 0)";
+  backdropOf(dialog).checkVisibility({ visibilityProperty: true });
 
 async function bothOpened(canvas: ReturnType<typeof within>) {
   await userEvent.click(canvas.getByRole("button", { name: "Open first" }));
@@ -59,6 +59,15 @@ export const DrawsTheBackdropOfTheTopModalOnly: Story = {
     const { first, second } = await bothOpened(canvas);
     await waitFor(() => expect(drawn(first)).toBe(false));
     await expect(drawn(second)).toBe(true);
+  },
+};
+
+export const HidesTheModalUnderTheTopOne: Story = {
+  play: async ({ canvas }) => {
+    const { first, second } = await bothOpened(canvas);
+    await waitFor(() => expect(first).toHaveAttribute("data-hidden"));
+    await expect(getComputedStyle(first).pointerEvents).toBe("none");
+    await expect(second).not.toHaveAttribute("data-hidden");
   },
 };
 

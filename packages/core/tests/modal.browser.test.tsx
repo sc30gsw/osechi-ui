@@ -450,18 +450,44 @@ test("a short Modal is as tall as its content, and one taller than the window st
 });
 
 test.each([{ lockScroll: false }, { trapFocus: false }])(
-  "with %o a press on the page behind reaches it, and closes the Modal only while closeOnClickOutside is on",
+  "with %o the overlay takes a press where the page behind has a button, and closes the Modal only while closeOnClickOutside is on",
+  async (given) => {
+    using behind = buttonBehind("position:fixed;left:0;bottom:0;width:6rem;height:3rem");
+    const pressBehind = () => {
+      const { height } = behind.button.getBoundingClientRect();
+      return userEvent.click(document.documentElement, {
+        position: { x: 10, y: window.innerHeight - height / 2 },
+        force: true,
+      });
+    };
+    {
+      using page = mounted(true, { closeOnClickOutside: false, ...given });
+      await shown(page.host).toBe(true);
+      await pressBehind();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(page.opened()).toBe(true);
+    }
+    using page = mounted(true, given);
+    await shown(page.host).toBe(true);
+    await pressBehind();
+    await expect.poll(() => page.opened()).toBe(false);
+    expect(behind.pressed(), "presses the page behind heard").toBe(0);
+  },
+);
+
+test.each([{ lockScroll: false }, { trapFocus: false }])(
+  "with %o and no overlay a press on the page behind reaches it, and closes the Modal only while closeOnClickOutside is on",
   async (given) => {
     using behind = buttonBehind("position:fixed;left:0;bottom:0;width:6rem;height:3rem");
     {
-      using page = mounted(true, { closeOnClickOutside: false, ...given });
+      using page = mounted(true, { closeOnClickOutside: false, withOverlay: false, ...given });
       await shown(page.host).toBe(true);
       await userEvent.click(behind.button);
       expect(behind.pressed()).toBe(1);
       await new Promise((resolve) => setTimeout(resolve, 150));
       expect(page.opened()).toBe(true);
     }
-    using page = mounted(true, given);
+    using page = mounted(true, { withOverlay: false, ...given });
     await shown(page.host).toBe(true);
     await userEvent.click(behind.button);
     expect(behind.pressed()).toBe(2);
@@ -586,3 +612,70 @@ test.each(
     expect(input?.value).toBe("abc");
   },
 );
+
+test("of two Modals in portals, one inside the other, the inner one takes focus, is not inert, and closes first on Escape", async () => {
+  const [outer, setOuter] = createSignal(true);
+  const [inner, setInner] = createSignal(true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () =>
+      createComponent(library.Modal, {
+        label: "Outer",
+        withinPortal: true,
+        get opened() {
+          return outer();
+        },
+        onClose: () => setOuter(false),
+        get children() {
+          return createComponent(library.Modal, {
+            label: "Inner",
+            withinPortal: true,
+            get opened() {
+              return inner();
+            },
+            onClose: () => setInner(false),
+            get children() {
+              return createComponent(library.TextInput, { label: "Name" } as never);
+            },
+          } as never);
+        },
+      } as never),
+    host,
+  );
+  try {
+    const named = (label: string) => browserPage.getByRole("dialog", { name: label, exact: true });
+    await expect.element(named("Inner")).toBeVisible();
+    const field = browserPage.getByRole("textbox", { name: "Name" });
+    await userEvent.fill(field, "Aki");
+    expect(field.element().closest("[inert]")).toBe(null);
+    expect(host.querySelector("[role=dialog]")).toBe(null);
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(inner).toBe(false);
+    expect(outer()).toBe(true);
+    await expect.poll(() => named("Outer").elements().length).toBe(1);
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(outer).toBe(false);
+  } finally {
+    dispose();
+    host.remove();
+  }
+});
+
+test("a closing Modal stays until the longer exit of its overlay has run", async () => {
+  using page = mounted(true, {
+    transitionProps: { duration: 0 },
+    overlayProps: { transitionProps: { exitDuration: 600 } },
+  });
+  await expect.poll(() => content(page.host)?.matches(":popover-open")).toBe(true);
+  const overlay = () => page.host.querySelector<HTMLElement>("[data-slot=dialog-backdrop]");
+  await drawnUntil(
+    () => overlay() !== null && getComputedStyle(overlay() as HTMLElement).opacity === "1",
+    "the overlay is not drawn",
+  );
+  page.setOpened(false);
+  flush();
+  await expect.poll(() => overlay()?.hasAttribute("data-ending-style")).toBe(true);
+  expect(getComputedStyle(overlay() as HTMLElement).transitionDuration).toBe("0.6s");
+  await expect.poll(() => overlay()?.checkVisibility() ?? false).toBe(false);
+});

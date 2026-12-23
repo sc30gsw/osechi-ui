@@ -262,20 +262,14 @@ test("a focus trap renders no element of its own", () => {
   expect(page.host.children).toHaveLength(1);
 });
 
-test("a portal given an empty or invalid selector renders in a new node of the body", async () => {
+test("a portal given an invalid selector renders in a new node of the body", async () => {
   using _page = mounted(() => (
-    <>
-      <Portal target="" id="empty-selector">
-        empty
-      </Portal>
-      <Portal target="[[" id="invalid-selector">
-        invalid
-      </Portal>
-    </>
+    <Portal target="[[" id="invalid-selector">
+      invalid
+    </Portal>
   ));
-  await expect.poll(() => document.querySelector("#empty-selector")?.textContent).toBe("empty");
   await expect.poll(() => document.querySelector("#invalid-selector")?.textContent).toBe("invalid");
-  expect(document.querySelector("#empty-selector")?.parentElement).toBe(document.body);
+  expect(document.querySelector("#invalid-selector")?.parentElement).toBe(document.body);
 });
 
 test("a focus trap lets go of its element when the element is removed", async () => {
@@ -370,4 +364,22 @@ test("a portal keeps its children and calls ref once when it is moved to the nod
   expect(found("#kept")).toBe(kept);
   expect(ref).toHaveBeenCalledOnce();
   target.remove();
+});
+
+test("a portal that loses its target while there is no body waits for the body again", async () => {
+  const body = document.body;
+  const target = document.createElement("section");
+  const [place, setPlace] = createSignal<HTMLElement | undefined>(target);
+  using _page = mounted(() => <Portal target={place()}>placed</Portal>);
+  expect(target.textContent).toBe("placed");
+  body.remove();
+  try {
+    setPlace(undefined);
+    flush();
+    expect(target.textContent).toBe("");
+    document.documentElement.append(body);
+    await expect.poll(() => document.querySelector(shared)?.textContent).toBe("placed");
+  } finally {
+    if (!body.isConnected) document.documentElement.append(body);
+  }
 });

@@ -80,8 +80,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/headless.ts",
-          replace: "return [name, merge(() => (applies() ? behaved : unbehaved))];",
-          with: "return [name, merge(() => behaved)];",
+          replace: "const part = merge(() => (applies() ? behaved : unbehaved));",
+          with: "const part = merge(() => behaved);",
         },
       ],
       steps: [

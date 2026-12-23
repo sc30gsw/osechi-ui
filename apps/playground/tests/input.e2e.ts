@@ -18,6 +18,7 @@ describe("Input and its wrapper in a freshly hydrated page", () => {
     expect(await field.getAttribute("aria-required")).toBe("true");
     expect(await wrapper.textContent()).toContain("Enter a name");
     expect(await wrapper.textContent()).toContain("*");
+    expect(await wrapper.textContent()).not.toContain("Looks good");
 
     await field.fill("Ada");
     await expect.poll(() => field.getAttribute("aria-invalid")).toBeNull();

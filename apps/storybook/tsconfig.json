@@ -16,6 +16,7 @@
     "story-controls.d.ts",
     "story-meta.ts",
     "configurator-story.tsx",
+    "required-args.ts",
     "every-value.tsx",
     "modal-scene.tsx",
     "input-plays.ts",

@@ -1,5 +1,5 @@
 import { merge, omit } from "solid-js";
-import { isServer, type JSX } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import { type BoxMod, boxAttributes, isRecord } from "#/src/box-mod.ts";
 import {
   type ColorOption,
@@ -11,6 +11,7 @@ import {
 import type { CarriedStyling } from "#/src/carried-styling.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { type Variables } from "#/src/variables.ts";
+import { withoutImportantOn } from "#/src/css-syntax.ts";
 import { isGiven } from "#/src/is-given.ts";
 import {
   carriedAttributes,
@@ -43,7 +44,6 @@ import {
   classesOf,
   inOrder,
   mergedStyle,
-  objectStyleOf,
   type Style,
   styleOf,
   withConsumerStyle,
@@ -69,12 +69,7 @@ export {
   markChevronFill,
   withProps,
 } from "#/src/defaults.ts";
-export type {
-  ControlledProps,
-  ElementProps,
-  ObjectStyled,
-  PolymorphicProps,
-} from "#/src/part-props.ts";
+export type { ControlledProps, ElementProps, PolymorphicProps } from "#/src/part-props.ts";
 export type { CompiledPart } from "#/src/part-sources.ts";
 
 export const rootPart = "root";
@@ -125,8 +120,8 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly queries?: () => ContainerQueries | undefined;
   readonly report?: (used: () => readonly Used[]) => void;
   readonly carried?: CarriedStyling;
-  readonly sdkWritesStyle?: boolean;
   readonly hiddenByStyle?: () => boolean;
+  readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
   readonly attributesOf?: {
     readonly [Name in Exclude<keyof Styles, "root">]?: () => PartAttributes | undefined;
@@ -198,10 +193,6 @@ type PartsInput = StylesApiProps<Compiled, object> &
 
 function isResolver(resolver: Resolver | undefined): resolver is Resolver {
   return resolver !== undefined;
-}
-
-function displayedNone(given: Style | undefined): Style | undefined {
-  return mergedStyle([given, { display: "none" }]);
 }
 
 function forwardedPartOf(
@@ -381,18 +372,18 @@ export function createParts(
         ];
       },
       get style() {
-        const style = styleOf(props.style, theme());
         const given = withConsumerStyle(
           inOrder([
             options?.keptStyle?.() ?? {},
             ...resolvers.map(({ resolved }) => resolved().properties),
             partStyle(styling, rootPart),
           ]),
-          options?.sdkWritesStyle && (style !== undefined || !isServer)
-            ? objectStyleOf(style)
-            : style,
+          styleOf(props.style, theme()),
         );
-        return options?.hiddenByStyle?.() ? displayedNone(given) : given;
+        const hiddenByStyle = options?.hiddenByStyle?.() === true;
+        if (!hiddenByStyle && !options?.hiddenByAttribute?.()) return given;
+        const yielding = typeof given === "string" ? withoutImportantOn("display", given) : given;
+        return hiddenByStyle ? mergedStyle([yielding, { display: "none" }]) : yielding;
       },
     },
   );

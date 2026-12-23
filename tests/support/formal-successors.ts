@@ -6,14 +6,22 @@ import {
   type ButtonLoadingPhase,
 } from "#/packages/core/src/button-states.ts";
 import {
+  atRest,
+  type CollapseMotion,
+  holdsContent,
+  isSettledBy,
+  motionAfter,
+  reportsEnd,
+} from "#/packages/core/src/collapse-states.ts";
+import {
   claimStep,
   type ClaimChange,
   fieldHolderOf,
-  given,
   holdsTheField,
   inputLook,
   inputWiring,
   unheldInputWiring,
+  wrapperMessage,
 } from "#/packages/core/src/input-states.ts";
 import { isCovered, stackAfter, topOf } from "#/packages/core/src/modal-stack.ts";
 import {
@@ -382,19 +390,15 @@ function asteriskIn(value: TlaValue, where: string): InputProps["withAsterisk"] 
 }
 
 function inputPage(alive: readonly number[], label: number, props: InputProps): Vars {
-  const message = (shown: boolean) => given(shown ? "message" : undefined);
+  const text = (shown: boolean) => (shown ? "message" : undefined);
   const wired = inputWiring({
     required: props.required,
     marked: props.marked,
     withAsterisk: props.withAsterisk === "unset" ? undefined : props.withAsterisk === "shown",
     withAria: props.withAria,
     labelIsDiv: props.labelIsDiv,
-    shown: {
-      label: true,
-      description: true,
-      error: message(props.error),
-      success: message(props.success),
-    },
+    message: wrapperMessage({ error: text(props.error), success: text(props.success) }),
+    shown: { label: true, description: true },
   });
   const unheld = unheldInputWiring({ required: props.required, withAria: props.withAria });
   const look = inputLook({
@@ -1118,4 +1122,85 @@ export function nestedSchemeSuccessors(vars: Vars): Successor[] {
       },
     },
   ];
+}
+
+export function collapseSuccessors(vars: Vars): Successor[] {
+  const where = "Collapse";
+  const now: CollapseMotion = {
+    expanded: booleanIn(vars.expanded, where),
+    moving: booleanIn(vars.moving, where),
+  };
+  const interrupted: CollapseMotion = { ...now };
+  const shown = booleanIn(vars.shown, where);
+  const kept = booleanIn(vars.kept, where);
+  const onPage = booleanIn(vars.onPage, where);
+  const heard = stringIn(vars.heard, where);
+  const waits = Array.isArray(vars.waits) ? vars.waits.map((wait) => stringIn(wait, where)) : [];
+  const waitsWith = (wait: string) => [...new Set([...waits, wait])].toSorted();
+  const waitsWithout = (wait: string) => waits.filter((other) => other !== wait);
+  const ended = (change: CollapseMotion) => {
+    const reports = reportsEnd(now, change, !onPage);
+    const { moving } = reports ? atRest(now) : now;
+    return { moving, heard: reports ? "end" : heard };
+  };
+  const steps: Successor[] = [];
+  if (onPage) {
+    const next = motionAfter(now, !now.expanded);
+    steps.push(
+      {
+        label: "change",
+        to: {
+          ...vars,
+          ...next,
+          shown: true,
+          waits: waits.length === 0 ? [] : ["stale"],
+          content: holdsContent(kept, next.expanded, true),
+          heard: next.moving ? "start" : heard,
+        },
+      },
+      {
+        label: "switchKeep",
+        to: { ...vars, kept: !kept, content: holdsContent(!kept, now.expanded, shown) },
+      },
+      { label: "remove", to: { ...vars, onPage: false } },
+    );
+    if (isSettledBy(now, now.expanded) && !waits.includes("current")) {
+      steps.push({
+        label: "settle",
+        to: {
+          ...vars,
+          shown: now.expanded,
+          waits: waitsWith("current"),
+          content: holdsContent(kept, now.expanded, now.expanded),
+        },
+      });
+    }
+  }
+  if (waits.includes("current")) {
+    steps.push({
+      label: "finish",
+      to: { ...vars, ...ended(now), waits: waitsWithout("current") },
+    });
+  }
+  if (waits.includes("stale")) {
+    steps.push({
+      label: "finishStale",
+      to: { ...vars, ...ended(interrupted), waits: waitsWithout("stale") },
+    });
+  }
+  if (!onPage && waits.length === 0) {
+    const mounted = motionAfter(undefined, now.expanded);
+    steps.push({
+      label: "mount",
+      to: {
+        ...vars,
+        ...mounted,
+        shown: mounted.expanded,
+        content: holdsContent(kept, mounted.expanded, mounted.expanded),
+        onPage: true,
+        heard: "nothing",
+      },
+    });
+  }
+  return steps;
 }

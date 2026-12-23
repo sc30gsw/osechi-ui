@@ -6,7 +6,9 @@ import type * as StylesApi from "#/src/styles-api.ts";
 import { dist } from "#/tests/built-library.ts";
 
 const { bindSlot } = (await import(join(dist, "headless.js"))) as typeof Headless;
-const { isWritable } = (await import(join(dist, "css-syntax.js"))) as typeof CssSyntax;
+const { isWritable, withoutImportantOn } = (await import(
+  join(dist, "css-syntax.js")
+)) as typeof CssSyntax;
 const { objectStyleOf, styleOf } = (await import(join(dist, "styles-api.js"))) as typeof StylesApi;
 
 const theme = { primaryColor: "grape" } as const;
@@ -231,6 +233,16 @@ test.each([
     "--x: \\75 rl(a(b); color: red",
     "--x: \\75 rl(a(b); color: red;display:none",
   ],
+  [
+    "a number before url(, which is a dimension and not a url token",
+    "--x: 1url(a(b); color: red",
+    "--x: 1url(a(b); color: red);display:none",
+  ],
+  [
+    "a NUL before url(, which is a name and not a url token",
+    "--x: \0url(a(b); color: red",
+    "--x: \0url(a(b); color: red);display:none",
+  ],
 ])("a style string is written as given, one declaration after another: %s", (_, given, written) => {
   expect(styleOf([given, { display: "none" }], theme)).toBe(written);
 });
@@ -242,6 +254,31 @@ test.each(["a)", "a]", ")", "]", "url(a b)", "url(a(b))", "url(a\u0001b)", "url(
   },
 );
 
-test.each(["1rem", "url(a.png)", "url(a.png )", 'url("a b")'])("isWritable accepts %j", (value) => {
-  expect(isWritable(value)).toBe(true);
+test.each(["1url([)", "-.5e3url([)", "1url(a(b)"])(
+  "isWritable refuses %j, a dimension before a bracket that nothing closes",
+  (value) => {
+    expect(isWritable(value)).toBe(false);
+  },
+);
+
+test.each(["1rem", "1url(a)", "url(a.png)", "url(a.png )", 'url("a b")'])(
+  "isWritable accepts %j",
+  (value) => {
+    expect(isWritable(value)).toBe(true);
+  },
+);
+
+test.each([
+  ["display: flex !important", "display:flex"],
+  [
+    "color: red !important; DISPLAY : grid ! important ; margin: 0",
+    "color: red !important;display:grid; margin: 0",
+  ],
+  ["display: flex; display: grid !important", "display:flex;display:grid"],
+  [
+    `content: "display: flex !important"; color: red`,
+    `content: "display: flex !important"; color: red`,
+  ],
+])("withoutImportantOn takes the mark off display alone in %s", (given, written) => {
+  expect(withoutImportantOn("display", given)).toBe(written);
 });

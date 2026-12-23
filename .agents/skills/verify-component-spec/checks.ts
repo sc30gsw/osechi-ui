@@ -131,7 +131,7 @@ export default skillChecks({
     {
       name: "a waiting entry names the wrong gap item",
       why: "Every parity-gap item must be waited on by the entry that names it.",
-      edits: [{ file: "packages/core/spec/Loader.ts", replace: 'until: "Loader 2",', with: 'until: "step 14",' }],
+      edits: [{ file: "packages/core/spec/FocusTrap.ts", replace: 'until: "FocusTrap 1",', with: 'until: "step 14",' }],
       steps: [{ run: { tool: "vitest", files: [registryFile] }, expect: { fail: [{ file: registryFile, test: "every parity-gap item" }] } }],
     },
     {

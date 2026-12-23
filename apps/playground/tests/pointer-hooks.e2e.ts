@@ -152,7 +152,7 @@ describe("the pointer hooks on a freshly hydrated page", () => {
           `Times focus left it: ${left}`,
           `Presses outside it: ${presses}`,
         ]);
-    const remove = removable.getByRole("button", { name: "Delete this region" });
+    const remove = removable.getByRole("button", { name: "Delete this region", exact: true });
 
     await page.mouse.move(away.x, away.y);
     await remove.focus();
@@ -173,7 +173,7 @@ describe("the pointer hooks on a freshly hydrated page", () => {
     await page.mouse.click(away.x, away.y);
     await shows(false, false, 1, 0);
     await caption(browser, name, "After a press on the page: no press outside is counted.");
-    await removable.getByRole("button", { name: "Bring the region back" }).click();
+    await removable.getByRole("button", { name: "Bring the region back", exact: true }).click();
     await remove.hover();
     await shows(true, false, 1, 0);
     await page.mouse.click(away.x, away.y);

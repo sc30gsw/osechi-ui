@@ -11,6 +11,7 @@ import {
   stringIn,
   type TlaValue,
 } from "../../../scripts/formal/tla-value.ts";
+import { pasteInto } from "#/spec/paste.ts";
 import { createMask, type MaskOptions } from "#/src/index.ts";
 import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
 import { attached, settled } from "#/tests/support/dom.ts";
@@ -37,12 +38,6 @@ function maskedField(options: MaskOptions) {
 }
 
 type Field = ReturnType<typeof maskedField>;
-
-function paste(input: HTMLInputElement, text: string): void {
-  const clipboardData = new DataTransfer();
-  clipboardData.setData("text", text);
-  input.dispatchEvent(new ClipboardEvent("paste", { clipboardData, cancelable: true }));
-}
 
 function browserErases(input: HTMLInputElement, from: number, inputType: string): void {
   input.setRangeText("", from, input.selectionEnd ?? from, "end");
@@ -93,6 +88,18 @@ function turn(model: Model, from: string[], to: string[]): void {
   moveTo(model, raw);
 }
 
+const pasteOf = (text: string) =>
+  command<Model, Field>(`paste "${text}"`, (model, { input }) => {
+    pasteInto(input, text);
+    editTo(model, (model.staged + text.replace(/[x-]/g, "")).slice(0, slots));
+  });
+
+const flushed = flushCommand<Model, Field>((model, { mask, calls }) => {
+  expect(mask.rawValue(), "the raw value after the flush").toBe(model.committed);
+  expect(mask.isComplete(), "completeness").toBe(model.committed.length === slots);
+  expect(calls, "every call so far").toEqual(model.calls);
+});
+
 const commands = [
   fc.constantFrom("1", "2", "x").map((key) =>
     command<Model, Field>(`press ${key}`, (model, { press }) => {
@@ -100,12 +107,7 @@ const commands = [
       if (key !== "x" && model.staged.length < slots) editTo(model, model.staged + key);
     }),
   ),
-  fc.stringMatching(/^[12x-]{0,5}$/).map((text) =>
-    command<Model, Field>(`paste "${text}"`, (model, { input }) => {
-      paste(input, text);
-      editTo(model, (model.staged + text.replace(/[x-]/g, "")).slice(0, slots));
-    }),
-  ),
+  fc.stringMatching(/^[12x-]{0,5}$/).map(pasteOf),
   fc.constant(
     command<Model, Field>("press Backspace", (model, { press }) => {
       press("Backspace");
@@ -131,30 +133,29 @@ const commands = [
       model.calls.push("change ");
     }),
   ),
-  fc.constant(
-    flushCommand<Model, Field>((model, { mask, calls }) => {
-      expect(mask.rawValue(), "the raw value after the flush").toBe(model.committed);
-      expect(mask.isComplete(), "completeness").toBe(model.committed.length === slots);
-      expect(calls, "every call so far").toEqual(model.calls);
-    }),
-  ),
+  fc.constant(flushed),
 ];
+
+function agreesWithTheModel(sequence: Iterable<fc.Command<Model, Field>>): void {
+  const real = maskedField({ mask: "99-99" });
+  real.input.focus();
+  fc.modelRun(
+    () => ({ model: { staged: "", committed: "", undo: [], redo: [], calls: [] }, real }),
+    sequence,
+  );
+  unmount();
+  real.input.remove();
+}
+
+test("a paste of one digit into an empty field, then a flush, agrees with the model", () => {
+  agreesWithTheModel([pasteOf("2"), flushed]);
+});
 
 test("for every generated sequence of keys, pastes, undos, redos, resets and flushes, it agrees with a model of the raw value and its history", async (context) => {
   await assertProperty(
     context,
     fc.property(fc.commands(commands, { maxCommands: 30, size: "medium" }), (sequence) => {
-      const real = maskedField({ mask: "99-99" });
-      real.input.focus();
-      fc.modelRun(
-        () => ({
-          model: { staged: "", committed: "", undo: [], redo: [], calls: [] },
-          real,
-        }),
-        sequence,
-      );
-      unmount();
-      real.input.remove();
+      agreesWithTheModel(sequence);
     }),
   );
 });
@@ -173,7 +174,7 @@ function editingIn(id: string): { raw: string; caret: readonly number[] } {
 const editSteps: Readonly<Record<string, (field: Field) => void | Promise<void>>> = {
   type_1: ({ press }) => press("1"),
   type_2: ({ press }) => press("2"),
-  paste: ({ input }) => paste(input, "12"),
+  paste: ({ input }) => pasteInto(input, "12"),
   backspace: ({ press }) => press("Backspace"),
   deleteKey: ({ press }) => press("Delete"),
   eraseToStart: ({ press }) => press("Backspace", { ctrlKey: true }),
@@ -200,7 +201,7 @@ test(
         mask.reset();
         press("1");
         press("Backspace");
-        paste(input, start.raw);
+        pasteInto(input, start.raw);
         input.setSelectionRange(start.caret[0], start.caret[1]);
         calls.length = 0;
         const step = editSteps[label];

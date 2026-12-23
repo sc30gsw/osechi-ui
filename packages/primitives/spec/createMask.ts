@@ -1,6 +1,7 @@
 import { expect } from "vite-plus/test";
 import { placed, shadowIn } from "#/spec/focus-page.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
+import { pasteInto } from "#/spec/paste.ts";
 import { lateWindowEventsPass } from "#/spec/scroll.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 import type { MaskOptions } from "#/src/index.ts";
@@ -43,14 +44,6 @@ function masked(
   };
 }
 
-function pasted(input: HTMLInputElement, text: string): void {
-  const clipboardData = new DataTransfer();
-  clipboardData.setData("text", text);
-  input.dispatchEvent(
-    new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
-  );
-}
-
 function browserWrites(
   input: HTMLInputElement,
   text: string,
@@ -77,10 +70,10 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.start.always-shown",
-      says: "shows the empty slots without focus with alwaysShowMask, each with slotChar, or with its own character of a longer slotChar and _ past its end, and none after the first empty slot for null or an empty string",
+      says: "shows the empty slots without focus with alwaysShowMask, each with slotChar, or with its own character of a longer slotChar and _ past its end, and none after the first empty slot for null or an empty string, and in a field a user empties too, whatever showMaskOnFocus is",
       status: "holds",
       env: "browser",
-      check: (env) => {
+      check: async (env) => {
         const shownWith = (slotChar: string | null | undefined, mask = "99/99/9999") => {
           const { shown } = masked(env, { mask, alwaysShowMask: true, slotChar }).seen();
           return shown;
@@ -93,6 +86,14 @@ export const createMaskSpec: PrimitiveSpec = {
           shownWith(null, phone),
           shownWith("", phone),
         ]).toEqual(["__/__/____", "##/##/####", "DD/MM/YYYY", "DD/MM/____", "(", "("]);
+        const emptied = masked(
+          env,
+          { mask: "99/99", alwaysShowMask: true, showMaskOnFocus: false },
+          { text: "1" },
+        );
+        await emptied.focus();
+        await env.keyboard("{Backspace}");
+        expect([emptied.seen().shown, emptied.caret()]).toEqual(["__/__", [0, 0]]);
       },
     },
     {
@@ -479,7 +480,7 @@ export const createMaskSpec: PrimitiveSpec = {
         calls.length = 0;
         input.readOnly = true;
         await env.keyboard("3{Backspace}{Delete}{Control>}z{/Control}");
-        pasted(input, "4");
+        pasteInto(input, "4");
         expect([seen().raw, calls]).toEqual(["12", []]);
       },
     },
@@ -572,21 +573,26 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.text.cut",
-      says: "puts the caret where a cut took text away, in a full value and in one with empty slots",
+      says: "puts the caret where a cut took text away, in a full value and in one with empty slots, and at its start when it took literals only",
       status: "holds",
       env: "browser",
       check: async (env) => {
-        const cut = async (keys: string, end: number) => {
+        const cut = async (keys: string, start: number, end: number) => {
           const field = masked(env, { mask: phone });
           await field.focus();
           await env.keyboard(keys);
-          field.input.setSelectionRange(6, end);
+          field.input.setSelectionRange(start, end);
           await env.keyboard("{Control>}x{/Control}");
           return [field.seen().raw, field.caret()];
         };
-        expect([await cut("3334445555", 9), await cut("12345", 7)]).toEqual([
+        expect([
+          await cut("3334445555", 6, 9),
+          await cut("12345", 6, 7),
+          await cut("12345", 4, 6),
+        ]).toEqual([
           ["3335555", [6, 6]],
           ["1235", [6, 6]],
+          ["12345", [4, 4]],
         ]);
       },
     },
@@ -633,10 +639,10 @@ export const createMaskSpec: PrimitiveSpec = {
         await focus();
         await env.keyboard("3335555");
         input.setSelectionRange(4, 4);
-        pasted(input, "4-4x4");
+        pasteInto(input, "4-4x4");
         const inserted = [seen().shown, caret()];
         input.setSelectionRange(1, 9);
-        pasted(input, "12");
+        pasteInto(input, "12");
         expect([inserted, seen().raw, caret()]).toEqual([
           ["(333) 444-5555", [10, 10]],
           "125555",
@@ -652,13 +658,13 @@ export const createMaskSpec: PrimitiveSpec = {
       check: async (env) => {
         const { input, focus, seen, reset } = masked(env, { mask: "+1 (999) 999-9999" });
         await focus();
-        pasted(input, "+1 (555) 123-4567");
+        pasteInto(input, "+1 (555) 123-4567");
         const whole = seen().raw;
         reset();
         browserWrites(input, "+15551234567", 12);
         const filled = seen().raw;
         reset();
-        pasted(input, "5551234567");
+        pasteInto(input, "5551234567");
         expect([whole, filled, seen().raw]).toEqual(["5551234567", "5551234567", "5551234567"]);
       },
     },

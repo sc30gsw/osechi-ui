@@ -67,6 +67,17 @@ describe("the Portal section in a freshly hydrated page", () => {
       .poll(() => page.getByTestId("portal-target").getByTestId("portal-selected").count())
       .toBe(0);
 
+    const framed = page.frameLocator("[data-testid=portal-frame]").getByTestId("portal-framed");
+    await turnOn(
+      "Frame target",
+      "The Portal's paragraph appears inside the frame, which is a document of its own.",
+      async () => expect(await framed.count()).toBe(0),
+    );
+    await expect.poll(() => framed.count()).toBe(1);
+    await toggle("Frame target");
+    await caption(browser, "Portal", "Frame target: off again. The frame is empty.");
+    await expect.poll(() => framed.count()).toBe(0);
+
     await turnOn(
       "Move the paragraph",
       "The moving paragraph leaves the source box and lands in the target box.",

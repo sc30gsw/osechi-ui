@@ -8,6 +8,7 @@ import {
   untrack,
   useContext,
 } from "solid-js";
+import { directionRead, otherDirection, writesThePage } from "#/src/direction-states.ts";
 import { defaultsOf, withDefaults } from "#/src/parts.ts";
 
 /** @public */
@@ -39,10 +40,6 @@ const defaults = defaultsOf<DirectionProviderProps>()({
   detectDirection: true,
 });
 
-function isDirection(value: string | null): value is Direction {
-  return value === "ltr" || value === "rtl";
-}
-
 /**
  * Gives the components below it a direction, which `createDirection` reads. Its `setDirection` and `toggleDirection` write the direction on `<html>` as `dir`.
  * @public
@@ -52,11 +49,12 @@ export function DirectionProvider(rawProps: DirectionProviderProps): JSX.Element
   const [dir, setDir] = createSignal<Direction>(untrack(() => props.initialDirection));
   const readPage = () => {
     const given = document.documentElement.getAttribute("dir");
-    if (isDirection(given)) setDir(given);
+    setDir((held) => directionRead(held, given));
   };
   const setDirection = (next: Direction) => {
     setDir(next);
-    document.documentElement.setAttribute("dir", next);
+    const page = document.documentElement;
+    if (writesThePage(page.getAttribute("dir"), next)) page.setAttribute("dir", next);
   };
 
   onSettled(() => {
@@ -71,7 +69,7 @@ export function DirectionProvider(rawProps: DirectionProviderProps): JSX.Element
       value={{
         dir,
         setDirection,
-        toggleDirection: () => setDirection(dir() === "ltr" ? "rtl" : "ltr"),
+        toggleDirection: () => setDirection(otherDirection(dir())),
       }}
     >
       {props.children}

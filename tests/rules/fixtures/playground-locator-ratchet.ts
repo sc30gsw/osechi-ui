@@ -33,7 +33,7 @@ export const playgroundLocatorRatchetBaselines: Readonly<Record<string, LocatorR
     nonExactNames: 0,
     ...phaseFiveSweep,
   },
-  "apps/playground/tests/collapse.e2e.ts": { pageReads: 8, nonExactNames: 0, ...phaseFiveSweep },
+  "apps/playground/tests/collapse.e2e.ts": { pageReads: 7, nonExactNames: 0, ...phaseFiveSweep },
   "apps/playground/tests/color-scheme-manager.e2e.ts": {
     pageReads: 3,
     nonExactNames: 0,

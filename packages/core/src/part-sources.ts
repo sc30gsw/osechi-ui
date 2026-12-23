@@ -24,7 +24,7 @@ type Source = {
   readonly theme: () => OsechiTheme;
 };
 
-function compiledClass(style: CompiledPart): string {
+export function compiledClass(style: CompiledPart): string {
   return Object.entries(style)
     .filter(([key, value]) => key !== "$$css" && typeof value === "string")
     .map(([, value]) => value)

@@ -1,6 +1,6 @@
 import type { ColorSchemeOptions } from "#/src/color-schemes.ts";
 import type * as Library from "#/src/index.ts";
-import type { ComponentName, GapItem } from "#/spec/gaps.ts";
+import type { ComponentName, GapItem, Section } from "#/spec/gaps.ts";
 import type { SharedPromise } from "#/spec/shared.ts";
 
 export type { ComponentName, GapItem } from "#/spec/gaps.ts";
@@ -18,6 +18,8 @@ export type Props = { readonly [name: string]: unknown };
 export const linkRoot = Symbol("osechi.spec.linkRoot");
 
 export const styledChild = Symbol("osechi.spec.styledChild");
+
+export const directionReader = Symbol("osechi.spec.directionReader");
 
 export type Scheme = "light" | "dark";
 
@@ -50,7 +52,7 @@ export type Node<C extends ComponentPath> = Given<PropsOf<C>> & {
 
 type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
 
-export type Children = string | readonly AnyNode[] | typeof styledChild;
+export type Children = string | readonly AnyNode[] | typeof styledChild | typeof directionReader;
 
 type ProviderProps = Omit<PropsOf<"OsechiProvider">, "getRootElement">;
 
@@ -61,6 +63,7 @@ type SchemeFree<P> = P & { readonly [K in SchemeKey]?: never };
 export type Fixture<C extends ComponentPath = ComponentPath> = AnyNode<C> & {
   readonly provider?: Given<ProviderProps>;
   readonly withProps?: Props;
+  readonly pageDir?: string;
 };
 
 export type LookFixture<C extends ComponentPath = ComponentPath> = AnyNode<C> & {
@@ -97,6 +100,11 @@ export type FunctionStatus = "holds" | Pending<Pinned | Missing>;
 
 export type LookStatus = "holds" | Pending<"differs" | Missing>;
 
+export type Beside = {
+  readonly update: (props: Props) => void;
+  readonly unmount: () => void;
+};
+
 export type Rendered = {
   readonly root: HTMLElement;
   readonly container: HTMLElement;
@@ -106,13 +114,14 @@ export type Rendered = {
   readonly parts: (of?: ComponentPath) => readonly string[];
   readonly classOf: (address: Address) => string;
   readonly update: (props: Props) => void;
+  readonly beside: (fixture: Fixture) => Beside;
   readonly inside: <T>(run: () => T) => T;
   readonly atWidth: (width: number, check: () => void | Promise<void>) => Promise<void>;
   readonly axe: () => Promise<readonly string[]>;
   readonly leave: () => void;
 };
 
-export type ContractId = `${ComponentName | "foundations"}.${string}.${string}`;
+export type ContractId = `${Section}.${string}.${string}`;
 
 export type FunctionEntry<R extends Reference = Reference> = {
   readonly id?: ContractId;
@@ -131,8 +140,6 @@ export type FunctionSpec<R extends Reference = Reference> = {
 };
 
 export const lookProperties = {
-  "animation-duration": "text",
-  "animation-name": "text",
   "background-color": "colour",
   "background-image": "text",
   "border-bottom-color": "colour",

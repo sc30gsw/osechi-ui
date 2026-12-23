@@ -104,8 +104,12 @@ export const Valid: Story = {
 
 export const Succeeded: Story = {
   args: { success: true },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("textbox", { name: "Email" })).toHaveAttribute("data-success");
+  play: async ({ canvas, canvasElement }) => {
+    const input = canvas.getByRole("textbox", { name: "Email" });
+    await expect(input).toHaveAttribute("data-success");
+    const teal = canvasElement.appendChild(document.createElement("span"));
+    teal.style.color = "var(--osechi-color-teal-8)";
+    await expect(getComputedStyle(input).borderTopColor).toBe(getComputedStyle(teal).color);
   },
 };
 

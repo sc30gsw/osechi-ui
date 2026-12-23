@@ -10,7 +10,7 @@ import type { MaybeAccessor } from "#/src/types.ts";
 export type IntervalOptions = {
   /**
    * Starts the interval once, when the owner's effects first run and `interval` has loaded. This is
-   * how to start it at creation. Default `false`.
+   * how to start it at creation. It is read on the server too. Default `false`.
    */
   autoInvoke?: MaybeAccessor<boolean>;
 };

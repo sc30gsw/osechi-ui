@@ -6,12 +6,10 @@ import type { MaybeAccessor } from "#/src/types.ts";
 
 export type TimeoutOptions<Args extends unknown[] = []> = {
   /**
-   * Starts the timeout with no arguments once the owner's effects run, and again with the new delay
-   * each time `delay` changes, whether or not that timeout still waits. It is read at each of those
-   * moments, and a change of it alone starts and cancels nothing. A timeout that `start` began while
-   * it was off keeps its wait at the first change of `delay` after it is turned on. Once turned off,
-   * the next change of `delay` cancels what waits. Default `false`. A callback that needs arguments
-   * cannot take it.
+   * Starts the timeout with no arguments. It is read when the owner's effects first run and at each
+   * change of `delay`, and a change of it alone does nothing. A change of `delay` cancels what waits
+   * if `autoInvoke` was on when last read, then starts a timeout if it is on now and none waits. It
+   * is read on the server too. Default `false`. A callback that needs arguments cannot take it.
    */
   autoInvoke?: [] extends Args ? MaybeAccessor<boolean> : false;
 };

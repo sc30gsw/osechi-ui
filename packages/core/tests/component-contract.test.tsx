@@ -375,9 +375,15 @@ test.each(components)(
       const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
       const without = render(name, { ...shown, [prop]: undefined });
 
-      expect(render(name, { ...shown, [prop]: 0 }), `${prop}={0}`).toContain(">0<");
+      const zero = render(name, { ...shown, [prop]: 0 });
+      if (kind === "state") {
+        expect(zero, `${prop}={0} sets the state`).not.toBe(without);
+        expect(zero, `${prop}={0} as true`).toBe(render(name, { ...shown, [prop]: true }));
+      } else {
+        expect(zero, `${prop}={0}`).toContain(">0<");
+      }
       for (const nothing of valuesThePlatformRendersNothingFor.filter(
-        (value) => !(kind === "flag" && value === true),
+        (value) => !(kind !== true && value === true),
       )) {
         expect(
           render(name, { ...shown, [prop]: nothing }),

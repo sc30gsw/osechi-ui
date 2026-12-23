@@ -39,7 +39,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
-import { rendersSomething } from "#/src/renders-something.ts";
+import { given, rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -181,8 +181,8 @@ export type InputProps<T extends ValidComponent = "input"> = PolymorphicProps<
   typeof styles,
   InputFieldProps &
     InputControlChildren<T> & {
-      error?: boolean;
-      success?: boolean;
+      error?: JSX.Element;
+      success?: JSX.Element;
     }
 >;
 
@@ -227,10 +227,12 @@ export function Input(rawProps: InputProps) {
     props.loading && props.loadingPosition === position;
   const withLeft = () => loaderAt("left") || rendersSomething(leftSection());
   const withRight = () => loaderAt("right") || rendersSomething(rightSection());
+  const error = children(() => props.error);
+  const success = children(() => props.success);
   const look = () =>
     inputLook({
-      error: Boolean(props.error),
-      success: Boolean(props.success),
+      error: given(error()),
+      success: given(success()),
       withErrorStyles: props.withErrorStyles,
       withSuccessStyles: props.withSuccessStyles,
     });
@@ -246,7 +248,7 @@ export function Input(rawProps: InputProps) {
       "aria-disabled": aria(() =>
         props.disabled && !takes("disabled") ? ("true" as const) : undefined,
       ),
-      "aria-invalid": aria(() => (props.error ? ("true" as const) : undefined)),
+      "aria-invalid": aria(() => (given(error()) ? ("true" as const) : undefined)),
       "aria-labelledby": aria(() => field()?.labelledBy()),
       "aria-required": () =>
         wiring().ariaRequired && takes("required") ? ("true" as const) : undefined,

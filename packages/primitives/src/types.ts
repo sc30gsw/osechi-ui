@@ -119,8 +119,8 @@ export type MaskOptions = {
   /** Shows the empty slots without focus and without a value too. Default `false`. */
   alwaysShowMask?: MaybeAccessor<boolean | undefined>;
   /**
-   * Shows the empty slots of an empty field on focus. Default `true`. With `false` they show from
-   * the first character on.
+   * Shows the empty slots on focus. Default `true`. With `false` they show from the first change
+   * after the focus on, while the field has a value.
    */
   showMaskOnFocus?: MaybeAccessor<boolean | undefined>;
   /** Clears a value that is not complete when the field loses focus. Default `false`. */

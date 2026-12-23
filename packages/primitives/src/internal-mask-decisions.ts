@@ -17,6 +17,7 @@ type MaskEntry = { readonly raw: string; readonly caret: number };
 export type MaskField = {
   readonly raw: string;
   readonly focused: boolean;
+  readonly editedSinceFocus: boolean;
   readonly undo: readonly MaskEntry[];
   readonly redo: readonly MaskEntry[];
 };
@@ -47,12 +48,16 @@ const historyLimit = 100;
 export const emptyField: MaskField = Object.freeze({
   raw: "",
   focused: false,
+  editedSinceFocus: false,
   undo: Object.freeze([]),
   redo: Object.freeze([]),
 });
 
 function showsSlots(field: MaskField, raw: string, rules: MaskRules): boolean {
-  return rules.alwaysShowMask || (field.focused && (rules.showMaskOnFocus || raw !== ""));
+  return (
+    rules.alwaysShowMask ||
+    (field.focused && (rules.showMaskOnFocus || (field.editedSinceFocus && raw !== "")))
+  );
 }
 
 export function viewOfField(field: MaskField, rules: MaskRules): MaskView {
@@ -169,7 +174,13 @@ type History = Pick<MaskField, "undo" | "redo">;
 function movedTo(entry: MaskEntry, history: History, focused: boolean, rules: MaskRules): MaskStep {
   const view = viewOfField({ ...emptyField, raw: entry.raw }, rules);
   return {
-    field: { raw: view.raw, focused, undo: history.undo, redo: history.redo },
+    field: {
+      raw: view.raw,
+      focused,
+      editedSinceFocus: true,
+      undo: history.undo,
+      redo: history.redo,
+    },
     caret: Math.min(entry.caret, caretLimit(view)),
   };
 }
@@ -186,9 +197,13 @@ export function editedField(
   return step.field.raw === entry.raw ? { field, caret: step.caret } : step;
 }
 
-export function undoneField(field: MaskField, caret: number, rules: MaskRules): MaskStep {
+export function undoneField(
+  field: MaskField,
+  caret: number,
+  rules: MaskRules,
+): MaskStep | undefined {
   const entry = field.undo.at(-1);
-  if (entry === undefined) return { field, caret };
+  if (entry === undefined) return undefined;
   const history = {
     undo: field.undo.slice(0, -1),
     redo: field.redo.concat({ raw: field.raw, caret }),
@@ -196,9 +211,13 @@ export function undoneField(field: MaskField, caret: number, rules: MaskRules): 
   return movedTo(entry, history, field.focused, rules);
 }
 
-export function redoneField(field: MaskField, caret: number, rules: MaskRules): MaskStep {
+export function redoneField(
+  field: MaskField,
+  caret: number,
+  rules: MaskRules,
+): MaskStep | undefined {
   const entry = field.redo.at(-1);
-  if (entry === undefined) return { field, caret };
+  if (entry === undefined) return undefined;
   const history = {
     undo: field.undo.concat({ raw: field.raw, caret }),
     redo: field.redo.slice(0, -1),
@@ -210,6 +229,7 @@ export function blurredField(field: MaskField, rules: MaskRules): MaskField {
   return {
     raw: rules.autoClear && !viewOfField(field, rules).complete ? "" : field.raw,
     focused: false,
+    editedSinceFocus: false,
     undo: field.undo,
     redo: field.redo,
   };

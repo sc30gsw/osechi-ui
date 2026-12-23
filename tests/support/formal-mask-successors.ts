@@ -14,6 +14,7 @@ import {
   type MaskEdit,
   type MaskField,
   type MaskRules,
+  type MaskStep,
   redoneField,
   typedKey,
   undoneField,
@@ -118,6 +119,7 @@ export function maskHistorySuccessors(vars: Vars, kernel = maskHistoryKernel): S
     });
   };
   const field: MaskField = {
+    ...emptyField,
     raw: rawIn(vars.raw, historyWhere),
     focused: booleanIn(vars.focused, historyWhere),
     undo: entriesIn(vars.undone),
@@ -146,14 +148,16 @@ export function maskHistorySuccessors(vars: Vars, kernel = maskHistoryKernel): S
     if (edit.raw !== field.raw && field.undo.length === kept) return [];
     return [reached(label, kernel.editedField(field, edit, caret, rules).field)];
   };
+  const turns = (label: string, step: MaskStep | undefined): Successor[] =>
+    step ? [reached(label, step.field)] : [];
   const reset = reached("reset", { ...emptyField, focused: field.focused }, "change");
 
   if (!field.focused) return [reached("focus", { ...field, focused: true }), reset];
   return [
     ...chars.flatMap((char) => edits(`type_${char}`, typedKey(before, selection, char))),
     ...edits("backspace", erasedBackward(before, selection)),
-    ...(field.undo.length > 0 ? [reached("undo", undoneField(field, caret, rules).field)] : []),
-    ...(field.redo.length > 0 ? [reached("redo", redoneField(field, caret, rules).field)] : []),
+    ...turns("undo", undoneField(field, caret, rules)),
+    ...turns("redo", redoneField(field, caret, rules)),
     reached("blur", blurredField(field, rules)),
     reset,
   ];

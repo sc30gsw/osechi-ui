@@ -9,6 +9,7 @@ import {
   numberIn,
   numbersIn,
   stringIn,
+  type TlaValue,
 } from "../../../scripts/formal/tla-value.ts";
 import { createMask, type MaskOptions } from "#/src/index.ts";
 import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
@@ -243,6 +244,20 @@ const toldAs: Readonly<Record<string, readonly string[]>> = {
   complete: ["change", "complete"],
 };
 
+function lastIn(entries: TlaValue): string | undefined {
+  if (!Array.isArray(entries)) throw new Error(`${inHistory}: the model holds no history.`);
+  const last = entries.at(-1);
+  return last === undefined ? undefined : numbersIn(last, inHistory).join("");
+}
+
+function redoThenUndo({ mask, press }: Field): string[] {
+  return ["y", "z"].map((key) => {
+    press(key, { ctrlKey: true });
+    flush();
+    return mask.rawValue();
+  });
+}
+
 function historyMismatch(start: string, from: string, edge: GraphEdge): string[] {
   const clears = booleanIn(varsOf(history, start).clears, inHistory);
   const field = maskedField({ mask: "99", tokens: { "9": /[12]/ }, autoClear: clears });
@@ -257,14 +272,18 @@ function historyMismatch(start: string, from: string, edge: GraphEdge): string[]
     raw: field.mask.rawValue(),
     focused: document.activeElement === field.input,
     told: field.calls.map((call) => call.split(" ")[0]),
+    redoThenUndo: redoThenUndo(field),
   };
   unmount();
   field.input.remove();
   const to = varsOf(history, edge.to);
+  const raw = numbersIn(to.raw, inHistory).join("");
+  const redone = lastIn(to.redone);
   const expected = {
-    raw: numbersIn(to.raw, inHistory).join(""),
+    raw,
     focused: booleanIn(to.focused, inHistory),
     told: toldAs[stringIn(to.called, inHistory)],
+    redoThenUndo: redone === undefined ? [raw, lastIn(to.undone) ?? raw] : [redone, raw],
   };
   return JSON.stringify(got) === JSON.stringify(expected)
     ? []
@@ -274,7 +293,7 @@ function historyMismatch(start: string, from: string, edge: GraphEdge): string[]
 for (const start of history.initial) {
   const clears = booleanIn(start.vars.clears, inHistory);
   test(
-    `every step the mask history model takes with autoClear ${clears} leaves a real field with the model's value and focus and makes the model's calls`,
+    `every step the mask history model takes with autoClear ${clears} leaves a real field with the model's value, focus and history and makes the model's calls`,
     { tags: ["rule:restated-model-mask-tied"] },
     () => {
       const steps = reachedFrom(history, start.id).flatMap((from) =>

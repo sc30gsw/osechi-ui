@@ -208,17 +208,29 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.focus.show-mask-on-focus-off",
-      says: "shows no slot on focus with showMaskOnFocus false, and shows them from the first character on",
+      says: "shows no slot on focus with showMaskOnFocus false, with a value too, and shows them from the first change after the focus on",
       status: "holds",
       env: "browser",
       check: async (env) => {
-        const { focus, seen } = masked(env, { mask: phone, showMaskOnFocus: false });
+        const { input, focus, seen } = masked(env, { mask: phone, showMaskOnFocus: false });
         await focus();
         const untouched = seen().shown;
         await env.keyboard("1");
         const typed = seen().shown;
         await env.keyboard("{Backspace}");
-        expect([untouched, typed, seen().shown]).toEqual(["", "(1__) ___-____", ""]);
+        const erased = seen().shown;
+        await env.keyboard("12");
+        input.blur();
+        await focus();
+        const focusedAgain = seen().shown;
+        await env.keyboard("3");
+        expect([untouched, typed, erased, focusedAgain, seen().shown]).toEqual([
+          "",
+          "(1__) ___-____",
+          "",
+          "(12",
+          "(123) ___-____",
+        ]);
       },
     },
     {
@@ -652,7 +664,7 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.history.undo",
-      says: "undoes the last change with Ctrl or Cmd and Z and puts the caret back, one change at a time, and changes nothing when none is left",
+      says: "undoes the last change with Ctrl or Cmd and Z and puts the caret back, one change at a time, and leaves the field and its selection as they are when none is left",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -665,7 +677,10 @@ export const createMaskSpec: PrimitiveSpec = {
         await env.keyboard("{Control>}z{/Control}");
         const back = [seen().raw, caret()];
         await env.keyboard("{Meta>}zzzz{/Meta}");
-        expect([erased, back, seen().raw]).toEqual(["13", ["123", [3, 3]], ""]);
+        const undone = seen().raw;
+        input.setSelectionRange(2, 7);
+        await env.keyboard("{Control>}z{/Control}");
+        expect([erased, back, undone, caret()]).toEqual(["13", ["123", [3, 3]], "", [2, 7]]);
       },
     },
     {
@@ -717,7 +732,7 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.reset.clears",
-      says: "clears the text and the history and calls onChangeRaw with two empty strings, in an empty field too, and goes back to the slots with alwaysShowMask",
+      says: "clears the text and the history and calls onChangeRaw with two empty strings, in an empty field too, and goes back to the slots with alwaysShowMask, with the caret in the first one",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -730,9 +745,10 @@ export const createMaskSpec: PrimitiveSpec = {
         expect(seen()).toEqual({ shown: "", raw: "", complete: false });
         await env.keyboard("{Control>}z{/Control}");
         expect(seen().raw).toBe("");
-        const always = masked(env, { mask: "99/99", alwaysShowMask: true }, { text: "12" });
+        const always = masked(env, { mask: "(99", alwaysShowMask: true }, { text: "12" });
+        await always.focus();
         always.reset();
-        expect(always.seen().shown).toBe("__/__");
+        expect([always.seen().shown, always.caret()]).toEqual(["(__", [1, 1]]);
       },
     },
     {

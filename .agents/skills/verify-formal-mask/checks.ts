@@ -14,7 +14,7 @@ const historyReplay =
 const editPage =
   "every step the mask edit model takes, from each value, caret and selection, leaves a real field with the model's value and caret, and calls onChangeRaw where the value changes";
 const historyPage =
-  "every step the mask history model takes with autoClear true leaves a real field with the model's value and focus and makes the model's calls";
+  "every step the mask history model takes with autoClear true leaves a real field with the model's value, focus and history and makes the model's calls";
 
 const kernelRun = (test: string) =>
   ({

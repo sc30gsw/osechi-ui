@@ -72,30 +72,22 @@ function isEditable(input: HTMLInputElement): boolean {
   return !input.readOnly && !input.disabled;
 }
 
-type KeyPress = {
-  readonly key: string;
-  readonly command: boolean;
-  readonly plain: boolean;
-  readonly shift: boolean;
-};
-
-function keyPressOf({ key, metaKey, ctrlKey, altKey, shiftKey }: KeyboardEvent): KeyPress {
-  return {
-    key,
-    command: metaKey || (ctrlKey && !altKey),
-    plain: !metaKey && !ctrlKey && !altKey,
-    shift: shiftKey,
-  };
+function withCommand(event: KeyboardEvent): boolean {
+  return event.metaKey || (event.ctrlKey && !event.altKey);
 }
 
-function isPlainArrow({ key, plain, shift }: KeyPress): boolean {
-  return plain && !shift && (key === "ArrowLeft" || key === "ArrowRight");
+function isPlain(event: KeyboardEvent): boolean {
+  return !event.metaKey && !event.ctrlKey && !event.altKey;
 }
 
-function historyTurnOf({ key, command, shift }: KeyPress): typeof undoneField | undefined {
-  const letter = command ? key.toLowerCase() : "";
-  if (letter === "z") return shift ? redoneField : undoneField;
-  return letter === "y" && !shift ? redoneField : undefined;
+function isPlainArrow(event: KeyboardEvent): boolean {
+  return isPlain(event) && !event.shiftKey && ["ArrowLeft", "ArrowRight"].includes(event.key);
+}
+
+function historyTurnOf(event: KeyboardEvent): typeof undoneField | undefined {
+  const letter = withCommand(event) ? event.key.toLowerCase() : "";
+  if (letter === "z") return event.shiftKey ? redoneField : undoneField;
+  return letter === "y" && !event.shiftKey ? redoneField : undefined;
 }
 
 function watchField(
@@ -105,7 +97,8 @@ function watchField(
 ): () => void {
   const view = viewOf(input);
   const frame = { pending: 0 };
-  const take = (step: MaskStep) => {
+  const take = (step: MaskStep | undefined) => {
+    if (!step) return;
     const before = field.shown();
     field.change(() => ({ ...step.field, focused: hasFocus(input) }));
     show(input, field.shown());
@@ -139,13 +132,14 @@ function watchField(
     const next = changedText(current, { ...range, inserted: text }, inputType);
     edit(next ?? { raw: current.raw, caret: start }, range.end);
   };
-  const editOf = ({ key, command, plain }: KeyPress, selection: Selection) => {
+  const editOf = (event: KeyboardEvent, selection: Selection) => {
+    const { key } = event;
     const view = field.shown();
     if (key === "Backspace") {
-      return { edit: (command ? erasedToStart : erasedBackward)(view, selection) };
+      return { edit: (withCommand(event) ? erasedToStart : erasedBackward)(view, selection) };
     }
     if (key === "Delete") return { edit: erasedForward(view, selection) };
-    if (!plain || key.length !== 1) return undefined;
+    if (!isPlain(event) || key.length !== 1) return undefined;
     return { edit: typedKey(view, selection, field.incoming(key)) };
   };
   const stepOverLiterals = (event: KeyboardEvent, { start, end }: Selection) => {
@@ -156,19 +150,18 @@ function watchField(
   };
   const press = (event: KeyboardEvent) => {
     if (typeof event.key !== "string" || isComposing(event)) return;
-    const pressed = keyPressOf(event);
     const selection = selectionOf(input);
-    if (isPlainArrow(pressed)) stepOverLiterals(event, selection);
+    if (isPlainArrow(event)) stepOverLiterals(event, selection);
     if (!isEditable(input)) return;
-    const turn = historyTurnOf(pressed);
-    const edited = turn ? undefined : editOf(pressed, selection);
+    const turn = historyTurnOf(event);
+    const edited = turn ? undefined : editOf(event, selection);
     if (turn || edited) event.preventDefault();
     if (turn) take(turn(field.staged(), selection.start, field.rules()));
     edit(edited?.edit);
   };
 
   const focusOn = (focused: boolean) => {
-    field.change((staged) => ({ ...staged, focused }));
+    field.change((staged) => ({ ...staged, focused, editedSinceFocus: false }));
     show(input, field.shown());
     if (focused) clampSoon(intoValue);
   };

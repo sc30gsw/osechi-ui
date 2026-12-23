@@ -6,7 +6,7 @@ import type {
   OpenContextModal,
 } from "#/src/types.ts";
 
-export type ModalsEvents = {
+type ModalsEvents = {
   openModal: ModalSettings;
   openConfirmModal: OpenConfirmModal;
   openContextModal: OpenContextModal & { modal: string };

@@ -2,13 +2,13 @@ import { type Accessor, createEffect } from "solid-js";
 import { expect } from "vite-plus/test";
 import {
   framePage,
-  nextTask,
   placed,
   shadowIn,
   stopsFocusEvents,
   withNoFocusout,
 } from "#/spec/focus-page.ts";
 import type { PrimitiveSpec } from "#/spec/format.ts";
+import { nextTask } from "#/spec/scroll.ts";
 
 type Reported = (Element | null)[];
 

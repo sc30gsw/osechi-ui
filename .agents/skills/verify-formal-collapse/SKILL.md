@@ -15,7 +15,7 @@ Each change of `expanded` calls `onTransitionStart` once. The change calls `onTr
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/core/src/collapse-states.ts`: `motionAfter`, `isSettledBy`, `atRest`, `reportsEnd`, `holdsContent` | The pure kernel that `Collapse` calls: whether a value of `expanded` is a change, whether the behaviour settled that change, whether a wait may report its end, and whether the content is in the document. |
+| `packages/core/src/collapse-states.ts`: `motionAfter`, `isSettledBy`, `atRest`, `reportsEnd`, `holdsContent` | The pure kernel that `Collapse` calls, and `Accordion.Panel` all of it but `holdsContent`: whether a value of `expanded` is a change, whether the behaviour settled that change, whether a wait may report its end, and whether the content is in the document. |
 | `packages/core/src/Collapse.tsx`: `Collapse` | It calls `onTransitionStart` and `onTransitionEnd`, writes `data-moving` and renders its content by the kernel. No check of this skill renders it: `packages/core/tests/collapse.browser.test.tsx` does. |
 | `formal/collapse` | The model `Collapse.tla` with its `.cfg`, its chart setup `Collapse.chart.ts` and its view `Collapse.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 60. |
@@ -45,4 +45,4 @@ node scripts/run-skill-checks.ts verify-formal-collapse
 
 - That the page agrees with the model. `packages/core/tests/collapse.browser.test.tsx` drives a change, an interrupted one, one undone in the same task, and the removal of the content.
 - The size, the opacity and the timing of the transition, which the look entries and the same browser tests check.
-- `Accordion.Panel`, which reports its own start and end.
+- `packages/core/src/AccordionPanel.tsx`, the second caller of the kernel. It keeps its item beside the motion, so another item value is no movement, and hears the end from its item one microtask late. `packages/core/tests/accordion.browser.test.tsx` drives it.

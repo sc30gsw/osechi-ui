@@ -14,11 +14,15 @@ import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 
 const directories: string[] = [];
 
-function sourcesOf(files: Readonly<Record<string, string>>): CoreSources {
+function directoryOf(files: Readonly<Record<string, string>>): string {
   const directory = mkdtempSync(join(tmpdir(), "core-barrel-"));
   directories.push(directory);
   for (const [file, text] of Object.entries(files)) writeFileSync(join(directory, file), text);
-  return readCoreSources(directory);
+  return directory;
+}
+
+function sourcesOf(files: Readonly<Record<string, string>>): CoreSources {
+  return readCoreSources(directoryOf(files));
 }
 
 function barrelOf(files: Readonly<Record<string, string>>): string {
@@ -53,6 +57,26 @@ test(
       [
         'export { Badge, type BadgeProps } from "#/src/Badge.tsx";',
         'export { type BadgeSize } from "#/src/badge-size.ts";',
+        "",
+      ].join("\n"),
+    );
+  },
+);
+
+test(
+  "a library built on the core exports each name of a module that is not internal, tagged or not",
+  { tags: ["rule:component-one-shape-function"] },
+  () => {
+    const directory = directoryOf({
+      "internal-size.ts": "export const step = 1;\n",
+      "size-of.ts": "const step = 1;\nexport function sizeOf() {\n  return step;\n}\n",
+      "types.ts": "export type Size = string;\n",
+    });
+
+    expect(coreBarrel(readCoreSources(directory, "its public modules"))).toBe(
+      [
+        'export { sizeOf } from "#/src/size-of.ts";',
+        'export { type Size } from "#/src/types.ts";',
         "",
       ].join("\n"),
     );

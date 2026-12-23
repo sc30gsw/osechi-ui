@@ -18,7 +18,7 @@ import {
   openLibraryProgram,
 } from "../../../scripts/component-props.ts";
 import { writeCommand } from "../../../scripts/core-barrel.ts";
-import { componentPackages } from "../../../scripts/libraries.ts";
+import { componentPackages, type NamedLibrary } from "../../../scripts/libraries.ts";
 import { repositoryRoot } from "../../../scripts/repository.ts";
 import { parse, staticPropertyName, ts } from "../../../scripts/syntax";
 import { memberMarkupOf } from "#/tests/markup.ts";
@@ -31,9 +31,9 @@ const builtComponentFile = /^[A-Z][A-Za-z0-9]*\.jsx$/;
 const compiledStylesVariable = "styles";
 const compiledStylesMarker = "$$css";
 
-type BuiltLibrary = { folder: string; dist: string; components: string[] };
+type BuiltLibrary = Pick<NamedLibrary, "kind" | "folder"> & { dist: string; components: string[] };
 
-const builtLibraries: BuiltLibrary[] = componentPackages.map(({ folder, directory }) => {
+const builtLibraries: BuiltLibrary[] = componentPackages.map(({ kind, folder, directory }) => {
   const built = join(directory, "dist");
   const components = readdirSync(built)
     .filter((file) => builtComponentFile.test(file))
@@ -41,7 +41,7 @@ const builtLibraries: BuiltLibrary[] = componentPackages.map(({ folder, director
   if (components.length === 0) {
     throw new Error(`${built}: build the library first; it holds no <Name>.jsx component.`);
   }
-  return { folder, dist: built, components };
+  return { kind, folder, dist: built, components };
 });
 
 const libraryOfComponent = new Map<string, BuiltLibrary>();
@@ -112,8 +112,27 @@ export const builtStylesheet = readFileSync(join(dist, "styles.css"), "utf8");
 
 export const builtVariables = await definedVariables(dist);
 
-export const variableRows: readonly { of: Variables; name: string; row: VariableRow }[] =
-  builtVariables.flatMap((of) => Object.entries(of.rows).map(([name, row]) => ({ of, name, row })));
+type VariableOf = { of: Variables; name: string; row: VariableRow };
+
+function rowsOf(variables: readonly Variables[]): VariableOf[] {
+  return variables.flatMap((of) =>
+    Object.entries(of.rows).map(([name, row]) => ({ of, name, row })),
+  );
+}
+
+export const coreVariableRows: readonly VariableOf[] = rowsOf(builtVariables);
+
+export const libraryOutputs = await Promise.all(
+  builtLibraries.map(async (built) => ({
+    ...built,
+    stylesheet: readFileSync(join(built.dist, "styles.css"), "utf8"),
+    variableRows: rowsOf(await definedVariables(built.dist)),
+  })),
+);
+
+export const variableRows: readonly VariableOf[] = libraryOutputs.flatMap(
+  (output) => output.variableRows,
+);
 
 export const variableNames = variableRows.map(({ name }) => name);
 

@@ -24,6 +24,7 @@ import {
   builtFromItsSources,
   digestOf,
   librariesConsumedBy,
+  linkedStylesOf,
   sourceDigestFile,
   staleBuild,
 } from "#/scripts/source-digest.ts";
@@ -314,10 +315,14 @@ function copiedLibrary(root: string, packageRoot: string): CopiedLibrary {
     .map((name) => join(packageRoot, "node_modules", name, "package.json"))
     .filter((file) => existsSync(file));
   copyInto(root, join(repositoryRoot, "package.json"));
-  for (const file of installed) copyInto(root, file);
-  const inputs = [...buildInputsOf(buildScript), ...sources, manifest].map((file) =>
-    copyInto(root, file),
-  );
+  const otherManifests = consumedLibraries.map((directory) => join(directory, "package.json"));
+  for (const file of [...installed, ...otherManifests]) copyInto(root, file);
+  const inputs = [
+    ...buildInputsOf(buildScript),
+    ...linkedStylesOf(packageRoot),
+    ...sources,
+    manifest,
+  ].map((file) => copyInto(root, file));
   const copiedRoot = join(root, relative(repositoryRoot, packageRoot));
   return {
     packageRoot: copiedRoot,

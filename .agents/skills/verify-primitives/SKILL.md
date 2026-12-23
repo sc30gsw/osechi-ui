@@ -91,6 +91,7 @@ No verifier runs on Solid's reactive runtime, so this is not a proof. The model 
 - For `createFocusWithin`, a focused element removed without a `focusout` inside a shadow root other than the one its element is in: one nested inside the element, or one that holds the host of the element's own. It watches removals in the element's document and in the element's own shadow root.
 - An axe rule outside the WCAG 2.2 A and AA tags, and markup other than the test's region. A primitive writes no attribute, so axe checks the markup a consumer builds around it.
 - Every order in which focus enters, moves inside, leaves and is removed from one `createFocusWithin` element: `verify-formal-focus-within` model-checks those and replays each step in the browser. This skill's tests pin fixed cases of them.
+- Every order in which two pointers use one handle of `createSplitter`, and in which three of its panes resize, collapse and expand: `verify-formal-splitter` model-checks those. This skill's tests pin fixed cases of them and generated sequences of keys and commands.
 - Firefox and WebKit on a machine where only Chromium is installed. CI runs every engine.
 - A listener, timer or observer that a primitive registers outside the harness's scope: from a method of an object it returned, such as a `Map` that `createMap` returned, or from an effect that re-runs on a flush the harness did not make.
 - A value whose type is a function passed where a primitive takes a value or an accessor: it is called.

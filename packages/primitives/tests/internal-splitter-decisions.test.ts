@@ -1,0 +1,217 @@
+import * as fc from "fast-check";
+import { expect, test } from "vite-plus/test";
+import {
+  collapsedPane,
+  expandedPane,
+  gripAfter,
+  resizedPanes,
+} from "#/src/internal-splitter-decisions.ts";
+import type { SplitterPanel, SplitterPaneSize, SplitterRedistribute } from "#/src/types.ts";
+import { assertProperty } from "../../../tests/support/properties.ts";
+
+const free: SplitterPanel = { defaultSize: 25 };
+
+function resized(
+  sizes: readonly SplitterPaneSize[],
+  panels: readonly SplitterPanel[],
+  delta: number,
+  settings: { handle?: number; redistribute?: SplitterRedistribute; container?: number } = {},
+) {
+  const { handle = 0, redistribute, container } = settings;
+  const ruler = container === undefined ? undefined : { container, rem: 16 };
+  return resizedPanes({ from: sizes, current: sizes, panels, handle, ruler }, delta, redistribute);
+}
+
+test("a handle moves space between its two panes, within the min and the max of both", () => {
+  const panels = [{ defaultSize: 50, min: 20, max: 70 }, { defaultSize: 50, min: 40 }, free];
+
+  expect(resized([50, 30, 20], [free, free, free], 5).sizes).toEqual([55, 25, 20]);
+  expect(resized([50, 50, 0], panels, 30).sizes).toEqual([60, 40, 0]);
+  expect(resized([50, 50, 0], panels, -40).sizes).toEqual([20, 80, 0]);
+});
+
+test("a pane collapses under its threshold, gives its space to its neighbour, and opens at its min", () => {
+  const panels = [{ defaultSize: 30, min: 20, collapsible: true, collapseThreshold: 10 }, free];
+
+  expect(resized([30, 70], panels, -15)).toEqual({ sizes: [20, 80], toggled: [] });
+  expect(resized([30, 70], panels, -21)).toEqual({
+    sizes: [0, 100],
+    toggled: [{ index: 0, collapsed: true }],
+  });
+  expect(resized([0, 100], panels, 1)).toEqual({
+    sizes: [20, 80],
+    toggled: [{ index: 0, collapsed: false }],
+  });
+});
+
+test("nearest takes from the neighbour first and then from the pane behind it, and equal from both alike", () => {
+  const panels = [free, { defaultSize: 25, min: 20 }, { defaultSize: 25, min: 10 }];
+  const sizes = [50, 25, 25];
+
+  expect(resized(sizes, panels, 8, { redistribute: "nearest" }).sizes).toEqual([58, 20, 22]);
+  expect(resized(sizes, panels, 8, { redistribute: "equal" }).sizes).toEqual([58, 21, 21]);
+  expect(resized(sizes, panels, 16, { redistribute: "equal" }).sizes).toEqual([66, 20, 14]);
+  expect(resized(sizes, panels, 90, { redistribute: "equal" }).sizes).toEqual([70, 20, 10]);
+  expect(resized(sizes, panels, -30, { redistribute: "nearest", handle: 1 }).sizes).toEqual([
+    25, 20, 55,
+  ]);
+});
+
+test.each(["nearest", "equal"] as const)(
+  "%s takes nothing from a collapsed pane behind the neighbour, and opens a pane at its min or not at all",
+  (redistribute) => {
+    const closable = { defaultSize: 25, min: 20, collapsible: true };
+
+    expect(resized([50, 50, 0], [free, free, closable], 5, { redistribute }).sizes).toEqual([
+      55, 45, 0,
+    ]);
+    expect(resized([0, 50, 50], [closable, free, free], 1, { redistribute }).sizes[0]).toBe(20);
+    const full = { defaultSize: 50, min: 45 };
+    expect(resized([0, 50, 50], [closable, full, full], 1, { redistribute })).toEqual({
+      sizes: [0, 50, 50],
+      toggled: [],
+    });
+  },
+);
+
+test("a collapsed pane stays closed when its neighbour has no space to open it with", () => {
+  const panels = [
+    { defaultSize: 20, min: 20, collapsible: true },
+    { defaultSize: 80, min: 85 },
+  ];
+
+  expect(resized([0, 100], panels, 5)).toEqual({ sizes: [0, 100], toggled: [] });
+});
+
+test("a function gets copies of the sizes and the resolved panes, and its answer is taken", () => {
+  const seen: unknown[] = [];
+  const { sizes } = resized([50, 50], [{ defaultSize: 50, min: 10 }, free], 5, {
+    redistribute: (input) => {
+      seen.push(structuredClone(input));
+      input.sizes[0] = 1;
+      return [60, 40];
+    },
+  });
+
+  expect(sizes).toEqual([60, 40]);
+  expect(seen).toEqual([
+    {
+      sizes: [50, 50],
+      panels: [
+        { defaultSize: 50, min: 10, max: 100, collapsible: false, collapseThreshold: 10 },
+        { defaultSize: 25, min: 0, max: 100, collapsible: false, collapseThreshold: 0 },
+      ],
+      handleIndex: 0,
+      delta: 5,
+    },
+  ]);
+});
+
+test("a collapse and an expand trade space with the pane before, or with the one after the first", () => {
+  const closable = { defaultSize: 30, min: 10, collapsible: true };
+  const panels = [closable, { defaultSize: 40, min: 25 }, closable];
+
+  expect(collapsedPane([30, 40, 30], panels, 0, undefined)).toEqual([0, 70, 30]);
+  expect(collapsedPane([30, 40, 30], panels, 2, undefined)).toEqual([30, 70, 0]);
+  expect(collapsedPane([30, 40, 30], panels, 1, undefined)).toBeUndefined();
+  expect(collapsedPane([0, 70, 30], panels, 0, undefined)).toBeUndefined();
+  expect(expandedPane([0, 70, 30], panels, 0, undefined, 35)).toEqual([35, 35, 30]);
+  expect(expandedPane([0, 70, 30], panels, 0, undefined, 0)).toEqual([30, 40, 30]);
+  expect(expandedPane([0, 30, 70], panels, 0, undefined, 35)).toEqual([5, 25, 70]);
+  expect(expandedPane([0, 25, 75], panels, 0, undefined, 35)).toBeUndefined();
+  expect(expandedPane([30, 40, 30], panels, 0, undefined, 35)).toBeUndefined();
+});
+
+test("with no container to measure, only the pane itself collapses and expands", () => {
+  const ruler = { container: 0, rem: 16 };
+  const panels = [
+    { defaultSize: "10rem", collapsible: true },
+    { defaultSize: "200px", collapsible: true },
+    { defaultSize: "50%", collapsible: true },
+    { defaultSize: 50, collapsible: true },
+  ] as const;
+  const sizes = panels.map(({ defaultSize }) => defaultSize);
+
+  expect(panels.map((_panel, index) => collapsedPane(sizes, panels, index, ruler))).toEqual([
+    ["0rem", "200px", "50%", 50],
+    ["10rem", "0px", "50%", 50],
+    ["10rem", "200px", "0%", 50],
+    ["10rem", "200px", "50%", 0],
+  ]);
+  expect(expandedPane(["0rem", "200px", 50, 50], panels, 0, ruler, "8rem")).toEqual([
+    "8rem",
+    "200px",
+    50,
+    50,
+  ]);
+});
+
+test("a drag belongs to the pointer that pressed, and takes the release position or the last move", () => {
+  const held = { pointer: 1, moved: true };
+  const nothing = { ends: false, starts: false, resizesTo: "nothing" };
+
+  expect(gripAfter(undefined, { kind: "press", pointer: 1 })).toEqual({
+    grip: { pointer: 1, moved: false },
+    ends: false,
+    starts: true,
+    resizesTo: "nothing",
+  });
+  for (const kind of ["press", "move", "release", "cancel"] as const) {
+    expect(gripAfter(held, { kind, pointer: 2 })).toEqual({ grip: held, ...nothing });
+  }
+  expect(gripAfter(held, { kind: "release", pointer: 1 }).resizesTo).toBe("thisEvent");
+  expect(gripAfter(held, { kind: "cancel", pointer: 1 }).resizesTo).toBe("lastMove");
+  expect(gripAfter(held, { kind: "letGo" })).toEqual({
+    ...nothing,
+    grip: undefined,
+    ends: true,
+  });
+});
+
+const pane = fc.record({
+  min: fc.integer({ min: 0, max: 20 }),
+  collapsible: fc.boolean(),
+  weight: fc.integer({ min: 0, max: 30 }),
+});
+
+test("a resize keeps the container full, takes no pane under its min unless it collapses, and leaves the other side of the handle alone", async (context) => {
+  await assertProperty(
+    context,
+    fc.property(
+      fc.array(pane, { minLength: 2, maxLength: 5 }),
+      fc.nat(),
+      fc.integer({ min: -100, max: 100 }),
+      fc.constantFrom(undefined, "nearest", "equal"),
+      fc.option(fc.integer({ min: 100, max: 2000 }), { nil: undefined }),
+      (drawn, at, delta, redistribute, container) => {
+        const total = drawn.reduce((sum, { min, weight }) => sum + min + weight, 0);
+        fc.pre(total > 0);
+        const percent = (size: number) => (size / total) * 100;
+        const panels = drawn.map(({ min, weight, collapsible }) => ({
+          defaultSize: percent(min + weight),
+          min: percent(min),
+          collapsible,
+        }));
+        const sizes = panels.map(({ defaultSize }) => defaultSize);
+        const handle = at % (panels.length - 1);
+        const scale = container === undefined ? 1 : container / 100;
+        const next = resized(sizes, panels, delta * scale, { handle, redistribute, container });
+        const after = next.sizes.map(Number);
+
+        expect(after.reduce((sum, size) => sum + size, 0)).toBeCloseTo(100, 6);
+        for (const [index, size] of after.entries()) {
+          if (size !== 0) expect(size).toBeGreaterThan(panels[index].min - 0.01);
+          else expect(panels[index].collapsible || panels[index].min < 0.01).toBe(true);
+        }
+        const grower = delta > 0 ? handle : handle + 1;
+        const kept = after.filter((_size, index) =>
+          delta > 0 ? index < handle : index > handle + 1,
+        );
+        expect(kept).toEqual(
+          sizes.filter((_size, index) => (delta > 0 ? index < handle : index > handle + 1)),
+        );
+        expect(after[grower]).toBeGreaterThan(sizes[grower] - 0.01);
+      },
+    ),
+  );
+});

@@ -301,6 +301,23 @@ specTest("a function fixture's provider keeps the scheme props it is given", ({ 
   expect(container.getAttribute(String(exports.colorSchemeAttribute))).toBe("dark");
 });
 
+test("a fixture's pageDir is the dir of <html> while its entry runs, and the earlier dir comes back", async () => {
+  const html = document.documentElement;
+  for (const before of [null, "ltr"]) {
+    if (before === null) html.removeAttribute("dir");
+    else html.setAttribute("dir", before);
+    const { scope, close } = scoped();
+
+    mount(scope, { ...fixture("Box", {}, "One"), pageDir: "rtl" }, "light", "function");
+    expect(html.getAttribute("dir")).toBe("rtl");
+    html.setAttribute("dir", "auto");
+    await close();
+
+    expect(html.getAttribute("dir")).toBe(before);
+  }
+  html.removeAttribute("dir");
+});
+
 specTest("a look entry's scheme reaches its provider as the forced scheme", ({ scope }) => {
   const given = { ...fixture("Box", {}, "Content"), provider: { props: {} } };
 
@@ -399,5 +416,22 @@ specTest(
     );
     flush();
     expect(rendered.root.textContent).toBe("ok");
+  },
+);
+
+specTest(
+  "a fixture beside the entry's own takes its own updates, and unmount takes away what it rendered and no more",
+  ({ scope }) => {
+    const rendered = mount(scope, fixture("Box", { id: "own" }, "Own"), "light", "function");
+    const beside = rendered.beside(fixture("Box", { id: "beside" }, "Beside"));
+    const shown = () => rendered.container.querySelector("#beside, #changed");
+
+    expect(shown()?.textContent).toBe("Beside");
+    beside.update({ id: "changed" });
+    expect(shown()?.id).toBe("changed");
+    expect(rendered.root.id).toBe("own");
+    beside.unmount();
+    expect(shown()).toBeNull();
+    expect(rendered.root.isConnected).toBe(true);
   },
 );

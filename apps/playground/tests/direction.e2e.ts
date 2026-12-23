@@ -55,6 +55,7 @@ describe("the Direction section in a freshly hydrated page", () => {
     await caption(browser, "Direction", "The page wrote dir=rtl on <html>: the section shows rtl.");
     await expect.poll(() => shown.textContent()).toBe("rtl");
     await page.evaluate(() => document.documentElement.setAttribute("dir", "ltr"));
+    await caption(browser, "Direction", "The page wrote dir=ltr on <html>: the section shows ltr.");
     await expect.poll(() => shown.textContent()).toBe("ltr");
   });
 });

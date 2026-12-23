@@ -6,7 +6,6 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
-  type ObjectStyled,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -81,7 +80,16 @@ const styles = stylex.create({
   },
 });
 
-export type TabsIndicatorProps = ElementProps<"span", typeof styles, ObjectStyled>;
+export type TabsIndicatorProps = ElementProps<"span", typeof styles>;
+
+const indicatorMeasures = [
+  "--active-tab-left",
+  "--active-tab-right",
+  "--active-tab-top",
+  "--active-tab-bottom",
+  "--active-tab-width",
+  "--active-tab-height",
+] as const;
 
 const defaults = defaultsOf<TabsIndicatorProps>("TabsIndicator")({});
 
@@ -92,12 +100,11 @@ export function TabsIndicator(rawProps: TabsIndicatorProps) {
   onSettled(() => tabs.indicate());
   const { root } = tabs.behaviour.bind(
     createParts("TabsIndicator", styles, props, {
-      keep: ["style", "children"],
-      sdkWritesStyle: true,
+      keep: ["children"],
       mod: () => [lookAttributes(tabs.look()), { "self-marked": tabs.selectedTabDrawsOwnMark() }],
       carried: tabs.carried({}),
     }),
-    { root: { slot: "indicator" } },
+    { root: { slot: "indicator", measures: indicatorMeasures } },
   );
   return <span {...root}>{props.children}</span>;
 }

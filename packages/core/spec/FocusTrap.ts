@@ -1,12 +1,12 @@
 import { expect, vi } from "vite-plus/test";
-import { button, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { button, fixture, givesBackItsEntry, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Node, Reference, Rendered } from "#/spec/format.ts";
 
 const reference = {
   props: ["children", "active", "innerRef"],
   parts: [],
   variables: [],
-  exports: ["FocusTrap.InitialFocus"],
+  exports: ["FocusTrap", "FocusTrap.InitialFocus"],
   factory: false,
 } as const satisfies Reference;
 
@@ -45,9 +45,45 @@ function buttonAfter({ container }: Rendered): HTMLButtonElement {
   return outside;
 }
 
+async function staysOffUntilActive(rendered: Rendered): Promise<void> {
+  const outside = buttonAfter(rendered);
+  outside.focus();
+  await nextTask();
+  expect(document.activeElement, "the focused element with active unset").toBe(outside);
+  rendered.update({ active: true });
+  await nextTask();
+  expect(focused(), "the focused button with active given").toBe("First");
+}
+
 export const focusTrapSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
+    {
+      id: "FocusTrap.statics.extend-with-props",
+      says: "FocusTrap.extend gives back the entry it is given, and FocusTrap.withProps gives a FocusTrap whose unset props are the ones it fixes, the caller's winning",
+      about: "export FocusTrap",
+      fixture: { ...trapped(), withProps: { active: false } },
+      assert: async (rendered) => {
+        givesBackItsEntry(rendered.exports, "FocusTrap");
+        await staysOffUntilActive(rendered);
+      },
+      status: "holds",
+      decision: "Q505",
+    },
+    {
+      id: "FocusTrap.theme.defaults",
+      says: "a theme's defaultProps of FocusTrap fill the props a FocusTrap is given none of, and its own win",
+      about: "export FocusTrap",
+      fixture: {
+        ...trapped(),
+        provider: {
+          props: { theme: { components: { FocusTrap: { defaultProps: { active: false } } } } },
+        },
+      },
+      assert: staysOffUntilActive,
+      status: "holds",
+      decision: "Q505",
+    },
     {
       id: "FocusTrap.child.no-own-element",
       says: "a FocusTrap renders its child element as it is, with no element of its own",

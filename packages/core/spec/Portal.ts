@@ -1,11 +1,10 @@
 import { expect, vi } from "vite-plus/test";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
+import { fixture, givesBackItsEntry, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Children,
   Fixture,
   FunctionEntry,
   FunctionSpec,
-  Props,
   PropsOf,
   Reference,
 } from "#/spec/format.ts";
@@ -19,6 +18,8 @@ const reference = {
 } as const satisfies Reference;
 
 type PortalEntry = FunctionEntry<typeof reference>;
+
+type Themes = NonNullable<NonNullable<PropsOf<"OsechiProvider">["theme"]>["components"]>;
 
 const shared = "[data-osechi-shared-portal-node]";
 const own = `[data-portal]:not(${shared})`;
@@ -98,15 +99,9 @@ function besideEntry(
   };
 }
 
-const themed = (defaultProps: Props): Pick<Fixture, "provider"> => ({
-  provider: { unbuilt: { theme: { components: { Portal: { defaultProps } } } } },
+const themed = (components: Themes): Pick<Fixture, "provider"> => ({
+  provider: { props: { theme: { components } } },
 });
-
-const hasStatics = (component: unknown, name: string) => {
-  const statics = component as Readonly<Record<string, unknown>>;
-  expect(typeof statics.extend, `${name}.extend`).toBe("function");
-  expect(typeof statics.withProps, `${name}.withProps`).toBe("function");
-};
 
 export const portalSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -127,33 +122,43 @@ export const portalSpec: FunctionSpec<typeof reference> = {
         expect(typeof exports.OptionalPortal, "OptionalPortal").toBe("function");
       },
     ),
-    {
-      id: "Portal.statics.extend-with-props",
-      says: "Portal has extend and withProps",
-      about: "export Portal",
-      fixture: stand,
-      assert: ({ exports }) => hasStatics(exports.Portal, "Portal"),
-      status: { until: "Portal 1", fails: "Portal.extend: expected 'undefined' to be 'function'" },
-      decision: "Q505",
-    },
-    {
-      id: "Portal.optional.extend-with-props",
-      says: "OptionalPortal has extend and withProps",
-      about: "export OptionalPortal",
-      fixture: stand,
-      assert: ({ exports }) => hasStatics(exports.OptionalPortal, "OptionalPortal"),
-      status: {
-        until: "Portal 1",
-        fails: "OptionalPortal.extend: expected 'undefined' to be 'function'",
+    besideEntry(
+      "Portal.statics.extend-with-props",
+      "export Portal",
+      "Portal.extend gives back the entry it is given, and Portal.withProps gives a Portal whose unset props are the ones it fixes, the caller's winning",
+      ({ beside, exports }) => {
+        givesBackItsEntry(exports, "Portal");
+        const withProps = { reuseTargetNode: false, id: "fixed" };
+        beside({ ...portal({}, "Fixed"), withProps });
+        beside({ ...portal({ id: "caller" }, "Caller's"), withProps });
+        expect(texts(own), "own nodes").toEqual(["Fixed", "Caller's"]);
+        expect(texts("#fixed"), "the fixed id").toEqual(["Fixed"]);
+        expect(texts("#caller"), "the caller's id").toEqual(["Caller's"]);
       },
-      decision: "Q505",
-    },
+      "Q505",
+    ),
+    besideEntry(
+      "Portal.optional.extend-with-props",
+      "export OptionalPortal",
+      "OptionalPortal.extend gives back the entry it is given, and OptionalPortal.withProps gives an OptionalPortal whose unset props are the ones it fixes, the caller's winning",
+      ({ beside, container, exports }) => {
+        givesBackItsEntry(exports, "OptionalPortal");
+        const withProps = { withinPortal: false };
+        beside({ ...fixture("OptionalPortal", {}, "Fixed"), withProps });
+        beside({ ...fixture("OptionalPortal", { withinPortal: true }, "Caller's"), withProps });
+        expect(container.textContent, "in place").toBe("StandFixed");
+        expect(texts(shared), "portaled").toEqual(["Caller's"]);
+      },
+      "Q505",
+    ),
     besideEntry(
       "Portal.theme.defaults",
       "prop reuseTargetNode",
       "a theme's defaultProps of Portal fill the props a Portal is given none of, and the Portal's own win",
       ({ beside }) => {
-        const theme = themed({ reuseTargetNode: false, id: "themed" });
+        const theme = themed({
+          Portal: { defaultProps: { reuseTargetNode: false, id: "themed" } },
+        });
         beside({ ...portal({}, "Theme's"), ...theme });
         beside({ ...portal({ reuseTargetNode: true }, "Own"), ...theme });
         expect(texts("#themed:not([data-osechi-shared-portal-node])"), "own nodes").toEqual([
@@ -161,6 +166,19 @@ export const portalSpec: FunctionSpec<typeof reference> = {
         ]);
         expect(texts(shared), "the shared node").toEqual(["Own"]);
       },
+    ),
+    besideEntry(
+      "Portal.optional.theme-defaults",
+      "prop withinPortal",
+      "a theme's defaultProps of OptionalPortal fill the props an OptionalPortal is given none of, and its own win",
+      ({ beside, container }) => {
+        const theme = themed({ OptionalPortal: { defaultProps: { withinPortal: false } } });
+        beside({ ...fixture("OptionalPortal", {}, "Theme's"), ...theme });
+        beside({ ...fixture("OptionalPortal", { withinPortal: true }, "Own"), ...theme });
+        expect(container.textContent, "in place").toBe("StandTheme's");
+        expect(texts(shared), "portaled").toEqual(["Own"]);
+      },
+      "Q505",
     ),
     {
       id: "Portal.children.in-the-body",
@@ -273,7 +291,7 @@ export const portalSpec: FunctionSpec<typeof reference> = {
         expect([texts(shared), texts(own)], "after false").toEqual([[""], ["Content"]]);
         update({ reuseTargetNode: true });
         expect([texts(shared), texts(own)], "after true").toEqual([["Content"], []]);
-        update({ target: "#no-such-element" });
+        update({ target: "[[" });
         const [node] = nodes(own);
         update({ reuseTargetNode: false });
         expect(nodes(own), "with a target").toEqual([node]);
@@ -305,12 +323,53 @@ export const portalSpec: FunctionSpec<typeof reference> = {
     besideEntry(
       "Portal.target.no-match",
       "prop target",
-      "a Portal whose selector matches nothing renders its children in a node of its own in the body",
-      ({ beside }) => {
-        beside(portal({ target: "#no-such-element" }));
-        expect(texts(own), "its node").toEqual(["Content"]);
-        expect(nodes(own)[0]?.parentElement, "the node's parent").toBe(document.body);
+      "a Portal whose selector matches nothing renders nothing, makes no node and calls no ref, and one moved to such a selector takes its children out of the document",
+      ({ beside }) =>
+        withElements(["given"], ([given]) => {
+          const ref = vi.fn();
+          beside(portal({ target: "#no-such-element", ref }, [fixture("Box", { id: "child" })]));
+          expect(nodes("[data-portal]"), "nodes made").toEqual([]);
+          expect(nodes("#child"), "its child").toEqual([]);
+          expect(ref, "ref").not.toHaveBeenCalled();
+          const moved = beside(portal({ target: given }));
+          moved.update({ target: "#no-such-element" });
+          expect(given?.textContent, "the target before").toBe("");
+          expect(nodes("[data-portal]"), "nodes made after the move").toEqual([]);
+        }),
+      "Q504",
+    ),
+    besideEntry(
+      "Portal.target.matches-later",
+      "prop target",
+      "a Portal whose selector matched nothing renders nothing when an element that matches comes later, until its target changes",
+      async ({ beside }) => {
+        const ref = vi.fn();
+        const { update } = beside(portal({ target: "#later", ref }));
+        await withElements(["later"], async ([later]) => {
+          await nextTask();
+          expect(later?.textContent, "the element that came later").toBe("");
+          update({ target: "section#later" });
+          expect(later?.textContent, "the element once target changes").toBe("Content");
+          expect(ref.mock.calls, "what ref was given").toEqual([[later]]);
+        });
       },
+      "Q504",
+    ),
+    besideEntry(
+      "Portal.body.no-match",
+      "prop target",
+      "a Portal whose selector matches nothing does not wait for the body, so it stays out of an element that matches in a body that comes later",
+      ({ beside, container }) =>
+        withoutBody(async (giveBack) => {
+          const target = document.createElement("section");
+          target.id = "in-the-body";
+          container.append(target);
+          beside(portal({ target: "#in-the-body" }));
+          await giveBack();
+          expect(target.isConnected, "the element is in the document").toBe(true);
+          expect(target.textContent, "the element").toBe("");
+          expect(nodes("[data-portal]"), "nodes made").toEqual([]);
+        }),
       "Q504",
     ),
     besideEntry(

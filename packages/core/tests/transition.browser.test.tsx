@@ -3,7 +3,7 @@ import { createSignal, flush } from "solid-js";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
-const { Button, Transition } = (await import("#/dist/index.js")) as typeof Library;
+const { Button, OsechiProvider, Transition } = (await import("#/dist/index.js")) as typeof Library;
 
 const duration = 300;
 
@@ -217,4 +217,43 @@ test("Button loader applies pre-entering opacity 0 before entering when loading 
     dispose();
     host.remove();
   }
+});
+
+test("a theme's defaults of Transition leave the loader of a Button as it is", async () => {
+  const [busy, setBusy] = createSignal(false);
+  const heard: string[] = [];
+  const theme: Library.OsechiTheme = {
+    components: {
+      Transition: {
+        defaultProps: {
+          enterDelay: 60_000,
+          exitDelay: 60_000,
+          exitDuration: 60_000,
+          onEnter: () => heard.push("enter"),
+          onExit: () => heard.push("exit"),
+        },
+      },
+    },
+  };
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <OsechiProvider theme={theme}>
+        <Button loading={busy()}>Save</Button>
+      </OsechiProvider>
+    ),
+    host,
+  );
+  onTestFinished(() => {
+    dispose();
+    host.remove();
+  });
+  const loader = () => host.querySelector(".osechi-Button-loader > span");
+
+  setBusy(true);
+  await expect.poll(() => loader()?.checkVisibility()).toBe(true);
+  setBusy(false);
+  await expect.poll(loader).toBeNull();
+  expect(heard, "the theme's handlers").toEqual([]);
 });

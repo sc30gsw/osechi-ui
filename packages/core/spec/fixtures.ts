@@ -1,3 +1,4 @@
+import { expect } from "vite-plus/test";
 import type {
   Children,
   ComponentPath,
@@ -9,6 +10,7 @@ import type {
   Node,
   Props,
   PropsOf,
+  Rendered,
   Reference,
 } from "#/spec/format.ts";
 
@@ -30,6 +32,21 @@ export function unbuilt<C extends ComponentPath>(
   children?: Children,
 ): Node<C> {
   return { component, unbuilt: props, ...(children === undefined ? {} : { children }) };
+}
+
+export function staticOf(
+  exports: Readonly<Record<string, unknown>>,
+  component: ComponentPath,
+  name: string,
+): unknown {
+  const path = [...component.split("."), name];
+  return path.reduce<unknown>((from, key) => Reflect.get(Object(from), key), exports);
+}
+
+export function givesBackItsEntry(exports: Rendered["exports"], component: ComponentPath): void {
+  const entry = { defaultProps: {} };
+  const extend = staticOf(exports, component, "extend");
+  expect(Reflect.apply(Object(extend), undefined, [entry]), "extend").toBe(entry);
 }
 
 export function functionEntry<R extends Reference>(

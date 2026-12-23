@@ -2,11 +2,11 @@ import { createMutationObserverTarget } from "@osechi/primitives";
 import { Portal as Mounted, type JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, onSettled, Show, untrack } from "solid-js";
 import { mountFor, type PortalNodeOptions } from "#/src/portal-node.ts";
-import { defaultsOf, withDefaults } from "#/src/parts.ts";
+import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 
 /** @public */
 export type PortalProps = PortalNodeOptions & {
-  /** Where the children are rendered: an element, or a selector for the first element that matches it. A selector that matches nothing, or is not a valid selector, falls back to a node the portal creates and appends to the body. Unless given, or given an empty string, the children go to a node the portal creates. A portal that needs a body waits for one, and a portal whose target is found does not. Changing it to another node renders the children again there, so their state starts over. */
+  /** Where the children are rendered: an element, or a selector for the first element that matches it. A selector that matches nothing renders nothing, also once an element that matches comes, until `target` changes. A string that is not a valid selector falls back to a node the portal creates and appends to the body. Unless given, or given an empty string, the children go to a node the portal creates. A portal that needs a body waits for one, and a portal given an element or a valid selector does not. Changing it to another node renders the children again there, so their state starts over. */
   target?: HTMLElement | string;
   /** When `target` is not given, or is an empty string, every portal shares one node in the body, marked `data-osechi-shared-portal-node`; `false` gives each portal a node of its own and removes it with the portal. */
   reuseTargetNode?: boolean;
@@ -56,16 +56,20 @@ export function Portal(rawProps: PortalProps): JSX.Element {
   );
 
   createEffect(mount, (made) => {
-    if (made === undefined) return;
-    untrack(() => props.ref)?.(made.node);
+    if (!made?.node) return;
+    const { node, owned } = made;
+    untrack(() => props.ref)?.(node);
     return () => {
-      if (made.owned) made.node.remove();
+      if (owned) node.remove();
     };
   });
 
   return (
-    <Show when={mount()} keyed>
-      {(made) => <Mounted mount={made.node}>{props.children}</Mounted>}
+    <Show when={mount()?.node} keyed>
+      {(node) => <Mounted mount={node}>{props.children}</Mounted>}
     </Show>
   );
 }
+
+Portal.extend = extend<PortalProps>;
+Portal.withProps = withProps(Portal);

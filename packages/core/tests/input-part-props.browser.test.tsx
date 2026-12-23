@@ -2,7 +2,7 @@ import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
-import { labelledInputComponents } from "#/tests/fixtures.ts";
+import { inputComponents, labelledInputComponents } from "#/tests/fixtures.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -66,7 +66,7 @@ test.each(labelledInputComponents)(
   },
 );
 
-test.each(["Input", ...labelledInputComponents])(
+test.each(inputComponents)(
   "%s gives its root to rootRef and to the ref in wrapperProps once each, however often the root's attributes change",
   (name) => {
     const Field: (props: Library.TextInputProps) => JSX.Element = Reflect.get(library, name);

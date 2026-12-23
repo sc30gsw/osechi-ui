@@ -161,7 +161,7 @@ export const createTimeoutSpec: PrimitiveSpec = {
     },
     {
       id: "createTimeout.autoInvoke.keeps-what-start-began",
-      says: "keeps the wait that start began while autoInvoke was off at the first change of the delay after it is turned on, and waits the new delay from the next change",
+      says: "with autoInvoke off since the mount, keeps the wait that start began at the first change of the delay after autoInvoke is turned on, and waits the new delay from the next change",
       status: "holds",
       env: "browser",
       check: (env) =>

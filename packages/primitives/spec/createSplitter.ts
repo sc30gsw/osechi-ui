@@ -886,6 +886,26 @@ export const createSplitterSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createSplitter.reset.no-room",
+      says: "a reset or a key changes nothing when the two panes of the handle have less space than their mins, so a collapsed pane never opens under its min",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const panels = [
+          { defaultSize: 30, min: 20, collapsible: true },
+          { defaultSize: 30, min: 20 },
+          { defaultSize: 40 },
+        ];
+        const { splitter, calls, key } = splitterOn(env, { panels });
+        splitter.setSizes([0, 30, 70]);
+        calls.length = 0;
+        splitter.reset(0);
+        key("ArrowRight");
+        env.flush();
+        expect([splitter.sizes(), calls]).toEqual([[0, 30, 70], []]);
+      },
+    },
+    {
       id: "createSplitter.reset.double-click",
       says: "a double click on a handle resets its two panes, unless resetOnDoubleClick is false",
       status: "holds",

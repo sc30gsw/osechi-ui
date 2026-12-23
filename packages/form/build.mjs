@@ -3,8 +3,12 @@ import presetTypescript from "@babel/preset-typescript";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { libraryLayout } from "../../scripts/dist-specifiers.ts";
+import { buildWithASourceDigest } from "../../scripts/source-digest.ts";
 import { buildTypeScriptSources } from "../../scripts/typescript-sources.ts";
 
-const layout = libraryLayout(dirname(fileURLToPath(import.meta.url)), { ".ts": ".js" });
+const buildScript = fileURLToPath(import.meta.url);
+const layout = libraryLayout(dirname(buildScript), { ".ts": ".js" });
 
-await buildTypeScriptSources(layout, transformAsync, presetTypescript);
+await buildWithASourceDigest({ layout, buildScript }, () =>
+  buildTypeScriptSources(layout, transformAsync, presetTypescript),
+);

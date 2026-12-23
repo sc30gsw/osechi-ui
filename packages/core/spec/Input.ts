@@ -649,6 +649,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.component.button",
       says: 'component="button" with pointer renders the control as a button that keeps its own type and children, and the root stays a div',
       about: "prop component",
       fixture: unbuilt(
@@ -678,6 +679,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.component.button-look",
       says: 'component="button" keeps the look of a field: the height of the size, text at the start, and the pointer cursor',
       about: "prop component",
       fixture: unbuilt(
@@ -694,6 +696,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.component.textarea",
       says: 'component="textarea" with multiline renders a textarea that takes rows, required and disabled, and is as high as an input when it has one row, with an error too',
       about: "prop component",
       fixture: unbuilt("Input", {
@@ -730,6 +733,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.component.select",
       says: 'component="select" renders a select with the options it is given, its value, required, disabled and size',
       about: "prop component",
       fixture: unbuilt("Input", {
@@ -751,6 +755,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.component.attributes-not-taken",
       says: "an attribute the element does not take is left out: a button gets no required, aria-required or size, and a div no disabled but aria-disabled",
       about: "prop component",
       fixture: unbuilt("InputWrapper", { label: "City", required: true }, [
@@ -777,6 +782,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.component.disabled-click",
       says: "a disabled control that takes no disabled, a link or a div with a role, prevents a click and runs no onClick, which it runs again once enabled",
       about: "prop component",
       fixture: unbuilt("Input", { component: "a", href: "#went", disabled: true }, "Go"),
@@ -807,6 +813,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.component.custom-element",
       says: "a custom element takes disabled, required and size as they are given, and no aria-disabled",
       about: "prop component",
       fixture: unbuilt("Input", {
@@ -825,6 +832,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.component.wrapper-wiring",
       says: "a control of another element takes the wrapper's id, label and messages, and aria-invalid",
       about: "prop component",
       fixture: unbuilt(
@@ -846,6 +854,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.render-root.control",
       says: "renderRoot renders the control, given its attributes, id, required and disabled, and the root keeps the class",
       about: "prop renderRoot",
       fixture: unbuilt("Input", {
@@ -871,6 +880,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.component.native-children",
       says: "a native input shows no children it is given",
       about: "prop component",
       fixture: unbuilt("Input", { "aria-label": "Field" }, "Words"),
@@ -915,6 +925,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.clear-button.component",
       says: 'Input.ClearButton component="a" renders a link with its href and no type',
       about: "export Input.ClearButton",
       fixture: unbuilt("Input.ClearButton", {
@@ -931,6 +942,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Input.clear-button.render-root",
       says: "Input.ClearButton renders the element renderRoot returns, given its attributes and class",
       about: "export Input.ClearButton",
       fixture: unbuilt("Input.ClearButton", {

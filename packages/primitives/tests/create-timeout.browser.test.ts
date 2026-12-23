@@ -1,5 +1,5 @@
-import { expect, test } from "vite-plus/test";
-import { createTimeout } from "#/src/index.ts";
+import { expect, expectTypeOf, test } from "vite-plus/test";
+import { createTimeout, type TimeoutOptions } from "#/src/index.ts";
 import { mount, unmount } from "#/tests/support/browser-harness.ts";
 import { witnessed } from "#/tests/support/dom.ts";
 
@@ -32,10 +32,7 @@ test("a timeout still waiting when its owner is disposed calls nothing and leave
 });
 
 test("a callback that needs an argument cannot take autoInvoke", () => {
-  const create = () =>
-    createTimeout((_name: string) => undefined, 1, {
-      // @ts-expect-error autoInvoke starts the timeout with no arguments
-      autoInvoke: true,
-    });
-  expect(create).toBeTypeOf("function");
+  expectTypeOf<{ autoInvoke: true }>().toExtend<TimeoutOptions>();
+  expectTypeOf<{ autoInvoke: true }>().toExtend<TimeoutOptions<[name?: string]>>();
+  expectTypeOf<{ autoInvoke: true }>().not.toExtend<TimeoutOptions<[name: string]>>();
 });

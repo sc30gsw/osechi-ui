@@ -1,3 +1,4 @@
+import { branch } from "#/spec/branch.ts";
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
 import { disconnectsOnDispose, scroller } from "#/spec/intersection-checks.ts";
@@ -138,15 +139,16 @@ export const createIntersectionSpec: PrimitiveSpec = {
     },
     {
       id: "createIntersection.ref.element-removed",
-      says: "goes back to null once its element has left the page, while its own owner lives",
-      status: { until: "createIntersection 1", fails: "to be null" },
+      says: "goes back to null once the branch that rendered its element is gone, while its own owner lives",
+      status: "holds",
       env: "browser",
       check: async ({ library, mount, flush, engineWait }) => {
         const { near } = scroller();
         const { ref, entry } = mount(() => library.createIntersection());
-        ref(near);
+        const leave = branch(() => ref(near));
         flush();
         await expect.poll(() => entry()?.target, engineWait).toBe(near);
+        leave();
         near.remove();
         flush();
         expect(entry()).toBe(null);

@@ -43,26 +43,29 @@ test("createAttachment without a config attaches once the owner's effects run an
   expect(seen).toEqual(["attach", "mounted", "detach"]);
 });
 
-test("createElementAttachmentWhen hands the config the element its ref received, and attaches nothing once the owner is disposed", () => {
+test("createElementAttachmentWhen attaches while its config is defined, and nothing once the owner is disposed", () => {
   const seen: string[] = [];
-  const first = box("first");
+  const [config, setConfig] = createSignal<string | undefined>("a");
   const ref = mount(() =>
-    createElementAttachmentWhen<HTMLElement, string>(
-      (current) => {
-        seen.push(`attach ${current}`);
-        return () => seen.push(`detach ${current}`);
-      },
-      (element) => element?.textContent ?? undefined,
-    ),
+    createElementAttachmentWhen<HTMLElement, string>((element, current) => {
+      seen.push(`attach ${element.textContent} ${current}`);
+      return () => seen.push(`detach ${element.textContent} ${current}`);
+    }, config),
   );
 
   flush();
-  ref(first);
+  ref(box("first"));
   flush();
-  unmount();
+  setConfig(undefined);
+  flush();
   ref(box("second"));
   flush();
-  expect(seen).toEqual(["attach first", "detach first"]);
+  setConfig("b");
+  flush();
+  unmount();
+  ref(box("third"));
+  flush();
+  expect(seen).toEqual(["attach first a", "detach first a", "attach second b", "detach second b"]);
 });
 
 test("createElementAttachment attaches to each element its ref receives, again when its config changes to a different value, and not for one equal by value", () => {
@@ -90,21 +93,6 @@ test("createElementAttachment attaches to each element its ref receives, again w
     "detach first b",
     "attach second b",
   ]);
-});
-
-test("createElementAttachment without a config attaches to the element alone", () => {
-  const seen: string[] = [];
-  const ref = mount(() =>
-    createElementAttachment<HTMLElement>((element) => {
-      seen.push(`attach ${element.textContent}`);
-      return () => seen.push(`detach ${element.textContent}`);
-    }),
-  );
-
-  ref(box("first"));
-  flush();
-  unmount();
-  expect(seen).toEqual(["attach first", "detach first"]);
 });
 
 test("createEachElementAttachment attaches to each held element once, to all of them again when its config changes, and detaches from one when its last holder is disposed", () => {

@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, symlinkSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
@@ -17,7 +17,9 @@ import {
   libraryLayers,
 } from "#/src/layers.ts";
 import { buildExtension } from "#/component-library.mjs";
+import { variableClass } from "#/src/style-prop-table.ts";
 import { defineVariables } from "#/src/variables.ts";
+import { libraryOutputs } from "#/tests/built-library.ts";
 import { layersAround, nestedLayerOrder } from "#/tests/cascade-layers.ts";
 import { inTemporaryTree } from "../../../tests/support/temporary-tree.ts";
 
@@ -189,3 +191,29 @@ test("the build refuses a colour per scheme an extension declares", async () => 
     "is not the value of a custom property",
   );
 });
+
+const extensionOutputs = libraryOutputs.filter(({ kind }) => kind === "extension");
+
+test.each(extensionOutputs)(
+  "the built stylesheet of $folder sits whole in its own layer, and gives each of its variables one class that sets the variable from a registered custom property",
+  { tags: ["rule:stylesheet-starts-one-order"] },
+  ({ folder, stylesheet, variableRows }) => {
+    const root = postcss.parse(stylesheet);
+    const outside: string[] = [];
+    const inVariables: string[] = [];
+    root.walkRules((rule) => {
+      const layers = layersAround(rule).toReversed();
+      if (layers[1] !== extensionLayer || layers[2] !== basename(folder))
+        outside.push(rule.selector);
+      if (layers[3] === extensionVariableLayer) inVariables.push(rule.toString());
+    });
+
+    expect(outside).toEqual([]);
+    expect(variableRows.length).toBeGreaterThan(0);
+    for (const { name, row } of variableRows) {
+      const own = variableClass(name, "base");
+      expect(inVariables).toContain(`.${own}{${row.property ?? `--${name}`}:var(--${own})}`);
+      expect(stylesheet).toContain(`@property --${own}{syntax:"*";inherits:false}`);
+    }
+  },
+);

@@ -74,7 +74,7 @@ function InputPartProps() {
         description={inputPartProps.streetHint}
         leftSection="S"
         labelProps={given() ? { component: "h3", size: "xl", my: 0 } : undefined}
-        descriptionProps={given() ? { fs: "italic", size: "lg" } : undefined}
+        descriptionProps={given() ? { component: "div", fs: "italic", size: "lg" } : undefined}
         leftSectionProps={
           given() ? { title: inputPartProps.section, style: { "font-weight": 700 } } : undefined
         }

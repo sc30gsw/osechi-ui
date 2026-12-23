@@ -20,11 +20,13 @@ describe("props given to the parts of an input in a freshly hydrated page", () =
     const heading = fields.getByRole("heading", { name: inputPartProps.street, exact: true });
     const hint = fields.getByText(inputPartProps.streetHint, { exact: true });
     const toggle = fields.getByRole("checkbox", { name: inputPartProps.toggle, exact: true });
+    const hintElement = () => hint.evaluate((node) => node.localName);
     const fontStyle = () => hint.evaluate((node) => getComputedStyle(node).fontStyle);
 
     await caption(browser, "TextInput", "Before: the label, hint and section have no props.");
     expect(await heading.count()).toBe(0);
     expect(await fontStyle()).toBe("normal");
+    expect(await hintElement()).toBe("p");
 
     await toggle.check();
     await expect.poll(() => heading.count()).toBe(1);
@@ -35,6 +37,8 @@ describe("props given to the parts of an input in a freshly hydrated page", () =
     );
     expect(await heading.getAttribute("data-size")).toBe("xl");
     expect(await fontStyle()).toBe("italic");
+    expect(await hintElement()).toBe("div");
+    expect(await street.getAttribute("aria-describedby")).toBe(await hint.getAttribute("id"));
     expect(await street.getAttribute("aria-labelledby")).toBe(await heading.getAttribute("id"));
     expect(await fields.getByTitle(inputPartProps.section, { exact: true }).count()).toBe(1);
 

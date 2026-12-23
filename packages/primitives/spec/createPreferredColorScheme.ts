@@ -83,6 +83,23 @@ export const createPreferredColorSchemeSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createPreferredColorScheme.error.other-error-propagates",
+      says: "hands an error of matchMedia other than a SecurityError to the caller",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, replaced }) => {
+        const restore = replaced(window, "matchMedia", () => {
+          throw new TypeError("unexpected failure");
+        });
+        try {
+          const preferred = mount(() => library.createPreferredColorScheme("dark"));
+          expect(() => preferred()).toThrow("unexpected failure");
+        } finally {
+          restore();
+        }
+      },
+    },
+    {
       id: "createPreferredColorScheme.server.initial-value",
       says: "gives the initial value, or light, on the server without reading browser globals",
       status: "holds",

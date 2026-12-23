@@ -193,6 +193,13 @@ const cases = {
     },
     ref: ({ ref }) => ref,
   }),
+  createIdle: valueCase({
+    create: (createIdle) => [createIdle(60_000), createIdle(60_000, { initialState: false })],
+    value: {
+      read: ([withoutInitial, withInitial]) => [withoutInitial(), withInitial()],
+      expected: [true, false],
+    },
+  }),
   createInViewport: valueCase({
     create: (createInViewport) => createInViewport(),
     value: {
@@ -219,6 +226,17 @@ const cases = {
       expected: null,
     },
     ref: ({ ref }) => ref,
+  }),
+  createInterval: valueCase({
+    create: (createInterval) => createInterval(() => undefined, 60_000),
+    value: {
+      read: ({ active }) => active(),
+      expected: false,
+    },
+    browserCommands: ({ start, stop }) => {
+      start();
+      stop();
+    },
   }),
   createListState: valueCase({
     create: (createListState) => createListState(() => [1, 2]),
@@ -359,6 +377,13 @@ const cases = {
     value: {
       read: (selection) => selection()?.type ?? null,
       expected: null,
+    },
+  }),
+  createTimeout: serverCase({
+    create: (createTimeout) => createTimeout(() => undefined, 60_000),
+    browserCommands: ({ start, clear }) => {
+      start();
+      clear();
     },
   }),
   createToggle: valueCase({

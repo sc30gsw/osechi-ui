@@ -16,7 +16,7 @@ A `Transition` whose `mounted` changes waits its delay, shows its child in its o
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/transition-states.ts`: `settledPhase`, `transitionStart`, `transitionStep` | The pure kernel `Transition` calls for where a change of `mounted` starts and what the end of each wait brings. |
-| `packages/core/src/transition.tsx`: `OwnTransition`, which `Transition` and `Button` render | It waits for what the kernel's stage says, one wait at a time, calls the handlers the step names, shows the phase, and cancels its wait on the next change and when it leaves. Only the browser replay covers it. |
+| `packages/core/src/transition.tsx`: `Transition` | It waits for what the kernel's stage says, one wait at a time, calls the handlers the step names, shows the phase, and cancels its wait on the next change and when it leaves. Only the browser replay covers it. |
 | `packages/core/src/transition-timing.ts`: `createTransitionTiming` | The duration and the delay of each side. The browser replay covers the durations and delays a `Transition` is given, not reduced motion or `env="test"`. |
 | `formal/transition` | The model `Transition.tla` with its `.cfg`, its chart setup `Transition.chart.ts` and its view `Transition.view.ts`. |
 | `tests/formal-transition-differential.test.ts`, `tests/support/formal-transition-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 120. |

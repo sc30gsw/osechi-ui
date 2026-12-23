@@ -44,14 +44,16 @@ function isReadableBy(reading: Reading, value: object): boolean {
 
 type Collection = ReadonlyMap<unknown, unknown> | ReadonlySet<unknown>;
 
+const collectionTags: readonly string[] = ["[object Map]", "[object Set]"] as const;
+
 function isCollection(value: object): value is Collection {
-  return value instanceof Map || value instanceof Set;
+  return collectionTags.includes(tagOf(value));
 }
 
 function entriesMissingFrom(other: Collection, own: Collection): [unknown, unknown][] {
+  const held = new Map<unknown, unknown>(other.entries());
   return Array.from(own.entries()).filter(
-    ([key, value]) =>
-      !other.has(key) || (other instanceof Map && !isDeepEqual(value, other.get(key))),
+    ([key, value]) => !held.has(key) || !isDeepEqual(value, held.get(key)),
   );
 }
 
@@ -68,6 +70,10 @@ function collectionsEqual(left: Collection, right: Collection): boolean {
 
 const fileParts = ["name", "size", "type", "lastModified"] as const;
 
+function isFile(value: object): value is File {
+  return tagOf(value) === "[object File]";
+}
+
 const fileListTag = "[object FileList]";
 
 function ownKeysEqual(left: object, right: object): boolean {
@@ -83,7 +89,7 @@ function ownKeysEqual(left: object, right: object): boolean {
 
 function instancesEqual(left: object, right: object): boolean {
   if (isCollection(left) && isCollection(right)) return collectionsEqual(left, right);
-  if (left instanceof File && right instanceof File) {
+  if (isFile(left) && isFile(right)) {
     return fileParts.every((part) => left[part] === right[part]);
   }
   const reading = readings.find((each) => [left, right].every((side) => isReadableBy(each, side)));

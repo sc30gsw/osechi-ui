@@ -83,12 +83,13 @@ export const Colors: Story = {
 export const CustomLoader: Story = {
   args: {
     type: "custom",
-    loaders: { custom: () => <span>...</span> },
+    loaders: { custom: (root) => <strong {...root}>...</strong> },
     "aria-label": "Custom loader",
   },
   play: async ({ canvas }) => {
     const loader = canvas.getByRole("status", { name: "Custom loader" });
     await expect(loader).toHaveTextContent("...");
+    await expect(loader.localName).toBe("strong");
   },
 };
 
@@ -97,6 +98,7 @@ export const CustomChildren: Story = {
   play: async ({ canvas }) => {
     const loader = canvas.getByRole("status", { name: "Text loader" });
     await expect(loader).toHaveTextContent("Wait");
+    await expect(loader.localName).toBe("div");
   },
 };
 

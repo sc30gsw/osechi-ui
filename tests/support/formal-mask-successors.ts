@@ -33,7 +33,7 @@ const historyWhere = "MaskHistory";
 const kept = 2;
 const chars = ["1", "2"] as const;
 
-export function rulesOf(leading: string, autoClear = false): MaskRules {
+function rulesOf(leading: string, autoClear = false): MaskRules {
   const literal = (char: string) => ({ kind: "literal", char }) as const;
   const token = { kind: "token", pattern: /[12]/, optional: false } as const;
   return {
@@ -105,7 +105,7 @@ export function maskEditSuccessors(vars: Vars, kernel = maskEditKernel): Success
   ];
 }
 
-export const maskHistoryKernel = { editedField };
+const maskHistoryKernel = { editedField };
 
 export function maskHistorySuccessors(vars: Vars, kernel = maskHistoryKernel): Successor[] {
   const clears = booleanIn(vars.clears, historyWhere);

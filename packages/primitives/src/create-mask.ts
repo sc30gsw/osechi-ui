@@ -72,6 +72,32 @@ function isEditable(input: HTMLInputElement): boolean {
   return !input.readOnly && !input.disabled;
 }
 
+type KeyPress = {
+  readonly key: string;
+  readonly command: boolean;
+  readonly plain: boolean;
+  readonly shift: boolean;
+};
+
+function keyPressOf({ key, metaKey, ctrlKey, altKey, shiftKey }: KeyboardEvent): KeyPress {
+  return {
+    key,
+    command: metaKey || (ctrlKey && !altKey),
+    plain: !metaKey && !ctrlKey && !altKey,
+    shift: shiftKey,
+  };
+}
+
+function isPlainArrow({ key, plain, shift }: KeyPress): boolean {
+  return plain && !shift && (key === "ArrowLeft" || key === "ArrowRight");
+}
+
+function historyTurnOf({ key, command, shift }: KeyPress): typeof undoneField | undefined {
+  const letter = command ? key.toLowerCase() : "";
+  if (letter === "z") return shift ? redoneField : undoneField;
+  return letter === "y" && !shift ? redoneField : undefined;
+}
+
 function watchField(
   input: HTMLInputElement,
   field: MaskFieldState,
@@ -113,36 +139,32 @@ function watchField(
     const next = changedText(current, { ...range, inserted: text }, inputType);
     edit(next ?? { raw: current.raw, caret: start }, range.end);
   };
+  const editOf = ({ key, command, plain }: KeyPress, selection: Selection) => {
+    const view = field.shown();
+    if (key === "Backspace") {
+      return { edit: (command ? erasedToStart : erasedBackward)(view, selection) };
+    }
+    if (key === "Delete") return { edit: erasedForward(view, selection) };
+    if (!plain || key.length !== 1) return undefined;
+    return { edit: typedKey(view, selection, field.incoming(key)) };
+  };
+  const stepOverLiterals = (event: KeyboardEvent, { start, end }: Selection) => {
+    const target = arrowTarget(field.shown(), start, event.key === "ArrowRight");
+    if (start !== end || target === undefined) return;
+    event.preventDefault();
+    putCaret(input, target);
+  };
   const press = (event: KeyboardEvent) => {
-    const { key } = event;
-    if (typeof key !== "string" || isComposing(event)) return;
-    const command = event.metaKey || (event.ctrlKey && !event.altKey);
-    const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
+    if (typeof event.key !== "string" || isComposing(event)) return;
+    const pressed = keyPressOf(event);
     const selection = selectionOf(input);
-    if (plain && !event.shiftKey && (key === "ArrowLeft" || key === "ArrowRight")) {
-      if (selection.start !== selection.end) return;
-      const target = arrowTarget(field.shown(), selection.start, key === "ArrowRight");
-      if (target === undefined) return;
-      event.preventDefault();
-      putCaret(input, target);
-      return;
-    }
+    if (isPlainArrow(pressed)) stepOverLiterals(event, selection);
     if (!isEditable(input)) return;
-    const letter = key.toLowerCase();
-    if (command && (letter === "z" || (letter === "y" && !event.shiftKey))) {
-      event.preventDefault();
-      const turn = letter === "z" && !event.shiftKey ? undoneField : redoneField;
-      take(turn(field.staged(), selection.start, field.rules()));
-    } else if (key === "Backspace") {
-      event.preventDefault();
-      edit((command ? erasedToStart : erasedBackward)(field.shown(), selection));
-    } else if (key === "Delete") {
-      event.preventDefault();
-      edit(erasedForward(field.shown(), selection));
-    } else if (plain && key.length === 1) {
-      event.preventDefault();
-      edit(typedKey(field.shown(), selection, field.incoming(key)));
-    }
+    const turn = historyTurnOf(pressed);
+    const edited = turn ? undefined : editOf(pressed, selection);
+    if (turn || edited) event.preventDefault();
+    if (turn) take(turn(field.staged(), selection.start, field.rules()));
+    edit(edited?.edit);
   };
 
   const focusOn = (focused: boolean) => {

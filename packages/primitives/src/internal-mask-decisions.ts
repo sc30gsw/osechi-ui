@@ -135,7 +135,7 @@ function reversed(text: string): string {
   return text.split("").toReversed().join("");
 }
 
-export type TextChange = Selection & { readonly inserted: string };
+type TextChange = Selection & { readonly inserted: string };
 
 export function changeBetween(before: string, after: string, caret: number): TextChange {
   const kept = commonStart(reversed(before), reversed(after.slice(caret)));

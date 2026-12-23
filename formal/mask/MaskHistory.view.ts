@@ -11,11 +11,11 @@ const steps: Readonly<Record<string, string>> = {
   type_1: "a character is typed",
   type_2: "a character is typed",
   backspace: "Backspace",
-  undo: "undo or redo",
-  redo: "undo or redo",
-  focus: "the field takes focus",
-  blur: "the field loses focus",
-  reset: "reset",
+  undo: "Ctrl and Z, or Ctrl and Y",
+  redo: "Ctrl and Z, or Ctrl and Y",
+  focus: "you enter the field",
+  blur: "you leave the field",
+  reset: "the app clears the field",
 };
 
 const callbacks: Readonly<Record<string, string>> = {

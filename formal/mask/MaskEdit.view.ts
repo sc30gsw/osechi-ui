@@ -11,15 +11,15 @@ type Vars = { raw: TlaValue; start: TlaValue };
 const steps: Readonly<Record<string, string>> = {
   type_1: "a character is typed",
   type_2: "a character is typed",
-  paste: "two characters are pasted",
+  paste: "two characters come from the clipboard",
   backspace: "Backspace, with a key or a phone's keyboard",
   phoneBackspace: "Backspace, with a key or a phone's keyboard",
   deleteKey: "Delete",
   eraseToStart: "Ctrl and Backspace",
-  cut: "the selection is cut",
+  cut: "the selected characters go to the clipboard",
   arrowRight: "an arrow key",
   arrowLeft: "an arrow key",
-  click: "a click past the value",
+  click: "the mouse puts the caret at the value's end",
 };
 
 export function state({ raw, start }: Vars): string {

@@ -169,7 +169,9 @@ test.each(stackCases)("Stack: %s", (_, props, expected) => {
   expect(libraryOf("Stack", props)).toEqual(expected);
 });
 
-const threeChildren = "calc((100% + var(--group-gap)) / 3 - var(--group-gap))";
+const drawnGap = "var(--group-gap, var(--osechi-spacing-md))";
+
+const threeChildren = `calc((100% + ${drawnGap}) / 3 - ${drawnGap})`;
 
 const groupCases: [
   what: string,
@@ -197,9 +199,9 @@ const groupCases: [
     },
   ],
   [
-    "gives a CSS-wide keyword to the property its variable feeds, through a class of its own and no custom property",
+    "gives a CSS-wide keyword to its variable, as it gives any other value",
     { wrap: "revert" },
-    { classes: ["sx-group-wrap-revert"], style: {}, grow: [], children: 3 },
+    { classes: ["sx-group-wrap"], style: { "--sx-group-wrap": "revert" }, grow: [], children: 3 },
   ],
   [
     "with grow, marks itself and keeps each child to its share of the row",
@@ -271,7 +273,7 @@ test("Group renders a 0 child, and counts it among the children it grows", () =>
 
   expect(html.replaceAll(/<!--[^>]*-->/g, "")).toMatch(/>0<span/);
   expect(libraryOf("Group", { grow: true, children: [0, null, false, "", "a"] }).style).toEqual({
-    "--sx-group-child-width": "calc((100% + var(--group-gap)) / 2 - var(--group-gap))",
+    "--sx-group-child-width": `calc((100% + ${drawnGap}) / 2 - ${drawnGap})`,
   });
 });
 

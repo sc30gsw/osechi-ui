@@ -1,6 +1,6 @@
 # Portal
 
-`Portal` and `OptionalPortal` render their children in a node of the body, the shared node, a node of their own, an element a selector names or an element of a frame, and `FocusTrap` holds focus in its element while it is active.
+`Portal` and `OptionalPortal` render their children in a node of the body, the shared node, a node of their own, an element a selector names or an element of a frame, and `FocusTrap` moves focus into its element and holds Tab there while it is active.
 
 ## Sub-features
 
@@ -11,7 +11,7 @@ The section has six switches, each off or on, and the drive captions the state b
 - `Selector target`: a `Portal` with a `target` selector renders `portal-selected` in the target box.
 - `Frame target`: a `Portal` whose `target` is the body of the frame's document renders `portal-framed` in the frame.
 - `Move the paragraph`: an `OptionalPortal` moves `portal-moving` from the source box to the target box when `withinPortal` is on and back when it is off.
-- `Hold focus`: a `FocusTrap` holds focus in the `Focus trap` group while it is on; with it off, Tab runs out of the group.
+- `Hold focus`: a `FocusTrap` moves focus into the `Focus trap` group when it turns on and holds Tab there while focus is inside; a press outside still takes focus out. With it off, Tab runs out of the group.
 
 ## How to get to it (user POV)
 
@@ -27,7 +27,7 @@ All three drives isolate the section with `focusOn` and caption each check with 
 
 - **Portals.** `apps/playground/tests/portal.e2e.ts` drives "each portal lands where it should, checked with its switch on and off": `Own node` starts on and is checked on, off and on again, and the other four are checked off and then on. The shared and own portals' content is read through its parent node, the selector target and the moving paragraph through the box that holds them, and the framed paragraph through the frame.
 - **Focus trap.** `apps/playground/tests/portal.e2e.ts` drives "a focus trap holds focus in its box while Hold focus is on, and lets go while it is off": it presses Tab from the first button with the trap off, then turns it on and presses Tab four times and reads that focus never rests on an element outside the box (resting on the body, where the page's last Tab stop sends it, is allowed).
-- **Focus put outside the trap.** `apps/playground/tests/focus-trap-contracts.e2e.ts` drives "a press on a button outside takes focus while Hold focus is off, and focus comes back while it is on": with the trap off, a press on `After the trap` focuses it; with the trap on, the press brings focus back to the first button, and Tab and Shift+Tab wrap at the ends of the group; Escape lets go and the press focuses the button again.
+- **Focus put outside the trap.** `apps/playground/tests/focus-trap-contracts.e2e.ts` drives "Tab stays in the box while Hold focus is on, a press on a button outside takes focus out of it, and with Hold focus off Tab leaves the box": with the trap on, Tab and Shift+Tab wrap at the ends of the group, a press on `After the trap` focuses that button and focus stays there, and a press on `First in the trap` puts Tab back in the group; Escape lets go and Tab leaves the group.
 
 ## Gotchas
 

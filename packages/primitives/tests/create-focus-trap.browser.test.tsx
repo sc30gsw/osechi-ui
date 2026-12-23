@@ -2,8 +2,9 @@ import { render } from "@solidjs/web";
 import * as fc from "fast-check";
 import { type Accessor, createSignal, onCleanup } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { server, userEvent } from "vite-plus/test/browser";
+import { userEvent } from "vite-plus/test/browser";
 import { createFocusTrap, getHotkeyHandler } from "#/src/index.ts";
+import { deepActiveElement } from "#/src/internal-active.ts";
 import { expectNoAxeViolations } from "#/tests/support/accessibility.ts";
 import { flush, mount, mountOn, record, unmount } from "#/tests/support/browser-harness.ts";
 import {
@@ -15,7 +16,6 @@ import {
   settled,
   stylesheetArrives,
   tab,
-  engineWait,
 } from "#/tests/support/dom.ts";
 import {
   apply,
@@ -29,13 +29,12 @@ import {
 } from "#/tests/support/tab-order.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
-import { parseAction, type GraphEdge } from "../../../scripts/formal/state-graph.ts";
+import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
   keyOf,
   numberIn,
   stringIn,
-  type TlaValue,
   type Vars,
 } from "../../../scripts/formal/tla-value.ts";
 import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
@@ -50,6 +49,20 @@ async function walk(keys: readonly ("tab" | "shift")[]): Promise<string[]> {
   for (const key of keys) {
     await tab(key === "shift");
     seen.push(focusedId());
+  }
+  return seen;
+}
+
+function deepFocusedId(): string {
+  const active = deepActiveElement(document);
+  return active === null || active === document.body ? "nothing" : active.id;
+}
+
+async function walkDeep(keys: readonly ("tab" | "shift")[]): Promise<string[]> {
+  const seen: string[] = [];
+  for (const key of keys) {
+    await tab(key === "shift");
+    seen.push(deepFocusedId());
   }
   return seen;
 }
@@ -105,7 +118,7 @@ test("the first focus does not scroll an element already in view, and scrolls on
   window.scrollTo(0, 0);
 });
 
-test("Tab and Shift+Tab are the browser's own, never prevented, and wrap at both ends", async () => {
+test("Tab and Shift+Tab inside are the trap's: it prevents them, moves focus to the next stop and wraps at both ends", async () => {
   button("before");
   const region = html(
     `<div><button id="a">A</button><input id="b" aria-label="B"><textarea id="c" aria-label="C"></textarea></div>`,
@@ -123,12 +136,12 @@ test("Tab and Shift+Tab are the browser's own, never prevented, and wrap at both
     "a",
   ]);
   expect(keys.filter(({ key }) => key === "Tab").map((event) => event.defaultPrevented)).toEqual([
-    false,
-    false,
-    false,
-    false,
-    false,
-    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
   ]);
 });
 
@@ -144,7 +157,7 @@ test("at the edges it passes over an element that does not take focus, such as a
   expect(await walk(["tab", "tab", "shift", "shift"])).toEqual(["b", "a", "b", "a"]);
 });
 
-test("the stops inside a shadow root and an editable element are the browser's, and a wrap reaches them", async () => {
+test("Tab reaches the stops inside an open shadow root and an editable element, and so does a wrap", async () => {
   button("before");
   const region = html(
     `<div><div id="host"></div><button id="a">A</button><div id="editor" contenteditable aria-label="Editor"></div></div>`,
@@ -162,68 +175,123 @@ test("the stops inside a shadow root and an editable element are the browser's, 
   expect(seen).toEqual(["s2", "a", "editor", "s1", "editor", "a"]);
 });
 
-test(
-  "focus that a click, a script or a frame moves outside comes back: to the first stop from after the container, to the last from before it",
-  { tags: ["rule:what-public-primitive-runs"] },
-  async () => {
-    const before = button("before");
-    const region = html(`<div><button id="a">A</button><button id="b">B</button></div>`);
-    const after = button("after");
-    const frame = attached(document.createElement("iframe"));
-    frame.srcdoc = `<button id="inner">Inner</button>`;
-    await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
-    await trapped(region);
-    const seen: string[] = [];
-
-    await userEvent.click(after);
-    seen.push(focusedId());
-    document.getElementById("b")?.focus();
-    before.focus();
-    seen.push(focusedId());
-    after.focus();
-    seen.push(focusedId());
-    expect(seen).toEqual(["a", "b", "a"]);
-    frame.contentDocument?.getElementById("inner")?.focus();
-    await expect.poll(focusedId, engineWait).toBe("a");
-  },
-);
-
-test("focus that enters the page with nothing focused before it, as when it comes back from the browser's own controls, lands on the first stop", async () => {
+test("focus that a click, a script or a frame takes outside stays there, Tab from there is the browser's, and once focus is inside again the trap holds Tab again", async () => {
   const before = button("before");
+  html(`<input id="field" aria-label="Field">`);
   const region = html(`<div><button id="a">A</button><button id="b">B</button></div>`);
+  const after = button("after");
+  button("last");
+  const frame = attached(document.createElement("iframe"));
+  frame.srcdoc = `<button id="inner">Inner</button>`;
+  await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
   await trapped(region);
+  const keys = record(window, "keydown");
   const seen: string[] = [];
 
-  document.getElementById("b")?.focus();
-  document.getElementById("b")?.blur();
-  seen.push(focusedId());
+  await userEvent.click(after);
+  seen.push(focusedId(), ...(await walk(["tab"])));
   before.focus();
   seen.push(focusedId());
-  document.getElementById("b")?.focus();
-  before.focus();
+  await userEvent.type(document.getElementById("field") as HTMLElement, "typed");
+  await nextTask();
+  seen.push(focusedId(), (document.getElementById("field") as HTMLInputElement).value);
+  frame.contentDocument?.getElementById("inner")?.focus();
+  await nextTask();
   seen.push(focusedId());
-  expect(seen).toEqual(["nothing", "a", "b"]);
+  document.getElementById("b")?.focus();
+  seen.push(...(await walk(["tab", "shift"])));
+  expect(seen).toEqual(["after", "last", "before", "field", "typed", "IFRAME", "a", "b"]);
+  expect(keys.filter(({ key }) => key === "Tab").map((event) => event.defaultPrevented)).toEqual([
+    false,
+    true,
+    true,
+  ]);
 });
 
-test("a frame inside the trap keeps its own stops, and focus that Tab moves out of it comes back", async () => {
+test("Tab selects the text of an input it reaches, and leaves the selection a focus handler of the input makes", async () => {
+  const region = html(
+    `<div><button id="a">A</button><input id="b" value="whole" aria-label="B"><input id="c" value="report.pdf" aria-label="C"></div>`,
+  );
+  const second = region.querySelector("#c") as HTMLInputElement;
+  second.addEventListener("focus", () => second.setSelectionRange(0, 6));
+  await trapped(region);
+  const selected: (string | undefined)[] = [];
+  for (let press = 0; press < 2; press += 1) {
+    await tab();
+    const active = document.activeElement as HTMLInputElement;
+    selected.push(active.value.slice(active.selectionStart ?? 0, active.selectionEnd ?? 0));
+  }
+
+  expect(selected).toEqual(["whole", "report"]);
+});
+
+test("a radio group is one stop: Tab enters it at its checked radio, or at the first or the last where none is checked, and leaves it from any of its radios", async () => {
+  const region = html(`<div>
+    <button id="a">A</button>
+    <input type="radio" name="checked" id="c1" aria-label="C1"><input type="radio" name="checked" id="c2" checked aria-label="C2">
+    <input type="radio" name="plain" id="p1" aria-label="P1"><input type="radio" name="plain" id="p2" aria-label="P2"><input type="radio" name="plain" id="p3" aria-label="P3">
+    <button id="b">B</button>
+  </div>`);
+  await trapped(region);
+  const seen = await walk(["tab", "tab", "tab", "shift", "shift"]);
+  document.getElementById("p2")?.focus();
+  seen.push(...(await walk(["tab"])));
+  document.getElementById("p2")?.focus();
+  seen.push(...(await walk(["shift"])));
+
+  expect(seen).toEqual(["c2", "p1", "b", "p3", "c2", "b", "c2"]);
+});
+
+test("a stop with a positive tabindex comes first, and Tab from an element that is no stop goes to the next stop after it, or before it with Shift", async () => {
+  const region = html(
+    `<div><button id="a">A</button><button id="first" tabindex="1">First</button><span id="text" tabindex="-1">Text</span><button id="b">B</button></div>`,
+  );
+  await trapped(region);
+  const seen = [focusedId(), ...(await walk(["tab", "tab", "tab"]))];
+  document.getElementById("text")?.focus();
+  seen.push(...(await walk(["tab"])));
+  document.getElementById("text")?.focus();
+  seen.push(...(await walk(["shift"])));
+
+  expect(seen).toEqual(["first", "a", "b", "first", "b", "a"]);
+});
+
+test("a date input keeps the browser's Tab among its own fields, focus that Tab moves out of it stays in the trap, and a video with controls is a stop where the engine lets it take focus", async () => {
   button("before");
   const region = html(
-    `<div><button id="a">A</button><iframe title="Frame" srcdoc="<button>One</button><button>Two</button>"></iframe></div>`,
+    `<div><button id="a">A</button><video id="video" controls></video><input id="date" type="date" aria-label="Date"></div>`,
+  );
+  button("after");
+  const video = region.querySelector("video") as HTMLVideoElement;
+  video.focus();
+  const takingFocus = document.activeElement === video ? ["a", "date", "video"] : ["a", "date"];
+  await trapped(region);
+  const inside: boolean[] = [];
+  const reached = new Set<string>();
+
+  for (let press = 0; press < 24; press += 1) {
+    await tab();
+    await nextTask();
+    inside.push(region.contains(document.activeElement));
+    reached.add(focusedId());
+  }
+  expect(inside).not.toContain(false);
+  expect([...reached].sort()).toEqual(takingFocus);
+});
+
+test("a frame inside the trap is a stop, and once Tab runs out of the page in it, focus goes where the browser sends it", async () => {
+  const region = html(
+    `<div><button id="a">A</button><iframe id="frame" title="Frame" srcdoc="<button>One</button>"></iframe></div>`,
   );
   button("after");
   const frame = region.querySelector("iframe");
   await new Promise((resolve) => frame?.addEventListener("load", resolve, { once: true }));
   await trapped(region);
-  const inside: boolean[] = [];
 
-  for (let press = 0; press < 5; press += 1) {
-    await tab();
-    inside.push(region.contains(document.activeElement));
-  }
-  expect(inside).toEqual([true, true, true, true, true]);
+  expect(await walk(["tab", "tab", "tab"])).toEqual(["frame", "frame", "after"]);
 });
 
-test("with no stop that takes focus, focus that leaves comes back to the container", async () => {
+test("with no stop that takes focus, Tab and Shift+Tab leave focus on the container", async () => {
   button("before");
   const region = html(`<div id="container" tabindex="-1"><button disabled>Off</button></div>`);
   button("after");
@@ -232,20 +300,26 @@ test("with no stop that takes focus, focus that leaves comes back to the contain
   expect(await walk(["tab", "shift"])).toEqual(["container", "container"]);
 });
 
-test("after the focused element is removed, Tab keeps focus in the trap", async () => {
+test("after the focused element is removed, focus is on nothing and Tab is the browser's, which goes on from where that element was: to the next stop of the trap, or outside past the last one", async () => {
   button("before");
-  const region = html(
-    `<div><button id="a">A</button><button id="b">B</button><button id="c">C</button></div>`,
+  html(
+    `<div id="region"><button id="a">A</button><button id="b">B</button><button id="c">C</button></div>`,
   );
   button("after");
-  await trapped(region);
+  await trapped(document.getElementById("region") as HTMLElement);
+  const keys = record(window, "keydown");
+  const seen: string[] = [];
 
   document.getElementById("a")?.remove();
-  expect(focusedId()).toBe("nothing");
-  for (const backwards of [false, false, true]) {
-    await tab(backwards);
-    expect(region.contains(document.activeElement), "focus stays in the trap").toBe(true);
-  }
+  seen.push(focusedId(), ...(await walk(["tab", "tab"])));
+  document.getElementById("c")?.remove();
+  seen.push(focusedId(), ...(await walk(["tab"])));
+  expect(seen).toEqual(["nothing", "b", "c", "nothing", "after"]);
+  expect(keys.filter(({ key }) => key === "Tab").map((event) => event.defaultPrevented)).toEqual([
+    false,
+    true,
+    false,
+  ]);
 });
 
 test("a stylesheet that arrives after the trap turns on and hides the element it focused leaves the trap as removing that element does: Tab moves to B and C, Tab from C wraps to B, the first stop that shows, and Shift+Tab from B wraps to C", async () => {
@@ -258,17 +332,7 @@ test("a stylesheet that arrives after the trap turns on and hides the element it
   expect(focusedId()).toBe("a");
 
   stylesheetArrives("#a { display: none; }");
-  for (const [backwards, lands] of [
-    [false, "b"],
-    [false, "c"],
-    [false, "b"],
-    [true, "c"],
-  ] as const) {
-    await tab(backwards);
-    expect(focusedId(), `after ${backwards ? "Shift+Tab" : "Tab"}, focus is on ${lands}`).toBe(
-      lands,
-    );
-  }
+  expect(await walk(["tab", "tab", "tab", "shift"])).toEqual(["b", "c", "b", "c"]);
 });
 
 test("a widget inside that handles Tab with Solid's onKeyDown keeps it, and focus stays where the widget leaves it", async () => {
@@ -298,7 +362,7 @@ test("a widget inside that handles Tab with Solid's onKeyDown keeps it, and focu
   expect([focusedId(), inserted]).toEqual(["code", ["tab"]]);
 });
 
-test("of two nested traps the inner one guards, and once it is off the outer one guards again", async () => {
+test("of two nested traps the inner one holds Tab while focus is in it, the outer one while focus is beside it, and once the inner one is off the outer one holds Tab throughout", async () => {
   button("before");
   const outer = html(
     `<div><button id="outer-a">Outer A</button><div id="inner"><button id="inner-a">Inner A</button><button id="inner-b">Inner B</button></div><button id="outer-b">Outer B</button></div>`,
@@ -308,6 +372,9 @@ test("of two nested traps the inner one guards, and once it is off the outer one
   await trapped(outer);
   await trapped(outer.querySelector("#inner") as HTMLElement, innerActive);
   const seen = [focusedId(), ...(await walk(["tab", "tab", "shift", "shift"]))];
+  document.getElementById("outer-b")?.focus();
+  seen.push(...(await walk(["tab"])));
+  document.getElementById("inner-a")?.focus();
 
   setInnerActive(false);
   flush();
@@ -318,36 +385,30 @@ test("of two nested traps the inner one guards, and once it is off the outer one
     "inner-a",
     "inner-b",
     "inner-a",
+    "outer-a",
     "inner-b",
     "outer-b",
     "outer-a",
   ]);
 });
 
-test("of two stacked traps side by side, only the one turned on last guards, with the other made inert or not, and after its focused element is removed", async () => {
-  const seen: string[][] = [];
-  for (const inertBelow of [false, true]) {
-    document.body.replaceChildren();
-    button("before");
-    const below = html(
-      `<div role="dialog" aria-label="Settings"><button id="below-a">Below A</button><button id="below-b">Below B</button></div>`,
-    );
-    const top = html(
-      `<div role="dialog" aria-label="Confirm"><button id="top-a">Top A</button><button id="top-b">Top B</button></div>`,
-    );
-    button("after");
-    await trapped(below);
-    below.inert = inertBelow;
-    await trapped(top);
-    const walked = [focusedId(), ...(await walk(["tab", "tab", "shift", "shift"]))];
-    document.getElementById("top-a")?.remove();
-    seen.push([...walked, ...(await walk(["tab", "tab"]))]);
-    unmount();
-  }
-  expect(seen).toEqual([
-    ["top-a", "top-b", "top-a", "top-b", "top-a", "top-b", "top-b"],
-    ["top-a", "top-b", "top-a", "top-b", "top-a", "top-b", "top-b"],
-  ]);
+test("of two traps side by side, the one turned on last takes focus, and each holds Tab while focus is in it", async () => {
+  button("before");
+  const below = html(
+    `<div role="dialog" aria-label="Settings"><button id="below-a">Below A</button><button id="below-b">Below B</button></div>`,
+  );
+  const top = html(
+    `<div role="dialog" aria-label="Confirm"><button id="top-a">Top A</button><button id="top-b">Top B</button></div>`,
+  );
+  button("after");
+  mountOn(() => createFocusTrap(), below);
+  mountOn(() => createFocusTrap(), top);
+  await nextTask();
+  const seen = [focusedId(), ...(await walk(["tab", "tab", "shift"]))];
+  await userEvent.click(document.getElementById("below-b") as HTMLElement);
+  seen.push(focusedId(), ...(await walk(["tab", "shift"])));
+
+  expect(seen).toEqual(["top-a", "top-b", "top-a", "top-b", "below-b", "below-a", "below-b"]);
 });
 
 test("active is live: off, it moves no focus; on, it moves focus in and holds it; off again, Tab leaves", async () => {
@@ -382,6 +443,107 @@ test("a container inside a shadow root keeps focus there", async () => {
   expect(seen).toEqual(["b", "a", "b"]);
 });
 
+function pressing(target: Element, init: KeyboardEventInit): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", {
+    key: "Tab",
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    ...init,
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+const noFocusMoves: readonly [string, KeyboardEventInit][] = [
+  ["composing", { isComposing: true }],
+  ["key code 229", { keyCode: 229 }],
+  ["Ctrl", { ctrlKey: true }],
+  ["Alt", { altKey: true }],
+  ["Meta", { metaKey: true }],
+];
+
+test("a Tab press that is no focus move, while an input method composes or with Ctrl, Alt or Meta held, is left alone, and focus a widget moves on it stays where the widget put it", async () => {
+  const outside = button("outside");
+  const region = html(
+    `<div><input id="a" aria-label="A"><div id="tabs"><button id="b">B</button></div></div>`,
+  );
+  region.querySelector("#tabs")?.addEventListener("keydown", (event) => {
+    event.stopPropagation();
+    outside.focus();
+  });
+  await trapped(region);
+  const seen: (string | boolean)[][] = [];
+
+  for (const [name, init] of noFocusMoves) {
+    const field = document.getElementById("a") as HTMLElement;
+    field.focus();
+    const { defaultPrevented } = pressing(field, init);
+    const after = focusedId();
+    const inner = document.getElementById("b") as HTMLElement;
+    inner.focus();
+    pressing(inner, init);
+    await nextTask();
+    seen.push([name, defaultPrevented, after, focusedId()]);
+  }
+  expect(seen).toEqual(noFocusMoves.map(([name]) => [name, false, "a", "outside"]));
+});
+
+test("radio groups of one name in two shadow roots are two stops", async () => {
+  const region = html(
+    `<div><button id="a">A</button><div class="host"></div><div class="host"></div><button id="z">Z</button></div>`,
+  );
+  for (const [index, host] of region.querySelectorAll(".host").entries()) {
+    host.attachShadow({
+      mode: "open",
+    }).innerHTML = `<input type="radio" name="size" id="g${index}x" aria-label="X"><input type="radio" name="size" id="g${index}y" aria-label="Y">`;
+  }
+  await trapped(region);
+
+  expect(await walkDeep(["tab", "tab", "tab", "tab", "shift", "shift"])).toEqual([
+    "g0x",
+    "g1x",
+    "z",
+    "a",
+    "z",
+    "g1y",
+  ]);
+});
+
+test("an element in a slot is a stop at the slot's place, one in no slot is none, and a trap around the slot holds Tab from it", async () => {
+  button("before");
+  const region = html(
+    `<div><button id="a">A</button><div id="host"><button id="light" slot="middle">Light</button><button id="unslotted" slot="none">Unslotted</button></div></div>`,
+  );
+  button("after");
+  const shadow = (region.querySelector("#host") as HTMLElement).attachShadow({ mode: "open" });
+  shadow.innerHTML = `<div><button id="s1">S1</button><slot name="middle"><button id="hidden-fallback">Hidden</button></slot><button id="s2">S2</button><slot name="end"><button id="fallback">Fallback</button></slot></div>`;
+  await trapped(region);
+  const around = await walkDeep(["tab", "tab", "tab", "tab", "tab", "shift", "shift", "shift"]);
+  unmount();
+  await trapped(shadow.firstElementChild as HTMLElement);
+  const within = await walkDeep(["tab", "tab", "tab", "tab", "shift"]);
+
+  expect(around).toEqual(["s1", "light", "s2", "fallback", "a", "fallback", "s2", "light"]);
+  expect(within).toEqual(["light", "s2", "fallback", "s1", "fallback"]);
+});
+
+test("a trap in the document of a frame moves focus in on the next task and holds Tab there", async () => {
+  const frame = attached(document.createElement("iframe"));
+  frame.srcdoc = `<button id="before">Before</button><div><button id="a">A</button><input id="b" aria-label="B"></div><button id="after">After</button>`;
+  await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+  const page = frame.contentDocument as Document;
+  frame.contentWindow?.focus();
+  await trapped(page.querySelector("div") as HTMLElement);
+  const seen = [page.activeElement?.id];
+
+  for (const backwards of [false, false, true, true]) {
+    await tab(backwards);
+    seen.push(page.activeElement?.id);
+  }
+  expect(seen).toEqual(["a", "b", "a", "b", "a"]);
+});
+
 test("a trapped dialog, with focus inside it, has no WCAG 2.2 A or AA violation", async () => {
   const region = html(`<div role="dialog" aria-modal="true" aria-labelledby="title">
     <h2 id="title">Filters</h2>
@@ -406,98 +568,13 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   fc.record({ type: fc.constant("toggle"), at: fc.nat(), change: fc.constantFrom(...changes) }),
 ) as fc.Arbitrary<Step>;
 
-const enginesThatLeaveTheDocumentOnTheseSequences = ["firefox"];
-const staysOrLeavesAsDocumented =
-  "focus stays in the trap, and leaves its document only on Shift+Tab from the container itself while the document selection lies inside it with no tab stop before it, in an engine listed as leaving it";
-
-function described(node: Node | null): string {
-  if (node === null) return "nothing";
-  if (!(node instanceof Element)) return node.nodeName;
-  const label = node.getAttribute("aria-label") ?? node.textContent ?? "";
-  return `<${node.localName}${node.id === "" ? "" : `#${node.id}`}> "${label}"`;
-}
-
-function leftTheDocument(): boolean {
-  return !document.hasFocus() && document.activeElement === document.body;
-}
-
-function whereFocusIs(): string {
-  const top = (window.top ?? window).document;
-  return `the active element is ${described(document.activeElement)}, the trap's document ${document.hasFocus() ? "has" : "does not have"} focus, and the top document ${top.hasFocus() ? "has" : "does not have"} focus with ${described(top.activeElement)} active`;
-}
-
-function selectionInside(container: HTMLElement): boolean {
-  const anchor = document.getSelection()?.anchorNode;
-  return anchor !== null && anchor !== undefined && container.contains(anchor);
-}
-
-function selectionPastOneOf(stops: readonly Element[]): boolean {
-  const selection = document.getSelection();
-  if (selection === null || selection.rangeCount === 0) return false;
-  const range = selection.getRangeAt(0);
-  return stops.some((stop) => range.comparePoint(stop, 0) < 0);
-}
-
-function inTheTrap(container: HTMLElement): boolean {
-  return document.hasFocus() && container.contains(document.activeElement);
-}
-
-async function holdsTheContract(
-  container: HTMLElement,
-  mayLeaveTheDocument: boolean,
-  comeBackBackwards: boolean,
-): Promise<boolean> {
-  if (mayLeaveTheDocument && leftTheDocument()) {
-    await tab(comeBackBackwards);
-    expect(
-      inTheTrap(container),
-      `focus that comes back to the trap's document lands in the trap: ${whereFocusIs()}`,
-    ).toBe(true);
-    return false;
-  }
-  expect(inTheTrap(container), `${staysOrLeavesAsDocumented}: ${whereFocusIs()}`).toBe(true);
-  return true;
-}
-
-type Arranged = { container: HTMLElement; slots: Slot[]; order: number[] };
-
-type Press = (backwards: boolean) => Promise<void>;
-
-async function pressed(
-  { container, slots, order }: Arranged,
-  backwards: boolean,
-  comeBackBackwards: boolean,
-  press: Press = tab,
-  engine: string = server.browser,
-): Promise<void> {
-  const expected = expectedAfter(document.activeElement, backwards, order, slots, container);
-  const startsFromTheSelection =
-    document.activeElement === container &&
-    selectionInside(container) &&
-    enginesThatLeaveTheDocumentOnTheseSequences.includes(engine);
-  const startsPastAStop =
-    startsFromTheSelection && selectionPastOneOf(order.map((at) => slots[at].control));
-  const mayLeaveTheDocument = backwards && startsFromTheSelection && !startsPastAStop;
-  await press(backwards);
-  const keptTheDocument = await holdsTheContract(container, mayLeaveTheDocument, comeBackBackwards);
-  if (keptTheDocument && expected !== undefined && !startsPastAStop) {
-    expect(document.activeElement, "focus lands where the engine's order says").toBe(expected);
-  }
-}
-
-async function followTheEngineOrder(
-  initial: readonly Kind[],
-  steps: readonly Step[],
-  comeBackBackwards: boolean,
-  afterwards?: (arranged: Arranged) => Promise<void>,
-): Promise<void> {
+async function followTheEngineOrder(steps: readonly Step[], initial: readonly Kind[]) {
   document.body.replaceChildren();
   html(`<button>Before</button>`);
   const container = html(`<div id="trap" tabindex="-1" aria-label="Trap"></div>`);
   const mirrorStart = html(`<button>Mirror start</button>`);
   const mirror = html(`<div aria-label="Mirror"></div>`);
   html(`<button>Mirror end</button>`);
-  const suspender = html(`<div></div>`);
   html(`<button>After</button>`);
   const slots: Slot[] = [];
   const mirrored: Slot[] = [];
@@ -506,36 +583,41 @@ async function followTheEngineOrder(
     apply({ type: "add", at: index, kind }, mirrored, mirror, `mirror start ${index}`);
   }
   let order = await engineOrder(mirrorStart, mirrored);
-  mirrorStart.blur();
   await trapped(container);
-  const [suspended, setSuspended] = createSignal(false);
-  mountOn(() => createFocusTrap(suspended), suspender);
   try {
     for (const [index, current] of steps.entries()) {
       if (current.type !== "tab") {
         const before = document.activeElement;
-        setSuspended(true);
-        flush();
         apply(current, mirrored, mirror, `mirror step ${index}`);
         order = await engineOrder(mirrorStart, mirrored);
         if (before instanceof HTMLElement && before !== document.body) before.focus();
         else (document.activeElement as HTMLElement | null)?.blur();
-        setSuspended(false);
-        flush();
         apply(current, slots, container, `trap step ${index}`);
         await settled();
+        if (!container.contains(document.activeElement)) container.focus();
         continue;
       }
-      await pressed({ container, slots, order }, current.backwards, comeBackBackwards);
+      const expected = expectedAfter(
+        document.activeElement,
+        current.backwards,
+        order,
+        slots,
+        container,
+      );
+      await tab(current.backwards);
+      expect(document.hasFocus(), "the trap's document keeps focus").toBe(true);
+      expect(container.contains(document.activeElement), "focus stays in the trap").toBe(true);
+      if (expected !== undefined) {
+        expect(document.activeElement, "focus lands where the engine's order says").toBe(expected);
+      }
     }
-    await afterwards?.({ container, slots, order });
   } finally {
     unmount();
   }
 }
 
 test(
-  "for generated Tab and Shift+Tab presses among stops that are added, removed, disabled, hidden and made inert, focus stays in the trap and lands where the engine's own Tab order says, except that, in an engine listed as doing so, while focus is on the container itself and the document selection lies inside it, Shift+Tab with no tab stop before the selection may take focus out of the trap's document, from which the next Tab or Shift+Tab brings it back into the trap, and past a tab stop either key keeps focus in the trap without saying where",
+  "for generated Tab and Shift+Tab presses with focus inside, among stops that are added, removed, disabled, hidden, made inert or given a negative tabindex, focus stays in the trap and in its document and lands where the engine's own Tab order says",
   { tags: ["rule:focus-trap-keeps-off"] },
   async (context) => {
     await assertProperty(
@@ -543,498 +625,164 @@ test(
       fc.property(
         fc.array(fc.constantFrom(...kinds), { minLength: 0, maxLength: 4 }),
         fc.array(step, { minLength: 1, maxLength: 12 }),
-        fc.boolean(),
-        (initial, steps, comeBackBackwards) =>
-          followTheEngineOrder(initial, steps, comeBackBackwards),
+        (initial, steps) => followTheEngineOrder(steps, initial),
       ),
       { numRuns: 25 },
     );
   },
 );
 
-const showsAgain: Step[] = [
-  { type: "toggle", at: 0, change: "disabled" },
-  { type: "toggle", at: 0, change: "hidden" },
-  { type: "remove", at: 123_208_341 },
-  { type: "tab", backwards: false },
-  { type: "toggle", at: 0, change: "hidden" },
-  { type: "tab", backwards: true },
-];
-
-const removes: Step[] = [
-  { type: "toggle", at: 14_481_141, change: "disabled" },
-  { type: "toggle", at: 0, change: "disabled" },
-  { type: "tab", backwards: false },
-  { type: "remove", at: 0 },
-  { type: "tab", backwards: true },
-];
-
-const addsStopsBehindTheSelection: Step[] = [
-  { type: "add", at: 0, kind: "input" },
-  { type: "tab", backwards: false },
-  { type: "remove", at: 0 },
-  { type: "tab", backwards: false },
-  { type: "add", at: 0, kind: "button" },
-  { type: "add", at: 0, kind: "button" },
-  { type: "tab", backwards: true },
-];
-
-const addsAStopBehindTheSelection: Step[] = [
-  { type: "remove", at: 0 },
-  { type: "toggle", at: 0, change: "disabled" },
-  { type: "tab", backwards: false },
-  { type: "add", at: 0, kind: "button" },
-  { type: "tab", backwards: true },
-];
-
-type Sequence = { initial: readonly Kind[]; steps: Step[]; leavesTheTrapWithNoTabStop: boolean };
-
-const leaveTheDocument: Record<string, Sequence> = {
-  "its focused textarea is disabled and hidden, its button removed, and the textarea shown again still disabled":
-    { initial: ["textarea", "button"], steps: showsAgain, leavesTheTrapWithNoTabStop: true },
-  "its button and its focused textarea are disabled and the textarea is removed": {
-    initial: ["textarea", "button"],
-    steps: removes,
-    leavesTheTrapWithNoTabStop: true,
-  },
-  "its only stop, a focused input, is removed, Tab brings focus to the container, and two buttons are added":
-    { initial: [], steps: addsStopsBehindTheSelection, leavesTheTrapWithNoTabStop: false },
-  "its focused textarea is removed and its button disabled, Tab brings focus to the container, and a button is added":
-    {
-      initial: ["textarea", "button"],
-      steps: addsAStopBehindTheSelection,
-      leavesTheTrapWithNoTabStop: false,
-    },
-};
-
-for (const [sequence, { initial, steps, leavesTheTrapWithNoTabStop }] of Object.entries(
-  leaveTheDocument,
-)) {
-  const allButTheLastKey = steps.slice(0, -1);
-
-  test(`after ${sequence}, Shift+Tab from the container keeps focus in the trap or takes it out of the trap's document, and the next Tab, or the next Shift+Tab, brings it back into the trap`, async () => {
-    await followTheEngineOrder(initial, steps, false);
-    await followTheEngineOrder(initial, steps, true);
-  });
-
-  test(`after ${sequence}, Shift+Tab from the container takes focus out of the trap's document in exactly the engines listed as doing so`, async () => {
-    await followTheEngineOrder(initial, allButTheLastKey, false, async ({ container }) => {
-      await tab(true);
-      const left = leftTheDocument();
-      if (left) await tab(false);
-      expect(
-        left,
-        `in ${server.browser}, listed: ${enginesThatLeaveTheDocumentOnTheseSequences.join(", ")}; ${whereFocusIs()}`,
-      ).toBe(enginesThatLeaveTheDocumentOnTheseSequences.includes(server.browser));
-      expect(inTheTrap(container), whereFocusIs()).toBe(true);
-    });
-  });
-
-  test(`after ${sequence}, with the document selection cleared just before it, Shift+Tab from the container keeps focus in the trap`, async () => {
-    await followTheEngineOrder(initial, allButTheLastKey, false, async ({ container }) => {
-      document.getSelection()?.removeAllRanges();
-      await tab(true);
-      expect(inTheTrap(container), whereFocusIs()).toBe(true);
-    });
-  });
-
-  if (leavesTheTrapWithNoTabStop) {
-    test(`after ${sequence}, in a native modal dialog in place of the trap with the same stops and steps, the same Shift+Tab leaves the dialog's document without focus`, async () => {
-      document.body.replaceChildren();
-      html(`<button>Before</button>`);
-      const dialog = html<HTMLDialogElement>(`<dialog tabindex="-1" aria-label="Dialog"></dialog>`);
-      html(`<button>After</button>`);
-      const slots: Slot[] = [];
-      for (const [index, kind] of initial.entries()) {
-        apply({ type: "add", at: index, kind }, slots, dialog, `dialog start ${index}`);
-      }
-      dialog.showModal();
-      await settled();
-      for (const [index, current] of steps.entries()) {
-        if (current.type === "tab") await tab(current.backwards);
-        else apply(current, slots, dialog, `dialog step ${index}`);
-        await settled();
-      }
-      const left = !document.hasFocus();
-      const where = whereFocusIs();
-      dialog.close();
-      await tab(false);
-      expect(left, where).toBe(true);
-    });
-  }
-}
-
-type Surface = "trap" | "element with no trap on it" | "native modal dialog";
-type Arrange = (surface: HTMLElement) => void | Promise<void>;
-
-async function withFocusOnTheSurface(
-  kind: Surface,
-  markup: string,
-  arrange: Arrange,
-  check: (surface: HTMLElement) => Promise<void>,
-): Promise<void> {
-  document.body.replaceChildren();
-  html(`<button>Before</button>`);
-  const tag = kind === "native modal dialog" ? "dialog" : "div";
-  const surface = html(
-    `<${tag} id="surface" tabindex="-1" aria-label="Surface">${markup}</${tag}>`,
+test("Shift+Tab from the container keeps focus in the trap with the document selection at its start, where an engine that starts Tab from the selection would leave the document", async () => {
+  button("before");
+  const region = html(
+    `<div id="container" tabindex="-1"><p id="words">Words to select</p><button id="a">A</button><button id="b">B</button></div>`,
   );
-  html(`<button>After</button>`);
-  if (kind === "trap") await trapped(surface);
-  if (kind === "native modal dialog") (surface as HTMLDialogElement).showModal();
-  await settled();
-  try {
-    await arrange(surface);
-    expect(document.activeElement, "the surface itself has focus before the key").toBe(surface);
-    await check(surface);
-  } finally {
-    if (kind === "trap") unmount();
-    if (kind === "native modal dialog") (surface as HTMLDialogElement).close();
-    window.focus();
-  }
-}
+  button("after");
+  await trapped(region);
+  const seen: string[] = [];
 
-const twoStops = `<div><button>One</button></div><div><button>Two</button></div>`;
-const listedAsLeaving = enginesThatLeaveTheDocumentOnTheseSequences.includes(server.browser);
+  await userEvent.click(document.getElementById("words") as HTMLElement);
+  seen.push(focusedId(), ...(await walk(["shift"])));
+  region.focus();
+  document.getSelection()?.collapse(region, 0);
+  seen.push(...(await walk(["shift"])));
+  expect(seen).toEqual(["container", "b", "b"]);
+});
 
-type SelectionInFocus = { markup: string; arrange: Arrange };
-
-const selectionBehindEveryStop: Record<string, SelectionInFocus> = {
-  "a script has focused it and then collapsed the selection at its start": {
-    markup: twoStops,
-    arrange: (surface) => {
-      surface.focus();
-      document.getSelection()?.collapse(surface, 0);
-    },
-  },
-  "a click on the words at its start has focused it and put the selection in them": {
-    markup: `<p id="words">Words to select</p>${twoStops}`,
-    arrange: async (surface) => {
-      await userEvent.click(surface.querySelector("#words") as HTMLElement);
-    },
-  },
+const tabHold = await modelGraph(formalModels.tabHold);
+const inTabHold = "the tab hold replay";
+const lastStops: Record<string, string> = {
+  outer: "outer-2",
+  inner: "inner-2",
+  beside: "beside-2",
+  outside: "outside",
 };
 
-for (const [state, { markup, arrange }] of Object.entries(selectionBehindEveryStop)) {
-  for (const comeBackBackwards of [false, true]) {
-    test(`with two tab stops in the trap, once ${state}, Shift+Tab from the container takes focus out of the trap's document in exactly the engines listed as doing so, and the next ${comeBackBackwards ? "Shift+Tab" : "Tab"} brings it back into the trap`, async () => {
-      await withFocusOnTheSurface("trap", markup, arrange, async (container) => {
-        expect(selectionInside(container), "the selection lies inside the container").toBe(true);
-        await tab(true);
-        const left = leftTheDocument();
-        const where = whereFocusIs();
-        if (left) await tab(comeBackBackwards);
-        expect(left, `in ${server.browser}: ${where}`).toBe(listedAsLeaving);
-        expect(inTheTrap(container), whereFocusIs()).toBe(true);
-      });
-    });
-  }
+function nextStopIn(holder: string, place: string): string {
+  return holder === "outer" && place === "inner" ? "outer-2" : `${holder}-1`;
+}
 
-  test(`with two tab stops in the trap, once ${state} and the selection is then cleared, Shift+Tab from the container keeps focus in the trap`, async () => {
-    await withFocusOnTheSurface("trap", markup, arrange, async (container) => {
-      document.getSelection()?.removeAllRanges();
-      await tab(true);
-      expect(inTheTrap(container), whereFocusIs()).toBe(true);
-    });
-  });
-
-  for (const kind of ["element with no trap on it", "native modal dialog"] satisfies Surface[]) {
-    test.runIf(listedAsLeaving)(
-      `in an engine listed as leaving the document, a ${kind}, with the same two tab stops, once ${state}, loses focus to outside its document on the same Shift+Tab`,
-      async () => {
-        await withFocusOnTheSurface(kind, markup, arrange, async () => {
-          await tab(true);
-          expect(leftTheDocument(), `on a ${kind}: ${whereFocusIs()}`).toBe(true);
-        });
-      },
+test(
+  "every step the tab hold model takes: focus goes where a click, a script or a trap that turns on puts it and stays there, Tab moves it to the next stop of the trap the model names, and where the model names the browser no trap prevents Tab",
+  { tags: ["rule:restated-model-tied"] },
+  async () => {
+    button("outside");
+    const outer = html(
+      `<div><button id="outer-1">Outer 1</button><div><button id="inner-1">Inner 1</button><button id="inner-2">Inner 2</button></div><button id="outer-2">Outer 2</button></div>`,
     );
-  }
+    const regions = new Map([
+      ["inner", outer.querySelector("div") as HTMLElement],
+      ["outer", outer],
+      [
+        "beside",
+        html(
+          `<div><button id="beside-1">Beside 1</button><button id="beside-2">Beside 2</button></div>`,
+        ),
+      ],
+    ]);
+    button("after");
+    const switches = new Map(
+      Array.from(regions, ([trap, region]) => {
+        const [on, setOn] = createSignal(false);
+        mountOn(() => createFocusTrap(on), region);
+        return [trap, setOn] as const;
+      }),
+    );
+    const placeOfFocus = () =>
+      focusedId() === "nothing"
+        ? "body"
+        : (Array.from(regions).find(([, region]) => region.contains(document.activeElement))?.[0] ??
+          "outside");
+    const putFocus = (place: string) => {
+      if (place === "body") (document.activeElement as HTMLElement | null)?.blur();
+      else document.getElementById(lastStops[place])?.focus();
+    };
+    const keys = record(window, "keydown");
+    const take = async (edge: GraphEdge): Promise<{ expected: string; seen: string }> => {
+      const { focus, tabHeldBy } = varsOf(tabHold, edge.to);
+      const place = stringIn(focus, inTabHold);
+      if (edge.label === "pressTab") {
+        putFocus(place);
+        await tab();
+        const holder = stringIn(tabHeldBy, inTabHold);
+        const seen = keys.at(-1)?.defaultPrevented === true ? focusedId() : "browser";
+        putFocus(place);
+        return { expected: holder === "browser" ? holder : nextStopIn(holder, place), seen };
+      }
+      const [verb, name] = edge.label.split("_");
+      if (verb === "turnOn" || verb === "turnOff") {
+        switches.get(name)?.(verb === "turnOn");
+        flush();
+      } else {
+        putFocus(place);
+      }
+      await nextTask();
+      return { expected: place, seen: placeOfFocus() };
+    };
+    const disagreements: string[] = [];
+    const [start] = tabHold.initial;
+    let at = start.id;
+    for (const from of reachedFrom(tabHold, start.id)) {
+      for (const edge of tabHold.out.get(from) ?? []) {
+        for (const step of pathBetween(tabHold, at, from)) await take(step);
+        const { expected, seen } = await take(edge);
+        at = edge.to;
+        if (seen !== expected) {
+          disagreements.push(
+            `${keyOf(varsOf(tabHold, from))}, ${edge.label}: the model expects ${expected}, the page shows ${seen}`,
+          );
+        }
+      }
+    }
+    expect(disagreements).toEqual([]);
+  },
+);
+
+const tabStep = await modelGraph(formalModels.tabStep);
+const inTabStep = "the tab step replay";
+
+function stopsIn(vars: Vars): boolean[] {
+  if (!Array.isArray(vars.stops)) throw new Error(`${keyOf(vars.stops)} is no list of stops.`);
+  return vars.stops.map((takes) => booleanIn(takes, inTabStep));
+}
+
+function placeIn(vars: Vars): string {
+  const from = numberIn(vars.from, inTabStep);
+  if (booleanIn(vars.atStop, inTabStep)) return `stop-${from}`;
+  return from === 0 ? "container" : `between-${from}`;
 }
 
 for (const backwards of [false, true]) {
-  test(`with the selection collapsed between two tab stops after a script has focused the container, ${backwards ? "Shift+Tab" : "Tab"} from the container keeps focus in the trap`, async () => {
-    await withFocusOnTheSurface(
-      "trap",
-      twoStops,
-      (surface) => {
-        surface.focus();
-        document.getSelection()?.collapse(surface, 1);
-      },
-      async (container) => {
-        await tab(backwards);
-        expect(inTheTrap(container), whereFocusIs()).toBe(true);
-      },
-    );
-  });
-}
-
-async function takeFocusToTheEmbeddingPage(): Promise<void> {
-  const embedding = window.parent.document;
-  const outside = embedding.body.appendChild(embedding.createElement("button"));
-  (document.activeElement as HTMLElement | null)?.blur();
-  outside.focus();
-  outside.remove();
-  expect(
-    leftTheDocument(),
-    `the test's own step takes focus out of the trap's document: ${whereFocusIs()}`,
-  ).toBe(true);
-}
-
-type Leaving = {
-  stops: Kind[];
-  focusOnTheContainer: boolean;
-  selection: "at the start of the container" | "at the end of the container" | "outside";
-  backwards: boolean;
-  engine: string;
-};
-
-const [anEngineListed] = enginesThatLeaveTheDocumentOnTheseSequences;
-const leavingAllowed: Leaving = {
-  stops: ["button"],
-  focusOnTheContainer: true,
-  selection: "at the start of the container",
-  backwards: true,
-  engine: anEngineListed,
-};
-const leavingRefused: Record<string, Partial<Leaving>> = {
-  "Tab in place of Shift+Tab": { backwards: false },
-  "focus on a tab stop in place of the container": { focusOnTheContainer: false },
-  "the selection past a tab stop": { selection: "at the end of the container" },
-  "the selection outside the container": { selection: "outside" },
-  "an engine not listed as leaving the document": { engine: "an engine not listed" },
-};
-
-async function leavesByAStepOfTheTest(
-  { stops, focusOnTheContainer, selection, backwards, engine }: Leaving,
-  check: (press: Promise<void>) => Promise<void>,
-): Promise<void> {
-  await followTheEngineOrder(stops, [], false, async (arranged) => {
-    const { container } = arranged;
-    if (focusOnTheContainer) container.focus();
-    if (selection === "outside") document.getSelection()?.removeAllRanges();
-    else {
-      const at = selection === "at the start of the container" ? 0 : container.childNodes.length;
-      document.getSelection()?.collapse(container, at);
-    }
-    try {
-      await check(pressed(arranged, backwards, false, takeFocusToTheEmbeddingPage, engine));
-    } finally {
-      window.focus();
-    }
-  });
-}
-
-test("a key that takes focus out of the trap's document keeps the contract on Shift+Tab from the container of a trap with a tab stop, with the selection at the container's start, in an engine listed as leaving the document, when the next Tab brings focus back", async () => {
-  await leavesByAStepOfTheTest(leavingAllowed, async (press) => {
-    await expect(press).resolves.toBeUndefined();
-  });
-});
-
-for (const [difference, changed] of Object.entries(leavingRefused)) {
-  test(`a key that takes focus out of the trap's document breaks the contract with ${difference}`, async () => {
-    await leavesByAStepOfTheTest({ ...leavingAllowed, ...changed }, async (press) => {
-      await expect(press).rejects.toThrow(staysOrLeavesAsDocumented);
-    });
-  });
-}
-
-const wrapsPast: Record<string, Step[]> = {
-  "an inert stop": [
-    { type: "add", at: 0, kind: "button" },
-    { type: "toggle", at: 0, change: "inert" },
-    { type: "tab", backwards: false },
-  ],
-  "a hidden stop": [
-    { type: "add", at: 0, kind: "button" },
-    { type: "toggle", at: 0, change: "hidden" },
-    { type: "tab", backwards: false },
-  ],
-};
-
-for (const [stop, steps] of Object.entries(wrapsPast)) {
-  test(`with only ${stop} in the trap, Tab from the container keeps focus in the trap and in its document`, async () => {
-    await followTheEngineOrder([], steps, false);
-  });
-}
-
-const trapStack = await modelGraph(formalModels.trapStack);
-const stackDocuments = ["first", "second"] as const;
-const inTheStack = "the trap stack replay";
-
-function namesIn(value: TlaValue): string[] {
-  if (!Array.isArray(value)) throw new Error(`${keyOf(value)} is no set of traps.`);
-  return value.map((name) => stringIn(name, inTheStack));
-}
-
-function documentOf(vars: Vars): Record<string, string> {
-  const doc = vars.doc;
-  if (typeof doc !== "object" || doc === null || Array.isArray(doc)) {
-    throw new Error(`${keyOf(doc)} gives no document for each trap.`);
-  }
-  return Object.fromEntries(
-    Object.entries(doc).map(([trap, place]) => [trap, stringIn(place, inTheStack)]),
-  );
-}
-
-type Framed = { page: Document; landings: FocusEvent[] };
-
-function framedDocument(): Framed {
-  const frame = attached(document.createElement("iframe"));
-  const page = frame.contentDocument;
-  if (page === null) throw new Error("the frame has no document.");
-  button("outside", page.body);
-  return { page, landings: record(page, "focusin", true) };
-}
-
-function guardSeenIn({ page, landings }: Framed): string {
-  (page.activeElement as HTMLElement | null)?.blur();
-  const before = landings.length;
-  page.getElementById("outside")?.focus();
-  return landings
-    .slice(before)
-    .map(({ target }) => (target as Element).id)
-    .join(", then ");
-}
-
-for (const start of trapStack.initial) {
-  const doc = documentOf(start.vars);
-  const told = stackDocuments
-    .map((place) => {
-      const there = Object.keys(doc).filter((trap) => doc[trap] === place);
-      return `${there.length === 0 ? "no trap" : there.join(", ")} in the ${place} document`;
-    })
-    .join(" and ");
   test(
-    `every step the trap stack model takes with ${told}: in each document focus that lands outside the traps moves once, to the trap that guards there, and stays outside where none is on`,
-    { tags: ["rule:restated-model-tied"] },
-    async () => {
-      const framed = new Map<string, Framed>(
-        stackDocuments.map((place) => [place, framedDocument()]),
-      );
-      const switches = new Map(
-        Object.entries(doc).map(([trap, place]) => {
-          const there = framed.get(place);
-          if (there === undefined) throw new Error(`${place} is no document of the model.`);
-          const region = attached(there.page.createElement("div"), there.page.body);
-          button(`stop-${trap}`, region);
-          const [on, setOn] = createSignal(false);
-          mountOn(() => createFocusTrap(on), region);
-          return [trap, setOn] as const;
-        }),
-      );
-      const take = async (edge: GraphEdge) => {
-        const { action, parameters } = parseAction(edge.label);
-        switches.get(stringIn(parameters[0], inTheStack))?.(action === "activate");
-        flush();
-        await nextTask();
-      };
-      const disagreements: string[] = [];
-      let at = start.id;
-      for (const from of reachedFrom(trapStack, start.id)) {
-        for (const edge of trapStack.out.get(from) ?? []) {
-          for (const step of pathBetween(trapStack, at, from)) await take(step);
-          await take(edge);
-          at = edge.to;
-          const guarding = namesIn(varsOf(trapStack, edge.to).guarding);
-          const expected = stackDocuments.map((place) => {
-            const guard = guarding.filter((trap) => doc[trap] === place);
-            return ["outside", ...guard.map((trap) => `stop-${trap}`)].join(", then ");
-          });
-          const seen = stackDocuments.map((place) => {
-            const there = framed.get(place);
-            return there === undefined ? "no document" : guardSeenIn(there);
-          });
-          if (keyOf(seen) !== keyOf(expected)) {
-            disagreements.push(
-              `after ${namesIn(varsOf(trapStack, from).order).join(", ") || "no trap"} on, ${edge.label}: the model expects ${expected.join(" | ")}, the page shows ${seen.join(" | ")}`,
-            );
-          }
-        }
-      }
-      expect(disagreements).toEqual([]);
-    },
-  );
-}
-
-const bringBack = await modelGraph(formalModels.bringBack);
-const inBringBack = "the bring back replay";
-
-type Landing = {
-  guards: boolean;
-  side: string;
-  fromOutsideThePage: boolean;
-  stops: boolean[];
-};
-
-function landingOf(vars: Vars): Landing {
-  if (!Array.isArray(vars.stops)) throw new Error(`${keyOf(vars.stops)} is no list of stops.`);
-  return {
-    guards: booleanIn(vars.guards, inBringBack),
-    side: stringIn(vars.side, inBringBack),
-    fromOutsideThePage: booleanIn(vars.fromOutsideThePage, inBringBack),
-    stops: vars.stops.map((takes) => booleanIn(takes, inBringBack)),
-  };
-}
-
-function toldLanding({ guards, side, fromOutsideThePage }: Landing): string {
-  const trap = guards ? "the trap that guards" : "a trap under a newer one";
-  const from = fromOutsideThePage ? "with nothing focused before it" : "from the container";
-  return `focus that lands ${side === "inside" ? "inside" : side} ${trap}, ${from}`;
-}
-
-function whereFocusGoes(vars: Vars, landed: string): string[] {
-  const focus = stringIn(vars.focus, inBringBack);
-  if (focus === "landed") return [landed];
-  if (focus === "container") return [landed, "container"];
-  return [landed, `stop-${numberIn(vars.at, inBringBack)}`];
-}
-
-async function landedOn(landing: Landing): Promise<string[]> {
-  const landings = record(document, "focusin", true);
-  button("before");
-  const region = html(
-    `<div id="container" tabindex="-1"><span id="inside" tabindex="-1">Inside</span></div>`,
-  );
-  for (const [index, takes] of landing.stops.entries()) {
-    const stop = document.createElement(takes ? "button" : "a");
-    stop.id = `stop-${index + 1}`;
-    stop.textContent = stop.id;
-    region.append(stop);
-  }
-  button("after");
-  await trapped(region);
-  if (!landing.guards) await trapped(html(`<div inert><button id="newer">Newer</button></div>`));
-  if (landing.fromOutsideThePage) (document.activeElement as HTMLElement | null)?.blur();
-  else region.focus();
-  await nextTask();
-  const target = document.getElementById(landing.side);
-  if (target === null) throw new Error(`${landing.side} is no side of a trap.`);
-  const from = landings.length;
-  target.focus();
-  await nextTask();
-  return landings.slice(from).map((event) => (event.target as Element).id);
-}
-
-const landingsOfBringBack = Map.groupBy(bringBack.initial, ({ vars }) =>
-  toldLanding(landingOf(vars)),
-);
-
-for (const [told, starts] of landingsOfBringBack) {
-  test(
-    `every step the bring back model takes for ${told}, with each list of up to three stops that take focus or not: focus goes where the model says`,
+    `every step the tab step model takes for ${backwards ? "Shift+Tab" : "Tab"}, with each list of up to three stops that take focus or not: focus goes where the model says`,
     { tags: ["rule:restated-model-tied"] },
     async () => {
       const disagreements: string[] = [];
-      for (const start of starts) {
-        const landing = landingOf(start.vars);
-        const [edge] = bringBack.out.get(start.id) ?? [];
+      for (const start of tabStep.initial) {
+        if (booleanIn(start.vars.backwards, inTabStep) !== backwards) continue;
+        const [edge] = tabStep.out.get(start.id) ?? [];
         if (edge === undefined)
           throw new Error(`the model takes no step from ${keyOf(start.vars)}.`);
-        const expected = whereFocusGoes(varsOf(bringBack, edge.to), landing.side);
-        const seen = await landedOn(landing);
-        if (keyOf(seen) !== keyOf(expected)) {
+        const stops = stopsIn(start.vars);
+        const region = html(
+          `<div id="container" tabindex="-1">${stops
+            .map((takes, index) => {
+              const tag = takes ? "button" : "a";
+              const at = index + 1;
+              return `<${tag} id="stop-${at}">${at}</${tag}><span id="between-${at}" tabindex="-1">after ${at}</span>`;
+            })
+            .join("")}</div>`,
+        );
+        await trapped(region);
+        const place = placeIn(start.vars);
+        document.getElementById(place)?.focus();
+        expect(focusedId(), "focus starts where the model has it").toBe(place);
+        await tab(backwards);
+        const at = numberIn(varsOf(tabStep, edge.to).at, inTabStep);
+        const expected = at === 0 ? place : `stop-${at}`;
+        if (focusedId() !== expected) {
           disagreements.push(
-            `with stops ${keyOf(landing.stops)}: the model expects ${expected.join(", then ")}, the page shows ${seen.join(", then ")}`,
+            `with stops ${keyOf(stops)} from ${place}: the model expects ${expected}, the page shows ${focusedId()}`,
           );
         }
         unmount();

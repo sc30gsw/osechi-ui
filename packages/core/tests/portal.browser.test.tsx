@@ -1,6 +1,7 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
 const { Portal, OptionalPortal, FocusTrap } = (await import("#/dist/index.js")) as typeof Library;
@@ -229,7 +230,7 @@ test("an OptionalPortal renders in a portal, and in place when withinPortal is f
   await expect.poll(() => page.host.textContent).toBe("content");
 });
 
-test("a focus trap holds focus in its element until it is made inactive", async () => {
+test("a focus trap holds Tab in its element until it is made inactive", async () => {
   const [active, setActive] = createSignal(true);
   const innerRef = vi.fn();
   using page = mounted(() => (
@@ -244,11 +245,11 @@ test("a focus trap holds focus in its element until it is made inactive", async 
   ));
   await expect.poll(() => document.activeElement?.id).toBe("inside");
   expect(innerRef).toHaveBeenCalledWith(page.host.querySelector("#trap"));
-  found("#outside", page.host).focus();
-  await expect.poll(() => document.activeElement?.id).toBe("inside");
+  await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+  expect(document.activeElement?.id).toBe("inside");
   setActive(false);
   flush();
-  found("#outside", page.host).focus();
+  await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
   await expect.poll(() => document.activeElement?.id).toBe("outside");
 });
 

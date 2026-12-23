@@ -1,6 +1,7 @@
 import { Button, Group, Input, InputBase, Stack, TextInput } from "@osechi/core";
 import { createForm, isNotEmpty } from "@osechi/form";
 import { For } from "solid-js";
+import { RadioSet } from "#/src/form-examples/RadioSet.tsx";
 import { Readout } from "#/src/form-examples/Readout.tsx";
 
 const months = ["January", "February"] as const;
@@ -62,25 +63,14 @@ export function AllInputsExample() {
           />{" "}
           Native checkbox
         </label>
-        <fieldset>
-          <legend>Native radio</legend>
-          <For each={speeds}>
-            {(speed) => (
-              <label>
-                <input
-                  name="speed"
-                  {...form.getInputProps("speed", {
-                    type: "radio",
-                    value: speed,
-                    withError: false,
-                  })}
-                  type="radio"
-                />
-                {speed}
-              </label>
-            )}
-          </For>
-        </fieldset>
+        <RadioSet
+          legend="Native radio"
+          name="speed"
+          options={speeds}
+          input={(speed) =>
+            form.getInputProps("speed", { type: "radio", value: speed, withError: false })
+          }
+        />
         <Group>
           <Button type="submit">Check the inputs</Button>
           <Button type="reset" variant="default">

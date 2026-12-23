@@ -1,9 +1,12 @@
-import { Button, Group, Loader, Stack, TextInput } from "@osechi/core";
+import { Button, Group, Input, Loader, Stack, TextInput } from "@osechi/core";
 import { createField, hasLength, isNotEmpty, matches } from "@osechi/form";
+import { Show } from "solid-js";
 import { nameRefusal } from "#/src/form-examples/lookups.ts";
 import { Readout } from "#/src/form-examples/Readout.tsx";
 
-export function UseFieldExample() {
+const agreedError = "house-rules-error";
+
+export function CreateFieldExample() {
   const typed = createField({
     initialValue: "",
     validateOnChange: true,
@@ -22,6 +25,7 @@ export function UseFieldExample() {
   const agreed = createField({
     type: "checkbox",
     initialValue: false,
+    validateOnChange: true,
     validate: isNotEmpty("Tick the box"),
   });
 
@@ -53,10 +57,18 @@ export function UseFieldExample() {
         </Button>
       </Group>
       <label>
-        <input type="checkbox" {...agreed.getInputProps({ withError: false })} />
-        Keep me signed in
+        <input
+          type="checkbox"
+          {...agreed.getInputProps({ withError: false })}
+          aria-invalid={agreed.error ? "true" : undefined}
+          aria-describedby={agreed.error ? agreedError : undefined}
+        />{" "}
+        I follow the house rules
       </label>
-      <Readout label="Signed in" value={agreed.getValue()} />
+      <Show when={agreed.error}>
+        <Input.Error id={agreedError}>{agreed.error}</Input.Error>
+      </Show>
+      <Readout label="House rules" value={agreed.getValue()} />
     </Stack>
   );
 }

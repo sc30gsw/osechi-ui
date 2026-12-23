@@ -3,7 +3,9 @@ import { createForm, isEmail, isNotEmpty } from "@osechi/form";
 import { createSignal, Show } from "solid-js";
 import { Readout } from "#/src/form-examples/Readout.tsx";
 
-export function UseFormExample() {
+const termsError = "newsletter-terms-error";
+
+export function CreateFormExample() {
   const form = createForm({
     initialValues: { email: "", terms: false },
     validate: {
@@ -28,11 +30,13 @@ export function UseFormExample() {
           <input
             type="checkbox"
             {...form.getInputProps("terms", { type: "checkbox", withError: false })}
+            aria-invalid={form.errors.terms ? "true" : undefined}
+            aria-describedby={form.errors.terms ? termsError : undefined}
           />{" "}
           I accept the terms
         </label>
         <Show when={form.errors.terms}>
-          <Input.Error>{form.errors.terms}</Input.Error>
+          <Input.Error id={termsError}>{form.errors.terms}</Input.Error>
         </Show>
         <Group>
           <Button type="submit">Subscribe</Button>

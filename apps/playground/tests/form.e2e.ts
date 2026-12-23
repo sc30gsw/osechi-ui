@@ -1,6 +1,7 @@
 import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Locator } from "playwright";
+import { takenName } from "#/src/form-examples/lookups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
@@ -59,7 +60,20 @@ describe("the Form section in a freshly hydrated page", () => {
     await reads("Outcome", "sent to aya@example.com");
     await press("Start over");
     await holds("Send it to", "");
-    await caption(browser, "@osechi/form", "createForm: Start over has emptied the form.");
+    await silent("Accept the terms to go on");
+    await caption(
+      browser,
+      "@osechi/form",
+      "createForm: Start over has emptied the form. Subscribe is pressed again.",
+    );
+    await press("Subscribe");
+    await reads("Outcome", "held back by email and terms");
+    await says("Enter an address such as aya@example.com");
+    await caption(
+      browser,
+      "@osechi/form",
+      "createForm: both messages are back, so the form's own values are empty too.",
+    );
   });
 
   test("a field checks itself while the user types, on leaving it and through a server", async ({
@@ -90,7 +104,7 @@ describe("the Form section in a freshly hydrated page", () => {
     await silent("Write it as 123-4567");
     await field("Checked when you leave").blur();
     await says("Write it as 123-4567");
-    await type("Checked by a server", "tamago");
+    await type("Checked by a server", takenName);
     await press("Check the name");
     await says("That name is taken");
     await caption(
@@ -98,6 +112,11 @@ describe("the Form section in a freshly hydrated page", () => {
       "@osechi/form",
       "createField: the second field spoke on leaving, the third after its server.",
     );
+    await field("I follow the house rules").check();
+    await reads("House rules", "true");
+    await field("I follow the house rules").uncheck();
+    await says("Tick the box");
+    await caption(browser, "@osechi/form", "createField: unticking the box shows its message.");
   });
 
   test("commands write, reset and load the values, and watchers follow them", async ({
@@ -207,6 +226,10 @@ describe("the Form section in a freshly hydrated page", () => {
     await timing.silent("Not an address");
     await timing.field("On leaving").blur();
     await timing.says("Not an address");
+    await timing.type("On leaving", "aya@example.com");
+    await timing.says("Not an address");
+    await timing.field("On leaving").blur();
+    await timing.silent("Not an address");
     await caption(
       browser,
       "@osechi/form",
@@ -214,7 +237,7 @@ describe("the Form section in a freshly hydrated page", () => {
     );
 
     const asking = form("Asks a server");
-    await asking.type("Shop name", "tamago");
+    await asking.type("Shop name", takenName);
     await asking.says("That name is taken");
     await asking.reads("Times asked", "1");
     await asking.type("Shop name", "mochi");
@@ -375,8 +398,10 @@ describe("the Form section in a freshly hydrated page", () => {
     await focusOn(browser, "form", "@osechi/form");
     const { choose, form } = driving(browser);
     await choose("Controlled and uncontrolled");
-    for (const name of ["controlled form", "uncontrolled form"]) {
+    for (const mode of ["controlled", "uncontrolled"]) {
+      const name = `${mode} form`;
       const { field, press, type, reads, holds } = form(name);
+      await reads("Mode given", mode);
       expect(await field("Member card").count()).toBe(0);
       await caption(browser, "@osechi/form", `The ${name}: before. It has no card field.`);
       await type("Visitor", "Aya");

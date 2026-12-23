@@ -4,8 +4,8 @@
 
 ## Sub-features
 
-- `form-create`: a submit held back by its errors, a submit that goes through, and a reset.
-- `form-field`: one field with no form, checked on change, on blur and through a server.
+- `form-create`: a submit held back by its errors, a submit that goes through, and a reset, after which a submit is held back again.
+- `form-field`: one field with no form, checked on change, on blur and through a server, and a checkbox.
 - `form-values`: `setValues`, `setFieldValue`, `setInitialValues`, `initialize`, `reset`, `transformValues`, `onValuesChange`, `watch`, `watchValue` and `cascadeUpdates`.
 - `form-errors`: `initialErrors`, `setErrors`, `setFieldError` with markup, `clearFieldError` and `clearErrors`.
 - `form-validation`: rules, `formRootRule`, a rule that reads another field, one function, `validateInputOnChange`, `validateInputOnBlur`, `FORM_INDEX`, `clearInputErrorOnChange`, `isValid`, an asynchronous rule with `validateDebounce`, and focus on the first invalid field.
@@ -14,7 +14,7 @@
 - `form-nested`: an object and a list, with each list command.
 - `form-status`: touched, dirty, submitting and `touchTrigger`.
 - `form-input-props`: a text input, radios, a control of the app's own, `enhanceGetInputProps` and `initialize`.
-- `form-modes`: `controlled` and `uncontrolled`, which behave alike, and a conditional field.
+- `form-modes`: `controlled` and `uncontrolled`, which behave alike since `mode` changes nothing, and a conditional field.
 - `form-context`: `createFormContext`.
 - `form-actions`: `createFormActions`.
 - `form-recipes`: values from a request, a draft kept in local storage, and rows reordered with buttons.

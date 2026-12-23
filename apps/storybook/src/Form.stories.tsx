@@ -1,17 +1,17 @@
-import { TextInput } from "@osechi/core";
-import { createComponent } from "@solidjs/web";
+import { Box } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { draftKey } from "../../playground/src/form-examples/draft-key.ts";
 import { formTopics } from "../../playground/src/form-examples/form-topics.ts";
 import { takenName } from "../../playground/src/form-examples/lookups.ts";
 
 const meta = {
   title: "Form",
   tags: ["!autodocs"],
-  component: TextInput,
-  argTypes: argTypesOf(TextInput),
-} satisfies ComponentMeta<typeof TextInput>;
+  component: Box,
+  argTypes: argTypesOf(Box),
+} satisfies ComponentMeta<typeof Box>;
 
 export default meta;
 
@@ -19,8 +19,13 @@ type Story = ComponentStory<typeof meta>;
 type PlayContext = Parameters<NonNullable<Story["play"]>>[0];
 type Within = ReturnType<typeof within>;
 
-function shows(topic: keyof typeof formTopics): () => ReturnType<typeof createComponent> {
-  return () => createComponent(formTopics[topic], {});
+function shows(topic: keyof typeof formTopics): NonNullable<Story["render"]> {
+  const Example = formTopics[topic];
+  return (args) => (
+    <Box {...args}>
+      <Example />
+    </Box>
+  );
 }
 
 function driven(
@@ -56,6 +61,7 @@ export const CreateForm: Story = {
     const { press, type, click, holds, says, reads } = driven(context);
     await press("Subscribe");
     await says("Send it to", "Enter an address such as aya@example.com");
+    await says("I accept the terms", "Accept the terms to go on");
     await reads("Outcome", "held back by email and terms");
     await type("Send it to", "aya@example.com");
     await says("Send it to", "");
@@ -64,6 +70,9 @@ export const CreateForm: Story = {
     await reads("Outcome", "sent to aya@example.com");
     await press("Start over");
     await holds("Send it to", "");
+    await press("Subscribe");
+    await reads("Outcome", "held back by email and terms");
+    await says("Send it to", "Enter an address such as aya@example.com");
   },
 };
 
@@ -100,8 +109,10 @@ export const CreateField: Story = {
     await type("Checked by a server", takenName);
     await press("Check the name");
     await says("Checked by a server", "That name is taken");
-    await click("Keep me signed in");
-    await reads("Signed in", "true");
+    await click("I follow the house rules");
+    await reads("House rules", "true");
+    await click("I follow the house rules");
+    await says("I follow the house rules", "Tick the box");
   },
 };
 
@@ -189,6 +200,10 @@ export const Validation: Story = {
     await timing.says("On leaving", "");
     await timing.leave();
     await timing.says("On leaving", "Not an address");
+    await timing.type("On leaving", "aya@example.com");
+    await timing.says("On leaving", "Not an address");
+    await timing.leave();
+    await timing.says("On leaving", "");
 
     const asking = inForm(context, "Asks a server");
     await asking.type("Shop name", takenName);
@@ -304,8 +319,9 @@ export const GetInputProps: Story = {
 export const ControlledAndUncontrolled: Story = {
   render: shows("Controlled and uncontrolled"),
   play: async (context) => {
-    for (const mode of ["controlled form", "uncontrolled form"]) {
-      const { type, press, click, holds, reads } = inForm(context, mode);
+    for (const mode of ["controlled", "uncontrolled"]) {
+      const { type, press, click, holds, reads } = inForm(context, `${mode} form`);
+      await reads("Mode given", mode);
       await type("Visitor", "Aya");
       await reads("Live visitor", "Aya");
       await press("Read the visitor");
@@ -347,7 +363,10 @@ export const CreateFormActions: Story = {
 
 export const Recipes: Story = {
   render: shows("Recipes"),
-  beforeEach: () => localStorage.clear(),
+  beforeEach: () => {
+    localStorage.setItem(draftKey, "Dear Aya");
+    return () => localStorage.removeItem(draftKey);
+  },
   play: async (context) => {
     const loaded = inForm(context, "Loaded");
     await loaded.press("Load the customer");
@@ -355,8 +374,9 @@ export const Recipes: Story = {
     await loaded.reads("Edited since loading", "false");
 
     const draft = inForm(context, "Draft");
+    await draft.holds("Message", "Dear Aya");
     await draft.type("Message", "See you");
-    await waitFor(() => expect(Object.values(localStorage)).toContain("See you"));
+    await waitFor(() => expect(localStorage.getItem(draftKey)).toBe("See you"));
 
     const courses = inForm(context, "Courses");
     await courses.press("Move course 3 up");
@@ -364,6 +384,17 @@ export const Recipes: Story = {
     await courses.holds("Course 2", "Fruit");
   },
 };
+
+const untouchedInputs = JSON.stringify({
+  title: "",
+  search: "",
+  memo: "",
+  month: "January",
+  days: ["Monday"],
+  letter: "",
+  gift: false,
+  speed: "slow",
+});
 
 export const AllInputs: Story = {
   render: shows("All inputs"),
@@ -399,5 +430,6 @@ export const AllInputs: Story = {
     await waitFor(() =>
       expect(field("Native select with several choices")).toHaveValue(["Monday"]),
     );
+    await reads("Input values", untouchedInputs);
   },
 };

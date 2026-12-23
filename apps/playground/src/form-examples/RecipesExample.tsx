@@ -1,10 +1,9 @@
 import { Button, Group, Stack, TextInput } from "@osechi/core";
 import { createForm } from "@osechi/form";
 import { For, onSettled } from "solid-js";
+import { draftKey } from "#/src/form-examples/draft-key.ts";
 import { answered } from "#/src/form-examples/lookups.ts";
 import { Readout } from "#/src/form-examples/Readout.tsx";
-
-const draftKey = "osechi-form-draft";
 
 function LoadedForm() {
   const form = createForm({ initialValues: { customer: "", plan: "" } });

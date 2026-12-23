@@ -1,6 +1,7 @@
 import { Button, Group, Stack, TextInput } from "@osechi/core";
 import { createForm, type InputProps } from "@osechi/form";
 import { For } from "solid-js";
+import { RadioSet } from "#/src/form-examples/RadioSet.tsx";
 import { Readout } from "#/src/form-examples/Readout.tsx";
 
 const sizes = ["small", "large"] as const;
@@ -37,21 +38,14 @@ export function GetInputPropsExample() {
     <form aria-label="Box" onSubmit={form.onSubmit(() => undefined)}>
       <Stack gap="sm">
         <TextInput label="Owner" {...form.getInputProps("owner", { private: true })} />
-        <fieldset>
-          <legend>Box size</legend>
-          <For each={sizes}>
-            {(size) => (
-              <label>
-                <input
-                  name="box-size"
-                  {...form.getInputProps("size", { type: "radio", value: size, withError: false })}
-                  type="radio"
-                />
-                {size}
-              </label>
-            )}
-          </For>
-        </fieldset>
+        <RadioSet
+          legend="Box size"
+          name="box-size"
+          options={sizes}
+          input={(size) =>
+            form.getInputProps("size", { type: "radio", value: size, withError: false })
+          }
+        />
         <Marks input={form.getInputProps("marks")} />
         <Group>
           <Button

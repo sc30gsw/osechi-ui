@@ -6,7 +6,7 @@ import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts
 import { paletteToken, primaryPalette } from "../../../packages/core/src/color-table.ts";
 import { builtRootPart, builtStableClass } from "../../../packages/core/tests/built-library.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
-import { tabsLooksNames } from "#/src/sections/tabs-looks-setups.ts";
+import { pillsList, tabsLooksNames } from "#/src/sections/tabs-looks-setups.ts";
 import { computed } from "#/tests/support/playground.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
@@ -37,8 +37,6 @@ const { notes, files } = tabNames.optional;
 const { inbox, drafts, locked } = tabNames.controlled;
 const { kept, asked } = tabNames.held;
 const axeSource = join(import.meta.dirname, "../../../node_modules/axe-core/axe.min.js");
-
-const pillsList = "Pills variant";
 
 describe("Tabs", () => {
   test("a click selects a tab, shows its panel alone and points the tab at it by the ids the root's id starts", async ({

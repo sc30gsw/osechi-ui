@@ -1,6 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import { InputBase } from "#/src/InputBase.tsx";
-import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
+import {
+  type InputBaseOwnProps,
+  type InputControlChildren,
+  inputFamily,
+} from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import {
   createParts,
@@ -19,19 +23,27 @@ const styles = stylex.create({
 export type TextInputProps = ElementProps<
   "input",
   typeof styles,
-  InputBaseOwnProps,
+  InputBaseOwnProps & InputControlChildren<"input">,
   InputWrapperPart | InputFieldPart
 >;
 
-const defaults = defaultsOf<TextInputProps>("TextInput")({});
+const defaults = defaultsOf<TextInputProps>("TextInput", inputFamily)({});
 
 export function TextInput(rawProps: TextInputProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts("TextInput", styles, props, {
+    keep: ["children"],
     own: { type: "text" },
     wraps: Object.keys(InputBase.classes),
   });
-  return <InputBase {...root} size={props.size} variant={props.variant} />;
+  return (
+    <InputBase
+      {...root}
+      renderRoot={(control) => <input {...control} />}
+      size={props.size}
+      variant={props.variant}
+    />
+  );
 }
 
 TextInput.classes = stableClassesLike("TextInput", InputBase.classes);

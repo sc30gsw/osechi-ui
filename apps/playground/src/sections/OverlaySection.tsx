@@ -16,6 +16,8 @@ const toggles = [
   "Centre the content",
   "Rounded corners",
   "Fixed",
+  "Half as wide, with padding",
+  "A green overlay inside",
 ] as const;
 
 type Toggle = (typeof toggles)[number];
@@ -48,7 +50,12 @@ export function OverlaySection() {
             center={has("Centre the content")}
             radius={has("Rounded corners") ? "md" : undefined}
             fixed={has("Fixed")}
+            w={has("Half as wide, with padding") ? "50%" : undefined}
+            p={has("Half as wide, with padding") ? "lg" : undefined}
           >
+            <Show when={has("A green overlay inside")}>
+              <Overlay data-testid="overlay-inner" color="rgb(0, 128, 0)" w="50%" />
+            </Show>
             <span
               data-testid="overlay-content"
               style={{ color: "white", background: "black", padding: "0.25rem" }}

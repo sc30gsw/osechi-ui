@@ -35,7 +35,7 @@ export default skillChecks({
     {
       name: "Button drops its default type",
       why: "A native Button must carry type=button by default in the markup the server renders, since the SDK writes it only after the button hydrates.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: '(isNativeButton() ? "button" : undefined)', with: "undefined" }],
+      edits: [{ file: "packages/core/src/button-behaviour.ts", replace: '  else if (isNativeButton(props)) attributes.type = "button";\n', with: "" }],
       steps: [{ run: { tool: "vitest", files: ["packages/core/tests/button-server.test.tsx"], seed: 2129404205 }, expect: { fail: [{ file: "packages/core/tests/button-server.test.tsx", test: "a native Button given a type of undefined renders type=button" }] } }],
     },
     {
@@ -89,7 +89,7 @@ export default skillChecks({
     {
       name: "a function spec may import the look reference",
       why: "Function specs must not compare against the visual reference's literal values.",
-      edits: [{ file: "vite.config.ts", replace: '...["format", "fixtures", "shared", "gaps"].map((module) => `\\\\#/spec/${module}.ts`),', with: '...["format", "fixtures", "shared", "gaps", "look/reference"].map((module) => `\\\\#/spec/${module}.ts`),' }],
+      edits: [{ file: "vite.config.ts", replace: '...["format", "fixtures", "shared", "gaps", "system-props", "input-members"].map(', with: '...["format", "fixtures", "shared", "gaps", "system-props", "input-members", "look/reference"].map(' }],
       steps: [{ run: lintRun, expect: { fail: [{ file: lintFile, test: "reference's literal values" }] } }],
     },
     {
@@ -131,7 +131,7 @@ export default skillChecks({
     {
       name: "a waiting entry names the wrong gap item",
       why: "Every parity-gap item must be waited on by the entry that names it.",
-      edits: [{ file: "packages/core/spec/ColorSchemeScript.ts", replace: 'until: "ColorSchemeScript 2",', with: 'until: "ColorSchemeScript 4",' }],
+      edits: [{ file: "packages/core/spec/UnstyledButton.ts", replace: 'until: "UnstyledButton 1",', with: 'until: "step 14",' }],
       steps: [{ run: { tool: "vitest", files: [registryFile] }, expect: { fail: [{ file: registryFile, test: "every parity-gap item" }] } }],
     },
     {

@@ -109,6 +109,7 @@ export type Rendered = {
   readonly inside: <T>(run: () => T) => T;
   readonly atWidth: (width: number, check: () => void | Promise<void>) => Promise<void>;
   readonly axe: () => Promise<readonly string[]>;
+  readonly leave: () => void;
 };
 
 export type ContractId = `${ComponentName | "foundations"}.${string}.${string}`;
@@ -118,6 +119,7 @@ export type FunctionEntry<R extends Reference = Reference> = {
   readonly says: string;
   readonly about: About<R>;
   readonly fixture: Fixture;
+  readonly media?: { readonly reducedMotion: true };
   readonly assert: (rendered: Rendered) => void | Promise<void>;
   readonly status: FunctionStatus;
   readonly decision?: `Q${number}`;
@@ -129,6 +131,7 @@ export type FunctionSpec<R extends Reference = Reference> = {
 };
 
 export const lookProperties = {
+  "animation-duration": "text",
   "animation-name": "text",
   "background-color": "colour",
   "background-image": "text",

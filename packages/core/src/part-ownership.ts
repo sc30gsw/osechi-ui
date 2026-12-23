@@ -82,7 +82,12 @@ export function ownershipOf(
     owned,
     over: (under) => keptOver(under, kept, fallbackName, root.wrapsAComponent),
     withoutKept: (attributes) => {
-      const props = new Set(Object.keys(kept).map(asciiLowercase));
+      const names = new Set(Object.keys(attributes).map(asciiLowercase));
+      const props = new Set(
+        Object.keys(kept)
+          .filter((key) => names.has(asciiLowercase(key)) && isWritten(Reflect.get(kept, key)))
+          .map(asciiLowercase),
+      );
       return Object.fromEntries(
         Object.entries(attributes).filter(([key]) => !props.has(asciiLowercase(key))),
       );

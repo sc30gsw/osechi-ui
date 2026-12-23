@@ -7,13 +7,7 @@ import {
   textOf,
   unbuilt,
 } from "#/spec/fixtures.ts";
-import {
-  type Fixture,
-  type FunctionSpec,
-  type Props,
-  type Reference,
-  styledChild,
-} from "#/spec/format.ts";
+import { type Fixture, type FunctionSpec, type Props, type Reference } from "#/spec/format.ts";
 
 const reference = {
   props: [
@@ -32,7 +26,7 @@ const reference = {
   ],
   parts: [],
   variables: [],
-  exports: ["Transition"],
+  exports: [],
 } as const satisfies Reference;
 
 function radiusOf(element: HTMLElement): string {
@@ -391,54 +385,6 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       },
       assert: ({ root }) => {
         expect(root.classList.contains("grape-filled"), "the theme's function class").toBe(true);
-      },
-      status: "holds",
-    },
-    {
-      says: "the library exports Transition",
-      about: "export Transition",
-      fixture: fixture("Box", {}, "Content"),
-      assert: ({ exports }) => {
-        expect(typeof exports.Transition, "Transition").toBe("function");
-      },
-      status: "holds",
-    },
-    {
-      says: "a Transition given mounted renders its child, shown",
-      about: "export Transition",
-      fixture: fixture("Transition", { mounted: true }, styledChild),
-      assert: ({ root }) => {
-        expect(root.textContent, "the child").toBe("Content");
-        expect(root.checkVisibility(), "shown").toBe(true);
-      },
-      status: "holds",
-    },
-    {
-      says: "a Transition given mounted={false} renders nothing",
-      about: "export Transition",
-      fixture: fixture("Box", {}, [fixture("Transition", { mounted: false }, styledChild)]),
-      assert: ({ root }) => {
-        expect(root.childElementCount, "the child").toBe(0);
-      },
-      status: "holds",
-    },
-    {
-      says: "a Transition given mounted={false} and keepMounted keeps its child in the document, hidden",
-      about: "export Transition",
-      fixture: fixture("Transition", { mounted: false, keepMounted: true }, styledChild),
-      assert: ({ root }) => {
-        expect(root.textContent, "the child").toBe("Content");
-        expect(root.checkVisibility(), "shown").toBe(false);
-      },
-      status: "holds",
-    },
-    {
-      says: "a transition the table does not name gives the child no style and throws nothing",
-      about: "export Transition",
-      fixture: unbuilt("Transition", { mounted: true, transition: "spin" }, styledChild),
-      assert: ({ root }) => {
-        expect(root.style.length, "the child's declarations").toBe(0);
-        expect(root.checkVisibility(), "shown").toBe(true);
       },
       status: "holds",
     },

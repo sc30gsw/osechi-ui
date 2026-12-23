@@ -1,5 +1,6 @@
-import type { JSX } from "@solidjs/web";
+import type { JSX, ValidComponent } from "@solidjs/web";
 import { omit } from "solid-js";
+import type { Family } from "#/src/defaults.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import type { inputVariables } from "#/src/Input.variables.ts";
 import type { InputWrapperOrderItem } from "#/src/input-wrapper-content.tsx";
@@ -7,7 +8,6 @@ import type { LoaderProps } from "#/src/Loader.tsx";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 
 export type InputFieldProps = {
-  children?: never;
   required?: boolean;
   variant?: "default" | "filled" | "unstyled";
   size?: VariableProp<typeof inputVariables, "input-height", ScaleValue<"control-height">>;
@@ -40,6 +40,10 @@ export type InputFieldProps = {
   rootRef?: (element: HTMLDivElement) => void;
 };
 
+export type InputControlChildren<T extends ValidComponent> = {
+  children?: [T] extends ["input"] ? never : JSX.Element;
+};
+
 export type InputWrapperOwnProps = {
   label?: JSX.Element;
   description?: JSX.Element;
@@ -52,7 +56,7 @@ export type InputWrapperOwnProps = {
   labelElement?: "label" | "div";
 };
 
-export const inputFieldKeys = everyKeyOf<Omit<InputFieldProps, "children">>()([
+export const inputFieldKeys = everyKeyOf<InputFieldProps>()([
   "bottomSection",
   "disabled",
   "inputSize",
@@ -96,7 +100,6 @@ export const inputFieldDefaults = {
   pointer: false,
   required: false,
   size: "sm",
-  variant: "default",
   withAria: true,
   withErrorStyles: true,
   withSuccessStyles: true,
@@ -107,14 +110,18 @@ export const inputWrapperDefaults = {
   required: false,
 } as const;
 
-const forwardedFieldKeys: readonly PropertyKey[] = inputFieldKeys.filter(
-  (key) => key !== "rootRef",
-);
+const forwardedFieldKeys = inputFieldKeys.filter((key) => key !== "rootRef");
+
+export const inputFamily: Family = [
+  { component: "InputWrapper" },
+  { component: "Input", props: [...forwardedFieldKeys, ...inputWrapperKeys] },
+];
 
 export function forwardedFieldProps<Props extends InputFieldProps>(
   props: Props,
 ): Omit<Pick<Props, (typeof inputFieldKeys)[number]>, "rootRef"> {
-  return omit(props, (key) => !forwardedFieldKeys.includes(key));
+  const keys: readonly PropertyKey[] = forwardedFieldKeys;
+  return omit(props, (key) => !keys.includes(key));
 }
 
 export function wrapperProps<Props extends InputWrapperOwnProps>(

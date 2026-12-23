@@ -243,7 +243,11 @@ export function commentsIn(source: ts.SourceFile): Comment[] {
   const scan = (pos: number, end: number): void => {
     if (end <= pos) return;
     scanner.setText(source.text, pos, end - pos);
-    for (let kind = scanner.scan(); kind !== ts.SyntaxKind.EndOfFile; kind = scanner.scan()) {
+    for (
+      let kind = scanner.scan();
+      scanner.getTokenEnd() > scanner.getTokenStart();
+      kind = scanner.scan()
+    ) {
       if (commentKinds.has(kind)) {
         found.push({
           pos: scanner.getTokenStart(),

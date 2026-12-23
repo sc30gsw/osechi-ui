@@ -14,7 +14,7 @@ const verbs: Readonly<Record<string, string>> = {
   start: "starts",
   settle: "stores what it started with",
   set: "sets a value",
-  unset: "sets undefined",
+  unset: "sets no value",
   remove: "removes the value",
 };
 

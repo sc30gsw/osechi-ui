@@ -80,7 +80,7 @@ describe("the storage hooks on a freshly hydrated page", () => {
     const name = "createLocalStorage";
     await focusOn(browser, sectionId, name);
     const { section, field, preview } = noteOn(playwrightPage(hydrated));
-    const owner = section.getByLabel("Note of", { exact: true });
+    const owner = section.getByRole("combobox", { name: "Note of", exact: true });
 
     await field.fill("Send the report");
     await caption(browser, name, "Before: the note of work is typed.");

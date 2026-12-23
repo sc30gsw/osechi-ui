@@ -33,10 +33,14 @@ function focusInitially(container: HTMLElement): void {
 function focusByTab(targets: Iterable<Element>): void {
   firstTaking(targets, (target) => {
     if (!isFocusTarget(target)) return false;
-    if (isHtmlElement(target) && target.localName === "input") {
-      (target as HTMLInputElement).select();
-    }
-    return moveFocus(target);
+    const stopSelecting = watchEvents(target, ["focus"], () => {
+      if (isHtmlElement(target) && target.localName === "input") {
+        (target as HTMLInputElement).select();
+      }
+    });
+    const taken = moveFocus(target);
+    stopSelecting();
+    return taken;
   });
 }
 

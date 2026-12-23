@@ -212,13 +212,21 @@ function takesTheRoot(tag: JsxTag): boolean {
 }
 
 const dynamicRootSource = "props.renderRoot ?? props.component";
+const spanShorthand = "span";
 
-function isDynamicRoot(initializer: ts.Expression | undefined): boolean {
+function rootWithSpanShorthand(element: string): string {
+  return `${dynamicRootSource} ?? (props.${spanShorthand} ? "${spanShorthand}" : "${element}")`;
+}
+
+function isDynamicRoot(
+  initializer: ts.Expression | undefined,
+  source: string = dynamicRootSource,
+): boolean {
   if (!initializer || !ts.isCallExpression(initializer)) return false;
   const [factory, ...others] = initializer.arguments;
   if (initializer.expression.getText() !== "dynamic" || !factory || others.length > 0) return false;
   if (!ts.isArrowFunction(factory) || factory.parameters.length > 0) return false;
-  return factory.body.getText() === dynamicRootSource;
+  return factory.body.getText() === source;
 }
 
 type PropsShape = {
@@ -533,6 +541,14 @@ function targetProblems(
   }
   if (shape.kind === polymorphicPropsType) {
     const element = polymorphicDefault(fn) ?? "<element>";
+    if (ownPropNames(shape.ownProps).names.includes(spanShorthand)) {
+      const source = rootWithSpanShorthand(element);
+      return isDynamicRoot(variableNamed(fn, tag)?.initializer, source)
+        ? []
+        : [
+            `render the root as \`const ${tag} = dynamic(() => ${source})\`, the dynamic() of @solidjs/web, and give \`component\` no default: a default would hide whether the caller or the theme gave one, which wins over ${spanShorthand}.`,
+          ];
+    }
     return isDynamicRoot(variableNamed(fn, tag)?.initializer)
       ? []
       : [

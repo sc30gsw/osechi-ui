@@ -20,5 +20,6 @@ export const colourFunctionsNames = {
 export const colourFunctionsSamples = {
   hex: "#12B886",
   hsl: "hsla(300, 50%, 25%, 0.75)",
+  capitals: "RGB(18 184 134)",
   nothing: "not a colour",
 } as const;

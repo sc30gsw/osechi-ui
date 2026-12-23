@@ -19,7 +19,7 @@ function sectionOf(page: Page) {
 
 describe("the colour functions in a freshly hydrated page", () => {
   test(
-    "a colour the user types is read by toRgba, darkened, lightened, given an alpha and measured, and a text that is no colour reads as opaque black",
+    "a colour the user types is read by toRgba, darkened, lightened, given an alpha and measured, its function's name in any case, and a text that is no colour reads as opaque black",
     { tags: ["rule:colour-functions-reference"] },
     async ({ browser, hydrated }) => {
       await focusOn(browser, colourFunctionsId, component);
@@ -66,6 +66,18 @@ describe("the colour functions in a freshly hydrated page", () => {
         "Step 4. After typing the hsla colour: toRgba reads 96, 32, 96, 0.75, and the colour is not light.",
       );
       expect(await read(colourFunctionsNames.light).textContent()).toBe("false");
+
+      await input.fill(colourFunctionsSamples.capitals);
+      await expect
+        .poll(() => read(colourFunctionsNames.rgba).textContent())
+        .toBe("18, 184, 134, 1");
+      await caption(
+        browser,
+        component,
+        "Step 5. After typing RGB(18 184 134) in capitals: toRgba reads 18, 184, 134, 1 as it does in lower case, and the colour is light.",
+      );
+      expect(await read(colourFunctionsNames.darken).textContent()).toBe("rgba(14, 147, 107, 1)");
+      expect(await read(colourFunctionsNames.light).textContent()).toBe("true");
 
       await input.fill(colourFunctionsSamples.nothing);
       await expect.poll(() => read(colourFunctionsNames.rgba).textContent()).toBe("0, 0, 0, 1");

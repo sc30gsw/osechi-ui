@@ -26,6 +26,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   container: {
+    containerName: "osechi-grid",
     containerType: "inline-size",
   },
   root: {
@@ -35,14 +36,16 @@ const styles = stylex.create({
     "--grid-justify": "flex-start",
     "--grid-overflow": "visible",
     "--grid-row-gap": "var(--grid-gap)",
+    boxSizing: "border-box",
     overflow: "var(--grid-overflow)",
   },
   inner: {
     alignItems: "var(--grid-align)",
+    columnGap: "var(--grid-column-gap)",
     display: "flex",
     flexWrap: "wrap",
-    gap: "var(--grid-row-gap) var(--grid-column-gap)",
     justifyContent: "var(--grid-justify)",
+    rowGap: "var(--grid-row-gap)",
   },
 });
 
@@ -96,7 +99,7 @@ export function Grid(rawProps: GridProps) {
     columns: () => props.columns,
     grow: () => props.grow,
     queries: container.queries,
-    col: { component: "Grid", from: props, parts: { root: "col" }, theme, passesUnstyled: false },
+    col: { component: "Grid", from: props, parts: { root: "col" }, theme, passesUnstyled: true },
   };
   const grid = (
     <div {...root}>

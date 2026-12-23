@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { mergedStyle, type Style, styleOf } from "#/src/styles-api.ts";
 
-type Look = { readonly class: JSX.ClassValue; readonly style: Style | undefined };
+export type Look = { readonly class: JSX.ClassValue; readonly style: Style | undefined };
 
 export type GivenLook = { readonly class?: JSX.ClassValue; readonly style?: unknown };
 

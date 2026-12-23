@@ -17,7 +17,6 @@ import {
 } from "#/src/input-field-props.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
-import { textId } from "#/src/input-wrapper-content.tsx";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
 import { InputClearButton } from "#/src/InputClearButton.tsx";
@@ -29,7 +28,6 @@ import { InputPlaceholder } from "#/src/InputPlaceholder.tsx";
 import { InputSuccess } from "#/src/InputSuccess.tsx";
 import { InputWrapper } from "#/src/InputWrapper.tsx";
 import { isGiven } from "#/src/is-given.ts";
-import { joinedLook } from "#/src/joined-look.ts";
 import { Loader } from "#/src/Loader.tsx";
 import {
   componentOf,
@@ -44,8 +42,9 @@ import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
-import { useTheme } from "#/src/theme-context.ts";
+import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { wrappedRoot } from "#/src/wrapped-root.ts";
 
 const styles = stylex.create({
   root: {
@@ -202,7 +201,6 @@ export function Input<T extends ValidComponent = "input">(props: InputProps<T>):
 export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
-  const theme = useTheme();
   const wrapper = useInputWrapper();
   const claim = wrapper?.claim({
     id: () => textId(props.id),
@@ -291,15 +289,10 @@ export function Input(rawProps: InputProps) {
     }
     callHandler(props.onClick, event);
   };
+  const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
-    <div
-      {...root}
-      {...givenDir()}
-      {...props.wrapperProps}
-      {...joinedLook(root, () => props.wrapperProps, theme)}
-      ref={[(element) => props.rootRef?.(element), props.wrapperProps?.ref]}
-    >
+    <div {...root} {...givenDir()} {...wrapped}>
       <Show when={withLeft()}>
         <div {...part("section", () => props.leftSectionProps)} data-position="left">
           <Show when={loaderAt("left")} fallback={leftSection()}>

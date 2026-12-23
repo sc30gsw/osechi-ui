@@ -21,10 +21,9 @@ import { InputSuccess } from "#/src/InputSuccess.tsx";
 import { isGiven } from "#/src/is-given.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import type { ScaleValue } from "#/src/style-props.ts";
+import { textId } from "#/src/text-id.ts";
 
 export type InputWrapperOrderItem = "label" | "input" | "description" | "error";
-
-export const textId = (id: unknown) => (typeof id === "string" ? id : undefined);
 
 const defaultOrder: readonly InputWrapperOrderItem[] = ["label", "description", "input", "error"];
 
@@ -184,12 +183,18 @@ function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
                 : field()}
             </Show>
             <Show when={item === "error" && props.message() === "error"}>
-              <InputError {...props.content.wrapper.errorProps} {...messageProps("error")}>
+              <InputError
+                {...props.content.wrapper.errorProps}
+                {...messageProps("error")}
+              >
                 {props.content.error}
               </InputError>
             </Show>
             <Show when={item === "error" && props.message() === "success"}>
-              <InputSuccess {...props.content.wrapper.successProps} {...messageProps("success")}>
+              <InputSuccess
+                {...props.content.wrapper.successProps}
+                {...messageProps("success")}
+              >
                 {props.content.success}
               </InputSuccess>
             </Show>

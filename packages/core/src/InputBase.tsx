@@ -14,8 +14,7 @@ import {
   inputWrapperKeys,
   ownWrapperProps,
 } from "#/src/input-field-props.ts";
-import { joinedLook } from "#/src/joined-look.ts";
-import { InputWrapperContent, textId } from "#/src/input-wrapper-content.tsx";
+import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import {
   carrierOf,
@@ -28,7 +27,9 @@ import {
 } from "#/src/parts.ts";
 import { given } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
+import { wrappedRoot } from "#/src/wrapped-root.ts";
 
 const styles = stylex.create({
   root: {
@@ -78,14 +79,10 @@ export function InputBase(rawProps: InputBaseProps) {
       },
     ],
   });
+  const wrapped = wrappedRoot(root, props, () => omit(props.wrapperProps ?? {}, "id"));
   const carried = carrierOf("InputBase", props, theme, { passesUnstyled: true });
   return (
-    <div
-      {...root}
-      {...omit(props.wrapperProps ?? {}, "id")}
-      {...joinedLook(root, () => props.wrapperProps, theme)}
-      ref={[(element) => props.rootRef?.(element), props.wrapperProps?.ref]}
-    >
+    <div {...root} {...wrapped}>
       <InputWrapperContent
         carriers={{ messages: carried, field: carried }}
         wrapper={ownWrapperProps(props)}

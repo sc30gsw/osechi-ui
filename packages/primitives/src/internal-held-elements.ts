@@ -1,5 +1,4 @@
 import { from, getOwner, isDisposed, onSettled, type Owner, runWithOwner } from "solid-js";
-import type { RefSetter } from "#/src/types.ts";
 
 type Hold<E extends Element> = { readonly element: E };
 
@@ -27,12 +26,14 @@ function whenNoCleanupIsTaken(branch: Owner, found: () => void): void {
  * or an effect callback, holds it until the next such call.
  *
  * `hold` runs inside the ref call and nothing here is reactive, so an update that waits for an
- * answer holds back no element of another. It can get an element the page does not show yet.
+ * answer holds back no element of another. It can get an element the page does not show yet. A
+ * `shown` given with a call runs once the page shows the update that made the call, unless that
+ * call holds its element no more.
  */
 export function createHeldElements<E extends Element>(
   hold: (element: E) => void,
   letGo: (element: E) => void,
-): RefSetter<E> {
+): (element: E, shown?: () => void) => void {
   const holds = new Map<E, Set<Hold<E>>>();
   const state: { branchless?: Hold<E>; unproven: [hold: Hold<E>, branch: Owner][] } = {
     unproven: [],
@@ -57,13 +58,18 @@ export function createHeldElements<E extends Element>(
       else whenNoCleanupIsTaken(branch, () => holdWithNoBranch(each));
     }
   };
-  return (element) => {
+  return (element, shown) => {
     const call: Hold<E> = { element };
     const holders = holds.get(element);
     if (holders) holders.add(call);
     else {
       holds.set(element, new Set([call]));
       hold(element);
+    }
+    if (shown) {
+      whenThePageShowsThis(() => {
+        if (holds.get(element)?.has(call)) shown();
+      });
     }
     const branch = getOwner();
     if (!branch) {

@@ -1,4 +1,4 @@
-export type LiveConfig<C, Args extends unknown[] = []> = (...args: Args) => C;
+export type LiveConfig<C> = () => C;
 
 function isPlain(value: unknown): value is Record<PropertyKey, unknown> {
   if (typeof value !== "object" || value === null) return false;

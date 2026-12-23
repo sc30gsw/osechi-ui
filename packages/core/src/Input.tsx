@@ -184,7 +184,7 @@ export type InputProps<T extends ValidComponent = "input"> = PolymorphicProps<
     InputControlChildren<T> & {
       /** Marks the field as invalid. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it. `Input` would create the element without showing it, and a development build then warns of a missed hydration key on a server-rendered page. */
       error?: JSX.Element;
-      /** Marks the field as succeeded, unless it has an `error`. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it, for the reason `error` gives. */
+      /** Marks the field as succeeded, unless it has an `error`. `Input` shows no message, so give it `true` or text; give an element to `Input.Wrapper` or `TextInput`, which show it. */
       success?: JSX.Element;
     }
 >;

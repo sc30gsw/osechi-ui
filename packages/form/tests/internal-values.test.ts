@@ -197,6 +197,8 @@ test("isDeepEqual takes a Map or a Set that holds the same in another order as e
   ).toBe(true);
 });
 
+class Empty {}
+
 class Secret {
   readonly #text: string;
   constructor(text: string) {
@@ -211,6 +213,7 @@ test.for([
   ["Blob", () => new Blob(["a"])],
   ["ArrayBuffer", () => new ArrayBuffer(1)],
   ["an instance with only private state", () => new Secret("a")],
+  ["an instance with no state", () => new Empty()],
 ] as const)(
   "isDeepEqual compares %s, whose contents it cannot read, by identity",
   ([_name, make]) => {
@@ -220,3 +223,109 @@ test.for([
     expect(isDeepEqual({ field: first }, { field: make() })).toBe(false);
   },
 );
+
+test("isDeepEqual leaves out the fields a subclass of Map adds", () => {
+  class Named extends Map<string, number> {
+    label: string;
+    constructor(label: string) {
+      super([["a", 1]]);
+      this.label = label;
+    }
+  }
+
+  expect(isDeepEqual(new Named("one"), new Named("two"))).toBe(true);
+});
+
+type Back = (holder: object) => unknown;
+
+const holders: readonly (readonly [string, (back: Back) => object])[] = [
+  [
+    "a Map under a key",
+    (back) => {
+      const map = new Map<string, unknown>();
+      return map.set("self", back(map));
+    },
+  ],
+  [
+    "a Map as its key",
+    (back) => {
+      const map = new Map<unknown, string>();
+      return map.set(back(map), "self");
+    },
+  ],
+  [
+    "a Set",
+    (back) => {
+      const set = new Set<unknown>();
+      return set.add(back(set));
+    },
+  ],
+];
+
+test.for(holders)(
+  "isDeepEqual compares %s whose contents point back to it",
+  ([_name, holderOf]) => {
+    const holder = (n: number) => holderOf((self) => ({ n, self }));
+
+    expect(isDeepEqual(holder(1), holder(1))).toBe(true);
+    expect(isDeepEqual(holder(1), holder(2))).toBe(false);
+    expect(isDeepEqual({ field: [holder(1)] }, { field: [holder(2)] })).toBe(false);
+    expect(
+      isDeepEqual(
+        holderOf((self) => self),
+        holderOf((self) => self),
+      ),
+    ).toBe(true);
+  },
+);
+
+test("isDeepEqual forgets what it took for granted in a match that failed", () => {
+  const ring = (n: number) => {
+    const node = { next: new Map<string, unknown>(), n };
+    node.next.set("back", node);
+    return node;
+  };
+  const pair = (first: number, second: number) => new Set([ring(first), ring(second)]);
+
+  expect(isDeepEqual(pair(1, 2), pair(2, 1))).toBe(true);
+  expect(isDeepEqual(pair(1, 2), pair(2, 3))).toBe(false);
+});
+
+test("isDeepEqual compares Maps that all point to each other in a few steps", () => {
+  const reads = { count: 0 };
+  const network = (last: number) => {
+    const nodes = Array.from({ length: 12 }, (_, id) => ({
+      get id() {
+        reads.count += 1;
+        return id === 11 ? last : id;
+      },
+      links: new Map<number, unknown>(),
+    }));
+    for (const node of nodes) {
+      for (const [at, other] of nodes.entries()) node.links.set(at, other);
+    }
+    return nodes;
+  };
+
+  expect(isDeepEqual(network(11), network(11))).toBe(true);
+  expect(isDeepEqual(network(11), network(12))).toBe(false);
+  expect(reads.count).toBeLessThan(1000);
+});
+
+test("isDeepEqual matches the objects of a Set in another order without trying every pair", () => {
+  const reads = { count: 0 };
+  const size = 400;
+  const rows = Array.from({ length: size }, (_, n) => n);
+  const setOf = (order: readonly number[]) =>
+    new Set(
+      order.map((n) => ({
+        get n() {
+          reads.count += 1;
+          return n;
+        },
+      })),
+    );
+
+  expect(isDeepEqual(setOf(rows), setOf(rows.toReversed()))).toBe(true);
+  expect(reads.count).toBeLessThan(size * 10);
+});

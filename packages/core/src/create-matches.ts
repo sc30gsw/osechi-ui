@@ -1,6 +1,6 @@
-import { type BrowserValue, createMediaQuery, type MaybeAccessor } from "@osechi/primitives";
+import { createMediaQuery } from "@osechi/primitives";
 import { type Accessor, createMemo } from "solid-js";
-import { access } from "#/src/access.ts";
+import { access, type MaybeAccessor } from "#/src/access.ts";
 import { type Breakpoint, breakpoints, breakpointWidths } from "#/src/style-prop-table.ts";
 
 /** @public */
@@ -39,18 +39,13 @@ function valueAt<T>(values: MatchesValues<T>, widest: Breakpoint | undefined): T
  */
 export function createMatches<T>(
   values: MaybeAccessor<MatchesValues<T> & { readonly base: T }>,
-): BrowserValue<T>;
+): Accessor<T>;
 /** @public */
-export function createMatches<T>(
-  values: MaybeAccessor<MatchesValues<T>>,
-): BrowserValue<T | undefined>;
-export function createMatches<T>(
-  values: MaybeAccessor<MatchesValues<T>>,
-): BrowserValue<T | undefined> {
+export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Accessor<T | undefined>;
+export function createMatches<T>(values: MaybeAccessor<MatchesValues<T>>): Accessor<T | undefined> {
   const followed = queries.map(({ query }) => createMediaQuery(query));
   const widest = createMemo(() =>
     followed.filter((matches) => matches()).length === 0 ? undefined : widestNow(),
   );
-  const value: Accessor<T | undefined> = createMemo(() => valueAt(access(values), widest()));
-  return value as BrowserValue<T | undefined>;
+  return createMemo(() => valueAt(access(values), widest()));
 }

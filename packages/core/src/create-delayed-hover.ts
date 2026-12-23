@@ -1,6 +1,5 @@
-import type { MaybeAccessor } from "@osechi/primitives";
 import { onCleanup, untrack } from "solid-js";
-import { access } from "#/src/access.ts";
+import { access, type MaybeAccessor } from "#/src/access.ts";
 import { askedAfter, type HoverRequest } from "#/src/delayed-hover-states.ts";
 
 /** @public */

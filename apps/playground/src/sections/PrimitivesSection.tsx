@@ -1,5 +1,5 @@
 import * as primitives from "@osechi/primitives";
-import { createEffect, createSignal, createUniqueId, untrack } from "solid-js";
+import { createEffect, createSignal, createUniqueId, Show, untrack } from "solid-js";
 import {
   type Primitive,
   serialized,
@@ -72,6 +72,40 @@ function CaseProbe(props: { name: Primitive }) {
   );
 }
 
+function RemovableRegion() {
+  const [shown, setShown] = createSignal(true);
+  const [departures, setDepartures] = createSignal(0);
+  const [presses, setPresses] = createSignal(0);
+  const { ref: hover, hovered } = primitives.createHover();
+  const { ref: focus, focused } = primitives.createFocusWithin({
+    onBlur: () => setDepartures((count) => count + 1),
+  });
+  const outside = primitives.createClickOutside(() => setPresses((count) => count + 1));
+
+  return (
+    <div data-removable>
+      <Show
+        when={shown()}
+        fallback={
+          <button type="button" onClick={() => setShown(true)}>
+            Bring the region back
+          </button>
+        }
+      >
+        <div ref={[hover, focus, outside]} class="region" data-removable-region>
+          <button type="button" onClick={() => setShown(false)}>
+            Delete this region
+          </button>
+        </div>
+      </Show>
+      <p>Pointer over it: {String(hovered())}</p>
+      <p>Focus inside it: {String(focused())}</p>
+      <p>Times focus left it: {departures()}</p>
+      <p>Presses outside it: {presses()}</p>
+    </div>
+  );
+}
+
 export function PrimitivesSection() {
   const [presses, setPresses] = createSignal(0);
   const [clicks, setClicks] = createSignal(0);
@@ -104,6 +138,7 @@ export function PrimitivesSection() {
       {(Object.keys(serverCases) as Primitive[]).map((name) => (
         <CaseProbe name={name} />
       ))}
+      <RemovableRegion />
     </section>
   );
 }

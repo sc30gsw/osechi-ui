@@ -43,7 +43,9 @@ export function state({ hook, active, waiting, ending, over }: Vars): string {
 export function step(action: string, _from: Vars, to: Vars): string {
   const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the scrub model.`);
-  if (!Array.isArray(to.calls)) throw new Error(`${where}: ${tlaText(to.calls)} is no list.`);
-  const ran = to.calls.map((name) => callbacks[stringIn(name, where)]);
+  if (typeof to.calls !== "object" || to.calls === null) {
+    throw new Error(`${where}: ${tlaText(to.calls)} is no sequence.`);
+  }
+  const ran = Object.values(to.calls).map((name) => callbacks[stringIn(name, where)]);
   return ran.length === 0 ? told : `${told}, and ${ran.join(", then ")} runs`;
 }

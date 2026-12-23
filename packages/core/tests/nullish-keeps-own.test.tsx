@@ -111,6 +111,7 @@ test.each([...nullish, "mine"])(
   (id) => {
     const html = renderToString(() =>
       created(Modal.Root, {
+        withinPortal: false,
         opened: true,
         get children() {
           return created(Modal.Content, {
@@ -130,6 +131,7 @@ test.each([...nullish, "mine"])(
 test.each(nullish)("the close button given aria-label %s keeps the name Close", (value) => {
   const throughModal = renderToString(() =>
     created(Modal, {
+      withinPortal: false,
       opened: true,
       label: "Dialog",
       children: "Body",
@@ -138,6 +140,7 @@ test.each(nullish)("the close button given aria-label %s keeps the name Close", 
   );
   const asAPart = renderToString(() =>
     created(Modal.Root, {
+      withinPortal: false,
       opened: true,
       get children() {
         return created(Modal.Content, {

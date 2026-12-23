@@ -76,9 +76,9 @@ export type ModalRootOwnProps = OpenedProps & {
   xOffset?: VariableProp<typeof modalRootVariables, "modal-x-offset">;
   /** A component around what the content holds, such as a scroll area. It is given the children and a `style` whose `max-height` is the most the content can show, so it scrolls in place of the content. */
   scrollAreaComponent?: ValidComponent;
-  /** `true` renders the Modal in a `Portal`, out of the element it is written in; off unless given. The open Modal is over the page either way. Use it where that element is hidden, which would hide the Modal too, or is a form, which would take the Modal's fields as its own. */
+  /** On unless `false`: the Modal renders in a `Portal`, out of the element it is written in, so a hidden element does not hide it and a form does not take its fields. The server writes nothing of a Modal in a portal, and the browser adds it once the page runs. `false` renders the Modal where it is written, also on the server. The open Modal is over the page either way. */
   withinPortal?: boolean;
-  /** The props of the `Portal` that `withinPortal` renders. */
+  /** The props of the `Portal` that the Modal renders in while `withinPortal` is on. */
   portalProps?: Omit<PortalProps, "children">;
   /** How the content and the overlay enter and leave, `{ duration: 200, transition: "fade-down" }` unless given: the content takes the transition, and the overlay fades with its timing. The dialog stays on the page until its exit transition has run. */
   transitionProps?: ModalTransitionProps;
@@ -141,7 +141,7 @@ export const modalRootDefaults = {
   lockScroll: true,
   keepMounted: false,
   keepMountedMode: "activity",
-  withinPortal: false,
+  withinPortal: true,
 } as const;
 
 type ModalBaseInput = Readonly<

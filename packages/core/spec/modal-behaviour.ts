@@ -1,19 +1,22 @@
 import { expect, vi } from "vite-plus/test";
 import { compoundModal, computed, fixture, modal, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { Children, ContractId, Fixture, Props, Rendered } from "#/spec/format.ts";
+import {
+  escape,
+  focused,
+  isOpen,
+  pause,
+  plain,
+  press,
+  scrollLocked,
+} from "#/spec/modal-actions.ts";
 import { modalMember as member, type ModalEntry } from "#/spec/modal-reference.ts";
+import { modalStackApi, modalStacks } from "#/spec/modal-stack-behaviour.ts";
 import { settled } from "#/spec/shared.ts";
 
 const { salmon, olive } = testColours;
 
-const plain = (props: Props = {}, children: Children = "Body"): Fixture =>
-  unbuilt("Modal", { label: "Dialog", opened: true, ...props }, children);
-
 const box = (element: Element) => element.getBoundingClientRect();
-
-const isOpen = (element: Element | undefined) => element?.matches(":popover-open") === true;
-
-const pause = (duration = 150) => new Promise((done) => setTimeout(done, duration));
 
 function scrollArea(props: { children: unknown; style: Record<string, string> }): HTMLElement {
   const area = document.createElement("section");
@@ -22,34 +25,6 @@ function scrollArea(props: { children: unknown; style: Record<string, string> })
   area.style.maxHeight = props.style["max-height"];
   area.append(...[props.children].flat(3).filter((child) => child instanceof Node));
   return area;
-}
-
-function escape(target: EventTarget = document.activeElement ?? document.body, init = {}): Event {
-  const event = new KeyboardEvent("keydown", {
-    key: "Escape",
-    bubbles: true,
-    cancelable: true,
-    composed: true,
-    ...init,
-  });
-  target.dispatchEvent(event);
-  return event;
-}
-
-function press(target: Element): void {
-  const { left, top } = target.getBoundingClientRect();
-  const at = {
-    bubbles: true,
-    cancelable: true,
-    composed: true,
-    button: 0,
-    isPrimary: true,
-    clientX: left + 2,
-    clientY: top + 2,
-  };
-  target.dispatchEvent(new PointerEvent("pointerdown", at));
-  target.dispatchEvent(new PointerEvent("pointerup", at));
-  target.dispatchEvent(new MouseEvent("click", at));
 }
 
 function behind(text = "Behind", style = "position:fixed;left:0;bottom:0"): HTMLButtonElement {
@@ -71,13 +46,6 @@ async function withBehind(
   }
 }
 
-const focused = () => document.activeElement;
-
-const scrollLocked = () =>
-  [document.documentElement, document.body].some((node) =>
-    ["hidden", "clip"].includes(getComputedStyle(node).overflowY),
-  );
-
 type Counted = { readonly closes: ReturnType<typeof vi.fn>; readonly fixture: Fixture };
 
 function closing(props: Props = {}, children?: Children): Counted {
@@ -92,15 +60,14 @@ type Closing = {
   readonly given?: Props;
   readonly children?: Children;
   readonly calls: number;
+  readonly decision?: ModalEntry["decision"];
   readonly act: (rendered: Rendered) => void | Promise<void>;
 };
 
-function closingEntry({ id, says, about, given = {}, children, calls, act }: Closing): ModalEntry {
+function closingEntry({ given = {}, children, calls, act, ...entry }: Closing): ModalEntry {
   const { closes, fixture: shown } = closing(given, children);
   return {
-    id,
-    says,
-    about,
+    ...entry,
     fixture: shown,
     assert: async (rendered) => {
       closes.mockClear();
@@ -195,6 +162,7 @@ const closings: readonly ModalEntry[] = [
     id: "Modal.close.prevented",
     says: "an onClick of the app's own on the Close button that prevents the default keeps the Modal open",
     about: "prop closeButtonProps",
+    decision: "Q525",
     given: { closeButtonProps: { onClick: (event: Event) => event.preventDefault() } },
     calls: 0,
     act: ({ at }) => at({ part: "close" }).click(),
@@ -298,345 +266,6 @@ const focusEntries = focusing.map(({ id, says, first, children }): ModalEntry =>
   status: "holds",
 }));
 
-type Stacked = {
-  readonly fixture: Fixture;
-  readonly show: (rendered: Rendered) => void;
-  readonly open: (id: string) => void;
-  readonly close: (id: string) => void;
-  readonly opened: () => readonly string[];
-};
-
-function stackOf(ids: readonly string[], given: Readonly<Record<string, Props>> = {}): Stacked {
-  let shown: Rendered | undefined;
-  let state = new Set<string>();
-  const set = (id: string, opened: boolean) => {
-    if (opened) state.add(id);
-    else state.delete(id);
-    shown?.update({ opened }, 2 + ids.indexOf(id));
-  };
-  const propsOf = (id: string): Props => ({
-    label: id,
-    stackId: id,
-    opened: false,
-    onClose: () => set(id, false),
-    ...given[id],
-  });
-  return {
-    fixture: fixture("Box", {}, [
-      unbuilt(
-        "ModalStack",
-        {},
-        ids.map((id) => unbuilt("Modal", propsOf(id), `Body ${id}`)),
-      ),
-    ]),
-    show: (rendered) => {
-      shown = rendered;
-      state = new Set();
-    },
-    open: (id) => set(id, true),
-    close: (id) => set(id, false),
-    opened: () => ids.filter((id) => state.has(id)),
-  };
-}
-
-const contentOf = { of: "Modal", part: "content" } as const;
-const overlayOf = { of: "Modal", part: "overlay" } as const;
-
-type StackCheck = (stack: Stacked, rendered: Rendered) => void | Promise<void>;
-
-function stackEntry(
-  entry: Pick<ModalEntry, "id" | "says" | "decision"> & { readonly about?: ModalEntry["about"] },
-  check: StackCheck,
-  stack: Stacked = stackOf(["a", "b", "c"]),
-): ModalEntry {
-  return {
-    about: "export ModalStack",
-    ...entry,
-    fixture: stack.fixture,
-    assert: (rendered) => {
-      stack.show(rendered);
-      return check(stack, rendered);
-    },
-    status: "holds",
-  };
-}
-
-const drawn = (element: HTMLElement) => isOpen(element) && element.checkVisibility(visible);
-
-const visible = { visibilityProperty: true, opacityProperty: true } as const;
-
-async function openedAll(stack: Stacked, { all }: Rendered, ids: readonly string[]): Promise<void> {
-  for (const id of ids) {
-    stack.open(id);
-    const [index] = [["a", "b", "c"].indexOf(id)];
-    await vi.waitFor(() => expect(isOpen(all(contentOf)[index]), `${id} open`).toBe(true));
-  }
-}
-
-const stacks: readonly ModalEntry[] = [
-  stackEntry(
-    {
-      id: "Modal.stack.overlay",
-      says: "of the open Modals of a Modal.Stack only the one opened last draws its overlay, and when it closes the one under it draws its own again",
-    },
-    async (stack, rendered) => {
-      await openedAll(stack, rendered, ["b", "a"]);
-      const overlays = () => rendered.all(overlayOf).map(drawn);
-      await vi.waitFor(() => expect(overlays(), "a on top of b").toEqual([true, false, false]));
-      stack.close("a");
-      await vi.waitFor(() => expect(overlays(), "a closed").toEqual([false, true, false]));
-    },
-  ),
-  stackEntry(
-    {
-      id: "Modal.stack.content",
-      says: "a covered Modal's content has data-hidden, opacity 0 and takes no pointer, and none of the three once it is on top",
-    },
-    async (stack, rendered) => {
-      await openedAll(stack, rendered, ["a", "b"]);
-      const [first, second] = rendered.all(contentOf);
-      const read = (element: HTMLElement) => [
-        element.hasAttribute("data-hidden"),
-        settled(element, "opacity"),
-        settled(element, "pointer-events"),
-      ];
-      expect(read(first), "covered").toEqual([true, "0", "none"]);
-      await vi.waitFor(() => expect(read(second), "on top").toEqual([false, "1", "auto"]));
-      stack.close("b");
-      await vi.waitFor(() => expect(read(first), "on top").toEqual([false, "1", "auto"]));
-    },
-  ),
-  stackEntry(
-    {
-      id: "Modal.stack.overlay-at-once",
-      says: "the overlay of a Modal in a stack takes no transition, unless overlayProps gives it transitionProps",
-    },
-    async (stack, rendered) => {
-      await openedAll(stack, rendered, ["a", "b"]);
-      const [first, second] = rendered.all(overlayOf);
-      expect(computed(first, "transition-duration"), "a").toBe("0s");
-      expect(computed(second, "transition-duration"), "b").toBe("0.05s");
-    },
-    stackOf(["a", "b"], { b: { overlayProps: { transitionProps: { duration: 50 } } } }),
-  ),
-  ...(
-    [
-      ["a", "b"],
-      ["b", "a"],
-    ] as const
-  ).map(([under, top]) =>
-    stackEntry(
-      {
-        id: `Modal.stack.escape-${under}-${top}`,
-        says: `with ${under} then ${top} opened in a stack, one Escape closes ${top} alone and a second closes ${under}`,
-        about: "prop closeOnEscape",
-      },
-      async (stack, rendered) => {
-        await openedAll(stack, rendered, [under, top]);
-        escape();
-        await vi.waitFor(() => expect(stack.opened(), "after one Escape").toEqual([under]));
-        const content = rendered.all(contentOf)[["a", "b"].indexOf(top)];
-        await vi.waitFor(() => expect(isOpen(content), `${top} shown`).toBe(false));
-        escape();
-        await vi.waitFor(() => expect(stack.opened(), "after two").toEqual([]));
-      },
-    ),
-  ),
-  stackEntry(
-    {
-      id: "Modal.stack.escape-heard",
-      says: "an Escape that closes a Modal still reaches a keydown listener of the page",
-      about: "prop closeOnEscape",
-    },
-    async (stack, rendered) => {
-      const heard = vi.fn();
-      await openedAll(stack, rendered, ["a", "b"]);
-      document.body.addEventListener("keydown", heard);
-      try {
-        escape();
-        await vi.waitFor(() => expect(stack.opened(), "after the Escape").toEqual(["a"]));
-        expect(heard, "the page's listener").toHaveBeenCalledTimes(1);
-      } finally {
-        document.body.removeEventListener("keydown", heard);
-      }
-    },
-  ),
-  stackEntry(
-    {
-      id: "Modal.stack.press",
-      says: "a press outside the top Modal of a stack closes that one alone",
-      about: "prop closeOnClickOutside",
-      decision: "Q497",
-    },
-    async (stack, rendered) => {
-      await openedAll(stack, rendered, ["a", "b"]);
-      press(rendered.all(overlayOf)[1]);
-      await vi.waitFor(() => expect(stack.opened(), "after the press").toEqual(["a"]));
-      await pause();
-      expect(stack.opened(), "later").toEqual(["a"]);
-    },
-  ),
-  stackEntry(
-    {
-      id: "Modal.stack.focus",
-      says: "focus is in the top Modal of a stack, and goes to the Modal under it when the top one closes",
-      about: "prop trapFocus",
-    },
-    async (stack, rendered) => {
-      await openedAll(stack, rendered, ["a", "b"]);
-      const [first, second] = rendered.all(contentOf);
-      await vi.waitFor(() => expect(second.contains(focused()), "in b").toBe(true));
-      stack.close("b");
-      await vi.waitFor(() => expect(first.contains(focused()), "in a").toBe(true));
-    },
-  ),
-  stackEntry(
-    {
-      id: "Modal.stack.scroll",
-      says: "the page stays locked while any Modal of a stack is open, and scrolls again once the last one has closed",
-      about: "prop lockScroll",
-    },
-    async (stack, rendered) => {
-      await openedAll(stack, rendered, ["a", "b"]);
-      await vi.waitFor(() => expect(scrollLocked(), "two open").toBe(true));
-      stack.close("b");
-      await pause(300);
-      expect(scrollLocked(), "one open").toBe(true);
-      stack.close("a");
-      await vi.waitFor(() => expect(scrollLocked(), "none open").toBe(false));
-    },
-  ),
-  stackEntry(
-    {
-      id: "Modal.stack.closed-under",
-      says: "a Modal of a stack that closes under the top one leaves the top one on top",
-    },
-    async (stack, rendered) => {
-      await openedAll(stack, rendered, ["a", "b", "c"]);
-      stack.close("b");
-      await vi.waitFor(() => expect(isOpen(rendered.all(contentOf)[1]), "b shown").toBe(false));
-      await vi.waitFor(() =>
-        expect(rendered.all(overlayOf).map(drawn), "overlays").toEqual([false, false, true]),
-      );
-    },
-  ),
-  stackEntry(
-    {
-      id: "Modal.stack.close-on-escape",
-      says: "a Modal of a stack given closeOnEscape={false} stays open on Escape, and so does the one under it",
-      about: "prop closeOnEscape",
-    },
-    async (stack, rendered) => {
-      await openedAll(stack, rendered, ["a", "b"]);
-      escape();
-      await pause();
-      expect(stack.opened(), "after the Escape").toEqual(["a", "b"]);
-    },
-    stackOf(["a", "b"], { b: { closeOnEscape: false } }),
-  ),
-  {
-    id: "Modal.stack.no-element",
-    says: "Modal.Stack renders its children and no element of its own",
-    about: "export ModalStack",
-    fixture: fixture("Box", {}, [unbuilt("ModalStack", {}, "Children")]),
-    assert: ({ root }) => {
-      expect(root.childElementCount, "elements").toBe(0);
-      expect(root.textContent, "its children").toBe("Children");
-    },
-    status: "holds",
-  },
-];
-
-type Stack = {
-  readonly state: Record<string, boolean>;
-  readonly open: (id: string) => void;
-  readonly close: (id: string) => void;
-  readonly toggle: (id: string) => void;
-  readonly closeAll: () => void;
-  readonly register: (id: string) => {
-    readonly opened: boolean;
-    readonly onClose: () => void;
-    readonly stackId: string;
-  };
-};
-
-function stackEntries(
-  each: readonly {
-    readonly id: ContractId;
-    readonly says: string;
-    readonly check: (stack: Stack, changed: (change: () => void) => void) => void;
-  }[],
-): ModalEntry[] {
-  return each.map(({ id, says, check }) => ({
-    id,
-    says: `createModalsStack: ${says}`,
-    about: "export createModalsStack",
-    fixture: fixture("Box", {}),
-    assert: ({ exports, update }) => {
-      const stack: Stack = Reflect.apply(Object(exports["createModalsStack"]), undefined, [
-        ["a", "b"],
-      ]);
-      check(stack, (change) => {
-        change();
-        update({});
-      });
-    },
-    status: "holds",
-  }));
-}
-
-const api = stackEntries([
-  {
-    id: "Modal.api.state",
-    says: "state holds one key per id, each false at first",
-    check: ({ state }) => expect({ ...state }).toEqual({ a: false, b: false }),
-  },
-  {
-    id: "Modal.api.open-close",
-    says: "open and close set the state of the Modal they name and of no other",
-    check: ({ state, open, close }, changed) => {
-      changed(() => open("a"));
-      expect({ ...state }, "opened").toEqual({ a: true, b: false });
-      changed(() => open("b"));
-      changed(() => close("a"));
-      expect({ ...state }, "closed").toEqual({ a: false, b: true });
-    },
-  },
-  {
-    id: "Modal.api.toggle",
-    says: "toggle turns the state of the Modal it names over",
-    check: ({ state, toggle }, changed) => {
-      changed(() => toggle("b"));
-      expect({ ...state }, "once").toEqual({ a: false, b: true });
-      changed(() => toggle("b"));
-      expect({ ...state }, "twice").toEqual({ a: false, b: false });
-    },
-  },
-  {
-    id: "Modal.api.close-all",
-    says: "closeAll closes every Modal",
-    check: ({ state, open, closeAll }, changed) => {
-      changed(() => open("a"));
-      changed(() => open("b"));
-      changed(closeAll);
-      expect({ ...state }).toEqual({ a: false, b: false });
-    },
-  },
-  {
-    id: "Modal.api.register",
-    says: "register gives the opened, onClose and stackId of the Modal it names, and its onClose closes that Modal",
-    check: ({ state, open, register }, changed) => {
-      const registered = register("a");
-      expect(registered.stackId, "stackId").toBe("a");
-      expect(registered.opened, "opened at first").toBe(false);
-      changed(() => open("a"));
-      expect(registered.opened, "opened").toBe(true);
-      changed(registered.onClose);
-      expect({ ...state }, "after onClose").toEqual({ a: false, b: false });
-    },
-  },
-]);
-
 const given = (props: Props, address: Pick<ModalEntry, "id" | "says" | "about">) => ({
   ...address,
   fixture: plain(props),
@@ -733,9 +362,14 @@ const looks: readonly ModalEntry[] = [
       root: { radius: 4, shadow: `0 0 0 1px ${olive}` },
       content: { radius: 12, shadow: `0 0 0 3px ${salmon}` },
     }),
-    assert: ({ at }) => {
-      expect(computed(at(member.content), "border-top-left-radius"), "radius").toBe("12px");
-      expect(computed(at(member.content), "box-shadow"), "shadow").toContain("0px 0px 0px 3px");
+    assert: ({ at, update }) => {
+      const read = () => [
+        computed(at(member.content), "border-top-left-radius"),
+        computed(at(member.content), "box-shadow").match(/\dpx$/)?.[0],
+      ];
+      expect(read(), "the content's own").toEqual(["12px", "3px"]);
+      update({ radius: undefined, shadow: undefined }, 2);
+      expect(read(), "the root's").toEqual(["4px", "1px"]);
     },
     status: "holds",
   },
@@ -749,7 +383,10 @@ const looks: readonly ModalEntry[] = [
       ]),
     ]),
     assert: ({ at }) => {
-      expect(computed(at(contentOf), "border-top-left-radius"), "the inner corner").toBe("9px");
+      expect(
+        computed(at({ of: "Modal", part: "content" }), "border-top-left-radius"),
+        "the inner corner",
+      ).toBe("9px");
     },
     status: "holds",
   },
@@ -933,20 +570,20 @@ const structure: readonly ModalEntry[] = [
     about: "prop withinPortal",
     fixture: plain({ withinPortal: false }),
     assert: ({ root, container }) => {
-      expect(root.closest("[data-portal]"), "a portal").toBeNull();
+      expect(root.closest("[data-osechi-shared-portal-node]"), "a portal").toBeNull();
       expect(container.contains(root), "in place").toBe(true);
     },
     status: "holds",
   },
   {
     id: "Modal.portal.default",
-    says: "a Modal given no withinPortal renders in a portal",
+    says: "a Modal given no withinPortal renders in the node that portals share",
     about: "prop withinPortal",
     fixture: plain(),
     assert: ({ root }) => {
-      expect(root.closest("[data-portal]") !== null, "in a portal").toBe(true);
+      expect(root.closest("[data-osechi-shared-portal-node]") !== null, "in it").toBe(true);
     },
-    status: { until: "Modal 3", fails: "in a portal: expected false to be true" },
+    status: "holds",
     decision: "Q522",
   },
   {
@@ -954,7 +591,7 @@ const structure: readonly ModalEntry[] = [
     says: "withinPortal renders the Modal in the Portal that portalProps describes, out of a hidden parent",
     about: "prop portalProps",
     fixture: fixture("Box", { style: { display: "none" } }, [
-      unbuilt("Modal", { label: "Hidden", opened: true }, "Body"),
+      unbuilt("Modal", { label: "Hidden", opened: true, withinPortal: false }, "Body"),
       unbuilt(
         "Modal",
         {
@@ -971,7 +608,9 @@ const structure: readonly ModalEntry[] = [
       const out = portal?.querySelector<HTMLElement>("[role=dialog]");
       expect(root.contains(out ?? null), "in the hidden parent").toBe(false);
       expect(out?.checkVisibility(), "the Modal in the portal").toBe(true);
-      expect(all(contentOf)[0].checkVisibility(), "the Modal in place").toBe(false);
+      expect(all({ of: "Modal", part: "content" })[0].checkVisibility(), "the Modal in place").toBe(
+        false,
+      );
     },
     status: "holds",
   },
@@ -1119,6 +758,7 @@ const accessibility: readonly ModalEntry[] = [
     id: "Modal.focus.untrapped",
     says: "with trapFocus={false} the page behind can take focus, and the dialog has no aria-modal",
     about: "prop trapFocus",
+    decision: "Q525",
     fixture: plain({ trapFocus: false }),
     assert: ({ at }) =>
       withBehind(async (outside) => {
@@ -1166,13 +806,34 @@ const accessibility: readonly ModalEntry[] = [
   },
   {
     id: "Modal.visibility.by-width",
-    says: "hiddenFrom hides the Modal at and above its width",
+    says: "hiddenFrom, visibleFrom, lightHidden, darkHidden and display hide the open Modal where they say, and it shows again without them",
     about: "part root",
-    fixture: plain({ hiddenFrom: "xs" }),
-    assert: ({ at }) => {
-      expect(at({ part: "content" }).checkVisibility(), "shown").toBe(false);
+    fixture: plain(),
+    assert: async ({ at, atWidth, update }) => {
+      const shown = (given: Props) => {
+        update({
+          hiddenFrom: undefined,
+          visibleFrom: undefined,
+          lightHidden: undefined,
+          darkHidden: undefined,
+          display: undefined,
+          ...given,
+        });
+        return at({ part: "content" }).checkVisibility();
+      };
+      expect(shown({}), "with none").toBe(true);
+      await atWidth(900, () => {
+        expect(shown({ hiddenFrom: "sm" }), "hiddenFrom sm at 900").toBe(false);
+        expect(shown({ hiddenFrom: "xl" }), "hiddenFrom xl at 900").toBe(true);
+        expect(shown({ visibleFrom: "sm" }), "visibleFrom sm at 900").toBe(true);
+        expect(shown({ visibleFrom: "xl" }), "visibleFrom xl at 900").toBe(false);
+      });
+      expect(shown({ lightHidden: true }), "lightHidden in the light scheme").toBe(false);
+      expect(shown({ darkHidden: true }), "darkHidden in the light scheme").toBe(true);
+      expect(shown({ display: "none" }), "display none").toBe(false);
+      expect(shown({}), "with none again").toBe(true);
     },
-    status: { until: "Modal 5", fails: "shown: expected true to be false" },
+    status: "holds",
     decision: "Q524",
   },
   {
@@ -1219,8 +880,8 @@ const accessibility: readonly ModalEntry[] = [
 export const modalBehaviour: readonly ModalEntry[] = [
   ...closings,
   ...focusEntries,
-  ...stacks,
-  ...api,
+  ...modalStacks,
+  ...modalStackApi,
   ...looks,
   ...structure,
   ...accessibility,

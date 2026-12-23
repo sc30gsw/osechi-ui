@@ -3,6 +3,7 @@ import { createSignal, flush, merge, Show, type Signal } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { page as browserPage, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { portalHost } from "#/tests/portal-host.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
@@ -19,8 +20,7 @@ const ids = ["a", "b", "c"] as const;
 
 function stackOnPage(given: Pick<Library.ModalProps, "closeOnClickOutside"> = {}) {
   const stack = library.createModalsStack(ids);
-  const host = document.createElement("div");
-  document.body.append(host);
+  const host = portalHost();
   const dispose = render(
     () =>
       createComponent(library.ModalStack, {
@@ -46,10 +46,17 @@ function stackOnPage(given: Pick<Library.ModalProps, "closeOnClickOutside"> = {}
 }
 
 const dialogs = (host: HTMLElement) => [...host.querySelectorAll<HTMLElement>("[role=dialog]")];
+const nameOf = (dialog: Element | null | undefined) =>
+  dialog?.querySelector("h2")?.textContent ?? "";
 const openIn = (host: HTMLElement) =>
-  dialogs(host).flatMap((dialog) =>
-    dialog.matches(":popover-open") ? [dialog.querySelector("h2")?.textContent] : [],
-  );
+  dialogs(host)
+    .flatMap((dialog) => (dialog.matches(":popover-open") ? [nameOf(dialog)] : []))
+    .toSorted();
+const dialogNamed = (host: HTMLElement, name: string) => {
+  const found = dialogs(host).find((dialog) => nameOf(dialog) === name);
+  if (found === undefined) throw new Error(`no dialog named ${name}`);
+  return found;
+};
 const overlays = (host: HTMLElement) =>
   [...host.querySelectorAll<HTMLElement>("[data-slot=dialog-backdrop]")].filter((overlay) =>
     overlay.matches(":popover-open"),
@@ -82,29 +89,13 @@ test.each([
   },
 );
 
-test("only the Modal opened last draws its overlay, and the one under it draws it again once it is on top", async () => {
-  using page = stackOnPage();
-  await opened(page, "a", "b", "c");
-  expect(overlays(page.host)).toHaveLength(3);
-  expect(drawn(page.host)).toHaveLength(1);
-  expect(drawn(page.host)[0]).toBe(overlays(page.host)[2]);
-  page.stack.close("c");
-  flush();
-  await expect.poll(() => drawn(page.host).length).toBe(1);
-  expect(drawn(page.host)[0]).toBe(overlays(page.host)[1]);
-  page.stack.close("b");
-  flush();
-  await expect.poll(() => openIn(page.host)).toEqual(["a"]);
-  expect(drawn(page.host)).toHaveLength(1);
-});
-
 test("a Modal that is opened again keeps its place, and one that closes under the top leaves the top where it is", async () => {
   using page = stackOnPage();
   await opened(page, "a", "b", "c");
   page.stack.open("a");
   flush();
   await new Promise((resolve) => setTimeout(resolve, 100));
-  expect(drawn(page.host)[0]).toBe(overlays(page.host)[2]);
+  expect(drawn(page.host).map(({ parentElement }) => nameOf(parentElement))).toEqual(["c"]);
   page.stack.close("b");
   flush();
   await expect.poll(() => openIn(page.host)).toEqual(["a", "c"]);
@@ -136,26 +127,15 @@ test("closeAll closes every Modal of the stack", async () => {
   expect(page.stack.state).toEqual({ a: false, b: false, c: false });
 });
 
-test("a press outside the top Modal asks the app to close that one and no other", async () => {
-  using page = stackOnPage();
-  await opened(page, "a", "b");
-  const top = overlays(page.host)[1];
-  top.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
-  top.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, composed: true }));
-  await new Promise((resolve) => setTimeout(resolve, 150));
-  await expect.poll(() => page.stack.state.b).toBe(false);
-  expect(page.stack.state.a).toBe(true);
-});
-
 test("a press on the overlay of a Modal that stays open keeps focus in it, so it has focus again when the Modal over it closes", async () => {
   using page = stackOnPage({ closeOnClickOutside: false });
   await opened(page, "a");
-  const [under] = dialogs(page.host);
+  const under = dialogNamed(page.host, "a");
   await expect.poll(() => under.contains(document.activeElement)).toBe(true);
   await userEvent.click(overlays(page.host)[0], { position: { x: 3, y: 3 } });
   expect(under.contains(document.activeElement)).toBe(true);
   await opened(page, "b");
-  await expect.poll(() => dialogs(page.host)[1].contains(document.activeElement)).toBe(true);
+  await expect.poll(() => dialogNamed(page.host, "b").contains(document.activeElement)).toBe(true);
   page.stack.close("b");
   flush();
   await expect.poll(() => openIn(page.host)).toEqual(["a"]);
@@ -168,8 +148,7 @@ test.each([true, false])(
     const { Modal } = library;
     const stack = library.createModalsStack(ids);
     let saved = 0;
-    const host = document.createElement("div");
-    document.body.append(host);
+    const host = portalHost();
     const dispose = render(
       () => (
         <library.ModalStack>
@@ -204,30 +183,21 @@ test.each([true, false])(
 test("a Modal that unmounts while open leaves the stack, so the Modal under it is uncovered again", async () => {
   const stack = library.createModalsStack(ids);
   const [shown, setShown] = createSignal(true);
-  const host = document.createElement("div");
-  document.body.append(host);
+  const host = portalHost();
+  const { Modal } = library;
   const dispose = render(
-    () =>
-      createComponent(library.ModalStack, {
-        get children() {
-          return [
-            createComponent(
-              library.Modal,
-              merge(stack.register("a"), { label: "a", children: "Body a" }) as never,
-            ),
-            createComponent(Show, {
-              get when() {
-                return shown();
-              },
-              children: () =>
-                createComponent(
-                  library.Modal,
-                  merge(stack.register("b"), { label: "b", children: "Body b" }) as never,
-                ),
-            }),
-          ];
-        },
-      }),
+    () => (
+      <library.ModalStack>
+        <Modal {...stack.register("a")} label="a">
+          Body a
+        </Modal>
+        <Show when={shown()}>
+          <Modal {...stack.register("b")} label="b">
+            Body b
+          </Modal>
+        </Show>
+      </library.ModalStack>
+    ),
     host,
   );
   try {
@@ -271,8 +241,7 @@ function modalsOnPage(view: (modal: OpenModal) => JSX.Element) {
       {given.children ?? <button>{`In ${label}`}</button>}
     </library.Modal>
   );
-  const host = document.createElement("div");
-  document.body.append(host);
+  const host = portalHost();
   const dispose = render(() => view(modalOf), host);
   const named = (label: string) => browserPage.getByRole("dialog", { name: label, exact: true });
   return {
@@ -399,35 +368,8 @@ test("an Escape from a composition, or one that a handler stopped or prevented, 
   expect(page.stack.state.a).toBe(true);
 });
 
-test("createModalsStack tells the state of each Modal, and register gives the props that tie a Modal to it", () => {
-  const stack = library.createModalsStack(["a", "b"]);
-  expect(stack.state).toEqual({ a: false, b: false });
-  stack.open("a");
-  flush();
-  expect(stack.state).toEqual({ a: true, b: false });
-  expect(Object.keys(stack.state)).toEqual(["a", "b"]);
-  const registered = stack.register("a");
-  expect(registered.opened).toBe(true);
-  expect(registered.stackId).toBe("a");
-  registered.onClose();
-  flush();
-  expect(stack.register("a").opened).toBe(false);
-  stack.toggle("b");
-  flush();
-  expect(stack.state.b).toBe(true);
-  stack.toggle("b");
-  flush();
-  expect(stack.state.b).toBe(false);
-  stack.open("a");
-  stack.open("b");
-  stack.closeAll();
-  flush();
-  expect(stack.state).toEqual({ a: false, b: false });
-});
-
 test("a Modal with a stackId outside a Modal.Stack, or without one inside it, draws its overlay as it does alone", async () => {
-  const host = document.createElement("div");
-  document.body.append(host);
+  const host = portalHost();
   const dispose = render(
     () => [
       createComponent(library.Modal, {

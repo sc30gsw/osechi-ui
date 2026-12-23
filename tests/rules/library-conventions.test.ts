@@ -59,7 +59,6 @@ const stylesFactory = "stylex.create";
 const containerPart = "container";
 const variablesOption = "variables";
 const keepOption = "keep";
-const displayPropsRefused = "Partial<Record<DisplayPropName, never>>";
 const colorPropsType = "ColorProps";
 const colorPropsFile = "packages/core/src/colors.ts";
 const colorOption = "color";
@@ -326,12 +325,7 @@ function ownPropNames(ownProps: ts.TypeNode | undefined): OwnPropNames {
   return {
     names: [...new Set(literalMembers.flatMap((member) => staticPropertyName(member) ?? []))],
     unread: [
-      ...members.filter(
-        (member) =>
-          !ts.isTypeLiteralNode(member) &&
-          member.getText() !== displayPropsRefused &&
-          !isColorProps(member),
-      ),
+      ...members.filter((member) => !ts.isTypeLiteralNode(member) && !isColorProps(member)),
       ...literalMembers.filter((member) => staticPropertyName(member) === undefined),
     ].map((member) => member.getText()),
   };
@@ -399,7 +393,7 @@ function keptOffRootProblems(
   return [
     ...unread.map(
       (member) =>
-        `write ${member} in the own props of ${name}Props as an inline type literal, such as { label: string }, so this check reads each key it declares and requires it off the root. Only ${displayPropsRefused} and ${colorPropsType}, whose members the ${colorOption} option that ${partsHelper} requires for them by type keeps off the root, may stand on their own. A type alias the library declares for a type literal, or for an intersection or union of them, reads as what it aliases.`,
+        `write ${member} in the own props of ${name}Props as an inline type literal, such as { label: string }, so this check reads each key it declares and requires it off the root. Only ${colorPropsType}, whose members the ${colorOption} option that ${partsHelper} requires for them by type keeps off the root, may stand on its own. A type alias the library declares for a type literal, or for an intersection or union of them, reads as what it aliases.`,
     ),
     ...handledByTheComponent
       .filter((prop) => !kept.includes(prop))

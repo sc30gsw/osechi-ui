@@ -4,6 +4,7 @@ import { expect, test } from "vite-plus/test";
 import { page as browserPage, commands, userEvent } from "vite-plus/test/browser";
 import { drawnUntil } from "#/spec/fixtures.ts";
 import type * as Library from "#/src/index.ts";
+import { portalHost } from "#/tests/portal-host.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
@@ -21,8 +22,7 @@ type Given = Record<string, unknown>;
 function mounted(initial: boolean, given: Given = {}) {
   const [opened, setOpened] = createSignal(initial);
   const closed: string[] = [];
-  const host = document.createElement("div");
-  document.body.append(host);
+  const host = portalHost();
   const dispose = render(
     () =>
       createComponent(library.Modal, {
@@ -83,18 +83,6 @@ test("a press on the overlay closes the Modal", async () => {
   await browserPage.elementLocator(overlay).click({ position: { x: 2, y: 2 } });
   await expect.poll(() => page.opened()).toBe(false);
   expect(page.closed).toEqual(["closed"]);
-});
-
-test("the app opening and closing the Modal calls no onClose", async () => {
-  using page = mounted(false);
-  expect(content(page.host)?.matches(":popover-open") ?? false).toBe(false);
-  page.setOpened(true);
-  flush();
-  await expect.poll(() => content(page.host)?.matches(":popover-open")).toBe(true);
-  page.setOpened(false);
-  flush();
-  await expect.poll(() => content(page.host)?.matches(":popover-open") ?? false).toBe(false);
-  expect(page.closed).toEqual([]);
 });
 
 const overlayOf = (host: HTMLElement) =>
@@ -403,7 +391,9 @@ test.each([
     flush();
     await expect.poll(() => content(page.host)?.matches(":popover-open") ?? false).toBe(false);
     expect(page.host.textContent).toContain("Body");
-    expect((page.host.firstElementChild as HTMLElement).style.display === "none").toBe(hidden);
+    expect(
+      page.host.querySelector<HTMLElement>(".osechi-Modal-root")?.style.display === "none",
+    ).toBe(hidden);
   },
 );
 
@@ -510,8 +500,7 @@ test("with trapFocus false, Escape closes the Modal only while focus is inside i
 });
 
 function mountedParts(view: () => JSX.Element) {
-  const host = document.createElement("div");
-  document.body.append(host);
+  const host = portalHost();
   const dispose = render(view, host);
   return {
     host,
@@ -622,7 +611,6 @@ test("of two Modals in portals, one inside the other, the inner one takes focus,
     () =>
       createComponent(library.Modal, {
         label: "Outer",
-        withinPortal: true,
         get opened() {
           return outer();
         },
@@ -630,7 +618,6 @@ test("of two Modals in portals, one inside the other, the inner one takes focus,
         get children() {
           return createComponent(library.Modal, {
             label: "Inner",
-            withinPortal: true,
             get opened() {
               return inner();
             },
@@ -655,6 +642,7 @@ test("of two Modals in portals, one inside the other, the inner one takes focus,
     await expect.poll(() => named("Outer").elements().length).toBe(0);
   } finally {
     dispose();
+    document.querySelector("[data-osechi-shared-portal-node]")?.remove();
     host.remove();
   }
 });
@@ -692,4 +680,20 @@ test("a closing Modal stays until the longer exit of its overlay has run", async
   await expect.poll(() => overlay()?.hasAttribute("data-ending-style")).toBe(true);
   expect(getComputedStyle(overlay() as HTMLElement).transitionDuration).toBe("0.6s");
   await expect.poll(() => overlay()?.checkVisibility() ?? false).toBe(false);
+});
+
+test("a Modal written in a form gives the form none of its fields, and a submit button in it submits nothing", async () => {
+  let submits = 0;
+  using page = mountedParts(() => (
+    <form onSubmit={() => (submits += 1)}>
+      <library.Modal opened label="Rename">
+        <input name="name" value="Aki" />
+        <button type="submit">Save</button>
+      </library.Modal>
+    </form>
+  ));
+  await browserPage.getByRole("button", { name: "Save" }).click();
+  const form = page.host.querySelector("form") as HTMLFormElement;
+  expect([...new FormData(form).keys()]).toEqual([]);
+  expect(submits).toBe(0);
 });

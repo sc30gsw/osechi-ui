@@ -24,8 +24,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { stableClass } from "#/src/stable-class.ts";
-import { type DisplayPropName, displayPropNames } from "#/src/style-prop-table.ts";
+import { stableClassesLike } from "#/src/stable-class.ts";
 
 const styles = stylex.create({
   root: {},
@@ -45,7 +44,7 @@ export type ModalProps = ElementProps<
     withCloseButton?: boolean;
     /** The props of the Modal's `Modal.CloseButton`, a `CloseButton`. */
     closeButtonProps?: ModalCloseButtonProps;
-  } & Partial<Record<DisplayPropName, never>>,
+  },
   ModalPart
 >;
 
@@ -66,7 +65,6 @@ export function Modal(rawProps: ModalProps) {
       "overlayProps",
       "withCloseButton",
       "closeButtonProps",
-      ...displayPropNames,
     ],
     wraps: modalParts,
   });
@@ -95,14 +93,6 @@ Modal.Title = ModalTitle;
 Modal.CloseButton = ModalCloseButton;
 Modal.Body = ModalBody;
 Modal.Stack = ModalStack;
-Modal.classes = {
-  root: stableClass("Modal", "root"),
-  overlay: stableClass("Modal", "overlay"),
-  content: stableClass("Modal", "content"),
-  header: stableClass("Modal", "header"),
-  title: stableClass("Modal", "title"),
-  close: stableClass("Modal", "close"),
-  body: stableClass("Modal", "body"),
-};
+Modal.classes = stableClassesLike("Modal", ModalRoot.classes);
 Modal.extend = extend<ModalProps>;
 Modal.withProps = withProps(Modal);

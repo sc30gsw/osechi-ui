@@ -127,6 +127,16 @@ export const WithinAPortal: Story = {
   play: modalPlays.rendersInAPortal,
 };
 
+export const InPlaceWithoutAPortal: Story = {
+  args: { withinPortal: false },
+  play: modalPlays.rendersInPlace,
+};
+
+export const HiddenFromAWidth: Story = {
+  args: { opened: true, hiddenFrom: "xs" },
+  play: modalPlays.isHiddenByItsRoot,
+};
+
 export const WithoutACloseButton: Story = {
   args: { withCloseButton: false },
   play: afterOpening(async (dialog) => {

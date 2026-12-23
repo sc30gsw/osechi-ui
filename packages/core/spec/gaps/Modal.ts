@@ -3,9 +3,6 @@ import type { Gaps } from "#/spec/gaps.ts";
 export const modalGaps = {
   parity: {
     "step 13": "Modal",
-    "Modal 3": "withinPortal is true unless given",
-    "Modal 5":
-      "Modal and Modal.Root take hiddenFrom, visibleFrom, lightHidden, darkHidden and display",
   },
   behaviour: {
     "Modal 2": {

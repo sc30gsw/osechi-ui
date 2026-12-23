@@ -10,6 +10,7 @@ import {
   modalLabels,
   modalStackNames,
   modalStackSection,
+  modalStackValues,
   openerName,
 } from "#/src/sections/modal-stack-setups.ts";
 
@@ -18,7 +19,7 @@ const section = `section[aria-label="${modalStackSection}"]`;
 
 function dialogsOn(page: Page) {
   return page.evaluate((scope) => {
-    const dialogs = [...document.querySelectorAll<HTMLElement>(`${scope} [role=dialog]`)];
+    const dialogs = [...document.querySelectorAll<HTMLElement>(`.${scope} [role=dialog]`)];
     return dialogs
       .filter((dialog) => dialog.matches(":popover-open"))
       .map((dialog) => {
@@ -30,7 +31,7 @@ function dialogsOn(page: Page) {
           dimmed: backdrop.checkVisibility({ visibilityProperty: true }),
         };
       });
-  }, section);
+  }, modalStackValues.portalClass);
 }
 
 async function opensIn(page: Page, names: readonly string[]) {

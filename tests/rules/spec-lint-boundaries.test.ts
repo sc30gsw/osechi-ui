@@ -363,7 +363,9 @@ const functionSuites = [
   "input-members",
   "modal-reference",
   "modal-members",
+  "modal-actions",
   "modal-behaviour",
+  "modal-stack-behaviour",
 ].map((module) => `packages/core/spec/${module}.ts`);
 
 const token = /--osechi-[\w-]+/g;

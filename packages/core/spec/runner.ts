@@ -316,6 +316,16 @@ function shownIn(
   };
 }
 
+function holdsAModal({ path, children }: Resolved): boolean {
+  return path.startsWith("Modal") || (Array.isArray(children) && children.some(holdsAModal));
+}
+
+function sharedPortalNode(): HTMLElement {
+  const node = document.createElement("div");
+  node.setAttribute("data-osechi-shared-portal-node", "true");
+  return node;
+}
+
 export function mount(
   scope: Scope,
   fixture: Fixture | LookFixture,
@@ -331,6 +341,7 @@ export function mount(
   if ("pageDir" in fixture && fixture.pageDir !== undefined) writeDir(fixture.pageDir);
   const host = document.createElement("div");
   host.setAttribute(library.colorSchemeAttribute, scheme);
+  if (holdsAModal(resolved)) host.append(sharedPortalNode());
   document.body.append(host);
   scope.defer(() => host.remove());
   const { innermost, update, unmount } = shownIn(

@@ -1,15 +1,16 @@
 import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { modalValues } from "#/src/sections/modal-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { pressOutside } from "#/tests/support/press-outside.ts";
 import { settled } from "#/tests/support/settled.ts";
 
 const component = "Modal";
 
-function modalOn(hydrated: Browser, dialogIn = "modal") {
+function modalOn(hydrated: Browser, dialogIn = "modal-portal") {
   const page = playwrightPage(hydrated);
   const section = inSection(page, "modal");
   const place = inSection(page, dialogIn);
@@ -138,7 +139,9 @@ describe("what a Modal shows and where it stands in a freshly hydrated page", ()
     expect(await dialog.getByRole("heading").count()).toBe(0);
     expect(Math.abs((await gapAtTheEnd()) - gap)).toBeLessThan(1);
     expect(
-      await inSection(page, "modal").getByRole("dialog", { name: "Settings", exact: true }).count(),
+      await inSection(page, "modal-portal")
+        .getByRole("dialog", { name: "Settings", exact: true })
+        .count(),
     ).toBe(1);
     await close();
 
@@ -172,29 +175,54 @@ describe("what a Modal shows and where it stands in a freshly hydrated page", ()
     );
   });
 
-  test("withinPortal renders the Modal outside its section, and it closes in every way there", async ({
+  test("the Modal renders in its portal, outside its section, and in the section with withinPortal off, and closes in every way there", async ({
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component, ["[data-portal]"], "bottom");
-    const inside = modalOn(hydrated);
-    const portalled = modalOn(hydrated, "modal-portal");
+    await focusOn(browser, "modal", component, [], "bottom");
+    const portalled = modalOn(hydrated);
+    const inside = modalOn(hydrated, "modal");
 
-    await inside.open();
-    await caption(browser, component, "Within portal: before (off). It renders in its section.");
-    expect(await portalled.dialog.count()).toBe(0);
-    await inside.close();
-
-    await inside.clickButton("Within portal");
     await portalled.open();
-    await caption(browser, component, "Within portal: after (on). It renders in a portal.");
+    await caption(browser, component, "Within portal: before (on). It renders in its portal.");
     expect(await inside.dialog.count()).toBe(0);
     await portalled.close();
-    await portalled.open();
-    await pressOutside(portalled.page);
-    await expect.poll(portalled.isOpen).toBe(false);
-    await portalled.open();
-    await portalled.dialog.getByRole("button", { name: "Close", exact: true }).click();
-    await expect.poll(portalled.isOpen).toBe(false);
+
+    await portalled.clickButton("Within portal");
+    await inside.open();
+    await caption(browser, component, "Within portal: after (off). It renders in its section.");
+    expect(await portalled.dialog.count()).toBe(0);
+    await inside.close();
+    await inside.open();
+    await pressOutside(inside.page);
+    await expect.poll(inside.isOpen).toBe(false);
+    await inside.open();
+    await inside.dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect.poll(inside.isOpen).toBe(false);
+  });
+
+  test("a page whose Modal is open on load shows it once the page is hydrated, over the page and with focus in it", async ({
+    app,
+    browser,
+    hydrated,
+  }) => {
+    await openHydrated(app, browser, `/?${modalValues.openParameter}`);
+    await focusOn(browser, "modal", component, [], "bottom");
+    const { page, dialog, isOpen, close } = modalOn(hydrated);
+
+    await expect.poll(isOpen).toBe(true);
+    await expect
+      .poll(() => dialog.evaluate((node) => node.contains(document.activeElement)))
+      .toBe(true);
+    await caption(browser, component, "Open on load: before. The page opened with the Modal.");
+    await expect
+      .poll(() =>
+        inSection(page, "modal")
+          .getByText(/^The app records the modal as/)
+          .textContent(),
+      )
+      .toBe("The app records the modal as opened.");
+    await close();
+    await caption(browser, component, "Open on load: after. One Escape closed it.");
   });
 });

@@ -15,7 +15,6 @@ import {
   libraryStyleMark,
   canonicalStylePropNames,
   type DisplayPropName,
-  displayPropNames,
   type ResponsiveKey,
   responsiveKeys,
   stylePropClass,
@@ -604,17 +603,6 @@ test.each(components)(
   },
 );
 
-function takenBy(takesDisplay: boolean, generated: StylePropCase): StylePropCase {
-  if (takesDisplay) return generated;
-  return {
-    ...generated,
-    styleProps: generated.styleProps.filter(
-      ([prop]) => !displayPropNames.some((display) => display === prop),
-    ),
-    visibility: {},
-  };
-}
-
 function expectStylePropsOnRoot(name: string, root: Element, generated: StylePropCase): void {
   const { styleProps, visibility, classTokens: tokensOfClass } = generated;
   const classes = classesOf(root);
@@ -703,7 +691,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
 
 test.for(components)(
   "%s gives every kept style-prop value it takes one class and the one custom property that class reads, drops null, an empty or blank string and every value that holds ;, { or }, keeps the consumer's class and style on top, renders the element component names, and renders the same markup twice",
-  async ([name, { tag, takesDisplay, polymorphic }], context) => {
+  async ([name, { tag, polymorphic }], context) => {
     await assertProperty(
       context,
       fc.property(
@@ -720,7 +708,7 @@ test.for(components)(
           expect(render(name, props), "a second render gives the same markup").toBe(html);
           const named = component ?? tag;
           expect((component === undefined ? root : controlOf(name, html)).tag).toBe(named);
-          expectStylePropsOnRoot(name, root, takenBy(takesDisplay, generated));
+          expectStylePropsOnRoot(name, root, generated);
         },
       ),
       { numRuns: generatedRuns },

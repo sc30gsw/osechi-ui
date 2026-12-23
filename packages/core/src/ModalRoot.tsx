@@ -20,7 +20,6 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { type DisplayPropName, displayPropNames } from "#/src/style-prop-table.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -37,12 +36,7 @@ const styles = stylex.create({
   },
 });
 
-export type ModalRootProps = ElementProps<
-  "div",
-  typeof styles,
-  ModalRootOwnProps & Partial<Record<DisplayPropName, never>>,
-  ModalPart
->;
+export type ModalRootProps = ElementProps<"div", typeof styles, ModalRootOwnProps, ModalPart>;
 
 const defaults = defaultsOf<ModalRootProps>(modalRootVariables)(modalRootDefaults);
 
@@ -61,7 +55,7 @@ export function ModalRoot(rawProps: ModalRootProps) {
       "modal-x-offset": "xOffset",
     },
     mod: () => [sizeMod(props.size), base.layoutMod()],
-    keep: ["children", ...modalRootPropNames, ...displayPropNames],
+    keep: ["children", ...modalRootPropNames],
     hiddenByStyle: base.hiddenByStyle,
     keptStyle: base.motion,
   });

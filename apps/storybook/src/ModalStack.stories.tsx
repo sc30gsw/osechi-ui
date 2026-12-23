@@ -3,7 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { entered } from "#/modal-plays.ts";
+import { entered, onPage } from "#/modal-plays.ts";
 
 function Stacked() {
   const stack = createModalsStack(["first", "second"]);
@@ -48,9 +48,9 @@ const drawn = (dialog: HTMLElement) =>
 
 async function bothOpened(canvas: ReturnType<typeof within>) {
   await userEvent.click(canvas.getByRole("button", { name: "Open first" }));
-  const first = await canvas.findByRole("dialog", { name: "First" });
+  const first = await onPage().findByRole("dialog", { name: "First" });
   await userEvent.click(within(first).getByRole("button", { name: "Open second" }));
-  const second = await canvas.findByRole("dialog", { name: "Second" });
+  const second = await onPage().findByRole("dialog", { name: "Second" });
   return { first, second };
 }
 

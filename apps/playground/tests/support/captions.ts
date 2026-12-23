@@ -16,7 +16,10 @@ export async function focusOn(
     ([id, name, banner, style, keep]) => {
       const section = document.getElementById(id as string);
       if (section === null) throw new Error(`no section ${id as string}.`);
-      const kept = (node: Element) => (keep as string[]).some((selector) => node.matches(selector));
+      const kept = (node: Element) =>
+        [...(keep as string[]), `#${id as string}-portal`, `.${id as string}-portal`].some(
+          (selector) => node.matches(selector),
+        );
       const hide = (other: Element) => {
         if (other !== section && other.tagName !== "SCRIPT" && !kept(other)) {
           (other as HTMLElement).style.display = "none";

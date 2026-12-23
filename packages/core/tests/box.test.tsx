@@ -129,6 +129,7 @@ test("Box hands attributes to the library component it renders, so TextInput's o
 test("Box hands attributes to the library component it renders, so Modal's title keeps the id its dialog names", () => {
   const html = render("Box", {
     component: library.Modal,
+    withinPortal: false,
     opened: true,
     label: "Dialog",
     attributes: { title: { id: "elsewhere" } },

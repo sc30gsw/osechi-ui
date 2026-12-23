@@ -1,8 +1,10 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
 import { Box, Button, Modal, TextInput } from "@osechi/core";
+import { pageHasParameter } from "#/src/page-parameter.ts";
 import { refOf } from "#/src/ref-of.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
+import { modalValues } from "#/src/sections/modal-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
 const switches = [
@@ -14,6 +16,7 @@ const switches = [
   "Return focus",
   "Lock scroll",
   "Keep mounted",
+  "Within portal",
 ] as const;
 
 type Switch = (typeof switches)[number];
@@ -26,7 +29,6 @@ const extras = [
   "No label",
   "Long text",
   "Own scroll area",
-  "Within portal",
   "Red blurred overlay",
   "Start on the note",
 ] as const;
@@ -48,7 +50,7 @@ function ScrollArea(props: ScrollAreaProps) {
 }
 
 export function ModalSection() {
-  const [modalOpened, setModalOpened] = createSignal(false);
+  const [modalOpened, setModalOpened] = createSignal(pageHasParameter(modalValues.openParameter));
   const { has, flip } = createToggles<Switch>(switches);
   const layout = createToggles<Layout>([]);
   const extra = createToggles<Extra>([]);
@@ -70,7 +72,7 @@ export function ModalSection() {
         label={extra.has("No label") ? undefined : "Settings"}
         attributes={extra.has("No label") ? { content: { "aria-label": "Settings" } } : {}}
         scrollAreaComponent={extra.has("Own scroll area") ? ScrollArea : undefined}
-        withinPortal={extra.has("Within portal")}
+        withinPortal={has("Within portal")}
         portalProps={{ id: "modal-portal", reuseTargetNode: false }}
         overlayProps={extra.has("Red blurred overlay") ? redAndBlurred : {}}
         keepMounted={has("Keep mounted")}

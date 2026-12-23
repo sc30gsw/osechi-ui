@@ -7,6 +7,7 @@ import {
   group,
   paletteNames,
   radiusLengths,
+  testColours,
   unbuilt,
 } from "#/spec/fixtures.ts";
 import type {
@@ -108,9 +109,69 @@ export async function followsTheNamedSizes({ root, update, atWidth }: Rendered):
   }
 }
 
+type Painted = {
+  readonly component: "Button" | "Button.GroupSection";
+  readonly unit: `Button.${string}`;
+  readonly member: (props: Props) => Fixture;
+};
+
+export function themeVariantEntries(
+  { component, unit, member }: Painted,
+  variable: `--${string}`,
+  builtIn: (typeof builtVariants)[number],
+): ButtonEntry[] {
+  return [["theme-variant", "light"] as const, ["theme-built-in", builtIn] as const].map(
+    ([name, variant]): ButtonEntry => ({
+      id: `${unit}.${name}`,
+      says: `a ${variant} variant a theme's defaults give a ${component} sets ${variable}, as one given as a prop does`,
+      about: "prop variant",
+      fixture: {
+        ...member({}),
+        provider: {
+          unbuilt: {
+            theme: { components: { [component.replace(".", "")]: { defaultProps: { variant } } } },
+          },
+        },
+      },
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-variant"), "data-variant").toBe(variant);
+        expect(variableOf(root, variable), variable).not.toBe("");
+      },
+      status: "holds",
+    }),
+  );
+}
+
+function borderOf(root: HTMLElement) {
+  return ["width", "style", "color"].map((name) => computed(root, `border-top-${name}`));
+}
+
+export function borderEntry(
+  { component, unit, member }: Painted,
+  variable: `--${string}`,
+): ButtonEntry {
+  return {
+    id: `${unit}.border`,
+    says: `${variable} is the whole border of a ${component}: an outline one has a solid border of its color, and vars gives another width, style and colour`,
+    about: "every part",
+    fixture: member({ variant: "outline", color: testColours.olive }),
+    assert: ({ root, update }) => {
+      expect(borderOf(root), "a variant and a color").toEqual(["1px", "solid", testColours.olive]);
+      update({ vars: () => ({ root: { [variable]: `3px dashed ${testColours.salmon}` } }) });
+      expect(borderOf(root), "vars").toEqual(["3px", "dashed", testColours.salmon]);
+    },
+    status: "holds",
+  };
+}
+
 const bareGroup = (props: Props): Fixture =>
   unbuilt("Button.Group", props, [button({}, "One"), button({}, "Two")]);
 const groupSection = (props: Props): Fixture => unbuilt("Button.GroupSection", props, "Section");
+const paintedSection: Painted = {
+  component: "Button.GroupSection",
+  unit: "Button.group-section",
+  member: groupSection,
+};
 
 function memberPromises(
   component: ComponentPath,
@@ -190,6 +251,34 @@ export const groupEntries: readonly ButtonEntry[] = [
     fixture: groupSection({}),
     assert: ({ root }) => {
       expect(root.textContent, "children").toBe("Section");
+    },
+    status: "holds",
+  },
+  ...themeVariantEntries(paintedSection, "--section-bg", "default"),
+  borderEntry(paintedSection, "--section-bd"),
+  {
+    id: "Button.group.seam",
+    says: "the borders two neighbours in a Button.Group share are as wide as its borderWidth, whatever border --section-bd gives, and the outer ones are its own",
+    about: "export Button.Group",
+    fixture: unbuilt("Button.Group", { borderWidth: 2 }, [
+      button({}, "One"),
+      fixture(
+        "Button.GroupSection",
+        { styles: { root: { "--section-bd": `6px solid ${testColours.salmon}` } } },
+        "Two",
+      ),
+      button({}, "Three"),
+    ]),
+    assert: ({ root, update }) => {
+      const widths = () => {
+        const section = root.children[1] as HTMLElement;
+        return ["top", "right", "bottom", "left"].map((side) =>
+          computed(section, `border-${side}-width`),
+        );
+      };
+      expect(widths(), "a row").toEqual(["6px", "2px", "6px", "2px"]);
+      update({ orientation: "vertical" });
+      expect(widths(), "a column").toEqual(["2px", "6px", "2px", "6px"]);
     },
     status: "holds",
   },

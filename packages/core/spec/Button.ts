@@ -9,11 +9,11 @@ import {
   paletteNames,
   radiusLengths,
   testColours,
-  unbuilt,
   unbuiltButton,
 } from "#/spec/fixtures.ts";
-import { type FunctionSpec, linkRoot, type Props } from "#/spec/format.ts";
+import { type FunctionSpec, linkRoot } from "#/spec/format.ts";
 import {
+  borderEntry,
   builtVariants,
   type ButtonEntry,
   buttonReference,
@@ -21,6 +21,7 @@ import {
   followsTheNamedSizes,
   lengthsOf,
   namedLengths,
+  themeVariantEntries,
   variableOf,
   viewportWidths,
   groupEntries,
@@ -62,6 +63,8 @@ const shared = sharedSuite({
     "theme styles": "holds",
   },
 });
+
+const paintedButton = { component: "Button", unit: "Button.color", member: unbuiltButton } as const;
 
 const variantEntries: ButtonEntry[] = [
   ...builtVariants.map((variant): ButtonEntry => ({
@@ -130,36 +133,8 @@ const variantEntries: ButtonEntry[] = [
     },
     status: "holds",
   },
-  ...(
-    [
-      ["Button", "Button.color.theme-variant", "--button-bg", unbuiltButton],
-      [
-        "Button.GroupSection",
-        "Button.group-section.theme-variant",
-        "--section-bg",
-        (props: Props) => unbuilt("Button.GroupSection", props, "Section"),
-      ],
-    ] as const
-  ).map(([component, id, variable, member]): ButtonEntry => ({
-    id,
-    says: `a variant a theme's defaults give a ${component} sets ${variable}, as one given as a prop does`,
-    about: "prop variant",
-    fixture: {
-      ...member({}),
-      provider: {
-        unbuilt: {
-          theme: {
-            components: { [component.replace(".", "")]: { defaultProps: { variant: "light" } } },
-          },
-        },
-      },
-    },
-    assert: ({ root }) => {
-      expect(root.getAttribute("data-variant"), "data-variant").toBe("light");
-      expect(variableOf(root, variable), variable).not.toBe("");
-    },
-    status: "holds",
-  })),
+  ...themeVariantEntries(paintedButton, "--button-bg", "filled"),
+  borderEntry(paintedButton, "--button-bd"),
   {
     id: "Button.gradient.image",
     says: 'variant="gradient" with gradient draws a linear gradient as its background image',
@@ -282,6 +257,19 @@ const sizeEntries: ButtonEntry[] = [
         update({ size: "compact-lg" });
         expect(variables(), "compact-lg").toEqual(compactLengths["compact-lg"]);
       });
+    },
+    status: "holds",
+  },
+  {
+    id: "Button.size.padding-block",
+    says: "a Button has no padding above or below its content, whatever the browser gives a button",
+    about: "prop size",
+    fixture: button(),
+    assert: ({ root }) => {
+      expect(["top", "bottom"].map((side) => computed(root, `padding-${side}`))).toEqual([
+        "0px",
+        "0px",
+      ]);
     },
     status: "holds",
   },
@@ -565,6 +553,21 @@ const rootEntries: ButtonEntry[] = [
       expect(root.hasAttribute("disabled"), "disabled").toBe(false);
       update({ "data-disabled": false });
       expect(root.hasAttribute("data-disabled"), "data-disabled after false").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Button.data-disabled.value",
+    says: "data-disabled keeps the string it is given, and attributes.root gives it when the prop is left out, a prop of false winning over it",
+    about: "prop data-disabled",
+    fixture: button({ attributes: { root: { "data-disabled": "true" } } }),
+    assert: ({ root, update }) => {
+      expect(root.getAttribute("data-disabled"), "from attributes").toBe("true");
+      expect(root.hasAttribute("disabled"), "disabled").toBe(false);
+      update({ "data-disabled": false });
+      expect(root.hasAttribute("data-disabled"), "false over attributes").toBe(false);
+      update({ "data-disabled": "soon", attributes: undefined });
+      expect(root.getAttribute("data-disabled"), "a string").toBe("soon");
     },
     status: "holds",
   },

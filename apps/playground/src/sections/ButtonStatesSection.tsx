@@ -58,6 +58,13 @@ export function ButtonStatesSection() {
           +
         </Button>
       </Button.Group>
+      <Button.Group aria-label="Dashed counter">
+        <Button variant="default">-</Button>
+        <Button.GroupSection vars={() => ({ root: { "--section-bd": "4px dashed red" } })}>
+          42
+        </Button.GroupSection>
+        <Button variant="default">+</Button>
+      </Button.Group>
       <form
         aria-label="Submits"
         onSubmit={(event) => {

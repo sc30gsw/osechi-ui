@@ -4,6 +4,7 @@ import { type ButtonSize, buttonSizeLengths } from "#/src/button-size.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { hasVariant } from "#/src/has-variant.ts";
 import {
   createParts,
   defaultsOf,
@@ -15,13 +16,14 @@ import {
 import type { VariableProp } from "#/src/style-props.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const styles = stylex.create({
   root: {
     "--section-bd": {
       default: null,
-      "[data-has-variant]": `var(--button-border-width, 0.0625rem) solid ${variantColors.border}`,
+      "[data-has-variant]": variantBorder.whole,
     },
     "--section-bg": {
       default: null,
@@ -34,10 +36,9 @@ const styles = stylex.create({
     alignItems: "center",
     backgroundColor: "var(--section-bg, var(--osechic-variant-background))",
     backgroundImage: variantColors.image,
-    borderColor: variantColors.border,
+    "border-block": `var(--section-bd, ${variantBorder.whole})`,
+    "border-inline": `var(--section-bd, ${variantBorder.whole})`,
     borderRadius: `var(--section-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
-    borderStyle: "solid",
-    borderWidth: "var(--button-border-width, 0.0625rem)",
     boxSizing: "border-box",
     color: "var(--section-color, var(--osechic-variant-color))",
     display: "inline-flex",
@@ -78,6 +79,7 @@ const defaults = defaultsOf<ButtonGroupSectionProps>(buttonGroupSectionVariables
 
 export function ButtonGroupSection(rawProps: ButtonGroupSectionProps) {
   const props = withDefaults(defaults, rawProps);
+  const isPainted = hasVariant(buttonGroupSectionVariables, rawProps);
   const { root } = createParts(buttonGroupSectionVariables, styles, props, {
     keep: ["size"],
     variables: {
@@ -89,10 +91,7 @@ export function ButtonGroupSection(rawProps: ButtonGroupSectionProps) {
     mod: () => [
       sizeMod(props.size),
       {
-        "has-variant":
-          props.color !== undefined ||
-          rawProps.variant !== undefined ||
-          props.variant !== unlistedVariant,
+        "has-variant": isPainted(),
       },
     ],
     color: {

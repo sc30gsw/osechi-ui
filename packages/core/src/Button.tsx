@@ -6,6 +6,7 @@ import {
   buttonAttributes,
   buttonType,
   createButtonBehaviour,
+  disabledMark,
   givenDataDisabled,
 } from "#/src/button-behaviour.ts";
 import { type ButtonSize, buttonSizeLengths } from "#/src/button-size.ts";
@@ -21,6 +22,7 @@ import { ButtonGroupSection } from "#/src/ButtonGroupSection.tsx";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { hasVariant } from "#/src/has-variant.ts";
 import { Loader, type LoaderProps } from "#/src/Loader.tsx";
 import {
   createParts,
@@ -37,13 +39,14 @@ import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { Transition, TransitionSpan } from "#/src/transition.tsx";
+import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const styles = stylex.create({
   root: {
     "--button-bd": {
       default: null,
-      "[data-has-variant]": `var(--button-border-width, 0.0625rem) solid ${variantColors.border}`,
+      "[data-has-variant]": variantBorder.whole,
     },
     "--button-bg": {
       default: null,
@@ -67,10 +70,9 @@ const styles = stylex.create({
       ":hover": "var(--button-hover, var(--osechic-variant-hover))",
     },
     backgroundImage: variantColors.image,
-    borderColor: variantColors.border,
+    "border-block": `var(--button-bd, ${variantBorder.whole})`,
+    "border-inline": `var(--button-bd, ${variantBorder.whole})`,
     borderRadius: `var(--button-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
-    borderStyle: "solid",
-    borderWidth: "var(--button-border-width, 0.0625rem)",
     boxSizing: "border-box",
     color: {
       default: "var(--button-color, var(--osechic-variant-color))",
@@ -112,6 +114,7 @@ const styles = stylex.create({
       ":focus-visible": "solid",
     },
     outlineWidth: focusRing.width,
+    paddingBlock: 0,
     paddingInline: "var(--button-padding-x)",
     pointerEvents: {
       default: null,
@@ -210,13 +213,14 @@ export function Button<T extends ValidComponent = "button">(props: ButtonProps<T
 export function Button(props: ButtonProps): JSX.Element;
 export function Button(rawProps: ButtonProps) {
   const props = withDefaults(defaults, rawProps);
+  const isPainted = hasVariant(buttonVariables, rawProps);
   const left = children(() => props.leftSection);
   const right = children(() => props.rightSection);
   const hasLeftSection = () => rendersSomething(left());
   const hasRightSection = () => rendersSomething(right());
   const interaction = createMemo(() => ({
     disabled: Boolean(props.disabled),
-    dataDisabled: givenDataDisabled(props),
+    dataDisabled: givenDataDisabled(props) !== undefined,
     loading: Boolean(props.loading),
   }));
   const focusAttrs = createMemo(() => buttonFocusAttributes(interaction()));
@@ -257,12 +261,9 @@ export function Button(rawProps: ButtonProps) {
           block: Boolean(props.fullWidth),
           "with-left-section": hasLeftSection(),
           "with-right-section": hasRightSection(),
-          disabled: focusAttrs().dataDisabled,
+          disabled: focusAttrs().dataDisabled && disabledMark(props),
           loading: focusAttrs().dataLoading,
-          "has-variant":
-            props.color !== undefined ||
-            rawProps.variant !== undefined ||
-            props.variant !== unlistedVariant,
+          "has-variant": isPainted(),
         },
       ],
       color: { variants: variantsOfButton, default: unlistedVariant } satisfies ColorOption,

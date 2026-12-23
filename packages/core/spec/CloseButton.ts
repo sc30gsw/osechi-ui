@@ -264,6 +264,23 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "CloseButton.data-disabled.value",
+      says: "data-disabled keeps the string it is given, and attributes.root gives it when the prop is left out, a prop of false winning over it",
+      about: "prop disabled",
+      fixture: closeButton({ attributes: { root: { "data-disabled": "true" } } }),
+      assert: ({ root, update }) => {
+        expect(root.getAttribute("data-disabled"), "from attributes").toBe("true");
+        expect(root.hasAttribute("disabled"), "disabled").toBe(false);
+        update({ "data-disabled": false });
+        expect(root.hasAttribute("data-disabled"), "false over attributes").toBe(false);
+        update({ "data-disabled": "soon", attributes: undefined });
+        expect(root.getAttribute("data-disabled"), "a string").toBe("soon");
+        update({ "data-disabled": "" });
+        expect(root.getAttribute("data-disabled"), "an empty string").toBe("");
+      },
+      status: "holds",
+    },
+    {
       id: "CloseButton.unstyled.keeps",
       says: "unstyled drops the look and keeps the stable class, the type, the data attributes and the icon",
       about: "every part",

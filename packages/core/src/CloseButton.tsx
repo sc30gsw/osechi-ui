@@ -6,7 +6,7 @@ import {
   buttonAttributes,
   buttonType,
   createButtonBehaviour,
-  givenDataDisabled,
+  disabledMark,
   isNativeButton,
 } from "#/src/button-behaviour.ts";
 import { closeButtonVariables } from "#/src/CloseButton.variables.ts";
@@ -158,7 +158,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
         sizeMod(props.size),
         {
           variant: props.variant,
-          disabled: Boolean(props.disabled) || givenDataDisabled(props),
+          disabled: disabledMark(props),
         },
       ],
     }),

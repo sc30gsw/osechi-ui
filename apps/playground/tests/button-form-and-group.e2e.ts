@@ -52,4 +52,27 @@ describe("Button in a form and in a group in a freshly hydrated page", () => {
       'The second group has size="compact-lg": both buttons and the 42 between them are 40px high.',
     );
   });
+
+  test("--section-bd gives a Button.GroupSection its whole border, and the group keeps the seams", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, "Button.GroupSection");
+    const group = inSection(playwrightPage(hydrated), sectionId).getByRole("group", {
+      name: "Dashed counter",
+      exact: true,
+    });
+    const border = await group.getByText("42", { exact: true }).evaluate((section) => {
+      const { borderTopWidth, borderTopStyle, borderTopColor, borderLeftWidth } =
+        getComputedStyle(section);
+      return [borderTopWidth, borderTopStyle, borderTopColor, borderLeftWidth];
+    });
+
+    expect(border).toEqual(["4px", "dashed", "rgb(255, 0, 0)", "1px"]);
+    await caption(
+      browser,
+      "Button.GroupSection",
+      'The third group gives its 42 a --section-bd of "4px dashed red": red and dashed above and below, 1px where it meets the buttons.',
+    );
+  });
 });

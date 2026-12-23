@@ -69,7 +69,7 @@ export function expectedRoot(given: ButtonCase): ExpectedRoot {
   }
   if (given.component === "button") attributes.type = attributes.type ?? "button";
   if (given.disabled) attributes.disabled = "";
-  if (given.disabled || "data-disabled" in attributes) attributes["data-disabled"] = "";
+  if (given.disabled) attributes["data-disabled"] = "";
   if (given.loading) {
     attributes["aria-disabled"] = "true";
     attributes["aria-busy"] = "true";

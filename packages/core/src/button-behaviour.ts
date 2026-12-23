@@ -27,8 +27,20 @@ export function buttonType(props: ButtonRootProps): unknown {
   return isGiven(props.type) ? props.type : givenUnder(props.attributes?.root, "type");
 }
 
-export function givenDataDisabled(props: ButtonRootProps): boolean {
-  return isGiven(props["data-disabled"]) && props["data-disabled"] !== false;
+type DataDisabled = string | number | true | undefined;
+
+export function givenDataDisabled(props: ButtonRootProps): DataDisabled {
+  const given = isGiven(props["data-disabled"])
+    ? props["data-disabled"]
+    : givenUnder(props.attributes?.root, "data-disabled");
+  if (given === undefined || given === false) return undefined;
+  return (typeof given === "string" && given !== "") || typeof given === "number" ? given : true;
+}
+
+export function disabledMark(
+  props: ButtonRootProps & { readonly disabled?: boolean },
+): DataDisabled {
+  return props.disabled ? true : givenDataDisabled(props);
 }
 
 export function buttonAttributes(

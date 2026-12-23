@@ -2,6 +2,10 @@ import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const model = formalModels.dropzone;
+const fullScreenModel = formalModels.dropzoneFullScreen;
+const dragTargets = "packages/dropzone/src/internal-drag-targets.ts";
+const fullScreenDifferential = "tests/formal-dropzone-full-screen-differential.test.ts";
+const fullScreenPage = "packages/dropzone/tests/internal-full-screen-model.browser.test.tsx";
 const kernel = "packages/dropzone/src/internal-dropzone-states.ts";
 const controller = "packages/dropzone/src/internal-dropzone.ts";
 const differential = "tests/formal-dropzone-differential.test.ts";
@@ -10,6 +14,11 @@ const replay =
   "the dropzone model takes, from each state it reaches, the steps that the kernel in packages/dropzone/src/internal-dropzone-states.ts gives for a drag, a drop, a paste, the file dialog, and a read that ends";
 const pageReplay =
   "every step the dropzone model takes shows the verdict and calls onDrop for the read the model says, on a real element";
+
+const fullScreenReplay =
+  "the full-screen dropzone model takes, from each state it reaches, the steps that the kernel in packages/dropzone/src/internal-drag-targets.ts gives for a drag that enters, leaves and ends";
+const fullScreenPageReplay =
+  "every step the full-screen dropzone model takes shows and hides it as the model says, on a real page";
 
 const kernelRun = {
   run: { tool: "vitest", files: [differential] },
@@ -23,10 +32,35 @@ const pageRun = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
-    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
-    { tool: "vitest", files: [page] },
+    { tool: "tlc", model: fullScreenModel },
+    {
+      tool: "vitest",
+      files: [differential, fullScreenDifferential, "tests/formal-kernels.test.ts"],
+    },
+    { tool: "vitest", files: [page, fullScreenPage] },
   ],
   breaks: [
+    {
+      name: "an element removed under the drag stays held",
+      why: "A full-screen dropzone would cover the page after the drag has left it.",
+      edits: [
+        {
+          file: dragTargets,
+          replace: "index !== left && signal.isInside(target)",
+          with: "index !== left",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: [fullScreenDifferential] },
+          expect: { fail: [{ file: fullScreenDifferential, test: fullScreenReplay }] },
+        },
+        {
+          run: { tool: "vitest", files: [fullScreenPage] },
+          expect: { fail: [{ file: fullScreenPage, test: fullScreenPageReplay }] },
+        },
+      ],
+    },
     {
       name: "a late read of a drag shows its verdict",
       why: "A drag that left before its files arrived would leave accept or reject on the page.",

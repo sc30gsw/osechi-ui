@@ -3,6 +3,7 @@ import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { Dropzone, type DropzoneProps } from "#/dist/index.js";
+import "#/tests/support/stylesheets.ts";
 import {
   dataOf,
   drag,
@@ -12,23 +13,6 @@ import {
   png,
   settled,
 } from "#/tests/support/harness.tsx";
-
-const stylesheets = ["../../core/dist/styles.css", "../dist/styles.css"].map((path) => {
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = new URL(path, import.meta.url).href;
-  return link;
-});
-await Promise.all(
-  stylesheets.map(
-    (link) =>
-      new Promise((resolve, reject) => {
-        link.addEventListener("load", resolve);
-        link.addEventListener("error", reject);
-        document.head.append(link);
-      }),
-  ),
-);
 
 const pdf = new File(["x"], "a.pdf", { type: "application/pdf" });
 

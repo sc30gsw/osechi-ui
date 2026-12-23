@@ -32,6 +32,14 @@ export function Photos(props: { upload: (files: File[]) => void }) {
 }
 ```
 
+`Dropzone.FullScreen` takes the same props, and covers the page while files are dragged over it:
+
+```tsx
+<Dropzone.FullScreen active={isLoggedIn()} onDrop={upload}>
+  Drop the files anywhere
+</Dropzone.FullScreen>
+```
+
 ## Notes
 
 - While files are dragged, the browser tells their types and number, but not their names or sizes. So `Dropzone.Accept` can show for a file that the drop then rejects.

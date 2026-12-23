@@ -18,6 +18,7 @@ import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, merge, untrack } from "solid-js";
 import { dropzoneVariables } from "#/src/Dropzone.variables.ts";
+import { DropzoneFullScreen } from "#/src/DropzoneFullScreen.tsx";
 import { DropzoneAccept, DropzoneIdle, DropzoneReject } from "#/src/dropzone-status.tsx";
 import { createDropzone } from "#/src/internal-dropzone.ts";
 import { DropzoneContext } from "#/src/internal-dropzone-context.ts";
@@ -280,6 +281,7 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
 Dropzone.Accept = DropzoneAccept;
 Dropzone.Reject = DropzoneReject;
 Dropzone.Idle = DropzoneIdle;
+Dropzone.FullScreen = DropzoneFullScreen;
 Dropzone.classes = {
   root: stableClass("Dropzone", "root"),
   inner: stableClass("Dropzone", "inner"),

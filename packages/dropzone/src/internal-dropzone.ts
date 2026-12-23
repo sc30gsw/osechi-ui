@@ -1,5 +1,6 @@
 import { createEffect, createSignal, onCleanup } from "solid-js";
 import { acceptOfDrop, pickerTypes } from "#/src/internal-accept.ts";
+import { type DragTargets, targetsAfter } from "#/src/internal-drag-targets.ts";
 import {
   type DragShown,
   type DropzoneSignal,
@@ -98,7 +99,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneController {
   };
   const held: {
     states: DropzoneStates<Read>;
-    dragTargets: EventTarget[];
+    dragTargets: DragTargets<EventTarget>;
     input: HTMLInputElement | undefined;
     pickerRefused: boolean;
     live: boolean;
@@ -121,10 +122,10 @@ export function createDropzone(options: DropzoneOptions): DropzoneController {
     const items = readItems
       ? await outcomeOf(() => readItems(event))
       : { value: draggedItems(event) };
-    if (held.states.dragRead !== read || !held.live) return;
+    if (!held.live) return;
     if ("error" in items) {
+      if (held.states.dragRead === read) reportError(items.error);
       advance({ type: "readEnded", read });
-      reportError(items.error);
       return;
     }
     advance({ type: "dragJudged", read, shown: judgeDrag(items.value, options) });
@@ -243,7 +244,10 @@ export function createDropzone(options: DropzoneOptions): DropzoneController {
       onDragEnter: (event) => {
         if (!takesDrags()) return;
         claim(event);
-        if (event.target !== null) held.dragTargets.push(event.target);
+        held.dragTargets = targetsAfter(held.dragTargets, {
+          type: "entered",
+          target: event.target ?? document,
+        });
         const read = { source: event };
         if (!carriesFiles(event)) return;
         advance({ type: "dragEntered", read });
@@ -260,11 +264,11 @@ export function createDropzone(options: DropzoneOptions): DropzoneController {
       },
       onDragLeave: (event) => {
         const root = event.currentTarget;
-        const left = held.dragTargets.indexOf(event.target ?? document);
-        held.dragTargets = held.dragTargets.filter(
-          (target, index) =>
-            index !== left && root !== null && (root as Node).contains(target as Node),
-        );
+        held.dragTargets = targetsAfter(held.dragTargets, {
+          type: "left",
+          target: event.target ?? document,
+          isInside: (target) => root !== null && (root as Node).contains(target as Node),
+        });
         if (held.dragTargets.length === 0) advance({ type: "dragLeft" });
         if (!takesDrags()) return;
         claim(event);

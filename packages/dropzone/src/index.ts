@@ -1,4 +1,5 @@
 export { Dropzone, type DropzoneProps, type DropzoneVariant } from "#/src/Dropzone.tsx";
+export { DropzoneFullScreen, type DropzoneFullScreenProps } from "#/src/DropzoneFullScreen.tsx";
 export {
   DropzoneAccept,
   DropzoneIdle,

@@ -20,6 +20,7 @@ export const formalModels = {
   focusReturn: "formal/focus/FocusReturn.tla",
   focusWithin: "formal/focus-within/FocusWithin.tla",
   dropzone: "formal/dropzone/Dropzone.tla",
+  dropzoneFullScreen: "formal/dropzone/DropzoneFullScreen.tla",
   headroom: "formal/scroll/Headroom.tla",
   rovingList: "formal/tabs/RovingList.tla",
   stepOver: "formal/tabs/StepOver.tla",

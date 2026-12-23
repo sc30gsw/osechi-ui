@@ -1,8 +1,8 @@
-import { booleanIn, numberIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { numberIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 const where = "the timers view";
 
-export const title = "What createInterval waits for and says as it is started, stopped and retimed";
+export const title = "What an interval waits for as it is started, stopped and given a new length";
 
 const steps: Readonly<Record<string, string>> = {
   start: "it is asked to begin",
@@ -16,27 +16,15 @@ const steps: Readonly<Record<string, string>> = {
   dispose: "its owner goes away",
 };
 
-const valueNames: Readonly<Record<string, string>> = {
-  interval: ", active is",
-  idle: ", idle is",
-};
+type Vars = { hook: TlaValue; left: TlaValue; value: TlaValue; called: TlaValue; gone: TlaValue };
 
-type Vars = {
-  hook: TlaValue;
-  delay: TlaValue;
-  left: TlaValue;
-  value: TlaValue;
-  called: TlaValue;
-  gone: TlaValue;
-};
+const units = ["Nothing waits", "One unit is left", "Two units are left"] as const;
 
-export function state({ hook, delay, left, value, gone }: Vars): string {
-  if (gone === true) return "Disposed, nothing waits";
-  const units = numberIn(left, where);
-  const waiting = units === 0 ? "Nothing waits" : `${units} left of a wait`;
-  const named = valueNames[stringIn(hook, where)];
-  const held = named === undefined ? "" : `${named} ${booleanIn(value, where)}`;
-  return `${waiting}, the delay is ${numberIn(delay, where)}${held}`;
+export function state({ hook, left, value, gone }: Vars): string {
+  if (gone === true) return "Its owner is gone";
+  const waiting = units[numberIn(left, where)];
+  if (hook !== "idle") return waiting;
+  return `${waiting}, and the user is ${value === true ? "idle" : "active"}`;
 }
 
 export function step(action: string, _from: Vars, to: Vars): string {

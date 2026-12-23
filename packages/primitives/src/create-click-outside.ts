@@ -1,5 +1,10 @@
 import { access } from "#/src/internal-access.ts";
-import { createElementAttachmentWhen } from "#/src/internal-attachment.ts";
+import type { LiveConfig } from "#/src/internal-equal.ts";
+import {
+  type Attach,
+  createAttachment,
+  createElementAttachmentWhen,
+} from "#/src/internal-attachment.ts";
 import { lookUp } from "#/src/internal-browser-api.ts";
 import {
   disposeAll,
@@ -16,11 +21,9 @@ export type ClickOutsideHandler<K extends keyof DocumentEventMap = "pointerup"> 
   event: DocumentEventMap[K],
 ) => void;
 
-type Listening = {
-  events: readonly string[] | null;
-  capture: boolean;
-  inside: readonly Element[];
-};
+type ListeningHow = { events: readonly string[] | null; capture: boolean };
+
+type Listening = ListeningHow & { inside: readonly Element[] };
 
 const press = { start: "pointerdown", end: "pointerup", cancel: "pointercancel" } as const;
 
@@ -136,20 +139,23 @@ export function createClickOutside<K extends keyof DocumentEventMap = "pointerup
   capture?: MaybeAccessor<boolean>,
 ): RefSetter<Element> {
   const call = (event: Event) => handler(event as DocumentEventMap[K]);
-  return createElementAttachmentWhen<Element, Listening>(
-    (current) =>
-      current.events === null
-        ? listenToPresses(current, call)
-        : listenToEvents(current, current.events, call),
-    (element) => {
-      if (!access(enabled ?? true)) return undefined;
-      const listed = access(nodes ?? null) ?? [element];
-      if (!listed.every(isPresent)) return undefined;
-      return {
-        events: access(events) ?? null,
-        capture: access(capture ?? false),
-        inside: listed,
-      };
+  const listen: Attach<[inside: readonly Element[], how: ListeningHow]> = (inside, how) =>
+    how.events === null
+      ? listenToPresses({ ...how, inside }, call)
+      : listenToEvents({ ...how, inside }, how.events, call);
+  const how: LiveConfig<ListeningHow | undefined> = () =>
+    access(enabled ?? true)
+      ? { events: access(events) ?? null, capture: access(capture ?? false) }
+      : undefined;
+  createAttachment<Listening>(
+    ({ inside, ...rest }) => listen(inside, rest),
+    () => {
+      const [listed, current] = [access(nodes), how()];
+      return current && listed?.every(isPresent) ? { ...current, inside: listed } : undefined;
     },
+  );
+  return createElementAttachmentWhen<Element, ListeningHow>(
+    (element, current) => listen([element], current),
+    () => (access(nodes) ? undefined : how()),
   );
 }

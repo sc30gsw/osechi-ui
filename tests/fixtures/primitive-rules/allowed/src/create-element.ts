@@ -4,8 +4,8 @@ import type { MaybeAccessor, RefSetter } from "#/packages/primitives/src/types.t
 
 /** Holds what the rules allow. */
 export function createElement(active: MaybeAccessor<boolean>): RefSetter<HTMLElement> {
-  return createElementAttachmentWhen<HTMLElement, HTMLElement>(
+  return createElementAttachmentWhen<HTMLElement, true>(
     () => () => undefined,
-    (element) => (access(active) ? element : undefined),
+    () => (access(active) ? true : undefined),
   );
 }

@@ -45,6 +45,7 @@ const contentTheme = themeOf("ModalContent", {
 test("a consumer's styles, vars and classes on Modal or Modal.Root beat a theme entry for ModalContent", () => {
   const fromModal = under(contentTheme, () =>
     createComponent(library.Modal, {
+      withinPortal: false,
       label: "Label",
       opened: true,
       classes: { content: "from-modal" },
@@ -55,6 +56,7 @@ test("a consumer's styles, vars and classes on Modal or Modal.Root beat a theme 
   );
   const fromRoot = under(contentTheme, () =>
     createComponent(library.ModalRoot, {
+      withinPortal: false,
       opened: true,
       classes: { content: "from-root" },
       styles: { content: { color: "green", "--from": "root" } },
@@ -166,7 +168,13 @@ test("a theme entry for ModalContent beats a theme entry for Modal on the conten
         vars: () => ({ root: { "--carried": "content" } }),
       }),
     ),
-    () => createComponent(library.Modal, { opened: true, label: "Label", children: "Body" }),
+    () =>
+      createComponent(library.Modal, {
+        withinPortal: false,
+        opened: true,
+        label: "Label",
+        children: "Body",
+      }),
   );
 
   expect(classesOn(html, "osechi-ModalContent-root")).toContain("theme-modal");

@@ -1,7 +1,7 @@
 import type { Accessor } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import { activeElementOf } from "#/src/internal-active.ts";
-import { createElementAttachment } from "#/src/internal-attachment.ts";
+import { createElementAttachment, createElementAttachmentWhen } from "#/src/internal-attachment.ts";
 import { createStateCommand } from "#/src/internal-command.ts";
 import { isComposing } from "#/src/internal-hotkey.ts";
 import { disposeAll, handleEvent, watchEvents } from "#/src/internal-listener.ts";
@@ -210,18 +210,21 @@ function watchField(
 export function createMask(options: MaskOptions): MaskReturn {
   const field = createMaskField(options);
   const attached: { input?: HTMLInputElement } = {};
-  const watch = createElementAttachment<HTMLInputElement>((input) => {
-    attached.input = input;
-    const stop = watchField(input, field, (before, now) => {
-      if (now.raw === before.raw) return;
-      options.onChangeRaw?.(now.raw, now.display);
-      if (now.complete && !before.complete) options.onComplete?.(now.display, now.raw);
-    });
-    return () => {
-      attached.input = undefined;
-      stop();
-    };
-  });
+  const watch = createElementAttachmentWhen<HTMLInputElement, true>(
+    (input) => {
+      attached.input = input;
+      const stop = watchField(input, field, (before, now) => {
+        if (now.raw === before.raw) return;
+        options.onChangeRaw?.(now.raw, now.display);
+        if (now.complete && !before.complete) options.onComplete?.(now.display, now.raw);
+      });
+      return () => {
+        attached.input = undefined;
+        stop();
+      };
+    },
+    () => true,
+  );
   const followText = createElementAttachment<HTMLInputElement, string>(
     (input) => {
       show(input, field.shown());
@@ -229,9 +232,8 @@ export function createMask(options: MaskOptions): MaskReturn {
     },
     () => field.display(),
   );
-  const mark = createElementAttachment<HTMLInputElement, boolean | undefined>(
+  const mark = createElementAttachmentWhen<HTMLInputElement, boolean>(
     (input, invalid) => {
-      if (invalid === undefined) return () => undefined;
       if (!invalid) input.removeAttribute(ariaInvalid);
       else input.setAttribute(ariaInvalid, "true");
       return () => {

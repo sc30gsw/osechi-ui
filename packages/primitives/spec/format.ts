@@ -6,6 +6,7 @@ export type PrimitiveStatus = "holds" | { readonly until: string; readonly fails
 export type PrimitiveBrowserEnv = {
   readonly library: typeof Primitives;
   readonly viewport: (width: number, height: number) => Promise<void>;
+  readonly hover: (element: Element) => Promise<void>;
   readonly mount: <T>(setup: () => T) => T;
   readonly flush: () => void;
   readonly unmount: () => void;

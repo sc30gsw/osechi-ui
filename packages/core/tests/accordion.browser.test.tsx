@@ -1,5 +1,13 @@
 import { render } from "@solidjs/web";
-import { action, createEffect, createSignal, flush, onSettled } from "solid-js";
+import {
+  action,
+  createEffect,
+  createMemo,
+  createSignal,
+  flush,
+  Loading,
+  onSettled,
+} from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -210,6 +218,112 @@ for (const [from, to, change] of [
     }
   });
 }
+
+const fetchTime = 400;
+
+function mountedBesideAFetch(duration: number) {
+  const [tab, setTab] = createSignal<string | null>(null);
+  const calls: string[] = [];
+  const host = document.createElement("div");
+  document.body.append(host);
+  const Fetched = () => {
+    const page = createMemo(async () => {
+      const shown = tab();
+      await new Promise((resolve) => setTimeout(resolve, fetchTime));
+      return `Page ${shown}`;
+    });
+    return <output>{page()}</output>;
+  };
+  const dispose = render(
+    () => (
+      <>
+        <Accordion unstyled transitionDuration={duration} onChange={(next) => setTab(next)}>
+          <Accordion.Item value="shipping">
+            <Accordion.Control>Shipping</Accordion.Control>
+            <Accordion.Panel
+              onTransitionStart={() => calls.push("start")}
+              onTransitionEnd={() => calls.push("end")}
+            >
+              Shipping panel
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
+        <Loading fallback="Loading">
+          <Fetched />
+        </Loading>
+      </>
+    ),
+    host,
+  );
+  return {
+    calls,
+    page: () => host.querySelector("output")?.textContent,
+    panel: () => host.querySelector<HTMLElement>('[role="region"]') as HTMLElement,
+    press: () => host.querySelector<HTMLButtonElement>("button")?.click(),
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+for (const duration of [0, 50]) {
+  for (const flushed of [true, false]) {
+    test(`a panel moving for ${duration}ms, pressed ${flushed ? "with" : "without"} a flush, reports each start and end once and is left at rest when its onChange starts a longer fetch`, async () => {
+      using accordion = mountedBesideAFetch(duration);
+      await expect.poll(accordion.page).toBe("Page null");
+      const reported: string[] = [];
+      for (const opened of ["shipping", null]) {
+        accordion.press();
+        if (flushed) flush();
+        reported.push("start", "end");
+        await expect
+          .poll(() => accordion.calls, { timeout: fetchTime / 2, interval: 10 })
+          .toEqual(reported);
+        expect(accordion.page(), "the fetch still holds the page").not.toBe(`Page ${opened}`);
+        await expect
+          .poll(() => accordion.panel().hasAttribute("data-moving"), { interval: 10 })
+          .toBe(false);
+
+        await expect.poll(accordion.page).toBe(`Page ${opened}`);
+        await settles();
+        expect(accordion.calls, "once the page has come").toEqual(reported);
+        expect(accordion.panel().hasAttribute("data-moving"), "at rest").toBe(false);
+        expect(accordion.panel().checkVisibility()).toBe(opened !== null);
+        if (opened !== null)
+          expect(getComputedStyle(accordion.panel()).overflow, "open at rest").toBe("visible");
+      }
+    });
+  }
+}
+
+test("an unstyled panel is cut while it moves, both ways, when its onChange starts a fetch that outlasts the movement", async () => {
+  using accordion = mountedBesideAFetch(200);
+  await expect.poll(accordion.page).toBe("Page null");
+  for (const opened of ["shipping", null]) {
+    accordion.calls.length = 0;
+    accordion.press();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(accordion.calls, "partway").toEqual(["start"]);
+    expect(getComputedStyle(accordion.panel()).overflow, "partway").toBe("clip");
+    await expect.poll(accordion.page).toBe(`Page ${opened}`);
+    await settles();
+    expect(accordion.calls).toEqual(["start", "end"]);
+  }
+});
+
+test("a panel closed again before it has opened, all during one fetch, reports two starts and one end", async () => {
+  using accordion = mountedBesideAFetch(200);
+  await expect.poll(accordion.page).toBe("Page null");
+  accordion.press();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  accordion.press();
+  await expect.poll(() => accordion.calls).toEqual(["start", "start", "end"]);
+  await new Promise((resolve) => setTimeout(resolve, fetchTime * 2));
+  expect(accordion.calls).toEqual(["start", "start", "end"]);
+  expect(accordion.panel().hasAttribute("data-moving")).toBe(false);
+  expect(accordion.panel().checkVisibility()).toBe(false);
+});
 
 test("a panel taken away while its transition runs reports no end", async () => {
   const calls: string[] = [];

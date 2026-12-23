@@ -45,4 +45,4 @@ node scripts/run-skill-checks.ts verify-formal-collapse
 
 - That the page agrees with the model. `packages/core/tests/collapse.browser.test.tsx` drives a change, an interrupted one, one undone in the same task, and the removal of the content.
 - The size, the opacity and the timing of the transition, which the look entries and the same browser tests check.
-- `packages/core/src/AccordionPanel.tsx`, the second caller of the kernel. It keeps its item beside the motion, so another item value is no movement, and hears the end from its item one microtask late. `packages/core/tests/accordion.browser.test.tsx` drives it.
+- `packages/core/src/AccordionPanel.tsx`, the second caller of the kernel. It feeds the kernel what the behaviour says is open and not the accordion's value, because Solid can hold that value for a fetch while the panel already moves, and writes `data-moving` straight to the element for the same reason. It keeps its item beside the motion, so another item value is no movement, and hears a change made during a fetch, and every end, one microtask late. `packages/core/tests/accordion.browser.test.tsx` drives it.

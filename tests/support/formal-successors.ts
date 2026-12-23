@@ -46,7 +46,7 @@ import {
 } from "#/packages/core/src/seam-states.ts";
 import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
 import { movementKeys, stepPastDisabled } from "#/packages/core/src/roving-step.ts";
-import { reachesTheApp } from "#/packages/core/src/tabs-request.ts";
+import { reachesTheApp, requestOfAKeyThatStays } from "#/packages/core/src/tabs-request.ts";
 import { acceptsTheRequest } from "#/packages/core/src/accordion-request.ts";
 import {
   bringBackEdge,
@@ -76,6 +76,7 @@ import {
 import {
   afterClick,
   afterKey,
+  isAcross,
   isEnabled,
   isPress,
   keys,
@@ -163,7 +164,7 @@ export function controlledTabsSuccessors(vars: Vars): Successor[] {
     disabled: new Set(),
     vertical: false,
     rightToLeft: false,
-    loop: true,
+    loop: booleanIn(vars.loop, where),
     selectsOnMove: true,
     deselects: booleanIn(vars.deselects, where),
   };
@@ -187,9 +188,9 @@ export function controlledTabsSuccessors(vars: Vars): Successor[] {
     if (focused === null) return [];
     if (isPress(key)) return [{ label: `press_${key}`, to: { ...vars, asked: press(focused) } }];
     const to = afterKey(list, { selected: value, focused }, key).focused;
-    return to === null || to === focused
-      ? []
-      : [{ label: `press_${key}`, to: { ...vars, focused: to, asked: ask(to) } }];
+    if (to === null || isAcross(list, key)) return [];
+    const request = to === focused ? requestOfAKeyThatStays(to, value, key, list.deselects) : to;
+    return [{ label: `press_${key}`, to: { ...vars, focused: to, asked: ask(request) } }];
   });
   const selectsNone =
     follows && value !== null
@@ -221,7 +222,7 @@ export function stepOverSuccessors(vars: Vars): Successor[] {
       rightToLeft: booleanIn(vars.rightToLeft, where),
       loop: booleanIn(vars.loop, where),
     },
-    "disabledTarget",
+    "exceptPlainMoves",
   );
   return [
     {

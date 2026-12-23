@@ -68,19 +68,16 @@ function graphOf(model: Model): Promise<StateGraph> {
 }
 
 const reachedStates: [Model, number][] = [
-  [rovingList, 33_280],
+  [rovingList, 32_880],
   [stepOver, 8_352],
 ];
 
-test.each(reachedStates)(
-  "TLC passes %s and reaches %i states, the number tla-ts 0.0.10 reached on the same model before it moved to TLC",
-  async (model, reached) => {
-    expect((await graphOf(model)).states.size).toBe(reached);
-  },
-);
+test.each(reachedStates)("TLC passes %s and reaches %i states", async (model, reached) => {
+  expect((await graphOf(model)).states.size).toBe(reached);
+});
 
-test("TLC passes ControlledTabs and reaches 3417 states: a list of 2 to 4 tabs, an app that follows or holds, a refused tab or none, a list that deselects or keeps a tab, a value, the focused tab and the request the app has not heard, whether a user or an agent made it", async () => {
-  expect((await graphOf(controlledTabs)).states.size).toBe(3417);
+test("TLC passes ControlledTabs and reaches 6834 states: a list of 2 to 4 tabs, one that wraps or not, an app that follows or holds, a refused tab or none, a list that deselects or keeps a tab, a value, the focused tab and the request the app has not heard, whether a user or an agent made it", async () => {
+  expect((await graphOf(controlledTabs)).states.size).toBe(6834);
 });
 
 test(
@@ -133,6 +130,7 @@ test(
   () => {
     const asked = controlledTabsSuccessors({
       size: 2,
+      loop: true,
       follows: true,
       refused: null,
       deselects: true,
@@ -349,7 +347,7 @@ test("a kernel that ends one tab early and a spec that ignores the wrap each dis
       0,
       "End",
       { vertical: false, rightToLeft: false, loop: false },
-      "disabledTarget",
+      "exceptPlainMoves",
     ),
   ).toEqual({ handled: false });
 });

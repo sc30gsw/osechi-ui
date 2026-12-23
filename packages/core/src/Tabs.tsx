@@ -16,7 +16,7 @@ import {
 import type { VariableProp } from "#/src/style-props.ts";
 import type { TabsChangeDetails } from "#/src/tabs-change.ts";
 import { stepOverDisabled } from "#/src/step-over-disabled.ts";
-import { reachesTheApp } from "#/src/tabs-request.ts";
+import { reachesTheApp, requestOfAKeyThatStays } from "#/src/tabs-request.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
   lookAttributes,
@@ -56,9 +56,9 @@ export type TabsProps = ElementProps<
   ControlledProps<string | null, [details: TabsChangeDetails]> & {
     orientation?: TabsOrientation;
     loop?: boolean;
-    /** Selects a tab when the arrow keys, Home or End move focus to it; otherwise Enter or Space selects it. */
+    /** Selects a tab when the arrow keys, Home or End move focus to it or leave focus on it; otherwise Enter or Space selects it. */
     activateTabWithKeyboard?: boolean;
-    /** A press on the selected tab, or a request for no tab, deselects it. */
+    /** A press on the selected tab, or a request for no tab, deselects it. With `activateTabWithKeyboard`, so does an arrow key that has no other tab to move to. */
     allowTabDeactivation?: boolean;
     keepMounted?: boolean;
     /** How a kept panel that is not selected is hidden: `activity` by its `hidden` attribute, `display-none` also by `display: none` in its style. */
@@ -125,10 +125,13 @@ export function Tabs(rawProps: TabsProps) {
   const steps = stepOverDisabled({
     items: tab,
     loop,
-    activate: (selected: string, event) => {
-      if (activateTabWithKeyboard()) {
-        behaviour.api.setValue(selected, { reason: "list-navigation", event });
-      }
+    activate: (reached: string, event, focusStays) => {
+      if (!activateTabWithKeyboard()) return;
+      const { getValue, setValue } = behaviour.api;
+      const request = focusStays
+        ? requestOfAKeyThatStays(reached, getValue(), event.key, props.allowTabDeactivation)
+        : reached;
+      setValue(request, { reason: "list-navigation", event });
     },
   });
   const { root } = behaviour.bind(

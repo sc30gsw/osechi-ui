@@ -7,7 +7,7 @@ const shownOnTheServer = (read: () => string) =>
   renderToString(() => createComponent(() => read(), {}));
 
 test("the server gives the base of createMatches, and nothing without one, and reads no window", () => {
-  expect(typeof window).toBe("undefined");
+  expect("window" in globalThis).toBe(false);
   expect(shownOnTheServer(() => createMatches({ base: "narrow", md: "wide" })())).toBe("narrow");
   expect(shownOnTheServer(() => String(createMatches({ md: "wide" })()))).toBe("undefined");
 });

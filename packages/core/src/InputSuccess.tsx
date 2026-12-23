@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import type { JSX } from "@solidjs/web";
+import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { sizeMod } from "#/src/box-mod.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputSuccessVariables } from "#/src/InputSuccess.variables.ts";
@@ -7,8 +7,8 @@ import { messageSize } from "#/src/message-size.ts";
 import {
   createParts,
   defaultsOf,
-  type ElementProps,
   extend,
+  type PolymorphicProps,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -29,8 +29,8 @@ const styles = stylex.create({
   },
 });
 
-export type InputSuccessProps = ElementProps<
-  "p",
+export type InputSuccessProps<T extends ValidComponent = "p"> = PolymorphicProps<
+  T,
   typeof styles,
   {
     size?: VariableProp<
@@ -42,8 +42,12 @@ export type InputSuccessProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<InputSuccessProps>(inputSuccessVariables)({});
+const defaults = defaultsOf<InputSuccessProps>(inputSuccessVariables)({ component: "p" });
 
+export function InputSuccess<T extends ValidComponent = "p">(
+  props: InputSuccessProps<T>,
+): JSX.Element;
+export function InputSuccess(props: InputSuccessProps): JSX.Element;
 export function InputSuccess(rawProps: InputSuccessProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts(inputSuccessVariables, styles, props, {
@@ -52,9 +56,12 @@ export function InputSuccess(rawProps: InputSuccessProps) {
     mod: () => sizeMod(props.size),
     carried: useInputWrapper()?.messages({ root: "success" }),
   });
-  return <p {...root}>{props.children}</p>;
+  const Root = dynamic(() => props.renderRoot ?? props.component);
+  return <Root {...root}>{props.children}</Root>;
 }
 
 InputSuccess.classes = { root: stableClass("InputSuccess", "root") };
 InputSuccess.extend = extend<InputSuccessProps>;
-InputSuccess.withProps = withProps(InputSuccess);
+const generic: <T extends ValidComponent = "p">(props: InputSuccessProps<T>) => JSX.Element =
+  InputSuccess;
+InputSuccess.withProps = withProps(generic);

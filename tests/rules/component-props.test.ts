@@ -80,6 +80,7 @@ const librarySource = join(repositoryRoot, "packages/core/src");
 
 const factsProbe = `import type { JSX } from "@solidjs/web";
 import type { ElementProps, PolymorphicProps } from ${JSON.stringify(sharedPropTypes)};
+import type { ComponentProps } from "@solidjs/web";
 import type { OsechiColor } from ${JSON.stringify(join(librarySource, "colors.ts"))};
 import type { ScaleValue, StyleProp, VariableProp } from ${JSON.stringify(join(librarySource, "style-props.ts"))};
 import { defineVariables } from ${JSON.stringify(join(librarySource, "variables.ts"))};
@@ -103,6 +104,8 @@ type ProbeProps = ElementProps<
     count?: number;
     either?: "auto" | number | (string & {});
     closed?: "start" | "end";
+    bag?: Omit<ComponentProps<"div">, "children"> & { children?: never };
+    shape?: { width: number };
   }
 >;
 
@@ -155,6 +158,8 @@ test(
       count: { literals: [], open: "number" },
       either: { literals: ["auto"], open: "text-or-number" },
       closed: { literals: expect.arrayContaining(["start", "end"]), open: false },
+      bag: { literals: [], open: false },
+      shape: { literals: [], open: false },
     });
     expect(Probe.filter(({ shared }) => shared).map(({ name }) => name)).toEqual(
       expect.arrayContaining([
@@ -176,6 +181,31 @@ test(
         declaredBy: "StylesApiProps",
       });
     }
+  },
+);
+
+test(
+  "an object prop that takes an element's props says what each of them takes, a data attribute by its pattern among them, and leaves out children and what only a function can give; another object prop says nothing",
+  { tags: ["rule:configurator-served-specof"] },
+  () => {
+    const { Probe } = componentPropsOf(virtualFile(factsProbe, ".tsx"));
+    const entriesOf = (prop: string) => Probe.find(({ name }) => name === prop)?.entries;
+
+    expect(entriesOf("bag")).toMatchObject({
+      title: { literals: [false], open: "text", object: false },
+      tabindex: { literals: [false], open: "text-or-number", object: false },
+      class: { literals: expect.arrayContaining([null]), open: "text-or-number", object: true },
+      style: { literals: [false], open: "text", object: true },
+      "data-*": {
+        literals: expect.arrayContaining([true, false]),
+        open: "text-or-number",
+        object: false,
+      },
+    });
+    for (const name of ["root", "children", "ref", "onClick"]) {
+      expect(entriesOf("bag")).not.toHaveProperty(name);
+    }
+    expect(entriesOf("shape")).toBeUndefined();
   },
 );
 

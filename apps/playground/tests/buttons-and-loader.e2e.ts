@@ -3,7 +3,7 @@ import { expect } from "e2e";
 import { unstyledButtonSectionId } from "#/src/sections/unstyled-button-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
-import { computed } from "#/tests/support/playground.ts";
+import { moving } from "#/tests/support/moving.ts";
 
 describe("UnstyledButton and Loader in a freshly hydrated page", () => {
   test("UnstyledButton defaults to type=button, handles clicks, and renders an anchor without type", async ({
@@ -44,8 +44,8 @@ describe("UnstyledButton and Loader in a freshly hydrated page", () => {
     const reducedOval = page.getByTestId("loader-oval");
     const reducedBars = page.getByTestId("loader-bars");
     const reducedDots = page.getByTestId("loader-dots");
-    expect(await computed(reducedOval, "animation-name")).toBe("none");
-    expect(await computed(reducedBars, "animation-name")).toBe("none");
-    expect(await computed(reducedDots, "animation-name")).toBe("none");
+    expect(await moving(reducedOval)).toBe(false);
+    expect(await moving(reducedBars)).toBe(false);
+    expect(await moving(reducedDots)).toBe(false);
   });
 });

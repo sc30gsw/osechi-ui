@@ -1,10 +1,27 @@
 import { expect } from "vite-plus/test";
-import { computed, computedAs, fixture, unbuilt } from "#/spec/fixtures.ts";
-import type { FunctionSpec, Props, Reference } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { computed, computedAs, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
+import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
 const reference = {
-  props: ["justify", "align", "wrap", "gap", "grow", "preventGrowOverflow"],
+  props: [
+    "justify",
+    "align",
+    "wrap",
+    "gap",
+    "grow",
+    "preventGrowOverflow",
+    "class",
+    "style",
+    "ref",
+    "classes",
+    "styles",
+    "unstyled",
+    "hiddenFrom",
+    "visibleFrom",
+    "lightHidden",
+    "darkHidden",
+  ],
   parts: ["root"],
   variables: [
     "--group-gap",
@@ -17,141 +34,609 @@ const reference = {
   polymorphic: false,
 } as const satisfies Reference;
 
-const children = [fixture("Box", {}, "One"), fixture("Box", {}, "Two")];
+type GroupEntry = FunctionEntry<typeof reference>;
 
-const group = (props: Props) => unbuilt("Group", props, children);
+const texts = ["One", "Two"] as const;
+
+const content = texts.join("");
+
+const group = (props: Props, children: readonly string[] = texts) =>
+  unbuilt(
+    "Group",
+    props,
+    children.map((text) => fixture("Box", {}, text)),
+  );
+
+const { salmon, olive } = testColours;
+
+const md = 992;
+
+const layoutProps = [
+  ["align", "--group-align", "align-items", "end", "center"],
+  ["justify", "--group-justify", "justify-content", "center", "flex-start"],
+  ["wrap", "--group-wrap", "flex-wrap", "nowrap", "wrap"],
+] as const;
+
+const display = (root: HTMLElement) => computed(root, "display");
+
+const gaps = (root: HTMLElement) => [computed(root, "row-gap"), computed(root, "column-gap")];
+
+const layoutDefaults = [
+  ["flex-direction", "row"],
+  ["align-items", "center"],
+  ["justify-content", "flex-start"],
+  ["flex-wrap", "wrap"],
+] as const;
+
+const laidOut = (root: HTMLElement) => layoutDefaults.map(([property]) => computed(root, property));
+
+const asByDefault = () => layoutDefaults.map(([property, value]) => computedAs(property, value));
+
+const widths = (root: HTMLElement) =>
+  [...root.children].map((child) => child.getBoundingClientRect().width);
+
+const rows = (root: HTMLElement) =>
+  new Set([...root.children].map((child) => child.getBoundingClientRect().top)).size;
 
 export const groupSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
     ...sharedSuite({ component: "Group", reference, fixture: group, statuses: layoutStatuses }),
     {
-      says: "with no props the root is a row that starts at the left, centres its children, wraps and spaces them by the md step",
-      about: "prop wrap",
+      id: "Group.root.display",
+      says: "the root is a flex container, unstyled leaves it a block, and unstyled={false} keeps it a flex container",
+      about: "prop unstyled",
+      fixture: group({}),
+      assert: ({ root, update }) => {
+        expect(display(root), "display").toBe("flex");
+        update({ unstyled: true });
+        expect(display(root), "display with unstyled").toBe("block");
+        update({ unstyled: false });
+        expect(display(root), "display with unstyled={false}").toBe("flex");
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.root.class",
+      says: "class lands on the root beside the class of its part",
+      about: "prop class",
+      fixture: group({ class: "spec-consumer" }),
+      assert: ({ root, classOf }) => {
+        expect(root.classList.contains("spec-consumer"), "the given class").toBe(true);
+        expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.root.others",
+      says: "an attribute Group does not read, such as data-given or aria-label, lands on the root",
+      about: "every part",
+      fixture: group({ "data-given": "given", "aria-label": "label" }),
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-given"), "data-given").toBe("given");
+        expect(root.getAttribute("aria-label"), "aria-label").toBe("label");
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.root.id",
+      says: 'id="spec-group" lands on the root',
+      about: "every part",
+      fixture: group({ id: "spec-group" }),
+      assert: ({ root }) => {
+        expect(root.id, "id").toBe("spec-group");
+      },
+      status: "holds",
+    },
+    (() => {
+      let given: unknown;
+      return {
+        id: "Group.root.ref",
+        says: "ref receives the root element",
+        about: "prop ref",
+        fixture: group({ ref: (element: unknown) => (given = element) }),
+        assert: ({ root }) => {
+          expect(given, "the element ref receives").toBe(root);
+        },
+        status: "holds",
+      } satisfies GroupEntry;
+    })(),
+    {
+      id: "Group.root.children",
+      says: "children render inside the root",
+      about: "every part",
       fixture: group({}),
       assert: ({ root }) => {
-        expect(computed(root, "flex-direction"), "flex-direction").toBe("row");
-        expect(computed(root, "justify-content"), "justify-content").toBe(
-          computedAs("justify-content", "flex-start"),
-        );
-        expect(computed(root, "align-items"), "align-items").toBe("center");
-        expect(computed(root, "flex-wrap"), "flex-wrap").toBe("wrap");
-        expect(root.hasAttribute("data-grow"), "data-grow").toBe(false);
+        expect(root.textContent, "children").toBe(content);
       },
       status: "holds",
     },
     {
-      says: "gap given a length sets --group-gap and the space between children",
+      id: "Group.style.object",
+      says: "style given an object puts its declarations on the root",
+      about: "prop style",
+      fixture: group({ style: { color: salmon } }),
+      assert: ({ root }) => {
+        expect(getComputedStyle(root).color, "style").toBe(salmon);
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.style.list-of-functions",
+      says: "style given a list of functions calls each with the theme, a later result winning",
+      about: "prop style",
+      fixture: group({
+        style: [
+          (theme: unknown) => ({
+            color: olive,
+            "border-top-color": theme === undefined ? "" : olive,
+          }),
+          () => ({ color: salmon }),
+        ],
+      }),
+      assert: ({ root }) => {
+        const style = getComputedStyle(root);
+        expect(style.borderTopColor, "the first function, given the theme").toBe(olive);
+        expect(style.color, "the later function").toBe(salmon);
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.classes.object",
+      says: "classes given a record puts its class on the root",
+      about: "prop classes",
+      fixture: group({ classes: { root: "spec-root" } }),
+      assert: ({ root }) => {
+        expect(root.classList.contains("spec-root"), "classes.root").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.styles.object",
+      says: "styles given a record puts its declarations on the root",
+      about: "prop styles",
+      fixture: group({ styles: { root: { "outline-color": salmon } } }),
+      assert: ({ root }) => {
+        expect(getComputedStyle(root).outlineColor, "styles.root").toBe(salmon);
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.theme.classes-function",
+      says: "a theme's classes for Group given a function of the theme and the props reach the root",
+      about: "every part",
+      fixture: {
+        ...group({ "data-test": "spec" }),
+        provider: {
+          unbuilt: {
+            theme: {
+              components: {
+                Group: {
+                  classes: (theme: unknown, props: Record<string, unknown>) => ({
+                    root: theme === undefined ? "" : `from-the-theme-${String(props["data-test"])}`,
+                  }),
+                },
+              },
+            },
+          },
+        },
+      },
+      assert: ({ root }) => {
+        expect(root.classList.contains("from-the-theme-spec"), "the theme's class").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.theme.styles-function",
+      says: "a theme's styles for Group given a function of the theme and the props reach the root",
+      about: "every part",
+      fixture: {
+        ...group({ "data-test": salmon }),
+        provider: {
+          unbuilt: {
+            theme: {
+              components: {
+                Group: {
+                  styles: (theme: unknown, props: Record<string, unknown>) => ({
+                    root: {
+                      "outline-color": theme === undefined ? "" : String(props["data-test"]),
+                    },
+                  }),
+                },
+              },
+            },
+          },
+        },
+      },
+      assert: ({ root }) => {
+        expect(getComputedStyle(root).outlineColor, "the theme's styles").toBe(salmon);
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.visibility.hidden-from",
+      says: "hiddenFrom hides the root at and above its breakpoint and leaves it a flex container below",
+      about: "prop hiddenFrom",
+      fixture: group({ hiddenFrom: "md" }),
+      assert: async ({ root, atWidth }) => {
+        await atWidth(md, () => expect(display(root), "at md").toBe("none"));
+        await atWidth(md - 1, () => expect(display(root), "below md").toBe("flex"));
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.visibility.visible-from",
+      says: "visibleFrom leaves the root a flex container at and above its breakpoint and hides it below",
+      about: "prop visibleFrom",
+      fixture: group({ visibleFrom: "md" }),
+      assert: async ({ root, atWidth }) => {
+        await atWidth(md, () => expect(display(root), "at md").toBe("flex"));
+        await atWidth(md - 1, () => expect(display(root), "below md").toBe("none"));
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.visibility.light-hidden",
+      says: "in the light scheme lightHidden hides the root, and darkHidden leaves it a flex container",
+      about: "prop lightHidden",
+      fixture: {
+        ...group({ lightHidden: true }),
+        provider: { props: { defaultColorScheme: "light" } },
+      },
+      assert: ({ root, update }) => {
+        expect(display(root), "lightHidden").toBe("none");
+        update({ lightHidden: undefined, darkHidden: true });
+        expect(display(root), "darkHidden").toBe("flex");
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.visibility.dark-hidden",
+      says: "in the dark scheme darkHidden hides the root, and lightHidden leaves it a flex container",
+      about: "prop darkHidden",
+      fixture: {
+        ...group({ darkHidden: true }),
+        provider: { props: { defaultColorScheme: "dark" } },
+      },
+      assert: ({ root, update }) => {
+        expect(display(root), "darkHidden").toBe("none");
+        update({ darkHidden: undefined, lightHidden: true });
+        expect(display(root), "lightHidden").toBe("flex");
+      },
+      status: "holds",
+    },
+    ...stylePropEntries<typeof reference>("Group", group({})),
+    {
+      id: "Group.layout.defaults",
+      says: "with no props the root is a row that starts at the left, centres its children, wraps and spaces them by the md step, and carries no data-grow",
+      about: "prop wrap",
+      fixture: group({}),
+      assert: ({ root, update }) => {
+        expect(laidOut(root), "layout").toEqual(asByDefault());
+        expect(root.hasAttribute("data-grow"), "data-grow").toBe(false);
+        const unset = computed(root, "column-gap");
+        update({ gap: "md" });
+        expect(unset, "gap").toBe(computed(root, "column-gap"));
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.layout.box-sizing",
+      says: 'a width counts the root\'s own padding, so w="100%" ends where its parent does',
+      about: "every part",
+      fixture: group({ w: 200, px: 20 }),
+      assert: ({ root, update }) => {
+        expect(root.getBoundingClientRect().width, "width").toBe(200);
+        update({ w: "100%" });
+        expect(root.getBoundingClientRect().right, "right edge").toBe(
+          root.parentElement?.getBoundingClientRect().right,
+        );
+      },
+      status: "holds",
+    },
+    ...layoutProps.map(([prop, variable, property, value]): GroupEntry => ({
+      id: `Group.${prop}.variable`,
+      says: `${prop}="${value}" sets ${variable} and the root's ${property}`,
+      about: `variable ${variable}`,
+      fixture: group({ [prop]: value }),
+      assert: ({ root }) => {
+        expect(computed(root, variable), variable).toBe(value);
+        expect(computed(root, property), property).toBe(computedAs(property, value));
+      },
+      status: "holds",
+    })),
+    ...layoutProps.map(([prop, variable, property, value, fallback]): GroupEntry => ({
+      id: `Group.${prop}.variable-given`,
+      says: `${variable} given through vars sets the root's ${property} over ${prop}, and ${prop}="initial" gives the default, ${fallback}`,
+      about: `prop ${prop}`,
+      fixture: group({ [prop]: fallback, vars: () => ({ root: { [variable]: value } }) }),
+      assert: ({ root, update }) => {
+        expect(computed(root, property), "vars").toBe(computedAs(property, value));
+        update({ vars: undefined, [prop]: "initial" });
+        expect(computed(root, property), "initial").toBe(computedAs(property, fallback));
+      },
+      status: "holds",
+    })),
+    {
+      id: "Group.gap.length",
+      says: 'gap given "2rem" or 12 sets --group-gap and both gaps, a number in pixels',
       about: "variable --group-gap",
       fixture: group({ gap: "2rem" }),
-      assert: ({ root }) => {
+      assert: ({ root, update }) => {
         expect(computed(root, "--group-gap"), "--group-gap").toBe("2rem");
-        expect(computed(root, "column-gap"), "column-gap").toBe("32px");
+        expect(gaps(root), "gap=2rem").toEqual(["32px", "32px"]);
+        update({ gap: 12 });
+        expect(gaps(root), "gap=12").toEqual(["12px", "12px"]);
       },
       status: "holds",
     },
     {
-      says: 'align="flex-end" sets --group-align and the root\'s align-items',
-      about: "variable --group-align",
-      fixture: group({ align: "flex-end" }),
-      assert: ({ root }) => {
-        expect(computed(root, "--group-align"), "--group-align").toBe(
-          computedAs("--group-align", "flex-end"),
-        );
-        expect(computed(root, "align-items"), "align-items").toBe(
-          computedAs("align-items", "flex-end"),
-        );
-      },
-      status: { until: "Group 1", fails: "--group-align: expected '' to be" },
-    },
-    {
-      says: 'justify="center" sets --group-justify and the root\'s justify-content',
-      about: "variable --group-justify",
-      fixture: group({ justify: "center" }),
-      assert: ({ root }) => {
-        expect(computed(root, "--group-justify"), "--group-justify").toBe("center");
-        expect(computed(root, "justify-content"), "justify-content").toBe("center");
-      },
-      status: { until: "Group 1", fails: "--group-justify: expected '' to be" },
-    },
-    {
-      says: 'wrap="nowrap" sets --group-wrap and the root\'s flex-wrap',
-      about: "variable --group-wrap",
-      fixture: group({ wrap: "nowrap" }),
-      assert: ({ root }) => {
-        expect(computed(root, "--group-wrap"), "--group-wrap").toBe("nowrap");
-        expect(computed(root, "flex-wrap"), "flex-wrap").toBe("nowrap");
-      },
-      status: { until: "Group 1", fails: "--group-wrap: expected '' to be" },
-    },
-    {
-      says: "grow writes data-grow and, with preventGrowOverflow, keeps each of n children to (100% + gap) / n - gap through --group-child-width",
-      about: "variable --group-child-width",
-      fixture: group({ grow: true, gap: "1rem" }),
-      assert: ({ root }) => {
-        expect(root.getAttribute("data-grow"), "data-grow").toBe("true");
-        expect(computed(root, "--group-child-width"), "--group-child-width").toContain("/ 2");
-        const [first] = root.children;
-        expect(
-          first === undefined ? "" : computed(first as HTMLElement, "flex-grow"),
-          "flex-grow",
-        ).toBe("1");
+      id: "Group.gap.bare-number",
+      says: 'gap="8" and gap="0" are pixels, as gap={8} and gap={0} are, and with grow each child keeps its share of one row',
+      about: "prop gap",
+      fixture: unbuilt("Group", { gap: "8", grow: true, w: 400 }, [
+        fixture("Box", {}, "A label that is wider than its share of the row"),
+        fixture("Box", {}, "A label that is wider than its share of the row"),
+      ]),
+      assert: ({ root, update }) => {
+        expect(gaps(root), 'gap="8"').toEqual(["8px", "8px"]);
+        expect(widths(root), 'shares with gap="8"').toEqual([196, 196]);
+        update({ gap: "0" });
+        expect(gaps(root), 'gap="0"').toEqual(["0px", "0px"]);
+        expect(widths(root), 'shares with gap="0"').toEqual([200, 200]);
       },
       status: "holds",
     },
     {
-      says: "grow makes every child grow",
+      id: "Group.gap.spacing",
+      says: "gap given a key of the spacing scale, xs to xl, sets both gaps to the spacing p takes for that key",
+      about: "prop gap",
+      fixture: group({}),
+      assert: ({ root, update }) => {
+        for (const key of ["xs", "sm", "md", "lg", "xl"]) {
+          update({ gap: key, p: key });
+          const spacing = computed(root, "padding-top");
+          expect(gaps(root), `gap=${key}`).toEqual([spacing, spacing]);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.gap.two-values",
+      says: 'gap="1rem 2rem" sets the row gap to the first value and the column gap to the second',
+      about: "prop gap",
+      fixture: group({ gap: "1rem 2rem" }),
+      assert: ({ root }) => {
+        expect(gaps(root), "gap").toEqual(["16px", "32px"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.gap.missing",
+      says: 'gap={null} and gap="initial" keep the md gap, and with grow each child keeps the share it has with gap="md"',
+      about: "prop gap",
+      fixture: unbuilt("Group", { gap: "md", grow: true, w: 200 }, [
+        fixture("Box", { w: 95 }, "One"),
+        fixture("Box", { w: 95 }, "Two"),
+      ]),
+      assert: ({ root, update }) => {
+        const md = gaps(root);
+        const share = widths(root);
+        expect(rows(root), "rows with gap=md").toBe(1);
+        update({ gap: null });
+        expect(gaps(root), "gap={null}").toEqual(md);
+        expect(widths(root), "shares with gap={null}").toEqual(share);
+        update({ gap: "initial" });
+        expect(gaps(root), "gap=initial").toEqual(md);
+        expect(widths(root), "shares with gap=initial").toEqual(share);
+      },
+      status: "holds",
+      decision: "Q470",
+    },
+    {
+      id: "Group.grow.data",
+      says: "grow writes data-grow, and grow={false} or no grow writes none",
       about: "prop grow",
       fixture: group({ grow: true }),
-      assert: ({ root }) => {
-        const grown = [...root.children].map((child) =>
-          computed(child as HTMLElement, "flex-grow"),
-        );
-        expect(grown, "flex-grow of the children").toEqual(["1", "1"]);
+      assert: ({ root, update }) => {
+        expect(root.getAttribute("data-grow"), "data-grow").toBe("true");
+        for (const grow of [false, undefined]) {
+          update({ grow });
+          expect(root.hasAttribute("data-grow"), `data-grow with grow={${grow}}`).toBe(false);
+        }
       },
       status: "holds",
     },
     {
-      says: "preventGrowOverflow={false} lets a growing child take more than its share",
-      about: "prop preventGrowOverflow",
-      fixture: group({ grow: true, preventGrowOverflow: false }),
+      id: "Group.grow.share",
+      says: "with grow each of n children grows to (100% + gap) / n - gap of the row, whatever its content, through --group-child-width",
+      about: "variable --group-child-width",
+      fixture: group({ grow: true, gap: 20, w: 400 }, ["One", "A label that is much longer"]),
+      assert: ({ root }) => {
+        expect(computed(root, "--group-child-width"), "--group-child-width").not.toBe("");
+        expect(widths(root), "children").toEqual([190, 190]);
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.grow.padded-child",
+      says: "with grow a child's own padding counts in its share, so the children stay on one row",
+      about: "prop grow",
+      fixture: unbuilt("Group", { grow: true, gap: 0, w: 400 }, [
+        fixture("Box", { px: 30 }, "A label that is wider than its share of the row"),
+        fixture("Box", { px: 30 }, "A label that is wider than its share of the row"),
+      ]),
+      assert: ({ root }) => {
+        expect(widths(root), "children").toEqual([200, 200]);
+        expect(rows(root), "rows").toBe(1);
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.grow.child-keeps-own",
+      says: "with grow a child's own maw and flex win over its share",
+      about: "prop grow",
+      fixture: unbuilt("Group", { grow: true, gap: 0, w: 400 }, [
+        fixture("Box", { maw: 60 }, "One"),
+        fixture("Box", { flex: "0 0 80px" }, "Two"),
+      ]),
+      assert: ({ root }) => {
+        expect(widths(root), "children").toEqual([60, 80]);
+      },
+      status: "holds",
+    },
+    {
+      id: "Group.grow.off",
+      says: "without grow each child is as wide as its content",
+      about: "prop grow",
+      fixture: group({ w: 400 }, ["One", "Two"]),
       assert: ({ root }) => {
         const [first] = root.children;
+        expect(first === undefined ? "" : computed(first as HTMLElement, "flex-grow")).toBe("0");
         expect(
-          first === undefined ? "" : computed(first as HTMLElement, "max-width"),
-          "max-width",
-        ).toBe("none");
+          widths(root).reduce((sum, width) => sum + width, 0),
+          "children",
+        ).toBeLessThan(200);
       },
       status: "holds",
     },
     {
-      says: 'gap="xl" spaces the children by the xl step, wider than md',
-      about: "prop gap",
-      fixture: group({ gap: "xl" }),
+      id: "Group.grow.mod",
+      says: "a mod that names data-grow writes the attribute and grows no child, since only the grow prop does",
+      about: "prop grow",
+      fixture: group({ w: 400, mod: { "data-grow": true } }, ["One", "Two"]),
       assert: ({ root, update }) => {
-        const xl = Number.parseFloat(computed(root, "column-gap"));
-        update({ gap: "md" });
-        expect(Number.parseFloat(computed(root, "column-gap")), "md against xl").toBeLessThan(xl);
+        expect(root.hasAttribute("data-grow"), "data-grow").toBe(true);
+        const [first] = root.children;
+        expect(first === undefined ? "" : computed(first as HTMLElement, "flex-grow")).toBe("0");
+        const byContent = widths(root);
+        update({ mod: undefined });
+        expect(widths(root), "children without the mod").toEqual(byContent);
+      },
+      status: "holds",
+      decision: "Q473",
+    },
+    {
+      id: "Group.grow.overflow",
+      says: "preventGrowOverflow={false} lets a growing child take more than its share, and preventGrowOverflow holds it to it",
+      about: "prop preventGrowOverflow",
+      fixture: unbuilt("Group", { grow: true, preventGrowOverflow: false, gap: 0, w: 400 }, [
+        fixture("Box", { w: 300 }, "One"),
+        fixture("Box", {}, "Two"),
+      ]),
+      assert: ({ root, update }) => {
+        expect(widths(root)[0], "the wide child").toBeGreaterThan(300);
+        update({ preventGrowOverflow: true });
+        expect(widths(root), "children").toEqual([200, 200]);
       },
       status: "holds",
     },
     {
-      says: "justify, align and wrap given together set the root's layout",
-      about: "prop justify",
-      fixture: group({ justify: "space-between", align: "stretch", wrap: "wrap-reverse" }),
+      id: "Group.grow.share-follows-gap",
+      says: "a --group-gap given through vars moves each growing child's share with the gap it draws",
+      about: "variable --group-gap",
+      fixture: group({ grow: true, w: 400, vars: () => ({ root: { "--group-gap": "40px" } }) }),
       assert: ({ root }) => {
-        expect(computed(root, "justify-content"), "justify-content").toBe("space-between");
-        expect(computed(root, "align-items"), "align-items").toBe("stretch");
-        expect(computed(root, "flex-wrap"), "flex-wrap").toBe("wrap-reverse");
+        expect(gaps(root), "gap").toEqual(["40px", "40px"]);
+        expect(widths(root), "children").toEqual([180, 180]);
+      },
+      status: "holds",
+      decision: "Q470",
+    },
+    {
+      id: "Group.children.falsy",
+      says: "null, undefined, booleans and an empty string render nothing and take no share of the row",
+      about: "every part",
+      fixture: unbuilt("Group", { grow: true, gap: 0, w: 400 }),
+      assert: ({ root, update }) => {
+        const child = () => document.createElement("div");
+        update({ children: [undefined, null, child(), false, "", true, [child(), null]] });
+        expect(root.textContent, "text").toBe("");
+        expect(widths(root), "children").toEqual([200, 200]);
       },
       status: "holds",
     },
     {
-      says: 'align="baseline" lines the children up by their text',
-      about: "prop align",
-      fixture: group({ align: "baseline" }),
+      id: "Group.children.zero",
+      says: "a 0 child renders and takes its share of the row",
+      about: "every part",
+      fixture: unbuilt("Group", { grow: true, gap: 0, w: 400 }),
+      assert: ({ root, update }) => {
+        update({ children: [0, document.createElement("div")] });
+        expect(root.textContent, "text").toBe("0");
+        expect(widths(root), "children").toEqual([200]);
+      },
+      status: "holds",
+      decision: "Q46",
+    },
+    {
+      id: "Group.children.counted-as-rendered",
+      says: "a component that renders nothing takes no share of the row, and each child of a list takes its own",
+      about: "every part",
+      fixture: unbuilt("Group", { grow: true, gap: 0, w: 400 }),
+      assert: ({ root, update }) => {
+        const child = () => document.createElement("div");
+        update({ children: [child(), () => null] });
+        expect(widths(root), "beside a child that renders nothing").toEqual([400]);
+        update({ children: [() => [child(), child()]] });
+        expect(widths(root), "a list").toEqual([200, 200]);
+      },
+      status: "holds",
+      decision: "Q471",
+    },
+    {
+      id: "Group.children.nested-own-variables",
+      says: "a Group inside a growing Group keeps its own gap, layout and unheld children",
+      about: "every part",
+      fixture: unbuilt(
+        "Group",
+        { grow: true, gap: 40, align: "flex-end", justify: "center", wrap: "nowrap", w: 400 },
+        [
+          fixture("Group", { grow: true, preventGrowOverflow: false, w: 400 }, [
+            fixture("Box", { w: 300 }, "One"),
+            fixture("Box", {}, "Two"),
+          ]),
+        ],
+      ),
       assert: ({ root }) => {
-        expect(computed(root, "align-items"), "align-items").toBe("baseline");
+        const inner = root.firstElementChild as HTMLElement;
+        expect(laidOut(inner), "layout").toEqual(asByDefault());
+        expect(gaps(inner), "gap").not.toEqual(gaps(root));
+        expect(widths(inner)[0], "the wide child").toBeGreaterThan(300);
+      },
+      status: "holds",
+      decision: "Q472",
+    },
+    {
+      id: "Group.unstyled.keeps-child-width",
+      says: "with unstyled, grow still writes --group-child-width on the root, and grows no child",
+      about: "prop unstyled",
+      fixture: group({ unstyled: true, display: "flex", grow: true }),
+      assert: ({ root }) => {
+        const [first] = root.children;
+        expect(first === undefined ? "" : computed(first as HTMLElement, "flex-grow")).toBe("0");
+        expect(computed(root, "--group-child-width"), "--group-child-width").toContain("/ 2");
+      },
+      status: { until: "Group 2", fails: "--group-child-width: expected" },
+    },
+    {
+      id: "Group.unstyled.keeps-props",
+      says: "with unstyled, gap, align, justify and wrap still write their variables on the root",
+      about: "prop unstyled",
+      fixture: group({
+        unstyled: true,
+        gap: "2rem",
+        align: "end",
+        justify: "center",
+        wrap: "nowrap",
+      }),
+      assert: ({ root }) => {
+        expect(
+          ["--group-gap", ...layoutProps.map(([, variable]) => variable)].map((variable) =>
+            computed(root, variable),
+          ),
+          "variables",
+        ).toEqual(["2rem", "end", "center", "nowrap"]);
       },
       status: "holds",
     },

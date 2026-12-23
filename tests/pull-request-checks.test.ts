@@ -25,6 +25,10 @@ import {
   reviewLines,
   sectionOrder,
   caseLine,
+  imagesEnd,
+  imagesStart,
+  linesPerImage,
+  noImagesLine,
   videoLine,
 } from "#/scripts/pull-request-text.ts";
 import {
@@ -706,7 +710,10 @@ describe("the text of a pull request", () => {
     "fails a red chart until Verification names each rule it marks, when the pull request changes %s",
     (_, files) => {
       const changes = changesOf(files);
-      const charted = inVerification(bodyWith(minimal), redChart("invariant"));
+      const charted = inVerification(
+        bodyWith(minimal),
+        `${noImagesLine}nothing looks different\n\n${redChart("invariant")}`,
+      );
       const stating = `${breakLine}${invariants.map((rule) => `\`${rule}\``).join(" and ")}, left for the owner.`;
 
       expect(problemsOf({ title, body: charted }, changes)).toEqual(invariants.map(unstated));
@@ -959,7 +966,10 @@ describe("the video lines of a pull request", () => {
     { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const problems = (lines: readonly string[], changes: PullRequestChanges) =>
-        problemsOf({ title, body: marked(lines) }, changes);
+        problemsOf(
+          { title, body: marked([...lines, `${noImagesLine}nothing looks different`]) },
+          changes,
+        );
       const video = `${videoLine}verify-playground ${reviewed} ${url}`;
 
       expect(problems([video], changing(core))).toEqual([
@@ -1113,6 +1123,83 @@ describe("the video lines of a pull request", () => {
       expect(videoProblems([reason], changing(core, [["packages/core/src/Modal.tsx"]]))).toEqual(
         [],
       );
+    },
+  );
+});
+
+describe("the images of a pull request that changes a part", () => {
+  const part = "packages/core/src/Tabs.tsx";
+  const image = "![Tabs, before and after](https://example.com/Tabs.png?raw=true)";
+  const imagesOf = (...lines: string[]) => [imagesStart, "", ...lines, "", imagesEnd].join("\n");
+  const problems = (body: string, files: readonly string[] = [part]) =>
+    problemsOf({ title, body }, changesOf(files));
+  const asked = [expect.stringContaining("has no image line between the markers")];
+
+  test.for([
+    [part, true],
+    ["packages/primitives/src/create-hotkeys.ts", true],
+    ["packages/form/src/create-form.ts", true],
+    ["packages/core/tests/Tabs.browser.test.tsx", false],
+    ["packages/core/package.json", false],
+    ["apps/storybook/src/Tabs.stories.tsx", false],
+    ["scripts/git.ts", false],
+  ] as const)(
+    "a change of %s owes images: %s",
+    { tags: ["rule:pull-request-body-shows-images"] },
+    ([file, owed]) => {
+      expect(problems(bodyWith(minimal), [file])).toEqual(owed ? asked : []);
+    },
+  );
+
+  test(
+    "takes one image between the markers, or a reason in Verification, and says how to write both. It does not see whether an image loads, what it shows, which commit it shows, or that one of the two kinds is missing",
+    { tags: ["rule:pull-request-body-shows-images"] },
+    () => {
+      const bare = bodyWith(minimal);
+
+      expect(problems(bodyWith(minimal, imagesOf(image)))).toEqual([]);
+      expect(
+        problems(bodyWith(minimal, `\`\`\`md\n${imagesOf("Text.")}\n\`\`\`\n\n${imagesOf(image)}`)),
+      ).toEqual([]);
+      expect(problems(inVerification(bare, `${noImagesLine}only names inside change`))).toEqual([]);
+      for (const wayToPass of [imagesStart, imagesEnd, noImagesLine]) {
+        expect(problems(bare).join("\n")).toContain(wayToPass);
+      }
+    },
+  );
+
+  test.for([
+    ["markers with no image", bodyWith(minimal, imagesOf("Text."))],
+    ["an image outside the markers", bodyWith(minimal, image)],
+    ["a start marker with no end", bodyWith(minimal, `${imagesStart}\n\n${image}`)],
+    ["a link where the image was", bodyWith(minimal, imagesOf(image.slice(1)))],
+    ["an image in a table", bodyWith(minimal, imagesOf("| Before |", "| --- |", `| ${image} |`))],
+    ["an image in fenced code", bodyWith(minimal, `\`\`\`md\n${imagesOf(image)}\n\`\`\``)],
+    ["an image in a comment", bodyWith(minimal, imagesOf("<!--", image, "-->"))],
+    ["an empty reason", inVerification(bodyWith(minimal), noImagesLine)],
+    ["a reason with no word", inVerification(bodyWith(minimal), `${noImagesLine}-`)],
+    [
+      "a reason outside Verification",
+      bodyWith(minimal).replace("Text.\n", `${noImagesLine}only names inside change\n`),
+    ],
+  ] as const)("refuses %s", { tags: ["rule:pull-request-body-shows-images"] }, ([, body]) => {
+    expect(problems(body)).toEqual(asked);
+  });
+
+  test(
+    "leaves the images out of the line count, up to linesPerImage lines for each",
+    { tags: ["rule:pull-request-body-shows-images"] },
+    () => {
+      const room = lineLimit - 1 - bodyWith(minimal).trimEnd().split("\n").length;
+      const full = bodyWith(minimal).replace("Text.\n", `Text.\n${"Text.\n".repeat(room)}`);
+      const shot = [...Array.from({ length: linesPerImage - 6 }, () => "Text."), image];
+
+      expect(problems(`${full}${imagesOf(...shot, ...shot)}`)).toEqual([]);
+      expect(
+        problems(
+          `${full}${imagesOf(...Array.from({ length: linesPerImage }, () => "Text."), image)}`,
+        ),
+      ).toEqual([expect.stringContaining("lines")]);
     },
   );
 });

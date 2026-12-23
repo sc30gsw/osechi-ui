@@ -23,6 +23,8 @@ export type PrimitiveBrowserEnv = {
     label: string,
   ) => Promise<void>;
   readonly createSignal: <T>(initial: T) => [Accessor<T>, (next: T) => void];
+  readonly keyboard: (keys: string) => Promise<void>;
+  readonly click: (element: Element) => Promise<void>;
 };
 
 export type PrimitiveServerEnv = {

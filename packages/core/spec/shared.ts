@@ -1,7 +1,8 @@
 import { expect } from "vite-plus/test";
 import { computed, givesBackItsEntry, testColours } from "#/spec/fixtures.ts";
 import {
-  type ComponentName,
+  type ComponentPath,
+  type ContractId,
   type Fixture,
   type FunctionEntry,
   type GapItem,
@@ -76,7 +77,7 @@ type SharedFor<R extends Reference> = Exclude<
 >;
 
 export type SharedSuite<R extends Reference> = {
-  readonly component: ComponentName;
+  readonly component: ComponentPath;
   readonly reference: R;
   readonly fixture: (props: Props) => Fixture;
   readonly statuses: { readonly [Promise in SharedFor<R>]: "holds" | GapItem };
@@ -87,6 +88,32 @@ type Shared = Pick<FunctionEntry, "says" | "fixture" | "assert"> & {
 };
 
 const { salmon, olive } = testColours;
+
+function kebabCase(name: string): string {
+  return name.replace(/(?!^)[A-Z]/g, "-$&").toLowerCase();
+}
+
+function contractId(component: ComponentPath, promise: `${string}.${string}`): ContractId {
+  const [unit = component, member] = component.split(".");
+  return (
+    member === undefined
+      ? `${unit}.${promise}`
+      : `${unit}.${kebabCase(member)}.${promise.replace(".", "-")}`
+  ) as ContractId;
+}
+
+export function themeKeyOf(component: ComponentPath): string {
+  return component.replace(".", "");
+}
+
+function staticOf(
+  exports: Readonly<Record<string, unknown>>,
+  component: ComponentPath,
+  name: string,
+): unknown {
+  const path = [...component.split("."), name];
+  return path.reduce<unknown>((from, key) => Reflect.get(Object(from), key), exports);
+}
 
 function sharedChecks<R extends Reference>({
   component,
@@ -238,7 +265,7 @@ function sharedChecks<R extends Reference>({
       says: `${component}.classes maps each part to its stable class`,
       fixture: plain,
       assert: ({ exports, classOf }) => {
-        expect(Reflect.get(Object(exports[component]), "classes"), "static classes").toEqual(
+        expect(staticOf(exports, component, "classes"), "static classes").toEqual(
           onEveryPart((part) => classOf({ part })),
         );
       },
@@ -251,10 +278,9 @@ function sharedChecks<R extends Reference>({
             says: `${component}.varsResolver is a function`,
             fixture: plain,
             assert: ({ exports }) => {
-              expect(
-                typeof Reflect.get(Object(exports[component]), "varsResolver"),
-                "varsResolver",
-              ).toBe("function");
+              expect(typeof staticOf(exports, component, "varsResolver"), "varsResolver").toBe(
+                "function",
+              );
             },
             pin: "varsResolver: expected 'undefined' to be 'function'",
           },
@@ -272,7 +298,7 @@ function sharedChecks<R extends Reference>({
     "theme defaults": {
       says: "a theme's components defaults fill a prop the caller leaves unset, and the caller's wins",
       fixture: themed({
-        components: { [component]: { defaultProps: { "data-from-theme": "theme" } } },
+        components: { [themeKeyOf(component)]: { defaultProps: { "data-from-theme": "theme" } } },
       }),
       assert: ({ root, update }) => {
         expect(root.getAttribute("data-from-theme"), "theme default").toBe("theme");
@@ -289,7 +315,9 @@ function sharedChecks<R extends Reference>({
           unbuilt: {
             theme: {
               components: {
-                [component]: { classes: onEveryPart((part) => `from-the-theme-${part}`) },
+                [themeKeyOf(component)]: {
+                  classes: onEveryPart((part) => `from-the-theme-${part}`),
+                },
               },
             },
           },
@@ -316,7 +344,7 @@ function sharedChecks<R extends Reference>({
           unbuilt: {
             theme: {
               components: {
-                [component]: {
+                [themeKeyOf(component)]: {
                   styles: { root: { color: salmon, "outline-color": salmon } },
                   vars: () => ({ root: { "--spec-both": "theme", "--spec-theme": "theme" } }),
                 },
@@ -348,7 +376,7 @@ export function sharedSuite<const R extends Reference>(suite: SharedSuite<R>): F
     if (shared === undefined || status === undefined) return [];
     return [
       {
-        id: `${suite.component}.${sharedIds[key]}`,
+        id: contractId(suite.component, sharedIds[key]),
         says: shared.says,
         about: key === "parts" ? "every part" : `shared ${key}`,
         fixture: shared.fixture,
@@ -397,7 +425,7 @@ const stylePropGroups: readonly (readonly [
     "padding",
     "paddings",
     [
-      ["p", 1, sides("padding"), "1px"],
+      ["p", 21, sides("padding"), "21px"],
       ["px", 2, inline("padding"), "2px"],
       ["py", 3, block("padding"), "3px"],
       ["pt", 4, ["padding-top"], "4px"],
@@ -499,19 +527,43 @@ export function expectStyleProps(
   }
 }
 
-export function stylePropEntries<R extends Reference>(
-  component: ComponentName,
-  fixture: Fixture,
+export type SystemEntry = Pick<FunctionEntry, "says" | "fixture" | "assert">;
+
+export type Area = `${string}.${string}`;
+
+export function stylePropSystemEntries(fixture: Fixture): Readonly<Record<Area, SystemEntry>> {
+  return Object.fromEntries(
+    stylePropGroups.map(([group, area, props]): [Area, SystemEntry] => [
+      `style-props.${area}`,
+      {
+        says: `the style props of ${group}, ${props.map(([prop]) => prop).join(", ")}, each change their properties on the root, which take back their values when the prop is taken away`,
+        fixture,
+        assert: (rendered) => expectStyleProps(rendered, props),
+      },
+    ]),
+  );
+}
+
+export function rootEntries<R extends Reference>(
+  component: ComponentPath,
+  entries: Readonly<Record<Area, SystemEntry>>,
 ): FunctionEntry<R>[] {
-  return stylePropGroups.map(([group, area, props]): FunctionEntry<R> => ({
-    id: `${component}.style-props.${area}`,
-    says: `the style props of ${group}, ${props.map(([prop]) => prop).join(", ")}, each change their properties on the root, which take back their values when the prop is taken away`,
+  return Object.entries(entries).map(([area, entry]): FunctionEntry<R> => ({
+    ...entry,
+    id: contractId(component, area as Area),
     about: "every part",
-    fixture,
-    assert: (rendered) => expectStyleProps(rendered, props),
     status: "holds",
   }));
 }
+
+export function stylePropEntries<R extends Reference>(
+  component: ComponentPath,
+  fixture: Fixture,
+): FunctionEntry<R>[] {
+  return rootEntries<R>(component, stylePropSystemEntries(fixture));
+}
+
+export const still = { style: { transition: "none" } } as const;
 
 export const layoutStatuses = {
   parts: "holds",

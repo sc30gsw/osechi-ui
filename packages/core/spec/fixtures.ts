@@ -36,7 +36,10 @@ export function unbuilt<C extends ComponentPath>(
 
 export function givesBackItsEntry(exports: Rendered["exports"], component: string): void {
   const entry = { defaultProps: {} };
-  const extend: unknown = Reflect.get(Object(exports[component]), "extend");
+  const extend = [...component.split("."), "extend"].reduce<unknown>(
+    (from, key) => Reflect.get(Object(from), key),
+    exports,
+  );
   expect(Reflect.apply(Object(extend), undefined, [entry]), "extend").toBe(entry);
 }
 
@@ -71,6 +74,31 @@ export function exportedFunction(
 }
 
 export const testColours = { salmon: "rgb(250, 128, 114)", olive: "rgb(128, 128, 0)" } as const;
+
+export const paletteNames = [
+  "blue",
+  "cyan",
+  "dark",
+  "grape",
+  "gray",
+  "green",
+  "indigo",
+  "lime",
+  "orange",
+  "pink",
+  "red",
+  "teal",
+  "violet",
+  "yellow",
+] as const;
+
+export const radiusLengths = {
+  xs: "2px",
+  sm: "4px",
+  md: "6px",
+  lg: "8px",
+  xl: "12px",
+} as const;
 
 export const brandShades = [
   "#fff5f5",

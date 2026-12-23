@@ -10,6 +10,7 @@
 - `input-clear-button`: a search `Input` whose `Input.ClearButton` takes its size and clears it.
 - `input-claim`: an `Input.Wrapper` over a work address the user can unmount and a home address, which takes the label when the work address unmounts and keeps it when it mounts again.
 - `input-element`: an `InputBase` that is a button, an `Input` that is a textarea and an `InputBase` that is a select, with a checkbox that locks all three.
+- `input-part-props`: a `TextInput` whose label, description, left section and root take props of their own while a checkbox is checked, and an `Input.Wrapper` whose `id` names its `Input`.
 - `input-members`: `Input.Label` as a `div` with the asterisk, and `Input.Placeholder` marking its error.
 
 ## How to get to it (user POV)
@@ -26,6 +27,7 @@ Preconditions:
 - **InputBase and the clear button.** `apps/playground/tests/input.e2e.ts` drives "InputBase labels and describes its input, and Input.ClearButton takes the Input's size and clears it".
 - **The claim.** Uncheck and check "Use a work address". `apps/playground/tests/input.e2e.ts` drives "the first Input created under a wrapper holds its label, the other takes it when that one unmounts and keeps it when it mounts again", the steps `formal/input-states/InputStates.tla` models.
 - **Another element.** Click "Favourite tea", type two lines into "Delivery notes", pick a "Parcel size", and check and uncheck "Lock these three fields" after each. `apps/playground/tests/input-element.e2e.ts` drives "InputBase with component button is a trigger that a click fills in, its label names and a lock disables", "Input with component textarea takes several lines, keeps the wrapper's label and required, and a lock disables it" and "InputBase with component select offers its options, describes the choice and a lock disables it".
+- **Props of the parts.** Check and uncheck "Give the parts props of their own", then press the label "Postcode". `apps/playground/tests/input-part-props.e2e.ts` drives "a TextInput's label becomes a larger heading that still names the field, its description, section and root take their props, and each goes back when they are taken away" and "the id of an Input.Wrapper is its input's, and a press on the label focuses it".
 - **Loading and placeholder.** `apps/playground/tests/input.e2e.ts` drives "a loading Input shows its loader in the right section, and a placeholder marks its error".
 
 ## Gotchas

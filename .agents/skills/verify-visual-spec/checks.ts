@@ -33,7 +33,7 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/Button.tsx",
-          replace: '      "button-height": () => (isCompactSize(props.size) ? undefined : props.size),\n',
+          replace: '      "button-height": () => buttonSizeLengths(props.size).height,\n',
           with: '      "button-height": () => undefined,\n',
         },
       ],

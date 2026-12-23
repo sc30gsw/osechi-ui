@@ -47,11 +47,16 @@ DestinationOf(list, from, key) ==
 AfterClick(list, state, tab) ==
   [selected |-> IF list.deselects /\ state.selected = tab THEN Null ELSE tab, focused |-> tab]
 
+RequestOfKey(list, selected, from, to, key) ==
+  IF list.deselects /\ to = from /\ selected = from /\ key \notin {"Home", "End"} THEN Null ELSE to
+
 AfterKey(list, state, key) ==
   IF state.focused = Null THEN state
   ELSE IF IsPress(key) THEN AfterClick(list, state, state.focused)
   ELSE LET to == DestinationOf(list, state.focused, key)
-       IN  [selected |-> IF list.selectsOnMove /\ to # state.focused THEN to ELSE state.selected,
+       IN  [selected |-> IF list.selectsOnMove /\ ~IsAcross(list, key)
+                         THEN RequestOfKey(list, state.selected, state.focused, to, key)
+                         ELSE state.selected,
             focused |-> to]
 
 TabStopOf(list, state) ==

@@ -8,6 +8,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 
 const styles = stylex.create({
@@ -48,5 +49,6 @@ export function ButtonGroup(rawProps: ButtonGroupProps) {
   return <div {...root} />;
 }
 
+ButtonGroup.classes = { root: stableClass("ButtonGroup", "root") };
 ButtonGroup.extend = extend<ButtonGroupProps>;
 ButtonGroup.withProps = withProps(ButtonGroup);

@@ -5,7 +5,7 @@ import { listed } from "#/scripts/repository.ts";
 const names = tabNamesOf(optional);
 const tab = (value: unknown) => tabWord(names, value, "no tab");
 
-export const title = `The roving list as the playground's ${optional} setup, with ${listed(disabledNamesOf(setupOf(optional)))} disabled, wrapping, arrows that select and a click that deselects`;
+export const title = `The roving list as the playground's ${optional} setup, with ${listed(disabledNamesOf(setupOf(optional)))} disabled, not wrapping, arrows that select and a click that deselects`;
 
 export const colors = { "Nothing selected": "tan", "A tab selected": "teal" } as const;
 

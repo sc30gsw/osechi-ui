@@ -8,6 +8,14 @@ export type PlainData = { readonly [key: string]: Value | null } | readonly (Val
 
 export type FreeEntry = false | "text" | "number" | "text-or-number";
 
+export type Entry = {
+  readonly literals: readonly (Literal | null)[];
+  readonly open: FreeEntry;
+  readonly object: boolean;
+};
+
+export type Entries = Readonly<Record<string, Entry>>;
+
 export type PropSpec = {
   readonly name: string;
   readonly group: string;
@@ -22,6 +30,7 @@ export type PropSpec = {
   readonly open: FreeEntry;
   readonly scale?: string;
   readonly color?: { readonly palettes: readonly string[]; readonly shades: readonly string[] };
+  readonly entries?: Entries;
 };
 
 export type ControlKind =
@@ -36,7 +45,7 @@ export type ControlKind =
     }
   | { readonly kind: "text" }
   | { readonly kind: "number" }
-  | { readonly kind: "json" }
+  | { readonly kind: "json"; readonly entries: Entries | undefined }
   | { readonly kind: "fixed" };
 
 export type Renders = (props: never) => JSX.Element;

@@ -67,9 +67,36 @@ export default skillChecks({
       why: "The DOM shell must call the kernel and move focus past disabled tabs.",
       edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "  const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {\n", with: "  const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {\n    return;\n" }],
       steps: [
-        { run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press ArrowLeft: with Files selected and focus on Files" }] } },
+        { run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Vertical, with Alpha selected and focus on Alpha, press ArrowUp: with Gamma selected and focus on Gamma" }] } },
         { run: { tool: "e2e", files: protocolE2eFiles, grep: coldEngineSequences, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts", test: "the sequences that failed in CI as the first run in a cold engine agree with the model" }] } },
       ],
+    },
+    {
+      name: "a key that leaves focus on its tab asks for nothing",
+      why: "The shell must hand a key that leaves focus where it is to Tabs, which selects or deselects the tab.",
+      edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "    if (next === undefined) return;", with: "    if (step.to === from || next === undefined) return;" }],
+      steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press ArrowLeft: with no tab selected and focus on Notes" }] } }],
+    },
+    {
+      name: "Home and End deselect as an arrow does",
+      why: "Home and End on the selected tab must keep it selected.",
+      edits: [{ file: "packages/core/src/tabs-request.ts", replace: '  const deselects = allowTabDeactivation && tab === selected && key !== "Home" && key !== "End";', with: "  const deselects = allowTabDeactivation && tab === selected;" }],
+      steps: [
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the controlled tabs model takes, from each state it reaches, the steps that tests/support/formal-successors.ts restates" }] } },
+        { run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press Home: with Notes selected and focus on Notes" }] } },
+      ],
+    },
+    {
+      name: "the model lets Home and End deselect",
+      why: "The model must state that only an arrow deselects.",
+      edits: [{ file: rovingSpec, replace: ' /\\ key \\notin {"Home", "End"} THEN Null', with: " THEN Null" }],
+      steps: [{ run: { tool: "tlc", model: rovingList }, expect: { fail: [{ file: rovingList, saying: "Action property onlyAnArrowWithNoTabToMoveToDeselects is violated" }] } }],
+    },
+    {
+      name: "the model asks once for a tab the app does not hold",
+      why: "Each key that leaves focus on a tab the app does not hold must ask the app again.",
+      edits: [{ file: controlled, replace: "                /\\ Ask(RequestOfKey(List, value, focused, to, key))", with: "                /\\ IF to = focused THEN UNCHANGED asked ELSE Ask(to)" }],
+      steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Invariant aKeyAsksAgainForATabTheAppDoesNotHold is violated" }] } }],
     },
     {
       name: "the kernel stops on a disabled tab",
@@ -77,7 +104,7 @@ export default skillChecks({
       edits: [{ file: "packages/core/src/roving-step.ts", replace: "to: walk.find((index) => disabled[index] === false) ?? from", with: "to: walk[1] ?? from" }],
       steps: [
         { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the step over model takes, from each state it reaches, the step that stepPastDisabled in packages/core gives" }] } },
-        { run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press ArrowLeft: with Files selected and focus on Files" }] } },
+        { run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Vertical, with Alpha selected and focus on Alpha, press Home: with Alpha selected and focus on Alpha" }] } },
       ],
     },
     {
@@ -145,7 +172,7 @@ export default skillChecks({
     {
       name: "Select none keeps focus",
       why: "An app that selects none takes focus off every tab, which the value rule reads.",
-      edits: [{ file: controlled, replace: "  /\\ value' = Null\n  /\\ focused' = Null\n  /\\ UNCHANGED <<size, follows, refused, deselects, asked>>", with: "  /\\ value' = Null\n  /\\ UNCHANGED <<size, follows, refused, deselects, asked, focused>>" }],
+      edits: [{ file: controlled, replace: "  /\\ value' = Null\n  /\\ focused' = Null\n  /\\ UNCHANGED <<size, loop, follows, refused, deselects, asked>>", with: "  /\\ value' = Null\n  /\\ UNCHANGED <<size, loop, follows, refused, deselects, asked, focused>>" }],
       steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Action property theValueChangesOnlyAsTheAppDecides is violated" }] } }],
     },
     {
@@ -157,7 +184,7 @@ export default skillChecks({
     {
       name: "a click writes the value itself",
       why: "A controlled list shows the app's value, so a click only asks for it.",
-      edits: [{ file: controlled, replace: "  /\\ focused' = tab\n  /\\ PressOn(tab)\n  /\\ UNCHANGED <<size, follows, refused, deselects, value>>", with: "  /\\ focused' = tab\n  /\\ value' = tab\n  /\\ PressOn(tab)\n  /\\ UNCHANGED <<size, follows, refused, deselects>>" }],
+      edits: [{ file: controlled, replace: "  /\\ focused' = tab\n  /\\ PressOn(tab)\n  /\\ UNCHANGED <<size, loop, follows, refused, deselects, value>>", with: "  /\\ focused' = tab\n  /\\ value' = tab\n  /\\ PressOn(tab)\n  /\\ UNCHANGED <<size, loop, follows, refused, deselects>>" }],
       steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Action property aHeldListKeepsItsValue is violated" }] } }],
     },
     {
@@ -201,11 +228,17 @@ export default skillChecks({
       ],
     },
     {
+      name: "the step over stops on the disabled tab",
+      why: "The step over must move focus where the roving list says, past every disabled tab.",
+      edits: [{ file: stepOver, replace: "  ELSE [handled |-> TRUE, to |-> WalkPast(WalkOf, 0)]", with: "  ELSE [handled |-> TRUE, to |-> IndexOf(WalkOf, 0)]" }],
+      steps: [{ run: { tool: "tlc", model: stepOver }, expect: { fail: [{ file: stepOver, saying: "Invariant theKeyMovesFocusWhereTheRovingListSays is violated" }] } }],
+    },
+    {
       name: "the step over leaves every key to the SDK",
       why: "The step over must walk past a disabled tab where the SDK would stop on it.",
-      edits: [{ file: stepOver, replace: "  ELSE [handled |-> TRUE, to |-> WalkPast(WalkOf, 1)]", with: "  ELSE [handled |-> FALSE, to |-> from]" }],
+      edits: [{ file: stepOver, replace: "  ELSE [handled |-> TRUE, to |-> WalkPast(WalkOf, 0)]", with: "  ELSE [handled |-> FALSE, to |-> from]" }],
       steps: [
-        { run: { tool: "tlc", model: stepOver }, expect: { fail: [{ file: stepOver, saying: "Invariant theKeyMovesFocusWhereTheRovingListSays is violated" }] } },
+        { run: { tool: "tlc", model: stepOver }, expect: { fail: [{ file: stepOver, saying: "Invariant theSdkIsLeftOnlyKeysThatMoveToAnEnabledTab is violated" }] } },
         { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the step over model takes, from each state it reaches, the step that stepPastDisabled in packages/core gives" }] } },
       ],
     },

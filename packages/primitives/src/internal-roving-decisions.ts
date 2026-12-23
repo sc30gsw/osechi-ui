@@ -29,18 +29,28 @@ function isGrid(columns: number): boolean {
   return columns > 0;
 }
 
+const arrows = new Map<string, { axis: "horizontal" | "vertical"; forward: boolean }>([
+  ["ArrowRight", { axis: "horizontal", forward: true }],
+  ["ArrowLeft", { axis: "horizontal", forward: false }],
+  ["ArrowDown", { axis: "vertical", forward: true }],
+  ["ArrowUp", { axis: "vertical", forward: false }],
+]);
+
+const gridMoves = {
+  horizontal: { forward: "nextInRow", backward: "previousInRow" },
+  vertical: { forward: "below", backward: "above" },
+} as const;
+
+const listMoves = { forward: "next", backward: "previous" } as const;
+
 function arrowMove(key: string, layout: RovingLayout): RovingMove | undefined {
-  const rtl = layout.direction === "rtl";
+  const arrow = arrows.get(key);
+  if (arrow === undefined) return undefined;
   const grid = isGrid(layout.columns);
-  const horizontal = grid || layout.orientation !== "vertical";
-  const vertical = grid || layout.orientation !== "horizontal";
-  const forward = grid ? "nextInRow" : "next";
-  const backward = grid ? "previousInRow" : "previous";
-  if (key === "ArrowDown" && vertical) return grid ? "below" : "next";
-  if (key === "ArrowUp" && vertical) return grid ? "above" : "previous";
-  if (key === "ArrowRight" && horizontal) return rtl ? backward : forward;
-  if (key === "ArrowLeft" && horizontal) return rtl ? forward : backward;
-  return undefined;
+  if (!grid && layout.orientation !== "both" && layout.orientation !== arrow.axis) return undefined;
+  const swapped = arrow.axis === "horizontal" && layout.direction === "rtl";
+  const moves = grid ? gridMoves[arrow.axis] : listMoves;
+  return moves[arrow.forward === swapped ? "backward" : "forward"];
 }
 
 function staysInRow(press: Press, columns: number): boolean {

@@ -15,7 +15,7 @@ export const listHooksNames = {
 
 export const textStyles = ["Bold", "Italic", "Underline", "Strikethrough"] as const;
 
-export const rowsPerPage = 3;
+const rowsPerPage = 3;
 
 export const pageCount = 10;
 

@@ -78,10 +78,9 @@ inEveryEngine((browser) => {
         const other = palettes.find((palette) => palette !== primaryPalette) ?? primaryPalette;
         const shade = (name: Parameters<typeof paletteToken>[1]) =>
           expected(paletteToken(other, name));
-        const rule = themeModule.themeStyleSheet(
-          library.createTheme({ primaryColor: other }),
-          ":root",
-        );
+        const rule = themeModule.themeStyleSheet(library.createTheme({ primaryColor: other }), {
+          selector: ":root",
+        });
         await page.evaluate((text) => {
           const style = document.createElement("style");
           style.nonce = document.querySelector<HTMLElement>("[nonce]")?.nonce ?? "";

@@ -6,6 +6,7 @@ import {
   buttonAttributes,
   buttonType,
   createButtonBehaviour,
+  disabledMark,
   isNativeButton,
 } from "#/src/button-behaviour.ts";
 import { closeButtonVariables } from "#/src/CloseButton.variables.ts";
@@ -31,8 +32,14 @@ const namedCloseButtonSizes = new Set(["xs", "sm", "md", "lg", "xl"]);
 const isNamedCloseButtonSize = (value: unknown): boolean =>
   typeof value === "string" && namedCloseButtonSizes.has(value);
 
+const sharesOfTheButton = (iconSize: string | number | null | undefined) =>
+  typeof iconSize === "string" && iconSize.includes("%")
+    ? `calc(${iconSize.replace(/([\d.]+)%/g, "(var(--cb-size) * $1 / 100)")})`
+    : iconSize;
+
 const styles = stylex.create({
   root: {
+    "--cb-icon-length": "var(--cb-icon-size, calc(var(--cb-size) * 0.7))",
     "--cb-size": {
       default: "1.75rem",
       '[data-size="xs"]': "1.125rem",
@@ -50,6 +57,7 @@ const styles = stylex.create({
     },
     borderStyle: "none",
     borderWidth: 0,
+    boxSizing: "border-box",
     borderRadius: `var(--cb-radius, var(${defaultRadius.property}, 9999px))`,
     color: tokens["--osechi-color-text"],
     cursor: {
@@ -59,7 +67,7 @@ const styles = stylex.create({
     },
     display: "inline-flex",
     fontFamily: tokens["--osechi-font-family"],
-    fontSize: "var(--cb-icon-size, calc(var(--cb-size) * 0.7))",
+    fontSize: tokens["--osechi-font-size-md"],
     height: "var(--cb-size)",
     justifyContent: "center",
     lineHeight: 1,
@@ -146,9 +154,9 @@ export function CloseButton(rawProps: CloseButtonProps) {
   const { root } = behaviour.bind(
     createParts(closeButtonVariables, styles, props, {
       owns,
-      keep: ["variant", "size", "icon", "disabled", "children"],
+      keep: ["variant", "size", "icon", "iconSize", "disabled", "children"],
       variables: {
-        "cb-icon-size": "iconSize",
+        "cb-icon-size": () => sharesOfTheButton(props.iconSize),
         "cb-radius": "radius",
         "cb-size": () => (isNamedCloseButtonSize(props.size) ? undefined : props.size),
       },
@@ -156,7 +164,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
         sizeMod(props.size),
         {
           variant: props.variant,
-          disabled: Boolean(props.disabled),
+          disabled: disabledMark(props),
         },
       ],
     }),
@@ -179,6 +187,8 @@ export function CloseButton(rawProps: CloseButtonProps) {
             viewBox="0 0 15 15"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
+            font-size="var(--cb-icon-length, var(--cb-icon-size))"
+            overflow="visible"
             width="1em"
             height="1em"
             aria-hidden="true"

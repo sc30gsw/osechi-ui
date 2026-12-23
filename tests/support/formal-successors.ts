@@ -46,7 +46,7 @@ import {
 } from "#/packages/core/src/seam-states.ts";
 import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
 import { movementKeys, stepPastDisabled } from "#/packages/core/src/roving-step.ts";
-import { reachesTheApp } from "#/packages/core/src/tabs-request.ts";
+import { reachesTheApp, requestOfAKeyThatStays } from "#/packages/core/src/tabs-request.ts";
 import { acceptsTheRequest } from "#/packages/core/src/accordion-request.ts";
 import {
   bringBackEdge,
@@ -58,6 +58,10 @@ import {
   returnsFocus,
   type TrapSignal,
 } from "#/packages/primitives/src/internal-focus-decisions.ts";
+import {
+  type FocusWithinSignal,
+  insideAfter,
+} from "#/packages/primitives/src/internal-focus-within-decisions.ts";
 import {
   type PressSignal,
   type PressStarts,
@@ -82,6 +86,7 @@ import {
 import {
   afterClick,
   afterKey,
+  isAcross,
   isEnabled,
   isPress,
   keys,
@@ -169,7 +174,7 @@ export function controlledTabsSuccessors(vars: Vars): Successor[] {
     disabled: new Set(),
     vertical: false,
     rightToLeft: false,
-    loop: true,
+    loop: booleanIn(vars.loop, where),
     selectsOnMove: true,
     deselects: booleanIn(vars.deselects, where),
   };
@@ -193,9 +198,9 @@ export function controlledTabsSuccessors(vars: Vars): Successor[] {
     if (focused === null) return [];
     if (isPress(key)) return [{ label: `press_${key}`, to: { ...vars, asked: press(focused) } }];
     const to = afterKey(list, { selected: value, focused }, key).focused;
-    return to === null || to === focused
-      ? []
-      : [{ label: `press_${key}`, to: { ...vars, focused: to, asked: ask(to) } }];
+    if (to === null || isAcross(list, key)) return [];
+    const request = to === focused ? requestOfAKeyThatStays(to, value, key, list.deselects) : to;
+    return [{ label: `press_${key}`, to: { ...vars, focused: to, asked: ask(request) } }];
   });
   const selectsNone =
     follows && value !== null
@@ -227,7 +232,7 @@ export function stepOverSuccessors(vars: Vars): Successor[] {
       rightToLeft: booleanIn(vars.rightToLeft, where),
       loop: booleanIn(vars.loop, where),
     },
-    "disabledTarget",
+    "exceptPlainMoves",
   );
   return [
     {
@@ -853,6 +858,46 @@ export function focusReturnSuccessors(vars: Vars): Successor[] {
       label: "close",
       to: { ...vars, closed: true, returned: returnsFocus(at, () => shouldReturnFocus) },
     },
+  ];
+}
+
+export function focusWithinSuccessors(vars: Vars): Successor[] {
+  const where = "FocusWithin";
+  const focus = stringIn(vars.focus, where);
+  const inside = booleanIn(vars.inside, where);
+  const waiting = booleanIn(vars.waiting, where);
+  const step = (
+    label: string,
+    signal: FocusWithinSignal | undefined,
+    after: { focus: string; waiting: boolean },
+  ): Successor => {
+    const now = signal === undefined ? inside : insideAfter(inside, signal);
+    const change = now ? "onFocus" : "onBlur";
+    return { label, to: { ...after, inside: now, called: now === inside ? "none" : change } };
+  };
+  const settled = waiting
+    ? [
+        step("settle", focus === "inside" ? "foundInside" : "foundOutside", {
+          focus,
+          waiting: false,
+        }),
+      ]
+    : [];
+  if (focus === "inside") {
+    return [
+      step("moveInside", "entered", { focus, waiting }),
+      step("leaveForAnElement", "leftForAnElement", { focus: "outside", waiting }),
+      step("leaveForNothing", undefined, { focus: "nothing", waiting: true }),
+      step("removedWithNoEvent", undefined, { focus: "nothing", waiting: true }),
+      ...settled,
+    ];
+  }
+  return [
+    step("enter", "entered", { focus: "inside", waiting }),
+    ...(focus === "nothing"
+      ? [step("moveElsewhere", undefined, { focus: "outside", waiting })]
+      : []),
+    ...settled,
   ];
 }
 

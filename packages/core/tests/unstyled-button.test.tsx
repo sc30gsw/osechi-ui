@@ -7,15 +7,24 @@ function ResetButton(props: JSX.ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="reset" {...props} />;
 }
 
-test("UnstyledButton does not clobber type on renderRoot or a custom component", () => {
-  const viaRenderRoot = rootElementOf(
+test("UnstyledButton gives renderRoot type=button, which a type written after the spread replaces, and leaves the type of a custom component", () => {
+  const beforeTheSpread = rootElementOf(
     renderToString(() => (
       <UnstyledButton renderRoot={(rootProps) => <button type="reset" {...rootProps} />}>
+        Action
+      </UnstyledButton>
+    )),
+  );
+  expect(valuesOf(beforeTheSpread, "type")).toEqual(["button"]);
+
+  const afterTheSpread = rootElementOf(
+    renderToString(() => (
+      <UnstyledButton renderRoot={(rootProps) => <button {...rootProps} type="reset" />}>
         Reset
       </UnstyledButton>
     )),
   );
-  expect(valuesOf(viaRenderRoot, "type")).toEqual(["reset"]);
+  expect(valuesOf(afterTheSpread, "type")).toEqual(["reset"]);
 
   const viaComponent = rootElementOf(
     renderToString(() => <UnstyledButton component={ResetButton}>Reset</UnstyledButton>),

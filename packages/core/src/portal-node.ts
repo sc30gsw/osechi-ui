@@ -16,7 +16,9 @@ type PortalPlacement = {
   readonly shared: boolean;
 };
 
-type PortalMount = { readonly node: HTMLElement | null; readonly owned: boolean };
+type PortalMount =
+  | { readonly node: null }
+  | { readonly node: HTMLElement; readonly owned: boolean };
 
 function createPortalNode(given: PortalNodeOptions): HTMLElement {
   const node = document.createElement("div");
@@ -54,6 +56,7 @@ export function mountFor(
   given: PortalNodeOptions,
 ): PortalMount | undefined {
   const found = typeof target === "string" ? elementMatching(target) : target;
+  if (found === null) return { node: null };
   if (found !== undefined) return { node: found, owned: false };
   const { body } = document;
   if (!body) return undefined;

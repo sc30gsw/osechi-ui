@@ -50,9 +50,11 @@ const defaults = defaultsOf<TransitionProps>("Transition")({
 const entersIn = (phase: TransitionPhase) =>
   phase === "entered" || phase === "entering" || phase === "pre-entering";
 
-/** @public */
-export function Transition(rawProps: TransitionProps): JSX.Element {
-  const props = withDefaults(defaults, rawProps);
+type OwnTransitionProps = TransitionProps &
+  Required<Pick<TransitionProps, "transition" | "duration">>;
+
+/** The Transition a component of the library renders, which reads no theme default, so an app's `Transition` entry leaves the library's own transitions as they are. */
+export function OwnTransition(props: OwnTransitionProps): JSX.Element {
   const { durationOf, delayOf } = createTransitionTiming(props);
   const atOnce = (mounted: boolean) => durationOf(mounted) === 0 && delayOf(mounted) === undefined;
   const [phase, setPhase] = createSignal<TransitionPhase>(
@@ -139,6 +141,11 @@ export function Transition(rawProps: TransitionProps): JSX.Element {
       {untrack(() => props.children(style))}
     </Show>
   );
+}
+
+/** @public */
+export function Transition(rawProps: TransitionProps): JSX.Element {
+  return <OwnTransition {...withDefaults(defaults, rawProps)} />;
 }
 
 Transition.extend = extend<TransitionProps>;

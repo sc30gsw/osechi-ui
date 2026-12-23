@@ -25,8 +25,6 @@ const themed = exported.flatMap(([name, value]) =>
   typeof value === "function" && "withProps" in value ? [name] : [],
 );
 
-const withParts = themed.filter((name) => "classes" in Object(Reflect.get(library, name)));
-
 function carrierOf(name: string, component: unknown): Untyped | undefined {
   const given = Object.hasOwn(fixtures, name)
     ? fixtures[name as keyof typeof fixtures].carrier
@@ -46,7 +44,12 @@ const showsContent = (name: string): Record<string, unknown> => {
   return Object.hasOwn(props, "opened") ? { opened: props.opened } : {};
 };
 
-const required = (name: string) => ({ value: "first", label: "Label", ...showsContent(name) });
+const required = (name: string) => ({
+  value: "first",
+  label: "Label",
+  ...(name === "Transition" ? { mounted: true, children: () => null } : {}),
+  ...showsContent(name),
+});
 
 const accordionItem = library.AccordionItem as unknown as Untyped;
 
@@ -91,7 +94,7 @@ function mount(
     createComponent(component, {
       ...props,
       get children() {
-        return child();
+        return name === "Transition" ? child : child();
       },
     });
   const created = () =>
@@ -153,6 +156,7 @@ test.for(themed.flatMap((name) => changes.map(([what, to]) => [name, what, to] a
     flush();
     const before = [...mounted.host.querySelectorAll(":not(style)")];
     const ranBefore = runs;
+    expect(before.length + ranBefore, "what it rendered").toBeGreaterThan(0);
 
     setTheme(to(name));
     flush();
@@ -167,7 +171,50 @@ test.for(themed.flatMap((name) => changes.map(([what, to]) => [name, what, to] a
   },
 );
 
-test.for(withParts)(
+type Followed = {
+  readonly prop: string;
+  readonly unset: boolean;
+  readonly given?: Record<string, unknown>;
+  readonly shows: (child: Element | null, host: Element) => boolean;
+};
+
+type Exports = typeof Library;
+
+type WithoutParts = {
+  [Name in keyof Exports]: Exports[Name] extends { readonly withProps: unknown }
+    ? Exports[Name] extends (props: infer Props) => unknown
+      ? "classes" extends keyof Props
+        ? never
+        : Name
+      : never
+    : never;
+}[keyof Exports];
+
+const followed: { readonly [Name in WithoutParts]: Followed } = {
+  FocusTrap: {
+    prop: "active",
+    unset: true,
+    shows: (child) => child !== null && child.contains(document.activeElement),
+  },
+  OptionalPortal: {
+    prop: "withinPortal",
+    unset: true,
+    shows: (child, host) => !host.contains(child),
+  },
+  Portal: {
+    prop: "reuseTargetNode",
+    unset: true,
+    shows: (child) => Boolean(child?.closest("[data-osechi-shared-portal-node]")),
+  },
+  Transition: {
+    prop: "keepMounted",
+    unset: false,
+    given: { mounted: false },
+    shows: (child) => child !== null,
+  },
+};
+
+test.for(themed.filter((name) => !Object.hasOwn(followed, name)))(
   "%s writes a default the provider's theme adds or changes after the first render, and drops one it removes",
   (name) => {
     const [theme, setTheme] = createSignal(firstTheme(name));
@@ -193,26 +240,34 @@ test.for(withParts)(
   },
 );
 
-test("an OptionalPortal follows a default the provider's theme changes or removes after the first render", () => {
-  const [theme, setTheme] = createSignal(
-    entry("OptionalPortal", { defaultProps: { withinPortal: false } }),
-  );
-  using mounted = mount("OptionalPortal", theme, () => document.createElement("i"));
-  const inPlace = () => mounted.host.querySelector("i") !== null;
-  flush();
-  const seen = [inPlace()];
-  for (const next of [
-    entry("OptionalPortal", { defaultProps: { withinPortal: true } }),
-    entry("OptionalPortal", { defaultProps: { withinPortal: false } }),
-    {},
-  ]) {
-    setTheme(next);
-    flush();
-    seen.push(inPlace());
-  }
+test.for(Object.entries(followed))(
+  "%s follows a default the provider's theme changes or removes after the first render",
+  async ([name, { prop, unset, given, shows }]) => {
+    const defaultOf = (value: boolean) => entry(name, { defaultProps: { [prop]: value } });
+    const [theme, setTheme] = createSignal(defaultOf(!unset));
+    const child = () => {
+      const made = document.createElement("p");
+      made.dataset.followed = "";
+      made.append(document.createElement("button"));
+      return made;
+    };
+    using mounted = mount(name, theme, child, given);
+    const seen: boolean[] = [];
+    const see = async () => {
+      flush();
+      await new Promise((resolve) => setTimeout(resolve));
+      seen.push(shows(document.querySelector("[data-followed]"), mounted.host));
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    };
+    await see();
+    for (const next of [defaultOf(unset), defaultOf(!unset), {}]) {
+      setTheme(next);
+      await see();
+    }
 
-  expect(seen).toEqual([true, false, true, false]);
-});
+    expect(seen).toEqual([!unset, unset, !unset, unset]);
+  },
+);
 
 test("a TextInput keeps its value and focus when the provider's theme changes", async () => {
   const [theme, setTheme] = createSignal<Library.OsechiTheme>({});

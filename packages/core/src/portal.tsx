@@ -56,11 +56,11 @@ export function Portal(rawProps: PortalProps): JSX.Element {
   );
 
   createEffect(mount, (made) => {
-    const node = made?.node;
-    if (!node) return;
+    if (!made?.node) return;
+    const { node, owned } = made;
     untrack(() => props.ref)?.(node);
     return () => {
-      if (made.owned) node.remove();
+      if (owned) node.remove();
     };
   });
 

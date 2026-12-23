@@ -162,3 +162,22 @@ test("a date object set back to the same moment leaves the form clean, whatever 
   expect(form.isDirty("at")).toBe(false);
   expect(form.isDirty()).toBe(false);
 });
+
+test("a Map, a Set or a file of another window is compared by what it holds too", () => {
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  const other = frame.contentWindow as (Window & typeof globalThis) | null;
+  if (other === null) throw new Error("the frame has no window");
+  const start = (text: string) => ({
+    tags: new other.Set([text]),
+    counts: new other.Map([[text, 1]]),
+    photo: new other.File([text], text, { lastModified: 1 }),
+  });
+  const form = mountForm({ initialValues: start("a") });
+
+  form.setValues(start("a"));
+  expect(form.isDirty()).toBe(false);
+  form.setValues(start("b"));
+  expect(form.getDirty()).toStrictEqual({ tags: true, counts: true, photo: true });
+  frame.remove();
+});

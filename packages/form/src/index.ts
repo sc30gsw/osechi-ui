@@ -39,6 +39,7 @@ export {
   type FormProviderProps,
   type FormRule,
   type FormRulesRecord,
+  type FormRulesResult,
   type FormStatus,
   type FormValidateInput,
   type FormValidationResult,

@@ -25,12 +25,7 @@ export function state(vars: Vars): string[] {
   if (outcome === undefined) throw new Error(`${where} knows no such outcome.`);
   const latest = numberIn(vars.latest, where);
   const waits = latest !== 0 && isPending(vars, latest);
-  const dropped = [1, 2, 3].some((copy) => copy !== latest && isPending(vars, copy));
-  return [
-    outcome,
-    waits ? "the latest copy is on its way" : "no copy that counts is on its way",
-    ...(dropped ? ["an older copy is still out"] : []),
-  ];
+  return [outcome, waits ? "the latest copy is on its way" : "no copy that counts is on its way"];
 }
 
 export function step(action: string, from: Vars): string {

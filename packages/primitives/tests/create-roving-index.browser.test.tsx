@@ -84,6 +84,13 @@ async function pressed(from: string, keys: string): Promise<string> {
   return focusedId();
 }
 
+function heard(id: string, key: string): string {
+  item(id).focus();
+  item(id).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  flush();
+  return focusedId();
+}
+
 test("Tab reaches the group once, the arrow keys, Home and End move focus and the tab stop, and Tab leaves it", async () => {
   button("before").focus();
   const { host, calls, tabStops, focusedIndex } = toolbar({ names: () => letters(3) });
@@ -196,21 +203,21 @@ test("the options are live: orientation, dir and loop change which key moves whe
   expect(await pressed("a", "{ArrowRight}")).toBe("a");
 });
 
-test("items that are removed, added and moved are found at their new place", async () => {
+test("items that are removed, added and moved are found at their new place", () => {
   const [names, setNames] = createSignal(letters(4));
   const { tabStops } = toolbar({ names });
 
   setNames(["b", "c", "d"]);
   flush();
   expect(tabStops()).toEqual(["b"]);
-  expect(await pressed("b", "{ArrowRight}")).toBe("c");
+  expect(heard("b", "ArrowRight")).toBe("c");
   setNames(["d", "c", "b"]);
   flush();
-  expect(await pressed("c", "{ArrowRight}")).toBe("b");
-  expect(await pressed("b", "{ArrowRight}")).toBe("d");
+  expect(heard("c", "ArrowRight")).toBe("b");
+  expect(heard("b", "ArrowRight")).toBe("d");
   setNames(["d", "c", "b", "e"]);
   flush();
-  expect(await pressed("d", "{ArrowLeft}")).toBe("e");
+  expect(heard("d", "ArrowLeft")).toBe("e");
   expect(tabStops()).toEqual(["e"]);
 });
 

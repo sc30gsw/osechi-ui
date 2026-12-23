@@ -1,7 +1,14 @@
 import { expect } from "vite-plus/test";
 import { branch } from "#/spec/branch.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
-import { childOf, mouse, placed, selectionStarts, touch } from "#/spec/gestures.ts";
+import {
+  childOf,
+  mouse,
+  placed,
+  nativeDragStarts,
+  selectionStarts,
+  touch,
+} from "#/spec/gestures.ts";
 import type { FloatingWindowOptions } from "#/src/index.ts";
 
 type Point = readonly [number, number];
@@ -236,6 +243,20 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
           [true, true],
         ]);
         expect(document.body.getAttribute("style")).toBe(null);
+      },
+    },
+    {
+      id: "createFloatingWindow.selection.native-drag",
+      says: "stops the browser's own drag of selected text, an image or a link during a drag, and lets it after",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { element } = floating(env, corner);
+        const image = childOf(element, "img");
+        mouse(element, "mousedown", [25, 35]);
+        const during = nativeDragStarts(image);
+        mouse(document, "mouseup");
+        expect([during, nativeDragStarts(image)]).toEqual([false, true]);
       },
     },
     {

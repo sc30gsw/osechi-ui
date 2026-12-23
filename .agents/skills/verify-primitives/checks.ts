@@ -64,7 +64,7 @@ const primitiveTests = [
   "packages/primitives/tests/internal-request.browser.test.ts",
   "packages/primitives/tests/internal-scroll.browser.test.ts",
   "packages/primitives/tests/internal-tabbable.browser.test.ts",
-  "packages/primitives/tests/internal-text-selection-hold.browser.test.ts",
+  "packages/primitives/tests/internal-native-gesture-hold.browser.test.ts",
   "packages/primitives/tests/internal-value.browser.test.ts",
   "packages/primitives/tests/property-runner.browser.test.ts",
   "packages/primitives/tests/ref-release.browser.test.tsx",

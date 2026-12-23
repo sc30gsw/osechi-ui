@@ -11,7 +11,7 @@ import {
 } from "#/src/internal-floating-window-decisions.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import { isElement, viewOf } from "#/src/internal-node.ts";
-import { holdTextSelection } from "#/src/internal-text-selection-hold.ts";
+import { holdNativeGestures } from "#/src/internal-native-gesture-hold.ts";
 import type {
   BrowserValue,
   FloatingWindowEdges,
@@ -137,9 +137,10 @@ function styleOf(placed: Placed): JSX.CSSProperties {
  * `onPositionChange` hears a drag and `setPosition`, and nothing else that moves it.
  *
  * A press with the primary mouse button, or a touch, starts a drag, on `dragHandleSelector` and
- * outside `excludeDragHandleSelector`. A finger that drags does not scroll the page, and no text is
- * selected, but in a field. Every event is read in the capture phase, so a widget inside that stops
- * them hides nothing: name it in `excludeDragHandleSelector`.
+ * outside `excludeDragHandleSelector`. A finger that drags does not scroll the page, no text is
+ * selected, but in a field, and the browser's own drag of selected text, an image, a link or a
+ * `draggable` element does not start. Every event is read in the capture phase, so a widget inside
+ * that stops them hides nothing: name it in `excludeDragHandleSelector`.
  *
  * Nothing is placed on the server or while the page hydrates, so give the element styles that hold
  * until then. When the element leaves the page with its branch, or the owner is disposed, a drag is
@@ -213,7 +214,7 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
         disposeAll([
           watchEvents(page, ["mousemove", "touchmove"], drag, { passive: false }),
           watchEvents(page, ["mouseup", "touchend", "touchcancel"], end),
-          holdTextSelection(page),
+          holdNativeGestures(page),
         ]);
       const start = (event: MouseEvent | TouchEvent) => {
         const point = pointOf(event);

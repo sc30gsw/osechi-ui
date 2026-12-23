@@ -72,6 +72,10 @@ export function selectionStarts(target: Element): boolean {
   return target.dispatchEvent(new Event("selectstart", reachesThePage));
 }
 
+export function nativeDragStarts(target: Element): boolean {
+  return target.dispatchEvent(new DragEvent("dragstart", reachesThePage));
+}
+
 export function withHeldTimers(
   replaced: Replaced,
   run: (passes: (milliseconds: number) => void, waiting: () => number) => void,

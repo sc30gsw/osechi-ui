@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
 import { branch } from "#/spec/branch.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
-import { childOf, placed, pointerAt, selectionStarts } from "#/spec/gestures.ts";
+import { childOf, placed, pointerAt, nativeDragStarts, selectionStarts } from "#/spec/gestures.ts";
 import type { DragOptions, DragState } from "#/src/index.ts";
 
 function draggable(
@@ -158,6 +158,23 @@ export const createDragSpec: PrimitiveSpec = {
           [true, true, true],
         ]);
         expect(document.body.getAttribute("style")).toBe(null);
+      },
+    },
+    {
+      id: "createDrag.selection.native-drag",
+      says: "stops the browser's own drag of selected text, an image or a link while the pointer is down, and lets it after",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { element, send } = draggable(env, { threshold: 5 });
+        const image = childOf(element, "img");
+        const during: boolean[] = [];
+        send("down");
+        during.push(nativeDragStarts(image));
+        send("move", [20, 0]);
+        during.push(nativeDragStarts(image));
+        send("up");
+        expect([during, nativeDragStarts(image)]).toEqual([[false, false], true]);
       },
     },
     {

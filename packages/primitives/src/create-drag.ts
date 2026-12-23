@@ -7,7 +7,7 @@ import {
   dragAfter,
 } from "#/src/internal-drag-decisions.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
-import { holdTextSelection } from "#/src/internal-text-selection-hold.ts";
+import { holdNativeGestures } from "#/src/internal-native-gesture-hold.ts";
 import type { BrowserValue, DragState, MaybeAccessor, RefSetter } from "#/src/types.ts";
 
 /** Each option is read when a pointer event needs it. */
@@ -61,8 +61,9 @@ function signalFrom(event: PointerEvent): DragSignal {
  * second pointer changes nothing. The last call has `last`. A press that ends before `threshold`
  * calls `handler` only with `filterTaps`. One that the browser cancels calls it with `canceled`, at
  * the last position the pointer was seen at. No text is selected while the pointer is down, but in
- * a field. Every event is read in the capture phase, so a widget inside that stops them hides
- * nothing.
+ * a field, and the browser's own drag of selected text, an image, a link or a `draggable` element
+ * does not start. Every event is read in the capture phase, so a widget inside that stops them
+ * hides nothing.
  *
  * On a touch screen, give the element `touch-action: none`, or `pan-y` for an `"x"` drag, or the
  * browser scrolls the page and cancels the gesture. A drag needs a way to do the same with a single
@@ -115,7 +116,7 @@ export function createDrag<E extends Element = Element>(
       const follow = () =>
         disposeAll([
           watchEvents(page, ["pointermove", "pointerup", "pointercancel"], take),
-          holdTextSelection(page),
+          holdNativeGestures(page),
         ]);
       return disposeAll([
         watchEvents<Element, "pointerdown">(element, ["pointerdown"], (event) => {

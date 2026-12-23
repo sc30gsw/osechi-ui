@@ -9,9 +9,17 @@ import {
   scriptFilesInDotDirectoriesIn,
 } from "#/scripts/repository.ts";
 import { type TypeCheckedProject } from "#/scripts/syntax.ts";
+import {
+  isRegistered,
+  type LibraryFolder,
+  type LibraryKind,
+  libraryList,
+  registeredLibraries,
+} from "#/scripts/libraries.ts";
 import { git, pathsIn } from "#/scripts/git.ts";
 
 export { workspaceFile } from "#/scripts/workspace-file.ts";
+export { libraryKindNames, libraryList } from "#/scripts/libraries.ts";
 export {
   type Dependent,
   type ExportTarget,
@@ -30,10 +38,6 @@ export function trackedFiles(): string[] {
   return pathsIn(git(["-C", repositoryRoot, "ls-files", "-z"]));
 }
 
-export const libraryKindNames = ["primitives", "components", "composed", "logic"] as const;
-
-export type LibraryKind = (typeof libraryKindNames)[number];
-
 export type RuleSet = "every" | "shared" | "none";
 
 export type Home = { file: string; fn?: string };
@@ -43,28 +47,19 @@ export type LibraryRegistration = {
   errorBoundaries: readonly Required<Home>[];
 };
 
-export const libraryList = "registeredLibraries in tests/support/workspace.ts";
+export const errorBoundaryList = "errorBoundaries in tests/support/workspace.ts";
 
-const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
-  "packages/primitives": {
-    kind: "primitives",
-    errorBoundaries: [
-      { file: "internal-attachment.ts", fn: "createAttachments" },
-      { file: "internal-browser-value.ts", fn: "whereAllowed" },
-    ],
-  },
-  "packages/core": { kind: "components", errorBoundaries: [] },
-  "packages/dropzone": { kind: "composed", errorBoundaries: [] },
-  "packages/modals": { kind: "composed", errorBoundaries: [] },
-  "packages/form": {
-    kind: "logic",
-    errorBoundaries: [
-      { file: "internal-validate.ts", fn: "messageOf" },
-      { file: "internal-validate.ts", fn: "runRule" },
-      { file: "internal-values.ts", fn: "readWith" },
-      { file: "is-json-string.ts", fn: "isJSONString" },
-    ],
-  },
+const errorBoundaries: { readonly [Folder in LibraryFolder]?: readonly Required<Home>[] } = {
+  "packages/primitives": [
+    { file: "internal-attachment.ts", fn: "createAttachments" },
+    { file: "internal-browser-value.ts", fn: "whereAllowed" },
+  ],
+  "packages/form": [
+    { file: "internal-validate.ts", fn: "messageOf" },
+    { file: "internal-validate.ts", fn: "runRule" },
+    { file: "internal-values.ts", fn: "readWith" },
+    { file: "is-json-string.ts", fn: "isJSONString" },
+  ],
 };
 
 export const libraryHome = "packages/*";
@@ -93,15 +88,20 @@ export const packages = manifestPaths().map((path) => ({
 
 export const unlistedLibraries = packages
   .map(({ path }) => dirname(path))
-  .filter((directory) => inTheLibraryHome.test(directory) && !(directory in registeredLibraries));
+  .filter((directory) => inTheLibraryHome.test(directory) && !isRegistered(directory));
 
 export const listedButAbsent = Object.keys(registeredLibraries).filter(
   (directory) => !packages.some(({ path }) => dirname(path) === directory),
 );
 
 export const libraryPackages = packages.flatMap((found) => {
-  const registration = registeredLibraries[dirname(found.path)];
-  return registration === undefined ? [] : [{ ...found, ...registration }];
+  const folder = dirname(found.path);
+  if (!isRegistered(folder)) return [];
+  const registration: LibraryRegistration = {
+    kind: registeredLibraries[folder],
+    errorBoundaries: errorBoundaries[folder] ?? [],
+  };
+  return [{ ...found, ...registration }];
 });
 
 function librariesOfKind(kind: LibraryKind): typeof libraryPackages {

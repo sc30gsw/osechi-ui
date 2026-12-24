@@ -422,6 +422,37 @@ test("a Checkbox.Card of its own takes a second press back while the first still
   expect(heard).toEqual([true, false]);
 });
 
+test("a Checkbox.Card whose app refuses it asks for the same state at each press while the app loads", async () => {
+  const { Results, hold } = slowAnswers();
+  const heard: boolean[] = [];
+  const [presses, setPresses] = createSignal(0);
+  const { host } = mounted(() => (
+    <>
+      <Checkbox.Card
+        checked={false}
+        onChange={(next) => {
+          heard.push(next);
+          setPresses(heard.length);
+        }}
+      >
+        Tokyo
+      </Checkbox.Card>
+      <Results of={presses()} />
+    </>
+  ));
+  await settledAt(host, "0");
+  const answer = hold();
+  const card = host.querySelector("button") as HTMLButtonElement;
+  for (const _ of [1, 2, 3]) {
+    await userEvent.click(card);
+    await inTheNextTask();
+  }
+  expect(heard).toEqual([true, true, true]);
+  answer();
+  await settledAt(host, "3");
+  expect(card.getAttribute("aria-checked")).toBe("false");
+});
+
 test("a box and a box of a group stay ticked while the update of the app that took the tick loads", async () => {
   const { Results, hold } = slowAnswers();
   const [agrees, setAgrees] = createSignal(false);

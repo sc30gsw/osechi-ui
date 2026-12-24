@@ -1,6 +1,6 @@
 import { SpecError } from "#/packages/core/spec/format.ts";
 
-const libraryStylesheets: Readonly<Record<string, string>> = Object.fromEntries(
+export const libraryStylesheets: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(
     import.meta.glob<string>("../../packages/*/dist/styles.css", {
       eager: true,

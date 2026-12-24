@@ -61,7 +61,7 @@ function installedVersionsOf(packageRoot: string): string[] {
   });
 }
 
-function linkedStylesOf(packageRoot: string): string[] {
+export function linkedStylesOf(packageRoot: string): string[] {
   return workspacePackagesIn(packageRoot, manifestOf(packageRoot).peerDependencies).flatMap(
     (linked) => {
       const sources = join(linked, "src");

@@ -153,8 +153,17 @@ export type ThemeComponent<Props> = {
   vars?: Props extends { vars?: infer Given } ? Given : never;
 };
 
+/**
+ * The components another package gives a theme beside the library's, each name with its props type: `declare module "@osechi/core" { interface OsechiThemedComponents { Gadget: GadgetProps } }`.
+ *
+ * @public
+ */
+export interface OsechiThemedComponents {}
+
 type ThemeComponents = {
   readonly [Name in Themed]?: ThemeComponent<PropsOf<ThemedExports[Name]>>;
+} & {
+  readonly [Name in keyof OsechiThemedComponents]?: ThemeComponent<OsechiThemedComponents[Name]>;
 };
 
 /** @public */

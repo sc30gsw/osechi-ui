@@ -2,7 +2,9 @@ import { DecadeLevel } from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { noTurns, turnsDisabled } from "#/calendar-header-plays.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { expectPlainLevel, namedHeader, noCellSpacing } from "#/date-level-plays.ts";
 
 const meta = {
   component: DecadeLevel,
@@ -28,9 +30,20 @@ export const Default: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("2020 – 2029")).toBeVisible();
-    await expect(canvas.getByRole("table").querySelectorAll("button")).toHaveLength(10);
+    await expect(canvas.getAllByRole("button")).toHaveLength(12);
+    await expectPlainLevel({ canvas });
   },
 };
+
+export const TurnsDisabled: Story = { args: turnsDisabled.args, play: turnsDisabled.play };
+
+export const NoTurns: Story = { args: noTurns.args, play: noTurns.play };
+
+const named = namedHeader("2020 – 2029");
+
+export const NamedHeader: Story = { args: named.args, play: named.play };
+
+export const NoCellSpacing: Story = { args: noCellSpacing.args, play: noCellSpacing.play };
 
 const pressed = fn();
 
@@ -90,5 +103,12 @@ export const CustomLabel: Story = {
   args: { decadeLabelFormat: (first, last) => `${first.slice(0, 4)} to ${last.slice(0, 4)}` },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("2020 to 2029")).toBeVisible();
+  },
+};
+
+export const Formats: Story = {
+  args: { yearsListFormat: "YY" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "26" })).toBeVisible();
   },
 };

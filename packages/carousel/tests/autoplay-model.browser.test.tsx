@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from "vite-plus/test";
 import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import { booleanIn, type Vars } from "../../../scripts/formal/tla-value.ts";
-import type { CarouselApi } from "#/src/types.ts";
+import type { CarouselApi, CarouselAutoplay } from "#/src/types.ts";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
 import { givenReducedMotion } from "#/tests/support/reduced-motion.ts";
 
@@ -21,8 +21,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function mountedCarousel(startsOn: boolean) {
-  const [on, setOn] = createSignal(startsOn);
+type Stops = Pick<
+  Extract<CarouselAutoplay, object>,
+  "stopOnInteraction" | "stopOnFocusIn" | "stopOnLastSnap"
+>;
+
+function mountedCarousel(calm: boolean, stops: Stops) {
+  givenReducedMotion(calm);
+  const [on, setOn] = createSignal(true);
   let api: CarouselApi | undefined;
   const host = document.createElement("div");
   const outside = document.createElement("button");
@@ -31,23 +37,32 @@ function mountedCarousel(startsOn: boolean) {
     () => (
       <Carousel
         aria-label="Photos"
-        autoplay={on() ? { delay } : false}
+        autoplay={on() ? { delay, ...stops } : false}
         height={120}
         getApi={(given) => (api = given)}
       >
-        <Repeat count={3}>{(index) => <Carousel.Slide>{index}</Carousel.Slide>}</Repeat>
+        <Repeat count={3}>
+          {(index) => (
+            <Carousel.Slide>
+              <button>{index}</button>
+            </Carousel.Slide>
+          )}
+        </Repeat>
       </Carousel>
     ),
     host,
   );
   flush();
+  givenReducedMotion(true);
   const region = host.querySelector('[role="region"]');
   const button = (name: RegExp) =>
     [...host.querySelectorAll("button")].find((found) =>
       name.test(found.getAttribute("aria-label") ?? ""),
     );
-  const point = (type: string) =>
-    region?.dispatchEvent(new PointerEvent(type, { pointerType: "mouse" }));
+  const mouse = (type: string) =>
+    new PointerEvent(type, { pointerType: "mouse", button: 0, bubbles: /down|up/.test(type) });
+  const point = (type: string) => region?.dispatchEvent(mouse(type));
+  const shownSlide = () => host.querySelector('[role="group"][data-active]');
   const tabTo = (element: HTMLElement | undefined) => {
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
     element?.focus();
@@ -56,14 +71,21 @@ function mountedCarousel(startsOn: boolean) {
     wait: () => vi.advanceTimersByTime(delay),
     pointerEnters: () => point("pointerenter"),
     pointerLeaves: () => point("pointerleave"),
-    tabIn: () => tabTo(button(/^Next/)),
+    pressSlide: () => shownSlide()?.dispatchEvent(mouse("pointerdown")),
+    releaseSlide: () => shownSlide()?.dispatchEvent(mouse("pointerup")),
+    tabToControl: () => tabTo(button(/^Next/)),
+    tabToSlide: () => tabTo(shownSlide()?.querySelector("button") ?? undefined),
     tabOut: () => tabTo(outside),
     pressNext: () => button(/^Next/)?.click(),
     pressPlayControl: () => button(/automatic slide show$/)?.click(),
-    callNext: () => api?.scrollNext(),
     callPlay: () => api?.play(),
     callStop: () => api?.stop(),
-    switchAutoplay: () => setOn(!on()),
+    switchAutoplay: () => {
+      givenReducedMotion(calm);
+      setOn(!on());
+      flush();
+      givenReducedMotion(true);
+    },
   };
   const settled = async () => {
     flush();
@@ -82,7 +104,6 @@ function mountedCarousel(startsOn: boolean) {
       const status = host.querySelector('[role="status"]');
       return {
         status: status?.textContent,
-        spoken: status?.getAttribute("aria-live"),
         control: button(/automatic slide show$/)?.getAttribute("aria-label"),
         playing: api?.isPlaying(),
       };
@@ -100,25 +121,41 @@ function pageOf({ on, playing, index }: Vars) {
   const control = `${plays ? "Stop" : "Start"} automatic slide show`;
   return {
     status: `Slide ${Number(index) + 1} of 3`,
-    spoken: plays ? "off" : "polite",
     control: booleanIn(on, model) ? control : undefined,
     playing: plays,
   };
 }
 
-test.each([
-  { calm: false, on: true },
-  { calm: true, on: true },
-])(
-  "a carousel that starts with autoplay $on and reduced motion $calm takes every step of the autoplay model's state graph",
+const either = [true, false];
+
+test.each(
+  either.flatMap((calm) =>
+    either.flatMap((interactionEnds) =>
+      either.flatMap((focusStops) =>
+        either.map((lastEnds) => ({ calm, interactionEnds, focusStops, lastEnds })),
+      ),
+    ),
+  ),
+)(
+  "a carousel with reduced motion $calm, stopOnInteraction $interactionEnds, stopOnFocusIn $focusStops and stopOnLastSnap $lastEnds takes every step of the autoplay model's state graph",
   { tags: ["rule:restated-model-autoplay-tied"] },
-  async ({ calm, on }) => {
-    givenReducedMotion(calm);
+  async ({ calm, interactionEnds, focusStops, lastEnds }) => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     const graph = await modelGraph(model);
-    const start = graph.initial.find(({ vars }) => vars.calm === calm && vars.on === on);
+    const start = graph.initial.find(
+      ({ vars }) =>
+        vars.on === true &&
+        vars.calm === calm &&
+        vars.interactionEnds === interactionEnds &&
+        vars.focusStops === focusStops &&
+        vars.lastEnds === lastEnds,
+    );
     if (start === undefined) throw new Error("the model starts in no such setup.");
-    const carousel = mountedCarousel(on);
+    const carousel = mountedCarousel(calm, {
+      stopOnInteraction: interactionEnds,
+      stopOnFocusIn: focusStops,
+      stopOnLastSnap: lastEnds,
+    });
     leave = carousel.leave;
     await carousel.settled();
     expect(carousel.page()).toEqual(pageOf(start.vars));

@@ -29,7 +29,6 @@ import type { ComponentProps, JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import {
   children,
-  createEffect,
   createMemo,
   createSignal,
   createUniqueId,
@@ -39,6 +38,7 @@ import {
   untrack,
 } from "solid-js";
 import { carouselApiOf } from "#/src/internal-carousel-api.ts";
+import { autoplaySettings, createCarouselAutoplay } from "#/src/internal-carousel-autoplay.ts";
 import { CarouselContext } from "#/src/internal-carousel-context.ts";
 import type { CarouselApi, CarouselAutoplay, CarouselOptions } from "#/src/types.ts";
 import {
@@ -240,7 +240,7 @@ export type CarouselProps = ElementProps<
     includeGapInSize?: boolean;
     /** The index of the slide to start with. */
     initialSlide?: number;
-    /** The slides move on by themselves, from the last to the first too. A control at the top stops and starts them. They wait under the mouse and out of view. A press, a drag, a key or focus from the keyboard stops them, and with reduced motion they start stopped. */
+    /** The slides move on by themselves, from the last to the first too. A control at the top stops and starts them. They wait under the mouse, on a hidden page and out of view. With reduced motion they start stopped. */
     autoplay?: CarouselAutoplay;
     withControls?: boolean;
     withIndicators?: boolean;
@@ -270,15 +270,6 @@ const defaults = defaultsOf<CarouselProps>(carouselVariables)({
   withKeyboardEvents: true,
 });
 
-const reducedMotion = "(prefers-reduced-motion: reduce)";
-
-const longestTimer = 2 ** 31 - 1;
-
-const delayOf = (autoplay: CarouselAutoplay) => {
-  const delay = typeof autoplay === "object" ? autoplay.delay : undefined;
-  return delay !== undefined && delay >= 1 && delay <= longestTimer ? delay : 4000;
-};
-
 const chevronStyles = { root: { transform: "rotate(var(--carousel-chevron-turn))" } } as const;
 
 type CarouselReason = "next-press" | "previous-press" | "item-press" | "list-navigation";
@@ -291,11 +282,15 @@ const onTheContainer = () => undefined;
 export function Carousel(rawProps: CarouselProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
+  let rootElement: HTMLElement | undefined;
   let viewportElement: HTMLElement | undefined;
   let containerElement: HTMLElement | undefined;
   let indicatorsElement: HTMLElement | undefined;
 
   const rotates = createMemo(() => props.autoplay !== false);
+  const [shownIndex, setShownIndex] = createSignal(untrack(() => props.initialSlide));
+  const [isQuiet, setIsQuiet] = createSignal(true);
+  const settings = createMemo(() => autoplaySettings(props.autoplay, shownIndex()));
   const behaviour = createBehaviour(carousel, () => ({
     defaultPage: untrack(() => props.initialSlide) + 1,
     orientation: props.orientation,
@@ -305,11 +300,23 @@ export function Carousel(rawProps: CarouselProps) {
     dragFree: props.options?.dragFree,
     skipSnaps: props.options?.skipSnaps,
     drag: props.options?.watchDrag,
-    defaultPlaying: untrack(rotates),
-    interval: delayOf(props.autoplay),
-    onPageChange: (page: number) => props.onSlideChange?.(page - 1),
+    defaultPlaying: untrack(() => settings().starts),
+    interval: settings().delay,
+    onPlayingChange: (playing, change) => autoplay.onPlayingChange(playing, change),
+    onPageChange: (page, { reason }) => {
+      const isByItself = reason === "timeout";
+      setIsQuiet(isByItself);
+      if (isByItself) autoplay.shows(page - 1);
+      props.onSlideChange?.(page - 1);
+    },
   }));
   const { api } = behaviour;
+  const autoplay = createCarouselAutoplay({
+    behaviour,
+    rotates,
+    settings,
+    root: () => rootElement,
+  });
   const read = () => {
     const place = {
       index: api.getPage() - 1,
@@ -335,11 +342,13 @@ export function Carousel(rawProps: CarouselProps) {
   onSettled(() => {
     const follow = () => {
       setPosition(read());
+      setShownIndex(api.getPage() - 1);
+      autoplay.follow();
     };
     follow();
     let isGone = false;
     queueMicrotask(() => {
-      if (!isGone) props.getApi?.(carouselApiOf(behaviour, () => viewportElement, rotates));
+      if (!isGone) props.getApi?.(carouselApiOf(behaviour, () => viewportElement, autoplay));
     });
     const leave = behaviour.subscribe(() => queueMicrotask(follow));
     return () => {
@@ -348,20 +357,11 @@ export function Carousel(rawProps: CarouselProps) {
     };
   });
 
-  createEffect(
-    rotates,
-    (on) => {
-      api.setPlaying(on && !matchMedia(reducedMotion).matches);
-    },
-    { defer: true },
-  );
-
   const announce = (step: CarouselStep | undefined) => {
     if (step === "next") props.onNextSlide?.();
     if (step === "previous") props.onPreviousSlide?.();
   };
   const go = (move: CarouselMove, by: { reason: CarouselReason; event: Event }) => {
-    if (api.isPlaying()) api.setPlaying(false, by);
     if (position().count === 0) return false;
     return typeof move === "object" ? api.setPage(move.to + 1, by) : api[move](by);
   };
@@ -478,7 +478,12 @@ export function Carousel(rawProps: CarouselProps) {
     {
       root: {
         slot: "root",
-        own: { onKeyDown },
+        own: {
+          onKeyDown,
+          ref: (element: HTMLElement) => {
+            rootElement = element;
+          },
+        },
       },
       viewport: {
         slot: "viewport",
@@ -490,6 +495,9 @@ export function Carousel(rawProps: CarouselProps) {
           get "data-type"() {
             return props.type;
           },
+          onPointerDown: (event: PointerEvent) => {
+            if (props.options?.watchDrag !== false) autoplay.onPointerDown(event);
+          },
         },
       },
       container: () => ({
@@ -500,6 +508,8 @@ export function Carousel(rawProps: CarouselProps) {
           ref: (element: HTMLElement) => {
             containerElement = element;
           },
+          onFocusIn: autoplay.onFocusIn,
+          onFocusOut: autoplay.onFocusOut,
         },
       }),
       control: (step: CarouselStep) => ({
@@ -577,7 +587,7 @@ export function Carousel(rawProps: CarouselProps) {
       <Show when={queryContainer.rules()}>
         {(rules) => <LibraryStyle of="carousel" css={rules()} />}
       </Show>
-      <Show when={rotates()}>
+      <Show when={rotates() && position().count !== 1}>
         <button {...part("playControl", () => props.getPlayControlProps?.(position().playing))}>
           <svg width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d={position().playing ? "M4 3h3v10H4zM9 3h3v10H9z" : "M5 3l8 5-8 5z"} />
@@ -586,7 +596,7 @@ export function Carousel(rawProps: CarouselProps) {
       </Show>
       <VisuallyHidden
         role="status"
-        aria-live={position().playing ? "off" : "polite"}
+        aria-live={position().playing && isQuiet() ? "off" : "polite"}
         aria-atomic="true"
       >
         {position().count > 0 ? `Slide ${position().index + 1} of ${position().count}` : ""}

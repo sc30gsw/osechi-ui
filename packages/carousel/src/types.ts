@@ -1,4 +1,11 @@
-type CarouselEvent = "select" | "scroll";
+export type AutoplayEvent =
+  | "autoplay:play"
+  | "autoplay:stop"
+  | "autoplay:select"
+  | "autoplay:timerset"
+  | "autoplay:timerstopped";
+
+type CarouselEvent = "select" | "scroll" | AutoplayEvent;
 
 /** Moves the carousel and says where it is. Every index counts from 0. */
 export type CarouselApi = {
@@ -16,8 +23,13 @@ export type CarouselApi = {
   /** Starts `autoplay` again, also with reduced motion. Without `autoplay` it does nothing. */
   play: () => void;
   stop: () => void;
+  /** Gives the slide that shows its whole `delay` again. While the slides stand still it does nothing. */
+  reset: () => void;
+  /** Whether `autoplay` runs. It stays true while the slides wait under the mouse. */
   isPlaying: () => boolean;
-  /** Calls the listener when the current slide changes, or on each frame that moves the slides. Returns a function that stops it. */
+  /** The milliseconds until `autoplay` shows the next slide, or `null` while the slides stand still or wait. */
+  timeUntilNext: () => number | null;
+  /** Calls the listener on `select`, when the current slide changes, and on `scroll`, each frame that moves the slides. `autoplay:play` and `autoplay:stop` follow `isPlaying`, `autoplay:select` tells of a slide shown by `autoplay`, and `autoplay:timerset` and `autoplay:timerstopped` of its timer. Returns a function that stops it. */
   on: (event: CarouselEvent, listener: () => void) => () => void;
 };
 
@@ -39,6 +51,14 @@ export type CarouselOptions = {
 export type CarouselAutoplay =
   | boolean
   | {
-      /** How long each slide shows, 1 to 2147483647 milliseconds. Otherwise 4000. */
-      delay?: number;
+      /** How long each slide shows, 1 to 2147483647 milliseconds, or a function that gives it for each index. Otherwise 4000. */
+      delay?: number | ((index: number) => number);
+      /** `false` leaves the slides still until the play control or `play` starts them. `true` unless given. */
+      playOnInit?: boolean;
+      /** A press or a swipe on the slides stops them for good. `false` moves them again after it, and after `stopOnFocusIn`. `true` unless given. */
+      stopOnInteraction?: boolean;
+      /** Focus that comes to a slide from the keyboard stops the slides. `true` unless given. */
+      stopOnFocusIn?: boolean;
+      /** The slides stop at the last one. `false` unless given. */
+      stopOnLastSnap?: boolean;
     };

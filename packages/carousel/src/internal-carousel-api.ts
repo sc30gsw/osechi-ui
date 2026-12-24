@@ -1,11 +1,11 @@
 import type { Behaviour, carousel } from "@osechi/core/authoring";
-import { untrack } from "solid-js";
+import type { Autoplay } from "#/src/internal-carousel-autoplay.ts";
 import type { CarouselApi } from "#/src/types.ts";
 
 export function carouselApiOf(
   behaviour: Pick<Behaviour<typeof carousel>, "api" | "subscribe">,
   viewport: () => HTMLElement | undefined,
-  rotates: () => boolean,
+  autoplay: Autoplay,
 ): CarouselApi {
   const onSelect = (listener: () => void) => {
     let page = behaviour.api.getPage();
@@ -36,13 +36,14 @@ export function carouselApiOf(
     selectedScrollSnap: () => behaviour.api.getPage() - 1,
     scrollSnapCount: () => behaviour.api.getPageCount() ?? 0,
     scrollProgress: () => behaviour.api.getProgress(),
-    play: () => {
-      if (untrack(rotates)) behaviour.api.setPlaying(true);
-    },
-    stop: () => {
-      behaviour.api.setPlaying(false);
-    },
+    play: autoplay.play,
+    stop: autoplay.stop,
+    reset: autoplay.reset,
     isPlaying: () => behaviour.api.isPlaying(),
-    on: (event, listener) => (event === "select" ? onSelect(listener) : onScroll(listener)),
+    timeUntilNext: autoplay.timeUntilNext,
+    on: (event, listener) => {
+      if (event === "select") return onSelect(listener);
+      return event === "scroll" ? onScroll(listener) : autoplay.on(event, listener);
+    },
   };
 }

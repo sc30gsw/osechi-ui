@@ -4,6 +4,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 const model = formalModels.carousel;
 const autoplay = formalModels.carouselAutoplay;
 const kernel = "packages/carousel/src/internal-carousel-states.ts";
+const autoplaySource = "packages/carousel/src/internal-carousel-autoplay.ts";
 const component = "packages/carousel/src/Carousel.tsx";
 const differential = "tests/formal-carousel-differential.test.ts";
 const page = "packages/carousel/tests/carousel-model.browser.test.tsx";
@@ -80,15 +81,9 @@ export default skillChecks({
       ],
     },
     {
-      name: "a press of Next at the last slide leaves the slides moving",
-      why: "A user who presses a control takes over, so the slides stop, also when the control is off.",
-      edits: [
-        {
-          file: component,
-          replace: "    if (api.isPlaying()) api.setPlaying(false, by);\n",
-          with: "",
-        },
-      ],
+      name: "a press of Next stops the slides",
+      why: "The UI SDK stops the slides on every press, and only a press of a slide may stop them here.",
+      edits: [{ file: autoplaySource, replace: "        change.cancel();\n", with: "" }],
       steps: [
         {
           run: { tool: "vitest", files: [autoplayPage] },
@@ -96,7 +91,7 @@ export default skillChecks({
             fail: [
               {
                 file: autoplayPage,
-                test: "a carousel that starts with autoplay true and reduced motion false takes every step of the autoplay model's state graph",
+                test: "a carousel with reduced motion false, stopOnInteraction true, stopOnFocusIn true and stopOnLastSnap false takes every step of the autoplay model's state graph",
               },
             ],
           },

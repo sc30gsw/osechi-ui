@@ -45,24 +45,24 @@ test(
 );
 
 test(
-  "TLC passes Autoplay and reaches 72 states: three slides, autoplay on and off, with and without reduced motion",
+  "TLC passes Autoplay and reaches 1,404 states: three slides, autoplay on and off, with and without reduced motion and each of its three stops",
   { tags: ["rule:restated-model-autoplay-tied"] },
   async () => {
-    expect((await checkedGraph(formalModels.carouselAutoplay)).states.size).toBe(72);
+    expect((await checkedGraph(formalModels.carouselAutoplay)).states.size).toBe(1404);
   },
 );
 
 test(
-  "TLC refuses the autoplay model when a press leaves the slides moving",
+  "TLC refuses the autoplay model when a press of Next stops the slides",
   { tags: ["rule:restated-model-autoplay-tied"] },
   async () => {
-    const stops = "/\\ index' = Forward\n  /\\ playing' = FALSE\n  /\\ UNCHANGED <<calm, on, over";
+    const moves = "/\\ index' = Forward\n  /\\ UNCHANGED <<settings, on, playing, resumesAt";
     const source = readFileSync(join(repositoryRoot, formalModels.carouselAutoplay), "utf8");
-    expect(source).toContain(stops);
+    expect(source).toContain(moves);
     const broken = await runTlc(formalModels.carouselAutoplay, {
       source: source.replace(
-        stops,
-        "/\\ index' = Forward\n  /\\ UNCHANGED playing\n  /\\ UNCHANGED <<calm, on, over",
+        moves,
+        "/\\ index' = Forward\n  /\\ playing' = FALSE\n  /\\ UNCHANGED <<settings, on, resumesAt",
       ),
     });
 

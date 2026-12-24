@@ -957,6 +957,12 @@ const playControl = (rendered: Rendered) => {
   return control;
 };
 
+const pressASlide = (rendered: Rendered, type: "pointerdown" | "pointerup") => {
+  const slide = rendered.container.querySelector('[role="group"]');
+  if (slide === null) throw new Error("It has no slide.");
+  slide.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0 }));
+};
+
 const autoplayEntries: CarouselEntry[] = [
   {
     id: "Carousel.autoplay.moves",
@@ -1019,6 +1025,77 @@ const autoplayEntries: CarouselEntry[] = [
       playControl(rendered).click();
       expect(theApi().isPlaying()).toBe(true);
       theApi().stop();
+      expect(theApi().isPlaying()).toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.autoplay.play-on-init",
+    says: "playOnInit false leaves the slides still until the play control or play starts them",
+    about: "prop autoplay",
+    fixture: carousel({ autoplay: { playOnInit: false }, getApi }),
+    assert: async (rendered) => {
+      await shows(rendered, 1);
+      expect(theApi().isPlaying()).toBe(false);
+      playControl(rendered).click();
+      expect(theApi().isPlaying()).toBe(true);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.autoplay.controls",
+    says: "a press of Next or of an indicator shows its slide and leaves the slides moving",
+    about: "prop autoplay",
+    fixture: carousel({ autoplay: true, withIndicators: true, getApi }),
+    assert: async (rendered) => {
+      await shows(rendered, 1);
+      const { next } = controlsOf(rendered);
+      next.click();
+      await shows(rendered, 2);
+      rendered.all({ part: "indicator" })[2]?.click();
+      await shows(rendered, 3);
+      expect(theApi().isPlaying()).toBe(true);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.autoplay.interaction",
+    says: "a press of a slide stops the slides for good",
+    about: "prop autoplay",
+    fixture: carousel({ autoplay: true, getApi }),
+    assert: async (rendered) => {
+      await shows(rendered, 1);
+      pressASlide(rendered, "pointerdown");
+      pressASlide(rendered, "pointerup");
+      expect(theApi().isPlaying()).toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.autoplay.interaction-off",
+    says: "with stopOnInteraction false the slides stand still while a slide is pressed, and move again after it",
+    about: "prop autoplay",
+    fixture: carousel({ autoplay: { stopOnInteraction: false }, getApi }),
+    assert: async (rendered) => {
+      await shows(rendered, 1);
+      pressASlide(rendered, "pointerdown");
+      expect(theApi().isPlaying()).toBe(false);
+      pressASlide(rendered, "pointerup");
+      expect(theApi().isPlaying()).toBe(true);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.autoplay.last-snap",
+    says: "with stopOnLastSnap the slides stop at the last one, and the last slide shows",
+    about: "prop autoplay",
+    fixture: carousel({ autoplay: { delay: 200, stopOnLastSnap: true }, getApi }),
+    assert: async (rendered) => {
+      const aMouseLeaves = new PointerEvent("pointerleave", { pointerType: "mouse" });
+      await vi.waitFor(() => {
+        rendered.root.dispatchEvent(aMouseLeaves);
+        expect(statusOf(rendered)).toBe("Slide 3 of 3");
+      }, 4000);
       expect(theApi().isPlaying()).toBe(false);
     },
     status: "holds",

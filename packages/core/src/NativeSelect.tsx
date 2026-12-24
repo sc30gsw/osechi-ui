@@ -32,9 +32,9 @@ export type NativeSelectProps = ElementProps<
     /** The options: strings, `{ value, label, disabled }` items, or groups of them. `children` replaces them. */
     data?: ComboboxData;
     children?: JSX.Element;
-    /** The value of the chosen option, or with `multiple` the values. A choice the app does not take is undone. Without `multiple`, when no option has that value, the first enabled one shows. A reset of the form does not restore it: it shows the option the server rendered as chosen, or else the first enabled one. */
+    /** The value of the chosen option, or with `multiple` the values. A choice the app does not take is undone. Without `multiple`, when no option has that value, the first enabled one shows. A reset of the form does not restore it: it shows the options the page's HTML marks as `selected`, or else the first enabled one, or none with `multiple`. */
     value?: NativeSelectValue;
-    /** The value, or with `multiple` the values, chosen at the start when no `value` is given, among the options there then. Without `multiple`, an `<option selected>` among the children wins over it. A reset of the form brings it back while those options stay the same. */
+    /** The value, or with `multiple` the values, chosen at the start when no `value` is given, among the options there then. Without `multiple`, an `<option>` with a literal `selected` among the children wins over it. A reset of the form brings it back while those options stay the same. */
     defaultValue?: NativeSelectValue;
   },
   InputWrapperPart | InputFieldPart

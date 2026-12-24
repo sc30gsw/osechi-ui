@@ -57,7 +57,6 @@ export const Block: Story = {
   },
 };
 
-/** A block whose lines can be too wide takes `tabindex={0}`, so that every browser lets the keyboard scroll it. */
 export const BlockThatScrolls: Story = {
   args: {
     block: true,

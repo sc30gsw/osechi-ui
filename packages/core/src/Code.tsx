@@ -39,7 +39,7 @@ export type CodeProps = ElementProps<
   {
     /** The background: a palette, a palette's shade or any CSS colour. The text keeps its colour, so give `c` as well when the background is dark or strong. */
     color?: OsechiColor;
-    /** Renders a `pre`, which keeps the line breaks and scrolls when a line is wider than it. Not every browser scrolls it with the keyboard unless it takes focus: give it `tabindex={0}` when its lines can be too wide. */
+    /** Renders a `pre`, which keeps the line breaks and scrolls when a line is wider than it. Switching it replaces the element. Not every browser scrolls it with the keyboard unless it takes focus: give it `tabindex={0}` when its lines can be too wide. */
     block?: boolean;
   }
 >;

@@ -1,6 +1,12 @@
 import { expect, test } from "vite-plus/test";
 import { carriesFiles, readFiles } from "#/src/internal-read-files.ts";
-import { dataOf, dropOf, entryOf, type FileTree } from "../../../tests/support/file-events.ts";
+import {
+  dataOf,
+  dropOf,
+  entryOf,
+  type FileTree,
+  pasteOf,
+} from "../../../tests/support/file-events.ts";
 
 const text = (name: string, type = "") => new File(["x"], name, { type });
 
@@ -82,8 +88,7 @@ test("a file with no type gets the one its extension names, and a type it has st
 });
 
 test("a paste, an input and file handles give files with a path, and an input in folder mode its folder's", async () => {
-  const pasted = new ClipboardEvent("paste", { clipboardData: dataOf([text("a.png")]) });
-  expect(await pathsOf(pasted)).toEqual(["./a.png"]);
+  expect(await pathsOf(pasteOf(dataOf([text("a.png")])))).toEqual(["./a.png"]);
 
   const inFolder = Object.defineProperty(text("b.png"), "webkitRelativePath", {
     value: "album/b.png",

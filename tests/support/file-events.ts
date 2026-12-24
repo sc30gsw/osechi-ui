@@ -29,12 +29,16 @@ export function drag(
   return event;
 }
 
+export function pasteOf(data: DataTransfer): ClipboardEvent {
+  return Object.defineProperty(
+    new ClipboardEvent("paste", { bubbles: true, cancelable: true }),
+    "clipboardData",
+    { value: data },
+  );
+}
+
 export function paste(target: EventTarget, data: DataTransfer): ClipboardEvent {
-  const event = new ClipboardEvent("paste", {
-    bubbles: true,
-    cancelable: true,
-    clipboardData: data,
-  });
+  const event = pasteOf(data);
   target.dispatchEvent(event);
   return event;
 }

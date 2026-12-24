@@ -119,10 +119,10 @@ test("a press on the root opens the file dialog after the consumer's own handler
 });
 
 test("loading covers the Dropzone and takes no files, and the input's attributes are the consumer's", async () => {
-  const [loading, setLoading] = createSignal(false);
+  const [covered, setCovered] = createSignal(false);
   const { root, input, dropped } = shown({
     get loading() {
-      return loading();
+      return covered();
     },
     name: "photos",
     inputProps: { "aria-label": "Photos", required: true },
@@ -135,7 +135,7 @@ test("loading covers the Dropzone and takes no files, and the input's attributes
     "image/png",
   ]);
   expect(root.tabIndex).toBe(0);
-  setLoading(true);
+  setCovered(true);
   flush();
   expect(root.querySelector(".osechi-LoadingOverlay-root")).not.toBeNull();
   expect([input.disabled, root.tabIndex]).toEqual([true, -1]);
@@ -195,17 +195,17 @@ test("the content takes presses only with enablePointerEvents", () => {
 });
 
 test("autoFocus leaves the focus where the user put it when loading ends", () => {
-  const [loading, setLoading] = createSignal(true);
+  const [covered, setCovered] = createSignal(true);
   const { root } = shown({
     autoFocus: true,
     get loading() {
-      return loading();
+      return covered();
     },
   });
   const field = document.body.appendChild(document.createElement("textarea"));
   onTeardown(() => field.remove());
   field.focus();
-  setLoading(false);
+  setCovered(false);
   flush();
   expect(root.tabIndex).toBe(0);
   expect(document.activeElement).toBe(field);

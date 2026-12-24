@@ -378,14 +378,24 @@ export const dropzoneFiles: readonly DropzoneEntry[] = [
   }),
   onDropzone({
     id: "Dropzone.files.path",
-    says: "a dropped file has path and relativePath, ./ and its name",
+    says: "a dropped file has path and relativePath: ./ and its name where the browser gives a file handle, / and its name where it gives an entry alone",
     about: "prop onDrop",
     given: { onDrop: pathsInto(paths) },
     act: async ({ root }) => {
       paths.length = 0;
-      drag(root, "drop");
+      const [held, entered] = [png(), png("b.png")];
+      const handle = { kind: "file", name: "a.png", getFile: async () => held };
+      root.dispatchEvent(
+        dropOf([
+          { file: held, entry: entryOf("a.png", held), handle: handle as FileSystemFileHandle },
+          { file: entered, entry: entryOf("b.png", entered) },
+        ]),
+      );
       await settledEvents();
-      expect(paths).toEqual([["./a.png", "./a.png"]]);
+      expect(paths).toEqual([
+        ["./a.png", "./a.png"],
+        ["/b.png", "/b.png"],
+      ]);
     },
   }),
   onDropzone({

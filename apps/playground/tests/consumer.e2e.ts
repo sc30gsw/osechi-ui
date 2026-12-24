@@ -14,11 +14,12 @@ const emphasise: Target = { role: "button", name: "Emphasise" };
 const followerSelector = '[data-testid="follows"]';
 const themedSelector = '[data-testid="themed"]';
 
-type RefRecord = { component: string | null; classes: string[] };
+type RefRecord = { component: string | null; part: string | null; classes: string[] };
 
 function recordsOfConsumerRefs(): RefRecord[] {
   return [...document.querySelectorAll("[data-ref]")].map((node) => ({
     component: node.getAttribute("data-ref"),
+    part: node.getAttribute("data-ref-part"),
     classes: [...node.classList],
   }));
 }
@@ -71,7 +72,7 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
   });
 
   test(
-    "a consumer's ref receives the root element of every component",
+    "a consumer's ref receives the root element of every component, or the part that takes the component's own attributes",
     {
       tags: [
         "rule:check-covers-component-reads",
@@ -87,8 +88,8 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
         expect(
           received
             .filter(({ component }) => component === name)
-            .map(({ classes }) => classes.includes(rootClass)),
-          `${name}: render it in the app, and give the consumer's ref the element that carries ${rootClass}, once, next to any ref of its own. apps/playground/src/sections pass ref={refOf("${name}")} to one <${name}>, which marks the node it receives with data-ref.`,
+            .map(({ part, classes }) => classes.includes(builtStableClass(name, String(part)))),
+          `${name}: render it in the app, and give the consumer's ref the element that carries ${rootClass}, once, next to any ref of its own. apps/playground/src/sections pass ref={refOf("${name}")} to one <${name}>, which marks the node it receives with data-ref. When its fixture in packages/core/tests/fixtures names a controlPart, which takes the component's own attributes, pass refOf("${name}", that part).`,
         ).toEqual([true]);
       }
     },

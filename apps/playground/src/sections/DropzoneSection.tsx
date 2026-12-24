@@ -51,7 +51,7 @@ export function DropzoneSection() {
       <p data-testid="dropzone-refused">Refused: {listed(refused())}</p>
       <ToggleButtons names={toggles} has={has} flip={flip} />
       <Dropzone.FullScreen
-        ref={refOf("DropzoneFullScreen")}
+        ref={refOf("DropzoneFullScreen", "dropzone")}
         id="dropzone-cover"
         active={has("Cover the page")}
         inputProps={{ "aria-label": "Files to add anywhere" }}

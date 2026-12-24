@@ -91,6 +91,27 @@ test(
   },
 );
 
+test(
+  "a browser command that its own owner calls in a cleanup acts when the cleanup was registered after the command, and is idle when it was registered before",
+  { tags: ["rule:state-command-runs-whenever"] },
+  () => {
+    const seen: string[] = [];
+    mount(() => {
+      const later: { act: (label: string) => void } = { act: () => undefined };
+      onCleanup(() => later.act("in a cleanup registered before it"));
+      const { run, idle } = recorder("browser", seen);
+      const act = createBrowserCommand(run, idle);
+      later.act = act;
+      onCleanup(() => act("in a cleanup registered after it"));
+    });
+    unmount();
+    expect(seen).toEqual([
+      "browser ran in a cleanup registered after it",
+      "browser idle in a cleanup registered before it",
+    ]);
+  },
+);
+
 test("called under no owner, a primitive with a root of its own still raises Solid's warning that nothing disposes it", () => {
   createDisclosure();
   createFocusWithin();

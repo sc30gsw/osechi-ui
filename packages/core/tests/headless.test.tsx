@@ -270,7 +270,7 @@ test(
             styled,
             own,
             () => ({ title: given.behaviour, role: "sdk" }),
-            listed ? ["title"] : [],
+            listed ? { ours: ["title"] } : {},
           );
 
           expect(bound.role).toBe("sdk");

@@ -36,6 +36,7 @@ export async function createAgent(
 
 export { accordion, createAccordionController } from "@ui-sdk/core/accordion";
 export { button } from "@ui-sdk/core/button";
+export { carousel } from "@ui-sdk/core/carousel";
 export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsible";
 export { dialog } from "@ui-sdk/core/dialog";
 export { isRTL } from "@ui-sdk/core";
@@ -125,18 +126,25 @@ function oursAlone(names: readonly string[], attributes: AnyProps): AnyProps {
   );
 }
 
+type SlotRules = {
+  /** Attributes the component or the consumer sets, whatever the behaviour says. */
+  readonly ours?: readonly string[];
+  /** Handlers of the behaviour that the part leaves out, because another element of the component answers the event. */
+  readonly unheard?: readonly `on${string}`[];
+};
+
 export function bindSlot(
   styled: AnyProps,
   component: ComponentProps,
   slot: (attributes: AnyProps) => AnyProps,
-  ours: readonly string[] = [],
+  { ours = [], unheard = [] }: SlotRules = {},
 ): AnyProps {
   const attributes = merge(omit(component, isOursAlone), omit(styled, isOursAlone), {
     get id() {
       return idToldTheSdk(styled.id, component.id);
     },
   });
-  const behaviour = slot(attributes);
+  const behaviour = omit(slot(attributes), ...unheard);
   const inOrder: AnyProps[] = [styled, component, behaviour];
   const dispatchers = new Map<string, (event: Handled) => void>();
   const dispatcherOf = (name: string) => {
@@ -189,15 +197,34 @@ type Bound<P extends Primitive, Own = ComponentProps> = {
   [Slot in SlotName<P>]: {
     slot: Slot;
     own?: Own;
-    ours?: readonly string[];
     measures?: readonly Measure[];
     block?: () => boolean;
-  } & SlotPropsGetter<P, Slot>;
+  } & SlotRules &
+    SlotPropsGetter<P, Slot>;
 }[SlotName<P>];
 
 type StyledParts<Root, Name extends string, Styled> = {
   root: Root;
   part: (name: Name) => Styled;
+};
+
+/** A slot written as a function binds its part anew at each `part` call, with that call's props and places, so one part can render many elements. */
+type BoundAtEachCall<P extends Primitive> = (...places: never[]) => Bound<P>;
+
+type NamesBoundAtEachCall<Slots> = {
+  [Part in keyof Slots]: Slots[Part] extends (...places: never[]) => unknown ? Part : never;
+}[keyof Slots];
+
+type PlacesOf<Slot> = Slot extends (...places: infer Places) => unknown ? Places : never;
+
+type BoundParts<Root, Name extends string, Styled, Slots> = {
+  root: Root;
+  part: ((name: Exclude<Name, NamesBoundAtEachCall<Slots>>) => Styled) &
+    (<At extends NamesBoundAtEachCall<Slots>>(
+      name: At,
+      given: () => object | undefined,
+      ...places: PlacesOf<Slots[At]>
+    ) => Styled);
 };
 
 type PassesChildrenThrough<Root> = "children" extends keyof Root
@@ -213,6 +240,13 @@ type RendersItsChildrenItself<Root> =
       }
     : unknown;
 
+type StyledByName = {
+  readonly root: AnyProps;
+  readonly part: (name: string, given?: () => object | undefined) => AnyProps;
+};
+
+type BoundSlot<P extends Primitive> = Bound<P> | BoundAtEachCall<P>;
+
 export type Behaviour<P extends Primitive> = {
   readonly api: TypesOf<P>["api"];
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
@@ -224,10 +258,10 @@ export type Behaviour<P extends Primitive> = {
       [Part in keyof Slots]: Part extends typeof rootPart
         ? Bound<P, RootBehaviourProps<Slots[Part]>>
         : Part extends Name
-          ? Bound<P>
+          ? BoundSlot<P>
           : never;
     },
-  ) => StyledParts<Root, Name, Styled>;
+  ) => BoundParts<Root, Name, Styled, Slots>;
 };
 
 const nothingOfItsOwn: ComponentProps = {};
@@ -250,29 +284,36 @@ export function createBehaviour<P extends Primitive>(
 ): Behaviour<P> {
   giveTheSdkThePageNonce(untrack(useContext(PageNonceContext)));
   const handle = usePrimitive(primitive, options);
-  const bind = (
-    parts: StyledParts<AnyProps, string, AnyProps>,
-    slots: Readonly<Record<string, Bound<P>>>,
-  ): StyledParts<AnyProps, string, AnyProps> => {
+  const bindTo = (
+    styled: AnyProps,
+    { slot, props, own = nothingOfItsOwn, measures, block, ...rules }: Bound<P>,
+  ): AnyProps => {
+    const behaved = bindSlot(
+      styled,
+      own,
+      (attributes) => handle.slot(slot, props, attributes),
+      rules,
+    );
+    const unbehaved = bindSlot(styled, own, (attributes) => attributes);
+    const part = merge(() => (applies() ? behaved : unbehaved));
+    return measures === undefined ? part : keepMeasures(part, measures, block);
+  };
+  const bind = (parts: StyledByName, slots: Readonly<Record<string, BoundSlot<P>>>) => {
     const bound = new Map(
-      Object.entries(slots).map(
-        ([name, { slot, props, own = nothingOfItsOwn, ours, measures, block }]) => {
-          const styled = name === rootPart ? parts.root : parts.part(name);
-          const behaved = bindSlot(
-            styled,
-            own,
-            (attributes) => handle.slot(slot, props, attributes),
-            ours,
-          );
-          const unbehaved = bindSlot(styled, own, (attributes) => attributes);
-          const part = merge(() => (applies() ? behaved : unbehaved));
-          return [name, measures === undefined ? part : keepMeasures(part, measures, block)];
-        },
+      Object.entries(slots).flatMap(([name, slot]) =>
+        typeof slot === "function"
+          ? []
+          : [[name, bindTo(name === rootPart ? parts.root : parts.part(name), slot)] as const],
       ),
     );
     return {
       root: bound.get(rootPart) ?? parts.root,
-      part: (name) => bound.get(name) ?? parts.part(name),
+      part: (name: string, given?: () => object | undefined, ...places: unknown[]) => {
+        const slot = slots[name];
+        if (typeof slot === "function")
+          return bindTo(parts.part(name, given), slot(...(places as never[])));
+        return bound.get(name) ?? parts.part(name, given);
+      },
     };
   };
   return {

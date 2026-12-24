@@ -25,12 +25,16 @@ export function varsOf(graph: ModelGraph, id: string): Vars {
   return state.vars;
 }
 
-export function pathBetween(graph: ModelGraph, from: string, to: string): GraphEdge[] {
+export function pathToNearest(
+  graph: ModelGraph,
+  from: string,
+  isWanted: (id: string) => boolean,
+): GraphEdge[] | undefined {
   const paths = new Map<string, GraphEdge[]>([[from, []]]);
   const queue = [from];
   for (const id of queue) {
     const path = paths.get(id) ?? [];
-    if (id === to) return path;
+    if (isWanted(id)) return path;
     for (const edge of graph.out.get(id) ?? []) {
       if (!paths.has(edge.to)) {
         paths.set(edge.to, [...path, edge]);
@@ -38,6 +42,12 @@ export function pathBetween(graph: ModelGraph, from: string, to: string): GraphE
       }
     }
   }
+  return undefined;
+}
+
+export function pathBetween(graph: ModelGraph, from: string, to: string): GraphEdge[] {
+  const path = pathToNearest(graph, from, (id) => id === to);
+  if (path !== undefined) return path;
   throw new Error(
     `the model reaches no ${keyOf(varsOf(graph, to))} from ${keyOf(varsOf(graph, from))}.`,
   );

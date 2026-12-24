@@ -12,6 +12,7 @@
     "preview": "vp preview"
   },
   "dependencies": {
+    "@osechi/carousel": "workspace:*",
     "@osechi/core": "workspace:*",
     "@osechi/form": "workspace:*",
     "@osechi/primitives": "workspace:*",

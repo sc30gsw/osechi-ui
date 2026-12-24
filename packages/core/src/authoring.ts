@@ -1,6 +1,8 @@
 export { sizeMod } from "#/src/box-mod.ts";
-export { createBehaviour } from "#/src/headless.ts";
+export type { CarriedStyling, Carrier } from "#/src/carried-styling.ts";
+export { type Behaviour, carousel, createBehaviour } from "#/src/headless.ts";
 export {
+  carrierOf,
   type CompiledPart,
   componentOf,
   createParts,
@@ -12,6 +14,14 @@ export {
   withProps,
 } from "#/src/parts.ts";
 export type { ThemeComponent } from "#/src/create-theme.ts";
+export { containerKeysOf, createQueryContainer } from "#/src/query-container.ts";
 export { stableClass } from "#/src/stable-class.ts";
-export type { ScaleValue, VariableProp } from "#/src/style-props.ts";
+export {
+  type ContainerProp,
+  eachValue,
+  type ScaleValue,
+  type VariableProp,
+  variablesResolver,
+} from "#/src/style-props.ts";
+export { useTheme } from "#/src/theme-context.ts";
 export { defineVariables, type Variables } from "#/src/variables.ts";

@@ -153,6 +153,7 @@ export const lookProperties = {
   "border-top-width": "text",
   "border-top-left-radius": "text",
   color: "colour",
+  "column-gap": "text",
   cursor: "text",
   "flex-grow": "text",
   "font-size": "text",

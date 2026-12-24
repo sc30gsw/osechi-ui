@@ -54,9 +54,9 @@ test(
 );
 
 test.each(checked)(
-  "$name, a library of the $kind kind, has public modules to check",
-  ({ library }) => {
-    expect(publicModules(library)).not.toEqual([]);
+  "$name, a library of the $kind kind, has modules to check, public ones unless it gives only components",
+  ({ kind, library }) => {
+    expect(kind === "extension" ? library.modules : publicModules(library)).not.toEqual([]);
   },
 );
 
@@ -289,7 +289,7 @@ const forbiddenFindings: Record<PrimitiveRuleName, string[]> = {
   ],
   barrelOrder: [forbiddenAt("src/index.ts")],
   serverEffects: [
-    forbiddenAt("src/create-forbidden.ts", "import { createRenderEffect }"),
+    forbiddenAt("src/create-forbidden.ts", "import { createContext, createRenderEffect }"),
     forbiddenAt("src/create-forbidden.ts", "  createRenderEffect("),
     forbiddenAt("src/create-forbidden.ts", 'solid["createRenderEffect"]'),
     forbiddenAt("src/create-forbidden.ts", "solid[effectName]"),
@@ -309,6 +309,7 @@ const forbiddenFindings: Record<PrimitiveRuleName, string[]> = {
     forbiddenAt("src/create-forbidden.ts", "const table"),
     forbiddenAt("src/create-forbidden.ts", "const pattern"),
     forbiddenAt("src/create-forbidden.ts", "const list"),
+    forbiddenAt("src/create-forbidden.ts", "const Seeded"),
     forbiddenAt("src/create-forbidden.ts", "static entries"),
   ],
   readOnceArguments: [

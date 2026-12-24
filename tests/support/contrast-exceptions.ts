@@ -147,7 +147,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     componentPart(
       "Day",
       rootPart,
-      "[data-highlight-today][data-today]:not([data-selected]):not([data-in-range]):hover:not([data-static]):not([data-disabled])",
+      "[data-highlight-today][data-today]:not([data-selected]):not([data-in-range]):hover:not(:disabled, [data-static], [data-disabled])",
     ),
   ),
   ...excused(
@@ -198,13 +198,15 @@ export const contrastExceptions: readonly ContrastException[] = [
 
 const labelClasses = [stableClass("Badge", "label"), stableClass("Button", "label")];
 
+const betweenSelectors = /, (?![^(]*\))/;
+
 export const colorContrastRule = {
   id: "color-contrast",
   selector: `*${[
     ...new Set(
       contrastExceptions
         .filter(({ kind }) => kind === "text")
-        .flatMap(({ drawnIn }) => drawnIn.split(", ")),
+        .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors)),
     ),
   ]
     .map(

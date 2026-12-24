@@ -364,6 +364,24 @@ function isClosed(text: string): boolean {
   return bracketsMatch(scanned.tokens) && scanned.tokens.every(tokenIsClosed);
 }
 
+const wholeUrls = ["url", "ident open string close"];
+
+function isOneUrl(text: string): boolean {
+  const { tokens } = scan(text);
+  const kinds = tokens.filter((each) => each.kind !== "whitespace").map((each) => each.kind);
+  return wholeUrls.includes(kinds.join(" ")) && tokens.every(tokenIsClosed);
+}
+
+export function urlOf(address: string): string {
+  const asGiven = `url(${address})`;
+  if (isOneUrl(asGiven)) return asGiven;
+  const escaped = address.replace(
+    /["\\\n\r\f]/g,
+    (character) => `\\${character.charCodeAt(0).toString(16)} `,
+  );
+  return `url("${escaped}")`;
+}
+
 function trailingBackslash(text: string): boolean {
   let count = 0;
   for (let at = text.length - 1; at >= 0 && text[at] === "\\"; at -= 1) count += 1;

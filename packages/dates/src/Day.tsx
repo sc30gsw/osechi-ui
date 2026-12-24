@@ -18,6 +18,7 @@ import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { dayVariables } from "#/src/Day.variables.ts";
+import { useMonthCarrier } from "#/src/internal-month-context.tsx";
 import { createToday } from "#/src/internal-today.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { DateStringValue } from "#/src/types.ts";
@@ -202,6 +203,7 @@ export function Day(rawProps: DayProps): JSX.Element {
         fullWidth: props.fullWidth,
       },
     ],
+    carried: useMonthCarrier()?.({ root: "day" }),
     hiddenByStyle: () => Boolean(props.hidden),
     fallback: {
       type: () => (props.static ? undefined : "button"),

@@ -1,4 +1,5 @@
 export { Day, type DayProps } from "#/src/Day.tsx";
+export { Month, type MonthProps } from "#/src/Month.tsx";
 export { WeekdaysRow, type WeekdaysRowProps } from "#/src/WeekdaysRow.tsx";
 export {
   DATES_PROVIDER_DEFAULT_SETTINGS,

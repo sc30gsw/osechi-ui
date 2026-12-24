@@ -182,6 +182,13 @@ export const contrastExceptions: readonly ContrastException[] = [
     "--osechi-color-muted",
     "--osechi-color-body",
     ["light"],
+    componentPart("Month", "weekNumber", "default"),
+  ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
     componentPart("WeekdaysRow", "weekday", "default"),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),

@@ -107,6 +107,12 @@ export const weekdaysReference = {
   paddingBottom: "0.5rem",
 } as const;
 
+export const monthReference = {
+  cellSpacing: "0.5px",
+  weekNumberFontSize: "calc(36px / 2.8)",
+  weekNumberFontWeight: "400",
+} as const;
+
 export const functionalReference = {
   defaultGradient: { from: "#228be6", to: "#15aabf", deg: "45deg" },
   transition: { duration: "250ms" },

@@ -1,5 +1,5 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
-import { createSignal, flush, merge, Show, type Signal } from "solid-js";
+import { createMemo, createSignal, flush, Loading, merge, Show, type Signal } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { page as browserPage, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -394,6 +394,45 @@ test("a Modal with a stackId outside a Modal.Stack, or without one inside it, dr
   );
   await expect.poll(() => openIn(host).length).toBe(2);
   expect(drawn(host)).toHaveLength(2);
+  dispose();
+  host.remove();
+});
+
+test("the top Modal closed in the tick of a load that the page waits for hands Escape and the overlay to the Modal under it", async () => {
+  const stack = library.createModalsStack(["under", "top"]);
+  const load = Promise.withResolvers<string>();
+  const [user, setUser] = createSignal("Aki");
+  const host = portalHost();
+  const dispose = render(() => {
+    const name = createMemo(() => (user() === "Aki" ? Promise.resolve("Aki") : load.promise));
+    return (
+      <>
+        <p>{name()}</p>
+        <library.Modal.Stack>
+          <library.Modal {...stack.register("under")} label="Under" />
+          <library.Modal {...stack.register("top")} label="Top">
+            <Loading fallback="Loading">
+              <output>{name()}</output>
+            </Loading>
+          </library.Modal>
+        </library.Modal.Stack>
+      </>
+    );
+  }, host);
+  await expect.poll(() => host.querySelector("p")?.textContent).toBe("Aki");
+  stack.open("under");
+  flush();
+  stack.open("top");
+  await expect.poll(() => openIn(host).length).toBe(2);
+  setUser("Bea");
+  stack.close("top");
+  await expect.poll(() => openIn(host).length).toBe(1);
+  expect(drawn(host)).toHaveLength(1);
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => openIn(host).length).toBe(0);
+  load.resolve("Bea");
+  await expect.poll(() => host.querySelector("p")?.textContent).toBe("Bea");
+  expect(stack.state).toEqual({ under: false, top: false });
   dispose();
   host.remove();
 });

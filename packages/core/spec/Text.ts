@@ -502,5 +502,24 @@ export const textSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    {
+      id: "Text.mod.underline",
+      says: "mod given underline, the attribute a Link writes, leaves the look of the text as it is",
+      about: "prop mod",
+      fixture: text(),
+      assert: ({ root, update }) => {
+        const look = () =>
+          ["display", "font-weight", "cursor", "text-decoration-line"].map((property) =>
+            computed(root, property),
+          );
+        const before = look();
+        for (const underline of [true, "always"]) {
+          update({ mod: { underline } });
+          expect(root.hasAttribute("data-underline"), "data-underline").toBe(true);
+          expect(look(), `${underline}`).toEqual(before);
+        }
+      },
+      status: "holds",
+    },
   ],
 };

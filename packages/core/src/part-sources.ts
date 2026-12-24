@@ -144,12 +144,19 @@ export function isUnstyled(
   return props.unstyled || (carrier?.passesUnstyled && carrier.from.unstyled);
 }
 
-export function partClass(styling: PartStyling, name: string): JSX.ClassValue {
-  const { component, compiled, props, carried } = styling;
-  const carrier = carried();
-  const as = carriedAs(carrier, name);
+export function partLook({ compiled, props, carried }: PartStyling, name: string): CompiledPart {
+  return isUnstyled(props, carried()) ? {} : (compiled[name] ?? {});
+}
+
+export function partClass(
+  styling: PartStyling,
+  name: string,
+  look = partLook(styling, name),
+): JSX.ClassValue {
+  const { component, carried } = styling;
+  const as = carriedAs(carried(), name);
   return [
-    isUnstyled(props, carrier) ? undefined : compiledClass(compiled[name]),
+    compiledClass(look),
     stableClass(component, name),
     as === undefined ? undefined : stableClass(as.component, as.as),
     sourceClasses(styling, name),

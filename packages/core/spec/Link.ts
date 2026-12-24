@@ -45,6 +45,22 @@ const linkIn = (root: HTMLElement) => {
   return inner;
 };
 
+const buttonLook = [
+  "align-items",
+  "background-color",
+  "border-top-color",
+  "border-top-style",
+  "border-top-width",
+  "border-top-left-radius",
+  "color",
+  "cursor",
+  "display",
+  "font-size",
+  "font-weight",
+  "height",
+  "padding-left",
+];
+
 const underlines = [
   ["always", "underline"],
   ["hover", "none"],
@@ -119,6 +135,22 @@ export const linkSpec: FunctionSpec<typeof reference> = {
           update({ underline });
           expect(computed(root, "text-decoration-line"), underline).toBe("none");
         }
+      },
+      status: "holds",
+    },
+    {
+      id: "Link.underline.none",
+      says: "underline={false}, which the types refuse, takes the line away and keeps the rest of the look",
+      about: "prop underline",
+      fixture: link(),
+      assert: ({ root, update }) => {
+        const kept = ["color", "cursor", "display", "font-weight", "border-top-left-radius"];
+        const look = () => kept.map((property) => computed(root, property));
+        const before = look();
+        update({ underline: false });
+        expect(root.hasAttribute("data-underline"), "data-underline").toBe(false);
+        expect(computed(root, "text-decoration-line"), "text-decoration-line").toBe("none");
+        expect(look(), kept.join(", ")).toEqual(before);
       },
       status: "holds",
     },
@@ -394,6 +426,29 @@ export const linkSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "border-top-width"), "border").toBe("0px");
         expect(computed(root, "padding-left"), "padding").toBe("0px");
         expect(computed(root, "text-decoration-line"), "underline").toBe("underline");
+      },
+      status: "holds",
+    },
+    {
+      id: "Link.component.of-button",
+      says: "a Button given Link as its component looks as one that is an a, in every variant, with no underline",
+      about: "every part",
+      fixture: unbuilt("Button", { component: "a", href: "#test-link" }, content),
+      assert: ({ root, exports, beside, update }) => {
+        const drawn = beside(
+          unbuilt("Button", { component: exports.Link, href: "#test-link", id: "drawn" }, content),
+        );
+        const button = document.getElementById("drawn");
+        if (button === null) throw new Error("the fixture renders no Button on a Link");
+        const look = (of: HTMLElement) =>
+          buttonLook.map((property) => `${property}: ${computed(of, property)}`);
+        expect(button.classList.contains("osechi-Link-root"), "a Link").toBe(true);
+        for (const variant of ["filled", "outline", "subtle"]) {
+          update({ variant });
+          drawn.update({ variant });
+          expect(look(button), variant).toEqual(look(root));
+          expect(computed(button, "text-decoration-line"), "underline").toBe("none");
+        }
       },
       status: "holds",
     },

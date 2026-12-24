@@ -10,9 +10,43 @@ import {
 } from "#/src/parts.ts";
 import { stableClassesLike } from "#/src/stable-class.ts";
 import { Text, type TextProps } from "#/src/Text.tsx";
+import { tokens } from "#/src/tokens.stylex.ts";
+
+const always = '[data-underline="always"]:not([data-variant="gradient"])';
+const onHover = '[data-underline="hover"]:not([data-variant="gradient"])';
+const offHover = '[data-underline="not-hover"]:not([data-variant="gradient"])';
+const mouse = "@media (hover: hover)";
+const touch = "@media (hover: none)";
 
 const styles = stylex.create({
-  root: {},
+  root: {
+    appearance: "none",
+    backgroundColor: "transparent",
+    "border-block": "transparent",
+    "border-inline": "transparent",
+    borderRadius: tokens["--osechi-radius-xl"],
+    color: tokens["--osechi-color-text"],
+    cursor: "pointer",
+    display: { default: null, ":not([data-line-clamp])": "inline" },
+    fontWeight: { default: null, ":not([data-inherit])": 500 },
+    textDecorationColor: tokens["--osechi-color-muted"],
+    textDecorationLine: {
+      default: null,
+      [always]: "underline",
+      [onHover]: {
+        default: null,
+        ":hover": { default: null, [mouse]: "underline" },
+        ":active": { default: null, [touch]: "underline" },
+      },
+      [offHover]: {
+        default: "underline",
+        ":hover": { default: null, [mouse]: "none" },
+        ":active": { default: null, [touch]: "none" },
+      },
+    },
+    textDecorationThickness: "1.5px",
+    textUnderlineOffset: "0.25rem",
+  },
 });
 
 export type LinkProps<T extends ValidComponent = "a"> = PolymorphicProps<

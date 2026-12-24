@@ -22,6 +22,7 @@ import {
   nothingRefused,
 } from "#/src/part-attributes.ts";
 import { ownershipOf } from "#/src/part-ownership.ts";
+import { carryingLook, underOuterLooks } from "#/src/outer-look.ts";
 import { type MovingPanel, panelMotionClass } from "#/src/panel-motion.ts";
 import {
   type CompiledPart,
@@ -29,6 +30,7 @@ import {
   consumerStyle,
   givenPartStyles,
   partClass,
+  partLook,
   partStyle,
   type PartStyling,
   themeClasses,
@@ -375,12 +377,16 @@ export function createParts(
     ...(control === undefined && forwards === undefined ? heldByTheConsumer(rootData) : rootData),
     {
       get class() {
-        return [
-          options?.motion === undefined ? undefined : panelMotionClass(options.motion),
-          partClass(styling, rootPart),
-          resolvers.flatMap(({ resolved }) => resolved().classes),
-          props.class,
-        ];
+        const look = partLook(styling, rootPart);
+        return carryingLook(
+          [
+            options?.motion === undefined ? undefined : panelMotionClass(options.motion),
+            partClass(styling, rootPart, underOuterLooks(look, props.class)),
+            resolvers.flatMap(({ resolved }) => resolved().classes),
+            props.class,
+          ],
+          wraps === undefined ? look : {},
+        );
       },
       get style() {
         const given = withConsumerStyle(

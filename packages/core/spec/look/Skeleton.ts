@@ -1,10 +1,10 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
-import { schemes, skeletonReference } from "#/spec/look/reference.ts";
+import { schemes, skeletonReference, visualReference } from "#/spec/look/reference.ts";
 
 const skeleton = (props: PropsOf<"Skeleton"> = {}) => fixture("Skeleton", props);
 
-const { body, surfaceTertiary, opacity, radius, duration } = skeletonReference;
+const { surfaceTertiary, opacity, radius, duration } = skeletonReference;
 
 const cover = { pseudo: "::before" } as const;
 
@@ -16,7 +16,7 @@ export const skeletonLook: LookSpec = [
     looks(
       skeleton(),
       "background-color",
-      `color-mix(in srgb, ${surfaceTertiary[scheme]} ${opacity}%, ${body[scheme]})`,
+      `color-mix(in srgb, ${surfaceTertiary[scheme]} ${opacity}%, ${visualReference[scheme].background})`,
       undefined,
       { ...cover, scheme },
     ),

@@ -505,7 +505,7 @@ export function expected(property: LookProperty, value: string): Expected {
 
 function compare(target: Element, pseudo: LookEntry["pseudo"], want: Expected): void {
   const style = getComputedStyle(target, pseudo);
-  if (pseudo !== undefined && style.content === "none") {
+  if (pseudo !== undefined && (style.content === "none" || style.display === "none")) {
     throw new LookDiffers(`${want.property}: ${pseudo} draws no box.`);
   }
   const actual = style.getPropertyValue(want.property).trim();

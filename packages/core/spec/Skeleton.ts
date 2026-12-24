@@ -165,17 +165,26 @@ export const skeletonSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Skeleton.animate.nested-direction",
-      says: "the upper layer follows the nearest dir around it, so a left-to-right part of a right-to-left page keeps the left-to-right way",
+      says: 'the upper layer follows the nearest dir on the root or around it, through three levels that alternate from a right-to-left page; below them, and under dir="auto", the way is not promised',
       about: "prop animate",
       fixture: unbuilt("Box", { dir: "rtl" }, [
         unbuilt("Skeleton", {}),
-        unbuilt("Box", { dir: "ltr" }, [unbuilt("Skeleton", {})]),
+        unbuilt("Box", { dir: "ltr" }, [
+          unbuilt("Skeleton", {}),
+          unbuilt("Skeleton", { dir: "rtl" }),
+          unbuilt("Box", { dir: "rtl" }, [unbuilt("Skeleton", {})]),
+        ]),
       ]),
       assert: ({ root }) => {
         const directions = [...root.querySelectorAll("[data-animate]")].map(
           (one) => getComputedStyle(one, "::after").animationDirection,
         );
-        expect(directions, "right to left, then left to right").toEqual(["reverse", "normal"]);
+        expect(directions, "page, inner part, its own dir, third level").toEqual([
+          "reverse",
+          "normal",
+          "reverse",
+          "reverse",
+        ]);
       },
       status: "holds",
     },
@@ -314,12 +323,12 @@ export const skeletonSpec: FunctionSpec<typeof reference> = {
       id: "Skeleton.nested.own-defaults",
       says: "a Skeleton inside one with a height, a width and a radius takes none of them",
       about: "variable --skeleton-height",
-      fixture: fixture("Skeleton", { visible: false, height: 200, width: 150, radius: 40 }, [
+      fixture: fixture("Skeleton", { visible: false, height: 200, width: 150, radius: 40, p: 20 }, [
         unbuilt("Skeleton", { "data-inner": "" }, [unbuilt("Box", { h: 12 })]),
       ]),
       assert: ({ root }) => {
         const inner = innerOf(root);
-        expect(sizeOf(inner), "size").toEqual({ width: 150, height: 12 });
+        expect(sizeOf(inner), "size").toEqual({ width: 110, height: 12 });
         expect(cornersOf(inner), "corners").not.toEqual(every("40px"));
       },
       status: "holds",

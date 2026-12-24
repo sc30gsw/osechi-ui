@@ -40,7 +40,8 @@ const styles = stylex.create({
     "::after": {
       animationDirection: {
         default: null,
-        ':is([dir="rtl"], [dir="rtl"] *):not([dir="ltr"], [dir="rtl"] [dir="ltr"] *)': "reverse",
+        ':is([dir="rtl"], [dir="rtl"] *):not([dir="ltr"], [dir="rtl"] [dir="ltr"] *:not([dir="rtl"] [dir="ltr"] [dir="rtl"], [dir="rtl"] [dir="ltr"] [dir="rtl"] *))':
+          "reverse",
       },
       animationDuration: "2s",
       animationIterationCount: "infinite",
@@ -72,9 +73,9 @@ export type SkeletonProps = ElementProps<
     height?: VariableProp<typeof skeletonVariables, "skeleton-height">;
     /** The width of the root, by default that of its container: a number of pixels or any CSS length. The style prop `w` wins over it. */
     width?: VariableProp<typeof skeletonVariables, "skeleton-width">;
-    /** Rounds the root fully and takes its width from `height`, whatever `width` and `radius` say. */
+    /** Rounds the root fully and takes its width from `height`, whatever `width` and `radius` say. Without `height` the width stays that of the container. */
     circle?: boolean;
-    /** The corners of the root: a key of the `radius` scale, a number of pixels or any CSS length. The theme's `defaultRadius` unless given. */
+    /** The corners of the root: a key of the `radius` scale, a number of pixels or any CSS length. The theme's `defaultRadius` unless given, and the `sm` radius when the theme has none. */
     radius?: VariableProp<typeof skeletonVariables, "skeleton-radius">;
     /** Moves a highlight across the placeholder. It stands still for a user who asks for reduced motion. */
     animate?: boolean;

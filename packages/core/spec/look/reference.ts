@@ -97,7 +97,6 @@ export const accordionReference = {
 } as const;
 
 export const skeletonReference = {
-  body: { light: "oklch(0.9702 0 0)", dark: "oklch(12% 0.005 285.823)" },
   surfaceTertiary: { light: "oklch(0.9373 0.0013 286.37)", dark: "oklch(0.2721 0.0024 247.91)" },
   opacity: 70,
   radius: "0.25rem",

@@ -94,6 +94,12 @@ describe("the Carousel section in a freshly hydrated page", () => {
     await caption(browser, component, "The slides run from right to left, three in view.");
     expect(await leftOf(next)).toBeLessThan(await leftOf(previous));
 
+    const turnOf = (control: typeof next) =>
+      control.evaluate((button) =>
+        getComputedStyle(button).getPropertyValue("--carousel-chevron-turn"),
+      );
+    expect([await turnOf(previous), await turnOf(next)]).toEqual(["-90deg", "90deg"]);
+
     await next.click();
     await expect.poll(() => mirrored.getByRole("status").textContent()).toBe("Slide 2 of 2");
     await caption(browser, component, "One press of Next, on the left, shows the last three.");

@@ -1,6 +1,7 @@
+import { NotReadyError } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
-import { onAClock } from "#/spec/paced.ts";
+import { loadingOption, onAClock } from "#/spec/paced.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 
 export const createDebouncedStateSpec: PrimitiveSpec = {
@@ -114,8 +115,35 @@ export const createDebouncedStateSpec: PrimitiveSpec = {
         }),
     },
     {
+      id: "createDebouncedState.options.loading",
+      says: "a request made while wait or leading is still loading throws Solid's NotReadyError and changes nothing, and requests work once it has loaded",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        for (const name of ["wait", "leading"] as const) {
+          const { option, loads } = loadingOption<never>();
+          const [value, setValue] = env.mount(() => {
+            const loading = option();
+            return env.library.createDebouncedState("a", name === "wait" ? loading : 100, {
+              leading: name === "wait" ? false : loading,
+            });
+          });
+          expect(() => setValue("b"), name).toThrow(NotReadyError);
+          env.flush();
+          expect(value(), name).toBe("a");
+          await loads((name === "wait" ? 100 : false) as never);
+          env.flush();
+          onAClock(env, ({ pass }) => {
+            setValue("c");
+            pass(100);
+            expect(value(), name).toBe("c");
+          });
+        }
+      },
+    },
+    {
       id: "createDebouncedState.unmount.drops-the-waiting-request",
-      says: "drops the request that waits when its owner is disposed",
+      says: "drops the request that waits when its owner is disposed, and takes none after",
       status: "holds",
       env: "browser",
       check: (env) =>
@@ -123,6 +151,8 @@ export const createDebouncedStateSpec: PrimitiveSpec = {
           const [value, setValue] = env.mount(() => env.library.createDebouncedState("a", 100));
           setValue("b");
           env.unmount();
+          setValue("c");
+          env.flush();
           expect([value(), running()]).toEqual(["a", 0]);
         }),
     },

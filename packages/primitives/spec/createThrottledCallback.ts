@@ -1,6 +1,7 @@
+import { NotReadyError } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
-import { onAClock } from "#/spec/paced.ts";
+import { loadingOption, onAClock } from "#/spec/paced.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 
 function throttledIn({ library, mount }: PrimitiveBrowserEnv) {
@@ -137,6 +138,30 @@ export const createThrottledCallbackSpec: PrimitiveSpec = {
           pass(1);
           expect(ran).toEqual([1, 2, 3]);
         }),
+    },
+    {
+      id: "createThrottledCallback.options.loading",
+      says: "a call made while the wait is still loading throws Solid's NotReadyError and does not run, and calls work once it has loaded",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { option, loads } = loadingOption<number>();
+        const ran: number[] = [];
+        const call = env.mount(() =>
+          env.library.createThrottledCallback((value: number) => void ran.push(value), option()),
+        );
+        expect(() => call(1)).toThrow(NotReadyError);
+        expect(ran).toEqual([]);
+        await loads(100);
+        env.flush();
+        onAClock(env, ({ pass }) => {
+          call(2);
+          call(3);
+          expect(ran).toEqual([2]);
+          pass(100);
+          expect(ran).toEqual([2, 3]);
+        });
+      },
     },
     {
       id: "createThrottledCallback.unmount.drops-the-waiting-call",

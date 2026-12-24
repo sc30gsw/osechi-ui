@@ -1,6 +1,7 @@
+import { NotReadyError } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
-import { onAClock } from "#/spec/paced.ts";
+import { loadingOption, onAClock } from "#/spec/paced.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 
 export const createThrottledStateSpec: PrimitiveSpec = {
@@ -78,8 +79,31 @@ export const createThrottledStateSpec: PrimitiveSpec = {
         }),
     },
     {
+      id: "createThrottledState.options.loading",
+      says: "a request made while the wait is still loading throws Solid's NotReadyError and changes nothing, and requests work once it has loaded",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { option, loads } = loadingOption<number>();
+        const [value, setValue] = env.mount(() => env.library.createThrottledState("a", option()));
+        expect(() => setValue("b")).toThrow(NotReadyError);
+        env.flush();
+        expect(value()).toBe("a");
+        await loads(100);
+        env.flush();
+        onAClock(env, ({ pass }) => {
+          setValue("c");
+          setValue("d");
+          env.flush();
+          expect(value()).toBe("c");
+          pass(100);
+          expect(value()).toBe("d");
+        });
+      },
+    },
+    {
       id: "createThrottledState.unmount.drops-the-waiting-request",
-      says: "drops the request that waits when its owner is disposed",
+      says: "drops the request that waits when its owner is disposed, and takes none after",
       status: "holds",
       env: "browser",
       check: (env) =>
@@ -89,6 +113,8 @@ export const createThrottledStateSpec: PrimitiveSpec = {
           setValue(2);
           env.flush();
           env.unmount();
+          setValue(3);
+          env.flush();
           expect([value(), running()]).toEqual([1, 0]);
         }),
     },

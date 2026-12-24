@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createEffect, createMemo, createRoot, createSignal, onCleanup } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge, GraphState } from "../../../scripts/formal/state-graph.ts";
@@ -55,6 +55,7 @@ type Driven = {
   readonly call: (value: number) => void;
   readonly flush?: () => void;
   readonly cancel?: () => void;
+  readonly report?: () => void;
 };
 
 function drivenHook(start: Vars) {
@@ -97,12 +98,11 @@ function drivenHook(start: Vars) {
           report();
         },
         report,
-      } as Driven;
+      };
     },
     throttle: () => ({ call: createThrottledCallback(callback, wait) }),
   };
   const driven = mount(hooks[stringIn(start.pacing, where)]);
-  const report = "report" in driven ? (driven.report as () => void) : () => undefined;
   const callNow = () => {
     calls.sent += 1;
     driven.call(calls.sent);
@@ -114,7 +114,7 @@ function drivenHook(start: Vars) {
   };
   const endQuiet = () => {
     endTimer(wait);
-    report();
+    driven.report?.();
   };
   const steps: Readonly<Record<string, () => void | Promise<void>>> = {
     call: callNow,
@@ -257,7 +257,7 @@ test("a limit that is taken away or set while a call waits applies from the next
 test("a call that a leading run makes waits its turn, and one timer ends its wait", () => {
   const pass = heldClock();
   const ran: string[] = [];
-  const pace = mount(() => createPace("throttle", { wait: 100, leading: true }));
+  const pace = mount(() => createPace("throttle", { wait: 100 }));
 
   pace.call(() => {
     ran.push("outer");
@@ -289,4 +289,61 @@ test("a run made as the owner goes away comes once the code that disposed it ret
   pass(100);
   expect([ran, told()]).toEqual([["last"], "last"]);
   expect(vi.getTimerCount()).toBe(0);
+});
+
+test("a run at once in an effect of the caller reads a signal without a diagnostic", () => {
+  heldClock();
+  const [name] = createSignal("read");
+  const ran: string[] = [];
+  mount(() => {
+    const pace = createPace("throttle", { wait: 100 });
+    createEffect(
+      () => undefined,
+      () => pace.call(() => ran.push(name())),
+    );
+  });
+
+  expect(ran).toEqual(["read"]);
+});
+
+test("a child that goes away flushes the call that waits, and one that goes with its owner does not", () => {
+  heldClock();
+  const ran: string[] = [];
+  const saveWithAChild = () => {
+    const save = createDebouncedCallback((name: string) => void ran.push(name), 100);
+    const disposeChild = createRoot((dispose) => {
+      onCleanup(save.flush);
+      return dispose;
+    });
+    return { save, disposeChild };
+  };
+
+  const first = mount(saveWithAChild);
+  first.save("the child goes");
+  flush();
+  first.disposeChild();
+  flush();
+  expect([ran, first.save.isPending()]).toEqual([["the child goes"], false]);
+
+  mount(saveWithAChild).save("the owner goes");
+  unmount();
+  expect(ran).toEqual(["the child goes"]);
+});
+
+test("a flush in a cleanup beside the call does nothing when the computation that made both runs again", () => {
+  heldClock();
+  const ran: string[] = [];
+  const [page, setPage] = createSignal(1);
+  const save = mount(() =>
+    createMemo(() => {
+      const made = createDebouncedCallback((name: string) => void ran.push(name), 100);
+      onCleanup(made.flush);
+      return { made, page: page() };
+    }),
+  );
+
+  save().made("waits");
+  setPage(2);
+  flush();
+  expect([ran, save().page]).toEqual([[], 2]);
 });

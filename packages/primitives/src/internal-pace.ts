@@ -1,4 +1,4 @@
-import { onCleanup } from "solid-js";
+import { createRoot, getOwner, isDisposed, onCleanup, untrack } from "solid-js";
 import { accessUntracked } from "#/src/internal-access.ts";
 import type { BrowserCallback } from "#/src/internal-browser-value.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
@@ -19,11 +19,18 @@ export type PaceOptions = {
   readonly onWaitingChange?: (waiting: boolean) => void;
 };
 
+export type PaceSettings = {
+  readonly wait: number;
+  readonly leading: boolean;
+  readonly maxWait: number | undefined;
+};
+
 type PacedCalls = {
-  readonly call: (run: () => void) => void;
+  readonly settings: () => PaceSettings;
+  readonly runsAtOnce: (settings: PaceSettings) => boolean;
+  readonly call: (run: () => void, settings?: PaceSettings) => void;
   readonly flush: () => void;
   readonly cancel: () => void;
-  readonly runsAtOnce: () => boolean;
 };
 
 type Timer = {
@@ -52,6 +59,12 @@ function timer(): Timer {
   };
 }
 
+function createLeaving(): () => boolean {
+  const owner = getOwner();
+  const child = createRoot(() => getOwner());
+  return () => [owner, child].some((each) => each !== null && isDisposed(each));
+}
+
 export function createPace(pacing: Pacing, options: PaceOptions): PacedCalls {
   const held: { pace: Pace; run: () => void } = {
     pace: { phase: "idle", limited: false },
@@ -59,11 +72,23 @@ export function createPace(pacing: Pacing, options: PaceOptions): PacedCalls {
   };
   const quiet = timer();
   const limit = timer();
+  const leaving = createLeaving();
 
-  const called = (): PaceSignal => ({
+  const flushesOnDispose = () => accessUntracked(options.flushOnDispose) ?? false;
+
+  const settings = (): PaceSettings => {
+    flushesOnDispose();
+    return {
+      wait: accessUntracked(options.wait),
+      leading: pacing === "throttle" || (accessUntracked(options.leading) ?? false),
+      maxWait: accessUntracked(options.maxWait),
+    };
+  };
+
+  const called = ({ leading, maxWait }: PaceSettings): PaceSignal => ({
     kind: "called",
-    leading: accessUntracked(options.leading) ?? false,
-    limit: accessUntracked(options.maxWait) !== undefined,
+    leading,
+    limit: maxWait !== undefined,
   });
 
   const stopTimers: BrowserCallback<[], void> = () => {
@@ -71,41 +96,43 @@ export function createPace(pacing: Pacing, options: PaceOptions): PacedCalls {
     if (!held.pace.limited) limit.stop();
   };
 
-  const startTimers = (startsQuiet: boolean) => {
+  const startTimers = (startsQuiet: boolean, read: PaceSettings | undefined) => {
     if (startsQuiet && held.pace.phase !== "idle") {
-      quiet.start(() => take({ kind: "quietEnded" }), accessUntracked(options.wait));
+      quiet.start(() => take({ kind: "quietEnded" }), read?.wait ?? accessUntracked(options.wait));
     }
     if (held.pace.limited && !limit.running()) {
-      limit.start(() => take({ kind: "limitEnded" }), accessUntracked(options.maxWait));
+      limit.start(() => take({ kind: "limitEnded" }), read?.maxWait);
     }
   };
 
-  const runLatest = (opened: boolean) => {
-    const outcome = { returned: false };
-    try {
-      held.run();
-      outcome.returned = true;
-    } finally {
-      if (opened && !outcome.returned) take({ kind: "cancelled" });
-    }
-  };
-
-  const take: BrowserCallback<[signal: PaceSignal], void> = (signal) => {
+  const take: BrowserCallback<[signal: PaceSignal, read?: PaceSettings], void> = (signal, read) => {
     const { pace, runs, startsQuiet } = paceAfter(pacing, held.pace, signal);
     held.pace = pace;
     stopTimers();
     options.onWaitingChange?.(waits(pace));
-    if (runs) runLatest(pace.phase !== "idle");
-    startTimers(startsQuiet);
+    const outcome = { returned: false };
+    try {
+      if (runs) untrack(held.run);
+      startTimers(startsQuiet, read);
+      outcome.returned = true;
+    } finally {
+      if (pace.phase !== "idle" && !outcome.returned) take({ kind: "cancelled" });
+    }
   };
 
-  const request = createBrowserCommand(take, () => undefined);
+  const whileHere = createBrowserCommand<[act: BrowserCallback<[], void>], void>(
+    (act) => {
+      if (!leaving()) act();
+    },
+    () => undefined,
+  );
 
   const leave: BrowserCallback<[], void> = () => {
     const flushed = paceAfter(pacing, held.pace, { kind: "flushed" });
     held.pace = flushed.pace;
     stopTimers();
-    if (flushed.runs && accessUntracked(options.flushOnDispose)) queueMicrotask(held.run);
+    options.onWaitingChange?.(false);
+    if (flushed.runs && flushesOnDispose()) queueMicrotask(held.run);
   };
 
   onCleanup(() => {
@@ -113,12 +140,15 @@ export function createPace(pacing: Pacing, options: PaceOptions): PacedCalls {
   });
 
   return {
-    call: (run) => {
-      held.run = run;
-      request(called());
-    },
-    flush: () => request({ kind: "flushed" }),
-    cancel: () => request({ kind: "cancelled" }),
-    runsAtOnce: () => paceAfter(pacing, held.pace, called()).runs,
+    settings,
+    runsAtOnce: (read) => paceAfter(pacing, held.pace, called(read)).runs,
+    call: (run, read) =>
+      whileHere(() => {
+        const ready = read ?? settings();
+        held.run = run;
+        take(called(ready), ready);
+      }),
+    flush: () => whileHere(() => take({ kind: "flushed" })),
+    cancel: () => whileHere(() => take({ kind: "cancelled" })),
   };
 }

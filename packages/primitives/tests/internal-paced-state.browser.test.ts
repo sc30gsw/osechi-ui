@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { createPacedState, createPacedValue } from "#/src/internal-paced-state.ts";
+import { onAPage } from "#/spec/paced.ts";
 import { flush, mount, watch } from "#/tests/support/browser-harness.ts";
 import { heldClock } from "#/tests/support/clock.ts";
 
@@ -8,7 +9,7 @@ test("a leading change shows in the same flush as the source, so no reader sees 
   const pass = heldClock();
   const [source, setSource] = createSignal("a");
   const seen = mount(() => {
-    const shown = createPacedValue(source, "throttle", { wait: 100, leading: true });
+    const shown = createPacedValue(source, "throttle", { wait: 100 });
     return watch(() => `${source()}${shown.get()}`);
   });
 
@@ -46,6 +47,92 @@ test("a source that gives the value it already gave is no change", () => {
   setSource({ text: "b" });
   pass(40);
   expect(shown.get()).toBe("b");
+});
+
+test("a cancelled change stays hidden while the source gives the same value again", () => {
+  const pass = heldClock();
+  const [source, setSource] = createSignal({ text: "a" });
+  const shown = mount(() =>
+    createPacedValue(() => source().text, "debouncedValue", { wait: 100, leading: true }),
+  );
+
+  setSource({ text: "b" });
+  flush();
+  setSource({ text: "c" });
+  flush();
+  shown.cancel();
+  setSource({ text: "c" });
+  flush();
+  expect(shown.get()).toBe("b");
+  pass(100);
+  expect(shown.get()).toBe("b");
+});
+
+test("a leading change that is undone while the page still loads for it never shows", async () => {
+  const [source, setSource] = createSignal("a");
+  const answers = { a: Promise.resolve("A"), b: Promise.withResolvers<string>().promise };
+  const paced: { cancel?: () => void } = {};
+  const page = onAPage({ mount }, () => {
+    const loaded = createMemo(() => answers[source() as "a" | "b"]);
+    const { get, cancel } = createPacedValue(source, "debouncedValue", {
+      wait: 100_000,
+      leading: true,
+    });
+    paced.cancel = cancel;
+    return () => `${get()}${loaded()}`;
+  });
+  await answers.a;
+  flush();
+  expect(page.text()).toBe("aA");
+
+  setSource("b");
+  flush();
+  expect(page.text()).toBe("aA");
+  setSource("a");
+  flush();
+  await answers.a;
+  flush();
+  paced.cancel?.();
+  flush();
+  expect(page.text()).toBe("aA");
+});
+
+test("a memo that reads the value does not run again when the source gives the same value", () => {
+  const [source, setSource] = createSignal({ text: "a" });
+  const runs = mount(() => {
+    const shown = createPacedValue(() => source().text, "throttle", { wait: 100 });
+    const seen: string[] = [];
+    const read = createMemo(() => void seen.push(shown.get()));
+    createEffect(read, () => undefined);
+    return () => [...seen];
+  });
+
+  for (let again = 0; again < 3; again += 1) {
+    setSource({ text: "a" });
+    flush();
+  }
+  expect(runs()).toEqual(["a"]);
+});
+
+test("an accessor that builds an object at each read has not changed until its source has", () => {
+  const pass = heldClock();
+  const [source, setSource] = createSignal(1);
+  const { throttled, debounced, told } = mount(() => {
+    const rows = () => [source()];
+    const debounced = createPacedValue(rows, "debouncedValue", { wait: 100 });
+    return {
+      throttled: createPacedValue(rows, "throttle", { wait: 100 }),
+      debounced,
+      told: watch(debounced.get),
+    };
+  });
+
+  pass(50);
+  setSource(2);
+  flush();
+  expect([throttled.get(), debounced.get()]).toEqual([[2], [1]]);
+  pass(500);
+  expect(told).toEqual([[1], [2]]);
 });
 
 test("a source that waits for data starts at the data and is followed from there", async () => {
@@ -86,4 +173,20 @@ test("a state's request that is a function gets the value as it is when it takes
   expect(value()).toBe("a1");
   pass(100);
   expect(value()).toBe("a12");
+});
+
+test("a request made in an effect may read a signal when it takes effect at once", () => {
+  heldClock();
+  const [by] = createSignal(2);
+  const value = mount(() => {
+    const [value, setValue] = createPacedState(1, "throttle", { wait: 100 });
+    createEffect(
+      () => undefined,
+      () => setValue((current) => current + by()),
+    );
+    return value;
+  });
+
+  flush();
+  expect(value()).toBe(3);
 });

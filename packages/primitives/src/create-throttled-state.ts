@@ -9,7 +9,8 @@ import type { MaybeAccessor, PacedStateRequest, ReadOnce } from "#/src/types.ts"
  * value, or a function that gets the value as it is when the request takes effect.
  *
  * `wait` is read each time a wait starts. A request that waits is dropped when the owner is
- * disposed. The setter does nothing on the server.
+ * disposed. The setter does nothing on the server. While `wait` is still loading it throws
+ * Solid's `NotReadyError` and changes nothing.
  *
  * ```tsx
  * const [position, setPosition] = createThrottledState(0, 100);
@@ -20,5 +21,5 @@ export function createThrottledState<T>(
   defaultValue: ReadOnce<T>,
   wait: MaybeAccessor<number>,
 ): [value: Accessor<T>, setValue: (next: PacedStateRequest<T>) => void] {
-  return createPacedState(defaultValue, "throttle", { wait, leading: true });
+  return createPacedState(defaultValue, "throttle", { wait });
 }

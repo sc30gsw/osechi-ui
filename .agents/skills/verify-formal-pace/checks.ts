@@ -70,8 +70,8 @@ export default skillChecks({
       edits: [
         {
           file: pace,
-          replace: "      if (opened && !outcome.returned) take({ kind: \"cancelled\" });",
-          with: "      if (!opened && !outcome.returned) take({ kind: \"cancelled\" });",
+          replace: "      if (pace.phase !== \"idle\" && !outcome.returned) take({ kind: \"cancelled\" });",
+          with: "      if (pace.phase === \"idle\" && !outcome.returned) take({ kind: \"cancelled\" });",
         },
       ],
       steps: [pageRun("throttle")],

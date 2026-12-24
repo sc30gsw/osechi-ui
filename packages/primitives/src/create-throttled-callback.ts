@@ -7,7 +7,8 @@ import type { MaybeAccessor } from "#/src/types.ts";
  * another wait starts.
  *
  * `wait` is read each time a wait starts. A call that has not run yet is dropped when the owner is
- * disposed. A call on the server, or after the owner is disposed, does nothing. When `callback`
+ * disposed. A call on the server, or once the disposal of the owner has begun, does nothing. A call
+ * made while `wait` is still loading throws Solid's `NotReadyError` and changes nothing. When `callback`
  * throws, the next call runs at once.
  *
  * ```tsx
@@ -19,6 +20,6 @@ export function createThrottledCallback<Args extends unknown[]>(
   callback: (...args: Args) => void,
   wait: MaybeAccessor<number>,
 ): (...args: Args) => void {
-  const { call } = createPace("throttle", { wait, leading: true });
+  const { call } = createPace("throttle", { wait });
   return (...args) => call(() => callback(...args));
 }

@@ -36,19 +36,30 @@ export function createPacedValue<T>(
   pacing: Pacing,
   options: PaceOptions,
 ): PacedValue<T> {
-  const { call, flush, cancel, runsAtOnce } = createPace(pacing, options);
-  const followed: { last: Box<T> | undefined } = { last: undefined };
-  const [shown, setShown] = createSignal<Box<T>>((held?: Box<T>) => {
-    const next = { value: value() };
-    if (held === undefined) followed.last = next;
-    return held === undefined || runsAtOnce() ? next : held;
+  const { settings, runsAtOnce, call, flush, cancel } = createPace(pacing, options);
+  const followed: { last?: Box<T>; shown?: Box<T> } = {};
+  const isChange = (next: T) =>
+    followed.last !== undefined && !Object.is(followed.last.value, next);
+  const [shown, setShown] = createSignal<Box<T>>(() => {
+    const next = value();
+    followed.shown ??= { value: next };
+    return isChange(next) && runsAtOnce(settings()) ? { value: next } : followed.shown;
   });
-  createEffect(value, (next) => {
-    if (followed.last !== undefined && Object.is(followed.last.value, next)) return;
+  const change = () => {
+    const next = value();
+    followed.last ??= { value: next };
+    return isChange(next) ? { next, settings: settings() } : undefined;
+  };
+  createEffect(change, (changed) => {
+    if (changed === undefined) return;
+    const { next } = changed;
     followed.last = { value: next };
     call(() => {
-      setShown((held) => (Object.is(held.value, next) ? held : { value: next }));
-    });
+      setShown((held) => {
+        followed.shown = Object.is(held.value, next) ? held : { value: next };
+        return followed.shown;
+      });
+    }, changed.settings);
   });
   return { get: () => shown().value, flush, cancel };
 }

@@ -1,6 +1,7 @@
+import { NotReadyError, onCleanup } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
-import { onAClock } from "#/spec/paced.ts";
+import { loadingOption, onAClock } from "#/spec/paced.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 
 type Library = PrimitiveBrowserEnv["library"];
@@ -90,6 +91,34 @@ export const createDebouncedCallbackSpec: PrimitiveSpec = {
           pass(1);
           expect(ran()).toEqual([2]);
         }),
+    },
+    {
+      id: "createDebouncedCallback.options.loading",
+      says: "a call made while an option is still loading throws Solid's NotReadyError and changes nothing, and calls work once it has loaded",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const loaded = { delay: 100_000, leading: false, maxWait: 100_000, flushOnUnmount: false };
+        for (const name of ["delay", "leading", "maxWait", "flushOnUnmount"] as const) {
+          const { option, loads } = loadingOption<never>();
+          const ran: number[] = [];
+          const call = env.mount(() =>
+            env.library.createDebouncedCallback((value: number) => void ran.push(value), {
+              ...loaded,
+              [name]: option(),
+            }),
+          );
+          expect(() => call(1), name).toThrow(NotReadyError);
+          env.flush();
+          call.flush();
+          expect([ran, call.isPending()], name).toEqual([[], false]);
+          await loads(loaded[name] as never);
+          env.flush();
+          call(2);
+          call.flush();
+          expect(ran, name).toEqual([2]);
+        }
+      },
     },
     {
       id: "createDebouncedCallback.leading.first-at-once",
@@ -409,6 +438,31 @@ export const createDebouncedCallbackSpec: PrimitiveSpec = {
         await Promise.resolve();
         env.flush();
         expect(told()).toBe(2);
+      },
+    },
+    {
+      id: "createDebouncedCallback.unmount.commands-while-disposed",
+      says: "a flush, a cancel or a call made while the owner is being disposed does nothing, so flushOnUnmount alone decides whether the waiting call runs",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        for (const flushOnUnmount of [false, true]) {
+          for (const name of ["flush", "cancel", "call"] as const) {
+            const ran: string[] = [];
+            const call = env.mount(() => {
+              const save = env.library.createDebouncedCallback(
+                (value: string) => void ran.push(value),
+                { delay: 100_000, flushOnUnmount },
+              );
+              onCleanup(name === "call" ? () => save("while disposed") : save[name]);
+              return save;
+            });
+            call("waits");
+            env.unmount();
+            await Promise.resolve();
+            expect([ran, call.isPending()], name).toEqual([flushOnUnmount ? ["waits"] : [], false]);
+          }
+        }
       },
     },
     {

@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
-import { onAClock } from "#/spec/paced.ts";
+import { loadingOption, onAClock, onAPage } from "#/spec/paced.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 
 type Options = Parameters<PrimitiveBrowserEnv["library"]["createDebouncedValue"]>[2];
@@ -112,6 +112,39 @@ export const createDebouncedValueSpec: PrimitiveSpec = {
         }),
     },
     {
+      id: "createDebouncedValue.options.loading",
+      says: "with wait or leading still loading the page shows the first value, a change waits for the option, and the component's body runs once",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        for (const name of ["wait", "leading"] as const) {
+          const { option, loads } = loadingOption<never>();
+          const [source, setSource] = env.createSignal("a");
+          const took = { flush: () => undefined as void };
+          const page = onAPage(env, () => {
+            const loading = option();
+            const [value, , { flush }] = env.library.createDebouncedValue(
+              source,
+              name === "wait" ? loading : 100_000,
+              { leading: name === "wait" ? false : loading },
+            );
+            took.flush = flush;
+            return value;
+          });
+          expect(page.text(), name).toBe("a");
+          setSource("b");
+          env.flush();
+          expect(page.text(), name).toBe("a");
+          await loads((name === "wait" ? 100_000 : true) as never);
+          env.flush();
+          expect(page.text(), name).toBe(name === "wait" ? "a" : "b");
+          took.flush();
+          env.flush();
+          expect([page.text(), page.bodies()], name).toEqual(["b", 1]);
+        }
+      },
+    },
+    {
       id: "createDebouncedValue.leading.first-at-once",
       says: "with leading, shows the first change in the flush that made it",
       status: "holds",
@@ -213,14 +246,17 @@ export const createDebouncedValueSpec: PrimitiveSpec = {
     },
     {
       id: "createDebouncedValue.unmount.drops-the-waiting-change",
-      says: "drops the change that waits when its owner is disposed",
+      says: "drops the change that waits when its owner is disposed, and neither flush nor a change shows one after",
       status: "holds",
       env: "browser",
       check: (env) =>
         onAClock(env, ({ running }) => {
-          const { value, change } = debouncedIn(env);
+          const { value, change, cancel, handlers } = debouncedIn(env);
           change("b");
           env.unmount();
+          handlers.flush();
+          cancel();
+          change("c");
           expect([value(), running()]).toEqual(["a", 0]);
         }),
     },

@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
-import { onAClock } from "#/spec/paced.ts";
+import { loadingOption, onAClock, onAPage } from "#/spec/paced.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 
 function throttledIn(env: PrimitiveBrowserEnv) {
@@ -101,8 +101,29 @@ export const createThrottledValueSpec: PrimitiveSpec = {
         }),
     },
     {
+      id: "createThrottledValue.options.loading",
+      says: "with a wait that is still loading the page shows the first value, a change shows once the wait has loaded, and the component's body runs once",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { option, loads } = loadingOption<number>();
+        const [source, setSource] = env.createSignal("a");
+        const page = onAPage(env, () => env.library.createThrottledValue(source, option()));
+        expect(page.text()).toBe("a");
+        setSource("b");
+        env.flush();
+        expect(page.text()).toBe("a");
+        await loads(100_000);
+        env.flush();
+        expect(page.text()).toBe("b");
+        setSource("c");
+        env.flush();
+        expect([page.text(), page.bodies()]).toEqual(["b", 1]);
+      },
+    },
+    {
       id: "createThrottledValue.unmount.drops-the-waiting-change",
-      says: "drops the change that waits when its owner is disposed",
+      says: "drops the change that waits when its owner is disposed, and shows none after",
       status: "holds",
       env: "browser",
       check: (env) =>
@@ -111,6 +132,7 @@ export const createThrottledValueSpec: PrimitiveSpec = {
           change("b");
           change("c");
           env.unmount();
+          change("d");
           expect([value(), running()]).toEqual(["b", 0]);
         }),
     },

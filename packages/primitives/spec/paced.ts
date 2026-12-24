@@ -1,3 +1,13 @@
+import { render } from "@solidjs/web";
+import {
+  type Accessor,
+  createComponent,
+  createMemo,
+  type Element,
+  Errored,
+  Loading,
+  onCleanup,
+} from "solid-js";
 import type { PrimitiveBrowserEnv } from "#/spec/format.ts";
 
 type Clock = { readonly pass: (ms: number) => void; readonly running: () => number };
@@ -38,4 +48,44 @@ export function onAClock(
   } finally {
     for (const restore of restores) restore();
   }
+}
+
+export function onAPage(
+  { mount }: Pick<PrimitiveBrowserEnv, "mount">,
+  body: () => () => string,
+): { readonly text: () => string | null; readonly bodies: () => number } {
+  const host = document.createElement("div");
+  const page = { bodies: 0 };
+  const Body = () => {
+    page.bodies += 1;
+    return createMemo(body()) as unknown as Element;
+  };
+  const Page = () =>
+    createComponent(Errored, {
+      fallback: "failed",
+      get children() {
+        return createComponent(Loading, {
+          fallback: "loading",
+          get children() {
+            return createComponent(Body, {});
+          },
+        });
+      },
+    });
+  mount(() => onCleanup(render(Page, host)));
+  return { text: () => host.textContent, bodies: () => page.bodies };
+}
+
+export function loadingOption<T>(): {
+  readonly option: () => Accessor<T>;
+  readonly loads: (value: T) => Promise<void>;
+} {
+  const answer = Promise.withResolvers<T>();
+  return {
+    option: () => createMemo(() => answer.promise),
+    loads: async (value) => {
+      answer.resolve(value);
+      await answer.promise;
+    },
+  };
 }

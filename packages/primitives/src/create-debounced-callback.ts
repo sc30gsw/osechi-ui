@@ -1,7 +1,6 @@
-import type { Accessor } from "solid-js";
+import { type Accessor, createSignal } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import { createPace } from "#/src/internal-pace.ts";
-import { createValue } from "#/src/internal-value.ts";
 import type { MaybeAccessor } from "#/src/types.ts";
 
 export type DebouncedCallbackOptions = {
@@ -26,7 +25,9 @@ export type DebouncedCallback<Args extends unknown[]> = ((...args: Args) => void
   readonly flush: () => void;
   /** Drops the waiting call and ends the wait, so with `leading` the next call runs at once. */
   readonly cancel: () => void;
-  /** Whether a call waits to run, or with `leading` to be dropped. It changes at the next flush. */
+  /**
+   * Whether a call waits to run, or with `leading` to be dropped. It changes at Solid's next flush.
+   */
   readonly isPending: Accessor<boolean>;
 };
 
@@ -35,11 +36,12 @@ export type DebouncedCallback<Args extends unknown[]> = ((...args: Args) => void
  * arguments of the last call. `options` is that delay, or an object with it and `leading`,
  * `maxWait` and `flushOnUnmount`.
  *
- * `leading` is read when a call comes and nothing waits, `delay` at each call, `maxWait` when its
+ * `leading` is read at the first call after a quiet time, `delay` at each call, `maxWait` when its
  * time starts and `flushOnUnmount` when the owner is disposed. A change of them leaves a waiting
- * call as it is. A waiting call is dropped when the owner is disposed, unless `flushOnUnmount` is
- * `true`. A call on the server, or after the owner is disposed, does nothing. When a leading call
- * throws, the next call runs at once.
+ * call as it is. A call made while one of them is still loading throws Solid's `NotReadyError` and
+ * changes nothing. A waiting call is dropped when the owner is disposed, unless `flushOnUnmount` is
+ * `true`. A call, a `flush` or a `cancel` does nothing on the server, or once the disposal of the
+ * owner has begun. When a leading call throws, the next call runs at once.
  *
  * ```tsx
  * const save = createDebouncedCallback((text: string) => props.onSave(text), 500);
@@ -52,19 +54,19 @@ export function createDebouncedCallback<Args extends unknown[]>(
 ): DebouncedCallback<Args> {
   const settings = (): DebouncedCallbackOptions =>
     typeof options === "object" ? options : { delay: options };
-  const waiting = createValue(false);
+  const [isPending, setPending] = createSignal(false, { ownedWrite: true });
   const { call, flush, cancel } = createPace("debouncedCall", {
     wait: () => access(settings().delay),
     leading: () => access(settings().leading),
     maxWait: () => access(settings().maxWait),
     flushOnDispose: () => access(settings().flushOnUnmount),
     onWaitingChange: (next) => {
-      waiting.update(() => next);
+      setPending(next);
     },
   });
   return Object.assign((...args: Args) => call(() => callback(...args)), {
     flush,
     cancel,
-    isPending: waiting.get,
+    isPending,
   });
 }

@@ -1,9 +1,12 @@
-import * as library from "@osechi/core";
-import { configuredComponents, sceneOf, specOf } from "virtual:story-controls";
+import {
+  configuredComponents,
+  exportedComponents,
+  packageNameOf,
+  sceneOf,
+  specOf,
+} from "virtual:story-controls";
 import { fileNameOf, sceneRenders } from "#/src/scenes.ts";
 import type { ConfiguratorInput, Renders, Values } from "#/src/spec.ts";
-
-const exported: Readonly<Record<string, unknown>> = library;
 
 const initialModules = import.meta.glob<Readonly<Record<string, Values>>>("./initials/*.ts", {
   eager: true,
@@ -12,9 +15,9 @@ const initialModules = import.meta.glob<Readonly<Record<string, Values>>>("./ini
 function initialOf([path, module]: [string, Readonly<Record<string, Values>>]): [string, Values] {
   const name = fileNameOf(path);
   const initial = module[name];
-  if (initial === undefined || typeof exported[name] !== "function") {
+  if (initial === undefined || typeof exportedComponents[name] !== "function") {
     throw new Error(
-      `apps/configurator/tests/support/${path.slice(2)}: name the file after a component @osechi/core exports, and export its starting values as const ${name}.`,
+      `apps/configurator/tests/support/${path.slice(2)}: name the file after a component a component library exports, and export its starting values as const ${name}.`,
     );
   }
   return [name, initial];
@@ -27,19 +30,20 @@ export const initials: Readonly<Record<string, Values>> = Object.fromEntries(
 export { configuredComponents };
 
 function renders(name: string): Renders {
-  const component = exported[name];
-  if (typeof component !== "function") throw new Error(`@osechi/core exports no ${name}.`);
+  const component = exportedComponents[name];
+  if (typeof component !== "function") throw new Error(`No component library exports ${name}.`);
   return component as Renders;
 }
 
 export function inputOf(name: string): ConfiguratorInput {
-  const component = exported[name];
+  const component = exportedComponents[name];
   const render = sceneRenders[name];
   const text = sceneOf(component);
   const initial = initials[name] ?? {};
   return {
     component: renders(name),
     name,
+    from: packageNameOf(component),
     props: specOf(component),
     initial,
     ...(render === undefined || text === undefined ? {} : { scene: { render, ...text } }),

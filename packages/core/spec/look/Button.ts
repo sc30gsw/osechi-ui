@@ -219,6 +219,7 @@ const inner = { part: "inner" } as const;
 const partEntries: LookEntry[] = [
   looks(button({ variant: "outline", color: givenColour }), "border-top-color", givenColour),
   looks(button({ style: { "--button-bg": salmon } }), "background-color", salmon),
+  looks(unbuiltButton({ component: "a", href: "#button" }), "text-decoration-line", "none"),
   {
     fixture: button(),
     at: inner,

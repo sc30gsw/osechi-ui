@@ -193,8 +193,15 @@ function urlKind(bad: boolean): TokenKind {
   return bad ? "bad-url" : "url";
 }
 
-function urlStartsBad(character: string): boolean {
-  return quotes.includes(character) || character === "(" || isNonPrintable(character);
+function urlStartsBad(text: string, at: number): boolean {
+  const character = text[at] ?? "";
+  const escapesALineBreak = character === "\\" && lineBreaks.includes(text[at + 1] ?? "");
+  return (
+    escapesALineBreak ||
+    quotes.includes(character) ||
+    character === "(" ||
+    isNonPrintable(character)
+  );
 }
 
 function urlAfterSpace(
@@ -238,7 +245,7 @@ function scanUrl(text: string, at: number): Token {
       if (spaced.token !== undefined) return spaced.token;
       bad = true;
       end = spaced.end;
-    } else if (!bad && urlStartsBad(character)) {
+    } else if (!bad && urlStartsBad(text, end)) {
       bad = true;
       end += 1;
     } else {

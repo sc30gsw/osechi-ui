@@ -174,6 +174,8 @@ export const backgroundImageSpec: FunctionSpec<typeof reference> = {
           "/a.png\\",
           '"/a.png',
           '/a.png"',
+          "/a.png\\\n",
+          "/a\\\r\nb.png",
         ]) {
           update({ src });
           expect(pictureOf(root), src).toBe(drawnFrom(src));

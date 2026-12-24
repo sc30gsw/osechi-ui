@@ -39,20 +39,18 @@ function carrierOf(name: string, component: unknown): Untyped | undefined {
   return found?.[1] as Untyped | undefined;
 }
 
-const showsContent = (name: string): Record<string, unknown> => {
-  const props: Record<string, unknown> = Object.hasOwn(fixtures, name)
-    ? fixtures[name as keyof typeof fixtures].props
-    : {};
-  return Object.fromEntries(
-    ["opened", "date"].flatMap((prop) => (Object.hasOwn(props, prop) ? [[prop, props[prop]]] : [])),
-  );
+const neededToRender = (name: string): Record<string, unknown> => {
+  if (!Object.hasOwn(fixtures, name)) return {};
+  const { props, rendersWith = [] }: { props: object; rendersWith?: readonly PropertyKey[] } =
+    fixtures[name as keyof typeof fixtures];
+  return Object.fromEntries(rendersWith.map((prop) => [prop, Reflect.get(props, prop)]));
 };
 
 const required = (name: string) => ({
   value: "first",
   label: "Label",
   ...(name === "Transition" ? { mounted: true, children: () => null } : {}),
-  ...showsContent(name),
+  ...neededToRender(name),
 });
 
 const accordionItem = library.AccordionItem as unknown as Untyped;

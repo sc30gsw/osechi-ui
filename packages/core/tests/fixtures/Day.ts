@@ -9,6 +9,7 @@ export const dayFixtures = {
     polymorphic: false,
     elementProps: {},
     props: { date: "2026-01-15" },
+    rendersWith: ["date"],
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
 

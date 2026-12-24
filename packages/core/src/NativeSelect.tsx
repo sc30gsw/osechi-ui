@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { applyRef, isServer, type JSX } from "@solidjs/web";
-import { children, onSettled, Show } from "solid-js";
+import { children, createEffect, Show } from "solid-js";
+import { createMutationObserver } from "@osechi/primitives";
 import { callHandler } from "#/src/call-handler.ts";
 import { ComboboxChevron } from "#/src/combobox-chevron.tsx";
 import type { ComboboxData } from "#/src/combobox-data.ts";
@@ -48,6 +49,16 @@ const defaults = defaultsOf<NativeSelectProps>(
   size: "sm",
 });
 
+const optionChanges = {
+  attributeFilter: ["disabled", "multiple", "value"],
+  characterData: true,
+  childList: true,
+  subtree: true,
+};
+
+const ownValue = (value: NativeSelectValue | null | undefined) =>
+  typeof value === "object" && value !== null ? [...value] : (value ?? undefined);
+
 function RightSection(props: {
   readonly given: JSX.Element;
   readonly disabled: boolean | undefined;
@@ -70,27 +81,36 @@ export function NativeSelect(rawProps: NativeSelectProps) {
     keep: ["children", "data", "defaultValue", "value"],
     wraps: Object.keys(InputBase.classes),
   });
-  const held = () => props.value ?? undefined;
-  const written = () => held() ?? (isServer ? props.defaultValue : undefined);
-  const elements: HTMLSelectElement[] = [];
+  const held = () => ownValue(props.value);
+  const inMarkup = () => (isServer ? (held() ?? ownValue(props.defaultValue)) : undefined);
+  let select: HTMLSelectElement | undefined;
+  let shown: NativeSelectValue | undefined;
+  let started = false;
   const showHeld = () => {
-    queueMicrotask(() => {
-      const value = held();
-      const [select] = elements;
-      if (value !== undefined && select !== undefined) showValue(select, value);
-    });
+    if (select !== undefined) showValue(select, shown);
   };
-  onSettled(() => {
-    const [select] = elements;
-    const value = props.defaultValue ?? undefined;
-    if (value !== undefined && select !== undefined && held() === undefined) {
-      showDefaultValue(select, value);
-    }
-  });
+  const observed = createMutationObserver<HTMLSelectElement>(showHeld, optionChanges);
+  createEffect(
+    () => {
+      const value = held();
+      return { value, initial: value === undefined ? ownValue(props.defaultValue) : undefined };
+    },
+    ({ value, initial }) => {
+      shown = value;
+      if (value !== undefined) showHeld();
+      else if (!started && initial !== undefined && select !== undefined) {
+        showDefaultValue(select, initial);
+      }
+      started = true;
+      return () => {
+        shown = undefined;
+      };
+    },
+  );
   return (
     <InputBase<"select">
       {...root}
-      {...(written() === undefined ? {} : { value: written() })}
+      {...(inMarkup() === undefined ? {} : { value: inMarkup() })}
       component="select"
       pointer
       renderRoot={(control) => <select {...control} />}
@@ -104,17 +124,16 @@ export function NativeSelect(rawProps: NativeSelectProps) {
         />
       }
       ref={(element: HTMLSelectElement) => {
-        elements[0] = element;
+        select = element;
+        observed(element);
         if (props.ref) applyRef(props.ref as (element: HTMLSelectElement) => void, element);
       }}
       onChange={(event) => {
         callHandler(props.onChange, event);
-        showHeld();
+        queueMicrotask(showHeld);
       }}
     >
-      <NativeSelectOptions data={props.data} value={props.value} onChanged={showHeld}>
-        {props.children}
-      </NativeSelectOptions>
+      <NativeSelectOptions data={props.data}>{props.children}</NativeSelectOptions>
     </InputBase>
   );
 }

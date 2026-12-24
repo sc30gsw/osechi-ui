@@ -1,33 +1,29 @@
+import { optionToShow } from "#/src/native-select-states.ts";
+
 export type NativeSelectValue = string | number | string[];
 
-const optionsWith = (select: HTMLSelectElement, value: NativeSelectValue) => {
-  const texts = typeof value === "object" ? value : [String(value)];
-  const matching = [...select.options].filter((option) => texts.includes(option.value));
-  return select.multiple ? matching : matching.slice(0, 1);
-};
+const textsOf = (value: NativeSelectValue) => (typeof value === "object" ? value : [String(value)]);
 
-function selectFirstEnabled(select: HTMLSelectElement): void {
-  const first = [...select.options].find((option) => !option.disabled);
-  if (first !== undefined) first.selected = true;
-}
-
-export function showValue(select: HTMLSelectElement, value: NativeSelectValue): void {
-  const chosen = optionsWith(select, value);
+export function showValue(select: HTMLSelectElement, value: NativeSelectValue | undefined): void {
+  const options = [...select.options];
   if (select.multiple) {
-    for (const option of select.options) option.selected = chosen.includes(option);
+    if (value === undefined) return;
+    const texts = textsOf(value);
+    for (const option of options) option.selected = texts.includes(option.value);
     return;
   }
-  const [shown] = chosen;
-  if (shown === undefined) selectFirstEnabled(select);
-  else shown.selected = true;
+  const held = value === undefined ? undefined : textsOf(value)[0];
+  const next = optionToShow(held, options, select.selectedIndex);
+  if (next !== select.selectedIndex) select.selectedIndex = next;
 }
 
 export function showDefaultValue(select: HTMLSelectElement, value: NativeSelectValue): void {
-  if ([...select.options].some((option) => option.defaultSelected)) return;
-  const chosen = optionsWith(select, value);
-  for (const option of chosen) {
+  const options = [...select.options];
+  if (options.some((option) => option.defaultSelected)) return;
+  const texts = textsOf(value);
+  const matching = options.filter((option) => texts.includes(option.value));
+  for (const option of select.multiple ? matching : matching.slice(0, 1)) {
     option.defaultSelected = true;
-    option.selected = true;
   }
-  if (chosen.length === 0 && !select.multiple) selectFirstEnabled(select);
+  showValue(select, value);
 }

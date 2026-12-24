@@ -1,6 +1,6 @@
 import { type JSX, render } from "@solidjs/web";
-import { createSignal, flush, For } from "solid-js";
-import { afterEach, beforeAll, expect, test } from "vite-plus/test";
+import { createMemo, createSignal, flush, For, Loading, Show } from "solid-js";
+import { afterEach, beforeAll, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { schemes, statuses, visualReference } from "#/spec/look/reference.ts";
@@ -80,6 +80,141 @@ test("a held value shows again once options an app renders in a list have it", a
   setOptions(["Kyoto", "Osaka"]);
   flush();
   await expect.poll(() => select.value).toBe("Osaka");
+});
+
+const settled = () => new Promise((resolve) => setTimeout(resolve));
+
+function choose(select: HTMLSelectElement, value: string) {
+  select.value = value;
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+test("a held value stays shown when the options of an optgroup are made again", async () => {
+  const [options, setOptions] = createSignal(cities.map((city) => ({ city })));
+  const { select } = mounted(() => (
+    <NativeSelect value="Osaka">
+      <optgroup label="Japan">
+        <For each={options()}>{({ city }) => <option value={city}>{city}</option>}</For>
+      </optgroup>
+    </NativeSelect>
+  ));
+  await settled();
+  expect(select.value, "at first").toBe("Osaka");
+  setOptions(cities.map((city) => ({ city })));
+  flush();
+  await settled();
+  expect(select.value, "made again").toBe("Osaka");
+});
+
+test("a value that no option has shows the first option, and its own once an option gets it as value or as text", async () => {
+  const [value, setValue] = createSignal("Osaka");
+  const [last, setLast] = createSignal("Kobe");
+  const [text, setText] = createSignal("Kobe");
+  const { select } = mounted(() => (
+    <NativeSelect value={value()}>
+      <optgroup label="Japan">
+        <option>Tokyo</option>
+        <option value={last()}>The last one</option>
+        <option>{text()}</option>
+      </optgroup>
+    </NativeSelect>
+  ));
+  await settled();
+  expect(select.selectedIndex, "no option has it").toBe(0);
+  setLast("Osaka");
+  flush();
+  await settled();
+  expect(select.selectedIndex, "as value").toBe(1);
+  setLast("Kobe");
+  setText("Osaka");
+  flush();
+  await settled();
+  expect(select.selectedIndex, "as text").toBe(2);
+  setValue("Himeji");
+  flush();
+  await settled();
+  expect(select.selectedIndex, "another that no option has").toBe(0);
+});
+
+test("a value that no option has shows the first option to be enabled when all were disabled", async () => {
+  const [closed, setClosed] = createSignal(true);
+  const { select } = mounted(() => (
+    <NativeSelect
+      data={cities.map((city) => ({
+        value: city,
+        label: city,
+        disabled: closed() || city === "Tokyo",
+      }))}
+      value="Nara"
+    />
+  ));
+  await settled();
+  setClosed(false);
+  flush();
+  await settled();
+  expect(select.value).toBe("Osaka");
+});
+
+test.for([undefined, null])(
+  "a value that goes from an option's to %s leaves that option chosen, and the select is then the user's",
+  async (none) => {
+    const [value, setValue] = createSignal<string | null | undefined>("Osaka");
+    const { select } = mounted(() => (
+      <NativeSelect data={cities} value={value() as string | undefined} />
+    ));
+    setValue(none);
+    flush();
+    await settled();
+    expect(select.value, "dropped").toBe("Osaka");
+    choose(select, "Kyoto");
+    await settled();
+    expect(select.value, "the user's choice").toBe("Kyoto");
+  },
+);
+
+test("a choice or a change that takes the select off the page reads the value of its app no more", async () => {
+  const errors = vi.fn((event: ErrorEvent) => event.preventDefault());
+  window.addEventListener("error", errors);
+  onTestFinished(() => window.removeEventListener("error", errors));
+  const [user, setUser] = createSignal<{ city: string } | undefined>({ city: "Osaka" });
+  const { host, select } = mounted(() => (
+    <Show when={user()}>
+      {(held) => (
+        <NativeSelect data={cities} value={held().city} onChange={() => setUser(undefined)} />
+      )}
+    </Show>
+  ));
+  choose(select, "Kyoto");
+  await settled();
+  expect(host.querySelector("select"), "it left").toBeNull();
+
+  setUser({ city: "Kyoto" });
+  flush();
+  setUser({ city: "Tokyo" });
+  flush();
+  setUser(undefined);
+  flush();
+  await settled();
+  expect(errors).not.toHaveBeenCalled();
+});
+
+test("a defaultValue that arrives later is chosen, with no diagnostic", async () => {
+  const warned = [vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
+  onTestFinished(() => {
+    for (const spy of warned) spy.mockRestore();
+  });
+  const saved = Promise.withResolvers<string>();
+  const { host } = mounted(() => {
+    const city = createMemo(() => saved.promise);
+    return (
+      <Loading fallback="Loading">
+        <NativeSelect data={cities} defaultValue={city()} />
+      </Loading>
+    );
+  });
+  saved.resolve("Kyoto");
+  await expect.poll(() => host.querySelector("select")?.value).toBe("Kyoto");
+  for (const spy of warned) expect(spy.mock.calls).toEqual([]);
 });
 
 function pixelOf(colour: string) {

@@ -4,6 +4,11 @@ export type NativeSelectValue = string | number | string[];
 
 const textsOf = (value: NativeSelectValue) => (typeof value === "object" ? value : [String(value)]);
 
+export function hasOptionOf(select: HTMLSelectElement, value: NativeSelectValue): boolean {
+  const texts = textsOf(value);
+  return texts.length === 0 || [...select.options].some((option) => texts.includes(option.value));
+}
+
 export function showValue(select: HTMLSelectElement, value: NativeSelectValue | undefined): void {
   const options = [...select.options];
   if (select.multiple) {

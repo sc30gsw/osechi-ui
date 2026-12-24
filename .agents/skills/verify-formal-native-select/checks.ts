@@ -68,8 +68,8 @@ export default skillChecks({
       "",
     ),
     pageBreak(
-      "a select that left still holds its value",
-      "The select forgets the value when it leaves, so a look that was owed writes nothing.",
+      "a select that left still looks",
+      "The select stops looking when it leaves, so a look that was owed writes nothing.",
       "      return () => {\n        onPage = false;\n      };\n",
       "",
     ),

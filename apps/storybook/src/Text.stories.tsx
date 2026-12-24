@@ -5,6 +5,7 @@ import { argTypesOf } from "virtual:story-controls";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
+import { textWrapsAlike } from "#/text-wrap-values.ts";
 
 const sentence =
   "Osechi is served in stacked boxes at the New Year, and each dish in them stands for a wish for the year to come.";
@@ -112,10 +113,9 @@ export const EverySpan: Story = {
   play: everyValueOf(meta, "span").play,
 };
 
-export const EveryTextWrap: Story = {
-  ...everyValueOf(meta, "textWrap"),
-  play: everyValueOf(meta, "textWrap").play,
-};
+const everyTextWrap = everyValueOf(meta, "textWrap", { alike: textWrapsAlike });
+
+export const EveryTextWrap: Story = { ...everyTextWrap, play: everyTextWrap.play };
 
 const everyTruncate = everyValueOf(meta, "truncate", {
   alike: [

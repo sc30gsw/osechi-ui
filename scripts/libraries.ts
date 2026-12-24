@@ -1,7 +1,13 @@
 import { join } from "node:path";
 import { manifestAt, repositoryRoot } from "#/scripts/repository.ts";
 
-export const libraryKindNames = ["primitives", "components", "extension", "logic"] as const;
+export const libraryKindNames = [
+  "primitives",
+  "components",
+  "extension",
+  "composed",
+  "logic",
+] as const;
 
 export type LibraryKind = (typeof libraryKindNames)[number];
 
@@ -13,6 +19,7 @@ export const registeredLibraries = {
   "packages/primitives": "primitives",
   "packages/core": "components",
   "packages/dates": "extension",
+  "packages/modals": "composed",
   "packages/form": "logic",
 } as const satisfies Readonly<Record<string, LibraryKind>>;
 

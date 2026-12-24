@@ -22,7 +22,7 @@
     "tests": [
       "the scripts of the Storybook package are the ones this test runs under the telemetry collector",
       "the static build succeeds and sends no Storybook telemetry",
-      "every component of the story index has a docs page, and only the shared props' and the form's stories have none"
+      "every component the library exports has a docs page, and no other page of the story index has one"
     ],
     "status": "stays",
     "note": "Vitest runs it without driving Playwright itself, so it stays outside the migration"

@@ -76,7 +76,7 @@ The types of the package are built declarations, and some of them name `Temporal
 
 A value goes in as a string, a `Date`, a `Temporal.PlainDate` or a `Temporal.PlainDateTime`, and comes out as a string with no time zone. A plain date of the platform and one of a polyfill are both accepted, whichever the page has as its global.
 
-A `Date`, a number, and a string with an offset such as `2021-09-13T00:00:00Z` name a moment, so the day they give depends on the time zone of the machine that reads them. A server and a browser in two zones can then render two days. A string without an offset gives the same day everywhere.
+A `Date`, a number, and a string with an offset such as `2021-09-13T00:00:00Z` name a moment, so the day they give depends on the time zone of the machine that reads them. A server and a browser in two zones can then render two days. That zone needs an IANA name such as `Asia/Tokyo`: a machine whose zone has no name is read as UTC. A string without an offset gives the same day everywhere.
 
 `X` and `x` depend on that time zone too, whatever the value. They count an hour that the clock has twice as the first of the two, even for a `Date` in the second.
 

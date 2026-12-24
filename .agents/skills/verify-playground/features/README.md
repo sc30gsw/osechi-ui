@@ -20,6 +20,7 @@ This directory is the maintained source for verifying what a user and a consumer
 - `packages/core/src`
 - `packages/dates/src`
 - `packages/form/src`
+- `packages/modals/src`
 - `packages/primitives/src`
 - `scripts/app-server.ts`
 - `tests/support`
@@ -62,23 +63,28 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Badge](./badge.md)
 - [Button in a form and in a group](./button-in-a-form-and-a-group.md)
 - [UnstyledButton and Loader](./buttons-and-loader.md)
+- [Card](./card.md)
 - [CloseButton](./close-button.md)
 - [Collapse](./collapse.md)
 - [Colour scheme](./color-scheme.md)
 - [Colour functions](./colour-functions.md)
 - [Colour and variants](./colour-variants.md)
 - [Consumer styling](./consumer-styling.md)
+- [Core hooks](./core-hooks.md)
 - [CSS variables resolver](./css-variables.md)
 - [Day](./day.md)
 - [Direction](./direction.md)
 - [Divider](./divider.md)
+- [Fieldset](./fieldset.md)
 - [Form](./form.md)
 - [Input](./input.md)
 - [Layout](./layout.md)
 - [Link](./link.md)
+- [LoadingOverlay](./loading-overlay.md)
 - [Modal built from parts](./modal-parts.md)
 - [Modal stack](./modal-stack.md)
 - [Modal](./modal.md)
+- [Modals manager](./modals-manager.md)
 - [Overlay](./overlay.md)
 - [Page load](./page-load.md)
 - [Paper](./paper.md)
@@ -88,6 +94,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Theme from the defaults](./provider-inherit.md)
 - [Scheme change fade](./scheme-fade.md)
 - [Size, radius and motion](./size-radius-motion.md)
+- [Skeleton](./skeleton.md)
 - [Tabs looks](./tabs-looks.md)
 - [Tabs](./tabs.md)
 - [Text input](./text-input.md)
@@ -95,6 +102,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Theme and nonce](./theme-and-nonce.md)
 - [Theme colours](./theme-colours.md)
 - [Theme defaults](./theme-defaults.md)
+- [Title](./title.md)
 - [VisuallyHidden](./visually-hidden.md)
 - [Weekdays](./weekdays.md)
 <!-- End of the written list. -->

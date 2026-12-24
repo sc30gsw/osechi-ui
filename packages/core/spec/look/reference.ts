@@ -2,6 +2,7 @@ import type { Scheme } from "#/spec/format.ts";
 
 export type Tokens = {
   readonly accent: string;
+  readonly background: string;
   readonly border: string;
   readonly muted: string;
   readonly segment: string;
@@ -25,6 +26,7 @@ export const schemes: readonly Scheme[] = ["light", "dark"];
 export const visualReference: Record<Scheme, Tokens> = {
   light: {
     accent,
+    background: "oklch(0.9702 0 0)",
     border: "oklch(90% 0.004 286.32)",
     muted: "oklch(0.5517 0.0138 285.94)",
     segment: "oklch(100% 0 0)",
@@ -40,6 +42,7 @@ export const visualReference: Record<Scheme, Tokens> = {
   },
   dark: {
     accent,
+    background: "oklch(12% 0.005 285.823)",
     border: "oklch(28% 0.006 286.033)",
     muted: "oklch(70.5% 0.015 286.067)",
     segment: "oklch(0.3964 0.01 285.93)",
@@ -113,6 +116,13 @@ export const weekdaysReference = {
   fontWeight: "500",
   lineHeight: "1rem",
   paddingBottom: "0.5rem",
+} as const;
+
+export const skeletonReference = {
+  surfaceTertiary: { light: "oklch(0.9373 0.0013 286.37)", dark: "oklch(0.2721 0.0024 247.91)" },
+  opacity: 70,
+  radius: "0.25rem",
+  duration: "2s",
 } as const;
 
 export const functionalReference = {

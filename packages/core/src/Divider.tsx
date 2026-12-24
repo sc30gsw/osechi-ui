@@ -3,7 +3,6 @@ import type { JSX } from "@solidjs/web";
 import { children, createUniqueId, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { OsechiColor } from "#/src/colors.ts";
-import { declarable } from "#/src/css-syntax.ts";
 import { dividerVariables } from "#/src/Divider.variables.ts";
 import { createBehaviour, separator } from "#/src/headless.ts";
 import {
@@ -17,9 +16,8 @@ import {
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { colourOf, type VariableProp } from "#/src/style-props.ts";
+import type { VariableProp } from "#/src/style-props.ts";
 import { textId } from "#/src/text-id.ts";
-import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const horizontalLine = '[data-orientation="horizontal"]:not([data-with-label])';
@@ -92,7 +90,6 @@ const defaults = defaultsOf<DividerProps>(dividerVariables)({ orientation: "hori
 
 export function Divider(rawProps: DividerProps) {
   const props = withDefaults(defaults, rawProps);
-  const theme = useTheme();
   const generatedId = createUniqueId();
   const label = children(() => props.label);
   const withLabel = () => rendersSomething(label());
@@ -108,13 +105,10 @@ export function Divider(rawProps: DividerProps) {
   );
   const { root, part } = behaviour.bind(
     createParts(dividerVariables, styles, props, {
-      keep: ["children", "color", "label", "labelPosition", "orientation"],
+      keep: ["children", "label", "labelPosition", "orientation"],
       variables: {
         "divider-border-style": "variant",
-        "divider-color": (own) => {
-          const color = declarable(own.color);
-          return color === undefined ? undefined : colourOf(color, theme());
-        },
+        "divider-color": "color",
         "divider-size": "size",
       },
       mod: () => [

@@ -1,6 +1,14 @@
 import { action, artifact, defineWorkflow, pullRequest, push } from "@tanstack-source/ci";
 
-const installHosts = ["registry.npmjs.org", "nodejs.org", "github.com", "release-assets.githubusercontent.com"];
+const installHosts = [
+  "registry.npmjs.org",
+  "nodejs.org",
+  "github.com",
+  "release-assets.githubusercontent.com",
+  "raw.githubusercontent.com",
+  "cdn.jsdelivr.net",
+  "viteplus.dev",
+];
 
 const browserHosts = [
   ...installHosts,

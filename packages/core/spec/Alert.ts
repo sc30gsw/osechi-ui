@@ -215,14 +215,16 @@ export const alertSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Alert.close-button.label",
-      says: 'closeButtonLabel names the close button, which is named "Close" without one',
+      says: 'closeButtonLabel names the close button, which is named "Close" without one or with an empty one',
       about: "prop closeButtonLabel",
       fixture: full({ closeButtonLabel: "Dismiss" }),
       assert: ({ root, update }) => {
         const label = () => partOf(root, "closeButton").getAttribute("aria-label");
         expect(label(), "given").toBe("Dismiss");
-        update({ closeButtonLabel: undefined });
-        expect(label(), "not given").toBe("Close");
+        for (const closeButtonLabel of [undefined, ""]) {
+          update({ closeButtonLabel });
+          expect(label(), `label ${JSON.stringify(closeButtonLabel)}`).toBe("Close");
+        }
       },
       status: "holds",
     },

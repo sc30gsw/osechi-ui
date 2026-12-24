@@ -17,9 +17,13 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { textId } from "#/src/text-id.ts";
+import { useTheme } from "#/src/theme-context.ts";
+import { themeEntryOf } from "#/src/theme-entry.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
+
+const overCloseButtonColor = '[data-variant="transparent"]';
 
 const styles = stylex.create({
   root: {
@@ -90,7 +94,7 @@ const styles = stylex.create({
   closeButton: {
     color: {
       default: "inherit",
-      '[data-variant="transparent"]': "inherit",
+      [overCloseButtonColor]: "inherit",
     },
     flexShrink: 0,
   },
@@ -105,7 +109,7 @@ export type AlertProps = ElementProps<
     /** Names the root. The ids of the title and the message follow it, `<id>-title` and `<id>-body`. */
     id?: string;
     radius?: VariableProp<typeof alertVariables, "alert-radius">;
-    /** The heading of the alert, and its accessible name. It is not written as the `title` attribute. */
+    /** The heading of the alert, and its accessible name. It is not written as the `title` attribute. A theme's `defaultProps` and `withProps` take it only as text or `false`. */
     title?: JSX.Element;
     icon?: JSX.Element;
     /** The message, and the accessible description of the alert. */
@@ -114,7 +118,7 @@ export type AlertProps = ElementProps<
     withCloseButton?: boolean;
     /** Called when the user presses the close button. */
     onClose?: () => void;
-    /** The accessible name of the close button, `Close` unless given. */
+    /** The accessible name of the close button. Not given or empty, it is the `aria-label` the theme gives `CloseButton`, or `Close`. */
     closeButtonLabel?: string;
   }
 >;
@@ -127,6 +131,7 @@ const defaults = defaultsOf<AlertProps>(alertVariables)({
 
 export function Alert(rawProps: AlertProps) {
   const props = withDefaults(defaults, rawProps);
+  const theme = useTheme();
   const generatedId = createUniqueId();
   const id = () => textId(props.id) ?? generatedId;
   const title = children(() => props.title);
@@ -136,6 +141,8 @@ export function Alert(rawProps: AlertProps) {
   const hasMessage = () => rendersSomething(message());
   const titleId = () => `${id()}-title`;
   const messageId = () => `${id()}-body`;
+  const themeNamesCloseButton = () =>
+    Boolean(themeEntryOf(theme(), "CloseButton").defaultProps["aria-label"]);
   const { root, part } = createParts(alertVariables, styles, props, {
     keep: ["id", "title", "icon", "children", "withCloseButton", "onClose", "closeButtonLabel"],
     variables: { "alert-radius": "radius" },
@@ -153,7 +160,7 @@ export function Alert(rawProps: AlertProps) {
       },
     },
     attributesOf: {
-      closeButton: () => ({ "aria-label": props.closeButtonLabel }),
+      closeButton: () => ({ "aria-label": props.closeButtonLabel || undefined }),
     },
   });
   return (
@@ -178,7 +185,7 @@ export function Alert(rawProps: AlertProps) {
         </div>
         <Show when={props.withCloseButton}>
           <CloseButton
-            aria-label="Close"
+            aria-label={themeNamesCloseButton() ? undefined : "Close"}
             {...part("closeButton")}
             size="sm"
             variant="transparent"

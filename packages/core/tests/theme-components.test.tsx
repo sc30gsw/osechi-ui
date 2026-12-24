@@ -287,6 +287,28 @@ test("a title of false in withProps takes the theme's title off the button", () 
   ).toEqual([]);
 });
 
+test("Alert's close button takes closeButtonLabel, then the aria-label the theme gives CloseButton, then Close, and passes over an empty one", () => {
+  const nameUnder = (themes: readonly unknown[], closeButtonLabel?: string) =>
+    valuesOf(
+      elementCarrying(
+        under(themes, () =>
+          createComponent(library.Alert, { withCloseButton: true, closeButtonLabel }),
+        ),
+        "osechi-CloseButton-root",
+      ),
+      "aria-label",
+    );
+  const named = (label: string) => [
+    themeOf("CloseButton", { defaultProps: { "aria-label": label } }),
+  ];
+
+  expect(nameUnder(named("閉じる")), "the theme's").toEqual(["閉じる"]);
+  expect(nameUnder(named("閉じる"), ""), "an empty prop").toEqual(["閉じる"]);
+  expect(nameUnder(named("閉じる"), "Dismiss"), "the prop").toEqual(["Dismiss"]);
+  expect(nameUnder(named("")), "an empty one in the theme").toEqual(["Close"]);
+  expect(nameUnder([], ""), "an empty prop and no theme").toEqual(["Close"]);
+});
+
 test("a theme's defaultProps and withProps give no children or section, and give a function as it is", () => {
   const elementsGiven = {
     children: "From a default",

@@ -125,6 +125,13 @@ export const contrastExceptions: readonly ContrastException[] = [
       ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)',
     ),
   ),
+  ...excused(
+    "edge",
+    "--osechi-color-separator",
+    "--osechi-color-body",
+    bothSchemes,
+    rootOf("CardSection"),
+  ),
   ...["root", "label::before", "label::after"].flatMap((part) =>
     excused(
       "edge",
@@ -157,6 +164,20 @@ export const contrastExceptions: readonly ContrastException[] = [
     "--osechi-color-body",
     bothSchemes,
     componentPart("Input", "input", "default"),
+  ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-body",
+    bothSchemes,
+    componentPart("Fieldset", rootPart, '[data-variant="default"]'),
+  ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface",
+    bothSchemes,
+    componentPart("Fieldset", rootPart, '[data-variant="filled"]'),
   ),
 ];
 

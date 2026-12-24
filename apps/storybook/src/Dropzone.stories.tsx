@@ -11,6 +11,7 @@ import {
   pdf,
   photo,
   rootIn,
+  type Zone,
 } from "#/dropzone-plays.ts";
 
 const meta = {
@@ -108,76 +109,69 @@ export const OpenedByAPress: Story = {
   },
 };
 
+const played =
+  (story: { readonly play: (zone: Zone) => Promise<void> }) =>
+  ({ args, canvasElement }: { args: Zone["args"]; canvasElement: HTMLElement }) =>
+    story.play({ root: rootIn(canvasElement), args });
+
 export const TakesFiles: Story = {
   args: dropzoneStories.TakesFiles.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.TakesFiles.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.TakesFiles),
 };
 
 export const LightVariant: Story = {
   args: dropzoneStories.LightVariant.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.LightVariant.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.LightVariant),
 };
 
 export const SeveralFiles: Story = {
   args: dropzoneStories.SeveralFiles.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.SeveralFiles.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.SeveralFiles),
 };
 
 export const OneFileAtATime: Story = {
   args: dropzoneStories.OneFileAtATime.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.OneFileAtATime.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.OneFileAtATime),
 };
 
 export const CheckedByTheApp: Story = {
   args: dropzoneStories.CheckedByTheApp.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.CheckedByTheApp.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.CheckedByTheApp),
 };
 
 export const FilesReadByTheApp: Story = {
   args: dropzoneStories.FilesReadByTheApp.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.FilesReadByTheApp.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.FilesReadByTheApp),
 };
 
 export const OpensByPressAndKey: Story = {
   args: dropzoneStories.OpensByPressAndKey.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.OpensByPressAndKey.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.OpensByPressAndKey),
 };
 
 export const OpensOnlyFromCode: Story = {
   args: dropzoneStories.OpensOnlyFromCode.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.OpensOnlyFromCode.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.OpensOnlyFromCode),
 };
 
 export const TellsOfDrags: Story = {
   args: dropzoneStories.TellsOfDrags.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.TellsOfDrags.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.TellsOfDrags),
 };
 
 export const TakesNoDrags: Story = {
   args: dropzoneStories.TakesNoDrags.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.TakesNoDrags.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.TakesNoDrags),
 };
 
 export const DragsReachThePage: Story = {
   args: dropzoneStories.DragsReachThePage.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.DragsReachThePage.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.DragsReachThePage),
 };
 
 export const DragsStayInside: Story = {
   args: dropzoneStories.DragsStayInside.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.DragsStayInside.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.DragsStayInside),
 };
 
 export const KeepsThePageOnADropBeside: Story = {
@@ -192,26 +186,22 @@ export const LeavesADropBesideToTheBrowser: Story = {
 
 export const OpensTheFileSystemPicker: Story = {
   args: dropzoneStories.OpensTheFileSystemPicker.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.OpensTheFileSystemPicker.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.OpensTheFileSystemPicker),
 };
 
 export const OpensTheInputsDialog: Story = {
   args: dropzoneStories.OpensTheInputsDialog.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.OpensTheInputsDialog.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.OpensTheInputsDialog),
 };
 
 export const ContentTakesPresses: Story = {
   args: dropzoneStories.ContentTakesPresses.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.ContentTakesPresses.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.ContentTakesPresses),
 };
 
 export const ContentTakesNoPresses: Story = {
   args: dropzoneStories.ContentTakesNoPresses.args,
-  play: ({ args, canvasElement }) =>
-    dropzoneStories.ContentTakesNoPresses.play({ root: rootIn(canvasElement), args }),
+  play: played(dropzoneStories.ContentTakesNoPresses),
 };
 
 export const FocusedAtFirst: Story = {

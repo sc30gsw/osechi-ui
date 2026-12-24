@@ -38,7 +38,7 @@ export async function dropOn(root: HTMLElement, files: readonly File[]): Promise
   await settled();
 }
 
-type Zone = { readonly root: HTMLElement; readonly args: Partial<DropzoneFullScreenProps> };
+export type Zone = { readonly root: HTMLElement; readonly args: Partial<DropzoneFullScreenProps> };
 
 const inputIn = (root: HTMLElement) => {
   const input = root.querySelector<HTMLInputElement>("input[type=file]");

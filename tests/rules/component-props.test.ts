@@ -511,6 +511,7 @@ type Manager = {
 type NoOpProps = {
   manager?: Manager;
   open?: () => "yes" | "no";
+  list?: () => File[];
   read?: (from: string) => Promise<File[]>;
   save?: () => Promise<void>;
   text?: () => string;
@@ -550,6 +551,7 @@ test("a prop whose callbacks return nothing or a union of literals has a no-op t
       },
     },
     open: { kind: "no-op", noOp: { returns: { gives: expect.toBeOneOf(["yes", "no"]) } } },
+    list: { kind: "no-op", noOp: { returns: { gives: [] } } },
     read: { kind: "no-op", noOp: { returns: { resolves: { gives: [] } } } },
     save: { kind: "no-op", noOp: { returns: { resolves: "nothing" } } },
     text: undefined,

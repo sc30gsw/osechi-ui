@@ -21,6 +21,7 @@ export type FloatingArrow = { readonly size: number; readonly offset: number };
 
 type FloatingInput = {
   readonly opened: () => boolean;
+  readonly rightToLeft: () => boolean;
   readonly position: () => FloatingPosition;
   readonly offset: () => number | FloatingOffsets;
   readonly middlewares: () => FloatingMiddlewares | undefined;
@@ -80,10 +81,10 @@ function viewportNow(): Rect {
 const sameRoom = (one: Size | undefined, other: Size | undefined) =>
   one?.width === other?.width && one?.height === other?.height;
 
-const samePlace = (one: Placed | undefined, other: Placed | undefined) =>
-  one?.position === other?.position &&
-  one?.rightToLeft === other?.rightToLeft &&
-  sameRoom(one?.room, other?.room);
+const samePlace = (one: Placed, other: Placed) =>
+  one.position === other.position &&
+  one.rightToLeft === other.rightToLeft &&
+  sameRoom(one.room, other.room);
 
 function offsetsOf(offset: number | FloatingOffsets, arrow: FloatingArrow | undefined) {
   if (typeof offset === "number") {
@@ -100,10 +101,7 @@ export function createFloating(input: FloatingInput): Floating {
   const [dropdown, setDropdown] = createSignal<HTMLElement | undefined>(undefined, {
     ownedWrite: true,
   });
-  const [placed, setPlaced] = createSignal<Placed | undefined>(undefined, {
-    ownedWrite: true,
-    equals: samePlace,
-  });
+  const [moved, setMoved] = createSignal<Placed | undefined>(undefined, { ownedWrite: true });
   const intersection = createIntersection();
   const wanted = createMemo(() => {
     const { flip = true, shift = true, inline = false, size } = input.middlewares() ?? {};
@@ -126,10 +124,18 @@ export function createFloating(input: FloatingInput): Floating {
     };
   });
 
+  const placed = (): Placed =>
+    moved() ?? {
+      position: wanted().position,
+      room: undefined,
+      rightToLeft: input.rightToLeft(),
+    };
+
   let kept: Kept | undefined;
   let frame = 0;
   let latest: { readonly placed: Placed; readonly at: AnchoredAt } | undefined;
   let reported: FloatingPosition | undefined;
+  let published: Placed | undefined;
   let publishing = false;
   let disposed = false;
   onCleanup(() => {
@@ -153,7 +159,11 @@ export function createFloating(input: FloatingInput): Floating {
     const { position } = latest.placed;
     const before = reported ?? untrack(wanted).position;
     reported = position;
-    setPlaced(latest.placed);
+    const differs = !samePlace(published ?? untrack(placed), latest.placed);
+    if (differs) {
+      published = latest.placed;
+      setMoved(latest.placed);
+    }
     if (before !== position) input.positionChanged(position);
   };
 
@@ -208,9 +218,9 @@ export function createFloating(input: FloatingInput): Floating {
       intersection.ref(element);
     },
     setDropdown,
-    position: () => placed()?.position ?? wanted().position,
-    room: () => placed()?.room,
-    rightToLeft: () => placed()?.rightToLeft === true,
+    position: () => placed().position,
+    room: () => placed().room,
+    rightToLeft: () => placed().rightToLeft,
     detached: () =>
       input.opened() && input.hidesDetached() && intersection.entry()?.isIntersecting === false,
     contentProps: () => ({

@@ -1,4 +1,6 @@
 import type { JSX } from "@solidjs/web";
+import { createMemo, Show } from "solid-js";
+import type { WithDefaults } from "#/src/defaults.ts";
 import { carrierOf, defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 import { createPopoverBase, popoverDefaults, type PopoverOwnProps } from "#/src/popover-base.ts";
@@ -21,9 +23,7 @@ export type PopoverProps = PopoverOwnProps &
 
 const defaults = defaultsOf<PopoverProps>("Popover")(popoverDefaults);
 
-/** @public */
-export function Popover(rawProps: PopoverProps): JSX.Element {
-  const props = withDefaults(defaults, rawProps);
+function Provided(props: WithDefaults<PopoverProps, typeof popoverDefaults>): JSX.Element {
   const theme = useTheme();
   const base = createPopoverBase(props);
   return (
@@ -33,6 +33,32 @@ export function Popover(rawProps: PopoverProps): JSX.Element {
       {props.children}
       <PopoverOverlay />
     </PopoverContext>
+  );
+}
+
+const readAtMount = [
+  ...(Object.keys(popoverDefaults) as (keyof typeof popoverDefaults)[]),
+  "opened",
+  "defaultOpened",
+  "middlewares",
+  "transitionProps",
+  "radius",
+  "shadow",
+  "id",
+] as const satisfies readonly (keyof PopoverOwnProps)[];
+
+/** @public */
+export function Popover(rawProps: PopoverProps): JSX.Element {
+  const props = withDefaults(defaults, rawProps);
+  const loaded = createMemo(() => {
+    const read = readAtMount.map((name) => props[name]);
+    return read.length > 0;
+  });
+  // The SDK reads its options untracked as a part mounts, and Solid refuses that read of an option that is still loading.
+  return (
+    <Show when={loaded()}>
+      <Provided {...props} />
+    </Show>
   );
 }
 

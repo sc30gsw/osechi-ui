@@ -78,13 +78,9 @@ const defaults = defaultsOf<PopoverDropdownProps>(popoverDropdownVariables)({});
 export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
   const given = withDefaults(defaults, rawProps);
   const popover = usePopover("Popover.Dropdown");
-  const props = merge(given, {
-    get id() {
-      return given.id ?? popover.dropdownId();
-    },
-  });
-  const parts = createParts(popoverDropdownVariables, styles, props, {
-    keep: ["children"],
+  popover.nameDropdown(() => (typeof given.id === "string" ? given.id : undefined));
+  const parts = createParts(popoverDropdownVariables, styles, given, {
+    keep: ["children", "id"],
     variables: {
       "popover-radius": () => popover.look.radius,
       "popover-shadow": () => popover.look.shadow,
@@ -113,7 +109,7 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
   const named = () => popover.look.withRoles;
   const dropdown = merge(root, {
     get id() {
-      return named() ? root.id : given.id;
+      return named() ? (given.id ?? popover.dropdownId()) : given.id;
     },
     get role() {
       return named() ? root.role : given.role;
@@ -130,7 +126,7 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
     <OptionalPortal {...popover.look.portalProps} withinPortal={popover.look.withinPortal}>
       <Show when={popover.mountsDropdown()}>
         <div {...dropdown}>
-          {props.children}
+          {given.children}
           <Show when={popover.look.withArrow}>
             <div role="presentation" {...arrow} />
           </Show>

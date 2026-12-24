@@ -1,6 +1,7 @@
-import { createSignal, createStore, Errored, flush } from "solid-js";
+import { createMemo, createSignal, createStore, Errored, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
+import type { PopoverProps } from "#/src/index.ts";
 import { basic, library, listeners, logged, shown } from "#/tests/popover-pages.tsx";
 import {
   openSolidDiagnosticsGate,
@@ -426,4 +427,123 @@ test("a disabled Popover shows no dropdown and its target does nothing", async (
   expect(log.said).toEqual([]);
   page.setProps({ disabled: false });
   await page.opens();
+});
+
+const reloads = {
+  "in the same tick": () => undefined,
+  "after a microtask": () => Promise.resolve(),
+  "after a flush": () => flush(),
+} as const;
+
+for (const [when, wait] of Object.entries(reloads)) {
+  for (const change of ["opens", "gains its arrow", "gains its overlay"] as const) {
+    test(`a Popover that ${change} and whose content loads again ${when} still closes`, async () => {
+      const [opened, setOpened] = createSignal(change !== "opens");
+      const [changed, setChanged] = createSignal(false);
+      const [user, setUser] = createSignal(1);
+      const Name = () => {
+        const name = createMemo(() =>
+          user() === 1 ? Promise.resolve("Aya") : new Promise<string>(() => undefined),
+        );
+        return <p>{name()}</p>;
+      };
+      using page = shown(() => (
+        <Popover
+          opened={opened()}
+          withArrow={change === "gains its arrow" && changed()}
+          withOverlay={change === "gains its overlay" && changed()}
+          keepMounted
+        >
+          <Popover.Target>
+            <button type="button">Target</button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="dropdown">
+            <Loading fallback="...">
+              <Name />
+            </Loading>
+          </Popover.Dropdown>
+        </Popover>
+      ));
+      const isOpen = () => page.find("dropdown")?.matches(":popover-open") === true;
+      await expect.poll(() => page.get("dropdown").textContent).toContain("Aya");
+      setOpened(true);
+      setChanged(true);
+      await wait();
+      setUser(2);
+      await expect.poll(isOpen).toBe(true);
+      await frames(3);
+      setOpened(false);
+      await expect.poll(isOpen).toBe(false);
+    });
+  }
+}
+
+test("a Popover whose option is loading waits for it under Loading, then works", async () => {
+  let answer: (position: "top") => void = () => undefined;
+  const Page = () => {
+    const position = createMemo(() => new Promise<"top">((resolve) => void (answer = resolve)));
+    return (
+      <Popover defaultOpened position={position()}>
+        <Popover.Target>
+          <button data-testid="target" style={{ "margin-top": "200px" }} type="button">
+            Target
+          </button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="dropdown">Content</Popover.Dropdown>
+      </Popover>
+    );
+  };
+  using page = shown(() => (
+    <Loading fallback={<i data-testid="waiting" />}>
+      <Page />
+    </Loading>
+  ));
+  expect(page.find("waiting")).not.toBeNull();
+  answer("top");
+  await expect.poll(() => page.find("dropdown")?.matches(":popover-open")).toBe(true);
+  await expect.poll(() => page.get("dropdown").dataset.position).toBe("top");
+  expect(page.find("waiting")).toBeNull();
+});
+
+test("a Popover that leaves the page while it moves calls nothing and reads no option after", async () => {
+  const log = logged();
+  let gone = false;
+  const readLate: string[] = [];
+  const watched = new Proxy<PopoverProps>(
+    { defaultOpened: false, ...listeners(log), onEnterTransitionEnd: log.say("entered") },
+    {
+      get(props, name, receiver) {
+        if (gone) readLate.push(String(name));
+        return Reflect.get(props, name, receiver) as unknown;
+      },
+    },
+  );
+  const page = basic(watched);
+  const target = page.get("target");
+  await userEvent.click(target);
+  await page.opens();
+  const before = [...log.said];
+  page[Symbol.dispose]();
+  gone = true;
+  target.click();
+  outside();
+  await userEvent.keyboard("{Escape}");
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  expect(log.said).toEqual(before);
+  expect(readLate).toEqual([]);
+});
+
+test("the target names the dropdown by an id of the dropdown's own", async () => {
+  using page = shown(() => (
+    <Popover defaultOpened>
+      <Popover.Target>
+        <button data-testid="target" type="button">
+          Target
+        </button>
+      </Popover.Target>
+      <Popover.Dropdown data-testid="dropdown" id="mine" />
+    </Popover>
+  ));
+  await expect.poll(() => page.find("dropdown")?.id).toBe("mine");
+  await expect.poll(() => page.get("target").getAttribute("aria-controls")).toBe("mine");
 });

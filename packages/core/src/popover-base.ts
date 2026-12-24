@@ -4,8 +4,16 @@ import {
   createFocusTrap,
   createUncontrolled,
 } from "@osechi/primitives";
-import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createUniqueId, merge, onCleanup, untrack } from "solid-js";
+import { type JSX, isServer } from "@solidjs/web";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  merge,
+  onCleanup,
+  untrack,
+} from "solid-js";
 import { callEach } from "#/src/call-each.ts";
 import { createFloating, type Floating } from "#/src/create-floating.ts";
 import { createLayerMotion, layerTransitionWith } from "#/src/create-layer-motion.ts";
@@ -192,6 +200,7 @@ export type PopoverBase = {
   readonly keyPressed: (event: KeyboardEvent) => void;
   readonly targetId: () => string;
   readonly dropdownId: () => string;
+  readonly nameDropdown: (given: () => string | undefined) => void;
   readonly nameOf: (label: () => unknown) => () => string | undefined;
   readonly bindTarget: (given: TargetGiven, popupType: () => PopupType) => PopoverTargetChildProps;
   readonly look: PopoverInput;
@@ -215,6 +224,11 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   });
   const generatedId = createUniqueId();
   const targetId = () => props.id ?? generatedId;
+  const [named, setNamed] = createSignal<{ readonly id: () => string | undefined }>(
+    { id: () => undefined },
+    { ownedWrite: true },
+  );
+  const dropdownId = () => named().id() ?? `${targetId()}-dropdown`;
   const direction = createDirection().dir;
   const [opened, setOpened, controlled] = createUncontrolled({
     value: () => props.opened,
@@ -234,6 +248,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
 
   const floating = createFloating({
     opened: shown,
+    rightToLeft: () => direction() === "rtl",
     position: () => positionIn(direction(), props.position),
     offset: () => props.offset,
     middlewares: () => props.middlewares,
@@ -351,7 +366,10 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       if (event.target instanceof Node && dropdown?.contains(event.target)) answerEscape(event);
     },
     targetId,
-    dropdownId: () => `${targetId()}-dropdown`,
+    dropdownId,
+    nameDropdown: (id) => {
+      if (!isServer) setNamed({ id });
+    },
     nameOf: (label) => () => (label() === undefined ? targetId() : undefined),
     bindTarget: (given, popupType) => {
       const { root } = behaviour.bind(
@@ -378,7 +396,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
           return props.withRoles ? String(shown()) : undefined;
         },
         get "aria-controls"() {
-          return props.withRoles && shown() ? root["aria-controls"] : undefined;
+          return props.withRoles && shown() ? dropdownId() : undefined;
         },
       }) as unknown as PopoverTargetChildProps;
     },

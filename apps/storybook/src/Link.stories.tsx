@@ -7,6 +7,7 @@ import { everyValueOf } from "#/every-value.tsx";
 
 const label = "Read the order guide";
 
+/** A link in the text. For a link that looks like a button, use `<Button component="a" href="...">`. */
 const meta = {
   component: Link,
   argTypes: argTypesOf(Link),

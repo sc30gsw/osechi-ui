@@ -45,21 +45,12 @@ const linkIn = (root: HTMLElement) => {
   return inner;
 };
 
-const buttonLook = [
-  "align-items",
-  "background-color",
-  "border-top-color",
-  "border-top-style",
-  "border-top-width",
-  "border-top-left-radius",
-  "color",
-  "cursor",
-  "display",
-  "font-size",
-  "font-weight",
-  "height",
-  "padding-left",
-];
+const drawnRoot = (classOfInner: string) => {
+  const drawn = document.getElementById("drawn");
+  if (drawn === null) throw new Error("the fixture renders no Text on a component");
+  expect(drawn.classList.contains(classOfInner), classOfInner).toBe(true);
+  return drawn;
+};
 
 const underlines = [
   ["always", "underline"],
@@ -323,13 +314,16 @@ export const linkSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Link.text-wrap.value",
-      says: "textWrap sets the link's text-wrap for each of its values",
+      says: "textWrap sets the link's text-wrap for each of its values, and the text wraps in an engine that lacks the value",
       about: "prop textWrap",
       fixture: link(),
       assert: ({ root, update }) => {
         for (const textWrap of ["wrap", "nowrap", "balance", "pretty", "stable"]) {
           update({ textWrap });
-          expect(computed(root, "text-wrap"), textWrap).toBe(textWrap);
+          expect(computed(root, "--text-text-wrap"), textWrap).toBe(textWrap);
+          expect(computed(root, "text-wrap"), textWrap).toBe(
+            CSS.supports("text-wrap", textWrap) ? textWrap : "wrap",
+          );
         }
       },
       status: "holds",
@@ -447,25 +441,30 @@ export const linkSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      id: "Link.component.of-button",
-      says: "a Button given Link as its component looks as one that is an a, in every variant, with no underline",
+      id: "Link.component.of-text",
+      says: "a Text given Link as its component keeps the underline and the weight of a link",
       about: "every part",
-      fixture: unbuilt("Button", { component: "a", href: "#test-link" }, content),
-      assert: ({ root, exports, beside, update }) => {
-        const drawn = beside(
-          unbuilt("Button", { component: exports.Link, href: "#test-link", id: "drawn" }, content),
+      fixture: unbuilt("Text", {}, content),
+      assert: ({ exports, beside }) => {
+        beside(
+          unbuilt("Text", { component: exports.Link, href: "#test-link", id: "drawn" }, content),
         );
-        const button = document.getElementById("drawn");
-        if (button === null) throw new Error("the fixture renders no Button on a Link");
-        const look = (of: HTMLElement) =>
-          buttonLook.map((property) => `${property}: ${computed(of, property)}`);
-        expect(button.classList.contains("osechi-Link-root"), "a Link").toBe(true);
-        for (const variant of ["filled", "outline", "subtle"]) {
-          update({ variant });
-          drawn.update({ variant });
-          expect(look(button), variant).toEqual(look(root));
-          expect(computed(button, "text-decoration-line"), "underline").toBe("none");
-        }
+        const drawn = drawnRoot("osechi-Link-root");
+        expect(computed(drawn, "text-decoration-line"), "underline").toBe("underline");
+        expect(computed(drawn, "font-weight"), "font-weight").toBe("500");
+      },
+      status: "holds",
+    },
+    {
+      id: "Link.component.text-of-center",
+      says: "a Text given Center as its component keeps the layout of a Center",
+      about: "every part",
+      fixture: unbuilt("Text", {}, content),
+      assert: ({ exports, beside }) => {
+        beside(unbuilt("Text", { component: exports.Center, id: "drawn" }, content));
+        const drawn = drawnRoot("osechi-Center-root");
+        expect(computed(drawn, "display"), "display").toBe("flex");
+        expect(computed(drawn, "justify-content"), "justify-content").toBe("center");
       },
       status: "holds",
     },

@@ -22,9 +22,8 @@ const styles = stylex.create({
   root: {
     appearance: "none",
     backgroundColor: "transparent",
-    "border-block": "transparent",
-    "border-inline": "transparent",
     borderRadius: tokens["--osechi-radius-xl"],
+    borderStyle: "none",
     color: tokens["--osechi-color-text"],
     cursor: "pointer",
     display: { default: null, ":not([data-line-clamp])": "inline" },

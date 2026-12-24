@@ -150,12 +150,13 @@ inEveryEngine((browser) => {
     });
 
     test("with scripts off, unstyled leaves a button looking like a button the library does not style, and keeps the stable class", async () => {
-      const button = opened.page.getByRole("button", { name: "Unstyled" });
+      const section = opened.page.getByRole("region", { name: "Styles API", exact: true });
+      const button = section.getByRole("button", { name: "Unstyled", exact: true });
 
       expect(
         await lookOf(button),
         "packages/core/src/part-sources.ts: with unstyled, leave out the library's classes, so the Unstyled button looks like the Plain button the library does not style, in every property lookOf reads",
-      ).toEqual(await lookOf(opened.page.getByRole("button", { name: "Plain button" })));
+      ).toEqual(await lookOf(section.getByRole("button", { name: "Plain button", exact: true })));
       expect((await button.getAttribute("class"))?.split(/\s+/)).toContain(
         builtStableClass("Button", builtRootPart),
       );

@@ -1,6 +1,6 @@
 import { optionToShow } from "#/packages/core/src/native-select-states.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
-import { booleanIn, numberIn, stringIn, tlaText, type Vars } from "#/scripts/formal/tla-value.ts";
+import { booleanIn, keyOf, numberIn, stringIn, type Vars } from "#/scripts/formal/tla-value.ts";
 
 const where = "NativeSelect";
 
@@ -18,16 +18,6 @@ const lists: Readonly<Record<string, readonly ListedOption[]>> = {
   aOff_b: [off("a"), on("b")],
 };
 
-const listed = (list: readonly ListedOption[]) => tlaText(list.map((option) => ({ ...option })));
-
-function listIn(vars: Vars): readonly ListedOption[] {
-  const found = Object.values(lists).find((list) => listed(list) === tlaText(vars.options));
-  if (found === undefined) {
-    throw new Error(`${where}: the replay has no options ${tlaText(vars.options)}.`);
-  }
-  return found;
-}
-
 const firstEnabled = (list: readonly ListedOption[]) =>
   list.findIndex(({ disabled }) => !disabled) + 1;
 
@@ -38,7 +28,7 @@ export function nativeSelectSuccessors(
   const value = stringIn(vars.value, where);
   const shows = numberIn(vars.shows, where);
   const owed = booleanIn(vars.owed, where);
-  const list = listIn(vars);
+  const list = vars.options as ListedOption[];
   const live = stringIn(vars.page, where) === "live";
   const shownFor = (held: string) =>
     toShow(
@@ -67,7 +57,7 @@ export function nativeSelectSuccessors(
       label: `remake_${name}`,
       to: { ...vars, options, shows: firstEnabled(next), owed: true },
     };
-    return next === list || next.length !== list.length || shows === 0
+    return keyOf(next) === keyOf(list) || next.length !== list.length || shows === 0
       ? [remade]
       : [remade, { label: `edit_${name}`, to: { ...vars, options, owed: true } }];
   });

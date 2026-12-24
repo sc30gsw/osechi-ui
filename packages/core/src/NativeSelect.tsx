@@ -83,10 +83,10 @@ export function NativeSelect(rawProps: NativeSelectProps) {
   const held = () => ownValue(props.value);
   const inMarkup = () => (isServer ? (held() ?? ownValue(props.defaultValue)) : undefined);
   let select: HTMLSelectElement | undefined;
-  let shown: NativeSelectValue | undefined;
+  let appValue: NativeSelectValue | undefined;
   let started = false;
   const showHeld = () => {
-    if (select !== undefined) showValue(select, shown);
+    if (select !== undefined) showValue(select, appValue);
   };
   const observed = createMutationObserver<HTMLSelectElement>(showHeld, optionChanges);
   createEffect(
@@ -95,14 +95,14 @@ export function NativeSelect(rawProps: NativeSelectProps) {
       return { value, initial: value === undefined ? ownValue(props.defaultValue) : undefined };
     },
     ({ value, initial }) => {
-      shown = value;
-      if (value !== undefined) showHeld();
-      else if (!started && initial !== undefined && select !== undefined) {
+      appValue = value;
+      if (!started && initial !== undefined && select !== undefined) {
         showDefaultValue(select, initial);
       }
+      showHeld();
       started = true;
       return () => {
-        shown = undefined;
+        appValue = undefined;
       };
     },
   );

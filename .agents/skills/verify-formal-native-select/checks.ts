@@ -70,7 +70,7 @@ export default skillChecks({
     pageBreak(
       "a select that left still holds its value",
       "The select forgets the value when it leaves, so a look that was owed writes nothing.",
-      "      return () => {\n        shown = undefined;\n      };\n",
+      "      return () => {\n        appValue = undefined;\n      };\n",
       "",
     ),
     modelBreak(

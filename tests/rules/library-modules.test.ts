@@ -299,7 +299,7 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
     file: "packages/core/src/scroll-area-extents.ts",
     reason:
-      "it reads how far the viewport is scrolled at each scroll and each time the behaviour measures it, to tell which edges it is at",
+      "it reads how far the viewport is scrolled at each scroll, each time the behaviour measures it and at each change of the direction of text, to tell which edges it is at",
   },
   {
     file: "packages/core/src/step-over-disabled.ts",

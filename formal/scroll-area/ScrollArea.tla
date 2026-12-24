@@ -43,6 +43,18 @@ scroll_start == Scroll("start") /\ TRUE
 scroll_middle == Scroll("middle") /\ TRUE
 scroll_end == Scroll("end") /\ TRUE
 
+TurnTo(to) ==
+  /\ to = "end" => overflows
+  /\ place' = to
+  /\ seenStart' = AtStart(to)
+  /\ seenEnd' = AtEnd(to, overflows)
+  /\ said' = FALSE
+  /\ HearNothing
+  /\ UNCHANGED <<overflows, told, waiting>>
+
+turn_start == TurnTo("start") /\ TRUE
+turn_end == TurnTo("end") /\ TRUE
+
 scrollAcross ==
   /\ said' = FALSE
   /\ Hear(place, overflows)
@@ -80,7 +92,9 @@ measure ==
 
 scroll == scroll_start \/ scroll_middle \/ scroll_end
 
-Next == scroll \/ scrollAcross \/ grow \/ shrink \/ measure
+turn == turn_start \/ turn_end
+
+Next == scroll \/ turn \/ scrollAcross \/ grow \/ shrink \/ measure
 
 Spec == Init /\ [][Next]_vars /\ WF_vars(measure)
 
@@ -97,6 +111,10 @@ anEdgeIsReportedOnlyWhereTheAreaIs ==
 aMeasuredAreaRemembersOnlyTheEdgesItIsAt ==
   ~waiting => (seenStart => AtStart(place)) /\ (seenEnd => AtEnd(place, overflows))
 
+aMeasuredAreaRemembersEachEdgeItIsAt ==
+  ~waiting =>
+    (AtStart(place) => seenStart) /\ (overflows /\ place = "end" => seenEnd)
+
 aMeasuredAreaHasToldWhetherItOverflows == ~waiting => told = overflows
 
 aScrollOfAMeasuredAreaReportsTheEdgeItArrivesAt ==
@@ -106,6 +124,8 @@ anEdgeIsReportedOnceUntilTheAreaLeavesIt ==
   [][(reachedStart' => ~seenStart) /\ (reachedEnd' => ~seenEnd)]_vars
 
 onlyAChangeOfTheOverflowIsTold == [][said' <=> told' # told]_vars
+
+aTurnReportsNothing == [][turn => ~reachedStart' /\ ~reachedEnd']_vars
 
 aChangeOfTheContentIsAlwaysMeasured == waiting ~> ~waiting
 ====

@@ -23,13 +23,7 @@ import {
   edgesStillHeld,
   type ScrollEdges,
 } from "#/src/scroll-area-states.ts";
-import {
-  edgesHiding,
-  edgesUnscrolled,
-  extentsOf,
-  positionOf,
-  unscrolled,
-} from "#/src/scroll-area-extents.ts";
+import { edgesHiding, extentsOf, positionOf, unscrolled } from "#/src/scroll-area-extents.ts";
 import { goToThePress } from "#/src/scroll-area-track-press.ts";
 import { ScrollAreaAutosize } from "#/src/ScrollAreaAutosize.tsx";
 import { scrollAreaVariables } from "#/src/ScrollArea.variables.ts";
@@ -236,15 +230,24 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
     scrollHideDelay: props.scrollHideDelay,
   }));
   let scroller: HTMLDivElement | undefined;
-  let lastEdges = unscrolled(false);
+  let rightToLeft = false;
+  let lastEdges = unscrolled(rightToLeft);
   const [hidden, setHidden] = createSignal<AxisPair<ScrollEdges>>(
     { x: nothingHidden, y: nothingHidden },
     { equals: sameEdges, ownedWrite: true },
   );
   const [scrollbarHovered, setScrollbarHovered] = createSignal(false);
+  const extentsAfterATurn = (viewport: HTMLElement) => {
+    const extents = extentsOf(viewport);
+    if (extents.x.beginsAtEnd !== rightToLeft) {
+      rightToLeft = extents.x.beginsAtEnd;
+      lastEdges = { ...lastEdges, x: edgesAt(extents.x) };
+    }
+    return extents;
+  };
   const measure = () => {
     if (scroller === undefined) return;
-    const { x, y } = extentsOf(scroller);
+    const { x, y } = extentsAfterATurn(scroller);
     lastEdges = {
       x: edgesStillHeld(lastEdges.x, edgesAt(x)),
       y: edgesStillHeld(lastEdges.y, edgesAt(y)),
@@ -252,7 +255,7 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
     setHidden({ x: edgesHiding(x), y: edgesHiding(y) });
   };
   const onScroll = ({ currentTarget }: { readonly currentTarget: HTMLElement }) => {
-    const { x, y } = extentsOf(currentTarget);
+    const { x, y } = extentsAfterATurn(currentTarget);
     const edges = { x: edgesAt(x), y: edgesAt(y) };
     const across = edgesReached(lastEdges.x, edges.x);
     const down = edgesReached(lastEdges.y, edges.y);
@@ -268,12 +271,13 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
   };
   onSettled(() => {
     if (scroller === undefined) return;
-    lastEdges = edgesUnscrolled(scroller);
+    rightToLeft = extentsOf(scroller).x.beginsAtEnd;
+    lastEdges = unscrolled(rightToLeft);
     const start = props.startScrollPosition;
     if (start) scroller.scrollTo({ left: start.x ?? 0, top: start.y ?? 0 });
   });
   onSettled(() => behaviour.subscribe(measure));
-  createEffect(dir, measure);
+  createEffect(() => props.dir ?? dir(), measure);
   const usedByThePointer = {
     ref: (scrollbar: HTMLDivElement) => scrollbar.addEventListener("pointerdown", goToThePress),
     onMouseEnter: () => setScrollbarHovered(true),

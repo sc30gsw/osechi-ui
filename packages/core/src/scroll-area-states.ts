@@ -1,4 +1,8 @@
-export type Extent = { readonly before: number; readonly after: number };
+export type Extent = {
+  readonly before: number;
+  readonly after: number;
+  readonly beginsAtEnd: boolean;
+};
 
 export type ScrollEdges = { readonly start: boolean; readonly end: boolean };
 
@@ -6,8 +10,13 @@ export type AxisPair<Value> = { readonly x: Value; readonly y: Value };
 
 const roundingTolerance = 1;
 
-export function edgesAt({ before, after }: Extent): ScrollEdges {
-  return { start: before < roundingTolerance, end: after <= roundingTolerance };
+const isBackAt = (distance: number) => distance < roundingTolerance;
+const isFarthestAt = (distance: number) => distance <= roundingTolerance;
+
+export function edgesAt({ before, after, beginsAtEnd }: Extent): ScrollEdges {
+  return beginsAtEnd
+    ? { start: isFarthestAt(before), end: isBackAt(after) }
+    : { start: isBackAt(before), end: isFarthestAt(after) };
 }
 
 export function edgesReached(last: ScrollEdges, now: ScrollEdges): ScrollEdges {

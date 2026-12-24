@@ -56,8 +56,11 @@ function toldBy(path: readonly string[]): Told {
   };
 }
 
+const isTurn = (label: string) => label.startsWith("turn_");
+
 function movesFrom(id: string): Move[] {
-  return (graph.out.get(id) ?? []).map(({ label, to }) => {
+  const taken = (graph.out.get(id) ?? []).filter(({ label }) => !isTurn(label));
+  return taken.map(({ label, to }) => {
     if (isMeasured(to)) return { label, to, told: toldBy([to]), changesContent: false };
     const measured = graph.out.get(to)?.find((edge) => edge.label === "measure")?.to;
     if (measured === undefined) throw new Error(`${where}: a change is never measured.`);
@@ -152,7 +155,7 @@ const [start] = graph.initial;
 if (start === undefined) throw new Error(`${where}: the model has no start.`);
 
 test(
-  "every step the scroll area model takes from the 11 states that measured steps reach, and the measurement after it, then every step after a change of the content, gives an Autosize area the place, the edges reported and the overflow told that the model says",
+  "every step but a turn that the scroll area model takes from the 11 states that measured steps reach, and the measurement after it, then every step after a change of the content, gives an Autosize area the place, the edges reported and the overflow told that the model says",
   { tags: ["rule:restated-model-scroll-area-tied"], timeout: 120_000 },
   async () => {
     const paths = pathsOfMeasuredStates(start.id);

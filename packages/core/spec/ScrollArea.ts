@@ -753,16 +753,19 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       id: "ScrollArea.on-bottom-reached.at-the-end",
       says: "onBottomReached is called when a scroll arrives at the bottom, and not before",
       about: "prop onBottomReached",
-      fixture: area(tellsEdges),
+      fixture: area({
+        ...tellsEdges,
+        onScrollPositionChange: ({ y }) => reached.push(`${y}`),
+      }),
       assert: async ({ at }) => {
-        at(viewport).scrollTo({ top: 300 });
-        await tellsAt(at(viewport), { top: 500 }, ["bottom"]);
+        await tellsAt(at(viewport), { top: 300 }, ["300"]);
+        await tellsAt(at(viewport), { top: 500 }, ["400", "bottom"]);
       },
       status: "holds",
     },
     {
       id: "ScrollArea.on-bottom-reached.within-a-pixel",
-      says: "a scroll that stops one pixel before the bottom or the right edge has reached it, one that stops two pixels before has not, and a second scroll at the edge tells nothing again",
+      says: "a scroll that stops one pixel before the bottom or the right edge has reached it, one that stops two pixels before has not, and a second scroll at the edge tells nothing again; a scroll has reached the top or the left edge only when it is there",
       about: "prop onBottomReached",
       fixture: area({
         ...tellsEdges,
@@ -772,6 +775,8 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
         await tellsAt(at(viewport), { left: 298, top: 398 }, ["298 398"]);
         await tellsAt(at(viewport), { left: 299, top: 399 }, ["299 399", "bottom", "right"]);
         await tellsAt(at(viewport), { left: 300, top: 400 }, ["300 400"]);
+        await tellsAt(at(viewport), { left: 1, top: 1 }, ["1 1"]);
+        await tellsAt(at(viewport), { left: 0, top: 0 }, ["0 0", "left", "top"]);
       },
       status: "holds",
     },
@@ -805,6 +810,23 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       assert: async ({ at }) => {
         await tellsAt(at(viewport), { left: -500 }, ["left"]);
         await tellsAt(at(viewport), { left: 0 }, ["right"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.on-left-reached.right-to-left-within-a-pixel",
+      says: "in right to left a scroll that stops one pixel before the left edge has reached it, as at the end of content whose width is a fraction, and one that stops one pixel before the right edge has not reached that",
+      about: "prop onLeftReached",
+      fixture: area({
+        ...tellsEdges,
+        dir: "rtl",
+        onScrollPositionChange: () => reached.push("at"),
+      }),
+      assert: async ({ at }) => {
+        await tellsAt(at(viewport), { left: -298 }, ["at"]);
+        await tellsAt(at(viewport), { left: -299 }, ["at", "left"]);
+        await tellsAt(at(viewport), { left: -1 }, ["at"]);
+        await tellsAt(at(viewport), { left: 0 }, ["at", "right"]);
       },
       status: "holds",
     },

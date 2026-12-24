@@ -32,6 +32,8 @@ const steps: Readonly<Record<string, string>> = {
   scroll_start: "a scroll arrives at the start",
   scroll_middle: "a scroll arrives between the ends",
   scroll_end: "a scroll arrives at the end",
+  turn_start: "the text turns and the area is at the start",
+  turn_end: "the text turns and the area is at the end",
   scrollAcross: "the other axis scrolls",
   grow: "the content becomes longer than it was",
   shrink: "the content gets shorter until it fits",

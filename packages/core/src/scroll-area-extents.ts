@@ -16,17 +16,18 @@ export function edgesHiding({ before, after }: Extent): ScrollEdges {
 }
 
 export function extentsOf(viewport: HTMLElement): AxisPair<Extent> {
+  const beginsAtEnd = isRTL(viewport);
   const across = viewport.scrollWidth - viewport.clientWidth;
-  const left = isRTL(viewport) ? across + viewport.scrollLeft : viewport.scrollLeft;
+  const left = beginsAtEnd ? across + viewport.scrollLeft : viewport.scrollLeft;
   const top = viewport.scrollTop;
   return {
-    x: { before: left, after: across - left },
-    y: { before: top, after: viewport.scrollHeight - viewport.clientHeight - top },
+    x: { before: left, after: across - left, beginsAtEnd },
+    y: {
+      before: top,
+      after: viewport.scrollHeight - viewport.clientHeight - top,
+      beginsAtEnd: false,
+    },
   };
-}
-
-export function edgesUnscrolled(viewport: HTMLElement): AxisPair<ScrollEdges> {
-  return unscrolled(isRTL(viewport));
 }
 
 export function positionOf(viewport: HTMLElement): ScrollAreaPosition {

@@ -10,6 +10,7 @@ catalog:
   "@babel/plugin-syntax-jsx": ^8.1.5
   "@babel/preset-typescript": ^8.1.8
   "@e2e-dev/web": 0.17.2
+  "@js-temporal/polyfill": 0.5.1
   "@solidjs/compiler": 2.0.4
   "@solidjs/signals": 2.0.5
   "@solidjs/vite-plugin": 3.0.1
@@ -44,6 +45,7 @@ catalog:
   storybook: 11.0.7
   storybook-solidjs-vite: 11.0.2
   tailwindcss: 4.3.5
+  temporal-polyfill: 1.0.9
   typescript: 7.1.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vite-plus: 1.11.1

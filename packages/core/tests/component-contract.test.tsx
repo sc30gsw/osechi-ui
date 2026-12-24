@@ -171,6 +171,12 @@ function wrappedBy(name: string): string | undefined {
   return fixtures[name as keyof typeof fixtures]?.wraps;
 }
 
+function drawerOf(name: string, part: string): string | undefined {
+  const drawnBy: Readonly<Record<string, string>> =
+    fixtures[name as keyof typeof fixtures]?.drawnBy ?? {};
+  return drawnBy[part];
+}
+
 function keptStyleOf(name: string): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
@@ -200,11 +206,22 @@ function libraryClassesOf(name: string, part: string): string[] {
   ];
 }
 
+function writesItsVariable(component: string, className: string): boolean {
+  return variableRows.some(
+    ({ of, name }) => of.component === component && variableClass(name, baseKey) === className,
+  );
+}
+
 function expectCompiledClassesFirst(name: string, part: string, element: Element): void {
-  const library = libraryClassesOf(name, part);
+  const drawer = drawerOf(name, part);
+  const ofTheDrawer = drawer === undefined ? [] : libraryClassesOf(drawer, builtRootPart);
+  const library = [...ofTheDrawer, ...libraryClassesOf(name, part)];
+  const classes = classesOf(element).filter(
+    (found) => drawer === undefined || !writesItsVariable(drawer, found),
+  );
   expect(
-    classesOf(element).slice(0, library.length),
-    `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class, after those of the component it wraps`,
+    classes.slice(0, library.length),
+    `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class, after those of the component it wraps or that draws it`,
   ).toEqual(library);
 }
 

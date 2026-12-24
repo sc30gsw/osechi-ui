@@ -30,7 +30,7 @@ function setUp() {
 const workflow = workflowAt<SkillChecksTrigger>(file);
 
 test(
-  "every check skill's breaks run weekly, on demand for the skills and the branch the dispatch names, and on a push to a branch whose head commit says Skill-Checks: run or that brings in a commit another branch holds, such as a merge of main, for the skills the branch changes",
+  "every check skill's breaks run weekly, on demand for the skills and the branch the dispatch names, and on a push to a branch whose head commit says Skill-Checks: run, for the skills the branch changes",
   { tags: ["rule:job-weekly-skill-checks"] },
   () => {
     const schedules = workflow.on?.schedule ?? [];
@@ -55,7 +55,7 @@ test(
     );
     expect(workflow.concurrency).toEqual({
       group:
-        "skill-checks-${{ github.event_name == 'push' && (contains(github.event.head_commit.message, 'Skill-Checks: run') || contains(github.event.commits.*.distinct, false)) && github.ref || github.run_id }}",
+        "skill-checks-${{ github.event_name == 'push' && contains(github.event.head_commit.message, 'Skill-Checks: run') && github.ref || github.run_id }}",
       "cancel-in-progress": "${{ github.event_name == 'push' }}",
     });
     expect(workflow.permissions).toEqual({ contents: "read" });
@@ -80,13 +80,13 @@ test(
 );
 
 test(
-  "the plan job lists the legs from the checked out branch, and a push starts it only when its head commit says Skill-Checks: run or it brings in a commit another branch holds",
+  "the plan job lists the legs from the checked out branch, and a push starts it only when its head commit says Skill-Checks: run",
   { tags: ["rule:job-weekly-skill-checks"] },
   () => {
     const plan = workflow.jobs?.plan;
     expect(plan).not.toHaveProperty("needs");
     expect(plan?.if).toBe(
-      "${{ github.event_name != 'push' || contains(github.event.head_commit.message, 'Skill-Checks: run') || contains(github.event.commits.*.distinct, false) }}",
+      "${{ github.event_name != 'push' || contains(github.event.head_commit.message, 'Skill-Checks: run') }}",
     );
     expect(plan?.["timeout-minutes"]).toBe(10);
     expect(plan?.outputs).toEqual({

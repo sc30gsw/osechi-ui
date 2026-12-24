@@ -41,9 +41,9 @@ export const Default: Story = {
   },
 };
 
-export const TurnsDisabled: Story = turnsDisabled;
+export const TurnsDisabled: Story = { args: turnsDisabled.args, play: turnsDisabled.play };
 
-export const NoTurns: Story = noTurns;
+export const NoTurns: Story = { args: noTurns.args, play: noTurns.play };
 
 export const NoPreviousPage: Story = {
   args: { previousDisabled: true },

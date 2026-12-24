@@ -622,6 +622,21 @@ const valueEntries: readonly Entry[] = [
       form.replaceWith(root);
     },
   },
+  {
+    about: "prop defaultValue",
+    status: "holds",
+    id: "NativeSelect.value.default-unmatched",
+    says: "a defaultValue that no option has chooses the first option that is not disabled, also in a list of several rows",
+    fixture: field({
+      data: [{ value: "Tokyo", label: "Tokyo", disabled: true }, "Osaka"],
+      defaultValue: "Nara",
+      inputSize: "4",
+    }),
+    assert: async ({ root }) => {
+      await settled();
+      expect(chosenIn(root)).toEqual(["Osaka"]);
+    },
+  },
 ];
 
 const chevronEntries: readonly Entry[] = [

@@ -1,0 +1,302 @@
+import { type JSX, render } from "@solidjs/web";
+import { createMemo, createSignal, flush, Loading, Show } from "solid-js";
+import { afterEach, beforeAll, expect, onTestFinished, test, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import type * as Library from "#/src/index.ts";
+import { createForm } from "../../form/src/index.ts";
+
+const { Checkbox } = (await import("#/dist/index.js")) as typeof Library;
+
+beforeAll(async () => {
+  const stylesheet = document.createElement("link");
+  stylesheet.rel = "stylesheet";
+  stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
+  const loaded = new Promise((resolve, reject) => {
+    stylesheet.addEventListener("load", resolve);
+    stylesheet.addEventListener("error", reject);
+  });
+  document.head.append(stylesheet);
+  await loaded;
+});
+
+const cleanups: (() => void)[] = [];
+
+afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup();
+});
+
+function mounted(view: () => JSX.Element) {
+  const host = document.body.appendChild(document.createElement("div"));
+  const dispose = render(view, host);
+  cleanups.push(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  return { host, box: host.querySelector("input") as HTMLInputElement };
+}
+
+const inTheNextTask = () => new Promise((resolve) => setTimeout(resolve));
+
+const boxesIn = (host: Element) => [
+  ...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
+];
+
+test("an element around a Checkbox hears the state a real press asks for, and a box whose app refuses it is then as it was", async () => {
+  const heard: boolean[] = [];
+  const { box } = mounted(() => (
+    <form onChange={(event) => heard.push((event.target as HTMLInputElement).checked)}>
+      <Checkbox label="Agree" checked={false} />
+    </form>
+  ));
+  await userEvent.click(box);
+  await inTheNextTask();
+  expect(heard).toEqual([true]);
+  expect(box.checked).toBe(false);
+});
+
+test("an app that takes the state on change shows it, from its own handler or from one around the box", async () => {
+  const [own, setOwn] = createSignal(false);
+  const [around, setAround] = createSignal(false);
+  const { host } = mounted(() => (
+    <div onChange={(event) => setAround((event.target as HTMLInputElement).checked)}>
+      <Checkbox
+        label="Own"
+        checked={own()}
+        onChange={(event) => setOwn(event.currentTarget.checked)}
+      />
+      <Checkbox label="Around" checked={around()} />
+    </div>
+  ));
+  for (const box of boxesIn(host)) {
+    await userEvent.click(box);
+    await inTheNextTask();
+    expect(box.checked, "ticked").toBe(true);
+    await userEvent.click(box);
+    await inTheNextTask();
+    expect(box.checked, "taken away").toBe(false);
+  }
+});
+
+test.for([undefined, null])(
+  "a checked that goes to %s leaves the box as it is, and the box is then the user's",
+  async (none) => {
+    const [checked, setChecked] = createSignal<boolean | null | undefined>(true);
+    const { box } = mounted(() => <Checkbox label="Agree" checked={checked() as boolean} />);
+    setChecked(none);
+    flush();
+    expect(box.checked, "dropped").toBe(true);
+    await userEvent.click(box);
+    await inTheNextTask();
+    expect(box.checked, "pressed").toBe(false);
+  },
+);
+
+test("a checked and a defaultChecked that arrive later tick the box, with no diagnostic", async () => {
+  const warned = [vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
+  onTestFinished(() => {
+    for (const spy of warned) spy.mockRestore();
+  });
+  const saved = Promise.withResolvers<boolean>();
+  const { host } = mounted(() => {
+    const agreed = createMemo(() => saved.promise);
+    return (
+      <Loading fallback="Loading">
+        <Checkbox label="Held" checked={agreed()} />
+        <Checkbox label="Own" defaultChecked={agreed()} />
+        <Checkbox.Group label="Group" value={agreed() ? ["a"] : []}>
+          <Checkbox label="A" value="a" />
+        </Checkbox.Group>
+      </Loading>
+    );
+  });
+  saved.resolve(true);
+  await expect.poll(() => boxesIn(host).map((box) => box.checked)).toEqual([true, true, true]);
+  for (const spy of warned) expect(spy.mock.calls).toEqual([]);
+});
+
+test("a press that takes the box off the page reads the state of its app no more", async () => {
+  const errors = vi.fn((event: ErrorEvent) => event.preventDefault());
+  window.addEventListener("error", errors);
+  onTestFinished(() => window.removeEventListener("error", errors));
+  const [user, setUser] = createSignal<{ agrees: boolean } | undefined>({ agrees: false });
+  const { host, box } = mounted(() => (
+    <Show when={user()}>
+      {(held) => (
+        <Checkbox label="Agree" checked={held().agrees} onChange={() => setUser(undefined)} />
+      )}
+    </Show>
+  ));
+  await userEvent.click(box);
+  await inTheNextTask();
+  expect(host.querySelector("input"), "it left").toBeNull();
+  expect(errors).not.toHaveBeenCalled();
+});
+
+test("a reset of the form brings defaultChecked back, and leaves what an app or a group holds", async () => {
+  const [agrees, setAgrees] = createSignal(false);
+  const { host } = mounted(() => (
+    <form>
+      <Checkbox label="Own" defaultChecked />
+      <Checkbox
+        label="Held"
+        checked={agrees()}
+        onChange={(event) => setAgrees(event.currentTarget.checked)}
+      />
+      <Checkbox.Group label="Group" defaultValue={["a"]}>
+        <Checkbox label="A" value="a" />
+        <Checkbox label="B" value="b" />
+      </Checkbox.Group>
+    </form>
+  ));
+  for (const box of boxesIn(host)) {
+    await userEvent.click(box);
+    await inTheNextTask();
+  }
+  const ticked = () => boxesIn(host).map((box) => box.checked);
+  expect(ticked(), "pressed").toEqual([false, true, false, true]);
+  host.querySelector("form")?.reset();
+  await inTheNextTask();
+  expect(ticked(), "reset").toEqual([true, true, false, true]);
+});
+
+test("a readOnly box keeps its state for a press on it, on its label and with Space, and takes focus", async () => {
+  const changed = vi.fn();
+  const { host, box } = mounted(() => (
+    <Checkbox label="Agree" readOnly defaultChecked onChange={changed} />
+  ));
+  await userEvent.click(box);
+  await userEvent.click(host.querySelector("label") as HTMLElement);
+  box.focus();
+  await userEvent.keyboard(" ");
+  expect([document.activeElement === box, box.checked, box.indeterminate]).toEqual([
+    true,
+    true,
+    false,
+  ]);
+  expect(changed).not.toHaveBeenCalled();
+});
+
+test("Space and Enter each toggle a Checkbox.Card once, and neither submits the form around it", async () => {
+  const heard: boolean[] = [];
+  const submitted = vi.fn((event: Event) => event.preventDefault());
+  const { host } = mounted(() => (
+    <form onSubmit={submitted}>
+      <Checkbox.Card onChange={(checked) => heard.push(checked)}>Tokyo</Checkbox.Card>
+    </form>
+  ));
+  const card = host.querySelector("button") as HTMLButtonElement;
+  card.focus();
+  await userEvent.keyboard(" ");
+  await userEvent.keyboard("{Enter}");
+  expect(heard).toEqual([true, false]);
+  expect(submitted).not.toHaveBeenCalled();
+});
+
+const lookOf = (host: Element) => {
+  const [label, box] = [host.querySelector("label"), host.querySelector("input")] as [
+    HTMLElement,
+    HTMLElement,
+  ];
+  return {
+    label: getComputedStyle(label).opacity,
+    box: getComputedStyle(box.parentElement as HTMLElement).opacity,
+    cursors: [getComputedStyle(label).cursor, getComputedStyle(box).cursor],
+  };
+};
+
+test("a disabled fieldset fades a Checkbox and its label as its own disabled does", () => {
+  const own = lookOf(mounted(() => <Checkbox label="Agree" disabled />).host);
+  const around = lookOf(
+    mounted(() => (
+      <fieldset disabled>
+        <Checkbox label="Agree" />
+      </fieldset>
+    )).host,
+  );
+  expect(around).toEqual(own);
+  expect(own).toEqual({ label: "0.5", box: "0.5", cursors: ["not-allowed", "not-allowed"] });
+});
+
+test("a required box takes the error's border once the user has ticked it and taken the tick away, unless withErrorStyles is off", async () => {
+  const { host } = mounted(() => (
+    <>
+      <Checkbox label="Marked" error />
+      <Checkbox label="Required" required />
+      <Checkbox label="Unmarked" required withErrorStyles={false} />
+    </>
+  ));
+  const boxes = boxesIn(host);
+  const borders = () => boxes.map((box) => getComputedStyle(box).borderTopWidth);
+  expect(borders(), "at first").toEqual(["2px", "1px", "1px"]);
+  for (const box of boxes.slice(1)) {
+    await userEvent.click(box);
+    await userEvent.click(box);
+    box.blur();
+  }
+  expect(borders(), "taken away").toEqual(["2px", "2px", "1px"]);
+});
+
+test("a press between a box and its label reaches the box", async () => {
+  const { host, box } = mounted(() => <Checkbox label="Agree" />);
+  const edge = box.getBoundingClientRect();
+  for (const [place, x] of [
+    ["beside the box", edge.right + 3],
+    ["in the gap", edge.right + 8],
+  ] as const) {
+    const before = box.checked;
+    (document.elementFromPoint(x, edge.y + edge.height / 2) as HTMLElement).click();
+    expect(box.checked, place).toBe(!before);
+  }
+  expect(host.querySelector("label")?.textContent).toBe("Agree");
+});
+
+test("a Checkbox and a Checkbox.Group take the props of a form's field", async () => {
+  const made: { form?: ReturnType<typeof tripForm> } = {};
+  const tripForm = () =>
+    createForm({
+      initialValues: { agrees: false, cities: ["a"] },
+      validate: { agrees: (value: boolean) => (value ? null : "Agree first") },
+    });
+  const { host } = mounted(() => {
+    const form = (made.form = tripForm());
+    return (
+      <>
+        <Checkbox label="Agree" {...form.getInputProps("agrees", { type: "checkbox" })} />
+        <Checkbox.Group label="Cities" {...form.getInputProps("cities")}>
+          <Checkbox label="A" value="a" />
+          <Checkbox label="B" value="b" />
+        </Checkbox.Group>
+      </>
+    );
+  });
+  made.form?.validate();
+  flush();
+  await expect.poll(() => host.textContent).toContain("Agree first");
+  const [agree, , b] = boxesIn(host);
+  await userEvent.click(agree);
+  await userEvent.click(b);
+  await inTheNextTask();
+  expect(made.form?.getValues()).toEqual({ agrees: true, cities: ["a", "b"] });
+  expect(boxesIn(host).map((box) => box.checked)).toEqual([true, true, true]);
+});
+
+test("the messages of a Checkbox take its own classes and not those of the group around it", () => {
+  const { host } = mounted(() => (
+    <Checkbox.Group
+      label="Cities"
+      description="Pick"
+      classes={{ description: "group-description" }}
+    >
+      <Checkbox
+        label="A"
+        value="a"
+        description="Hint"
+        classes={{ description: "box-description" }}
+      />
+    </Checkbox.Group>
+  ));
+  const texts = (name: string) =>
+    [...host.querySelectorAll(`.${name}`)].map((each) => each.textContent);
+  expect([texts("group-description"), texts("box-description")]).toEqual([["Pick"], ["Hint"]]);
+});

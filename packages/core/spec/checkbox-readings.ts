@@ -23,10 +23,12 @@ export function dashOrTick(root: Element): "dash" | "tick" | "nothing" {
   return height < width / 4 ? "dash" : "tick";
 }
 
-export function checkedIcon({ indeterminate, width, height }: Props): SVGElement {
-  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  icon.setAttribute("data-custom", indeterminate === true ? "dash" : "tick");
-  icon.setAttribute("width", String(width));
-  icon.setAttribute("height", String(height));
-  return icon;
+export function checkedIcon(props: Props): () => SVGElement {
+  return () => {
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("data-custom", props["indeterminate"] === true ? "dash" : "tick");
+    icon.setAttribute("width", String(props["width"]));
+    icon.setAttribute("height", String(props["height"]));
+    return icon;
+  };
 }

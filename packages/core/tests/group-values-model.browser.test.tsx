@@ -61,11 +61,10 @@ function mountedIn(vars: Vars) {
   };
   return {
     take: async (edges: readonly GraphEdge[]) => {
-      for (const { action } of edges) {
-        const [name, ...names] = action.split("_");
-        const done = steps[name](names);
+      for (const { action, parameters } of edges) {
+        const done = steps[action](parameters.map(String));
         flush();
-        if (name === "look") await done;
+        if (action === "look") await done;
       }
       const shown = {
         box: box.checked,

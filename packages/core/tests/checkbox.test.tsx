@@ -1,0 +1,59 @@
+import { type JSX, renderToString } from "@solidjs/web";
+import { expect, expectTypeOf, test } from "vite-plus/test";
+import {
+  Checkbox,
+  type CheckboxGroupProps,
+  type CheckboxProps,
+  CheckboxCard,
+  CheckboxGroup,
+  CheckboxIndicator,
+} from "#/dist/index.js";
+import { elementsOf } from "#/tests/markup.ts";
+
+function boxes(view: () => JSX.Element) {
+  return elementsOf(renderToString(view))
+    .filter(({ tag, attributes }) =>
+      attributes.some(
+        ([name, value]) => tag === "input" && name === "type" && value === "checkbox",
+      ),
+    )
+    .map(({ attributes }) => {
+      const names = attributes.map(([name]) => name);
+      return ["checked", "data-indeterminate", "disabled"].filter((name) => names.includes(name));
+    });
+}
+
+test("the server ticks a box by checked, defaultChecked or its group's value, and marks a partly checked one", () => {
+  expect(
+    boxes(() => (
+      <>
+        <Checkbox />
+        <Checkbox checked />
+        <Checkbox defaultChecked />
+        <Checkbox checked={false} defaultChecked />
+        <Checkbox indeterminate />
+        <Checkbox.Group value={["a"]} maxSelectedValues={1}>
+          <Checkbox value="a" />
+          <Checkbox value="b" checked />
+        </Checkbox.Group>
+      </>
+    )),
+  ).toEqual([[], ["checked"], ["checked"], [], ["data-indeterminate"], ["checked"], ["disabled"]]);
+});
+
+test("Checkbox carries Group, Card and Indicator", () => {
+  expect([Checkbox.Group, Checkbox.Card, Checkbox.Indicator]).toEqual([
+    CheckboxGroup,
+    CheckboxCard,
+    CheckboxIndicator,
+  ]);
+});
+
+test("the types give a Checkbox's ref an input and refuse its type and children, and a group's onChange the type of its values", () => {
+  expectTypeOf<{ ref: (element: HTMLInputElement) => void }>().toExtend<CheckboxProps>();
+  expectTypeOf<NonNullable<CheckboxProps["type"]>>().toBeNever();
+  expectTypeOf<NonNullable<CheckboxProps["children"]>>().toBeNever();
+  expectTypeOf<Parameters<NonNullable<CheckboxGroupProps<number>["onChange"]>>>().toEqualTypeOf<
+    [value: number[]]
+  >();
+});

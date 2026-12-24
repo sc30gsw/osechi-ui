@@ -24,7 +24,7 @@ After(list, item) ==
   ELSE IF Has(list, item) THEN Without(list, item)
   ELSE Append(list, item)
 
-Shown(before, after, shows) == IF Has(before, "a") # Has(after, "a") THEN Has(after, "a") ELSE shows
+Shown(before, after, shows) == IF before # after THEN Has(after, "a") ELSE shows
 
 Init ==
   /\ own \in Lists
@@ -36,7 +36,7 @@ Init ==
 Write(theirs) ==
   /\ app # theirs
   /\ app' = theirs
-  /\ ticked' = Shown(Value, ValueOf(theirs, own), ticked)
+  /\ ticked' = Has(ValueOf(theirs, own), "a")
   /\ UNCHANGED <<own, rule, owed>>
 
 Follow(next) ==

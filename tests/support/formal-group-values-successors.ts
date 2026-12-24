@@ -42,12 +42,12 @@ export function groupValuesSuccessors(
   const valueOf = (given: readonly string[]) => (holds(given) ? given : own);
   const value = valueOf(app);
   const shown = (next: readonly string[], shows: boolean) =>
-    value.includes("a") === next.includes("a") ? shows : next.includes("a");
+    keyOf([...value]) === keyOf([...next]) ? shows : next.includes("a");
   const writes = Object.entries(written)
     .filter(([, next]) => keyOf([...next]) !== keyOf(app))
     .map(([name, next]) => ({
       label: `write_${name}`,
-      to: { ...vars, app: [...next], ticked: shown(valueOf(next), ticked) },
+      to: { ...vars, app: [...next], ticked: valueOf(next).includes("a") },
     }));
   const follows = ruleNames
     .filter((next) => next !== rule)

@@ -1,14 +1,29 @@
 import * as stylex from "@stylexjs/stylex";
-import type { JSX } from "@solidjs/web";
+import { applyRef, type JSX } from "@solidjs/web";
+import { children, createEffect, createUniqueId, Show } from "solid-js";
+import { sizeMod } from "#/src/box-mod.ts";
+import { callHandler } from "#/src/call-handler.ts";
 import { checkboxVariables } from "#/src/Checkbox.variables.ts";
+import { useCheckboxGroup } from "#/src/checkbox-context.ts";
+import { CheckboxIcon } from "#/src/checkbox-icon.tsx";
+import { checkboxLengths, checkboxMotion, checkboxSizes } from "#/src/checkbox-shape.stylex.ts";
+import { lengthOfCheckboxSize } from "#/src/checkbox-size.ts";
 import type { CheckboxIconComponent, CheckboxSize, CheckboxVariant } from "#/src/checkbox-types.ts";
 import { CheckboxCard } from "#/src/CheckboxCard.tsx";
 import { CheckboxGroup } from "#/src/CheckboxGroup.tsx";
 import { CheckboxIndicator } from "#/src/CheckboxIndicator.tsx";
-import type { ColorOption, ColorProps } from "#/src/colors.ts";
-import type { InputDivProps } from "#/src/input-field-props.ts";
-import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
+import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
+import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { createHeldChecked } from "#/src/held-checked.ts";
 import {
+  InlineFieldMessages,
+  inlineDescribedBy,
+  type InlineMessagePart,
+} from "#/src/inline-field.tsx";
+import type { InputDivProps } from "#/src/input-field-props.ts";
+import {
+  carrierOf,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -16,17 +31,191 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { given, rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { targetSize } from "#/src/target-size.stylex.ts";
+import { textId } from "#/src/text-id.ts";
+import { useTheme } from "#/src/theme-context.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+import { variantColors } from "#/src/variant-colors.stylex.ts";
+import { wrappedRoot } from "#/src/wrapped-root.ts";
+
+const variant = {
+  light: '[data-variant="light"]',
+  outline: '[data-variant="outline"]',
+} as const;
+const labelAtTheLeft = '[data-label-position="left"]';
+const holdsADisabledInput = ":has(> * > :disabled)";
 
 const styles = stylex.create({
-  root: { display: "block" },
-  body: { display: "flex" },
-  inner: { position: "relative" },
-  input: { display: "block" },
-  icon: { position: "absolute" },
-  labelWrapper: { display: "block" },
-  label: { display: "block" },
+  root: {
+    "--checkbox-bg": variantColors.background,
+    "--checkbox-border": {
+      default: "var(--checkbox-color)",
+      [variant.light]: "transparent",
+    },
+    "--checkbox-color": {
+      default: variantColors.background,
+      [variant.light]: variantColors.color,
+      [variant.outline]: variantColors.border,
+    },
+    "--checkbox-fill": {
+      default: "var(--checkbox-color)",
+      [variant.light]: "var(--checkbox-bg)",
+      [variant.outline]: "transparent",
+    },
+    "--checkbox-gap-end": {
+      default: "0px",
+      [labelAtTheLeft]: checkboxLengths.gap,
+    },
+    "--checkbox-gap-start": {
+      default: checkboxLengths.gap,
+      [labelAtTheLeft]: "0px",
+    },
+    "--checkbox-icon-color": variantColors.color,
+    "--checkbox-label-size": tokens["--osechi-font-size-sm"],
+    "--checkbox-line-height":
+      "max(var(--checkbox-size), calc(var(--checkbox-label-size) * 10 / 7))",
+    "--checkbox-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
+    "--checkbox-size": {
+      default: checkboxSizes.sm,
+      '[data-size="xs"]': checkboxSizes.xs,
+      '[data-size="md"]': checkboxSizes.md,
+      '[data-size="lg"]': checkboxSizes.lg,
+      '[data-size="xl"]': checkboxSizes.xl,
+    },
+    WebkitTapHighlightColor: "transparent",
+  },
+  body: {
+    "--checkbox-cursor": {
+      default: "pointer",
+      [holdsADisabledInput]: "not-allowed",
+    },
+    "--checkbox-opacity": {
+      default: 1,
+      [holdsADisabledInput]: statuses.disabledOpacity,
+    },
+    display: "flex",
+    paddingBlock: `max(0px, calc((${targetSize.minimum} - var(--checkbox-line-height)) / 2))`,
+  },
+  inner: {
+    "--checkbox-icon-opacity": {
+      default: 0,
+      ":has(> :checked)": 1,
+      ":has(> [data-indeterminate])": 1,
+    },
+    "--checkbox-icon-transform": {
+      default: "scale(0.7)",
+      ":has(> :checked)": "none",
+      ":has(> [data-indeterminate])": "none",
+    },
+    flexShrink: 0,
+    height: "var(--checkbox-size)",
+    marginBlock: "calc((var(--checkbox-line-height) - var(--checkbox-size)) / 2)",
+    opacity: "var(--checkbox-opacity)",
+    order: {
+      default: 0,
+      [labelAtTheLeft]: 1,
+    },
+    position: "relative",
+    width: "var(--checkbox-size)",
+  },
+  input: {
+    appearance: "none",
+    backgroundColor: {
+      default: tokens["--osechi-color-body"],
+      ":checked": "var(--checkbox-fill)",
+      "[data-indeterminate]": "var(--checkbox-fill)",
+    },
+    borderColor: {
+      default: tokens["--osechi-color-border"],
+      ":checked": "var(--checkbox-border)",
+      "[data-indeterminate]": "var(--checkbox-border)",
+      "[data-with-error-styles]:user-invalid": tokens["--osechi-color-error"],
+      "[data-with-error-styles][data-error]": tokens["--osechi-color-error"],
+    },
+    borderRadius: "var(--checkbox-radius)",
+    borderStyle: "solid",
+    borderWidth: {
+      default: checkboxLengths.border,
+      "[data-with-error-styles]:user-invalid": checkboxLengths.errorBorder,
+      "[data-with-error-styles][data-error]": checkboxLengths.errorBorder,
+    },
+    boxSizing: "border-box",
+    cursor: "var(--checkbox-cursor)",
+    display: "block",
+    height: "var(--checkbox-size)",
+    margin: 0,
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: {
+      default: "none",
+      ":focus-visible": "solid",
+    },
+    outlineWidth: focusRing.width,
+    padding: 0,
+    position: "relative",
+    transitionDuration: checkboxMotion.duration,
+    transitionProperty: {
+      default: "background-color, border-color",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+    width: "var(--checkbox-size)",
+    "::after": {
+      content: '""',
+      inset: `calc((${targetSize.minimum} - var(--checkbox-size)) / -2 - ${checkboxLengths.border})`,
+      position: "absolute",
+    },
+  },
+  icon: {
+    alignItems: "center",
+    color: "var(--checkbox-icon-color)",
+    display: "flex",
+    inset: checkboxLengths.iconInset,
+    justifyContent: "center",
+    opacity: "var(--checkbox-icon-opacity)",
+    pointerEvents: "none",
+    position: "absolute",
+    transform: "var(--checkbox-icon-transform)",
+    transitionDuration: checkboxMotion.iconDuration,
+    transitionProperty: {
+      default: "opacity, transform",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+  },
+  labelWrapper: {
+    display: "flex",
+    flexDirection: "column",
+    fontFamily: tokens["--osechi-font-family"],
+    fontSize: "var(--checkbox-label-size)",
+    lineHeight: "var(--checkbox-line-height)",
+    minWidth: 0,
+    paddingInlineEnd: {
+      default: "var(--checkbox-gap-end)",
+      ":empty": 0,
+    },
+    paddingInlineStart: {
+      default: "var(--checkbox-gap-start)",
+      ":empty": 0,
+    },
+    rowGap: "0.25rem",
+  },
+  label: {
+    color: tokens["--osechi-color-text"],
+    cursor: "var(--checkbox-cursor)",
+    fontWeight: 500,
+    marginInlineEnd: "calc(var(--checkbox-gap-end) * -1)",
+    marginInlineStart: "calc(var(--checkbox-gap-start) * -1)",
+    opacity: "var(--checkbox-opacity)",
+    overflowWrap: "break-word",
+    paddingInlineEnd: "var(--checkbox-gap-end)",
+    paddingInlineStart: "var(--checkbox-gap-start)",
+    userSelect: "none",
+  },
 });
 
 const variantsOfCheckbox = [
@@ -39,75 +228,159 @@ export type CheckboxProps = ElementProps<
   "input",
   typeof styles,
   ColorProps<CheckboxVariant> & {
+    /** The side of the box, from `xs` to `xl`, a number of pixels or any CSS length, `sm` unless given; the text of the label and of the messages grows with it. In a `Checkbox.Group`, the group's unless given. */
     size?: VariableProp<typeof checkboxVariables, "checkbox-size", CheckboxSize>;
+    /** The theme's `defaultRadius` unless given, or the `md` radius when the theme has none. */
     radius?: VariableProp<typeof checkboxVariables, "checkbox-radius">;
-    iconColor?: VariableProp<typeof checkboxVariables, "checkbox-icon-color">;
+    /** The colour of the icon, over the one of the variant and of `autoContrast`. */
+    iconColor?: VariableProp<typeof checkboxVariables, "checkbox-icon-color", OsechiColor>;
+    /** The component that draws the icon of a box that is ticked or partly checked, in place of the tick and the dash. */
     icon?: CheckboxIconComponent;
+    /** A `<label>` beside the box. A press on it is a press on the box. */
     label?: JSX.Element;
     labelPosition?: "left" | "right";
+    /** Shown under the label, and named in the input's `aria-describedby`. */
     description?: JSX.Element;
+    /** Marks the input as invalid. Anything but `true` also shows under the description, and is named in the input's `aria-describedby`. */
     error?: JSX.Element;
+    /** Whether an `error`, or a value the browser finds invalid once the user has changed it, draws the box in the error colour. */
     withErrorStyles?: boolean;
+    /** Whether the box is ticked. A press the app does not take is undone after the event, so a handler of an element around it still reads the new state. In a `Checkbox.Group` the group's value decides instead. */
     checked?: boolean;
+    /** Whether the box is ticked at the start when no `checked` is given. A reset of the form brings it back; with `checked`, or in a `Checkbox.Group`, a reset leaves the box as the app or the group has it. */
     defaultChecked?: boolean;
+    /** Shows a dash in place of the tick, and the box as partly checked to assistive technology until it is pressed. It changes neither `checked` nor what a form sends. */
     indeterminate?: boolean;
+    /** Keeps the user from changing the box, which still takes focus. */
     readOnly?: boolean;
     readonly?: never;
     type?: never;
     children?: never;
     disabled?: boolean;
+    /** The props of the root's `<div>`, over `attributes.root` and what the component writes there. Its `class` joins the root's, and its `style` sits over `style`. */
     wrapperProps?: InputDivProps;
     rootRef?: (element: HTMLDivElement) => void;
   },
-  Extract<InputWrapperPart, "description" | "error">
+  InlineMessagePart
 >;
 
+const unlistedVariant = "filled";
 const defaults = defaultsOf<CheckboxProps>(checkboxVariables)({
   labelPosition: "right",
-  variant: "filled",
+  variant: unlistedVariant,
   withErrorStyles: true,
 });
 
 export function Checkbox(rawProps: CheckboxProps) {
   const props = withDefaults(defaults, rawProps);
+  const theme = useTheme();
+  const group = useCheckboxGroup();
+  const generatedId = createUniqueId();
+  const label = children(() => props.label);
+  const description = children(() => props.description);
+  const error = children(() => props.error);
+  const id = () => textId(props.id) ?? generatedId;
+  const size = () => props.size ?? group?.size() ?? undefined;
+  const disabled = () => props.disabled === true || group?.locks(props.value) === true;
+  const held = () => group?.has(props.value) ?? props.checked ?? undefined;
+  const { ref, showAfterTheEvent } = createHeldChecked(held);
+  let input: HTMLInputElement | undefined;
+  createEffect(
+    () => props.indeterminate === true,
+    (indeterminate) => {
+      if (input !== undefined) input.indeterminate = indeterminate;
+    },
+  );
   const { root, part } = createParts(checkboxVariables, styles, props, {
     control: "input",
+    fallback: {
+      "aria-invalid": () => (given(error()) ? ("true" as const) : undefined),
+    },
     keep: [
-      "size",
+      "checked",
+      "children",
+      "defaultChecked",
+      "description",
+      "disabled",
+      "error",
       "icon",
+      "indeterminate",
       "label",
       "labelPosition",
-      "description",
-      "error",
-      "withErrorStyles",
-      "checked",
-      "defaultChecked",
-      "indeterminate",
       "readOnly",
       "readonly",
-      "type",
-      "children",
-      "disabled",
-      "wrapperProps",
       "rootRef",
+      "size",
+      "type",
+      "withErrorStyles",
+      "wrapperProps",
     ],
     variables: {
       "checkbox-icon-color": "iconColor",
-      "checkbox-label-size": () => undefined,
+      "checkbox-label-size": size,
       "checkbox-radius": "radius",
-      "checkbox-size": () => undefined,
+      "checkbox-size": () => lengthOfCheckboxSize(size()),
     },
-    color: { variants: variantsOfCheckbox, default: "filled" } satisfies ColorOption,
+    mod: () => [
+      sizeMod(size()),
+      { checked: held() === true || props.checked === true, labelPosition: props.labelPosition },
+    ],
+    color: { variants: variantsOfCheckbox, default: unlistedVariant } satisfies ColorOption,
   });
+  const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
+  const handleClick = (event: MouseEvent) => {
+    if (props.readOnly) event.preventDefault();
+    callHandler(props.onClick, event);
+  };
+  const handleChange = (event: Event & { currentTarget: HTMLInputElement }) => {
+    group?.press(typeof props.value === "number" ? props.value : event.currentTarget.value);
+    callHandler(props.onChange, event);
+    showAfterTheEvent();
+  };
   return (
-    <div {...root}>
+    <div {...root} inert={props.inert} {...wrapped}>
       <div {...part("body")}>
-        <div {...part("inner")}>
-          <input {...part("input")} type="checkbox" />
-          <span {...part("icon")} />
+        <div {...part("inner")} data-label-position={props.labelPosition}>
+          <input
+            {...part("input")}
+            ref={(element) => {
+              input = element;
+              ref(element);
+              if (props.ref) applyRef(props.ref as (element: HTMLInputElement) => void, element);
+            }}
+            type="checkbox"
+            id={id()}
+            aria-describedby={inlineDescribedBy(
+              id(),
+              { description: description(), error: error() },
+              props["aria-describedby"],
+            )}
+            data-error={given(error()) ? "" : undefined}
+            data-indeterminate={props.indeterminate ? "" : undefined}
+            data-with-error-styles={props.withErrorStyles ? "" : undefined}
+            defaultChecked={held() ?? props.defaultChecked}
+            disabled={disabled()}
+            onChange={handleChange}
+            onClick={handleClick}
+            readonly={props.readOnly}
+          />
+          <span {...part("icon")}>
+            <CheckboxIcon icon={props.icon} indeterminate={props.indeterminate} />
+          </span>
         </div>
-        <div {...part("labelWrapper")}>
-          <label {...part("label")}>{props.label}</label>
+        <div {...part("labelWrapper")} data-disabled={disabled() ? "" : undefined}>
+          <Show when={rendersSomething(label())}>
+            <label {...part("label")} for={id()} data-disabled={disabled() ? "" : undefined}>
+              {label()}
+            </label>
+          </Show>
+          <InlineFieldMessages
+            id={id()}
+            size={size()}
+            carrier={carrierOf("Checkbox", props, theme, { passesUnstyled: true })}
+            description={description()}
+            error={error()}
+          />
         </div>
       </div>
     </div>

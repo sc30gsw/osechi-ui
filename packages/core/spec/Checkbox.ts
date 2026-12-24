@@ -639,7 +639,7 @@ const lookEntries: readonly Entry[] = [
   {
     id: "Checkbox.variant.colors",
     says: "a ticked box is painted in the color with filled, has a line and an icon of it with outline, and a light ground of it with no line with light",
-    about: "prop variant",
+    about: "variable --checkbox-icon-color",
     status: "holds",
     fixture: ticked({ color: olive }),
     assert: ({ root, at, update }) => {
@@ -710,7 +710,7 @@ const lookEntries: readonly Entry[] = [
   {
     id: "Checkbox.icon-color.given",
     says: "iconColor paints the icon in a palette, a shade or a CSS colour, over the variant's own, through --checkbox-icon-color",
-    about: "variable --checkbox-icon-color",
+    about: "prop iconColor",
     status: "holds",
     fixture: ticked({ iconColor: salmon }),
     assert: ({ root, at, update }) => {

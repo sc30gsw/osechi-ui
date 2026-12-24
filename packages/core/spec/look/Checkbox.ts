@@ -36,9 +36,11 @@ export const checkboxLook: LookSpec = [
   looks(checkbox(), "font-weight", "500", undefined, { at: label }),
   looks(checkbox(), "cursor", "pointer", undefined, { at }),
   looks(checkbox({ disabled: true }), "cursor", "not-allowed", undefined, { at }),
-  looks(checkbox({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, {
-    at: { part: "body" },
-  }),
+  ...["inner", "label"].map((part) =>
+    looks(checkbox({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, {
+      at: { part },
+    }),
+  ),
   looks(checkbox(), "outline-width", statuses.focusRingWidth, undefined, {
     at,
     state: "focus-visible",

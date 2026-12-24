@@ -18,6 +18,7 @@ export const checkboxFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
+    standalone: true,
   },
   CheckboxGroup: {
     tag: "div",
@@ -41,6 +42,7 @@ export const checkboxFixtures = {
     },
     hiddenBy: { success: "error" },
     rootTakesNoId: true,
+    standalone: true,
   },
   CheckboxIndicator: {
     tag: "div",
@@ -49,6 +51,7 @@ export const checkboxFixtures = {
     polymorphic: false,
     elementProps: {},
     props: { checked: true },
+    standalone: true,
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

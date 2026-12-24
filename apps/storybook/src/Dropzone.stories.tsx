@@ -3,7 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { afterDragging, dropOn, nativeDialogs, pdf, png, rootIn } from "#/dropzone-plays.ts";
+import { afterDragging, dropOn, nativeDialogs, pdf, photo, rootIn } from "#/dropzone-plays.ts";
 
 const meta = {
   component: Dropzone,
@@ -27,15 +27,15 @@ export const Configurator: Story = configuratorOf(meta);
 export const Default: Story = {
   play: async ({ args, canvas, canvasElement }) => {
     await expect(canvas.getByText("Drag files here, or press to pick them")).toBeVisible();
-    await dropOn(rootIn(canvasElement), [png]);
-    await expect(args.onDrop).toHaveBeenCalledExactlyOnceWith([png]);
+    await dropOn(rootIn(canvasElement), [photo]);
+    await expect(args.onDrop).toHaveBeenCalledExactlyOnceWith([photo]);
   },
 };
 
 export const FilesThatPass: Story = {
   args: { accept: ["image/*"] },
   play: async ({ canvas, canvasElement }) => {
-    await afterDragging(canvasElement, [png]);
+    await afterDragging(canvasElement, [photo]);
     await expect(canvas.getByText("Drop to add the files")).toBeVisible();
     await expect(rootIn(canvasElement)).toHaveAttribute("data-accept");
   },
@@ -53,7 +53,7 @@ export const FilesThatDoNotPass: Story = {
 export const FilledColors: Story = {
   args: { accept: ["image/*"], variant: "filled", acceptColor: "teal", rejectColor: "orange" },
   play: async ({ canvasElement }) => {
-    await afterDragging(canvasElement, [png]);
+    await afterDragging(canvasElement, [photo]);
     await expect(rootIn(canvasElement)).toHaveAttribute("data-variant", "filled");
   },
 };
@@ -61,10 +61,10 @@ export const FilledColors: Story = {
 export const RejectsLargeFiles: Story = {
   args: { maxSize: 0 },
   play: async ({ args, canvasElement }) => {
-    await dropOn(rootIn(canvasElement), [png]);
+    await dropOn(rootIn(canvasElement), [photo]);
     await expect(args.onDrop).not.toHaveBeenCalled();
     await expect(args.onReject).toHaveBeenCalledExactlyOnceWith([
-      { file: png, errors: [{ code: "file-too-large", message: "File is larger than 0 bytes" }] },
+      { file: photo, errors: [{ code: "file-too-large", message: "File is larger than 0 bytes" }] },
     ]);
   },
 };
@@ -76,7 +76,7 @@ export const Loading: Story = {
       "data-type",
       "dots",
     );
-    await dropOn(rootIn(canvasElement), [png]);
+    await dropOn(rootIn(canvasElement), [photo]);
     await expect(args.onDrop).not.toHaveBeenCalled();
   },
 };
@@ -84,7 +84,7 @@ export const Loading: Story = {
 export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ args, canvasElement }) => {
-    await dropOn(rootIn(canvasElement), [png]);
+    await dropOn(rootIn(canvasElement), [photo]);
     await expect(args.onDrop).not.toHaveBeenCalled();
     await expect(rootIn(canvasElement)).toHaveAttribute("data-disabled");
   },

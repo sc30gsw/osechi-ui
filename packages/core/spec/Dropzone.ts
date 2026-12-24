@@ -12,7 +12,7 @@ import { dropzoneDrags } from "#/spec/dropzone-drags.ts";
 import { dropzoneFiles } from "#/spec/dropzone-files.ts";
 import { dropzoneMembers } from "#/spec/dropzone-members.ts";
 import { type DropzoneEntry, dropzoneReference as reference } from "#/spec/dropzone-reference.ts";
-import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { expectRefusedOutside, computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec } from "#/spec/format.ts";
 import { settled } from "#/spec/shared.ts";
 
@@ -145,22 +145,11 @@ const content: readonly DropzoneEntry[] = [
     says: `${name} rendered outside a Dropzone throws an error that names both`,
     about: `export ${name}`,
     fixture: fixture("Box", {}),
-    assert: ({ exports, update }) => {
-      let message = "nothing thrown";
-      update({
-        children: () => {
-          try {
-            return Reflect.apply(Object(exports[name]), undefined, [{}]);
-          } catch (error) {
-            message = String(error);
-            return null;
-          }
-        },
-      });
-      expect(message).toBe(
-        `Error: ${name.replace("Dropzone", "Dropzone.")} must be rendered inside Dropzone.`,
-      );
-    },
+    assert: (rendered) =>
+      expectRefusedOutside(rendered, name, {
+        member: name.replace("Dropzone", "Dropzone."),
+        root: "Dropzone",
+      }),
     status: "holds",
   })),
   {

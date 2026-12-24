@@ -24,7 +24,7 @@ A full-screen dropzone covers the page exactly while files that came onto the pa
 | `formal/dropzone` | The models `Dropzone.tla` and `DropzoneFullScreen.tla`, each with its `.cfg`, its chart setup and its view. |
 | `tests/formal-dropzone-full-screen-differential.test.ts`, `tests/support/formal-dropzone-full-screen-successors.ts`, `packages/dropzone/tests/internal-full-screen-model.browser.test.tsx` | The replays of the second model, and its number of states pinned, 25. |
 | `tests/formal-dropzone-differential.test.ts`, `tests/support/formal-dropzone-successors.ts` | The kernel replay, and the number of states pinned, 288. |
-| `packages/dropzone/tests/internal-dropzone-model.browser.test.tsx`, `packages/dropzone/tests/support/harness.tsx, tests/support/file-events.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph. |
+| `packages/dropzone/tests/internal-dropzone-model.browser.test.tsx`, `packages/dropzone/tests/support/harness.tsx`, `tests/support/file-events.ts`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph. |
 
 ## Run it
 

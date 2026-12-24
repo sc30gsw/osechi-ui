@@ -3,7 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { afterDragging, png } from "#/dropzone-plays.ts";
+import { afterDragging, photo } from "#/dropzone-plays.ts";
 
 const meta = {
   component: Dropzone.Accept,
@@ -25,7 +25,7 @@ export const Configurator: Story = configuratorOf(meta);
 export const FilesOver: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.queryByText("Drop to add the image")).toBeNull();
-    await afterDragging(canvasElement, [png]);
+    await afterDragging(canvasElement, [photo]);
     await expect(canvas.getByText("Drop to add the image")).toBeVisible();
   },
 };

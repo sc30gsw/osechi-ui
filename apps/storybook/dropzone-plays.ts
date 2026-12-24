@@ -2,7 +2,7 @@ import { drag } from "../../tests/support/file-events.ts";
 
 export { nativeDialogs } from "../../tests/support/file-events.ts";
 
-export const png = new File(["x"], "photo.png", { type: "image/png" });
+export const photo = new File(["x"], "photo.png", { type: "image/png" });
 
 export const pdf = new File(["x"], "report.pdf", { type: "application/pdf" });
 

@@ -79,8 +79,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "      return states.dialogOpen ? states : { ...states, dragRead: signal.read };",
-          with: "      return { ...states, dragRead: signal.read };",
+          replace: "      return states.dialogOpen ? states : changed({ dragRead: signal.read });",
+          with: "      return changed({ dragRead: signal.read });",
         },
       ],
       steps: [kernelRun, pageRun],

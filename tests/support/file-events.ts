@@ -121,7 +121,7 @@ export function entryOf(name: string, node: File | FileTree, parent = ""): FileS
   } as unknown as FileSystemEntry;
 }
 
-export type DroppedItem = {
+type DroppedItem = {
   file: File | null;
   entry?: FileSystemEntry;
   handle?: FileSystemHandle | null;
@@ -138,4 +138,24 @@ export function dropOf(items: readonly DroppedItem[]): Event {
     })),
   };
   return Object.assign(new Event("drop", { bubbles: true, cancelable: true }), { dataTransfer });
+}
+
+type Named = { readonly name: string };
+type Rejections = readonly { readonly file: Named }[];
+
+const names = (files: readonly Named[]) => files.map(({ name }) => name).join("+");
+const rejected = (rejections: Rejections) => names(rejections.map(({ file }) => file));
+
+export function recorded(calls: string[]) {
+  return {
+    onDropAny: (files: readonly Named[], rejections: Rejections) => {
+      calls.push(`any ${names(files)}/${rejected(rejections)}`);
+    },
+    onDrop: (files: readonly Named[]) => void calls.push(`drop ${names(files)}`),
+    onReject: (rejections: Rejections) => void calls.push(`reject ${rejected(rejections)}`),
+    onDragEnter: () => void calls.push("enter"),
+    onDragLeave: () => void calls.push("leave"),
+    onFileDialogOpen: () => void calls.push("open"),
+    onFileDialogCancel: () => void calls.push("cancel"),
+  };
 }

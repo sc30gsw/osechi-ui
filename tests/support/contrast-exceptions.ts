@@ -139,7 +139,11 @@ export const contrastExceptions: readonly ContrastException[] = [
     border,
     "--osechi-color-surface-secondary",
     bothSchemes,
-    componentPart("Dropzone", rootPart, "[data-activate-on-click]:not([data-loading]):hover"),
+    componentPart(
+      "Dropzone",
+      rootPart,
+      "[data-activate-on-click]:not([data-loading]):not([data-accept], [data-reject]):hover",
+    ),
   ),
 ];
 

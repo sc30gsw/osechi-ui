@@ -1,6 +1,7 @@
 import { flush } from "solid-js";
 import { render } from "@solidjs/web";
 import { afterEach, beforeEach, expect } from "vite-plus/test";
+import { recorded } from "../../../../tests/support/file-events.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -37,10 +38,6 @@ export type Zone = {
   calls: string[];
 };
 
-function named(files: readonly { name: string }[]): string {
-  return files.map(({ name }) => name).join("+");
-}
-
 export function onTeardown(dispose: () => void): void {
   disposers.push(dispose);
 }
@@ -54,20 +51,10 @@ export function zoneWith(given: Partial<DropzoneOptions> = {}): Zone {
   const calls: string[] = [];
   const made: Partial<Zone> = {};
   const parent = document.body.appendChild(document.createElement("div"));
-  const recording: Partial<DropzoneOptions> = {
-    onDropAny: (files, rejections) =>
-      calls.push(`any ${named(files)}/${named(rejections.map(({ file }) => file))}`),
-    onDrop: (files) => calls.push(`drop ${named(files)}`),
-    onReject: (rejections) => calls.push(`reject ${named(rejections.map(({ file }) => file))}`),
-    onDragEnter: () => calls.push("enter"),
-    onDragLeave: () => calls.push("leave"),
-    onFileDialogOpen: () => calls.push("open"),
-    onFileDialogCancel: () => calls.push("cancel"),
-  };
   const options = Object.defineProperties(
     {},
     {
-      ...Object.getOwnPropertyDescriptors({ ...defaults, ...recording }),
+      ...Object.getOwnPropertyDescriptors({ ...defaults, ...recorded(calls) }),
       ...Object.getOwnPropertyDescriptors(given),
     },
   ) as DropzoneOptions;

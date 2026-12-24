@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
+import { expectRefusedOutside, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Address,
   Children,
@@ -159,22 +159,7 @@ function outside(name: Member, id: ContractId): MemberEntry {
     says: `${name}: outside a Modal.Root it throws an error that names both`,
     about: "every part",
     fixture: fixture("Box", {}),
-    assert: ({ exports, update }) => {
-      let message = "nothing thrown";
-      update({
-        children: () => {
-          try {
-            return Reflect.apply(Object(exports[name]), undefined, [{}]);
-          } catch (error) {
-            message = String(error);
-            return null;
-          }
-        },
-      });
-      expect(message, "outside a Modal.Root").toBe(
-        `Error: ${member} must be rendered inside Modal.Root.`,
-      );
-    },
+    assert: (rendered) => expectRefusedOutside(rendered, name, { member, root: "Modal.Root" }),
     status: "holds",
   };
 }

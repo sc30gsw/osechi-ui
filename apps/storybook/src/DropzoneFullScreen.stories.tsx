@@ -3,7 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { afterDragging, coverOnThePage, dropOn, png, rootIn } from "#/dropzone-plays.ts";
+import { afterDragging, coverOnThePage, dropOn, photo, rootIn } from "#/dropzone-plays.ts";
 
 const meta = {
   component: Dropzone.FullScreen,
@@ -31,7 +31,7 @@ export const HiddenAtRest: Story = {
 
 export const FilesOverThePage: Story = {
   play: async ({ canvas }) => {
-    await afterDragging(coverOnThePage(), [png]);
+    await afterDragging(coverOnThePage(), [photo]);
     await expect(coverOnThePage()).toHaveStyle({ "pointer-events": "auto" });
     await expect(canvas.getByText("Drag files over this page.")).toBeInTheDocument();
   },
@@ -39,9 +39,9 @@ export const FilesOverThePage: Story = {
 
 export const DroppedOn: Story = {
   play: async ({ args }) => {
-    await afterDragging(coverOnThePage(), [png]);
-    await dropOn(rootIn(coverOnThePage()), [png]);
-    await expect(args.onDrop).toHaveBeenCalledExactlyOnceWith([png]);
+    await afterDragging(coverOnThePage(), [photo]);
+    await dropOn(rootIn(coverOnThePage()), [photo]);
+    await expect(args.onDrop).toHaveBeenCalledExactlyOnceWith([photo]);
     await expect(coverOnThePage()).toHaveStyle({ "pointer-events": "none" });
   },
 };
@@ -49,7 +49,7 @@ export const DroppedOn: Story = {
 export const Inactive: Story = {
   args: { active: false },
   play: async () => {
-    await afterDragging(coverOnThePage(), [png]);
+    await afterDragging(coverOnThePage(), [photo]);
     await expect(coverOnThePage()).not.toBeVisible();
   },
 };

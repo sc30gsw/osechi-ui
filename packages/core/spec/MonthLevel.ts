@@ -19,7 +19,7 @@ const monthSettings: FunctionEntry = {
     expect(texts("weekday")[0], "firstDayOfWeek and weekdayFormat").toBe("Sun");
     expect(daysThat("[data-weekend]"), "weekendDays").toEqual([8, 15, 22, 29]);
     rendered.update({ firstDayOfWeek: 1, hideOutsideDates: true });
-    expect(daysThat("[hidden]"), "hideOutsideDates").toEqual([0, 1, 2, 3, 34]);
+    expect(daysThat("[data-hidden]"), "hideOutsideDates").toEqual([0, 1, 2, 3, 34]);
     rendered.update({ withWeekNumbers: true });
     expect(texts("weekNumber"), "withWeekNumbers").toEqual(["13", "14", "15", "16", "17"]);
     rendered.update({ hideWeekdays: true });

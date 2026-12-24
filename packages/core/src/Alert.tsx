@@ -38,6 +38,7 @@ const styles = stylex.create({
     },
     boxSizing: "border-box",
     color: "var(--alert-color)",
+    fontFamily: tokens["--osechi-font-family"],
     overflow: "hidden",
     paddingBlock: tokens["--osechi-spacing-sm"],
     paddingInline: tokens["--osechi-spacing-md"],

@@ -4,14 +4,14 @@ import {
   type FontFamilySection,
   library,
   type Read,
-  theApps,
+  theToken,
 } from "#/tests/font-family.ts";
 import type { ComponentName } from "#/tests/fixtures.ts";
 
 const { Alert } = library;
 
 const reads = {
-  Alert: [["root", theApps, byTestId("Alert")]],
+  Alert: [["root", theToken, byTestId("Alert")]],
 } satisfies {
   readonly [Name in keyof typeof Library as Name extends ComponentName ? Name : never]?: Read[];
 };

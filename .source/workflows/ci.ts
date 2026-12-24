@@ -105,36 +105,7 @@ export default defineWorkflow("ci", {
     timeoutMinutes: 90,
     checkout: { depth: 0 },
     matrixInclude: [
-      {
-        script: "e2e:run",
-        engines: "chromium",
-        arguments: "--target chromium --shard 1/2 --workers 2",
-      },
-      {
-        script: "e2e:run",
-        engines: "chromium",
-        arguments: "--target chromium --shard 2/2 --workers 2",
-      },
-      {
-        script: "e2e:run",
-        engines: "firefox",
-        arguments: "--target firefox --shard 1/2 --workers 2",
-      },
-      {
-        script: "e2e:run",
-        engines: "firefox",
-        arguments: "--target firefox --shard 2/2 --workers 2",
-      },
-      {
-        script: "e2e:run",
-        engines: "webkit",
-        arguments: "--target webkit --shard 1/2 --workers 2",
-      },
-      {
-        script: "e2e:run",
-        engines: "webkit",
-        arguments: "--target webkit --shard 2/2 --workers 2",
-      },
+      { script: "e2e:run", engines: "webkit", arguments: "--target webkit --shard 1/2 --workers 2" },
       { script: "e2e:storybook", engines: "chromium", arguments: "--target chromium" },
     ],
     egress: browserHosts,

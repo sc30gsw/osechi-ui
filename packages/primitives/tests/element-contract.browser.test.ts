@@ -107,6 +107,24 @@ function showsFullscreen(element: HTMLElement): () => void {
   };
 }
 
+async function pressesDuring(
+  element: HTMLElement,
+  events: { down: string; up: string; Event: typeof MouseEvent },
+  pressed: () => boolean,
+): Promise<boolean> {
+  const init = { bubbles: true, cancelable: true, composed: true };
+  const target = element.querySelector("button") ?? element;
+  target.dispatchEvent(new events.Event(events.down, init));
+  flush();
+  const acted = pressed();
+  target.dispatchEvent(new events.Event(events.up, init));
+  flush();
+  return acted;
+}
+
+const byMouse = { down: "mousedown", up: "mouseup", Event: MouseEvent };
+const byPointer = { down: "pointerdown", up: "pointerup", Event: PointerEvent };
+
 const contracts: { [K in ElementPrimitive]: Contract<K> } = {
   createClickOutside: {
     make: () => {
@@ -125,6 +143,18 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
           return calls.length === 1;
         },
       });
+    },
+  },
+  createDrag: {
+    make: () => (tick) => {
+      const drag = primitives.createDrag<HTMLElement>(() => undefined, {
+        threshold: () => (tick() >= 0 ? 0 : 4),
+      });
+      return {
+        ref: drag.ref,
+        actsOn: (element) => pressesDuring(element, byPointer, drag.active),
+        read: drag.active,
+      };
     },
   },
   createElementSize: {
@@ -156,6 +186,18 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
       });
     },
     staysOnEach: true,
+  },
+  createFloatingWindow: {
+    make: () => (tick) => {
+      const floating = primitives.createFloatingWindow({
+        constrainToViewport: () => tick() >= 0,
+      });
+      return {
+        ref: floating.ref,
+        actsOn: (element) => pressesDuring(element, byMouse, floating.isDragging),
+        read: floating.isDragging,
+      };
+    },
   },
   createFocusTrap: {
     make: () => (tick) => ({
@@ -267,6 +309,21 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
           ),
         read: () => intersection.entry()?.isIntersecting ?? null,
       };
+    },
+  },
+  createLongPress: {
+    make: () => {
+      const calls: string[] = [];
+      return (tick) => ({
+        ref: primitives.createLongPress(() => undefined, {
+          threshold: () => 400 + tick(),
+          onStart: () => calls.push("start"),
+        }),
+        actsOn: (element) => {
+          calls.length = 0;
+          return pressesDuring(element, byMouse, () => calls.length === 1);
+        },
+      });
     },
   },
   createMouse: {

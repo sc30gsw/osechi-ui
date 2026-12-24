@@ -18,6 +18,17 @@ export function optionIfLoaded<T>(read: () => MaybeAccessor<T>): T | undefined {
   }
 }
 
+export function undoneIfItThrows<T>(run: () => T, undo: () => void): T {
+  const state = { returned: false };
+  try {
+    const result = run();
+    state.returned = true;
+    return result;
+  } finally {
+    if (!state.returned) undo();
+  }
+}
+
 export function optionOrLast<T>(read: () => MaybeAccessor<T>, last: Accessor<T>): T | undefined {
   try {
     return untrack(() => access(read()));

@@ -29,6 +29,7 @@ export {
 } from "#/src/create-disclosure.ts";
 export { createDocumentTitle } from "#/src/create-document-title.ts";
 export { createDocumentVisibility } from "#/src/create-document-visibility.ts";
+export { createDrag, type DragOptions, type DragReturn } from "#/src/create-drag.ts";
 export { createElementSize, type ElementSize } from "#/src/create-element-size.ts";
 export { createEventListener } from "#/src/create-event-listener.ts";
 export {
@@ -43,6 +44,11 @@ export {
   type FileDialogOptions,
   type FileDialogReturn,
 } from "#/src/create-file-dialog.ts";
+export {
+  createFloatingWindow,
+  type FloatingWindowOptions,
+  type FloatingWindowReturn,
+} from "#/src/create-floating-window.ts";
 export { createFocusReturn, type FocusReturnOptions } from "#/src/create-focus-return.ts";
 export { createFocusTrap } from "#/src/create-focus-trap.ts";
 export {
@@ -58,6 +64,7 @@ export {
   createFullscreenElement,
   type FullscreenElementReturn,
 } from "#/src/create-fullscreen-element.ts";
+export { createHash, type HashReturn } from "#/src/create-hash.ts";
 export {
   createHeadroom,
   type HeadroomOptions,
@@ -76,7 +83,13 @@ export {
   type IntervalReturn,
 } from "#/src/create-interval.ts";
 export { createListState, type ListMove, type ListStateHandlers } from "#/src/create-list-state.ts";
+export { createLocalStorage } from "#/src/create-local-storage.ts";
 export { createLogger } from "#/src/create-logger.ts";
+export {
+  createLongPress,
+  type LongPressHandler,
+  type LongPressOptions,
+} from "#/src/create-long-press.ts";
 export { createMap } from "#/src/create-map.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
 export { createMousePosition, type MousePosition } from "#/src/create-mouse-position.ts";
@@ -123,6 +136,7 @@ export {
   type ScrollerReturn,
   type ScrollerState,
 } from "#/src/create-scroller.ts";
+export { createSessionStorage } from "#/src/create-session-storage.ts";
 export { createSetState, type SetStatePatch } from "#/src/create-set-state.ts";
 export { createSet } from "#/src/create-set.ts";
 export { createSplitter } from "#/src/create-splitter.ts";
@@ -158,6 +172,8 @@ export {
 } from "#/src/create-window-scroll.ts";
 export { getHotkeyHandler } from "#/src/get-hotkey-handler.ts";
 export { normalizeRadialValue } from "#/src/normalize-radial-value.ts";
+export { readLocalStorageValue } from "#/src/read-local-storage-value.ts";
+export { readSessionStorageValue } from "#/src/read-session-storage-value.ts";
 export type {
   BrowserValue,
   CollapseOptions,
@@ -167,6 +183,9 @@ export type {
   CollapseState,
   CollapseStyle,
   DebounceOptions,
+  DragState,
+  FloatingWindowEdges,
+  FloatingWindowPosition,
   HotkeyItem,
   HotkeyItemOptions,
   ListenerOptions,
@@ -186,4 +205,7 @@ export type {
   SplitterRedistributeInput,
   SplitterResolvedPanel,
   SplitterReturn,
+  StorageOptions,
+  StorageReadOptions,
+  StorageReturn,
 } from "#/src/types.ts";

@@ -48,11 +48,13 @@ function whereAllowed<R>(run: () => R, blocked: () => R, cleanup: () => void): R
   }
 }
 
-function branded<T>(read: Accessor<T>): BrowserValue<T> {
+export function branded<T>(read: Accessor<T>): BrowserValue<T> {
   return read as BrowserValue<T>;
 }
 
-function createBrowserSignal<T>(initial: T): [value: BrowserValue<T>, deliver: (value: T) => void] {
+export function createBrowserSignal<T>(
+  initial: T,
+): [value: BrowserValue<T>, deliver: (value: T) => void] {
   const [box, setBox] = createSignal<{ value: T }>(
     { value: initial },
     { equals: (left, right) => sameValue(left.value, right.value) },
@@ -128,6 +130,33 @@ export function createBrowserValue<T, C>(
     });
   }
   return branded(() => delivered().value);
+}
+
+export function createSettableBrowserValue<T>(
+  read: BrowserCallback<[], T>,
+  watch: BrowserCallback<[show: Deliver<T>], () => void>,
+  loadingValue: T,
+): [value: BrowserValue<T>, show: Deliver<T>] {
+  const live: { show?: Deliver<T> } = {};
+  const followed = createBrowserValue<BrowserValue<T> | undefined>(
+    (deliver, keep) => {
+      const [value, show] = createBrowserSignal(read());
+      live.show = show;
+      keep(() => {
+        live.show = undefined;
+      });
+      keep(watch(show));
+      deliver(value);
+    },
+    { loadingValue: undefined },
+  );
+  return [
+    branded(() => {
+      const value = followed();
+      return value ? value() : loadingValue;
+    }),
+    (next) => live.show?.(next),
+  ];
 }
 
 export function readOn<T, R extends EventTarget, C = undefined>(

@@ -197,6 +197,14 @@ const cases = {
       expected: "visible",
     },
   }),
+  createDrag: valueCase({
+    create: (createDrag, called) => createDrag(called("drag"), { threshold: 4 }),
+    value: {
+      read: ({ active }) => active(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
+  }),
   createElementSize: valueCase({
     create: (createElementSize) => createElementSize({ box: "border-box" }),
     value: {
@@ -232,6 +240,21 @@ const cases = {
       expected: null,
     },
   }),
+  createFloatingWindow: valueCase({
+    create: (createFloatingWindow, called) =>
+      createFloatingWindow({
+        initialPosition: () => ({ top: 20, left: 20 }),
+        onPositionChange: called("position"),
+        onDragStart: called("start"),
+        onDragEnd: called("end"),
+      }),
+    value: {
+      read: ({ isDragging }) => isDragging(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
+    browserCommands: ({ setPosition }) => setPosition({ top: 0 }),
+  }),
   createFocusReturn: serverCase({
     create: (createFocusReturn) => createFocusReturn({ opened: true, surface: () => undefined }),
     browserCommands: (returnFocus) => returnFocus(),
@@ -262,6 +285,13 @@ const cases = {
       expected: false,
     },
     ref: ({ ref }) => ref,
+  }),
+  createHash: valueCase({
+    create: (createHash) => createHash(),
+    value: {
+      read: ([hash]) => hash(),
+      expected: "",
+    },
   }),
   createHeadroom: valueCase({
     create: (createHeadroom, called) =>
@@ -346,8 +376,26 @@ const cases = {
       after: [1, 2, 3],
     },
   }),
+  createLocalStorage: valueCase({
+    create: (createLocalStorage) =>
+      createLocalStorage({ key: "osechi-local-case", defaultValue: () => "default" }),
+    value: {
+      read: ([value]) => value(),
+      expected: "default",
+    },
+    browserCommands: ([, setValue]) => setValue("called while loading"),
+  }),
   createLogger: serverCase({
     create: (createLogger) => createLogger("Server case", () => ["a value"]),
+  }),
+  createLongPress: serverCase({
+    create: (createLongPress, called) =>
+      createLongPress(called("long press"), {
+        onStart: called("start"),
+        onFinish: called("finish"),
+        onCancel: called("cancel"),
+      }),
+    ref: (ref) => ref,
   }),
   createMap: valueCase({
     create: (createMap) => createMap([["key", 1]]),
@@ -555,6 +603,15 @@ const cases = {
     },
     ref: ({ ref }) => ref,
     browserCommands: ({ scrollEnd }) => scrollEnd(),
+  }),
+  createSessionStorage: valueCase({
+    create: (createSessionStorage) =>
+      createSessionStorage({ key: "osechi-session-case", defaultValue: () => "default" }),
+    value: {
+      read: ([value]) => value(),
+      expected: "default",
+    },
+    browserCommands: ([, setValue]) => setValue("called while loading"),
   }),
   createSet: valueCase({
     create: (createSet) => createSet(["member"]),

@@ -106,6 +106,18 @@ export type HotkeyItem = readonly [
   options?: HotkeyItemOptions,
 ];
 
+/**
+ * What a debounced or throttled setter takes: the next value, or a function that returns it from
+ * the value as it is when the request takes effect.
+ */
+export type PacedStateRequest<T> = T | ((current: T) => T);
+
+/** The options of `createDebouncedState` and `createDebouncedValue`. */
+export type DebounceOptions = {
+  /** Take the first change at once, instead of after the wait. Default `false`. */
+  leading?: MaybeAccessor<boolean | undefined>;
+};
+
 /** The system `createOs` finds; `"undetermined"` when the user agent names none of the others. */
 export type OperatingSystem =
   | "undetermined"

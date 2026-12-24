@@ -144,6 +144,38 @@ const cases = {
       after: 9,
     },
   }),
+  createDebouncedCallback: valueCase({
+    create: (createDebouncedCallback, called) =>
+      createDebouncedCallback(called("debounced"), { delay: 10, flushOnUnmount: true }),
+    value: {
+      read: (debounced) => debounced.isPending(),
+      expected: false,
+    },
+    browserCommands: (debounced) => {
+      debounced();
+      debounced.flush();
+      debounced.cancel();
+    },
+  }),
+  createDebouncedState: valueCase({
+    create: (createDebouncedState) => createDebouncedState("first", 10, { leading: true }),
+    value: {
+      read: ([value]) => value(),
+      expected: "first",
+    },
+    browserCommands: ([, setValue]) => setValue("second"),
+  }),
+  createDebouncedValue: valueCase({
+    create: (createDebouncedValue) => createDebouncedValue(() => "first", 10),
+    value: {
+      read: ([value]) => value(),
+      expected: "first",
+    },
+    browserCommands: ([, cancel, { flush }]) => {
+      flush();
+      cancel();
+    },
+  }),
   createDisclosure: valueCase({
     create: (createDisclosure) => createDisclosure(true),
     value: {
@@ -519,6 +551,25 @@ const cases = {
     value: {
       read: (selection) => selection()?.type ?? null,
       expected: null,
+    },
+  }),
+  createThrottledCallback: serverCase({
+    create: (createThrottledCallback, called) => createThrottledCallback(called("throttled"), 10),
+    browserCommands: (throttled) => throttled(),
+  }),
+  createThrottledState: valueCase({
+    create: (createThrottledState) => createThrottledState("first", 10),
+    value: {
+      read: ([value]) => value(),
+      expected: "first",
+    },
+    browserCommands: ([, setValue]) => setValue("second"),
+  }),
+  createThrottledValue: valueCase({
+    create: (createThrottledValue) => createThrottledValue(() => "first", 10),
+    value: {
+      read: (value) => value(),
+      expected: "first",
     },
   }),
   createTimeout: serverCase({

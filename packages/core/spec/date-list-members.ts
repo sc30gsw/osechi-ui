@@ -204,9 +204,11 @@ export function dateListSpec(list: DateList): FunctionSpec {
     },
     {
       id: `${component}.control-props.given`,
-      says: `${controlProps} gives each button its props from the first day it stands for: its mark, attributes, class, style, content and handler`,
+      says: `${controlProps} gives each button its props from the first day it stands for: its mark, attributes, content and handler, and a class or a style in place of what the list gives that button`,
       about,
       fixture: node({
+        classes: { control: "listed" },
+        styles: { control: { "word-spacing": "2px" } },
         [controlProps]: (date: string) =>
           date === starts[1]
             ? {
@@ -225,10 +227,18 @@ export function dateListSpec(list: DateList): FunctionSpec {
         const marked = controlsOf({ root }).filter((control) => control.matches("[data-selected]"));
         expect(marked, "selected").toHaveLength(1);
         const [chosen] = marked;
+        const [other] = controlsOf({ root });
         expect(chosen?.dataset.start, "the date").toBe(starts[1]);
         expect(chosen?.ariaPressed, "aria-pressed").toBe("true");
-        expect(chosen?.matches(`.given.osechi-${component}-control`), "class").toBe(true);
+        const listed = `.listed.osechi-${component}-control`;
+        expect(other?.matches(listed), "class of the list").toBe(true);
+        expect(other && computed(other, "word-spacing"), "style of the list").toBe("2px");
+        expect(chosen?.matches(".given.osechi-PickerControl-root"), "class").toBe(true);
+        expect(chosen?.matches(`.listed, .osechi-${component}-control`), "class replaced").toBe(
+          false,
+        );
         expect(chosen && computed(chosen, "letter-spacing"), "style").toBe("3px");
+        expect(chosen && computed(chosen, "word-spacing"), "style replaced").toBe("0px");
         expect(chosen?.textContent, "content").toBe("Chosen");
         clicks.count = 0;
         chosen?.click();
@@ -238,40 +248,39 @@ export function dateListSpec(list: DateList): FunctionSpec {
     },
     {
       id: `${component}.control-props.disabled`,
-      says: `disabled from ${controlProps} wins over the bounds both ways, and the tab order follows it`,
+      says: `disabled from ${controlProps} wins over the bounds both ways, undefined enables too, and the tab order follows it`,
       about,
       fixture: node({
         maxDate: starts[1],
         [controlProps]: (date: string) => {
           if (date === starts[0]) return { disabled: true };
-          return date === starts[2] ? { disabled: false, selected: true } : { disabled: undefined };
+          if (date === starts[2]) return { disabled: false, selected: true };
+          return date === starts[3] ? { disabled: undefined } : {};
         },
       }),
       assert: ({ root }) => {
-        expect(disabledIn({ root }), "disabled").toEqual([0, ...indexes(3, last)]);
+        expect(disabledIn({ root }), "disabled").toEqual([0, ...indexes(4, last)]);
         expect(tabStopsIn({ root }), "tab stops").toEqual([2]);
       },
       status: "holds",
     },
     {
       id: `${component}.tab-order.first`,
-      says: "with nothing selected and the current day elsewhere, the first enabled button alone is in the tab order, and none when all are disabled",
+      says: "with nothing selected and the current day elsewhere, the first enabled button alone is in the tab order",
       about: `prop ${page}`,
       fixture: node({ [page]: "1990-01-01" }),
       assert: ({ root, update }) => {
         expect(tabStopsIn({ root }), "nothing disabled").toEqual([0]);
         update({ [controlProps]: (date: string) => ({ disabled: date === "1990-01-01" }) });
         expect(tabStopsIn({ root }), "the first is disabled").toEqual([1]);
-        update({ [controlProps]: () => ({ disabled: true }) });
-        expect(tabStopsIn({ root }), "all are disabled").toEqual([]);
       },
       status: "holds",
     },
     {
       id: `${component}.tab-order.current`,
-      says: "the button that holds the current day is in the tab order, and a selected one takes its place",
+      says: "the button that holds the current day is in the tab order, a selected one takes its place, and none is when all are disabled",
       about,
-      fixture: node({ [page]: Temporal.Now.plainDateISO().toString() }),
+      fixture: node({ [page]: Temporal.Now.plainDateISO().toString(), [format]: "YYYY-MM-DD" }),
       assert: ({ root, update }) => {
         const { month, year } = Temporal.Now.plainDateISO();
         const current = {
@@ -281,9 +290,11 @@ export function dateListSpec(list: DateList): FunctionSpec {
         }[component];
         expect(tabStopsIn({ root }), "the current one").toEqual([current]);
         const other = (current + 1) % last;
-        let asked = 0;
-        update({ [controlProps]: () => ({ selected: asked++ === other }) });
+        const chosen = labelsOf({ root })[other];
+        update({ [controlProps]: (date: string) => ({ selected: date === chosen }) });
         expect(tabStopsIn({ root }), "the selected one").toEqual([other]);
+        update({ [controlProps]: () => ({ disabled: true }) });
+        expect(tabStopsIn({ root }), "all are disabled").toEqual([]);
       },
       status: "holds",
     },

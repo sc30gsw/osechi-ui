@@ -526,7 +526,15 @@ test.for(builtComponents)(
 
 function compiledClassesFor(name: string, element: Element, every: string[]): string[] {
   const parts = partsOn(name, element);
-  if (parts.length > 0) return parts.flatMap((part) => compiled[name][part]);
+  if (parts.length > 0) {
+    return parts.flatMap((part) => {
+      const drawnBy = componentRendering(name, part);
+      return [
+        ...compiled[name][part],
+        ...(drawnBy === undefined ? [] : (compiled[drawnBy][builtRootPart] ?? [])),
+      ];
+    });
+  }
   const classes = classesOf(element);
   const ofAMember = builtComponents.some(
     (other) =>

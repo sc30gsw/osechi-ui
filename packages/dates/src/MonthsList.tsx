@@ -40,7 +40,7 @@ export type MonthsListProps = ElementProps<
     year: DateStringValue;
     /** Writes the label of each month: format tokens, or a function that gets the first day of the month as `YYYY-MM-DD`. */
     monthsListFormat?: DateLabelFormat<JSX.Element>;
-    /** Gives the `PickerControl` of a month its props, such as `selected`, from the first day of the month as `YYYY-MM-DD`. Its `disabled` wins over `minDate` and `maxDate`. */
+    /** Gives the `PickerControl` of a month its props, such as `selected`, from the first day of the month as `YYYY-MM-DD`. Its `disabled`, `undefined` too, wins over `minDate` and `maxDate`, and its `class` and `style` replace those the list gives the control. */
     getMonthControlProps?: GetDateListControlProps;
   }
 >;

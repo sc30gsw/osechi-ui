@@ -45,7 +45,7 @@ export type QuartersListProps = ElementProps<
     year: DateStringValue;
     /** Writes the label of each quarter: format tokens, or a function that gets the first day of the quarter as `YYYY-MM-DD`. */
     quartersListFormat?: DateLabelFormat<JSX.Element>;
-    /** Gives the `PickerControl` of a quarter its props, such as `selected`, from the first day of the quarter as `YYYY-MM-DD`. Its `disabled` wins over `minDate` and `maxDate`. */
+    /** Gives the `PickerControl` of a quarter its props, such as `selected`, from the first day of the quarter as `YYYY-MM-DD`. Its `disabled`, `undefined` too, wins over `minDate` and `maxDate`, and its `class` and `style` replace those the list gives the control. */
     getQuarterControlProps?: GetDateListControlProps;
   }
 >;

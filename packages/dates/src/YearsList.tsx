@@ -40,7 +40,7 @@ export type YearsListProps = ElementProps<
     decade: DateStringValue;
     /** Writes the label of each year: format tokens, or a function that gets the first day of the year as `YYYY-MM-DD`. */
     yearsListFormat?: DateLabelFormat<JSX.Element>;
-    /** Gives the `PickerControl` of a year its props, such as `selected`, from the first day of the year as `YYYY-MM-DD`. Its `disabled` wins over `minDate` and `maxDate`. */
+    /** Gives the `PickerControl` of a year its props, such as `selected`, from the first day of the year as `YYYY-MM-DD`. Its `disabled`, `undefined` too, wins over `minDate` and `maxDate`, and its `class` and `style` replace those the list gives the control. */
     getYearControlProps?: GetDateListControlProps;
   }
 >;

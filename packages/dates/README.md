@@ -103,7 +103,7 @@ The separators of that form may be missing, so `20210913103055` is read too. A p
 | `Z`, `ZZ`, `z`, `zzz`           | Nothing, since a value has no zone                                      |
 | `[text]`                        | `text` as it stands                                                     |
 
-Every name comes from `Intl` in the Gregorian calendar, so it can change with the version of the browser's language data, and an app cannot define a language. A formatter function writes what the tokens cannot. An underscore in a tag is read as a hyphen, so `pt_BR` is `pt-BR`. Any other tag that is no BCP 47 tag, such as `pt-`, throws from `getFormattedDate`, and the components write their labels in English for it. A language that `Intl` does not know is written in English too.
+Every name comes from `Intl` in the Gregorian calendar, so it can change with the version of the browser's language data, and an app cannot define a language. A formatter function writes what the tokens cannot. An underscore in a tag is read as a hyphen, so `pt_BR` is `pt-BR`. Any other tag that is no BCP 47 tag, such as `pt-`, and a language that `Intl` does not know are written in English.
 
 - A month beside a day token takes the form the language uses there, so Russian writes `13 сентября 2021` and `сентябрь 2021`.
 - `dd` cuts the short weekday to two letters. Where two days would then read the same, as in Arabic, Vietnamese and Indonesian, it writes the narrow names, or the whole short names if those repeat too.

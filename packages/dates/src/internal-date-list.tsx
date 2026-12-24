@@ -46,7 +46,6 @@ export type GetDateListControlProps = (date: DateStringValue) => DateListControl
 
 type DateListPart = (
   name: "row" | "cell" | "control",
-  given?: () => DateListControlProps | undefined,
 ) => Pick<PickerControlProps, "class"> & { readonly style: JSX.CSSProperties | string | undefined };
 
 type DateListBodyProps = {
@@ -72,7 +71,10 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
         .flat()
         .map((date) => {
           const given = props.controlProps?.(date);
-          const disabled = given?.disabled ?? isOutOfBounds(date, props.period, bounds);
+          const disabled =
+            given && "disabled" in given
+              ? given.disabled
+              : isOutOfBounds(date, props.period, bounds);
           return [date, { given, disabled }];
         }),
     );
@@ -107,7 +109,8 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
                     size={props.settings.size}
                     fullWidth={props.settings.fullWidth}
                     unstyled={props.settings.unstyled}
-                    {...props.part("control", () => controls().get(date())?.given)}
+                    {...props.part("control")}
+                    {...controls().get(date())?.given}
                     disabled={controls().get(date())?.disabled}
                     tabindex={isInTabOrder(date()) ? 0 : -1}
                   >

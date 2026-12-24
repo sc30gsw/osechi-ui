@@ -13,16 +13,21 @@ export const dateListNames = {
 } as const;
 
 export const dateLists = [
-  { component: "MonthsList", picked: "Mar", pickedDate: "2026-03-01", inJapanese: "3月" },
-  { component: "QuartersList", picked: "Q3", pickedDate: "2026-07-01", inJapanese: "Q3" },
-  { component: "YearsList", picked: "2024", pickedDate: "2024-01-01", inJapanese: "2024" },
+  { component: "MonthsList", picked: "Mar", pickedDate: "2026-03-01" },
+  { component: "QuartersList", picked: "Q3", pickedDate: "2026-07-01" },
+  { component: "YearsList", picked: "2024", pickedDate: "2024-01-01" },
 ] as const;
 
 export const shownPage = "2026-01-15";
 
+export type DateListSettings = Pick<
+  MonthsListProps,
+  "size" | "fullWidth" | "withCellSpacing" | "minDate" | "maxDate"
+>;
+
 export const dateListSettings: readonly {
   readonly name: string;
-  readonly given: Partial<MonthsListProps>;
+  readonly given: DateListSettings;
 }[] = [
   { name: "size lg", given: { size: "lg" } },
   { name: "fullWidth", given: { fullWidth: true } },

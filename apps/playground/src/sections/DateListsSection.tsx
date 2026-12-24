@@ -6,6 +6,7 @@ import {
   dateListBounds,
   dateListNames,
   dateListSettings,
+  type DateListSettings,
   dateListsSectionId,
   shownPage,
 } from "#/src/sections/date-lists-setups.ts";
@@ -31,12 +32,9 @@ export function DateListsSection() {
   const [locale, setLocale] = createSignal("en");
   const [given, setGiven] = createSignal<readonly string[]>([]);
   const settings = () =>
-    Object.assign(
-      {},
-      ...settingsOffered
-        .filter(({ name }) => given().includes(name))
-        .map((setting) => setting.given),
-    );
+    settingsOffered
+      .filter(({ name }) => given().includes(name))
+      .reduce<DateListSettings>((all, setting) => ({ ...all, ...setting.given }), {});
 
   return (
     <section id={dateListsSectionId} aria-label="MonthsList, QuartersList and YearsList">

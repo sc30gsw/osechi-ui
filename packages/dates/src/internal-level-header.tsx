@@ -1,6 +1,10 @@
 import type { JSX } from "@solidjs/web";
 import { CalendarHeader, type CalendarHeaderProps } from "#/src/CalendarHeader.tsx";
 import { type CalendarLevel, isTurnDisabled, type Turn } from "#/src/internal-pages.ts";
+import type {
+  CalendarHeaderLevelSettings,
+  CalendarHeaderSettings,
+} from "#/src/internal-shared-settings.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { DateStringValue, DateValue } from "#/src/types.ts";
 
@@ -19,17 +23,14 @@ export const levelHeaderSettings = [
   "levelControlAriaLabel",
   "size",
   "fullWidth",
-] as const satisfies readonly (keyof CalendarHeaderProps)[];
+] as const satisfies readonly (keyof LevelHeaderSettings)[];
 
 export const levelUpSettings = [
   "onLevelClick",
   "hasNextLevel",
-] as const satisfies readonly (keyof CalendarHeaderProps)[];
+] as const satisfies readonly (keyof CalendarHeaderLevelSettings)[];
 
-export type LevelHeaderSettings = Omit<
-  Pick<CalendarHeaderProps, (typeof levelHeaderSettings)[number]>,
-  `${Turn}Disabled` | "size"
-> & {
+export type LevelHeaderSettings = CalendarHeaderSettings & {
   /** Disables the previous button, or enables it with `false`. Unset, it is disabled when the page holds `minDate` or comes before it. */
   previousDisabled?: boolean;
   /** Disables the next button, or enables it with `false`. Unset, it is disabled when the page holds `maxDate` or comes after it. */
@@ -38,14 +39,12 @@ export type LevelHeaderSettings = Omit<
   size?: CalendarHeaderProps["size"];
 };
 
-export type LevelUpSettings = Pick<CalendarHeaderProps, (typeof levelUpSettings)[number]>;
-
 type LevelHeaderProps = {
   label: JSX.Element;
   level: CalendarLevel;
   page: DateStringValue;
   settings: LevelHeaderSettings &
-    LevelUpSettings & {
+    CalendarHeaderLevelSettings & {
       readonly minDate?: DateValue;
       readonly maxDate?: DateValue;
       readonly unstyled?: boolean;

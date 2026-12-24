@@ -17,7 +17,7 @@ import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createMemo, For, Show } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
-import { Day, type DayProps } from "#/src/Day.tsx";
+import { Day } from "#/src/Day.tsx";
 import { isDayDisabled } from "#/src/internal-bounds.ts";
 import { dateLabel, defaultLabelFormats } from "#/src/internal-labels.ts";
 import {
@@ -29,9 +29,10 @@ import { isSamePeriod } from "#/src/internal-periods.ts";
 import { createTabStop } from "#/src/internal-tab-stop.ts";
 import { createToday } from "#/src/internal-today.ts";
 import { isWeekend, monthWeeks, weekNumber } from "#/src/internal-weeks.ts";
+import type { MonthSettings } from "#/src/internal-shared-settings.ts";
 import { monthVariables } from "#/src/Month.variables.ts";
 import { toDateString } from "#/src/to-date-string.ts";
-import type { DateLabelFormat, DateStringValue, DateValue, DayOfWeek } from "#/src/types.ts";
+import type { DateStringValue } from "#/src/types.ts";
 import { WeekdaysRow } from "#/src/WeekdaysRow.tsx";
 
 const styles = stylex.create({
@@ -71,56 +72,18 @@ const styles = stylex.create({
   },
 });
 
-type GivenToDay = Omit<Partial<DayProps>, "classes" | "styles" | "vars" | "tabindex"> & {
-  readonly [Attribute in `data-${string}`]?: string | number | boolean;
-} & {
-  /** Not taken: the month decides which day Tab reaches. */
-  tabindex?: never;
-};
-
 export type MonthProps = ElementProps<
   "table",
   typeof styles,
-  {
+  MonthSettings & {
     /** Any day of the month shown, written `YYYY-MM-DD`. */
     month: DateStringValue;
-    /** Renders each day as a `<div>` that takes no focus, for a month that is only shown. */
-    static?: boolean;
     /** Width and height of a day: `xs` to `xl`, a number of pixels or any CSS length. The names of the weekdays and the week numbers grow with it. */
     size?: VariableProp<
       typeof monthVariables,
       "wn-size",
       "xs" | "sm" | "md" | "lg" | "xl" | (string & {}) | number
     >;
-    /** A BCP 47 language tag, over the `locale` of `DatesProvider`. */
-    locale?: string;
-    /** The first day of each week, over the one of `DatesProvider`. */
-    firstDayOfWeek?: DayOfWeek;
-    /** The days of the weekend, over those of `DatesProvider`. */
-    weekendDays?: readonly DayOfWeek[];
-    /** How the name of each weekday is written, `"dd"` when none is given. A function gets a date of that weekday as `YYYY-MM-DD`, never one of the current week. */
-    weekdayFormat?: DateLabelFormat<JSX.Element>;
-    /** Gives the props of each day, over those the month gives it: `disabled`, even `undefined`, wins over the bounds and `excludeDate`. Tab reaches the first enabled day with `selected`. */
-    getDayProps?: (date: DateStringValue) => GivenToDay | undefined;
-    /** Disables each day it gives `true` for. */
-    excludeDate?: (date: DateStringValue) => boolean;
-    /** Disables the days before it. */
-    minDate?: DateValue;
-    /** Disables the days after it. */
-    maxDate?: DateValue;
-    /** Replaces the number of each day, which stays where this gives nothing, `""` or `0`. */
-    renderDay?: (date: DateStringValue) => JSX.Element;
-    /** Hides the days of the months before and after. Their cells stay. */
-    hideOutsideDates?: boolean;
-    hideWeekdays?: boolean;
-    /** Names each day for assistive technology. A day it gives nothing or `""` for keeps its date as its name, such as `15 April 2022` in the month's language. */
-    getDayAriaLabel?: (date: DateStringValue) => string | undefined;
-    /** Puts half a pixel around each day. */
-    withCellSpacing?: boolean;
-    /** Paints today, which the browser's clock and time zone decide after hydration and again at each midnight. */
-    highlightToday?: boolean;
-    /** Puts the ISO week number before each week. */
-    withWeekNumbers?: boolean;
     /** Fills the width of the parent, with each day as tall as it is wide, but never lower than `size` makes it. */
     fullWidth?: boolean;
     /** Not taken: the days are the content. */

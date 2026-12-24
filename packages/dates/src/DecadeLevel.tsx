@@ -13,7 +13,7 @@ import {
 } from "@osechi/core/authoring";
 import * as stylex from "@stylexjs/stylex";
 import { useDatesContext } from "#/src/dates-provider.tsx";
-import { type DateListSettings, dateListSettings } from "#/src/internal-date-list.tsx";
+import { type DateListLevelSettings, dateListSettings } from "#/src/internal-date-list.tsx";
 import { decadeRange } from "#/src/internal-lists.ts";
 import { defaultLabelFormats, dateLabel } from "#/src/internal-labels.ts";
 import {
@@ -27,7 +27,8 @@ import {
   levelHeaderSettings,
   type LevelHeaderSettings,
 } from "#/src/internal-level-header.tsx";
-import { YearsList, type YearsListProps } from "#/src/YearsList.tsx";
+import type { YearsListSettings } from "#/src/internal-shared-settings.ts";
+import { YearsList } from "#/src/YearsList.tsx";
 import type { DateStringValue } from "#/src/types.ts";
 
 const styles = stylex.create({ root: {} });
@@ -36,8 +37,8 @@ export type DecadeLevelProps = ElementProps<
   "div",
   typeof styles,
   LevelHeaderSettings &
-    Omit<DateListSettings, "children"> &
-    Pick<YearsListProps, "yearsListFormat" | "getYearControlProps"> & {
+    DateListLevelSettings &
+    YearsListSettings & {
       /** A day of the ten years to show, written `YYYY-MM-DD`: `2026-04-11` shows 2020 to 2029. */
       decade: DateStringValue;
       /** Writes the label of the header: format tokens for the first and the last year, or a function that gets the first day of each as `YYYY-MM-DD`. */

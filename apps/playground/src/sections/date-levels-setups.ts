@@ -1,6 +1,6 @@
 import type { DateValue } from "@osechi/dates";
 
-export const dateLevelsSectionId = "date-levels";
+export const dateLevelsSectionId = "calendar-levels-to-browse";
 
 export const dateLevelNames = {
   browsed: "A date to browse to",

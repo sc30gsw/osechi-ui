@@ -13,7 +13,7 @@ import {
 } from "@osechi/core/authoring";
 import * as stylex from "@stylexjs/stylex";
 import { useDatesContext } from "#/src/dates-provider.tsx";
-import { type DateListSettings, dateListSettings } from "#/src/internal-date-list.tsx";
+import { type DateListLevelSettings, dateListSettings } from "#/src/internal-date-list.tsx";
 import { defaultLabelFormats, dateLabel } from "#/src/internal-labels.ts";
 import {
   type HeaderPart,
@@ -25,9 +25,12 @@ import {
   levelHeaderSettings,
   type LevelHeaderSettings,
   levelUpSettings,
-  type LevelUpSettings,
 } from "#/src/internal-level-header.tsx";
-import { QuartersList, type QuartersListProps } from "#/src/QuartersList.tsx";
+import type {
+  CalendarHeaderLevelSettings,
+  QuartersListSettings,
+} from "#/src/internal-shared-settings.ts";
+import { QuartersList } from "#/src/QuartersList.tsx";
 import type { DateLabelFormat, DateStringValue } from "#/src/types.ts";
 
 const styles = stylex.create({ root: {} });
@@ -36,9 +39,9 @@ export type QuarterLevelProps = ElementProps<
   "div",
   typeof styles,
   LevelHeaderSettings &
-    LevelUpSettings &
-    Omit<DateListSettings, "children"> &
-    Pick<QuartersListProps, "quartersListFormat" | "getQuarterControlProps"> & {
+    CalendarHeaderLevelSettings &
+    DateListLevelSettings &
+    QuartersListSettings & {
       /** Any day of the year shown, written `YYYY-MM-DD`. */
       year: DateStringValue;
       /** Writes the label of the header: format tokens, or a function that gets `year` as `YYYY-MM-DD`. */

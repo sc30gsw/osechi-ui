@@ -11,7 +11,7 @@ import { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx"
 import { toDateString } from "#/src/to-date-string.ts";
 import type { DateLabelFormat, DateStringValue, DateValue } from "#/src/types.ts";
 
-export type DateListSettings = {
+export type DateListLevelSettings = {
   /** Disables each control that ends before this date. */
   minDate?: DateValue;
   /** Disables each control that starts after this date. */
@@ -20,6 +20,9 @@ export type DateListSettings = {
   locale?: string;
   /** Leaves half a pixel around each control. */
   withCellSpacing?: boolean;
+};
+
+export type DateListSettings = DateListLevelSettings & {
   /** Fills the width of the parent, which the controls share. */
   fullWidth?: boolean;
   /** Size of every control: `xs` to `xl`, a number of pixels or any CSS length. */

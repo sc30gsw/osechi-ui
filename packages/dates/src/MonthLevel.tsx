@@ -25,9 +25,9 @@ import {
   levelHeaderSettings,
   type LevelHeaderSettings,
   levelUpSettings,
-  type LevelUpSettings,
 } from "#/src/internal-level-header.tsx";
-import { Month, type MonthProps } from "#/src/Month.tsx";
+import type { CalendarHeaderLevelSettings, MonthSettings } from "#/src/internal-shared-settings.ts";
+import { Month } from "#/src/Month.tsx";
 import type { DateLabelFormat, DateStringValue } from "#/src/types.ts";
 
 const styles = stylex.create({ root: {} });
@@ -49,14 +49,14 @@ const monthSettings = [
   "highlightToday",
   "withWeekNumbers",
   "static",
-] as const satisfies readonly (keyof MonthProps)[];
+] as const satisfies readonly (keyof MonthSettings)[];
 
 export type MonthLevelProps = ElementProps<
   "div",
   typeof styles,
   LevelHeaderSettings &
-    LevelUpSettings &
-    Pick<MonthProps, (typeof monthSettings)[number]> & {
+    CalendarHeaderLevelSettings &
+    MonthSettings & {
       /** Any day of the month shown, written `YYYY-MM-DD`. */
       month: DateStringValue;
       /** Writes the label of the header: format tokens, or a function that gets `month` as `YYYY-MM-DD`. */

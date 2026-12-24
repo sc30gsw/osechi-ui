@@ -14,11 +14,11 @@ import {
   DateListBody,
   type DateListSettings,
   dateListSettings,
-  type GetDateListControlProps,
 } from "#/src/internal-date-list.tsx";
 import { defaultLabelFormats } from "#/src/internal-labels.ts";
 import { useLevelCarrier } from "#/src/internal-carrier-contexts.tsx";
-import type { DateLabelFormat, DateStringValue } from "#/src/types.ts";
+import type { QuartersListSettings } from "#/src/internal-shared-settings.ts";
+import type { DateStringValue } from "#/src/types.ts";
 
 const styles = stylex.create({
   root: {
@@ -41,14 +41,11 @@ const styles = stylex.create({
 export type QuartersListProps = ElementProps<
   "table",
   typeof styles,
-  DateListSettings & {
-    /** A day of the year to show, written `YYYY-MM-DD`. */
-    year: DateStringValue;
-    /** Writes the label of each quarter: format tokens, or a function that gets the first day of the quarter as `YYYY-MM-DD`. */
-    quartersListFormat?: DateLabelFormat<JSX.Element>;
-    /** Gives the `PickerControl` of a quarter its props, such as `selected`, from the first day of the quarter as `YYYY-MM-DD`. Its `disabled`, `undefined` too, wins over `minDate` and `maxDate`, and its `class` and `style` replace those the list gives the control. */
-    getQuarterControlProps?: GetDateListControlProps;
-  }
+  DateListSettings &
+    QuartersListSettings & {
+      /** A day of the year to show, written `YYYY-MM-DD`. */
+      year: DateStringValue;
+    }
 >;
 
 const defaults = defaultsOf<QuartersListProps>("QuartersList")({

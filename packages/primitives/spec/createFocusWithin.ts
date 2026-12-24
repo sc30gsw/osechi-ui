@@ -1,4 +1,4 @@
-import { createEffect, createRoot } from "solid-js";
+import { branch } from "#/spec/branch.ts";
 import { expect } from "vite-plus/test";
 import {
   framePage,
@@ -154,6 +154,30 @@ export const createFocusWithinSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createFocusWithin.removal.by-its-branch",
+      says: "turns false and calls onBlur once when the branch that rendered its element goes with focus inside, while its own owner lives",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { ref, calls, settled } = within(env, placed("div"));
+        for (const removing of [(remove: () => void) => remove(), withNoFocusout]) {
+          const { element, first } = region();
+          const leave = branch(() => ref(element));
+          env.flush();
+          first.focus();
+          await nextTask();
+          leave();
+          removing(() => element.remove());
+          env.flush();
+          expect((await settled()).focused).toBe(false);
+          expect(calls.splice(0)).toEqual([
+            "focusin",
+            expect.stringMatching(/^(focusout|no event)$/),
+          ]);
+        }
+      },
+    },
+    {
       id: "createFocusWithin.removal.replacement",
       says: "turns false when its focused element leaves the page, and true again when focus enters the one that replaces it",
       status: "holds",
@@ -251,18 +275,12 @@ export const createFocusWithinSpec: PrimitiveSpec = {
     {
       id: "createFocusWithin.ref.element-removed",
       says: "hears nothing from its element once the branch that rendered it is gone, while its own owner lives",
-      status: { until: "createFocusWithin 2", fails: "expected 1 to be +0" },
+      status: "holds",
       env: "browser",
       check: async (env) => {
         const { element, first } = region();
-        const { ref, settled } = within(env, element);
-        const leave = createRoot((dispose) => {
-          createEffect(
-            () => undefined,
-            () => ref(element),
-          );
-          return dispose;
-        });
+        const { ref, settled } = within(env, placed("div"));
+        const leave = branch(() => ref(element));
         env.flush();
         leave();
         element.remove();

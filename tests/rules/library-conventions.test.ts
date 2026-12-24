@@ -28,13 +28,16 @@ import {
   isValueReference,
   memberDeclarations,
   memberRead,
+  openProgram,
   staticPropertyName,
   type Program,
   symbolOf,
   ts,
   unwrapped,
+  virtualFile,
 } from "#/scripts/syntax.ts";
 import {
+  authoringEntry,
   type Component,
   components,
   definedVariablesOf,
@@ -59,7 +62,6 @@ const stylesFactory = "stylex.create";
 const containerPart = "container";
 const variablesOption = "variables";
 const keepOption = "keep";
-const displayPropsRefused = "Partial<Record<DisplayPropName, never>>";
 const colorPropsType = "ColorProps";
 const colorPropsFile = "packages/core/src/colors.ts";
 const colorOption = "color";
@@ -174,12 +176,29 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
+const placements = ["OptionalPortal", "Show"];
+
+function hasFallback({ attributes }: JsxTag): boolean {
+  return attributes.properties.some(
+    (given) => ts.isJsxAttribute(given) && given.name.getText() === "fallback",
+  );
+}
+
+function inItsPlacement(returned: ts.Expression): ts.Node {
+  if (!ts.isJsxElement(returned)) return returned;
+  if (!placements.includes(returned.openingElement.tagName.getText())) return returned;
+  if (hasFallback(returned.openingElement)) return returned;
+  const [only, ...others] = rendered(returned.children);
+  return only === undefined || others.length > 0 ? returned : only;
+}
+
 function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
   return descendants(fn).flatMap((node): JsxTag[] => {
     if (!ts.isReturnStatement(node) || !node.expression) return [];
     const returned = unwrapped(node.expression);
-    if (ts.isJsxFragment(returned)) return rootAfterItsRules(returned);
-    const tag = tagOf(returned);
+    const placed = inItsPlacement(returned);
+    if (ts.isJsxFragment(placed)) return rootAfterItsRules(placed);
+    const tag = tagOf(placed);
     return tag ? [tag] : [];
   });
 }
@@ -196,22 +215,33 @@ function spreadsOn(tag: JsxTag): string[] {
   );
 }
 
-const loaderRoot = "LoaderRoot";
+const rootComponents: ReadonlyMap<string, string> = new Map([
+  ["Loader", "LoaderRoot"],
+  ["Title", "TitleRoot"],
+]);
 
 function takesTheRoot(tag: JsxTag): boolean {
-  return tag.tagName.getText() === loaderRoot
+  return [...rootComponents.values()].includes(tag.tagName.getText())
     ? tag.attributes.properties.some((given) => given.getText() === `root={${rootBinding}}`)
     : spreadsOn(tag).includes(rootBinding);
 }
 
 const dynamicRootSource = "props.renderRoot ?? props.component";
+const spanShorthand = "span";
 
-function isDynamicRoot(initializer: ts.Expression | undefined): boolean {
+function rootWithSpanShorthand(element: string): string {
+  return `${dynamicRootSource} ?? (props.${spanShorthand} ? "${spanShorthand}" : "${element}")`;
+}
+
+function isDynamicRoot(
+  initializer: ts.Expression | undefined,
+  source: string = dynamicRootSource,
+): boolean {
   if (!initializer || !ts.isCallExpression(initializer)) return false;
   const [factory, ...others] = initializer.arguments;
   if (initializer.expression.getText() !== "dynamic" || !factory || others.length > 0) return false;
   if (!ts.isArrowFunction(factory) || factory.parameters.length > 0) return false;
-  return factory.body.getText() === dynamicRootSource;
+  return factory.body.getText() === source;
 }
 
 type PropsShape = {
@@ -228,7 +258,8 @@ function importedFromParts(source: ts.SourceFile, name: string): boolean {
     if (
       !ts.isImportDeclaration(statement) ||
       !ts.isStringLiteral(statement.moduleSpecifier) ||
-      fileNamedBy(source.fileName, statement.moduleSpecifier.text) !== partsFile
+      (statement.moduleSpecifier.text !== authoringEntry &&
+        fileNamedBy(source.fileName, statement.moduleSpecifier.text) !== partsFile)
     ) {
       return false;
     }
@@ -318,12 +349,7 @@ function ownPropNames(ownProps: ts.TypeNode | undefined): OwnPropNames {
   return {
     names: [...new Set(literalMembers.flatMap((member) => staticPropertyName(member) ?? []))],
     unread: [
-      ...members.filter(
-        (member) =>
-          !ts.isTypeLiteralNode(member) &&
-          member.getText() !== displayPropsRefused &&
-          !isColorProps(member),
-      ),
+      ...members.filter((member) => !ts.isTypeLiteralNode(member) && !isColorProps(member)),
       ...literalMembers.filter((member) => staticPropertyName(member) === undefined),
     ].map((member) => member.getText()),
   };
@@ -391,7 +417,7 @@ function keptOffRootProblems(
   return [
     ...unread.map(
       (member) =>
-        `write ${member} in the own props of ${name}Props as an inline type literal, such as { label: string }, so this check reads each key it declares and requires it off the root. Only ${displayPropsRefused} and ${colorPropsType}, whose members the ${colorOption} option that ${partsHelper} requires for them by type keeps off the root, may stand on their own. A type alias the library declares for a type literal, or for an intersection or union of them, reads as what it aliases.`,
+        `write ${member} in the own props of ${name}Props as an inline type literal, such as { label: string }, so this check reads each key it declares and requires it off the root. Only ${colorPropsType}, whose members the ${colorOption} option that ${partsHelper} requires for them by type keeps off the root, may stand on its own. A type alias the library declares for a type literal, or for an intersection or union of them, reads as what it aliases.`,
     ),
     ...handledByTheComponent
       .filter((prop) => !kept.includes(prop))
@@ -460,6 +486,18 @@ function isLibraryComponent(tag: string): boolean {
   return builtComponents.includes(tag);
 }
 
+function drawsAPart(tag: JsxTag, spread: ts.Node): boolean {
+  const name = tag.tagName.getText();
+  const file = components.find((component) => component.name === name)?.file;
+  const declared = declarationsOfSymbol(symbolOf(librarySources, tag.tagName));
+  const isTheLibrarys = declared.some((declaration) => fileOf(declaration) === file);
+  return (
+    isLibraryComponent(name) &&
+    isTheLibrarys &&
+    tag.attributes.properties.filter(ts.isJsxSpreadAttribute).every((found) => found === spread)
+  );
+}
+
 function targetOf(fn: ts.FunctionDeclaration, root: JsxTag, call: ts.CallExpression) {
   const control = partNamedBy(call, controlOption);
   if (control === undefined) return root;
@@ -510,6 +548,52 @@ function forwardedPartProblems(fn: ts.FunctionDeclaration, forwards: string): st
       ];
 }
 
+function takesSpanShorthand(ownProps: ts.TypeNode | undefined): boolean {
+  return (ownProps ? typeMembers(ownProps) : [])
+    .filter(ts.isTypeLiteralNode)
+    .flatMap((literal) => literal.members)
+    .some(
+      (member) =>
+        staticPropertyName(member) === spanShorthand &&
+        ts.isPropertySignatureDeclaration(member) &&
+        member.type?.kind === ts.SyntaxKind.BooleanKeyword,
+    );
+}
+
+function polymorphicRootProblems(
+  fn: ts.FunctionDeclaration,
+  ownProps: ts.TypeNode | undefined,
+  tag: string,
+): string[] {
+  const element = polymorphicDefault(fn) ?? "<element>";
+  const initializer = variableNamed(fn, tag)?.initializer;
+  if (takesSpanShorthand(ownProps)) {
+    const source = rootWithSpanShorthand(element);
+    return isDynamicRoot(initializer, source)
+      ? []
+      : [
+          `render the root as \`const ${tag} = dynamic(() => ${source})\`, the dynamic() of @solidjs/web, and give \`component\` no default: a default would hide whether the caller or the theme gave one, which wins over ${spanShorthand}.`,
+        ];
+  }
+  return isDynamicRoot(initializer)
+    ? []
+    : [
+        `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>(name)({ ... })\`, name being the component's export name or its variables, merged into the props with withDefaults.`,
+      ];
+}
+
+function returnedTagProblems(name: string, element: string | undefined, tag: string): string[] {
+  const rootComponent = rootComponents.get(name);
+  const expected = rootComponent ?? element;
+  const reason =
+    rootComponent === undefined
+      ? `the element ${elementPropsType} names`
+      : `the component that draws the root of ${name}`;
+  return tag === expected
+    ? []
+    : [`return <${expected ?? "element"}> as the root, not <${tag}>: ${reason}.`];
+}
+
 function targetProblems(
   name: string,
   fn: ts.FunctionDeclaration,
@@ -529,20 +613,8 @@ function targetProblems(
           `render a library component as the root of a ${partsHelper} call that wraps one, not <${tag}>: the wraps option passes its parts' classes and styles to that component.`,
         ];
   }
-  if (shape.kind === polymorphicPropsType) {
-    const element = polymorphicDefault(fn) ?? "<element>";
-    return isDynamicRoot(variableNamed(fn, tag)?.initializer)
-      ? []
-      : [
-          `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>(name)({ ... })\`, name being the component's export name or its variables, merged into the props with withDefaults.`,
-        ];
-  }
-  const expected = name === "Loader" ? loaderRoot : shape.element;
-  return tag === expected
-    ? []
-    : [
-        `return <${expected ?? "element"}> as the root, not <${tag}>: the element ${elementPropsType} names, or ${loaderRoot} for Loader.`,
-      ];
+  if (shape.kind === polymorphicPropsType) return polymorphicRootProblems(fn, shape.ownProps, tag);
+  return returnedTagProblems(name, shape.element, tag);
 }
 
 function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: string): string[] {
@@ -567,18 +639,18 @@ function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: st
       return problems;
     }
     const element = holder.parent.parent;
-    const tag =
-      ts.isJsxOpeningElement(element) || ts.isJsxSelfClosingElement(element)
-        ? element.tagName.getText()
-        : element.getText();
+    const jsxTag =
+      ts.isJsxOpeningElement(element) || ts.isJsxSelfClosingElement(element) ? element : undefined;
+    const tag = jsxTag?.tagName.getText() ?? element.getText();
     const isDynamicControl =
       control !== undefined &&
       name === control &&
       isDynamicRoot(variableNamed(fn, tag)?.initializer);
     const isCarriedControl = carried !== undefined && name === carried && isLibraryComponent(tag);
-    if (!intrinsicElement.test(tag) && !isDynamicControl && !isCarriedControl) {
+    const isDrawn = jsxTag !== undefined && drawsAPart(jsxTag, holder);
+    if (!intrinsicElement.test(tag) && !isDynamicControl && !isCarriedControl && !isDrawn) {
       problems.push(
-        `spread {...${call.getText()}} on an element such as <div>, not on <${tag}>: a part is one element of the component's own markup.`,
+        `spread {...${call.getText()}} on an element such as <div>, or as the one spread on a component of the library that draws the part, not on <${tag}>: a part is one element, and a second spread could replace its class. Give the props of that component as the arrow function of ${partBinding}, and name it in drawnBy of the fixture in packages/core/tests/fixtures.`,
       );
     }
     return problems;
@@ -797,6 +869,76 @@ test(
 
     expect(components.filter(({ source }) => behaviourBindings(source).length > 0)).not.toEqual([]);
     expect([...components.flatMap(problemsWith), ...boundElsewhere]).toEqual([]);
+  },
+);
+
+const rootSources = {
+  polymorphic: dynamicRootSource,
+  shorthand: rootWithSpanShorthand("p"),
+} as const;
+
+function unread(): never {
+  throw new Error("TypeScript could not read the sample.");
+}
+
+test.for([
+  { span: "boolean", root: "shorthand", problems: 0 },
+  { span: "boolean", root: "polymorphic", problems: 1 },
+  { span: "number", root: "polymorphic", problems: 0 },
+  { span: "number", root: "shorthand", problems: 1 },
+] as const)(
+  "a component with a $span span prop and the $root root has $problems problems",
+  { tags: ["rule:component-one-shape-function"] },
+  ({ span, root, problems }) => {
+    const file = virtualFile(
+      `type OwnProps = { span?: ${span} };
+      export function Sample<T = "p">(props: OwnProps) {
+        const Root = dynamic(() => ${rootSources[root]});
+      }`,
+      ".tsx",
+    );
+    const program = openProgram([file]);
+    try {
+      const nodes = descendants(program.sourceFile(file) ?? unread());
+      const alias = nodes.find(ts.isTypeAliasDeclaration) ?? unread();
+      const fn = nodes.find(ts.isFunctionDeclaration) ?? unread();
+      expect(polymorphicRootProblems(fn, alias.type, "Root")).toHaveLength(problems);
+    } finally {
+      program.dispose();
+    }
+  },
+);
+
+test.for([
+  { name: "Title", element: "h1", tag: "TitleRoot", problems: [] },
+  {
+    name: "Title",
+    element: "h1",
+    tag: "h1",
+    problems: [
+      "return <TitleRoot> as the root, not <h1>: the component that draws the root of Title.",
+    ],
+  },
+  {
+    name: "Loader",
+    element: "span",
+    tag: "TitleRoot",
+    problems: [
+      "return <LoaderRoot> as the root, not <TitleRoot>: the component that draws the root of Loader.",
+    ],
+  },
+  { name: "Center", element: "div", tag: "div", problems: [] },
+  {
+    name: "Center",
+    element: "div",
+    tag: "TitleRoot",
+    problems: ["return <div> as the root, not <TitleRoot>: the element ElementProps names."],
+  },
+])(
+  "a $name that returns $tag as its root is told $problems",
+  { tags: ["rule:component-one-shape-function"] },
+  ({ name, element, tag, problems }) => {
+    expect(returnedTagProblems(name, element, tag)).toEqual(problems);
   },
 );
 

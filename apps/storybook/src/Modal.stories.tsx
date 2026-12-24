@@ -1,5 +1,6 @@
 import { Button, Modal, TextInput } from "@osechi/core";
 import { createSignal } from "solid-js";
+import { ScrollArea } from "#/modal-scene.tsx";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -77,6 +78,63 @@ export const WithOverlayProps: Story = {
   play: afterOpening(async (dialog) => {
     await expect(overlayOf(dialog)).toHaveAttribute("data-given", "overlay");
   }),
+};
+
+export const WithAnOverlayOfItsOwnLook: Story = {
+  args: { overlayProps: { color: "rgb(255, 0, 0)", backgroundOpacity: 0.3, blur: 4 } },
+  play: afterOpening(async (dialog) => {
+    const overlay = overlayOf(dialog);
+    await expect(overlay).toHaveClass("osechi-Overlay-root");
+    await expect(overlay && getComputedStyle(overlay).backdropFilter).toBe("blur(4px)");
+  }),
+};
+
+export const WithoutALabel: Story = {
+  args: { label: undefined, attributes: { content: { "aria-label": "Settings" } } },
+  play: afterOpening(async (dialog) => {
+    await expect(within(dialog).queryByRole("heading")).toBeNull();
+    await expect(dialog).not.toHaveAttribute("aria-labelledby");
+    await expect(within(dialog).getByRole("button", { name: "Close" })).toBeVisible();
+  }),
+};
+
+export const WithNeitherALabelNorACloseButton: Story = {
+  args: {
+    label: undefined,
+    withCloseButton: false,
+    attributes: { content: { "aria-label": "Settings" } },
+  },
+  play: afterOpening(async (dialog) => {
+    await expect(dialog.querySelector("header")).toBeNull();
+  }),
+};
+
+export const DescribedByItsBody: Story = {
+  args: { id: "settings-modal" },
+  play: afterOpening(async (dialog) => {
+    await expect(dialog).toHaveAttribute("aria-labelledby", "settings-modal-title");
+    await expect(dialog).toHaveAttribute("aria-describedby", "settings-modal-body");
+  }),
+};
+
+export const WithAScrollAreaOfItsOwn: Story = {
+  args: { scrollAreaComponent: ScrollArea },
+  play: modalPlays.scrollsInItsScrollArea,
+};
+
+export const WithinAPortal: Story = {
+  args: { withinPortal: true, portalProps: { reuseTargetNode: false } },
+  play: modalPlays.rendersInAPortal,
+};
+
+export const InPlaceWithoutAPortal: Story = {
+  args: { withinPortal: false },
+  play: modalPlays.rendersInPlace,
+};
+
+export const HiddenFromAWidth: Story = {
+  args: { opened: true, hiddenFrom: "xs" },
+  play: modalPlays.isHiddenByItsRoot,
 };
 
 export const WithoutACloseButton: Story = {

@@ -1,13 +1,19 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
 import { createEffect, createRoot, createSignal, createStore, flush, merge, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
-import { type Fixture, givenProps, MissingError, type Props, SpecError } from "#/spec/format.ts";
+import { fixture, looks, unbuilt } from "#/spec/fixtures.ts";
+import {
+  type Fixture,
+  givenProps,
+  LookDiffers,
+  MissingError,
+  type Props,
+  SpecError,
+} from "#/spec/format.ts";
 import {
   checkLook,
   enter,
   expected,
-  linkedStylesheet,
   mount,
   resolveProps,
   runCleanups,
@@ -15,6 +21,7 @@ import {
   specTest,
 } from "#/spec/runner.ts";
 import { sharedSuite } from "#/spec/shared.ts";
+import { libraryStylesheets, linkedStylesheet } from "../../../tests/support/built-libraries.ts";
 import {
   expectingSolidDiagnostic,
   openSolidDiagnosticsGate,
@@ -34,13 +41,15 @@ function bodyChildren(): number {
   return document.body.children.length;
 }
 
-test("the built stylesheet is linked once, before any test runs", () => {
+test("the built stylesheet of each library is linked once, before any test runs", () => {
   const links = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].filter(
     ({ href }) => href.endsWith("/dist/styles.css"),
   );
 
-  expect(links).toHaveLength(1);
-  expect(links[0].sheet).not.toBeNull();
+  expect(links.map(({ href }) => href)).toEqual(
+    Object.values(libraryStylesheets).map((href) => new URL(href, document.baseURI).href),
+  );
+  expect(links.filter(({ sheet }) => sheet === null)).toEqual([]);
 });
 
 test("a stylesheet that does not load is a SpecError and leaves no link behind", async () => {
@@ -361,6 +370,32 @@ specTest(
   },
 );
 
+specTest(
+  "a look of a pseudo-element passes only where its layer is drawn",
+  { tags: ["rule:look-spec-component-packages"] },
+  async ({ scope }) => {
+    const layer = { pseudo: "::before" } as const;
+    const still = (visible: boolean) =>
+      looks(fixture("Skeleton", { visible }), "animation-name", "none", undefined, layer);
+
+    await expect(checkLook(scope, still(true))).resolves.toBeUndefined();
+    await expect(checkLook(scope, still(false)), "no content").rejects.toBeInstanceOf(LookDiffers);
+    await expect(
+      checkLook(
+        scope,
+        looks(
+          fixture("Divider", { label: "Or", labelPosition: "left" }),
+          "animation-name",
+          "none",
+          undefined,
+          { ...layer, at: { part: "label" } },
+        ),
+      ),
+      "display none",
+    ).rejects.toBeInstanceOf(LookDiffers);
+  },
+);
+
 specTest("a part reads its stable class from the build", ({ scope }) => {
   const { root, parts, classOf } = mount(scope, fixture("Button", {}, "Save"), "light", "look");
 
@@ -416,6 +451,25 @@ specTest(
     );
     flush();
     expect(rendered.root.textContent).toBe("ok");
+  },
+);
+
+specTest(
+  "an update given a place reaches the component written there, the root being 0, and a place the fixture does not have is a SpecError",
+  ({ scope }) => {
+    const tree = fixture("Box", { id: "zero" }, [
+      fixture("Box", { id: "one" }, [fixture("Box", { id: "two" })]),
+      fixture("Box", { id: "three" }),
+    ]);
+    const rendered = mount(scope, tree, "light", "function");
+    const ids = () => [...rendered.container.querySelectorAll("[id]")].map((element) => element.id);
+    expect(ids()).toEqual(["zero", "one", "two", "three"]);
+    rendered.update({ id: "changed" }, 2);
+    expect(ids()).toEqual(["zero", "one", "changed", "three"]);
+    rendered.update({ id: "last" }, 3);
+    rendered.update({ id: "first" });
+    expect(ids()).toEqual(["first", "one", "changed", "last"]);
+    expect(() => rendered.update({}, 4)).toThrow(SpecError);
   },
 );
 

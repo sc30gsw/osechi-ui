@@ -14,14 +14,14 @@ The work comes in this order. Each step has a status: not started, in progress o
    - Merged when: `tests/rules/subpath-imports.test.ts` exists and `vp run verify` lists it.
 4. **Storybook** (merged).
    - Merged when: `apps/storybook/tests/stories-in-verify.test.ts` exists and `vp run verify` lists it.
-5. **Buttons and basic display** (in progress): Button, UnstyledButton, CloseButton, IconButton, CopyButton, FileButton, Toggle, Link, Text, Title, Highlight, List, Divider, Paper, VisuallyHidden, Loader, Badge, Avatar, Card, Image, BackgroundImage, Indicator, NumberFormatter, Code, DownloadTrigger, Persona.
+5. **Buttons and basic display** (in progress): Button, UnstyledButton, CloseButton, CloseIcon, IconButton, CopyButton, FileButton, Toggle, Link, Text, Title, Highlight, List, Divider, Paper, VisuallyHidden, Loader, Badge, Avatar, Card, Image, BackgroundImage, Indicator, NumberFormatter, Code, DownloadTrigger, Persona.
 6. **Input basics** (in progress): Input, InputBase, TextInput, Textarea, PasswordInput, NumberInput, PinInput, Fieldset, Checkbox, Radio, Switch, Chip, Slider, RangeSlider, NativeSelect.
 7. **Overlays** (in progress): Modal, Drawer, Dialog, Overlay, LoadingOverlay, Popover, Tooltip, Menu, Transition, Collapse, Accordion, Spoiler, Portal, OptionalPortal, FocusTrap, RemoveScroll.
    - Hooks: `createCollapse`, `createDrawersStack`, `createHorizontalCollapse` and `createReducedMotion`.
 8. **Combobox and the inputs on it** (not started): Combobox, Select, Autocomplete, MultiSelect, Cascader, ComboboxPopover, Pill, PillsInput, TagsInput, FileInput.
    - Hooks: `createCombobox`, `createComboboxTargetProps`, `createPillsReorder` and `createVirtualizedCombobox`.
 9. **Navigation** (not started): Breadcrumbs, Burger, NavLink, Pagination, Stepper, TableOfContents, FloatingIndicator.
-10. **Feedback and data** (not started): Alert, EmptyState, Progress, Skeleton, Table, ScrollArea, Scroller.
+10. **Feedback and data** (in progress): Alert, EmptyState, Progress, Skeleton, Table, ScrollArea, Scroller.
 11. **AppShell and Splitter** (not started): AppShell, Splitter.
     - Hooks: `createAppShellResize`.
 12. **More display and data** (not started): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, FlatTreeNode, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider.
@@ -31,10 +31,9 @@ The work comes in this order. Each step has a status: not started, in progress o
 15. **Right-to-left** (merged): DirectionProvider.
     - Hooks: `createDirection`.
 16. **Hooks that need no component** (in progress).
-    - Hooks: `createBrowserLanguage`, `createClipboard`, `createCountdown`, `createDebouncedCallback`, `createDebouncedState`, `createDebouncedValue`, `createDelayedHover`, `createDocumentTitle`, `createDrag`, `createEyeDropper`, `createFavicon`, `createFileDialog`, `createFloatingWindow`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createHovered`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMask`, `createMatches`, `createMouse`, `createMousePosition`, `createMove`, `createNetwork`, `createOrientation`, `createOs`, `createPagination`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRadialMove`, `createRovingIndex`, `createScrollIntoView`, `createScrollSpy`, `createScroller`, `createSelection`, `createSessionStorage`, `createSplitter`, `createThrottledCallback`, `createThrottledState`, `createThrottledValue`, `createTilt` and `createTimeout`.
+    - Hooks: `createBrowserLanguage`, `createClipboard`, `createCountdown`, `createDebouncedCallback`, `createDebouncedState`, `createDebouncedValue`, `createDelayedHover`, `createDocumentTitle`, `createDrag`, `createEyeDropper`, `createFavicon`, `createFileDialog`, `createFloatingWindow`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createHovered`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMask`, `createMatches`, `createMouse`, `createMousePosition`, `createMove`, `createNetwork`, `createOrientation`, `createOs`, `createPagination`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRadialMove`, `createRovingIndex`, `createScroller`, `createScrollIntoView`, `createScrollSpy`, `createSelection`, `createSessionStorage`, `createSplitter`, `createThrottledCallback`, `createThrottledState`, `createThrottledValue`, `createTilt` and `createTimeout`.
 17. **Dates** (not started): DatesProvider, Day, WeekdaysRow, Month, PickerControl, YearsList, MonthsList, QuartersList, CalendarHeader, DecadeLevel, YearLevel, QuarterLevel, MonthLevel, LevelsGroup, DecadeLevelGroup, YearLevelGroup, QuarterLevelGroup, MonthLevelGroup, Calendar, DatePicker, WeekPicker, MonthPicker, QuarterPicker, YearPicker, MiniCalendar, HiddenDatesInput, TimeValue, TimeGrid, TimeInput, TimePicker, PickerInputBase, DateInput, MaskedDateInput, DatePickerInput, WeekPickerInput, MonthPickerInput, QuarterPickerInput, YearPickerInput, DateTimePicker, InlineDateTimePicker.
-    - Hooks: `createDatesInput`, `createDatesState`, `createFocusAfterLevelChange`, `createPendingControlFocus` and `createUncontrolledDates`.
-18. **Modals manager** (not started): ModalsProvider.
+18. **Modals manager** (in progress): ModalsProvider.
     - Hooks: `createModals`.
 19. **Carousel** (not started): Carousel.
 20. **Dropzone** (not started): Dropzone.
@@ -77,9 +76,9 @@ The components and hooks that are already built are audited again to this standa
 
 ### Hooks
 
-Every hook of the reference ships in v1.0 as a primitive that matches it, except nine. A primitive is a `create` function that a component or an app calls for one piece of state or one browser behaviour. `@osechi/primitives`, `@osechi/core` or the package that needs it exports it. Eight of the nine work around the reference's rendering model, which Solid does not share: they run code after an update, force a render, make an id, tell the first render, pick the effect for the server or the browser, merge refs, tell whether the component is mounted, and compare an effect's inputs shallowly. The ninth fetches data, and Solid 2.0 loads data on its own, so a fetch hook has nothing to add. A hook that is not built yet goes to step 16, whether or not a component uses it. The one exception is a hook that holds or reads the state of a component, such as `createCombobox`: it goes to the step of that component, because only the component can show that it works.
+Every hook of the reference ships in v1.0 as a primitive that matches it, except nine. A primitive is a `create` function that a component or an app calls for one piece of state or one browser behaviour. `@osechi/primitives`, `@osechi/core` or the package that needs it exports it. Eight of the nine work around the reference's rendering model, which Solid does not share: they run code after an update, force a render, make an id, tell the first render, pick the effect for the server or the browser, merge refs, tell whether the component is mounted, and compare an effect's inputs shallowly. The ninth fetches data, and Solid 2.0 loads data on its own, so a fetch hook has nothing to add. A hook that is not built yet goes to step 16, whether or not a component uses it. The one exception is a hook that works only with its component, such as `createCombobox`: it goes to the step of that component, because only the component can show that it works.
 
-`@osechi/core` already owns `createColorScheme`, which sets the provider's colour scheme, so `createPreferredColorScheme` is a working name. So are the names of the hooks that the reference exports but does not document: `createComboboxTargetProps`, `createDelayedHover`, `createHovered`, `createPillsReorder` and the five of step 17.
+`@osechi/core` already owns `createColorScheme`, which sets the provider's colour scheme, so `createPreferredColorScheme` is a working name. So are the names of four hooks that the reference exports without a page of documentation: `createComboboxTargetProps`, `createDelayedHover`, `createHovered` and `createPillsReorder`.
 
 ### Functions
 

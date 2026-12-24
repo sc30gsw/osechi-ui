@@ -12,6 +12,8 @@ type TransitionHandlers = {
 
 export const opener = "Open settings";
 
+export const onPage = () => within(document.body);
+
 const settles = () => new Promise((resolve) => setTimeout(resolve, 400));
 
 export async function entered(dialog: HTMLElement): Promise<void> {
@@ -28,7 +30,7 @@ const pageScrollLocked = () =>
 
 export async function dialogAfterOpening(canvas: Canvas): Promise<HTMLElement> {
   await userEvent.click(canvas.getByRole("button", { name: opener }));
-  const dialog = await canvas.findByRole("dialog", { name: "Settings" });
+  const dialog = await onPage().findByRole("dialog", { name: "Settings" });
   await entered(dialog);
   await expect(dialog).toBeVisible();
   return dialog;
@@ -53,7 +55,7 @@ function rootOf(input: HTMLElement): Element {
 const closeButtonOf = (dialog: HTMLElement) =>
   within(dialog).getByRole("button", { name: "Close" });
 
-const nameInput = (canvas: Canvas) => canvas.queryByLabelText("Name", { selector: "input" });
+const nameInput = () => onPage().queryByLabelText("Name", { selector: "input" });
 
 async function closedByItsCloseButton(canvas: Canvas): Promise<void> {
   const dialog = await dialogAfterOpening(canvas);
@@ -68,7 +70,7 @@ export const afterOpening =
 
 export const modalPlays = {
   closedByItsCloseButton: async ({ canvas }) => {
-    await expect(canvas.queryByRole("dialog")).toBeNull();
+    await expect(onPage().queryByRole("dialog")).toBeNull();
     await closedByItsCloseButton(canvas);
   },
   closesOnEscape: async ({ canvas }) => {
@@ -99,23 +101,46 @@ export const modalPlays = {
       "rgba(0, 0, 0, 0)",
     );
   },
-  keepsItsContentWhileClosed: async ({ canvas }) => {
-    await expect(nameInput(canvas)).toBeInTheDocument();
-    await expect(canvas.queryByRole("dialog", { name: "Settings" })).toBeNull();
+  rendersInAPortal: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog.closest("[data-portal]")).not.toBeNull();
+    await expect(canvas.queryByRole("dialog")).toBeNull();
+  },
+  rendersInPlace: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog.closest("[data-portal]")).toBeNull();
+    await expect(canvas.getByRole("dialog", { name: "Settings" })).toBe(dialog);
+  },
+  isHiddenByItsRoot: async () => {
+    await settles();
+    await expect(onPage().queryByRole("dialog")).toBeNull();
+    const kept = document.querySelector("[data-slot=dialog-content]");
+    await expect(kept).toHaveTextContent("Settings");
+    await expect(kept).not.toBeVisible();
+  },
+  scrollsInItsScrollArea: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    const area = dialog.querySelector("[data-scroll-area]");
+    await expect(area).toContainElement(within(dialog).getByRole("heading", { name: "Settings" }));
+    await expect(dialog.scrollHeight).toBe(dialog.clientHeight);
+  },
+  keepsItsContentWhileClosed: async () => {
+    await expect(nameInput()).toBeInTheDocument();
+    await expect(onPage().queryByRole("dialog", { name: "Settings" })).toBeNull();
   },
   dropsItsContentWhileClosed: async ({ canvas }) => {
     const dialog = await dialogAfterOpening(canvas);
-    await expect(nameInput(canvas)).toBeInTheDocument();
+    await expect(nameInput()).toBeInTheDocument();
     await userEvent.click(closeButtonOf(dialog));
-    await waitFor(() => expect(nameInput(canvas)).not.toBeInTheDocument());
+    await waitFor(() => expect(nameInput()).not.toBeInTheDocument());
   },
-  keepsItsContentByActivity: async ({ canvas }) => {
-    const input = canvas.getByLabelText("Name", { selector: "input" });
+  keepsItsContentByActivity: async () => {
+    const input = onPage().getByLabelText("Name", { selector: "input" });
     await expect(input).not.toBeVisible();
     await expect(getComputedStyle(rootOf(input)).display).not.toBe("none");
   },
-  hidesItsKeptContentByDisplayNone: async ({ canvas }) => {
-    const input = canvas.getByLabelText("Name", { selector: "input" });
+  hidesItsKeptContentByDisplayNone: async () => {
+    const input = onPage().getByLabelText("Name", { selector: "input" });
     await expect(input).not.toBeVisible();
     await expect(getComputedStyle(rootOf(input)).display).toBe("none");
   },

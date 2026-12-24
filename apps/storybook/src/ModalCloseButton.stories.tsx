@@ -4,7 +4,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { dialogAfterOpening } from "#/modal-plays.ts";
+import { dialogAfterOpening, onPage } from "#/modal-plays.ts";
 import { ModalScene } from "#/modal-scene.tsx";
 
 const meta = {
@@ -28,7 +28,7 @@ export const ClosesTheModal: Story = {
   play: async ({ canvas }) => {
     const close = await closeButtonOf(canvas);
     await userEvent.click(close);
-    await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(onPage().queryByRole("dialog")).toBeNull());
   },
 };
 
@@ -37,7 +37,7 @@ export const Disabled: Story = {
   play: async ({ canvas }) => {
     const close = await closeButtonOf(canvas);
     await expect(close).toBeDisabled();
-    await waitFor(() => expect(canvas.getByRole("dialog", { name: "Settings" })).toBeVisible());
+    await waitFor(() => expect(onPage().getByRole("dialog", { name: "Settings" })).toBeVisible());
   },
 };
 

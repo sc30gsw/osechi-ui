@@ -14,10 +14,12 @@ import {
 } from "../../../../tests/support/solid-diagnostics.ts";
 import { upstreamExceptions } from "../../../../tests/support/upstream-diagnostic-exceptions.ts";
 import { diagnosticProbeMessage, diagnosticProbeParameter } from "#/src/diagnostic-probe.tsx";
+import { modalValues } from "#/src/sections/modal-setups.ts";
 import { modelledAccordion, accordionPanelOf } from "#/src/sections/accordion-setups.ts";
 import {
   consoleProblems,
   diagnosticsInConsole,
+  openHydrated,
   openedHydrated,
   test as baseTest,
   unexpectedConsoleProblems,
@@ -152,6 +154,18 @@ test("the page reports no console error or warning, nor a diagnostic of Solid's 
   );
 
   expect(reported.flatMap(unexpectedInConsole)).toEqual([]);
+});
+
+test("a page whose Modal is open on load reports no console error or warning, nor a diagnostic of Solid's development build", async ({
+  app,
+  browser,
+  hydrated,
+  screen,
+}) => {
+  await openHydrated(app, browser, `/?${modalValues.openParameter}`);
+  await screen.getByRole("dialog", "Settings").waitFor({ state: "visible" });
+
+  expect((await consoleProblems(hydrated)).flatMap(unexpectedInConsole)).toEqual([]);
 });
 
 test(

@@ -1,4 +1,4 @@
-import { createRoot } from "solid-js";
+import { branch } from "#/spec/branch.ts";
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
 import { fire, listenerEntries, ping } from "#/spec/listener-checks.ts";
@@ -7,13 +7,6 @@ function box(): HTMLElement {
   const element = document.createElement("div");
   document.body.append(element);
   return element;
-}
-
-function branch(render: () => void): () => void {
-  return createRoot((dispose) => {
-    render();
-    return dispose;
-  });
 }
 
 export const createEventListenerSpec: PrimitiveSpec = {

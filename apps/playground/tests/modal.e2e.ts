@@ -116,7 +116,16 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
           node.parentElement?.querySelector("[data-slot=dialog-backdrop]") ?? node,
         ).getPropertyValue("background-color"),
       ),
-    ).toBe(expected("--osechi-color-backdrop"));
+    ).toBe(
+      await dialog.evaluate((node, backdrop) => {
+        const probe = document.createElement("div");
+        probe.style.backgroundColor = `color-mix(in srgb, ${backdrop} 100%, transparent)`;
+        node.append(probe);
+        const { backgroundColor } = getComputedStyle(probe);
+        probe.remove();
+        return backgroundColor;
+      }, expected("--osechi-color-backdrop")),
+    );
   });
 
   test("Escape closes the modal only while Escape closes is on", async ({ browser, hydrated }) => {

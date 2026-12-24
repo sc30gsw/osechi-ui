@@ -13,7 +13,6 @@ import {
   controlRoles,
   controlsOf,
   type Mounted,
-  linkTheLibraryStylesheet,
   mountConfigurator,
   openEveryGroup,
 } from "#/tests/support/mount.tsx";
@@ -23,11 +22,12 @@ import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
+import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const mounted: Mounted[] = [];
 let gate: SolidDiagnosticsGate | undefined;
 
-beforeAll(linkTheLibraryStylesheet);
+beforeAll(linkLibraryStylesheets);
 
 beforeEach(() => {
   gate = openSolidDiagnosticsGate({ exclusive: true });
@@ -622,7 +622,7 @@ test("dismissing an opened Modal turns opened off and typing its label does not 
   const within = page.elementLocator(host);
   const opened = within.getByRole("switch", { name: "opened", exact: true });
   const label = within.getByRole("textbox", { name: "label", exact: true });
-  const dialog = () => preview(host).querySelector("[role=dialog]");
+  const dialog = () => document.querySelector("[role=dialog]");
   const shown = () => dialog()?.matches(":popover-open") ?? false;
 
   const toggle = opened.element() as HTMLInputElement;
@@ -654,6 +654,7 @@ test("PreviewOf tracks each prop independently so changing label updates the dia
         input={input}
         element={{
           name: "Modal",
+          from: "@osechi/core",
           props: [
             ["label", label()],
             ["keepMounted", true],
@@ -672,9 +673,9 @@ test("PreviewOf tracks each prop independently so changing label updates the dia
     },
   });
   flush();
-  const dialog = host.querySelector<HTMLElement>("[role=dialog]");
-  const shown = () => dialog?.matches(":popover-open") ?? false;
+  const shown = () => document.querySelector("[role=dialog]")?.matches(":popover-open") ?? false;
   await expect.poll(shown).toBe(true);
+  const dialog = document.querySelector<HTMLElement>("[role=dialog]");
   dialog?.hidePopover();
   await expect.poll(shown).toBe(false);
 

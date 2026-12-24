@@ -3,7 +3,6 @@ import axe from "axe-core";
 import { createStore, flush, getOwner, merge, type Owner, runWithOwner } from "solid-js";
 import { describe, test } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
-import type * as Library from "#/src/index.ts";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as StableClass from "#/src/stable-class.ts";
 import { sameColour } from "#/spec/computed.ts";
@@ -37,7 +36,9 @@ import {
   type State,
   styledChild,
 } from "#/spec/format.ts";
+import type { LibraryExports } from "#/spec/library.ts";
 import type { Named } from "#/spec/registry.ts";
+import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
 import {
@@ -64,13 +65,13 @@ type Resolved = {
 
 type Kind = "function" | "look";
 
-async function built<T>(module: "index" | "panel-motion" | "stable-class"): Promise<T> {
+async function builtInCore<T>(module: "panel-motion" | "stable-class"): Promise<T> {
   return (await import(`../dist/${module}.js`)) as T;
 }
 
-const library = await built<typeof Library>("index");
-const { stableClass } = await built<typeof StableClass>("stable-class");
-const { panelMotionClass } = await built<typeof PanelMotion>("panel-motion");
+const library = await builtLibraries<LibraryExports>();
+const { stableClass } = await builtInCore<typeof StableClass>("stable-class");
+const { panelMotionClass } = await builtInCore<typeof PanelMotion>("panel-motion");
 const builtExports: Readonly<Record<string, unknown>> = library;
 const startingViewport = { width: window.innerWidth, height: window.innerHeight };
 const targetMark = "data-spec-target";
@@ -81,26 +82,7 @@ const contexts = [
   "color: rgb(250, 251, 252); font: 11px monospace; cursor: crosshair; visibility: visible; width: 120px; height: 90px;",
 ] as const;
 
-export async function linkedStylesheet(href: string): Promise<void> {
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = href;
-  const loaded = new Promise<void>((resolve, reject) => {
-    link.addEventListener("load", () => resolve());
-    link.addEventListener("error", () =>
-      reject(new SpecError(`${href}: the built stylesheet did not load.`)),
-    );
-  });
-  document.head.append(link);
-  try {
-    await loaded;
-  } catch (error) {
-    link.remove();
-    throw error;
-  }
-}
-
-await linkedStylesheet(new URL("../dist/styles.css", import.meta.url).href);
+await linkLibraryStylesheets();
 
 if (!solidDevelopmentBuildLoaded()) {
   throw new SpecError(
@@ -230,12 +212,8 @@ function resolve(node: Node<ComponentPath> | Fixture | LookFixture): Resolved {
   };
 }
 
-function created(
-  resolved: Resolved,
-  props: Props,
-  within: (owner: Owner | null) => void,
-): JSX.Element {
-  const { children } = resolved;
+function created(resolved: Resolved, within: (owner: Owner | null) => void): JSX.Element {
+  const { children, props } = resolved;
   if (children === undefined) return createComponent(resolved.component, props);
   return createComponent(
     resolved.component,
@@ -244,7 +222,7 @@ function created(
         within(getOwner());
         return typeof children === "string" || typeof children === "function"
           ? children
-          : children.map((child) => created(child, child.props, within));
+          : children.map((child) => created(child, within));
       },
     }),
   );
@@ -254,29 +232,54 @@ function componentOf(of: ComponentPath | undefined, root: ComponentPath): string
   return (of ?? root).replaceAll(".", "");
 }
 
+type Shown = Omit<Beside, "update"> & {
+  readonly update: (next: Props, place?: number) => void;
+  readonly innermost: () => Owner | null;
+};
+
+type Giver = (next: Props) => void;
+
+function live(resolved: Resolved, givers: Giver[]): Resolved {
+  const [props, setProps] = createStore<Record<string, unknown>>(
+    { ...resolved.props },
+    { shallow: true },
+  );
+  givers.push((next) =>
+    setProps((draft) => {
+      Object.assign(draft, next);
+    }),
+  );
+  const { children } = resolved;
+  return {
+    ...resolved,
+    props,
+    ...(Array.isArray(children)
+      ? { children: children.map((child: Resolved) => live(child, givers)) }
+      : {}),
+  };
+}
+
 function shownIn(
   scope: Scope,
   host: HTMLElement,
   resolved: Resolved,
   provider: (Fixture | LookFixture)["provider"],
   given: Props = {},
-): Beside & { readonly innermost: () => Owner | null } {
-  const [props, setProps] = createStore<Record<string, unknown>>(
-    { ...resolved.props },
-    { shallow: true },
-  );
+): Shown {
+  const givers: Giver[] = [];
+  const root = live(resolved, givers);
   let innermost: Owner | null = null;
   const within = (owner: Owner | null) => {
     innermost = owner;
   };
   const dispose = render(() => {
-    if (provider === undefined) return created(resolved, props, within);
+    if (provider === undefined) return created(root, within);
     return createComponent(library.OsechiProvider, {
       ...givenProps(provider),
       ...given,
       getRootElement: () => host,
       get children() {
-        return created(resolved, props, within);
+        return created(root, within);
       },
     });
   }, host);
@@ -284,10 +287,10 @@ function shownIn(
   flush();
   return {
     innermost: () => innermost,
-    update: (next) => {
-      setProps((draft) => {
-        Object.assign(draft, next);
-      });
+    update: (next, place = 0) => {
+      const give = givers[place];
+      if (give === undefined) throw new SpecError(`The fixture has no component at ${place}.`);
+      give(next);
       flush();
     },
     unmount: () => {
@@ -295,6 +298,16 @@ function shownIn(
       flush();
     },
   };
+}
+
+function holdsAModal({ path, children }: Resolved): boolean {
+  return path.startsWith("Modal") || (Array.isArray(children) && children.some(holdsAModal));
+}
+
+function sharedPortalNode(): HTMLElement {
+  const node = document.createElement("div");
+  node.setAttribute("data-osechi-shared-portal-node", "true");
+  return node;
 }
 
 export function mount(
@@ -312,6 +325,7 @@ export function mount(
   if ("pageDir" in fixture && fixture.pageDir !== undefined) writeDir(fixture.pageDir);
   const host = document.createElement("div");
   host.setAttribute(library.colorSchemeAttribute, scheme);
+  if (holdsAModal(resolved)) host.append(sharedPortalNode());
   document.body.append(host);
   scope.defer(() => host.remove());
   const { innermost, update, unmount } = shownIn(
@@ -388,8 +402,8 @@ export function mount(
       }
     },
     leave: unmount,
-    update: (next) => {
-      update(next);
+    update: (next, place) => {
+      update(next, place);
       if (rendered() !== root) {
         throw new SpecError(
           `${fixture.component}: the update rendered another root element, so the root this entry holds is no longer in the document, where every computed style reads empty. Mount a fixture for each root instead.`,
@@ -489,8 +503,12 @@ export function expected(property: LookProperty, value: string): Expected {
   return { property, value, computed: one };
 }
 
-function compare(target: Element, want: Expected): void {
-  const actual = getComputedStyle(target).getPropertyValue(want.property).trim();
+function compare(target: Element, pseudo: LookEntry["pseudo"], want: Expected): void {
+  const style = getComputedStyle(target, pseudo);
+  if (pseudo !== undefined && (style.content === "none" || style.display === "none")) {
+    throw new LookDiffers(`${want.property}: ${pseudo} draws no box.`);
+  }
+  const actual = style.getPropertyValue(want.property).trim();
   const same =
     lookProperties[want.property] === "colour"
       ? sameColour(actual, want.computed)
@@ -529,7 +547,7 @@ export async function checkLook(scope: Scope, entry: LookEntry): Promise<void> {
     requireAttribute(rendered.root, entry.requires);
     await enter(scope, entry.state ?? "rest", target);
     await transitionsSettled(target);
-    compare(target, want);
+    compare(target, entry.pseudo, want);
   });
 }
 

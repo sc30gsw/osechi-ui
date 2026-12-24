@@ -12,10 +12,12 @@ import {
 } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import type * as Library from "#/src/index.ts";
+import type { LibraryExports } from "#/spec/library.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
 import { fixtures } from "#/tests/fixtures.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-const library = (await import("#/dist/index.js")) as typeof Library;
+const library = await builtLibraries<LibraryExports>();
 
 type Untyped = Component<Record<string, unknown>>;
 
@@ -41,7 +43,9 @@ const showsContent = (name: string): Record<string, unknown> => {
   const props: Record<string, unknown> = Object.hasOwn(fixtures, name)
     ? fixtures[name as keyof typeof fixtures].props
     : {};
-  return Object.hasOwn(props, "opened") ? { opened: props.opened } : {};
+  return Object.fromEntries(
+    ["opened", "visible"].flatMap((key) => (Object.hasOwn(props, key) ? [[key, props[key]]] : [])),
+  );
 };
 
 const required = (name: string) => ({
@@ -83,7 +87,7 @@ function rendered(element: () => JSX.Element) {
 
 function mount(
   name: string,
-  theme: () => Library.OsechiTheme,
+  theme: () => OsechiTheme,
   child: () => Node,
   props: Record<string, unknown> = required(name),
 ) {
@@ -124,12 +128,12 @@ function mount(
   );
 }
 
-const entry = (name: string, given: object): Library.OsechiTheme =>
+const entry = (name: string, given: object): OsechiTheme =>
   Object({ components: { [name]: given } });
 
 const firstTheme = (name: string) => entry(name, { defaultProps: { "data-themed": "a" } });
 
-const changes: [what: string, to: (name: string) => Library.OsechiTheme][] = [
+const changes: [what: string, to: (name: string) => OsechiTheme][] = [
   ["its primaryColor alone", (name) => ({ ...firstTheme(name), primaryColor: "grape" })],
   [
     "its components entry's classes alone",
@@ -152,9 +156,14 @@ test.for(themed.flatMap((name) => changes.map(([what, to]) => [name, what, to] a
       runs += 1;
       return document.createElement("i");
     };
+    const standing = new Set(document.body.querySelectorAll("*"));
+    const added = () =>
+      [...document.body.querySelectorAll(":not(style)")].filter(
+        (element) => !standing.has(element),
+      );
     using mounted = mount(name, theme, child);
     flush();
-    const before = [...mounted.host.querySelectorAll(":not(style)")];
+    const before = added().filter((element) => element !== mounted.host);
     const ranBefore = runs;
     expect(before.length + ranBefore, "what it rendered").toBeGreaterThan(0);
 
@@ -162,7 +171,7 @@ test.for(themed.flatMap((name) => changes.map(([what, to]) => [name, what, to] a
     flush();
 
     expect(runs, "the child ran again").toBe(ranBefore);
-    const after = [...mounted.host.querySelectorAll(":not(style)")];
+    const after = added().filter((element) => element !== mounted.host);
     expect(after, "as many elements").toHaveLength(before.length);
     expect(
       after.every((element, index) => element === before[index]),
@@ -178,17 +187,15 @@ type Followed = {
   readonly shows: (child: Element | null, host: Element) => boolean;
 };
 
-type Exports = typeof Library;
-
 type WithoutParts = {
-  [Name in keyof Exports]: Exports[Name] extends { readonly withProps: unknown }
-    ? Exports[Name] extends (props: infer Props) => unknown
+  [Name in keyof LibraryExports]: LibraryExports[Name] extends { readonly withProps: unknown }
+    ? LibraryExports[Name] extends (props: infer Props) => unknown
       ? "classes" extends keyof Props
         ? never
         : Name
       : never
     : never;
-}[keyof Exports];
+}[keyof LibraryExports];
 
 const followed: { readonly [Name in WithoutParts]: Followed } = {
   FocusTrap: {
@@ -270,7 +277,7 @@ test.for(Object.entries(followed))(
 );
 
 test("a TextInput keeps its value and focus when the provider's theme changes", async () => {
-  const [theme, setTheme] = createSignal<Library.OsechiTheme>({});
+  const [theme, setTheme] = createSignal<OsechiTheme>({});
   using mounted = mount("TextInput", theme, () => document.createElement("i"), {});
   const input = mounted.host.querySelector("input") as HTMLInputElement;
   await userEvent.type(input, "typed");
@@ -311,7 +318,7 @@ const settled = async (ms: number) => {
 const { Box, OsechiProvider } = library;
 
 test("a Box keeps an input child's text when the theme adds a default", async () => {
-  const [theme, setTheme] = createSignal<Library.OsechiTheme>({});
+  const [theme, setTheme] = createSignal<OsechiTheme>({});
   using mounted = rendered(() => (
     <OsechiProvider theme={theme()}>
       <Box>

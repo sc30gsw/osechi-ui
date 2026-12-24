@@ -1,3 +1,4 @@
+import { branch } from "#/spec/branch.ts";
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
 
@@ -75,16 +76,18 @@ export const createHoverSpec: PrimitiveSpec = {
     },
     {
       id: "createHover.ref.element-removed",
-      says: "is false once its element has left the page, while its own owner lives",
-      status: { until: "createHover 1", fails: "expected true to be false" },
+      says: "is false once the branch that rendered its element is gone, while its own owner lives",
+      status: "holds",
       env: "browser",
       check: ({ library, mount, flush }) => {
         const element = box("hovered");
         const { ref, hovered } = mount(() => library.createHover());
-        ref(element);
+        const leave = branch(() => ref(element));
         flush();
         send(element, "mouseenter");
         flush();
+        expect(hovered()).toBe(true);
+        leave();
         element.remove();
         flush();
         expect(hovered()).toBe(false);

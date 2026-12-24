@@ -7,7 +7,6 @@ import { PreviewOf } from "#/src/Configurator.tsx";
 import { codeOf, snippetTokens } from "#/src/print-element.ts";
 import type { Component } from "solid-js";
 import { configuredComponents, inputOf } from "#/tests/support/inputs.ts";
-import { linkTheLibraryStylesheet } from "#/tests/support/mount.tsx";
 import {
   elementsOf,
   normalised,
@@ -15,13 +14,14 @@ import {
   snippetDirectory,
 } from "#/tests/support/round-trip.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
+import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const onlyIn = "chromium";
 const packageDirectory = "apps/configurator";
 const written: string[] = [];
 let count = 0;
 
-beforeAll(linkTheLibraryStylesheet);
+beforeAll(linkLibraryStylesheets);
 
 afterAll(async () => {
   for (const file of written.splice(0)) await commands.removeFile(file);

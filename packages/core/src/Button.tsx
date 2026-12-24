@@ -122,6 +122,7 @@ const styles = stylex.create({
       "[data-loading]": "none",
     },
     position: "relative",
+    textDecorationLine: "none",
     transform: {
       default: null,
       ":active": "scale(0.97)",

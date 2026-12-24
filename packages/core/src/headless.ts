@@ -176,6 +176,7 @@ export function bindSlot(
       return classOnThePart(styled.class);
     },
     get style() {
+      if (ours.includes("style")) return styled.style;
       const { yielded, kept } = splitSdkStyle(objectStyleOf(behaviour.style));
       return withConsumerStyle(yielded, styled.style as Style | undefined, kept);
     },

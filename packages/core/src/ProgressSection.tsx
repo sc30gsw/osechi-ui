@@ -1,5 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import { primaryName } from "#/src/color-table.ts";
 import { createBehaviour, progress } from "#/src/headless.ts";
 import {
   createParts,
@@ -110,10 +109,7 @@ export type ProgressSectionProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<ProgressSectionProps>(progressSectionVariables)({
-  color: primaryName,
-  withAria: true,
-});
+const defaults = defaultsOf<ProgressSectionProps>(progressSectionVariables)({ withAria: true });
 
 export function ProgressSection(rawProps: ProgressSectionProps) {
   const props = withDefaults(defaults, rawProps);
@@ -128,6 +124,7 @@ export function ProgressSection(rawProps: ProgressSectionProps) {
       variables: { "progress-section-size": ({ value }) => `${value}%` },
       color: {
         filled: { color: "--progress-section-color", text: "--progress-label-color" },
+        whiteOnPrimary: true,
         autoContrast: context.autoContrast,
       },
       keep: ["value", "color", "withAria", "striped", "animated", "children"],
@@ -138,7 +135,7 @@ export function ProgressSection(rawProps: ProgressSectionProps) {
       }),
       carried: context.carried({ root: "section" }),
     }),
-    { root: { slot: "root", ours: ["aria-labelledby"] } },
+    { root: { slot: "root", ours: ["aria-labelledby", "style"] } },
   );
   return <div {...root}>{props.children}</div>;
 }

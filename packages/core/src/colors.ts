@@ -61,6 +61,8 @@ export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
 export type FilledColorOption = {
   readonly filled: { readonly color: `--${string}`; readonly text?: `--${string}` };
   readonly autoContrast?: () => boolean | undefined;
+  /** With no `color` given and `autoContrast` off, resolves the primary palette, whose text is then white. */
+  readonly whiteOnPrimary?: true;
   readonly unless?: () => boolean;
 };
 
@@ -149,12 +151,18 @@ function resolveFilled(
   theme: OsechiTheme,
 ): Resolved {
   if (option.unless?.()) return nothingResolved;
-  const parsed = parsedOrWarned(props.color, "The component writes no colour", isPaletteOf(theme));
+  const autoContrast =
+    option.autoContrast === undefined ? props.autoContrast : option.autoContrast();
+  const unset =
+    option.whiteOnPrimary && withoutContrast(autoContrast, theme) ? primaryName : undefined;
+  const parsed = parsedOrWarned(
+    props.color ?? unset,
+    "The component writes no colour",
+    isPaletteOf(theme),
+  );
   if (parsed === undefined) return nothingResolved;
   const resolved = classesOf(parsed);
   const { color, text } = option.filled;
-  const autoContrast =
-    option.autoContrast === undefined ? props.autoContrast : option.autoContrast();
   return {
     classes: withoutContrast(autoContrast, theme)
       ? [...resolved.classes, whiteTextClass]

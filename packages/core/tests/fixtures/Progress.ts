@@ -8,7 +8,8 @@ export const progressFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: {},
-    props: { value: 40, "aria-label": "Upload" },
+    props: { value: 40 },
+    namesAPart: true,
     wraps: "ProgressRoot",
   },
   ProgressLabel: {
@@ -35,7 +36,7 @@ export const progressFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: { children: true },
-    props: { value: 40, "aria-label": "Upload", children: "Content" },
+    props: { value: 40, children: "Content" },
     carrier: "ProgressRoot",
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

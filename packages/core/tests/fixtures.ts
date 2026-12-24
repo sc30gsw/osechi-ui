@@ -56,6 +56,7 @@ type Fixture<Component> = {
   carrier?: ComponentName;
   controlPart?: string;
   rootTakesNoId?: true;
+  namesAPart?: true;
   controlOwner?: ComponentName;
   wraps?: string;
   drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };

@@ -341,14 +341,14 @@ const sizeEntries: BadgeEntry[] = [
   },
   {
     id: "Badge.radius.unset",
-    says: "with no radius the ends of a Badge are half circles at every named size, whatever the theme's default radius is",
+    says: "with no radius the ends of a Badge are half circles at every named size and at a length above 32 pixels, whatever the theme's default radius is",
     about: "prop radius",
     fixture: { ...badge(), provider: { unbuilt: { theme: { defaultRadius: "xs" } } } },
     assert: ({ root, update }) => {
-      for (const size of Object.keys(namedLengths)) {
+      for (const size of [...Object.keys(namedLengths), 48]) {
         update({ size });
         const radius = Number.parseFloat(computed(root, "border-top-left-radius"));
-        expect(radius, size).toBeGreaterThanOrEqual(root.offsetHeight / 2);
+        expect(radius, String(size)).toBeGreaterThanOrEqual(root.offsetHeight / 2);
       }
     },
     status: "holds",
@@ -371,6 +371,20 @@ const sizeEntries: BadgeEntry[] = [
       }
       update({ circle: false });
       expect(root.hasAttribute("data-circle"), "data-circle after false").toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Badge.circle.in-a-row",
+    says: "in a flex row too narrow for it a circle keeps its width, and a Badge that is not one gives way",
+    about: "prop circle",
+    fixture: badge({ circle: true }),
+    assert: ({ root, update }) => {
+      root.parentElement?.style.setProperty("display", "flex");
+      root.parentElement?.style.setProperty("width", "20px");
+      expect(root.offsetWidth, "circle").toBe(root.offsetHeight);
+      update({ circle: false });
+      expect(root.offsetWidth, "no circle").toBe(20);
     },
     status: "holds",
   },

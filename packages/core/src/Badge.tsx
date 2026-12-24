@@ -18,11 +18,12 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    "--badge-bd": `0.0625rem solid ${variantColors.border}`,
+    "--badge-bd": variantBorder.plain,
     "--badge-bg": variantColors.background,
     "--badge-color": variantColors.color,
     "--badge-dot-color": {
@@ -32,10 +33,7 @@ const styles = stylex.create({
     "--badge-fz": tokens["--osechi-font-size-xs"],
     "--badge-height": "1.5rem",
     "--badge-padding-x": "0.5rem",
-    "--badge-radius": {
-      default: tokens["--osechi-radius-2xl"],
-      "[data-circle]": "9999px",
-    },
+    "--badge-radius": "9999px",
     WebkitTapHighlightColor: "transparent",
     alignItems: "center",
     backgroundColor: "var(--badge-bg)",
@@ -51,6 +49,10 @@ const styles = stylex.create({
       default: "inline-grid",
       "[data-block]": "flex",
       "[data-circle]": "flex",
+    },
+    flexShrink: {
+      default: null,
+      "[data-circle]": 0,
     },
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--badge-fz)",

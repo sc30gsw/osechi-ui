@@ -86,7 +86,7 @@ export const badgeLook: LookSpec = [
   looks(badge(), "font-size", "0.75rem"),
   looks(badge({ size: "lg" }), "font-size", "0.875rem"),
   looks(badge(), "font-weight", "500"),
-  looks(badge(), "border-top-left-radius", "1rem"),
+  looks(badge(), "border-top-left-radius", "9999px"),
   looks(badge(), "cursor", "default"),
   {
     fixture: badge(),

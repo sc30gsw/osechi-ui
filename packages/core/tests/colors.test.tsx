@@ -53,7 +53,16 @@ const primaryRoots = ":root,[data-osechi-color-scheme]";
 const variantColorsFile = "packages/core/src/variant-colors.stylex.ts";
 const named = namedPalettes;
 const variants = Object.keys(colorVariantTable);
-const variantsOfButton = variants.filter((variant) => variant !== "dot");
+const variantsOfButton = Object.keys({
+  default: true,
+  filled: true,
+  light: true,
+  outline: true,
+  subtle: true,
+  transparent: true,
+  white: true,
+  gradient: true,
+} satisfies Record<NonNullable<library.ButtonProps["variant"]>, true>);
 const slots = Object.keys(colorVariantTable.default.palette);
 
 type Placed = { selector: string; declarations: Record<string, string>; layers: string[] };

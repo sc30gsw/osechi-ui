@@ -76,7 +76,7 @@ describe("Badge in a freshly hydrated page", () => {
     await toggle("Gradient");
 
     await caption(browser, "Badge", "Small radius: before (off). The ends are round.");
-    expect(await read("border-top-left-radius")).toBe("16px");
+    expect(await read("border-top-left-radius")).toBe("9999px");
     await toggle("Small radius");
     await caption(browser, "Badge", "Small radius: after (on). The corners are 4 pixels.");
     expect(await read("border-top-left-radius")).toBe("4px");

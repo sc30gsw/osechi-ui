@@ -1,1 +1,1 @@
-export const setup = { rule: "limit", own: [] };
+export const setup = { rule: "limit", owed: false };

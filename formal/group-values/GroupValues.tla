@@ -116,7 +116,9 @@ aPressNeverGoesOverTheLimit ==
   [][Pressed /\ rule = "limit" /\ Len(Value') > Len(Value) => Len(Value') <= Limit]_vars
 
 aFullGroupStillGivesUpAValue ==
-  [][Pressed /\ rule = "limit" /\ Len(Value) > Limit => Len(Value') < Len(Value)]_vars
+  \A item \in Items :
+    rule = "limit" /\ Has(Value, item) =>
+      Reaches(item) /\ Len(After(Value, item)) < Len(Value)
 
 aReadOnlyGroupKeepsItsValue ==
   [][Pressed /\ rule = "readOnly" => Value' = Value]_vars

@@ -3,7 +3,7 @@ import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 const where = "the group values view";
 
 export const title =
-  "The values of one group with a box and a card, as its app and its user change them";
+  "One box of a group, beside a card, as the app and the user change the group's values";
 
 type Vars = {
   own: TlaValue;
@@ -13,44 +13,46 @@ type Vars = {
   owed: TlaValue;
 };
 
-const names: Readonly<Record<string, string>> = { a: "the box", c: "the card" };
-
-const rules: Readonly<Record<string, string>> = {
-  free: "takes any number of values",
-  limit: "takes one value at most",
-  readOnly: "is read-only",
-  disabled: "is disabled",
-};
+const states = {
+  owed: "The box was just pressed, and will check the group's values again",
+  disabled: "The box is disabled, by its group or because the group is full",
+  ticked: "The box is ticked, and the group has its value",
+  unticked: "The box is not ticked, and the group has room for its value",
+} as const;
 
 const listIn = (value: TlaValue) => Object.values(value as object).map(String);
 
-function valuesIn(value: TlaValue): string {
-  const list = listIn(value);
-  return list.length === 0 ? "nothing" : list.map((item) => names[item]).join(", then ");
-}
-
 const isNone = (value: TlaValue) => listIn(value)[0] === "none";
 
-export function state({ own, app, rule, ticked, owed }: Vars): Record<string, string> {
-  return {
-    Value: isNone(app) ? `its own: ${valuesIn(own)}` : `the app's: ${valuesIn(app)}`,
-    Rule: `the group ${rules[stringIn(rule, where)]}`,
-    Box: `${ticked === true ? "ticked" : "not ticked"}${owed === true ? ", and will check the value again" : ""}`,
-  };
+export function state({ own, app, rule, ticked, owed }: Vars): string {
+  if (owed === true) return states.owed;
+  const values = listIn(isNone(app) ? own : app);
+  const isFull = rule === "limit" && values.length > 0 && !values.includes("a");
+  if (rule === "disabled" || isFull) return states.disabled;
+  return ticked === true ? states.ticked : states.unticked;
 }
 
-const steps: Readonly<Record<string, string>> = {
-  press: "is pressed",
-  take: "is pressed, and the app takes the new values",
-  refuse: "is pressed, and the app keeps its values",
+const rules: Readonly<Record<string, string>> = {
+  free: "the app changes the group's rules",
+  limit: "the app changes the group's rules",
+  readOnly: "the app changes the group's rules",
+  disabled: "the app disables the group",
 };
 
+const steps: Readonly<Record<string, string>> = {
+  write: "the app gives other values",
+  press: "is pressed",
+  take: "is pressed",
+  refuse: "is pressed",
+};
+
+const items: Readonly<Record<string, string>> = { a: "the box", c: "the card" };
+
 export function step(action: string, _from: Vars, to: Vars): string {
-  if (action === "look") return "the box checks the value";
+  if (action === "look") return "the box checks the values";
   const [name, item] = action.split("_");
-  if (name === "write") return isNone(to.app) ? "the app drops its values" : "the app gives values";
-  if (name === "follow") return `the group ${rules[stringIn(to.rule, where)]}`;
+  if (name === "follow") return rules[stringIn(to.rule, where)];
   const told = steps[name];
   if (told === undefined) throw new Error(`${action} is no action of the group values model.`);
-  return `${names[item]} ${told}`;
+  return name === "write" ? told : `${items[item]} ${told}`;
 }

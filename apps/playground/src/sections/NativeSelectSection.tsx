@@ -54,6 +54,7 @@ export function NativeSelectSection() {
           <NativeSelect
             label={nativeSelectNames.multiple}
             multiple
+            multiline
             data={["Sapporo", "Sendai", "Fukuoka"]}
             defaultValue={["Sapporo", "Fukuoka"]}
             rightSection=" "

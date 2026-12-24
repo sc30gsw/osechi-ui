@@ -30,6 +30,7 @@ import * as stylex from "@stylexjs/stylex";
 import {
   children,
   createEffect,
+  createMemo,
   createSignal,
   createUniqueId,
   onSettled,
@@ -153,7 +154,10 @@ const styles = stylex.create({
   playControl: {
     ...controlLook,
     insetBlockStart: "var(--carousel-controls-offset)",
-    insetInlineStart: "var(--carousel-controls-offset)",
+    insetInlineStart: {
+      default: `calc(50% - ${controlSize} / 2)`,
+      [vertical]: "var(--carousel-controls-offset)",
+    },
     position: "absolute",
     zIndex: 1,
   },
@@ -220,7 +224,7 @@ export type CarouselProps = ElementProps<
     getApi?: (api: CarouselApi) => void;
     nextControlProps?: ControlProps;
     previousControlProps?: ControlProps;
-    /** Width and height of the two controls. */
+    /** Width and height of the controls. */
     controlSize?: VariableProp<typeof carouselVariables, "carousel-control-size">;
     /** The space between a control and the edge of the carousel. */
     controlsOffset?: VariableProp<typeof carouselVariables, "carousel-controls-offset">;
@@ -236,7 +240,7 @@ export type CarouselProps = ElementProps<
     includeGapInSize?: boolean;
     /** The index of the slide to start with. */
     initialSlide?: number;
-    /** The slides move on by themselves, from the last to the first too. A control in the corner stops and starts them. They wait under the mouse and out of view. A press, a drag, a key or focus from the keyboard stops them, and with reduced motion they start stopped. */
+    /** The slides move on by themselves, from the last to the first too. A control at the top stops and starts them. They wait under the mouse and out of view. A press, a drag, a key or focus from the keyboard stops them, and with reduced motion they start stopped. */
     autoplay?: CarouselAutoplay;
     withControls?: boolean;
     withIndicators?: boolean;
@@ -268,8 +272,12 @@ const defaults = defaultsOf<CarouselProps>(carouselVariables)({
 
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 
-const delayOf = (autoplay: CarouselAutoplay) =>
-  (typeof autoplay === "object" ? autoplay.delay : undefined) ?? 4000;
+const longestTimer = 2 ** 31 - 1;
+
+const delayOf = (autoplay: CarouselAutoplay) => {
+  const delay = typeof autoplay === "object" ? autoplay.delay : undefined;
+  return delay !== undefined && delay >= 1 && delay <= longestTimer ? delay : 4000;
+};
 
 const chevronStyles = { root: { transform: "rotate(var(--carousel-chevron-turn))" } } as const;
 
@@ -287,7 +295,7 @@ export function Carousel(rawProps: CarouselProps) {
   let containerElement: HTMLElement | undefined;
   let indicatorsElement: HTMLElement | undefined;
 
-  const rotates = () => props.autoplay !== false;
+  const rotates = createMemo(() => props.autoplay !== false);
   const behaviour = createBehaviour(carousel, () => ({
     defaultPage: untrack(() => props.initialSlide) + 1,
     orientation: props.orientation,
@@ -353,7 +361,7 @@ export function Carousel(rawProps: CarouselProps) {
     if (step === "previous") props.onPreviousSlide?.();
   };
   const go = (move: CarouselMove, by: { reason: CarouselReason; event: Event }) => {
-    if (api.isPlaying()) api.setPlaying(false);
+    if (api.isPlaying()) api.setPlaying(false, by);
     if (position().count === 0) return false;
     return typeof move === "object" ? api.setPage(move.to + 1, by) : api[move](by);
   };
@@ -520,6 +528,9 @@ export function Carousel(rawProps: CarouselProps) {
         own: {
           get "aria-label"() {
             return position().playing ? "Stop automatic slide show" : "Start automatic slide show";
+          },
+          get "data-orientation"() {
+            return props.orientation;
           },
         },
       }),

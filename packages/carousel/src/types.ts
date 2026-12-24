@@ -39,6 +39,6 @@ export type CarouselOptions = {
 export type CarouselAutoplay =
   | boolean
   | {
-      /** How long each slide shows, in milliseconds; 4000 unless given. */
+      /** How long each slide shows, 1 to 2147483647 milliseconds. Otherwise 4000. */
       delay?: number;
     };

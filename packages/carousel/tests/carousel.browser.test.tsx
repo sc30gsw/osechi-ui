@@ -1,5 +1,5 @@
 import { type JSX, Portal, render } from "@solidjs/web";
-import { flush, Repeat } from "solid-js";
+import { createSignal, flush, Repeat } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
@@ -232,5 +232,54 @@ test.each(["{ArrowRight}", "{End}"])(
     await userEvent.keyboard(key);
     await settled();
     expect(status()).toBe("Slide 1 of 3");
+  },
+);
+
+test("a new delay leaves a carousel that was stopped as it is", async () => {
+  const [delay, setDelay] = createSignal(60_000);
+  let api: CarouselApi | undefined;
+  mounted({
+    get autoplay() {
+      return { delay: delay() };
+    },
+    getApi: (given) => (api = given),
+  });
+  const control = page.getByRole("button", { name: /automatic slide show$/ });
+  await expect.element(control).toHaveAccessibleName("Stop automatic slide show");
+  await control.click();
+  await expect.element(control).toHaveAccessibleName("Start automatic slide show");
+  setDelay(50_000);
+  flush();
+  expect(api?.isPlaying()).toBe(false);
+});
+
+test.each([
+  { orientation: "horizontal", height: 72 },
+  { orientation: "vertical", height: 120 },
+] as const)(
+  "no control covers another in a $orientation carousel $height px high",
+  async ({ orientation, height }) => {
+    const host = mounted({ autoplay: true, orientation, height });
+    await expect.element(page.getByRole("status")).toHaveTextContent("Slide 1 of 3");
+    const buttons = [...host.querySelectorAll<HTMLElement>("button[aria-label]")];
+    expect(buttons).toHaveLength(3);
+    const covered = buttons.filter((button) => {
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return !button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    });
+    expect(covered.map((button) => button.getAttribute("aria-label"))).toEqual([]);
+  },
+);
+
+test.each([0, -5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 31])(
+  "a delay of %d, which no timer can wait, leaves each slide its 4000 ms",
+  async (delay) => {
+    const passed: number[] = [];
+    mounted({ autoplay: { delay }, onSlideChange: (index) => passed.push(index) });
+    await settled();
+    const region = page.getByRole("region").element();
+    region.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
+    await settled();
+    expect(passed).toEqual([]);
   },
 );

@@ -85,7 +85,7 @@ export default skillChecks({
       edits: [
         {
           file: component,
-          replace: "    if (api.isPlaying()) api.setPlaying(false);\n",
+          replace: "    if (api.isPlaying()) api.setPlaying(false, by);\n",
           with: "",
         },
       ],

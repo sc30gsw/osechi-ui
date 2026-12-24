@@ -12,20 +12,15 @@ type TabStopInput = {
   readonly period: Accessor<Period>;
 };
 
-export function createTabStop({
-  dates,
-  controls,
-  today,
-  period,
-}: TabStopInput): Accessor<string | undefined> {
+export function createTabStop(input: TabStopInput): Accessor<string | undefined> {
   return createMemo(() => {
-    const now = today();
+    const now = input.today();
     const first = dateInTabOrder({
-      dates: dates(),
-      isDisabled: (date) => Boolean(controls().get(date)?.disabled),
-      isSelected: (date) => Boolean(controls().get(date)?.selected),
-      isCurrent: (date) => now !== undefined && isSamePeriod(date, now, period()),
+      dates: input.dates(),
+      isDisabled: (date) => Boolean(input.controls().get(date)?.disabled),
+      isSelected: (date) => Boolean(input.controls().get(date)?.selected),
+      isCurrent: (date) => now !== undefined && isSamePeriod(date, now, input.period()),
     });
-    return first ?? (period() === "quarter" ? undefined : now);
+    return first ?? (input.period() === "quarter" ? undefined : now);
   });
 }

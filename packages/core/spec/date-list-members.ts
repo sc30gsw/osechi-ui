@@ -104,12 +104,16 @@ export function dateListSpec(list: DateList): FunctionSpec {
     },
     {
       id: `${component}.${page}.unreadable`,
-      says: `a ${page} that is no date labels each button Invalid Date and puts none in the tab order`,
+      says: `a ${page} that is no date labels each button Invalid Date, calls no ${format} and puts none in the tab order`,
       about: `prop ${page}`,
       fixture: node({ [page]: "no date" }),
-      assert: ({ root }) => {
+      assert: ({ root, update }) => {
         expect(labelsOf({ root }), "labels").toEqual(labels.map(() => "Invalid Date"));
         expect(tabStopsIn({ root }), "tab stops").toEqual([]);
+        update({ [format]: (date: string) => `#${date}` });
+        expect(labelsOf({ root }), "labels of a function").toEqual(
+          labels.map(() => "Invalid Date"),
+        );
       },
       status: "holds",
     },
@@ -251,13 +255,15 @@ export function dateListSpec(list: DateList): FunctionSpec {
     },
     {
       id: `${component}.tab-order.first`,
-      says: "with nothing selected and the current day elsewhere, the first enabled button alone is in the tab order",
+      says: "with nothing selected and the current day elsewhere, the first enabled button alone is in the tab order, and none when all are disabled",
       about: `prop ${page}`,
       fixture: node({ [page]: "1990-01-01" }),
       assert: ({ root, update }) => {
         expect(tabStopsIn({ root }), "nothing disabled").toEqual([0]);
         update({ [controlProps]: (date: string) => ({ disabled: date === "1990-01-01" }) });
         expect(tabStopsIn({ root }), "the first is disabled").toEqual([1]);
+        update({ [controlProps]: () => ({ disabled: true }) });
+        expect(tabStopsIn({ root }), "all are disabled").toEqual([]);
       },
       status: "holds",
     },

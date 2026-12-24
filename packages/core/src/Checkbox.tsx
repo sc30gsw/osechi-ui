@@ -264,6 +264,7 @@ export type CheckboxProps = ElementProps<
   InlineMessagePart
 >;
 
+const isTheType = (key: PropertyKey) => key === "type";
 const unlistedVariant = "filled";
 const defaults = defaultsOf<CheckboxProps>(checkboxVariables)({
   labelPosition: "right",
@@ -293,6 +294,7 @@ export function Checkbox(rawProps: CheckboxProps) {
   );
   const { root, part } = createParts(checkboxVariables, styles, props, {
     control: "input",
+    owns: isTheType,
     fallback: {
       "aria-invalid": () => (given(error()) ? ("true" as const) : undefined),
     },
@@ -343,13 +345,13 @@ export function Checkbox(rawProps: CheckboxProps) {
       <div {...part("body")}>
         <div {...part("inner")} data-label-position={props.labelPosition}>
           <input
+            type="checkbox"
             {...input}
             ref={(element) => {
               control = element;
               ref(element);
               if (props.ref) applyRef(props.ref as (element: HTMLInputElement) => void, element);
             }}
-            type="checkbox"
             id={id()}
             aria-describedby={inlineDescribedBy(
               id(),

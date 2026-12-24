@@ -529,6 +529,30 @@ test("two presses at once on one Checkbox.Card bring it back", () => {
   expect(card.getAttribute("aria-checked")).toBe("false");
 });
 
+test("a value of no characters stays the value of its box, in a group and in a form", async () => {
+  const heard: string[][] = [];
+  const { host } = mounted(() => (
+    <form>
+      <Checkbox.Group defaultValue={[""]} onChange={(next) => heard.push(next)}>
+        <Checkbox label="None" value="" />
+      </Checkbox.Group>
+      <Checkbox label="Alone" name="alone" value="" defaultChecked />
+    </form>
+  ));
+  const [inTheGroup] = boxesIn(host);
+  await userEvent.click(inTheGroup);
+  await inTheNextTask();
+  expect(heard).toEqual([[]]);
+  expect(inTheGroup.checked).toBe(false);
+  expect(new FormData(host.querySelector("form") as HTMLFormElement).get("alone")).toBe("");
+});
+
+test("a box is a checkbox whatever type attributes gives its input", () => {
+  const type: PropertyKey = "type";
+  const { box } = mounted(() => <Checkbox label="A" attributes={{ input: { [type]: "radio" } }} />);
+  expect(box.type).toBe("checkbox");
+});
+
 function errorsOfThePage() {
   const errors = vi.fn((event: ErrorEvent) => event.preventDefault());
   window.addEventListener("error", errors);

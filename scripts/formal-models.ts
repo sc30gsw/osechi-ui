@@ -14,6 +14,7 @@ export const formalModels = {
   transitionStop: "formal/transition-stop/TransitionStop.tla",
   validationTiming: "formal/validation-timing/ValidationTiming.tla",
   validationMoves: "formal/validation-moves/ValidationMoves.tla",
+  datesSelection: "formal/dates-selection/DatesSelection.tla",
   scrub: "formal/scrub/Scrub.tla",
   seam: "formal/seam/Seam.tla",
   clickOutside: "formal/click-outside/ClickOutside.tla",

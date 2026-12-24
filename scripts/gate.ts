@@ -167,10 +167,10 @@ export async function readGateInput(
   if (!required) {
     return { head, needs, statuses: [], manifestHash: undefined, referenceRequired: false };
   }
-  const pull = await github.call("GET", `pulls/${pullRequest}`);
+  const pull = await github.get(`pulls/${pullRequest}`);
   if (field(field(pull, "head"), "sha") !== head) return "superseded";
   const [combined, manifest] = await Promise.all([
-    github.call("GET", `commits/${head}/status?per_page=100`),
+    github.get(`commits/${head}/status?per_page=100`),
     github.bytes(`contents/${referenceCoverage.manifest}?ref=${head}`),
   ]);
   const statuses = field(combined, "statuses");

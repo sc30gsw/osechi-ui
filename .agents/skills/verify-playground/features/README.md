@@ -60,12 +60,14 @@ Each feature file starts with an H1 title, which the list under Features links i
 
 <!-- `node scripts/feature-index.ts` writes the list from here to the end marker, one link for each feature file beside this one, by its title. -->
 - [Accordion](./accordion.md)
+- [BackgroundImage](./background-image.md)
 - [Badge](./badge.md)
 - [Button in a form and in a group](./button-in-a-form-and-a-group.md)
 - [UnstyledButton and Loader](./buttons-and-loader.md)
 - [Card](./card.md)
 - [Carousel](./carousel.md)
 - [CloseButton](./close-button.md)
+- [Code](./code.md)
 - [Collapse](./collapse.md)
 - [Colour scheme](./color-scheme.md)
 - [Colour functions](./colour-functions.md)

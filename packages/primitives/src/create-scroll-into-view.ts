@@ -1,5 +1,5 @@
 import { type Accessor, onCleanup, untrack } from "solid-js";
-import { access } from "#/src/internal-access.ts";
+import { optionIfLoaded } from "#/src/internal-access.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
 import { createElementHolder } from "#/src/internal-element-holder.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
@@ -20,7 +20,8 @@ import type { MaybeAccessor, RefSetter } from "#/src/types.ts";
 
 /**
  * Each option is read when a scroll starts, but `cancelable`, which is read at the wheel or touch,
- * and the two callbacks, which are read when the scroll ends.
+ * and the two callbacks, which are read when the scroll ends. An option still loading then counts as
+ * its default.
  */
 export type ScrollIntoViewOptions = {
   /** Called when a scroll reaches its target, once `scrolling` is on its way to `false`. */
@@ -124,7 +125,7 @@ export function createScrollIntoView<
     if (phase === "idle") animation.release();
     scrolling.update(() => phase !== "idle");
     if (end === "finished") untrack(() => options?.onScrollFinish?.());
-    if (end === "stopped") options?.onScrollCancel?.();
+    if (end === "stopped") untrack(() => options?.onScrollCancel?.());
   };
   const cancel = () => {
     if (animation.phase !== "idle") step("cancelled");
@@ -141,13 +142,9 @@ export function createScrollIntoView<
       if (!target) return;
       cancel();
       const area = scrollable();
-      const { axis, duration, easing, offset, isList } = untrack(() => ({
-        axis: access(options?.axis) ?? "y",
-        duration: access(options?.duration) ?? 1250,
-        easing: options?.easing ?? easeInOutQuad,
-        offset: access(options?.offset) ?? 0,
-        isList: access(options?.isList) ?? false,
-      }));
+      const axis = optionIfLoaded(() => options?.axis) ?? "y";
+      const duration = optionIfLoaded(() => options?.duration) ?? 1250;
+      const easing = untrack(() => options?.easing) ?? easeInOutQuad;
       const atOnce = duration === 0 || prefersReducedMotion();
       const { start, size, view } = edges[axis];
       const box = target.getBoundingClientRect();
@@ -156,8 +153,8 @@ export function createScrollIntoView<
       const distance = distanceTo({
         axis,
         alignment,
-        offset,
-        isList,
+        offset: optionIfLoaded(() => options?.offset) ?? 0,
+        isList: optionIfLoaded(() => options?.isList) ?? false,
         fromStart: box[start] - areaBox[start],
         targetSize: box[size],
         viewSize: area ? areaBox[size] : window[view],
@@ -177,7 +174,7 @@ export function createScrollIntoView<
           window,
           ["wheel", "touchmove"],
           () => {
-            if (access(options?.cancelable) ?? true) step("interrupted");
+            if (optionIfLoaded(() => options?.cancelable) ?? true) step("interrupted");
           },
           { passive: true },
         ),

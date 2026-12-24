@@ -1,5 +1,5 @@
 import { untrack } from "solid-js";
-import { access } from "#/src/internal-access.ts";
+import { optionIfLoaded } from "#/src/internal-access.ts";
 import { createElementValue, mapBrowserValue } from "#/src/internal-browser-value.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
@@ -12,9 +12,9 @@ import type { BrowserValue, MaybeAccessor, RefSetter } from "#/src/types.ts";
 export type ScrollerState = ScrollableSides;
 
 export type ScrollerOptions = {
-  /** How many pixels `scrollStart` and `scrollEnd` scroll. Default `200`. Read at each call. */
+  /** How many pixels `scrollStart` and `scrollEnd` scroll. Default `200`, also while it is loading. Read at each call. */
   scrollAmount?: MaybeAccessor<number | undefined>;
-  /** Whether a mouse can drag the content. Default `true`. Read when a button goes down. */
+  /** Whether a mouse can drag the content. Default `true`, also while it is loading. Read when a button goes down. */
   draggable?: MaybeAccessor<boolean | undefined>;
   /**
    * Called with what the element can do each time it is measured: once its ref has it, at each of
@@ -109,14 +109,14 @@ export function createScroller<E extends HTMLElement = HTMLElement>(
           shown.view = { ...shown.view, ...change };
           deliver(shown.view);
         },
-        draggable: () => access(options?.draggable) ?? true,
+        draggable: () => optionIfLoaded(() => options?.draggable) ?? true,
         letGo: () => {
           step(held, "released");
           clearTimeout(swallow.expiry);
           swallow.expiry = setTimeout(() => step(held, "expired"), 0);
         },
         scrollTowards: (side) => {
-          const amount = untrack(() => access(options?.scrollAmount)) ?? 200;
+          const amount = optionIfLoaded(() => options?.scrollAmount) ?? 200;
           const rightwards = (side === "end") !== isRightToLeft(element);
           element.scrollBy({ left: rightwards ? amount : -amount, behavior: "smooth" });
         },
@@ -127,7 +127,7 @@ export function createScroller<E extends HTMLElement = HTMLElement>(
         const fromStart = isRightToLeft(element) ? -element.scrollLeft : element.scrollLeft;
         const sides = scrollableSides(fromStart, element.scrollWidth - element.clientWidth);
         held.show(sides);
-        options?.onScrollStateChange?.(sides);
+        untrack(() => options?.onScrollStateChange?.(sides));
       };
       const watchFirstChild = () => {
         const child = element.firstElementChild;

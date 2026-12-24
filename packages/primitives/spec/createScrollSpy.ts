@@ -1,3 +1,4 @@
+import { createMemo } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 import { lateWindowEventsPass } from "#/spec/scroll.ts";
@@ -276,6 +277,28 @@ export const createScrollSpySpec: PrimitiveSpec = {
         flush();
         expect(spy.data().length).toBe(2);
         expect(spy.data()[0].id).toBe(id);
+      },
+    },
+    {
+      id: "createScrollSpy.options.loading",
+      says: "holds its initial values while the selector is still loading, and reads the headings once it has loaded",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush }) => {
+        const answer = Promise.withResolvers<string>();
+        headings(2);
+        const spy = mount(() => {
+          const selector = createMemo(() => answer.promise);
+          return library.createScrollSpy({ selector });
+        });
+        flush();
+        spy.reinitialize();
+        flush();
+        expect([spy.active(), spy.data(), spy.initialized()]).toEqual([-1, [], false]);
+        answer.resolve("h2");
+        await answer.promise;
+        flush();
+        expect([spy.active(), spy.data().length, spy.initialized()]).toEqual([0, 2, true]);
       },
     },
     {

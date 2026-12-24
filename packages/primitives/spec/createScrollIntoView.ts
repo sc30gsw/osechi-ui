@@ -1,3 +1,4 @@
+import { createMemo } from "solid-js";
 import { expect } from "vite-plus/test";
 import { branch } from "#/spec/branch.ts";
 import { fakeMatchMedia } from "#/spec/fake-match-media.ts";
@@ -524,6 +525,31 @@ export const createScrollIntoViewSpec: PrimitiveSpec = {
             frames.waiting(),
           ]).toEqual([0, false, [], 0]);
         }),
+    },
+    {
+      id: "createScrollIntoView.options.loading",
+      says: "scrolls by the default of an option that is still loading, and by its value once it has loaded",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const answer = Promise.withResolvers<number>();
+        const { area, target } = scrollArea();
+        const hook = env.mount(() => {
+          const offset = createMemo(() => answer.promise);
+          return env.library.createScrollIntoView({ duration: 0, offset });
+        });
+        hook.scrollableRef(area);
+        hook.targetRef(target);
+        env.flush();
+        hook.scrollIntoView();
+        expect(area.scrollTop).toBe(targetAt);
+        answer.resolve(20);
+        await answer.promise;
+        env.flush();
+        area.scrollTop = 0;
+        hook.scrollIntoView();
+        expect(area.scrollTop).toBe(targetAt - 20);
+      },
     },
     {
       id: "createScrollIntoView.lifecycle.dispose",

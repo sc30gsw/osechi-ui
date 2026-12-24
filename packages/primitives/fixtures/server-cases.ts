@@ -464,7 +464,7 @@ const cases = {
     },
   }),
   createScrollSpy: valueCase({
-    create: (createScrollSpy) => createScrollSpy({ selector: () => "h1", offset: 10 }),
+    create: (createScrollSpy) => createScrollSpy({ selector: () => "main > h1", offset: 10 }),
     value: {
       read: ({ active, data, initialized }) => [active(), data().length, initialized()],
       expected: [-1, 0, false],

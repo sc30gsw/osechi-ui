@@ -1,3 +1,4 @@
+import { createMemo } from "solid-js";
 import { expect } from "vite-plus/test";
 import { branch } from "#/spec/branch.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
@@ -496,6 +497,44 @@ export const createScrollerSpec: PrimitiveSpec = {
         expect([select(), element.style.cssText]).toEqual([true, style]);
         mouse(element, "mouseup", 100);
         expect(select()).toBe(false);
+      },
+    },
+    {
+      id: "createScroller.options.loading",
+      says: "drags and scrolls by the defaults while draggable and scrollAmount are still loading, and by their values once they have loaded",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const amount = Promise.withResolvers<number>();
+        const drags = Promise.withResolvers<boolean>();
+        const { element } = strip();
+        const scroller = env.mount(() => {
+          const scrollAmount = createMemo(() => amount.promise);
+          const draggable = createMemo(() => drags.promise);
+          return env.library.createScroller({ scrollAmount, draggable });
+        });
+        spread(element, scroller.dragHandlers);
+        scroller.ref(element);
+        env.flush();
+        const press = () => {
+          mouse(element, "mousedown", 100);
+          env.flush();
+          const dragging = scroller.isDragging();
+          mouse(element, "mouseup", 100);
+          return dragging;
+        };
+        expect([press(), scrollsAsked(env, element, scroller.scrollEnd)]).toEqual([
+          true,
+          [{ left: 200, behavior: "smooth" }],
+        ]);
+        amount.resolve(50);
+        drags.resolve(false);
+        await Promise.all([amount.promise, drags.promise]);
+        env.flush();
+        expect([press(), scrollsAsked(env, element, scroller.scrollEnd)]).toEqual([
+          false,
+          [{ left: 50, behavior: "smooth" }],
+        ]);
       },
     },
     {

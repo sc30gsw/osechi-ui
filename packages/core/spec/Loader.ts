@@ -8,7 +8,7 @@ import {
   testColours,
   unbuilt,
 } from "#/spec/fixtures.ts";
-import type { FunctionEntry, FunctionSpec, Reference } from "#/spec/format.ts";
+import type { Fixture, FunctionEntry, FunctionSpec, Reference } from "#/spec/format.ts";
 import { sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
 const reference = {
@@ -22,6 +22,18 @@ const reference = {
 type LoaderEntry = FunctionEntry<typeof reference>;
 
 const { salmon, olive } = testColours;
+
+const brandAt = (primaryShade: number) =>
+  Array.from({ length: 10 }, (_, shade) => (shade === primaryShade ? olive : salmon));
+
+const underTheTheme = (
+  color: string,
+  theme: Record<string, unknown>,
+  defaultColorScheme: "light" | "dark" = "light",
+): Fixture => ({
+  ...unbuilt("Loader", { color }),
+  provider: { unbuilt: { theme, defaultColorScheme } },
+});
 
 function drawing(root: HTMLElement): SVGElement {
   const svg = root.querySelector("svg");
@@ -626,6 +638,49 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    {
+      id: "Loader.color.theme",
+      says: "color paints a palette that only the theme defines, at shade 6 or the shade it names, white is the theme's white, and dimmed is the colour that c takes by that name",
+      about: "prop color",
+      fixture: underTheTheme("brand", { white: olive, colors: { brand: brandAt(6) } }),
+      assert: ({ root, update }) => {
+        for (const type of ["oval", "bars", "dots"]) {
+          update({ type, color: "brand" });
+          expect(paintOf(root), `${type} in the palette`).toBe(olive);
+          update({ color: "brand.5" });
+          expect(paintOf(root), `${type} in a shade of it`).toBe(salmon);
+        }
+        update({ color: "white" });
+        expect(paintOf(root), "the theme's white").toBe(olive);
+        update({ color: "dimmed", c: "dimmed" });
+        expect(paintOf(root), "dimmed").toBe(computed(root, "color"));
+      },
+      status: "holds",
+    },
+    ...(["light", "dark"] as const).map((scheme): LoaderEntry => ({
+      id: `Loader.color.primary-shade-${scheme}`,
+      says: `in the ${scheme} scheme a palette of the library or of the theme takes the theme's primaryShade for that scheme`,
+      about: "variable --loader-color",
+      fixture: underTheTheme(
+        "brand",
+        {
+          primaryShade: { light: 3, dark: 8 },
+          colors: { brand: brandAt(scheme === "light" ? 3 : 8) },
+        },
+        scheme,
+      ),
+      assert: ({ root, update }) => {
+        const own = paintOf(root);
+        update({ color: "red" });
+        const red = paintOf(root);
+        update({ color: scheme === "light" ? "red.3" : "red.8" });
+        expect(red, "the library's palette").toBe(paintOf(root));
+        update({ color: "red.6" });
+        expect(red, "not shade 6").not.toBe(paintOf(root));
+        expect(own, "the theme's palette").toBe(olive);
+      },
+      status: "holds",
+    })),
     {
       id: "Loader.color.variable",
       says: "--loader-color paints the loader",

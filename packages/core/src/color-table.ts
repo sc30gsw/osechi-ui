@@ -373,9 +373,3 @@ export function parseColor(
     ? { kind: "colour", value: text }
     : undefined;
 }
-
-export function colorValueOf(written: string): string | undefined {
-  const parsed = parseColor(written);
-  if (parsed?.kind === "palette") return `var(${paletteToken(parsed.palette, solidShade)})`;
-  return parsed?.kind === "shade" ? parsed.value : undefined;
-}

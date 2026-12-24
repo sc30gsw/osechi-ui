@@ -434,6 +434,7 @@ export function Carousel(rawProps: CarouselProps) {
         ),
     },
     props,
+    theme,
     queryContainer.queries,
     queryContainer.report,
   );

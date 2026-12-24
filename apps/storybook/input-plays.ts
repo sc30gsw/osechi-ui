@@ -184,34 +184,27 @@ export function inWrapperOrder(label: string, role: FieldRole = "textbox") {
   };
 }
 
-const playInAContainer =
-  (role: FieldRole) =>
-  async ({ canvas }: CanvasContext): Promise<void> => {
-    const container = canvas.getByTestId("container");
-    await expect(fieldNamed(role, "Email")(within(container))).toBeInTheDocument();
-  };
+export async function inAContainer({ canvas }: CanvasContext): Promise<void> {
+  const container = canvas.getByTestId("container");
+  await expect(within(container).getByLabelText("Email")).toBeInTheDocument();
+}
 
-export const inAContainer = playInAContainer("textbox");
-
-const labelAndDescriptionStory = (role: FieldRole) =>
-  ({
-    args: {
-      label: "Email address",
-      description: "We keep it private",
-      labelProps: { component: "h2", size: "lg", my: 0 },
-      descriptionProps: { fs: "italic" },
-    },
-    play: async ({ canvas }: CanvasContext) => {
-      await expect(canvas.getByRole("heading", { name: "Email address" })).toHaveAttribute(
-        "data-size",
-        "lg",
-      );
-      await expect(canvas.getByText("We keep it private")).toHaveStyle({ fontStyle: "italic" });
-      await expect(fieldNamed(role, "Email address")(canvas)).toBeInTheDocument();
-    },
-  }) as const;
-
-export const propsOfTheLabelAndTheDescription = labelAndDescriptionStory("textbox");
+export const propsOfTheLabelAndTheDescription = {
+  args: {
+    label: "Email address",
+    description: "We keep it private",
+    labelProps: { component: "h2", size: "lg", my: 0 },
+    descriptionProps: { fs: "italic" },
+  },
+  play: async ({ canvas }: CanvasContext) => {
+    await expect(canvas.getByRole("heading", { name: "Email address" })).toHaveAttribute(
+      "data-size",
+      "lg",
+    );
+    await expect(canvas.getByText("We keep it private")).toHaveStyle({ fontStyle: "italic" });
+    await expect(canvas.getByLabelText("Email address")).toBeInTheDocument();
+  },
+} as const;
 
 export function propsOfTheMessage(message: "error" | "success", role: FieldRole = "textbox") {
   const fieldIn = fieldNamed(role);
@@ -229,7 +222,7 @@ export function propsOfTheMessage(message: "error" | "success", role: FieldRole 
   };
 }
 
-export function fieldStoriesOf(role: FieldRole) {
+export function fieldStoriesOf(role: FieldRole = "textbox") {
   const fieldIn = fieldNamed(role);
   return {
     Labelled: {
@@ -301,7 +294,7 @@ export function fieldStoriesOf(role: FieldRole) {
         await expect(fieldIn(canvas)).not.toHaveAttribute("aria-describedby");
       },
     },
-    PropsOfTheLabelAndTheDescription: labelAndDescriptionStory(role),
+    PropsOfTheLabelAndTheDescription: propsOfTheLabelAndTheDescription,
     PropsOfTheError: propsOfTheMessage("error", role),
     PropsOfTheSuccess: propsOfTheMessage("success", role),
     InWrapperOrder: {
@@ -312,22 +305,15 @@ export function fieldStoriesOf(role: FieldRole) {
       },
       play: inWrapperOrder("Email address", role),
     },
-    InAContainer: { play: playInAContainer(role) },
   } as const;
 }
-
-export const fieldStories = fieldStoriesOf("textbox");
 
 function givenInlineBy(element: Element, property: string): string | undefined {
   const holder = element.closest(`[style*="${property}"]`);
   return holder instanceof HTMLElement ? holder.style.getPropertyValue(property) : undefined;
 }
 
-export function pointerEventsOf(
-  side: "left" | "right",
-  value: PointerEvents,
-  role: FieldRole = "textbox",
-) {
+export function pointerEventsOf(side: "left" | "right", value: PointerEvents) {
   const variable = `--sx-input-${side}-section-pointer-events`;
   return {
     tags: ["play-fn"],
@@ -336,7 +322,7 @@ export function pointerEventsOf(
         ? { leftSection: "L", leftSectionPointerEvents: value }
         : { rightSection: "R", rightSectionPointerEvents: value },
     play: async ({ canvas }: CanvasContext) => {
-      await expect(givenInlineBy(fieldNamed(role, "Email")(canvas), variable)).toBe(value);
+      await expect(givenInlineBy(canvas.getByLabelText("Email"), variable)).toBe(value);
     },
   };
 }

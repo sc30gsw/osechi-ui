@@ -1,7 +1,7 @@
 import { NativeSelect } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
-import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
+import { fieldStoriesOf, inAContainer, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -257,136 +257,136 @@ export const InWrapperOrder: Story = {
 
 export const InAContainer: Story = {
   args: { inputContainer: (field) => <div data-testid="container">{field}</div> },
-  play: fieldStories.InAContainer.play,
+  play: inAContainer,
 };
 
 export const GivesItsRoot: Story = { ...input.GivesItsRoot, play: input.GivesItsRoot.play };
 
 export const LeftSectionMozInitial: Story = {
-  ...pointerEventsOf("left", "-moz-initial", "combobox"),
-  play: pointerEventsOf("left", "-moz-initial", "combobox").play,
+  ...pointerEventsOf("left", "-moz-initial"),
+  play: pointerEventsOf("left", "-moz-initial").play,
 };
 export const LeftSectionAll: Story = {
-  ...pointerEventsOf("left", "all", "combobox"),
-  play: pointerEventsOf("left", "all", "combobox").play,
+  ...pointerEventsOf("left", "all"),
+  play: pointerEventsOf("left", "all").play,
 };
 export const LeftSectionAuto: Story = {
-  ...pointerEventsOf("left", "auto", "combobox"),
-  play: pointerEventsOf("left", "auto", "combobox").play,
+  ...pointerEventsOf("left", "auto"),
+  play: pointerEventsOf("left", "auto").play,
 };
 export const LeftSectionFill: Story = {
-  ...pointerEventsOf("left", "fill", "combobox"),
-  play: pointerEventsOf("left", "fill", "combobox").play,
+  ...pointerEventsOf("left", "fill"),
+  play: pointerEventsOf("left", "fill").play,
 };
 export const LeftSectionInherit: Story = {
-  ...pointerEventsOf("left", "inherit", "combobox"),
-  play: pointerEventsOf("left", "inherit", "combobox").play,
+  ...pointerEventsOf("left", "inherit"),
+  play: pointerEventsOf("left", "inherit").play,
 };
 export const LeftSectionInitial: Story = {
-  ...pointerEventsOf("left", "initial", "combobox"),
-  play: pointerEventsOf("left", "initial", "combobox").play,
+  ...pointerEventsOf("left", "initial"),
+  play: pointerEventsOf("left", "initial").play,
 };
 export const LeftSectionNone: Story = {
-  ...pointerEventsOf("left", "none", "combobox"),
-  play: pointerEventsOf("left", "none", "combobox").play,
+  ...pointerEventsOf("left", "none"),
+  play: pointerEventsOf("left", "none").play,
 };
 export const LeftSectionPainted: Story = {
-  ...pointerEventsOf("left", "painted", "combobox"),
-  play: pointerEventsOf("left", "painted", "combobox").play,
+  ...pointerEventsOf("left", "painted"),
+  play: pointerEventsOf("left", "painted").play,
 };
 export const LeftSectionRevert: Story = {
-  ...pointerEventsOf("left", "revert", "combobox"),
-  play: pointerEventsOf("left", "revert", "combobox").play,
+  ...pointerEventsOf("left", "revert"),
+  play: pointerEventsOf("left", "revert").play,
 };
 export const LeftSectionRevertLayer: Story = {
-  ...pointerEventsOf("left", "revert-layer", "combobox"),
-  play: pointerEventsOf("left", "revert-layer", "combobox").play,
+  ...pointerEventsOf("left", "revert-layer"),
+  play: pointerEventsOf("left", "revert-layer").play,
 };
 export const LeftSectionStroke: Story = {
-  ...pointerEventsOf("left", "stroke", "combobox"),
-  play: pointerEventsOf("left", "stroke", "combobox").play,
+  ...pointerEventsOf("left", "stroke"),
+  play: pointerEventsOf("left", "stroke").play,
 };
 export const LeftSectionUnset: Story = {
-  ...pointerEventsOf("left", "unset", "combobox"),
-  play: pointerEventsOf("left", "unset", "combobox").play,
+  ...pointerEventsOf("left", "unset"),
+  play: pointerEventsOf("left", "unset").play,
 };
 export const LeftSectionVisible: Story = {
-  ...pointerEventsOf("left", "visible", "combobox"),
-  play: pointerEventsOf("left", "visible", "combobox").play,
+  ...pointerEventsOf("left", "visible"),
+  play: pointerEventsOf("left", "visible").play,
 };
 export const LeftSectionVisibleFill: Story = {
-  ...pointerEventsOf("left", "visibleFill", "combobox"),
-  play: pointerEventsOf("left", "visibleFill", "combobox").play,
+  ...pointerEventsOf("left", "visibleFill"),
+  play: pointerEventsOf("left", "visibleFill").play,
 };
 export const LeftSectionVisiblePainted: Story = {
-  ...pointerEventsOf("left", "visiblePainted", "combobox"),
-  play: pointerEventsOf("left", "visiblePainted", "combobox").play,
+  ...pointerEventsOf("left", "visiblePainted"),
+  play: pointerEventsOf("left", "visiblePainted").play,
 };
 export const LeftSectionVisibleStroke: Story = {
-  ...pointerEventsOf("left", "visibleStroke", "combobox"),
-  play: pointerEventsOf("left", "visibleStroke", "combobox").play,
+  ...pointerEventsOf("left", "visibleStroke"),
+  play: pointerEventsOf("left", "visibleStroke").play,
 };
 export const RightSectionMozInitial: Story = {
-  ...pointerEventsOf("right", "-moz-initial", "combobox"),
-  play: pointerEventsOf("right", "-moz-initial", "combobox").play,
+  ...pointerEventsOf("right", "-moz-initial"),
+  play: pointerEventsOf("right", "-moz-initial").play,
 };
 export const RightSectionAll: Story = {
-  ...pointerEventsOf("right", "all", "combobox"),
-  play: pointerEventsOf("right", "all", "combobox").play,
+  ...pointerEventsOf("right", "all"),
+  play: pointerEventsOf("right", "all").play,
 };
 export const RightSectionAuto: Story = {
-  ...pointerEventsOf("right", "auto", "combobox"),
-  play: pointerEventsOf("right", "auto", "combobox").play,
+  ...pointerEventsOf("right", "auto"),
+  play: pointerEventsOf("right", "auto").play,
 };
 export const RightSectionFill: Story = {
-  ...pointerEventsOf("right", "fill", "combobox"),
-  play: pointerEventsOf("right", "fill", "combobox").play,
+  ...pointerEventsOf("right", "fill"),
+  play: pointerEventsOf("right", "fill").play,
 };
 export const RightSectionInherit: Story = {
-  ...pointerEventsOf("right", "inherit", "combobox"),
-  play: pointerEventsOf("right", "inherit", "combobox").play,
+  ...pointerEventsOf("right", "inherit"),
+  play: pointerEventsOf("right", "inherit").play,
 };
 export const RightSectionInitial: Story = {
-  ...pointerEventsOf("right", "initial", "combobox"),
-  play: pointerEventsOf("right", "initial", "combobox").play,
+  ...pointerEventsOf("right", "initial"),
+  play: pointerEventsOf("right", "initial").play,
 };
 export const RightSectionNone: Story = {
-  ...pointerEventsOf("right", "none", "combobox"),
-  play: pointerEventsOf("right", "none", "combobox").play,
+  ...pointerEventsOf("right", "none"),
+  play: pointerEventsOf("right", "none").play,
 };
 export const RightSectionPainted: Story = {
-  ...pointerEventsOf("right", "painted", "combobox"),
-  play: pointerEventsOf("right", "painted", "combobox").play,
+  ...pointerEventsOf("right", "painted"),
+  play: pointerEventsOf("right", "painted").play,
 };
 export const RightSectionRevert: Story = {
-  ...pointerEventsOf("right", "revert", "combobox"),
-  play: pointerEventsOf("right", "revert", "combobox").play,
+  ...pointerEventsOf("right", "revert"),
+  play: pointerEventsOf("right", "revert").play,
 };
 export const RightSectionRevertLayer: Story = {
-  ...pointerEventsOf("right", "revert-layer", "combobox"),
-  play: pointerEventsOf("right", "revert-layer", "combobox").play,
+  ...pointerEventsOf("right", "revert-layer"),
+  play: pointerEventsOf("right", "revert-layer").play,
 };
 export const RightSectionStroke: Story = {
-  ...pointerEventsOf("right", "stroke", "combobox"),
-  play: pointerEventsOf("right", "stroke", "combobox").play,
+  ...pointerEventsOf("right", "stroke"),
+  play: pointerEventsOf("right", "stroke").play,
 };
 export const RightSectionUnset: Story = {
-  ...pointerEventsOf("right", "unset", "combobox"),
-  play: pointerEventsOf("right", "unset", "combobox").play,
+  ...pointerEventsOf("right", "unset"),
+  play: pointerEventsOf("right", "unset").play,
 };
 export const RightSectionVisible: Story = {
-  ...pointerEventsOf("right", "visible", "combobox"),
-  play: pointerEventsOf("right", "visible", "combobox").play,
+  ...pointerEventsOf("right", "visible"),
+  play: pointerEventsOf("right", "visible").play,
 };
 export const RightSectionVisibleFill: Story = {
-  ...pointerEventsOf("right", "visibleFill", "combobox"),
-  play: pointerEventsOf("right", "visibleFill", "combobox").play,
+  ...pointerEventsOf("right", "visibleFill"),
+  play: pointerEventsOf("right", "visibleFill").play,
 };
 export const RightSectionVisiblePainted: Story = {
-  ...pointerEventsOf("right", "visiblePainted", "combobox"),
-  play: pointerEventsOf("right", "visiblePainted", "combobox").play,
+  ...pointerEventsOf("right", "visiblePainted"),
+  play: pointerEventsOf("right", "visiblePainted").play,
 };
 export const RightSectionVisibleStroke: Story = {
-  ...pointerEventsOf("right", "visibleStroke", "combobox"),
-  play: pointerEventsOf("right", "visibleStroke", "combobox").play,
+  ...pointerEventsOf("right", "visibleStroke"),
+  play: pointerEventsOf("right", "visibleStroke").play,
 };

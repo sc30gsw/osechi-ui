@@ -230,6 +230,17 @@ export const calendarHeaderSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    {
+      id: "CalendarHeader.has-next-level.own-mark",
+      says: "attributes cannot mark a level control that is a button as static",
+      about: "prop hasNextLevel",
+      fixture: header({ attributes: { calendarHeaderLevel: { "data-static": "" } } }),
+      assert: (rendered) => {
+        expect(levelOf(rendered).localName, "tag").toBe("button");
+        expect(levelOf(rendered).hasAttribute("data-static"), "data-static").toBe(false);
+      },
+      status: "holds",
+    },
     ...turns.flatMap(({ direction, name, props }): CalendarHeaderEntry[] => [
       {
         id: `CalendarHeader.${direction}-label.name`,

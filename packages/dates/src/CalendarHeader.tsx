@@ -285,6 +285,7 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
           aria-live="polite"
           {...part("calendarHeaderLevel")}
           data-level-control=""
+          data-static={undefined}
           aria-label={props.levelControlAriaLabel}
           tabindex={0}
           onClick={() => props.onLevelClick?.()}

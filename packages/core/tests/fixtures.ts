@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { merged, tablesIn } from "#/spec/collected.ts";
-import type { LibraryExports } from "#/spec/library.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import type { MovingPanel } from "#/src/panel-motion.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 import type { DisplayPropName } from "#/src/style-prop-table.ts";

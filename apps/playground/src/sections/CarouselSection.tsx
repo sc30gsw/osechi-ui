@@ -40,7 +40,7 @@ export function CarouselSection() {
         aria-label={carouselNames.photos}
         height={96}
         withIndicators
-        onSlideChange={setShown}
+        onSlideChange={(index) => setShown(index)}
       >
         <Carousel.Slide ref={refOf("CarouselSlide")}>
           <div style={photo}>

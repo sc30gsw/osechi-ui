@@ -25,7 +25,7 @@ export function varsOf(graph: ModelGraph, id: string): Vars {
   return state.vars;
 }
 
-export function pathToNearest(
+function pathToNearest(
   graph: ModelGraph,
   from: string,
   isWanted: (id: string) => boolean,

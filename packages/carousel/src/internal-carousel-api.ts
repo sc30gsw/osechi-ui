@@ -20,7 +20,10 @@ export function carouselApiOf(
     scrolled?.addEventListener("scroll", listener, { passive: true });
     return () => scrolled?.removeEventListener("scroll", listener);
   };
-  const hasSlides = () => behaviour.api.getPageCount() !== null;
+  const hasSlides = () => {
+    const count = behaviour.api.getPageCount();
+    return count !== null;
+  };
   return {
     scrollNext: () => {
       if (hasSlides()) behaviour.api.next();

@@ -35,7 +35,7 @@ afterAll(() => {
 
 test(
   "a component exports itself and its props type, a kebab-case module what its doc comments tag @public, and a StyleX or variables module nothing",
-  { tags: ["rule:component-one-shape-function"] },
+  { tags: ["rule:component-barrel-generated"] },
   () => {
     expect(
       barrelOf({
@@ -65,7 +65,7 @@ test(
 
 test(
   "a library built on the core exports each name of a module that is not internal, tagged or not",
-  { tags: ["rule:component-one-shape-function"] },
+  { tags: ["rule:component-barrel-generated"] },
   () => {
     const directory = directoryOf({
       "internal-size.ts": "export const step = 1;\n",
@@ -85,7 +85,7 @@ test(
 
 test(
   "a one-line doc comment and one with a line comment after it both carry @public",
-  { tags: ["rule:component-one-shape-function"] },
+  { tags: ["rule:component-barrel-generated"] },
   () => {
     expect(
       barrelOf({
@@ -110,7 +110,7 @@ test(
 
 test(
   "a name that several tagged declarations give is exported once, as a value when one is",
-  { tags: ["rule:component-one-shape-function"] },
+  { tags: ["rule:component-barrel-generated"] },
   () => {
     expect(
       barrelOf({
@@ -142,7 +142,7 @@ test(
 
 test(
   "a barrel line over the formatter's width is what the formatter prints, one name or several",
-  { tags: ["rule:component-one-shape-function"] },
+  { tags: ["rule:component-barrel-generated"] },
   () => {
     const oneName = "theOnePublicHelperOfAModuleWhoseNameIsLongEnoughToPassTheWidthAlone";
     const barrel = barrelOf({
@@ -167,7 +167,7 @@ test(
 
 test(
   "the README lists, in code-unit order, each component no other carries, with the members it carries whose value the barrel exports",
-  { tags: ["rule:component-one-shape-function"] },
+  { tags: ["rule:component-barrel-generated"] },
   () => {
     const sources = sourcesOf({
       "Zeta.tsx": "export function Zeta() {}\n",
@@ -204,7 +204,7 @@ test(
 
 test(
   "a tagged statement that is not one exported declaration with a plain name is an error naming its file",
-  { tags: ["rule:component-one-shape-function"] },
+  { tags: ["rule:component-barrel-generated"] },
   () => {
     const sources = [
       "/** @public */\nexport const { alpha, beta } = { alpha: 1, beta: 2 };\n",
@@ -215,7 +215,7 @@ test(
     ];
     for (const source of sources) {
       expect(() => barrelOf({ "tagged.ts": source }), source).toThrow(
-        /tagged\.ts: @public tags .* Tag one plain declaration/,
+        /tagged\.ts: a public statement is not .* Write one plain declaration/,
       );
     }
   },

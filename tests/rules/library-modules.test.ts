@@ -428,7 +428,7 @@ test(
 
 test(
   `the barrel and the README's components of every component library are what ${writeCommand} writes`,
-  { tags: ["rule:component-one-shape-function"] },
+  { tags: ["rule:component-barrel-generated"] },
   () => {
     const generated = generatedFiles();
 

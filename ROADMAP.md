@@ -15,29 +15,23 @@ The work comes in this order. Each step has a status: not started, in progress o
 4. **Storybook** (merged).
    - Merged when: `apps/storybook/tests/stories-in-verify.test.ts` exists and `vp run verify` lists it.
 5. **Buttons and basic display** (in progress): Button, UnstyledButton, CloseButton, IconButton, CopyButton, FileButton, Toggle, Link, Text, Title, Highlight, List, Divider, Paper, VisuallyHidden, Loader, Badge, Avatar, Card, Image, BackgroundImage, Indicator, NumberFormatter, Code, DownloadTrigger, Persona.
-   - Hooks: `createClipboard`.
 6. **Input basics** (in progress): Input, InputBase, TextInput, Textarea, PasswordInput, NumberInput, PinInput, Fieldset, Checkbox, Radio, Switch, Chip, Slider, RangeSlider, NativeSelect.
-   - Hooks: `createMove`.
 7. **Overlays** (in progress): Modal, Drawer, Dialog, Overlay, LoadingOverlay, Popover, Tooltip, Menu, Transition, Collapse, Accordion, Spoiler, Portal, OptionalPortal, FocusTrap, RemoveScroll.
    - Hooks: `createCollapse`, `createDrawersStack`, `createHorizontalCollapse` and `createReducedMotion`.
 8. **Combobox and the inputs on it** (not started): Combobox, Select, Autocomplete, MultiSelect, Cascader, ComboboxPopover, Pill, PillsInput, TagsInput, FileInput.
-   - Hooks: `createCombobox`, `createTimeout` and `createVirtualizedCombobox`.
+   - Hooks: `createCombobox`, `createComboboxTargetProps`, `createPillsReorder` and `createVirtualizedCombobox`.
 9. **Navigation** (not started): Breadcrumbs, Burger, NavLink, Pagination, Stepper, TableOfContents, FloatingIndicator.
-   - Hooks: `createPagination` and `createScrollSpy`.
 10. **Feedback and data** (not started): Alert, EmptyState, Progress, Skeleton, Table, ScrollArea, Scroller.
-    - Hooks: `createDebouncedCallback` and `createScroller`.
 11. **AppShell and Splitter** (not started): AppShell, Splitter.
-    - Hooks: `createAppShellResize` and `createSplitter`.
+    - Hooks: `createAppShellResize`.
 12. **More display and data** (not started): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, FlatTreeNode, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider.
-    - Hooks: `createCountdown`, `createTilt` and `createTree`.
+    - Hooks: `createTree`.
 13. **More inputs** (not started): SegmentedControl, Rating, ColorInput, ColorPicker, AlphaSlider, HueSlider, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect, ColorWheel.
-    - Hooks: `createEyeDropper`, `createMask` and `createRadialMove`.
 14. **More overlays and layers** (not started): HoverCard, Notification, Affix, FloatingWindow, Tour, ActionBar, Menubar, Toolbar.
-    - Hooks: `createFloatingWindow`.
 15. **Right-to-left** (merged): DirectionProvider.
     - Hooks: `createDirection`.
-16. **The remaining hooks** (not started).
-    - Hooks: `createBrowserLanguage`, `createDebouncedState`, `createDebouncedValue`, `createDocumentTitle`, `createDrag`, `createFavicon`, `createFileDialog`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMatches`, `createMouse`, `createMousePosition`, `createNetwork`, `createOrientation`, `createOs`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRovingIndex`, `createScrollIntoView`, `createSelection`, `createSessionStorage`, `createThrottledCallback`, `createThrottledState` and `createThrottledValue`.
+16. **Hooks that need no component** (in progress).
+    - Hooks: `createBrowserLanguage`, `createClipboard`, `createCountdown`, `createDebouncedCallback`, `createDebouncedState`, `createDebouncedValue`, `createDelayedHover`, `createDocumentTitle`, `createDrag`, `createEyeDropper`, `createFavicon`, `createFileDialog`, `createFloatingWindow`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createHovered`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMask`, `createMatches`, `createMouse`, `createMousePosition`, `createMove`, `createNetwork`, `createOrientation`, `createOs`, `createPagination`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRadialMove`, `createRovingIndex`, `createScroller`, `createScrollIntoView`, `createScrollSpy`, `createSelection`, `createSessionStorage`, `createSplitter`, `createThrottledCallback`, `createThrottledState`, `createThrottledValue`, `createTilt` and `createTimeout`.
 17. **Dates** (in progress): DatesProvider, Day, WeekdaysRow, Month, PickerControl, YearsList, MonthsList, QuartersList, CalendarHeader, DecadeLevel, YearLevel, QuarterLevel, MonthLevel, LevelsGroup, DecadeLevelGroup, YearLevelGroup, QuarterLevelGroup, MonthLevelGroup, Calendar, DatePicker, WeekPicker, MonthPicker, QuarterPicker, YearPicker, MiniCalendar, HiddenDatesInput, TimeValue, TimeGrid, TimeInput, TimePicker, PickerInputBase, DateInput, MaskedDateInput, DatePickerInput, WeekPickerInput, MonthPickerInput, QuarterPickerInput, YearPickerInput, DateTimePicker, InlineDateTimePicker.
 18. **Modals manager** (not started): ModalsProvider.
     - Hooks: `createModals`.
@@ -48,6 +42,8 @@ The work comes in this order. Each step has a status: not started, in progress o
 23. **Reference coverage and look match** (not started).
 
 The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog.
+
+Step 16 runs beside the steps above it, and its hooks do not wait for a component.
 
 Steps 17 to 20 each add a package. Part of a package can start before the steps above it are merged, as [Packages](#packages) says.
 
@@ -69,7 +65,7 @@ Step 23 comes last, before v1.0 is published. Each component's own pull request 
 
 ### How a step is built
 
-Each component and hook that a step adds is built in a pull request of its own, from the reference's source and tests and the visual reference's design. Every one meets the same standard:
+Each component that a step adds is built in a pull request of its own, and so is each hook or group of hooks that share a purpose, from the reference's source and tests and the visual reference's design. Every one meets the same standard:
 
 - Every behaviour of the reference becomes a scenario (one situation and what the user sees in it), a contract (one sentence that states the behaviour so that a test can check it), and a test of the built library that passes.
 - Behaviour that changes over time, such as which item is open or where focus goes, is a TLA+ model. The TLC model checker visits every state the model can reach, and a test replays those states against the code. A fact that holds at any moment, such as the attributes a part renders, is a spec entry: one row that a test checks in Chromium, Firefox and WebKit.
@@ -80,9 +76,9 @@ The components and hooks that are already built are audited again to this standa
 
 ### Hooks
 
-Every hook of the reference ships in v1.0 as a primitive that matches it, except nine. A primitive is a `create` function that a component or an app calls for one piece of state or one browser behaviour. `@osechi/primitives`, `@osechi/core` or the package that needs it exports it. Eight of the nine work around the reference's rendering model, which Solid does not share: they run code after an update, force a render, make an id, tell the first render, pick the effect for the server or the browser, merge refs, tell whether the component is mounted, and compare an effect's inputs shallowly. The ninth fetches data, and Solid 2.0 loads data on its own, so a fetch hook has nothing to add. A hook that is not built yet goes to the first step whose component uses it, and step 16 holds the hooks that no component uses.
+Every hook of the reference ships in v1.0 as a primitive that matches it, except nine. A primitive is a `create` function that a component or an app calls for one piece of state or one browser behaviour. `@osechi/primitives`, `@osechi/core` or the package that needs it exports it. Eight of the nine work around the reference's rendering model, which Solid does not share: they run code after an update, force a render, make an id, tell the first render, pick the effect for the server or the browser, merge refs, tell whether the component is mounted, and compare an effect's inputs shallowly. The ninth fetches data, and Solid 2.0 loads data on its own, so a fetch hook has nothing to add. A hook that is not built yet goes to step 16, whether or not a component uses it. The one exception is a hook that works only with its component, such as `createCombobox`: it goes to the step of that component, because only the component can show that it works.
 
-`@osechi/core` already owns `createColorScheme`, which sets the provider's colour scheme, so `createPreferredColorScheme` is a working name.
+`@osechi/core` already owns `createColorScheme`, which sets the provider's colour scheme, so `createPreferredColorScheme` is a working name. So are the names of four hooks that the reference exports without a page of documentation: `createComboboxTargetProps`, `createDelayedHover`, `createHovered` and `createPillsReorder`.
 
 ### Functions
 

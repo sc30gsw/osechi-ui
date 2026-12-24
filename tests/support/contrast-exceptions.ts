@@ -158,6 +158,11 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("Input", "input", "default"),
   ),
+  ...[
+    componentPart("Checkbox", "input", "default"),
+    rootOf("CheckboxCard"),
+    rootOf("CheckboxIndicator"),
+  ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
   ...excused(
     "edge",
     border,

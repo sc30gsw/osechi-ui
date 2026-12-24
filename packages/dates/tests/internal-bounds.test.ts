@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import {
   clampDate,
   defaultShownDate,
@@ -85,6 +85,16 @@ onEveryTemporal(() => {
     expect(clampDate("2022-04-11 09:59:59", bounds)).toBe("2022-04-11 10:00:00");
     expect(clampDate("2022-04-20 00:00:01", bounds)).toBe("2022-04-20 00:00:00");
     expect(clampDate("2022-04-15", { minDate: "2023-01-01" })).toBe("2023-01-01 00:00:00");
+  });
+
+  test("a midnight that a change of the clocks skips is kept", () => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    try {
+      expect(new Date(1948, 4, 2).getHours()).toBe(1);
+      expect(clampDate("1948-05-02", {})).toBe("1948-05-02 00:00:00");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   test("the date shown first is today, or the bound that today is beyond", () => {

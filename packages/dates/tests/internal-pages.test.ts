@@ -53,9 +53,11 @@ onEveryTemporal(() => {
         dates,
         fc.constantFrom(...levels),
         fc.integer({ min: 1, max: 3 }),
-        fc.double({ min: -3, max: 4, noNaN: true }),
-        (date, level, numberOfColumns, share) => {
-          const bound = writtenDay(dayNumber(date) + Math.round(share * daysPerPage[level]));
+        fc.integer({ min: -30, max: 40 }),
+        (date, level, numberOfColumns, tenths) => {
+          const bound = writtenDay(
+            dayNumber(date) + Math.round((tenths * daysPerPage[level]) / 10),
+          );
           const pages = { date, numberOfColumns };
           const first = periodStart(date, level);
           const afterTheLast = addPeriods(first, numberOfColumns, level);

@@ -455,7 +455,7 @@ test("every public token is named --osechi-*, is used by a component or the scal
   );
   const used = [
     ...usedByStyleProps,
-    ...themeModule.themeFonts.map(({ token }) => token),
+    ...themeModule.themeTokens.map(({ token }) => token),
     ...components.flatMap(({ file }) =>
       [...readFileSync(file, "utf8").matchAll(/tokens\["([^"]+)"\]/g)].map(([, name]) => name),
     ),

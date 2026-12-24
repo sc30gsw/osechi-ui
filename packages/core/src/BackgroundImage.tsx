@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { backgroundImageVariables } from "#/src/BackgroundImage.variables.ts";
-import { urlOf } from "#/src/css-syntax.ts";
+import { declarable, urlOf } from "#/src/css-syntax.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { isGiven } from "#/src/is-given.ts";
 import {
@@ -13,17 +13,16 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { baseKey } from "#/src/style-prop-table.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
 
-const fill = { size: "cover", position: "center" } as const;
-
 const styles = stylex.create({
   root: {
     "--background-image-radius": "initial",
-    backgroundPosition: fill.position,
-    backgroundSize: fill.size,
+    backgroundPosition: "center",
+    backgroundSize: "cover",
     borderRadius: "var(--background-image-radius, 0)",
     borderStyle: "none",
     boxSizing: "border-box",
@@ -48,7 +47,7 @@ export type BackgroundImageProps<T extends ValidComponent = "div"> = Polymorphic
   T,
   typeof styles,
   {
-    /** The address of the picture behind the content. Screen readers do not announce it: when it says something the content does not, give the root `role="img"` and an `aria-label`, or use `Image`. */
+    /** The address of the picture behind the content. A `bg` for every width takes its place. Screen readers do not announce it: put what it means in the content, and only for a root with no content use `role="img"` with an `aria-label`. */
     src: string;
     /** Square corners unless given. */
     radius?: VariableProp<typeof backgroundImageVariables, "background-image-radius">;
@@ -57,12 +56,10 @@ export type BackgroundImageProps<T extends ValidComponent = "div"> = Polymorphic
 
 const defaults = defaultsOf<BackgroundImageProps>(backgroundImageVariables)({ component: "div" });
 
-function fillUnderBg(props: Pick<BackgroundImageProps, "bg" | "bgp" | "bgsz" | "unstyled">) {
-  if (!isGiven(props.bg) || props.unstyled) return {};
-  return {
-    ...(isGiven(props.bgsz) ? {} : { "background-size": fill.size }),
-    ...(isGiven(props.bgp) ? {} : { "background-position": fill.position }),
-  };
+function hasOneBg(bg: BackgroundImageProps["bg"]) {
+  const given = declarable(bg);
+  if (typeof given !== "object") return given !== undefined;
+  return Object.keys(given).join() === baseKey && declarable(given.base) !== undefined;
 }
 
 export function BackgroundImage<T extends ValidComponent = "div">(
@@ -76,8 +73,8 @@ export function BackgroundImage<T extends ValidComponent = "div">(
   const { root } = createParts(backgroundImageVariables, styles, props, {
     keep: ["src"],
     variables: { "background-image-radius": "radius" },
-    keptStyle: () => fillUnderBg(props),
-    winningStyle: () => (isGiven(props.src) ? { "background-image": urlOf(props.src) } : {}),
+    winningStyle: () =>
+      isGiven(props.src) && !hasOneBg(props.bg) ? { "background-image": urlOf(props.src) } : {},
   });
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return <Root {...root} />;

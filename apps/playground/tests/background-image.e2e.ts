@@ -29,7 +29,6 @@ describe("BackgroundImage in a freshly hydrated page", () => {
           picture: picture.src,
           size: style.backgroundSize,
           place: style.backgroundPosition,
-          colour: style.backgroundColor,
           radius: style.borderTopLeftRadius,
         };
       });
@@ -44,20 +43,9 @@ describe("BackgroundImage in a freshly hydrated page", () => {
     expect(await look()).toEqual({
       ...covered,
       picture: new URL(clearSky).href,
-      colour: "rgba(0, 0, 0, 0)",
       radius: "0px",
     });
 
-    await caption(browser, component, "Colour beneath: before (off). The page shows in the sky.");
-    await toggle("Colour beneath");
-    await caption(
-      browser,
-      component,
-      "Colour beneath: after (on). Light blue shows in the sky, and the picture still covers the box.",
-    );
-    expect(await look()).toMatchObject({ ...covered, colour: "rgb(197, 246, 250)" });
-
-    await caption(browser, component, "Evening photo: before (off). The sky is light blue.");
     await toggle("Evening photo");
     await caption(
       browser,

@@ -241,10 +241,6 @@ function controlOwnerOf(name: string): string {
   return fixtures[name as keyof typeof fixtures]?.controlOwner ?? name;
 }
 
-function besideStylePropsOf(name: string): readonly string[] {
-  return fixtures[name as keyof typeof fixtures]?.besideStyleProps ?? [];
-}
-
 function hasItsOwnRootStyles(name: string): boolean {
   const fixture = fixtures[name as keyof typeof fixtures];
   return fixture?.controlPart !== undefined || fixture?.keptStyle !== undefined;
@@ -671,7 +667,6 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   );
   const writtenByTheConsumer = [
     ...keptStyleOf(name).map(([property]) => property),
-    ...besideStylePropsOf(name),
     ...consumerNames,
     ...stylesRootGave.map(([property]) => property),
   ];

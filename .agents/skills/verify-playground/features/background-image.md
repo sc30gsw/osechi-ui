@@ -4,7 +4,7 @@ A `BackgroundImage` draws the picture at `src` behind its content. The picture c
 
 ## Sub-features
 
-- `background-image-live`: one picture behind a line of text. The switch `Evening photo` changes `src`, `Colour beneath` sets `bg`, and `Rounded` sets `radius`.
+- `background-image-live`: one picture behind a line of text. The switch `Evening photo` changes `src`, and `Rounded` sets `radius`.
 - `background-image-link`: a `BackgroundImage` rendered as a link.
 
 ## How to get to it (user POV)

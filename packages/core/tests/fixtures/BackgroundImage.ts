@@ -12,7 +12,6 @@ export const backgroundImageFixtures = {
     elementProps: { children: true },
     props: { src, children: "Content" },
     keptStyle: { "background-image": `url(${src})` },
-    besideStyleProps: ["background-size", "background-position"],
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

@@ -21,6 +21,8 @@ const content = "Tea house";
 
 const { salmon, olive } = testColours;
 
+const md = 992;
+
 const gradient = `linear-gradient(${salmon}, ${olive})`;
 
 const backgroundImage = (props: Partial<PropsOf<"BackgroundImage">> = {}) =>
@@ -103,9 +105,9 @@ export const backgroundImageSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "BackgroundImage.layout.unstyled",
-      says: "unstyled drops the size and the place of the picture and the corners, also under a bg, and keeps the picture, the stable class and the variable",
+      says: "unstyled drops the size and the place of the picture and the corners, and keeps the picture, the stable class and the variable",
       about: "every part",
-      fixture: backgroundImage({ unstyled: true, radius: "10px", bg: olive }),
+      fixture: backgroundImage({ unstyled: true, radius: "10px" }),
       assert: ({ root, classOf }) => {
         expect(fillOf(root), "the picture's size and place").toBe("auto at 0% 0%");
         expect(cornerOf(root), "radius").toBe("0px");
@@ -217,20 +219,39 @@ export const backgroundImageSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      id: "BackgroundImage.src.over-bg",
-      says: "bg shows under the picture, which still covers the root from its centre unless bgsz or bgp say otherwise",
+      id: "BackgroundImage.src.beside-bg",
+      says: "a bg for every width takes the place of the picture, and one with a breakpoint shows under the picture, which is drawn at its own size from the top left at each width that bg names",
       about: "prop src",
       fixture: backgroundImage({ bg: olive }),
-      assert: ({ root, update }) => {
-        expect(computed(root, "background-color"), "bg").toBe(olive);
-        expect(pictureOf(root), "the picture").toBe(drawnFrom(picture));
-        expect(fillOf(root), "the picture's size and place").toBe(filled);
-        update({ bgsz: "contain" });
-        expect(fillOf(root), "bgsz").toBe("contain at 50% 50%");
-        update({ bgsz: undefined, bgp: "right bottom" });
-        expect(fillOf(root), "bgp").toBe("cover at 100% 100%");
-        update({ bgp: undefined, style: { "background-size": "contain" } });
-        expect(fillOf(root), "style").toBe("contain at 50% 50%");
+      assert: async ({ root, update, atWidth }) => {
+        for (const bg of [olive, { base: olive }]) {
+          update({ bg });
+          expect(computed(root, "background-color"), "bg").toBe(olive);
+          expect(pictureOf(root), "the picture").toBe("none");
+        }
+        update({ bg: gradient });
+        expect(pictureOf(root), "a gradient").toBe(gradient);
+        update({ bg: { base: salmon, md: olive } });
+        await atWidth(md - 1, () => {
+          expect(computed(root, "background-color"), "bg below md").toBe(salmon);
+          expect(pictureOf(root), "the picture below md").toBe(drawnFrom(picture));
+          expect(fillOf(root), "its size and place below md").toBe("auto at 0% 0%");
+        });
+        await atWidth(md, () => {
+          expect(computed(root, "background-color"), "bg from md").toBe(olive);
+          expect(pictureOf(root), "the picture from md").toBe(drawnFrom(picture));
+        });
+        update({ bg: { md: olive } });
+        await atWidth(md - 1, () => {
+          expect(fillOf(root), "below a bg from md").toBe(filled);
+        });
+        await atWidth(md, () => {
+          expect(fillOf(root), "a bg from md").toBe("auto at 0% 0%");
+        });
+        for (const bg of ["", undefined]) {
+          update({ bg });
+          expect(pictureOf(root), "no bg").toBe(drawnFrom(picture));
+        }
       },
       status: "holds",
     },

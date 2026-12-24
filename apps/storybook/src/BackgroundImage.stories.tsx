@@ -37,16 +37,6 @@ export const Radius: Story = {
   },
 };
 
-export const ColourWhileThePictureLoads: Story = {
-  args: { bg: "#c5f6fa" },
-  play: async ({ canvas }) => {
-    const style = getComputedStyle(canvas.getByText(text));
-    await expect(style.backgroundColor).toBe("rgb(197, 246, 250)");
-    await expect(style.backgroundImage).toBe(`url("${picture}")`);
-    await expect(style.backgroundSize).toBe("cover");
-  },
-};
-
 export const PictureWithAName: Story = {
   render: () => (
     <BackgroundImage src={picture} role="img" aria-label="A tea house on a clear day" h={160} />

@@ -15,6 +15,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { textVariables } from "#/src/Text.variables.ts";
+import type { TextWrap } from "#/src/text-wrap.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -83,7 +84,7 @@ export type TextProps<T extends ValidComponent = "p"> = PolymorphicProps<
     gradient?: OsechiGradient;
     /** Renders a `span` when no `component` is given. */
     span?: boolean;
-    textWrap?: "wrap" | "nowrap" | "balance" | "pretty" | "stable";
+    textWrap?: TextWrap;
   }
 >;
 

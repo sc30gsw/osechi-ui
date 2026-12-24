@@ -1,7 +1,9 @@
-import type { JSX } from "@solidjs/web";
+import type { ComponentProps, JSX } from "@solidjs/web";
 import { children, createEffect, createMemo, untrack } from "solid-js";
 import { createFocusTrap } from "@osechi/primitives";
 import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import type { Styling } from "#/src/part-props.ts";
+import { VisuallyHidden } from "#/src/VisuallyHidden.tsx";
 
 /** @public */
 export type FocusTrapProps = {
@@ -35,5 +37,14 @@ export function FocusTrap(rawProps: FocusTrapProps): JSX.Element {
   return <>{resolved()}</>;
 }
 
+/** @public */
+export type FocusTrapInitialFocusProps = Omit<ComponentProps<"span">, keyof Styling> & Styling;
+
+/** @public */
+export function FocusTrapInitialFocus(props: FocusTrapInitialFocusProps): JSX.Element {
+  return <VisuallyHidden tabindex={-1} data-autofocus="true" {...props} />;
+}
+
+FocusTrap.InitialFocus = FocusTrapInitialFocus;
 FocusTrap.extend = extend<FocusTrapProps>;
 FocusTrap.withProps = withProps(FocusTrap);

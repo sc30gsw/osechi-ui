@@ -4,6 +4,7 @@ import type { RegistryRows } from "#/spec/registry.ts";
 
 export const closeButtonRows = {
   CloseButton: { function: { written: closeButtonSpec }, look: { written: closeButtonLook } },
+  CloseIcon: { coveredBy: "CloseButton" },
 } as const satisfies RegistryRows;
 
 type Own = typeof closeButtonRows;

@@ -1,11 +1,15 @@
-import { CloseButton } from "@osechi/core";
+import { CloseButton, CloseIcon } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
+import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
+
+const toggles = ["Larger close icon"] as const;
 
 export function CloseButtonSection() {
   const [closed, setClosed] = createSignal(0);
   const countAClose = () => setClosed((count) => count + 1);
+  const { has, flip } = createToggles<(typeof toggles)[number]>([]);
 
   return (
     <section id="close-button" aria-label="CloseButton">
@@ -42,6 +46,10 @@ export function CloseButtonSection() {
         aria-label="Dismiss with a 2em icon"
       />
       <output data-testid="close-button-count">{closed()}</output>
+      <ToggleButtons names={toggles} has={has} flip={flip} />
+      <p data-testid="close-icon-text">
+        <CloseIcon size={has("Larger close icon") ? "2em" : "1em"} /> Closed
+      </p>
     </section>
   );
 }

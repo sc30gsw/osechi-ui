@@ -77,6 +77,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [CSS variables resolver](./css-variables.md)
 - [Direction](./direction.md)
 - [Divider](./divider.md)
+- [Dropzone](./dropzone.md)
 - [Fieldset](./fieldset.md)
 - [Form](./form.md)
 - [Image](./image.md)

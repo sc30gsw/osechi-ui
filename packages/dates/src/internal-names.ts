@@ -1,3 +1,7 @@
+export function languageTag(locale: string): string {
+  return locale.replaceAll("_", "-");
+}
+
 type NamedPart = "month" | "weekday" | "dayPeriod";
 
 export type NameWidth = "long" | "short";

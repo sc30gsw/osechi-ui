@@ -22,7 +22,7 @@ function fromLocalFields(date: Date): Temporal.PlainDateTime | null {
 
 function fromText(text: string): Temporal.PlainDateTime | null {
   const matched =
-    /^([+-]\d{6}|\d{4})(?:[-/]?(\d{1,2})(?:[-/]?(\d{1,2}))?)?(?:[T\s]+(\d{1,2})(?::?(\d{1,2})(?::?(\d{1,2})(?:[.:](\d+))?)?)?)?$/i.exec(
+    /^([+-]\d{6}|\d{4})[-/]?(\d{1,2})?[-/]?(\d{1,2})?[T\s]*(\d{1,2})?:?(\d{1,2})?:?(\d{1,2})?[.:]?(\d+)?$/i.exec(
       text,
     );
   if (matched === null) return fromLocalFields(new Date(text));

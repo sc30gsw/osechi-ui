@@ -84,8 +84,6 @@ function writtenByDate(date: Date): Record<string, string> {
     GGGG: String(week.year),
     WW: two(week.week),
     W: String(week.week),
-    X: String(Math.floor(date.getTime() / 1000)),
-    x: String(date.getTime()),
   };
 }
 

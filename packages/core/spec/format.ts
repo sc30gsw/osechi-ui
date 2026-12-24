@@ -1,6 +1,6 @@
 import type { ColorSchemeOptions } from "#/src/color-schemes.ts";
-import type * as Library from "#/src/index.ts";
 import type { ComponentName, GapItem, Section } from "#/spec/gaps.ts";
+import type { LibraryExports as Exports } from "#/spec/library.ts";
 import type { SharedPromise } from "#/spec/shared.ts";
 import type { MovingPanel } from "#/src/panel-motion.ts";
 
@@ -29,8 +29,6 @@ export type State = "rest" | "hover" | "pressed" | "focus-visible";
 export type Address = { readonly of?: ComponentPath; readonly part: string };
 
 export type Attribute = { readonly attribute: string; readonly value: string };
-
-type Exports = typeof Library;
 
 type ExportAt<C extends ComponentPath> =
   C extends `${infer Name extends ComponentName}.${infer Member}`
@@ -161,6 +159,7 @@ export const lookProperties = {
   "font-weight": "text",
   height: "text",
   "justify-content": "text",
+  "line-height": "text",
   opacity: "text",
   "outline-color": "colour",
   "outline-offset": "text",

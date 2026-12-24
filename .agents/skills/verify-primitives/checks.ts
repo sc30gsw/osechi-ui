@@ -7,6 +7,7 @@ const primitiveTests = [
   "packages/primitives/tests/commands.browser.test.ts",
   "packages/primitives/tests/create-active-element.browser.test.ts",
   "packages/primitives/tests/create-click-outside.browser.test.ts",
+  "packages/primitives/tests/create-countdown.browser.test.ts",
   "packages/primitives/tests/create-counter.browser.test.ts",
   "packages/primitives/tests/create-debounced-callback.browser.test.ts",
   "packages/primitives/tests/create-debounced-state.browser.test.ts",

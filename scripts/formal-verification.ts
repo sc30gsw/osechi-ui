@@ -31,6 +31,7 @@ export const kernelModules = [
   "packages/core/src/transition-stop.ts",
   "packages/form/src/internal-lists.ts",
   "packages/form/src/internal-timing.ts",
+  "packages/primitives/src/internal-countdown-decisions.ts",
   "packages/primitives/src/internal-focus-decisions.ts",
   "packages/primitives/src/internal-focus-within-decisions.ts",
   "packages/primitives/src/internal-pace-decisions.ts",
@@ -42,6 +43,7 @@ export const kernelModules = [
 export const kernelReplays = [
   "tests/support/formal-successors.ts",
   "tests/support/formal-moves-successors.ts",
+  "tests/support/formal-countdown-successors.ts",
   "tests/support/formal-direction-successors.ts",
   "tests/support/formal-pace-successors.ts",
   "tests/support/formal-transition-successors.ts",

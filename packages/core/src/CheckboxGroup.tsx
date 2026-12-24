@@ -1,13 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { createUncontrolled } from "@osechi/primitives";
-import { children, createUniqueId, untrack } from "solid-js";
-import { createAskedValue } from "#/src/asked-value.ts";
+import { children, createUniqueId } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { CheckboxGroupContext } from "#/src/checkbox-context.ts";
-import { CheckboxGroupItems } from "#/src/checkbox-group-items.tsx";
 import type { CheckboxSize, CheckboxValue } from "#/src/checkbox-types.ts";
-import { type GroupRules, isLocked, valuesAfter } from "#/src/group-values-states.ts";
+import { GroupItems } from "#/src/group-items.tsx";
+import { createGroupValues } from "#/src/group-values.ts";
 import {
   type InputDivProps,
   inputWrapperDefaults,
@@ -89,31 +87,7 @@ export function CheckboxGroup<Value extends CheckboxValue = string>(
   const description = children(() => props.description);
   const error = children(() => props.error);
   const success = children(() => props.success);
-  const [values, setValues] = createUncontrolled<readonly CheckboxValue[]>({
-    value: () => props.value ?? undefined,
-    defaultValue: () => props.defaultValue ?? undefined,
-    finalValue: [],
-    onChange: (next) => props.onChange?.([...next] as Value[]),
-  });
-  const asked = createAskedValue(values);
-  const rules = (): GroupRules => ({
-    disabled: props.disabled === true,
-    readOnly: props.readOnly === true,
-    maxSelectedValues: props.maxSelectedValues,
-  });
-  const group = {
-    has: (value: unknown) => values().some((each) => each === value),
-    locks: (value: unknown) => isLocked<unknown>(values(), value, rules()),
-    press: (value: CheckboxValue) =>
-      untrack(() => {
-        const now = asked.now();
-        const next = valuesAfter(now, value, rules());
-        if (next === now) return;
-        asked.ask(next);
-        setValues(next);
-      }),
-    size: () => props.size,
-  };
+  const { values, ...group } = createGroupValues(props as CheckboxGroupProps);
   const { root } = createParts("CheckboxGroup", styles, props, {
     keep: [
       ...inputWrapperKeys,
@@ -139,7 +113,7 @@ export function CheckboxGroup<Value extends CheckboxValue = string>(
   const look = joinedLook(root, () => props.wrapperProps, theme);
   return (
     <div {...props.wrapperProps} {...root} {...look}>
-      <CheckboxGroupContext value={group}>
+      <CheckboxGroupContext value={{ ...group, size: () => props.size }}>
         <InputWrapperContent
           carriers={{
             messages: carrierOf("CheckboxGroup", props, theme, { passesUnstyled: true }),
@@ -156,14 +130,15 @@ export function CheckboxGroup<Value extends CheckboxValue = string>(
           size={props.size}
           variant={props.variant}
         >
-          <CheckboxGroupItems
-            id={textId(props.id)}
+          <GroupItems role="group" id={textId(props.id)}>
+            {props.children}
+          </GroupItems>
+          <input
+            type="hidden"
             name={props.name}
             value={values().join(props.hiddenInputValuesSeparator)}
-            inputProps={props.hiddenInputProps}
-          >
-            {props.children}
-          </CheckboxGroupItems>
+            {...props.hiddenInputProps}
+          />
         </InputWrapperContent>
       </CheckboxGroupContext>
     </div>

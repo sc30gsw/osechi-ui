@@ -1,4 +1,4 @@
-import { render } from "@solidjs/web";
+import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
@@ -19,14 +19,28 @@ const listOf = (names: readonly string[]) => (names[0] === "empty" ? [] : names)
 
 const heldIn = (list: readonly string[]) => (isNone(list) ? undefined : list);
 
-function mountedIn(vars: Vars) {
+type GroupProps = Pick<
+  Library.CheckboxGroupProps<string>,
+  "value" | "defaultValue" | "onChange" | "disabled" | "readOnly" | "maxSelectedValues" | "name"
+>;
+
+function BoxAndCard(props: GroupProps) {
+  return (
+    <Checkbox.Group {...props}>
+      <Checkbox value="a" aria-label="a" />
+      <Checkbox.Card value="c">c</Checkbox.Card>
+    </Checkbox.Group>
+  );
+}
+
+function mountedIn(vars: Vars, View: (props: GroupProps) => JSX.Element) {
   const [value, setValue] = createSignal(heldIn(vars.app as string[]));
   const [rule, setRule] = createSignal(stringIn(vars.rule, model));
   let takes = false;
   const host = document.body.appendChild(document.createElement("div"));
   const dispose = render(
     () => (
-      <Checkbox.Group
+      <View
         value={value()}
         defaultValue={vars.own as string[]}
         onChange={(next) => {
@@ -36,10 +50,7 @@ function mountedIn(vars: Vars) {
         readOnly={rule() === "readOnly"}
         maxSelectedValues={rule() === "limit" ? 1 : undefined}
         name="values"
-      >
-        <Checkbox value="a" aria-label="a" />
-        <Checkbox.Card value="c">c</Checkbox.Card>
-      </Checkbox.Group>
+      />
     ),
     host,
   );
@@ -107,7 +118,7 @@ test(
       for (const edge of graph.out.get(from) ?? []) {
         const steps = [...path, edge];
         const trail = `${start.id}: ${steps.map(({ label }) => label).join(", ")}`;
-        const app = mountedIn(varsOf(graph, start.id));
+        const app = mountedIn(varsOf(graph, start.id), BoxAndCard);
         expect(await app.take(steps), trail).toEqual(shownIn(varsOf(graph, edge.to)));
         taken += 1;
       }

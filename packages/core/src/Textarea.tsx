@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
+import { createMemo } from "solid-js";
 import { createEnv } from "#/src/env.ts";
 import { createBehaviour, textarea } from "#/src/headless.ts";
 import { isGiven } from "#/src/is-given.ts";
@@ -45,9 +46,13 @@ export function Textarea(rawProps: TextareaProps) {
   const props = withDefaults(defaults, rawProps);
   const env = createEnv();
   const followsText = () => props.autosize && env() !== "test";
+  const held = createMemo((before?: string) => {
+    if (isGiven(props.value)) return String(props.value);
+    return before === undefined ? undefined : "";
+  });
   const behaviour = createBehaviour(textarea, () => ({
     autoResize: followsText(),
-    value: isGiven(props.value) ? String(props.value) : undefined,
+    value: held(),
   }));
   const { root } = behaviour.bind(
     createParts("Textarea", styles, props, {

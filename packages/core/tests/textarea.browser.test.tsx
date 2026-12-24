@@ -111,6 +111,21 @@ test.each([[false], [true]])(
   },
 );
 
+test("an app that takes its value away empties a Textarea, which then keeps what the user types, with no warning", async () => {
+  const warn = vi.spyOn(console, "warn");
+  const [value, setValue] = createSignal<string | undefined>("one");
+  const area = mounted(() => <Textarea aria-label="Notes" value={value()} />);
+  setValue(undefined);
+  flush();
+  expect(area.value, "emptied").toBe("");
+  await userEvent.type(area, "two");
+  expect(area.value, "typed").toBe("two");
+  setValue("three");
+  flush();
+  expect(area.value, "held again").toBe("three");
+  expect(warn).not.toHaveBeenCalled();
+});
+
 test("a Textarea follows a font that loads after it", async () => {
   const text = "The quick brown fox jumps over the lazy dog. ".repeat(6);
   const area = mounted(() => (

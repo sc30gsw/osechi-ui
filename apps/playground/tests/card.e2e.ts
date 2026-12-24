@@ -69,9 +69,10 @@ describe("Card in a freshly hydrated page", () => {
     await caption(
       browser,
       component,
-      "Inner padding: after (on). The price lines up with the text above.",
+      "Inner padding: after (on). The price lines up with the text; the photo keeps the edges.",
     );
     expect(await styleOf("card-footer", "padding-left")).toBe("16px");
+    expect(await styleOf("card-photo", "padding-left")).toBe("0px");
 
     await caption(browser, component, "Wide padding: before (md). 16 pixels around the text.");
     await toggle("Wide padding");

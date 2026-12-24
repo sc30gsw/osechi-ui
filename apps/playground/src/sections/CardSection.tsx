@@ -47,7 +47,6 @@ export function CardSection() {
             href="#card"
             data-testid="card-photo"
             withBorder={has("Lines")}
-            inheritPadding={has("Inner padding")}
           >
             <Box bg="#115e59" c="white" mih="6rem" p="sm">
               Uji tea fields

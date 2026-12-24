@@ -7,7 +7,7 @@ A `Card` renders a `Paper` that lays out its content with a padding, and `Card.S
 - `card-live`: the card. `Wide padding`, `Row`, `Shadow` and `Border` each change one prop of it.
 - `card-notice` and `card-photo`: sections that come and go with `Notice` and `Photo`. The photo is a link.
 - `card-footer`: the last section.
-- `Lines` and `Inner padding` change `withBorder` and `inheritPadding` of every section.
+- `Lines` changes `withBorder` of every section. `Inner padding` changes `inheritPadding` of every section but the photo, which stays at the card's edge.
 
 ## How to get to it (user POV)
 

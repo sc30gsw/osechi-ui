@@ -35,10 +35,9 @@ function modelledPopover(start: Vars) {
   const heard = { asked: "nothing", dismissed: false };
   let held = is(start, "opened");
   let disabled = is(start, "disabled");
-  let openedHere = false;
   const page = basic({
     ...(controlled ? { opened: held } : { defaultOpened: held }),
-    disabled,
+    disabled: true,
     closeOnEscape: is(start, "escapeCloses"),
     closeOnClickOutside: is(start, "outsideCloses"),
     transitionProps: { duration: 0 },
@@ -49,6 +48,8 @@ function modelledPopover(start: Vars) {
       heard.dismissed = true;
     },
   });
+  page.get("target").focus();
+  page.setProps({ disabled });
   const escapeOn = (name: string) => {
     const element = page.get(name);
     element.focus();
@@ -87,15 +88,12 @@ function modelledPopover(start: Vars) {
       const step = steps[label];
       if (step === undefined) throw new Error(`the page takes no step ${label}.`);
       Object.assign(heard, { asked: "nothing", dismissed: false });
-      const wasShown = page.isOpen();
       page.get("target").focus();
       await step(before);
       flush();
       await new Promise((resolve) => setTimeout(resolve));
       flush();
-      if (page.isOpen() !== wasShown) openedHere = page.isOpen();
     },
-    openedHere: () => openedHere,
     got: () => ({
       shown: page.isOpen(),
       expanded: page.get("target").getAttribute("aria-expanded"),
@@ -154,7 +152,7 @@ for (const [on, states] of statesUnder) {
           expect(popover.got(), `${steps} from ${keyOf(varsOf(graph, start))}`).toEqual(
             expectedOf(
               varsOf(graph, edge.to),
-              edge.label === "escapeInside" && popover.openedHere()
+              edge.label === "escapeInside"
                 ? is(varsOf(graph, edge.to), "focusReturned")
                 : expect.any(Boolean),
             ),

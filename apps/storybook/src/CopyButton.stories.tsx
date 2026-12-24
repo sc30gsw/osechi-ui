@@ -29,6 +29,12 @@ function acceptedCopies() {
 
 export const Configurator: Story = configuratorOf(meta);
 
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button")).toHaveTextContent("Copy link");
+  },
+};
+
 export const CopiesItsValueAndSaysSo: Story = {
   play: async ({ canvas }) => {
     const writeText = acceptedCopies();

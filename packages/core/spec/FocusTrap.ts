@@ -1,12 +1,12 @@
 import { expect, vi } from "vite-plus/test";
-import { button, fixture, givesBackItsEntry, unbuilt } from "#/spec/fixtures.ts";
+import { button, fixture, givesBackItsEntry, modal } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Node, Reference, Rendered } from "#/spec/format.ts";
 
 const reference = {
   props: ["children", "active", "innerRef"],
   parts: [],
   variables: [],
-  exports: ["FocusTrap", "FocusTrap.InitialFocus"],
+  exports: ["FocusTrap", "FocusTrap.InitialFocus", "FocusTrapInitialFocus"],
   factory: false,
 } as const satisfies Reference;
 
@@ -14,6 +14,7 @@ const innerRef = vi.fn();
 const inactiveRef = vi.fn();
 const renderedRef = vi.fn();
 const severalRef = vi.fn();
+const startRef = vi.fn();
 const textRef = vi.fn();
 
 type TrapProps = { active?: boolean; innerRef?: (element: HTMLElement) => void };
@@ -240,7 +241,7 @@ export const focusTrapSpec: FunctionSpec<typeof reference> = {
       fixture: fixture("FocusTrap", {}, [
         fixture("Box", {}, [
           button({}, "First"),
-          unbuilt("FocusTrap.InitialFocus", { id: "start" }),
+          fixture("FocusTrap.InitialFocus", { id: "start" }),
         ]),
       ]),
       assert: async ({ root }) => {
@@ -250,8 +251,54 @@ export const focusTrapSpec: FunctionSpec<typeof reference> = {
         expect(start?.localName, "its element").toBe("span");
         expect(start?.tabIndex, "its tabindex").toBe(-1);
         expect(start?.getBoundingClientRect().width, "its width").toBe(1);
+        pressTab();
+        pressTab(true);
+        expect(focused(), "the focused button after Tab and Shift+Tab").toBe("First");
       },
-      status: { until: "FocusTrap 1", fails: { export: "FocusTrap.InitialFocus" } },
+      status: "holds",
+      decision: "Q498",
+    },
+    {
+      id: "FocusTrap.initial.hidden-element-in-modal",
+      says: "FocusTrap.InitialFocus in a Modal takes the focus the Close button takes without it",
+      about: "export FocusTrap.InitialFocus",
+      fixture: {
+        ...modal({ opened: false }),
+        children: [fixture("FocusTrap.InitialFocus", { id: "modal-start" }), button({}, "First")],
+      },
+      assert: async ({ update }) => {
+        update({ opened: true });
+        await vi.waitFor(() =>
+          expect(document.activeElement?.id, "the focused element").toBe("modal-start"),
+        );
+      },
+      status: "holds",
+      decision: "Q498",
+    },
+    {
+      id: "FocusTrap.initial.hidden-element-props",
+      says: "FocusTrapInitialFocus puts its text, class, attributes and ref on the span, and a tabindex of the caller's wins",
+      about: "export FocusTrapInitialFocus",
+      fixture: fixture(
+        "FocusTrapInitialFocus",
+        {
+          id: "given",
+          class: "spec-consumer",
+          tabindex: 0,
+          ref: (element: HTMLElement) => startRef(element),
+        },
+        "Filters",
+      ),
+      assert: ({ root }) => {
+        expect(root.textContent, "its text").toBe("Filters");
+        expect(root.id, "its id").toBe("given");
+        expect(root.classList.contains("spec-consumer"), "the given class").toBe(true);
+        expect(root.tabIndex, "its tabindex").toBe(0);
+        expect(root.hasAttribute("data-autofocus"), "data-autofocus").toBe(true);
+        expect(startRef.mock.calls, "what ref got").toEqual([[root]]);
+      },
+      status: "holds",
+      decision: "Q498",
     },
     {
       id: "FocusTrap.inner-ref.element",

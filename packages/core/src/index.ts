@@ -97,7 +97,12 @@ export {
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
-export { FocusTrap, type FocusTrapProps } from "#/src/focus-trap.tsx";
+export {
+  FocusTrap,
+  FocusTrapInitialFocus,
+  type FocusTrapInitialFocusProps,
+  type FocusTrapProps,
+} from "#/src/focus-trap.tsx";
 export { osechiHtmlProps } from "#/src/html-props.ts";
 export {
   type BuiltInLoader,

@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
+import { linkedSource } from "#/build-pipeline.mjs";
 import {
   colorVariantTable,
   filledShades,
@@ -27,7 +28,8 @@ import {
   parsedOklch,
   type Oklch,
 } from "../../../tests/support/oklch";
-import { fileNamedBy } from "../../../scripts/subpath";
+import { componentPackages } from "../../../scripts/libraries.ts";
+import { fileNamedBy, insideOf, namesAPackage } from "../../../scripts/subpath";
 import {
   isLengthToken,
   schemeValues,
@@ -35,7 +37,7 @@ import {
   tokensFile,
   tokenValues,
 } from "../../../scripts/tokens";
-import { parse, ts } from "../../../scripts/syntax";
+import { parse, parseText, ts } from "../../../scripts/syntax";
 
 type Minimum = { ratio: number; criterion: string };
 type Conditional = Map<string, ts.Expression>;
@@ -97,17 +99,54 @@ function colourIn(name: string, scheme: Scheme): Oklch | undefined {
   return value === undefined ? undefined : parsedOklch(value);
 }
 
+function constantNamed(source: ts.SourceFile, name: string): ts.Expression | undefined {
+  return source.statements
+    .filter(ts.isVariableStatement)
+    .flatMap(({ declarationList }) => declarationList.declarations)
+    .find((declaration) => declaration.name.getText() === name)?.initializer;
+}
+
+function writtenAs(expression: ts.Expression): string {
+  if (ts.isStringLiteral(expression)) return expression.text;
+  if (ts.isTemplateExpression(expression)) {
+    return [
+      expression.head.text,
+      ...expression.templateSpans.map(
+        (span) => `${writtenAs(span.expression)}${span.literal.text}`,
+      ),
+    ].join("");
+  }
+  const constant = ts.isIdentifier(expression)
+    ? constantNamed(expression.getSourceFile(), expression.text)
+    : undefined;
+  return constant === undefined ? expression.getText() : writtenAs(constant);
+}
+
 function keyText(name: ts.PropertyName): string {
-  if (ts.isComputedPropertyName(name)) return name.expression.getText();
+  if (ts.isComputedPropertyName(name)) return writtenAs(name.expression);
   return ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : name.getText();
 }
 
-function conditional(value: ts.Expression): Conditional {
+function isNull(value: ts.Expression): boolean {
+  return value.kind === ts.SyntaxKind.NullKeyword;
+}
+
+function conditional(value: ts.Expression, nested = false): Conditional {
   if (!ts.isObjectLiteralExpression(value)) return new Map([["default", value]]);
   return new Map(
     value.properties
       .filter(ts.isPropertyAssignment)
-      .map((property) => [keyText(property.name), property.initializer]),
+      .filter(
+        ({ name, initializer }) => nested || keyText(name) === "default" || !isNull(initializer),
+      )
+      .flatMap((property) => {
+        const condition = keyText(property.name);
+        return [...conditional(property.initializer, true)].map(([within, each]) =>
+          within === "default"
+            ? ([condition, each] as const)
+            : ([condition === "default" ? within : `${condition}${within}`, each] as const),
+        );
+      }),
   );
 }
 
@@ -125,8 +164,7 @@ function blocksIn(name: string, style: ts.ObjectLiteralExpression): Block[] {
   return [{ name, properties }, ...pseudoElements];
 }
 
-function stylexBlocks(file: string): Block[] {
-  const source = parse(join(repositoryRoot, file));
+function stylexBlocks(source: ts.SourceFile): Block[] {
   const blocks: Block[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node) && node.expression.getText() === "stylex.create") {
@@ -149,20 +187,20 @@ function minimumFor(property: string): Minimum | undefined {
   return minimumContrast.find(([pattern]) => pattern.test(property))?.[1];
 }
 
-const attributeSelector = /\[[^\]]+\]/g;
+const simpleSelector = /\[[^\]]+\]|:not\([^)]*\)|:[\w-]+(?!\()/g;
 
-function attributesOf(condition: string): string[] | undefined {
-  const attributes = condition.match(attributeSelector);
-  return attributes && attributes.join("") === condition ? attributes : undefined;
+function selectorsOf(condition: string): string[] | undefined {
+  const selectors = condition.match(simpleSelector);
+  return selectors && selectors.join("") === condition ? selectors : undefined;
 }
 
 function nearestWithin(values: Conditional, condition: string): string | undefined {
-  const wanted = attributesOf(condition);
+  const wanted = selectorsOf(condition);
   if (wanted === undefined) return undefined;
   return [...values.keys()]
-    .map((key) => ({ key, attributes: attributesOf(key) }))
-    .filter(({ attributes }) => attributes?.every((each) => wanted.includes(each)))
-    .sort((one, other) => (other.attributes?.length ?? 0) - (one.attributes?.length ?? 0))[0]?.key;
+    .map((key) => ({ key, selectors: selectorsOf(key) }))
+    .filter(({ selectors }) => selectors?.every((each) => wanted.includes(each)))
+    .sort((one, other) => (other.selectors?.length ?? 0) - (one.selectors?.length ?? 0))[0]?.key;
 }
 
 function valueUnder(values: Conditional, condition: string): ts.Expression | undefined {
@@ -184,6 +222,14 @@ function keyOf(value: ts.Expression): string | undefined {
     : undefined;
 }
 
+function fileOf(importer: string, specifier: string): string | undefined {
+  const { directory = "" } =
+    componentPackages.find(({ directory: each }) => insideOf(each, importer)) ?? {};
+  return namesAPackage(specifier)
+    ? linkedSource(directory, specifier)
+    : fileNamedBy(importer, specifier);
+}
+
 function importedFrom(identifier: ts.Identifier): string | undefined {
   const source = identifier.getSourceFile();
   const declaration = source.statements.filter(ts.isImportDeclaration).find((statement) => {
@@ -195,7 +241,7 @@ function importedFrom(identifier: ts.Identifier): string | undefined {
     );
   });
   return declaration && ts.isStringLiteral(declaration.moduleSpecifier)
-    ? fileNamedBy(source.fileName, declaration.moduleSpecifier.text)
+    ? fileOf(source.fileName, declaration.moduleSpecifier.text)
     : undefined;
 }
 
@@ -338,12 +384,25 @@ function isTransparent({ written }: Side): boolean {
   return written === '"transparent"';
 }
 
+function isTheBrowsersBorder(property: string, values: Conditional, condition: string): boolean {
+  const byDefault = values.get("default");
+  return (
+    property.startsWith("border") &&
+    byDefault !== undefined &&
+    isNull(byDefault) &&
+    valueUnder(values, condition) === byDefault
+  );
+}
+
 function orThePage(background: Side): Side {
   return isTransparent(background) ? thePage : background;
 }
 
-function pairingsIn(file: string): Pairing[] {
-  const blocks = stylexBlocks(file);
+function pairingsIn(
+  file: string,
+  source: ts.SourceFile = parse(join(repositoryRoot, file)),
+): Pairing[] {
+  const blocks = stylexBlocks(source);
   const root = blocks.find(({ name }) => name === "root");
   return blocks.flatMap(({ name, properties }) => {
     const background = properties.get("backgroundColor");
@@ -359,6 +418,7 @@ function pairingsIn(file: string): Pairing[] {
     const offset = properties.get("outlineOffset");
     return [...conditions].flatMap((condition) =>
       foregrounds
+        .filter(({ property, values }) => !isTheBrowsersBorder(property, values, condition))
         .map(({ property, values, minimum }) => ({
           where: `${file} styles.${name} (${condition})`,
           part: componentPart(basename(file, ".tsx"), name, condition),
@@ -375,10 +435,12 @@ function pairingsIn(file: string): Pairing[] {
   });
 }
 
-const pairings = readdirSync(join(repositoryRoot, sourceDirectory))
-  .filter((entry) => entry.endsWith(".tsx"))
-  .sort()
-  .flatMap((entry) => pairingsIn(join(sourceDirectory, entry)));
+const pairings = componentPackages.flatMap(({ directory }) =>
+  readdirSync(join(directory, "src"))
+    .filter((entry) => entry.endsWith(".tsx"))
+    .sort()
+    .flatMap((entry) => pairingsIn(relative(repositoryRoot, join(directory, "src", entry)))),
+);
 
 test("every colour token is written in OKLCH, once for the light scheme and once for the dark", () => {
   const violations = colourTokens
@@ -401,6 +463,17 @@ test("every other token is a length in rem, so it means the same wherever it is 
     );
 
   expect(lengthTokens.length).toBeGreaterThan(0);
+  expect(violations).toEqual([]);
+});
+
+test("the line height of each heading is a length in rem over the heading's own font size, so its lines keep their distance at another size", () => {
+  const ratios = Object.keys(tokens).filter((name) => tokenKind(name) === "ratio");
+  const violations = ratios.filter((name) => {
+    const fontSize = tokens[name.replace("line-height", "font-size")].replace("rem", "");
+    return !new RegExp(`^calc\\(${cssNumber} / ${RegExp.escape(fontSize)}\\)$`).test(tokens[name]);
+  });
+
+  expect(ratios).toHaveLength(6);
   expect(violations).toEqual([]);
 });
 
@@ -504,6 +577,46 @@ test(
     expect(violations).toEqual([]);
   },
 );
+
+const text = 'tokens["--osechi-color-text"]';
+const body = 'tokens["--osechi-color-body"]';
+
+function violationsOf(styles: string): string[] {
+  const source = `const styles = stylex.create({ root: { ${styles} } });\n`;
+  return pairingsIn("Broken.tsx", parseText(source, ".tsx")).flatMap(measured);
+}
+
+test.for([
+  [
+    "a colour null under a condition is the default's, on that condition's background",
+    `color: { default: ${text}, ":hover": null }, backgroundColor: { default: ${body}, ":hover": ${text} }`,
+    "styles.root (:hover): color --osechi-color-text on backgroundColor --osechi-color-text",
+  ],
+  [
+    "a colour null by default is not a token",
+    `color: { default: null, "[data-x]": ${text} }, backgroundColor: ${body}`,
+    "styles.root (default): color is null, which is not a token",
+  ],
+  [
+    "a colour is null under a media query inside a selector",
+    `color: { default: ${text}, ":hover": { default: ${body}, "@media (hover: hover)": null } }, backgroundColor: { default: ${body}, ":hover": { default: ${text}, "@media (hover: hover)": ${body} } }`,
+    "styles.root (:hover@media (hover: hover)): color is null, which is not a token",
+  ],
+  [
+    "a border colour is null under a media query inside a selector",
+    `borderColor: { default: null, ":hover": { default: ${text}, "@media (hover: hover)": null } }`,
+    "styles.root (:hover@media (hover: hover)): borderColor is null, which is not a token",
+  ],
+] as const)("the contrast check fails when %s", ([, styles, message]) => {
+  const found = violationsOf(styles);
+
+  expect(found.length).toBeGreaterThan(0);
+  expect(found.filter((violation) => !violation.includes(message))).toEqual([]);
+});
+
+test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
+  expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
+});
 
 test(
   "every pair contrastExceptions lists is drawn by a component and still falls below its minimum, so the list cannot hold a pair that passes",

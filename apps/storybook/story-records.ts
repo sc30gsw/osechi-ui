@@ -147,7 +147,7 @@ export function instrumented(
   read: PropsRead,
   staticParts: Readonly<Record<string, readonly string[]>>,
 ): Record<string, Component> {
-  recording.read = read;
+  recording.read = { ...recording.read, ...read };
   const wrapperOf = new Map<Component, Component>();
   const wrappers: Record<string, Component> = {};
   for (const name of Object.keys(read)) {

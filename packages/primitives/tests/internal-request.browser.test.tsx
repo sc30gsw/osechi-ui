@@ -4,6 +4,7 @@ import { expect, onTestFinished, test } from "vite-plus/test";
 import { createUncontrolled } from "#/src/index.ts";
 import { createRequest } from "#/src/internal-request.ts";
 import { flush, mount } from "#/tests/support/browser-harness.ts";
+import { nextTask } from "#/tests/support/dom.ts";
 
 test("a request for the value an earlier request in the same tick staged changes nothing, and the next tick starts afresh", () => {
   const request = mount(() => createRequest<string>());
@@ -44,7 +45,7 @@ test("a request the consumer refuses reaches it each time it is made while the p
 
   for (const _ of [1, 2, 3]) {
     setValue("1");
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await nextTask();
   }
   expect(calls).toEqual(["1", "1", "1"]);
   expect([value(), host.textContent]).toEqual(["0", "0"]);

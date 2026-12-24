@@ -277,6 +277,17 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Textarea.autosize.long-word",
+      says: "a word longer than an autosize textarea breaks onto the next line, and the field stays as wide as its place",
+      about: "prop autosize",
+      fixture: autosize({ defaultValue: "a".repeat(200) }),
+      assert: (field) => {
+        expect(areaOf(field).getBoundingClientRect().width, "the width").toBe(300);
+        expect(rowsOf(field), "rows").toBeGreaterThan(4);
+      },
+      status: "holds",
+    },
+    {
       id: "Textarea.autosize.font",
       says: "the height of an autosize textarea follows its wrapped text as its letters change size",
       about: "prop autosize",

@@ -21,6 +21,7 @@ function sizedByText({ minRows, maxRows = Infinity }: Rows): JSX.CSSProperties {
         ? undefined
         : `max(var(--input-height, 0px), ${heightOf(Math.min(minRows, maxRows))})`,
     "max-height": maxRows === Infinity ? undefined : heightOf(maxRows),
+    "overflow-wrap": "anywhere",
   } as JSX.CSSProperties;
 }
 

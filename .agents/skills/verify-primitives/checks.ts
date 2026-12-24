@@ -79,6 +79,7 @@ const primitiveTests = [
   "packages/primitives/tests/internal-fullscreen.browser.test.ts",
   "packages/primitives/tests/internal-held-elements.browser.test.ts",
   "packages/primitives/tests/internal-hotkey.test.ts",
+  "packages/primitives/tests/internal-leaving.browser.test.ts",
   "packages/primitives/tests/internal-listener.browser.test.ts",
   "packages/primitives/tests/internal-listener.test.ts",
   "packages/primitives/tests/internal-mask-field.browser.test.ts",

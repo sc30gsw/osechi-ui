@@ -4,7 +4,7 @@ import { activeElementOf } from "#/src/internal-active.ts";
 import { createElementAttachment, createElementAttachmentWhen } from "#/src/internal-attachment.ts";
 import { isComposing } from "#/src/internal-hotkey.ts";
 import { createLeaving } from "#/src/internal-leaving.ts";
-import { disposeAll, handleEvent, type Listener, watchEvents } from "#/src/internal-listener.ts";
+import { disposeAll, handleEvent, watchEvents } from "#/src/internal-listener.ts";
 import {
   arrowTarget,
   blurredField,
@@ -115,16 +115,19 @@ function watchField(
     field.change((staged) => ({ ...staged, raw }));
   };
   const clampSoon = (target: (caret: number) => number) => {
+    if (isLeaving()) return;
     view?.cancelAnimationFrame(frame.pending);
     frame.pending = view?.requestAnimationFrame(() => clamp(target)) ?? 0;
   };
   const clamp = (target: (caret: number) => number) => {
+    if (isLeaving()) return;
     const { start, end } = selectionOf(input);
     if (start === end && target(start) !== start) putCaret(input, target(start));
   };
   const intoValue = (caret: number) => clampedCaret(caret, field.shown());
   const beforeTheEnd = (caret: number) => Math.min(caret, caretLimit(field.shown()));
   const readChange = (inputType: string) => {
+    if (isLeaving()) return;
     const current = field.shown();
     if (input.value === current.display) return;
     const { start } = selectionOf(input);
@@ -150,7 +153,7 @@ function watchField(
     putCaret(input, target);
   };
   const press = (event: KeyboardEvent) => {
-    if (typeof event.key !== "string" || isComposing(event)) return;
+    if (isLeaving() || typeof event.key !== "string" || isComposing(event)) return;
     const selection = selectionOf(input);
     if (isPlainArrow(event)) stepOverLiterals(event, selection);
     if (!isEditable(input)) return;
@@ -162,72 +165,41 @@ function watchField(
   };
 
   const focusOn = (focused: boolean) => {
+    if (isLeaving()) return;
     field.change((staged) => ({ ...staged, focused, editedSinceFocus: false }));
     show(input, field.shown());
     if (focused) clampSoon(intoValue);
   };
 
-  const whileHere =
-    <E extends Event>(listener: Listener<E>): Listener<E> =>
-    (event) => {
-      if (!isLeaving()) listener(event);
-    };
-
   if (input.value !== "") adoptText();
   focusOn(hasFocus(input));
 
   return disposeAll([
-    watchEvents<HTMLInputElement, "input">(
-      input,
-      ["input"],
-      whileHere((event) => {
-        const { inputType, isComposing: composing } = event as InputEvent;
-        if (!composing) readChange(inputType ?? "");
-      }),
-    ),
-    watchEvents(
-      input,
-      ["compositionend"],
-      whileHere(() => readChange("")),
-    ),
-    watchEvents(
-      input,
-      ["focus"],
-      whileHere(() => focusOn(true)),
-    ),
-    watchEvents(
-      input,
-      ["blur"],
-      whileHere(() => {
-        const before = field.shown();
-        adoptText();
-        field.change((staged) => blurredField(staged, field.rules()));
-        const now = field.shown();
-        show(input, now);
-        report(before, now.raw === "" ? { ...now, display: "" } : now);
-      }),
-    ),
-    watchEvents(
-      input,
-      ["mousedown"],
-      whileHere(() => clampSoon(beforeTheEnd)),
-    ),
-    watchEvents(
-      input,
-      ["mouseup"],
-      whileHere(() => clamp(intoValue)),
-    ),
-    handleEvent(input, "keydown", whileHere(press)),
-    handleEvent(
-      input,
-      "paste",
-      whileHere((event) => {
-        event.preventDefault();
-        if (!isEditable(input)) return;
-        const text = event.clipboardData?.getData("text") ?? "";
-        edit(insertedText(field.shown(), selectionOf(input), field.incoming(text)));
-      }),
-    ),
+    watchEvents<HTMLInputElement, "input">(input, ["input"], (event) => {
+      const { inputType, isComposing: composing } = event as InputEvent;
+      if (!composing) readChange(inputType ?? "");
+    }),
+    watchEvents(input, ["compositionend"], () => readChange("")),
+    watchEvents(input, ["focus"], () => focusOn(true)),
+    watchEvents(input, ["blur"], () => {
+      if (isLeaving()) return;
+      const before = field.shown();
+      adoptText();
+      field.change((staged) => blurredField(staged, field.rules()));
+      const now = field.shown();
+      show(input, now);
+      report(before, now.raw === "" ? { ...now, display: "" } : now);
+    }),
+    watchEvents(input, ["mousedown"], () => clampSoon(beforeTheEnd)),
+    watchEvents(input, ["mouseup"], () => clamp(intoValue)),
+    handleEvent(input, "keydown", press),
+    handleEvent(input, "paste", (event) => {
+      if (isLeaving()) return;
+      event.preventDefault();
+      if (!isEditable(input)) return;
+      const text = event.clipboardData?.getData("text") ?? "";
+      edit(insertedText(field.shown(), selectionOf(input), field.incoming(text)));
+    }),
     () => {
       view?.cancelAnimationFrame(frame.pending);
       field.change((staged) => ({ ...staged, focused: false }));

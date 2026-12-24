@@ -1,4 +1,4 @@
-import { merge, omit } from "solid-js";
+import { createMemo, merge, omit } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { type BoxMod, boxAttributes, isRecord } from "#/src/box-mod.ts";
 import {
@@ -129,6 +129,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly hiddenByStyle?: () => boolean;
   readonly hiddenByAttribute?: () => boolean;
   readonly keptStyle?: () => JSX.CSSProperties;
+  readonly winningStyle?: () => JSX.CSSProperties;
   readonly motion?: Extract<MovingPanel, NameOf<Of>>;
   readonly attributesOf?: {
     readonly [Name in Exclude<keyof Styles, "root">]?: () => PartAttributes | undefined;
@@ -171,7 +172,7 @@ type TakenWith<Options, Props> = Options extends { color: ColorOption<infer Vari
     : Options extends { readonly wraps: readonly string[] }
       ? Props
       : Props & {
-          readonly [Key in Exclude<ColorPropKey, "variant" | VariablesKept<Options>>]?: never;
+          readonly [Key in Exclude<ColorPropKey, "variant" | KeptBy<Options>>]?: never;
         };
 
 type Parts<
@@ -279,7 +280,7 @@ export function createParts(
     options?.color === undefined ? undefined : colorResolver(options.color, props, theme),
     typeof of === "string" || options?.variables === undefined
       ? undefined
-      : variablesResolver(of, options.variables, props, options.queries, options.report),
+      : variablesResolver(of, options.variables, props, theme, options.queries, options.report),
   ].filter(isResolver);
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest, theme)];
@@ -390,6 +391,7 @@ export function createParts(
             partStyle(styling, rootPart),
           ]),
           styleOf(props.style, theme()),
+          options?.winningStyle?.(),
         );
         const hiddenByStyle = options?.hiddenByStyle?.() === true;
         if (!hiddenByStyle && !options?.hiddenByAttribute?.()) return given;
@@ -405,7 +407,8 @@ export function createParts(
       name,
       refusedOn(name),
     );
-  const partOf = (name: string, givenToPart?: GivenToPart): Part => {
+  const partOf = (name: string, readGiven?: GivenToPart): Part => {
+    const givenToPart = readGiven && createMemo(readGiven, { lazy: true });
     const attributes = [
       () => givenToPart?.() ?? {},
       () =>

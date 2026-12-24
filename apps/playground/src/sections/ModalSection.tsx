@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
-import { Box, Button, Modal, TextInput } from "@osechi/core";
+import { Box, Button, FocusTrap, Modal, TextInput } from "@osechi/core";
 import { pageHasParameter } from "#/src/page-parameter.ts";
 import { refOf } from "#/src/ref-of.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
@@ -31,6 +31,7 @@ const extras = [
   "Own scroll area",
   "Red blurred overlay",
   "Start on the note",
+  "Start on a hidden element",
 ] as const;
 
 type Extra = (typeof extras)[number];
@@ -91,6 +92,9 @@ export function ModalSection() {
         onClose={() => setModalOpened(false)}
         ref={refOf("Modal")}
       >
+        <Show when={extra.has("Start on a hidden element")}>
+          <FocusTrap.InitialFocus>Name and content</FocusTrap.InitialFocus>
+        </Show>
         <TextInput aria-label="Name" />
         <p>Modal content</p>
         <Show when={extra.has("Start on the note")}>

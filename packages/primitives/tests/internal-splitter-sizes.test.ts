@@ -1,0 +1,155 @@
+import { expect, test } from "vite-plus/test";
+import {
+  declaredSizes,
+  deltaToDefault,
+  inUnitOf,
+  isCollapsed,
+  type KeySettings,
+  keyOnHandle,
+  resolvedPanel,
+  resolvedSize,
+  shownSizes,
+  usesPixels,
+  zeroIn,
+} from "#/src/internal-splitter-sizes.ts";
+import type { SplitterPanel } from "#/src/types.ts";
+
+const ruler = { container: 1000, rem: 20 };
+
+test("a splitter is in pixels when any size of a pane, or a size beside the panes, is in px or rem", () => {
+  const percent: SplitterPanel = { defaultSize: 50, min: "10%", max: 90, collapseThreshold: 5 };
+
+  expect(usesPixels([percent], [1, "10%", undefined])).toBe(false);
+  expect(usesPixels([percent], ["10px"])).toBe(true);
+  for (const name of ["defaultSize", "min", "max", "collapseThreshold"] as const) {
+    expect(usesPixels([percent, { ...percent, [name]: "2rem" }], [])).toBe(true);
+  }
+});
+
+test("a size resolves to a percentage without a ruler and to pixels with one", () => {
+  expect([30, "30%"].map((size) => resolvedSize(size as number, undefined))).toEqual([30, 30]);
+  expect(([30, "30%", "30px", "3rem"] as const).map((size) => resolvedSize(size, ruler))).toEqual([
+    300, 300, 30, 60,
+  ]);
+});
+
+test("a pane with no min, max or threshold gets 0, the whole container and its min", () => {
+  expect(resolvedPanel({ defaultSize: 50 }, ruler)).toEqual({
+    defaultSize: 500,
+    min: 0,
+    max: 1000,
+    collapsible: false,
+    collapseThreshold: 0,
+  });
+  expect(resolvedPanel({ defaultSize: 50, min: 10 }, undefined).collapseThreshold).toBe(10);
+});
+
+test("fixed panes keep their pixels, flexible ones share the rest by weight, and fixed ones shrink to fit", () => {
+  expect(shownSizes(["200px", 1, 3], ruler)).toEqual([200, 200, 600]);
+  expect(shownSizes(["1500px", "500px", 1], ruler)).toEqual([750, 250, 0]);
+  expect(shownSizes(["200px", 0], ruler)).toEqual([200, 0]);
+  expect(shownSizes([30, "70%"], undefined)).toEqual([30, 70]);
+});
+
+test("a changed size goes back to the unit its pane was declared in, and an unchanged one stays as it was", () => {
+  expect(declaredSizes([300, 200, 500], [200, 300, 500], ["200px", "15rem", 1], ruler)).toEqual([
+    "300px",
+    "10rem",
+    1,
+  ]);
+  expect(declaredSizes([40, 60], [30, 70], ["30%", 70], undefined)).toEqual(["40%", 60]);
+  expect(inUnitOf(1, 250, ruler)).toBe(25);
+  expect(inUnitOf("1%", 250, ruler)).toBe("25%");
+});
+
+test("panes shrunk to fit keep their full size when a handle moves, until the resize makes them fit", () => {
+  const sizes = ["1500px", "500px", 1] as const;
+
+  expect(declaredSizes([700, 300, 0], [750, 250, 0], sizes, ruler)).toEqual(["1400px", "600px", 1]);
+  expect(declaredSizes([750, 150, 100], [750, 250, 0], sizes, ruler)).toEqual([
+    "750px",
+    "150px",
+    10,
+  ]);
+});
+
+test("a pane is collapsed at a size of 0 in any unit", () => {
+  const units = [5, "5%", "5px", "5rem"] as const;
+
+  expect(units.map(zeroIn)).toEqual([0, "0%", "0px", "0rem"]);
+  expect(units.map((size) => isCollapsed(zeroIn(size)))).toEqual([true, true, true, true]);
+  expect(units.map(isCollapsed)).toEqual([false, false, false, false]);
+});
+
+test("the way back to the default ratio shares what the two panes have together", () => {
+  const panels = [{ defaultSize: 30 }, { defaultSize: 10 }, { defaultSize: 60 }];
+  const resize = { from: [20, 60, 20], current: [20, 60, 20], handle: 0, ruler: undefined };
+
+  expect(deltaToDefault({ ...resize, panels })).toBe(40);
+  expect(
+    deltaToDefault({ ...resize, panels: [{ defaultSize: 0 }, { defaultSize: 0 }, panels[2]] }),
+  ).toBe(20);
+});
+
+const across: KeySettings = { key: "", step: 5, horizontal: true, rtl: false };
+
+function onHandle(settings: Partial<KeySettings>, panels: readonly Partial<SplitterPanel>[] = []) {
+  const [before, after] = panels;
+  return keyOnHandle(
+    { ...across, ...settings },
+    {
+      from: [40, 60],
+      current: [40, 60],
+      panels: [
+        { defaultSize: 50, min: 10, max: 80, ...before },
+        { defaultSize: 50, ...after },
+      ],
+      handle: 0,
+      ruler: undefined,
+    },
+  );
+}
+
+test("an arrow along the axis moves the handle by a step, rtl turns the horizontal ones round, and one across is left to the page", () => {
+  const delta = (settings: Partial<KeySettings>) => onHandle(settings);
+
+  expect(delta({ key: "ArrowRight" })).toEqual({ kind: "resize", delta: 5 });
+  expect(delta({ key: "ArrowLeft" })).toEqual({ kind: "resize", delta: -5 });
+  expect(delta({ key: "ArrowRight", rtl: true })).toEqual({ kind: "resize", delta: -5 });
+  expect(delta({ key: "ArrowLeft", rtl: true })).toEqual({ kind: "resize", delta: 5 });
+  expect(delta({ key: "ArrowDown" })).toBeUndefined();
+  expect(delta({ key: "ArrowDown", horizontal: false, rtl: true })).toEqual({
+    kind: "resize",
+    delta: 5,
+  });
+  expect(delta({ key: "ArrowUp", horizontal: false })).toEqual({ kind: "resize", delta: -5 });
+  expect(delta({ key: "ArrowRight", horizontal: false })).toBeUndefined();
+  expect(delta({ key: "a" })).toBeUndefined();
+});
+
+test("Home and End go to the min and the max of the pane before the handle", () => {
+  expect(onHandle({ key: "Home" })).toEqual({ kind: "resize", delta: -30 });
+  expect(onHandle({ key: "End" })).toEqual({ kind: "resize", delta: 40 });
+});
+
+test("Enter toggles the collapsible pane beside the handle, and the smaller one of two", () => {
+  const closable = { defaultSize: 50, collapsible: true };
+  const open = { defaultSize: 50 };
+
+  expect(onHandle({ key: "Enter" })).toBeUndefined();
+  expect(onHandle({ key: "Enter" }, [closable, open])).toEqual({ kind: "toggle", index: 0 });
+  expect(onHandle({ key: "Enter" }, [open, closable])).toEqual({ kind: "toggle", index: 1 });
+  expect(onHandle({ key: "Enter" }, [closable, closable])).toEqual({ kind: "toggle", index: 0 });
+  expect(
+    keyOnHandle(
+      { ...across, key: "Enter" },
+      {
+        from: [60, 40],
+        current: [60, 40],
+        panels: [closable, closable],
+        handle: 0,
+        ruler: undefined,
+      },
+    ),
+  ).toEqual({ kind: "toggle", index: 1 });
+});

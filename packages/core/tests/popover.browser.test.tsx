@@ -1,4 +1,4 @@
-import { createSignal, Errored, flush } from "solid-js";
+import { createSignal, createStore, Errored, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { basic, library, listeners, logged, shown } from "#/tests/popover-pages.tsx";
@@ -89,6 +89,14 @@ test("a press outside dismisses, with onChange, onDismiss and onClose called in 
   outside();
   flush();
   expect(log.said).toHaveLength(3);
+});
+
+test("clickOutsideEvents can be a list held in a store", async () => {
+  const [held] = createStore({ defaultOpened: true, clickOutsideEvents: ["mousedown" as const] });
+  using page = basic(held);
+  await page.opens();
+  outside();
+  await page.closes();
 });
 
 test("Escape closes from inside the dropdown and gives focus back, and leaves it open on the target", async () => {

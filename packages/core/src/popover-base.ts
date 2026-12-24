@@ -289,7 +289,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
 
   createClickOutside(
     () => void ask("outside-press"),
-    () => props.clickOutsideEvents ?? outsideEvents,
+    () => [...(props.clickOutsideEvents ?? outsideEvents)],
     () => [floating.target(), floating.dropdown()],
     shown,
     () => props.clickOutsideCapture,

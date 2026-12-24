@@ -32,6 +32,7 @@ type ClaimedField = {
 
 type InputWrapperContextValue = InputCarriers & {
   readonly claim: (input: ClaimingInput) => ClaimedField;
+  readonly labelIdOf: (nextInputId: string) => string | undefined;
 };
 
 export const InputWrapperContext = createContext<InputWrapperContextValue | null>(null);

@@ -1,6 +1,6 @@
 import { type JSX, renderToString } from "@solidjs/web";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { PinInput, type PinInputProps } from "#/dist/index.js";
+import { Input, PinInput, type PinInputProps } from "#/dist/index.js";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 
 const inputsOf = (view: () => JSX.Element) =>
@@ -43,6 +43,22 @@ test("the server names each cell, numbers its id after the root's, and marks the
     false,
     false,
   ]);
+});
+
+test("in an Input.Wrapper the server names the group by the label it shows", () => {
+  const page = elementsOf(
+    renderToString(() => (
+      <Input.Wrapper label="Code">
+        <PinInput />
+      </Input.Wrapper>
+    )),
+  );
+  const [label] = page.filter(({ tag }) => tag === "label");
+  const group = page.find(({ attributes }) =>
+    attributes.some(([name, value]) => name === "role" && value === "group"),
+  );
+  expect(group && valuesOf(group, "aria-labelledby")).toEqual(valuesOf(label, "id"));
+  expect(valuesOf(label, "id")).toHaveLength(1);
 });
 
 test("PinInput takes no children, and getInputProps gives no cell a value of its own", () => {

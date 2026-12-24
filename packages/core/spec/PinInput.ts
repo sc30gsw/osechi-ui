@@ -911,14 +911,25 @@ const formEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.form.in-wrapper",
-    says: "in an Input.Wrapper the label names and focuses the first cell, whose id the wrapper takes, and its messages describe it",
+    says: "in an Input.Wrapper the label names the group, unless it has an aria-label, and focuses the first cell, which keeps its own name; the wrapper takes that cell's id, and its messages describe it",
     about: "part input",
     fixture: fixture("Input.Wrapper", { label: "Code", description: "From the message" }, [
       pin({ id: "code" }),
     ]),
-    assert: ({ root }) => {
+    assert: ({ root, beside }) => {
       const label = root.querySelector("label");
       expect(label?.htmlFor, "the label").toBe("code-1");
+      const group = root.querySelector("#code");
+      expect(label?.id, "the label's id").not.toBe("");
+      expect(group?.getAttribute("aria-labelledby"), "the group's name").toBe(label?.id);
+      expect(inputsIn(root)[0].getAttribute("aria-label"), "the first cell").toBe("PinInput");
+      beside(
+        fixture("Input.Wrapper", { label: "Code" }, [pin({ id: "named", "aria-label": "Own" })]),
+      );
+      expect(
+        document.getElementById("named")?.getAttribute("aria-labelledby"),
+        "a group with a name of its own",
+      ).toBeNull();
       const described = root.querySelector("#code-1")?.getAttribute("aria-describedby") ?? "";
       expect(document.getElementById(described)?.textContent, "the description").toBe(
         "From the message",

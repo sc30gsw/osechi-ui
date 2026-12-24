@@ -5,6 +5,7 @@ import { sizeMod } from "#/src/box-mod.ts";
 import { createPinCells } from "#/src/create-pin-cells.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import type { InputFieldProps } from "#/src/input-field-props.ts";
+import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import {
   carrierOf,
   createParts,
@@ -135,7 +136,14 @@ export function PinInput(rawProps: PinInputProps) {
   const generatedId = createUniqueId();
   const id = () => textId(props.id) ?? generatedId;
   const cellId = (index: number) => `${id()}-${index + 1}`;
+  const wrapper = useInputWrapper();
   const { root } = createParts(pinInputVariables, styles, props, {
+    fallback: {
+      "aria-labelledby": () =>
+        props["aria-label"] === undefined
+          ? wrapper?.labelIdOf(textId(props.getInputProps?.(0)?.id) ?? cellId(0))
+          : undefined,
+    },
     keep: [
       "ariaLabel",
       "autoFocus",

@@ -5,7 +5,7 @@ import { callHandler } from "#/src/call-handler.ts";
 import { ComboboxChevron } from "#/src/combobox-chevron.tsx";
 import type { ComboboxData } from "#/src/combobox-data.ts";
 import { InputBase } from "#/src/InputBase.tsx";
-import { type InputBaseOwnProps, inputFamily } from "#/src/input-field-props.ts";
+import { inputFamily, type NativeSelectFieldProps } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import { NativeSelectOptions } from "#/src/native-select-options.tsx";
 import { type NativeSelectValue, showDefaultValue, showValue } from "#/src/native-select-value.ts";
@@ -27,7 +27,7 @@ const styles = stylex.create({
 export type NativeSelectProps = ElementProps<
   "select",
   typeof styles,
-  Omit<InputBaseOwnProps, "pointer"> & {
+  NativeSelectFieldProps & {
     /** The options: strings, `{ value, label, disabled }` items, or groups of them. `children` replaces them. */
     data?: ComboboxData;
     /** The options as elements, in place of `data`. */

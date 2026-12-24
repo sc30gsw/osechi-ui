@@ -23,7 +23,7 @@ export type InputDivProps = ComponentProps<"div"> & NoContent;
 type PartProps<Props> = Omit<Props, "component" | keyof NoContent> &
   NoContent & { component?: ValidComponent };
 
-type SharedFieldProps = {
+type UnpointedFieldProps = {
   required?: boolean;
   variant?: "default" | "filled" | "unstyled";
   size?: VariableProp<typeof inputVariables, "input-height", ScaleValue<"control-height">>;
@@ -50,7 +50,6 @@ type SharedFieldProps = {
   /** The props of the bottom section's `<div>`. `attributes.bottomSection` sits over its attributes. Its `class` joins the section's, and its `style` sits over `styles.bottomSection`. */
   bottomSectionProps?: InputDivProps;
   disabled?: boolean;
-  pointer?: boolean;
   withErrorStyles?: boolean;
   withSuccessStyles?: boolean;
   inputSize?: string;
@@ -62,6 +61,8 @@ type SharedFieldProps = {
   /** The props of the root's `<div>`, over `attributes.root` and what the component writes there. Its `class` joins the root's, and its `style` sits over `style`. On `InputBase` and `TextInput` its `id` names the input, over `id`. */
   wrapperProps?: InputDivProps;
 };
+
+type SharedFieldProps = UnpointedFieldProps & { pointer?: boolean };
 
 export type InputFieldProps = SharedFieldProps & { multiline?: boolean };
 
@@ -177,3 +178,7 @@ export function ownWrapperProps<Props extends InputWrapperOwnProps>(
 export type InputBaseOwnProps = InputFieldProps & InputWrapperOwnProps;
 
 export type TextareaFieldProps = SharedFieldProps & InputWrapperOwnProps;
+
+export type NativeSelectFieldProps = UnpointedFieldProps & {
+  multiline?: boolean;
+} & InputWrapperOwnProps;

@@ -1,4 +1,4 @@
-import { DatesProvider, YearsList } from "@osechi/dates";
+import { YearsList } from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal } from "solid-js";
 import { expect, fn, userEvent } from "storybook/test";
@@ -29,6 +29,15 @@ export const Default: Story = {
     const buttons = canvas.getAllByRole("button");
     await expect(buttons).toHaveLength(10);
     await expect(buttons.filter(({ tabIndex }) => tabIndex === 0)).toHaveLength(1);
+    await expect(canvas.getByRole("table").getBoundingClientRect().width).toBeLessThan(300);
+    await expect(canvas.getAllByRole("cell")[0]).toHaveStyle({ padding: "0.5px" });
+  },
+};
+
+export const NoCellSpacing: Story = {
+  args: { withCellSpacing: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("cell")[0]).toHaveStyle({ padding: "0px" });
   },
 };
 
@@ -73,12 +82,7 @@ export const Bounds: Story = {
 };
 
 export const Localized: Story = {
-  args: { yearsListFormat: "MMMM YYYY" },
-  render: (args) => (
-    <DatesProvider settings={{ locale: "ja" }}>
-      <YearsList {...args} />
-    </DatesProvider>
-  ),
+  args: { locale: "ja", yearsListFormat: "MMMM YYYY" },
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole("button")[0]).toHaveTextContent("1月 2020");
   },

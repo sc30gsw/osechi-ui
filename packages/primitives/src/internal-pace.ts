@@ -19,7 +19,7 @@ export type PaceOptions = {
   readonly onWaitingChange?: (waiting: boolean) => void;
 };
 
-export type PaceSettings = {
+type PaceSettings = {
   readonly wait: number;
   readonly leading: boolean;
   readonly maxWait: number | undefined;

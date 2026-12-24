@@ -6,7 +6,7 @@ A reader changes a story's args in the Controls panel and sees the preview follo
 
 - `controls-text` brings `Saved again`, typed into the `children` control of `button--default`, to the preview.
 - `controls-select` brings the last option of the `variant` select to the preview button's `data-variant`.
-- `controls-required` keeps the first value of a required text arg in the preview while its field is empty, and brings a value typed after that to the preview.
+- `controls-required` keeps the first value of a required text arg in the preview while its field is empty, and brings a value typed after that to the preview, where the component draws it.
 
 ## How to get to it (user POV)
 

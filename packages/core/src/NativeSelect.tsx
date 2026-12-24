@@ -129,7 +129,7 @@ export function NativeSelect(rawProps: NativeSelectProps) {
       }}
       onChange={(event) => {
         callHandler(props.onChange, event);
-        queueMicrotask(showHeld);
+        setTimeout(showHeld);
       }}
     >
       <NativeSelectOptions data={props.data}>{props.children}</NativeSelectOptions>

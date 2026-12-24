@@ -37,11 +37,12 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
 - Two option texts and six lists, with one option disabled at most. A value whose option is not in the list stands for every value that no option has.
-- A look is one step. In the code it is the microtask after a `change` event, or the call of the `MutationObserver`.
+- A look is one step. In the code it is a task of its own after a `change` event, so that every listener of the event hears the choice first, or the call of the `MutationObserver`.
 - What a browser shows after its options are made again and after a reset is the HTML standard's: the first enabled option.
 
 ## What this does not check
 
+- A choice by a real key or pointer. The browser replay makes each choice from a script, because a key press returns only after the look, and the model takes steps between the two. `packages/core/tests/native-select.browser.test.tsx` presses a real key, and a listener on the form hears the choice before the look.
 - `multiple`, `defaultValue`, two options with one value, and `data`, which the `NativeSelect` entries of `verify-component-spec` and `packages/core/tests/native-select.browser.test.tsx` check.
 - An option that is switched on in a select that shows nothing, where the browser may choose it by itself. The same browser test checks it for a held value.
 - A value or options that arrive late from an async source.

@@ -58,7 +58,7 @@ export default skillChecks({
     pageBreak(
       "a refused choice stays",
       "The select looks again after a choice, so one the app refuses is undone.",
-      "        queueMicrotask(showHeld);\n",
+      "        setTimeout(showHeld);\n",
       "",
     ),
     pageBreak(

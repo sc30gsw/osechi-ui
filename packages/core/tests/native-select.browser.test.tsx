@@ -172,6 +172,28 @@ test.for([undefined, null])(
   },
 );
 
+test("a form's own onChange hears the option the user chose with a key, and the select shows it once the app takes it", async () => {
+  const [city, setCity] = createSignal("Tokyo");
+  const heard: string[] = [];
+  const { select } = mounted(() => (
+    <form
+      onChange={(event) => {
+        const { value } = event.target as HTMLSelectElement;
+        heard.push(value);
+        setCity(value);
+      }}
+    >
+      <NativeSelect data={cities} value={city()} />
+    </form>
+  ));
+  await settled();
+  select.focus();
+  await userEvent.keyboard("{ArrowDown}");
+  await settled();
+  expect(heard).toEqual(["Osaka"]);
+  expect(select.value).toBe("Osaka");
+});
+
 test("a choice or a change that takes the select off the page reads the value of its app no more", async () => {
   const errors = vi.fn((event: ErrorEvent) => event.preventDefault());
   window.addEventListener("error", errors);

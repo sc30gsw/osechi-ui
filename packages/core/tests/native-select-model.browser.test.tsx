@@ -11,7 +11,7 @@ const { NativeSelect } = (await import("#/dist/index.js")) as typeof Library;
 
 const model = formalModels.nativeSelect;
 
-const settled = () => Promise.resolve();
+const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 type Listed = { readonly text: string; readonly disabled: boolean };
 

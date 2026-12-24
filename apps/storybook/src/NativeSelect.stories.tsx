@@ -1,6 +1,6 @@
 import { NativeSelect } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -75,7 +75,7 @@ export const HeldByTheApp: Story = {
   play: async ({ canvas }) => {
     const select = canvas.getByRole("combobox");
     await userEvent.selectOptions(select, "take@example.com");
-    await expect(select).toHaveValue("matsu@example.com");
+    await waitFor(() => expect(select).toHaveValue("matsu@example.com"));
   },
 };
 

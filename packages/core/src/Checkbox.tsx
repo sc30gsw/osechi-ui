@@ -336,9 +336,9 @@ export function Checkbox(rawProps: CheckboxProps) {
     callHandler(props.onClick, event);
   };
   const handleChange = (event: Event & { currentTarget: HTMLInputElement }) => {
+    showAfterTheEvent();
     group?.press(typeof props.value === "number" ? props.value : event.currentTarget.value);
     callHandler(props.onChange, event);
-    showAfterTheEvent();
   };
   return (
     <div {...root} inert={props.inert} {...wrapped}>

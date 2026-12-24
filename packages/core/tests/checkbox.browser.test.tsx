@@ -560,6 +560,23 @@ function errorsOfThePage() {
   return errors;
 }
 
+test("a box whose app throws on change is then as the app has it", async () => {
+  const errors = errorsOfThePage();
+  const { box } = mounted(() => (
+    <Checkbox
+      label="Agree"
+      checked={false}
+      onChange={() => {
+        throw new Error("refused");
+      }}
+    />
+  ));
+  await userEvent.click(box);
+  await inTheNextTask();
+  expect(errors).toHaveBeenCalledOnce();
+  expect(box.checked).toBe(false);
+});
+
 test("a group whose app refuses a press asks for the same values again while something else of the app loads", async () => {
   const { Results, hold } = slowAnswers();
   const [presses, setPresses] = createSignal(0);

@@ -50,8 +50,12 @@ test(
     expect(libraryKinds.components.rules).toBe("none");
     expect(libraryKinds.composed.rules).toBe("none");
     expect(
-      libraryPackages.filter(({ kind }) => rulesOfKind(kind).length === 0).map(({ kind }) => kind),
-    ).toEqual(["components", "composed"]);
+      new Set(
+        libraryPackages
+          .filter(({ kind }) => rulesOfKind(kind).length === 0)
+          .map(({ kind }) => kind),
+      ),
+    ).toEqual(new Set(["components", "composed"]));
   },
 );
 

@@ -197,8 +197,14 @@ const styles = stylex.create({
       default: null,
       "[data-multiline]": 1,
     },
-    boxSizing: "border-box",
-    color: tokens["--osechi-color-text"],
+    boxSizing: {
+      default: null,
+      "[data-multiline]": "border-box",
+    },
+    color: {
+      default: null,
+      "[data-multiline]": tokens["--osechi-color-text"],
+    },
     display: "flex",
     fontFamily: {
       default: null,

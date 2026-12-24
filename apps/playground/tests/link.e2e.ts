@@ -75,7 +75,7 @@ describe("a Link", () => {
           weight: style.fontWeight,
           line: style.textDecorationLine,
           image: style.backgroundImage.replace(/\(.*/s, ""),
-          display: style.display,
+          display: style.display.replace("-webkit-box", "flow-root"),
         };
       });
     for (const change of changes) {

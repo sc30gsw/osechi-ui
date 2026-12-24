@@ -324,12 +324,14 @@ export const dividerSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Divider.label.id",
-      says: "the name follows an id that attributes gives the label",
+      says: "the name follows an id that attributes gives the label, and a blank one leaves the label its own",
       about: "part label",
       fixture: labelled({ attributes: { label: { id: "spec-label" } } }),
-      assert: ({ root, at }) => {
+      assert: ({ root, at, update }) => {
         expect(at({ part: "label" }).id, "the label's id").toBe("spec-label");
         expect(root.getAttribute("aria-labelledby"), "aria-labelledby").toBe("spec-label");
+        update({ attributes: { label: { id: "" } } });
+        expect(nameOf(root), "the name with a blank id").toBe(text);
       },
       status: "holds",
     },

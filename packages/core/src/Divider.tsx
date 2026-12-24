@@ -108,7 +108,7 @@ export function Divider(rawProps: DividerProps) {
   );
   const { root, part } = behaviour.bind(
     createParts(dividerVariables, styles, props, {
-      keep: ["children", "color", "label", "labelPosition", "orientation", "size", "variant"],
+      keep: ["children", "color", "label", "labelPosition", "orientation"],
       variables: {
         "divider-border-style": "variant",
         "divider-color": (own) => {
@@ -121,7 +121,7 @@ export function Divider(rawProps: DividerProps) {
         { orientation: props.orientation, withLabel: withLabel(), variant: props.variant },
         sizeMod(props.size),
       ],
-      attributesOf: { label: () => ({ id: labelId(), "data-position": props.labelPosition }) },
+      attributesOf: { label: () => ({ "data-position": props.labelPosition }) },
       fallback: { "aria-labelledby": () => (isNamedByItsLabel() ? labelId() : undefined) },
     }),
     { root: { slot: "root" } },
@@ -129,7 +129,9 @@ export function Divider(rawProps: DividerProps) {
   return (
     <div {...root}>
       <Show when={withLabel()}>
-        <span {...part("label")}>{label()}</span>
+        <span {...part("label")} id={labelId()}>
+          {label()}
+        </span>
       </Show>
     </div>
   );

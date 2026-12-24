@@ -147,6 +147,12 @@ export function indexOrNoneIn(value: TlaValue, where: string): number | null {
     : wrong(value, "an index or none", where);
 }
 
+export function recordIn(value: TlaValue, where: string): Vars {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? value
+    : wrong(value, "a record", where);
+}
+
 export function numbersIn(value: TlaValue, where: string): number[] {
   return Array.isArray(value)
     ? value.map((each) => numberIn(each, where))

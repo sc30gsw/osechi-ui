@@ -10,9 +10,11 @@ const thrown = "an error the page throws";
 const reporting = `<!doctype html><html><head></head><body><script>console.warn(${JSON.stringify(warning)}); console.error(${JSON.stringify(error)}); setTimeout(() => { throw new Error(${JSON.stringify(thrown)}); });</script></body></html>`;
 const reported = [`warning: ${warning}`, `error: ${error}`, `pageerror: Error: ${thrown}`];
 
-const bounceTrackerNotice =
-  "“127.0.0.1” has been classified as a bounce tracker. If it does not receive user activation within the next 3,600 seconds it will have its state purged.";
-const noticePage = `<!doctype html><html><head></head><body><script>console.warn(${JSON.stringify(`[JavaScript Warning: "${bounceTrackerNotice}"]`)});</script></body></html>`;
+const notices = {
+  "a test page moves under its own address":
+    '"“127.0.0.1” has been classified as a bounce tracker. If it does not receive user activation within the next 3,600 seconds it will have its state purged."',
+  "a page listens to the device's orientation": `"Use of the orientation sensor is deprecated." {file: "${origin}/assets/entry.js" line: 1}`,
+};
 
 async function problemsOfAPageThatReports(
   browser: Browser,
@@ -36,20 +38,23 @@ inEveryEngine((browser) => {
       expect(await problemsOfAPageThatReports(browser())).toEqual(reported);
     });
 
-    test("leaves out the notice Firefox prints when a test page moves under its own address, in Firefox only", async () => {
-      const context = await browser().newContext();
-      const page = await context.newPage();
-      await page.route(`${origin}/**`, (route) =>
-        route.fulfill({ contentType: "text/html; charset=utf-8", body: noticePage }),
-      );
-      await opened(page, origin, "load");
-      await context.close();
-      const isFirefox = browser().browserType().name() === "firefox";
+    test.each(Object.entries(notices))(
+      "leaves out the notice Firefox prints when %s, in Firefox only",
+      async (_when, notice) => {
+        const text = `[JavaScript Warning: ${notice}]`;
+        const noticePage = `<!doctype html><html><head></head><body><script>console.warn(${JSON.stringify(text)});</script></body></html>`;
+        const context = await browser().newContext();
+        const page = await context.newPage();
+        await page.route(`${origin}/**`, (route) =>
+          route.fulfill({ contentType: "text/html; charset=utf-8", body: noticePage }),
+        );
+        await opened(page, origin, "load");
+        await context.close();
+        const isFirefox = browser().browserType().name() === "firefox";
 
-      expect(consoleProblemsSinceLastAsked()).toEqual(
-        isFirefox ? [] : [`warning: [JavaScript Warning: "${bounceTrackerNotice}"]`],
-      );
-    });
+        expect(consoleProblemsSinceLastAsked()).toEqual(isFirefox ? [] : [`warning: ${text}`]);
+      },
+    );
 
     test("leaves out the one message opened was given as reportsToTheConsole, and lists the others", async () => {
       const [expected, ...others] = reported;

@@ -4,7 +4,7 @@ import { createEnv } from "#/src/env.ts";
 import { createBehaviour, textarea } from "#/src/headless.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { InputBase } from "#/src/InputBase.tsx";
-import { inputFamily, type TextareaFieldProps } from "#/src/input-field-props.ts";
+import { inputFamily, type InputBaseOwnProps } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import {
   createParts,
@@ -24,7 +24,7 @@ const styles = stylex.create({
 export type TextareaProps = ElementProps<
   "textarea",
   typeof styles,
-  TextareaFieldProps & {
+  Omit<InputBaseOwnProps, "multiline"> & {
     /** The text it starts with, as `defaultValue` gives it. */
     children?: string;
     /** Makes the textarea as high as its text, or its placeholder while it is empty. */

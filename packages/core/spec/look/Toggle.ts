@@ -39,6 +39,8 @@ const colourEntries = schemes.flatMap((scheme): LookEntry[] => {
     ),
     looks(toggle({ disabled: true }), "background-color", tokens.neutral, undefined, { scheme }),
     looks(active({ disabled: true }), "background-color", soft, undefined, { scheme }),
+    looks(toggle({ disabled: true }), "background-color", tokens.neutral, undefined, hovered),
+    looks(active({ disabled: true }), "background-color", soft, undefined, hovered),
     looks(toggle({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, { scheme }),
     looks(toggle(), "outline-style", "solid", undefined, focused),
     looks(toggle(), "outline-width", statuses.focusRingWidth, undefined, focused),

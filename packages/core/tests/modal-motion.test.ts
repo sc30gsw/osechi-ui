@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { modalMotion } from "#/src/modal-motion.ts";
+import { layerMotion } from "#/src/layer-motion.ts";
 
 const timing = {
   enter: 200,
@@ -10,7 +10,8 @@ const timing = {
 };
 
 test("a transition that moves the transform origin on its out side writes it apart from the one on its in side", () => {
-  const style = modalMotion(
+  const style = layerMotion(
+    "modal",
     {
       in: { "transform-origin": "top left" },
       out: { "transform-origin": "bottom right" },
@@ -24,7 +25,8 @@ test("a transition that moves the transform origin on its out side writes it apa
 });
 
 test("an origin both sides share is written for both", () => {
-  const style = modalMotion(
+  const style = layerMotion(
+    "modal",
     { in: {}, out: {}, common: { "transform-origin": "top" }, transitionProperty: "transform" },
     timing,
   );

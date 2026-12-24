@@ -24,10 +24,12 @@ The package exports each component below with its props type, such as `Accordion
 - `InputBase`, with `InputBaseProps`
 - `Link`, with `LinkProps`
 - `Loader`, with `LoaderProps`
+- `LoadingOverlay`, with `LoadingOverlayProps`
 - `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
 - `Overlay`, with `OverlayProps`
 - `Paper`, with `PaperProps`
 - `SimpleGrid`, with `SimpleGridProps`
+- `Skeleton`, with `SkeletonProps`
 - `Space`, with `SpaceProps`
 - `Stack`, with `StackProps`
 - `Tabs`, with `TabsProps`, carries `Tabs.Indicator`, `Tabs.List`, `Tabs.Tab`, `Tabs.Panel`

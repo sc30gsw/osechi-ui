@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { merge, Show } from "solid-js";
+import { Show } from "solid-js";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { OptionalPortal } from "#/src/optional-portal.tsx";
 import {
@@ -11,7 +11,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { isNoTab } from "#/src/popover-base.ts";
+import { isNoTab } from "#/src/headless.ts";
 import { usePopover } from "#/src/popover-context.ts";
 import { popoverDropdownVariables } from "#/src/PopoverDropdown.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -30,9 +30,9 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     opacity: {
-      default: "var(--popover-in-opacity, 1)",
-      "[data-starting-style]": "var(--popover-out-opacity, 1)",
-      "[data-ending-style]": "var(--popover-out-opacity, 1)",
+      default: "var(--layer-in-opacity, 1)",
+      "[data-starting-style]": "var(--layer-out-opacity, 1)",
+      "[data-ending-style]": "var(--layer-out-opacity, 1)",
     },
     outline: {
       default: null,
@@ -41,25 +41,25 @@ const styles = stylex.create({
     overflow: "visible",
     padding: tokens["--osechi-spacing-md"],
     transform: {
-      default: "var(--popover-in-transform, none)",
-      "[data-starting-style]": "var(--popover-out-transform, none)",
-      "[data-ending-style]": "var(--popover-out-transform, none)",
+      default: "var(--layer-in-transform, none)",
+      "[data-starting-style]": "var(--layer-out-transform, none)",
+      "[data-ending-style]": "var(--layer-out-transform, none)",
     },
     transformOrigin: {
-      default: "var(--popover-in-transform-origin, center)",
-      "[data-starting-style]": "var(--popover-out-transform-origin, center)",
-      "[data-ending-style]": "var(--popover-out-transform-origin, center)",
+      default: "var(--layer-in-transform-origin, center)",
+      "[data-starting-style]": "var(--layer-out-transform-origin, center)",
+      "[data-ending-style]": "var(--layer-out-transform-origin, center)",
     },
     transitionDelay: {
-      default: "var(--popover-enter-delay, 0ms)",
-      "[data-ending-style]": "var(--popover-exit-delay, 0ms)",
+      default: "var(--layer-enter-delay, 0ms)",
+      "[data-ending-style]": "var(--layer-exit-delay, 0ms)",
     },
     transitionDuration: {
-      default: "var(--popover-enter-duration, 0ms)",
-      "[data-ending-style]": "var(--popover-exit-duration, 0ms)",
+      default: "var(--layer-enter-duration, 0ms)",
+      "[data-ending-style]": "var(--layer-exit-duration, 0ms)",
     },
-    transitionProperty: "var(--popover-transition-property, none)",
-    transitionTimingFunction: "var(--popover-timing-function, ease)",
+    transitionProperty: "var(--layer-transition-property, none)",
+    transitionTimingFunction: "var(--layer-timing-function, ease)",
   },
   arrow: {
     backgroundColor: "inherit",
@@ -71,64 +71,86 @@ const styles = stylex.create({
   },
 });
 
-export type PopoverDropdownProps = ElementProps<"div", typeof styles>;
+type PlacedByPopover = {
+  m?: never;
+  mx?: never;
+  my?: never;
+  mt?: never;
+  mb?: never;
+  ml?: never;
+  mr?: never;
+  ms?: never;
+  me?: never;
+  mis?: never;
+  mie?: never;
+  pos?: never;
+  inset?: never;
+  top?: never;
+  left?: never;
+  bottom?: never;
+  right?: never;
+};
+
+export type PopoverDropdownProps = ElementProps<"div", typeof styles, PlacedByPopover>;
 
 const defaults = defaultsOf<PopoverDropdownProps>(popoverDropdownVariables)({});
 
 export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
-  const given = withDefaults(defaults, rawProps);
+  const props = withDefaults(defaults, rawProps);
   const popover = usePopover("Popover.Dropdown");
-  popover.nameDropdown(() => (typeof given.id === "string" ? given.id : undefined));
-  const parts = createParts(popoverDropdownVariables, styles, given, {
-    keep: ["children", "id"],
-    variables: {
-      "popover-radius": () => popover.look.radius,
-      "popover-shadow": () => popover.look.shadow,
-    },
-    mod: () => ({
-      position: popover.floating.position(),
-      variant: popover.look.variant,
+  popover.nameDropdown(() => (typeof props.id === "string" ? props.id : undefined));
+  const { root, part } = popover.behaviour.bind(
+    createParts(popoverDropdownVariables, styles, props, {
+      keep: ["children", "id"],
+      variables: {
+        "popover-radius": () => popover.look.radius,
+        "popover-shadow": () => popover.look.shadow,
+      },
+      mod: () => ({
+        position: popover.floating.position(),
+        variant: popover.look.variant,
+      }),
+      keptStyle: () => {
+        const { width, ...kept } = popover.dropdownStyle();
+        return props.w === undefined ? { ...kept, width } : kept;
+      },
+      hiddenByStyle: popover.hiddenByStyle,
+      fallback: { "aria-labelledby": popover.nameOf(() => props["aria-label"]) },
+      carried: popover.carried({ root: "dropdown", arrow: "arrow" }),
     }),
-    keptStyle: () => {
-      const { width, ...kept } = popover.dropdownStyle();
-      return given.w === undefined ? { ...kept, width } : kept;
+    {
+      root: {
+        slot: "content",
+        ours: ["aria-labelledby"],
+        own: { ref: popover.setDropdown, onKeyDown: popover.keyPressed },
+        props: popover.contentProps,
+        hears: isNoTab,
+        bindsInThePage: { leaving: [] },
+      },
     },
-    hiddenByStyle: popover.hiddenByStyle,
-    fallback: { "aria-labelledby": popover.nameOf(() => given["aria-label"]) },
-    carried: popover.carried({ root: "dropdown", arrow: "arrow" }),
-  });
-  const { root } = popover.behaviour.bind(parts, {
-    root: {
-      slot: "content",
-      ours: ["aria-labelledby"],
-      own: { ref: popover.setDropdown, onKeyDown: popover.keyPressed },
-      props: popover.contentProps,
-      hears: isNoTab,
-    },
-  });
+  );
   const named = () => popover.look.withRoles;
-  const dropdown = merge(root, {
+  const naming = {
     get id() {
-      return named() ? (given.id ?? popover.dropdownId()) : given.id;
+      return named() ? (props.id ?? popover.dropdownId()) : props.id;
     },
     get role() {
-      return named() ? root.role : given.role;
+      return named() ? root.role : props.role;
     },
     get tabindex() {
-      return named() ? root.tabindex : given.tabindex;
+      return named() ? root.tabindex : props.tabindex;
     },
     get "aria-labelledby"() {
-      return named() ? root["aria-labelledby"] : given["aria-labelledby"];
+      return named() ? root["aria-labelledby"] : props["aria-labelledby"];
     },
-  });
-  const arrow = parts.part("arrow", () => ({ style: popover.arrowStyle() }));
+  };
   return (
     <OptionalPortal {...popover.look.portalProps} withinPortal={popover.look.withinPortal}>
       <Show when={popover.mountsDropdown()}>
-        <div {...dropdown}>
-          {given.children}
+        <div {...root} {...naming}>
+          {props.children}
           <Show when={popover.look.withArrow}>
-            <div role="presentation" {...arrow} />
+            <div role="presentation" {...part("arrow", () => ({ style: popover.arrowStyle() }))} />
           </Show>
         </div>
       </Show>

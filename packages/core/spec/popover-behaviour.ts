@@ -327,7 +327,7 @@ const dismissals: readonly PopoverEntry[] = [
     fixture: unbuilt(
       "Modal",
       { label: "Modal", opened: true, withinPortal: false, onClose: says("modal") },
-      [popover({ defaultOpened: true, onDismiss: listeners.onDismiss })],
+      [popover({ defaultOpened: true, hideDetached: false, onDismiss: listeners.onDismiss })],
     ),
     assert: async (rendered) => {
       await shows(rendered);

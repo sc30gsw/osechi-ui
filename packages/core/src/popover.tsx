@@ -23,7 +23,9 @@ export type PopoverProps = PopoverOwnProps &
 
 const defaults = defaultsOf<PopoverProps>("Popover")(popoverDefaults);
 
-function Provided(props: WithDefaults<PopoverProps, typeof popoverDefaults>): JSX.Element {
+type LoadedPopoverProps = WithDefaults<PopoverProps, typeof popoverDefaults>;
+
+function Provided(props: LoadedPopoverProps): JSX.Element {
   const theme = useTheme();
   const base = createPopoverBase(props);
   return (
@@ -36,27 +38,19 @@ function Provided(props: WithDefaults<PopoverProps, typeof popoverDefaults>): JS
   );
 }
 
-const readAtMount = [
-  ...(Object.keys(popoverDefaults) as (keyof typeof popoverDefaults)[]),
-  "opened",
-  "defaultOpened",
-  "middlewares",
-  "transitionProps",
-  "radius",
-  "shadow",
-  "id",
-] as const satisfies readonly (keyof PopoverOwnProps)[];
+function everyOptionOf(props: LoadedPopoverProps): readonly unknown[] {
+  const names = Object.keys(props) as (keyof LoadedPopoverProps)[];
+  return names.filter((name) => name !== "children").map((name) => props[name]);
+}
 
 /** @public */
 export function Popover(rawProps: PopoverProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  const loaded = createMemo(() => {
-    const read = readAtMount.map((name) => props[name]);
-    return read.length > 0;
-  });
-  // The SDK reads its options untracked as a part mounts, and Solid refuses that read of an option that is still loading.
+  const optionsOnceLoaded = createMemo<readonly unknown[]>(
+    (loaded) => loaded ?? everyOptionOf(props),
+  );
   return (
-    <Show when={loaded()}>
+    <Show when={optionsOnceLoaded()}>
       <Provided {...props} />
     </Show>
   );

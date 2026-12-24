@@ -38,26 +38,22 @@ function written(declarations: Readonly<Record<`--${string}`, unknown>>): JSX.CS
   );
 }
 
-export function layerMotion(
-  layer: string,
-  transition: unknown,
-  timing: LayerMotionTiming,
-): JSX.CSSProperties {
+export function layerMotion(transition: unknown, timing: LayerMotionTiming): JSX.CSSProperties {
   const styles = transitionOf(transition);
   const shown: JSX.CSSProperties = { ...styles?.common, ...styles?.in };
   const hidden: JSX.CSSProperties = { ...styles?.common, ...styles?.out };
   return written({
-    [`--${layer}-transition-property`]: styles?.transitionProperty,
-    [`--${layer}-in-opacity`]: shown.opacity,
-    [`--${layer}-out-opacity`]: hidden.opacity,
-    [`--${layer}-in-transform`]: shown.transform,
-    [`--${layer}-out-transform`]: hidden.transform,
-    [`--${layer}-in-transform-origin`]: shown["transform-origin"],
-    [`--${layer}-out-transform-origin`]: hidden["transform-origin"],
-    [`--${layer}-enter-duration`]: milliseconds(timing.enter),
-    [`--${layer}-exit-duration`]: milliseconds(timing.exit),
-    [`--${layer}-enter-delay`]: milliseconds(timing.enterDelay),
-    [`--${layer}-exit-delay`]: milliseconds(timing.exitDelay),
-    [`--${layer}-timing-function`]: timing.timingFunction,
+    "--layer-transition-property": styles?.transitionProperty,
+    "--layer-in-opacity": shown.opacity,
+    "--layer-out-opacity": hidden.opacity,
+    "--layer-in-transform": shown.transform,
+    "--layer-out-transform": hidden.transform,
+    "--layer-in-transform-origin": shown["transform-origin"],
+    "--layer-out-transform-origin": hidden["transform-origin"],
+    "--layer-enter-duration": milliseconds(timing.enter),
+    "--layer-exit-duration": milliseconds(timing.exit),
+    "--layer-enter-delay": milliseconds(timing.enterDelay),
+    "--layer-exit-delay": milliseconds(timing.exitDelay),
+    "--layer-timing-function": timing.timingFunction,
   });
 }

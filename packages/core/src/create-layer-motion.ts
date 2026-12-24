@@ -1,4 +1,5 @@
 import type { JSX } from "@solidjs/web";
+import { untrack } from "solid-js";
 import { isGiven } from "#/src/is-given.ts";
 import { layerMotion } from "#/src/layer-motion.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -23,11 +24,20 @@ export function layerTransitionWith<Defaults extends object, Given extends objec
   return Object.assign({}, defaults, ...given.map(givenOf)) as Given & Defaults;
 }
 
-export function createLayerMotion(
-  layer: string,
+export function whenSettled(
+  shown: () => boolean,
+  settled: (shown: boolean) => void,
+): (shown: boolean) => void {
+  return (nowShown) =>
+    untrack(() => {
+      if (nowShown === shown()) settled(nowShown);
+    });
+}
+
+export function createLayerTiming(
   transition: () => LayerTransition,
-): () => JSX.CSSProperties {
-  const timing = createTransitionTiming({
+): ReturnType<typeof createTransitionTiming> {
+  return createTransitionTiming({
     get duration() {
       return transition().duration;
     },
@@ -41,8 +51,14 @@ export function createLayerMotion(
       return transition().exitDelay;
     },
   });
+}
+
+export function createLayerMotion(
+  transition: () => LayerTransition,
+  timing = createLayerTiming(transition),
+): () => JSX.CSSProperties {
   return () =>
-    layerMotion(layer, transition().transition, {
+    layerMotion(transition().transition, {
       enter: timing.durationOf(true),
       exit: timing.durationOf(false),
       enterDelay: timing.delayOf(true),

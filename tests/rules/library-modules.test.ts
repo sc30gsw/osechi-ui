@@ -287,6 +287,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
   },
   {
+    file: "packages/core/src/create-floating.ts",
+    reason:
+      "it reads the target, the panel and the page each time the behaviour places an open panel, which it does again on a scroll, a resize and a change of either box",
+  },
+  {
     file: "packages/core/src/grow-to-content.ts",
     reason:
       "it reads the content's height as a panel opens, once Solid has mounted the content that the behaviour measured without",
@@ -533,6 +538,14 @@ const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
   outlineWidth: ["focusRing.width"],
 };
 
+const focusedByScriptAlone: readonly { file: string; reason: string }[] = [
+  {
+    file: "packages/core/src/PopoverDropdown.tsx",
+    reason:
+      "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press",
+  },
+];
+
 function otherOutlinesIn(source: ts.SourceFile): string[] {
   const styles = descendants(source).filter(
     (node) => ts.isCallExpression(node) && node.expression.getText() === "stylex.create",
@@ -579,10 +592,20 @@ test(
   "every outline of a component is the one focus ring",
   { tags: ["rule:focus-ring-values-once"] },
   () => {
-    const styled = components.map(({ file }) => parse(file));
+    const surfaces = focusedByScriptAlone.map(({ file }) => file);
+    const styled = components
+      .filter(({ file }) => !surfaces.includes(relativePath(file)))
+      .map(({ file }) => parse(file));
 
     expect(styled.some((source) => source.text.includes("focusRing.color"))).toBe(true);
     expect(styled.flatMap(otherOutlinesIn)).toEqual([]);
+    for (const { file, reason } of focusedByScriptAlone) {
+      const source = parse(join(repositoryRoot, file));
+      expect(
+        source.text,
+        `${file} is listed because ${reason}, so it takes the outline off`,
+      ).toMatch(/outline: \{\s*default: null,\s*":focus": "none",\s*\}/);
+    }
   },
 );
 

@@ -13,6 +13,7 @@ import {
   openLibraryProgram,
   sharedDefaults,
 } from "#/scripts/component-props.ts";
+import { repositoryRoot } from "#/scripts/repository.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import {
   calledDeclaration,
@@ -176,11 +177,16 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
-function inOptionalPortal(returned: ts.Expression): ts.Node {
+function insideOf(holder: string, returned: ts.Node): ts.Node {
   if (!ts.isJsxElement(returned)) return returned;
-  if (returned.openingElement.tagName.getText() !== "OptionalPortal") return returned;
+  if (returned.openingElement.tagName.getText() !== holder) return returned;
   const [only, ...others] = rendered(returned.children);
   return only === undefined || others.length > 0 ? returned : only;
+}
+
+function inOptionalPortal(returned: ts.Expression): ts.Node {
+  const inside = insideOf("OptionalPortal", returned);
+  return inside === returned ? returned : insideOf("Show", inside);
 }
 
 function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
@@ -334,9 +340,14 @@ function typeMembers(type: ts.TypeNode, given: Given = new Map()): ts.TypeNode[]
   return [type];
 }
 
+const isRefused = (member: ts.Node) => /\?: never;?$/.test(member.getText());
+
 function ownPropNames(ownProps: ts.TypeNode | undefined): OwnPropNames {
   const members = ownProps ? typeMembers(ownProps) : [];
-  const literalMembers = members.filter(ts.isTypeLiteralNode).flatMap((literal) => literal.members);
+  const literalMembers = members
+    .filter(ts.isTypeLiteralNode)
+    .flatMap((literal) => literal.members)
+    .filter((member) => !isRefused(member));
   return {
     names: [...new Set(literalMembers.flatMap((member) => staticPropertyName(member) ?? []))],
     unread: [
@@ -827,6 +838,24 @@ function problemsWith({ name, file, source }: Component): string[] {
   return componentProblems(name, source).map((problem) => `${where}: ${problem}`);
 }
 
+const bindsWithoutParts: readonly { file: string; reason: string }[] = [
+  {
+    file: "packages/core/src/popover-target.tsx",
+    reason:
+      "it renders no element of its own: it puts the behaviour's props on the element the app gives, which keeps its own look",
+  },
+];
+
+const styledOutsideAComponent: readonly { file: string; reason: string }[] = [
+  {
+    file: "packages/core/src/popover-overlay.tsx",
+    reason:
+      "it renders the exported Overlay under the part name of Popover, and it is no component that an app writes",
+  },
+];
+
+const filesOf = (listed: readonly { readonly file: string }[]) => listed.map(({ file }) => file);
+
 test("the library has components to check", () => {
   expect(libraries.length).toBeGreaterThan(0);
   expect(components.length).toBeGreaterThan(1);
@@ -839,6 +868,7 @@ test(
     const componentFiles = components.map(({ file }) => file);
     const boundElsewhere = librarySourceFiles
       .filter((file) => !componentFiles.includes(file) && !seams.includes(relativePath(file)))
+      .filter((file) => !filesOf(bindsWithoutParts).includes(relativePath(file)))
       .flatMap((file) =>
         referencesToTheBinder(typedSource(file)).map(
           (reference) =>
@@ -848,6 +878,13 @@ test(
 
     expect(components.filter(({ source }) => behaviourBindings(source).length > 0)).not.toEqual([]);
     expect([...components.flatMap(problemsWith), ...boundElsewhere]).toEqual([]);
+    for (const { file, reason } of bindsWithoutParts) {
+      const source = typedSource(join(repositoryRoot, file));
+      expect(
+        [referencesToTheBinder(source).length, descendants(source).filter(callsCreateParts).length],
+        `${file} is listed because ${reason}, so it binds once and calls ${partsHelper} nowhere`,
+      ).toEqual([1, 0]);
+    }
   },
 );
 
@@ -936,6 +973,7 @@ test("only a Component.tsx calls createParts, so a module that renders a styled 
   const componentFiles = components.map(({ file }) => file);
   const violations = librarySourceFiles
     .filter((file) => !componentFiles.includes(file))
+    .filter((file) => !filesOf(styledOutsideAComponent).includes(relativePath(file)))
     .flatMap((file) =>
       descendants(typedSource(file))
         .filter(callsCreateParts)
@@ -947,6 +985,12 @@ test("only a Component.tsx calls createParts, so a module that renders a styled 
 
   expect(components.some(({ source }) => descendants(source).some(callsCreateParts))).toBe(true);
   expect(violations).toEqual([]);
+  for (const { file, reason } of styledOutsideAComponent) {
+    expect(
+      descendants(typedSource(join(repositoryRoot, file))).filter(callsCreateParts),
+      `${file} is listed because ${reason}, so it calls ${partsHelper} once`,
+    ).toHaveLength(1);
+  }
 });
 
 const mergedTypeName = "WithDefaults";

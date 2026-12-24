@@ -1,5 +1,4 @@
 import {
-  createContext,
   createEffect,
   createMemo,
   createSignal,
@@ -13,7 +12,7 @@ import type { BoxMod } from "#/src/box-mod.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import { createLayerMotion, layerTransitionWith } from "#/src/create-layer-motion.ts";
+import { createLayerMotion, layerTransitionWith, whenSettled } from "#/src/create-layer-motion.ts";
 import type { ModalPartTransitionProps, ModalTransitionProps } from "#/src/modal-motion.ts";
 import { addOpenModal, escapeOpenModals } from "#/src/modal-escape.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
@@ -26,7 +25,6 @@ import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import type { OpenedProps } from "#/src/part-props.ts";
 import type { PortalProps } from "#/src/portal.tsx";
 import type { WithDefaults } from "#/src/defaults.ts";
-import type { Carrier } from "#/src/carried-styling.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
 
 export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
@@ -167,18 +165,6 @@ export type ModalBase = {
   readonly createOverlayMotion: (given: PartTransition) => Motion;
 };
 
-export type ModalContextValue = ModalBase & {
-  readonly carried: Carrier<ModalPart>;
-};
-
-export const ModalContext = createContext<ModalContextValue | null>(null);
-
-export function useModal(part: string): ModalContextValue {
-  const context = useContext(ModalContext);
-  if (context === null) throw new Error(`${part} must be rendered inside Modal.Root.`);
-  return context;
-}
-
 const modalOf = (trapFocus: boolean, lockScroll: boolean): boolean | "trap-focus" =>
   trapFocus ? (lockScroll ? true : "trap-focus") : false;
 
@@ -218,7 +204,7 @@ function createNamer(firstId: () => string): Namer {
 }
 
 const createMotion = (transition: () => ResolvedTransition): Motion =>
-  createLayerMotion("modal", transition);
+  createLayerMotion(transition);
 
 export function createModalBase(props: ModalBaseInput): ModalBase {
   const modal = () => modalOf(props.trapFocus, props.lockScroll);
@@ -264,8 +250,9 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     open: props.opened,
     modal: modal(),
     closeOnOutsidePress: props.closeOnClickOutside,
-    onOpenChangeComplete: (open) =>
-      untrack(() => {
+    onOpenChangeComplete: whenSettled(
+      () => props.opened,
+      (open) => {
         if (open) {
           props.onEnterTransitionEnd?.();
           transition().onEntered?.();
@@ -273,7 +260,8 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
         }
         props.onExitTransitionEnd?.();
         transition().onExited?.();
-      }),
+      },
+    ),
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();

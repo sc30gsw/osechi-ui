@@ -2,9 +2,19 @@ import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { callEach } from "#/src/call-each.ts";
 import {
+  type FloatingMiddlewares,
+  flippingOf,
+  roomOf,
+  shiftingOf,
+} from "#/src/floating-middlewares.ts";
+import {
   anchoredOffsets,
+  type Edges,
+  type Flipping,
   type Placement,
   placementOf,
+  type Shifting,
+  type Size,
   type Wanted,
 } from "#/src/floating-placement.ts";
 import {
@@ -25,6 +35,20 @@ const positions: readonly FloatingPosition[] = sides.flatMap((side) => [
 ]);
 
 const viewport = { x: 0, y: 0, width: 1000, height: 800 };
+
+const every5 = { top: 5, right: 5, bottom: 5, left: 5 } as const satisfies Edges;
+
+const flipping = {
+  padding: every5,
+  mainAxis: true,
+  crossAxis: true,
+  fallbacks: undefined,
+  acrossFrom: "none",
+  flipsAlignment: true,
+  otherwise: "bestFit",
+} as const satisfies Flipping;
+
+const shifting = { padding: every5, along: () => true, over: false } as const satisfies Shifting;
 
 const drawn = fc.record({
   anchor: fc.record({
@@ -98,8 +122,8 @@ test("the offsets from the anchor put the panel at the point that was chosen", a
     fc.property(drawn, (given) => {
       const wanted = {
         ...wantedFrom(given),
-        flip: { padding: 5, fallback: "best-fit" },
-        shift: { padding: 5, along: () => true },
+        flip: flipping,
+        shift: shifting,
       } satisfies Wanted;
       const placed = placementOf(wanted);
       const point = pointAt(wanted, placed);
@@ -115,7 +139,7 @@ test("flip keeps a position with room, and otherwise moves to the opposite side 
     fc.property(drawn, (given) => {
       const wanted = {
         ...wantedFrom(given),
-        flip: { padding: 5, fallback: "best-fit" },
+        flip: flipping,
       } satisfies Wanted;
       const { position } = placementOf(wanted);
       const straight = placementOf(wantedFrom(given));
@@ -137,7 +161,7 @@ test("shift never lets a panel leave its anchor, and keeps it in view while the 
     fc.property(drawn, (given) => {
       const wanted = {
         ...wantedFrom(given),
-        shift: { padding: 5, along: () => true },
+        shift: shifting,
       } satisfies Wanted;
       const placed = placementOf(wanted);
       const across = isVertical(sideOf(placed.position)) ? "x" : "y";
@@ -153,6 +177,187 @@ test("shift never lets a panel leave its anchor, and keeps it in view while the 
     }),
   );
 });
+
+const tall = { width: 180, height: 360 };
+
+type Placed = {
+  readonly option: string;
+  readonly target: readonly [x: number, y: number];
+  readonly position: FloatingPosition;
+  readonly middlewares: FloatingMiddlewares;
+  readonly size?: Size;
+  readonly place: readonly [position: FloatingPosition, x: number, y: number];
+  readonly room?: Size;
+};
+
+const placedByReference: readonly Placed[] = [
+  {
+    option: "the default",
+    target: [200, 350],
+    position: "bottom",
+    middlewares: {},
+    place: ["top", 140, 222],
+  },
+  {
+    option: "flip mainAxis false",
+    target: [200, 350],
+    position: "bottom",
+    middlewares: { flip: { mainAxis: false } },
+    place: ["bottom", 140, 398],
+  },
+  {
+    option: "flip crossAxis false",
+    target: [420, 150],
+    position: "bottom-start",
+    middlewares: { flip: { crossAxis: false }, shift: false },
+    place: ["bottom-start", 420, 198],
+  },
+  {
+    option: "flip flipAlignment false",
+    target: [420, 150],
+    position: "bottom-start",
+    middlewares: { flip: { flipAlignment: false }, shift: false },
+    place: ["bottom-start", 420, 198],
+  },
+  {
+    option: "flip crossAxis true",
+    target: [60, 360],
+    position: "right",
+    middlewares: { flip: { crossAxis: true, fallbackPlacements: ["top"] } },
+    place: ["top", 5, 232],
+  },
+  {
+    option: "flip crossAxis alignment",
+    target: [60, 360],
+    position: "right",
+    middlewares: { flip: { crossAxis: "alignment", fallbackPlacements: ["top"] } },
+    place: ["right", 148, 275],
+  },
+  {
+    option: "flip fallbackPlacements, in order",
+    target: [250, 350],
+    position: "bottom",
+    middlewares: { flip: { fallbackPlacements: ["left-end", "top"] } },
+    place: ["left-end", 42, 270],
+  },
+  {
+    option: "flip fallbackPlacements, none",
+    target: [200, 350],
+    position: "bottom",
+    middlewares: { flip: { fallbackPlacements: [] } },
+    place: ["bottom", 140, 398],
+  },
+  {
+    option: "flip fallbackStrategy initialPlacement",
+    target: [200, 250],
+    position: "bottom",
+    middlewares: { flip: { fallbackStrategy: "initialPlacement" } },
+    size: tall,
+    place: ["bottom", 150, 298],
+  },
+  {
+    option: "flip fallbackStrategy bestFit",
+    target: [200, 250],
+    position: "bottom",
+    middlewares: { flip: { fallbackStrategy: "bestFit" } },
+    size: tall,
+    place: ["top", 150, -118],
+  },
+  {
+    option: "flip fallbackAxisSideDirection start",
+    target: [200, 180],
+    position: "bottom",
+    middlewares: { flip: { fallbackAxisSideDirection: "start" } },
+    size: tall,
+    place: ["left", 12, 20],
+  },
+  {
+    option: "flip fallbackAxisSideDirection end",
+    target: [200, 180],
+    position: "bottom",
+    middlewares: { flip: { fallbackAxisSideDirection: "end" } },
+    size: tall,
+    place: ["right", 288, 20],
+  },
+  {
+    option: "flip padding on the edge it meets",
+    target: [200, 220],
+    position: "bottom",
+    middlewares: { flip: { padding: { bottom: 20 } } },
+    place: ["top", 140, 92],
+  },
+  {
+    option: "flip padding on another edge",
+    target: [200, 220],
+    position: "bottom",
+    middlewares: { flip: { padding: { top: 20 } } },
+    place: ["bottom", 140, 268],
+  },
+  {
+    option: "shift padding on the edge it meets",
+    target: [10, 150],
+    position: "bottom",
+    middlewares: { shift: { padding: { left: 30 } } },
+    place: ["bottom", 30, 198],
+  },
+  {
+    option: "shift padding on another edge",
+    target: [10, 150],
+    position: "bottom",
+    middlewares: { shift: { padding: { right: 30 } } },
+    place: ["bottom", 0, 198],
+  },
+  {
+    option: "shift mainAxis false",
+    target: [10, 150],
+    position: "bottom",
+    middlewares: { shift: { mainAxis: false } },
+    place: ["bottom", -50, 198],
+  },
+  {
+    option: "shift crossAxis",
+    target: [200, 330],
+    position: "bottom",
+    middlewares: { flip: false, shift: { crossAxis: true } },
+    place: ["bottom", 140, 275],
+  },
+  {
+    option: "size padding for each edge",
+    target: [200, 150],
+    position: "bottom",
+    middlewares: { size: { padding: { bottom: 10, left: 20 } } },
+    place: ["bottom", 140, 198],
+    room: { width: 480, height: 192 },
+  },
+  {
+    option: "size with shift crossAxis",
+    target: [200, 150],
+    position: "bottom",
+    middlewares: { shift: { crossAxis: true }, size: true },
+    place: ["bottom", 140, 198],
+    room: { width: 500, height: 400 },
+  },
+];
+
+test.each(placedByReference)(
+  "middlewares place a panel where the reference does, $option",
+  ({ target: [x, y], position, middlewares, size = { width: 200, height: 120 }, ...expected }) => {
+    const placed = placementOf({
+      anchor: { x, y, width: 80, height: 40 },
+      size,
+      inner: size,
+      viewport: { x: 0, y: 0, width: 500, height: 400 },
+      position,
+      offset: { mainAxis: 8, crossAxis: 0 },
+      flip: flippingOf(middlewares.flip, true),
+      shift: shiftingOf(middlewares.shift, false),
+      room: roomOf(middlewares.size),
+      rightToLeft: false,
+    });
+    expect([placed.position, placed.x, placed.y]).toEqual(expected.place);
+    expect(placed.room).toEqual(expected.room);
+  },
+);
 
 test("callEach runs every call and then throws the first error", () => {
   const said: string[] = [];

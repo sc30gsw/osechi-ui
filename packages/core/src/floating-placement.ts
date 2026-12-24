@@ -22,7 +22,23 @@ type Point = { readonly x: number; readonly y: number };
 
 type Axis = "x" | "y";
 
-type Padded = { readonly padding: number };
+export type Edges = Readonly<Record<FloatingSide, number>>;
+
+export type Flipping = {
+  readonly padding: Edges;
+  readonly mainAxis: boolean;
+  readonly crossAxis: boolean | "alignment";
+  readonly fallbacks: readonly FloatingPosition[] | undefined;
+  readonly acrossFrom: "none" | FloatingAlign;
+  readonly flipsAlignment: boolean;
+  readonly otherwise: "bestFit" | "initialPlacement";
+};
+
+export type Shifting = {
+  readonly padding: Edges;
+  readonly along: (side: FloatingSide) => boolean;
+  readonly over: boolean;
+};
 
 type Offsets = {
   readonly mainAxis: number;
@@ -38,10 +54,10 @@ export type Wanted = {
   readonly viewport: Rect;
   readonly position: FloatingPosition;
   readonly offset: Offsets;
-  readonly flip?: Padded & { readonly fallback: "best-fit" | "wanted" };
-  readonly shift?: Padded & { readonly along: (side: FloatingSide) => boolean };
-  readonly arrow?: Padded & { readonly size: number };
-  readonly room?: Padded;
+  readonly flip?: Flipping;
+  readonly shift?: Shifting;
+  readonly arrow?: { readonly size: number; readonly padding: number };
+  readonly room?: { readonly padding: Edges };
   readonly rightToLeft: boolean;
 };
 
@@ -50,16 +66,16 @@ export type Placement = Point & {
   readonly room: Size | undefined;
 };
 
-type Overflow = Readonly<Record<FloatingSide, number>>;
-
 type Tried = {
   readonly position: FloatingPosition;
-  readonly overflows: readonly [ahead: number, near: number, far: number];
+  readonly overflows: readonly number[];
 };
 
 const lengthOf = { x: "width", y: "height" } as const satisfies Record<Axis, keyof Size>;
 
 const alongAxis = (side: FloatingSide): Axis => (isVertical(side) ? "x" : "y");
+
+const comesFirst = (side: FloatingSide) => side === "left" || side === "top";
 
 const clamped = (least: number, value: number, most: number) =>
   Math.max(least, Math.min(value, most));
@@ -96,7 +112,7 @@ function offsetBy(wanted: Wanted, position: FloatingPosition, point: Point): Poi
   const { offset, rightToLeft } = wanted;
   const side = sideOf(position);
   const align = alignOf(position);
-  const main = offset.mainAxis * (side === "top" || side === "left" ? -1 : 1);
+  const main = offset.mainAxis * (comesFirst(side) ? -1 : 1);
   const across =
     align !== undefined && typeof offset.alignmentAxis === "number"
       ? offset.alignmentAxis * (align === "end" ? -1 : 1)
@@ -106,12 +122,12 @@ function offsetBy(wanted: Wanted, position: FloatingPosition, point: Point): Poi
     : { x: point.x + main, y: point.y + across };
 }
 
-function overflowAt({ size, viewport }: Wanted, point: Point, padding: number): Overflow {
+function overflowAt({ size, viewport }: Wanted, point: Point, padding: Edges): Edges {
   return {
-    top: viewport.y - point.y + padding,
-    bottom: point.y + size.height - viewport.y - viewport.height + padding,
-    left: viewport.x - point.x + padding,
-    right: point.x + size.width - viewport.x - viewport.width + padding,
+    top: viewport.y - point.y + padding.top,
+    bottom: point.y + size.height - viewport.y - viewport.height + padding.bottom,
+    left: viewport.x - point.x + padding.left,
+    right: point.x + size.width - viewport.x - viewport.width + padding.right,
   };
 }
 
@@ -127,31 +143,66 @@ function sidesAcross(wanted: Wanted, position: FloatingPosition): [FloatingSide,
   return [first, oppositeOf(first)];
 }
 
-function candidatesOf(position: FloatingPosition): readonly FloatingPosition[] {
+function sidesBeside(wanted: Wanted, first: FloatingAlign): readonly FloatingSide[] {
+  const vertical = isVertical(sideOf(wanted.position));
+  const near = vertical ? "left" : "top";
+  const startsNear = (first === "start") !== (vertical && wanted.rightToLeft);
+  return startsNear ? [near, oppositeOf(near)] : [oppositeOf(near), near];
+}
+
+function candidatesOf(
+  wanted: Wanted,
+  { fallbacks, flipsAlignment, acrossFrom }: Flipping,
+): readonly FloatingPosition[] {
+  const { position } = wanted;
+  if (fallbacks !== undefined) return [position, ...fallbacks];
   const side = sideOf(position);
   const align = alignOf(position);
-  const across = oppositeOf(side);
-  if (align === undefined) return [position, across];
+  const opposite = oppositeOf(side);
+  const beside = acrossFrom === "none" ? [] : sidesBeside(wanted, acrossFrom);
+  if (align === undefined || !flipsAlignment) {
+    return [position, ...[opposite, ...beside].map((each) => positionOf(each, align))];
+  }
   const other = otherAlign(align);
-  return [position, positionOf(side, other), positionOf(across, align), positionOf(across, other)];
+  return [
+    position,
+    positionOf(side, other),
+    positionOf(opposite, align),
+    positionOf(opposite, other),
+    ...beside.map((each) => positionOf(each, align)),
+    ...beside.map((each) => positionOf(each, other)),
+  ];
 }
 
 const totalOverflow = ({ overflows }: Tried) =>
   overflows.reduce((total, each) => total + Math.max(0, each), 0);
 
+const isBeside = (one: FloatingPosition, other: FloatingPosition) =>
+  isVertical(sideOf(one)) !== isVertical(sideOf(other));
+
+function mayTry(tried: readonly Tried[], next: FloatingPosition, wanted: Wanted): boolean {
+  const { flip, position } = wanted;
+  if (flip?.crossAxis !== "alignment" || !isBeside(next, position)) return true;
+  return tried.every((one) => isBeside(one.position, position) || one.overflows[0] > 0);
+}
+
+function overflowsAt(wanted: Wanted, position: FloatingPosition, flip: Flipping): number[] {
+  const seen = anchoredAt(wanted, position);
+  const point = offsetBy(seen, position, besideTheAnchor(seen, position));
+  const over = overflowAt(seen, point, flip.padding);
+  return [
+    ...(flip.mainAxis ? [over[sideOf(position)]] : []),
+    ...(flip.crossAxis === false ? [] : sidesAcross(seen, position).map((side) => over[side])),
+  ];
+}
+
 function positionWithRoom(wanted: Wanted): FloatingPosition {
   const { flip, position } = wanted;
   if (flip === undefined) return position;
   const tried: Tried[] = [];
-  for (const candidate of candidatesOf(position)) {
-    const seen = anchoredAt(wanted, candidate);
-    const over = overflowAt(
-      seen,
-      offsetBy(seen, candidate, besideTheAnchor(seen, candidate)),
-      flip.padding,
-    );
-    const [near, far] = sidesAcross(seen, candidate);
-    const overflows = [over[sideOf(candidate)], over[near], over[far]] as const;
+  for (const candidate of candidatesOf(wanted, flip)) {
+    if (!mayTry(tried, candidate, wanted)) break;
+    const overflows = overflowsAt(wanted, candidate, flip);
     if (overflows.every((each) => each <= 0)) return candidate;
     tried.push({ position: candidate, overflows });
   }
@@ -159,25 +210,46 @@ function positionWithRoom(wanted: Wanted): FloatingPosition {
     .filter(({ overflows: [ahead] }) => ahead <= 0)
     .toSorted((one, other) => one.overflows[1] - other.overflows[1]);
   if (withRoomAhead !== undefined) return withRoomAhead.position;
-  if (flip.fallback === "wanted") return position;
-  const [best] = tried.toSorted((one, other) => totalOverflow(one) - totalOverflow(other));
+  if (flip.otherwise === "initialPlacement") return position;
+  const [best] = tried
+    .filter(
+      (one) =>
+        flip.acrossFrom === "none" ||
+        !isBeside(one.position, position) ||
+        isVertical(sideOf(one.position)),
+    )
+    .toSorted((one, other) => totalOverflow(one) - totalOverflow(other));
   return best?.position ?? position;
 }
 
 function shiftedIntoView(wanted: Wanted, position: FloatingPosition, point: Point): Point {
-  const { shift, anchor, size, viewport } = wanted;
+  const { shift, anchor, size, viewport, offset } = wanted;
+  if (shift === undefined) return point;
   const side = sideOf(position);
-  if (shift?.along(side) !== true) return point;
-  const axis = alongAxis(side);
-  const length = lengthOf[axis];
-  const inView = clamped(
-    viewport[axis] + shift.padding,
-    point[axis],
-    viewport[axis] + viewport[length] - size[length] - shift.padding,
-  );
+  const kept = (axis: Axis, slides: boolean, least: number, most: number) => {
+    const length = lengthOf[axis];
+    const before = axis === "x" ? "left" : "top";
+    const inView = slides
+      ? clamped(
+          viewport[axis] + shift.padding[before],
+          point[axis],
+          viewport[axis] + viewport[length] - size[length] - shift.padding[oppositeOf(before)],
+        )
+      : point[axis];
+    return clamped(
+      anchor[axis] - size[length] + least,
+      inView,
+      anchor[axis] + anchor[length] + most,
+    );
+  };
+  const along = alongAxis(side);
+  const over = along === "x" ? "y" : "x";
+  const away = offset.mainAxis * (comesFirst(side) ? -1 : 1);
+  const [least, most] = comesFirst(side) ? [away, 0] : [0, away];
   return {
     ...point,
-    [axis]: clamped(anchor[axis] - size[length], inView, anchor[axis] + anchor[length]),
+    [along]: kept(along, shift.along(side), 0, 0),
+    [over]: kept(over, shift.over, least, most),
   };
 }
 
@@ -208,12 +280,11 @@ function roomAt(wanted: Wanted, position: FloatingPosition, point: Point): Size 
   const along = lengthOf[alongAxis(side)];
   const ahead = along === "width" ? "height" : "width";
   const most = {
-    width: viewport.width - 2 * room.padding,
-    height: viewport.height - 2 * room.padding,
+    width: viewport.width - room.padding.left - room.padding.right,
+    height: viewport.height - room.padding.top - room.padding.bottom,
   };
-  const [near, far] = isVertical(side)
-    ? (["left", "right"] as const)
-    : (["top", "bottom"] as const);
+  const near = isVertical(side) ? "left" : "top";
+  const far = oppositeOf(near);
   const fromTheMiddle = () => size[along] - 2 * Math.max(over[near], over[far]);
   const fromItsEnd = () =>
     Math.min(size[along] - over[freeEdgeOf(position, wanted.rightToLeft)], most[along]);
@@ -221,7 +292,8 @@ function roomAt(wanted: Wanted, position: FloatingPosition, point: Point): Size 
     if (shift?.along(side) === true) return most[along];
     return shift === undefined && alignOf(position) === undefined ? fromTheMiddle() : fromItsEnd();
   };
-  const inFront = Math.min(size[ahead] - over[side], most[ahead]);
+  const inFront =
+    shift?.over === true ? most[ahead] : Math.min(size[ahead] - over[side], most[ahead]);
   return isVertical(side)
     ? { width: alongTheSide(), height: inFront }
     : { width: inFront, height: alongTheSide() };

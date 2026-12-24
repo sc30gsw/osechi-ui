@@ -1,6 +1,14 @@
 import { createIntersection } from "@osechi/primitives";
 import { createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
-import { type FloatingMiddlewares, paddingOf } from "#/src/floating-middlewares.ts";
+import { callEach } from "#/src/call-each.ts";
+import {
+  applyOf,
+  type FloatingMiddlewares,
+  type FloatingRoom,
+  flippingOf,
+  roomOf,
+  shiftingOf,
+} from "#/src/floating-middlewares.ts";
 import {
   type AnchoredAt,
   anchoredOffsets,
@@ -13,7 +21,6 @@ import {
   alignOf,
   type FloatingOffsets,
   type FloatingPosition,
-  isVertical,
   sideOf,
 } from "#/src/floating-position.ts";
 
@@ -104,22 +111,19 @@ export function createFloating(input: FloatingInput): Floating {
   const [moved, setMoved] = createSignal<Placed | undefined>(undefined, { ownedWrite: true });
   const intersection = createIntersection();
   const wanted = createMemo(() => {
-    const { flip = true, shift = true, inline = false, size } = input.middlewares() ?? {};
+    const { flip, shift, inline = false, size } = input.middlewares() ?? {};
     const arrow = input.arrow();
-    const asWideAsTarget = input.asWideAsTarget();
+    const apply = applyOf(size);
     const keepsSide = input.keepsSide();
-    const shifts = paddingOf(shift, 5);
     return {
       position: input.position(),
       offset: offsetsOf(input.offset(), arrow),
-      flip: paddingOf(flip, 0),
-      shift: shifts && {
-        ...shifts,
-        along: (side: Parameters<typeof isVertical>[0]) => !(asWideAsTarget && isVertical(side)),
-      },
+      flip: flippingOf(flip, keepsSide),
+      shift: shiftingOf(shift, input.asWideAsTarget()),
       inline,
       arrow: arrow && { size: arrow.size, padding: arrow.offset },
-      room: paddingOf(size, 0),
+      room: roomOf(size),
+      apply,
       keepsSide,
     };
   });
@@ -133,7 +137,13 @@ export function createFloating(input: FloatingInput): Floating {
 
   let kept: Kept | undefined;
   let frame = 0;
-  let latest: { readonly placed: Placed; readonly at: AnchoredAt } | undefined;
+  let latest:
+    | {
+        readonly placed: Placed;
+        readonly at: AnchoredAt;
+        readonly applied: FloatingRoom | undefined;
+      }
+    | undefined;
   let reported = untrack(wanted).position;
   let published: Placed | undefined;
   let publishing = false;
@@ -164,7 +174,11 @@ export function createFloating(input: FloatingInput): Floating {
       published = latest.placed;
       setMoved(latest.placed);
     }
-    if (before !== position) input.positionChanged(position);
+    const { applied } = latest;
+    callEach([
+      applied && (() => untrack(wanted).apply?.(applied)),
+      before === position ? undefined : () => input.positionChanged(position),
+    ]);
   };
 
   const place = (): AnchoredAt => {
@@ -186,16 +200,21 @@ export function createFloating(input: FloatingInput): Floating {
       inner: { width: floating.clientWidth, height: floating.clientHeight },
       viewport: viewportNow(),
       position: held ?? now.position,
-      flip:
-        held === undefined && now.flip
-          ? { ...now.flip, fallback: now.keepsSide ? "wanted" : "best-fit" }
-          : undefined,
+      flip: held === undefined ? now.flip : undefined,
       rightToLeft,
     });
     const at = anchoredOffsets({ anchor: box, size, rightToLeft }, placement);
+    const { position, room, x, y } = placement;
     latest = {
-      placed: { position: placement.position, room: placement.room, rightToLeft },
+      placed: { position, room: now.apply === undefined ? room : undefined, rightToLeft },
       at,
+      applied: room && {
+        availableWidth: room.width,
+        availableHeight: room.height,
+        placement: position,
+        rects: { reference: box, floating: { x, y, ...size } },
+        elements: { reference: anchor, floating },
+      },
     };
     if (now.keepsSide) keepSideSoon(now.position);
     if (!publishing) {
@@ -203,6 +222,11 @@ export function createFloating(input: FloatingInput): Floating {
       queueMicrotask(publish);
     }
     return at;
+  };
+
+  const placedAt = () => {
+    const { position } = wanted();
+    return latest?.at ?? restingAt(position);
   };
 
   createEffect(input.opened, (opened) => {
@@ -228,13 +252,13 @@ export function createFloating(input: FloatingInput): Floating {
         return place().side;
       },
       get align() {
-        return place().align;
+        return placedAt().align;
       },
       get sideOffset() {
-        return place().sideOffset;
+        return placedAt().sideOffset;
       },
       get alignOffset() {
-        return place().alignOffset;
+        return placedAt().alignOffset;
       },
       collisionPadding: placedByUsAlone,
       get arrowPadding() {

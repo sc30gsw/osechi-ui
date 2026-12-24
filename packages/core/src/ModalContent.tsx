@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { children, untrack } from "solid-js";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import { useModal } from "#/src/modal-base.ts";
+import { useModal } from "#/src/modal-context.ts";
 import type { ModalPartTransitionProps } from "#/src/modal-motion.ts";
 import { ModalScrollArea } from "#/src/modal-scroll-area.tsx";
 import { modalContentVariables } from "#/src/ModalContent.variables.ts";
@@ -59,9 +59,9 @@ const styles = stylex.create({
       "[data-full-screen]": "none",
     },
     opacity: {
-      default: "var(--modal-in-opacity, 1)",
-      "[data-starting-style]": "var(--modal-out-opacity, 1)",
-      "[data-ending-style]": "var(--modal-out-opacity, 1)",
+      default: "var(--layer-in-opacity, 1)",
+      "[data-starting-style]": "var(--layer-out-opacity, 1)",
+      "[data-ending-style]": "var(--layer-out-opacity, 1)",
       "[data-hidden]": 0,
     },
     overflow: "auto",
@@ -72,25 +72,25 @@ const styles = stylex.create({
       "[data-hidden]": "none",
     },
     transform: {
-      default: "var(--modal-in-transform, none)",
-      "[data-starting-style]": "var(--modal-out-transform, none)",
-      "[data-ending-style]": "var(--modal-out-transform, none)",
+      default: "var(--layer-in-transform, none)",
+      "[data-starting-style]": "var(--layer-out-transform, none)",
+      "[data-ending-style]": "var(--layer-out-transform, none)",
     },
     transformOrigin: {
-      default: "var(--modal-in-transform-origin, center)",
-      "[data-starting-style]": "var(--modal-out-transform-origin, center)",
-      "[data-ending-style]": "var(--modal-out-transform-origin, center)",
+      default: "var(--layer-in-transform-origin, center)",
+      "[data-starting-style]": "var(--layer-out-transform-origin, center)",
+      "[data-ending-style]": "var(--layer-out-transform-origin, center)",
     },
     transitionDelay: {
-      default: "var(--modal-enter-delay, 0ms)",
-      "[data-ending-style]": "var(--modal-exit-delay, 0ms)",
+      default: "var(--layer-enter-delay, 0ms)",
+      "[data-ending-style]": "var(--layer-exit-delay, 0ms)",
     },
     transitionDuration: {
-      default: "var(--modal-enter-duration, 0ms)",
-      "[data-ending-style]": "var(--modal-exit-duration, 0ms)",
+      default: "var(--layer-enter-duration, 0ms)",
+      "[data-ending-style]": "var(--layer-exit-duration, 0ms)",
     },
-    transitionProperty: "var(--modal-transition-property, none)",
-    transitionTimingFunction: "var(--modal-timing-function, ease)",
+    transitionProperty: "var(--layer-transition-property, none)",
+    transitionTimingFunction: "var(--layer-timing-function, ease)",
     width: {
       default: "var(--modal-size)",
       "[data-full-screen]": "100%",

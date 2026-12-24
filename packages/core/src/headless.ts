@@ -10,7 +10,7 @@ import {
 } from "@ui-sdk/core";
 import { usePrimitive } from "@ui-sdk/solid/primitive";
 import { DelegatedEvents, isServer, type JSX } from "@solidjs/web";
-import { merge, omit, untrack, useContext } from "solid-js";
+import { merge, omit, onCleanup, untrack, useContext } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { keepMeasures, type Measure } from "#/src/measured-style.ts";
@@ -24,6 +24,7 @@ import {
   stopsDispatch,
 } from "#/src/seam-states.ts";
 import { objectStyleOf, type Style, withConsumerStyle } from "#/src/styles-api.ts";
+import { writeAttribute } from "#/src/write-attribute.ts";
 
 import type { createAgent as createSdkAgent } from "@ui-sdk/core/agent";
 
@@ -127,12 +128,47 @@ function oursAlone(names: readonly string[], attributes: AnyProps): AnyProps {
   );
 }
 
+type InThePage = { readonly leaving: readonly string[] };
+
+type SlotRules = {
+  readonly hears?: (event: Event) => boolean;
+  readonly bindsInThePage?: InThePage;
+};
+
+export const isNoTab = (event: Event): boolean =>
+  !(event instanceof KeyboardEvent && event.key === "Tab");
+
+function boundInThePage(given: unknown, { leaving }: InThePage): ((element: Element) => void)[] {
+  const refs = [given].flat(Number.POSITIVE_INFINITY).filter((ref) => typeof ref === "function");
+  let gone = false;
+  if (!isServer) {
+    onCleanup(() => {
+      gone = true;
+    });
+  }
+  const bind = (element: Element) => {
+    const held = leaving.map((name) => [name, element.getAttribute(name)] as const);
+    for (const ref of refs) ref(element);
+    for (const [name, value] of held) writeAttribute(element, name, value);
+  };
+  return [
+    (element) => {
+      if (element.isConnected) bind(element);
+      else {
+        queueMicrotask(() => {
+          if (!gone) bind(element);
+        });
+      }
+    },
+  ];
+}
+
 export function bindSlot(
   styled: AnyProps,
   component: ComponentProps,
   slot: (attributes: AnyProps) => AnyProps,
   ours: readonly string[] = [],
-  hears: (event: Event) => boolean = () => true,
+  { hears = () => true, bindsInThePage }: SlotRules = {},
 ): AnyProps {
   const attributes = merge(omit(component, isOursAlone), omit(styled, isOursAlone), {
     get id() {
@@ -170,7 +206,13 @@ export function bindSlot(
     return dispatching;
   };
   return merge(behaviour, oursAlone(ours, attributes), handlers, {
-    ref: untrack(() => inOrder.flatMap((props) => props.ref ?? [])),
+    ref: untrack(() =>
+      inOrder.flatMap((props) =>
+        props === behaviour && bindsInThePage !== undefined
+          ? boundInThePage(props.ref, bindsInThePage)
+          : (props.ref ?? []),
+      ),
+    ),
     get id() {
       return idOnThePart(styled.id, component.id, behaviour.id);
     },
@@ -196,13 +238,13 @@ type Bound<P extends Primitive, Own = ComponentProps> = {
     ours?: readonly string[];
     measures?: readonly Measure[];
     block?: () => boolean;
-    hears?: (event: Event) => boolean;
-  } & SlotPropsGetter<P, Slot>;
+  } & SlotRules &
+    SlotPropsGetter<P, Slot>;
 }[SlotName<P>];
 
-type StyledParts<Root, Name extends string, Styled> = {
+type StyledParts<Root, Name extends string, Styled, Given extends readonly unknown[] = []> = {
   root: Root;
-  part: (name: Name) => Styled;
+  part: (name: Name, ...given: Given) => Styled;
 };
 
 type PassesChildrenThrough<Root> = "children" extends keyof Root
@@ -223,8 +265,8 @@ export type Behaviour<P extends Primitive> = {
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
   use: (feature: Feature<TypesOf<P>["api"]>) => void;
   subscribe: (listener: () => void) => () => void;
-  bind: <Root, Name extends string, Styled, Slots>(
-    parts: StyledParts<Root, Name, Styled> & RendersItsChildrenItself<Root>,
+  bind: <Root, Name extends string, Styled, Given extends readonly unknown[], Slots>(
+    parts: StyledParts<Root, Name, Styled, Given> & RendersItsChildrenItself<Root>,
     slots: Slots & {
       [Part in keyof Slots]: Part extends typeof rootPart
         ? Bound<P, RootBehaviourProps<Slots[Part]>>
@@ -232,7 +274,7 @@ export type Behaviour<P extends Primitive> = {
           ? Bound<P>
           : never;
     },
-  ) => StyledParts<Root, Name, Styled>;
+  ) => StyledParts<Root, Name, Styled, Given>;
 };
 
 const nothingOfItsOwn: ComponentProps = {};
@@ -256,19 +298,19 @@ export function createBehaviour<P extends Primitive>(
   giveTheSdkThePageNonce(untrack(useContext(PageNonceContext)));
   const handle = usePrimitive(primitive, options);
   const bind = (
-    parts: StyledParts<AnyProps, string, AnyProps>,
+    parts: StyledParts<AnyProps, string, AnyProps, readonly unknown[]>,
     slots: Readonly<Record<string, Bound<P>>>,
-  ): StyledParts<AnyProps, string, AnyProps> => {
+  ): StyledParts<AnyProps, string, AnyProps, readonly unknown[]> => {
     const bound = new Map(
       Object.entries(slots).map(
-        ([name, { slot, props, own = nothingOfItsOwn, ours, measures, block, hears }]) => {
+        ([name, { slot, props, own = nothingOfItsOwn, ours, measures, block, ...rules }]) => {
           const styled = name === rootPart ? parts.root : parts.part(name);
           const behaved = bindSlot(
             styled,
             own,
             (attributes) => handle.slot(slot, props, attributes),
             ours,
-            hears,
+            rules,
           );
           const unbehaved = bindSlot(styled, own, (attributes) => attributes);
           const part = merge(() => (applies() ? behaved : unbehaved));
@@ -278,7 +320,7 @@ export function createBehaviour<P extends Primitive>(
     );
     return {
       root: bound.get(rootPart) ?? parts.root,
-      part: (name) => bound.get(name) ?? parts.part(name),
+      part: (name, ...given) => bound.get(name) ?? parts.part(name, ...given),
     };
   };
   return {

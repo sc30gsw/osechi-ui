@@ -14,6 +14,7 @@ import {
   sized,
   soon,
 } from "#/spec/popover-reference.ts";
+import type { FloatingRoom } from "#/src/floating-middlewares.ts";
 
 const held = (entry: Omit<PopoverEntry, "status">): PopoverEntry => ({
   ...entry,
@@ -74,6 +75,10 @@ const gapBelow = (rendered: Rendered, pixels: number) =>
   );
 
 const centre = (box: DOMRect) => box.left + box.width / 2;
+
+const rooms: FloatingRoom[] = [];
+
+const roomSeen = (room: FloatingRoom) => void rooms.push(room);
 
 const small = { content: [sized(60, 30)] };
 
@@ -210,6 +215,46 @@ const placed: readonly PopoverEntry[] = [
     },
   }),
   held({
+    id: "Popover.position.fallbacks",
+    says: "fallbackPlacements in middlewares.flip are the positions it tries, in order, when its own has no room",
+    about: "prop middlewares",
+    fixture: opened(
+      { middlewares: { flip: { fallbackPlacements: ["right-end", "top"] } } },
+      { at: nearTheBottom.at, content: [sized(60, 30)] },
+    ),
+    assert: async (rendered) => {
+      atTheBottom(rendered);
+      await reopen(rendered);
+      await isOn(rendered, "right-end");
+      await reopen(rendered, { middlewares: { flip: { mainAxis: false } } });
+      await isOn(rendered, "bottom");
+    },
+  }),
+  held({
+    id: "Popover.position.shift-axes",
+    says: "in middlewares.shift, mainAxis false stops the slide along the target and crossAxis lets the dropdown slide over it",
+    about: "prop middlewares",
+    fixture: opened(
+      { hideDetached: false, middlewares: { flip: false, shift: { crossAxis: true } } },
+      { at: { left: 10, top: 300 }, content: [sized(200)] },
+    ),
+    assert: async (rendered) => {
+      atTheBottom(rendered);
+      await reopen(rendered);
+      await soon(() =>
+        expect(boxOf(dropdownOf(rendered)).bottom, "its bottom").toEqual(
+          near(window.innerHeight - 5),
+        ),
+      );
+      rendered.root.style.top = "300px";
+      await reopen(rendered, { middlewares: { shift: { mainAxis: false } } });
+      await leftOf(
+        rendered,
+        () => centre(boxOf(rendered.root)) - boxOf(dropdownOf(rendered)).width / 2,
+      );
+    },
+  }),
+  held({
     id: "Popover.position.shift-target-width",
     says: 'one with width="target" above or below its target does not slide',
     about: "prop width",
@@ -245,7 +290,11 @@ const placed: readonly PopoverEntry[] = [
           },
           [
             unbuilt("PopoverTarget", {}, [
-              unbuilt("Box", { component: "span" }, "aaaaaaaaa aaaaaaaaa aa"),
+              unbuilt(
+                "Box",
+                { component: "span", role: "button", tabindex: 0 },
+                "aaaaaaaaa aaaaaaaaa aa",
+              ),
             ]),
             unbuilt("PopoverDropdown", {}, [sized(40, 30)]),
           ],
@@ -273,6 +322,24 @@ const placed: readonly PopoverEntry[] = [
         expect(top, "its top").toEqual(near(348));
         expect(bottom, "its bottom").toEqual(near(window.innerHeight));
       });
+    },
+  }),
+  held({
+    id: "Popover.position.size-apply",
+    says: "apply in middlewares.size is called with the room and the two elements, and the dropdown gets no largest size",
+    about: "prop middlewares",
+    fixture: opened({ middlewares: { size: { padding: { bottom: 12 }, apply: roomSeen } } }, small),
+    assert: async (rendered) => {
+      await shows(rendered);
+      await soon(() => {
+        const room = rooms.at(-1);
+        expect(room?.elements.floating, "its dropdown").toBe(dropdownOf(rendered));
+        expect(room?.elements.reference, "its target").toBe(rendered.root);
+        expect(room?.placement, "its placement").toBe("bottom");
+        expect(room?.availableHeight, "its height").toEqual(near(window.innerHeight - 12 - 348));
+        expect(room?.availableWidth, "its width").toEqual(near(window.innerWidth));
+      });
+      expect(getComputedStyle(dropdownOf(rendered)).maxHeight).toBe("none");
     },
   }),
   held({

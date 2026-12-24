@@ -116,7 +116,14 @@ export {
 } from "#/src/direction.tsx";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
-export { type FloatingMiddlewares } from "#/src/floating-middlewares.ts";
+export {
+  type FloatingFlip,
+  type FloatingMiddlewares,
+  type FloatingPadding,
+  type FloatingRoom,
+  type FloatingShift,
+  type FloatingSize,
+} from "#/src/floating-middlewares.ts";
 export { type FloatingOffsets, type FloatingPosition } from "#/src/floating-position.ts";
 export {
   FocusTrap,

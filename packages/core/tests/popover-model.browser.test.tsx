@@ -108,7 +108,7 @@ function expectedOf(vars: Vars, focusReturned: unknown) {
   const shown = is(vars, "opened") && !is(vars, "disabled");
   return {
     shown,
-    expanded: String(shown),
+    expanded: String(is(vars, "opened")),
     asked: stringIn(vars.asked, where),
     dismissed: is(vars, "dismissed"),
     focusReturned,

@@ -568,3 +568,146 @@ test("onPositionChange tells a position given while the dropdown was closed as i
   await page.opens();
   await expect.poll(() => log.said).toEqual(["right"]);
 });
+
+test("a closing that cuts the enter transition short calls nothing for it, in a Popover and in a Modal", async () => {
+  const log = logged();
+  const [opened, setOpened] = createSignal(false);
+  const transitionProps = {
+    duration: 600,
+    exitDuration: 30,
+    onEntered: log.say("entered"),
+    onExited: log.say("exited"),
+  };
+  for (const layer of ["Popover", "Modal"]) {
+    log.said.length = 0;
+    const ends = {
+      onEnterTransitionEnd: log.say("enter end"),
+      onExitTransitionEnd: log.say("exit end"),
+    };
+    using page = shown(() =>
+      layer === "Popover" ? (
+        <Popover opened={opened()} transitionProps={transitionProps} {...ends}>
+          <Popover.Target>
+            <button type="button">Target</button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="layer">Content</Popover.Dropdown>
+        </Popover>
+      ) : (
+        <Modal
+          label="Modal"
+          opened={opened()}
+          onClose={() => undefined}
+          transitionProps={transitionProps}
+          {...ends}
+        >
+          <p data-testid="layer">Content</p>
+        </Modal>
+      ),
+    );
+    setOpened(true);
+    await expect.poll(() => page.find("layer")?.checkVisibility()).toBe(true);
+    await frames(6);
+    setOpened(false);
+    await expect.poll(() => page.find("layer")).toBe(null);
+    await expect
+      .poll(() => log.said)
+      .toEqual(layer === "Popover" ? ["exited", "exit end"] : ["exit end", "exited"]);
+  }
+});
+
+test("with a duration of 0 each transition end is told before onOpen and onClose", async () => {
+  const log = logged();
+  using page = basic({
+    ...listeners(log),
+    transitionProps: { duration: 0 },
+    onEnterTransitionEnd: log.say("enter end"),
+    onExitTransitionEnd: log.say("exit end"),
+  });
+  await userEvent.click(page.get("target"));
+  await page.opens();
+  await frames(6);
+  expect(log.said).toEqual(["change:true", "enter end", "open"]);
+  await userEvent.click(page.get("target"));
+  await page.closes();
+  await frames(6);
+  expect(log.said.slice(3)).toEqual(["change:false", "exit end", "close"]);
+});
+
+test("Escape in a field that stops its propagation closes the dropdown, and one whose default is prevented does not", async () => {
+  const log = logged();
+  let hears: (event: KeyboardEvent) => void = (event) => event.preventDefault();
+  using page = shown(() => (
+    <Popover defaultOpened onDismiss={log.say("outer")}>
+      <Popover.Target>
+        <button type="button">Outer</button>
+      </Popover.Target>
+      <Popover.Dropdown data-testid="outer">
+        <Popover defaultOpened withinPortal={false} onDismiss={log.say("inner")}>
+          <Popover.Target>
+            <button type="button">Inner</button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="inner">
+            <input
+              aria-label="Name"
+              data-testid="input"
+              ref={(field) => {
+                field.addEventListener("keydown", (event) => {
+                  event.stopPropagation();
+                  hears(event);
+                });
+              }}
+            />
+          </Popover.Dropdown>
+        </Popover>
+      </Popover.Dropdown>
+    </Popover>
+  ));
+  const isOpen = (name: string) => page.find(name)?.matches(":popover-open") === true;
+  await expect.poll(() => isOpen("inner")).toBe(true);
+  page.get("input").focus();
+  await userEvent.keyboard("{Escape}");
+  await frames(3);
+  expect(isOpen("inner")).toBe(true);
+  hears = () => undefined;
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => isOpen("inner")).toBe(false);
+  expect(isOpen("outer")).toBe(true);
+  expect(log.said).toEqual(["inner"]);
+});
+
+test("the overlay of a Popover inside a Modal covers the Modal under the dropdown, and a press on it closes the Popover alone", async () => {
+  const log = logged();
+  using page = shown(() => (
+    <Modal label="Modal" opened onClose={log.say("modal")}>
+      <Popover
+        defaultOpened
+        withOverlay
+        overlayProps={{ "data-testid": "overlay" }}
+        onDismiss={log.say("popover")}
+      >
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="dropdown">
+          <input aria-label="Name" data-testid="input" />
+        </Popover.Dropdown>
+      </Popover>
+    </Modal>
+  ));
+  await expect.poll(() => page.find("overlay")?.matches(":popover-open")).toBe(true);
+  await expect.poll(() => page.find("dropdown")?.matches(":popover-open")).toBe(true);
+  const overlay = page.get("overlay");
+  const box = overlay.getBoundingClientRect();
+  expect([box.x, box.y, box.width, box.height]).toEqual([
+    0,
+    0,
+    document.documentElement.clientWidth,
+    window.innerHeight,
+  ]);
+  expect(document.elementFromPoint(5, 5)).toBe(overlay);
+  const field = page.get("input").getBoundingClientRect();
+  expect(document.elementFromPoint(field.x + 5, field.y + 5)).toBe(page.get("input"));
+  await userEvent.click(overlay, { position: { x: 5, y: 5 } });
+  await expect.poll(() => page.find("dropdown")).toBe(null);
+  expect(log.said).toEqual(["popover"]);
+});

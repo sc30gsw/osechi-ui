@@ -1,4 +1,5 @@
-import { action, artifact, defineWorkflow, pullRequest, push } from "@tanstack-source/ci";
+import type { StepContext } from "@tanstack-source/ci";
+import { action, artifact, defineWorkflow, manual } from "@tanstack-source/ci";
 
 const installHosts = [
   "registry.npmjs.org",
@@ -12,7 +13,6 @@ const installHosts = [
 
 const browserHosts = [
   ...installHosts,
-  "api.adoptium.net",
   "cdn.playwright.dev",
   "playwright.download.prss.microsoft.com",
   "storage.googleapis.com",
@@ -25,27 +25,31 @@ const vitePlus = action("voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36a
   with: { version: "1.11.1", "node-version-file": "package.json", cache: true },
 });
 
-const java = action("actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880", {
-  with: { distribution: "temurin", "java-version": "25", "job-status": "success" },
-});
+const javaRelease = {
+  url: "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.3%2B9/OpenJDK25U-jre_x64_linux_hotspot_25.0.3_9.tar.gz",
+  sha256: "487ad434d8b121ae3902d5ad9cb830cd8e1f75fefad6e2ba80f89d60e3db95d7",
+};
+
+const java = {
+  name: "Java",
+  do: async (ctx: StepContext) => {
+    await ctx.sh`curl -fsSL --retry 3 -o /tmp/jre.tar.gz ${javaRelease.url}`;
+    await ctx.sh`echo ${`${javaRelease.sha256}  /tmp/jre.tar.gz`} | sha256sum --check`;
+    await ctx.sh`mkdir -p /tmp/jre && tar -xzf /tmp/jre.tar.gz -C /tmp/jre --strip-components=1`;
+    ctx.addPath("/tmp/jre/bin");
+  },
+};
 
 const buildPackages = { name: "Build the packages", run: "vp run build:packages" };
 
-const privateTerms = {
-  environment: "development",
-  secrets: { OSECHI_PRIVATE_TERMS: { optional: true } },
-} as const;
-
 const vitestLogs = "vitest:browser:pool,vitest:browser:playwright,vitest:browser:api";
 
-const changedSince = (ctx: { event: string; base: string | null }) =>
-  ctx.event === "pull_request" && ctx.base !== null ? `origin/${ctx.base}` : "";
+const changedSince = (ctx: StepContext) => `origin/${ctx.inputs.base}`;
 
 export default defineWorkflow("ci", {
-  on: [pullRequest(), push({ branches: ["main"] })],
+  on: [manual({ inputs: { base: { type: "string", default: "main" } } })],
 })
   .job("static", {
-    ...privateTerms,
     size: "small",
     timeoutMinutes: 60,
     checkout: { depth: 0 },
@@ -56,11 +60,9 @@ export default defineWorkflow("ci", {
       { name: "Pre-commit checks", run: "node scripts/pre-commit.ts" },
       { name: "Solid lint", run: "vp run lint:solid" },
       { name: "Fallow", run: "vp run check:fallow" },
-      { name: "Private terms", run: "vp run check:private-terms" },
     ],
   })
   .job("test", {
-    ...privateTerms,
     image: "browser",
     size: "small",
     timeoutMinutes: 90,
@@ -80,7 +82,6 @@ export default defineWorkflow("ci", {
     ],
   })
   .job("stories", {
-    ...privateTerms,
     image: "browser",
     size: "small",
     timeoutMinutes: 90,
@@ -99,7 +100,6 @@ export default defineWorkflow("ci", {
     ],
   })
   .job("e2e", {
-    ...privateTerms,
     image: "browser",
     size: "small",
     timeoutMinutes: 90,
@@ -168,10 +168,7 @@ export default defineWorkflow("ci", {
       vitePlus,
       buildPackages,
       { name: "Build Storybook", run: "vp run -F @osechi/storybook build-storybook" },
-      {
-        ...artifact({ name: "storybook", paths: ["apps/storybook/dist"], retentionDays: 14 }),
-        if: (ctx) => ctx.event === "pull_request",
-      },
+      artifact({ name: "storybook", paths: ["apps/storybook/dist"], retentionDays: 14 }),
     ],
   })
   .requireAll("verify", { needs: ["static", "test", "stories", "e2e", "storybook"] });

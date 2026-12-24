@@ -51,7 +51,7 @@ test(
 );
 
 test(
-  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify, on every pull request and on every push to main, and no other job of any workflow is keyed or named ${verifyJob}`,
+  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify, on every pull request, on every push to main but for e2e, and every day with it, and no other job of any workflow is keyed or named ${verifyJob}`,
   { tags: ["rule:pull-request-push-main"] },
   () => {
     expect(problemsOf(theWorkflows())).toEqual([]);
@@ -212,6 +212,29 @@ const skippedWorkflowWide: [string, Change][] = [
       }),
   ],
   [
+    "no schedule, so nothing runs e2e on main",
+    (workflow) => Reflect.deleteProperty(Object(workflow.on), "schedule"),
+  ],
+  [
+    "a schedule that fires on one day of the week only",
+    (workflow) => Object.assign(Object(workflow.on), { schedule: [{ cron: "17 17 * * 1" }] }),
+  ],
+  [
+    "no start by hand",
+    (workflow) => Reflect.deleteProperty(Object(workflow.on), "workflow_dispatch"),
+  ],
+  [
+    "an e2e job that every push to main runs",
+    (workflow) => Reflect.deleteProperty(workflow.jobs?.e2e ?? {}, "if"),
+  ],
+  [
+    "an e2e job that the daily run skips",
+    (workflow) =>
+      Object.assign(workflow.jobs?.e2e ?? {}, {
+        if: "${{ github.event_name == 'pull_request' }}",
+      }),
+  ],
+  [
     "a workflow default shell that ignores the command",
     (workflow) => Object.assign(workflow, { defaults: { run: { shell: "true {0}" } } }),
   ],
@@ -272,6 +295,14 @@ const gatheredWrongly: [string, Change][] = [
     "a verify step that reads other results",
     (workflow) => {
       Object.assign(workflow.jobs?.[verifyJob]?.steps?.[2] ?? {}, { env: { RESULTS: "success" } });
+    },
+  ],
+  [
+    "a verify step that takes a skipped e2e job for success on a pull request",
+    (workflow) => {
+      const step = workflow.jobs?.[verifyJob]?.steps?.[2];
+      const env = Object(step?.env) as { RESULTS: string };
+      env.RESULTS = env.RESULTS.replace("github.event_name == 'push' && ", "");
     },
   ],
   [

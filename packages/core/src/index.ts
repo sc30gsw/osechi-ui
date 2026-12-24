@@ -49,6 +49,7 @@ export { TabsPanel, type TabsPanelProps } from "#/src/TabsPanel.tsx";
 export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
 export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
+export { Title, type TitleProps } from "#/src/Title.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export { VisuallyHidden, type VisuallyHiddenProps } from "#/src/VisuallyHidden.tsx";
 export {
@@ -90,6 +91,13 @@ export {
 export { type ColorVariant, type OsechiPalettes } from "#/src/color-table.ts";
 export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
+export {
+  createDelayedHover,
+  type DelayedHoverHandlers,
+  type DelayedHoverOptions,
+} from "#/src/create-delayed-hover.ts";
+export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
+export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export { createTheme, type OsechiTheme, type OsechiThemedComponents } from "#/src/create-theme.ts";
 export {
@@ -103,7 +111,12 @@ export {
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
-export { FocusTrap, type FocusTrapProps } from "#/src/focus-trap.tsx";
+export {
+  FocusTrap,
+  FocusTrapInitialFocus,
+  type FocusTrapInitialFocusProps,
+  type FocusTrapProps,
+} from "#/src/focus-trap.tsx";
 export { osechiHtmlProps } from "#/src/html-props.ts";
 export {
   type BuiltInLoader,

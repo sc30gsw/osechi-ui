@@ -312,12 +312,16 @@ function onTheMember(name: ComponentName, { withProps, ...shown }: Fixture): Fix
   return { ...shown, children: fixedOn(name, shown.children, withProps) };
 }
 
-/** The entry read from the member at `place` in the order the fixture writes its components, the root being 0. */
-export function onMember(name: ComponentName, place: number, entry: MemberEntry): MemberEntry {
+export function onMember(
+  name: ComponentName,
+  membersAsWritten: readonly ComponentName[],
+  entry: MemberEntry,
+): MemberEntry {
+  const placeAfterTheRoot = 1 + membersAsWritten.indexOf(name);
   return {
     ...entry,
     fixture: onTheMember(name, entry.fixture),
-    assert: (rendered) => entry.assert(seenFrom(name, place, rendered)),
+    assert: (rendered) => entry.assert(seenFrom(name, placeAfterTheRoot, rendered)),
   };
 }
 

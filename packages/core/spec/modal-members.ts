@@ -130,7 +130,7 @@ function partEntries(name: Member, part: string): MemberEntry[] {
   const replaced = new Set(own.map(({ id }) => id));
   return [
     ...[...suite.filter(({ id }) => !replaced.has(id)), ...own].map((entry) =>
-      onMember(name, 1 + members.indexOf(name), entry),
+      onMember(name, members, entry),
     ),
     outsideItsRoot(
       name,

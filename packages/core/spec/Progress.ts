@@ -647,7 +647,7 @@ function memberEntries(name: Member, part: "section" | "label"): MemberEntry[] {
     statuses: memberStatuses,
   });
   return [
-    ...suite.map((entry) => onMember(name, 1 + members.indexOf(name), entry)),
+    ...suite.map((entry) => onMember(name, members, entry)),
     outsideItsRoot(
       name,
       `Progress.${name.slice("Progress".length)}`,

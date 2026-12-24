@@ -2,15 +2,16 @@ import { flush } from "solid-js";
 import { afterEach, beforeAll, beforeEach, expect, test } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { customChoice } from "#/src/controls.tsx";
-import { linkTheLibraryStylesheet, mountConfigurator } from "#/tests/support/mount.tsx";
+import { mountConfigurator } from "#/tests/support/mount.tsx";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
+import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 let gate: SolidDiagnosticsGate;
 
-beforeAll(linkTheLibraryStylesheet);
+beforeAll(linkLibraryStylesheets);
 
 beforeEach(() => {
   gate = openSolidDiagnosticsGate({ exclusive: true });

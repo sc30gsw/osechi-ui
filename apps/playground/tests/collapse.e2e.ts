@@ -4,9 +4,12 @@ import type { Locator, Page } from "playwright";
 import { collapseNames, collapseSection, collapseValues } from "#/src/sections/collapse-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
+import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { computed } from "#/tests/support/playground.ts";
+
+const test = base.extend(showsOnly("../src/sections/CollapseSection.tsx"));
 
 const sectionId = collapseValues.href.slice(1);
 
@@ -134,9 +137,10 @@ describe("the Collapse section in a freshly hydrated page", () => {
   test("where the user asks for reduced motion, each Collapse collapses and expands at once", async ({
     app,
     hydrated,
+    pagePath,
   }) => {
     await hydrated.emulateMedia({ reducedMotion: "reduce" });
-    await openHydrated(app, hydrated);
+    await openHydrated(app, hydrated, pagePath);
     const page = playwrightPage(hydrated);
     await focusOn(hydrated, sectionId, collapseSection);
     const toggle = page.getByRole("button", { name: collapseNames.toggle, exact: true });

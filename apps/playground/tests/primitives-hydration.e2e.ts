@@ -401,8 +401,8 @@ describe("primitives hydration", () => {
   test(
     "each value its server case reads gives, while the page hydrates, what the server's markup shows",
     { tags: ["rule:playground-renders-create-export"] },
-    async ({ app, hydrated }) => {
-      const url = playgroundUrl(app);
+    async ({ app, hydrated, pagePath }) => {
+      const url = playgroundUrl(app, pagePath);
       const html = await (await fetch(url)).text();
       const shown = shownInMarkup(html);
       const page = playwrightPage(hydrated);
@@ -454,8 +454,8 @@ describe("primitives hydration", () => {
   test(
     "while the page hydrates, a browser command called in a component's body or from the first run of an effect created before its primitive does nothing, and called from the first run of an effect created after it acts",
     { tags: ["rule:state-command-runs-whenever"] },
-    async ({ app, browser }) => {
-      const url = playgroundUrl(app);
+    async ({ app, browser, pagePath }) => {
+      const url = playgroundUrl(app, pagePath);
       expect(await scrollCommandsWhileLoading(playwrightPage(browser), url)).toEqual([
         `an effect created after the primitive: ${JSON.stringify([{ behavior: "smooth" }])}`,
       ]);
@@ -465,8 +465,8 @@ describe("primitives hydration", () => {
   test(
     "a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix",
     { tags: ["rule:page-hydrates-scrolled-past"] },
-    async ({ app, browser }) => {
-      const url = playgroundUrl(app);
+    async ({ app, browser, pagePath }) => {
+      const url = playgroundUrl(app, pagePath);
       const page = playwrightPage(browser);
       expect(await hydratedWhileScrolled(page, url, 400)).toBe("none");
       expect(await hydratedWhileScrolled(page, url, 0)).toBe("pin fix");
@@ -476,8 +476,8 @@ describe("primitives hydration", () => {
   test(
     "a page opened until stylesheetsLoaded has every stylesheet loaded, so a test that reads its layout reads it styled, however late the stylesheet arrives",
     { tags: ["rule:playground-test-shared-helper"] },
-    async ({ app, browser }) => {
-      const url = playgroundUrl(app);
+    async ({ app, browser, pagePath }) => {
+      const url = playgroundUrl(app, pagePath);
       const page = playwrightPage(browser);
       await page.route("**/*.css", async (route) => {
         await new Promise((resolve) => setTimeout(resolve, lateStylesheet));
@@ -502,8 +502,8 @@ describe("primitives hydration", () => {
     test(
       `opening until stylesheetsLoaded ${what}`,
       { tags: ["rule:opening-playground-page-until"] },
-      async ({ app, browser }) => {
-        const url = playgroundUrl(app);
+      async ({ app, browser, pagePath }) => {
+        const url = playgroundUrl(app, pagePath);
         const missing = missingSheet(url);
         const never = neverSheet(url);
         const page = playwrightPage(browser);

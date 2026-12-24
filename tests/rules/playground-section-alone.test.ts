@@ -1,0 +1,55 @@
+import { existsSync, globSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { expect, test } from "vite-plus/test";
+import { repositoryRoot } from "#/tests/support/workspace.ts";
+
+const e2eFiles = globSync("apps/playground/tests/**/*.e2e.ts", { cwd: repositoryRoot }).sort();
+const sectionCall = /\bshowsOnly\(([^)]*)\)/g;
+const wholePagePath = /\bwholePage\b|\bapp\.open\(|["'`]\/["'`]|["'`]\/\?/;
+
+function problemsWith(text: string, exists: (sectionFile: string) => boolean): string[] {
+  const calls = [...text.matchAll(sectionCall)].map(([, files = ""]) => files);
+  if (calls.length === 0) return [];
+  const missing = calls
+    .flatMap((files) => [...files.matchAll(/"([^"]+)"/g)].map(([, file = ""]) => file))
+    .filter((file) => !exists(file));
+  return [
+    ...(calls.length === 1 && /base\.extend\(\s*showsOnly\(/.test(text)
+      ? []
+      : ["call showsOnly once, as base.extend(showsOnly(...))"]),
+    ...missing.map((file) => `${file} is no section file`),
+    ...(wholePagePath.test(text) ? ["open every page through pagePath"] : []),
+  ];
+}
+
+test(
+  "every playground e2e file that shows only some sections names real section files and opens no other page",
+  { tags: ["rule:playground-section-alone"] },
+  () => {
+    const problems = e2eFiles.flatMap((file) => {
+      const path = join(repositoryRoot, file);
+      return problemsWith(readFileSync(path, "utf8"), (section) =>
+        existsSync(resolve(dirname(path), section)),
+      ).map((problem) => `${file}: ${problem}`);
+    });
+    expect(problems).toEqual([]);
+    expect(
+      e2eFiles.filter((file) =>
+        readFileSync(join(repositoryRoot, file), "utf8").includes("showsOnly("),
+      ).length,
+    ).toBeGreaterThan(0);
+  },
+);
+
+test.each([
+  ["a section no file holds", 'base.extend(showsOnly("../src/sections/NoSection.tsx"))'],
+  ["two sets of sections", "base.extend(showsOnly()); other.extend(showsOnly())"],
+  ["the whole page beside it", 'base.extend(showsOnly()); openHydrated(app, browser, "/")'],
+  ["the page of app.open", "base.extend(showsOnly()); app.open(somewhere)"],
+])(
+  "a file that shows only some sections is refused with %s",
+  { tags: ["rule:playground-section-alone"] },
+  (_, text) => {
+    expect(problemsWith(text, () => false)).toHaveLength(1);
+  },
+);

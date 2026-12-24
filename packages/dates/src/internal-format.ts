@@ -24,10 +24,16 @@ function onTwelveHours(hour: number): number {
 }
 
 function localMoment(dateTime: Temporal.PlainDateTime): Date {
-  const { year, month, day, hour, minute, second, millisecond } = dateTime;
-  const moment = new Date(2000, 0, 1, hour, minute, second, millisecond);
-  // The constructor takes a year below 100 for one of the twentieth century.
-  moment.setFullYear(year, month - 1, day);
+  const moment = new Date(
+    2000,
+    0,
+    1,
+    dateTime.hour,
+    dateTime.minute,
+    dateTime.second,
+    dateTime.millisecond,
+  );
+  moment.setFullYear(dateTime.year, dateTime.month - 1, dateTime.day);
   return moment;
 }
 

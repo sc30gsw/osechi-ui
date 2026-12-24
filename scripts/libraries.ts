@@ -19,6 +19,7 @@ export const registeredLibraries = {
   "packages/primitives": "primitives",
   "packages/core": "components",
   "packages/carousel": "extension",
+  "packages/dates": "logic",
   "packages/modals": "composed",
   "packages/form": "logic",
 } as const satisfies Readonly<Record<string, LibraryKind>>;

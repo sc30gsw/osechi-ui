@@ -247,6 +247,18 @@ test("a required box takes the error's border once the user has ticked it and ta
   expect(borders(), "taken away").toEqual(["2px", "2px", "1px"]);
 });
 
+test("a required box nobody touched takes the error's border once the form is submitted", async () => {
+  const { host, box } = mounted(() => (
+    <form>
+      <Checkbox label="Required" required />
+      <button type="submit">Send</button>
+    </form>
+  ));
+  expect(getComputedStyle(box).borderTopWidth, "at first").toBe("1px");
+  await userEvent.click(host.querySelector("button") as HTMLElement);
+  expect(getComputedStyle(box).borderTopWidth, "submitted").toBe("2px");
+});
+
 test("a press between a box and its label reaches the box", async () => {
   const { host, box } = mounted(() => <Checkbox label="Agree" />);
   const edge = box.getBoundingClientRect();

@@ -20,8 +20,7 @@ function partsOf(page: Page) {
   return {
     box,
     reset: section.getByRole("button", { name: "Bring the first ticks back", exact: true }),
-    /** Presses a button, which can scroll the box it changes off the screen, and brings that box back for the recording. */
-    toggle: async (name: (typeof checkboxToggles)[number]) => {
+    pressAndShowTheBox: async (name: (typeof checkboxToggles)[number]) => {
       await section.getByRole("button", { name, exact: true }).click();
       await box(checkboxNames.live).evaluate((node) => node.scrollIntoView({ block: "center" }));
     },
@@ -37,7 +36,7 @@ describe("the checkboxes of the playground", () => {
     hydrated,
   }) => {
     await focusOn(browser, checkboxSectionId, component);
-    const { box, toggle, text, message } = partsOf(playwrightPage(hydrated));
+    const { box, pressAndShowTheBox, text, message } = partsOf(playwrightPage(hydrated));
     const live = box(checkboxNames.live);
     const read = (property: string) =>
       live.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
@@ -51,7 +50,7 @@ describe("the checkboxes of the playground", () => {
     expect(await live.isChecked()).toBe(true);
     await caption(browser, component, "Tick: after. The app took the tick, and it stays.");
 
-    await toggle("Refuse the tick");
+    await pressAndShowTheBox("Refuse the tick");
     await live.click();
     await expect.poll(() => text("Asked for")).toBe("not ticked");
     await expect.poll(() => live.isChecked()).toBe(true);
@@ -60,49 +59,49 @@ describe("the checkboxes of the playground", () => {
       component,
       "Refuse: the app was asked to untick it, and the tick stays.",
     );
-    await toggle("Refuse the tick");
+    await pressAndShowTheBox("Refuse the tick");
 
-    await toggle("Tick it partly");
+    await pressAndShowTheBox("Tick it partly");
     await expect
       .poll(() => live.evaluate((element) => (element as HTMLInputElement).indeterminate))
       .toBe(true);
     await caption(browser, component, "Partly ticked: a dash takes the place of the tick.");
-    await toggle("Tick it partly");
+    await pressAndShowTheBox("Tick it partly");
 
-    await toggle("Make it read-only");
+    await pressAndShowTheBox("Make it read-only");
     await live.click();
     expect(await live.isChecked()).toBe(true);
     await caption(browser, component, "Read-only: a press changes nothing.");
-    await toggle("Make it read-only");
+    await pressAndShowTheBox("Make it read-only");
 
-    await toggle("Turn it off");
+    await pressAndShowTheBox("Turn it off");
     await expect.poll(() => live.isDisabled()).toBe(true);
     await caption(browser, component, "Disabled: the box and its label are half as strong.");
-    await toggle("Turn it off");
+    await pressAndShowTheBox("Turn it off");
 
-    await toggle("Show its error");
+    await pressAndShowTheBox("Show its error");
     await expect.poll(() => live.getAttribute("aria-invalid")).toBe("true");
     expect(await message("We need an address first").isVisible()).toBe(true);
     await caption(browser, component, "Error: a red line and a message show.");
-    await toggle("Show its error");
+    await pressAndShowTheBox("Show its error");
 
     expect(await place()).toBeLessThan(0);
-    await toggle("Put its label at the left");
+    await pressAndShowTheBox("Put its label at the left");
     await expect.poll(place).toBeGreaterThan(0);
     await caption(browser, component, "Label: it now stands before the box.");
-    await toggle("Put its label at the left");
+    await pressAndShowTheBox("Put its label at the left");
 
     const ground = await read("background-color");
-    await toggle("Outline it");
+    await pressAndShowTheBox("Outline it");
     await expect.poll(() => read("background-color")).not.toBe(ground);
     await caption(browser, component, "Outline: only the line and the tick have the colour.");
-    await toggle("Outline it");
+    await pressAndShowTheBox("Outline it");
 
     const small = Number.parseFloat(await read("width"));
-    await toggle("Enlarge it");
+    await pressAndShowTheBox("Enlarge it");
     await expect.poll(async () => Number.parseFloat(await read("width"))).toBeGreaterThan(small);
     await caption(browser, component, "Size: the box went from sm to xl.");
-    await toggle("Enlarge it");
+    await pressAndShowTheBox("Enlarge it");
   });
 
   test("a group keeps the order of the presses and stops at its limit, a card toggles, and a form reset brings back the box's own tick alone", async ({
@@ -110,12 +109,12 @@ describe("the checkboxes of the playground", () => {
     hydrated,
   }) => {
     await focusOn(browser, checkboxSectionId, component);
-    const { box, reset, toggle, text } = partsOf(playwrightPage(hydrated));
+    const { box, reset, pressAndShowTheBox, text } = partsOf(playwrightPage(hydrated));
 
     await caption(browser, component, "Group: before. Osaka is chosen.");
     await box("Tokyo").click();
     await expect.poll(() => text("Chosen")).toBe("Osaka, Tokyo");
-    await toggle("Take two cities at most");
+    await pressAndShowTheBox("Take two cities at most");
     await expect.poll(() => box("Kyoto").isDisabled()).toBe(true);
     await caption(browser, component, "Limit: two are chosen, so Kyoto cannot be ticked.");
     await box("Osaka").click();
@@ -153,7 +152,7 @@ describe("the checkboxes of the playground", () => {
       await route.continue();
     });
     await page.reload({ waitUntil: "commit" });
-    const { box, toggle, text } = partsOf(page);
+    const { box, pressAndShowTheBox, text } = partsOf(page);
     const isHydrated = () =>
       page.evaluate((mark) => document.documentElement.hasAttribute(mark), hydratedMark);
     for (const name of [checkboxNames.own, checkboxNames.live, "Tokyo"]) {
@@ -175,7 +174,7 @@ describe("the checkboxes of the playground", () => {
     await caption(browser, component, "Hydrated: the box of its own kept the early press.");
     await box("Tokyo").click();
     await expect.poll(() => text("Chosen")).toBe("Osaka, Tokyo");
-    await toggle("Turn it off");
+    await pressAndShowTheBox("Turn it off");
     await expect.poll(() => box(checkboxNames.live).isDisabled()).toBe(true);
     await caption(browser, component, "The group and the button after it respond.");
   });

@@ -90,6 +90,13 @@ const cases = {
       expected: null,
     },
   }),
+  createBrowserLanguage: valueCase({
+    create: (createBrowserLanguage) => createBrowserLanguage(),
+    value: {
+      read: (language) => language(),
+      expected: undefined,
+    },
+  }),
   createClickOutside: serverCase({
     create: (createClickOutside) => [
       createClickOutside(() => undefined),
@@ -343,8 +350,63 @@ const cases = {
         () => document.documentElement,
       ),
   }),
+  createNetwork: valueCase({
+    create: (createNetwork) => createNetwork(),
+    value: {
+      read: (network) => [
+        network.online(),
+        network.downlink(),
+        network.downlinkMax(),
+        network.effectiveType(),
+        network.rtt(),
+        network.saveData(),
+        network.type(),
+      ],
+      expected: [true, undefined, undefined, undefined, undefined, undefined, undefined],
+    },
+  }),
+  createOrientation: valueCase({
+    create: (createOrientation) => [
+      createOrientation(),
+      createOrientation({ defaultAngle: 90, defaultType: () => "portrait-primary" }),
+    ],
+    value: {
+      read: ([withoutDefaults, withDefaults]) => [
+        [withoutDefaults.angle(), withoutDefaults.type()],
+        [withDefaults.angle(), withDefaults.type()],
+      ],
+      expected: [
+        [0, "landscape-primary"],
+        [90, "portrait-primary"],
+      ],
+    },
+  }),
+  createOs: valueCase({
+    create: (createOs) => createOs(),
+    value: {
+      read: (os) => os(),
+      expected: "undetermined",
+    },
+  }),
   createPageLeave: serverCase({
     create: (createPageLeave) => createPageLeave(() => undefined),
+  }),
+  createPreferredColorScheme: valueCase({
+    create: (createPreferredColorScheme) => [
+      createPreferredColorScheme(),
+      createPreferredColorScheme(() => "dark"),
+    ],
+    value: {
+      read: ([withoutInitial, withInitial]) => [withoutInitial(), withInitial()],
+      expected: ["light", "dark"],
+    },
+  }),
+  createPreferredLanguages: valueCase({
+    create: (createPreferredLanguages) => createPreferredLanguages(),
+    value: {
+      read: (languages) => languages(),
+      expected: [],
+    },
   }),
   createPrevious: valueCase({
     create: (createPrevious) => createPrevious(() => "now"),

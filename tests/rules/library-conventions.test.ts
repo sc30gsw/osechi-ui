@@ -672,22 +672,22 @@ function placementOf(fn: ts.FunctionDeclaration, call: ts.CallExpression): Place
   return isMadeOnce ? { spread } : { problem: once };
 }
 
+function nameGivenTo(call: ts.CallExpression): {
+  readonly name?: string;
+  readonly problem?: string;
+} {
+  const [argument, given, ...others] = call.arguments;
+  const problem = `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function.`;
+  if (argument === undefined || !ts.isStringLiteral(argument)) return { problem };
+  const takesMore = (given !== undefined && !ts.isArrowFunction(given)) || others.length > 0;
+  return takesMore ? { name: argument.text, problem } : { name: argument.text };
+}
+
 function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: string): string[] {
   return callsOf(fn, partBinding).flatMap((call) => {
-    const [argument, given, ...others] = call.arguments;
-    const name = argument && ts.isStringLiteral(argument) ? argument.text : undefined;
-    const problems: string[] = [];
-    if (
-      name === undefined ||
-      (given !== undefined && !ts.isArrowFunction(given)) ||
-      others.length > 0
-    ) {
-      problems.push(
-        `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function.`,
-      );
-    }
-    const { spread: holder, problem } = placementOf(fn, call);
-    if (problem !== undefined) problems.push(problem);
+    const { name, problem: misnamed } = nameGivenTo(call);
+    const { spread: holder, problem: misplaced } = placementOf(fn, call);
+    const problems = [misnamed, misplaced].filter((problem) => problem !== undefined);
     if (holder === undefined) return problems;
     const element = holder.parent.parent;
     const jsxTag =

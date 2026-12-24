@@ -11,7 +11,7 @@ import { booleanIn, stringIn, type Vars } from "#/scripts/formal/tla-value.ts";
 
 const where = "ScrollArea";
 
-export type Axis = {
+type Axis = {
   readonly beginsAtEnd: boolean;
   readonly before: Readonly<Record<string, number>>;
 };

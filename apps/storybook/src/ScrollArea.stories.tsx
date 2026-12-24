@@ -3,8 +3,8 @@ import { For } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { everyValueOf } from "#/every-value.tsx";
 import * as shared from "#/scroll-area-plays.ts";
+import * as values from "#/scroll-area-values.tsx";
 
 const releases = Array.from({ length: 24 }, (_, index) => `Release 1.${24 - index}.0`);
 
@@ -29,16 +29,7 @@ export const Configurator: Story = configuratorOf(meta);
 
 export const Hover: Story = { ...shared.hover, play: shared.hover.play };
 
-export const Never: Story = { ...shared.never, play: shared.never.play };
-
 export const ScrollbarSize: Story = { ...shared.scrollbarSize, play: shared.scrollbarSize.play };
-
-export const OneAxis: Story = { ...shared.oneAxis, play: shared.oneAxis.play };
-
-export const OffsetScrollbars: Story = {
-  ...shared.offsetScrollbars,
-  play: shared.offsetScrollbars.play,
-};
 
 export const ScrollFade: Story = { ...shared.scrollFade, play: shared.scrollFade.play };
 
@@ -49,26 +40,32 @@ export const StartsAtAPosition: Story = {
   play: shared.startsAtAPosition.play,
 };
 
-export const ScrollbarOnTheLeft: Story = {
-  ...shared.scrollbarOnTheLeft,
-  play: shared.scrollbarOnTheLeft.play,
-};
-
 export const NamedViewport: Story = { ...shared.namedViewport, play: shared.namedViewport.play };
 
 export const RightToLeft: Story = { ...shared.rightToLeft, play: shared.rightToLeft.play };
 
-const everyType = everyValueOf(meta, "type", { alike: shared.overflowingAlike });
+const everyType = values.everyType(ScrollArea);
 
-export const EveryType: Story = {
-  ...everyType,
-  play: async (context) => {
-    await shared.scrollbarsSettled(context.canvasElement);
-    await everyType.play?.(context);
-  },
+export const EveryType: Story = { ...everyType, play: everyType.play };
+
+const everyScrollbars = values.everyScrollbars(ScrollArea);
+
+export const EveryScrollbars: Story = { ...everyScrollbars, play: everyScrollbars.play };
+
+const everyOffsetScrollbars = values.everyOffsetScrollbars(ScrollArea);
+
+export const EveryOffsetScrollbars: Story = {
+  ...everyOffsetScrollbars,
+  play: everyOffsetScrollbars.play,
 };
 
+const everyScrollFade = values.everyScrollFade(ScrollArea);
+
+export const EveryScrollFade: Story = { ...everyScrollFade, play: everyScrollFade.play };
+
+const everyVerticalScrollbarPosition = values.everyVerticalScrollbarPosition(ScrollArea);
+
 export const EveryVerticalScrollbarPosition: Story = {
-  ...everyValueOf(meta, "verticalScrollbarPosition"),
-  play: everyValueOf(meta, "verticalScrollbarPosition").play,
+  ...everyVerticalScrollbarPosition,
+  play: everyVerticalScrollbarPosition.play,
 };

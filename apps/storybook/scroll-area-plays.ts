@@ -18,7 +18,7 @@ async function areaIn(canvas: Playing["canvas"]): Promise<HTMLElement> {
   return root;
 }
 
-function viewportOf(root: HTMLElement): HTMLElement {
+export function viewportOf(root: HTMLElement): HTMLElement {
   const viewport = root.querySelector<HTMLElement>(".osechi-ScrollArea-viewport");
   if (viewport === null) throw new Error("The area has no viewport.");
   return viewport;
@@ -47,37 +47,12 @@ export const hover = {
   },
 } satisfies ScrollAreaStory;
 
-export const never = {
-  args: { type: "never" },
-  play: async ({ canvas }) => {
-    await expect(scrollbarOf(await areaIn(canvas), "vertical")).not.toBeVisible();
-  },
-} satisfies ScrollAreaStory;
-
 export const scrollbarSize = {
   args: { scrollbarSize: 6 },
   play: async ({ canvas }) => {
     const root = await areaIn(canvas);
     await expect(scrollbarOf(root, "vertical").offsetWidth).toBe(6);
     await expect(scrollbarOf(root, "horizontal").offsetHeight).toBe(6);
-  },
-} satisfies ScrollAreaStory;
-
-export const oneAxis = {
-  args: { scrollbars: "y" },
-  play: async ({ canvas }) => {
-    const root = await areaIn(canvas);
-    await waitFor(() => expect(scrollbarOf(root, "vertical")).toBeVisible());
-    await expect(root.querySelectorAll(".osechi-ScrollArea-scrollbar")).toHaveLength(1);
-  },
-} satisfies ScrollAreaStory;
-
-export const offsetScrollbars = {
-  args: { offsetScrollbars: "present" },
-  play: async ({ canvas }) => {
-    const viewport = viewportOf(await areaIn(canvas));
-    await waitFor(() => expect(getComputedStyle(viewport).paddingBottom).toBe("12px"));
-    await expect(getComputedStyle(viewport).paddingRight).toBe("12px");
   },
 } satisfies ScrollAreaStory;
 
@@ -125,15 +100,6 @@ export const startsAtAPosition = {
   },
 } satisfies ScrollAreaStory;
 
-export const scrollbarOnTheLeft = {
-  args: { verticalScrollbarPosition: "left" },
-  play: async ({ canvas }) => {
-    const root = await areaIn(canvas);
-    const { left } = scrollbarOf(root, "vertical").getBoundingClientRect();
-    await expect(left).toBe(root.getBoundingClientRect().left);
-  },
-} satisfies ScrollAreaStory;
-
 const viewportRef = fn();
 
 export const namedViewport = {
@@ -159,19 +125,3 @@ export const rightToLeft = {
     await expect(sizeOf(root)).toEqual([240, 160]);
   },
 } satisfies ScrollAreaStory;
-
-export const overflowingAlike = [
-  {
-    values: ["auto", "always"],
-    because: {
-      kind: "design",
-      reason: "the content overflows both axes, so auto shows its scrollbars as always does",
-    },
-  },
-] as const;
-
-export async function scrollbarsSettled(canvasElement: Element): Promise<void> {
-  const viewports = [...canvasElement.querySelectorAll<HTMLElement>(".osechi-ScrollArea-viewport")];
-  await waitFor(() => expect(viewports.filter(({ tabIndex }) => tabIndex !== 0)).toEqual([]));
-  await Promise.all(canvasElement.getAnimations({ subtree: true }).map((each) => each.finished));
-}

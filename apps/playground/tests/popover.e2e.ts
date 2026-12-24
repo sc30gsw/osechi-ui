@@ -121,4 +121,21 @@ describe("Popover in a freshly hydrated page", () => {
     await card.getByRole("button", { name: "Keep it", exact: true }).click();
     await dropdown.waitFor({ state: "hidden" });
   });
+
+  test("a wrapper around a field, hydrated from the server's HTML, opens its dropdown and gets no role and no tab stop", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
+    const section = inSection(playwrightPage(hydrated), "popover");
+    for (const kind of ["element", "function"]) {
+      const wrapper = section.getByTestId(`popover-search-${kind}`);
+      await wrapper.locator("input").click();
+      await expect.poll(() => wrapper.getAttribute("aria-expanded")).toBe("true");
+      expect(await wrapper.getAttribute("role"), kind).toBe(null);
+      expect(await wrapper.getAttribute("tabindex"), kind).toBe(null);
+      await wrapper.locator("input").pressSequentially("a b");
+      expect(await wrapper.locator("input").inputValue(), kind).toBe("a b");
+    }
+  });
 });

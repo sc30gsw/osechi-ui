@@ -633,47 +633,51 @@ test("with a duration of 0 each transition end is told before onOpen and onClose
   expect(log.said.slice(3)).toEqual(["change:false", "exit end", "close"]);
 });
 
-test("Escape in a field that stops its propagation closes the dropdown, and one whose default is prevented does not", async () => {
-  const log = logged();
-  let hears: (event: KeyboardEvent) => void = (event) => event.preventDefault();
-  using page = shown(() => (
-    <Popover defaultOpened onDismiss={log.say("outer")}>
-      <Popover.Target>
-        <button type="button">Outer</button>
-      </Popover.Target>
-      <Popover.Dropdown data-testid="outer">
-        <Popover defaultOpened withinPortal={false} onDismiss={log.say("inner")}>
-          <Popover.Target>
-            <button type="button">Inner</button>
-          </Popover.Target>
-          <Popover.Dropdown data-testid="inner">
-            <input
-              aria-label="Name"
-              data-testid="input"
-              ref={(field) => {
-                field.addEventListener("keydown", (event) => {
-                  event.stopPropagation();
-                  hears(event);
-                });
-              }}
-            />
-          </Popover.Dropdown>
-        </Popover>
-      </Popover.Dropdown>
-    </Popover>
-  ));
-  const isOpen = (name: string) => page.find(name)?.matches(":popover-open") === true;
-  await expect.poll(() => isOpen("inner")).toBe(true);
-  page.get("input").focus();
-  await userEvent.keyboard("{Escape}");
-  await frames(3);
-  expect(isOpen("inner")).toBe(true);
-  hears = () => undefined;
-  await userEvent.keyboard("{Escape}");
-  await expect.poll(() => isOpen("inner")).toBe(false);
-  expect(isOpen("outer")).toBe(true);
-  expect(log.said).toEqual(["inner"]);
-});
+const escapeHeard = {
+  "stops its propagation": (event) => event.stopPropagation(),
+  "prevents its default": (event) => event.preventDefault(),
+  "does both": (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  },
+} as const satisfies Readonly<Record<string, (event: KeyboardEvent) => void>>;
+
+test.for(Object.entries(escapeHeard))(
+  "Escape in a field whose handler %s closes the dropdown around the field alone",
+  async ([, hears]) => {
+    const log = logged();
+    using page = shown(() => (
+      <Popover defaultOpened onDismiss={log.say("outer")}>
+        <Popover.Target>
+          <button type="button">Outer</button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="outer">
+          <Popover defaultOpened withinPortal={false} onDismiss={log.say("inner")}>
+            <Popover.Target>
+              <button type="button">Inner</button>
+            </Popover.Target>
+            <Popover.Dropdown data-testid="inner">
+              <input
+                aria-label="Name"
+                data-testid="input"
+                ref={(field) => {
+                  field.addEventListener("keydown", hears);
+                }}
+              />
+            </Popover.Dropdown>
+          </Popover>
+        </Popover.Dropdown>
+      </Popover>
+    ));
+    const isOpen = (name: string) => page.find(name)?.matches(":popover-open") === true;
+    await expect.poll(() => isOpen("inner")).toBe(true);
+    page.get("input").focus();
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => isOpen("inner")).toBe(false);
+    expect(isOpen("outer")).toBe(true);
+    expect(log.said).toEqual(["inner"]);
+  },
+);
 
 test("the overlay of a Popover inside a Modal covers the Modal under the dropdown, and a press on it closes the Popover alone", async () => {
   const log = logged();

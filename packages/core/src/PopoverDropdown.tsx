@@ -125,7 +125,7 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
         own: { ref: popover.setDropdown, onKeyDown: popover.keyPressed },
         props: popover.contentProps,
         hears: isNoTab,
-        bindsInThePage: { leaving: [] },
+        bindsInThePage: {},
       },
     },
   );

@@ -538,15 +538,16 @@ const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
   outlineWidth: ["focusRing.width"],
 };
 
-const focusedByScriptAlone: readonly { file: string; reason: string }[] = [
+const focusedByScriptAlone: readonly { file: string; outline: string; reason: string }[] = [
   {
     file: "packages/core/src/PopoverDropdown.tsx",
+    outline: '{default:null,":focus":"none"}',
     reason:
       "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press",
   },
 ];
 
-function otherOutlinesIn(source: ts.SourceFile): string[] {
+function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] {
   const styles = descendants(source).filter(
     (node) => ts.isCallExpression(node) && node.expression.getText() === "stylex.create",
   );
@@ -561,6 +562,11 @@ function otherOutlinesIn(source: ts.SourceFile): string[] {
       }),
     );
     if (outlines.size === 0) return [];
+    const listed = focusedByScriptAlone.find(({ file }) => file === relativePath(source.fileName));
+    if (listed && outlines.size === 1 && outlines.get("outline") === listed.outline) {
+      taken.push(listed.outline);
+      return [];
+    }
     const wrong = [...new Set([...Object.keys(focusRingDeclarations), ...outlines.keys()])].filter(
       (name) => !focusRingDeclarations[name]?.includes(outlines.get(name) ?? ""),
     );
@@ -592,19 +598,17 @@ test(
   "every outline of a component is the one focus ring",
   { tags: ["rule:focus-ring-values-once"] },
   () => {
-    const surfaces = focusedByScriptAlone.map(({ file }) => file);
-    const styled = components
-      .filter(({ file }) => !surfaces.includes(relativePath(file)))
-      .map(({ file }) => parse(file));
+    const styled = components.map(({ file }) => parse(file));
 
     expect(styled.some((source) => source.text.includes("focusRing.color"))).toBe(true);
-    expect(styled.flatMap(otherOutlinesIn)).toEqual([]);
-    for (const { file, reason } of focusedByScriptAlone) {
-      const source = parse(join(repositoryRoot, file));
+    expect(styled.flatMap((source) => otherOutlinesIn(source))).toEqual([]);
+    for (const { file, outline, reason } of focusedByScriptAlone) {
+      const taken: string[] = [];
+      otherOutlinesIn(parse(join(repositoryRoot, file)), taken);
       expect(
-        source.text,
-        `${file} is listed because ${reason}, so it takes the outline off`,
-      ).toMatch(/outline: \{\s*default: null,\s*":focus": "none",\s*\}/);
+        taken,
+        `${file} is listed because ${reason}, so it takes the outline off once`,
+      ).toEqual([outline]);
     }
   },
 );

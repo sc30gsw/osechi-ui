@@ -69,12 +69,38 @@ function ConfirmPopover() {
   );
 }
 
+function SearchPopovers() {
+  return (
+    <div style={{ padding: "1rem" }}>
+      <Popover>
+        <Popover.Target>
+          <div aria-label="Search by name" data-testid="popover-search-element">
+            <input aria-label="Name" />
+          </div>
+        </Popover.Target>
+        <Popover.Dropdown>Names start with a capital letter.</Popover.Dropdown>
+      </Popover>
+      <Popover>
+        <Popover.Target>
+          {(target) => (
+            <div aria-label="Search by tag" data-testid="popover-search-function" {...target}>
+              <input aria-label="Tag" />
+            </div>
+          )}
+        </Popover.Target>
+        <Popover.Dropdown>Tags are in lower case.</Popover.Dropdown>
+      </Popover>
+    </div>
+  );
+}
+
 export function PopoverSection() {
   return (
     <section id="popover" aria-label="Popover">
       <h2>Popover</h2>
       <RenamePopover />
       <ConfirmPopover />
+      <SearchPopovers />
     </section>
   );
 }

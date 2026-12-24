@@ -367,9 +367,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
           if (event.key !== "Escape" || !untrack(() => shown() && props.closeOnEscape)) return;
           innermostDropdown.set(event, element);
           setTimeout(() => {
-            if (innermostDropdown.get(event) === element && !event.defaultPrevented) {
-              keyPressed(event);
-            }
+            if (innermostDropdown.get(event) === element) keyPressed(event);
           });
         },
         { capture: true },

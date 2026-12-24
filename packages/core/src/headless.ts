@@ -10,7 +10,18 @@ import {
 } from "@ui-sdk/core";
 import { usePrimitive } from "@ui-sdk/solid/primitive";
 import { DelegatedEvents, isServer, type JSX } from "@solidjs/web";
-import { merge, omit, onCleanup, untrack, useContext } from "solid-js";
+import {
+  createRoot,
+  getOwner,
+  isHydrating,
+  merge,
+  omit,
+  onCleanup,
+  onSettled,
+  runWithOwner,
+  untrack,
+  useContext,
+} from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { keepMeasures, type Measure } from "#/src/measured-style.ts";
@@ -128,7 +139,7 @@ function oursAlone(names: readonly string[], attributes: AnyProps): AnyProps {
   );
 }
 
-type InThePage = { readonly leaving: readonly string[] };
+type InThePage = { readonly leaving?: readonly string[] };
 
 type SlotRules = {
   readonly hears?: (event: Event) => boolean;
@@ -138,27 +149,34 @@ type SlotRules = {
 export const isNoTab = (event: Event): boolean =>
   !(event instanceof KeyboardEvent && event.key === "Tab");
 
-function boundInThePage(given: unknown, { leaving }: InThePage): ((element: Element) => void)[] {
+const isInThePage = (element: Element): boolean => element.isConnected && !isHydrating();
+
+function boundInThePage(
+  given: unknown,
+  { leaving = [] }: InThePage,
+): ((element: Element) => void)[] {
   const refs = [given].flat(Number.POSITIVE_INFINITY).filter((ref) => typeof ref === "function");
-  let gone = false;
+  const scope = createRoot(() => getOwner());
+  let waiting: Element | undefined;
   if (!isServer) {
     onCleanup(() => {
-      gone = true;
+      waiting = undefined;
     });
   }
-  const bind = (element: Element) => {
+  const bindIfInThePage = (element: Element) => {
+    if (waiting !== element || !isInThePage(element)) return;
+    waiting = undefined;
     const held = leaving.map((name) => [name, element.getAttribute(name)] as const);
     for (const ref of refs) ref(element);
     for (const [name, value] of held) writeAttribute(element, name, value);
   };
   return [
     (element) => {
-      if (element.isConnected) bind(element);
-      else {
-        queueMicrotask(() => {
-          if (!gone) bind(element);
-        });
-      }
+      waiting = element;
+      bindIfInThePage(element);
+      if (waiting === undefined) return;
+      queueMicrotask(() => bindIfInThePage(element));
+      runWithOwner(scope, () => onSettled(() => bindIfInThePage(element)));
     },
   ];
 }

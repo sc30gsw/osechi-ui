@@ -66,7 +66,7 @@ function bindTarget(
         slot: "trigger",
         own: { ref: popover.floating.setTarget },
         hears: isNoTab,
-        bindsInThePage: { leaving: ["id", "role", "tabindex"] },
+        bindsInThePage: { leaving: ["type", "id", "role", "tabindex"] },
       },
     },
   );

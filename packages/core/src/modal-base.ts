@@ -203,9 +203,6 @@ function createNamer(firstId: () => string): Namer {
   };
 }
 
-const createMotion = (transition: () => ResolvedTransition): Motion =>
-  createLayerMotion(transition);
-
 export function createModalBase(props: ModalBaseInput): ModalBase {
   const modal = () => modalOf(props.trapFocus, props.lockScroll);
   const stack = useContext(ModalStackContext);
@@ -240,7 +237,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
   );
   const transition = () => resolvedTransition(props.transitionProps);
   const createPartMotion = (given: PartTransition) => {
-    const motion = createMotion(() => resolvedTransition(props.transitionProps, given()));
+    const motion = createLayerMotion(() => resolvedTransition(props.transitionProps, given()));
     return () => {
       const own = given();
       return own === undefined ? {} : motion();
@@ -294,7 +291,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     overlayMod: () => ({ covered: covered() }),
     layoutMod,
     contentMod: () => ({ modalContent: true, hidden: covered(), ...layoutMod() }),
-    motion: createMotion(transition),
+    motion: createLayerMotion(transition),
     createContentMotion: createPartMotion,
     createOverlayMotion: (given) =>
       createPartMotion(() => {

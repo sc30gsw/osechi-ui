@@ -1,4 +1,4 @@
-import { createSignal, flush } from "solid-js";
+import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { library, logged, shown } from "#/tests/popover-pages.tsx";
@@ -157,3 +157,124 @@ test("a disabled Popover that is opened says that it is expanded", async () => {
   expect(page.get("target").getAttribute("aria-expanded")).toBe("true");
   expect(page.get("target").getAttribute("aria-controls")).toBe("menu-dropdown");
 });
+
+const bareFields = {
+  element: () => (
+    <Popover.Target>
+      <input aria-label="Field" data-testid="target" />
+    </Popover.Target>
+  ),
+  function: () => (
+    <Popover.Target>
+      {(target) => <input aria-label="Field" data-testid="target" {...target} />}
+    </Popover.Target>
+  ),
+} as const;
+
+const bareButtons = {
+  element: () => (
+    <Popover.Target>
+      <button data-testid="target">Send</button>
+    </Popover.Target>
+  ),
+  function: () => (
+    <Popover.Target>
+      {(target) => (
+        <button data-testid="target" {...target}>
+          Send
+        </button>
+      )}
+    </Popover.Target>
+  ),
+} as const;
+
+const wrappers = {
+  element: () => (
+    <Popover.Target>
+      <div aria-label="Wrapper" data-testid="target">
+        <input aria-label="Field" />
+      </div>
+    </Popover.Target>
+  ),
+  function: () => (
+    <Popover.Target>
+      {(target) => (
+        <div aria-label="Wrapper" data-testid="target" {...target}>
+          <input aria-label="Field" />
+        </div>
+      )}
+    </Popover.Target>
+  ),
+} as const;
+
+const givenAs = ["element", "function"] as const;
+
+test.for(givenAs)(
+  "a field with no type is given none as a target, and takes text, given by %s",
+  { tags: ["rule:part-bound-behaviour-slot"] },
+  async (kind) => {
+    using page = shown(() => (
+      <Popover>
+        {bareFields[kind]()}
+        <Popover.Dropdown>Content</Popover.Dropdown>
+      </Popover>
+    ));
+    await settled();
+    const field = page.get("target") as HTMLInputElement;
+    expect(field.hasAttribute("type")).toBe(false);
+    await userEvent.type(field, "a b");
+    expect(field.value).toBe("a b");
+  },
+);
+
+test.for(givenAs)(
+  "a button with no type still submits its form as a target, given by %s",
+  async (kind) => {
+    const log = logged();
+    using page = shown(() => (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          log.said.push("submit");
+        }}
+      >
+        <Popover>
+          {bareButtons[kind]()}
+          <Popover.Dropdown>Sent</Popover.Dropdown>
+        </Popover>
+      </form>
+    ));
+    await settled();
+    await userEvent.click(page.get("target"));
+    expect(log.said).toEqual(["submit"]);
+  },
+);
+
+test.for(givenAs)(
+  "a wrapper beside content that is loading is given no role and no tab stop, given by %s",
+  async (kind) => {
+    const Page = () => {
+      const late = createMemo(
+        () => new Promise<string>((resolve) => setTimeout(resolve, 150, "Late")),
+      );
+      return (
+        <>
+          <Popover>
+            {wrappers[kind]()}
+            <Popover.Dropdown data-testid="dropdown">Content</Popover.Dropdown>
+          </Popover>
+          <i>{late()}</i>
+        </>
+      );
+    };
+    using page = shown(() => (
+      <Loading fallback="...">
+        <Page />
+      </Loading>
+    ));
+    await expect.poll(() => page.find("target")).not.toBeNull();
+    await settled();
+    const wrapper = page.get("target");
+    expect([wrapper.getAttribute("role"), wrapper.getAttribute("tabindex")]).toEqual([null, null]);
+  },
+);

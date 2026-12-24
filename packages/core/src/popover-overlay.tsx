@@ -38,18 +38,23 @@ function showInTheTopLayer(overlay: HTMLElement, dropdown: () => HTMLElement | u
   });
 }
 
-function Shade(props: OverlayProps & { readonly fade: JSX.CSSProperties }): JSX.Element {
+type ShadeProps = OverlayProps & {
+  readonly fade: JSX.CSSProperties;
+  readonly raised: boolean;
+};
+
+function Shade(props: ShadeProps): JSX.Element {
   const popover = usePopover("The overlay of Popover");
   const carried = popover.carried({ root: "overlay" });
   const { root } = createParts("PopoverOverlay", styles, props, {
-    keep: ["children", "fade"],
+    keep: ["children", "fade", "raised"],
     keptStyle: () => props.fade,
     carried,
     wraps: [],
   });
-  const isInAModal = useContext(ModalContext) !== null;
   const raise = (overlay: HTMLElement) => {
-    if (isInAModal) showInTheTopLayer(overlay, () => untrack(popover.floating.dropdown));
+    if (untrack(() => props.raised))
+      showInTheTopLayer(overlay, () => untrack(popover.floating.dropdown));
   };
   const ref = untrack(() => [root.ref, raise]);
   return (
@@ -71,7 +76,7 @@ export function PopoverOverlay(): JSX.Element {
     >
       {(fade) => (
         <OptionalPortal withinPortal={popover.look.withinPortal && !isInAModal}>
-          <Shade {...popover.look.overlayProps} fade={fade()} />
+          <Shade {...popover.look.overlayProps} fade={fade()} raised={isInAModal} />
         </OptionalPortal>
       )}
     </TransitionWithoutThemeDefaults>

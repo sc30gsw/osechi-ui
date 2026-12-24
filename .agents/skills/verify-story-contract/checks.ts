@@ -103,13 +103,13 @@ export default skillChecks({
     {
       name: "Storybook does not prove its library build",
       why: "Storybook's Vite pipeline must carry the source-digest plugin.",
-      edits: [{ file: "apps/storybook/.storybook/main.ts", replace: ", builtFromItsSources()", with: "" }],
+      edits: [{ file: "apps/storybook/.storybook/main.ts", replace: "      builtFromItsSources(librariesConsumedBy(dirname(import.meta.dirname))),\n", with: "" }],
       steps: [{ run: { tool: "vitest", files: [sourceDigestFile], seed: 1 }, expect: { fail: [{ file: sourceDigestFile, test: "Storybook, for its server, its static build and its stories projects, and the playground, for its server and its build, use the plugin" }] } }],
     },
     {
       name: "the playground does not prove its library build",
       why: "The playground's Vite pipeline must carry the source-digest plugin.",
-      edits: [{ file: "apps/playground/vite.config.ts", replace: "    builtFromItsSources(),\n", with: "" }],
+      edits: [{ file: "apps/playground/vite.config.ts", replace: "    builtFromItsSources(librariesConsumedBy(import.meta.dirname)),\n", with: "" }],
       steps: [{ run: { tool: "vitest", files: [sourceDigestFile], seed: 1 }, expect: { fail: [{ file: sourceDigestFile, test: "Storybook, for its server, its static build and its stories projects, and the playground, for its server and its build, use the plugin" }] } }],
     },
     {

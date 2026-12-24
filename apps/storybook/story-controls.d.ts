@@ -10,9 +10,13 @@ declare module "virtual:story-controls" {
 
   export function argTypesOf<C>(component: C): GeneratedControls<C>;
 
+  export const exportedComponents: Readonly<Record<string, unknown>>;
+
   export const configuredComponents: readonly string[];
 
   export function exportNameOf<C>(component: C): string;
+
+  export function packageNameOf<C>(component: C): string;
 
   export function specOf<C>(component: C): readonly PropSpec[];
 

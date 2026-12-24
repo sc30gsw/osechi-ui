@@ -19,7 +19,9 @@ const labelOf = (month: number, format: string) =>
 
 export function CalendarHeaderSection() {
   const [month, setMonth] = createSignal(2);
-  const [yearShown, setYearShown] = createSignal(false);
+  const [level, setLevel] = createSignal<"month" | "year">("month");
+  const isYear = () => level() === "year";
+  const goTo = (next: "month" | "year") => () => setLevel(next);
   const [chosen, setChosen] = createSignal<readonly string[]>([]);
   const settings = () =>
     Object.assign(
@@ -36,11 +38,11 @@ export function CalendarHeaderSection() {
         ref={refOf("CalendarHeader")}
         role="group"
         aria-label={calendarHeaderNames.turned}
-        label={yearShown() ? "2026" : labelOf(month(), "MMMM YYYY")}
-        hasNextLevel={!yearShown()}
-        onLevelClick={() => setYearShown(true)}
-        previousDisabled={yearShown() || month() === 1}
-        nextDisabled={yearShown() || month() === 12}
+        label={<b>{isYear() ? "2026" : labelOf(month(), "MMMM YYYY")}</b>}
+        hasNextLevel={!isYear()}
+        onLevelClick={level() === "month" ? goTo("year") : undefined}
+        previousDisabled={isYear() || month() === 1}
+        nextDisabled={isYear() || month() === 12}
         onPrevious={() => setMonth((shown) => shown - 1)}
         onNext={() => setMonth((shown) => shown + 1)}
       />

@@ -220,11 +220,13 @@ export const calendarHeaderSpec: FunctionSpec<typeof reference> = {
         expect(level.getAttribute("data-static"), "data-static").toBe("");
         expect(level.getAttribute("data-level-control"), "marker").toBe("");
         expect(level.getAttribute("tabindex"), "tabindex").toBe("-1");
+        expect(level.getAttribute("disabled"), "disabled").toBe("");
         expect(level.textContent, "label").toBe(label);
         expect(pressed(level), "presses").toBe(0);
         rendered.update({ hasNextLevel: true });
         expect(levelOf(rendered).localName, "with a next level").toBe("button");
         expect(levelOf(rendered).hasAttribute("data-static"), "data-static").toBe(false);
+        expect(levelOf(rendered).hasAttribute("disabled"), "disabled").toBe(false);
       },
       status: "holds",
     },
@@ -366,6 +368,24 @@ export const calendarHeaderSpec: FunctionSpec<typeof reference> = {
         const mirrored = turn();
         container.removeAttribute("dir");
         expect(mirrored, "right to left").toEqual([-90, 90]);
+      },
+      status: "holds",
+    },
+    {
+      id: "CalendarHeader.icon.theme-size",
+      says: "a size a theme gives AccordionChevron leaves the arrows at 45% of the control",
+      about: "part calendarHeaderControlIcon",
+      fixture: {
+        ...header(),
+        provider: {
+          unbuilt: { theme: { components: { AccordionChevron: { defaultProps: { size: 40 } } } } },
+        },
+      },
+      assert: ({ all }) => {
+        const drawn = all({ part: "calendarHeaderControlIcon" }).map((icon) =>
+          Math.round(icon.querySelector("svg")?.getBoundingClientRect().width ?? 0),
+        );
+        expect(drawn).toEqual([16, 16]);
       },
       status: "holds",
     },

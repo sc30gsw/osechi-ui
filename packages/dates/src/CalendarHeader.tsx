@@ -96,7 +96,6 @@ const styles = stylex.create({
     width: "var(--dch-control-size)",
   },
   calendarHeaderControlIcon: {
-    "--accordion-chevron-icon-size": "100%",
     height: "45%",
     transform: {
       default: null,
@@ -153,9 +152,9 @@ export type CalendarHeaderProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** Shown between the two arrows, such as the month. A screen reader is told when it changes. */
+    /** Shown between the two arrows, such as the month. A screen reader is told when it changes while `hasNextLevel` stays the same. */
     label: JSX.Element;
-    /** The accessible name of the label's button, in place of its text. */
+    /** The accessible name of the label, a button or not, in place of its text. */
     levelControlAriaLabel?: string;
     /** Called when the label is pressed, while `hasNextLevel` is on. */
     onLevelClick?: () => void;
@@ -175,7 +174,7 @@ export type CalendarHeaderProps = ElementProps<
     nextDisabled?: boolean;
     withPrevious?: boolean;
     withNext?: boolean;
-    /** The controls to show, in this order. One that is left out is not shown. */
+    /** The controls to show, in this order, each named once: the previous button, the label and the next button unless given. One that is left out is not shown. */
     headerControlsOrder?: readonly ("previous" | "level" | "next")[];
     /** Height of the controls: `xs` to `xl`, a number of pixels or any CSS length. The text and the greatest width of the header grow with it. */
     size?: VariableProp<
@@ -230,35 +229,41 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
   });
   const previousIcon = children(() => props.previousIcon);
   const nextIcon = children(() => props.nextIcon);
-  const icon = (direction: "previous" | "next", given: () => JSX.Element) => (
-    <Show
-      when={rendersSomething(given())}
-      fallback={
-        <span {...part("calendarHeaderControlIcon")} data-direction={direction}>
-          <AccordionChevron />
-        </span>
-      }
-    >
-      {given()}
+  const turn = (
+    direction: "previous" | "next",
+    given: { isShown: () => boolean; icon: () => JSX.Element; press: () => void },
+  ) => (
+    <Show when={given.isShown()}>
+      <button
+        type="button"
+        {...part("calendarHeaderControl")}
+        data-direction={direction}
+        data-disabled={props[`${direction}Disabled`] ? "" : undefined}
+        disabled={props[`${direction}Disabled`]}
+        tabindex={props[`${direction}Disabled`] ? -1 : 0}
+        aria-label={props[`${direction}Label`]}
+        onClick={() => given.press()}
+      >
+        <Show
+          when={rendersSomething(given.icon())}
+          fallback={
+            <span {...part("calendarHeaderControlIcon")} data-direction={direction}>
+              <AccordionChevron size="100%" />
+            </span>
+          }
+        >
+          {given.icon()}
+        </Show>
+      </button>
     </Show>
   );
   const controls = {
-    previous: () => (
-      <Show when={props.withPrevious}>
-        <button
-          type="button"
-          {...part("calendarHeaderControl")}
-          data-direction="previous"
-          data-disabled={props.previousDisabled ? "" : undefined}
-          disabled={props.previousDisabled}
-          tabindex={props.previousDisabled ? -1 : 0}
-          aria-label={props.previousLabel}
-          onClick={props.onPrevious}
-        >
-          {icon("previous", previousIcon)}
-        </button>
-      </Show>
-    ),
+    previous: () =>
+      turn("previous", {
+        isShown: () => props.withPrevious,
+        icon: previousIcon,
+        press: () => props.onPrevious?.(),
+      }),
     level: () => (
       <Show
         when={props.hasNextLevel}
@@ -280,31 +285,20 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
           aria-live="polite"
           {...part("calendarHeaderLevel")}
           data-level-control=""
-          data-static={undefined}
           aria-label={props.levelControlAriaLabel}
           tabindex={0}
-          onClick={props.onLevelClick}
+          onClick={() => props.onLevelClick?.()}
         >
           {props.label}
         </button>
       </Show>
     ),
-    next: () => (
-      <Show when={props.withNext}>
-        <button
-          type="button"
-          {...part("calendarHeaderControl")}
-          data-direction="next"
-          data-disabled={props.nextDisabled ? "" : undefined}
-          disabled={props.nextDisabled}
-          tabindex={props.nextDisabled ? -1 : 0}
-          aria-label={props.nextLabel}
-          onClick={props.onNext}
-        >
-          {icon("next", nextIcon)}
-        </button>
-      </Show>
-    ),
+    next: () =>
+      turn("next", {
+        isShown: () => props.withNext,
+        icon: nextIcon,
+        press: () => props.onNext?.(),
+      }),
   };
   return (
     <div {...root}>

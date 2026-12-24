@@ -4,10 +4,10 @@ A `CalendarHeader` of `@osechi/dates` renders the label of a calendar page betwe
 
 ## Sub-features
 
-- `calendar-header-turn`: an arrow asks the app for the page before or after, a disabled arrow asks for nothing, and a press on the label asks for the level above.
-- `calendar-header-keyboard`: Tab reaches the arrows and the label in their order, and Enter presses them.
+- `calendar-header-turn`: an arrow turns the page, the left one is disabled on the first page, and a press on the label goes to the level above.
+- `calendar-header-keyboard`: Tab goes from the left arrow to the label and to the right arrow, and Enter on that arrow turns the page.
 - `calendar-header-consumer-style`: the app's class on a part and a style prop win over the look of the header.
-- `calendar-header-direction`: from right to left the arrows change sides and are mirrored.
+- `calendar-header-direction`: from right to left the arrows change sides and point the other way.
 - `calendar-header-settings`: each setting changes the controls, their attributes or their sizes when switched on, and gives them back when switched off.
 
 ## How to get to it (user POV)

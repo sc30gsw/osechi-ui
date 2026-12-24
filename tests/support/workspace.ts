@@ -50,6 +50,7 @@ const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
     kind: "primitives",
     errorBoundaries: [
       { file: "internal-access.ts", fn: "optionIfLoaded" },
+      { file: "internal-access.ts", fn: "optionOrLast" },
       { file: "internal-attachment.ts", fn: "createAttachments" },
       { file: "internal-browser-value.ts", fn: "whereAllowed" },
     ],

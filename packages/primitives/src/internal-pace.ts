@@ -1,5 +1,5 @@
 import { createMemo, createRoot, getOwner, isDisposed, onCleanup, untrack } from "solid-js";
-import { access, accessUntracked, optionIfLoaded } from "#/src/internal-access.ts";
+import { access, accessUntracked, optionIfLoaded, optionOrLast } from "#/src/internal-access.ts";
 import type { BrowserCallback } from "#/src/internal-browser-value.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
 import {
@@ -74,7 +74,7 @@ export function createPace(pacing: Pacing, options: PaceOptions): PacedCalls {
   const limit = timer();
   const leaving = createLeaving();
 
-  const flushesOnDispose = createMemo(() => access(options.flushOnDispose) ?? false);
+  const lastFlushOnDispose = createMemo(() => access(options.flushOnDispose));
 
   const settingsBy = (
     read: <T>(option: MaybeAccessor<T | undefined>) => T | undefined,
@@ -131,7 +131,9 @@ export function createPace(pacing: Pacing, options: PaceOptions): PacedCalls {
     held.pace = flushed.pace;
     stopTimers();
     options.onWaitingChange?.(false);
-    if (flushed.runs && optionIfLoaded(() => flushesOnDispose)) queueMicrotask(held.run);
+    if (flushed.runs && optionOrLast(() => options.flushOnDispose, lastFlushOnDispose)) {
+      queueMicrotask(held.run);
+    }
   };
 
   onCleanup(() => {

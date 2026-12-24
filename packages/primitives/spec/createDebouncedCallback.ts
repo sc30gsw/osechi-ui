@@ -465,7 +465,7 @@ export const createDebouncedCallbackSpec: PrimitiveSpec = {
     },
     {
       id: "createDebouncedCallback.unmount.commands-while-disposed",
-      says: "a flush, a cancel or a call made while the owner is being disposed does nothing, so flushOnUnmount alone decides whether the waiting call runs",
+      says: "a flush, a cancel or a call made in a cleanup beside the hook as its owner is disposed does nothing, so flushOnUnmount alone decides whether the waiting call runs",
       status: "holds",
       env: "browser",
       check: async (env) => {

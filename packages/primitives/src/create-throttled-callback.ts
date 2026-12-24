@@ -7,9 +7,10 @@ import type { MaybeAccessor } from "#/src/types.ts";
  * another wait starts.
  *
  * `wait` is read each time a wait starts. A call that has not run yet is dropped when the owner is
- * disposed. A call on the server, or once the disposal of the owner has begun, does nothing. A call
- * made while `wait` is still loading throws Solid's `NotReadyError` and changes nothing. When `callback`
- * throws, the next call runs at once.
+ * disposed. A call on the server, or in a cleanup beside this one as the owner is disposed, does
+ * nothing. In a production build, a cleanup of a scope made after it, such as a `<Show>` below, can
+ * still run the callback. A call made while `wait` is still loading throws Solid's `NotReadyError`
+ * and changes nothing. When `callback` throws, the next call runs at once.
  *
  * ```tsx
  * const track = createThrottledCallback((x: number) => props.onMove(x), 100);

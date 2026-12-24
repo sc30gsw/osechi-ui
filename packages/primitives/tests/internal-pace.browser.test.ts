@@ -392,3 +392,29 @@ test("a child of a Show that hides may flush in a cleanup, though the options co
   await Promise.resolve();
   expect(ran).toEqual(["waits"]);
 });
+
+test("flushOnUnmount has the value given by the handler that hides the hook", async () => {
+  heldClock();
+  const ran: string[] = [];
+  for (const keep of [false, true]) {
+    const [open, setOpen] = createSignal(true);
+    const [flushes, setFlushes] = createSignal(!keep);
+    const made: { save?: (name: string) => void } = {};
+    mount(() =>
+      createMemo(() => {
+        if (!open()) return;
+        made.save = createDebouncedCallback((name: string) => void ran.push(name), {
+          delay: 100,
+          flushOnUnmount: flushes,
+        });
+      }),
+    );
+
+    made.save?.(keep ? "turned on" : "turned off");
+    setFlushes(keep);
+    setOpen(false);
+    flush();
+    await Promise.resolve();
+  }
+  expect(ran).toEqual(["turned on"]);
+});

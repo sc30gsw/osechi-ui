@@ -9,9 +9,8 @@ import type { MaybeAccessor } from "#/src/types.ts";
  * showed, the last shows when it ends, and another wait starts.
  *
  * `wait` is read each time a wait starts. A change that waits is dropped when the owner is
- * disposed. A read that returns the value the source already held is no change.
- A change that comes
- * while an option is still loading waits for it.
+ * disposed. A read that returns the value the source already held is no change. A change that comes
+ * while `wait` is still loading waits for it.
  *
  * ```ts
  * const shownProgress = createThrottledValue(() => props.progress, 250);

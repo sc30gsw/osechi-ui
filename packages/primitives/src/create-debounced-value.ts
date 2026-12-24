@@ -17,9 +17,8 @@ export type DebouncedValueHandlers = {
  *
  * With `leading`, the first change shows at once, and the last one of those that follow it shows
  * once they stop for `wait`. `wait` and `leading` are read when the source changes. A change that
- * waits is dropped when the owner is disposed.
- A change that comes
- * while an option is still loading waits for it.
+ * waits is dropped when the owner is disposed. A change that comes while an option is still loading
+ * waits for it, and `cancel` does not drop that change.
  *
  * ```tsx
  * const [query, cancel, { flush }] = createDebouncedValue(() => props.query, 300);

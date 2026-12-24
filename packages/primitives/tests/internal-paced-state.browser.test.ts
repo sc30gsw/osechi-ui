@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal } from "solid-js";
+import { createEffect, createMemo, createRoot, createSignal, onCleanup } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { createPacedState, createPacedValue } from "#/src/internal-paced-state.ts";
 import { onAPage } from "#/spec/paced.ts";
@@ -133,6 +133,56 @@ test("an accessor that builds an object at each read has not changed until its s
   expect([throttled.get(), debounced.get()]).toEqual([[2], [1]]);
   pass(500);
   expect(told).toEqual([[1], [2]]);
+});
+
+test("an accessor that builds an object at each read tells a reader once of a change that shows at once", () => {
+  heldClock();
+  for (const pacing of ["throttle", "debouncedValue"] as const) {
+    const [source, setSource] = createSignal(1);
+    const told = mount(() =>
+      watch(createPacedValue(() => [source()], pacing, { wait: 100, leading: true }).get),
+    );
+    setSource(2);
+    flush();
+    expect(told, pacing).toEqual([[1], [2]]);
+  }
+});
+
+test("a source that comes back to the value shown after a cancel tells a reader nothing", () => {
+  heldClock();
+  const [source, setSource] = createSignal("a");
+  const { cancel, told } = mount(() => {
+    const paced = createPacedValue(source, "debouncedValue", { wait: 100, leading: true });
+    return { cancel: paced.cancel, told: watch(paced.get) };
+  });
+
+  for (const next of ["b", "c"]) {
+    setSource(next);
+    flush();
+  }
+  cancel();
+  setSource("b");
+  flush();
+  expect(told).toEqual(["a", "b"]);
+});
+
+test("a child that goes away flushes the change that waits", () => {
+  heldClock();
+  const [source, setSource] = createSignal("a");
+  const { get, disposeChild } = mount(() => {
+    const paced = createPacedValue(source, "debouncedValue", { wait: 100 });
+    const disposeChild = createRoot((dispose) => {
+      onCleanup(paced.flush);
+      return dispose;
+    });
+    return { get: paced.get, disposeChild };
+  });
+
+  setSource("b");
+  flush();
+  disposeChild();
+  flush();
+  expect(get()).toBe("b");
 });
 
 test("a source that waits for data starts at the data and is followed from there", async () => {

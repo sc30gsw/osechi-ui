@@ -44,6 +44,7 @@ export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
 export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
+export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
 export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";

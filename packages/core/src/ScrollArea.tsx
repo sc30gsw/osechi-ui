@@ -269,9 +269,18 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
     if (scroller === undefined) return;
     rightToLeft = extentsOf(scroller).x.beginsAtEnd;
     lastEdges = unscrolled(rightToLeft);
-    const start = props.startScrollPosition;
-    if (start) scroller.scrollTo({ left: start.x ?? 0, top: start.y ?? 0 });
   });
+  let isPlaced = false;
+  createEffect(
+    () => {
+      const start = props.startScrollPosition;
+      return start && { left: start.x ?? 0, top: start.y ?? 0 };
+    },
+    (start) => {
+      if (start && !isPlaced) scroller?.scrollTo(start);
+      isPlaced = true;
+    },
+  );
   onSettled(() => behaviour.subscribe(measure));
   createEffect(() => props.dir ?? dir(), measure);
   const { root, part } = behaviour.bind(

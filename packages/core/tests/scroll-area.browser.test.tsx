@@ -1,4 +1,4 @@
-import { flush } from "solid-js";
+import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { mounted, reader } from "#/tests/direction-pages.tsx";
@@ -75,3 +75,26 @@ test(
     await tells({ left: 300 }, ["300 30", "right"]);
   },
 );
+
+test("startScrollPosition that is still loading scrolls the area once when it lands, and no later value scrolls it again", async () => {
+  const { promise, resolve } = Promise.withResolvers<number>();
+  const [added, setAdded] = createSignal(0);
+  const Area = () => {
+    const loaded = createMemo(() => promise);
+    return (
+      <ScrollArea h={100} w={200} startScrollPosition={{ y: loaded() + added() }}>
+        {content()}
+      </ScrollArea>
+    );
+  };
+  using page = mounted(() => (
+    <Loading fallback="loading">
+      <Area />
+    </Loading>
+  ));
+  resolve(60);
+  await vi.waitFor(() => expect(viewportIn(page.host).scrollTop).toBe(60));
+  setAdded(20);
+  flush();
+  expect(viewportIn(page.host).scrollTop, "a later value").toBe(60);
+});

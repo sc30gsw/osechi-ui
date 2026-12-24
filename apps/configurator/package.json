@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@osechi/core": "workspace:*",
+    "@osechi/dropzone": "workspace:*",
     "@solidjs/web": "catalog:",
     "solid-js": "catalog:"
   },

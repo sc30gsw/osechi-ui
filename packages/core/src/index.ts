@@ -86,7 +86,7 @@ export { type ColorVariant, type OsechiPalettes } from "#/src/color-table.ts";
 export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
-export { createTheme, type OsechiTheme } from "#/src/create-theme.ts";
+export { createTheme, type OsechiTheme, type OsechiThemedComponents } from "#/src/create-theme.ts";
 export {
   type OsechiCssVariables,
   type OsechiCssVariablesResolver,

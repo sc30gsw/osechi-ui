@@ -133,6 +133,14 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("Input", "input", "default"),
   ),
+  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Dropzone")),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface-secondary",
+    bothSchemes,
+    componentPart("Dropzone", rootPart, "[data-activate-on-click]:not([data-loading]):hover"),
+  ),
 ];
 
 const buttonLabelClass = stableClass("Button", "label");

@@ -36,7 +36,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 18. **Modals manager** (in progress): ModalsProvider.
     - Hooks: `createModals`.
 19. **Carousel** (not started): Carousel.
-20. **Dropzone** (not started): Dropzone.
+20. **Dropzone** (in progress): Dropzone.
 21. **The remaining functions** (not started).
 22. **Agent skills and text files for agents** (not started).
 23. **Reference coverage and look match** (not started).

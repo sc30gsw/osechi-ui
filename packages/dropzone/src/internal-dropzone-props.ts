@@ -1,0 +1,109 @@
+import type { LoaderProps, OsechiColor } from "@osechi/core";
+import type { VariableProp } from "@osechi/core/authoring";
+import type { JSX } from "@solidjs/web";
+import type { dropzoneVariables } from "#/src/Dropzone.variables.ts";
+import type { FilesSource } from "#/src/internal-read-files.ts";
+import type { AcceptedFiles, FileError, FileRejection, FileWithPath } from "#/src/types.ts";
+
+export type DropzoneOwnProps = {
+  /** The colour of the `Dropzone` while files that can be dropped are over it: the primary colour unless given. */
+  acceptColor?: OsechiColor;
+  /** The colour of the `Dropzone` while files that cannot be dropped are over it. */
+  rejectColor?: OsechiColor;
+  /** How `acceptColor` and `rejectColor` paint. */
+  variant?: "filled" | "light";
+  radius?: VariableProp<typeof dropzoneVariables, "dropzone-radius">;
+  /** Takes no files, by a drag, a paste, a press or `openRef`. */
+  disabled?: boolean;
+  /** Covers the content with a `LoadingOverlay`, and takes no files while it does. */
+  loading?: boolean;
+  /** The props of the `Loader` that `loading` shows. */
+  loaderProps?: LoaderProps;
+  /** Called with every drop, paste and pick: first the files that passed, then those that did not. */
+  onDropAny?: (files: FileWithPath[], rejections: FileRejection[]) => void;
+  /** Called with the files that passed, when there is one. */
+  onDrop: (files: FileWithPath[]) => void;
+  /** Called with the files that did not pass and why, when there is one. */
+  onReject?: (rejections: FileRejection[]) => void;
+  /** The files to take, every file unless given. A MIME type can end in a wildcard, as `image/*`. */
+  accept?: AcceptedFiles;
+  /** The largest file to take, in bytes. Any size unless given. */
+  maxSize?: number;
+  /** How many files one drop, paste or pick can give. The rest are rejected. */
+  maxFiles?: number;
+  /** `false` takes one file at a time. */
+  multiple?: boolean;
+  /** Checks each file after the other rules. What it returns is why the file is rejected, and `null` passes it. */
+  validator?: (file: FileWithPath) => FileError | readonly FileError[] | null;
+  /** Given the function that opens the file dialog, before the `Dropzone` is on the page. */
+  openRef?: (open: () => void) => void;
+  /** Opens the file dialog on a click. */
+  activateOnClick?: boolean;
+  /** Takes files by a drag. */
+  activateOnDrag?: boolean;
+  /** Opens the file dialog on Enter and Space, and makes the `Dropzone` a tab stop. */
+  activateOnKeyboard?: boolean;
+  /** `false` keeps drag events and pastes of files from the elements around the `Dropzone`. */
+  dragEventsBubbling?: boolean;
+  /** Keeps the browser from opening a file dropped beside the `Dropzone`. */
+  preventDropOnDocument?: boolean;
+  /** Opens the dialog of the File System Access API where the browser has it, so a picked file can be written to. */
+  useFsAccessApi?: boolean;
+  /** Reads the files of an event, or of the handles `useFsAccessApi` gives, in place of the `Dropzone`. */
+  getFilesFromEvent?: (source: FilesSource) => Promise<(File | DataTransferItem)[]>;
+  /** Called when a drag brings files over the `Dropzone`. */
+  onDragEnter?: (event: DragEvent) => void;
+  /** Called while a drag holds files over the `Dropzone`. */
+  onDragOver?: (event: DragEvent) => void;
+  /** Called when a drag takes its files away from the `Dropzone`. */
+  onDragLeave?: (event: DragEvent) => void;
+  /** Called as the file dialog opens. */
+  onFileDialogOpen?: () => void;
+  /** Called when the file dialog closes with no file. */
+  onFileDialogCancel?: () => void;
+  /** Focuses the `Dropzone` when it comes on the page. */
+  autoFocus?: boolean;
+  /** The `name` of the file input inside. */
+  name?: string;
+  /** Attributes of the file input inside. */
+  inputProps?: JSX.InputHTMLAttributes<HTMLInputElement>;
+  /** Lets the content take presses. Without it only an element whose own style says so can. */
+  enablePointerEvents?: boolean;
+};
+
+export const dropzoneOwnKeys = [
+  "acceptColor",
+  "rejectColor",
+  "disabled",
+  "loading",
+  "loaderProps",
+  "onDropAny",
+  "onDrop",
+  "onReject",
+  "accept",
+  "maxSize",
+  "maxFiles",
+  "multiple",
+  "validator",
+  "openRef",
+  "activateOnClick",
+  "activateOnDrag",
+  "activateOnKeyboard",
+  "dragEventsBubbling",
+  "preventDropOnDocument",
+  "useFsAccessApi",
+  "getFilesFromEvent",
+  "onDragEnter",
+  "onDragOver",
+  "onDragLeave",
+  "onFileDialogOpen",
+  "onFileDialogCancel",
+  "autoFocus",
+  "name",
+  "inputProps",
+  "enablePointerEvents",
+] as const satisfies readonly (keyof DropzoneOwnProps)[];
+
+export function isDropzoneOwnKey(key: PropertyKey): key is (typeof dropzoneOwnKeys)[number] {
+  return dropzoneOwnKeys.some((own) => own === key);
+}

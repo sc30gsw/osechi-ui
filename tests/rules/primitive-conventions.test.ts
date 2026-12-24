@@ -50,15 +50,19 @@ test(
     expect(libraryKinds.components.rules).toBe("none");
     expect(libraryKinds.composed.rules).toBe("none");
     expect(
-      libraryPackages.filter(({ kind }) => rulesOfKind(kind).length === 0).map(({ kind }) => kind),
-    ).toEqual(["components", "composed"]);
+      new Set(
+        libraryPackages
+          .filter(({ kind }) => rulesOfKind(kind).length === 0)
+          .map(({ kind }) => kind),
+      ),
+    ).toEqual(new Set(["components", "composed"]));
   },
 );
 
 test.each(checked)(
-  "$name, a library of the $kind kind, has public modules to check",
-  ({ library }) => {
-    expect(publicModules(library)).not.toEqual([]);
+  "$name, a library of the $kind kind, has modules to check, public ones unless it is an extension, which can hold components alone",
+  ({ kind, library }) => {
+    expect(kind === "extension" ? library.modules : publicModules(library)).not.toEqual([]);
   },
 );
 

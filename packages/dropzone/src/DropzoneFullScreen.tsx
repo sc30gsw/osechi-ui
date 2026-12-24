@@ -1,11 +1,12 @@
 import { OptionalPortal, type PortalProps } from "@osechi/core";
 import {
+  carrierOf,
   createParts,
   defaultsOf,
   type ElementProps,
   extend,
-  objectStyleOf,
   stableClass,
+  useTheme,
   type VariableProp,
   withDefaults,
   withProps,
@@ -15,15 +16,20 @@ import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { omit } from "solid-js";
 import { dropzoneFullScreenVariables } from "#/src/DropzoneFullScreen.variables.ts";
-import { DropzoneBase, type DropzoneProps } from "#/src/internal-dropzone-base.tsx";
+import { Dropzone } from "#/src/Dropzone.tsx";
+import { DropzoneCarrier } from "#/src/internal-dropzone-context.ts";
+import {
+  dropzoneOwnKeys,
+  type DropzoneOwnProps,
+  isDropzoneOwnKey,
+} from "#/src/internal-dropzone-props.ts";
 import { createFilesOverPage } from "#/src/internal-full-screen.ts";
 
 const styles = stylex.create({
   root: {
     backgroundColor: tokens["--osechi-color-body"],
     boxSizing: "border-box",
-    display: "flex",
-    flexDirection: "column",
+    display: "grid",
     inset: 0,
     padding: tokens["--osechi-spacing-xs"],
     position: "fixed",
@@ -34,50 +40,12 @@ const styles = stylex.create({
     },
     transitionTimingFunction: "ease",
   },
-  dropzone: { flexGrow: 1 },
-  inner: {},
 });
-
-const passedToTheDropzone = [
-  "acceptColor",
-  "rejectColor",
-  "variant",
-  "radius",
-  "disabled",
-  "loading",
-  "loaderProps",
-  "onDropAny",
-  "onDrop",
-  "onReject",
-  "accept",
-  "maxSize",
-  "maxFiles",
-  "multiple",
-  "validator",
-  "openRef",
-  "activateOnClick",
-  "activateOnDrag",
-  "activateOnKeyboard",
-  "dragEventsBubbling",
-  "preventDropOnDocument",
-  "useFsAccessApi",
-  "getFilesFromEvent",
-  "onDragEnter",
-  "onDragOver",
-  "onDragLeave",
-  "onFileDialogOpen",
-  "onFileDialogCancel",
-  "autoFocus",
-  "name",
-  "inputProps",
-  "enablePointerEvents",
-  "children",
-] as const satisfies readonly (keyof DropzoneProps)[];
 
 export type DropzoneFullScreenProps = ElementProps<
   "div",
   typeof styles,
-  Pick<DropzoneProps, (typeof passedToTheDropzone)[number]> & {
+  DropzoneOwnProps & {
     /** Shows while files are dragged over the page. */
     active?: boolean;
     zIndex?: VariableProp<
@@ -89,7 +57,8 @@ export type DropzoneFullScreenProps = ElementProps<
     withinPortal?: boolean;
     /** The props of that `Portal`. */
     portalProps?: Omit<PortalProps, "children">;
-  }
+  },
+  "dropzone" | "inner"
 >;
 
 const defaults = defaultsOf<DropzoneFullScreenProps>(dropzoneFullScreenVariables)({
@@ -108,25 +77,39 @@ const hidden: JSX.CSSProperties = {
 export function DropzoneFullScreen(rawProps: DropzoneFullScreenProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const shows = createFilesOverPage(() => props.active);
+  const theme = useTheme();
   const { root, part } = createParts(dropzoneFullScreenVariables, styles, props, {
-    keep: [...passedToTheDropzone, "active", "withinPortal", "portalProps"],
+    forwards: "dropzone",
+    keep: [
+      ...dropzoneOwnKeys,
+      "variant",
+      "radius",
+      "children",
+      "active",
+      "withinPortal",
+      "portalProps",
+    ],
     variables: { "dropzone-full-screen-z-index": "zIndex" },
     keptStyle: () => (shows() ? {} : hidden),
   });
-  const inner = part("inner");
-  const passed = omit(props, (key) => !passedToTheDropzone.some((name) => name === key));
+  const carried = carrierOf("DropzoneFullScreen", props, theme, { passesUnstyled: true })({
+    root: "dropzone",
+    inner: "inner",
+  });
   return (
     <OptionalPortal {...props.portalProps} withinPortal={props.withinPortal}>
       <div {...root}>
-        <DropzoneBase
-          {...passed}
-          onDrop={props.onDrop}
-          {...part("dropzone")}
-          unstyled={props.unstyled}
-          classes={{ inner: inner.class }}
-          styles={{ inner: objectStyleOf(inner.style) }}
-          attributes={{ inner: props.attributes?.inner }}
-        />
+        <DropzoneCarrier value={carried}>
+          <Dropzone
+            {...part("dropzone")}
+            {...omit(props, (key) => !isDropzoneOwnKey(key))}
+            onDrop={props.onDrop}
+            variant={props.variant}
+            radius={props.radius}
+          >
+            {props.children}
+          </Dropzone>
+        </DropzoneCarrier>
       </div>
     </OptionalPortal>
   );

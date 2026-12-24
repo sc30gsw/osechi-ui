@@ -40,6 +40,12 @@ export function Photos(props: { upload: (files: File[]) => void }) {
 </Dropzone.FullScreen>
 ```
 
+## Components
+
+The package exports each component below with its props type, such as `DropzoneProps`. Each member a component carries, such as `Dropzone.Accept`, is exported under its own name too, such as `DropzoneAccept`.
+
+- `Dropzone`, with `DropzoneProps`, carries `Dropzone.Accept`, `Dropzone.Reject`, `Dropzone.Idle`, `Dropzone.FullScreen`
+
 ## Notes
 
 - While files are dragged, the browser tells their types and number, but not their names or sizes. So `Dropzone.Accept` can show for a file that the drop then rejects.

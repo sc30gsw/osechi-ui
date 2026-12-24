@@ -1,7 +1,7 @@
 import { isAsConst, modifierFlags, outsideClosures, ts, unwrapped } from "#/scripts/syntax.ts";
 import { at, type PrimitiveRule, type Rule } from "#/tests/support/primitive-rules/library.ts";
 
-const callsAllowedAtModuleLevel = ["Symbol", "Object.freeze"];
+const callsAllowedAtModuleLevel = ["Symbol", "Object.freeze", "createContext"];
 
 function stateIn(initializer: ts.Expression): ts.Node[] {
   return outsideClosures(initializer).filter((node) => {

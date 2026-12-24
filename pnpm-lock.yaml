@@ -396,6 +396,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/dropzone':
+        specifier: workspace:*
+        version: link:../../packages/dropzone
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.5(solid-js@2.0.5)
@@ -412,6 +415,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/dropzone':
+        specifier: workspace:*
+        version: link:../../packages/dropzone
       '@osechi/form':
         specifier: workspace:*
         version: link:../../packages/form
@@ -455,6 +461,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/dropzone':
+        specifier: workspace:*
+        version: link:../../packages/dropzone
       '@osechi/primitives':
         specifier: workspace:*
         version: link:../../packages/primitives

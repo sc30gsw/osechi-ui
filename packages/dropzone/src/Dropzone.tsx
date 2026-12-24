@@ -1,13 +1,165 @@
-import { extend, stableClass, withProps } from "@osechi/core/authoring";
+import { LoadingOverlay, type OsechiColor } from "@osechi/core";
+import {
+  bindSlot,
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  stableClass,
+  withProps,
+  withDefaults,
+} from "@osechi/core/authoring";
+import { defaultRadius } from "@osechi/core/authoring/default-radius.stylex";
+import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
+import { tokens } from "@osechi/core/authoring/tokens.stylex";
+import { variantColors } from "@osechi/core/authoring/variant-colors.stylex";
 import type { JSX } from "@solidjs/web";
+import * as stylex from "@stylexjs/stylex";
+import { createEffect, merge, untrack, useContext } from "solid-js";
+import { dropzoneVariables } from "#/src/Dropzone.variables.ts";
 import { DropzoneFullScreen } from "#/src/DropzoneFullScreen.tsx";
 import { DropzoneAccept, DropzoneIdle, DropzoneReject } from "#/src/dropzone-status.tsx";
-import { DropzoneBase, type DropzoneProps } from "#/src/internal-dropzone-base.tsx";
+import { createDropzone } from "#/src/internal-dropzone.ts";
+import { DropzoneCarrier, DropzoneContext } from "#/src/internal-dropzone-context.ts";
+import { FileInput } from "#/src/internal-file-input.tsx";
+import { dropzoneOwnKeys, type DropzoneOwnProps } from "#/src/internal-dropzone-props.ts";
 
-export type { DropzoneProps, DropzoneVariant } from "#/src/internal-dropzone-base.tsx";
+const opensOnClick = "[data-activate-on-click]:not([data-loading])";
+const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
-export function Dropzone(props: DropzoneProps): JSX.Element {
-  return <DropzoneBase {...props} />;
+const styles = stylex.create({
+  root: {
+    backgroundColor: {
+      default: tokens["--osechi-color-surface"],
+      [`${opensOnClick}:hover`]: tokens["--osechi-color-surface-secondary"],
+      ":is([data-accept], [data-reject])": variantColors.background,
+    },
+    borderColor: {
+      default: tokens["--osechi-color-border"],
+      ":is([data-accept], [data-reject])": "transparent",
+    },
+    borderRadius: `var(--dropzone-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]})))`,
+    borderStyle: "dashed",
+    borderWidth: "1px",
+    boxSizing: "border-box",
+    color: {
+      default: tokens["--osechi-color-text"],
+      ":is([data-accept], [data-reject])": variantColors.color,
+    },
+    cursor: { default: "default", [opensOnClick]: "pointer" },
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
+    padding: tokens["--osechi-spacing-md"],
+    position: "relative",
+    transitionDuration: tokens["--osechi-duration-fast"],
+    transitionProperty: { default: "background-color, border-color", [reducedMotion]: "none" },
+    transitionTimingFunction: "ease",
+    userSelect: "none",
+  },
+  inner: {
+    pointerEvents: { default: "none", "[data-enable-pointer-events]": "auto" },
+    userSelect: "none",
+  },
+});
+
+export type DropzoneProps = ElementProps<"div", typeof styles, DropzoneOwnProps>;
+
+const defaults = defaultsOf<DropzoneProps>(dropzoneVariables)({
+  rejectColor: "red",
+  variant: "light",
+  multiple: true,
+  activateOnClick: true,
+  activateOnDrag: true,
+  activateOnKeyboard: true,
+  dragEventsBubbling: true,
+  preventDropOnDocument: true,
+  useFsAccessApi: false,
+});
+
+export function Dropzone(rawProps: DropzoneProps): JSX.Element {
+  const props = withDefaults(defaults, rawProps);
+  const takesFiles = () => !props.disabled && !props.loading;
+  const zone = createDropzone(
+    merge(props, {
+      get takesFiles() {
+        return takesFiles();
+      },
+    }),
+  );
+  const { shown } = zone;
+  untrack(() => props.openRef)?.(zone.open);
+  const { root, part } = createParts(dropzoneVariables, styles, props, {
+    color: {
+      variants: ["filled", "light"],
+      default: "light",
+      color: (): OsechiColor | undefined => {
+        if (shown() === "reject") return props.rejectColor;
+        return props.acceptColor;
+      },
+    },
+    carried: useContext(DropzoneCarrier) ?? undefined,
+    keep: [...dropzoneOwnKeys, "variant", "children"],
+    variables: { "dropzone-radius": "radius" },
+    mod: () => ({
+      [shown()]: true,
+      disabled: props.disabled,
+      loading: props.loading,
+      activateOnClick: props.activateOnClick,
+    }),
+  });
+  let element: HTMLDivElement | undefined;
+  createEffect(
+    () => props.autoFocus && takesFiles(),
+    (focuses) => {
+      if (focuses) element?.focus();
+    },
+  );
+  const bound = bindSlot(
+    root,
+    merge(zone.rootHandlers, {
+      role: "presentation",
+      ref: (given: HTMLDivElement) => {
+        element = given;
+      },
+      get tabindex() {
+        return takesFiles() && props.activateOnKeyboard ? 0 : undefined;
+      },
+    }),
+    (attributes) => attributes,
+  );
+  const input = bindSlot(
+    merge(() => props.inputProps ?? {}),
+    merge(zone.inputHandlers, { ref: zone.inputRef }),
+    (attributes) => attributes,
+  );
+  return (
+    <div {...root} {...bound}>
+      <LoadingOverlay
+        visible={props.loading}
+        overlayProps={{ radius: props.radius }}
+        unstyled={props.unstyled}
+        loaderProps={props.loaderProps}
+      />
+      <FileInput
+        aria-label="file upload"
+        accept={zone.accept()}
+        multiple={props.multiple}
+        disabled={!takesFiles()}
+        {...input}
+        name={props.name ?? props.inputProps?.name}
+      />
+      <div
+        {...part("inner")}
+        data-enable-pointer-events={props.enablePointerEvents ? "" : undefined}
+      >
+        <DropzoneContext value={shown}>
+          <DropzoneCarrier value={null}>{props.children}</DropzoneCarrier>
+        </DropzoneContext>
+      </div>
+    </div>
+  );
 }
 
 Dropzone.Accept = DropzoneAccept;

@@ -14,9 +14,10 @@ function fixed(value: unknown): PropertyDescriptor {
 }
 
 export function withPath(file: File, givenPath?: string): FileWithPath {
-  const path = givenPath ?? (file.webkitRelativePath || `./${file.name}`);
+  const path = () => givenPath ?? (file.webkitRelativePath || `./${file.name}`);
   for (const name of ["path", "relativePath"] as const) {
-    if (typeof Reflect.get(file, name) !== "string") Object.defineProperty(file, name, fixed(path));
+    if (typeof Reflect.get(file, name) !== "string")
+      Object.defineProperty(file, name, fixed(path()));
   }
   return file as FileWithPath;
 }
@@ -109,9 +110,9 @@ function withoutFilesOfTheSystem(files: readonly FileWithPath[]): FileWithPath[]
   return files.filter(({ name }) => !filesOfTheSystem.some((ignored) => ignored === name));
 }
 
-function pickedFiles({ target }: Event): FileWithPath[] {
-  const files = target !== null && "files" in target ? (target as HTMLInputElement).files : null;
-  return Array.from(files ?? []).map((file) => withPath(file));
+function pickedFiles(event: Event): FileWithPath[] {
+  const files = () => (event.target as HTMLInputElement | null)?.files;
+  return Array.from(files() ?? []).map((file) => withPath(file));
 }
 
 function dataOf(event: Event): DataTransfer | null {

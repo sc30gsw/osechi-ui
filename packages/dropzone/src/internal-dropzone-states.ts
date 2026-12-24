@@ -22,34 +22,37 @@ export function statesAfter<Read>(
   states: DropzoneStates<Read>,
   signal: DropzoneSignal<Read>,
 ): DropzoneStates<Read> {
-  const withoutDrag = { ...states, shown: "idle", dragRead: undefined } as const;
+  const changed = (change: Partial<DropzoneStates<Read>>): DropzoneStates<Read> => ({
+    ...states,
+    ...change,
+  });
+  const noDrag = { shown: "idle", dragRead: undefined } as const;
   switch (signal.type) {
     case "dragEntered":
-      return states.dialogOpen ? states : { ...states, dragRead: signal.read };
+      return states.dialogOpen ? states : changed({ dragRead: signal.read });
     case "dragJudged":
       return states.dragRead === signal.read
-        ? { ...states, shown: signal.shown, dragRead: undefined }
+        ? changed({ shown: signal.shown, dragRead: undefined })
         : states;
     case "dragLeft":
-      return withoutDrag;
+      return changed(noDrag);
     case "dropped":
       return states.dialogOpen
         ? states
-        : { ...withoutDrag, dropRead: signal.read ?? states.dropRead };
+        : changed({ ...noDrag, dropRead: signal.read ?? states.dropRead });
     case "pasted":
-      return { ...states, dropRead: signal.read };
+      return changed({ dropRead: signal.read });
     case "dialogOpened":
-      return { ...withoutDrag, dialogOpen: true };
+      return changed({ ...noDrag, dialogOpen: true });
     case "dialogCancelled":
-      return { ...states, dialogOpen: false };
+      return changed({ dialogOpen: false });
     case "picked":
-      return { ...states, dialogOpen: false, dropRead: signal.read ?? states.dropRead };
+      return changed({ dialogOpen: false, dropRead: signal.read ?? states.dropRead });
     case "readEnded":
-      return {
-        ...states,
+      return changed({
         dragRead: states.dragRead === signal.read ? undefined : states.dragRead,
         dropRead: states.dropRead === signal.read ? undefined : states.dropRead,
-      };
+      });
   }
 }
 

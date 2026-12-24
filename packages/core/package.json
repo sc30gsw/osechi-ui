@@ -33,6 +33,12 @@
       "solid": "./dist/default-radius.stylex.js",
       "default": "./dist/default-radius.stylex.js"
     },
+    "./authoring/focus-ring.stylex": {
+      "osechi-source": "./src/focus-ring.stylex.ts",
+      "types": "./dist/focus-ring.stylex.d.ts",
+      "solid": "./dist/focus-ring.stylex.js",
+      "default": "./dist/focus-ring.stylex.js"
+    },
     "./authoring/primary-colors.stylex": {
       "osechi-source": "./src/primary-colors.stylex.ts",
       "types": "./dist/primary-colors.stylex.d.ts",

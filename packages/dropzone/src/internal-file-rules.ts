@@ -29,19 +29,19 @@ function wrongType(accept: string | undefined): FileError {
   return { code: ErrorCode.FileInvalidType, message: `File type must be ${named}` };
 }
 
+function fits(file: File, rules: FileRules): boolean {
+  return rules.maxSize === undefined || file.size <= rules.maxSize;
+}
+
+function tooLarge(maxSize = 0): FileError {
+  return { code: ErrorCode.FileTooLarge, message: `File is larger than ${sizeText(maxSize)}` };
+}
+
 function errorsOf(file: FileWithPath, accept: string | undefined, rules: FileRules): FileError[] {
   const given = rules.validator?.(file) ?? [];
-  const { maxSize = Number.POSITIVE_INFINITY } = rules;
   return [
     ...(isAccepted(file, accept) ? [] : [wrongType(accept)]),
-    ...(file.size > maxSize
-      ? [
-          {
-            code: ErrorCode.FileTooLarge,
-            message: `File is larger than ${sizeText(maxSize)}`,
-          },
-        ]
-      : []),
+    ...(fits(file, rules) ? [] : [tooLarge(rules.maxSize)]),
     ...(isError(given) ? [given] : given),
   ];
 }
@@ -50,9 +50,11 @@ function isError(given: FileError | readonly FileError[]): given is FileError {
   return !Array.isArray(given);
 }
 
-function fileLimit({ multiple, maxFiles = 0 }: FileRules): number {
-  if (!multiple) return 1;
-  return maxFiles >= 1 ? maxFiles : Number.POSITIVE_INFINITY;
+function fileLimit(rules: FileRules): number {
+  if (!rules.multiple) return 1;
+  return rules.maxFiles !== undefined && rules.maxFiles >= 1
+    ? rules.maxFiles
+    : Number.POSITIVE_INFINITY;
 }
 
 export function judgeDrop(files: readonly FileWithPath[], rules: FileRules): JudgedFiles {
@@ -75,10 +77,10 @@ export function judgeDrop(files: readonly FileWithPath[], rules: FileRules): Jud
 function canPassLater(
   item: File | DataTransferItem,
   accept: string | undefined,
-  maxSize: number | undefined,
+  rules: FileRules,
 ): boolean {
   if ("getAsFile" in item) return item.type === "" || isAccepted({ type: item.type }, accept);
-  return isAccepted(item, accept) && item.size <= (maxSize ?? Number.POSITIVE_INFINITY);
+  return isAccepted(item, accept) && fits(item, rules);
 }
 
 export function judgeDrag(
@@ -88,8 +90,7 @@ export function judgeDrag(
   if (items.length === 0) return "idle";
   const accept = acceptOfDrag(rules.accept);
   const canPass =
-    items.length <= fileLimit(rules) &&
-    items.every((item) => canPassLater(item, accept, rules.maxSize));
+    items.length <= fileLimit(rules) && items.every((item) => canPassLater(item, accept, rules));
   if (!canPass) return "reject";
   return rules.validator === undefined ? "accept" : "idle";
 }

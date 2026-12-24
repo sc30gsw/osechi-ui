@@ -1,11 +1,5 @@
-export { Dropzone, type DropzoneProps, type DropzoneVariant } from "#/src/Dropzone.tsx";
+export { Dropzone, type DropzoneProps } from "#/src/Dropzone.tsx";
 export { DropzoneFullScreen, type DropzoneFullScreenProps } from "#/src/DropzoneFullScreen.tsx";
-export {
-  DropzoneAccept,
-  DropzoneIdle,
-  DropzoneReject,
-  type DropzoneStatusProps,
-} from "#/src/dropzone-status.tsx";
 export {
   ErrorCode,
   EXE_MIME_TYPE,
@@ -16,6 +10,12 @@ export {
   MS_WORD_MIME_TYPE,
   PDF_MIME_TYPE,
 } from "#/src/constants.ts";
+export {
+  DropzoneAccept,
+  DropzoneIdle,
+  DropzoneReject,
+  type DropzoneStatusProps,
+} from "#/src/dropzone-status.tsx";
 export {
   type AcceptedFiles,
   type FileError,

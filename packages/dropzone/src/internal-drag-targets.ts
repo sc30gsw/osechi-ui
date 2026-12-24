@@ -15,7 +15,7 @@ export function targetsAfter<Target>(
 ): DragTargets<Target> {
   switch (signal.type) {
     case "entered":
-      return [...targets, signal.target];
+      return targets.concat(signal.target);
     case "left": {
       const left = targets.indexOf(signal.target);
       return targets.filter((target, index) => index !== left && signal.isInside(target));

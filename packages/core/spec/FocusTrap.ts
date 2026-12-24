@@ -260,7 +260,7 @@ export const focusTrapSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "FocusTrap.initial.hidden-element-in-modal",
-      says: "FocusTrap.InitialFocus in a Modal takes the focus the Close button takes without it",
+      says: "FocusTrap.InitialFocus in a Modal takes the first focus",
       about: "export FocusTrap.InitialFocus",
       fixture: {
         ...modal({ opened: false }),

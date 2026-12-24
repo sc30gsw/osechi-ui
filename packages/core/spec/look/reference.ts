@@ -108,6 +108,13 @@ export const pickerControlReference = {
   transitionProperty: "color, opacity, background-color",
 } as const;
 
+export const weekdaysReference = {
+  fontSize: "0.75rem",
+  fontWeight: "500",
+  lineHeight: "1rem",
+  paddingBottom: "0.5rem",
+} as const;
+
 export const functionalReference = {
   defaultGradient: { from: "#228be6", to: "#15aabf", deg: "45deg" },
   transition: { duration: "250ms" },

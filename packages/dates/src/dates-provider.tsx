@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createContext, useContext } from "solid-js";
+import { createContext, createMemo, useContext } from "solid-js";
 import type { DayOfWeek } from "#/src/types.ts";
 
 type DatesSettings = {
@@ -39,22 +39,26 @@ export const DATES_PROVIDER_DEFAULT_SETTINGS = {
 
 const defaults: DatesSettings = DATES_PROVIDER_DEFAULT_SETTINGS;
 
-function contextOf(settings: () => DatesProviderSettings): DatesContext {
+type GivenSettings = {
+  readonly [Name in keyof DatesSettings]?: () => DatesProviderSettings[Name];
+};
+
+function contextOf(given: GivenSettings): DatesContext {
   const context: DatesContext = {
     get locale() {
-      return settings().locale ?? defaults.locale;
+      return given.locale?.() ?? defaults.locale;
     },
     get firstDayOfWeek() {
-      return settings().firstDayOfWeek ?? defaults.firstDayOfWeek;
+      return given.firstDayOfWeek?.() ?? defaults.firstDayOfWeek;
     },
     get weekendDays() {
-      return settings().weekendDays ?? defaults.weekendDays;
+      return given.weekendDays?.() ?? defaults.weekendDays;
     },
     get labelSeparator() {
-      return settings().labelSeparator ?? defaults.labelSeparator;
+      return given.labelSeparator?.() ?? defaults.labelSeparator;
     },
     get consistentWeeks() {
-      return settings().consistentWeeks ?? defaults.consistentWeeks;
+      return given.consistentWeeks?.() ?? defaults.consistentWeeks;
     },
     getLocale: (given) => given || context.locale,
     getFirstDayOfWeek: (given) => given ?? context.firstDayOfWeek,
@@ -64,17 +68,22 @@ function contextOf(settings: () => DatesProviderSettings): DatesContext {
   return context;
 }
 
-const SettingsContext = createContext(contextOf(() => defaults));
+const SettingsContext = createContext(contextOf({}));
 
 /** Gives the date components below it their settings, and renders no element of its own. */
 export function DatesProvider(props: DatesProviderProps): JSX.Element {
-  return (
-    <SettingsContext value={contextOf(() => props.settings)}>{props.children}</SettingsContext>
-  );
+  const context = contextOf({
+    locale: createMemo(() => props.settings.locale),
+    firstDayOfWeek: createMemo(() => props.settings.firstDayOfWeek),
+    weekendDays: createMemo(() => props.settings.weekendDays),
+    labelSeparator: createMemo(() => props.settings.labelSeparator),
+    consistentWeeks: createMemo(() => props.settings.consistentWeeks),
+  });
+  return <SettingsContext value={context}>{props.children}</SettingsContext>;
 }
 
 /**
- * Reads the settings of the nearest `DatesProvider`, or the defaults outside one. Each is read live, so read it in JSX or a memo and do not destructure it. Each `get…` function gives back its argument, and the setting when it has none.
+ * Reads the settings of the nearest `DatesProvider`, or the defaults outside one. Each is read live, so read it in JSX or a memo and do not destructure it.
  */
 export function useDatesContext(): DatesContext {
   return useContext(SettingsContext);

@@ -1,6 +1,7 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { afterAll, expect, test } from "vite-plus/test";
+import { dateCalculationsRule } from "#/tests/support/primitive-rules/date-calculations.ts";
 import { layoutReadsRuleWith } from "#/tests/support/primitive-rules/layout-reads.ts";
 import {
   loadLibrary,
@@ -30,30 +31,36 @@ const servedByVitestOrTheSolidPlugin = ["vite-plus/test", "solid-js", "@solidjs/
 
 const checked = libraryPackages
   .filter(({ kind }) => rulesOfKind(kind).length > 0)
-  .map(({ directory, kind, errorBoundaries }) => ({
+  .map(({ directory, kind, errorBoundaries, caches }) => ({
     name: relative(repositoryRoot, directory),
     kind,
-    library: loadLibrary(directory, { kind, errorBoundaries }),
+    library: loadLibrary(directory, { kind, errorBoundaries, caches }),
   }));
 afterAll(() => {
   for (const { library } of checked) library.dispose();
 });
 
 test(
-  "these rules skip only a library of a kind libraryKinds gives no rule, the components kind, which the component contract checks instead",
+  "these rules skip only a library of a kind libraryKinds gives no rule: the components kind, which the component contract checks instead, and the composed kind, which renders those components",
   { tags: ["rule:packages-registered-libraries"] },
   () => {
     expect(libraryKindNames.filter((kind) => rulesOfKind(kind).length === 0)).toEqual([
       "components",
+      "composed",
     ]);
     expect(libraryKinds.components.rules).toBe("none");
+    expect(libraryKinds.composed.rules).toBe("none");
     expect(
-      libraryPackages.filter(({ kind }) => rulesOfKind(kind).length === 0).map(({ kind }) => kind),
-    ).toEqual(["components"]);
+      new Set(
+        libraryPackages
+          .filter(({ kind }) => rulesOfKind(kind).length === 0)
+          .map(({ kind }) => kind),
+      ),
+    ).toEqual(new Set(["components", "composed"]));
   },
 );
 
-test.each(checked)(
+test.each(checked.filter(({ kind }) => libraryKinds[kind].rules !== "modules"))(
   "$name, a library of the $kind kind, has public modules to check",
   ({ library }) => {
     expect(publicModules(library)).not.toEqual([]);
@@ -598,6 +605,33 @@ test(
   },
 );
 
+test(
+  "the module state rule passes a cache its library names, and flags one that is missing or holds no state",
+  { tags: ["rule:module-primitives-package-logic"] },
+  () => {
+    const fixture = loadLibrary(join(fixtureDirectory, "forbidden"), {
+      ...fixtureRegistration,
+      caches: [
+        { file: "create-forbidden.ts", name: "cache" },
+        { file: "create-forbidden.ts", name: "missing" },
+        { file: "constants.ts", name: "cache" },
+      ],
+    });
+    const found = primitiveRules.moduleState.rule(fixture);
+    fixture.dispose();
+
+    expect(locationsOf(found).sort()).toEqual(
+      [
+        ...forbiddenFindings.moduleState.filter(
+          (location) => location !== forbiddenAt("src/create-forbidden.ts", "const cache"),
+        ),
+        "create-forbidden.ts",
+        "constants.ts",
+      ].sort(),
+    );
+  },
+);
+
 test("the caught errors rule passes an error boundary that catches, and flags one that is missing or holds no catch", () => {
   const catching = { file: "create-misbehaving.ts", fn: "createMisbehaving" };
 
@@ -716,5 +750,44 @@ test(
 
     expect(entries.length).toBeGreaterThan(0);
     expect([...preBundledInConfig()].sort()).toEqual(imported);
+  },
+);
+
+test(
+  `packages/dates: ${dateCalculationsRule.description}`,
+  { tags: ["rule:dates-calculate-with-temporal"] },
+  () => {
+    const dates = checked.filter(({ name }) => name === "packages/dates");
+
+    expect(dates).toHaveLength(1);
+    expect(dates.flatMap(({ library }) => dateCalculationsRule.rule(library))).toEqual([]);
+  },
+);
+
+test(
+  "the date calculations rule passes a text parsed in its home and getTime of a given Date, and finds every other use of Date",
+  { tags: ["rule:dates-calculate-with-temporal"] },
+  () => {
+    const linesFound = (fixture: string) => {
+      const directory = join(repositoryRoot, "tests/fixtures/dates-rules", fixture);
+      const library = loadLibrary(directory, logicRegistration);
+      const found = dateCalculationsRule.rule(library);
+      const lines = readFileSync(join(directory, "src/internal-values.ts"), "utf8").split("\n");
+      library.dispose();
+      return locationsOf(found).map((location) =>
+        lines[Number(location.split(":")[1]) - 1]?.trim(),
+      );
+    };
+
+    expect(linesFound("allowed")).toEqual([]);
+    expect(linesFound("forbidden")).toEqual([
+      "return new Date(text).getTime();",
+      "const moved = new Date(date.getTime());",
+      "moved.setDate(moved.getDate() + days);",
+      "moved.setDate(moved.getDate() + days);",
+      "return globalThis.Date.now();",
+      "const { getFullYear } = date;",
+      "return Date.parse(text);",
+    ]);
   },
 );

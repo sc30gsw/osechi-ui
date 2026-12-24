@@ -34,14 +34,13 @@ import { sourceFileKindsRule } from "#/tests/support/primitive-rules/source-file
 import { styleAndClassWritesRule } from "#/tests/support/primitive-rules/style-and-class-writes.ts";
 import { testsNamedForModulesRule } from "#/tests/support/primitive-rules/tests-named-for-modules.ts";
 
-import { libraryKinds, type LibraryKind, type RuleSet } from "#/tests/support/workspace.ts";
+import type { LibraryKind } from "#/scripts/libraries.ts";
+import { libraryKinds, type RuleSet } from "#/tests/support/workspace.ts";
 
 export { loadLibrary, publicModules } from "#/tests/support/primitive-rules/library.ts";
 
-const sharedRules = {
-  sourceFileKinds: sourceFileKindsRule,
+const moduleRules = {
   publicExports: publicExportsRule,
-  barrelOrder: barrelOrderRule,
   serverBranches: serverBranchesRule,
   moduleState: moduleStateRule,
   readOnceArguments: readOnceArgumentsRule,
@@ -49,6 +48,12 @@ const sharedRules = {
   browserGlobalReads: browserGlobalReadsRule,
   caughtErrors: caughtErrorsRule,
   instanceofChecks: instanceofChecksRule,
+} satisfies Record<string, PrimitiveRule>;
+
+const sharedRules = {
+  sourceFileKinds: sourceFileKindsRule,
+  barrelOrder: barrelOrderRule,
+  ...moduleRules,
 } satisfies Record<string, PrimitiveRule>;
 
 const primitivesOnlyRules = {
@@ -84,6 +89,7 @@ function namesOf(rules: Partial<Record<PrimitiveRuleName, PrimitiveRule>>): Prim
 const rulesOfSet: Readonly<Record<RuleSet, readonly PrimitiveRuleName[]>> = {
   every: namesOf(primitiveRules),
   shared: namesOf(sharedRules),
+  modules: namesOf(moduleRules),
   none: [],
 };
 

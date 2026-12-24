@@ -84,8 +84,6 @@ function writtenByDate(date: Date): Record<string, string> {
     GGGG: String(week.year),
     WW: two(week.week),
     W: String(week.week),
-    X: String(Math.floor(date.getTime() / 1000)),
-    x: String(date.getTime()),
   };
 }
 
@@ -109,6 +107,10 @@ onEveryTemporal(() => {
         },
       ),
     );
+  });
+
+  test("writes the ISO week of a year before 100", () => {
+    expect(written("0049-07-01", "W GGGG")).toBe("26 49");
   });
 
   test("Do writes the English ordinal, and the plain day in another language", () => {

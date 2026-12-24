@@ -157,6 +157,27 @@ test.each(chartModels)(
   60_000,
 );
 
+test.each(chartModels)(
+  "the view of %s gives no state of its chart as the parent of another, which the statechart plugin refuses",
+  async (model) => {
+    const view: { state: (vars: unknown) => unknown } = await import(
+      pathToFileURL(join(repositoryRoot, besideModel(model, ".view.ts"))).href
+    );
+    const steps = await chartStepsOfModel(model);
+    const paths = steps
+      .flatMap(({ from, to }) => [from, to])
+      .map((vars) => view.state(asThePluginGives(vars)))
+      .filter((state): state is string[] => Array.isArray(state));
+    const states = new Set(paths.map((path) => JSON.stringify(path)));
+    const parents = paths.flatMap((path) =>
+      path.slice(1).map((_, at) => JSON.stringify(path.slice(0, at + 1))),
+    );
+
+    expect([...new Set(parents)].filter((parent) => states.has(parent))).toEqual([]);
+  },
+  60_000,
+);
+
 const statechartColors = ["blue", "orange", "purple", "yellow", "teal", "tan", "pink"];
 
 test.each(chartModels)(

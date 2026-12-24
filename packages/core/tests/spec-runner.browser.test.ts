@@ -7,7 +7,6 @@ import {
   checkLook,
   enter,
   expected,
-  linkedStylesheet,
   mount,
   resolveProps,
   runCleanups,
@@ -15,6 +14,7 @@ import {
   specTest,
 } from "#/spec/runner.ts";
 import { sharedSuite } from "#/spec/shared.ts";
+import { libraryStylesheets, linkedStylesheet } from "../../../tests/support/built-libraries.ts";
 import {
   expectingSolidDiagnostic,
   openSolidDiagnosticsGate,
@@ -34,13 +34,15 @@ function bodyChildren(): number {
   return document.body.children.length;
 }
 
-test("the built stylesheet is linked once, before any test runs", () => {
+test("the built stylesheet of each library is linked once, before any test runs", () => {
   const links = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].filter(
     ({ href }) => href.endsWith("/dist/styles.css"),
   );
 
-  expect(links).toHaveLength(1);
-  expect(links[0].sheet).not.toBeNull();
+  expect(links.map(({ href }) => href)).toEqual(
+    Object.values(libraryStylesheets).map((href) => new URL(href, document.baseURI).href),
+  );
+  expect(links.filter(({ sheet }) => sheet === null)).toEqual([]);
 });
 
 test("a stylesheet that does not load is a SpecError and leaves no link behind", async () => {

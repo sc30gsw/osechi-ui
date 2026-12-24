@@ -35,11 +35,13 @@ The types of the package are its TypeScript sources, which name `Temporal` too. 
 
 A value goes in as a string, a `Date`, a `Temporal.PlainDate` or a `Temporal.PlainDateTime`, and comes out as a string with no time zone. A plain date of the platform and one of a polyfill are both accepted, whichever the page has as its global.
 
-A `Date`, a number, and a string with an offset such as `2021-09-13T00:00:00Z` name a moment, so the day they give depends on the time zone of the machine that reads them. A server and a browser in two zones can then render two days. A string without an offset gives the same day everywhere.
+A `Date`, a number, and a string with an offset such as `2021-09-13T00:00:00Z` name a moment, so the day they give depends on the time zone of the machine that reads them. A server and a browser in two zones can then render two days. That zone needs an IANA name such as `Asia/Tokyo`: a machine whose zone has no name is read as UTC. A string without an offset gives the same day everywhere.
+
+`X` and `x` depend on that time zone too, whatever the value. They count an hour that the clock has twice as the first of the two, even for a `Date` in the second.
 
 A string that is not `YYYY-MM-DD`, with or without a time, goes to `new Date(text)`, whose answer for most other forms depends on the engine.
 
-In a string that has that form, a part past its end moves into the next one, so `2021-02-31` is read as `2021-03-03`. A string outside the range of `Date` is written as `Invalid Date`.
+The separators of that form may be missing, so `20210913103055` is read too. A part past its end moves into the next one, so `2021-02-31` is read as `2021-03-03`. A string outside the range of `Date` is written as `Invalid Date`.
 
 ## Format tokens
 
@@ -53,11 +55,11 @@ In a string that has that form, a part past its end moves into the next one, so 
 | `mm`, `m`, `ss`, `s`, `SSS`     | Minute, second, millisecond                                             |
 | `A`, `a`                        | `AM` or `PM`, `am` or `pm`                                              |
 | `Q`, `WW`, `W`                  | Quarter, ISO week                                                       |
-| `X`, `x`                        | Unix seconds or milliseconds of the date and time read as UTC           |
+| `X`, `x`                        | Unix seconds or milliseconds of the date and time in the local zone     |
 | `Z`, `ZZ`, `z`, `zzz`           | Nothing, since a value has no zone                                      |
 | `[text]`                        | `text` as it stands                                                     |
 
-Every name comes from `Intl` in the Gregorian calendar, so it can change with the version of the browser's language data, and an app cannot define a language. A formatter function writes what the tokens cannot. A tag that is no BCP 47 tag, such as `pt_BR`, throws, and a language that `Intl` does not know is written in English.
+Every name comes from `Intl` in the Gregorian calendar, so it can change with the version of the browser's language data, and an app cannot define a language. A formatter function writes what the tokens cannot. An underscore in a tag is read as a hyphen, so `pt_BR` is `pt-BR`. Any other tag that is no BCP 47 tag, such as `pt-`, throws, and a language that `Intl` does not know is written in English.
 
 - A month beside a day token takes the form the language uses there, so Russian writes `13 сентября 2021` and `сентябрь 2021`.
 - `dd` cuts the short weekday to two letters. Where two days would then read the same, as in Arabic, Vietnamese and Indonesian, it writes the narrow names, or the whole short names if those repeat too.

@@ -52,7 +52,8 @@ import {
   builtResolveVariables,
   builtRootPart,
   builtStableClass,
-  builtStylesheet,
+  themeModule,
+  libraryOutputs,
   defaultColorClasses,
   variableNames,
   variableRows,
@@ -103,7 +104,9 @@ const repositoryRoot = join(import.meta.dirname, "../../..");
 const contractSkill = ".agents/skills/verify-component-contract/SKILL.md";
 const styleOverride = new RegExp(`^--${LIBRARY_CLASS_PREFIX}-`);
 const registeredCustomProperties = new Set(
-  [...builtStylesheet.matchAll(/@property\s+(--[\w-]+)/g)].map(([, property]) => property),
+  libraryOutputs.flatMap(({ stylesheet }) =>
+    [...stylesheet.matchAll(/@property\s+(--[\w-]+)/g)].map(([, property]) => property),
+  ),
 );
 const everyMotionClass = new Set(
   builtComponents.flatMap((name) => motionClassesOf(name, builtRootPart)),
@@ -597,7 +600,9 @@ test.for(components)(
 
 const stableClassPrefix = builtStableClass("", "").slice(0, -1);
 const stylesheetClasses = new Set(
-  [...builtStylesheet.matchAll(/\.([\w-]+)/g)].map(([, className]) => className),
+  libraryOutputs.flatMap(({ stylesheet }) =>
+    [...stylesheet.matchAll(/\.([\w-]+)/g)].map(([, className]) => className),
+  ),
 );
 
 function drawnElementsOf(html: string): Element[] {
@@ -1271,6 +1276,7 @@ test("every variable drops null, an empty or blank string and a value that holds
           { [name]: declared.written },
           undefined,
           () => false,
+          {},
         );
         const kept = responsiveKeys.filter(
           (key) => declared.kept[key] !== undefined && (row.responsive || key === baseKey),
@@ -1297,6 +1303,24 @@ test("every variable drops null, an empty or blank string and a value that holds
     ),
     { numRuns: generatedRuns },
   );
+});
+
+test("every variable that takes a colour writes a palette of the theme alone, at the theme's primaryShade or the shade it is given", () => {
+  const colourRows = variableRows.filter(({ row }) => row.scale === "color");
+  const theme = themeModule.createTheme({
+    primaryShade: 3,
+    colors: { brand: ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"] },
+  });
+  const writtenAs = (color: string) =>
+    colourRows.map(({ of, name }) =>
+      Object.values(
+        builtResolveVariables(of, { [name]: color }, undefined, () => false, theme).properties,
+      ),
+    );
+
+  expect(colourRows).not.toEqual([]);
+  expect(writtenAs("brand")).toEqual(colourRows.map(() => ["var(--osechi-color-brand-3)"]));
+  expect(writtenAs("brand.5")).toEqual(colourRows.map(() => ["var(--osechi-color-brand-5)"]));
 });
 
 const ownKeySet: ReadonlySet<string> = new Set(ownAttributeKeys);

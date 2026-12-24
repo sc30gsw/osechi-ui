@@ -1,3 +1,9 @@
+import { epochMillisecondsOf, platformTemporal, utc } from "#/src/internal-temporal.ts";
+
+export function languageTag(locale: string): string {
+  return locale.replaceAll("_", "-");
+}
+
 type NamedPart = "month" | "weekday" | "dayPeriod";
 
 export type NameWidth = "long" | "short";
@@ -15,7 +21,7 @@ function cached(key: string, make: () => readonly string[]): readonly string[] {
   return made;
 }
 
-const inGregorianUtc = { timeZone: "UTC", calendar: "gregory", numberingSystem: "latn" } as const;
+const inGregorianUtc = { timeZone: utc, calendar: "gregory", numberingSystem: "latn" } as const;
 
 function partsIn(
   locale: string,
@@ -23,6 +29,10 @@ function partsIn(
 ): (instant: number) => readonly Intl.DateTimeFormatPart[] {
   const formatter = new Intl.DateTimeFormat([locale, "en"], options);
   return (instant) => formatter.formatToParts(instant);
+}
+
+function instantOf(month: number, day: number, hour = 0): number {
+  return epochMillisecondsOf(new (platformTemporal().PlainDateTime)(2023, month, day, hour), utc);
 }
 
 function partNamed(parts: readonly Intl.DateTimeFormatPart[], name: NamedPart): string {
@@ -48,7 +58,7 @@ export function monthNames(naming: MonthNaming): readonly string[] {
       const alone = partsIn(locale, { ...inGregorianUtc, month: width });
       const long = partsIn(locale, { ...inGregorianUtc, month: "long" });
       return Array.from({ length: 12 }, (_, month) => {
-        const instant = Date.UTC(2023, month, 1);
+        const instant = instantOf(month + 1, 1);
         const names = [
           ...(besideDay ? [partNamed(beside(instant), "month")] : []),
           textOf(alone(instant)),
@@ -61,9 +71,7 @@ export function monthNames(naming: MonthNaming): readonly string[] {
 
 function weekdaysIn(locale: string, width: NameWidth | "narrow"): readonly string[] {
   const parts = partsIn(locale, { ...inGregorianUtc, weekday: width });
-  return Array.from({ length: 7 }, (_, day) =>
-    partNamed(parts(Date.UTC(2023, 0, 1 + day)), "weekday"),
-  );
+  return Array.from({ length: 7 }, (_, day) => partNamed(parts(instantOf(1, 1 + day)), "weekday"));
 }
 
 export function weekdayNames(locale: string, width: NameWidth): readonly string[] {
@@ -82,7 +90,7 @@ export function twoLetterWeekdayNames(locale: string): readonly string[] {
 export function dayPeriodNames(locale: string): readonly string[] {
   return cached(`day period ${locale}`, () => {
     const parts = partsIn(locale, { ...inGregorianUtc, hour: "numeric", hour12: true });
-    const names = [1, 13].map((hour) => partNamed(parts(Date.UTC(2023, 0, 1, hour)), "dayPeriod"));
+    const names = [1, 13].map((hour) => partNamed(parts(instantOf(1, 1, hour)), "dayPeriod"));
     return names.some((name) => /\p{Script=Latin}/u.test(name)) ? ["AM", "PM"] : names;
   });
 }

@@ -54,6 +54,10 @@ onEveryTemporal(() => {
     expect(read(text, format)).toBe(value);
   });
 
+  test("reads the names of a locale written with an underscore", () => {
+    expect(read("13 setembro 2021", "D MMMM YYYY", "pt_BR")).toBe("2021-09-13 00:00:00");
+  });
+
   test("fills in what the format does not hold from today", () => {
     expect(read("2021", "YYYY")).toBe("2021-01-01 00:00:00");
     expect(read("September", "MMMM")).toBe("2022-09-01 00:00:00");

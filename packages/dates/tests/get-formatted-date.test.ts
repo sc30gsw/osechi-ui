@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { afterEach, expect, test, vi } from "vite-plus/test";
 import { type DateFormatter, type DateFormatterInput, getFormattedDate } from "#/src/index.ts";
 import { platformTemporal } from "#/src/internal-temporal.ts";
 import { onEveryTemporal } from "#/tests/support/temporals.ts";
@@ -15,6 +15,10 @@ function written(input: Partial<DateFormatterInput>): string {
     ...input,
   });
 }
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 onEveryTemporal(() => {
   test("writes one date in the format", () => {
@@ -42,8 +46,32 @@ onEveryTemporal(() => {
     expect(written({ type: "range", date: [null, null] })).toBe("");
   });
 
+  test("keeps the end of a range whose start is written as nothing", () => {
+    expect(written({ type: "range", date: ["2021-09-13", "2021-10-08"], format: "Z" })).toBe(" – ");
+  });
+
   test("writes the names of the locale", () => {
     expect(written({ locale: "ru", format: "DD MMMM YYYY" })).toBe("13 сентября 2021");
+  });
+
+  test("reads a locale written with an underscore", () => {
+    expect(written({ locale: "pt_BR", format: "D MMMM" })).toBe("13 setembro");
+    expect(written({ locale: "en_US", format: "Do" })).toBe("13th");
+  });
+
+  test.each([
+    ["America/New_York", "1980-02-18", "319698000 319698000000"],
+    ["America/New_York", "2026-03-08 02:30:00", "1772955000 1772955000000"],
+    ["America/New_York", new Date(Date.UTC(2026, 10, 1, 6, 30)), "1793511000 1793511000000"],
+    ["Asia/Tokyo", "1980-02-18", "319647600 319647600000"],
+    ["Asia/Tokyo", "0049-07-01T09:00", "-60605194739 -60605194739000"],
+    ["Asia/Tokyo", new Date(8.64e15), "8640000000000 8640000000000000"],
+    ["America/New_York", new Date(-8.64e15), "-8640000000000 -8640000000000000"],
+    ["Asia/Tokyo", "-271821-04-20", "Invalid Date Invalid Date"],
+  ])("counts the Unix time in %s of %s from its local time", (zone, date, unixTime) => {
+    vi.stubEnv("TZ", zone);
+
+    expect(written({ date, format: "X x" })).toBe(unixTime);
   });
 
   test("leaves the text to a formatter", () => {

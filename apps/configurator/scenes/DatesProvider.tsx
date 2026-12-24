@@ -1,14 +1,13 @@
-import { DatesProvider, type DatesProviderProps, useDatesContext } from "@osechi/dates";
-
-function Shown() {
-  const dates = useDatesContext();
-  return <output aria-label="Locale">{dates.locale}</output>;
-}
+import { DatesProvider, type DatesProviderProps, WeekdaysRow } from "@osechi/dates";
 
 export function Demo(props: DatesProviderProps) {
   return (
     <DatesProvider {...props}>
-      <Shown />
+      <table>
+        <thead>
+          <WeekdaysRow />
+        </thead>
+      </table>
     </DatesProvider>
   );
 }

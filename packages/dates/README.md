@@ -45,6 +45,25 @@ The peers are `@osechi/core`, at the same version as this package, `solid-js` an
 The package exports each component below with its props type, such as `DayProps`.
 
 - `Day`, with `DayProps`
+- `WeekdaysRow`, with `WeekdaysRowProps`
+
+## Settings
+
+`DatesProvider` gives every component of the package below it one locale and one first day of the week. A prop of a component wins over it.
+
+```tsx
+import { DatesProvider, WeekdaysRow } from "@osechi/dates";
+
+<DatesProvider settings={{ locale: "ja", firstDayOfWeek: 0 }}>
+  <table>
+    <thead>
+      <WeekdaysRow />
+    </thead>
+  </table>
+</DatesProvider>;
+```
+
+A component of your own reads the same settings with `useDatesContext`.
 
 ## Temporal
 

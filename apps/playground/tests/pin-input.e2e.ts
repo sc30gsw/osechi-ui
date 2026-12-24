@@ -209,6 +209,8 @@ describe("the pin inputs of the playground", () => {
     hydrated,
   }) => {
     const page = playwrightPage(hydrated);
+    const isHydrated = () =>
+      page.evaluate((mark) => document.documentElement.hasAttribute(mark), hydratedMark);
     let run = () => {};
     const released = new Promise<void>((resolve) => {
       run = resolve;
@@ -229,9 +231,9 @@ describe("the pin inputs of the playground", () => {
     await page.keyboard.type("5");
     await live.nth(1).click();
     await page.keyboard.type("6");
-    expect(await page.locator(`html[${hydratedMark}]`).count()).toBe(0);
+    expect(await isHydrated()).toBe(false);
     run();
-    await page.locator(`html[${hydratedMark}]`).waitFor({ state: "attached" });
+    await expect.poll(isHydrated).toBe(true);
     await expect.poll(shown).toEqual(["5", "6", "", "", "", ""]);
     await expect.poll(() => told("Asked for")).toBe("56");
     expect(

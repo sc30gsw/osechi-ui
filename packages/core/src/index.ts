@@ -89,6 +89,13 @@ export {
 export { type ColorVariant, type OsechiPalettes } from "#/src/color-table.ts";
 export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
+export {
+  createDelayedHover,
+  type DelayedHoverHandlers,
+  type DelayedHoverOptions,
+} from "#/src/create-delayed-hover.ts";
+export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
+export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export { createTheme, type OsechiTheme, type OsechiThemedComponents } from "#/src/create-theme.ts";
 export {

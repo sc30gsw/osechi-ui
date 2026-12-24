@@ -293,7 +293,7 @@ export const PlaysByItself: Story = {
   },
 };
 
-export const StandsStill: Story = {
+export const WithoutAutoplay: Story = {
   args: { autoplay: false },
   play: async ({ canvas }) => {
     await shows(canvas, 1);

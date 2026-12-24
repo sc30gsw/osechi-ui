@@ -134,7 +134,7 @@ function isNull(value: ts.Expression): boolean {
 function conditional(value: ts.Expression, nested = false): Conditional {
   if (!ts.isObjectLiteralExpression(value)) return new Map([["default", value]]);
   return new Map(
-    value.properties
+    writtenOut(value)
       .filter(ts.isPropertyAssignment)
       .filter(
         ({ name, initializer }) => nested || keyText(name) === "default" || !isNull(initializer),

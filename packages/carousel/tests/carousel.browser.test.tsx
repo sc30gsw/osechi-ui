@@ -127,6 +127,20 @@ test.each([
   },
 );
 
+test("an arrow key is left to a text field whose whole text is selected", () => {
+  mounted({}, () => <input aria-label="Inside" value="ab" />);
+  const field = focusOn("Inside");
+  if (!(field instanceof HTMLInputElement)) throw new Error("the slide has no text field.");
+  field.select();
+  const pressed = new KeyboardEvent("keydown", {
+    key: "ArrowRight",
+    bubbles: true,
+    cancelable: true,
+  });
+  field.dispatchEvent(pressed);
+  expect(pressed.defaultPrevented).toBe(false);
+});
+
 test.each([
   { orientation: "vertical", key: "{ArrowDown}", withKeyboardEvents: true },
   { orientation: "vertical", key: "{End}", withKeyboardEvents: false },

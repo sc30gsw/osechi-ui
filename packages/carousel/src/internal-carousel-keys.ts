@@ -1,4 +1,5 @@
-import { type CarouselOrientation, valueAt } from "#/src/internal-carousel-states.ts";
+import type { CarouselOrientation } from "#/src/internal-carousel-states.ts";
+import { valueAt } from "#/src/internal-value-at.ts";
 
 const inputsWithoutArrowKeys =
   '[type="button" i], [type="checkbox" i], [type="color" i], [type="file" i], [type="image" i], [type="reset" i], [type="submit" i]';
@@ -41,11 +42,11 @@ function hasRoomToScroll(box: Element, way: Way, orientation: CarouselOrientatio
   return way === "forward" ? passed < room - 1 : passed > 1;
 }
 
-const takesText = (element: Element): element is HTMLInputElement | HTMLTextAreaElement =>
+const isInputOrTextArea = (element: Element): element is HTMLInputElement | HTMLTextAreaElement =>
   element.localName === "input" || element.localName === "textarea";
 
-function holdsCaretAtItsEnd(field: Element, way: Way): boolean {
-  if (!takesText(field) || field.selectionStart !== field.selectionEnd) return false;
+function caretCannotMove(field: Element, way: Way): boolean {
+  if (!isInputOrTextArea(field) || field.selectionStart !== field.selectionEnd) return false;
   const goesToTheEnd = (way === "forward") === (getComputedStyle(field).direction === "ltr");
   return field.selectionStart === (goesToTheEnd ? field.value.length : 0);
 }
@@ -65,7 +66,7 @@ export function scrollsTheSlides(
   const way = valueAt<Way>(scrollKeys[orientation], key);
   if (way === undefined || !viewport.contains(from)) return false;
   if (from.closest(key.startsWith("Page") ? elementsWithPageKeys : elementsWithArrowKeys)) {
-    return orientation === "horizontal" && holdsCaretAtItsEnd(from, way);
+    return orientation === "horizontal" && caretCannotMove(from, way);
   }
   return !boxesUpTo(viewport, from).some((box) => hasRoomToScroll(box, way, orientation));
 }

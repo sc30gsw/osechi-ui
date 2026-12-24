@@ -1,3 +1,5 @@
+import { valueAt } from "#/src/internal-value-at.ts";
+
 export type CarouselOrientation = "horizontal" | "vertical";
 
 export type CarouselStep = "next" | "previous";
@@ -18,9 +20,6 @@ const indicatorArrows = {
   horizontal: arrows,
   vertical: { ArrowDown: "next", ArrowUp: "previous" },
 } as const satisfies Record<CarouselOrientation, object>;
-
-export const valueAt = <Value>(table: Readonly<Partial<Record<string, Value>>>, key: string) =>
-  Object.hasOwn(table, key) ? table[key] : undefined;
 
 export function landingOf(move: CarouselMove, from: Place): number {
   if (from.count === 0) return from.index;

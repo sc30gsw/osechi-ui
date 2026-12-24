@@ -121,7 +121,11 @@ const functionSpecDocumentImports = [
   ].map((module) => `\\#/spec/${module}.ts`),
   "\\#/spec/modal-*.ts",
 ];
-const lookSpecDocumentImports = [...functionSpecDocumentImports, "\\#/spec/look/reference.ts"];
+const lookSpecDocumentImports = [
+  ...functionSpecDocumentImports,
+  "\\#/spec/look/reference.ts",
+  "\\#/spec/look/button-family.ts",
+];
 const specBrowserModules = [
   "@solidjs/web",
   "axe-core",

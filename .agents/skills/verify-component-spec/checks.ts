@@ -107,7 +107,7 @@ export default skillChecks({
     {
       name: "a function spec names an osechi token",
       why: "A function spec compares behaviour and promises, never a visual token's literal value.",
-      edits: [{ file: "packages/core/spec/Button.ts", replace: '"--button-radius follows the radius"', with: '"--button-radius follows --osechi-radius-lg"' }],
+      edits: [{ file: "packages/core/spec/button-members.ts", replace: '"the radius variable follows the radius"', with: '"the radius variable follows --osechi-radius-lg"' }],
       steps: [{ run: lintRun, expect: { fail: [{ file: lintFile, test: "no function spec document or shared suite names a --osechi-* token" }] } }],
     },
     {

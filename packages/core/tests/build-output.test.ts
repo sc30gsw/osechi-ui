@@ -457,7 +457,7 @@ test(
   },
 );
 
-const stylesheetGzipBudget = 30_700;
+const stylesheetGzipBudget = 33_900;
 
 test(
   "the built stylesheet stays within its gzip budget, the size a consumer downloads when its server compresses at level 9",

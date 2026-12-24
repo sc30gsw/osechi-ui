@@ -52,7 +52,7 @@ import {
   builtResolveVariables,
   builtRootPart,
   builtStableClass,
-  builtStylesheet,
+  libraryOutputs,
   defaultColorClasses,
   variableNames,
   variableRows,
@@ -103,7 +103,9 @@ const repositoryRoot = join(import.meta.dirname, "../../..");
 const contractSkill = ".agents/skills/verify-component-contract/SKILL.md";
 const styleOverride = new RegExp(`^--${LIBRARY_CLASS_PREFIX}-`);
 const registeredCustomProperties = new Set(
-  [...builtStylesheet.matchAll(/@property\s+(--[\w-]+)/g)].map(([, property]) => property),
+  libraryOutputs.flatMap(({ stylesheet }) =>
+    [...stylesheet.matchAll(/@property\s+(--[\w-]+)/g)].map(([, property]) => property),
+  ),
 );
 const everyMotionClass = new Set(
   builtComponents.flatMap((name) => motionClassesOf(name, builtRootPart)),
@@ -597,7 +599,9 @@ test.for(components)(
 
 const stableClassPrefix = builtStableClass("", "").slice(0, -1);
 const stylesheetClasses = new Set(
-  [...builtStylesheet.matchAll(/\.([\w-]+)/g)].map(([, className]) => className),
+  libraryOutputs.flatMap(({ stylesheet }) =>
+    [...stylesheet.matchAll(/\.([\w-]+)/g)].map(([, className]) => className),
+  ),
 );
 
 function drawnElementsOf(html: string): Element[] {

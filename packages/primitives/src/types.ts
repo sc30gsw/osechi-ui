@@ -23,8 +23,9 @@ export type BrowserValue<T> = Accessor<T> & { readonly [browserValue]: T };
 /**
  * An argument read once, untracked, when the primitive is created. Its name starts with `initial`,
  * `default` or `final`. It takes the value itself or an accessor, so `() => props.defaultValue`
- * forwards a prop without reading it at the top of a component. A value whose type is a function
- * cannot travel through it, since it would be called.
+ * forwards a prop without reading it at the top of a component. The accessor's value must be ready
+ * by then: one that is still loading throws, and no `Loading` above waits for it. A value whose type
+ * is a function cannot travel through it, since it would be called.
  */
 export type ReadOnce<T> = T | Accessor<T>;
 
@@ -104,6 +105,16 @@ export type HotkeyItem = readonly [
   handler: (event: KeyboardEvent) => void,
   options?: HotkeyItemOptions,
 ];
+
+/** The system `createOs` finds; `"undetermined"` when the user agent names none of the others. */
+export type OperatingSystem =
+  | "undetermined"
+  | "macos"
+  | "ios"
+  | "windows"
+  | "android"
+  | "linux"
+  | "chromeos";
 
 /** Current transition state of `createCollapse` or `createHorizontalCollapse`. */
 export type CollapseState = "entering" | "entered" | "exiting" | "exited";

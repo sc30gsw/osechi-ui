@@ -204,25 +204,28 @@ export const createRovingIndexSpec: PrimitiveSpec = {
     },
     {
       id: "createRovingIndex.items.held-update",
-      says: "while the page keeps the old items because the new ones load, a tab stop that would move stays, and once they show it moves from the item the page last showed and onFocusChange is called once",
+      says: "while the page keeps the old items because the new ones load, a tab stop that would move stays, and once they show it moves from the item the page last showed, or the one asked for since, and onFocusChange is called once",
       status: "holds",
       env: "browser",
       check: async (env) => {
-        const shownAfter = async (...totals: number[]) => {
+        const shownAfter = async (...changes: (number | { index: number })[]) => {
           const [total, setTotal] = env.createSignal(5);
           const { waiting, load } = heldUpdates(env);
           const calls: number[] = [];
+          const made: { ask?: (index: number) => void } = {};
           const shown = pageThatWaits(env, () => {
-            const { focusedIndex } = env.library.createRovingIndex({
+            const { focusedIndex, setFocusedIndex } = env.library.createRovingIndex({
               total,
               initialIndex: 4,
               onFocusChange: (index) => calls.push(index),
             });
+            made.ask = setFocusedIndex;
             const items = waiting(total);
             return () => `${focusedIndex()} of ${items()}`;
           });
-          for (const next of totals) {
-            setTotal(next);
+          for (const next of changes) {
+            if (typeof next === "number") setTotal(next);
+            else made.ask?.(next.index);
             env.flush();
           }
           const held = [shown.text(), ...calls];
@@ -232,6 +235,8 @@ export const createRovingIndexSpec: PrimitiveSpec = {
         expect(await shownAfter(2)).toEqual({ held: ["4 of 5"], after: ["1 of 2", 1] });
         expect(await shownAfter(2, 3)).toEqual({ held: ["4 of 5"], after: ["2 of 3", 2] });
         expect(await shownAfter(2, 5)).toEqual({ held: ["4 of 5"], after: ["4 of 5"] });
+        const asked = await shownAfter(2, { index: 1 }, 5);
+        expect(asked).toEqual({ held: ["4 of 5", 1], after: ["1 of 5", 1] });
       },
     },
     {

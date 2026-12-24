@@ -79,8 +79,10 @@ export type RovingIndexReturn = {
  *
  * A click moves the tab stop to its item. When `total` falls to the index or below it, the tab stop
  * goes to the last item that is not disabled, and when the item at the index is disabled, to the
- * first one that is not, as it does for an index below `0`. Focus itself stays where it is, and `onFocusChange` is called with the new
- * index.
+ * first one that is not. An index below `0` goes to the first item that is not disabled. Focus itself
+ * stays where it is, and `onFocusChange` is called with the new index. While an update waits for data
+ * and the old items still show, the keys move among those, and the tab stop moves once the new ones
+ * show.
  *
  * It is controlled while `focusedIndex` reads anything but `undefined`. Then a request writes
  * nothing and calls `onFocusChange`, so the consumer decides, and a disabled or missing index still

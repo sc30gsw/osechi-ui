@@ -63,9 +63,10 @@ export function createControllable<T>(options: {
       const slot = controlled ? asked : inside;
       const update = slot.update((staged) => {
         const earlier = staged === latest(slot.get) ? undefined : staged;
-        const before = earlier ? earlier.value : shown;
-        const next = decide(before);
-        const repeats = Object.is(before, next) && (earlier !== undefined || !controlled);
+        const next = decide(earlier ? earlier.value : shown);
+        const repeats = earlier
+          ? Object.is(earlier.value, next)
+          : !controlled && Object.is(latest(insideNow), next);
         return repeats ? staged : { value: next };
       });
       if (update.changed && update.value) options.onChange(update.value.value);

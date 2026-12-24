@@ -20,7 +20,7 @@ const reference = {
     "variant",
   ],
   parts: ["root"],
-  variables: ["--text-fz", "--text-lh", "--text-gradient", "--text-line-clamp", "--text-text-wrap"],
+  variables: [],
   exports: [],
 } as const satisfies Reference;
 
@@ -125,7 +125,7 @@ export const linkSpec: FunctionSpec<typeof reference> = {
     {
       id: "Link.gradient.paints",
       says: "variant gradient paints the letters with the colours and angle of gradient",
-      about: "variable --text-gradient",
+      about: "prop gradient",
       fixture: link({
         variant: "gradient",
         gradient: { from: "#ff0000", to: "#0000ff", deg: 90 },
@@ -189,7 +189,7 @@ export const linkSpec: FunctionSpec<typeof reference> = {
     {
       id: "Link.size.scale",
       says: "size given a step takes that step of both scales and writes data-size, and a number gives a length and writes none",
-      about: "variable --text-fz",
+      about: "prop size",
       fixture: link({ size: "xs" }),
       assert: ({ root, update }) => {
         expect(type(root), "xs").toEqual({ size: "12px", line: "16px", weight: "500" });
@@ -203,7 +203,7 @@ export const linkSpec: FunctionSpec<typeof reference> = {
     {
       id: "Link.size.nested",
       says: "a link with no size inside a Text takes the size and line height of the Text",
-      about: "variable --text-lh",
+      about: "prop size",
       fixture: unbuilt("Text", { size: "xl" }, [unbuilt("Link", {}, content)]),
       assert: ({ root }) => {
         expect(type(linkIn(root)), "type").toEqual({ size: "20px", line: "28px", weight: "500" });
@@ -288,7 +288,7 @@ export const linkSpec: FunctionSpec<typeof reference> = {
     {
       id: "Link.vars.line-clamp",
       says: "vars given --text-line-clamp sets the number of lines a clamped link shows",
-      about: "variable --text-line-clamp",
+      about: "prop lineClamp",
       fixture: unbuilt(
         "Link",
         { w: 100, lineClamp: 2, vars: () => ({ root: { "--text-line-clamp": "1" } }) },
@@ -302,7 +302,7 @@ export const linkSpec: FunctionSpec<typeof reference> = {
     {
       id: "Link.vars.text-wrap",
       says: "vars given --text-text-wrap sets the link's text-wrap",
-      about: "variable --text-text-wrap",
+      about: "prop textWrap",
       fixture: unbuilt(
         "Link",
         { vars: () => ({ root: { "--text-text-wrap": "balance" } }) },

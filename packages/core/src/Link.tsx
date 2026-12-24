@@ -23,6 +23,7 @@ export type LinkProps<T extends ValidComponent = "a"> = PolymorphicProps<
     underline?: "always" | "hover" | "not-hover" | "never";
     size?: TextProps["size"];
     lineClamp?: TextProps["lineClamp"];
+    /** Cuts the link to one line, as on `Text`, where the link is a block, such as with `display="block"`. */
     truncate?: TextProps["truncate"];
     inline?: TextProps["inline"];
     inherit?: TextProps["inherit"];

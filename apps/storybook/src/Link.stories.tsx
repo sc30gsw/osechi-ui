@@ -78,6 +78,16 @@ export const RenderedAsAButton: Story = {
   },
 };
 
+export const RenderedByAFunction: Story = {
+  render: () => (
+    <Link renderRoot={(root) => <a {...root} href="#order-guide" />}>Read the order guide</Link>
+  ),
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole("link", { name: label });
+    await expect(getComputedStyle(link).fontWeight).toBe("500");
+  },
+};
+
 export const EveryInherit: Story = {
   ...everyValueOf(meta, "inherit"),
   play: everyValueOf(meta, "inherit").play,

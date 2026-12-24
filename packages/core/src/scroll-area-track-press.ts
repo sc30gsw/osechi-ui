@@ -4,8 +4,8 @@
  * It has to be added before the SDK's own listener.
  */
 export function goToThePress(press: PointerEvent): void {
-  const { currentTarget: scrollbar, pointerType } = press;
-  if (press.altKey || press.defaultPrevented || pointerType === "touch") return;
+  const { currentTarget: scrollbar } = press;
+  if (press.altKey || press.defaultPrevented) return;
   const withAlt = new PointerEvent(press.type, {
     altKey: true,
     button: press.button,
@@ -15,7 +15,7 @@ export function goToThePress(press: PointerEvent): void {
     clientY: press.clientY,
     isPrimary: press.isPrimary,
     pointerId: press.pointerId,
-    pointerType,
+    pointerType: press.pointerType,
   });
   const taken = scrollbar?.dispatchEvent(withAlt) === false;
   if (taken) press.preventDefault();

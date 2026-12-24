@@ -401,7 +401,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "ScrollArea.scrollbar.track-press-other",
-      says: "a touch on the track scrolls towards it by about one view, and a button other than the main one does nothing",
+      says: "a touch on the track takes the thumb to the finger as a mouse does, and a button other than the main one does nothing",
       about: "part scrollbar",
       fixture: area({}, 100, 1000),
       assert: async (rendered) => {
@@ -413,8 +413,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
         expect(at(viewport).scrollTop, "another button").toBe(0);
         pointer("pointerdown", track, point, { pointerType: "touch" });
         pointer("pointerup", track, point, { pointerType: "touch" });
-        await vi.waitFor(() => expect(at(viewport).scrollTop, "touch").toBeGreaterThan(80));
-        expect(at(viewport).scrollTop, "touch").toBeLessThanOrEqual(100);
+        await vi.waitFor(() => expect(at(viewport).scrollTop, "touch").toBeGreaterThan(700));
       },
       status: "holds",
     },

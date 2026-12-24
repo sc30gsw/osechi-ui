@@ -29,7 +29,7 @@ test(
   "a part's StyleX types become the library's own type, keyed by the part names",
   { tags: ["rule:library-dist-needs-no-stylex"] },
   () => {
-    const written = withoutStylexTypes(stylesDeclaration, { importsParts: true });
+    const written = withoutStylexTypes(stylesDeclaration, { partTypeFrom: "./parts.js" });
 
     expect(written).toContain(
       'declare const styles: Readonly<Record<"root" | "inner-part", CompiledPart>>;',
@@ -44,7 +44,7 @@ test(
   "the file that declares the part type imports nothing for it",
   { tags: ["rule:library-dist-needs-no-stylex"] },
   () => {
-    const written = withoutStylexTypes(stylesDeclaration, { importsParts: false });
+    const written = withoutStylexTypes(stylesDeclaration, { partTypeFrom: undefined });
 
     expect(written).not.toContain("import type { CompiledPart }");
     expect(written).toContain('Record<"root" | "inner-part", CompiledPart>');
@@ -62,7 +62,7 @@ test(
         '    "--osechi-color-text": string;',
         "}>, symbol>;",
       ].join("\n"),
-      { importsParts: true },
+      { partTypeFrom: "./parts.js" },
     );
 
     expect(written).toBe(
@@ -79,7 +79,7 @@ test(
   () => {
     const text = "declare const styles: Readonly<{\n    readonly root: string;\n}>;\nexport {};";
 
-    expect(withoutStylexTypes(text, { importsParts: true })).toBe(text);
+    expect(withoutStylexTypes(text, { partTypeFrom: "./parts.js" })).toBe(text);
   },
 );
 

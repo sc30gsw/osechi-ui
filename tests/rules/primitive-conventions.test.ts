@@ -40,20 +40,26 @@ afterAll(() => {
 });
 
 test(
-  "these rules skip only a library of a kind libraryKinds gives no rule, the components kind, which the component contract checks instead",
+  "these rules skip only a library of a kind libraryKinds gives no rule: the components kind, which the component contract checks instead, and the composed kind, which renders those components",
   { tags: ["rule:packages-registered-libraries"] },
   () => {
     expect(libraryKindNames.filter((kind) => rulesOfKind(kind).length === 0)).toEqual([
       "components",
+      "composed",
     ]);
     expect(libraryKinds.components.rules).toBe("none");
+    expect(libraryKinds.composed.rules).toBe("none");
     expect(
-      libraryPackages.filter(({ kind }) => rulesOfKind(kind).length === 0).map(({ kind }) => kind),
-    ).toEqual(["components"]);
+      new Set(
+        libraryPackages
+          .filter(({ kind }) => rulesOfKind(kind).length === 0)
+          .map(({ kind }) => kind),
+      ),
+    ).toEqual(new Set(["components", "composed"]));
   },
 );
 
-test.each(checked)(
+test.each(checked.filter(({ kind }) => libraryKinds[kind].rules !== "modules"))(
   "$name, a library of the $kind kind, has public modules to check",
   ({ library }) => {
     expect(publicModules(library)).not.toEqual([]);

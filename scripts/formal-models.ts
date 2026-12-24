@@ -1,9 +1,11 @@
 export const formalModels = {
   accordion: "formal/accordion/Accordion.tla",
   buttonStates: "formal/button-states/ButtonStates.tla",
+  countdown: "formal/countdown/Countdown.tla",
   collapse: "formal/collapse/Collapse.tla",
   inputStates: "formal/input-states/InputStates.tla",
   modal: "formal/modal/Modal.tla",
+  modalsManager: "formal/modals-manager/ModalsManager.tla",
   modalStack: "formal/modal-stack/ModalStack.tla",
   transition: "formal/transition/Transition.tla",
   transitionStop: "formal/transition-stop/TransitionStop.tla",
@@ -12,8 +14,10 @@ export const formalModels = {
   scrub: "formal/scrub/Scrub.tla",
   seam: "formal/seam/Seam.tla",
   clickOutside: "formal/click-outside/ClickOutside.tla",
+  clipboard: "formal/clipboard/Clipboard.tla",
   colorScheme: "formal/color-scheme/ColorScheme.tla",
   nestedScheme: "formal/color-scheme/NestedScheme.tla",
+  delayedHover: "formal/delayed-hover/DelayedHover.tla",
   direction: "formal/direction/Direction.tla",
   tabHold: "formal/focus/TabHold.tla",
   tabStep: "formal/focus/TabStep.tla",
@@ -24,6 +28,7 @@ export const formalModels = {
   stepOver: "formal/tabs/StepOver.tla",
   controlledTabs: "formal/tabs/ControlledTabs.tla",
   rovingSpec: "formal/tabs/RovingSpec.tla",
+  timers: "formal/timers/Timers.tla",
 } as const;
 
 export type FormalModel = (typeof formalModels)[keyof typeof formalModels];

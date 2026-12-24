@@ -20,12 +20,12 @@ import {
 } from "#/scripts/syntax.ts";
 import {
   type Home,
+  kebabCaseModule,
   libraryKinds,
   type LibraryRegistration,
   repositoryRoot,
 } from "#/tests/support/workspace.ts";
 
-export const kebabCaseModule = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.ts$/;
 export const typesModule = "types.ts";
 export const constantsModule = "constants.ts";
 export const sharedModules: readonly string[] = [constantsModule, typesModule];
@@ -78,7 +78,7 @@ export function loadLibrary(directory: string, registration: LibraryRegistration
   const testDirectory = join(directory, "tests");
   const entries = entriesOf(source);
   const paths = entries
-    .filter((entry) => entry.endsWith(".ts"))
+    .filter((entry) => libraryKinds[registration.kind].modules.test(entry))
     .map((entry) => join(source, entry));
   const compiled = openProgram(paths, libraryKinds[registration.kind].project);
   const testFiles = entriesOf(testDirectory).filter((entry) => /\.tsx?$/.test(entry));

@@ -1,7 +1,6 @@
 import { render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
-import type * as Library from "#/src/index.ts";
 import {
   type FontFamilyReads,
   type FontFamilySection,
@@ -11,6 +10,7 @@ import {
   throughTheRoot,
 } from "#/tests/font-family.ts";
 import { type ComponentName, fixtures } from "#/tests/fixtures.ts";
+import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 
 const folder = "packages/core/tests/font-family";
@@ -55,17 +55,10 @@ for (const [file, { throughTheRoot = [] }] of sections) {
 }
 
 const reads: {
-  [Name in keyof typeof Library as Name extends ComponentName ? Name : never]: Read[];
+  [Name in ComponentName]: Read[];
 } = Object.assign({}, ...sections.map(([, section]) => section.reads)) as FontFamilyReads;
 
-const stylesheet = document.createElement("link");
-stylesheet.rel = "stylesheet";
-stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
-await new Promise((loaded, failed) => {
-  stylesheet.addEventListener("load", loaded);
-  stylesheet.addEventListener("error", () => failed(new Error(`${stylesheet.href} did not load.`)));
-  document.head.append(stylesheet);
-});
+await linkLibraryStylesheets();
 
 const appFont = "Palatino, serif";
 
@@ -96,7 +89,6 @@ beforeAll(() => {
 afterAll(() => {
   dispose();
   host.remove();
-  stylesheet.remove();
 });
 
 function fontAs(written: string): string {

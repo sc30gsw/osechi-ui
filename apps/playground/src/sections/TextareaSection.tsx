@@ -22,7 +22,11 @@ export function TextareaSection() {
             onInput={(event) => setNotes(event.currentTarget.value)}
             bottomSection={`${notes().length}/${notesLimit}`}
           />
-          <Textarea label={textareaNames.resizable} resize="vertical" />
+          <Textarea
+            label={textareaNames.resizable}
+            resize="vertical"
+            bottomSection="Drag the corner"
+          />
         </Stack>
         <button type="reset">Clear the textareas</button>
       </form>

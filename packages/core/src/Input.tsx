@@ -206,7 +206,7 @@ export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
   const wrapper = useInputWrapper();
-  const claim = wrapper?.claim?.({
+  const claim = wrapper?.claim({
     id: () => textId(props.id),
     required: () => props.required,
     withAria: () => props.withAria,

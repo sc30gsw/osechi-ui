@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { applyRef, type JSX } from "@solidjs/web";
-import { children, createEffect, createMemo, createUniqueId, Show } from "solid-js";
+import { createEffect, createMemo, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { checkboxVariables } from "#/src/Checkbox.variables.ts";
@@ -17,8 +17,8 @@ import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { createHeldChecked } from "#/src/held-checked.ts";
 import {
+  createInlineField,
   InlineFieldMessages,
-  inlineDescribedBy,
   type InlineMessagePart,
 } from "#/src/inline-field.tsx";
 import type { InputDivProps } from "#/src/input-field-props.ts";
@@ -31,12 +31,11 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { given, rendersSomething } from "#/src/renders-something.ts";
+import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
-import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -276,11 +275,7 @@ export function Checkbox(rawProps: CheckboxProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const group = useCheckboxGroup();
-  const generatedId = createUniqueId();
-  const label = children(() => props.label);
-  const description = children(() => props.description);
-  const error = children(() => props.error);
-  const id = () => textId(props.id) ?? generatedId;
+  const field = createInlineField(props);
   const size = () => props.size ?? group?.size() ?? undefined;
   const disabled = () => props.disabled === true || group?.locks(props.value) === true;
   const held = () => group?.has(props.value) ?? props.checked ?? undefined;
@@ -296,7 +291,7 @@ export function Checkbox(rawProps: CheckboxProps) {
     control: "input",
     owns: isTheType,
     fallback: {
-      "aria-invalid": () => (given(error()) ? ("true" as const) : undefined),
+      "aria-invalid": () => (field.isInvalid() ? ("true" as const) : undefined),
     },
     keep: [
       "checked",
@@ -353,13 +348,9 @@ export function Checkbox(rawProps: CheckboxProps) {
               ref(element);
               if (props.ref) applyRef(props.ref as (element: HTMLInputElement) => void, element);
             }}
-            id={id()}
-            aria-describedby={inlineDescribedBy(
-              id(),
-              { description: description(), error: error() },
-              props["aria-describedby"],
-            )}
-            data-error={given(error()) ? "" : undefined}
+            id={field.id()}
+            aria-describedby={field.describedBy()}
+            data-error={field.isInvalid() ? "" : undefined}
             data-indeterminate={props.indeterminate ? "" : undefined}
             data-with-error-styles={props.withErrorStyles ? "" : undefined}
             defaultChecked={held() ?? props.defaultChecked}
@@ -373,17 +364,15 @@ export function Checkbox(rawProps: CheckboxProps) {
           </span>
         </div>
         <div {...part("labelWrapper")} data-disabled={disabled() ? "" : undefined}>
-          <Show when={rendersSomething(label())}>
-            <label {...part("label")} for={id()} data-disabled={disabled() ? "" : undefined}>
-              {label()}
+          <Show when={rendersSomething(field.label())}>
+            <label {...part("label")} for={field.id()} data-disabled={disabled() ? "" : undefined}>
+              {field.label()}
             </label>
           </Show>
           <InlineFieldMessages
-            id={id()}
+            field={field}
             size={size()}
             carrier={carrierOf("Checkbox", props, theme, { passesUnstyled: true })}
-            description={description()}
-            error={error()}
           />
         </div>
       </div>

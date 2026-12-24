@@ -8,7 +8,7 @@ type GroupItemsProps = {
 };
 
 export function GroupItems(props: GroupItemsProps): JSX.Element {
-  const field = useInputWrapper()?.claim?.({
+  const field = useInputWrapper()?.claim({
     id: () => props.id,
     required: () => false,
     withAria: () => true,

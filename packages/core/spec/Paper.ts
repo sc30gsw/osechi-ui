@@ -210,16 +210,41 @@ export const paperSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      id: "Paper.layout.native-button-font",
-      says: "a Paper rendered as a button takes the font of the text around it",
+      id: "Paper.layout.native-control-font",
+      says: "a Paper rendered as a button, input, select or textarea takes the font of the text around it",
       about: "prop component",
-      fixture: unbuilt("Box", { ff: "monospace", fz: 21, fw: 700 }, [
-        unbuilt("Paper", { component: "button" }, content),
+      fixture: unbuilt(
+        "Box",
+        { ff: "monospace", fz: 21, fw: 700 },
+        ["button", "input", "select", "textarea"].map((component) =>
+          unbuilt("Paper", { component, "aria-label": component }),
+        ),
+      ),
+      assert: ({ root }) => {
+        expect(root.children.length, "controls").toBe(4);
+        for (const control of root.children) {
+          for (const property of ["font-family", "font-size", "font-weight"]) {
+            expect(computed(control, property), `${property} of ${control.localName}`).toBe(
+              computed(root, property),
+            );
+          }
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Paper.layout.element-font",
+      says: "a Paper rendered as a pre or an h2 keeps the font the browser gives that element",
+      about: "prop component",
+      fixture: unbuilt("Box", { ff: "serif", fz: 20 }, [
+        unbuilt("Paper", { component: "pre" }, content),
+        unbuilt("Paper", { component: "h2" }, content),
       ]),
       assert: ({ root }) => {
-        for (const property of ["font-family", "font-size", "font-weight"]) {
-          expect(computed(innerOf(root), property), property).toBe(computed(root, property));
-        }
+        const [pre, heading] = root.children;
+        expect(computed(pre, "font-family"), "font-family of the pre").toBe("monospace");
+        expect(computed(heading, "font-weight"), "font-weight of the h2").toBe("700");
+        expect(computed(heading, "font-size"), "font-size of the h2").toBe("30px");
       },
       status: "holds",
     },

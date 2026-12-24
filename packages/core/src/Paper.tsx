@@ -32,7 +32,10 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     display: "block",
-    font: "inherit",
+    font: {
+      default: null,
+      ":is(button, input, select, textarea)": "inherit",
+    },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
     outlineStyle: {
@@ -55,7 +58,7 @@ export type PaperProps<T extends ValidComponent = "div"> = PolymorphicProps<
       "paper-shadow",
       ScaleKey<"shadow"> | (string & {})
     >;
-    /** The theme's `defaultRadius` unless given, and `3xl` when the theme has none. */
+    /** The theme's `defaultRadius` unless given, and the `3xl` radius up to 2rem when the theme has none. */
     radius?: VariableProp<typeof paperVariables, "paper-radius">;
     /** Draws a border of one pixel around the surface. */
     withBorder?: boolean;

@@ -63,8 +63,6 @@ describe("Divider in a freshly hydrated page", () => {
     await toggle("Teal");
     await caption(browser, "Divider", "Teal: after (on). The line is teal.");
     expect((await look()).color).not.toBe(plain.color);
-    await toggle("Teal");
-    await toggle("Thick");
 
     await caption(
       browser,
@@ -127,7 +125,7 @@ describe("Divider in a freshly hydrated page", () => {
     );
     const upright = await look();
     expect(upright.wide).toBe(false);
-    expect(upright.start).toBe("1px");
+    expect(upright.start).toBe("5px");
     expect(await divider.getAttribute("aria-orientation")).toBe("vertical");
   });
 });

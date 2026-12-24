@@ -19,24 +19,26 @@ const notBuilt = /^(?:spec|tests)\/|\.md$/;
 type Imported = { readonly specifier: string; readonly names: readonly string[] | "all" };
 type Package = { readonly directory: string; readonly manifest: Manifest };
 
-function namesIn(clause: string): string[] {
+type Named = { readonly name: string; readonly as: string };
+
+function namesIn(clause: string): Named[] {
   return clause
     .split(",")
-    .map((each) =>
-      each
-        .trim()
-        .replace(/^type\s+/, "")
-        .split(/\s+as\s+/),
-    )
-    .filter(([name]) => name !== "")
-    .map(([name = ""]) => name);
+    .map((each) => each.trim().replace(/^type\s+/, ""))
+    .filter((each) => each !== "")
+    .map((each) => {
+      const [name = each, as = name] = each.split(/\s+as\s+/);
+      return { name, as };
+    });
 }
 
 function importsOf(source: string): Imported[] {
   const named = [...source.matchAll(importStatement)].map(
     ([, clause = "", specifier = ""]): Imported => ({
       specifier,
-      names: /^\{[^}]*\}$/.test(clause) ? namesIn(clause.slice(1, -1)) : "all",
+      names: /^\{[^}]*\}$/.test(clause)
+        ? namesIn(clause.slice(1, -1)).map(({ name }) => name)
+        : "all",
     }),
   );
   const whole = [...source.matchAll(wholeImport)].map(([, called, bare]): Imported => ({
@@ -46,36 +48,43 @@ function importsOf(source: string): Imported[] {
   return [...named, ...whole];
 }
 
-function reexportsOf(source: string): ReadonlyMap<string, string> {
-  return new Map(
-    [...source.matchAll(namedReexport)].flatMap(([, clause = "", from = ""]) =>
-      clause
-        .split(",")
-        .map((each) => each.trim().replace(/^type\s+/, ""))
-        .filter((each) => each !== "")
-        .map((each) => [each.split(/\s+as\s+/).at(-1) ?? each, from] as const),
-    ),
+type Entry = {
+  readonly statements: ReadonlySet<string>;
+  readonly exported: readonly string[];
+  readonly moduleOf: ReadonlyMap<string, string>;
+  readonly onlyReexports: boolean;
+};
+
+function entryIn(source: string): Entry {
+  const matches = [...source.matchAll(namedReexport)];
+  const reexports = matches.flatMap(([, clause = "", from = ""]) =>
+    namesIn(clause).map(({ as }) => [as, from] as const),
   );
+  return {
+    statements: new Set(matches.map(([statement]) => statement)),
+    exported: reexports.map(([as]) => as),
+    moduleOf: new Map(reexports),
+    onlyReexports: source.replace(namedReexport, "").trim() === "",
+  };
 }
 
-function exportStatementsOf(source: string): ReadonlySet<string> | undefined {
-  if (source.replace(namedReexport, "").trim() !== "") return undefined;
-  return new Set([...source.matchAll(namedReexport)].map(([statement]) => statement));
-}
-
-function onlyAddsExports(before: string, after: string): boolean {
-  const kept = exportStatementsOf(before);
-  const now = exportStatementsOf(after);
-  if (kept === undefined || now === undefined || !kept.isSubsetOf(now)) return false;
-  const exported = [...after.matchAll(namedReexport)].flatMap(([, clause = ""]) => namesIn(clause));
-  return new Set(exported).size === exported.length;
+function onlyAddsExports(before: Entry, after: Entry): boolean {
+  return (
+    before.onlyReexports &&
+    after.onlyReexports &&
+    before.statements.isSubsetOf(after.statements) &&
+    after.moduleOf.size === after.exported.length
+  );
 }
 
 function read(file: string): string {
   return readFileSync(file, "utf8");
 }
 
-export type SectionReach = (file: string, changed: readonly string[]) => string | undefined;
+export type TestReach = {
+  readonly reachingEveryTest: (changed: readonly string[]) => string | undefined;
+  readonly reaches: (testFile: string, changed: readonly string[]) => boolean;
+};
 
 export function sectionReachOf({
   projectRoot,
@@ -89,7 +98,7 @@ export function sectionReachOf({
   readonly app: string;
   readonly sections: string;
   readonly base: string;
-}): SectionReach {
+}): TestReach {
   const workspace = workspaceAt(projectRoot);
   const directories = [...directoriesBuiltInto(workspace, [app])];
   const packages = directories.flatMap((directory): Package[] => {
@@ -108,9 +117,9 @@ export function sectionReachOf({
     const entry = entryOf(owner);
     if (specifier !== owner.manifest.name || names === "all" || !existsSync(entry))
       return sourcesIn(join(owner.directory, "src"));
-    const reexports = reexportsOf(read(entry));
+    const { moduleOf } = entryIn(read(entry));
     return names.flatMap((name) => {
-      const from = reexports.get(name);
+      const from = moduleOf.get(name);
       const module = from === undefined ? undefined : fileNamedBy(entry, from);
       return module === undefined ? sourcesIn(join(owner.directory, "src")) : [module];
     });
@@ -138,39 +147,41 @@ export function sectionReachOf({
     const path = posix(relative(join(projectRoot, app), file));
     return !path.startsWith("tests/") && !insideOf(join(projectRoot, sections), file);
   });
-  const buildFiles = packages.flatMap(({ directory }) =>
-    sourcesIn(directory).filter((file) => dirname(file) === join(projectRoot, directory)),
-  );
-  const builtByName = packages.flatMap(({ directory }) =>
-    buildFiles
-      .filter((file) => dirname(file) === join(projectRoot, directory))
+  const builds = packages.flatMap(({ directory }) => {
+    const root = join(projectRoot, directory);
+    const scripts = sourcesIn(directory).filter((file) => dirname(file) === root);
+    const builtByName = scripts
       .flatMap((file) => [...read(file).matchAll(builtFile)])
       .flatMap(([, name = ""]) =>
-        sourceExtensions.map((extension) =>
-          join(projectRoot, directory, "src", `${name}${extension}`),
-        ),
+        sourceExtensions.map((extension) => join(root, "src", `${name}${extension}`)),
       )
-      .filter((file) => existsSync(file)),
-  );
+      .filter((file) => existsSync(file));
+    return [...scripts, ...builtByName];
+  });
   const everyTestReads = new Set([
     ...everyRunReads,
-    ...closureOf([join(projectRoot, configFile), ...frame, ...buildFiles, ...builtByName], true),
+    ...closureOf([join(projectRoot, configFile), ...frame, ...builds], true),
   ]);
 
   const reachesEveryTest = (file: string): boolean => {
     if (everyTestReads.has(file)) return true;
     const styles = extname(file) === ".css" && directories.some((each) => insideOf(each, file));
     if (styles) return true;
-    if (insideOf(app, file))
-      return !insideOf(sections, file) && !insideOf(join(app, "tests"), file);
+    if (insideOf(app, file)) {
+      const deleted = !existsSync(join(projectRoot, file));
+      return insideOf(sections, file) ? deleted : !insideOf(join(app, "tests"), file);
+    }
     const owner = packages.find(({ directory }) => insideOf(directory, file));
     if (owner === undefined) return false;
     const path = posix(relative(owner.directory, file));
+    if (path.startsWith("src/") && !existsSync(join(projectRoot, file))) return true;
     if (path === "src/index.ts") {
       const before = gitRun(["show", `${base}:${file}`], { cwd: projectRoot });
       const after = join(projectRoot, file);
       return (
-        before.status !== 0 || !existsSync(after) || !onlyAddsExports(before.stdout, read(after))
+        before.status !== 0 ||
+        !existsSync(after) ||
+        !onlyAddsExports(entryIn(before.stdout), entryIn(read(after)))
       );
     }
     return !path.startsWith("src/") && !notBuilt.test(path);
@@ -178,7 +189,8 @@ export function sectionReachOf({
 
   const sectionsOf = (file: string): readonly string[] | undefined => {
     const call = onlySections.exec(read(file))?.[1];
-    if (call === undefined) return undefined;
+    if (call === undefined || call.replace(quoted, "").replace(/[\s,]/g, "") !== "")
+      return undefined;
     const named = [...call.matchAll(quoted)].map(([, path = ""]) => resolve(dirname(file), path));
     return named.length > 0 && named.every((path) => existsSync(path)) ? named : undefined;
   };
@@ -196,11 +208,17 @@ export function sectionReachOf({
     return closures;
   };
 
-  return (file, changed) =>
-    changed.find(reachesEveryTest) ??
-    changed.find(
-      (path) =>
-        readBy(file).some((closure) => closure.has(path)) ||
-        (insideOf(sections, path) && sectionsOf(join(projectRoot, file)) === undefined),
-    );
+  const onTheWholePage = (path: string): boolean =>
+    insideOf(sections, path) ||
+    packages.some(({ directory }) => insideOf(`${directory}/src`, path));
+
+  return {
+    reachingEveryTest: (changed) => changed.find(reachesEveryTest),
+    reaches: (file, changed) =>
+      changed.some(
+        (path) =>
+          readBy(file).some((closure) => closure.has(path)) ||
+          (onTheWholePage(path) && sectionsOf(join(projectRoot, file)) === undefined),
+      ),
+  };
 }

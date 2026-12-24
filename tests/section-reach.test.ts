@@ -11,7 +11,8 @@ const rice = "apps/web/tests/rice.e2e.ts";
 const soup = "apps/web/tests/soup.e2e.ts";
 const whole = "apps/web/tests/whole.e2e.ts";
 const misnamed = "apps/web/tests/misnamed.e2e.ts";
-const testFiles = [misnamed, rice, soup, whole];
+const byConstant = "apps/web/tests/named-by-constant.e2e.ts";
+const testFiles = [misnamed, byConstant, rice, soup, whole];
 
 const barrel = [
   'export { Rice, type RiceProps } from "#/src/Rice.tsx";',
@@ -35,6 +36,7 @@ const files: Record<string, string> = {
   "apps/web/tests/rice.e2e.ts": 'base.extend(showsOnly("../src/sections/RiceSection.tsx"));',
   "apps/web/tests/soup.e2e.ts": 'base.extend(showsOnly("../src/sections/SoupSection.tsx"));',
   "apps/web/tests/misnamed.e2e.ts": 'base.extend(showsOnly("../src/sections/GoneSection.tsx"));',
+  [byConstant]: 'base.extend(showsOnly("../src/sections/RiceSection.tsx", soupSection));',
   "apps/web/tests/whole.e2e.ts": "export {};",
   "packages/lib/package.json": JSON.stringify({ name: "@x/lib" }),
   "packages/lib/README.md": "",
@@ -51,20 +53,24 @@ const files: Record<string, string> = {
   "packages/lib/src/tone.ts": "export const tone = 1;",
 };
 
+type Edits = Readonly<Record<string, string | undefined>>;
+
 const roots: string[] = [];
 
 afterAll(() => {
   for (const root of roots) rmSync(root, { recursive: true, force: true });
 });
 
-function write(root: string, contents: Record<string, string>): void {
+function write(root: string, contents: Edits): void {
   for (const [path, text] of Object.entries(contents)) {
-    mkdirSync(dirname(join(root, path)), { recursive: true });
-    writeFileSync(join(root, path), text);
+    const file = join(root, path);
+    mkdirSync(dirname(file), { recursive: true });
+    if (text === undefined) rmSync(file);
+    else writeFileSync(file, text);
   }
 }
 
-async function keptAfter(edits: Record<string, string>): Promise<string[]> {
+async function keptAfter(edits: Edits): Promise<string[]> {
   const root = mkdtempSync(join(tmpdir(), "section-reach-"));
   roots.push(root);
   write(root, files);
@@ -92,9 +98,9 @@ const edited = (...paths: string[]) =>
 const withBarrel = (...lines: string[]) => ({
   "packages/lib/src/index.ts": `${lines.join("\n")}\n`,
 });
-const wholePage = [misnamed, whole];
+const wholePage = [misnamed, byConstant, whole];
 
-test.for<[what: string, edits: Record<string, string>, kept: string[]]>([
+test.for<[what: string, edits: Edits, kept: string[]]>([
   [
     "a new component with its section, its export, its spec and a line in the README",
     {
@@ -106,14 +112,30 @@ test.for<[what: string, edits: Record<string, string>, kept: string[]]>([
     },
     wholePage,
   ],
-  ["a section", edited("apps/web/src/sections/RiceSection.tsx"), [misnamed, rice, whole]],
+  [
+    "a new component that no section shows",
+    {
+      ...withBarrel(...barrel, 'export { Bread } from "#/src/Bread.tsx";'),
+      "packages/lib/src/Bread.tsx": "export {};",
+    },
+    wholePage,
+  ],
+  [
+    "a section",
+    edited("apps/web/src/sections/RiceSection.tsx"),
+    [misnamed, byConstant, rice, whole],
+  ],
   [
     "a file one section imports",
     edited("apps/web/src/sections/soup-setups.ts"),
-    [misnamed, soup, whole],
+    [misnamed, byConstant, soup, whole],
   ],
-  ["a component", edited("packages/lib/src/Rice.tsx"), [misnamed, rice, whole]],
-  ["a module one component imports", edited("packages/lib/src/grain.ts"), [misnamed, rice, whole]],
+  ["a component", edited("packages/lib/src/Rice.tsx"), [misnamed, byConstant, rice, whole]],
+  [
+    "a module one component imports",
+    edited("packages/lib/src/grain.ts"),
+    [misnamed, byConstant, rice, whole],
+  ],
   ["a module two components import", edited("packages/lib/src/size.ts"), testFiles],
   ["a module the frame of the page imports", edited("packages/lib/src/tone.ts"), testFiles],
   [
@@ -132,6 +154,16 @@ test.for<[what: string, edits: Record<string, string>, kept: string[]]>([
   ],
   ["an export taken away", withBarrel(...barrel.slice(1)), testFiles],
   ["an export beside a statement of its own", withBarrel(...barrel, "patch();"), testFiles],
+  [
+    "a component deleted while a section still imports it",
+    { "packages/lib/src/Rice.tsx": undefined },
+    testFiles,
+  ],
+  [
+    "a file deleted while a section still imports it",
+    { "apps/web/src/sections/soup-setups.ts": undefined },
+    testFiles,
+  ],
   ["one test", edited(rice), [rice]],
   ["a spec and a README", edited("packages/lib/README.md", "packages/lib/spec/Rice.ts"), []],
   ["a document", edited("AGENTS.md"), []],

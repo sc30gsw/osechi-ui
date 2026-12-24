@@ -9,21 +9,8 @@
     "fixtures",
     ".storybook/*.ts",
     "fixtures/.storybook/*.ts",
-    "vite.config.ts",
-    "stories-project.ts",
-    "story-color-scheme.ts",
-    "story-color-scheme.setup.ts",
-    "story-controls.d.ts",
-    "story-meta.ts",
-    "configurator-story.tsx",
-    "required-args.ts",
-    "every-value.tsx",
-    "modal-scene.tsx",
-    "input-plays.ts",
-    "story-records.ts",
-    "story-records.setup.ts",
-    "story-records-command.ts",
-    "instrumented-library.ts",
+    "*.ts",
+    "*.tsx",
     "tests/story-coverage.test.ts"
   ]
 }

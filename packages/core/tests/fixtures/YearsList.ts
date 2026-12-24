@@ -10,7 +10,7 @@ export const yearsListFixtures = {
     elementProps: {},
     props: { decade: "2026-01-15" },
     rendersWith: ["decade"],
-    partsWrapping: { control: "PickerControl" },
+    drawnBy: { control: "PickerControl" },
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
 

@@ -2,7 +2,9 @@ import * as stylex from "@stylexjs/stylex";
 import { children } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { isRecord, sizeMod } from "#/src/box-mod.ts";
+import { primaryName } from "#/src/color-table.ts";
 import type { OsechiColor } from "#/src/colors.ts";
+import { declarable } from "#/src/css-syntax.ts";
 import { loaderVariables } from "#/src/Loader.variables.ts";
 import { LoaderRoot } from "#/src/loader-root.tsx";
 import { defaultLoaders, isBuiltInLoader } from "#/src/loader-shapes.tsx";
@@ -16,14 +18,12 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    "--loader-color": primaryColors["6"],
     "--loader-size": tokens["--osechi-loader-size-md"],
     alignItems: { default: null, "[data-builtin]": "center" },
     display: { default: null, "[data-builtin]": "inline-flex" },
@@ -47,7 +47,7 @@ export type LoaderProps = ElementProps<
   {
     /** Width and height of a built-in loader: a key of the `loader-size` scale (`xs` to `xl`), a number of pixels or any CSS length. With `unstyled`, a percentage is a share of the container only when written here: through a custom property it is a share of the font size. */
     size?: VariableProp<typeof loaderVariables, "loader-size">;
-    /** A palette, a palette's shade or any CSS colour. */
+    /** A palette, at the theme's `primaryShade`, a palette's shade or any CSS colour. The primary palette unless given. */
     color?: OsechiColor;
     /** A built-in loader (`"oval"`, `"bars"`, `"dots"`) or a key in `loaders`. A type that names neither draws the oval. */
     type?: LoaderType;
@@ -66,6 +66,10 @@ function loaderFor(loaders: LoaderProps["loaders"], type: LoaderType) {
   return isRecord(loaders) && Object.hasOwn(loaders, type) ? loaders[type] : undefined;
 }
 
+function colorOf(props: { color?: string; unstyled?: boolean }): string | undefined {
+  return declarable(props.color) ?? (props.unstyled === true ? undefined : primaryName);
+}
+
 export function Loader(rawProps: LoaderProps) {
   const props = withDefaults(defaults, rawProps);
   const resolved = children(() => props.children);
@@ -75,10 +79,10 @@ export function Loader(rawProps: LoaderProps) {
   const given = (key: string) => givenUnder(props, key) ?? givenUnder(props.attributes?.root, key);
   const isHidden = () => String(given("aria-hidden")) === "true";
   const { root } = createParts(loaderVariables, styles, props, {
-    keep: ["type", "loaders", "children", "variant"],
+    keep: ["color", "type", "loaders", "children", "variant"],
     variables: {
       "loader-size": "size",
-      "loader-color": "color",
+      "loader-color": colorOf,
     },
     mod: () => [
       { type: props.type },

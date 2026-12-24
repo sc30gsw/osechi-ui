@@ -10,7 +10,7 @@ export const quartersListFixtures = {
     elementProps: {},
     props: { year: "2026-01-15" },
     rendersWith: ["year"],
-    partsWrapping: { control: "PickerControl" },
+    drawnBy: { control: "PickerControl" },
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
 

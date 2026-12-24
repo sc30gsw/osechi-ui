@@ -52,6 +52,7 @@ import {
   builtResolveVariables,
   builtRootPart,
   builtStableClass,
+  themeModule,
   libraryOutputs,
   defaultColorClasses,
   variableNames,
@@ -170,8 +171,10 @@ function wrappedBy(name: string): string | undefined {
   return fixtures[name as keyof typeof fixtures]?.wraps;
 }
 
-function componentRendering(name: string, part: string): string | undefined {
-  return fixtures[name as keyof typeof fixtures]?.partsWrapping?.[part];
+function drawerOf(name: string, part: string): string | undefined {
+  const drawnBy: Readonly<Record<string, string>> =
+    fixtures[name as keyof typeof fixtures]?.drawnBy ?? {};
+  return drawnBy[part];
 }
 
 function keptStyleOf(name: string): [string, string][] {
@@ -190,9 +193,7 @@ function motionClassesOf(name: string, part: string): string[] {
 
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
-  const rendering = componentRendering(name, part);
   return [
-    ...(rendering === undefined ? [] : libraryClassesOf(rendering, builtRootPart)),
     ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
     ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),
@@ -200,11 +201,22 @@ function libraryClassesOf(name: string, part: string): string[] {
   ];
 }
 
+function writesItsVariable(component: string, className: string): boolean {
+  return variableRows.some(
+    ({ of, name }) => of.component === component && variableClass(name, baseKey) === className,
+  );
+}
+
 function expectCompiledClassesFirst(name: string, part: string, element: Element): void {
-  const library = libraryClassesOf(name, part);
+  const drawer = drawerOf(name, part);
+  const ofTheDrawer = drawer === undefined ? [] : libraryClassesOf(drawer, builtRootPart);
+  const library = [...ofTheDrawer, ...libraryClassesOf(name, part)];
+  const classes = classesOf(element).filter(
+    (found) => drawer === undefined || !writesItsVariable(drawer, found),
+  );
   expect(
-    classesOf(element).slice(0, library.length),
-    `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class, after those of the component it wraps or that renders the part`,
+    classes.slice(0, library.length),
+    `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class, after those of the component it wraps or that draws it`,
   ).toEqual(library);
 }
 
@@ -528,10 +540,10 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
   const parts = partsOn(name, element);
   if (parts.length > 0) {
     return parts.flatMap((part) => {
-      const drawnBy = componentRendering(name, part);
+      const drawer = drawerOf(name, part);
       return [
         ...compiled[name][part],
-        ...(drawnBy === undefined ? [] : compiled[drawnBy][builtRootPart]),
+        ...(drawer === undefined ? [] : compiled[drawer][builtRootPart]),
       ];
     });
   }
@@ -1289,6 +1301,7 @@ test("every variable drops null, an empty or blank string and a value that holds
           { [name]: declared.written },
           undefined,
           () => false,
+          {},
         );
         const kept = responsiveKeys.filter(
           (key) => declared.kept[key] !== undefined && (row.responsive || key === baseKey),
@@ -1315,6 +1328,24 @@ test("every variable drops null, an empty or blank string and a value that holds
     ),
     { numRuns: generatedRuns },
   );
+});
+
+test("every variable that takes a colour writes a palette of the theme alone, at the theme's primaryShade or the shade it is given", () => {
+  const colourRows = variableRows.filter(({ row }) => row.scale === "color");
+  const theme = themeModule.createTheme({
+    primaryShade: 3,
+    colors: { brand: ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"] },
+  });
+  const writtenAs = (color: string) =>
+    colourRows.map(({ of, name }) =>
+      Object.values(
+        builtResolveVariables(of, { [name]: color }, undefined, () => false, theme).properties,
+      ),
+    );
+
+  expect(colourRows).not.toEqual([]);
+  expect(writtenAs("brand")).toEqual(colourRows.map(() => ["var(--osechi-color-brand-3)"]));
+  expect(writtenAs("brand.5")).toEqual(colourRows.map(() => ["var(--osechi-color-brand-5)"]));
 });
 
 const ownKeySet: ReadonlySet<string> = new Set(ownAttributeKeys);

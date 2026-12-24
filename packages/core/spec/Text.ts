@@ -358,6 +358,16 @@ export const textSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Text.layout.border-box",
+      says: "the padding of the root counts inside the width it is given",
+      about: "every part",
+      fixture: text({ w: 200, p: 12 }),
+      assert: ({ root }) => {
+        expect(root.getBoundingClientRect().width, "width").toBe(200);
+      },
+      status: "holds",
+    },
+    {
       id: "Text.layout.unstyled",
       says: "unstyled gives a plain p in the font of its parent, and keeps its stable class and data attributes",
       about: "every part",

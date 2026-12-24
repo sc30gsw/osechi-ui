@@ -25,6 +25,7 @@ const styles = stylex.create({
     WebkitTapHighlightColor: "transparent",
     backgroundClip: { default: null, [gradient]: "text" },
     backgroundImage: { default: null, [gradient]: "var(--text-gradient)" },
+    boxSizing: "border-box",
     direction: {
       default: null,
       [cutAtTheStart]: { default: "rtl", ":dir(rtl)": "ltr" },

@@ -28,6 +28,7 @@ The package exports each component below with its props type, such as `ButtonPro
 - `TextInput`, with `TextInputProps`
 - `Textarea`, with `TextareaProps`
 - `UnstyledButton`, with `UnstyledButtonProps`
+- `VisuallyHidden`, with `VisuallyHiddenProps`
 
 ## Build it
 

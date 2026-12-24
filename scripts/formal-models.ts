@@ -26,6 +26,8 @@ export const formalModels = {
   drag: "formal/press-drag/Drag.tla",
   floatingWindow: "formal/press-drag/FloatingWindow.tla",
   longPress: "formal/press-drag/LongPress.tla",
+  splitterDrag: "formal/splitter/SplitterDrag.tla",
+  splitterPanes: "formal/splitter/SplitterPanes.tla",
   rovingList: "formal/tabs/RovingList.tla",
   stepOver: "formal/tabs/StepOver.tla",
   controlledTabs: "formal/tabs/ControlledTabs.tla",

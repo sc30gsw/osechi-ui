@@ -1,0 +1,237 @@
+import { render } from "@solidjs/web";
+import { createMemo, createSignal, Loading, onCleanup, Show, untrack } from "solid-js";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import { tellingCalls } from "#/spec/splitter-calls.ts";
+import { createSplitter, type SplitterPanel, type SplitterPaneSize } from "#/src/index.ts";
+import { flush, mount } from "#/tests/support/browser-harness.ts";
+import { attached, nextTask } from "#/tests/support/dom.ts";
+import { halves, logged, pointerAt, pressed } from "#/tests/support/splitter-panes.tsx";
+
+function handleIn(host: Element): Element {
+  const handle = host.querySelector("[data-index]");
+  if (handle === null) throw new Error("the handle is not on the page");
+  return handle;
+}
+
+test("in pixels a fixed pane reads its size from the container, and again when the container resizes", async () => {
+  const { splitter, container, value } = logged({
+    panels: [{ defaultSize: 25 }, { defaultSize: "200px", min: "100px" }, { defaultSize: 75 }],
+  });
+
+  expect(splitter.pixelMode()).toBe(true);
+  await expect.poll(() => [value(0), value(1)]).toEqual(["200", "200"]);
+  container.style.width = "600px";
+  await expect.poll(() => [value(0), value(1)]).toEqual(["100", "200"]);
+});
+
+test("in pixels a key and a drag write each pane in its own unit", () => {
+  const { splitter, handle } = logged({
+    panels: [{ defaultSize: "200px" }, { defaultSize: 100 }],
+    step: "10px",
+  });
+
+  pressed(handle(), "ArrowRight");
+  expect(splitter.sizes()).toEqual(["210px", 79]);
+  pointerAt("pointerdown", handle(), 100);
+  pointerAt("pointerup", document, 150);
+  flush();
+  expect(splitter.sizes()).toEqual(["260px", 74]);
+});
+
+test("another number of panes gives each its default size, and a drag across the change resizes nothing", () => {
+  const [panels, setPanels] = createSignal(halves);
+  const { splitter, handle, calls } = logged({ panels });
+  splitter.setSizes([30, 70]);
+  flush();
+
+  pointerAt("pointerdown", handle(), 100);
+  setPanels([{ defaultSize: 20 }, { defaultSize: 20 }, { defaultSize: 60 }]);
+  flush();
+  pointerAt("pointerup", document, 300);
+  flush();
+  expect(splitter.sizes()).toEqual([20, 20, 60]);
+  expect(calls).toEqual([
+    ["sizes", 30, 70],
+    ["start", 0],
+    ["end", 0, 20, 20, 60],
+  ]);
+});
+
+test("a mouse that drags has its pointer captured by the handle, and selects no text meanwhile", async () => {
+  const { handle, container, calls } = logged({ panels: halves });
+  const text = document.createElement("p");
+  text.textContent = "Text that a drag would select.";
+  container.append(text);
+  const captured: string[] = [];
+  handle().addEventListener("gotpointercapture", () => captured.push("got"));
+  const selection = () => new Event("selectstart", { bubbles: true, cancelable: true });
+
+  await userEvent.pointer([{ target: handle(), keys: "[MouseLeft>]" }, { target: text }]);
+  await expect.poll(() => captured).toEqual(["got"]);
+  expect(text.dispatchEvent(selection())).toBe(false);
+  await userEvent.pointer([{ target: text, keys: "[/MouseLeft]" }]);
+  await expect.poll(() => calls.at(-1)?.[0]).toBe("end");
+  expect(text.dispatchEvent(selection())).toBe(true);
+});
+
+test("a mouse that jumps from the handle, or from what it holds, into a frame goes on dragging", async () => {
+  for (const pressesChild of [false, true]) {
+    const { handle, container, calls } = logged({ panels: halves });
+    const child = document.createElement("span");
+    child.style.cssText = "display: block; width: 10px; height: 20px";
+    handle().append(child);
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position: absolute; left: 100px; width: 200px; height: 200px";
+    container.append(frame);
+
+    const target = pressesChild ? child : handle();
+    await userEvent.pointer([{ target, keys: "[MouseLeft>]" }, { target: frame }]);
+    await userEvent.pointer([{ target: frame, keys: "[/MouseLeft]" }]);
+    await expect.poll(() => calls.map(([kind]) => kind)).toEqual(["start", "sizes", "end"]);
+  }
+});
+
+test("a button in a handle that was pressed on its icon gets the click of a release elsewhere on the button", async () => {
+  const { handle } = logged({ panels: halves });
+  const button = document.createElement("button");
+  button.style.cssText = "position: relative; width: 60px; height: 40px; padding: 0";
+  const icon = document.createElement("span");
+  icon.style.cssText = "position: absolute; left: 0; top: 0; width: 10px; height: 10px";
+  button.append(icon);
+  handle().append(button);
+  const clicked: (EventTarget | null)[] = [];
+  handle().addEventListener("click", ({ target }) => clicked.push(target));
+
+  await userEvent.pointer([{ target: icon, keys: "[MouseLeft>]" }, { target: button }]);
+  await userEvent.pointer([{ target: button, keys: "[/MouseLeft]" }]);
+  await expect.poll(() => clicked).toEqual([button]);
+});
+
+test("a drag whose pressed child is replaced goes on into a frame and ends at the release there", async () => {
+  const { splitter, handle, container, calls } = logged({ panels: halves });
+  const grip = document.createElement("span");
+  grip.style.cssText = "display: block; width: 60px; height: 40px";
+  handle().append(grip);
+  handle().addEventListener("pointerdown", () => grip.replaceWith(document.createElement("i")));
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "position: absolute; left: 100px; width: 200px; height: 200px";
+  container.append(frame);
+
+  await userEvent.pointer([{ target: grip, keys: "[MouseLeft>]" }, { target: frame }]);
+  await userEvent.pointer([{ target: frame, keys: "[/MouseLeft]" }]);
+  await expect.poll(() => calls.map(([kind]) => kind)).toEqual(["start", "sizes", "end"]);
+  flush();
+  expect(splitter.activeHandle()).toBe(-1);
+});
+
+test("while an answer that the next container waits for loads, the one still on the page drags, in percentages and in pixels", async () => {
+  for (const defaultSize of [30, "300px"] as const) {
+    const [asked, setAsked] = createSignal(false);
+    const resizing = vi.fn<(sizes: readonly SplitterPaneSize[]) => void>();
+    const splitter = mount(() =>
+      createSplitter({ panels: [{ defaultSize }, { defaultSize: 70 }], onSizeChange: resizing }),
+    );
+    const host = attached(document.createElement("div"));
+    const style = { width: "1000px", height: "50px" };
+    onTestFinished(
+      render(() => {
+        const answered = createMemo(() =>
+          asked() ? new Promise<string>(() => undefined) : "none",
+        );
+        return (
+          <Loading fallback="loading">
+            <Show
+              when={asked()}
+              fallback={
+                <div ref={splitter.ref} style={style}>
+                  <div aria-label="handle" {...splitter.getHandleProps({ index: 0 })} />
+                </div>
+              }
+            >
+              <div ref={splitter.ref} style={style}>
+                {answered()}
+              </div>
+            </Show>
+          </Loading>
+        );
+      }, host),
+    );
+    flush();
+
+    setAsked(true);
+    flush();
+    pointerAt("pointerdown", handleIn(host), 300);
+    pointerAt("pointerup", document, 400);
+    flush();
+    expect(resizing.mock.calls).toEqual([[[defaultSize === 30 ? 40 : "400px", 60]]]);
+  }
+});
+
+test("a handle or a command used while a Show takes the splitter away reads no option that goes with it, and does nothing but end the drag", async () => {
+  type Setup = { readonly panels: readonly SplitterPanel[]; readonly step: number };
+  const [setup, setSetup] = createSignal<Setup | null>({ panels: halves, step: 5 });
+  const calls: unknown[][] = [];
+  const thrown: unknown[] = [];
+  const used = { times: 0 };
+  const quietly = (run: () => void) => {
+    try {
+      run();
+    } catch (error) {
+      thrown.push(error);
+    }
+  };
+  function Panes(props: Setup) {
+    const splitter = createSplitter<HTMLElement>(
+      tellingCalls(
+        {
+          panels: () => props.panels,
+          step: () => props.step,
+          shiftStep: () => props.step,
+          dir: () => (props.step > 0 ? "ltr" : "rtl"),
+          resetOnDoubleClick: () => props.step > 0,
+        },
+        calls,
+      ),
+    );
+    const handle = untrack(() => splitter.getHandleProps({ index: 0 }));
+    onCleanup(() => {
+      used.times += 1;
+      quietly(() => pointerAt("pointerup", document, 700));
+      quietly(() => pointerAt("pointerdown", handleIn(host), 500));
+      quietly(() => handle.onKeyDown(new KeyboardEvent("keydown", { key: "ArrowRight" })));
+      quietly(() => handle.onDblClick());
+      quietly(() => splitter.setSizes([10, 90]));
+      quietly(() => splitter.collapse(0));
+      quietly(() => splitter.expand(0));
+      quietly(() => splitter.toggleCollapse(0));
+      quietly(() => splitter.reset(0));
+    });
+    return (
+      <div ref={splitter.ref}>
+        <div {...splitter.getHandleProps({ index: 0 })} />
+      </div>
+    );
+  }
+  const host = attached(document.createElement("div"));
+  onTestFinished(
+    render(
+      () => (
+        <Show when={setup()}>{(item) => <Panes panels={item().panels} step={item().step} />}</Show>
+      ),
+      host,
+    ),
+  );
+  flush();
+  pointerAt("pointerdown", handleIn(host), 500);
+
+  setSetup(null);
+  flush();
+  await nextTask();
+  expect(used.times).toBe(1);
+  expect(thrown).toEqual([]);
+  expect(calls).toEqual([
+    ["start", 0],
+    ["end", 0, 50, 50],
+  ]);
+});

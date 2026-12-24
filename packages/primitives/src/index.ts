@@ -101,6 +101,7 @@ export { createResizeObserver, type ResizeObserverReturn } from "#/src/create-re
 export { createScrollDirection, type ScrollDirection } from "#/src/create-scroll-direction.ts";
 export { createSetState, type SetStatePatch } from "#/src/create-set-state.ts";
 export { createSet } from "#/src/create-set.ts";
+export { createSplitter } from "#/src/create-splitter.ts";
 export {
   createStateHistory,
   type StateHistory,
@@ -143,4 +144,13 @@ export type {
   ReadAtReset,
   ReadOnce,
   RefSetter,
+  SplitterHandleInput,
+  SplitterHandleProps,
+  SplitterOptions,
+  SplitterPaneSize,
+  SplitterPanel,
+  SplitterRedistribute,
+  SplitterRedistributeInput,
+  SplitterResolvedPanel,
+  SplitterReturn,
 } from "#/src/types.ts";

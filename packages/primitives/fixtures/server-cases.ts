@@ -515,6 +515,25 @@ const cases = {
       after: { page: 2 },
     },
   }),
+  createSplitter: valueCase({
+    create: (createSplitter) =>
+      createSplitter({
+        panels: [{ defaultSize: "240px", collapsible: true }, { defaultSize: 100 }],
+      }),
+    ref: ({ ref }) => ref,
+    value: {
+      read: ({ sizes }) => sizes(),
+      expected: ["240px", 100],
+    },
+    stateCommands: {
+      run: ({ setSizes, collapse, expand }) => {
+        setSizes(["120px", 100]);
+        collapse(0);
+        expand(0);
+      },
+      after: ["120px", 100],
+    },
+  }),
   createStateHistory: valueCase({
     create: (createStateHistory) => createStateHistory("first"),
     value: {

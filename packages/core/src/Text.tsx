@@ -3,6 +3,7 @@ import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { sizeMod } from "#/src/box-mod.ts";
 import { getGradient } from "#/src/color-functions.ts";
 import type { OsechiGradient } from "#/src/colors.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import {
   createParts,
   defaultsOf,
@@ -43,6 +44,10 @@ const styles = stylex.create({
       "[data-inline]": 1,
     },
     margin: 0,
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: focusRing.width,
     overflow: { default: null, "[data-truncate]": "hidden", "[data-line-clamp]": "hidden" },
     padding: 0,
     textAlign: {
@@ -71,7 +76,7 @@ export type TextProps<T extends ValidComponent = "p"> = PolymorphicProps<
     truncate?: "end" | "start" | boolean;
     /** Sets `line-height` to 1, over the one of `size`. */
     inline?: boolean;
-    /** Takes the font family, size, weight and line height of the parent, over `size`. */
+    /** Takes the font family, size, weight and line height of the parent, over `size`; the line height stays 1 with `inline`. */
     inherit?: boolean;
     variant?: "text" | "gradient";
     /** The colours and angle of the `gradient` variant, over the theme's `defaultGradient`. */

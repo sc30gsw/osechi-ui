@@ -1,7 +1,10 @@
-import { fixture, looks } from "#/spec/fixtures.ts";
+import { fixture, looks, unbuilt } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
+import { schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const text = (props: PropsOf<"Text"> = {}) => fixture("Text", props, "Body text");
+
+const link = unbuilt("Text", { component: "a", href: "#text" }, "Body text");
 
 const steps = [
   ["xs", "0.75rem", "1rem"],
@@ -17,4 +20,13 @@ export const textLook: LookSpec = [
     looks(text({ size }), "font-size", fontSize),
     looks(text({ size }), "line-height", lineHeight),
   ]),
+  ...schemes.flatMap((scheme) => {
+    const focused = { scheme, state: "focus-visible" } as const;
+    return [
+      looks(link, "outline-style", "solid", undefined, focused),
+      looks(link, "outline-width", statuses.focusRingWidth, undefined, focused),
+      looks(link, "outline-offset", statuses.focusRingOffset, undefined, focused),
+      looks(link, "outline-color", visualReference[scheme].accent, undefined, focused),
+    ];
+  }),
 ];

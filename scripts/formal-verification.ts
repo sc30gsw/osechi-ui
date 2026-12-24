@@ -25,6 +25,7 @@ export const kernelModules = [
   "packages/core/src/input-states.ts",
   "packages/core/src/modal-stack.ts",
   "packages/core/src/modal-states.ts",
+  "packages/core/src/native-select-states.ts",
   "packages/core/src/roving-step.ts",
   "packages/core/src/seam-states.ts",
   "packages/core/src/tabs-request.ts",
@@ -48,6 +49,7 @@ export const kernelReplays = [
   "tests/support/formal-countdown-successors.ts",
   "tests/support/formal-delayed-hover-successors.ts",
   "tests/support/formal-direction-successors.ts",
+  "tests/support/formal-native-select-successors.ts",
   "tests/support/formal-transition-successors.ts",
   "tests/support/formal-timers-successors.ts",
 ] as const;

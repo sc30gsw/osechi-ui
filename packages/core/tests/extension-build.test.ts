@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, symlinkSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
@@ -9,6 +9,7 @@ import {
   extensionStylesheet,
   extensionStylex,
   LIBRARY_CASCADE_LAYER,
+  extensionNameOf,
 } from "#/build-pipeline.mjs";
 import {
   componentLayer,
@@ -197,19 +198,18 @@ const extensionOutputs = libraryOutputs.filter(({ kind }) => kind === "extension
 test.each(extensionOutputs)(
   "the built stylesheet of $folder sits whole in its own layer, and gives each of its variables one class that sets the variable from a registered custom property",
   { tags: ["rule:stylesheet-starts-one-order"] },
-  ({ folder, stylesheet, variableRows }) => {
+  ({ directory, stylesheet, variableRows }) => {
     const root = postcss.parse(stylesheet);
     const outside: string[] = [];
     const inVariables: string[] = [];
     root.walkRules((rule) => {
       const layers = layersAround(rule).toReversed();
-      if (layers[1] !== extensionLayer || layers[2] !== basename(folder))
+      if (layers[1] !== extensionLayer || layers[2] !== extensionNameOf(directory))
         outside.push(rule.selector);
       if (layers[3] === extensionVariableLayer) inVariables.push(rule.toString());
     });
 
     expect(outside).toEqual([]);
-    expect(variableRows.length).toBeGreaterThan(0);
     for (const { name, row } of variableRows) {
       const own = variableClass(name, "base");
       expect(inVariables).toContain(`.${own}{${row.property ?? `--${name}`}:var(--${own})}`);

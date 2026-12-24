@@ -1,7 +1,5 @@
 import { expect, inject, test } from "vite-plus/test";
 import { componentExports, library } from "#/packages/core/tests/built-library.ts";
-import { componentPackages, primitivePackages } from "#/scripts/libraries.ts";
-import { listed } from "#/scripts/repository.ts";
 import { primitivesLibrary } from "#/packages/primitives/tests/built-library.ts";
 import {
   type Built,
@@ -9,13 +7,12 @@ import {
   type ConditionState,
   conditionProblems,
   conditionStateIn,
+  hookPackages,
   parseRoadmap,
   readRoadmap,
   roadmapFile,
   roadmapProblems,
 } from "#/scripts/roadmap.ts";
-
-const hookPackages = listed([...componentPackages, ...primitivePackages].map(({ name }) => name));
 
 const builtByName: Record<string, unknown> = library;
 

@@ -19,6 +19,7 @@ export {
   type DisclosureHandlers,
   type DisclosureOptions,
 } from "#/src/create-disclosure.ts";
+export { createDocumentTitle } from "#/src/create-document-title.ts";
 export { createDocumentVisibility } from "#/src/create-document-visibility.ts";
 export { createDrag, type DragOptions, type DragReturn } from "#/src/create-drag.ts";
 export { createElementSize, type ElementSize } from "#/src/create-element-size.ts";
@@ -29,6 +30,7 @@ export {
   type EyeDropperOpenOptions,
   type EyeDropperReturn,
 } from "#/src/create-eye-dropper.ts";
+export { createFavicon } from "#/src/create-favicon.ts";
 export {
   createFileDialog,
   type FileDialogOptions,
@@ -72,6 +74,7 @@ export {
   type IntervalReturn,
 } from "#/src/create-interval.ts";
 export { createListState, type ListMove, type ListStateHandlers } from "#/src/create-list-state.ts";
+export { createLogger } from "#/src/create-logger.ts";
 export {
   createLongPress,
   type LongPressHandler,

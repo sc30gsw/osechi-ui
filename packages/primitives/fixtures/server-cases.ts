@@ -155,6 +155,9 @@ const cases = {
       after: false,
     },
   }),
+  createDocumentTitle: serverCase({
+    create: (createDocumentTitle) => createDocumentTitle("Osechi playground"),
+  }),
   createDocumentVisibility: valueCase({
     create: (createDocumentVisibility) => createDocumentVisibility(),
     value: {
@@ -193,6 +196,9 @@ const cases = {
       read: ({ supported }) => supported(),
       expected: false,
     },
+  }),
+  createFavicon: serverCase({
+    create: (createFavicon) => createFavicon("data:,"),
   }),
   createFileDialog: valueCase({
     create: (createFileDialog) =>
@@ -330,6 +336,9 @@ const cases = {
       run: ([, handlers]) => handlers.append(3),
       after: [1, 2, 3],
     },
+  }),
+  createLogger: serverCase({
+    create: (createLogger) => createLogger("Server case", () => ["a value"]),
   }),
   createLongPress: serverCase({
     create: (createLongPress, called) =>

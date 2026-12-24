@@ -236,11 +236,15 @@ const inputs: readonly DropzoneEntry[] = [
   },
   {
     id: "Dropzone.focus.auto",
-    says: "autoFocus focuses the root when it comes on the page",
+    says: "autoFocus focuses the root when it comes on the page, and not again",
     about: "prop autoFocus",
     fixture: dropzone({ autoFocus: true }),
-    assert: ({ root }) => {
-      expect(document.activeElement).toBe(root);
+    assert: ({ root, update }) => {
+      expect(document.activeElement, "once on the page").toBe(root);
+      root.blur();
+      update({ loading: true });
+      update({ loading: false });
+      expect(document.activeElement, "once loading ends").not.toBe(root);
     },
     status: "holds",
   },

@@ -15,7 +15,7 @@ import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { variantColors } from "@osechi/core/authoring/variant-colors.stylex";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, merge, untrack, useContext } from "solid-js";
+import { merge, onSettled, runWithOwner, untrack, useContext } from "solid-js";
 import { dropzoneVariables } from "#/src/Dropzone.variables.ts";
 import { DropzoneFullScreen } from "#/src/DropzoneFullScreen.tsx";
 import { DropzoneAccept, DropzoneIdle, DropzoneReject } from "#/src/dropzone-status.tsx";
@@ -89,7 +89,8 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     }),
   );
   const { shown } = zone;
-  untrack(() => props.openRef)?.(zone.open);
+  const givesOpen = untrack(() => props.openRef);
+  runWithOwner(null, () => givesOpen?.(zone.open));
   const { root, part } = createParts(dropzoneVariables, styles, props, {
     color: {
       variants: ["filled", "light"],
@@ -111,12 +112,9 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     }),
   });
   let element: HTMLDivElement | undefined;
-  createEffect(
-    () => props.autoFocus && takesFiles(),
-    (focuses) => {
-      if (focuses) element?.focus();
-    },
-  );
+  onSettled(() => {
+    if (props.autoFocus && takesFiles()) element?.focus();
+  });
   const bound = bindSlot(
     root,
     merge(zone.rootHandlers, {

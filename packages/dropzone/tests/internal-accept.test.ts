@@ -64,3 +64,10 @@ test("the picker gets no type it refuses, and no group when none is left", () =>
   expect(pickerTypes([".png"])).toBeUndefined();
   expect(pickerTypes(undefined)).toBeUndefined();
 });
+
+test("an extension listed alone counts in a drag by the type it names, and lets every type pass when it names none", () => {
+  expect(isAccepted(file("", "image/png"), acceptOfDrag([".png"]))).toBe(true);
+  expect(isAccepted(file("", "image/gif"), acceptOfDrag([".png"]))).toBe(false);
+  expect(isAccepted(file("", "model/obj"), acceptOfDrag([".png", ".obj"]))).toBe(true);
+  expect(acceptOfDrop([".png", ".obj"])).toBe(".png,.obj");
+});

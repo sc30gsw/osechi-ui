@@ -1,4 +1,4 @@
-/** The `code` of each error the built-in rules give. A `validator` may return codes of its own. */
+/** The `code` of an error. The built-in rules give all but `FileTooSmall`, which a `validator` can return. */
 export const ErrorCode = {
   FileInvalidType: "file-invalid-type",
   FileTooLarge: "file-too-large",

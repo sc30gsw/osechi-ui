@@ -1,17 +1,14 @@
 import { ErrorCode } from "#/src/constants.ts";
 import { acceptOfDrag, acceptOfDrop, isAccepted } from "#/src/internal-accept.ts";
+import type { DropzoneOwnProps } from "#/src/internal-dropzone-props.ts";
 import type { DragShown } from "#/src/internal-dropzone-states.ts";
-import type { AcceptedFiles, FileError, FileRejection, FileWithPath } from "#/src/types.ts";
+import type { FileError, FileRejection, FileWithPath } from "#/src/types.ts";
 
-export type FileValidator = (file: FileWithPath) => FileError | readonly FileError[] | null;
+type GivenRules = Pick<DropzoneOwnProps, "accept" | "maxSize" | "maxFiles" | "validator">;
 
 export type FileRules = {
-  readonly accept?: AcceptedFiles | undefined;
-  readonly maxSize?: number | undefined;
-  readonly multiple: boolean;
-  readonly maxFiles?: number | undefined;
-  readonly validator?: FileValidator | undefined;
-};
+  readonly [Name in keyof GivenRules]?: GivenRules[Name] | undefined;
+} & { readonly multiple: boolean };
 
 export type JudgedFiles = { accepted: FileWithPath[]; rejected: FileRejection[] };
 

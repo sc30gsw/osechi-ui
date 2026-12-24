@@ -1,8 +1,9 @@
-import { createEffect, createSignal } from "solid-js";
+import { createEffect, createMemo, createSignal } from "solid-js";
 import { type DragSignal, type DragTargets, targetsAfter } from "#/src/internal-drag-targets.ts";
 import { carriesFiles } from "#/src/internal-read-files.ts";
 
-export function createFilesOverPage(active: () => boolean): () => boolean {
+export function createFilesOverPage(given: () => boolean): () => boolean {
+  const active = createMemo(given);
   const [targets, setTargets] = createSignal<DragTargets<EventTarget>>(() => {
     active();
     return [];
@@ -24,13 +25,13 @@ export function createFilesOverPage(active: () => boolean): () => boolean {
 
   createEffect(active, (listens) => {
     if (!listens) return;
-    document.addEventListener("dragenter", enter);
-    document.addEventListener("dragleave", leave);
-    document.addEventListener("drop", end);
+    document.addEventListener("dragenter", enter, true);
+    document.addEventListener("dragleave", leave, true);
+    document.addEventListener("drop", end, true);
     return () => {
-      document.removeEventListener("dragenter", enter);
-      document.removeEventListener("dragleave", leave);
-      document.removeEventListener("drop", end);
+      document.removeEventListener("dragenter", enter, true);
+      document.removeEventListener("dragleave", leave, true);
+      document.removeEventListener("drop", end, true);
     };
   });
   return () => active() && targets().length > 0;

@@ -108,6 +108,7 @@ export function DropzoneFullScreen(rawProps: DropzoneFullScreenProps): JSX.Eleme
             onDrop={props.onDrop}
             variant={props.variant}
             radius={props.radius}
+            unstyled={props.unstyled}
           >
             {props.children}
           </Dropzone>

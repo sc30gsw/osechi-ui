@@ -50,8 +50,15 @@ export function press(target: EventTarget, key: string): KeyboardEvent {
   return event;
 }
 
-export function nativeDialogs(input: HTMLInputElement): { opened: number } {
+export function nativeDialogs(
+  input: HTMLInputElement,
+  { blocked = false } = {},
+): { opened: number } {
   const dialogs = { opened: 0 };
+  Object.defineProperty(navigator, "userActivation", {
+    value: { isActive: !blocked },
+    configurable: true,
+  });
   input.addEventListener("click", (event) => {
     event.preventDefault();
     dialogs.opened += 1;

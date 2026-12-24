@@ -5,7 +5,14 @@ import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { Dropzone, type DropzoneProps } from "#/dist/index.js";
 import "#/tests/support/stylesheets.ts";
-import { dataOf, drag, nativeDialogs, pick, png } from "../../../tests/support/file-events.ts";
+import {
+  dataOf,
+  drag,
+  nativeDialogs,
+  pick,
+  png,
+  textData,
+} from "../../../tests/support/file-events.ts";
 import { onTeardown, settled } from "#/tests/support/harness.tsx";
 
 const pdf = new File(["x"], "a.pdf", { type: "application/pdf" });
@@ -151,10 +158,52 @@ test("openRef gives the function that opens the file dialog, and autoFocus focus
   expect(dialogs.opened).toBe(1);
 });
 
+test("openRef can keep the function that opens the file dialog in a signal", () => {
+  const [opener, setOpener] = createSignal<() => void>();
+  const { input } = shown({ openRef: (open) => setOpener(() => open) });
+  const dialogs = nativeDialogs(input);
+  opener()?.();
+  expect(dialogs.opened).toBe(1);
+});
+
+test("a file dialog that the browser blocks leaves the dropzone open to drops", async () => {
+  const opened: string[] = [];
+  const { root, input, dropped } = shown({ onFileDialogOpen: () => opened.push("open") });
+  nativeDialogs(input, { blocked: true });
+  root.click();
+  drag(root, "drop", dataOf([png()]));
+  await settled();
+  expect(opened).toEqual([]);
+  expect(dropped).toEqual(["a.png"]);
+});
+
+test("text dropped beside the dropzone goes where the user dropped it, and a file does not open", () => {
+  const { parent } = shown();
+  expect(drag(parent, "drop", textData()).defaultPrevented).toBe(false);
+  expect(drag(parent, "drop", dataOf([png()])).defaultPrevented).toBe(true);
+});
+
 test("the content takes presses only with enablePointerEvents", () => {
   const inner = (root: HTMLElement) => root.querySelector(".osechi-Dropzone-inner") as HTMLElement;
   expect(getComputedStyle(inner(shown().root)).pointerEvents).toBe("none");
   expect(getComputedStyle(inner(shown({ enablePointerEvents: true }).root)).pointerEvents).toBe(
     "auto",
   );
+});
+
+test("autoFocus leaves the focus where the user put it when loading ends", () => {
+  const [loading, setLoading] = createSignal(true);
+  const { root } = shown({
+    autoFocus: true,
+    get loading() {
+      return loading();
+    },
+  });
+  const field = document.body.appendChild(document.createElement("textarea"));
+  onTeardown(() => field.remove());
+  field.focus();
+  setLoading(false);
+  flush();
+  expect(root.tabIndex).toBe(0);
+  expect(document.activeElement).toBe(field);
 });

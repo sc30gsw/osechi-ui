@@ -6,7 +6,7 @@ export type FileRejection = { file: FileWithPath; errors: readonly FileError[] }
 
 /**
  * A file with the path it was dropped or picked at: its place in the folder it came with, or `./`
- * and its name. `handle` is there when the browser gives one with a drop.
+ * or `/` and its name. `handle` is there when the browser gives one with a drop.
  */
 export type FileWithPath = File & {
   readonly path: string;

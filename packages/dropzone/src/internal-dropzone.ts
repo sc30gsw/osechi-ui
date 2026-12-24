@@ -1,5 +1,6 @@
 import { createEffect, createSignal, onCleanup } from "solid-js";
 import { acceptOfDrop, pickerTypes } from "#/src/internal-accept.ts";
+import type { DropzoneOwnProps } from "#/src/internal-dropzone-props.ts";
 import { type DragTargets, targetsAfter } from "#/src/internal-drag-targets.ts";
 import {
   type DragShown,
@@ -16,28 +17,36 @@ import {
   readFiles,
   withPath,
 } from "#/src/internal-read-files.ts";
-import type { FileRejection, FileWithPath } from "#/src/types.ts";
+import type { FileWithPath } from "#/src/types.ts";
 
-type ReadItems = (source: FilesSource) => Promise<(File | DataTransferItem)[]>;
+type Handlers = Pick<
+  DropzoneOwnProps,
+  | "getFilesFromEvent"
+  | "onDropAny"
+  | "onDrop"
+  | "onReject"
+  | "onDragEnter"
+  | "onDragOver"
+  | "onDragLeave"
+  | "onFileDialogOpen"
+  | "onFileDialogCancel"
+>;
+
+type Switches = Pick<
+  DropzoneOwnProps,
+  | "activateOnClick"
+  | "activateOnDrag"
+  | "activateOnKeyboard"
+  | "dragEventsBubbling"
+  | "preventDropOnDocument"
+  | "useFsAccessApi"
+>;
 
 export type DropzoneOptions = FileRules & {
-  readonly takesFiles: boolean;
-  readonly activateOnClick: boolean;
-  readonly activateOnDrag: boolean;
-  readonly activateOnKeyboard: boolean;
-  readonly dragEventsBubbling: boolean;
-  readonly preventDropOnDocument: boolean;
-  readonly useFsAccessApi: boolean;
-  readonly getFilesFromEvent?: ReadItems | undefined;
-  readonly onDropAny?: ((files: FileWithPath[], rejections: FileRejection[]) => void) | undefined;
-  readonly onDrop?: ((files: FileWithPath[]) => void) | undefined;
-  readonly onReject?: ((rejections: FileRejection[]) => void) | undefined;
-  readonly onDragEnter?: ((event: DragEvent) => void) | undefined;
-  readonly onDragOver?: ((event: DragEvent) => void) | undefined;
-  readonly onDragLeave?: ((event: DragEvent) => void) | undefined;
-  readonly onFileDialogOpen?: (() => void) | undefined;
-  readonly onFileDialogCancel?: (() => void) | undefined;
-};
+  readonly [Name in keyof Handlers]?: Handlers[Name] | undefined;
+} & {
+  readonly [Name in keyof Switches]-?: boolean;
+} & { readonly takesFiles: boolean };
 
 type Read = { readonly source: FilesSource };
 
@@ -190,6 +199,10 @@ export function createDropzone(options: DropzoneOptions): DropzoneController {
 
   const open = () => {
     if (!takes() || held.input === undefined) return;
+    if (navigator.userActivation?.isActive === false) {
+      openInput();
+      return;
+    }
     advance({ type: "dialogOpened" });
     options.onFileDialogOpen?.();
     const pick = options.useFsAccessApi && !held.pickerRefused ? filePicker() : undefined;
@@ -211,7 +224,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneController {
     () => options.preventDropOnDocument,
     (prevents) => {
       const prevent = (event: Event) => {
-        if (prevents) event.preventDefault();
+        if (prevents && carriesFiles(event)) event.preventDefault();
       };
       document.addEventListener("dragover", prevent);
       document.addEventListener("drop", prevent);

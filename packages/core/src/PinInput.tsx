@@ -15,7 +15,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { PinInputCell, type PinInputCellProps, type PinInputPart } from "#/src/pin-input-cell.tsx";
-import { pinText, type PinType } from "#/src/pin-input-states.ts";
+import type { PinType } from "#/src/pin-input-states.ts";
 import { pinInputVariables } from "#/src/PinInput.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -173,7 +173,7 @@ export function PinInput(rawProps: PinInputProps) {
   });
   const carrier = carrierOf("PinInput", props, theme, { passesUnstyled: true });
   const field = () => carrier({ root: "pinInput", input: "input" });
-  const { cells, adopt, eventsOf } = createPinCells(props);
+  const { cells, code, adopt, eventsOf } = createPinCells(props);
   return (
     <div
       {...root}
@@ -212,7 +212,7 @@ export function PinInput(rawProps: PinInputProps) {
         type="hidden"
         name={props.name}
         form={props.form}
-        value={pinText(cells())}
+        value={code()}
         {...props.hiddenInputProps}
       />
     </div>

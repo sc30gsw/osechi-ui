@@ -42,4 +42,5 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 
 - Composed text, `manageFocus`, `readOnly`, a `length` that changes and several characters put in one cell, which the `PinInput` entries of `verify-component-spec` check.
 - Real keys, a real clipboard, a code typed before the page's script runs, and a value from an async source, which `packages/core/tests/pin-input.browser.test.tsx` and `apps/playground/tests/pin-input.e2e.ts` check. The browser replay sends events from a script.
+- A character typed while the app's update loads. The app of the model answers at once, but Solid holds a write until what it loads has arrived, and the `PinInput` then builds on the newest code and not on the one on the page. The same browser test types, refuses, corrects and drops characters there.
 - An app that starts or stops holding the code while the `PinInput` is on the page.

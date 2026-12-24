@@ -127,6 +127,36 @@ test("a code from an async source shows once it arrives, and the next one replac
   await expect.poll(shown).toBe("22__");
 });
 
+test("a character refused while the next code still loads brings back the code on the page", async () => {
+  const [account, setAccount] = createSignal("a");
+  const codes: Record<string, string> = { a: "11", b: "22" };
+  const errors: string[] = [];
+  const hear = (event: ErrorEvent) => void errors.push(event.message);
+  window.addEventListener("error", hear);
+  const { cells, shown } = mounted(() => {
+    const code = createMemo(async () => {
+      const asked = account();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return codes[asked];
+    });
+    return (
+      <Loading fallback="Waiting">
+        <PinInput value={code()} />
+      </Loading>
+    );
+  });
+  await expect.poll(() => cells().length).toBe(4);
+  await expect.poll(shown).toBe("11__");
+  await userEvent.click(cells()[2]);
+  setAccount("b");
+  await userEvent.keyboard("3");
+  await settled();
+  expect(shown(), "it loads").toBe("11__");
+  await expect.poll(shown).toBe("22__");
+  window.removeEventListener("error", hear);
+  expect(errors).toEqual([]);
+});
+
 test("a PinInput that goes away in the middle of a change raises nothing", async () => {
   const errors: string[] = [];
   const hear = (event: ErrorEvent) => void errors.push(event.message);
@@ -164,4 +194,97 @@ test("a press on the label of an Input.Wrapper gives the first cell the focus", 
   ));
   await userEvent.click(host.querySelector("label") as HTMLLabelElement);
   expect(focused()).toBe(0);
+});
+
+type SignIn = { readonly code: string };
+
+function whileItsUpdateLoads(taken: (code: string) => SignIn | undefined | "refused") {
+  const [signIn, setSignIn] = createSignal<SignIn | undefined>({ code: "" });
+  const heard: string[] = [];
+  const page = mounted(() => {
+    const checked = createMemo(async () => {
+      const code = signIn()?.code ?? "gone";
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return `Checked ${code}`;
+    });
+    return (
+      <form>
+        <Show when={signIn()}>
+          {(held) => (
+            <PinInput
+              name="code"
+              value={held().code}
+              onChange={(code) => {
+                heard.push(code);
+                const next = taken(code);
+                if (next !== "refused") setSignIn(next);
+              }}
+              onComplete={(code) => heard.push(`complete ${code}`)}
+            />
+          )}
+        </Show>
+        <Loading fallback="Loading">
+          <p>{checked()}</p>
+        </Loading>
+      </form>
+    );
+  });
+  const note = () => page.host.querySelector("p")?.textContent;
+  return {
+    ...page,
+    heard,
+    note,
+    sent: () => new FormData(page.host.querySelector("form") as HTMLFormElement).get("code"),
+    ready: () => expect.poll(note).toBe("Checked "),
+  };
+}
+
+test("characters typed while the app's update loads are kept, reach the form and complete the code, and a refused one takes none away", async () => {
+  const page = whileItsUpdateLoads((code) => (code.includes("9") ? "refused" : { code }));
+  await page.ready();
+  await userEvent.click(page.cells()[0]);
+  await userEvent.keyboard("123");
+  await settled();
+  expect(page.note(), "it loads").toBe("Checked ");
+  expect([page.shown(), page.focused(), page.sent()], "typed").toEqual(["123_", 3, "123"]);
+  await userEvent.keyboard("-");
+  await settled();
+  expect([page.shown(), page.focused()], "a character the type refuses").toEqual(["123_", 3]);
+  await userEvent.keyboard("9");
+  await settled();
+  expect([page.shown(), page.sent()], "a code the app refuses").toEqual(["123_", "123"]);
+  await userEvent.click(page.cells()[3]);
+  await userEvent.keyboard("4{Backspace}");
+  await settled();
+  expect(page.note(), "it still loads").toBe("Checked ");
+  expect([page.shown(), page.focused()], "deleted").toEqual(["123_", 3]);
+  await expect.poll(page.note).toBe("Checked 123");
+  expect([page.shown(), page.sent()], "loaded").toEqual(["123_", "123"]);
+  expect(page.heard).toEqual([
+    "1",
+    "12",
+    "123",
+    "123",
+    "1239",
+    "complete 1239",
+    "1234",
+    "complete 1234",
+    "123",
+  ]);
+});
+
+test("a change that takes the PinInput off the page once the app's update has loaded raises no error", async () => {
+  const errors: string[] = [];
+  const hear = (event: ErrorEvent) => void errors.push(event.message);
+  window.addEventListener("error", hear);
+  const page = whileItsUpdateLoads(() => undefined);
+  await page.ready();
+  await userEvent.click(page.cells()[0]);
+  await userEvent.keyboard("12");
+  await settled();
+  expect(page.cells(), "it loads").toHaveLength(4);
+  await expect.poll(page.note).toBe("Checked gone");
+  expect(page.cells(), "loaded").toHaveLength(0);
+  window.removeEventListener("error", hear);
+  expect(errors).toEqual([]);
 });

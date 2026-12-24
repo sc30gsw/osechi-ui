@@ -1,5 +1,5 @@
 import { createUncontrolled } from "@osechi/primitives";
-import { createEffect, createMemo, flush, onCleanup, onSettled } from "solid-js";
+import { createEffect, createMemo, flush, latest, onCleanup, onSettled, untrack } from "solid-js";
 import { giveRef } from "#/src/give-ref.ts";
 import { isGiven } from "#/src/is-given.ts";
 import {
@@ -39,15 +39,23 @@ export function createPinCells(props: PinCellsProps) {
     defaultValue: () => pinCells(props.length, props.defaultValue),
     finalValue: [],
     onChange: (next) => {
-      const shown = cells();
-      const code = pinText(next);
-      props.onChange?.(code);
+      const shown = newest();
+      const asked = pinText(next);
+      props.onChange?.(asked);
       const completed = completes(announced, shown, next);
       announced = isFilled(next);
-      if (completed) props.onComplete?.(code);
+      if (completed) props.onComplete?.(asked);
     },
   });
   const cells = createMemo(() => ofLength(props.length, value()));
+  const newest = (): PinCells => {
+    try {
+      return latest(cells);
+    } catch {
+      return cells();
+    }
+  };
+  const code = createMemo(() => pinText(newest()));
   const rules = (): PinRules => ({
     type: props.type,
     manageFocus: props.manageFocus,
@@ -67,22 +75,20 @@ export function createPinCells(props: PinCellsProps) {
     for (const [index, element] of inputs.entries()) {
       const cell = shown[index];
       if (cell === undefined) continue;
-      if (element.defaultValue !== cell) element.defaultValue = cell;
       if (element.value !== cell) element.value = cell;
+      if (element.defaultValue !== cell) element.defaultValue = cell;
     }
   };
   const take = ({ cells: next, focus }: PinStep) => {
-    if (next !== undefined) {
-      setValue(next);
-      flush();
-    }
+    if (next !== undefined) setValue(next);
     if (focus !== undefined) {
       movesFocus = true;
       inputs[focus]?.focus();
       movesFocus = false;
     }
+    if (next !== undefined) flush();
     setTimeout(() => {
-      if (!left) show(cells());
+      if (!left) show(newest());
     });
   };
   const adopt = (element: HTMLInputElement, index: number) => {
@@ -93,12 +99,12 @@ export function createPinCells(props: PinCellsProps) {
   };
   const readTypedEarly = () => {
     typedEarly = false;
-    const step = pasteStep(cells(), inputs.map(({ value: text }) => text).join(""), rules());
+    const step = pasteStep(newest(), inputs.map(({ value: text }) => text).join(""), rules());
     const typing = inputs.some((element) => element === document.activeElement);
     take(typing && props.manageFocus ? step : { cells: step.cells });
   };
-  createEffect(cells, (shown) => {
-    if (!typedEarly) show(shown);
+  createEffect(cells, () => {
+    if (!typedEarly) show(untrack(newest));
   });
   onSettled(() => {
     setTimeout(() => {
@@ -109,23 +115,23 @@ export function createPinCells(props: PinCellsProps) {
   });
   const eventsOf = (index: number) => {
     const typed = (text: string, composing: boolean) => {
-      const step = typedStep(cells(), index, text, rules(), composing);
+      const step = typedStep(newest(), index, text, rules(), composing);
       if (step !== undefined) take(step);
     };
     return {
       onText: typed,
       onComposed: (text: string) => {
-        if (!movesFocus && text !== cells()[index]) typed(text, false);
+        if (!movesFocus && text !== newest()[index]) typed(text, false);
       },
       onKey: (event: KeyboardEvent) => {
         if (event.isComposing) return;
-        const step = keyStep(cells(), index, event, rules());
+        const step = keyStep(newest(), index, event, rules());
         if (step === undefined) return;
         event.preventDefault();
         take(step);
       },
-      onPasted: (text: string) => take(pasteStep(cells(), text, rules())),
+      onPasted: (text: string) => take(pasteStep(newest(), text, rules())),
     };
   };
-  return { cells, adopt, eventsOf };
+  return { cells, code, adopt, eventsOf };
 }

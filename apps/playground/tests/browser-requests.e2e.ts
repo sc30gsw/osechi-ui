@@ -57,7 +57,7 @@ describe("the hooks that ask the browser for something, on a freshly hydrated pa
     await focusOn(browser, sectionId, name);
     const page = playwrightPage(hydrated);
     const section = inSection(page, sectionId);
-    if (page.context().browser()?.browserType().name() === "chromium") {
+    if (browser.name === "chromium") {
       await page.context().grantPermissions(["clipboard-write"]);
     }
     await page.evaluate((id) => {

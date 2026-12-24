@@ -531,7 +531,7 @@ function compiledClassesFor(name: string, element: Element, every: string[]): st
       const drawnBy = componentRendering(name, part);
       return [
         ...compiled[name][part],
-        ...(drawnBy === undefined ? [] : (compiled[drawnBy][builtRootPart] ?? [])),
+        ...(drawnBy === undefined ? [] : compiled[drawnBy][builtRootPart]),
       ];
     });
   }

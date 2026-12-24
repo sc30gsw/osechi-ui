@@ -71,11 +71,7 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
         .flat()
         .map((date) => {
           const given = props.controlProps?.(date);
-          const disabled =
-            given && "disabled" in given
-              ? given.disabled
-              : isOutOfBounds(date, props.period, bounds);
-          return [date, { given, disabled }];
+          return [date, { disabled: isOutOfBounds(date, props.period, bounds), ...given }];
         }),
     );
   });
@@ -84,12 +80,12 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
     return dateInTabOrder({
       dates: [...controls().keys()],
       isDisabled: (date) => Boolean(controls().get(date)?.disabled),
-      isSelected: (date) => Boolean(controls().get(date)?.given?.selected),
+      isSelected: (date) => Boolean(controls().get(date)?.selected),
       isCurrent: (date) => now !== undefined && isSamePeriod(date, now, props.period),
     });
   });
   const isInTabOrder = (date: DateStringValue) => {
-    const stop = inTabOrder();
+    const stop = inTabOrder() ?? (props.period === "quarter" ? undefined : today());
     return stop !== undefined && isSamePeriod(date, stop, props.period);
   };
   const label = (date: DateStringValue) =>
@@ -110,11 +106,10 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
                     fullWidth={props.settings.fullWidth}
                     unstyled={props.settings.unstyled}
                     {...props.part("control")}
-                    {...controls().get(date())?.given}
-                    disabled={controls().get(date())?.disabled}
+                    {...controls().get(date())}
                     tabindex={isInTabOrder(date()) ? 0 : -1}
                   >
-                    {controls().get(date())?.given?.children ?? label(date())}
+                    {controls().get(date())?.children ?? label(date())}
                   </PickerControl>
                 </td>
               )}

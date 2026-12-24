@@ -278,7 +278,7 @@ export function dateListSpec(list: DateList): FunctionSpec {
     },
     {
       id: `${component}.tab-order.current`,
-      says: "the button that holds the current day is in the tab order, a selected one takes its place, and none is when all are disabled",
+      says: `the button that holds the current day is in the tab order, a selected one takes its place, and when all are disabled ${component === "QuartersList" ? "none is" : "it keeps its tab index"}`,
       about,
       fixture: node({ [page]: Temporal.Now.plainDateISO().toString(), [format]: "YYYY-MM-DD" }),
       assert: ({ root, update }) => {
@@ -294,7 +294,9 @@ export function dateListSpec(list: DateList): FunctionSpec {
         update({ [controlProps]: (date: string) => ({ selected: date === chosen }) });
         expect(tabStopsIn({ root }), "the selected one").toEqual([other]);
         update({ [controlProps]: () => ({ disabled: true }) });
-        expect(tabStopsIn({ root }), "all are disabled").toEqual([]);
+        expect(tabStopsIn({ root }), "all are disabled").toEqual(
+          component === "QuartersList" ? [] : [current],
+        );
       },
       status: "holds",
     },

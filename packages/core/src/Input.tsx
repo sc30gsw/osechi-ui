@@ -125,6 +125,7 @@ const styles = stylex.create({
     height: {
       default: "var(--input-height)",
       "[data-multiline]": "auto",
+      "[data-multiline]:placeholder-shown": "var(--input-placeholder-height, auto)",
     },
     lineHeight: 1.5,
     minHeight: "var(--input-height)",

@@ -63,7 +63,7 @@ import { DatesProvider, WeekdaysRow } from "@osechi/dates";
 </DatesProvider>;
 ```
 
-A component of your own reads the same settings with `useDatesContext`.
+A component of your own reads the same settings with `useDatesContext`. Read each one from the object it returns, such as `dates.locale`: a setting taken out of the object misses later changes.
 
 ## Temporal
 

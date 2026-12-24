@@ -50,6 +50,8 @@ function settingsIn(rendered: Rendered): Settings {
   return { locale, firstDayOfWeek, weekendDays, labelSeparator, consistentWeeks };
 }
 
+const written = { count: 0 };
+
 export const datesProviderSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
@@ -128,6 +130,27 @@ export const datesProviderSpec: FunctionSpec<typeof reference> = {
         rendered.update({ settings: {} });
         expect(context.locale, "locale taken back").toBe("en");
         expect(context.getWeekendDays(), "getWeekendDays taken back").toEqual([0, 6]);
+      },
+      status: "holds",
+    },
+    {
+      id: "DatesProvider.settings.apart",
+      says: "a change of one setting does not write again what reads only the others",
+      about: "prop settings",
+      fixture: fixture("DatesProvider", { settings: { locale: "ru" } }, [
+        fixture("WeekdaysRow", {
+          weekdayFormat: (date) => {
+            written.count += 1;
+            return date;
+          },
+        }),
+      ]),
+      assert: ({ update }) => {
+        written.count = 0;
+        update({ settings: { locale: "ru", labelSeparator: "to" } });
+        expect(written.count, "names written for another separator").toBe(0);
+        update({ settings: { locale: "ru", labelSeparator: "to", firstDayOfWeek: 0 } });
+        expect(written.count, "names written for another first day").toBe(7);
       },
       status: "holds",
     },

@@ -382,7 +382,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "ScrollArea.scrollbar.track-press-heard",
-      says: "a handler on the area hears a press on the track once, as the user made it",
+      says: "a listener before the scrollbar and one after it each hear a press on the track once, as the user made it",
       about: "part scrollbar",
       fixture: area({
         onPointerDown: ({ altKey, pointerId }) => pressesHeard.push([altKey, pointerId]),
@@ -392,10 +392,23 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
         await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
         pressesHeard.length = 0;
         const [track, point] = placeOnTrack(rendered, "vertical", 0.8);
+        const hear = ({ altKey, pointerId }: PointerEvent) =>
+          pressesHeard.push([altKey, pointerId]);
+        const leaves = new AbortController();
+        const before = { capture: true, signal: leaves.signal };
+        document.addEventListener("pointerdown", hear, before);
+        track.parentElement?.addEventListener("pointerdown", hear, before);
+        document.addEventListener("pointerdown", hear, { signal: leaves.signal });
         pointer("pointerdown", track, point, { pointerId: 7 });
+        leaves.abort();
         pointer("pointerup", track, point, { pointerId: 7 });
         expect(at(viewport).scrollTop, "scrolled").toBeGreaterThan(0);
-        expect(pressesHeard, "heard").toEqual([[false, 7]]);
+        expect(pressesHeard, "heard").toEqual([
+          [false, 7],
+          [false, 7],
+          [false, 7],
+          [false, 7],
+        ]);
       },
       status: "holds",
     },

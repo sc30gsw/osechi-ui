@@ -1,22 +1,10 @@
 /**
- * The SDK takes the thumb to a press on the track only with Alt held, and pages otherwise. This gives
- * the SDK the same press with Alt, on the scrollbar alone, and leaves the user's own event as it was.
- * It has to be added before the SDK's own listener.
+ * The SDK takes the thumb to a press on the track only with Alt held, and pages otherwise. This says
+ * that Alt is held for as long as the scrollbar itself hears the press, so every other element hears it
+ * as the user made it. It has to be added before the SDK's own listener.
  */
 export function goToThePress(press: PointerEvent): void {
   const { currentTarget: scrollbar } = press;
   if (press.altKey || press.defaultPrevented) return;
-  const withAlt = new PointerEvent(press.type, {
-    altKey: true,
-    button: press.button,
-    buttons: press.buttons,
-    cancelable: true,
-    clientX: press.clientX,
-    clientY: press.clientY,
-    isPrimary: press.isPrimary,
-    pointerId: press.pointerId,
-    pointerType: press.pointerType,
-  });
-  const taken = scrollbar?.dispatchEvent(withAlt) === false;
-  if (taken) press.preventDefault();
+  Object.defineProperty(press, "altKey", { get: () => press.currentTarget === scrollbar });
 }

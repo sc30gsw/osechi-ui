@@ -1,5 +1,6 @@
 import { type Accessor, createMemo, untrack } from "solid-js";
-import { access, accessUntracked } from "#/src/internal-access.ts";
+import { access, optionIfLoaded } from "#/src/internal-access.ts";
+import { createStateCommand } from "#/src/internal-command.ts";
 import { sameItems } from "#/src/internal-equal.ts";
 import { createValue } from "#/src/internal-value.ts";
 import type { MaybeAccessor, ReadOnce } from "#/src/types.ts";
@@ -41,6 +42,11 @@ type Selected<T> = { period: number; items: readonly T[] };
  * Each request decides on the selection staged by the requests before it in the same tick, and one
  * that changes nothing writes nothing.
  *
+ * While `data` or `defaultSelection` loads for the first time, `selection` waits for it, and a
+ * request throws Solid's `NotReadyError` and changes nothing. A request made while
+ * `resetSelectionOnDataChange` loads keeps its result. Once the owner is disposed, a request does
+ * nothing.
+ *
  * ```tsx
  * const [selection, { toggle, isAllSelected }] = createSelection({ data: () => rowIds() });
  * ```
@@ -53,20 +59,31 @@ export function createSelection<T>(options: SelectionOptions<T>): SelectionRetur
     const period = last === undefined ? 0 : last.period + (resets ? 1 : 0);
     return { data, resets, period };
   });
-  const held = createValue<Selected<T>>(
-    { period: 0, items: [...new Set(accessUntracked(options.defaultSelection))] },
-    (left, right) => left.period === right.period && sameItems(left.items, right.items),
+  const initial = createMemo<Selected<T>>(
+    (last) => last ?? { period: 0, items: [...new Set(access(options.defaultSelection))] },
   );
-  const itemsIn = ({ period, items }: Selected<T>, current: number) =>
-    period === current ? items : [];
+  const held = createValue<Selected<T> | undefined>(undefined);
+  const itemsIn = (selected: Selected<T> | undefined, current: number) => {
+    const { period, items } = selected ?? initial();
+    return period === current ? items : [];
+  };
   const selection = createMemo(() => [...itemsIn(held.get(), seen().period)], {
     equals: sameItems,
   });
   const members = createMemo(() => new Set(selection()));
-  const request = (decide: (staged: readonly T[]) => readonly T[]) => {
-    const { period } = untrack(seen);
-    held.update((staged) => ({ period, items: decide(itemsIn(staged, period)) }));
-  };
+  const request = createStateCommand(
+    (decide: (staged: readonly T[]) => readonly T[]) =>
+      untrack(() => {
+        access(options.data);
+        const period = optionIfLoaded(() => seen().period) ?? 0;
+        held.update((staged) => {
+          const before = itemsIn(staged, period);
+          const items = decide(before);
+          return sameItems(before, items) ? staged : { period, items };
+        });
+      }),
+    () => undefined,
+  );
   const added = (items: readonly T[], item: T) => (items.includes(item) ? items : [...items, item]);
   const without = (items: readonly T[], item: T) => {
     const kept = new Set(items);

@@ -70,8 +70,8 @@ export default skillChecks({
       edits: [
         {
           file: primitive,
-          replace: "    if (!Object.is(given, shown)) options.onFocusChange?.(shown);",
-          with: "    void [given, shown];",
+          replace: "    if (!Object.is(given, shown)) untrack(() => options.onFocusChange?.(shown));",
+          with: "    void [given, shown, untrack];",
         },
       ],
       steps: [pageRun("loops")],

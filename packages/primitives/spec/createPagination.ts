@@ -1,5 +1,7 @@
+import { NotReadyError } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
+import { lateOptions, pageThatWaits } from "#/spec/loading.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 import type { PaginationOptions } from "#/src/index.ts";
 
@@ -219,6 +221,77 @@ export const createPaginationSpec: PrimitiveSpec = {
         setSiblings(0);
         env.flush();
         expect(range()).toEqual([1, "dots", 5, "dots", 30]);
+      },
+    },
+    {
+      id: "createPagination.options.loading",
+      says: "waits for options that are still loading, then shows their pages, and the component's body runs once",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { late, load } = lateOptions(env);
+        const shown = pageThatWaits(env, () => {
+          const { active, range } = env.library.createPagination({
+            total: late(4),
+            initialPage: late(2),
+          });
+          return () => `${active()} of ${range().join(" ")}`;
+        });
+        expect(shown.text()).toBe("loading");
+        await load(() => expect(shown.text()).not.toBe("loading"));
+        expect([shown.text(), shown.bodies()]).toEqual(["2 of 1 2 3 4", 1]);
+      },
+    },
+    {
+      id: "createPagination.options.loading-request",
+      says: "a request made while total, page or initialPage is still loading throws Solid's NotReadyError and changes nothing, and one made while startValue loads takes its default",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        for (const option of ["total", "page", "initialPage"] as const) {
+          const { late, load } = lateOptions(env);
+          const loading = env.mount(() => late(3));
+          const { active, setPage, next, previous, first, last, calls } = pages(env, {
+            total: 5,
+            [option]: loading,
+          });
+          for (const move of [() => setPage(2), next, previous, first, last]) {
+            expect(move).toThrow(NotReadyError);
+          }
+          await load(loading);
+          expect([active(), calls]).toEqual([option === "total" ? 1 : 3, []]);
+          next();
+          expect(calls).toEqual([option === "total" ? 2 : 4]);
+        }
+        const { late } = lateOptions(env);
+        const { after, first } = pages(env, {
+          total: 5,
+          initialPage: 4,
+          startValue: env.mount(() => late(3)),
+        });
+        expect(after(first)).toBe(1);
+      },
+    },
+    {
+      id: "createPagination.lifecycle.owner-gone",
+      says: "once its owner is disposed every request does nothing, and reads no option",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [total, setTotal] = env.createSignal<{ pages: number } | undefined>({ pages: 5 });
+        const { setPage, next, previous, first, last, calls } = pages(env, {
+          total: () => {
+            const given = total();
+            if (given === undefined) throw new Error("read after its owner");
+            return given.pages;
+          },
+        });
+        env.unmount();
+        setTotal(undefined);
+        env.flush();
+        for (const move of [() => setPage(2), next, previous, first, last]) move();
+        env.flush();
+        expect(calls).toEqual([]);
       },
     },
     {

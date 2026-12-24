@@ -1,5 +1,6 @@
-import { type Accessor, createEffect, createMemo } from "solid-js";
-import { access, accessUntracked } from "#/src/internal-access.ts";
+import { type Accessor, createEffect, createMemo, untrack } from "solid-js";
+import { access, optionIfLoaded } from "#/src/internal-access.ts";
+import { createStateCommand } from "#/src/internal-command.ts";
 import { createControllable } from "#/src/internal-controllable.ts";
 import { moveFocus } from "#/src/internal-focus.ts";
 import {
@@ -85,6 +86,11 @@ export type RovingIndexReturn = {
  * shows a tab stop that Tab can reach. While uncontrolled, a request for the current index calls
  * nothing.
  *
+ * While `total`, `focusedIndex`, `initialIndex` or `isItemDisabled` loads for the first time,
+ * `focusedIndex` and `getItemProps` wait for it, and `setFocusedIndex` throws Solid's
+ * `NotReadyError` and changes nothing. A key takes the default of any other option that is still
+ * loading. Once the owner is disposed, `setFocusedIndex` and the handlers do nothing.
+ *
  * ```tsx
  * const { getItemProps } = createRovingIndex({ total: () => props.tools.length });
  * return (
@@ -104,7 +110,7 @@ export function createRovingIndex(options: RovingIndexOptions): RovingIndexRetur
   });
   const { settled, request } = createControllable<number>({
     value: () => options.focusedIndex?.(),
-    first: () => accessUntracked(options.initialIndex) ?? firstEnabled(items()),
+    first: () => access(options.initialIndex) ?? firstEnabled(items()),
     settle: (index) => settledIndex(index, items()),
     onChange: (index) => options.onFocusChange?.(index),
   });
@@ -119,7 +125,7 @@ export function createRovingIndex(options: RovingIndexOptions): RovingIndexRetur
       Object.is(last.shown, next.shown),
   });
   createEffect(corrected, ({ given, shown }) => {
-    if (!Object.is(given, shown)) options.onFocusChange?.(shown);
+    if (!Object.is(given, shown)) untrack(() => options.onFocusChange?.(shown));
   });
 
   const moveTo = (index: number) => {
@@ -127,29 +133,28 @@ export function createRovingIndex(options: RovingIndexOptions): RovingIndexRetur
     const element = elements.get(index);
     if (!element?.isConnected) return;
     moveFocus(element);
-    if (access(options.activateOnFocus)) element.click();
+    if (optionIfLoaded(() => options.activateOnFocus)) element.click();
   };
 
-  return {
-    focusedIndex,
-    setFocusedIndex,
-    getItemProps: ({ index, onClick, onKeyDown }) => ({
-      tabindex: index === focusedIndex() ? 0 : -1,
-      ref: (element) => {
-        elements.set(index, element);
-      },
-      onClick: (event) => {
+  const click = createStateCommand(
+    (event: MouseEvent, { index, onClick }: RovingItemInput) =>
+      untrack(() => {
         onClick?.(event);
         setFocusedIndex(index);
-      },
-      onKeyDown: (event) => {
+      }),
+    () => undefined,
+  );
+
+  const pressKey = createStateCommand(
+    (event: KeyboardEvent, { index, onKeyDown }: RovingItemInput) =>
+      untrack(() => {
         onKeyDown?.(event);
         if (event.defaultPrevented) return;
         const layout = {
-          orientation: access(options.orientation) ?? "horizontal",
-          direction: access(options.dir) ?? "ltr",
-          loop: access(options.loop) ?? true,
-          columns: access(options.columns) ?? 0,
+          orientation: optionIfLoaded(() => options.orientation) ?? "horizontal",
+          direction: optionIfLoaded(() => options.dir) ?? "ltr",
+          loop: optionIfLoaded(() => options.loop) ?? true,
+          columns: optionIfLoaded(() => options.columns) ?? 0,
         };
         const move = moveOf(event, layout);
         if (move === undefined) return;
@@ -158,7 +163,20 @@ export function createRovingIndex(options: RovingIndexOptions): RovingIndexRetur
         event.preventDefault();
         event.stopPropagation();
         moveTo(target);
+      }),
+    () => undefined,
+  );
+
+  return {
+    focusedIndex,
+    setFocusedIndex,
+    getItemProps: (input) => ({
+      tabindex: input.index === focusedIndex() ? 0 : -1,
+      ref: (element) => {
+        elements.set(input.index, element);
       },
+      onClick: (event) => click(event, input),
+      onKeyDown: (event) => pressKey(event, input),
     }),
   };
 }

@@ -1,5 +1,5 @@
 import { type Accessor, createMemo } from "solid-js";
-import { access, accessUntracked } from "#/src/internal-access.ts";
+import { access, optionIfLoaded } from "#/src/internal-access.ts";
 import { createControllable } from "#/src/internal-controllable.ts";
 import { sameItems } from "#/src/internal-equal.ts";
 import { firstPageOf, lastPageOf, pagesAround, pageWithin } from "#/src/internal-pages.ts";
@@ -50,6 +50,10 @@ export type PaginationReturn = {
  * it in the same tick calls nothing. A later change of `total` or `startValue` does not move the
  * active page.
  *
+ * While `total`, `page` or the option that gives the first active page loads, a request throws
+ * Solid's `NotReadyError` and changes nothing. A request made while only `startValue` loads takes its
+ * default. Once the owner is disposed, a request does nothing.
+ *
  * ```tsx
  * const pages = createPagination({ total: () => props.pages, siblings: 2 });
  * return (
@@ -66,12 +70,16 @@ export function createPagination(options: PaginationOptions): PaginationReturn {
   const end = () => lastPageOf(access(options.total), start());
   const { settled, request } = createControllable<number>({
     value: () => options.page?.(),
-    first: () => accessUntracked(options.initialPage) ?? start(),
+    first: () => access(options.initialPage) ?? start(),
     onChange: (page) => options.onChange?.(page),
   });
   const active = createMemo(() => settled().shown);
-  const goTo = (decide: (staged: number) => number) =>
-    request((staged) => pageWithin(decide(staged), start(), end()));
+  const goTo = (decide: (staged: number, first: number, last: number) => number) =>
+    request((staged) => {
+      const first = firstPageOf(optionIfLoaded(() => options.startValue) ?? 1);
+      const last = lastPageOf(access(options.total), first);
+      return pageWithin(decide(staged, first, last), first, last);
+    });
   return {
     range: createMemo(
       () =>
@@ -87,7 +95,7 @@ export function createPagination(options: PaginationOptions): PaginationReturn {
     setPage: (page) => goTo(() => page),
     next: () => goTo((staged) => staged + 1),
     previous: () => goTo((staged) => staged - 1),
-    first: () => goTo(start),
-    last: () => goTo(end),
+    first: () => goTo((_, first) => first),
+    last: () => goTo((_, __, last) => last),
   };
 }

@@ -1,5 +1,7 @@
+import { NotReadyError } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
+import { lateOptions, pageThatWaits } from "#/spec/loading.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 import type { SelectionOptions } from "#/src/index.ts";
 
@@ -150,6 +152,94 @@ export const createSelectionSpec: PrimitiveSpec = {
         after(() => setResets(false));
         expect(after(() => handlers.select("b"))).toEqual(["b"]);
         expect(after(() => setResets(true))).toEqual([]);
+      },
+    },
+    {
+      id: "createSelection.options.loading",
+      says: "waits for data and defaultSelection that are still loading, then shows the selection, and the component's body runs once",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        for (const option of ["data", "defaultSelection"] as const) {
+          const { late, load } = lateOptions(env);
+          const shown = pageThatWaits(env, () => {
+            const [selection] = env.library.createSelection<string>({
+              data: abc,
+              defaultSelection: ["a", "b"],
+              [option]: late(["a", "b"]),
+            });
+            return () => selection().join(" ");
+          });
+          expect(shown.text()).toBe("loading");
+          await load(() => expect(shown.text()).not.toBe("loading"));
+          expect([shown.text(), shown.bodies()]).toEqual(["a b", 1]);
+        }
+      },
+    },
+    {
+      id: "createSelection.options.loading-request",
+      says: "a request made while data or defaultSelection is still loading throws Solid's NotReadyError and changes nothing, and one made while resetSelectionOnDataChange loads is kept",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        for (const option of ["data", "defaultSelection"] as const) {
+          const { late, load } = lateOptions(env);
+          const loading = env.mount(() => late(["a"]));
+          const { selection, handlers, after } = selectionOf(env, {
+            data: abc,
+            defaultSelection: ["a"],
+            [option]: loading,
+          });
+          for (const request of [
+            () => handlers.select("b"),
+            () => handlers.deselect("a"),
+            () => handlers.toggle("a"),
+            () => handlers.setSelection(["b"]),
+            handlers.resetSelection,
+          ]) {
+            expect(request).toThrow(NotReadyError);
+          }
+          await load(loading);
+          expect(selection()).toEqual(["a"]);
+          expect(after(() => handlers.select("b"))).toEqual(["a", "b"]);
+        }
+        const { late, load } = lateOptions(env);
+        const resets = env.mount(() => late(true));
+        const { selection, handlers } = selectionOf(env, {
+          data: abc,
+          resetSelectionOnDataChange: resets,
+        });
+        handlers.select("b");
+        await load(resets);
+        expect(selection()).toEqual(["b"]);
+      },
+    },
+    {
+      id: "createSelection.lifecycle.owner-gone",
+      says: "once its owner is disposed every request does nothing, and reads no option",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [data, setData] = env.createSignal<{ ids: string[] } | undefined>({ ids: abc });
+        const { selection, handlers } = selectionOf(env, {
+          data: () => {
+            const given = data();
+            if (given === undefined) throw new Error("read after its owner");
+            return given.ids;
+          },
+          defaultSelection: ["a"],
+        });
+        expect(selection()).toEqual(["a"]);
+        env.unmount();
+        setData(undefined);
+        env.flush();
+        handlers.select("b");
+        handlers.deselect("a");
+        handlers.toggle("a");
+        handlers.setSelection(["b"]);
+        handlers.resetSelection();
+        env.flush();
+        expect(selection()).toEqual(["a"]);
       },
     },
     {

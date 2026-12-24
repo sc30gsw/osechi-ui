@@ -1,4 +1,5 @@
 import { type Accessor, createMemo, untrack } from "solid-js";
+import { createStateCommand } from "#/src/internal-command.ts";
 import { createValue } from "#/src/internal-value.ts";
 
 type Request<T> = { readonly value: T; readonly controlled: boolean };
@@ -40,17 +41,21 @@ export function createControllable<T>(options: {
   });
   return {
     settled,
-    request: (decide) => {
-      const { controlled, shown } = untrack(settled);
-      const update = latest.update((staged) => {
-        const earlier = staged === untrack(latest.get) ? undefined : staged;
-        const next = decide(earlier ? earlier.value : shown);
-        const repeats = earlier
-          ? Object.is(earlier.value, next)
-          : !controlled && Object.is(shown, next);
-        return repeats ? staged : { value: next, controlled };
-      });
-      if (update.changed && update.value) options.onChange(update.value.value);
-    },
+    request: createStateCommand(
+      (decide: (staged: T) => T) =>
+        untrack(() => {
+          const { controlled, shown } = settled();
+          const update = latest.update((staged) => {
+            const earlier = staged === latest.get() ? undefined : staged;
+            const next = decide(earlier ? earlier.value : shown);
+            const repeats = earlier
+              ? Object.is(earlier.value, next)
+              : !controlled && Object.is(shown, next);
+            return repeats ? staged : { value: next, controlled };
+          });
+          if (update.changed && update.value) options.onChange(update.value.value);
+        }),
+      () => undefined,
+    ),
   };
 }

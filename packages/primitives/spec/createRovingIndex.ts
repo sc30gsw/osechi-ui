@@ -1,6 +1,8 @@
+import { NotReadyError } from "solid-js";
 import { expect } from "vite-plus/test";
 import { placed } from "#/spec/focus-page.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
+import { lateOptions, pageThatWaits } from "#/spec/loading.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 import type { RovingIndexOptions, RovingItemInput } from "#/src/index.ts";
 
@@ -61,6 +63,13 @@ const oneOf =
   (...disabled: number[]) =>
   (index: number) =>
     disabled.includes(index);
+
+const waitedFor: { option: (two: () => number) => Partial<RovingIndexOptions>; item: number }[] = [
+  { option: (total) => ({ total }), item: 0 },
+  { option: (initialIndex) => ({ initialIndex }), item: 2 },
+  { option: (focusedIndex) => ({ focusedIndex }), item: 2 },
+  { option: (two) => ({ isItemDisabled: (index) => index < two() }), item: 2 },
+];
 
 export const createRovingIndexSpec: PrimitiveSpec = {
   entries: [
@@ -371,6 +380,116 @@ export const createRovingIndexSpec: PrimitiveSpec = {
         );
         buttons[1].remove();
         expect([press(0, "ArrowRight"), tabStops(), clicks]).toEqual([0, [1], []]);
+      },
+    },
+    {
+      id: "createRovingIndex.options.loading",
+      says: "waits for total, initialIndex, focusedIndex and what isItemDisabled reads that are still loading, then gives the tab stop, and the component's body runs once",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        for (const { option, item } of waitedFor) {
+          const { late, load } = lateOptions(env);
+          const shown = pageThatWaits(env, () => {
+            const { focusedIndex } = env.library.createRovingIndex({
+              total: 3,
+              ...option(late(2)),
+            });
+            return () => `item ${focusedIndex()}`;
+          });
+          expect(shown.text()).toBe("loading");
+          await load(() => expect(shown.text()).not.toBe("loading"));
+          expect([shown.text(), shown.bodies()]).toEqual([`item ${item}`, 1]);
+        }
+      },
+    },
+    {
+      id: "createRovingIndex.options.loading-request",
+      says: "setFocusedIndex called while total, initialIndex, focusedIndex or what isItemDisabled reads is still loading throws Solid's NotReadyError and changes nothing",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        for (const { option, item } of waitedFor) {
+          const { late, load } = lateOptions(env);
+          const loading = env.mount(() => late(2));
+          const { setFocusedIndex, focusedIndex, calls } = group(env, {
+            total: 3,
+            ...option(loading),
+          });
+          expect(() => setFocusedIndex(1)).toThrow(NotReadyError);
+          await load(loading);
+          expect([focusedIndex(), calls]).toEqual([item, []]);
+        }
+      },
+    },
+    {
+      id: "createRovingIndex.options.loading-default",
+      says: "a key takes the default of orientation, dir, loop, columns and activateOnFocus while they are still loading, and what they load once they have",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { late, load } = lateOptions(env);
+        const read = env.mount(() => ({
+          orientation: late<"vertical">("vertical"),
+          dir: late<"rtl">("rtl"),
+          loop: late(false),
+          columns: late(2),
+          activateOnFocus: late(true),
+        }));
+        const clicks: Event[] = [];
+        const onClick = (event: Event) => clicks.push(event);
+        const { orientation, dir, loop, columns, activateOnFocus } = read;
+        const list = filled(env, 4, { orientation, loop, activateOnFocus }, { onClick });
+        const grid = filled(env, 4, { dir, columns });
+        expect([list.press(0, "ArrowDown"), list.press(3, "ArrowRight"), clicks]).toEqual([
+          0,
+          0,
+          [],
+        ]);
+        expect([grid.press(0, "ArrowDown"), grid.press(1, "ArrowRight")]).toEqual([0, 2]);
+        await load(() => Object.values(read).map((option) => option()));
+        expect([list.press(0, "ArrowDown"), list.press(3, "ArrowDown"), clicks.length]).toEqual([
+          1, 3, 1,
+        ]);
+        expect([grid.press(0, "ArrowDown"), grid.press(1, "ArrowRight")]).toEqual([2, 0]);
+      },
+    },
+    {
+      id: "createRovingIndex.lifecycle.owner-gone",
+      says: "once its owner is disposed a key, a click and setFocusedIndex do nothing, read no option and run no handler of the item",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [total, setTotal] = env.createSignal<{ items: number } | undefined>({ items: 3 });
+        const seen: string[] = [];
+        const { getItemProps, setFocusedIndex, buttons, calls, fill } = group(env, {
+          total: () => {
+            const given = total();
+            if (given === undefined) throw new Error("read after its owner");
+            return given.items;
+          },
+        });
+        fill(3);
+        const { onKeyDown, onClick } = getItemProps({
+          index: 0,
+          onKeyDown: () => seen.push("key"),
+          onClick: () => seen.push("click"),
+        });
+        buttons[0].focus();
+        env.unmount();
+        setTotal(undefined);
+        env.flush();
+        const event = new KeyboardEvent("keydown", { key: "ArrowRight", cancelable: true });
+        onKeyDown(event);
+        onClick(new MouseEvent("click"));
+        setFocusedIndex(2);
+        env.flush();
+        expect([event.defaultPrevented, document.activeElement, seen, calls]).toEqual([
+          false,
+          buttons[0],
+          [],
+          [],
+        ]);
       },
     },
     {

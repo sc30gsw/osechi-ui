@@ -329,6 +329,29 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
     await scrolledTo(page, 80);
     return { expected: '"up"', restore: () => scrolledTo(page, 0) };
   },
+  createScrollSpy: async (page) => {
+    await scrolledTo(page, 0);
+    return { expected: "[0,1,true]", restore: async () => undefined };
+  },
+  createScroller: async (page) => {
+    const strip = region(page, "createScroller");
+    await strip.evaluate((element) => {
+      const content = document.createElement("div");
+      content.style.width = "4000px";
+      content.textContent = "wide";
+      element.append(content);
+      element.style.overflow = "auto";
+      element.scrollLeft = 100;
+    });
+    return {
+      expected: "[true,true,false]",
+      restore: () =>
+        strip.evaluate((element) => {
+          element.lastElementChild?.remove();
+          element.removeAttribute("style");
+        }),
+    };
+  },
   createTextSelection: async (page) => {
     await page.evaluate(() => {
       const heading = document.querySelector("h1");

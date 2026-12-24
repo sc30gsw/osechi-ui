@@ -16,6 +16,13 @@ export {
 } from "#/src/create-countdown.ts";
 export { createCounter, type CounterHandlers, type CounterOptions } from "#/src/create-counter.ts";
 export {
+  createDebouncedCallback,
+  type DebouncedCallback,
+  type DebouncedCallbackOptions,
+} from "#/src/create-debounced-callback.ts";
+export { createDebouncedState } from "#/src/create-debounced-state.ts";
+export { createDebouncedValue, type DebouncedValueHandlers } from "#/src/create-debounced-value.ts";
+export {
   createDisclosure,
   type DisclosureHandlers,
   type DisclosureOptions,
@@ -97,6 +104,25 @@ export {
 export { createReducedMotion } from "#/src/create-reduced-motion.ts";
 export { createResizeObserver, type ResizeObserverReturn } from "#/src/create-resize-observer.ts";
 export { createScrollDirection, type ScrollDirection } from "#/src/create-scroll-direction.ts";
+export {
+  createScrollIntoView,
+  type ScrollIntoViewOptions,
+  type ScrollIntoViewRequest,
+  type ScrollIntoViewReturn,
+} from "#/src/create-scroll-into-view.ts";
+export {
+  createScrollSpy,
+  type ScrollSpyHeading,
+  type ScrollSpyOptions,
+  type ScrollSpyReturn,
+} from "#/src/create-scroll-spy.ts";
+export {
+  createScroller,
+  type ScrollerDragHandlers,
+  type ScrollerOptions,
+  type ScrollerReturn,
+  type ScrollerState,
+} from "#/src/create-scroller.ts";
 export { createSetState, type SetStatePatch } from "#/src/create-set-state.ts";
 export { createSet } from "#/src/create-set.ts";
 export { createSplitter } from "#/src/create-splitter.ts";
@@ -106,6 +132,9 @@ export {
   type StateHistoryHandlers,
 } from "#/src/create-state-history.ts";
 export { createTextSelection } from "#/src/create-text-selection.ts";
+export { createThrottledCallback } from "#/src/create-throttled-callback.ts";
+export { createThrottledState } from "#/src/create-throttled-state.ts";
+export { createThrottledValue } from "#/src/create-throttled-value.ts";
 export {
   createTilt,
   type TiltOptions,
@@ -137,12 +166,14 @@ export type {
   CollapseReturn,
   CollapseState,
   CollapseStyle,
+  DebounceOptions,
   HotkeyItem,
   HotkeyItemOptions,
   ListenerOptions,
   MaybeAccessor,
   ObserverRect,
   OperatingSystem,
+  PacedStateRequest,
   ReadAtReset,
   ReadOnce,
   RefSetter,

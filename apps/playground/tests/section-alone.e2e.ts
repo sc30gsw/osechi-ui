@@ -16,7 +16,10 @@ function sectionsShown(browser: Browser): Promise<string[]> {
 
 async function sectionsServed(app: App, path: string): Promise<string[]> {
   const html = await (await fetch(new URL(path, app.baseUrl))).text();
-  return ["badge", "button-states", "card", "form"].filter((id) => html.includes(` id="${id}"`));
+  const watched = new Set(["button-states", "badge", "card", "form"]);
+  return [...html.matchAll(/<section[^>]* id="([^"]+)"/g)]
+    .map(([, id = ""]) => id)
+    .filter((id) => watched.has(id));
 }
 
 describe("a page asked for some of its sections", () => {
@@ -27,7 +30,7 @@ describe("a page asked for some of its sections", () => {
       await focusOn(browser, "badge", component, ["section"]);
       await caption(browser, component, "Before: the whole page holds every section.");
       expect((await sectionsShown(browser)).length).toBeGreaterThan(40);
-      expect(await sectionsServed(app, "/")).toEqual(["badge", "button-states", "card", "form"]);
+      expect(await sectionsServed(app, "/")).toEqual(["button-states", "badge", "card", "form"]);
 
       const one = pageOf("BadgeSection");
       expect(await sectionsServed(app, one)).toEqual(["badge"]);
@@ -41,7 +44,7 @@ describe("a page asked for some of its sections", () => {
       await openHydrated(app, browser, two);
       await focusOn(browser, "badge", component, ["section"]);
       await caption(browser, component, `After: ${two} holds the two sections it names.`);
-      expect((await sectionsShown(browser)).toSorted()).toEqual(["badge", "card"]);
+      expect(await sectionsShown(browser)).toEqual(["badge", "card"]);
 
       expect((await fetch(new URL(pageOf("NoSection"), app.baseUrl))).status).toBe(500);
     },

@@ -14,7 +14,7 @@ import {
   unexpectedDiagnostics,
 } from "../../../../tests/support/solid-diagnostics.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
-import { sectionFileName, sectionParameter } from "#/src/section-order.ts";
+import { sectionParameter } from "#/src/section-order.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
 import { hydrationTimeout, notReady, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 import { wholePage } from "#/tests/support/shows-only.ts";
@@ -22,7 +22,7 @@ import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
 
 export type StyleOf = (target: Target, property: string) => Promise<string>;
 
-const streamingSection = "../src/sections/GridSection.tsx";
+const streamingSection = "GridSection";
 const commitTarget: Target = { role: "button", name: "Default" };
 
 export function consoleProblems(browser: Browser): Promise<string[]> {
@@ -70,7 +70,7 @@ export async function openHydrated(app: App, browser: Browser, path: string): Pr
       .toBe(true);
     await documentArrived;
     const sections = new URL(pageUrl).searchParams.getAll(sectionParameter);
-    if (sections.length === 0 || sections.includes(sectionFileName(streamingSection)))
+    if (sections.length === 0 || sections.includes(streamingSection))
       await browser
         .locator("xpath=//*[normalize-space(text())='Last streamed half']")
         .waitFor({ state: "attached", timeout: hydrationTimeout });

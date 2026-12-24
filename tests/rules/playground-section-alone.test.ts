@@ -5,7 +5,8 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const e2eFiles = globSync("apps/playground/tests/**/*.e2e.ts", { cwd: repositoryRoot }).sort();
 const sectionCall = /\bshowsOnly\(([^)]*)\)/g;
-const wholePagePath = /\bwholePage\b|\bapp\.open\(|\bbaseUrl\b|\bbase\(|,\s*["'`]\/["'`]|["'`]\/\?/;
+const wholePagePath =
+  /\bwholePage\b|\bapp\.open\(|\bbaseUrl\b|\bbase\(|(?<!split\()["'`]\/["'`]|["'`]\/\?/;
 
 function problemsWith(text: string, exists: (sectionFile: string) => boolean): string[] {
   const calls = [...text.matchAll(sectionCall)].map(([, files = ""]) => files);
@@ -47,6 +48,7 @@ test.each([
   ["the whole page beside it", 'base.extend(showsOnly()); openHydrated(app, browser, "/")'],
   ["an address built from the server's", "base.extend(showsOnly()); page.goto(`${app.baseUrl}/`)"],
   ["a test of the whole page", 'base.extend(showsOnly()); base("opens it", run)'],
+  ["the path in a constant", 'base.extend(showsOnly()); const home = "/"; run(home)'],
   ["the page of app.open", "base.extend(showsOnly()); app.open(somewhere)"],
 ])(
   "a file that shows only some sections is refused with %s",

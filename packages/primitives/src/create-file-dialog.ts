@@ -3,7 +3,7 @@ import { accessUntracked, optionIfLoaded } from "#/src/internal-access.ts";
 import { lookUp } from "#/src/internal-browser-api.ts";
 import { type BrowserCallback, createBrowserValue } from "#/src/internal-browser-value.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
-import { watchEvents } from "#/src/internal-listener.ts";
+import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import { createValue } from "#/src/internal-value.ts";
 import type { BrowserValue, MaybeAccessor, ReadOnce } from "#/src/types.ts";
 
@@ -38,6 +38,8 @@ export type FileDialogReturn = {
   /** Turns `files` to `null` and calls `onChange` with `null`. */
   reset: () => void;
 };
+
+type Dialog = { stop: () => void; answered: boolean };
 
 type Picked = { files: FileList | null };
 
@@ -93,7 +95,7 @@ export function createFileDialog(options: FileDialogOptions = {}): FileDialogRet
   };
 
   const held: { input: HTMLInputElement | undefined } = { input: undefined };
-  const waiting = new Set<() => void>();
+  const dialogs = new Set<Dialog>();
   const putInput: BrowserCallback<[], HTMLInputElement> = () => {
     const input = hiddenFileInput();
     input.multiple = optionIfLoaded(() => options.multiple) ?? true;
@@ -101,13 +103,27 @@ export function createFileDialog(options: FileDialogOptions = {}): FileDialogRet
     input.webkitdirectory = optionIfLoaded(() => options.directory) ?? false;
     const capture = optionIfLoaded(() => options.capture);
     if (capture) input.setAttribute("capture", capture);
-    const stop = watchEvents(input, ["change", "cancel"], ({ type }) => {
-      stop();
-      waiting.delete(stop);
-      if (type === "change") take(input.files);
-      else untrack(() => options.onCancel?.());
-    });
-    waiting.add(stop);
+    const once = (event: "change" | "cancel", run: () => void) => {
+      const stop = watchEvents(input, [event], () => {
+        stop();
+        dialog.answered = true;
+        run();
+      });
+      return stop;
+    };
+    const dialog: Dialog = {
+      answered: false,
+      stop: disposeAll([
+        once("change", () => take(input.files)),
+        once("cancel", () => untrack(() => options.onCancel?.())),
+      ]),
+    };
+    for (const earlier of dialogs) {
+      if (!earlier.answered) continue;
+      earlier.stop();
+      dialogs.delete(earlier);
+    }
+    dialogs.add(dialog);
     held.input?.remove();
     held.input = input;
     document.body.append(input);
@@ -120,7 +136,7 @@ export function createFileDialog(options: FileDialogOptions = {}): FileDialogRet
     },
   );
   onCleanup(() => {
-    for (const stop of waiting) stop();
+    for (const { stop } of dialogs) stop();
     held.input?.remove();
   });
 

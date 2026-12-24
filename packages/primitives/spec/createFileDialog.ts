@@ -300,18 +300,32 @@ export const createFileDialogSpec: PrimitiveSpec = {
     },
     {
       id: "createFileDialog.pick.answers-once",
-      says: "counts one answer for each dialog, and lets go of its input then",
+      says: "lets go of an answered dialog once the next one opens, and hears nothing more from it",
       status: "holds",
       env: "browser",
       check: (env) => {
         const { asked, calls, open } = dialog(env);
         open();
         pick(asked[0], "a.txt");
-        asked[0].dispatchEvent(new Event("cancel", { bubbles: true }));
         open();
+        asked[0].dispatchEvent(new Event("cancel", { bubbles: true }));
         asked[1].dispatchEvent(new Event("cancel", { bubbles: true }));
+        open();
         pick(asked[1], "b.txt");
         expect(calls).toEqual([["a.txt"], "cancel"]);
+      },
+    },
+    {
+      id: "createFileDialog.pick.after-cancel",
+      says: "counts a pick that comes after a cancel in the same dialog, as a browser test in Firefox sends it",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { asked, calls, open } = dialog(env);
+        open();
+        asked[0].dispatchEvent(new Event("cancel", { bubbles: true }));
+        pick(asked[0], "a.txt");
+        expect(calls).toEqual(["cancel", ["a.txt"]]);
       },
     },
     {

@@ -134,7 +134,7 @@ export default skillChecks({
       edits: [
         {
           file: `${sources}/create-floating-window.ts`,
-          replace: "      placement.keep?.();\n",
+          replace: "      placement.window?.keep();\n",
           with: "",
         },
       ],

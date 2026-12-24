@@ -21,7 +21,7 @@ Preconditions:
 
 - **Text control.** Type `Saved again` into `children`. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a story's text arg changed through the controls panel reaches the preview".
 - **Select.** Pick the last option of `variant`. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a select the type checker gives a prop of the story's component, in the controls panel, reaches the preview".
-- **Required text control.** Clear `value` in a story that is not a configurator, then type another. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a required text arg cleared in the controls panel leaves the story as its first value draws it, and a value typed after that reaches the preview".
+- **Required text control.** Clear `value` in a story that is not a configurator, then type another. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a required text arg cleared in the controls panel leaves the story as its first value draws it, and a value typed after that reaches the preview, or changes nothing where the component draws no value".
 
 ## Gotchas
 

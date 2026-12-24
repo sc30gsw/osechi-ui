@@ -141,6 +141,9 @@ export type FunctionSpec<R extends Reference = Reference> = {
 };
 
 export const lookProperties = {
+  "animation-duration": "text",
+  "animation-name": "text",
+  "animation-timing-function": "text",
   "background-color": "colour",
   "background-image": "text",
   "border-bottom-color": "colour",
@@ -194,6 +197,7 @@ type Breakpoint = keyof typeof breakpoints;
 export type LookEntry = {
   readonly fixture: LookFixture;
   readonly at?: Address;
+  readonly pseudo?: "::before" | "::after";
   readonly requires?: Attribute;
   readonly state?: State;
   readonly scheme?: Scheme;
@@ -250,6 +254,7 @@ export function describeLook(entry: LookEntry): string {
   const where = [
     described(entry.fixture),
     entry.at === undefined ? "" : `${entry.at.of ?? ""} ${entry.at.part}`.trim(),
+    entry.pseudo ?? "",
     entry.state ?? "rest",
     entry.scheme ?? "light",
     width === undefined ? "" : `${breakpoints[width]}px wide`,

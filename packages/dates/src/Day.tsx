@@ -109,7 +109,7 @@ export type DayProps = ElementProps<
   {
     /** The day, written `YYYY-MM-DD`. */
     date: DateStringValue;
-    /** Renders a `<div>` that takes no focus and no press, for a day that is only shown. */
+    /** Renders a `<div>` in place of the `<button>`, for a day that is only shown. */
     static?: boolean;
     /** Width and height: `xs` to `xl`, a number of pixels or any CSS length. The text grows with it. */
     size?: VariableProp<
@@ -117,23 +117,24 @@ export type DayProps = ElementProps<
       "day-size",
       "xs" | "sm" | "md" | "lg" | "xl" | (string & {}) | number
     >;
-    /** Marks a day of the weekend. A disabled day and one outside the month are not marked. */
+    /** Marks a day of the weekend. A day outside the month is not marked. */
     weekend?: boolean;
     /** Marks a day of the month before or after the one shown. */
     outside?: boolean;
     selected?: boolean;
     /** Takes the day off the page and out of its layout. */
     hidden?: boolean;
-    /** Marks a day of a selected range, whose corners are square between the first and the last. */
+    /** Marks a day of a selected range. Its corners are square, except the start corners of `firstInRange` and the end corners of `lastInRange`. */
     inRange?: boolean;
     firstInRange?: boolean;
     lastInRange?: boolean;
-    /** Replaces the day's number. It is given the day as `YYYY-MM-DD`. */
+    /** Replaces the day's number, which stays where this gives nothing, `""` or `0`. It is given the day as `YYYY-MM-DD`. */
     renderDay?: (date: DateStringValue) => JSX.Element;
     /** Paints today, which the browser's clock and time zone decide after hydration and again at each midnight. */
     highlightToday?: boolean;
-    /** Fills the width of the parent, as a square no smaller than `size`. */
+    /** Fills the width of the parent and is as tall as it is wide, but never lower than `size`. */
     fullWidth?: boolean;
+    /** Also drops the marks of `weekend`, `outside`, `selected`, `inRange`, `firstInRange` and `lastInRange`. */
     disabled?: boolean;
     /** Not taken: `renderDay` gives the content. */
     children?: never;

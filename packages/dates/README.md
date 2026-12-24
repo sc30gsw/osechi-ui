@@ -1,6 +1,6 @@
 # @osechi/dates
 
-Dates for Solid 2.0, on the platform's `Temporal` and `Intl`. `src/index.ts` exports every function and type, and each one's doc comment, in `src/<file>.ts` and in your editor, says what it does. This page covers what the doc comments leave out.
+Dates for Solid 2.0, on the platform's `Temporal` and `Intl`. `@osechi/dates` exports every component, function and type. Their doc comments, in `src` and in your editor, say what they do. This page covers what the doc comments leave out.
 
 ## Quickstart
 
@@ -12,7 +12,7 @@ vp run -r build
 ```
 
 ```ts
-import { getFormattedDate, toDateString } from "@osechi/dates";
+import { getFormattedDate, toDateString } from "@osechi/dates/functions";
 
 toDateString(new Date(2021, 8, 13)); // "2021-09-13"
 
@@ -25,6 +25,21 @@ getFormattedDate({
 }); // "September 13, 2021 – October 8, 2021"
 ```
 
+`@osechi/dates/functions` holds the date functions and their types, and loads neither JSX nor Solid. Use it wherever no bundler compiles JSX, such as a script or a server that plain Node runs. `@osechi/dates` exports the same functions beside the components, which ship as JSX, so plain Node cannot load it.
+
+## Styles and peers
+
+A component needs a build with the Solid plugin and two stylesheets, in either order. The first holds the tokens that the second reads.
+
+```ts
+import "@osechi/core/styles.css";
+import "@osechi/dates/styles.css";
+```
+
+In a Tailwind v4 app, import `@osechi/core/tailwind.css` and `@osechi/dates/tailwind.css` in their place.
+
+The peers are `@osechi/core`, at the same version as this package, `solid-js` and `@solidjs/web`. `@osechi/core` has a peer of its own, `@osechi/primitives`, at that version too.
+
 ## Components
 
 The package exports each component below with its props type, such as `DayProps`.
@@ -35,7 +50,7 @@ The package exports each component below with its props type, such as `DayProps`
 
 The package calls the global `Temporal` and bundles no polyfill. In a browser or a server without it, load `temporal-polyfill` 0.3.0 or later, or `@js-temporal/polyfill` 0.5.0 or later, as the global before any date is read. Without either, the first call throws an error that names both.
 
-The types of the package are its TypeScript sources, which name `Temporal` too. Set `lib` in your `tsconfig.json` to `["ESNext", "DOM"]`, or add `"ESNext.Temporal"` to the list you have. With an older `lib`, `tsc` reports `Cannot find namespace 'Temporal'`, and `skipLibCheck` does not hide it.
+The types of the package are built declarations, and some of them name `Temporal` too. Set `lib` in your `tsconfig.json` to `["ESNext", "DOM"]`, or add `"ESNext.Temporal"` to the list you have. With an older `lib`, `tsc` reports `Cannot find namespace 'Temporal'` in those declarations, unless `skipLibCheck` is on.
 
 ## Values
 

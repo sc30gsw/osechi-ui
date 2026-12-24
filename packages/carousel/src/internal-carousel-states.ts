@@ -19,7 +19,7 @@ const indicatorArrows = {
   vertical: { ArrowDown: "next", ArrowUp: "previous" },
 } as const satisfies Record<CarouselOrientation, object>;
 
-const at = <Value>(table: Readonly<Partial<Record<string, Value>>>, key: string) =>
+export const valueAt = <Value>(table: Readonly<Partial<Record<string, Value>>>, key: string) =>
   Object.hasOwn(table, key) ? table[key] : undefined;
 
 export function landingOf(move: CarouselMove, from: Place): number {
@@ -45,9 +45,9 @@ export function answerToKey(
   },
 ): KeyAnswer | undefined {
   const end = endFor(key, heard.count);
-  const announces = heard.withKeyboardEvents ? at<CarouselStep>(arrows, key) : undefined;
+  const announces = heard.withKeyboardEvents ? valueAt<CarouselStep>(arrows, key) : undefined;
   if (heard.indicator !== undefined && heard.count > 0) {
-    const step = at<CarouselStep>(indicatorArrows[heard.orientation], key);
+    const step = valueAt<CarouselStep>(indicatorArrows[heard.orientation], key);
     const place = { index: heard.indicator, count: heard.count, loop: true };
     const move = step === undefined ? end : { to: landingOf(step, place) };
     if (move !== undefined) return { move, announces, focusesIndicator: true };

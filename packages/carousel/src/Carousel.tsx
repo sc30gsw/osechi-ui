@@ -51,6 +51,7 @@ import {
 import { carouselVariables } from "#/src/Carousel.variables.ts";
 import { CarouselSlide } from "#/src/CarouselSlide.tsx";
 import { scrollsTheSlides, widgetWithArrowKeys } from "#/src/internal-carousel-keys.ts";
+import { isElement } from "#/src/internal-element.ts";
 import { slideSizeOf } from "#/src/internal-slide-size.ts";
 
 declare module "@osechi/core" {
@@ -249,9 +250,9 @@ export type CarouselProps = ElementProps<
     /** While focus is in the carousel, the right arrow shows the next slide, the left arrow the previous one, in either text direction, and Home and End the first and the last. */
     withKeyboardEvents?: boolean;
     /** Gives props to the indicator of each index. */
-    getIndicatorProps?: (index: number) => ControlProps;
+    getIndicatorProps?: (index: number) => ControlProps | undefined;
     /** Gives props to the control that stops and starts `autoplay`. */
-    getPlayControlProps?: (isPlaying: boolean) => ControlProps;
+    getPlayControlProps?: (isPlaying: boolean) => ControlProps | undefined;
   },
   "slide"
 >;
@@ -392,7 +393,7 @@ export function Carousel(rawProps: CarouselProps) {
   const onKeyDown = (event: KeyboardEvent) => {
     const { currentTarget: root, target } = event;
     if (event.defaultPrevented || hasModifier(event)) return;
-    if (!(root instanceof Element) || !(target instanceof Element) || !root.contains(target)) {
+    if (!isElement(root) || !isElement(target) || !root.contains(target)) {
       return;
     }
     const widget = widgetWithArrowKeys(target, root);

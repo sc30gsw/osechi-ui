@@ -1,42 +1,20 @@
-import type { CarouselOrientation } from "#/src/internal-carousel-states.ts";
+import { type CarouselOrientation, valueAt } from "#/src/internal-carousel-states.ts";
 
-const rolesWithArrowKeys = [
-  "grid",
-  "listbox",
-  "menu",
-  "menubar",
-  "radiogroup",
-  "slider",
-  "spinbutton",
-  "tablist",
-  "toolbar",
-  "tree",
-];
+const inputsWithoutArrowKeys =
+  '[type="button" i], [type="checkbox" i], [type="color" i], [type="file" i], [type="image" i], [type="reset" i], [type="submit" i]';
 
-const inputsWithoutArrowKeys = ["button", "checkbox", "color", "file", "image", "reset", "submit"];
+const elementsWithArrowKeys = `input:not(${inputsWithoutArrowKeys}), textarea, select, audio, video, [contenteditable]:not([contenteditable="false"])`;
 
-const typed = (type: string) => `[type="${type}" i]`;
+const elementsWithPageKeys = 'input[type="range" i], select';
 
-const elementsWithArrowKeys = [
-  `input:not(${inputsWithoutArrowKeys.map(typed).join()})`,
-  "textarea",
-  "select",
-  "audio",
-  "video",
-  '[contenteditable]:not([contenteditable="false"])',
-].join();
+const rolesWithArrowKeys =
+  '[role="grid"], [role="listbox"], [role="menu"], [role="menubar"], [role="radiogroup"], [role="slider"], [role="spinbutton"], [role="tablist"], [role="toolbar"], [role="tree"]';
 
-const elementsWithPageKeys = `input${typed("range")}, select`;
+const widgetsWithArrowKeys = `${elementsWithArrowKeys}, ${rolesWithArrowKeys}`;
 
-const widgetsWithArrowKeys = [
-  elementsWithArrowKeys,
-  ...rolesWithArrowKeys.map((role) => `[role="${role}"]`),
-].join();
+type Way = "forward" | "back";
 
-const scrollKeys: Record<
-  CarouselOrientation,
-  Readonly<Partial<Record<string, "forward" | "back">>>
-> = {
+const scrollKeys = {
   horizontal: { ArrowRight: "forward", ArrowLeft: "back" },
   vertical: {
     ArrowDown: "forward",
@@ -46,24 +24,36 @@ const scrollKeys: Record<
     PageUp: "back",
     Home: "back",
   },
-};
+} as const satisfies Record<CarouselOrientation, Readonly<Record<string, Way>>>;
 
 export function widgetWithArrowKeys(target: Element, within: Element): Element | undefined {
   const widget = target.closest(widgetsWithArrowKeys);
   return widget !== null && within.contains(widget) ? widget : undefined;
 }
 
-function hasRoomToScroll(
-  box: Element,
-  way: "forward" | "back",
-  orientation: CarouselOrientation,
-): boolean {
+function hasRoomToScroll(box: Element, way: Way, orientation: CarouselOrientation): boolean {
   const { direction, overflowX, overflowY } = getComputedStyle(box);
   const isVertical = orientation === "vertical";
   if (!/auto|scroll/.test(isVertical ? overflowY : overflowX)) return false;
   const room = isVertical ? box.scrollHeight - box.clientHeight : box.scrollWidth - box.clientWidth;
-  const place = isVertical ? box.scrollTop : box.scrollLeft + (direction === "rtl" ? room : 0);
-  return way === "forward" ? place < room - 1 : place > 1;
+  const start = !isVertical && direction === "rtl" ? -room : 0;
+  const passed = (isVertical ? box.scrollTop : box.scrollLeft) - start;
+  return way === "forward" ? passed < room - 1 : passed > 1;
+}
+
+const takesText = (element: Element): element is HTMLInputElement | HTMLTextAreaElement =>
+  element.localName === "input" || element.localName === "textarea";
+
+function holdsCaretAtItsEnd(field: Element, way: Way): boolean {
+  if (!takesText(field) || field.selectionStart !== field.selectionEnd) return false;
+  const goesToTheEnd = (way === "forward") === (getComputedStyle(field).direction === "ltr");
+  return field.selectionStart === (goesToTheEnd ? field.value.length : 0);
+}
+
+function boxesUpTo(viewport: Element, from: Element | null): Element[] {
+  return from === null || from === viewport
+    ? []
+    : [from, ...boxesUpTo(viewport, from.parentElement)];
 }
 
 export function scrollsTheSlides(
@@ -72,14 +62,10 @@ export function scrollsTheSlides(
   viewport: Element,
   orientation: CarouselOrientation,
 ): boolean {
-  const table = scrollKeys[orientation];
-  const way = Object.hasOwn(table, key) ? table[key] : undefined;
+  const way = valueAt<Way>(scrollKeys[orientation], key);
   if (way === undefined || !viewport.contains(from)) return false;
   if (from.closest(key.startsWith("Page") ? elementsWithPageKeys : elementsWithArrowKeys)) {
-    return false;
+    return orientation === "horizontal" && holdsCaretAtItsEnd(from, way);
   }
-  for (let box = from; box !== viewport && box.parentElement !== null; box = box.parentElement) {
-    if (hasRoomToScroll(box, way, orientation)) return false;
-  }
-  return true;
+  return !boxesUpTo(viewport, from).some((box) => hasRoomToScroll(box, way, orientation));
 }

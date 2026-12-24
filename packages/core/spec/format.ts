@@ -49,7 +49,7 @@ export type Node<C extends ComponentPath> = Given<PropsOf<C>> & {
   readonly children?: Children;
 };
 
-type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
+export type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
 
 export type Children = string | readonly AnyNode[] | typeof styledChild | typeof directionReader;
 

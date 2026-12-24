@@ -425,6 +425,7 @@ export default defineConfig({
       {
         files: productSources,
         rules: {
+          "osechi/no-dir-pseudo-class": "error",
           "osechi/no-effect-writes-signal": "error",
           "osechi/no-module-scope-jsx": "error",
           "osechi/no-module-scope-reactive": "error",

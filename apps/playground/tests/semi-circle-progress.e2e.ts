@@ -88,7 +88,7 @@ const changes = [
 ])[];
 
 describe("SemiCircleProgress in a freshly hydrated page", () => {
-  test("fills to its value and each prop changes the drawing, checked with the prop off and then on", async ({
+  test("the buttons after it hydrate, and each one changes the drawing, checked with its prop off and then on", async ({
     browser,
     hydrated,
   }) => {
@@ -110,14 +110,19 @@ describe("SemiCircleProgress in a freshly hydrated page", () => {
 
     await flip("Animate changes");
     await caption(browser, component, "Animate changes: before (on, at 40%).");
+    await progress.evaluate((root) => {
+      root.addEventListener("transitionend", (event) => {
+        const { propertyName, elapsedTime } = event as TransitionEvent;
+        root.dataset["moved"] = `${propertyName} ${elapsedTime}s`;
+      });
+    });
     await flip("Fill 80%");
-    const partWay = await drawn();
     await caption(
       browser,
       component,
       "Animate changes: after. The filled part moved to 80% over 800 ms.",
     );
-    expect(partWay.share).toBeLessThan(0.8);
+    await expect.poll(() => progress.getAttribute("data-moved")).toBe("stroke-dashoffset 0.8s");
     expect((await drawn()).share).toBe(0.8);
     expect(await progress.getAttribute("aria-valuenow")).toBe("80");
   });

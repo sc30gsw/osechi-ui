@@ -149,8 +149,6 @@ export function SemiCircleProgress(rawProps: SemiCircleProgressProps) {
     },
     mod: () => sizeMod(props.size),
   });
-  // Solid reads a spread twice in the browser and once on the server when the element has no
-  // children, so a `part()` call inside one makes hydration ids the server never gave.
   const emptySegment = part("emptySegment");
   const filledSegment = part("filledSegment");
   return (

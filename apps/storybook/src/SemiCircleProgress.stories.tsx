@@ -1,6 +1,6 @@
 import { Button, SemiCircleProgress } from "@osechi/core";
 import { createSignal } from "solid-js";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
@@ -120,6 +120,9 @@ export const AnimatesAChange: Story = {
     ).toContain("0.4s");
     await userEvent.click(canvas.getByRole("button", { name: "Change the value" }));
     await expect(canvas.getByText("80%")).toBeVisible();
+    await waitFor(() =>
+      expect(offsetOf(partOf(canvasElement, "filledSegment"))).toBeCloseTo(halfCircle * 0.8, 2),
+    );
   },
 };
 

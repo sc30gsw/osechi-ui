@@ -16,7 +16,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Each setting off, then on.** `apps/playground/tests/semi-circle-progress.e2e.ts` drives "fills to its value and each prop changes the drawing, checked with the prop off and then on": it hides the rest of the page, captions the state before and after each switch, and reads the filled share, the colours, the turn, the sizes and where the label sits.
+- **Each setting off, then on.** `apps/playground/tests/semi-circle-progress.e2e.ts` drives "the buttons after it hydrate, and each one changes the drawing, checked with its prop off and then on": it hides the rest of the page, captions the state before and after each switch, and reads the filled share, the colours, the turn, the sizes and where the label sits.
 
 ## Gotchas
 

@@ -1,3 +1,4 @@
+import { platformTemporal } from "#/src/internal-temporal.ts";
 import { numbersIn } from "#/src/internal-time.ts";
 import { atTime, dateTimeStringOf, invalidDate, readDateTime } from "#/src/internal-values.ts";
 import { type DateStringValue, type DateTimeStringValue } from "#/src/types.ts";
@@ -11,7 +12,7 @@ export function assignTime(
   dateValue: DateStringValue | null,
   timeString: string,
 ): DateTimeStringValue {
-  const dateTime = readDateTime(dateValue || Date.now());
+  const dateTime = dateValue ? readDateTime(dateValue) : platformTemporal().Now.plainDateTimeISO();
   if (dateTime === null) return invalidDate;
   if (timeString === "") return dateTimeStringOf(dateTime);
   const [hours = NaN, minutes = NaN, seconds = 0] = numbersIn(timeString);

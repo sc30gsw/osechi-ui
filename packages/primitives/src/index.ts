@@ -1,6 +1,12 @@
 export { createActiveElement, type ActiveElementOptions } from "#/src/create-active-element.ts";
 export { createClickOutside, type ClickOutsideHandler } from "#/src/create-click-outside.ts";
 export { createCollapse } from "#/src/create-collapse.ts";
+export {
+  createCountdown,
+  type CountdownFormatted,
+  type CountdownOptions,
+  type CountdownReturn,
+} from "#/src/create-countdown.ts";
 export { createCounter, type CounterHandlers, type CounterOptions } from "#/src/create-counter.ts";
 export {
   createDisclosure,
@@ -25,9 +31,15 @@ export {
 export { createHorizontalCollapse } from "#/src/create-horizontal-collapse.ts";
 export { createHotkeys } from "#/src/create-hotkeys.ts";
 export { createHover, type HoverReturn } from "#/src/create-hover.ts";
+export { createIdle, type IdleOptions } from "#/src/create-idle.ts";
 export { createInViewport, type InViewportReturn } from "#/src/create-in-viewport.ts";
 export { createInputState, type InputChange } from "#/src/create-input-state.ts";
 export { createIntersection, type IntersectionReturn } from "#/src/create-intersection.ts";
+export {
+  createInterval,
+  type IntervalOptions,
+  type IntervalReturn,
+} from "#/src/create-interval.ts";
 export { createListState, type ListMove, type ListStateHandlers } from "#/src/create-list-state.ts";
 export { createMap } from "#/src/create-map.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
@@ -47,6 +59,7 @@ export {
   type StateHistoryHandlers,
 } from "#/src/create-state-history.ts";
 export { createTextSelection } from "#/src/create-text-selection.ts";
+export { createTimeout, type TimeoutOptions, type TimeoutReturn } from "#/src/create-timeout.ts";
 export { createToggle, type ToggleRequest, type ToggleReturn } from "#/src/create-toggle.ts";
 export {
   createUncontrolled,

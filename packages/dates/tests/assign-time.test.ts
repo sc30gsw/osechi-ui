@@ -18,6 +18,7 @@ onEveryTemporal(() => {
     ["2021-01-01", "noon", "Invalid Date"],
     ["2021-01-01", "9:30 AM", "Invalid Date"],
     ["2021-01-01", "Infinity:00", "Invalid Date"],
+    ["2021-01-01", "9999999999:00", "Invalid Date"],
     ["not a date", "12:34:56", "Invalid Date"],
     ["not a date", "", "Invalid Date"],
   ])("puts on %s the time %o as %s", (date, time, written) => {
@@ -25,13 +26,17 @@ onEveryTemporal(() => {
   });
 
   test("puts the time on today when there is no date, and writes now when there is no time", () => {
-    vi.useFakeTimers({ now: new Date(2026, 4, 17, 8, 9, 10), toFake: ["Date"] });
-    onTestFinished(() => {
-      vi.useRealTimers();
-    });
+    const now = () =>
+      Temporal.Now.plainDateTimeISO()
+        .toString({ smallestUnit: "second", roundingMode: "trunc" })
+        .replace("T", " ");
+    const before = now();
+    const noon = assignTime(null, "12:34:56");
+    const written = assignTime(null, "");
+    const after = now();
 
-    expect(assignTime(null, "12:34:56")).toBe("2026-05-17 12:34:56");
-    expect(assignTime(null, "")).toBe("2026-05-17 08:09:10");
+    expect([before, after].map((each) => `${each.slice(0, 10)} 12:34:56`)).toContain(noon);
+    expect([before, written, after].toSorted()).toEqual([before, written, after]);
   });
 
   test.each([

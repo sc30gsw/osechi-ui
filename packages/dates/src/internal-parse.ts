@@ -1,5 +1,6 @@
 import {
   dayPeriodNames,
+  languageTag,
   monthNames,
   twoLetterWeekdayNames,
   weekdayNames,
@@ -151,10 +152,11 @@ type ParseOptions = {
 };
 
 export function parseDateTime(text: string, options: ParseOptions): Temporal.PlainDateTime | null {
-  const inOrder = partsOf(options.format).map((part) => readerOf(part, options.locale));
+  const locale = languageTag(options.locale);
+  const inOrder = partsOf(options.format).map((part) => readerOf(part, locale));
   if (!inOrder.every((reader) => reader !== undefined)) return null;
   const whole = new RegExp(`^${inOrder.map(({ pattern }) => `(${pattern})`).join("")}$`);
-  const matched = whole.exec(lowered(text.trim(), options.locale));
+  const matched = whole.exec(lowered(text.trim(), locale));
   if (matched === null) return null;
   const fields = inOrder.reduce<Fields>(
     (read, reader, index) => ({ ...read, ...reader.read(matched[index + 1]) }),

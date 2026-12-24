@@ -1,1 +1,1 @@
-export const Skeleton = { height: 48 };
+export const Skeleton = { children: "Your order ships today" };

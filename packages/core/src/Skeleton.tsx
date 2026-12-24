@@ -40,7 +40,7 @@ const styles = stylex.create({
     "::after": {
       animationDirection: {
         default: null,
-        ":dir(rtl)": "reverse",
+        ':is([dir="rtl"], [dir="rtl"] *):not([dir="ltr"], [dir="rtl"] [dir="ltr"] *)': "reverse",
       },
       animationDuration: "2s",
       animationIterationCount: "infinite",

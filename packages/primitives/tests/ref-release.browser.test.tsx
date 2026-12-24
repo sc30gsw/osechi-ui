@@ -21,10 +21,12 @@ import {
   createIntersection,
   createInViewport,
   createMutationObserver,
+  createRadialMove,
   createResizeObserver,
   type RefSetter,
 } from "#/src/index.ts";
 import { createEachElementAttachment, createElementAttachment } from "#/src/internal-attachment.ts";
+import { errorsOnTheWindow, mouse } from "#/spec/pointer.ts";
 import { flush, mount, record, watch } from "#/tests/support/browser-harness.ts";
 import { attached, engineWait, nextTask, tab, witnessed } from "#/tests/support/dom.ts";
 
@@ -364,6 +366,42 @@ test("a hook works on an element that arrives later before the code of its branc
   setShown(true);
   flush();
   expect(calls).toEqual(["onFocus"]);
+});
+
+test("of two callbacks of a drag that throw as its element goes, the Errored around the hook gets the first error and the window the second", async () => {
+  const [shown, setShown] = createSignal(true);
+  function Dial(): JSX.Element {
+    const { ref } = createRadialMove<HTMLElement>(() => undefined, {
+      onChangeEnd: () => {
+        throw new Error("onChangeEnd failed");
+      },
+      onScrubEnd: () => {
+        throw new Error("onScrubEnd failed");
+      },
+    });
+    return (
+      <Show when={shown()}>
+        <p ref={ref}>dial</p>
+      </Show>
+    );
+  }
+  const host = rendered(() => (
+    <Errored fallback={(error) => String(error())}>
+      <Dial />
+    </Errored>
+  ));
+
+  const dial = host.querySelector("p");
+  expect(dial).not.toBeNull();
+  const errors = await errorsOnTheWindow(() => {
+    if (dial) mouse(dial, "mousedown", [1, 1]);
+    setShown(false);
+    flush();
+  });
+  expect({ page: host.textContent, errors }).toEqual({
+    page: "Error: onChangeEnd failed",
+    errors: ["Error: onScrubEnd failed"],
+  });
 });
 
 test.each([

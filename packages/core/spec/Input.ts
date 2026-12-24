@@ -202,6 +202,23 @@ const ownEntries: readonly MemberEntry[] = [
     status: "holds",
   },
   {
+    id: "Input.sections.bottom-inherits",
+    says: "a bottom section under the input takes the colour of the root, and the padding a consumer gives it adds to its height",
+    about: "every part",
+    fixture: field({
+      bottomSection: "B",
+      c: "rgb(250, 128, 114)",
+      styles: { bottomSection: { height: "30px", padding: "5px" } },
+    }),
+    assert: ({ root, at }) => {
+      const bottom = at({ part: "bottomSection" });
+      expect(computed(bottom, "color"), "the colour").toBe(computed(root, "color"));
+      expect(computed(root, "color"), "the root's").toBe("rgb(250, 128, 114)");
+      expect(bottom.offsetHeight, "the padding outside the height").toBe(40);
+    },
+    status: "holds",
+  },
+  {
     id: "Input.loading.size",
     says: "the loader is half as wide as its section, whatever the size of the Input, unless loaderProps give it a size, and loaderProps reach the loader",
     about: "every part",

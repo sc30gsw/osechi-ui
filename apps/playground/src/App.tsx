@@ -18,6 +18,7 @@ import {
 import { styleNonce } from "#/src/style-nonce.ts";
 import "#/src/app.css";
 import "@osechi/core/styles.css";
+import "@osechi/carousel/styles.css";
 
 const sectionModules = import.meta.glob<SectionModule>("./sections/*Section.tsx", { eager: true });
 const playgroundTheme = createTheme({ spacing: themedSpacing, fontFamily: themedFontFamily });

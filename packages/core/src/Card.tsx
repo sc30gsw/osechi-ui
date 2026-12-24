@@ -3,7 +3,8 @@ import * as stylex from "@stylexjs/stylex";
 import { CardContext, type CardOrientation } from "#/src/card-context.ts";
 import { cardVariables } from "#/src/Card.variables.ts";
 import { CardSection } from "#/src/CardSection.tsx";
-import { Paper, type PaperProps } from "#/src/Paper.tsx";
+import { Paper } from "#/src/Paper.tsx";
+import type { paperVariables } from "#/src/Paper.variables.ts";
 import {
   createParts,
   defaultsOf,
@@ -13,7 +14,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import type { VariableProp } from "#/src/style-props.ts";
+import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -34,7 +35,17 @@ const styles = stylex.create({
 export type CardProps<T extends ValidComponent = "div"> = PolymorphicProps<
   T,
   typeof styles,
-  Pick<PaperProps, "shadow" | "radius" | "withBorder"> & {
+  {
+    /** A key of the `shadow` scale or any CSS `box-shadow`. No shadow unless given. */
+    shadow?: VariableProp<
+      typeof paperVariables,
+      "paper-shadow",
+      ScaleKey<"shadow"> | (string & {})
+    >;
+    /** The theme's `defaultRadius` unless given, and the `3xl` radius up to 2rem when the theme has none. */
+    radius?: VariableProp<typeof paperVariables, "paper-radius">;
+    /** Draws a border of one pixel around the card. */
+    withBorder?: boolean;
     /** The space inside the card, which each `Card.Section` reaches over to the card's edge. */
     padding?: VariableProp<typeof cardVariables, "card-padding">;
     /** Lays the children out in a column or in a row. A `Card.Section` follows it. */

@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import type { LibraryExports } from "#/spec/library.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import type { ComponentName } from "#/tests/fixtures.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 

@@ -88,7 +88,7 @@ function stylexRuntimeCalls(source: ts.SourceFile): string[] {
 const helperFile =
   /^(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.tsx?|[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.stylex\.ts|index\.ts)$/;
 const tokenName = /^--osechi-[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const exportsOfEveryLibrary = /(?:^|\/)spec\/library\.ts$/;
+const exportsOfEveryLibrary = /(?:^|\/)scripts\/library-exports\.ts$/;
 const libraryEntry = /(?:^|\/)src\/index\.ts$/;
 const builtLibraryFile = "packages/core/tests/built-library.ts";
 const fixturesFile = "packages/core/tests/fixtures.ts";

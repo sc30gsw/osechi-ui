@@ -1,4 +1,4 @@
-import { type Behaviour, type carousel, createFocusWithin } from "@osechi/core/authoring";
+import { type Behaviour, type carousel, createFocusLeave } from "@osechi/core/authoring";
 import { createEffect, createMemo, onCleanup, untrack } from "solid-js";
 import { createAutoplayClock } from "#/src/internal-autoplay-clock.ts";
 import {
@@ -78,7 +78,7 @@ export function createCarouselAutoplay({ behaviour, rotates, settings, root }: G
     released?.abort();
     clock.stop();
   });
-  const focus = createFocusWithin({ onBlur: () => hear("blur") });
+  const focusRef = createFocusLeave(() => hear("blur"));
 
   return {
     play: () => {
@@ -125,6 +125,6 @@ export function createCarouselAutoplay({ behaviour, rotates, settings, root }: G
     onFocusIn: ({ target }: FocusEvent) => {
       if (target instanceof Element && target.matches(":focus-visible")) hear("focus");
     },
-    focusRef: (element: HTMLElement) => focus.ref(element),
+    focusRef,
   };
 }

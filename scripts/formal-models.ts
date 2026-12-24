@@ -24,6 +24,7 @@ export const formalModels = {
   focusReturn: "formal/focus/FocusReturn.tla",
   focusWithin: "formal/focus-within/FocusWithin.tla",
   pace: "formal/pace/Pace.tla",
+  storage: "formal/storage/Storage.tla",
   headroom: "formal/scroll/Headroom.tla",
   scroller: "formal/scroller/Scroller.tla",
   scrollIntoView: "formal/scroll-into-view/ScrollIntoView.tla",

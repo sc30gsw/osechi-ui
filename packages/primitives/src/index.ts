@@ -58,6 +58,7 @@ export {
   createFullscreenElement,
   type FullscreenElementReturn,
 } from "#/src/create-fullscreen-element.ts";
+export { createHash, type HashReturn } from "#/src/create-hash.ts";
 export {
   createHeadroom,
   type HeadroomOptions,
@@ -76,6 +77,7 @@ export {
   type IntervalReturn,
 } from "#/src/create-interval.ts";
 export { createListState, type ListMove, type ListStateHandlers } from "#/src/create-list-state.ts";
+export { createLocalStorage } from "#/src/create-local-storage.ts";
 export { createLogger } from "#/src/create-logger.ts";
 export { createMap } from "#/src/create-map.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
@@ -123,6 +125,7 @@ export {
   type ScrollerReturn,
   type ScrollerState,
 } from "#/src/create-scroller.ts";
+export { createSessionStorage } from "#/src/create-session-storage.ts";
 export { createSetState, type SetStatePatch } from "#/src/create-set-state.ts";
 export { createSet } from "#/src/create-set.ts";
 export { createSplitter } from "#/src/create-splitter.ts";
@@ -158,6 +161,8 @@ export {
 } from "#/src/create-window-scroll.ts";
 export { getHotkeyHandler } from "#/src/get-hotkey-handler.ts";
 export { normalizeRadialValue } from "#/src/normalize-radial-value.ts";
+export { readLocalStorageValue } from "#/src/read-local-storage-value.ts";
+export { readSessionStorageValue } from "#/src/read-session-storage-value.ts";
 export type {
   BrowserValue,
   CollapseOptions,
@@ -186,4 +191,7 @@ export type {
   SplitterRedistributeInput,
   SplitterResolvedPanel,
   SplitterReturn,
+  StorageOptions,
+  StorageReadOptions,
+  StorageReturn,
 } from "#/src/types.ts";

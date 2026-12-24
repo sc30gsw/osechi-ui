@@ -57,6 +57,7 @@ export function CardSection() {
           A half-day walk through the fields, with tea at the end.
         </Box>
         <Card.Section
+          ref={refOf("CardSection")}
           data-testid="card-footer"
           withBorder={has("Lines")}
           inheritPadding={has("Inner padding")}

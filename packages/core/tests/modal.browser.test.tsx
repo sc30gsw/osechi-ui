@@ -1,5 +1,5 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { page as browserPage, commands, userEvent } from "vite-plus/test/browser";
 import { drawnUntil } from "#/spec/fixtures.ts";
@@ -722,4 +722,117 @@ test("with trapFocus false in a shadow root, Escape closes the Modal while focus
   expect(closed).toBe(1);
   dispose();
   host.remove();
+});
+
+function mountedLoading(
+  parts: (isLate: () => boolean) => Given,
+  loadReadBeside: "content" | "content and page" = "content",
+) {
+  const [opened, setOpened] = createSignal(true);
+  const [isLate, setIsLate] = createSignal(false);
+  const [user, setUser] = createSignal("Aki");
+  const load = Promise.withResolvers<string>();
+  const closed: string[] = [];
+  const page = mountedParts(() => {
+    const name = createMemo(() => (user() === "Aki" ? Promise.resolve("Aki") : load.promise));
+    return (
+      <>
+        <p>{loadReadBeside === "content" ? "Page" : name()}</p>
+        <library.Modal
+          opened={opened()}
+          onClose={() => {
+            closed.push("closed");
+            setOpened(false);
+          }}
+          transitionProps={{ duration: 0 }}
+          attributes={{ content: { "aria-label": "Dialog" } }}
+          {...parts(isLate)}
+        >
+          <Loading fallback="Loading">
+            <output>{name()}</output>
+          </Loading>
+        </library.Modal>
+      </>
+    );
+  });
+  return {
+    ...page,
+    opened,
+    setOpened,
+    closed,
+    showLate: () => setIsLate(true),
+    startLoad: () => setUser("Bea"),
+    endLoad: () => load.resolve("Bea"),
+  };
+}
+
+const lateParts: Record<string, (isLate: () => boolean) => Given> = {
+  label: (isLate) => ({
+    get label() {
+      return isLate() ? "Name" : undefined;
+    },
+  }),
+  "Close button": (isLate) => ({
+    label: "Name",
+    get withCloseButton() {
+      return isLate();
+    },
+  }),
+  overlay: (isLate) => ({
+    label: "Name",
+    get withOverlay() {
+      return isLate();
+    },
+  }),
+};
+
+const loadStarts = { "in the same tick": false, "a microtask later": true };
+
+for (const [part, parts] of Object.entries(lateParts)) {
+  for (const [when, isLater] of Object.entries(loadStarts)) {
+    test(`a Modal closes while its content loads again, when its ${part} appeared and the load started ${when}`, async () => {
+      using page = mountedLoading(parts);
+      await expect.poll(() => page.host.querySelector("output")?.textContent).toBe("Aki");
+      await shown(page.host).toBe(true);
+      page.showLate();
+      if (isLater) await Promise.resolve();
+      page.startLoad();
+      await new Promise(requestAnimationFrame);
+      page.setOpened(false);
+      await shown(page.host).toBe(false);
+      expect(page.opened()).toBe(false);
+    });
+  }
+}
+
+test("a Modal closed in the tick of a load that the page waits for closes at once, and a later Escape asks nothing of it", async () => {
+  using page = mountedLoading(() => ({ label: "Name" }), "content and page");
+  await expect.poll(() => page.host.querySelector("output")?.textContent).toBe("Aki");
+  await shown(page.host).toBe(true);
+  page.startLoad();
+  page.setOpened(false);
+  await shown(page.host).toBe(false);
+  await userEvent.keyboard("{Escape}");
+  expect(page.closed).toEqual([]);
+  page.endLoad();
+  await expect.poll(() => page.opened()).toBe(false);
+});
+
+test("a Modal opened in the tick of a load that the page waits for opens with the loaded content, never with the old", async () => {
+  using page = mountedLoading(() => ({ label: "Name" }), "content and page");
+  await expect.poll(() => page.host.querySelector("output")?.textContent).toBe("Aki");
+  page.setOpened(false);
+  await shown(page.host).toBe(false);
+  page.setOpened(true);
+  page.startLoad();
+  const seen: (string | null | undefined)[] = [];
+  for (let frame = 0; frame < 10; frame += 1) {
+    await new Promise(requestAnimationFrame);
+    if (content(page.host)?.matches(":popover-open") === true)
+      seen.push(page.host.querySelector("output")?.textContent);
+  }
+  expect(seen).not.toContain("Aki");
+  page.endLoad();
+  await shown(page.host).toBe(true);
+  await expect.poll(() => page.host.querySelector("output")?.textContent).toBe("Bea");
 });

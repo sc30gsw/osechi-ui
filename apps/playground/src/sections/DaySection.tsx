@@ -1,5 +1,5 @@
 import { createTheme, OsechiProvider } from "@osechi/core";
-import { Day, toDateString } from "@osechi/dates";
+import { Day } from "@osechi/dates";
 import { createSignal, For } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import {
@@ -64,7 +64,7 @@ export function DaySection() {
             </label>
           )}
         </For>
-        <button type="button" onClick={() => setTried(toDateString(new Date()))}>
+        <button type="button" onClick={() => setTried(Temporal.Now.plainDateISO().toString())}>
           {dayNames.today}
         </button>
         <div style={{ width: "8rem" }}>

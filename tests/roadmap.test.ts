@@ -1,5 +1,7 @@
 import { expect, inject, test } from "vite-plus/test";
 import { componentExports, library } from "#/packages/core/tests/built-library.ts";
+import { componentPackages, primitivePackages } from "#/scripts/libraries.ts";
+import { listed } from "#/scripts/repository.ts";
 import { primitivesLibrary } from "#/packages/primitives/tests/built-library.ts";
 import {
   type Built,
@@ -12,6 +14,8 @@ import {
   roadmapFile,
   roadmapProblems,
 } from "#/scripts/roadmap.ts";
+
+const hookPackages = listed([...componentPackages, ...primitivePackages].map(({ name }) => name));
 
 const builtByName: Record<string, unknown> = library;
 
@@ -45,7 +49,7 @@ function stubLibrary(): Record<string, unknown> {
   return { Gadget, GadgetCol, Widget };
 }
 
-test(`${roadmapFile} places every component of the built library once, in a step, as leaving or with the component that carries it, and every component and hook of a step marked merged is built by @osechi/core or @osechi/primitives`, () => {
+test(`${roadmapFile} places every component of the built library once, in a step, as leaving or with the component that carries it, and every component and hook of a step marked merged is built by a registered library`, () => {
   const roadmap = readRoadmap();
   const components = componentExports();
   const built: Built = {
@@ -328,8 +332,8 @@ test("a step not started that lists an exported hook, and a merged step whose ho
       hooks: ["createClipboard", "createWidget"],
     }),
   ).toEqual([
-    `${roadmapFile}: Gadgets is marked merged, but neither @osechi/core nor @osechi/primitives exports createGadget. Mark it in progress, or land them.`,
-    `${roadmapFile}: Hooks is marked not started, but @osechi/core or @osechi/primitives exports createClipboard. Mark it in progress.`,
+    `${roadmapFile}: Gadgets is marked merged, but none of ${hookPackages} exports createGadget. Mark it in progress, or land them.`,
+    `${roadmapFile}: Hooks is marked not started, but one of ${hookPackages} exports createClipboard. Mark it in progress.`,
   ]);
 });
 

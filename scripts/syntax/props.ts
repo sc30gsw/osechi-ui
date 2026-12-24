@@ -8,13 +8,14 @@ import {
 import * as ts from "#/scripts/syntax/ast.ts";
 import {
   declarationsOfSymbol,
+  isDefaultLibraryFile,
   isFileOfPackage,
   isPackageFile,
   symbolOf,
   unionMembersOf,
 } from "#/scripts/syntax/checker.ts";
 import type { Program } from "#/scripts/syntax/program.ts";
-import { findAncestor } from "#/scripts/syntax/walk.ts";
+import { fileOf, findAncestor } from "#/scripts/syntax/walk.ts";
 
 export type Option = string | number | boolean;
 
@@ -138,9 +139,7 @@ function isRegExp(type: Type): boolean {
   const symbol = type.getSymbol();
   return (
     symbol?.name === "RegExp" &&
-    declarationsOfSymbol(symbol).every((declaration) =>
-      isPackageFile(declaration.getSourceFile().fileName),
-    )
+    declarationsOfSymbol(symbol).every((declaration) => isDefaultLibraryFile(fileOf(declaration)))
   );
 }
 

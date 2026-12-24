@@ -26,6 +26,7 @@ export {
   IconButtonGroupSection,
   type IconButtonGroupSectionProps,
 } from "#/src/IconButtonGroupSection.tsx";
+export { Image, type ImageProps } from "#/src/Image.tsx";
 export { Input, type InputProps } from "#/src/Input.tsx";
 export { InputBase, type InputBaseProps } from "#/src/InputBase.tsx";
 export { InputClearButton, type InputClearButtonProps } from "#/src/InputClearButton.tsx";

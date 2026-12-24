@@ -21,6 +21,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Grid`, with `GridProps`, carries `Grid.Col`
 - `Group`, with `GroupProps`
 - `IconButton`, with `IconButtonProps`, carries `IconButton.Group`, `IconButton.GroupSection`
+- `Image`, with `ImageProps`
 - `Input`, with `InputProps`, carries `Input.Wrapper`, `Input.ClearButton`, `Input.Label`, `Input.Description`, `Input.Error`, `Input.Success`, `Input.Placeholder`
 - `InputBase`, with `InputBaseProps`
 - `Link`, with `LinkProps`

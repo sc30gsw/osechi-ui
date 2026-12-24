@@ -202,7 +202,7 @@ const styles = stylex.create({
       "[data-multiline]": "border-box",
     },
     color: {
-      default: null,
+      default: "inherit",
       "[data-multiline]": tokens["--osechi-color-text"],
     },
     display: "flex",

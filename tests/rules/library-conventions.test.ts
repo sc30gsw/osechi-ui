@@ -28,11 +28,13 @@ import {
   isValueReference,
   memberDeclarations,
   memberRead,
+  openProgram,
   staticPropertyName,
   type Program,
   symbolOf,
   ts,
   unwrapped,
+  virtualFile,
 } from "#/scripts/syntax.ts";
 import {
   authoringEntry,
@@ -213,13 +215,21 @@ function takesTheRoot(tag: JsxTag): boolean {
 }
 
 const dynamicRootSource = "props.renderRoot ?? props.component";
+const spanShorthand = "span";
 
-function isDynamicRoot(initializer: ts.Expression | undefined): boolean {
+function rootWithSpanShorthand(element: string): string {
+  return `${dynamicRootSource} ?? (props.${spanShorthand} ? "${spanShorthand}" : "${element}")`;
+}
+
+function isDynamicRoot(
+  initializer: ts.Expression | undefined,
+  source: string = dynamicRootSource,
+): boolean {
   if (!initializer || !ts.isCallExpression(initializer)) return false;
   const [factory, ...others] = initializer.arguments;
   if (initializer.expression.getText() !== "dynamic" || !factory || others.length > 0) return false;
   if (!ts.isArrowFunction(factory) || factory.parameters.length > 0) return false;
-  return factory.body.getText() === dynamicRootSource;
+  return factory.body.getText() === source;
 }
 
 type PropsShape = {
@@ -514,6 +524,40 @@ function forwardedPartProblems(fn: ts.FunctionDeclaration, forwards: string): st
       ];
 }
 
+function takesSpanShorthand(ownProps: ts.TypeNode | undefined): boolean {
+  return (ownProps ? typeMembers(ownProps) : [])
+    .filter(ts.isTypeLiteralNode)
+    .flatMap((literal) => literal.members)
+    .some(
+      (member) =>
+        staticPropertyName(member) === spanShorthand &&
+        ts.isPropertySignatureDeclaration(member) &&
+        member.type?.kind === ts.SyntaxKind.BooleanKeyword,
+    );
+}
+
+function polymorphicRootProblems(
+  fn: ts.FunctionDeclaration,
+  ownProps: ts.TypeNode | undefined,
+  tag: string,
+): string[] {
+  const element = polymorphicDefault(fn) ?? "<element>";
+  const initializer = variableNamed(fn, tag)?.initializer;
+  if (takesSpanShorthand(ownProps)) {
+    const source = rootWithSpanShorthand(element);
+    return isDynamicRoot(initializer, source)
+      ? []
+      : [
+          `render the root as \`const ${tag} = dynamic(() => ${source})\`, the dynamic() of @solidjs/web, and give \`component\` no default: a default would hide whether the caller or the theme gave one, which wins over ${spanShorthand}.`,
+        ];
+  }
+  return isDynamicRoot(initializer)
+    ? []
+    : [
+        `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>(name)({ ... })\`, name being the component's export name or its variables, merged into the props with withDefaults.`,
+      ];
+}
+
 function targetProblems(
   name: string,
   fn: ts.FunctionDeclaration,
@@ -533,14 +577,7 @@ function targetProblems(
           `render a library component as the root of a ${partsHelper} call that wraps one, not <${tag}>: the wraps option passes its parts' classes and styles to that component.`,
         ];
   }
-  if (shape.kind === polymorphicPropsType) {
-    const element = polymorphicDefault(fn) ?? "<element>";
-    return isDynamicRoot(variableNamed(fn, tag)?.initializer)
-      ? []
-      : [
-          `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>(name)({ ... })\`, name being the component's export name or its variables, merged into the props with withDefaults.`,
-        ];
-  }
+  if (shape.kind === polymorphicPropsType) return polymorphicRootProblems(fn, shape.ownProps, tag);
   const expected = name === "Loader" ? loaderRoot : shape.element;
   return tag === expected
     ? []
@@ -801,6 +838,43 @@ test(
 
     expect(components.filter(({ source }) => behaviourBindings(source).length > 0)).not.toEqual([]);
     expect([...components.flatMap(problemsWith), ...boundElsewhere]).toEqual([]);
+  },
+);
+
+const rootSources = {
+  polymorphic: dynamicRootSource,
+  shorthand: rootWithSpanShorthand("p"),
+} as const;
+
+function unread(): never {
+  throw new Error("TypeScript could not read the sample.");
+}
+
+test.for([
+  { span: "boolean", root: "shorthand", problems: 0 },
+  { span: "boolean", root: "polymorphic", problems: 1 },
+  { span: "number", root: "polymorphic", problems: 0 },
+  { span: "number", root: "shorthand", problems: 1 },
+] as const)(
+  "a component with a $span span prop and the $root root has $problems problems",
+  { tags: ["rule:component-one-shape-function"] },
+  ({ span, root, problems }) => {
+    const file = virtualFile(
+      `type OwnProps = { span?: ${span} };
+      export function Sample<T = "p">(props: OwnProps) {
+        const Root = dynamic(() => ${rootSources[root]});
+      }`,
+      ".tsx",
+    );
+    const program = openProgram([file]);
+    try {
+      const nodes = descendants(program.sourceFile(file) ?? unread());
+      const alias = nodes.find(ts.isTypeAliasDeclaration) ?? unread();
+      const fn = nodes.find(ts.isFunctionDeclaration) ?? unread();
+      expect(polymorphicRootProblems(fn, alias.type, "Root")).toHaveLength(problems);
+    } finally {
+      program.dispose();
+    }
   },
 );
 

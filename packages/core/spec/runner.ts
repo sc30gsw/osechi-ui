@@ -503,8 +503,12 @@ export function expected(property: LookProperty, value: string): Expected {
   return { property, value, computed: one };
 }
 
-function compare(target: Element, want: Expected): void {
-  const actual = getComputedStyle(target).getPropertyValue(want.property).trim();
+function compare(target: Element, pseudo: LookEntry["pseudo"], want: Expected): void {
+  const style = getComputedStyle(target, pseudo);
+  if (pseudo !== undefined && (style.content === "none" || style.display === "none")) {
+    throw new LookDiffers(`${want.property}: ${pseudo} draws no box.`);
+  }
+  const actual = style.getPropertyValue(want.property).trim();
   const same =
     lookProperties[want.property] === "colour"
       ? sameColour(actual, want.computed)
@@ -543,7 +547,7 @@ export async function checkLook(scope: Scope, entry: LookEntry): Promise<void> {
     requireAttribute(rendered.root, entry.requires);
     await enter(scope, entry.state ?? "rest", target);
     await transitionsSettled(target);
-    compare(target, want);
+    compare(target, entry.pseudo, want);
   });
 }
 

@@ -1,7 +1,11 @@
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import type { StorybookConfig } from "storybook-solidjs-vite";
 import { builtFromItsSources, librariesConsumedBy } from "../../../scripts/source-digest.ts";
 import { storyControls } from "../../../scripts/story-controls.ts";
+
+const storybook = dirname(import.meta.dirname);
+const playgroundWhoseSectionsStoriesRender = join(storybook, "../playground");
+const consumed = [storybook, playgroundWhoseSectionsStoriesRender].flatMap(librariesConsumedBy);
 
 const config: StorybookConfig = {
   framework: { name: "storybook-solidjs-vite", options: { docgen: false } },
@@ -13,7 +17,7 @@ const config: StorybookConfig = {
     plugins: [
       ...(viteConfig.plugins ?? []),
       storyControls(),
-      builtFromItsSources(librariesConsumedBy(dirname(import.meta.dirname))),
+      builtFromItsSources([...new Set(consumed)]),
     ],
   }),
 };

@@ -35,7 +35,7 @@ import {
   tokensFile,
   tokenValues,
 } from "../../../scripts/tokens";
-import { parse, ts } from "../../../scripts/syntax";
+import { parse, parseText, ts } from "../../../scripts/syntax";
 
 type Minimum = { ratio: number; criterion: string };
 type Conditional = Map<string, ts.Expression>;
@@ -102,12 +102,17 @@ function keyText(name: ts.PropertyName): string {
   return ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : name.getText();
 }
 
+function isNull(value: ts.Expression): boolean {
+  return value.kind === ts.SyntaxKind.NullKeyword;
+}
+
 function conditional(value: ts.Expression): Conditional {
   if (!ts.isObjectLiteralExpression(value)) return new Map([["default", value]]);
   return new Map(
     value.properties
       .filter(ts.isPropertyAssignment)
-      .map((property) => [keyText(property.name), property.initializer]),
+      .map((property): [string, ts.Expression] => [keyText(property.name), property.initializer])
+      .filter(([condition, written]) => condition === "default" || !isNull(written)),
   );
 }
 
@@ -125,8 +130,7 @@ function blocksIn(name: string, style: ts.ObjectLiteralExpression): Block[] {
   return [{ name, properties }, ...pseudoElements];
 }
 
-function stylexBlocks(file: string): Block[] {
-  const source = parse(join(repositoryRoot, file));
+function stylexBlocks(source: ts.SourceFile): Block[] {
   const blocks: Block[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node) && node.expression.getText() === "stylex.create") {
@@ -338,16 +342,19 @@ function isTransparent({ written }: Side): boolean {
   return written === '"transparent"';
 }
 
-function isUndeclared({ written }: Side): boolean {
-  return written === "null";
+function isTheBrowsersBorder({ property, written }: Side): boolean {
+  return property.startsWith("border") && written === "null";
 }
 
 function orThePage(background: Side): Side {
   return isTransparent(background) ? thePage : background;
 }
 
-function pairingsIn(file: string): Pairing[] {
-  const blocks = stylexBlocks(file);
+function pairingsIn(
+  file: string,
+  source: ts.SourceFile = parse(join(repositoryRoot, file)),
+): Pairing[] {
+  const blocks = stylexBlocks(source);
   const root = blocks.find(({ name }) => name === "root");
   return blocks.flatMap(({ name, properties }) => {
     const background = properties.get("backgroundColor");
@@ -373,7 +380,7 @@ function pairingsIn(file: string): Pairing[] {
               : thePage,
           minimum,
         }))
-        .filter(({ foreground }) => !isTransparent(foreground) && !isUndeclared(foreground))
+        .filter(({ foreground }) => !isTransparent(foreground) && !isTheBrowsersBorder(foreground))
         .flatMap(inEachPaletteAndVariant),
     );
   });
@@ -508,6 +515,36 @@ test(
     expect(violations).toEqual([]);
   },
 );
+
+const text = 'tokens["--osechi-color-text"]';
+const body = 'tokens["--osechi-color-body"]';
+
+function violationsOf(styles: string): string[] {
+  const source = `const styles = stylex.create({ root: { ${styles} } });\n`;
+  return pairingsIn("Broken.tsx", parseText(source, ".tsx")).flatMap(measured);
+}
+
+test.for([
+  [
+    "a colour null under a condition is the default's, on that condition's background",
+    `color: { default: ${text}, ":hover": null }, backgroundColor: { default: ${body}, ":hover": ${text} }`,
+    "styles.root (:hover): color --osechi-color-text on backgroundColor --osechi-color-text",
+  ],
+  [
+    "a colour null by default is not a token",
+    `color: { default: null, "[data-x]": ${text} }, backgroundColor: ${body}`,
+    "styles.root (default): color is null, which is not a token",
+  ],
+] as const)("the contrast check fails when %s", ([, styles, message]) => {
+  const found = violationsOf(styles);
+
+  expect(found.length).toBeGreaterThan(0);
+  expect(found.filter((violation) => !violation.includes(message))).toEqual([]);
+});
+
+test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
+  expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
+});
 
 test(
   "every pair contrastExceptions lists is drawn by a component and still falls below its minimum, so the list cannot hold a pair that passes",

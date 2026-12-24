@@ -160,9 +160,12 @@ export function createRovingIndex(options: RovingIndexOptions): RovingIndexRetur
     getItemProps: (input) => ({
       tabindex: input.index === focusedIndex() ? 0 : -1,
       ref: (element) => {
-        whenThePageShowsThis(() => {
-          elementsOnPage.set(input.index, element);
-        });
+        const { index } = input;
+        const register = () => {
+          elementsOnPage.set(index, element);
+        };
+        if (!elementsOnPage.get(index)?.isConnected) register();
+        whenThePageShowsThis(register);
       },
       onClick: (event) => click(event, input),
       onKeyDown: (event) => pressKey(event, input),

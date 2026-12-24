@@ -44,7 +44,6 @@ function group(
     buttons.flatMap((_, index) => (roving.getItemProps({ index }).tabindex === 0 ? [index] : []));
   const fill = (count: number) => {
     while (buttons.length < count) add();
-    flush();
   };
   return { ...roving, calls, buttons, press, tabStops, fill };
 }

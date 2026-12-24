@@ -75,6 +75,25 @@ function insetsOf(root: HTMLElement, element: Element | undefined) {
 const drawn = (element: Element | undefined) =>
   element !== undefined && getComputedStyle(element).display !== "none";
 
+const visibleBars = (rendered: Pick<Rendered, "all">) => {
+  const { horizontal, vertical } = barsOf(rendered);
+  return [horizontal, vertical].map((bar) => bar?.hasAttribute("data-visible"));
+};
+
+function pointer(type: string, target: Element, [x, y]: readonly [number, number], init = {}) {
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      isPrimary: true,
+      clientX: x,
+      clientY: y,
+      ...init,
+    }),
+  );
+}
+
 const fadedEdges = (element: HTMLElement) =>
   ["top", "bottom", "left", "right"].filter((edge) => element.hasAttribute(`data-fade-${edge}`));
 
@@ -259,19 +278,153 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "ScrollArea.thumb.drag",
+      says: "a thumb follows the scroll, and a drag of it scrolls the content by the same share of its length",
+      about: "part thumb",
+      fixture: area({}, 100, 400),
+      assert: async ({ all, at }) => {
+        const [, vertical] = all(thumb);
+        if (vertical === undefined) throw new Error("The area has no vertical thumb.");
+        const top = () => vertical.getBoundingClientRect().top;
+        const start = top();
+        at(viewport).scrollTo({ top: 100 });
+        await vi.waitFor(() => expect(top(), "after a scroll").toBeGreaterThan(start + 10));
+        const { left, top: down, height } = vertical.getBoundingClientRect();
+        pointer("pointerdown", vertical, [left + 2, down + 2]);
+        pointer("pointermove", vertical, [left + 2, down + 2 + height]);
+        await vi.waitFor(() => expect(at(viewport).scrollTop, "dragged").toBeGreaterThan(180));
+        pointer("pointerup", vertical, [left + 2, down + 2 + height]);
+        expect(at(viewport).scrollTop, "by its own length").toBeLessThan(220);
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.thumb.drag-right-to-left",
+      says: "in right to left a drag of the horizontal thumb to the left scrolls the content that way",
+      about: "part thumb",
+      fixture: area({ dir: "rtl" }, 800, 40),
+      assert: async ({ all, at }) => {
+        const [horizontal] = all(thumb);
+        if (horizontal === undefined) throw new Error("The area has no horizontal thumb.");
+        await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
+        const { right, top } = horizontal.getBoundingClientRect();
+        pointer("pointerdown", horizontal, [right - 2, top + 2]);
+        pointer("pointermove", horizontal, [right - 52, top + 2]);
+        await vi.waitFor(() => expect(at(viewport).scrollLeft).toBeLessThan(-180));
+        pointer("pointerup", horizontal, [right - 52, top + 2]);
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.scrollbar.track-press",
+      says: "a press on the track beside the thumb scrolls towards it by about one view, and with Alt held it goes straight to that place",
+      about: "part scrollbar",
+      fixture: area({}, 100, 1000),
+      assert: async (rendered) => {
+        const { at } = rendered;
+        const { vertical } = barsOf(rendered);
+        if (vertical === undefined) throw new Error("The area has no vertical scrollbar.");
+        const { left, bottom } = vertical.getBoundingClientRect();
+        const end = [left + 6, bottom - 4] as const;
+        await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
+        pointer("pointerdown", vertical, end);
+        pointer("pointerup", vertical, end);
+        await vi.waitFor(() => expect(at(viewport).scrollTop, "one view").toBeGreaterThan(80));
+        expect(at(viewport).scrollTop, "one view").toBeLessThanOrEqual(100);
+        pointer("pointerdown", vertical, end, { altKey: true });
+        pointer("pointerup", vertical, end);
+        await vi.waitFor(() => expect(at(viewport).scrollTop, "Alt").toBeGreaterThan(850));
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.scrollbar.wheel",
+      says: "the wheel over a scrollbar scrolls the content, and at the end of the content is left to the page",
+      about: "part scrollbar",
+      fixture: area({}, 100, 200),
+      assert: (rendered) => {
+        const { at } = rendered;
+        const { vertical } = barsOf(rendered);
+        const wheel = () => {
+          const event = new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true });
+          vertical?.dispatchEvent(event);
+          return [event.defaultPrevented, at(viewport).scrollTop];
+        };
+        expect(wheel(), "to the end").toEqual([true, 100]);
+        expect(wheel(), "at the end").toEqual([false, 100]);
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.corner.hovered",
+      says: "the corner carries data-hovered while the pointer is over a scrollbar, and there is no corner with type scroll",
+      about: "part corner",
+      fixture: area(),
+      assert: async (rendered) => {
+        const { all, at, update } = rendered;
+        const { vertical } = barsOf(rendered);
+        const hovered = () => at(corner).hasAttribute("data-hovered");
+        expect(hovered(), "at rest").toBe(false);
+        vertical?.dispatchEvent(new MouseEvent("mouseenter"));
+        await vi.waitFor(() => expect(hovered(), "over it").toBe(true));
+        vertical?.dispatchEvent(new MouseEvent("mouseleave"));
+        await vi.waitFor(() => expect(hovered(), "away").toBe(false));
+        update({ type: "scroll" });
+        expect(all(corner), "scroll").toEqual([]);
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.type.hover",
+      says: "with type hover the scrollbars show while the pointer is over the area, and go scrollHideDelay after it leaves",
+      about: "prop type",
+      fixture: area({ type: "hover", scrollHideDelay: 0 }),
+      assert: async (rendered) => {
+        const { root, at } = rendered;
+        await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
+        for (const [type, shown] of [
+          ["pointerleave", false],
+          ["pointerenter", true],
+          ["pointerleave", false],
+        ] as const) {
+          root.dispatchEvent(new PointerEvent(type, { pointerType: "mouse" }));
+          await vi.waitFor(() => expect(visibleBars(rendered), type).toEqual([shown, shown]));
+        }
+      },
+      status: "holds",
+    },
+    {
       id: "ScrollArea.scroll-hide-delay.after-a-scroll",
       says: "with type scroll the scrollbar of the axis that scrolls shows, and goes scrollHideDelay after the scroll ends",
       about: "prop scrollHideDelay",
       fixture: area({ type: "scroll", scrollHideDelay: 0 }),
       assert: async (rendered) => {
         const { at } = rendered;
-        const { horizontal, vertical } = barsOf(rendered);
-        const visible = () =>
-          [horizontal, vertical].map((bar) => bar?.hasAttribute("data-visible"));
+        const visible = () => visibleBars(rendered);
         await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
         at(viewport).scrollTo({ top: 50 });
         await vi.waitFor(() => expect(visible(), "while it scrolls").toEqual([false, true]));
         await vi.waitFor(() => expect(visible(), "after").toEqual([false, false]));
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.scroll-hide-delay.default",
+      says: "with no scrollHideDelay the scrollbars stay for a second after the pointer leaves",
+      about: "prop scrollHideDelay",
+      fixture: area({ type: "hover" }),
+      assert: async (rendered) => {
+        const { root, at } = rendered;
+        await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
+        root.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+        await vi.waitFor(() => expect(visibleBars(rendered), "over it").toEqual([true, true]));
+        const left = performance.now();
+        root.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
+        await vi.waitFor(() => expect(visibleBars(rendered), "away").toEqual([false, false]), {
+          timeout: 3000,
+          interval: 20,
+        });
+        expect(performance.now() - left, "after a second").toBeGreaterThan(950);
       },
       status: "holds",
     },
@@ -326,6 +479,17 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "ScrollArea.offset-scrollbars.room-variable",
+      says: "a style that sets --scrollarea-offset-size changes the padding of offsetScrollbars and not the scrollbar",
+      about: "prop offsetScrollbars",
+      fixture: area({ offsetScrollbars: true, style: { "--scrollarea-offset-size": "30px" } }),
+      assert: (rendered) => {
+        expect(computed(rendered.at(viewport), "padding-right"), "padding").toBe("30px");
+        expect(barsOf(rendered).vertical?.offsetWidth, "scrollbar").toBe(12);
+      },
+      status: "holds",
+    },
+    {
       id: "ScrollArea.offset-scrollbars.present",
       says: 'offsetScrollbars="present" pads and draws a scrollbar only on an axis whose content overflows',
       about: "prop offsetScrollbars",
@@ -363,6 +527,19 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
         await fades(["left"], "x");
         update({ scrollFade: true, scrollbars: "y" });
         await fades(["top"], "true with scrollbars y");
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.scroll-fade.no-scrollbars",
+      says: "scrollFade fades no edge with scrollbars={false}, and fades the axis it names there all the same",
+      about: "prop scrollFade",
+      fixture: area({ scrollFade: true, scrollbars: false }),
+      assert: async ({ at, update }) => {
+        const element = at(viewport);
+        expect(fadedEdges(element), "true").toEqual([]);
+        update({ scrollFade: "y" });
+        await vi.waitFor(() => expect(fadedEdges(element), "y").toEqual(["bottom"]));
       },
       status: "holds",
     },
@@ -456,6 +633,21 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       assert: async ({ at }) => {
         at(viewport).scrollTo({ top: 300 });
         await tellsAt(at(viewport), { top: 500 }, ["bottom"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.on-bottom-reached.within-a-pixel",
+      says: "a scroll that stops one pixel before the bottom or the right edge has reached it, one that stops two pixels before has not, and a second scroll at the edge tells nothing again",
+      about: "prop onBottomReached",
+      fixture: area({
+        ...tellsEdges,
+        onScrollPositionChange: ({ x, y }) => reached.push(`${x} ${y}`),
+      }),
+      assert: async ({ at }) => {
+        await tellsAt(at(viewport), { left: 298, top: 398 }, ["298 398"]);
+        await tellsAt(at(viewport), { left: 299, top: 399 }, ["299 399", "bottom", "right"]);
+        await tellsAt(at(viewport), { left: 300, top: 400 }, ["300 400"]);
       },
       status: "holds",
     },
@@ -579,6 +771,70 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
         expect(root.offsetHeight, "at a maximum of 30px").toBe(30);
         at({ of, ...viewport }).scrollTo({ top: 100 });
         expect(at({ of, ...viewport }).scrollTop, "scrolled").toBe(20);
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.autosize.root",
+      says: "ScrollArea.Autosize is one area: what it is given for its root and its parts, and the theme's defaultProps, reach them",
+      about: "export ScrollAreaAutosize",
+      fixture: {
+        ...unbuilt(
+          "ScrollAreaAutosize",
+          {
+            id: "given",
+            ref: (element: unknown) => (received = element),
+            class: "given-class",
+            style: { "outline-width": "3px" },
+            classes: { thumb: "given-thumb" },
+            mod: { open: true },
+            size: "large",
+            variant: "quiet",
+            mt: 12,
+            w: 200,
+            mah: 100,
+          },
+          long(100, 300),
+        ),
+        provider: {
+          unbuilt: {
+            theme: {
+              components: { ScrollAreaAutosize: { defaultProps: { scrollbarSize: 20 } } },
+            },
+          },
+        },
+      },
+      assert: ({ root, all }) => {
+        const of = "ScrollAreaAutosize";
+        expect(received, "ref").toBe(root);
+        expect(root.id, "attribute").toBe("given");
+        expect(root.classList.contains("given-class"), "class").toBe(true);
+        expect(root.style.outlineWidth, "style").toBe("3px");
+        expect(root.dataset, "mod, size and variant").toMatchObject({
+          open: "",
+          size: "large",
+          variant: "quiet",
+        });
+        expect([computed(root, "margin-top"), root.offsetWidth], "style props").toEqual([
+          "12px",
+          200,
+        ]);
+        expect(
+          all({ of, ...thumb }).map((each) => each.classList.contains("given-thumb")),
+          "classes",
+        ).toEqual([true, true]);
+        expect(computed(root, "--scrollarea-scrollbar-size"), "theme").toContain("1.25rem");
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.autosize.scroll-fade",
+      says: "ScrollArea.Autosize fades the edges that scrollFade names",
+      about: "export ScrollAreaAutosize",
+      fixture: autosize({ mah: 100, scrollFade: true }, 300),
+      assert: async ({ at }) => {
+        const element = at({ of: "ScrollAreaAutosize", ...viewport });
+        await vi.waitFor(() => expect(fadedEdges(element)).toEqual(["bottom"]));
       },
       status: "holds",
     },

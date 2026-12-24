@@ -465,9 +465,101 @@ test("a press that takes the box off the page once the app has loaded reads the 
   expect(errors).not.toHaveBeenCalled();
 });
 
+test.for(groupsOfTwo)(
+  "a Checkbox.Group with %s keeps both of two presses made at once, by a script and from a handler",
+  async ([, held, cards]) => {
+    for (const from of ["a script", "a handler"]) {
+      const [values, setValues] = createSignal<string[]>([]);
+      const heard = vi.fn();
+      const { host } = mounted(() => {
+        const pressTheNext = () => {
+          if (from === "a handler") controls()[1]?.click();
+        };
+        return (
+          <Checkbox.Group
+            value={held ? values() : undefined}
+            onChange={(next) => {
+              heard(next);
+              setValues(next);
+            }}
+          >
+            <Show
+              when={cards}
+              fallback={
+                <>
+                  <Checkbox value="a" aria-label="a" onChange={pressTheNext} />
+                  <Checkbox value="b" aria-label="b" />
+                </>
+              }
+            >
+              <Checkbox.Card value="a" onChange={pressTheNext}>
+                a
+              </Checkbox.Card>
+              <Checkbox.Card value="b">b</Checkbox.Card>
+            </Show>
+          </Checkbox.Group>
+        );
+      });
+      const controls = () => [
+        ...host.querySelectorAll<HTMLElement>('input[type="checkbox"], button'),
+      ];
+      for (const control of from === "a script" ? controls() : controls().slice(0, 1)) {
+        control.click();
+      }
+      await inTheNextTask();
+      expect(heard.mock.calls.flat(), from).toEqual([["a"], ["a", "b"]]);
+      expect(
+        controls().map((control) => control.matches(':checked, [aria-checked="true"]')),
+        from,
+      ).toEqual([true, true]);
+    }
+  },
+);
+
+test("two presses at once on one Checkbox.Card bring it back", () => {
+  const heard: boolean[] = [];
+  const { host } = mounted(() => (
+    <Checkbox.Card onChange={(next) => heard.push(next)}>Tokyo</Checkbox.Card>
+  ));
+  const card = host.querySelector("button") as HTMLButtonElement;
+  card.click();
+  card.click();
+  flush();
+  expect(heard).toEqual([true, false]);
+  expect(card.getAttribute("aria-checked")).toBe("false");
+});
+
 function errorsOfThePage() {
   const errors = vi.fn((event: ErrorEvent) => event.preventDefault());
   window.addEventListener("error", errors);
   onTestFinished(() => window.removeEventListener("error", errors));
   return errors;
 }
+
+test("a group whose app refuses a press asks for the same values again while something else of the app loads", async () => {
+  const { Results, hold } = slowAnswers();
+  const [presses, setPresses] = createSignal(0);
+  const heard: string[][] = [];
+  const { host } = mounted(() => (
+    <>
+      <Checkbox.Group
+        value={[]}
+        onChange={(next) => {
+          heard.push(next);
+          setPresses((count) => count + 1);
+        }}
+      >
+        <Checkbox label="A" value="a" />
+        <Checkbox label="B" value="b" />
+      </Checkbox.Group>
+      <Results of={presses()} />
+    </>
+  ));
+  await settledAt(host, "0");
+  hold();
+  for (const box of boxesIn(host)) {
+    await userEvent.click(box);
+    await inTheNextTask();
+  }
+  expect(heard).toEqual([["a"], ["b"]]);
+});

@@ -1,7 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { createUncontrolled } from "@osechi/primitives";
-import { children, createUniqueId, latest, untrack } from "solid-js";
+import { children, createUniqueId, untrack } from "solid-js";
+import { createAskedValue } from "#/src/asked-value.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { CheckboxGroupContext } from "#/src/checkbox-context.ts";
 import { CheckboxGroupItems } from "#/src/checkbox-group-items.tsx";
@@ -94,6 +95,7 @@ export function CheckboxGroup<Value extends CheckboxValue = string>(
     finalValue: [],
     onChange: (next) => props.onChange?.([...next] as Value[]),
   });
+  const asked = createAskedValue(values);
   const rules = (): GroupRules => ({
     disabled: props.disabled === true,
     readOnly: props.readOnly === true,
@@ -104,9 +106,11 @@ export function CheckboxGroup<Value extends CheckboxValue = string>(
     locks: (value: unknown) => isLocked<unknown>(values(), value, rules()),
     press: (value: CheckboxValue) =>
       untrack(() => {
-        const now = latest(values);
+        const now = asked.now();
         const next = valuesAfter(now, value, rules());
-        if (next !== now) setValues(next);
+        if (next === now) return;
+        asked.ask(next);
+        setValues(next);
       }),
     size: () => props.size,
   };

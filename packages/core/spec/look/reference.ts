@@ -103,6 +103,15 @@ export const skeletonReference = {
   duration: "2s",
 } as const;
 
+export const progressReference = {
+  sizes: {
+    sm: { height: "0.25rem", radius: "0.125rem" },
+    md: { height: "0.5rem", radius: "0.25rem" },
+    lg: { height: "0.75rem", radius: "0.375rem" },
+  },
+  duration: "300ms",
+} as const;
+
 export const functionalReference = {
   defaultGradient: { from: "#228be6", to: "#15aabf", deg: "45deg" },
   transition: { duration: "250ms" },

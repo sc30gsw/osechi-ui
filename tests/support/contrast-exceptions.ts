@@ -150,6 +150,13 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    rootOf("ProgressSection"),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(
     "edge",
@@ -174,7 +181,11 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
 ];
 
-const labelClasses = [stableClass("Badge", "label"), stableClass("Button", "label")];
+const labelClasses = [
+  stableClass("Badge", "label"),
+  stableClass("Button", "label"),
+  stableClass("ProgressLabel", "root"),
+];
 
 export const colorContrastRule = {
   id: "color-contrast",

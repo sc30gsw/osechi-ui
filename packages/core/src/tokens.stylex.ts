@@ -280,4 +280,9 @@ export const tokens = stylex.defineVars({
   "--osechi-modal-size-md": "28rem",
   "--osechi-modal-size-lg": "32rem",
   "--osechi-modal-size-xl": "36rem",
+  "--osechi-progress-size-xs": "0.1875rem",
+  "--osechi-progress-size-sm": "0.25rem",
+  "--osechi-progress-size-md": "0.5rem",
+  "--osechi-progress-size-lg": "0.75rem",
+  "--osechi-progress-size-xl": "1rem",
 });

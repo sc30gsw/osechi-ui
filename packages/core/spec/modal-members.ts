@@ -1,16 +1,9 @@
 import { expect } from "vite-plus/test";
 import { fixture, unbuilt } from "#/spec/fixtures.ts";
-import type {
-  Children,
-  ComponentName,
-  ContractId,
-  Fixture,
-  Props,
-  Reference,
-} from "#/spec/format.ts";
+import type { ComponentName, ContractId, Fixture, Props, Reference } from "#/spec/format.ts";
 import { modalReference } from "#/spec/modal-reference.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite, seenFrom } from "#/spec/system-props.ts";
+import { type MemberEntry, memberSuite, onMember, outsideItsRoot } from "#/spec/system-props.ts";
 
 const statuses = {
   ...layoutStatuses,
@@ -82,20 +75,6 @@ function parted(name: Member, props: Props): Fixture {
   ]);
 }
 
-function fixedOn(name: Member, children: Children, withProps: Props): Children {
-  if (typeof children !== "object") return children;
-  return children.map((child) => ({
-    ...child,
-    ...(child.component === name ? { withProps } : {}),
-    ...(child.children === undefined ? {} : { children: fixedOn(name, child.children, withProps) }),
-  }));
-}
-
-function onTheMember(name: Member, { withProps, ...shown }: Fixture): Fixture {
-  if (withProps === undefined || shown.children === undefined) return shown;
-  return { ...shown, children: fixedOn(name, shown.children, withProps) };
-}
-
 const ownStyleProps: Readonly<
   Partial<Record<Member, Readonly<Record<string, readonly StyleProp[]>>>>
 > = {
@@ -137,33 +116,6 @@ const aPart = {
   stateFromTheSdk: true,
 } as const satisfies Reference;
 
-function outside(name: Member, id: ContractId): MemberEntry {
-  const member = `Modal.${name.slice("Modal".length)}`;
-  return {
-    id,
-    says: `${name}: outside a Modal.Root it throws an error that names both`,
-    about: "every part",
-    fixture: fixture("Box", {}),
-    assert: ({ exports, update }) => {
-      let message = "nothing thrown";
-      update({
-        children: () => {
-          try {
-            return Reflect.apply(Object(exports[name]), undefined, [{}]);
-          } catch (error) {
-            message = String(error);
-            return null;
-          }
-        },
-      });
-      expect(message, "outside a Modal.Root").toBe(
-        `Error: ${member} must be rendered inside Modal.Root.`,
-      );
-    },
-    status: "holds",
-  };
-}
-
 function partEntries(name: Member, part: string): MemberEntry[] {
   const suite = memberSuite({
     component: name,
@@ -177,12 +129,15 @@ function partEntries(name: Member, part: string): MemberEntry[] {
   );
   const replaced = new Set(own.map(({ id }) => id));
   return [
-    ...[...suite.filter(({ id }) => !replaced.has(id)), ...own].map((entry): MemberEntry => ({
-      ...entry,
-      fixture: onTheMember(name, entry.fixture),
-      assert: (rendered) => entry.assert(seenFrom(name, 1 + members.indexOf(name), rendered)),
-    })),
-    outside(name, `Modal.${part}-context.outside` as ContractId),
+    ...[...suite.filter(({ id }) => !replaced.has(id)), ...own].map((entry) =>
+      onMember(name, 1 + members.indexOf(name), entry),
+    ),
+    outsideItsRoot(
+      name,
+      `Modal.${name.slice("Modal".length)}`,
+      "Modal.Root",
+      `Modal.${part}-context.outside` as ContractId,
+    ),
   ];
 }
 

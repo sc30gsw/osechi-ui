@@ -1,0 +1,51 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { type ProgressPart, progressParts } from "#/src/progress-context.ts";
+import { ProgressLabel } from "#/src/ProgressLabel.tsx";
+import { ProgressRoot, type ProgressRootOwnProps } from "#/src/ProgressRoot.tsx";
+import { type ProgressFillProps, ProgressSection } from "#/src/ProgressSection.tsx";
+import { stableClassesLike } from "#/src/stable-class.ts";
+
+const styles = stylex.create({
+  root: {},
+});
+
+export type ProgressProps = Omit<
+  ElementProps<"div", typeof styles, ProgressRootOwnProps & ProgressFillProps, ProgressPart>,
+  "children"
+>;
+
+const defaults = defaultsOf<ProgressProps>("Progress")({});
+
+export function Progress(rawProps: ProgressProps) {
+  const props = withDefaults(defaults, rawProps);
+  const { root } = createParts("Progress", styles, props, {
+    keep: ["value", "color", "striped", "animated", "aria-label", "size"],
+    wraps: progressParts,
+  });
+  return (
+    <ProgressRoot {...root} size={props.size}>
+      <ProgressSection
+        value={props.value}
+        color={props.color}
+        striped={props.striped}
+        animated={props.animated}
+        aria-label={props["aria-label"]}
+      />
+    </ProgressRoot>
+  );
+}
+
+Progress.Root = ProgressRoot;
+Progress.Section = ProgressSection;
+Progress.Label = ProgressLabel;
+Progress.classes = stableClassesLike("Progress", ProgressRoot.classes);
+Progress.extend = extend<ProgressProps>;
+Progress.withProps = withProps(Progress);

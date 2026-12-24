@@ -28,6 +28,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
 - `Overlay`, with `OverlayProps`
 - `Paper`, with `PaperProps`
+- `Progress`, with `ProgressProps`, carries `Progress.Root`, `Progress.Section`, `Progress.Label`
 - `SimpleGrid`, with `SimpleGridProps`
 - `Skeleton`, with `SkeletonProps`
 - `Space`, with `SpaceProps`

@@ -88,6 +88,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Paper](./paper.md)
 - [Portal](./portal.md)
 - [Primitives](./primitives.md)
+- [Progress](./progress.md)
 - [Theme from the defaults](./provider-inherit.md)
 - [Scheme change fade](./scheme-fade.md)
 - [Size, radius and motion](./size-radius-motion.md)

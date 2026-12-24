@@ -1,7 +1,14 @@
 import { expect } from "vite-plus/test";
-import { breakpointPixels, computed, hidden, testColours } from "#/spec/fixtures.ts";
+import {
+  breakpointPixels,
+  computed,
+  fixture as fixtureOf,
+  hidden,
+  testColours,
+} from "#/spec/fixtures.ts";
 import type {
   Address,
+  Children,
   ComponentName,
   ComponentPath,
   ContractId,
@@ -289,4 +296,58 @@ export function memberSuite<const R extends Reference>({
     }),
   );
   return [...shared, ...system].map((entry) => named(component, entry));
+}
+
+function fixedOn(name: ComponentName, children: Children, withProps: Props): Children {
+  if (typeof children !== "object") return children;
+  return children.map((child) => ({
+    ...child,
+    ...(child.component === name ? { withProps } : {}),
+    ...(child.children === undefined ? {} : { children: fixedOn(name, child.children, withProps) }),
+  }));
+}
+
+function onTheMember(name: ComponentName, { withProps, ...shown }: Fixture): Fixture {
+  if (withProps === undefined || shown.children === undefined) return shown;
+  return { ...shown, children: fixedOn(name, shown.children, withProps) };
+}
+
+/** The entry read from the member at `place` in the order the fixture writes its components, the root being 0. */
+export function onMember(name: ComponentName, place: number, entry: MemberEntry): MemberEntry {
+  return {
+    ...entry,
+    fixture: onTheMember(name, entry.fixture),
+    assert: (rendered) => entry.assert(seenFrom(name, place, rendered)),
+  };
+}
+
+export function outsideItsRoot(
+  name: ComponentName,
+  member: string,
+  root: string,
+  id: ContractId,
+): MemberEntry {
+  return {
+    id,
+    says: `${name}: outside a ${root} it throws an error that names both`,
+    about: "every part",
+    fixture: fixtureOf("Box", {}),
+    assert: ({ exports, update }) => {
+      let message = "nothing thrown";
+      update({
+        children: () => {
+          try {
+            return Reflect.apply(Object(exports[name]), undefined, [{}]);
+          } catch (error) {
+            message = String(error);
+            return null;
+          }
+        },
+      });
+      expect(message, `outside a ${root}`).toBe(
+        `Error: ${member} must be rendered inside ${root}.`,
+      );
+    },
+    status: "holds",
+  };
 }

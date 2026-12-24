@@ -1,1 +1,1 @@
-export const setup = { app: "holds", focus: 0 };
+export const setup = { app: "free", focus: 0 };

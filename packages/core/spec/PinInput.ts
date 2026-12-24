@@ -381,7 +381,7 @@ const cellEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.cells.input-props",
-    says: "getInputProps gives the cell at an index its attributes, class, disabled, ref and handlers over the component's own, whose work a handler skips by preventDefault",
+    says: "getInputProps gives the cell at an index its attributes, class, disabled, ref and handlers over the component's own; preventDefault in onKeyDown or onPaste skips the component's work, and in an event that cannot be cancelled it skips nothing",
     about: "prop getInputProps",
     fixture: pin({
       getInputProps: (index) =>
@@ -393,9 +393,13 @@ const cellEntries: readonly Entry[] = [
                 heard.others.push(event.key);
                 if (index === 1) event.preventDefault();
               },
+              onFocus: (event) => event.preventDefault(),
+              onPaste: (event) => {
+                if (index === 1) event.preventDefault();
+              },
             },
     }),
-    assert: ({ root, all }) => {
+    assert: async ({ root, all }) => {
       const third = inputsIn(root)[2];
       expect(
         inputsIn(root).map(({ disabled }) => disabled),
@@ -413,6 +417,13 @@ const cellEntries: readonly Entry[] = [
       press(root, 1, "ArrowLeft");
       expect(focusedIn(root), "a handler that prevents the default").toBe(1);
       expect(heard.others, "the handlers").toEqual(["ArrowRight", "ArrowLeft"]);
+      await expect
+        .poll(() => inputsIn(root)[1].placeholder, {
+          message: "an onFocus that prevents the default",
+        })
+        .toBe("");
+      paste(root, 1, "12");
+      expect(shown(root), "an onPaste that prevents it").toEqual(["", "", "", ""]);
       forget();
     },
   },
@@ -799,7 +810,7 @@ const valueEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.value.on-change",
-    says: "onChange is called with the characters of all the cells, joined",
+    says: "onChange is called with the characters of all the cells, joined, and with the same text for Delete in an empty cell and a paste of the same code",
     about: "prop onChange",
     fixture: pin(hears),
     assert: ({ root }) => {
@@ -808,15 +819,19 @@ const valueEntries: readonly Entry[] = [
       typeIn(root, 2, "c");
       typeIn(root, 1, "b");
       expect(heard.changes, "onChange").toEqual(["a", "ac", "abc"]);
+      forget();
+      press(root, 3, "Delete");
+      paste(root, 0, "abc");
+      expect(heard.changes, "nothing changed").toEqual(["abc", "abc"]);
     },
   },
   {
     ...holds,
     id: "PinInput.value.on-complete",
-    says: "onComplete is called once when the last empty cell is filled, not for a replacement, and again after the cells were cleared, by the user or by the app",
+    says: "onComplete is called once when the last empty cell is filled, not for a replacement, and again after the cells were cleared, by the user or by the app; a full defaultValue does not call it, and the first replacement in it does",
     about: "prop onComplete",
     fixture: pin(hears),
-    assert: ({ root, update }) => {
+    assert: ({ root, update, beside }) => {
       forget();
       for (const index of [0, 1, 2, 3]) typeIn(root, index, "x");
       expect(heard.completed, "filled").toEqual(["xxxx"]);
@@ -828,6 +843,13 @@ const valueEntries: readonly Entry[] = [
       update({ value: "" });
       paste(root, 0, "1234");
       expect(heard.completed, "cleared by the app").toEqual(["xxxx", "xxxz", "1234"]);
+      forget();
+      beside(pin({ id: "filled", defaultValue: "1234", ...hears }));
+      const filled = document.getElementById("filled") as HTMLElement;
+      expect(heard.completed, "a full defaultValue").toEqual([]);
+      typeIn(filled, 3, "5");
+      typeIn(filled, 3, "6");
+      expect(heard.completed, "its first replacement").toEqual(["1235"]);
     },
   },
   {

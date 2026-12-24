@@ -158,6 +158,10 @@ function tabIndexOf({ attributes, disabled, tabindex }: ToggleProps): unknown {
   return isGiven(tabindex) ? tabindex : givenUnder(attributes?.root, "tabindex");
 }
 
+function suspendUntilLoaded(read: () => unknown): void {
+  untrack(read);
+}
+
 function ifLoaded<T>(read: () => T): T | undefined {
   try {
     return untrack(read);
@@ -177,6 +181,7 @@ export function Toggle(rawProps: ToggleProps) {
     finalValue: false,
     onChange: (next) => ifLoaded(() => props.onActiveChange)?.(next),
   });
+  suspendUntilLoaded(() => props.active);
   const behaviour = createBehaviour(
     toggle,
     () => ({

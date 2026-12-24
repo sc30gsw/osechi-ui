@@ -1,5 +1,5 @@
 import { createComponent, render } from "@solidjs/web";
-import { createMemo, createSignal, flush, Loading } from "solid-js";
+import { createMemo, createSignal, Errored, flush, Loading } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -26,7 +26,7 @@ function mounted(view: Parameters<typeof render>[0]) {
     if (button === null) throw new Error("There is no Toggle.");
     return button;
   };
-  return { root, leave };
+  return { host, root, leave };
 }
 
 const pressed = (root: HTMLElement) => root.getAttribute("aria-pressed");
@@ -116,6 +116,36 @@ test("a press does not throw while a handler is still loading, and calls it once
     })
     .toBeGreaterThan(0);
 });
+
+test.each([
+  [true, "true"],
+  [false, "false"],
+  [undefined, "true"],
+])(
+  "an active that is loading at first shows the fallback, then a Toggle with active %s and aria-pressed %s",
+  async (loaded, state) => {
+    const loading = Promise.withResolvers<boolean | undefined>();
+    const { host, root } = mounted(() => {
+      const active = createMemo(() => loading.promise);
+      return (
+        <Errored fallback="Failed">
+          <Loading fallback="Loading">
+            <Toggle active={active()} defaultActive>
+              Bold
+            </Toggle>
+          </Loading>
+        </Errored>
+      );
+    });
+    expect(host.textContent).toBe("Loading");
+    loading.resolve(loaded);
+    await expect.poll(() => host.textContent).toBe("Bold");
+    expect(pressed(root())).toBe(state);
+    root().click();
+    flush();
+    expect(pressed(root()), "after a click").toBe(loaded === undefined ? "false" : state);
+  },
+);
 
 test("a press while active loads again asks for the opposite of the state it shows", () => {
   const asked: boolean[] = [];

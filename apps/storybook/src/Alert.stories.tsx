@@ -19,6 +19,7 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
+  args: { withCloseButton: false },
   play: async ({ canvas }) => {
     const alert = canvas.getByRole("alert", { name: "Payment failed" });
     await expect(alert).toHaveAccessibleDescription("Your card was declined.");
@@ -28,6 +29,31 @@ export const Default: Story = {
 
 const everyVariant = everyValueOf(meta, "variant");
 export const EveryVariant: Story = { ...everyVariant, play: everyVariant.play };
+
+const variants = ["light", "filled", "outline", "default", "transparent", "white"] as const;
+
+export const Variants: Story = {
+  render: () => (
+    <Stack>
+      {variants.map((variant) => (
+        <Alert variant={variant}>{variant}</Alert>
+      ))}
+    </Stack>
+  ),
+  play: async ({ canvas }) => {
+    for (const variant of variants) {
+      const alert = canvas.getByText(variant).closest('[role="alert"]');
+      await expect(alert).toHaveAttribute("data-variant", variant);
+    }
+  },
+};
+
+export const WithId: Story = {
+  args: { id: "payment" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Payment failed")).toHaveAttribute("id", "payment-title");
+  },
+};
 
 export const WithIcon: Story = {
   args: { icon: "!" },
@@ -48,6 +74,14 @@ export const TitleOnly: Story = {
   args: { children: undefined },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("alert")).not.toHaveAttribute("aria-describedby");
+  },
+};
+
+export const TellsTheAppItClosed: Story = {
+  args: { withCloseButton: true, closeButtonLabel: "Dismiss", onClose: fn() },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Dismiss" }));
+    await expect(args.onClose).toHaveBeenCalledOnce();
   },
 };
 

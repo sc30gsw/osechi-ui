@@ -131,6 +131,11 @@ async function pressesThenDrags(
   pointer("pointerup", track, moved);
 }
 
+const hasRoomForTheCorner = (rendered: Pick<Rendered, "root" | "all">) =>
+  vi.waitFor(() =>
+    expect(insetsOf(rendered.root, barsOf(rendered).vertical).bottom, "above the corner").toBe(12),
+  );
+
 const fadedEdges = (element: HTMLElement) =>
   ["top", "bottom", "left", "right"].filter((edge) => element.hasAttribute(`data-fade-${edge}`));
 
@@ -360,7 +365,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       about: "part scrollbar",
       fixture: area({}, 1000, 1000),
       assert: async (rendered) => {
-        await vi.waitFor(() => expect(rendered.at(viewport).tabIndex, "measured").toBe(0));
+        await hasRoomForTheCorner(rendered);
         for (const init of [{}, { altKey: true }]) {
           await pressesThenDrags(rendered, "vertical", [0.8, 0.4], init);
           await pressesThenDrags(rendered, "horizontal", [0.8, 0.4], init);
@@ -374,7 +379,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       about: "part scrollbar",
       fixture: area({ dir: "rtl" }, 1000, 1000),
       assert: async (rendered) => {
-        await vi.waitFor(() => expect(rendered.at(viewport).tabIndex, "measured").toBe(0));
+        await hasRoomForTheCorner(rendered);
         await pressesThenDrags(rendered, "horizontal", [0.2, 0.6]);
         expect(rendered.at(viewport).scrollLeft, "scrolled").toBeLessThan(0);
       },

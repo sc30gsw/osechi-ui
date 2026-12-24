@@ -39,7 +39,7 @@ A `Date`, a number, and a string with an offset such as `2021-09-13T00:00:00Z` n
 
 A string that is not `YYYY-MM-DD`, with or without a time, goes to `new Date(text)`, whose answer for most other forms depends on the engine.
 
-In a string that has that form, a part past its end moves into the next one, so `2021-02-31` is read as `2021-03-03`. A date outside the range of `Date` is written as `Invalid Date`.
+In a string that has that form, a part past its end moves into the next one, so `2021-02-31` is read as `2021-03-03`. A string outside the range of `Date` is written as `Invalid Date`.
 
 ## Format tokens
 

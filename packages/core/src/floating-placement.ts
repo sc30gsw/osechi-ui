@@ -194,35 +194,37 @@ function reachedByTheArrow(wanted: Wanted, position: FloatingPosition, point: Po
   return reaches ? point : moved(point, axis, pointing - held);
 }
 
+function freeEdgeOf(position: FloatingPosition, rightToLeft: boolean): FloatingSide {
+  const align = alignOf(position);
+  if (!isVertical(sideOf(position))) return align === "end" ? "top" : "bottom";
+  return align === (rightToLeft ? "start" : "end") ? "left" : "right";
+}
+
 function roomAt(wanted: Wanted, position: FloatingPosition, point: Point): Size | undefined {
-  const { room, size, viewport, shift, rightToLeft } = wanted;
+  const { room, size, viewport, shift } = wanted;
   if (room === undefined) return undefined;
   const over = overflowAt(wanted, point, room.padding);
   const side = sideOf(position);
-  const align = alignOf(position);
-  const vertical = isVertical(side);
+  const along = lengthOf[alongAxis(side)];
+  const ahead = along === "width" ? "height" : "width";
   const most = {
     width: viewport.width - 2 * room.padding,
     height: viewport.height - 2 * room.padding,
   };
-  if (shift === undefined && align === undefined) {
-    return vertical
-      ? {
-          width: size.width - 2 * Math.max(over.left, over.right),
-          height: Math.min(size.height - over[side], most.height),
-        }
-      : {
-          width: Math.min(size.width - over[side], most.width),
-          height: size.height - 2 * Math.max(over.top, over.bottom),
-        };
-  }
-  const wide = vertical ? (align === (rightToLeft ? "start" : "end") ? "left" : "right") : side;
-  const high = vertical ? side : align === "end" ? "top" : "bottom";
-  const shifts = shift?.along(side) === true;
-  return {
-    width: shifts && vertical ? most.width : Math.min(size.width - over[wide], most.width),
-    height: shifts && !vertical ? most.height : Math.min(size.height - over[high], most.height),
+  const [near, far] = isVertical(side)
+    ? (["left", "right"] as const)
+    : (["top", "bottom"] as const);
+  const fromTheMiddle = () => size[along] - 2 * Math.max(over[near], over[far]);
+  const fromItsEnd = () =>
+    Math.min(size[along] - over[freeEdgeOf(position, wanted.rightToLeft)], most[along]);
+  const alongTheSide = () => {
+    if (shift?.along(side) === true) return most[along];
+    return shift === undefined && alignOf(position) === undefined ? fromTheMiddle() : fromItsEnd();
   };
+  const inFront = Math.min(size[ahead] - over[side], most[ahead]);
+  return isVertical(side)
+    ? { width: alongTheSide(), height: inFront }
+    : { width: inFront, height: alongTheSide() };
 }
 
 function around(rects: readonly Rect[]): Rect {

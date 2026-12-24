@@ -1,3 +1,4 @@
+import type { Rendered } from "#/spec/format.ts";
 import { expect, vi } from "vite-plus/test";
 import { fixture, unbuilt } from "#/spec/fixtures.ts";
 import { escape, focused, pause } from "#/spec/modal-actions.ts";
@@ -39,6 +40,20 @@ const held = (entry: Omit<PopoverEntry, "status">): PopoverEntry => ({
   },
   status: "holds",
 });
+
+async function opensWithFocusInside(rendered: Rendered) {
+  rendered.root.focus();
+  rendered.root.click();
+  await shows(rendered);
+  dropdownOf(rendered).querySelector("button")?.focus();
+}
+
+async function fadesIn150ms(rendered: Rendered) {
+  await shows(rendered);
+  const style = getComputedStyle(dropdownOf(rendered));
+  expect(style.transitionProperty).toBe("opacity");
+  expect(style.transitionDuration).toBe("0.15s");
+}
 
 const states: readonly PopoverEntry[] = [
   held({
@@ -266,10 +281,7 @@ const dismissals: readonly PopoverEntry[] = [
     about: "prop closeOnEscape",
     fixture: popover({ onDismiss: listeners.onDismiss }, { content: twoButtons }),
     assert: async (rendered) => {
-      rendered.root.focus();
-      rendered.root.click();
-      await shows(rendered);
-      dropdownOf(rendered).querySelector("button")?.focus();
+      await opensWithFocusInside(rendered);
       escape();
       await shows(rendered, false);
       expect(heard).toEqual(["dismiss"]);
@@ -406,10 +418,7 @@ const focusing: readonly PopoverEntry[] = [
     about: "prop returnFocus",
     fixture: popover({ returnFocus: true }, { content: twoButtons }),
     assert: async (rendered) => {
-      rendered.root.focus();
-      rendered.root.click();
-      await shows(rendered);
-      dropdownOf(rendered).querySelector("button")?.focus();
+      await opensWithFocusInside(rendered);
       rendered.root.click();
       await shows(rendered, false);
       await soon(() => expect(focused(), "focus").toBe(rendered.root));
@@ -565,12 +574,7 @@ const transitions: readonly PopoverEntry[] = [
     says: "with transitionProps unset the dropdown fades in 150ms",
     about: "prop transitionProps",
     fixture: opened({ transitionProps: undefined }),
-    assert: async (rendered) => {
-      await shows(rendered);
-      const style = getComputedStyle(dropdownOf(rendered));
-      expect(style.transitionProperty).toBe("opacity");
-      expect(style.transitionDuration).toBe("0.15s");
-    },
+    assert: fadesIn150ms,
   }),
   held({
     id: "Popover.transition.given",
@@ -616,12 +620,7 @@ const transitions: readonly PopoverEntry[] = [
     says: "transitionProps with a callback alone keeps the fade and its 150ms",
     about: "prop onExitTransitionEnd",
     fixture: opened({ transitionProps: { onExited: says("exited") } }),
-    assert: async (rendered) => {
-      await shows(rendered);
-      const style = getComputedStyle(dropdownOf(rendered));
-      expect(style.transitionProperty).toBe("opacity");
-      expect(style.transitionDuration).toBe("0.15s");
-    },
+    assert: fadesIn150ms,
   }),
 ];
 

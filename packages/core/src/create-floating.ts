@@ -17,7 +17,7 @@ import {
   sideOf,
 } from "#/src/floating-position.ts";
 
-export type FloatingArrow = { readonly size: number; readonly offset: number };
+type FloatingArrow = { readonly size: number; readonly offset: number };
 
 type FloatingInput = {
   readonly opened: () => boolean;

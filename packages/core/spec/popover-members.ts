@@ -1,17 +1,9 @@
 import { expect } from "vite-plus/test";
 import { fixture, unbuilt } from "#/spec/fixtures.ts";
-import type {
-  Address,
-  ComponentName,
-  ContractId,
-  Fixture,
-  Props,
-  Reference,
-  Rendered,
-} from "#/spec/format.ts";
+import type { ComponentName, ContractId, Fixture, Props, Reference } from "#/spec/format.ts";
 import { opened, popover, type PopoverEntry, soon } from "#/spec/popover-reference.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite } from "#/spec/system-props.ts";
+import { type MemberEntry, memberSuite, seenFromMember } from "#/spec/system-props.ts";
 
 const name = "PopoverDropdown";
 const place = 3;
@@ -45,19 +37,6 @@ function onTheDropdown({ withProps, ...shown }: Fixture): Fixture {
     children: shown.children.map((child) =>
       child.component === name ? { ...child, withProps } : child,
     ),
-  };
-}
-
-function seenFrom(rendered: Rendered): Rendered {
-  const here = (address: Address): Address => ({ ...address, of: address.of ?? name });
-  return {
-    ...rendered,
-    root: rendered.at({ of: name, part: "root" }),
-    update: (props) => rendered.update(props, place),
-    at: (address) => rendered.at(here(address)),
-    all: (address) => rendered.all(here(address)),
-    classOf: (address) => rendered.classOf(here(address)),
-    parts: (of = name) => rendered.parts(of),
   };
 }
 
@@ -286,7 +265,7 @@ export const popoverMembers: readonly PopoverEntry[] = [
   ...[...system, position].map((entry): PopoverEntry => ({
     ...entry,
     fixture: onTheDropdown(entry.fixture),
-    assert: (rendered) => entry.assert(seenFrom(rendered)),
+    assert: (rendered) => entry.assert(seenFromMember(name, place, rendered)),
   })),
   thrownOutside(
     name,

@@ -62,11 +62,11 @@ export const popoverReference = {
 
 export type PopoverEntry = FunctionEntry<typeof popoverReference>;
 
-export type Place = { readonly left: number; readonly top: number };
+type Place = { readonly left: number; readonly top: number };
 
 const middle: Place = { left: 150, top: 300 };
 
-export const target = (at: Place = middle, props: Props = {}): Node<"Box"> =>
+const target = (at: Place = middle, props: Props = {}): Node<"Box"> =>
   unbuilt(
     "Box",
     {

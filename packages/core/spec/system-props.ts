@@ -1,6 +1,7 @@
 import { expect } from "vite-plus/test";
 import { breakpointPixels, computed, hidden, testColours } from "#/spec/fixtures.ts";
 import type {
+  Address,
   ComponentName,
   ComponentPath,
   ContractId,
@@ -8,6 +9,7 @@ import type {
   FunctionEntry,
   Props,
   Reference,
+  Rendered,
 } from "#/spec/format.ts";
 import {
   type Area,
@@ -274,4 +276,17 @@ export function memberSuite<const R extends Reference>({
     }),
   );
   return [...shared, ...system].map((entry) => named(component, entry));
+}
+
+export function seenFromMember(name: ComponentName, place: number, rendered: Rendered): Rendered {
+  const here = (address: Address): Address => ({ ...address, of: address.of ?? name });
+  return {
+    ...rendered,
+    root: rendered.at({ of: name, part: "root" }),
+    update: (props) => rendered.update(props, place),
+    at: (address) => rendered.at(here(address)),
+    all: (address) => rendered.all(here(address)),
+    classOf: (address) => rendered.classOf(here(address)),
+    parts: (of = name) => rendered.parts(of),
+  };
 }

@@ -18,6 +18,11 @@ import {
   soon,
 } from "#/spec/popover-reference.ts";
 
+function hasLayerTwentyAndItsOwnRadius(rendered: Rendered) {
+  expect(computed(dropdownOf(rendered), "z-index")).toBe("20");
+  expect(computed(dropdownOf(rendered), "border-top-left-radius")).toBe("3px");
+}
+
 const { salmon, olive } = testColours;
 
 const { parts } = reference;
@@ -337,10 +342,7 @@ const styled: readonly PopoverEntry[] = [
     says: "a theme's defaults for Popover fill a prop left unset, and the Popover's own wins",
     about: "shared theme defaults",
     fixture: themed({ defaultProps: { zIndex: 20, radius: 7 } }, opened({ radius: 3 })),
-    assert: (rendered) => {
-      expect(computed(dropdownOf(rendered), "z-index")).toBe("20");
-      expect(computed(dropdownOf(rendered), "border-top-left-radius")).toBe("3px");
-    },
+    assert: hasLayerTwentyAndItsOwnRadius,
   }),
   holds({
     id: "Popover.theme.classes",
@@ -388,8 +390,7 @@ const statics: readonly PopoverEntry[] = [
     fixture: { ...opened({ radius: 3 }), withProps: { zIndex: 20, radius: 7 } },
     assert: (rendered) => {
       givesBackItsEntry(rendered.exports, "Popover");
-      expect(computed(dropdownOf(rendered), "z-index")).toBe("20");
-      expect(computed(dropdownOf(rendered), "border-top-left-radius")).toBe("3px");
+      hasLayerTwentyAndItsOwnRadius(rendered);
     },
   }),
   holds({

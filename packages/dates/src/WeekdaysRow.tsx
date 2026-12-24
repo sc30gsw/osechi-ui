@@ -1,4 +1,4 @@
-import { dynamic, type JSX } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import {
   createParts,
   defaultsOf,
@@ -110,14 +110,16 @@ export function WeekdaysRow(rawProps: WeekdaysRowProps): JSX.Element {
       firstDayOfWeek: dates.getFirstDayOfWeek(props.firstDayOfWeek),
       format: props.weekdayFormat,
     });
-  const Cell = dynamic(() => props.cellComponent);
+  const cell = (content: () => JSX.Element) => (
+    <Show when={props.cellComponent === "td"} fallback={<th {...part("weekday")}>{content()}</th>}>
+      <td {...part("weekday")}>{content()}</td>
+    </Show>
+  );
   return (
     <tr {...root}>
-      <Show when={props.withWeekNumbers}>
-        <Cell {...part("weekday")}>#</Cell>
-      </Show>
+      <Show when={props.withWeekNumbers}>{cell(() => "#")}</Show>
       <For each={weekdays()} keyed={false}>
-        {(weekday) => <Cell {...part("weekday")}>{weekday()}</Cell>}
+        {(weekday) => cell(weekday)}
       </For>
     </tr>
   );

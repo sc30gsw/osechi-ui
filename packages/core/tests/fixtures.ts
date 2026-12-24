@@ -58,10 +58,8 @@ type Fixture<Component> = {
   rootTakesNoId?: true;
   controlOwner?: ComponentName;
   wraps?: string;
-  /** Its `container` part is inside the root, not around it. */
-  ownContainer?: true;
-  /** Parts it renders only once the browser has measured it, so no server markup holds them. */
-  drawnOnceMeasured?: readonly string[];
+  containerInsideRoot?: true;
+  partsMissingFromServerMarkup?: readonly string[];
   drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
   keptStyle?: Readonly<Record<string, string>>;
   keptPartStyles?: Readonly<Record<string, Readonly<Record<string, string>>>>;

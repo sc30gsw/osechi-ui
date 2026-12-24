@@ -421,7 +421,7 @@ test("a box and a box of a group stay ticked while the update of the app that to
         checked={agrees()}
         onChange={(event) => setAgrees(event.currentTarget.checked)}
       />
-      <Checkbox.Group label="Cities" value={cities()} onChange={setCities}>
+      <Checkbox.Group label="Cities" value={cities()} onChange={(next) => setCities(next)}>
         <Checkbox label="A" value="a" />
       </Checkbox.Group>
       <Checkbox label="Refused" checked={false} />
@@ -452,7 +452,7 @@ test("a press that takes the box off the page once the app has loaded reads the 
           <Checkbox label="Agree" checked={held().agrees} onChange={() => setUser(undefined)} />
         )}
       </Show>
-      <Results of={user() === undefined} />
+      <Results of={!user()} />
     </>
   ));
   await settledAt(host, "false");
@@ -575,6 +575,47 @@ test("a box whose app throws on change is then as the app has it", async () => {
   await inTheNextTask();
   expect(errors).toHaveBeenCalledOnce();
   expect(box.checked).toBe(false);
+});
+
+test("a handler that takes a box or a card off the page at once still lets the group hear the press", async () => {
+  const errors = errorsOfThePage();
+  const heard = vi.fn();
+  const [trip, setTrip] = createSignal<{ city: string; heard: typeof heard } | undefined>();
+  const start = () => {
+    setTrip({ city: "a", heard });
+    flush();
+  };
+  const leave = () => {
+    setTrip(undefined);
+    flush();
+  };
+  const { host } = mounted(() => (
+    <>
+      <Checkbox.Group onChange={leave}>
+        <Show when={trip()}>
+          {(held) => <Checkbox label="A" value={held().city} onChange={held().heard} />}
+        </Show>
+      </Checkbox.Group>
+      <Checkbox.Group onChange={heard}>
+        <Show when={trip()}>
+          {(held) => (
+            <Checkbox.Card value={held().city} onClick={leave}>
+              A
+            </Checkbox.Card>
+          )}
+        </Show>
+      </Checkbox.Group>
+    </>
+  ));
+  start();
+  await userEvent.click(boxesIn(host)[0]);
+  expect(heard, "the box").toHaveBeenCalledOnce();
+  start();
+  heard.mockClear();
+  await userEvent.click(host.querySelector("button") as HTMLElement);
+  expect(heard.mock.calls, "the card").toEqual([[["a"]]]);
+  await inTheNextTask();
+  expect(errors).not.toHaveBeenCalled();
 });
 
 test("a group whose app refuses a press asks for the same values again while something else of the app loads", async () => {

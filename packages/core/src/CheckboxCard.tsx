@@ -115,9 +115,10 @@ export function CheckboxCard(rawProps: CheckboxCardProps) {
     }),
   });
   const handleClick = (event: MouseEvent) => {
+    const value = props.value;
     const next = !asked.now();
     callHandler(props.onClick, event);
-    if (props.value !== undefined) group?.press(props.value);
+    if (value !== undefined) group?.press(value);
     asked.ask(next);
     setChecked(next);
   };

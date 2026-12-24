@@ -53,7 +53,6 @@ export function createTextFit(follows: () => boolean, value: () => unknown) {
     const listening = new AbortController();
     const { signal } = listening;
     current.addEventListener("input", fit, { signal });
-    document.fonts.addEventListener("loadingdone", fit, { signal });
     document.addEventListener(
       "reset",
       ({ target }) => {
@@ -68,6 +67,18 @@ export function createTextFit(follows: () => boolean, value: () => unknown) {
     };
   });
   createEffect(() => [measured(), value(), size.width()], fit);
+  createEffect(measured, (current) => {
+    if (current === undefined) return;
+    const listening = new AbortController();
+    const { signal } = listening;
+    const fitWithFonts = async () => {
+      await document.fonts.ready;
+      if (!signal.aborted) fit();
+    };
+    if (document.fonts.status === "loading") void fitWithFonts();
+    document.fonts.addEventListener("loading", fitWithFonts, { signal });
+    return () => listening.abort();
+  });
   createMutationObserverTarget(
     fit,
     { attributes: true, characterData: true, childList: true, subtree: true },

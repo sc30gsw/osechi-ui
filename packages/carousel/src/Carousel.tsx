@@ -296,7 +296,7 @@ export function Carousel(rawProps: CarouselProps) {
   const settings = createMemo(() => autoplaySettings(props.autoplay, shownIndex()));
   const jump = createCarouselJump();
   const behaviour = createBehaviour(carousel, () => ({
-    onPageChangeComplete: jump.rests,
+    onPageChangeComplete: jump.stopsMoving,
     defaultPage: untrack(() => props.initialSlide) + 1,
     orientation: props.orientation,
     align: props.options?.align ?? "center",
@@ -317,7 +317,7 @@ export function Carousel(rawProps: CarouselProps) {
       if (isByItself && untrack(settings).jump && viewportElement) {
         jump.jumpsAheadOfTheSpring(viewportElement, props.orientation);
       } else {
-        jump.scrolls();
+        jump.startsMoving();
       }
       props.onSlideChange?.(page - 1);
     },

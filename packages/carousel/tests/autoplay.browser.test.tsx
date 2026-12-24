@@ -425,15 +425,25 @@ test("a jump due while the slides still scroll leaves them scrolling", async () 
   await vi.waitFor(() => expect(carousel.place()).toEqual(carousel.rests[2]));
 });
 
-test("without the scrollend event a press after a jump still shows the slide after it", async () => {
+async function withoutScrollEnd(run: () => Promise<void>) {
   const owners = [Element.prototype, HTMLElement.prototype].flatMap((prototype) => {
     const known = Object.getOwnPropertyDescriptor(prototype, "onscrollend");
     return known === undefined ? [] : [{ prototype, known }];
   });
   for (const { prototype } of owners) Reflect.deleteProperty(prototype, "onscrollend");
   try {
+    expect("onscrollend" in document.body).toBe(false);
+    await run();
+  } finally {
+    for (const { prototype, known } of owners) {
+      Object.defineProperty(prototype, "onscrollend", known);
+    }
+  }
+}
+
+test("without the scrollend event a press after a jump still shows the slide after it", () =>
+  withoutScrollEnd(async () => {
     const carousel = await jumping({});
-    expect("onscrollend" in carousel.host).toBe(false);
     await carousel.after(1000);
     expect(Math.abs(carousel.place().left - (carousel.rests[1]?.left ?? 0))).toBeLessThan(3);
     await nextFrame();
@@ -442,9 +452,35 @@ test("without the scrollend event a press after a jump still shows the slide aft
     await nextFrame();
     expect(carousel.shown()).toBe("Slide 3 of 6");
     await vi.waitFor(() => expect(carousel.place()).toEqual(carousel.rests[2]));
-  } finally {
-    for (const { prototype, known } of owners) {
-      Object.defineProperty(prototype, "onscrollend", known);
-    }
-  }
-});
+  }));
+
+test.for<[string, CarouselProps]>([
+  ["in the center", { slideSize: "60%" }],
+  ["at the start", { slideSize: "60%", options: { align: "start" } }],
+  ["at the end", { slideSize: "60%", options: { align: "end" } }],
+  ["from right to left", { dir: "rtl", slideSize: "60%" }],
+  ["down a vertical carousel", { orientation: "vertical", slideSize: "60%" }],
+])(
+  "without the scrollend event a jump to either end of the slides leaves them ready for a press, %s",
+  ([, props]) =>
+    withoutScrollEnd(async () => {
+      const carousel = await jumping({ count: 3, ...props });
+      const viewport = carousel.host.querySelector<HTMLElement>(".osechi-Carousel-viewport");
+      carousel.api.scrollTo(1);
+      await settled();
+      await carousel.after(200);
+      await nextFrame();
+      await carousel.after(800);
+      expect(carousel.shown()).toBe("Slide 3 of 3");
+      await vi.waitFor(() => expect(viewport?.style.scrollSnapType).toContain("mandatory"));
+      expect(carousel.place()).toEqual(carousel.rests[2]);
+      await carousel.after(1000);
+      expect(carousel.shown()).toBe("Slide 1 of 3");
+      await nextFrame();
+      await carousel.press('[aria-label="Next slide"]');
+      await carousel.after(200);
+      await nextFrame();
+      expect(carousel.shown()).toBe("Slide 2 of 3");
+      await vi.waitFor(() => expect(carousel.place()).toEqual(carousel.rests[1]));
+    }),
+);

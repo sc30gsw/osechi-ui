@@ -35,26 +35,38 @@ function restOf(slide: HTMLElement, viewport: HTMLElement, axis: CarouselOrienta
   return isMirrored ? far + margin : near - margin;
 }
 
+function withinTheScroll(rest: number, viewport: HTMLElement, axis: CarouselOrientation) {
+  if (axis === "vertical") {
+    return Math.min(Math.max(rest, 0), viewport.scrollHeight - viewport.clientHeight);
+  }
+  const end = viewport.scrollWidth - viewport.clientWidth;
+  return getComputedStyle(viewport).direction === "rtl"
+    ? Math.min(Math.max(rest, -end), 0)
+    : Math.min(Math.max(rest, 0), end);
+}
+
 function scrollToRest(viewport: HTMLElement, rest: number, axis: CarouselOrientation) {
   const isVertical = axis === "vertical";
   const from = isVertical ? viewport.scrollTop : viewport.scrollLeft;
   const tellsOfTheEnd = Reflect.has(viewport, "onscrollend");
-  const left = tellsOfTheEnd ? 0 : Math.sign(rest - from) * leftForTheSpring;
+  const to = withinTheScroll(rest, viewport, axis);
+  if (!tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring) return;
+  const left = tellsOfTheEnd ? 0 : Math.sign(to - from) * leftForTheSpring;
   if (!tellsOfTheEnd) viewport.style.scrollSnapType = "none";
-  viewport.scrollTo({ [isVertical ? "top" : "left"]: rest - left, behavior: "instant" });
+  viewport.scrollTo({ [isVertical ? "top" : "left"]: to - left, behavior: "instant" });
 }
 
 export function createCarouselJump() {
-  let isScrolling = false;
+  let isMovingToASlide = false;
   return {
-    scrolls: () => {
-      isScrolling = true;
+    startsMoving: () => {
+      isMovingToASlide = true;
     },
-    rests: () => {
-      isScrolling = false;
+    stopsMoving: () => {
+      isMovingToASlide = false;
     },
     jumpsAheadOfTheSpring: (viewport: HTMLElement, axis: CarouselOrientation) => {
-      if (isScrolling) return;
+      if (isMovingToASlide) return;
       const slides = shownSlidesOf(viewport);
       const last = slides.findLastIndex((slide) => slide.hasAttribute("data-active"));
       const next = slides[last + 1] ?? slides[0];

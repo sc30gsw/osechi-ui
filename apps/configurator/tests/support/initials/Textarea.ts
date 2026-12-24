@@ -1,1 +1,1 @@
-export const Textarea = { "aria-label": "Notes", placeholder: "Write a note" };
+export const Textarea = { "aria-label": "Email", placeholder: "Write the email" };

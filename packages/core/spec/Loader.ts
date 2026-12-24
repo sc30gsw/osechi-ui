@@ -27,7 +27,7 @@ const brandAt = (primaryShade: number) =>
   Array.from({ length: 10 }, (_, shade) => (shade === primaryShade ? olive : salmon));
 
 const underTheTheme = (
-  color: string,
+  color: string | undefined,
   theme: Record<string, unknown>,
   defaultColorScheme: "light" | "dark" = "light",
 ): Fixture => ({
@@ -681,6 +681,54 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     })),
+    ...(["light", "dark"] as const).map((scheme): LoaderEntry => ({
+      id: `Loader.color.default-shade-${scheme}`,
+      says: `in the ${scheme} scheme a loader given no color paints the primary palette at the theme's primaryShade for that scheme`,
+      about: "variable --loader-color",
+      fixture: underTheTheme(
+        undefined,
+        {
+          primaryColor: "brand",
+          primaryShade: { light: 3, dark: 8 },
+          colors: { brand: brandAt(scheme === "light" ? 3 : 8) },
+        },
+        scheme,
+      ),
+      assert: ({ root, update }) => {
+        for (const type of ["oval", "bars", "dots"]) {
+          update({ type });
+          expect(paintOf(root), type).toBe(olive);
+        }
+      },
+      status: "holds",
+    })),
+    {
+      id: "Loader.color.class",
+      says: "a class that sets --loader-color paints a loader given no color, whatever the theme's primaryShade",
+      about: "variable --loader-color",
+      fixture: underTheTheme(undefined, { primaryShade: 3 }),
+      assert: ({ root, update }) => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(`.spec-loader-color{--loader-color:${salmon}}`);
+        document.adoptedStyleSheets.push(sheet);
+        update({ class: "spec-loader-color" });
+        const painted = paintOf(root);
+        document.adoptedStyleSheets = document.adoptedStyleSheets.filter((each) => each !== sheet);
+        expect(painted, "the class's colour").toBe(salmon);
+      },
+      status: "holds",
+    },
+    {
+      id: "Loader.color.unstyled",
+      says: "an unstyled loader given no color paints the text's colour, whatever the theme's primaryShade",
+      about: "prop color",
+      fixture: underTheTheme(undefined, { primaryShade: 3 }),
+      assert: ({ root, update }) => {
+        update({ unstyled: true, style: { color: salmon } });
+        expect(paintOf(root), "with unstyled").toBe(salmon);
+      },
+      status: "holds",
+    },
     {
       id: "Loader.color.variable",
       says: "--loader-color paints the loader",

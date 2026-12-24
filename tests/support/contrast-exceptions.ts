@@ -125,6 +125,13 @@ export const contrastExceptions: readonly ContrastException[] = [
       ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)',
     ),
   ),
+  ...excused(
+    "edge",
+    "--osechi-color-separator",
+    "--osechi-color-body",
+    bothSchemes,
+    rootOf("CardSection"),
+  ),
   ...["root", "label::before", "label::after"].flatMap((part) =>
     excused(
       "edge",

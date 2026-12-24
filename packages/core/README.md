@@ -10,6 +10,7 @@ The package exports each component below with its props type, such as `ButtonPro
 - `Badge`, with `BadgeProps`
 - `Box`, with `BoxProps`
 - `Button`, with `ButtonProps`, carries `Button.Group`, `Button.GroupSection`
+- `Card`, with `CardProps`, carries `Card.Section`
 - `Center`, with `CenterProps`
 - `CloseButton`, with `CloseButtonProps`
 - `Collapse`, with `CollapseProps`

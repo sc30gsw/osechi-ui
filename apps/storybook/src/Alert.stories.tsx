@@ -94,16 +94,15 @@ export const GivenColors: Story = {
   },
 };
 
-// Black and white text both reach 4.5:1 on it, and the library takes black.
-const midGrey = "#767676";
+const greyReadableUnderBlackAndWhite = "#767676";
 
 export const AutoContrast: Story = {
   render: () => (
     <Stack>
-      <Alert variant="filled" color={midGrey} autoContrast>
+      <Alert variant="filled" color={greyReadableUnderBlackAndWhite} autoContrast>
         Dark text
       </Alert>
-      <Alert variant="filled" color={midGrey} autoContrast={false}>
+      <Alert variant="filled" color={greyReadableUnderBlackAndWhite} autoContrast={false}>
         White text
       </Alert>
     </Stack>

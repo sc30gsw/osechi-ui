@@ -13,6 +13,7 @@ export {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+export { createFocusWithin } from "@osechi/primitives";
 export type { ThemeComponent } from "#/src/create-theme.ts";
 export { containerKeysOf, createQueryContainer } from "#/src/query-container.ts";
 export { rendersSomething } from "#/src/renders-something.ts";

@@ -1,4 +1,4 @@
-import type { Behaviour, carousel } from "@osechi/core/authoring";
+import { type Behaviour, type carousel, createFocusWithin } from "@osechi/core/authoring";
 import { createEffect, createMemo, onCleanup, untrack } from "solid-js";
 import { createAutoplayClock } from "#/src/internal-autoplay-clock.ts";
 import {
@@ -40,23 +40,22 @@ export function createCarouselAutoplay({ behaviour, rotates, settings, root }: G
     for (const listener of listeners.get(event) ?? []) listener();
   };
   const clock = createAutoplayClock(tell);
-  let resumesAt: AutoplayState["resumesAt"] = "never";
+  let held: Omit<AutoplayState, "playing"> = { resumes: false, pressed: false, focused: false };
 
   const ask = (playing: boolean) => {
-    resumesAt = "never";
+    held = { ...held, resumes: false };
     api.setPlaying(playing);
   };
   const hear = (signal: AutoplaySignal) => {
-    const after = autoplayAfter(signal, { playing: api.isPlaying(), resumesAt }, untrack(settings));
-    if (after.playing !== api.isPlaying()) api.setPlaying(after.playing);
-    resumesAt = after.resumesAt;
+    const before = { ...held, playing: api.isPlaying() };
+    const { playing, ...after } = autoplayAfter(signal, before, untrack(settings));
+    if (playing !== before.playing) api.setPlaying(playing);
+    held = after;
   };
   const reset = () => {
     if (!api.isPlaying()) return;
-    const kept = resumesAt;
     api.setPlaying(false);
     api.setPlaying(true);
-    resumesAt = kept;
     clock.restart();
   };
 
@@ -74,7 +73,11 @@ export function createCarouselAutoplay({ behaviour, rotates, settings, root }: G
   );
 
   let released: AbortController | undefined;
-  onCleanup(() => released?.abort());
+  onCleanup(() => {
+    released?.abort();
+    clock.stop();
+  });
+  const focus = createFocusWithin({ onBlur: () => hear("blur") });
 
   return {
     play: () => {
@@ -91,7 +94,7 @@ export function createCarouselAutoplay({ behaviour, rotates, settings, root }: G
     follow: () => {
       clock.follow({
         playing: api.isPlaying(),
-        waits: root()?.hasAttribute("data-paused") ?? false,
+        waits: api.getPageCount() === 1 || (root()?.hasAttribute("data-paused") ?? false),
         index: api.getPage() - 1,
         delay: untrack(settings).delay,
       });
@@ -102,31 +105,25 @@ export function createCarouselAutoplay({ behaviour, rotates, settings, root }: G
     },
     onPlayingChange: (playing: boolean, change: { reason: string; cancel: () => void }) => {
       const isAsked = change.reason === "imperative" || change.reason === "toggle-press";
-      const isMoved = change.reason === "swipe" || change.reason === "scroll";
-      if (!playing && !isAsked && !(isMoved && untrack(settings).stopOnInteraction)) {
-        change.cancel();
-      } else {
-        resumesAt = "never";
-      }
+      if (!isAsked) change.cancel();
+      else if (change.reason === "toggle-press") held = { ...held, resumes: false };
     },
-    onPointerDown: (event: PointerEvent) => {
-      if (event.button !== 0) return;
+    onPointerDown: ({ button, pointerId }: PointerEvent) => {
+      if (button !== 0) return;
       released?.abort();
       const { signal } = (released = new AbortController());
       hear("press");
-      const release = () => {
+      const release = (event: PointerEvent) => {
+        if (event.pointerId !== pointerId) return;
         released?.abort();
         hear("release");
       };
-      document.addEventListener("pointerup", release, { signal });
-      document.addEventListener("pointercancel", release, { signal });
+      document.addEventListener("pointerup", release, { capture: true, signal });
+      document.addEventListener("pointercancel", release, { capture: true, signal });
     },
     onFocusIn: ({ target }: FocusEvent) => {
       if (target instanceof Element && target.matches(":focus-visible")) hear("focus");
     },
-    onFocusOut: ({ currentTarget, relatedTarget }: FocusEvent) => {
-      const isInside = relatedTarget instanceof Node && currentTarget instanceof Node;
-      if (!isInside || !currentTarget.contains(relatedTarget)) hear("blur");
-    },
+    focusRef: (element: HTMLElement) => focus.ref(element),
   };
 }

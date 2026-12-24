@@ -18,6 +18,14 @@ const events = [
   "autoplay:timerstopped",
 ] as const;
 
+const pointer = (type: string, pointerId = 1) =>
+  new PointerEvent(type, { bubbles: true, button: 0, pointerId });
+
+const focusFromTheKeyboard = (element: HTMLElement | null) => {
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+  element?.focus();
+};
+
 let leave: (() => void) | undefined;
 afterEach(() => {
   leave?.();
@@ -51,7 +59,14 @@ async function mounted(autoplay: CarouselAutoplay, given: CarouselProps & { coun
           for (const event of events) from.on(event, () => heard.push(event));
         }}
       >
-        <Repeat count={count}>{(index) => <Carousel.Slide>{index}</Carousel.Slide>}</Repeat>
+        <Repeat count={count}>
+          {(index) => (
+            <Carousel.Slide>
+              <button>{index}</button>
+              <input aria-label={`Name ${index}`} />
+            </Carousel.Slide>
+          )}
+        </Repeat>
       </Carousel>
     ),
     host,
@@ -83,6 +98,11 @@ async function mounted(autoplay: CarouselAutoplay, given: CarouselProps & { coun
     press: async (selector: string) => {
       host.querySelector<HTMLElement>(selector)?.click();
       await settled();
+    },
+    slide: (index: number) => {
+      const slide = host.querySelectorAll<HTMLElement>('[role="group"]')[index];
+      if (slide === undefined) throw new Error(`it has no slide ${index}.`);
+      return slide;
     },
     shown: () => host.querySelector('[role="status"]')?.textContent,
     spoken: () => host.querySelector('[role="status"]')?.getAttribute("aria-live"),
@@ -194,8 +214,7 @@ test("a slide that a press shows is spoken while the slides go on, and the next 
 
 test("with watchDrag false a press on a slide leaves the slides moving", async () => {
   const carousel = await mounted({ delay: 1000 }, { options: { watchDrag: false } });
-  const slide = carousel.host.querySelector('[role="group"]');
-  slide?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+  carousel.slide(0).dispatchEvent(pointer("pointerdown"));
   await settled();
   expect(carousel.api.isPlaying()).toBe(true);
 });
@@ -203,4 +222,61 @@ test("with watchDrag false a press on a slide leaves the slides moving", async (
 test("a single slide has no control that moves it", async () => {
   const carousel = await mounted({ delay: 1000 }, { count: 1 });
   expect(carousel.host.querySelector('[aria-label$="automatic slide show"]')).toBeNull();
+});
+
+test("a slide that the browser scrolls into view leaves the slides moving", async () => {
+  const carousel = await mounted(
+    { delay: 60_000, stopOnFocusIn: false },
+    { slideSize: "60%", options: { align: "start" } },
+  );
+  carousel.slide(1).scrollIntoView({ inline: "start" });
+  await vi.waitFor(async () => {
+    await carousel.after(200);
+    expect(carousel.shown()).toBe("Slide 2 of 3");
+  });
+  expect(carousel.api.isPlaying()).toBe(true);
+});
+
+test("with stopOnInteraction false the slides move again when the focused element goes away", async () => {
+  const carousel = await mounted({ delay: 1000, stopOnInteraction: false });
+  const button = carousel.slide(0).querySelector("button");
+  focusFromTheKeyboard(button);
+  expect(carousel.api.isPlaying()).toBe(false);
+  carousel.slide(0).addEventListener("focusout", (event) => event.stopImmediatePropagation(), true);
+  button?.remove();
+  await vi.waitFor(() => expect(carousel.api.isPlaying()).toBe(true));
+});
+
+test("with stopOnInteraction false a press that focuses a field holds the slides until focus leaves it", async () => {
+  const carousel = await mounted({ delay: 1000, stopOnInteraction: false });
+  const field = carousel.slide(0).querySelector("input");
+  field?.dispatchEvent(pointer("pointerdown"));
+  field?.focus();
+  field?.dispatchEvent(pointer("pointerup"));
+  expect(carousel.api.isPlaying()).toBe(false);
+  field?.blur();
+  await vi.waitFor(() => expect(carousel.api.isPlaying()).toBe(true));
+});
+
+test("with stopOnInteraction false the slides move again after a release that a slide keeps to itself", async () => {
+  const carousel = await mounted({ delay: 1000, stopOnInteraction: false });
+  carousel.slide(0).addEventListener("pointerup", (event) => event.stopPropagation());
+  carousel.slide(0).dispatchEvent(pointer("pointerdown"));
+  carousel.slide(0).dispatchEvent(pointer("pointerup"));
+  expect(carousel.api.isPlaying()).toBe(true);
+});
+
+test("with stopOnInteraction false the release of a second finger leaves the slides held", async () => {
+  const carousel = await mounted({ delay: 1000, stopOnInteraction: false });
+  carousel.slide(0).dispatchEvent(pointer("pointerdown", 1));
+  document.dispatchEvent(pointer("pointerup", 2));
+  expect(carousel.api.isPlaying()).toBe(false);
+  document.dispatchEvent(pointer("pointerup", 1));
+  expect(carousel.api.isPlaying()).toBe(true);
+});
+
+test("a single slide has no next slide to wait for", async () => {
+  const carousel = await mounted({ delay: 1000 }, { count: 1 });
+  await carousel.after(1500);
+  expect(carousel.api.timeUntilNext()).toBeNull();
 });

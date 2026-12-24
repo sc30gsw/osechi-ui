@@ -2,18 +2,24 @@ export type AutoplaySignal = "press" | "release" | "focus" | "blur";
 
 export type AutoplayState = {
   readonly playing: boolean;
-  readonly resumesAt: "release" | "blur" | "never";
+  readonly resumes: boolean;
+  readonly pressed: boolean;
+  readonly focused: boolean;
 };
 
 type AutoplayStops = { readonly stopOnInteraction: boolean; readonly stopOnFocusIn: boolean };
 
-function stoppedUntil(
-  end: "release" | "blur",
-  before: AutoplayState,
-  { stopOnInteraction }: AutoplayStops,
-): AutoplayState {
-  if (!before.playing) return before;
-  return { playing: false, resumesAt: stopOnInteraction ? "never" : end };
+function stopped(before: AutoplayState, { stopOnInteraction }: AutoplayStops): AutoplayState {
+  return {
+    ...before,
+    playing: false,
+    resumes: before.playing ? !stopOnInteraction : before.resumes,
+  };
+}
+
+function resumed(before: AutoplayState): AutoplayState {
+  if (!before.resumes || before.pressed || before.focused) return before;
+  return { ...before, playing: true, resumes: false };
 }
 
 export function autoplayAfter(
@@ -23,11 +29,12 @@ export function autoplayAfter(
 ): AutoplayState {
   switch (signal) {
     case "press":
-      return stoppedUntil("release", before, stops);
+      return stopped({ ...before, pressed: true }, stops);
     case "focus":
-      return stops.stopOnFocusIn ? stoppedUntil("blur", before, stops) : before;
+      return stops.stopOnFocusIn ? stopped({ ...before, focused: true }, stops) : before;
     case "release":
+      return resumed({ ...before, pressed: false });
     case "blur":
-      return before.resumesAt === signal ? { playing: true, resumesAt: "never" } : before;
+      return resumed({ ...before, focused: false });
   }
 }

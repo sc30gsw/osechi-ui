@@ -25,7 +25,7 @@ export type CarouselApi = {
   stop: () => void;
   /** Gives the slide that shows its whole `delay` again. While the slides stand still it does nothing. */
   reset: () => void;
-  /** Whether `autoplay` runs. It stays true while the slides wait under the mouse. */
+  /** Whether `autoplay` runs. It stays true while the slides wait. */
   isPlaying: () => boolean;
   /** The milliseconds until `autoplay` shows the next slide, or `null` while the slides stand still or wait. */
   timeUntilNext: () => number | null;
@@ -55,10 +55,10 @@ export type CarouselAutoplay =
       delay?: number | ((index: number) => number);
       /** `false` leaves the slides still until the play control or `play` starts them. `true` unless given. */
       playOnInit?: boolean;
-      /** A press or a swipe on the slides stops them for good. `false` moves them again after it, and after `stopOnFocusIn`. `true` unless given. */
+      /** A press or a swipe on the slides stops them until the play control or `play` starts them, unless `watchDrag` is `false`. `false` moves them again after the press, and after the focus of `stopOnFocusIn`. `true` unless given. */
       stopOnInteraction?: boolean;
       /** Focus that comes to a slide from the keyboard stops the slides. `true` unless given. */
       stopOnFocusIn?: boolean;
-      /** The slides stop at the last one. `false` unless given. */
+      /** The slides stop when `autoplay` reaches the last one. `false` unless given. */
       stopOnLastSnap?: boolean;
     };

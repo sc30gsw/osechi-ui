@@ -240,7 +240,7 @@ export type CarouselProps = ElementProps<
     includeGapInSize?: boolean;
     /** The index of the slide to start with. */
     initialSlide?: number;
-    /** The slides move on by themselves, from the last to the first too. A control at the top stops and starts them. They wait under the mouse, on a hidden page and out of view. With reduced motion they start stopped. */
+    /** The slides move on by themselves, from the last to the first too. A control at the top stops and starts them. A press of a slide and focus that comes to one from the keyboard stop them, unless the settings say otherwise. They wait under the mouse, on a hidden page and out of view. With reduced motion they start stopped. */
     autoplay?: CarouselAutoplay;
     withControls?: boolean;
     withIndicators?: boolean;
@@ -507,9 +507,9 @@ export function Carousel(rawProps: CarouselProps) {
           "aria-live": "off",
           ref: (element: HTMLElement) => {
             containerElement = element;
+            autoplay.focusRef(element);
           },
           onFocusIn: autoplay.onFocusIn,
-          onFocusOut: autoplay.onFocusOut,
         },
       }),
       control: (step: CarouselStep) => ({

@@ -26,6 +26,7 @@ export function createAutoplayClock(tell: (event: AutoplayEvent) => void) {
   };
 
   return {
+    stop,
     follow: (turn: Turn) => {
       const starts = turn.playing && !before.playing;
       const stops = !turn.playing && before.playing;

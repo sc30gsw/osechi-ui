@@ -3,9 +3,9 @@ EXTENDS Integers
 
 Count == 3
 
-VARIABLES calm, interactionEnds, focusStops, lastEnds, on, playing, resumesAt, over, down, focus, index
+VARIABLES calm, interactionEnds, focusStops, lastEnds, on, playing, resumes, over, down, focus, index
 settings == <<calm, interactionEnds, focusStops, lastEnds>>
-vars == <<settings, on, playing, resumesAt, over, down, focus, index>>
+vars == <<settings, on, playing, resumes, over, down, focus, index>>
 
 Init ==
   /\ calm \in BOOLEAN
@@ -14,7 +14,7 @@ Init ==
   /\ lastEnds \in BOOLEAN
   /\ on \in BOOLEAN
   /\ playing = (on /\ ~calm)
-  /\ resumesAt = "never"
+  /\ resumes = FALSE
   /\ over = FALSE
   /\ down = FALSE
   /\ focus = "outside"
@@ -22,68 +22,68 @@ Init ==
 
 Forward == IF index < Count - 1 THEN index + 1 ELSE index
 
-StopFor(return) ==
+Stop ==
   /\ playing' = FALSE
-  /\ resumesAt' = IF ~playing THEN resumesAt ELSE IF interactionEnds THEN "never" ELSE return
+  /\ resumes' = IF playing THEN ~interactionEnds ELSE resumes
 
-ResumeAt(return) ==
-  /\ playing' = (playing \/ resumesAt = return)
-  /\ resumesAt' = IF resumesAt = return THEN "never" ELSE resumesAt
+ResumeUnless(isHeld) ==
+  /\ playing' = (playing \/ (resumes /\ ~isHeld))
+  /\ resumes' = (resumes /\ isHeld)
 
 Ask(plays) ==
   /\ playing' = plays
-  /\ resumesAt' = "never"
+  /\ resumes' = FALSE
 
 wait ==
   /\ index' = IF playing /\ ~over THEN (index + 1) % Count ELSE index
   /\ playing' = (playing /\ ~(lastEnds /\ ~over /\ index' = Count - 1))
-  /\ UNCHANGED <<settings, on, resumesAt, over, down, focus>>
+  /\ UNCHANGED <<settings, on, resumes, over, down, focus>>
 
 pointerEnters ==
   /\ ~over
   /\ over' = TRUE
-  /\ UNCHANGED <<settings, on, playing, resumesAt, down, focus, index>>
+  /\ UNCHANGED <<settings, on, playing, resumes, down, focus, index>>
 
 pointerLeaves ==
   /\ over
   /\ ~down
   /\ over' = FALSE
-  /\ UNCHANGED <<settings, on, playing, resumesAt, down, focus, index>>
+  /\ UNCHANGED <<settings, on, playing, resumes, down, focus, index>>
 
 pressSlide ==
   /\ over
   /\ ~down
   /\ down' = TRUE
-  /\ StopFor("release")
+  /\ Stop
   /\ UNCHANGED <<settings, on, over, focus, index>>
 
 releaseSlide ==
   /\ down
   /\ down' = FALSE
-  /\ ResumeAt("release")
+  /\ ResumeUnless(focus = "slide" /\ focusStops)
   /\ UNCHANGED <<settings, on, over, focus, index>>
 
 tabToControl ==
   /\ focus = "outside"
   /\ focus' = "control"
-  /\ UNCHANGED <<settings, on, playing, resumesAt, over, down, index>>
+  /\ UNCHANGED <<settings, on, playing, resumes, over, down, index>>
 
 tabToSlide ==
   /\ focus = "control"
   /\ focus' = "slide"
-  /\ IF focusStops THEN StopFor("blur") ELSE UNCHANGED <<playing, resumesAt>>
+  /\ IF focusStops THEN Stop ELSE UNCHANGED <<playing, resumes>>
   /\ UNCHANGED <<settings, on, over, down, index>>
 
 tabOut ==
   /\ focus = "slide"
   /\ focus' = "outside"
-  /\ ResumeAt("blur")
+  /\ ResumeUnless(down)
   /\ UNCHANGED <<settings, on, over, down, index>>
 
 pressNext ==
   /\ ~down
   /\ index' = Forward
-  /\ UNCHANGED <<settings, on, playing, resumesAt, over, down, focus>>
+  /\ UNCHANGED <<settings, on, playing, resumes, over, down, focus>>
 
 pressPlayControl ==
   /\ on
@@ -92,7 +92,7 @@ pressPlayControl ==
   /\ UNCHANGED <<settings, on, over, down, focus, index>>
 
 callPlay ==
-  /\ IF on THEN Ask(TRUE) ELSE UNCHANGED <<playing, resumesAt>>
+  /\ IF on THEN Ask(TRUE) ELSE UNCHANGED <<playing, resumes>>
   /\ UNCHANGED <<settings, on, over, down, focus, index>>
 
 callStop ==
@@ -118,7 +118,7 @@ Spec == Init /\ [][Next]_vars
 whatPlaysHasAControlThatStopsIt == playing => on
 
 onlyWhatStandsStillWaitsToResume ==
-  resumesAt # "never" => (on /\ ~playing /\ ~interactionEnds)
+  resumes => (on /\ ~playing /\ ~interactionEnds /\ (down \/ focus = "slide"))
 
 slidesMoveByThemselvesOnlyWhilePlaying ==
   [][(wait /\ index' # index) => (playing /\ ~over)]_vars
@@ -139,8 +139,8 @@ aPressOfAControlLeavesTheSlidesMoving ==
   [][pressNext => (playing' = playing)]_vars
 
 whatTheUserOrTheAppStoppedStaysStopped ==
-  [][(~playing /\ resumesAt = "never" /\ playing') => (pressPlayControl \/ callPlay \/ switchAutoplay)]_vars
+  [][(~playing /\ ~resumes /\ playing') => (pressPlayControl \/ callPlay \/ switchAutoplay)]_vars
 
 withReducedMotionOnlyARequestStartsTheSlides ==
-  [][(calm /\ ~playing /\ resumesAt = "never" /\ playing') => (pressPlayControl \/ callPlay)]_vars
+  [][(calm /\ ~playing /\ ~resumes /\ playing') => (pressPlayControl \/ callPlay)]_vars
 ====

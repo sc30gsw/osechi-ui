@@ -155,6 +155,23 @@ export const linkSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Link.look.own",
+      says: "a Text given data-underline by mod keeps the look of a text, since the look of a link is Link's own",
+      about: "every part",
+      fixture: fixture("Text", {}, content),
+      assert: ({ root, update }) => {
+        const given = ["display", "font-weight", "cursor", "text-decoration-line"];
+        const look = () => given.map((property) => computed(root, property));
+        const before = look();
+        for (const underline of [true, "always"]) {
+          update({ mod: { underline } });
+          expect(root.hasAttribute("data-underline"), "data-underline").toBe(true);
+          expect(look(), `${underline}`).toEqual(before);
+        }
+      },
+      status: "holds",
+    },
+    {
       id: "Link.gradient.paints",
       says: "variant gradient paints the letters with the colours and angle of gradient",
       about: "prop gradient",

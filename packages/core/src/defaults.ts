@@ -39,6 +39,7 @@ export type ElementKey =
   | "icon"
   | "label"
   | "leftSection"
+  | "legend"
   | "rightSection"
   | "success";
 
@@ -53,6 +54,7 @@ const unfilled = {
   icon: true,
   label: true,
   leftSection: true,
+  legend: true,
   rightSection: true,
   chevron: true,
   success: true,

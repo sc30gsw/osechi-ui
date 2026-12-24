@@ -9,7 +9,13 @@ export type ComponentName = {
     : never;
 }[keyof LibraryExports];
 
-export type Section = "foundations" | "ColorTheme" | ComponentName;
+export const hookSections = [
+  "createDelayedHover",
+  "createHovered",
+  "createMatches",
+] as const satisfies readonly (keyof LibraryExports)[];
+
+export type Section = "foundations" | "ColorTheme" | (typeof hookSections)[number] | ComponentName;
 
 type GapKey = `${Section} ${number}` | `step ${number}`;
 

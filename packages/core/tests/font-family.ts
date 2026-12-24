@@ -1,8 +1,9 @@
 import type { JSX } from "@solidjs/web";
-import type * as Library from "#/src/index.ts";
+import type { LibraryExports } from "#/spec/library.ts";
 import type { ComponentName } from "#/tests/fixtures.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-export const library = (await import("#/dist/index.js")) as typeof Library;
+export const library = await builtLibraries<LibraryExports>();
 
 export const theToken = "the --osechi-font-family token";
 export const theApps = "the app's font";

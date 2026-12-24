@@ -25,6 +25,12 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
   createFullscreenDocument: () => ({
     create: () => primitives.createFullscreenDocument().fullscreen,
   }),
+  createHash: () => ({
+    create: () => {
+      const [hash] = primitives.createHash();
+      return hash;
+    },
+  }),
   createHeadroom: () => {
     const scroll = stubbedScroll(0);
     return {
@@ -39,9 +45,25 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
       live: true,
     };
   },
+  createLocalStorage: () => ({
+    create: (raw) => {
+      const [value] = primitives.createLocalStorage({
+        key: () => `contract-${Math.round(raw())}`,
+        defaultValue: "default",
+      });
+      return value;
+    },
+    live: true,
+  }),
   createMediaQuery: () => ({
     create: (raw) => primitives.createMediaQuery(() => `(min-width: ${Math.round(raw())}px)`),
     live: true,
+  }),
+  createMousePosition: () => ({
+    create: () => {
+      const { x, y } = primitives.createMousePosition();
+      return () => [x(), y()];
+    },
   }),
   createNetwork: () => ({
     create: () => {
@@ -62,6 +84,24 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     create: () => primitives.createReducedMotion(),
   }),
   createScrollDirection: () => ({ create: () => primitives.createScrollDirection() }),
+  createScrollSpy: () => ({
+    create: (raw) => {
+      const spy = primitives.createScrollSpy({ offset: () => Math.round(raw()) });
+      return () => [spy.active(), spy.data(), spy.initialized()];
+    },
+    before: applied,
+    live: true,
+  }),
+  createSessionStorage: () => ({
+    create: (raw) => {
+      const [value] = primitives.createSessionStorage({
+        key: () => `contract-${Math.round(raw())}`,
+        defaultValue: "default",
+      });
+      return value;
+    },
+    live: true,
+  }),
   createTextSelection: () => ({ create: () => primitives.createTextSelection() }),
   createViewportSize: () => ({
     create: () => {
@@ -84,8 +124,11 @@ const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createEyeDropper: () => replaced(window, "EyeDropper", undefined),
   createFileDialog: () => replaced(window, "DataTransfer", undefined),
   createFullscreenDocument: () => replaced(document, "fullscreenElement", undefined),
+  createHash: () => () => undefined,
   createHeadroom: () => replaced(window, "scrollY", undefined),
+  createLocalStorage: () => replaced(window, "localStorage", undefined),
   createMediaQuery: () => replaced(window, "matchMedia", undefined),
+  createMousePosition: () => replaced(window, "MouseEvent", undefined),
   createNetwork: () => {
     const restores = [
       replaced(navigator, "onLine", undefined),
@@ -101,6 +144,8 @@ const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createPreferredLanguages: () => replaced(navigator, "languages", undefined),
   createReducedMotion: () => replaced(window, "matchMedia", undefined),
   createScrollDirection: () => replaced(window, "scrollY", undefined),
+  createScrollSpy: () => replaced(document, "querySelectorAll", undefined),
+  createSessionStorage: () => replaced(window, "sessionStorage", undefined),
   createTextSelection: () => replaced(document, "getSelection", undefined),
   createViewportSize: () => {
     const restores = [

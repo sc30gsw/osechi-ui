@@ -129,6 +129,8 @@ export {
   type SourceFile,
   type Statement,
   type TypeAliasDeclaration,
+  type TypeElement,
   type TypeNode,
+  type TypeReferenceNode,
   type VariableDeclaration,
 } from "typescript/ast";

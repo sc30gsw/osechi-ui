@@ -1,5 +1,5 @@
 import * as solid from "solid-js";
-import { createRenderEffect } from "solid-js";
+import { createContext, createRenderEffect } from "solid-js";
 import { isServer } from "@solidjs/web";
 import { accessUntracked } from "#/packages/primitives/src/internal-access.ts";
 import type { MaybeAccessor, ReadOnce } from "#/packages/primitives/src/types.ts";
@@ -10,6 +10,7 @@ const made = String(instances);
 const table = { lookup: new Map<string, number>() } as const;
 const pattern = /open/g;
 const list = [1, 2];
+const Seeded = createContext<number[]>([]);
 const effectName = "createTrackedEffect";
 class Registry {
   static entries: number[] = [];

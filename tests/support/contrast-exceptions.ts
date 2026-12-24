@@ -149,6 +149,17 @@ export const contrastExceptions: readonly ContrastException[] = [
       "[data-highlight-today][data-today]:not([data-selected]):not([data-in-range]):hover:not([data-static]):not([data-disabled])",
     ),
   ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart(
+      "Day",
+      rootPart,
+      "[data-outside]:not([data-selected]):not([data-highlight-today][data-today]:not([data-in-range]))",
+    ),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(

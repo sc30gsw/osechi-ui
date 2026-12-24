@@ -70,7 +70,7 @@ const styles = stylex.create({
     color: {
       default: tokens["--osechi-color-text"],
       [highlighted]: primaryColors["9"],
-      [`[data-outside]${coloured}`]: tokens["--osechi-color-gray-8"],
+      [`[data-outside]${coloured}`]: tokens["--osechi-color-muted"],
       "[data-selected]": primaryColors.contrast,
       [`[data-weekend]${coloured}`]: tokens["--osechi-color-red-9"],
     },

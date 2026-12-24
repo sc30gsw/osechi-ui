@@ -137,7 +137,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     paletteToken("primary", contrastShade),
     paletteToken("primary", "7"),
     bothSchemes,
-    componentPart("Day", rootPart, "[data-selected]:hover:not([data-static])"),
+    componentPart("Day", rootPart, "[data-selected]:hover:not(:disabled, [data-static])"),
   ),
   ...excused(
     "text",

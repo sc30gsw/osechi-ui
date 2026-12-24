@@ -97,15 +97,90 @@ async function sized(page: Page, name: string): Promise<() => Promise<unknown>> 
   return () => region(page, name).evaluate((element) => element.removeAttribute("style"));
 }
 
+const connectionValues = [
+  "downlink",
+  "downlinkMax",
+  "effectiveType",
+  "rtt",
+  "saveData",
+  "type",
+] as const;
+
+async function heldOffline(page: Page): Promise<Revealed> {
+  const expected = await page.evaluate((names) => {
+    const connection: unknown = Reflect.get(navigator, "connection");
+    const values = names.map((name) => {
+      if (typeof connection !== "object" || connection === null) return undefined;
+      const value: unknown = Reflect.get(connection, name);
+      Object.defineProperty(connection, name, { configurable: true, value });
+      return value;
+    });
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+    window.dispatchEvent(new Event("offline"));
+    return JSON.stringify([false, ...values.map((value) => value ?? "undefined")]);
+  }, connectionValues);
+  return {
+    expected,
+    restore: () =>
+      page.evaluate((names) => {
+        const connection: unknown = Reflect.get(navigator, "connection");
+        if (typeof connection === "object" && connection !== null) {
+          for (const name of names) Reflect.deleteProperty(connection, name);
+        }
+        Reflect.deleteProperty(navigator, "onLine");
+        window.dispatchEvent(new Event("online"));
+      }, connectionValues),
+  };
+}
+
+function languageSet(page: Page, name: "language" | "languages", value: string | string[]) {
+  return page.evaluate(
+    ([property, next]) => {
+      Object.defineProperty(navigator, property, { configurable: true, value: next });
+      window.dispatchEvent(new Event("languagechange"));
+    },
+    [name, value] as const,
+  );
+}
+
+function languageRestored(page: Page, name: "language" | "languages") {
+  return page.evaluate((property) => {
+    Reflect.deleteProperty(navigator, property);
+    window.dispatchEvent(new Event("languagechange"));
+  }, name);
+}
+
 async function scrolledIntoView(page: Page, name: string): Promise<Revealed> {
   await region(page, name).scrollIntoViewIfNeeded();
   return { expected: "true", restore: () => scrolledTo(page, 0) };
+}
+
+async function fullscreenShown(page: Page, shown: () => Element | null): Promise<Revealed> {
+  await page.evaluate(`(() => {
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      get: ${shown.toString()},
+    });
+    document.dispatchEvent(new Event("fullscreenchange"));
+  })()`);
+  return {
+    expected: "true",
+    restore: () =>
+      page.evaluate(() => {
+        Reflect.deleteProperty(document, "fullscreenElement");
+        document.dispatchEvent(new Event("fullscreenchange"));
+      }),
+  };
 }
 
 const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> } = {
   createActiveElement: async (page) => {
     await page.evaluate(() => document.querySelector("h1")?.focus());
     return { expected: '"body"', restore: async () => undefined };
+  },
+  createBrowserLanguage: async (page) => {
+    await languageSet(page, "language", "ja-JP");
+    return { expected: '"ja-JP"', restore: () => languageRestored(page, "language") };
   },
   createDocumentVisibility: async (page) => {
     await page.evaluate(() => {
@@ -135,6 +210,16 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
       },
     };
   },
+  createEyeDropper: async (page) => ({
+    expected: await page.evaluate(() => String("EyeDropper" in window)),
+    restore: async () => undefined,
+  }),
+  createFileDialog: async () => ({ expected: "1", restore: async () => undefined }),
+  createFullscreenDocument: (page) => fullscreenShown(page, () => document.documentElement),
+  createFullscreenElement: (page) =>
+    fullscreenShown(page, () =>
+      document.querySelector('[data-case-region="createFullscreenElement"]'),
+    ),
   createHeadroom: async (page) => {
     await scrolledTo(page, 0);
     await scrolledTo(page, 200);
@@ -153,6 +238,36 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
   createInViewport: (page) => scrolledIntoView(page, "createInViewport"),
   createIntersection: (page) => scrolledIntoView(page, "createIntersection"),
   createMediaQuery: async () => ({ expected: "[true,true]", restore: async () => undefined }),
+  createNetwork: heldOffline,
+  createOrientation: async (page) => ({
+    expected: await page.evaluate(() => {
+      const orientation: unknown = Reflect.get(screen, "orientation");
+      const read = (angle: number, type: string) =>
+        orientation instanceof EventTarget
+          ? [Reflect.get(orientation, "angle"), Reflect.get(orientation, "type")]
+          : [angle, type];
+      return JSON.stringify([read(0, "landscape-primary"), read(90, "portrait-primary")]);
+    }),
+    restore: async () => undefined,
+  }),
+  createOs: async (page) => ({
+    expected: await page.evaluate(() => {
+      if (navigator.userAgent.includes("Windows")) return '"windows"';
+      return navigator.userAgent.includes("Linux") ? '"linux"' : '"macos"';
+    }),
+    restore: async () => undefined,
+  }),
+  createPreferredColorScheme: async (page) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    return {
+      expected: '["dark","dark"]',
+      restore: () => page.emulateMedia({ colorScheme: null }),
+    };
+  },
+  createPreferredLanguages: async (page) => {
+    await languageSet(page, "languages", ["ja-JP", "en"]);
+    return { expected: '["ja-JP","en"]', restore: () => languageRestored(page, "languages") };
+  },
   createReducedMotion: async (page) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     return {

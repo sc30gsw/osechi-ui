@@ -8,15 +8,8 @@ import { themeModule, variableRows } from "#/packages/core/tests/built-library.t
 import { loads } from "#/scripts/runtime-dependencies.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { joinWrappedExports } from "#/scripts/barrel-statements.ts";
-import {
-  barrelFile,
-  coreBarrel,
-  coreReadme,
-  readCoreSources,
-  readmeFile,
-  writeCommand,
-} from "#/scripts/core-barrel.ts";
-import { tokenValues } from "#/scripts/tokens.ts";
+import { generatedFiles, writeCommand } from "#/scripts/core-barrel.ts";
+import { tokensFile, tokenValues } from "#/scripts/tokens.ts";
 import {
   calledDeclaration,
   constructedClass,
@@ -42,6 +35,7 @@ import { layoutMembers } from "#/tests/support/primitive-rules/layout-reads.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { componentLibraries, repositoryRoot, scriptFiles } from "#/tests/support/workspace.ts";
 import {
+  authoringEntry,
   componentFile,
   components,
   definedVariablesOf,
@@ -94,6 +88,7 @@ function stylexRuntimeCalls(source: ts.SourceFile): string[] {
 const helperFile =
   /^(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.tsx?|[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.stylex\.ts|index\.ts)$/;
 const tokenName = /^--osechi-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const exportsOfEveryLibrary = /(?:^|\/)spec\/library\.ts$/;
 const libraryEntry = /(?:^|\/)src\/index\.ts$/;
 const builtLibraryFile = "packages/core/tests/built-library.ts";
 const fixturesFile = "packages/core/tests/fixtures.ts";
@@ -432,19 +427,18 @@ test(
 );
 
 test(
-  `${barrelFile} and the components of ${readmeFile} are what ${writeCommand} writes`,
-  { tags: ["rule:component-one-shape-function"] },
+  `the barrel and the README's components of every component library are what ${writeCommand} writes`,
+  { tags: ["rule:component-barrel-generated"] },
   () => {
-    const sources = readCoreSources();
-    const readme = readFileSync(join(repositoryRoot, readmeFile), "utf8");
+    const generated = generatedFiles();
 
-    expect(
-      readFileSync(join(repositoryRoot, barrelFile), "utf8"),
-      `${barrelFile} is generated: run ${writeCommand}`,
-    ).toBe(coreBarrel(sources));
-    expect(readme, `${readmeFile} lists the components ${writeCommand} finds: run it`).toBe(
-      coreReadme(readme, sources),
-    );
+    expect(generated.length).toBe(2 * libraries.length);
+    for (const { file, text } of generated) {
+      expect(
+        readFileSync(join(repositoryRoot, file), "utf8"),
+        `${file} is generated: run ${writeCommand}`,
+      ).toBe(text);
+    }
   },
 );
 
@@ -455,36 +449,47 @@ test("every public token is named --osechi-*, is used by a component or the scal
     ),
     ...Object.values(themeModule.scaleOfThemeKey),
   ];
-  for (const { source } of libraries) {
-    const tokensFile = relativePath(join(source, "tokens.stylex.ts"));
-    const defined = Object.keys(tokenValues(tokensFile));
-    const usedByStyleProps = defined.filter((name) =>
-      scalesOfStyleProps.some((scale) => name.startsWith(`--osechi-${scale}-`)),
-    );
-    const used = [
-      ...usedByStyleProps,
-      ...themeModule.themeFonts.map(({ token }) => token),
-      ...components
-        .filter(({ file }) => file.startsWith(source))
-        .flatMap(({ file }) =>
-          [...readFileSync(file, "utf8").matchAll(/tokens\["([^"]+)"\]/g)].map(([, name]) => name),
-        ),
-    ];
+  const defined = Object.keys(tokenValues());
+  const usedByStyleProps = defined.filter((name) =>
+    scalesOfStyleProps.some((scale) => name.startsWith(`--osechi-${scale}-`)),
+  );
+  const used = [
+    ...usedByStyleProps,
+    ...themeModule.themeTokens.map(({ token }) => token),
+    ...components.flatMap(({ file }) =>
+      [...readFileSync(file, "utf8").matchAll(/tokens\["([^"]+)"\]/g)].map(([, name]) => name),
+    ),
+  ];
 
-    expect(
-      defined.filter((name) => !tokenName.test(name)),
-      `token names in ${tokensFile}`,
-    ).toEqual([]);
-    expect(
-      defined.filter((name) => !used.includes(name)),
-      `tokens in ${tokensFile} that no component uses and no scale of a style prop, a variable or a theme key covers`,
-    ).toEqual([]);
-    expect(
-      used.filter((name) => !defined.includes(name)),
-      `tokens used but not defined in ${tokensFile}`,
-    ).toEqual([]);
-  }
+  expect(
+    defined.filter((name) => !tokenName.test(name)),
+    `token names in ${tokensFile}`,
+  ).toEqual([]);
+  expect(
+    defined.filter((name) => !used.includes(name)),
+    `tokens in ${tokensFile} that no component uses and no scale of a style prop, a variable or a theme key covers`,
+  ).toEqual([]);
+  expect(
+    used.filter((name) => !defined.includes(name)),
+    `tokens used but not defined in ${tokensFile}`,
+  ).toEqual([]);
 });
+
+const coreSources = join(repositoryRoot, "packages/core");
+
+function readsTheCore(file: string): boolean {
+  return (
+    file.startsWith(`${coreSources}/`) ||
+    descendants(parse(file)).some((node) => {
+      const specifier = moduleSpecifierOf(node);
+      return (
+        specifier !== undefined &&
+        ts.isStringLiteralLikeNode(specifier) &&
+        loads("@osechi/core", specifier.text)
+      );
+    })
+  );
+}
 
 function listsOfStylePropsIn(file: string, names: string[]): { line: number; listed: string[] }[] {
   const source = parse(file);
@@ -502,12 +507,12 @@ function listsOfStylePropsIn(file: string, names: string[]): { line: number; lis
   });
 }
 
-test("no array or argument list outside the style-prop table names two or more style props", () => {
+test("no array or argument list of a module of the core, or of one that imports it, names two or more style props, but in the style-prop table", () => {
   const names: string[] = stylePropKeys;
   const violations = componentLibraries.flatMap(({ directory }) =>
     globSync(libraryCode, { cwd: directory })
       .map((path) => join(directory, path))
-      .filter((file) => relativePath(file) !== stylePropTableFile)
+      .filter((file) => relativePath(file) !== stylePropTableFile && readsTheCore(file))
       .flatMap((file) =>
         listsOfStylePropsIn(file, names).map(
           ({ line, listed }) =>
@@ -628,6 +633,24 @@ function libraryNamespaces(source: ts.SourceFile): string[] {
   });
 }
 
+function importsTheExportsOfEveryLibrary(source: ts.SourceFile, name: string): boolean {
+  return source.statements.some((statement) => {
+    if (
+      !ts.isImportDeclaration(statement) ||
+      !ts.isStringLiteral(statement.moduleSpecifier) ||
+      !exportsOfEveryLibrary.test(statement.moduleSpecifier.text)
+    ) {
+      return false;
+    }
+    const bindings = statement.importClause?.namedBindings;
+    return (
+      bindings !== undefined &&
+      ts.isNamedImports(bindings) &&
+      bindings.elements.some((element) => element.name.text === name)
+    );
+  });
+}
+
 function keysOfTheLibrary(type: ts.TypeNode, source: ts.SourceFile): boolean {
   if (
     ts.isTypeOperatorNode(type) &&
@@ -635,6 +658,13 @@ function keysOfTheLibrary(type: ts.TypeNode, source: ts.SourceFile): boolean {
     ts.isTypeQueryNode(type.type)
   ) {
     return libraryNamespaces(source).includes(type.type.exprName.getText());
+  }
+  if (
+    ts.isTypeOperatorNode(type) &&
+    type.operator === ts.SyntaxKind.KeyOfKeyword &&
+    ts.isTypeReferenceNode(type.type)
+  ) {
+    return importsTheExportsOfEveryLibrary(source, type.type.typeName.getText());
   }
   if (!ts.isTypeReferenceNode(type)) return false;
   const alias = source.statements.find(
@@ -724,7 +754,8 @@ test(
           !isTypeOnlyImport(statement.importClause) &&
           (!specifier ||
             !ts.isStringLiteralLikeNode(specifier) ||
-            fileNamedBy(file, specifier.text) !== join(repositoryRoot, variablesFile))
+            (specifier.text !== authoringEntry &&
+              fileNamedBy(file, specifier.text) !== join(repositoryRoot, variablesFile)))
         );
       });
       const defined = source.statements.flatMap((statement) =>
@@ -745,7 +776,7 @@ test(
             ]),
         ...runTimeImports.map(
           (statement) =>
-            `import only ${variablesFile} at run time, so build.mjs loads this module in plain Node: ${firstLine(statement)}`,
+            `import only ${variablesFile}, or ${authoringEntry} outside the core, at run time, so build.mjs loads this module in plain Node: ${firstLine(statement)}`,
         ),
       ].map((problem) => `${relativePath(file)}: ${problem}.`);
     });

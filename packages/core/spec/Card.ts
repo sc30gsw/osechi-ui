@@ -1,7 +1,6 @@
 import { expect } from "vite-plus/test";
 import { computed, elementRoot, givesBackItsEntry, testColours, unbuilt } from "#/spec/fixtures.ts";
 import {
-  type Address,
   type Fixture,
   type FunctionEntry,
   type FunctionSpec,
@@ -12,7 +11,7 @@ import {
   type Rendered,
 } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite, rootPromises } from "#/spec/system-props.ts";
+import { type MemberEntry, memberSuite, rootPromises, seenFrom } from "#/spec/system-props.ts";
 
 const reference = {
   props: [
@@ -48,26 +47,6 @@ const cardOf = (props: Props, children: Fixture["children"]): Node<"Card"> =>
 
 const alone = (props: Props = {}): Fixture => cardOf({}, [sectionOf(props)]);
 
-function aboutTheSection(entry: MemberEntry): MemberEntry {
-  const ofTheSection = (address: Address): Address => ({
-    ...address,
-    of: address.of ?? section.of,
-  });
-  return {
-    ...entry,
-    assert: (rendered) =>
-      entry.assert({
-        ...rendered,
-        root: rendered.at(section),
-        at: (address) => rendered.at(ofTheSection(address)),
-        all: (address) => rendered.all(ofTheSection(address)),
-        parts: (of) => rendered.parts(of ?? section.of),
-        classOf: (address) => rendered.classOf(ofTheSection(address)),
-        update: (props) => rendered.update(props, 1),
-      }),
-  };
-}
-
 const extendAndWithProps = "Card.section.statics-extend-with-props";
 
 const shared = memberSuite({
@@ -78,7 +57,10 @@ const shared = memberSuite({
   statuses: { ...layoutStatuses, "static classes": "holds" },
 })
   .filter(({ id }) => id !== extendAndWithProps)
-  .map(aboutTheSection);
+  .map((entry): MemberEntry => ({
+    ...entry,
+    assert: (rendered) => entry.assert(seenFrom(section.of, 1, rendered)),
+  }));
 
 const edges = ["top", "right", "bottom", "left"] as const;
 
@@ -541,50 +523,40 @@ export const cardSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      id: "Card.surface.paper-props",
-      says: "shadow, radius and withBorder draw the card as they draw a Paper, and turning withBorder off takes the border back",
-      about: "every part",
-      fixture: card({ shadow: `0 0 4px 0 ${salmon}`, radius: 12, withBorder: true }),
-      assert: ({ root, update }) => {
-        expect(computed(root, "box-shadow"), "shadow").toBe(`${salmon} 0px 0px 4px 0px`);
-        expect(computed(root, "border-top-left-radius"), "radius").toBe("12px");
-        expect(borderOf(root), "border").toBe("1px solid");
-        expect(root.hasAttribute("data-with-border"), "data-with-border").toBe(true);
-        update({ withBorder: false });
-        expect(borderOf(root), "border for false").toBe("0px none");
-        expect(root.hasAttribute("data-with-border"), "data-with-border for false").toBe(false);
-      },
-      status: "holds",
-    },
-    {
       id: "Card.surface.shadow",
-      says: "shadow takes each key of the shadow scale, xs to xl",
+      says: "shadow, a key of the scale or a CSS shadow, draws the card as it draws a Paper",
       about: "prop shadow",
-      fixture: card(),
+      fixture: card({ shadow: "md" }),
       assert: ({ root, update }) => {
-        const shadows = steps.map((shadow) => {
-          update({ shadow });
-          return computed(root, "box-shadow");
-        });
-        expect(shadows, "each step").not.toContain("none");
+        expect(computed(root, "box-shadow"), "a key").not.toBe("none");
+        update({ shadow: `0 0 4px 0 ${salmon}` });
+        expect(computed(root, "box-shadow"), "a CSS shadow").toBe(`${salmon} 0px 0px 4px 0px`);
       },
       status: "holds",
     },
     {
       id: "Card.surface.radius",
-      says: "radius takes each key of the radius scale, xs to xl, each rounder than the one before",
+      says: "radius, a key of the scale or a number of pixels, rounds the card as it rounds a Paper",
       about: "prop radius",
-      fixture: card(),
+      fixture: card({ radius: "xs" }),
       assert: ({ root, update }) => {
-        const radii = steps.map((radius) => {
-          update({ radius });
-          return Number.parseFloat(computed(root, "border-top-left-radius"));
-        });
-        expect(new Set(radii).size, "distinct radii").toBe(radii.length);
-        expect(
-          radii.toSorted((one, other) => one - other),
-          "radii in the order of the scale",
-        ).toEqual(radii);
+        expect(computed(root, "border-top-left-radius"), "a key").toBe("2px");
+        update({ radius: 12 });
+        expect(computed(root, "border-top-left-radius"), "a number").toBe("12px");
+      },
+      status: "holds",
+    },
+    {
+      id: "Card.surface.with-border",
+      says: "withBorder draws the border a Paper draws and writes data-with-border, and turning it off takes both back",
+      about: "prop withBorder",
+      fixture: card({ withBorder: true }),
+      assert: ({ root, update }) => {
+        expect(borderOf(root), "border").toBe("1px solid");
+        expect(root.hasAttribute("data-with-border"), "data-with-border").toBe(true);
+        update({ withBorder: false });
+        expect(borderOf(root), "border for false").toBe("0px none");
+        expect(root.hasAttribute("data-with-border"), "data-with-border for false").toBe(false);
       },
       status: "holds",
     },

@@ -6,7 +6,13 @@ export function edgesReached(section: Element): Edge[] {
   const outside = card.getBoundingClientRect();
   const inside = section.getBoundingClientRect();
   const border = Number.parseFloat(getComputedStyle(card).borderTopWidth);
+  const inward = {
+    top: inside.top - outside.top,
+    right: outside.right - inside.right,
+    bottom: outside.bottom - inside.bottom,
+    left: inside.left - outside.left,
+  } satisfies Record<Edge, number>;
   return (["top", "right", "bottom", "left"] as const).filter(
-    (edge) => Math.abs(Math.abs(inside[edge] - outside[edge]) - border) < 0.5,
+    (edge) => Math.abs(inward[edge] - border) < 0.5,
   );
 }

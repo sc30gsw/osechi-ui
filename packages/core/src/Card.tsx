@@ -20,7 +20,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const styles = stylex.create({
   root: {
     "--card-padding": tokens["--osechi-spacing-md"],
-    display: { default: null, "[data-orientation]": "flex" },
+    display: { default: null, "[data-card]": "flex" },
     flexDirection: {
       default: "column",
       '[data-orientation="horizontal"]': "row",

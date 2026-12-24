@@ -97,11 +97,19 @@ const looks: readonly DropzoneEntry[] = [
   },
   {
     id: "Dropzone.radius.variable",
-    says: "--dropzone-radius on the root sets the corners",
+    says: "--dropzone-radius on the root sets the corners, and without it the overlay that loading shows has the corners of the root",
     about: "variable --dropzone-radius",
-    fixture: dropzone({ vars: () => ({ root: { "--dropzone-radius": "13px" } }) }),
-    assert: ({ root }) => {
-      expect(computed(root, "border-top-left-radius")).toBe("13px");
+    fixture: dropzone({ loading: true, vars: () => ({ root: { "--dropzone-radius": "13px" } }) }),
+    assert: ({ root, at, update }) => {
+      const corners = () => [
+        computed(root, "border-top-left-radius"),
+        computed(at({ of: "Overlay", part: "root" }), "border-top-left-radius"),
+      ];
+      expect(corners(), "given").toEqual(["13px", "13px"]);
+      update({ vars: undefined });
+      const [ofRoot, ofOverlay] = corners();
+      expect(ofOverlay, "not given").toBe(ofRoot);
+      expect(ofRoot, "not given").not.toBe("0px");
     },
     status: "holds",
   },

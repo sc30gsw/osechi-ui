@@ -89,5 +89,6 @@ export function judgeDrag(
   const canPass =
     items.length <= fileLimit(rules) && items.every((item) => canPassLater(item, accept, rules));
   if (!canPass) return "reject";
-  return rules.validator === undefined ? "accept" : "idle";
+  if (rules.validator !== undefined) return "idle";
+  return "accept";
 }

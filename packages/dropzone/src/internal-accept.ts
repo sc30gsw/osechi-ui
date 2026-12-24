@@ -1,4 +1,3 @@
-import { typeNamedBy } from "#/src/internal-file-types.ts";
 import type { AcceptedFiles } from "#/src/types.ts";
 
 type AcceptedType = { readonly type: string; readonly extensions: readonly string[] };
@@ -43,13 +42,8 @@ function listed(
 
 export function acceptOfDrag(accept: AcceptedFiles | undefined): string | undefined {
   if (accept === undefined) return undefined;
-  const alone = acceptedTypes(accept)
-    .map(({ type }) => type)
-    .filter((type) => type.startsWith("."));
-  const named = alone.flatMap((extension) => typeNamedBy(extension) ?? []);
-  if (named.length < alone.length) return undefined;
-  const given = listed(accept, ({ type, extensions }) => [type, ...extensions]);
-  return named.length === 0 ? given : [given, ...named].join(",");
+  if (acceptedTypes(accept).some(({ type }) => type.startsWith("."))) return undefined;
+  return listed(accept, ({ type, extensions }) => [type, ...extensions]);
 }
 
 export function acceptOfDrop(accept: AcceptedFiles | undefined): string | undefined {

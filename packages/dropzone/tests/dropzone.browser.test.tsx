@@ -12,6 +12,7 @@ import {
   pick,
   png,
   textData,
+  withBlockedDialogs,
 } from "../../../tests/support/file-events.ts";
 import { onTeardown, settled } from "#/tests/support/harness.tsx";
 
@@ -166,11 +167,13 @@ test("openRef can keep the function that opens the file dialog in a signal", () 
   expect(dialogs.opened).toBe(1);
 });
 
-test("a file dialog that the browser blocks leaves the dropzone open to drops", async () => {
+test("a file dialog that the browser blocks leaves the picked files and takes drops", async () => {
   const opened: string[] = [];
   const { root, input, dropped } = shown({ onFileDialogOpen: () => opened.push("open") });
-  nativeDialogs(input, { blocked: true });
-  root.click();
+  nativeDialogs(input);
+  input.files = dataOf([png()]).files;
+  withBlockedDialogs(() => root.click());
+  expect(input.files).toHaveLength(1);
   drag(root, "drop", dataOf([png()]));
   await settled();
   expect(opened).toEqual([]);

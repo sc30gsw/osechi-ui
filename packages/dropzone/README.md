@@ -49,7 +49,7 @@ The package exports each component below with its props type, such as `DropzoneP
 ## Notes
 
 - While files are dragged, the browser tells their types and number, but not their names or sizes. So `Dropzone.Accept` can show for a file that the drop then rejects.
-- The function of `openRef` opens the dialog only right after a press or a key, as the browser asks. At another time it does nothing.
+- The function of `openRef` opens the dialog only right after a press or a key, as the browser asks. At another time the browser can refuse it, and `onFileDialogOpen` does not run.
 - With a `validator`, a drag of files that pass the other rules shows `Dropzone.Idle`, since only the drop can run it.
 - A handler given to `onClick`, `onKeyDown` or `onPaste` runs before the `Dropzone`'s own, which does nothing once the event's default is prevented.
 - An error that `validator` or `getFilesFromEvent` throws reaches the page as an uncaught error, and no callback runs.

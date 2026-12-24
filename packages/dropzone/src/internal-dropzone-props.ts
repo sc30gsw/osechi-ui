@@ -29,11 +29,11 @@ export type DropzoneOwnProps = {
   accept?: AcceptedFiles;
   /** The largest file to take, in bytes. Any size unless given. */
   maxSize?: number;
-  /** How many files one drop, paste or pick can give, where 0 is any number. The rest are rejected. */
+  /** How many files one drop, paste or pick can give, any number when 0 or not given. The rest are rejected. */
   maxFiles?: number;
   /** `false` takes one file at a time. */
   multiple?: boolean;
-  /** Checks each file beside the other rules. It returns why the file is rejected, or `null` or an empty list to pass it. */
+  /** Checks each file as well as the other rules. It returns why the file is rejected, or `null` or an empty list to pass it. */
   validator?: (file: FileWithPath) => FileError | readonly FileError[] | null;
   /** Given the function that opens the file dialog, before the `Dropzone` is on the page. */
   openRef?: (open: () => void) => void;
@@ -47,7 +47,7 @@ export type DropzoneOwnProps = {
   dragEventsBubbling?: boolean;
   /** Keeps the browser from opening a file dropped beside the `Dropzone`. */
   preventDropOnDocument?: boolean;
-  /** Opens the dialog of the File System Access API where the browser has it. Its handles reach `getFilesFromEvent`. */
+  /** Opens the dialog of the File System Access API where the browser has it. */
   useFsAccessApi?: boolean;
   /** Reads the files of an event, or of the handles `useFsAccessApi` gives, in place of the `Dropzone`. */
   getFilesFromEvent?: (source: FilesSource) => Promise<(File | DataTransferItem)[]>;

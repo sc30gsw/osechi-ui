@@ -26,6 +26,8 @@ import { dropzoneOwnKeys, type DropzoneOwnProps } from "#/src/internal-dropzone-
 const opensOnClick = "[data-activate-on-click]:not([data-loading])";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
+const corners = `var(--dropzone-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]})))`;
+
 const styles = stylex.create({
   root: {
     backgroundColor: {
@@ -38,7 +40,7 @@ const styles = stylex.create({
       default: tokens["--osechi-color-border"],
       ":is([data-accept], [data-reject])": "transparent",
     },
-    borderRadius: `var(--dropzone-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]})))`,
+    borderRadius: corners,
     borderStyle: "dashed",
     borderWidth: "1px",
     boxSizing: "border-box",
@@ -136,7 +138,7 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     <div {...root} {...bound}>
       <LoadingOverlay
         visible={props.loading}
-        overlayProps={{ radius: props.radius }}
+        overlayProps={{ radius: corners }}
         unstyled={props.unstyled}
         loaderProps={props.loaderProps}
       />

@@ -200,7 +200,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneController {
   const open = () => {
     if (!takes() || held.input === undefined) return;
     if (navigator.userActivation?.isActive === false) {
-      openInput();
+      held.input.click();
       return;
     }
     advance({ type: "dialogOpened" });

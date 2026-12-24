@@ -44,7 +44,7 @@ export type CheckboxGroupProps<Value extends CheckboxValue = CheckboxValue> = El
   InputWrapperOwnProps & {
     /** The values of the ticked boxes. The group shows it, and changes only when it does. Giving `undefined` again gives the group back the values it had. */
     value?: readonly Value[];
-    /** The values of the boxes ticked at the start when no `value` is given. */
+    /** The values of the boxes ticked at the start when no `value` is given. A reset of the form does not bring them back. */
     defaultValue?: readonly Value[];
     /** Called with the values a press asks for: the one pressed is added at the end, or taken out. A `Checkbox` given a number as `value` adds that number, and any other adds its text. */
     onChange?: (value: Value[]) => void;

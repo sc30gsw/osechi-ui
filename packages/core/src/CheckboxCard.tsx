@@ -67,7 +67,7 @@ export type CheckboxCardProps = ElementProps<
   {
     /** Whether the card is checked, over the value of the `Checkbox.Group` around it. The card shows it, and changes only when it does. */
     checked?: boolean;
-    /** Whether the card is checked at the start when neither `checked` nor a `Checkbox.Group` says. */
+    /** Whether the card is checked at the start when neither `checked` nor a `Checkbox.Group` says. A reset of the form does not bring it back. */
     defaultChecked?: boolean;
     /** Called with the state a press asks for. In a full or read-only `Checkbox.Group` it is called too, though the group keeps its value. */
     onChange?: (checked: boolean) => void;

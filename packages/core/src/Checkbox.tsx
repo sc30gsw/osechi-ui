@@ -242,7 +242,7 @@ export type CheckboxProps = ElementProps<
     description?: JSX.Element;
     /** Marks the input as invalid. Anything but `true` also shows under the description, and is named in the input's `aria-describedby`. */
     error?: JSX.Element;
-    /** Whether an `error`, or a value the browser finds invalid once the user has changed it, draws the box in the error colour. */
+    /** Whether an `error`, or a value the browser finds invalid once the user has changed it or tried to submit the form, draws the box in the error colour. */
     withErrorStyles?: boolean;
     /** Whether the box is ticked. A press the app does not take is undone after the event, so a handler of an element around it still reads the new state. In a `Checkbox.Group` the group's value decides instead. */
     checked?: boolean;

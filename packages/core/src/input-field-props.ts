@@ -23,7 +23,7 @@ export type InputDivProps = ComponentProps<"div"> & NoContent;
 type PartProps<Props> = Omit<Props, "component" | keyof NoContent> &
   NoContent & { component?: ValidComponent };
 
-type UnpointedFieldProps = {
+type SharedFieldProps = {
   required?: boolean;
   variant?: "default" | "filled" | "unstyled";
   size?: VariableProp<typeof inputVariables, "input-height", ScaleValue<"control-height">>;
@@ -62,9 +62,7 @@ type UnpointedFieldProps = {
   wrapperProps?: InputDivProps;
 };
 
-type SharedFieldProps = UnpointedFieldProps & { pointer?: boolean };
-
-export type InputFieldProps = SharedFieldProps & { multiline?: boolean };
+export type InputFieldProps = SharedFieldProps & { multiline?: boolean; pointer?: boolean };
 
 export type InputControlChildren<T extends ValidComponent> = {
   children?: [T] extends ["input"] ? never : JSX.Element;
@@ -177,8 +175,8 @@ export function ownWrapperProps<Props extends InputWrapperOwnProps>(
 
 export type InputBaseOwnProps = InputFieldProps & InputWrapperOwnProps;
 
-export type TextareaFieldProps = SharedFieldProps & InputWrapperOwnProps;
+export type TextareaFieldProps = SharedFieldProps & { pointer?: boolean } & InputWrapperOwnProps;
 
-export type NativeSelectFieldProps = UnpointedFieldProps & {
+export type NativeSelectFieldProps = SharedFieldProps & {
   multiline?: boolean;
 } & InputWrapperOwnProps;

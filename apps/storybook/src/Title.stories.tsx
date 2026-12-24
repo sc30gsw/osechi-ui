@@ -5,6 +5,7 @@ import { argTypesOf } from "virtual:story-controls";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
+import { textWrapsAlike } from "#/text-wrap-values.ts";
 
 const heading = "Dishes for the New Year, each a wish for the year to come";
 
@@ -95,7 +96,6 @@ export const EveryOrder: Story = {
   play: everyValueOf(meta, "order").play,
 };
 
-export const EveryTextWrap: Story = {
-  ...everyValueOf(meta, "textWrap"),
-  play: everyValueOf(meta, "textWrap").play,
-};
+const everyTextWrap = everyValueOf(meta, "textWrap", { alike: textWrapsAlike });
+
+export const EveryTextWrap: Story = { ...everyTextWrap, play: everyTextWrap.play };

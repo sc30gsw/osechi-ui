@@ -23,16 +23,22 @@ const probe = {
   visibility: "hidden",
 };
 
-function leavesRoomAroundAPlaceholder(): boolean {
+const placeholderRoom = new WeakMap<Document, boolean>();
+
+function leavesRoomAroundAPlaceholder(): boolean | undefined {
+  const known = placeholderRoom.get(document);
+  if (known !== undefined) return known;
   const area = document.createElement("textarea");
   area.placeholder = "x\nx\nx\nx";
   for (const [name, value] of Object.entries(probe)) area.style.setProperty(name, value);
   document.body.append(area);
   const text = area.offsetHeight;
   area.style.paddingBottom = "1px";
-  const fits = area.offsetHeight > text;
+  const leavesRoom = area.offsetHeight > text;
   area.remove();
-  return fits;
+  if (text === 0) return undefined;
+  placeholderRoom.set(document, leavesRoom);
+  return leavesRoom;
 }
 
 function heightOfText(area: HTMLTextAreaElement, text: string): number {
@@ -48,12 +54,6 @@ function heightOfText(area: HTMLTextAreaElement, text: string): number {
   const height = style.boxSizing === "border-box" ? content + copy.offsetHeight : content;
   copy.remove();
   return height;
-}
-
-function heightOfPlaceholder(area: HTMLTextAreaElement): number | undefined {
-  if (area.value !== "") return undefined;
-  const height = heightOfText(area, area.placeholder);
-  return height > heightOfText(area, "x") ? height : undefined;
 }
 
 export function createTextFit(
@@ -73,18 +73,19 @@ export function createTextFit(
   const measured = createMemo(() => {
     const current = follows() ? area() : undefined;
     if (current === undefined || !sizesText) return current;
-    return placeholder() && !leavesRoomAroundAPlaceholder() ? current : undefined;
+    return placeholder() && leavesRoomAroundAPlaceholder() !== true ? current : undefined;
   });
+
+  const heightProperty = () => (sizesText ? "--input-placeholder-height" : "height");
 
   const fit = () => {
     const current = untrack(measured);
-    if (current === undefined) return;
-    const height = sizesText
-      ? heightOfPlaceholder(current)
-      : heightOfText(current, current.value || current.placeholder || "x");
+    if (current === undefined || (sizesText && leavesRoomAroundAPlaceholder() !== false)) return;
+    const text = sizesText ? current.placeholder : current.value || current.placeholder || "x";
+    const height = heightOfText(current, text);
     if (height === written) return;
     written = height;
-    current.style.height = height === undefined ? "" : `${height}px`;
+    current.style.setProperty(heightProperty(), `${height}px`);
   };
 
   createEffect(measured, (current) => {
@@ -102,21 +103,22 @@ export function createTextFit(
     );
     return () => {
       listening.abort();
-      current.style.removeProperty("height");
+      current.style.removeProperty(heightProperty());
       written = undefined;
     };
   });
   createEffect(() => [measured(), value(), size.width()], fit);
   createEffect(measured, (current) => {
-    if (current === undefined) return;
+    const fonts = (document as Partial<Document>).fonts;
+    if (current === undefined || fonts === undefined) return;
     const listening = new AbortController();
     const { signal } = listening;
     const fitWithFonts = async () => {
-      await document.fonts.ready;
+      await fonts.ready;
       if (!signal.aborted) fit();
     };
-    if (document.fonts.status === "loading") void fitWithFonts();
-    document.fonts.addEventListener("loading", fitWithFonts, { signal });
+    if (fonts.status === "loading") void fitWithFonts();
+    fonts.addEventListener("loading", fitWithFonts, { signal });
     return () => listening.abort();
   });
   createMutationObserverTarget(

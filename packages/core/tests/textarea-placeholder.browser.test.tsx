@@ -17,9 +17,15 @@ await new Promise((loaded, failed) => {
 
 const noRoomAroundAPlaceholder = document.head.appendChild(document.createElement("style"));
 noRoomAroundAPlaceholder.textContent = `
-  textarea:placeholder-shown:not([style*=" height: 1"]) {
+  textarea:placeholder-shown:not(
+    [style*="placeholder-height: "],
+    [style*=" height: "]:not([style*=" height: auto"])
+  ) {
     box-sizing: border-box !important;
     height: 4lh !important;
+  }
+  textarea[style*="placeholder-height: "]::placeholder {
+    font-size: 0 !important;
   }
 `;
 
@@ -57,13 +63,25 @@ function mounted(given: Library.TextareaProps) {
 
 const heightOf = (area: HTMLTextAreaElement) => area.getBoundingClientRect().height;
 
-const heightOfValue = (text: string) => heightOf(mounted({ defaultValue: text }).area);
+const heightOfValue = (text: string, props: Library.TextareaProps = {}) =>
+  heightOf(mounted({ ...props, defaultValue: text }).area);
+
+test("an empty autosize Textarea on a page that is hidden as it mounts is as high as its placeholder once the page is shown", async () => {
+  document.body.style.display = "none";
+  cleanups.push(() => document.body.style.removeProperty("display"));
+  const { area } = mounted({ placeholder: lines(4) });
+  await drawn();
+  document.body.style.removeProperty("display");
+  await drawn();
+  await drawn();
+  expect(heightOf(area)).toBe(heightOfValue(lines(4)));
+});
 
 test("an empty autosize Textarea is as high as its placeholder would be as its text, and gives the height back to a value", async () => {
   const { area } = mounted({ placeholder: lines(4) });
   expect(heightOf(area), "at once").toBe(heightOfValue(lines(4)));
   await userEvent.type(area, "a");
-  expect([heightOf(area), area.style.height], "a value").toEqual([heightOfValue("a"), ""]);
+  expect(heightOf(area), "a value").toBe(heightOfValue("a"));
   await userEvent.clear(area);
   expect(heightOf(area), "cleared").toBe(heightOfValue(lines(4)));
 });
@@ -75,7 +93,7 @@ test("an empty autosize Textarea follows a placeholder that comes, changes and g
   await update({ placeholder: lines(5) });
   expect(heightOf(area), "five lines").toBe(heightOfValue(lines(5)));
   await update({});
-  expect(area.style.height, "none").toBe("");
+  expect(heightOf(area), "none").toBe(heightOfValue(""));
 });
 
 test("an empty autosize Textarea follows a placeholder that wraps as its place gets narrow", async () => {
@@ -88,11 +106,37 @@ test("an empty autosize Textarea follows a placeholder that wraps as its place g
   expect(area.scrollHeight - area.clientHeight, "cut off").toBeLessThanOrEqual(0);
 });
 
-test("a placeholder of one row leaves the height to the stylesheet, so a value a script writes is followed", () => {
-  const { area } = mounted({ placeholder: "Write here" });
-  expect(area.style.height).toBe("");
-  area.value = lines(6);
-  expect(heightOf(area)).toBe(heightOfValue(lines(6)));
+test.each([1, 3])(
+  "an autosize Textarea with a placeholder of %i rows follows a value a script writes and takes away",
+  (rows) => {
+    const { area } = mounted({ placeholder: lines(rows) });
+    area.value = lines(8);
+    expect(heightOf(area), "eight lines").toBe(heightOfValue(lines(8)));
+    area.value = "";
+    expect(heightOf(area), "taken away").toBe(heightOfValue(lines(rows)));
+  },
+);
+
+test("a height the user drags an autosize Textarea to stays while the user types and clears", async () => {
+  const { area } = mounted({ placeholder: lines(4), resize: "vertical" });
+  await drawn();
+  area.style.height = "200px";
+  await drawn();
+  expect(heightOf(area), "dragged").toBe(200);
+  await userEvent.type(area, "a");
+  await drawn();
+  expect(heightOf(area), "typed").toBe(200);
+  await userEvent.clear(area);
+  await drawn();
+  expect(heightOf(area), "cleared").toBe(200);
+});
+
+test.each<[around: string, props: Library.TextareaProps]>([
+  ["a bottom section", { bottomSection: "0/500" }],
+  ["padding of its own", { styles: { input: { padding: "30px" } } }],
+])("an autosize Textarea with %s shows the whole of a placeholder of one row", (_around, props) => {
+  const { area } = mounted({ ...props, placeholder: "Write" });
+  expect(heightOf(area)).toBe(heightOfValue("Write", props));
 });
 
 test("a placeholder higher than maxRows stops at maxRows", () => {

@@ -87,12 +87,13 @@ function mountedIn(vars: Vars) {
   });
   return {
     take: async (edges: readonly GraphEdge[]) => {
+      const shown = [];
       for (const { action, parameters } of edges) {
         const done = steps[action](parameters);
         flush();
         if (action === "look") await done;
+        shown.push(seen());
       }
-      const shown = seen();
       dispose();
       const readBefore = reads;
       await settled();
@@ -122,10 +123,10 @@ test(
         await settled();
         const steps = [...path, edge];
         const trail = `in ${server.browser}, from ${JSON.stringify(start.vars)}: ${steps.map(({ label }) => label).join(", ")}`;
-        const { page, shows } = varsOf(graph, edge.to);
+        const states = steps.map(({ to }) => varsOf(graph, to));
         expect(await app.take(steps), trail).toEqual({
-          shown: { page, shows },
-          afterItLeft: { shows, reads: 0 },
+          shown: states.map(({ page, shows }) => ({ page, shows })),
+          afterItLeft: { shows: states.at(-1)?.shows, reads: 0 },
         });
         taken += 1;
       }

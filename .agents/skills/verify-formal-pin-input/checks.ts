@@ -65,14 +65,14 @@ export default skillChecks({
     pageBreak(
       "a refused character stays",
       "The cells show the code again after a change the app refuses.",
-      "if (!left) show(cells());",
+      "if (!left) show(newest());",
       "",
     ),
     pageBreak(
       "a PinInput that left still writes",
       "A PinInput that left the page writes nothing, though it owed a look at its cells.",
-      "if (!left) show(cells());",
-      "show(cells());",
+      "if (!left) show(newest());",
+      "show(newest());",
     ),
     pageBreak(
       "a form reset empties the cells",

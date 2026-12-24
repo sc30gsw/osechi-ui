@@ -7,8 +7,6 @@ const fieldset = (props: PropsOf<"Fieldset"> = {}) =>
 
 const legend = { at: { part: "legend" } } as const;
 
-const page = { light: "oklch(0.9702 0 0)", dark: "oklch(12% 0.005 285.823)" } as const;
-
 export const fieldsetLook: LookSpec = [
   looks(fieldset(), "border-top-width", "1px"),
   looks(fieldset(), "border-top-left-radius", "0.375rem"),
@@ -21,7 +19,9 @@ export const fieldsetLook: LookSpec = [
   looks(fieldset(), "font-size", "1rem", undefined, legend),
   looks(fieldset(), "font-weight", "500", undefined, legend),
   ...schemes.flatMap((scheme) => [
-    looks(fieldset(), "background-color", page[scheme], undefined, { scheme }),
+    looks(fieldset(), "background-color", visualReference[scheme].background, undefined, {
+      scheme,
+    }),
     looks(
       fieldset({ variant: "filled" }),
       "background-color",

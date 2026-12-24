@@ -306,23 +306,27 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Fieldset.radius.variable",
-      says: "--fieldset-radius holds the radius on the root and is not set unless it is given",
+      says: "--fieldset-radius holds the radius on the root, and the default radius unless it is given",
       about: "variable --fieldset-radius",
       fixture: fieldset(),
       assert: ({ root, update }) => {
-        expect(computed(root, "--fieldset-radius"), "no radius").toBe("");
+        const held = () => computed(root, "--fieldset-radius");
+        const byDefault = held();
+        expect(byDefault, "no radius").not.toBe("");
         update({ radius: "2rem" });
-        expect(computed(root, "--fieldset-radius"), "a radius").toBe("2rem");
+        expect(held(), "a radius").toBe("2rem");
+        update({ radius: undefined });
+        expect(held(), "taken away").toBe(byDefault);
       },
       status: "holds",
     },
     {
       id: "Fieldset.radius.nested",
-      says: "a Fieldset inside another takes the outer radius unless it has its own",
+      says: "a Fieldset inside one with a radius starts from the default radius, not the outer one, and takes its own when given",
       about: "variable --fieldset-radius",
       fixture: nested({ radius: 15 }),
       assert: ({ root, update }) => {
-        expect(cornerOf(innerOf(root)), "none of its own").toBe("15px");
+        expect(cornerOf(innerOf(root)), "none of its own").toBe(radiusLengths.md);
         update({ radius: 5 }, 1);
         expect(cornerOf(innerOf(root)), "its own").toBe("5px");
         expect(cornerOf(root), "the outer").toBe("15px");

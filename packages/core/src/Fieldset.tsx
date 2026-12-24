@@ -26,6 +26,7 @@ const styles = stylex.create({
       default: "0.125rem",
       '[data-variant="unstyled"]': "0px",
     },
+    "--fieldset-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
     backgroundColor: {
       default: "transparent",
       '[data-variant="default"]': tokens["--osechi-color-body"],
@@ -37,7 +38,7 @@ const styles = stylex.create({
       '[data-variant="filled"]': tokens["--osechi-color-border"],
     },
     borderRadius: {
-      default: `var(--fieldset-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]}))`,
+      default: "var(--fieldset-radius)",
       '[data-variant="unstyled"]': 0,
     },
     borderStyle: {
@@ -86,9 +87,9 @@ export type FieldsetProps = ElementProps<
   {
     /** Names the group. It renders in a native `legend` before the children, and is left out when it renders nothing. A control in it stays enabled while the fieldset is `disabled`. */
     legend?: JSX.Element;
-    /** `--fieldset-radius` on the root: a step of the radius scale, a number of pixels or a CSS length. The theme's `defaultRadius` unless given. The `unstyled` variant has square corners. */
+    /** Sets `--fieldset-radius` on the root; a number is pixels. Unless given, the theme's `defaultRadius`, and the `md` radius when the theme has none, inside another Fieldset too. The `unstyled` variant has square corners. */
     radius?: VariableProp<typeof fieldsetVariables, "fieldset-radius">;
-    /** `default` and `filled` draw a line around the group, `unstyled` draws the legend alone. */
+    /** `default` and `filled` draw a line around the group, `filled` on the surface colour; `unstyled` has no line, padding or background. */
     variant?: FieldsetVariant;
     children?: JSX.Element;
   }

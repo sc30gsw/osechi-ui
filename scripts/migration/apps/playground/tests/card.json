@@ -1,0 +1,7 @@
+[
+  {
+    "tests": ["the first section reaches the top of the card and the last its bottom"],
+    "status": "stays",
+    "note": "`web()` has no `javaScriptEnabled`"
+  }
+]

@@ -46,12 +46,16 @@ The package exports each component below with its props type, such as `CalendarH
 
 - `CalendarHeader`, with `CalendarHeaderProps`
 - `Day`, with `DayProps`
+- `Month`, with `MonthProps`
+- `MonthsList`, with `MonthsListProps`
 - `PickerControl`, with `PickerControlProps`
+- `QuartersList`, with `QuartersListProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
+- `YearsList`, with `YearsListProps`
 
 ## Settings
 
-`DatesProvider` gives every component of the package below it one locale and one first day of the week. A prop of a component wins over it.
+`DatesProvider` gives every component of the package below it one locale and one first day of the week. `Month` also takes `weekendDays` and `consistentWeeks` from it. With `consistentWeeks: true` a month always has six weeks. A prop of a component wins over the provider, but `consistentWeeks` has no prop.
 
 ```tsx
 import { DatesProvider, WeekdaysRow } from "@osechi/dates";
@@ -77,7 +81,7 @@ The types of the package are built declarations, and some of them name `Temporal
 
 A value goes in as a string, a `Date`, a `Temporal.PlainDate` or a `Temporal.PlainDateTime`, and comes out as a string with no time zone. A plain date of the platform and one of a polyfill are both accepted, whichever the page has as its global.
 
-A `Date`, a number, and a string with an offset such as `2021-09-13T00:00:00Z` name a moment, so the day they give depends on the time zone of the machine that reads them. A server and a browser in two zones can then render two days. A string without an offset gives the same day everywhere.
+A `Date`, a number, and a string with an offset such as `2021-09-13T00:00:00Z` name a moment, so the day they give depends on the time zone of the machine that reads them. A server and a browser in two zones can then render two days. That zone needs an IANA name such as `Asia/Tokyo`: a machine whose zone has no name is read as UTC. A string without an offset gives the same day everywhere.
 
 `X` and `x` depend on that time zone too, whatever the value. They count an hour that the clock has twice as the first of the two, even for a `Date` in the second.
 
@@ -101,7 +105,7 @@ The separators of that form may be missing, so `20210913103055` is read too. A p
 | `Z`, `ZZ`, `z`, `zzz`           | Nothing, since a value has no zone                                      |
 | `[text]`                        | `text` as it stands                                                     |
 
-Every name comes from `Intl` in the Gregorian calendar, so it can change with the version of the browser's language data, and an app cannot define a language. A formatter function writes what the tokens cannot. An underscore in a tag is read as a hyphen, so `pt_BR` is `pt-BR`. Any other tag that is no BCP 47 tag, such as `pt-`, throws, and a language that `Intl` does not know is written in English.
+Every name comes from `Intl` in the Gregorian calendar, so it can change with the version of the browser's language data, and an app cannot define a language. A formatter function writes what the tokens cannot. An underscore in a tag is read as a hyphen, so `pt_BR` is `pt-BR`. Any other tag that is no BCP 47 tag, such as `pt-`, and a language that `Intl` does not know are written in English.
 
 - A month beside a day token takes the form the language uses there, so Russian writes `13 сентября 2021` and `сентябрь 2021`.
 - `dd` cuts the short weekday to two letters. Where two days would then read the same, as in Arabic, Vietnamese and Indonesian, it writes the narrow names, or the whole short names if those repeat too.

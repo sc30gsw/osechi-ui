@@ -1,4 +1,5 @@
 import { formatDateTime } from "#/src/internal-format.ts";
+import { languageTag } from "#/src/internal-names.ts";
 import { platformTemporal } from "#/src/internal-temporal.ts";
 import { dateStringOf, invalidDate, readDateTime } from "#/src/internal-values.ts";
 import { type DateLabelFormat, type DateValue, type DayOfWeek } from "#/src/types.ts";
@@ -19,6 +20,15 @@ export const defaultLabelFormats = {
   dayName: "D MMMM YYYY",
 } as const;
 
+function readableLocale(locale: string): string {
+  try {
+    Intl.getCanonicalLocales(languageTag(locale));
+    return locale;
+  } catch {
+    return "en";
+  }
+}
+
 type LabelOptions<Label> = { format: DateLabelFormat<Label>; locale: string };
 
 export function dateLabel<Label = string>(
@@ -29,7 +39,10 @@ export function dateLabel<Label = string>(
   if (dateTime === null) return invalidDate;
   return typeof options.format === "function"
     ? options.format(dateStringOf(dateTime))
-    : formatDateTime(dateTime, { format: options.format, locale: options.locale });
+    : formatDateTime(dateTime, {
+        format: options.format,
+        locale: readableLocale(options.locale),
+      });
 }
 
 type WeekdayLabelOptions<Label> = {

@@ -6,6 +6,7 @@ import {
   twoLetterWeekdayNames,
   weekdayNames,
 } from "#/src/internal-names.ts";
+import { epochMillisecondsOf, isInRange, localTimeZone } from "#/src/internal-temporal.ts";
 import { namesADay, partsOf, type Token } from "#/src/internal-tokens.ts";
 import { invalidDate } from "#/src/internal-values.ts";
 
@@ -23,23 +24,9 @@ function onTwelveHours(hour: number): number {
   return hour % 12 || 12;
 }
 
-function localMoment(dateTime: Temporal.PlainDateTime): Date {
-  const moment = new Date(
-    2000,
-    0,
-    1,
-    dateTime.hour,
-    dateTime.minute,
-    dateTime.second,
-    dateTime.millisecond,
-  );
-  moment.setFullYear(dateTime.year, dateTime.month - 1, dateTime.day);
-  return moment;
-}
-
 function unixTime(dateTime: Temporal.PlainDateTime, unit: { milliseconds: number }): string {
-  const since = localMoment(dateTime).getTime();
-  return Number.isNaN(since) ? invalidDate : String(Math.floor(since / unit.milliseconds));
+  const since = epochMillisecondsOf(dateTime, localTimeZone());
+  return isInRange(since) ? String(Math.floor(since / unit.milliseconds)) : invalidDate;
 }
 
 function ordinalOf(day: number, locale: string): string {

@@ -334,6 +334,10 @@ function isTransparent({ written }: Side): boolean {
   return written === '"transparent"';
 }
 
+function isUndeclared({ written }: Side): boolean {
+  return written === "null";
+}
+
 function orThePage(background: Side): Side {
   return isTransparent(background) ? thePage : background;
 }
@@ -365,7 +369,7 @@ function pairingsIn(file: string): Pairing[] {
               : thePage,
           minimum,
         }))
-        .filter(({ foreground }) => !isTransparent(foreground))
+        .filter(({ foreground }) => !isTransparent(foreground) && !isUndeclared(foreground))
         .flatMap(inEachPaletteAndVariant),
     );
   });

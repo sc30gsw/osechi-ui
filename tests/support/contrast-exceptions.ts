@@ -133,7 +133,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("Input", "input", "default"),
   ),
-  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("Fieldset")),
   ...excused(
     "edge",
     border,

@@ -31,7 +31,11 @@ const styles = stylex.create({
       '[data-variant="default"]': tokens["--osechi-color-body"],
       '[data-variant="filled"]': tokens["--osechi-color-surface"],
     },
-    borderColor: tokens["--osechi-color-border"],
+    borderColor: {
+      default: null,
+      '[data-variant="default"]': tokens["--osechi-color-border"],
+      '[data-variant="filled"]': tokens["--osechi-color-border"],
+    },
     borderRadius: {
       default: `var(--fieldset-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]}))`,
       '[data-variant="unstyled"]': 0,
@@ -49,7 +53,6 @@ const styles = stylex.create({
       '[data-variant="unstyled"]': 0,
     },
     boxSizing: "border-box",
-    margin: 0,
     minInlineSize: "auto",
     paddingBlockEnd: {
       default: tokens["--osechi-spacing-lg"],

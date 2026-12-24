@@ -241,13 +241,18 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Fieldset.variant.other",
-      says: "a variant of the consumer's own keeps the padding and the corners, and takes no line and no background of the library",
+      says: "a variant of the consumer's own keeps the padding and the corners, and takes the line of the browser and no background of the library",
       about: "prop variant",
       fixture: unbuiltFieldset({ variant: "mine" }),
       assert: ({ root, update }) => {
         expect(paddingsOf(root), "padding").toEqual(["8px", "20px", "20px", "20px"]);
         expect(cornerOf(root), "corners").toBe(radiusLengths.md);
-        expect(computed(root, "border-top-style"), "line").not.toBe("solid");
+        const bare = document.createElement("fieldset");
+        root.append(bare);
+        expect(bordersOf(root), "line").toEqual(bordersOf(bare));
+        expect(computed(root, "border-top-color"), "colour of the line").toBe(
+          computed(bare, "border-top-color"),
+        );
         expect(computed(root, "background-color"), "background").toBe("rgba(0, 0, 0, 0)");
         update({ styles: { root: { border: `3px dashed ${salmon}` } } });
         expect(bordersOf(root), "the consumer's line").toEqual(everyEdge("3px dashed"));
@@ -269,7 +274,7 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Fieldset.radius.length",
-      says: "radius takes a number as pixels, 0 included, and a CSS length, and is the md step unless it is given",
+      says: "radius takes a number as pixels, 0 and digits in a string included, and a CSS length, and is the md step unless it is given",
       about: "prop radius",
       fixture: fieldset(),
       assert: ({ root, update }) => {
@@ -278,6 +283,8 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
         expect(cornerOf(root), "a number").toBe("13px");
         update({ radius: 0 });
         expect(cornerOf(root), "0").toBe("0px");
+        update({ radius: "10" });
+        expect(cornerOf(root), "digits in a string").toBe("10px");
         update({ radius: "2rem" });
         expect(cornerOf(root), "a length").toBe("32px");
         update({ radius: undefined });
@@ -332,13 +339,13 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
         wide.style.width = "900px";
         container.style.width = "300px";
         root.append(wide);
-        expect(root.getBoundingClientRect().width, "width").toBe(300);
+        expect(root.getBoundingClientRect().width, "width without its margins").toBe(296);
       },
       status: "holds",
     },
     {
       id: "Fieldset.layout.block",
-      says: "the root is a block whose padding and line count in its width, and adds no margin",
+      says: "the root is a block whose padding and line count in its width, with the 2px at each side that browsers give a fieldset as its only margin",
       about: "part root",
       fixture: fieldset({ w: 200 }),
       assert: ({ root }) => {
@@ -347,7 +354,7 @@ export const fieldsetSpec: FunctionSpec<typeof reference> = {
         expect(
           edges.map((edge) => computed(root, `margin-${edge}`)),
           "margin",
-        ).toEqual(everyEdge("0px"));
+        ).toEqual(["0px", "2px", "0px", "2px"]);
       },
       status: "holds",
     },

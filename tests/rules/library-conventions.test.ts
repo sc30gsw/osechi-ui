@@ -28,6 +28,7 @@ import {
   isValueReference,
   memberDeclarations,
   memberRead,
+  parseText,
   staticPropertyName,
   type Program,
   symbolOf,
@@ -214,20 +215,26 @@ function takesTheRoot(tag: JsxTag): boolean {
 
 const dynamicRootSource = "props.renderRoot ?? props.component";
 
-function isDynamicRoot(initializer: ts.Expression | undefined): boolean {
-  if (!initializer || !ts.isCallExpression(initializer)) return false;
+function dynamicChoice(initializer: ts.Expression | undefined): ts.Node | undefined {
+  if (!initializer || !ts.isCallExpression(initializer)) return undefined;
   const [factory, ...others] = initializer.arguments;
-  if (initializer.expression.getText() !== "dynamic" || !factory || others.length > 0) return false;
-  if (!ts.isArrowFunction(factory) || factory.parameters.length > 0) return false;
-  return factory.body.getText() === dynamicRootSource;
+  if (initializer.expression.getText() !== "dynamic" || !factory || others.length > 0) {
+    return undefined;
+  }
+  return ts.isArrowFunction(factory) && factory.parameters.length === 0 ? factory.body : undefined;
 }
 
-function rendersByAFlag(initializer: ts.Expression | undefined, element: string | undefined) {
-  if (!initializer || !ts.isCallExpression(initializer) || element === undefined) return false;
-  const [factory, ...others] = initializer.arguments;
-  if (initializer.expression.getText() !== "dynamic" || !factory || others.length > 0) return false;
-  if (!ts.isArrowFunction(factory) || factory.parameters.length > 0) return false;
-  const chosen = ts.isExpression(factory.body) ? unwrapped(factory.body) : factory.body;
+function isDynamicRoot(initializer: ts.Expression | undefined): boolean {
+  return dynamicChoice(initializer)?.getText() === dynamicRootSource;
+}
+
+function rendersByAFlag(
+  initializer: ts.Expression | undefined,
+  element: string | undefined,
+): boolean {
+  const body = dynamicChoice(initializer);
+  if (body === undefined || !ts.isExpression(body)) return false;
+  const chosen = unwrapped(body);
   return (
     ts.isConditionalExpression(chosen) &&
     /^props\.\w+$/.test(chosen.condition.getText()) &&
@@ -236,6 +243,54 @@ function rendersByAFlag(initializer: ts.Expression | undefined, element: string 
     chosen.whenFalse.text === element
   );
 }
+
+const flaggedRoot = 'dynamic(() => (props.static ? "div" : "button"))';
+const componentRoot = `dynamic(() => ${dynamicRootSource})`;
+
+test.each([
+  ["another element behind a flag", flaggedRoot, true, false],
+  ["the element the consumer names", componentRoot, false, true],
+  [
+    "the named element behind the flag",
+    'dynamic(() => (props.static ? "button" : "div"))',
+    false,
+    false,
+  ],
+  ["a flag that is no prop", flaggedRoot.replace("props.static", "isStatic()"), false, false],
+  ["a component behind a flag", flaggedRoot.replace('"div"', "Box"), false, false],
+  ["a block body", 'dynamic(() => { return props.static ? "div" : "button"; })', false, false],
+  ["a flagged choice from a parameter", flaggedRoot.replace("()", "(props)"), false, false],
+  ["a consumer's element from a parameter", componentRoot.replace("()", "(props)"), false, false],
+  ["a flagged choice with a second argument", flaggedRoot.replace(/\)$/, ", 1)"), false, false],
+  [
+    "a consumer's element with a second argument",
+    componentRoot.replace(/\)$/, ", 1)"),
+    false,
+    false,
+  ],
+  [
+    "a flagged choice through another function",
+    flaggedRoot.replace("dynamic", "lazy"),
+    false,
+    false,
+  ],
+  [
+    "a consumer's element through another function",
+    componentRoot.replace("dynamic", "lazy"),
+    false,
+    false,
+  ],
+  ["no call", '"button"', false, false],
+])(
+  "a root that renders %s is judged as the root rule says",
+  (_, written, byAFlag, byTheConsumer) => {
+    const root = variableNamed(parseText(`const Root = ${written};`, ".tsx"), "Root")?.initializer;
+
+    expect(root).toBeDefined();
+    expect(rendersByAFlag(root, "button")).toBe(byAFlag);
+    expect(isDynamicRoot(root)).toBe(byTheConsumer);
+  },
+);
 
 type PropsShape = {
   kind: string;

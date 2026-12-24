@@ -637,7 +637,30 @@ function targetProblems(
   return returnedTagProblems(name, shape.element, tag);
 }
 
-function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: string): string[] {
+function partsBoundAtEachCall(binding: ts.CallExpression | undefined): Set<string> {
+  const slots = binding?.arguments[1];
+  if (slots === undefined || !ts.isObjectLiteralExpression(slots)) return new Set();
+  return new Set(
+    slots.properties.flatMap((slot) =>
+      ts.isPropertyAssignment(slot) &&
+      ts.isArrowFunction(slot.initializer) &&
+      slot.initializer.parameters.length > 0
+        ? [slot.name.getText()]
+        : [],
+    ),
+  );
+}
+
+type PartNames = {
+  readonly control: string | undefined;
+  readonly carried: string | undefined;
+  readonly placed: ReadonlySet<string>;
+};
+
+function partProblems(
+  fn: ts.FunctionDeclaration,
+  { control, carried, placed }: PartNames,
+): string[] {
   return callsOf(fn, partBinding).flatMap((call) => {
     const [argument, given, ...others] = call.arguments;
     const name = argument && ts.isStringLiteral(argument) ? argument.text : undefined;
@@ -645,10 +668,10 @@ function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: st
     if (
       name === undefined ||
       (given !== undefined && !ts.isArrowFunction(given)) ||
-      others.length > 0
+      (others.length > 0 && !placed.has(name))
     ) {
       problems.push(
-        `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function.`,
+        `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function. Only a part whose slot is a function of the place takes the place after them.`,
       );
     }
     const holder = call.parent;
@@ -858,7 +881,11 @@ function componentProblems(name: string, source: ts.SourceFile): string[] {
     ),
     ...keptOffRootProblems(name, fn, call, shape),
     ...rootProblems(name, fn, shape, call),
-    ...partProblems(fn, partNamedBy(call, controlOption), partNamedBy(call, "forwards")),
+    ...partProblems(fn, {
+      control: partNamedBy(call, controlOption),
+      carried: partNamedBy(call, "forwards"),
+      placed: partsBoundAtEachCall(binding),
+    }),
     ...handSetProblems(fn),
   ];
 }

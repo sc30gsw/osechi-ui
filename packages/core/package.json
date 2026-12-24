@@ -39,6 +39,12 @@
       "solid": "./dist/focus-ring.stylex.js",
       "default": "./dist/focus-ring.stylex.js"
     },
+    "./authoring/library-style": {
+      "osechi-source": "./src/library-style.tsx",
+      "types": "./dist/library-style.d.ts",
+      "solid": "./dist/library-style.jsx",
+      "default": "./dist/library-style.jsx"
+    },
     "./authoring/primary-colors.stylex": {
       "osechi-source": "./src/primary-colors.stylex.ts",
       "types": "./dist/primary-colors.stylex.d.ts",
@@ -50,6 +56,12 @@
       "types": "./dist/statuses.stylex.d.ts",
       "solid": "./dist/statuses.stylex.js",
       "default": "./dist/statuses.stylex.js"
+    },
+    "./authoring/target-size.stylex": {
+      "osechi-source": "./src/target-size.stylex.ts",
+      "types": "./dist/target-size.stylex.d.ts",
+      "solid": "./dist/target-size.stylex.js",
+      "default": "./dist/target-size.stylex.js"
     },
     "./authoring/tokens.stylex": {
       "osechi-source": "./src/tokens.stylex.ts",

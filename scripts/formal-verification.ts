@@ -16,6 +16,7 @@ export function isFormalVerificationFile(path: string): boolean {
 }
 
 export const kernelModules = [
+  "packages/carousel/src/internal-carousel-states.ts",
   "packages/core/src/accordion-request.ts",
   "packages/core/src/button-states.ts",
   "packages/core/src/collapse-states.ts",
@@ -52,6 +53,7 @@ export const kernelModules = [
 ] as const;
 
 export const kernelReplays = [
+  "tests/support/formal-carousel-successors.ts",
   "tests/support/formal-successors.ts",
   "tests/support/formal-clipboard-successors.ts",
   "tests/support/formal-moves-successors.ts",

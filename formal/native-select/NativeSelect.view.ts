@@ -19,7 +19,8 @@ const states = {
   free: "The app holds no value, and the last choice shows",
   held: "The option of the app's value shows",
   unmatched: "No option has the app's value, and the first enabled option shows, if there is one",
-  reset: "The form was reset, and the first enabled option shows in place of the app's",
+  reset:
+    "The form of a page the browser rendered was reset, and the first enabled option shows in place of the app's",
 } as const;
 
 export function state({ page, value, options, shows, owed }: Vars): string {

@@ -31,11 +31,10 @@ export type NativeSelectProps = ElementProps<
   Omit<InputBaseOwnProps, "pointer"> & {
     /** The options: strings, `{ value, label, disabled }` items, or groups of them. `children` replaces them. */
     data?: ComboboxData;
-    /** The options as elements, in place of `data`. */
     children?: JSX.Element;
-    /** The value of the chosen option, or with `multiple` the values. The select keeps showing it until the app gives another. */
+    /** The value of the chosen option, or with `multiple` the values. A choice the app does not take is undone. With no option of that value, the first enabled one shows. A reset of the form does not bring it back. */
     value?: NativeSelectValue;
-    /** The value chosen first, with no `value` given. A reset of the form brings it back. */
+    /** The value, or with `multiple` the values, chosen at the start when no `value` is given, among the options there then. A reset of the form brings it back while those options stay the same. */
     defaultValue?: NativeSelectValue;
   },
   InputWrapperPart | InputFieldPart

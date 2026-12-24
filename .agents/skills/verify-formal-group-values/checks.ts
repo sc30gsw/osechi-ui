@@ -118,6 +118,13 @@ export default skillChecks({
       "Action property aPressChangesOneValueAndKeepsTheOrder is violated",
     ),
     modelBreak(
+      "the model never adds the value of the control pressed",
+      "The model's rule on the control pressed must fail when a press of one that is not chosen changes nothing.",
+      "  ELSE Append(list, item)",
+      "  ELSE list",
+      "Action property aPressFlipsItsOwnItemAlone is violated",
+    ),
+    modelBreak(
       "the model keeps a value the app took as the group's own",
       "The model's rule on the group's own values must fail when a press the app takes changes them too.",
       "  /\\ Toggles(item, app')\n  /\\ UNCHANGED <<own, rule>>",

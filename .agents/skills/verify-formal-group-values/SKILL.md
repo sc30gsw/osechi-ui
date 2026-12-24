@@ -1,6 +1,6 @@
 ---
 name: verify-formal-group-values
-description: Model-checks with TLC, on a hand-written TLA+ model, the values one Checkbox.Group holds as its app writes, takes or refuses them, its user presses a Checkbox or a Checkbox.Card in it, and its limit, readOnly and disabled change, and replays every step of the model's state graph against the kernel in packages/core/src/group-values-states.ts that Checkbox.Group calls and against the built group in the browser. Use when a change edits Checkbox, Checkbox.Group, Checkbox.Card, packages/core/src/CheckboxGroup.tsx, packages/core/src/CheckboxCard.tsx, packages/core/src/Checkbox.tsx, packages/core/src/checkbox-group-items.tsx, packages/core/src/checkbox-context.ts, packages/core/src/group-values-states.ts, packages/core/src/held-checked.ts, formal/group-values, tests/formal-group-values-differential.test.ts, tests/support/formal-group-values-successors.ts or packages/core/tests/group-values-model.browser.test.tsx, or gives the kernel to another group of controls.
+description: Model-checks with TLC, on a hand-written TLA+ model, the values one Checkbox.Group holds as its app writes, takes or refuses them, its user presses a Checkbox or a Checkbox.Card in it, and its limit, readOnly and disabled change, and replays every step of the model's state graph against the kernel in packages/core/src/group-values-states.ts that Checkbox.Group calls and against the built group in the browser. Use when a change edits Checkbox, Checkbox.Group, Checkbox.Card, packages/core/src/CheckboxGroup.tsx, packages/core/src/CheckboxCard.tsx, packages/core/src/Checkbox.tsx, packages/core/src/checkbox-group-items.tsx, packages/core/src/checkbox-context.ts, packages/core/src/group-values-states.ts, packages/core/src/held-checked.ts, packages/core/src/asked-value.ts, formal/group-values, tests/formal-group-values-differential.test.ts, tests/support/formal-group-values-successors.ts or packages/core/tests/group-values-model.browser.test.tsx, or gives the kernel to another group of controls.
 ---
 
 # Verify formal group values
@@ -22,6 +22,7 @@ When this breaks, a form sends values that no box shows, or a box shows a tick t
 | `packages/core/src/Checkbox.tsx`, `packages/core/src/CheckboxCard.tsx` | A box and a card in a group: what each shows, and that a box is disabled while its group locks it. |
 | `packages/core/src/checkbox-context.ts`, `packages/core/src/checkbox-group-items.tsx` | How a box and a card reach the group, and the element that holds them with the hidden input. |
 | `packages/core/src/held-checked.ts`: `createHeldChecked` | The look a box takes after a press. |
+| `packages/core/src/asked-value.ts`: `createAskedValue` | The values the next press starts from, once the page has updated after the one before it. |
 | `formal/group-values` | The model `GroupValues.tla` with its `.cfg`, its chart setup `GroupValues.chart.ts` and its view `GroupValues.view.ts`. |
 | `tests/formal-group-values-differential.test.ts`, `tests/support/formal-group-values-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 360. |
 | `packages/core/tests/group-values-model.browser.test.tsx` | The browser replay: every step of the graph from every state, against the built library. |
@@ -44,4 +45,5 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 
 - A press by a real pointer or key. The replay presses from a script, because a real press returns only after the look, and the model takes steps between the two. `packages/core/tests/checkbox.browser.test.tsx` presses with both.
 - A form reset, a `Checkbox` in no group, values of a number or a boolean, `defaultValue` that changes and values that arrive late, which the `Checkbox` entries of `verify-component-spec` and the same browser test check.
+- A press while the app's update loads, and two presses before the page updates. The app of the model answers at once, and the browser replay updates the page after every step. The same browser test does both.
 - A limit and `readOnly` or `disabled` at once.

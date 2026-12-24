@@ -130,6 +130,15 @@ aPressChangesOneValueAndKeepsTheOrder ==
   [][Pressed /\ Value' # Value =>
        \E item \in Items : Value' = Append(Value, item) \/ Value' = Without(Value, item)]_vars
 
+PressedOn(item) ==
+  IF item = "a" THEN press_a \/ take_a ELSE press_c \/ take_c
+
+aPressFlipsItsOwnItemAlone ==
+  [][\A item \in Items :
+       PressedOn(item) /\ rule # "readOnly" /\ ~IsFull(Value, item) =>
+         \A each \in Items :
+           Has(Value', each) = IF each = item THEN ~Has(Value, each) ELSE Has(Value, each)]_vars
+
 theOwnValueWaitsWhileTheAppHolds ==
   [][app # None => own' = own]_vars
 

@@ -95,6 +95,25 @@ export { createQueue, type QueueOptions, type QueueReturn } from "#/src/create-q
 export { createReducedMotion } from "#/src/create-reduced-motion.ts";
 export { createResizeObserver, type ResizeObserverReturn } from "#/src/create-resize-observer.ts";
 export { createScrollDirection, type ScrollDirection } from "#/src/create-scroll-direction.ts";
+export {
+  createScrollIntoView,
+  type ScrollIntoViewOptions,
+  type ScrollIntoViewRequest,
+  type ScrollIntoViewReturn,
+} from "#/src/create-scroll-into-view.ts";
+export {
+  createScrollSpy,
+  type ScrollSpyHeading,
+  type ScrollSpyOptions,
+  type ScrollSpyReturn,
+} from "#/src/create-scroll-spy.ts";
+export {
+  createScroller,
+  type ScrollerDragHandlers,
+  type ScrollerOptions,
+  type ScrollerReturn,
+  type ScrollerState,
+} from "#/src/create-scroller.ts";
 export { createSetState, type SetStatePatch } from "#/src/create-set-state.ts";
 export { createSet } from "#/src/create-set.ts";
 export { createSplitter } from "#/src/create-splitter.ts";

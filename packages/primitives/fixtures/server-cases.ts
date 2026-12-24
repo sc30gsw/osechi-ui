@@ -492,6 +492,39 @@ const cases = {
       expected: "unknown",
     },
   }),
+  createScrollIntoView: valueCase({
+    create: (createScrollIntoView) => createScrollIntoView({ axis: "x", duration: 0 }),
+    value: {
+      read: ({ scrolling }) => scrolling(),
+      expected: false,
+    },
+    ref: ({ targetRef }) => targetRef,
+    browserCommands: ({ scrollIntoView, cancel }) => {
+      scrollIntoView();
+      cancel();
+    },
+  }),
+  createScrollSpy: valueCase({
+    create: (createScrollSpy) => createScrollSpy({ selector: () => "main > h1", offset: 10 }),
+    value: {
+      read: ({ active, data, initialized }) => [active(), data().length, initialized()],
+      expected: [-1, 0, false],
+    },
+    browserCommands: ({ reinitialize }) => reinitialize(),
+  }),
+  createScroller: valueCase({
+    create: (createScroller) => createScroller(),
+    value: {
+      read: ({ canScrollStart, canScrollEnd, isDragging }) => [
+        canScrollStart(),
+        canScrollEnd(),
+        isDragging(),
+      ],
+      expected: [false, false, false],
+    },
+    ref: ({ ref }) => ref,
+    browserCommands: ({ scrollEnd }) => scrollEnd(),
+  }),
   createSet: valueCase({
     create: (createSet) => createSet(["member"]),
     value: {

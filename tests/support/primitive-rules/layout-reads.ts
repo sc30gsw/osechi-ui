@@ -104,6 +104,24 @@ const layoutReadExemptions: readonly LayoutReadExemption[] = [
     reason:
       "collapse measures scrollHeight or scrollWidth, and the computed box-sizing and padding that turn it into the size it writes, only inside requestAnimationFrame during a transition and inside transitionend, and does not keep the measurement across later resizes",
   },
+  {
+    file: "create-scroll-into-view.ts",
+    fn: "startScroll",
+    reason:
+      "a scroll measures its target and what scrolls once, when the app asks for it, and moves by that distance; the next scroll measures again",
+  },
+  {
+    file: "create-scroll-spy.ts",
+    fn: "activeAmong",
+    reason:
+      "the headings are measured when they are read, so that the active one is known before any scroll, and again at each scroll; a layout change that scrolls nothing is documented to need reinitialize",
+  },
+  {
+    file: "create-scroller.ts",
+    fn: "isRightToLeft",
+    reason:
+      "scrollStart and scrollEnd read the element's direction at the call, to turn a side into left or right, and keep no answer; measure reads it at each scroll and each report of an observer, and a change of the direction alone is followed from the next of those",
+  },
 ];
 
 const listenerRegistrars: readonly Declared[] = ["watchEvents", "handleEvent", "listenAsAsked"].map(

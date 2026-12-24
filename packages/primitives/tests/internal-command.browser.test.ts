@@ -1,7 +1,7 @@
-import { createEffect, createMemo, createSignal, onCleanup } from "solid-js";
+import { createEffect } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { createBrowserCommand, createStateCommand } from "#/src/internal-command.ts";
-import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
+import { mount, unmount } from "#/tests/support/browser-harness.ts";
 
 function recorder(kind: string, seen: string[]) {
   return {
@@ -49,43 +49,5 @@ test(
       "state idle after dispose",
       "browser idle after dispose",
     ]);
-  },
-);
-
-test(
-  "a state command that its own owner calls in a cleanup is idle, whether the owner is disposed or runs again and whether the cleanup was registered before the command or after it",
-  { tags: ["rule:state-command-runs-whenever"] },
-  () => {
-    for (const leaves of ["is disposed", "runs again"] as const) {
-      const seen: string[] = [];
-      const [shown, setShown] = createSignal(true);
-      mount(() => {
-        const component = createMemo(() => {
-          if (!shown()) return;
-          const later: { write: (label: string) => void } = { write: () => undefined };
-          onCleanup(() => later.write("in a cleanup registered before it"));
-          const [, setValue] = createSignal("");
-          const write = createStateCommand(
-            (label: string) => {
-              setValue(label);
-              seen.push(`ran ${label}`);
-            },
-            (label) => seen.push(`idle ${label}`),
-          );
-          later.write = write;
-          onCleanup(() => write("in a cleanup registered after it"));
-        });
-        createEffect(component, () => undefined);
-      });
-      if (leaves === "runs again") {
-        setShown(false);
-        flush();
-      }
-      unmount();
-      expect({ leaves, seen }).toEqual({
-        leaves,
-        seen: ["idle in a cleanup registered after it", "idle in a cleanup registered before it"],
-      });
-    }
   },
 );

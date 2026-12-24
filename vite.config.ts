@@ -38,7 +38,7 @@ const productSources = ["packages/*/src/**", "apps/*/src/**"];
 const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**"];
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
-const browserTests = "packages/{primitives,form,modals}/tests/**/*.browser.test.{ts,tsx}";
+const browserTests = "packages/{carousel,form,modals,primitives}/tests/**/*.browser.test.{ts,tsx}";
 const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
 const specTestsInTheirRoot = "tests/**/*.browser.test.{ts,tsx}";
@@ -79,12 +79,14 @@ const specNodeModules = [
   "shared",
   "system-props",
   "input-members",
+  "field-members",
   "button-members",
   "check-icon-members",
   "checkbox-*",
   "inline-control-readings",
   "inline-field-members",
   "modal-*",
+  "carousel-slide",
   "fixtures",
   "commands",
   "look/reference",
@@ -124,10 +126,12 @@ const functionSpecDocumentImports = [
     "inline-control-readings",
     "inline-field-members",
     "input-members",
+    "field-members",
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
   "\\#/spec/checkbox-*.ts",
   "\\#/spec/modal-*.ts",
+  "\\#/spec/carousel-slide.ts",
 ];
 const lookSpecDocumentImports = [...functionSpecDocumentImports, "\\#/spec/look/reference.ts"];
 const specBrowserModules = [

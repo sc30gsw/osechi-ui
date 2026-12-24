@@ -1,6 +1,8 @@
 export const formalModels = {
   accordion: "formal/accordion/Accordion.tla",
   buttonStates: "formal/button-states/ButtonStates.tla",
+  carousel: "formal/carousel/Carousel.tla",
+  carouselAutoplay: "formal/carousel/Autoplay.tla",
   countdown: "formal/countdown/Countdown.tla",
   collapse: "formal/collapse/Collapse.tla",
   groupValues: "formal/group-values/GroupValues.tla",
@@ -8,6 +10,7 @@ export const formalModels = {
   modal: "formal/modal/Modal.tla",
   modalsManager: "formal/modals-manager/ModalsManager.tla",
   modalStack: "formal/modal-stack/ModalStack.tla",
+  nativeSelect: "formal/native-select/NativeSelect.tla",
   transition: "formal/transition/Transition.tla",
   transitionStop: "formal/transition-stop/TransitionStop.tla",
   validationTiming: "formal/validation-timing/ValidationTiming.tla",

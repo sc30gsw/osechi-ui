@@ -78,6 +78,21 @@ export function topLevelTags(html: string): string[] {
   return found;
 }
 
+function topLevelMarkup(html: string): string[] {
+  let depth = 0;
+  let from = 0;
+  const found: string[] = [];
+  for (const { 0: text, 1: closing, 2: name, 3: selfClosing, index } of html.matchAll(tag)) {
+    if (closing) depth -= 1;
+    else {
+      if (depth === 0) from = index;
+      if (!selfClosing && !voidElements.has(name)) depth += 1;
+    }
+    if (depth === 0) found.push(html.slice(from, index + text.length));
+  }
+  return found;
+}
+
 const leadingRules = /^<style[^>]*>[^<]*<\/style>/;
 
 export function withoutLeadingRules(html: string): string {
@@ -95,6 +110,12 @@ export function memberMarkupOf(html: string, carrierPrefix: string, memberPrefix
       classes.some((found) => found.startsWith(carrierPrefix));
     if (!carriers || topLevelTags(unwrapped).length !== 1) return rest;
     rest = unwrapped.slice(unwrapped.indexOf(">") + 1, unwrapped.lastIndexOf("</"));
+    const holders = topLevelMarkup(rest).filter((each) =>
+      elementsOf(each).some((element) =>
+        classesOf(element).some((held) => held.startsWith(memberPrefix)),
+      ),
+    );
+    if (topLevelTags(rest).length > 1 && holders.length === 1) [rest] = holders;
   }
 }
 

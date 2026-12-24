@@ -46,12 +46,19 @@ describe("ScrollArea in a freshly hydrated page", () => {
     await expect.poll(() => edge.textContent()).toBe("bottom");
     const end = await scrollTop();
 
-    await caption(browser, component, "Track: a press above the thumb goes back by one view.");
+    await caption(browser, component, "Track: a press takes the thumb to the pointer.");
+    const thumbMiddle = async () => middleOf(await thumb.evaluate(boxOf))[1];
     const track = await scrollbar.evaluate(boxOf);
-    await page.mouse.move(track.left + track.width / 2, track.top + 40);
+    const pressed = track.top + 40;
+    await page.mouse.move(track.left + track.width / 2, pressed);
     await page.mouse.down();
+    await expect.poll(thumbMiddle).toBeCloseTo(pressed, 0);
+    expect(await scrollTop()).toBeLessThan(end);
+    await caption(browser, component, "Still pressed: the thumb goes with the pointer.");
+    const dragged = track.top + track.height / 2;
+    await page.mouse.move(track.left + track.width / 2, dragged, { steps: 10 });
+    await expect.poll(thumbMiddle).toBeCloseTo(dragged, 0);
     await page.mouse.up();
-    await expect.poll(scrollTop).toBeLessThan(end);
 
     await caption(browser, component, "Keyboard: Home goes to the start and End to the end.");
     await viewport.focus();

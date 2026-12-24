@@ -94,6 +94,43 @@ function pointer(type: string, target: Element, [x, y]: readonly [number, number
   );
 }
 
+type Along = "horizontal" | "vertical";
+
+function placeOnTrack(rendered: Pick<Rendered, "all">, along: Along, share: number) {
+  const track = barsOf(rendered)[along];
+  if (track === undefined) throw new Error(`The area has no ${along} scrollbar.`);
+  const { left, top, width, height } = track.getBoundingClientRect();
+  const point =
+    along === "vertical"
+      ? ([left + width / 2, top + height * share] as const)
+      : ([left + width * share, top + height / 2] as const);
+  return [track, point] as const;
+}
+
+async function pressesThenDrags(
+  rendered: Pick<Rendered, "all">,
+  along: Along,
+  [press, move]: readonly [number, number],
+  init = {},
+) {
+  const [track, pressed] = placeOnTrack(rendered, along, press);
+  const [, moved] = placeOnTrack(rendered, along, move);
+  const isUnder = (point: readonly [number, number], when: string) =>
+    vi.waitFor(() => {
+      const box = track.firstElementChild?.getBoundingClientRect() ?? new DOMRect();
+      const [middle, at] =
+        along === "vertical"
+          ? [box.top + box.height / 2, point[1]]
+          : [box.left + box.width / 2, point[0]];
+      expect(Math.abs(middle - at), `${along} ${when}`).toBeLessThan(1);
+    });
+  pointer("pointerdown", track, pressed, init);
+  await isUnder(pressed, "pressed");
+  pointer("pointermove", track, moved);
+  await isUnder(moved, "moved");
+  pointer("pointerup", track, moved);
+}
+
 const fadedEdges = (element: HTMLElement) =>
   ["top", "bottom", "left", "right"].filter((edge) => element.hasAttribute(`data-fade-${edge}`));
 
@@ -119,6 +156,8 @@ const {
 } = layoutStatuses;
 
 let received: unknown;
+
+const pressesHeard: [altKey: boolean, pointerId: number][] = [];
 
 export const scrollAreaSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -317,23 +356,65 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "ScrollArea.scrollbar.track-press",
-      says: "a press on the track beside the thumb scrolls towards it by about one view, and with Alt held it goes straight to that place",
+      says: "a press on the track of either scrollbar takes the middle of its thumb to the pointer and goes on as a drag, with or without Alt",
+      about: "part scrollbar",
+      fixture: area({}, 1000, 1000),
+      assert: async (rendered) => {
+        await vi.waitFor(() => expect(rendered.at(viewport).tabIndex, "measured").toBe(0));
+        for (const init of [{}, { altKey: true }]) {
+          await pressesThenDrags(rendered, "vertical", [0.8, 0.4], init);
+          await pressesThenDrags(rendered, "horizontal", [0.8, 0.4], init);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.scrollbar.track-press-right-to-left",
+      says: "in right to left a press on the track of the horizontal scrollbar takes the middle of its thumb to the pointer and goes on as a drag",
+      about: "part scrollbar",
+      fixture: area({ dir: "rtl" }, 1000, 1000),
+      assert: async (rendered) => {
+        await vi.waitFor(() => expect(rendered.at(viewport).tabIndex, "measured").toBe(0));
+        await pressesThenDrags(rendered, "horizontal", [0.2, 0.6]);
+        expect(rendered.at(viewport).scrollLeft, "scrolled").toBeLessThan(0);
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.scrollbar.track-press-heard",
+      says: "a handler on the area hears a press on the track once, as the user made it",
+      about: "part scrollbar",
+      fixture: area({
+        onPointerDown: ({ altKey, pointerId }) => pressesHeard.push([altKey, pointerId]),
+      }),
+      assert: async (rendered) => {
+        const { at } = rendered;
+        await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
+        pressesHeard.length = 0;
+        const [track, point] = placeOnTrack(rendered, "vertical", 0.8);
+        pointer("pointerdown", track, point, { pointerId: 7 });
+        pointer("pointerup", track, point, { pointerId: 7 });
+        expect(at(viewport).scrollTop, "scrolled").toBeGreaterThan(0);
+        expect(pressesHeard, "heard").toEqual([[false, 7]]);
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.scrollbar.track-press-other",
+      says: "a touch on the track scrolls towards it by about one view, and a button other than the main one does nothing",
       about: "part scrollbar",
       fixture: area({}, 100, 1000),
       assert: async (rendered) => {
         const { at } = rendered;
-        const { vertical } = barsOf(rendered);
-        if (vertical === undefined) throw new Error("The area has no vertical scrollbar.");
-        const { left, bottom } = vertical.getBoundingClientRect();
-        const end = [left + 6, bottom - 4] as const;
         await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
-        pointer("pointerdown", vertical, end);
-        pointer("pointerup", vertical, end);
-        await vi.waitFor(() => expect(at(viewport).scrollTop, "one view").toBeGreaterThan(80));
-        expect(at(viewport).scrollTop, "one view").toBeLessThanOrEqual(100);
-        pointer("pointerdown", vertical, end, { altKey: true });
-        pointer("pointerup", vertical, end);
-        await vi.waitFor(() => expect(at(viewport).scrollTop, "Alt").toBeGreaterThan(850));
+        const [track, point] = placeOnTrack(rendered, "vertical", 0.9);
+        pointer("pointerdown", track, point, { button: 2 });
+        pointer("pointerup", track, point, { button: 2 });
+        expect(at(viewport).scrollTop, "another button").toBe(0);
+        pointer("pointerdown", track, point, { pointerType: "touch" });
+        pointer("pointerup", track, point, { pointerType: "touch" });
+        await vi.waitFor(() => expect(at(viewport).scrollTop, "touch").toBeGreaterThan(80));
+        expect(at(viewport).scrollTop, "touch").toBeLessThanOrEqual(100);
       },
       status: "holds",
     },

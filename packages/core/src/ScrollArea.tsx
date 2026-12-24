@@ -30,6 +30,7 @@ import {
   positionOf,
   unscrolled,
 } from "#/src/scroll-area-extents.ts";
+import { goToThePress } from "#/src/scroll-area-track-press.ts";
 import { ScrollAreaAutosize } from "#/src/ScrollAreaAutosize.tsx";
 import { scrollAreaVariables } from "#/src/ScrollArea.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -273,7 +274,8 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
   });
   onSettled(() => behaviour.subscribe(measure));
   createEffect(dir, measure);
-  const hovering = {
+  const usedByThePointer = {
+    ref: (scrollbar: HTMLDivElement) => scrollbar.addEventListener("pointerdown", goToThePress),
     onMouseEnter: () => setScrollbarHovered(true),
     onMouseLeave: () => setScrollbarHovered(false),
   };
@@ -314,7 +316,7 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
         slot: "scrollbar",
         elements: bothBars,
         props: axisOfTheBar,
-        own: hovering,
+        own: usedByThePointer,
         setsItself: ["inset-inline-start", "inset-inline-end"],
       },
       thumb: { slot: "thumb", elements: bothBars, props: axisOfTheBar },

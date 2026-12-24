@@ -26,4 +26,4 @@ Preconditions:
 
 - The scrollbars are hidden from assistive technology, so a locator by role finds only the viewport. Find a scrollbar by its class and `data-orientation`.
 - A hidden scrollbar keeps its box and is at an opacity of 0, so `toBeVisible` passes for it. Read `data-visible` or its opacity.
-- A press on the track goes one view towards the pointer, not to it. Alt with the press goes to it.
+- A press on the track takes the middle of the thumb to the pointer and goes on as a drag. A touch there goes one view towards the finger instead.

@@ -117,6 +117,7 @@ describe("Popover in a freshly hydrated page", () => {
     await dropdown.waitFor();
     await caption(browser, name, "After: the app opened the dropdown, over the target.");
     expect(await dropdown.getAttribute("data-position")).toBe("top");
+    expect(await dropdown.locator(".osechi-Popover-arrow").count()).toBe(1);
     await card.getByRole("button", { name: "Keep it", exact: true }).click();
     await dropdown.waitFor({ state: "hidden" });
   });

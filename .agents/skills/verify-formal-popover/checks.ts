@@ -73,6 +73,12 @@ export default skillChecks({
           replace: "  const shown = createMemo(() => isShown(opened(), props.disabled));",
           with: "  const shown = createMemo(() => isShown(opened(), false));",
         },
+        {
+          file: component,
+          replace:
+            '    mountsDropdown: createMemo(() => !props.disabled && behaviour.present("content", contentProps)),',
+          with: '    mountsDropdown: createMemo(() => behaviour.present("content", contentProps)),',
+        },
       ],
       steps: [pageRun("none of its settings")],
     },

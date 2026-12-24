@@ -272,6 +272,7 @@ test.for(Object.entries(followed))(
     const child = () => {
       const made = document.createElement("p");
       made.dataset.followed = "";
+      made.ariaLabel = "Followed";
       made.append(Object.assign(document.createElement("button"), { textContent: "Child" }));
       return made;
     };

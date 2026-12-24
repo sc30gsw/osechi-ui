@@ -51,6 +51,7 @@ function ConfirmPopover() {
         position="top"
         withinPortal={false}
         keepMounted
+        withArrow
       >
         <Popover.Target popupType="dialog">
           {(target) => (

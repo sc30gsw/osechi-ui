@@ -77,6 +77,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Modal built from parts](./modal-parts.md)
 - [Modal stack](./modal-stack.md)
 - [Modal](./modal.md)
+- [NativeSelect](./native-select.md)
 - [Overlay](./overlay.md)
 - [Page load](./page-load.md)
 - [Paper](./paper.md)

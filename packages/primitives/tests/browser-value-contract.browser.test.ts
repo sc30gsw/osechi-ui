@@ -90,6 +90,7 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
       return () => [spy.active(), spy.data(), spy.initialized()];
     },
     before: applied,
+    live: true,
   }),
   createSessionStorage: () => ({
     create: (raw) => {

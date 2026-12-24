@@ -50,7 +50,6 @@ export {
   type FocusWithinOptions,
   type FocusWithinReturn,
 } from "#/src/create-focus-within.ts";
-export { createHash, type HashReturn } from "#/src/create-hash.ts";
 export {
   createFullscreenDocument,
   type FullscreenDocumentReturn,
@@ -59,6 +58,7 @@ export {
   createFullscreenElement,
   type FullscreenElementReturn,
 } from "#/src/create-fullscreen-element.ts";
+export { createHash, type HashReturn } from "#/src/create-hash.ts";
 export {
   createHeadroom,
   type HeadroomOptions,

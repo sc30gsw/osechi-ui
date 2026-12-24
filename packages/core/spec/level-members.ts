@@ -437,6 +437,8 @@ export function levelSpec(level: Level): FunctionSpec {
         expect(computed(partOf(rendered, "calendarHeaderControl"), "height"), "header").toBe(
           "36px",
         );
+        rendered.update({ unstyled: false });
+        expect(computed(partOf(rendered, table.control), "height"), "unstyled off").toBe("36px");
       },
       status: "holds",
     },

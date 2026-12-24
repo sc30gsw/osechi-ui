@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import {
   type CarriedStyling,
   carriersOf,
-  carriesUnstyled,
+  carriedUnstyled,
   wrappedThemeOf,
 } from "#/src/carried-styling.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
@@ -139,7 +139,7 @@ export function isUnstyled(
   props: { readonly unstyled?: boolean },
   carrier: CarriedStyling | undefined,
 ): boolean | undefined {
-  return props.unstyled || carriesUnstyled(carrier);
+  return props.unstyled || carriedUnstyled(carrier);
 }
 
 export function partClass(styling: PartStyling, name: string): JSX.ClassValue {

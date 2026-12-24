@@ -133,6 +133,34 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Modal.unstyled.theme-defaults",
+      says: "unstyled that a theme gives Overlay and CloseButton by default reaches the overlay and the close button of a Modal that is given none",
+      about: "export ModalRoot",
+      fixture: {
+        ...compoundModal({}),
+        provider: {
+          unbuilt: {
+            theme: {
+              components: {
+                Overlay: { defaultProps: { unstyled: true } },
+                CloseButton: { defaultProps: { unstyled: true } },
+              },
+            },
+          },
+        },
+      },
+      assert: ({ at }) => {
+        expect(getComputedStyle(at(member.overlay)).backgroundColor, "the overlay").toBe(
+          "rgba(0, 0, 0, 0)",
+        );
+        expect(
+          getComputedStyle(at(member.close)).borderTopStyle,
+          "the close button's border, as the browser draws it",
+        ).toBe("outset");
+      },
+      status: "holds",
+    },
+    {
       id: "Modal.overlay.backdrop",
       says: "Modal.Overlay is the open Modal's backdrop and takes the classes, styles and attributes Modal.Root gives its overlay part",
       about: "export ModalOverlay",

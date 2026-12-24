@@ -68,6 +68,8 @@ export function carriersOf(
   });
 }
 
-export function carriesUnstyled(carried: CarriedStyling | undefined): boolean {
-  return chainOf(carried).some((each) => each.passesUnstyled && each.from.unstyled);
+export function carriedUnstyled(carried: CarriedStyling | undefined): boolean | undefined {
+  return (
+    carried && (carriedUnstyled(carried.outer) || (carried.passesUnstyled && carried.from.unstyled))
+  );
 }

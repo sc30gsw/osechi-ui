@@ -115,6 +115,7 @@ export function MonthLevel(rawProps: MonthLevelProps): JSX.Element {
           static={props.static}
           size={props.size}
           fullWidth={props.fullWidth}
+          unstyled={props.unstyled}
         />
       </LevelCarrierContext>
     </div>

@@ -3,13 +3,16 @@ import type { Plugin, ViteDevServer } from "vite-plus";
 import {
   type ComponentProp,
   type Control,
+  type LibraryEntries,
   type LibraryProp,
   type Option,
   forgetComponentProps,
   libraryComponentProps,
-  libraryEntry,
+  libraryEntries,
   librarySourcesOf,
+  packageOfEachComponent,
 } from "#/scripts/component-props.ts";
+import { componentPackages } from "#/scripts/libraries.ts";
 import { insideOf } from "#/scripts/subpath.ts";
 import { sceneDirectory, sceneFilesIn, scenesIn } from "#/scripts/configurator-scenes.ts";
 import { storybookAppManifest } from "#/scripts/release-sources.ts";
@@ -34,7 +37,7 @@ export type GeneratedArgType = StoryControl & {
 };
 
 export const storyControlsModule = "virtual:story-controls";
-export const libraryModule = "@osechi/core";
+export const libraryModules = componentPackages.map(({ name }) => name);
 
 const resolvedStoryControlsModule = `\0${storyControlsModule}`;
 const storybookManifest = join(repositoryRoot, storybookAppManifest);
@@ -83,53 +86,64 @@ function isOption(value: unknown): value is Option {
 }
 
 export function specsOfEachComponent(
-  entry: string = libraryEntry,
+  entries: LibraryEntries = libraryEntries,
 ): Record<string, readonly PropSpec[]> {
   return Object.fromEntries(
-    Object.entries(libraryComponentProps(entry)).map(([component, props]) => [
+    Object.entries(libraryComponentProps(entries)).map(([component, props]) => [
       component,
       props.map(specOf),
     ]),
   );
 }
 
-export function unprintedPropsOf(component: string, entry: string = libraryEntry): Set<string> {
+export function unprintedPropsOf(
+  component: string,
+  entries: LibraryEntries = libraryEntries,
+): Set<string> {
   return new Set(
-    (libraryComponentProps(entry)[component] ?? [])
+    (libraryComponentProps(entries)[component] ?? [])
       .filter(({ control }) => control.type === false)
       .map(({ name }) => name),
   );
 }
 
 export function argTypesOfEachComponent(
-  entry: string = libraryEntry,
+  entries: LibraryEntries = libraryEntries,
 ): Record<string, Record<string, GeneratedArgType>> {
   return Object.fromEntries(
-    Object.entries(libraryComponentProps(entry)).map(([component, props]) => [
+    Object.entries(libraryComponentProps(entries)).map(([component, props]) => [
       component,
       Object.fromEntries(props.map((prop) => [prop.name, argTypeOf(prop)])),
     ]),
   );
 }
 
-function storyControlsSource(library: string, entry: string, scenes: string): string {
-  const specs = specsOfEachComponent(entry);
-  return `import * as library from ${JSON.stringify(library)};
+function storyControlsSource(
+  libraries: readonly string[],
+  entries: LibraryEntries,
+  scenes: string,
+): string {
+  const specs = specsOfEachComponent(entries);
+  return `${libraries.map((library, at) => `import * as library${at} from ${JSON.stringify(library)};`).join("\n")}
 
-const argTypesOfEachComponent = ${JSON.stringify(argTypesOfEachComponent(entry))};
+export const exportedComponents = { ${libraries.map((_, at) => `...library${at}`).join(", ")} };
+
+const argTypesOfEachComponent = ${JSON.stringify(argTypesOfEachComponent(entries))};
 
 const specsOfEachComponent = ${JSON.stringify(specs)};
 
-const scenesOfEachComponent = ${JSON.stringify(scenesIn(scenes, (component) => unprintedPropsOf(component, entry), new Set(Object.keys(specs))))};
+const packages = ${JSON.stringify(packageOfEachComponent(entries))};
+
+const scenesOfEachComponent = ${JSON.stringify(scenesIn(scenes, (component) => unprintedPropsOf(component, entries), new Set(Object.keys(specs))))};
 
 function exportedNameOf(component) {
-  return Object.keys(argTypesOfEachComponent).find((exported) => library[exported] === component);
+  return Object.keys(argTypesOfEachComponent).find((exported) => exportedComponents[exported] === component);
 }
 
 function nameOf(component, takenBy) {
   const name = exportedNameOf(component);
   if (name === undefined) {
-    throw new Error(\`\${takenBy} takes a component that ${libraryModule} exports.\`);
+    throw new Error(\`\${takenBy} takes a component that ${libraryModules.join(" or ")} exports.\`);
   }
   return name;
 }
@@ -142,6 +156,10 @@ export const configuredComponents = Object.keys(specsOfEachComponent);
 
 export function exportNameOf(component) {
   return nameOf(component, "exportNameOf");
+}
+
+export function packageNameOf(component) {
+  return packages[nameOf(component, "packageNameOf")];
 }
 
 export function specOf(component) {
@@ -162,10 +180,10 @@ export function sceneOf(component) {
 }
 
 export function storyControls(
-  entry: string = libraryEntry,
+  entries: LibraryEntries = libraryEntries,
   scenes: string = sceneDirectory,
 ): Plugin {
-  const isLibrarySource = (file: string) => insideOf(dirname(entry), file);
+  const isLibrarySource = (file: string) => entries.some((entry) => insideOf(dirname(entry), file));
   const isScene = (file: string) => insideOf(scenes, file);
   let server: ViteDevServer | undefined;
   return {
@@ -176,13 +194,17 @@ export function storyControls(
     resolveId: (id) => (id === storyControlsModule ? resolvedStoryControlsModule : undefined),
     async load(id) {
       if (id !== resolvedStoryControlsModule) return undefined;
-      const library = await this.resolve(libraryModule, storybookManifest);
-      if (!library)
-        throw new Error(`${storybookManifest}: ${libraryModule} does not resolve here.`);
-      for (const source of [...librarySourcesOf(entry), ...sceneFilesIn(scenes)]) {
+      const libraries = await Promise.all(
+        libraryModules.map(async (name) => {
+          const library = await this.resolve(name, storybookManifest);
+          if (!library) throw new Error(`${storybookManifest}: ${name} does not resolve here.`);
+          return library.id;
+        }),
+      );
+      for (const source of [...librarySourcesOf(entries), ...sceneFilesIn(scenes)]) {
         this.addWatchFile(source);
       }
-      return storyControlsSource(library.id, entry, scenes);
+      return storyControlsSource(libraries, entries, scenes);
     },
     watchChange(id) {
       if (!isLibrarySource(id) && !isScene(id)) return;

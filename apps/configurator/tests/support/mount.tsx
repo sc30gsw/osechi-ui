@@ -90,17 +90,3 @@ export const controlRoles = new Set([
   "textbox",
   "spinbutton",
 ]);
-
-const libraryStylesheet = new URL("../../../../packages/core/dist/styles.css", import.meta.url);
-
-export async function linkTheLibraryStylesheet(): Promise<void> {
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = libraryStylesheet.href;
-  const loaded = new Promise<void>((resolve, reject) => {
-    link.addEventListener("load", () => resolve());
-    link.addEventListener("error", () => reject(new Error(`${link.href} did not load.`)));
-  });
-  document.head.append(link);
-  await loaded;
-}

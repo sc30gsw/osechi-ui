@@ -1,5 +1,6 @@
+import { dirname } from "node:path";
 import type { StorybookConfig } from "storybook-solidjs-vite";
-import { builtFromItsSources } from "../../../scripts/source-digest.ts";
+import { builtFromItsSources, librariesConsumedBy } from "../../../scripts/source-digest.ts";
 import { storyControls } from "../../../scripts/story-controls.ts";
 
 const config: StorybookConfig = {
@@ -9,7 +10,11 @@ const config: StorybookConfig = {
   core: { disableTelemetry: true },
   viteFinal: (viteConfig) => ({
     ...viteConfig,
-    plugins: [...(viteConfig.plugins ?? []), storyControls(), builtFromItsSources()],
+    plugins: [
+      ...(viteConfig.plugins ?? []),
+      storyControls(),
+      builtFromItsSources(librariesConsumedBy(dirname(import.meta.dirname))),
+    ],
   }),
 };
 

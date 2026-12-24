@@ -208,7 +208,7 @@ function ownValueOf(record: Readonly<Record<string, string>> | undefined, key: s
   return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
 }
 
-function colourOf(written: string, theme: OsechiTheme): string {
+export function colourOf(written: string, theme: OsechiTheme): string {
   const token = tokenOf(colorScale, written);
   if (token !== undefined) return `var(${token})`;
   if (isTextColour(written)) return textColours[written];

@@ -512,3 +512,110 @@ export function fieldEntries(component: Field, id: IdOf, control = "input"): rea
   ];
   return [...suite, ...entries.map((entry) => named(component, entry))];
 }
+
+type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
+
+export function entriesOverInputBase(
+  component: "TextInput" | "NativeSelect",
+  id: IdOf,
+  own: OwnDefaults = {},
+): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {
+  const field = (props: Props) => unbuilt(component, { "aria-label": "Name", ...props });
+  const themed = (components: Partial<Record<ComponentName, object>>) => ({
+    ...field({ label: "Name", rightSection: "R" }),
+    provider: { unbuilt: { theme: { components } } },
+  });
+  const ownNames = Object.keys(own);
+  return [
+    {
+      id: id("variables.where-set"),
+      says: "an --input-height given on the wrapper part sizes the input, and one on the root is declared again by the wrapper",
+      about: "variable --input-height",
+      fixture: field({ styles: { wrapper: { "--input-height": "60px" } } }),
+      assert: ({ at, update }) => {
+        const height = () => computed(at({ part: "input" }), "height");
+        expect(height(), "a wrapper variable").toBe("60px");
+        update({ styles: undefined, style: { "--input-height": "60px" } });
+        expect(height(), "a root variable").not.toBe("60px");
+      },
+      status: "holds",
+    },
+    {
+      id: id("described-by.order"),
+      says: "an error keeps the success message away, and the success takes its place before the description in aria-describedby once the error goes",
+      about: "prop success",
+      fixture: field({ id: "mail", description: "Helps", error: "Wrong", success: "Fine" }),
+      assert: ({ at, all, update }) => {
+        expect(all({ part: "success" }), "no success beside an error").toEqual([]);
+        update({ error: undefined });
+        expect(at({ part: "input" }).getAttribute("aria-describedby"), "with no error").toBe(
+          "mail-success mail-description",
+        );
+        expect(at({ part: "success" }).textContent, "the success message").toBe("Fine");
+      },
+      status: "holds",
+    },
+    {
+      id: id("aria.input-attributes"),
+      says: "an aria attribute among the input's attributes, or a boolean aria-invalid, is kept, and the component's own value fills the one a consumer leaves out",
+      about: "shared attributes",
+      fixture: unbuilt(component, {
+        id: "box",
+        attributes: { input: { "aria-describedby": "hint", "aria-labelledby": "heading" } },
+        "aria-invalid": true,
+      }),
+      assert: ({ at, update }) => {
+        const read = () => ariaNames.map((name) => at({ part: "input" }).getAttribute(name));
+        expect(read(), "given").toEqual(["heading", "hint", "true"]);
+        update({ "aria-invalid": undefined, description: "Help", error: "Wrong" });
+        expect(read(), "aria-invalid left out").toEqual(["heading", "hint", "true"]);
+        update({ attributes: { input: {} } });
+        expect(read(), "all left out").toEqual([null, "box-error box-description", "true"]);
+      },
+      status: "holds",
+    },
+    {
+      id: id("theme.input-base-defaults"),
+      says:
+        ownNames.length === 0
+          ? `a theme's defaultProps for InputBase reach a ${component}, which has no default of its own for them`
+          : `a theme's defaultProps for InputBase reach a ${component}, but for its own defaults of ${ownNames.join(" and ")}`,
+      about: "shared attributes",
+      fixture: themed({
+        InputBase: {
+          defaultProps: {
+            size: "lg",
+            variant: "filled",
+            labelElement: "div",
+            rightSectionPointerEvents: "all",
+          },
+        },
+      }),
+      assert: ({ root, at }) => {
+        expect(root.getAttribute("data-size"), "size").toBe(own.size ?? "lg");
+        expect(computed(at({ part: "section" }), "pointer-events"), "the right section").toBe(
+          own.rightSectionPointerEvents ?? "all",
+        );
+        expect(at({ part: "input" }).getAttribute("data-variant"), "variant").toBe("filled");
+        expect(at({ part: "label" }).localName, "labelElement").toBe("div");
+      },
+      status: "holds",
+    },
+    {
+      id: id("theme.family-over-input-base"),
+      says: "a theme's defaultProps for InputWrapper and Input win over the ones for InputBase",
+      about: "shared attributes",
+      fixture: themed({
+        InputBase: { defaultProps: { size: "xs", variant: "filled", withAsterisk: false } },
+        InputWrapper: { defaultProps: { withAsterisk: true } },
+        Input: { defaultProps: { size: "lg" } },
+      }),
+      assert: ({ root, at }) => {
+        expect(root.getAttribute("data-size"), "the size, from Input").toBe("lg");
+        expect(at({ part: "required" }).textContent, "the asterisk, from InputWrapper").toBe("*");
+        expect(at({ part: "input" }).getAttribute("data-variant"), "from InputBase").toBe("filled");
+      },
+      status: "holds",
+    },
+  ];
+}

@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
 import { computed, elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
-import { fieldEntries } from "#/spec/field-members.ts";
+import { entriesOverInputBase, fieldEntries } from "#/spec/field-members.ts";
 
 const reference = {
   props: [
@@ -64,89 +64,7 @@ const optionElements =
   () =>
     values.map((value) => new Option(value.toUpperCase(), value));
 
-const describedBy = (root: Element) => selectIn(root).getAttribute("aria-describedby");
-
-const wiringEntries: readonly Entry[] = [
-  {
-    about: "variable --input-height",
-    status: "holds",
-    id: "NativeSelect.variables.where-set",
-    says: "an --input-height given on the wrapper part sizes the select, and one on the root is declared again by the wrapper",
-    fixture: field({ styles: { wrapper: { "--input-height": "60px" } } }),
-    assert: ({ root, update }) => {
-      expect(computed(selectIn(root), "height"), "on the wrapper").toBe("60px");
-      update({ styles: undefined, style: { "--input-height": "60px" } });
-      expect(computed(selectIn(root), "height"), "on the root").not.toBe("60px");
-    },
-  },
-  {
-    ...holds,
-    id: "NativeSelect.described-by.order",
-    says: "aria-describedby lists the error and then the description, and the success in the error's place when there is no error",
-    fixture: field({ id: "city", description: "Helps", error: "Wrong", success: "Fine" }),
-    assert: ({ root, all, update }) => {
-      expect(describedBy(root), "with an error").toBe("city-error city-description");
-      expect(all({ part: "success" }), "no success beside an error").toEqual([]);
-      update({ error: undefined });
-      expect(describedBy(root), "with none").toBe("city-success city-description");
-    },
-  },
-  {
-    ...holds,
-    id: "NativeSelect.aria.input-attributes",
-    says: "an aria attribute among the attributes of the input part is kept, and the component's own fills the one left out",
-    fixture: field({
-      id: "city",
-      description: "Helps",
-      error: "Wrong",
-      attributes: { input: { "aria-describedby": "hint" } },
-    }),
-    assert: ({ root, update }) => {
-      expect(describedBy(root), "given").toBe("hint");
-      expect(selectIn(root).getAttribute("aria-invalid"), "left out").toBe("true");
-      update({ attributes: { input: {} } });
-      expect(describedBy(root), "the component's own").toBe("city-error city-description");
-    },
-  },
-];
-
 const themeEntries: readonly Entry[] = [
-  {
-    ...holds,
-    id: "NativeSelect.theme.input-base-defaults",
-    says: "a theme's defaultProps for InputBase reach a NativeSelect, but for the size and the right section's pointer events, which NativeSelect sets itself",
-    fixture: themedField({
-      InputBase: {
-        defaultProps: {
-          size: "lg",
-          variant: "filled",
-          labelElement: "div",
-          rightSectionPointerEvents: "all",
-        },
-      },
-    }),
-    assert: ({ root, at }) => {
-      expect(root.getAttribute("data-size"), "size").toBe("sm");
-      expect(computed(at({ part: "section" }), "pointer-events"), "pointer events").toBe("none");
-      expect(selectIn(root).getAttribute("data-variant"), "variant").toBe("filled");
-      expect(at({ part: "label" }).localName, "labelElement").toBe("div");
-    },
-  },
-  {
-    ...holds,
-    id: "NativeSelect.theme.family-over-input-base",
-    says: "a theme's defaultProps for InputWrapper and Input win over the ones for InputBase",
-    fixture: themedField({
-      InputBase: { defaultProps: { size: "xs", variant: "filled", withAsterisk: false } },
-      InputWrapper: { defaultProps: { withAsterisk: true } },
-      Input: { defaultProps: { size: "lg" } },
-    }),
-    assert: ({ root, all }) => {
-      expect(root.getAttribute("data-size"), "Input's size").toBe("lg");
-      expect(all({ part: "required" }).length, "InputWrapper's asterisk").toBe(1);
-      expect(selectIn(root).getAttribute("data-variant"), "InputBase's variant").toBe("filled");
-    },
-  },
   {
     ...holds,
     id: "NativeSelect.theme.input-base-element",
@@ -546,11 +464,14 @@ const chevronEntries: readonly Entry[] = [
 export const nativeSelectSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
-    ...wiringEntries,
     ...themeEntries,
     ...dataEntries,
     ...valueEntries,
     ...chevronEntries,
+    ...entriesOverInputBase("NativeSelect", (area) => `NativeSelect.${area}`, {
+      size: "sm",
+      rightSectionPointerEvents: "none",
+    }),
     ...fieldEntries("NativeSelect", (area) => `NativeSelect.${area}`, "select"),
   ],
 };

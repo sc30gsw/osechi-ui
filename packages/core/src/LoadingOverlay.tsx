@@ -108,19 +108,23 @@ export function LoadingOverlay(rawProps: LoadingOverlayProps) {
     hiddenByStyle: transition.isExited,
     winningStyle: transition.style,
   });
-  const overlayProps = createMemo(() => props.overlayProps, { lazy: true });
   return (
     <Show when={transition.isMounted()}>
-      <div {...root}>
-        <Loader unstyled={props.unstyled} {...part("loader", () => props.loaderProps)} />
-        <Overlay
-          backgroundOpacity={0.75}
-          {...part("overlay", overlayProps)}
-          color={overlayProps()?.color || tokens["--osechi-color-surface"]}
-          unstyled={props.unstyled}
-          zIndex="var(--lo-z-index)"
-        />
-      </div>
+      {(_showCallsOnlyWithAParameter) => {
+        const overlayProps = createMemo(() => props.overlayProps, { lazy: true });
+        return (
+          <div {...root}>
+            <Loader unstyled={props.unstyled} {...part("loader", () => props.loaderProps)} />
+            <Overlay
+              backgroundOpacity={0.75}
+              {...part("overlay", () => overlayProps())}
+              color={overlayProps()?.color || tokens["--osechi-color-surface"]}
+              unstyled={props.unstyled}
+              zIndex="var(--lo-z-index)"
+            />
+          </div>
+        );
+      }}
     </Show>
   );
 }

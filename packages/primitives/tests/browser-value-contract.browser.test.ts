@@ -43,6 +43,12 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     create: (raw) => primitives.createMediaQuery(() => `(min-width: ${Math.round(raw())}px)`),
     live: true,
   }),
+  createMousePosition: () => ({
+    create: () => {
+      const { x, y } = primitives.createMousePosition();
+      return () => [x(), y()];
+    },
+  }),
   createNetwork: () => ({
     create: () => {
       const network = primitives.createNetwork();
@@ -62,6 +68,14 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     create: () => primitives.createReducedMotion(),
   }),
   createScrollDirection: () => ({ create: () => primitives.createScrollDirection() }),
+  createScrollSpy: () => ({
+    create: (raw) => {
+      const spy = primitives.createScrollSpy({ offset: () => Math.round(raw()) });
+      return () => [spy.active(), spy.data(), spy.initialized()];
+    },
+    before: applied,
+    live: true,
+  }),
   createTextSelection: () => ({ create: () => primitives.createTextSelection() }),
   createViewportSize: () => ({
     create: () => {
@@ -86,6 +100,7 @@ const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createFullscreenDocument: () => replaced(document, "fullscreenElement", undefined),
   createHeadroom: () => replaced(window, "scrollY", undefined),
   createMediaQuery: () => replaced(window, "matchMedia", undefined),
+  createMousePosition: () => replaced(window, "MouseEvent", undefined),
   createNetwork: () => {
     const restores = [
       replaced(navigator, "onLine", undefined),
@@ -101,6 +116,7 @@ const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createPreferredLanguages: () => replaced(navigator, "languages", undefined),
   createReducedMotion: () => replaced(window, "matchMedia", undefined),
   createScrollDirection: () => replaced(window, "scrollY", undefined),
+  createScrollSpy: () => replaced(document, "querySelectorAll", undefined),
   createTextSelection: () => replaced(document, "getSelection", undefined),
   createViewportSize: () => {
     const restores = [

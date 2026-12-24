@@ -62,7 +62,7 @@ export const playgroundLocatorRatchetBaselines: Readonly<Record<string, LocatorR
     nonExactNames: 0,
     ...phaseFiveSweep,
   },
-  "apps/playground/tests/input.e2e.ts": { pageReads: 12, nonExactNames: 6, ...phaseFiveSweep },
+  "apps/playground/tests/input.e2e.ts": { pageReads: 11, nonExactNames: 6, ...phaseFiveSweep },
   "apps/playground/tests/modal-parts.e2e.ts": {
     pageReads: 7,
     nonExactNames: 3,

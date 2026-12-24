@@ -155,6 +155,23 @@ async function scrolledIntoView(page: Page, name: string): Promise<Revealed> {
   return { expected: "true", restore: () => scrolledTo(page, 0) };
 }
 
+async function mouseAway(page: Page): Promise<void> {
+  await page.mouse.move(0, 0);
+  await scrolledTo(page, 0);
+}
+
+async function pressed(page: Page, name: string): Promise<Revealed> {
+  await region(page, name).hover();
+  await page.mouse.down();
+  return {
+    expected: "true",
+    restore: async () => {
+      await page.mouse.up();
+      await mouseAway(page);
+    },
+  };
+}
+
 async function fullscreenShown(page: Page, shown: () => Element | null): Promise<Revealed> {
   await page.evaluate(`(() => {
     Object.defineProperty(document, "fullscreenElement", {
@@ -238,6 +255,25 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
   createInViewport: (page) => scrolledIntoView(page, "createInViewport"),
   createIntersection: (page) => scrolledIntoView(page, "createIntersection"),
   createMediaQuery: async () => ({ expected: "[true,true]", restore: async () => undefined }),
+  createMouse: async (page) => {
+    const listening = region(page, "createMouse");
+    await listening.scrollIntoViewIfNeeded();
+    const box = await listening.boundingBox();
+    if (box === null) throw new Error("the region of createMouse is not on the page");
+    const [x, y] = [Math.round(box.x) + 30, Math.round(box.y) + 12];
+    await page.mouse.move(x, y);
+    return {
+      expected: JSON.stringify([Math.round(x - box.x), Math.round(y - box.y)]),
+      restore: () => mouseAway(page),
+    };
+  },
+  createMousePosition: async (page) => {
+    await page.mouse.move(20, 30);
+    await page.mouse.move(40, 50);
+    return { expected: "[40,50]", restore: () => mouseAway(page) };
+  },
+  createMove: (page) => pressed(page, "createMove"),
+  createRadialMove: (page) => pressed(page, "createRadialMove"),
   createNetwork: heldOffline,
   createOrientation: async (page) => ({
     expected: await page.evaluate(() => {
@@ -293,6 +329,29 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
     await scrolledTo(page, 80);
     return { expected: '"up"', restore: () => scrolledTo(page, 0) };
   },
+  createScrollSpy: async (page) => {
+    await scrolledTo(page, 0);
+    return { expected: "[0,1,true]", restore: async () => undefined };
+  },
+  createScroller: async (page) => {
+    const strip = region(page, "createScroller");
+    await strip.evaluate((element) => {
+      const content = document.createElement("div");
+      content.style.width = "4000px";
+      content.textContent = "wide";
+      element.append(content);
+      element.style.overflow = "auto";
+      element.scrollLeft = 100;
+    });
+    return {
+      expected: "[true,true,false]",
+      restore: () =>
+        strip.evaluate((element) => {
+          element.lastElementChild?.remove();
+          element.removeAttribute("style");
+        }),
+    };
+  },
   createTextSelection: async (page) => {
     await page.evaluate(() => {
       const heading = document.querySelector("h1");
@@ -301,6 +360,15 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
     return {
       expected: '"Range"',
       restore: () => page.evaluate(() => document.getSelection()?.removeAllRanges()),
+    };
+  },
+  createTilt: async (page) => {
+    await page.evaluate(() =>
+      window.dispatchEvent(Object.assign(new Event("deviceorientation"), { beta: -45, gamma: 9 })),
+    );
+    return {
+      expected: '[0.5,0.1,"deviceOrientation"]',
+      restore: async () => undefined,
     };
   },
   createViewportSize: async (page) => ({

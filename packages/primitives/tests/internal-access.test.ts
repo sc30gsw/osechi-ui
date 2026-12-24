@@ -1,6 +1,6 @@
 import { createMemo, createRoot, createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { access, accessUntracked, optionIfLoaded } from "#/src/internal-access.ts";
+import { access, accessUntracked, optionIfLoaded, optionOrLast } from "#/src/internal-access.ts";
 
 test("access gives a value as it is and calls an accessor", () => {
   expect([access(1), access(() => 2)]).toEqual([1, 2]);
@@ -36,5 +36,31 @@ test(
         throw broken;
       }),
     ).toThrow(broken);
+  },
+);
+
+test(
+  "optionOrLast gives the option as it is, the last value when the option throws, and throws what the last value throws",
+  { tags: ["rule:nothing-packages-primitives"] },
+  () => {
+    const broken = new Error("broken");
+    const breaks = () => {
+      throw broken;
+    };
+    expect([
+      optionOrLast(
+        () => 1,
+        () => 3,
+      ),
+      optionOrLast(
+        () => () => 2,
+        () => 3,
+      ),
+      optionOrLast(
+        () => breaks,
+        () => 3,
+      ),
+    ]).toEqual([1, 2, 3]);
+    expect(() => optionOrLast(() => breaks, breaks)).toThrow(broken);
   },
 );

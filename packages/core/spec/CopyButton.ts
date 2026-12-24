@@ -2,10 +2,12 @@ import { expect, vi } from "vite-plus/test";
 import { fixture, givesBackItsEntry, unbuilt } from "#/spec/fixtures.ts";
 import {
   copyControl,
+  copyInEffect,
   type Fixture,
   type FunctionSpec,
   type PropsOf,
   type Reference,
+  stillLoading,
 } from "#/spec/format.ts";
 
 const reference = {
@@ -47,6 +49,21 @@ async function withClipboard(
     vi.useRealTimers();
     writeText.mockRestore();
   }
+}
+
+async function errorsRaisedBy(run: () => Promise<unknown>): Promise<string[]> {
+  const raised: string[] = [];
+  const hear = (event: ErrorEvent) => {
+    event.preventDefault();
+    raised.push(event.message);
+  };
+  window.addEventListener("error", hear);
+  try {
+    await run();
+  } finally {
+    window.removeEventListener("error", hear);
+  }
+  return raised;
 }
 
 const staysCopiedFor = (control: HTMLElement, ms: number) =>
@@ -179,6 +196,53 @@ export const copyButtonSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "CopyButton.value.loading",
+      says: "copy writes nothing and raises nothing while the value is still loading, and writes it once it is there",
+      about: "prop value",
+      fixture: unbuilt("CopyButton", { value: stillLoading }, copyControl),
+      assert: ({ root, update }) =>
+        withClipboard(async ({ press, written }) => {
+          expect(await errorsRaisedBy(() => press(root)), "errors").toEqual([]);
+          expect(written(), "while it loads").toEqual([]);
+          expect(root.textContent).toBe("Copy");
+          update({ value: link });
+          await press(root);
+          expect(written(), "once it is there").toEqual([link]);
+        }),
+      status: "holds",
+    },
+    {
+      id: "CopyButton.value.in-an-effect",
+      says: "copy writes the value also when an effect calls it, with no Solid diagnostic",
+      about: "prop value",
+      fixture: fixture("Box", {}),
+      assert: ({ beside }) =>
+        withClipboard(async ({ pass, written }) => {
+          beside(fixture("CopyButton", { value: link }, copyInEffect));
+          await pass(0);
+          expect(written()).toEqual([link]);
+        }),
+      status: "holds",
+    },
+    {
+      id: "CopyButton.lifecycle.after-dispose",
+      says: "copy called after the CopyButton left writes nothing and raises nothing, also when its value came from the accessor of the <Show> that removed it",
+      about: "prop value",
+      fixture: fixture("Box", {}),
+      assert: ({ beside, container }) =>
+        withClipboard(async ({ press, written }) => {
+          const { update } = beside({ ...copyButton(), shownWhile: "value" });
+          const [control] = container.querySelectorAll("button");
+          await press(control);
+          update({ value: undefined });
+          expect(container.contains(control), "still on the page").toBe(false);
+          expect(await errorsRaisedBy(() => press(control)), "errors").toEqual([]);
+          expect(written()).toEqual([link]);
+        }),
+      status: "holds",
+      decision: "Q474",
+    },
+    {
       id: "CopyButton.timeout.default",
       says: "copied is false again 1000 milliseconds after a copy",
       about: "prop timeout",
@@ -195,6 +259,22 @@ export const copyButtonSpec: FunctionSpec<typeof reference> = {
         await staysCopiedFor(root, 300);
         update({ timeout: 2500 });
         await staysCopiedFor(root, 2500);
+      },
+      status: "holds",
+    },
+    {
+      id: "CopyButton.timeout.loading",
+      says: "a timeout that is still loading counts as the one a theme gives, or else as 1000 milliseconds",
+      about: "prop timeout",
+      fixture: fixture("Box", {}),
+      assert: async ({ beside, container }) => {
+        const loading = unbuilt("CopyButton", { value: link, timeout: stillLoading }, copyControl);
+        const components = { CopyButton: { defaultProps: { timeout: 300 } } };
+        beside(loading);
+        beside({ ...loading, provider: { props: { theme: { components } } } });
+        const [plain, themed] = container.querySelectorAll("button");
+        await staysCopiedFor(plain, 1000);
+        await staysCopiedFor(themed, 300);
       },
       status: "holds",
     },

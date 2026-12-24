@@ -22,7 +22,11 @@ export const styledChild = Symbol("osechi.spec.styledChild");
 
 export const copyControl = Symbol("osechi.spec.copyControl");
 
+export const copyInEffect = Symbol("osechi.spec.copyInEffect");
+
 export const directionReader = Symbol("osechi.spec.directionReader");
+
+export const stillLoading = Symbol("osechi.spec.stillLoading");
 
 export type Scheme = "light" | "dark";
 
@@ -58,6 +62,7 @@ export type Children =
   | readonly AnyNode[]
   | typeof styledChild
   | typeof copyControl
+  | typeof copyInEffect
   | typeof directionReader;
 
 type ProviderProps = Omit<PropsOf<"OsechiProvider">, "getRootElement">;
@@ -69,6 +74,8 @@ type SchemeFree<P> = P & { readonly [K in SchemeKey]?: never };
 export type Fixture<C extends ComponentPath = ComponentPath> = AnyNode<C> & {
   readonly provider?: Given<ProviderProps>;
   readonly withProps?: Props;
+  /** Renders the component in a `<Show>` of this prop, and gives it the prop through the accessor of the `<Show>`. */
+  readonly shownWhile?: string;
   readonly pageDir?: string;
 };
 

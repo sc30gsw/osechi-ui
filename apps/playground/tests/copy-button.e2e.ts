@@ -40,7 +40,7 @@ describe("CopyButton in a freshly hydrated page", () => {
     await control.click();
     await expect.poll(text).toBe("Copied");
     expect(await focused()).toBe(true);
-    await caption(browser, name, "After a click: it is green and says Copied.", 400);
+    await caption(browser, name, "After a click: it says Copied.", 400);
     await expect.poll(text).toBe("Copy link");
     expect(await focused()).toBe(true);
     await caption(browser, name, "One second later: it says Copy link again and has kept focus.");

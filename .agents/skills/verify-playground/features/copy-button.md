@@ -1,6 +1,6 @@
 # CopyButton
 
-A `CopyButton` gives the button its child function returns an action that copies `value`, and tells it for `timeout` milliseconds that the text was copied.
+A `CopyButton` hands its child function `copy`, which copies `value`, and `copied`, which is true for `timeout` milliseconds after a copy.
 
 ## Sub-features
 

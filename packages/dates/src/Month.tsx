@@ -22,7 +22,7 @@ import { isDayDisabled } from "#/src/internal-bounds.ts";
 import { dateLabel, defaultLabelFormats } from "#/src/internal-labels.ts";
 import { isSamePeriod } from "#/src/internal-periods.ts";
 import { type MonthCarriedPart, MonthCarrierContext } from "#/src/internal-month-context.tsx";
-import { dateInTabOrder } from "#/src/internal-tab-order.ts";
+import { createTabStop } from "#/src/internal-tab-stop.ts";
 import { createToday } from "#/src/internal-today.ts";
 import { isWeekend, monthWeeks, weekNumber } from "#/src/internal-weeks.ts";
 import { monthVariables } from "#/src/Month.variables.ts";
@@ -67,7 +67,7 @@ const styles = stylex.create({
   },
 });
 
-type GivenToDay = Omit<Partial<DayProps>, "classes" | "styles" | "vars"> & {
+type GivenToDay = Omit<Partial<DayProps>, "classes" | "styles" | "vars" | "tabindex"> & {
   readonly [Attribute in `data-${string}`]?: string | number | boolean;
 };
 
@@ -93,7 +93,7 @@ export type MonthProps = ElementProps<
     weekendDays?: readonly DayOfWeek[];
     /** How the name of each weekday is written, `"dd"` when none is given. A function gets a date of that weekday as `YYYY-MM-DD`, never one of the current week. */
     weekdayFormat?: DateLabelFormat<JSX.Element>;
-    /** Gives the props of each day, over those the month gives it: `disabled`, even `undefined`, wins over the bounds. A day with `selected` is the one Tab reaches. */
+    /** Gives the props of each day, over those the month gives it: `disabled`, even `undefined`, wins over the bounds and `excludeDate`. Tab reaches the first enabled day with `selected`. */
     getDayProps?: (date: DateStringValue) => GivenToDay | undefined;
     /** Disables each day it gives `true` for. */
     excludeDate?: (date: DateStringValue) => boolean;
@@ -114,7 +114,7 @@ export type MonthProps = ElementProps<
     highlightToday?: boolean;
     /** Puts the ISO week number before each week. */
     withWeekNumbers?: boolean;
-    /** Fills the width of the parent, with each day as tall as it is wide. */
+    /** Fills the width of the parent, with each day as tall as it is wide, but never lower than `size` makes it. */
     fullWidth?: boolean;
     /** Not taken: the days are the content. */
     children?: never;
@@ -160,34 +160,34 @@ export function Month(rawProps: MonthProps): JSX.Element {
       consistentWeeks: dates.consistentWeeks,
     }),
   );
-  const limits = createMemo(() => ({
-    minDate: toDateString(props.minDate),
-    maxDate: toDateString(props.maxDate),
-    excludeDate: props.excludeDate,
-  }));
+  const limited = createMemo(() => {
+    const limits = {
+      minDate: toDateString(props.minDate),
+      maxDate: toDateString(props.maxDate),
+      excludeDate: props.excludeDate,
+    };
+    return new Map(
+      weeks()
+        .flat()
+        .map((date) => [date, isDayDisabled(date, limits)]),
+    );
+  });
   const isOutside = (date: DateStringValue) => !isSamePeriod(date, props.month, "month");
-  const given = createMemo(
-    () => new Map(weeks().flatMap((week) => week.map((date) => [date, props.getDayProps?.(date)]))),
+  const days = createMemo(
+    () =>
+      new Map(
+        [...limited()].map(([date, disabled]) => [
+          date,
+          { disabled, ...props.getDayProps?.(date) },
+        ]),
+      ),
   );
-  const isDisabled = (date: DateStringValue) => {
-    const dayProps = given().get(date);
-    return dayProps !== undefined && "disabled" in dayProps
-      ? Boolean(dayProps.disabled)
-      : isDayDisabled(date, limits());
-  };
-  const today = createToday(() => props.month);
-  const tabStop = createMemo(() =>
-    props.static
-      ? undefined
-      : (dateInTabOrder({
-          dates: weeks()
-            .flat()
-            .filter((date) => !(props.hideOutsideDates && isOutside(date))),
-          isDisabled,
-          isSelected: (date) => Boolean(given().get(date)?.selected),
-          isCurrent: (date) => date === today(),
-        }) ?? today()),
-  );
+  const tabStop = createTabStop({
+    dates: () => [...days().keys()].filter((date) => !(props.hideOutsideDates && isOutside(date))),
+    controls: days,
+    today: createToday(() => props.month),
+    period: () => "day",
+  });
   const labelOf = (date: DateStringValue) =>
     props.getDayAriaLabel?.(date) ||
     dateLabel(date, {
@@ -238,8 +238,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
                         renderDay={props.renderDay}
                         fullWidth={props.fullWidth}
                         aria-label={labelOf(date())}
-                        {...given().get(date())}
-                        disabled={isDisabled(date())}
+                        {...days().get(date())}
                         tabindex={tabIndexOf(date())}
                       />
                     </td>

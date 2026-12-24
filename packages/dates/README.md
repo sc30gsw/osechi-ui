@@ -54,7 +54,7 @@ The package exports each component below with its props type, such as `DayProps`
 
 ## Settings
 
-`DatesProvider` gives every component of the package below it one locale and one first day of the week. A prop of a component wins over it.
+`DatesProvider` gives every component of the package below it one locale and one first day of the week. `Month` also takes `weekendDays` and `consistentWeeks` from it, which always draws six weeks. A prop of a component wins over it; `consistentWeeks` has no such prop.
 
 ```tsx
 import { DatesProvider, WeekdaysRow } from "@osechi/dates";

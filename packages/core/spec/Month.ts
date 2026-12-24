@@ -545,6 +545,33 @@ export const monthSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Month.render-day.kept",
+      says: "a new selection keeps the elements renderDay gave, and calls excludeDate no more",
+      about: "prop renderDay",
+      fixture: april(),
+      assert: (rendered) => {
+        const excluded: string[] = [];
+        rendered.update({
+          excludeDate: (date: string) => excluded.push(date) === 0,
+          getDayProps: only("2022-04-15", { selected: true }),
+          renderDay: (date: string) =>
+            Object.assign(document.createElement("b"), { textContent: date }),
+        });
+        const given = () => daysOf(rendered).map(({ firstElementChild }) => firstElementChild);
+        const before = given();
+        const calls = excluded.length;
+        rendered.update({ getDayProps: only("2022-04-16", { selected: true }) });
+        expect(withAttribute(rendered, "data-selected"), "selected").toEqual([19]);
+        expect(before[0]?.localName, "given").toBe("b");
+        expect(
+          given().every((element, index) => element === before[index]),
+          "the same elements",
+        ).toBe(true);
+        expect(excluded.length, "calls of excludeDate").toBe(calls);
+      },
+      status: "holds",
+    },
+    {
       id: "Month.render-day.content",
       says: "renderDay is given each date and replaces its number",
       about: "prop renderDay",
@@ -621,14 +648,20 @@ export const monthSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Month.size.scale",
-      says: "each size from xs to xl sets the side of a day and the text of the weekdays, and no size those of sm",
+      says: "each size from xs to xl sets the side of a day, the text of the weekdays and the width of a week number, and no size those of sm",
       about: "prop size",
-      fixture: april(),
+      fixture: april({ withWeekNumbers: true }),
       assert: (rendered) => {
-        expect(drawnSize(rendered), "no size").toEqual(sizes.sm);
+        const drawn = () => [...drawnSize(rendered), computed(rendered.root, "--wn-size")];
+        const whole = ([day, weekday]: readonly [string, string]) => [
+          day,
+          weekday,
+          `${Number.parseFloat(day) / 16}rem`,
+        ];
+        expect(drawn(), "no size").toEqual(whole(sizes.sm));
         for (const [size, expected] of Object.entries(sizes)) {
           rendered.update({ size });
-          expect(drawnSize(rendered), size).toEqual(expected);
+          expect(drawn(), size).toEqual(whole(expected));
         }
       },
       status: "holds",

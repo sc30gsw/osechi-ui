@@ -13,8 +13,9 @@ import {
 import { playReturned, storyMounted, storyStarted } from "#/story-run.ts";
 import { keepRequiredArgs } from "#/required-args.ts";
 import { docsOfEachComponent } from "#/.storybook/docs-page.ts";
-import "@osechi/core/styles.css";
 import "#/.storybook/preview.css";
+
+import.meta.glob("../../../packages/*/dist/styles.css", { eager: true });
 
 const projectAccessibility: Record<string, unknown> = {
   test: "error",

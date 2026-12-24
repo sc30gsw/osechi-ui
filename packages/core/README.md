@@ -13,6 +13,7 @@ The package exports each component below with its props type, such as `ButtonPro
 - `CloseButton`, with `CloseButtonProps`
 - `Collapse`, with `CollapseProps`
 - `Container`, with `ContainerProps`
+- `Divider`, with `DividerProps`
 - `Flex`, with `FlexProps`
 - `Grid`, with `GridProps`, carries `Grid.Col`
 - `Group`, with `GroupProps`

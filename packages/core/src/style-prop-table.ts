@@ -14,6 +14,7 @@ export type Scale =
   | "shadow"
   | "control-height"
   | "control-padding"
+  | "divider-size"
   | "loader-size"
   | "modal-size";
 

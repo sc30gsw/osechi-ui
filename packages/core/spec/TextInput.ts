@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
 import { elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Reference, Rendered } from "#/spec/format.ts";
-import { fieldEntries } from "#/spec/input-members.ts";
+import { fieldEntries } from "#/spec/field-members.ts";
 
 const reference = {
   props: ["label", "error", "success", "required", "inputWrapperOrder", "component", "renderRoot"],
@@ -13,28 +13,6 @@ const reference = {
 export const textInputSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
-    {
-      id: "TextInput.messages.error-and-description",
-      says: "description and error are shown together",
-      about: "prop error",
-      fixture: unbuilt("TextInput", {
-        description: "Helps",
-        error: "Wrong",
-        "aria-label": "Name",
-      }),
-      assert: ({ root }) => {
-        expect(root.textContent, "the field's text").toContain("Helps");
-        expect(root.textContent, "the field's text").toContain("Wrong");
-        const control = root.querySelector("input");
-        const describedBy = control?.getAttribute("aria-describedby") ?? "";
-        const errorId = root.querySelector(".osechi-TextInput-error")?.getAttribute("id") ?? "";
-        const descriptionId =
-          root.querySelector(".osechi-TextInput-description")?.getAttribute("id") ?? "";
-        expect(describedBy, "error id precedes description id").toBe(`${errorId} ${descriptionId}`);
-      },
-      status: "holds",
-      decision: "Q177",
-    },
     {
       id: "TextInput.attributes.under-own-type",
       says: "the input's attributes sit under the TextInput's own type, and under the type the caller gives",
@@ -52,90 +30,6 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
           attributes: { input: { type: "number" } },
         });
         expect(control()?.getAttribute("type"), "the caller's type").toBe("password");
-      },
-      status: "holds",
-    },
-    {
-      id: "TextInput.label.element",
-      says: "label renders with for matching the input id and labelElement div drops for and sets aria-labelledby",
-      about: "prop label",
-      fixture: unbuilt("TextInput", { id: "email-field", label: "Email" }),
-      assert: ({ root, update }) => {
-        const label = root.querySelector("label");
-        const control = root.querySelector("input");
-        expect(label?.getAttribute("for"), "label for").toBe("email-field");
-        expect(label?.getAttribute("id"), "label id").toBe("email-field-label");
-        expect(control?.getAttribute("id"), "input id").toBe("email-field");
-        update({ id: "email-field", label: "Email", labelElement: "div" });
-        expect(root.querySelector("label"), "no label element when div").toBeNull();
-        expect(control?.getAttribute("aria-labelledby"), "aria-labelledby").toBe(
-          "email-field-label",
-        );
-      },
-      status: "holds",
-    },
-    {
-      id: "TextInput.asterisk.required",
-      says: "required and withAsterisk control the asterisk and aria-required",
-      about: "prop required",
-      fixture: unbuilt("TextInput", { label: "Name", required: true }),
-      assert: ({ root, update }) => {
-        expect(root.querySelector(".osechi-TextInput-required")?.textContent, "asterisk").toBe("*");
-        expect(root.querySelector("input")?.hasAttribute("required"), "native required").toBe(true);
-        expect(root.querySelector("input")?.hasAttribute("aria-required"), "no aria-required").toBe(
-          false,
-        );
-        update({ label: "Name", required: true, withAsterisk: false });
-        expect(root.querySelector(".osechi-TextInput-required"), "asterisk hidden").toBeNull();
-        update({ label: "Name", required: false, withAsterisk: true });
-        expect(
-          root.querySelector(".osechi-TextInput-required")?.textContent,
-          "asterisk shown",
-        ).toBe("*");
-        expect(root.querySelector("input")?.getAttribute("aria-required"), "aria-required").toBe(
-          "true",
-        );
-      },
-      status: "holds",
-    },
-    {
-      id: "TextInput.order.given",
-      says: "inputWrapperOrder reorders label, description, input and error",
-      about: "prop inputWrapperOrder",
-      fixture: unbuilt("TextInput", {
-        label: "Name",
-        description: "Hint",
-        error: "Required",
-        inputWrapperOrder: ["error", "input", "label", "description"],
-      }),
-      assert: ({ root }) => {
-        const children = [...root.children];
-        expect(children[0]?.classList.contains("osechi-TextInput-error"), "error first").toBe(true);
-        expect(children[1]?.classList.contains("osechi-TextInput-wrapper"), "input second").toBe(
-          true,
-        );
-        expect(children[2]?.classList.contains("osechi-TextInput-label"), "label third").toBe(true);
-        expect(
-          children[3]?.classList.contains("osechi-TextInput-description"),
-          "description fourth",
-        ).toBe(true);
-      },
-      status: "holds",
-    },
-    {
-      id: "TextInput.success.in-the-order",
-      says: "the success message renders in the error's place of inputWrapperOrder and describes the input, and an order with no error leaves both out",
-      about: "prop success",
-      fixture: unbuilt("TextInput", { label: "Name", success: "Saved" }),
-      assert: ({ root, all, at, update }) => {
-        const describedBy = () => root.querySelector("input")?.getAttribute("aria-describedby");
-        expect(root.lastElementChild, "after the input").toBe(at({ part: "success" }));
-        expect(describedBy(), "described by the success").toBe(at({ part: "success" }).id);
-        update({ inputWrapperOrder: ["error", "label", "input"] });
-        expect(root.firstElementChild, "in the error's place").toBe(at({ part: "success" }));
-        update({ inputWrapperOrder: ["label", "input"] });
-        expect(all({ part: "success" }), "with no place for the error").toEqual([]);
-        expect(describedBy(), "not described").toBeNull();
       },
       status: "holds",
     },
@@ -179,60 +73,6 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
         expect(root.querySelector("#mail-success")?.textContent, "the success message").toBe(
           "Fine",
         );
-      },
-      status: "holds",
-    },
-    {
-      id: "TextInput.error.boolean",
-      says: "error={true} renders no message, sets aria-invalid on the input and data-error on the root",
-      about: "prop error",
-      fixture: unbuilt("TextInput", { error: true, "aria-label": "Name" }),
-      assert: ({ root }) => {
-        expect(root.querySelector(".osechi-TextInput-error"), "no error message").toBeNull();
-        expect(root.querySelector("input")?.getAttribute("aria-invalid"), "aria-invalid").toBe(
-          "true",
-        );
-        expect(root.hasAttribute("data-error"), "data-error on the root").toBe(true);
-      },
-      status: "holds",
-    },
-    {
-      id: "TextInput.parts.over-input-base",
-      says: "TextInput is InputBase with a text input: each part carries InputBase's stable class before TextInput's, and the input has type text",
-      about: "shared attributes",
-      fixture: unbuilt("TextInput", { label: "Name", class: "given" }),
-      assert: ({ root }) => {
-        const input = root.querySelector("input");
-        const label = root.querySelector("label");
-        expect([...root.classList].slice(-3), "the root's classes").toEqual([
-          "osechi-InputBase-root",
-          "osechi-TextInput-root",
-          "given",
-        ]);
-        expect(input?.classList.contains("osechi-InputBase-input"), "InputBase's input").toBe(true);
-        expect(input?.classList.contains("osechi-TextInput-input"), "TextInput's input").toBe(true);
-        expect(label?.classList.contains("osechi-InputBase-label"), "InputBase's label").toBe(true);
-        expect(input?.getAttribute("type"), "the type").toBe("text");
-      },
-      status: "holds",
-    },
-    {
-      id: "TextInput.root.data-attributes",
-      says: "mod and the data attributes given for the root land on the root, not on the input",
-      about: "shared attributes",
-      fixture: unbuilt("TextInput", {
-        "aria-label": "Name",
-        mod: { foo: true },
-        attributes: { root: { "data-x": "1" } },
-      }),
-      assert: ({ root }) => {
-        const input = root.querySelector("input");
-        expect(root.hasAttribute("data-foo"), "mod on the root").toBe(true);
-        expect(root.getAttribute("data-x"), "the root's attribute").toBe("1");
-        expect(root.getAttribute("data-size"), "the size on the root").toBe("sm");
-        expect(input?.hasAttribute("data-foo"), "no mod on the input").toBe(false);
-        expect(input?.hasAttribute("data-x"), "no root attribute on the input").toBe(false);
-        expect(input?.hasAttribute("data-size"), "no size on the input").toBe(false);
       },
       status: "holds",
     },
@@ -284,70 +124,6 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
         expect(root.getAttribute("data-size"), "the size, from Input").toBe("lg");
         expect(root.textContent, "the asterisk, from InputWrapper").toContain("*");
         expect(input?.getAttribute("data-variant"), "the variant, from InputBase").toBe("filled");
-      },
-      status: "holds",
-    },
-    {
-      id: "TextInput.root.class-and-others",
-      says: "the class goes to the root, and every other attribute to the input",
-      about: "shared attributes",
-      fixture: unbuilt("TextInput", {
-        class: "given",
-        name: "email",
-        placeholder: "you@example.com",
-        "aria-label": "Mail",
-      }),
-      assert: ({ root }) => {
-        const input = root.querySelector("input");
-        expect(root.tagName, "the root").toBe("DIV");
-        expect(root.classList.contains("given"), "the class on the root").toBe(true);
-        expect(input?.classList.contains("given"), "no class on the input").toBe(false);
-        expect(input?.getAttribute("name"), "name on the input").toBe("email");
-        expect(input?.getAttribute("placeholder"), "placeholder on the input").toBe(
-          "you@example.com",
-        );
-        expect(input?.getAttribute("aria-label"), "aria-label on the input").toBe("Mail");
-        expect(root.hasAttribute("name"), "no name on the root").toBe(false);
-      },
-      status: "holds",
-    },
-    {
-      id: "TextInput.aria.consumer",
-      says: "an aria-labelledby, aria-describedby or aria-invalid a consumer gives is kept on the input, with or without withAria",
-      about: "shared attributes",
-      fixture: unbuilt("TextInput", {
-        "aria-labelledby": "heading",
-        "aria-describedby": "hint",
-        "aria-invalid": "true",
-      }),
-      assert: ({ root, update }) => {
-        const input = root.querySelector("input");
-        expect(input?.getAttribute("aria-labelledby"), "aria-labelledby").toBe("heading");
-        expect(input?.getAttribute("aria-describedby"), "aria-describedby").toBe("hint");
-        expect(input?.getAttribute("aria-invalid"), "aria-invalid").toBe("true");
-        update({
-          "aria-labelledby": "heading",
-          "aria-describedby": "hint",
-          "aria-invalid": "true",
-          withAria: false,
-          error: "Wrong",
-        });
-        expect(input?.getAttribute("aria-labelledby"), "aria-labelledby, no aria").toBe("heading");
-        expect(input?.getAttribute("aria-describedby"), "aria-describedby, no aria").toBe("hint");
-        expect(input?.getAttribute("aria-invalid"), "aria-invalid, no aria").toBe("true");
-        update({
-          "aria-labelledby": undefined,
-          "aria-describedby": undefined,
-          "aria-invalid": undefined,
-          withAria: true,
-          description: "Hint",
-          error: "Wrong",
-          id: "field",
-        });
-        expect(input?.getAttribute("aria-describedby"), "undefined gives the component's").toBe(
-          "field-error field-description",
-        );
-        expect(input?.getAttribute("aria-invalid"), "undefined gives the component's").toBe("true");
       },
       status: "holds",
     },

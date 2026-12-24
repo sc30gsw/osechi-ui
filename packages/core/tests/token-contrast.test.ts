@@ -131,20 +131,22 @@ function isNull(value: ts.Expression): boolean {
   return value.kind === ts.SyntaxKind.NullKeyword;
 }
 
-function conditional(value: ts.Expression): Conditional {
+function conditional(value: ts.Expression, nested = false): Conditional {
   if (!ts.isObjectLiteralExpression(value)) return new Map([["default", value]]);
   return new Map(
     value.properties
       .filter(ts.isPropertyAssignment)
+      .filter(
+        ({ name, initializer }) => nested || keyText(name) === "default" || !isNull(initializer),
+      )
       .flatMap((property) => {
         const condition = keyText(property.name);
-        return [...conditional(property.initializer)].map(([within, each]) =>
+        return [...conditional(property.initializer, true)].map(([within, each]) =>
           within === "default"
             ? ([condition, each] as const)
             : ([condition === "default" ? within : `${condition}${within}`, each] as const),
         );
-      })
-      .filter(([condition, written]) => condition === "default" || !isNull(written)),
+      }),
   );
 }
 
@@ -587,6 +589,11 @@ test.for([
     "a colour null by default is not a token",
     `color: { default: null, "[data-x]": ${text} }, backgroundColor: ${body}`,
     "styles.root (default): color is null, which is not a token",
+  ],
+  [
+    "a colour is null under a media query inside a selector",
+    `color: { default: ${text}, ":hover": { default: ${body}, "@media (hover: hover)": null } }, backgroundColor: { default: ${body}, ":hover": { default: ${text}, "@media (hover: hover)": ${body} } }`,
+    "styles.root (:hover@media (hover: hover)): color is null, which is not a token",
   ],
 ] as const)("the contrast check fails when %s", ([, styles, message]) => {
   const found = violationsOf(styles);

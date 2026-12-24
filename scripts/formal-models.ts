@@ -3,6 +3,7 @@ export const formalModels = {
   buttonStates: "formal/button-states/ButtonStates.tla",
   countdown: "formal/countdown/Countdown.tla",
   collapse: "formal/collapse/Collapse.tla",
+  groupValues: "formal/group-values/GroupValues.tla",
   inputStates: "formal/input-states/InputStates.tla",
   modal: "formal/modal/Modal.tla",
   modalsManager: "formal/modals-manager/ModalsManager.tla",

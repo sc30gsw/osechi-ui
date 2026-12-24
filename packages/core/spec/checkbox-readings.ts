@@ -1,0 +1,32 @@
+import type { Props } from "#/spec/format.ts";
+import { settled } from "#/spec/shared.ts";
+
+export const sizes = { xs: "14px", sm: "16px", md: "20px", lg: "24px", xl: "30px" } as const;
+
+export const inTheNextTask = () => new Promise((resolve) => setTimeout(resolve));
+
+export function inputOf(root: Element): HTMLInputElement {
+  const input = root.querySelector<HTMLInputElement>('input[type="checkbox"]');
+  if (input === null) throw new Error("The root holds no checkbox.");
+  return input;
+}
+
+export const boxOf: (root: Element) => HTMLElement = inputOf;
+
+export function dashOrTick(root: Element): "dash" | "tick" | "nothing" {
+  const icon = root.querySelector("svg");
+  const drawn = icon?.firstElementChild;
+  if (icon === null || !(drawn instanceof SVGGraphicsElement)) return "nothing";
+  const room = icon.parentElement as HTMLElement;
+  if (settled(room, "opacity") === "0") return "nothing";
+  const { width, height } = drawn.getBBox();
+  return height < width / 4 ? "dash" : "tick";
+}
+
+export function checkedIcon({ indeterminate, width, height }: Props): SVGElement {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("data-custom", indeterminate === true ? "dash" : "tick");
+  icon.setAttribute("width", String(width));
+  icon.setAttribute("height", String(height));
+  return icon;
+}

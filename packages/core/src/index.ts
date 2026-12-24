@@ -65,6 +65,7 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+export { CheckIcon, type CheckIconProps } from "#/src/check-icon.tsx";
 export {
   type CheckboxIconComponent,
   type CheckboxIconProps,

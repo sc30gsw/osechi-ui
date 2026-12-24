@@ -3,6 +3,7 @@ import { checkboxSpec } from "#/spec/Checkbox.ts";
 import type { RegistryRows } from "#/spec/registry.ts";
 
 export const checkboxRows = {
+  CheckIcon: { coveredBy: "Checkbox" },
   Checkbox: { function: { written: checkboxSpec }, look: { written: checkboxLook } },
   CheckboxCard: { coveredBy: "Checkbox" },
   CheckboxGroup: { coveredBy: "Checkbox" },

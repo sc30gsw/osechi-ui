@@ -20,24 +20,44 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const gradient = '[data-variant="gradient"]';
 const cutAtTheStart = '[data-truncate="start"]';
+const link = "[data-underline]";
+const linkAlways = '[data-underline="always"]:not([data-variant="gradient"])';
+const linkOnHover = '[data-underline="hover"]:not([data-variant="gradient"])';
+const linkOffHover = '[data-underline="not-hover"]:not([data-variant="gradient"])';
+const mouse = "@media (hover: hover)";
+const touch = "@media (hover: none)";
 
 const styles = stylex.create({
   root: {
     WebkitTapHighlightColor: "transparent",
+    appearance: { default: null, [link]: "none" },
     backgroundClip: { default: null, [gradient]: "text" },
+    backgroundColor: { default: null, [link]: "transparent" },
     backgroundImage: { default: null, [gradient]: "var(--text-gradient)" },
+    borderRadius: { default: null, [link]: tokens["--osechi-radius-xl"] },
+    borderStyle: { default: null, [link]: "none" },
     boxSizing: "border-box",
+    color: { default: null, [link]: tokens["--osechi-color-text"] },
+    cursor: { default: null, [link]: "pointer" },
     direction: {
       default: null,
       [cutAtTheStart]: { default: "rtl", ":dir(rtl)": "ltr" },
     },
-    display: { default: null, "[data-line-clamp]": "-webkit-box" },
+    display: {
+      default: null,
+      "[data-line-clamp]": "-webkit-box",
+      "[data-underline]:not([data-line-clamp])": "inline",
+    },
     fontFamily: { default: tokens["--osechi-font-family"], "[data-inherit]": "inherit" },
     fontSize: {
       default: `var(--text-fz, ${tokens["--osechi-font-size-md"]})`,
       "[data-inherit]": "inherit",
     },
-    fontWeight: { default: 400, "[data-inherit]": "inherit" },
+    fontWeight: {
+      default: 400,
+      "[data-inherit]": "inherit",
+      "[data-underline]:not([data-inherit])": 500,
+    },
     lineHeight: {
       default: `var(--text-lh, ${tokens["--osechi-line-height-md"]})`,
       "[data-inherit]:not([data-inline])": "inherit",
@@ -54,8 +74,24 @@ const styles = stylex.create({
       default: null,
       [cutAtTheStart]: { default: "end", ":dir(rtl)": "start" },
     },
-    textDecorationLine: "none",
+    textDecorationColor: { default: null, [link]: tokens["--osechi-color-muted"] },
+    textDecorationLine: {
+      default: "none",
+      [linkAlways]: "underline",
+      [linkOnHover]: {
+        default: null,
+        ":hover": { default: null, [mouse]: "underline" },
+        ":active": { default: null, [touch]: "underline" },
+      },
+      [linkOffHover]: {
+        default: "underline",
+        ":hover": { default: null, [mouse]: "none" },
+        ":active": { default: null, [touch]: "none" },
+      },
+    },
+    textDecorationThickness: { default: null, [link]: "1.5px" },
     textOverflow: { default: null, "[data-truncate]": "ellipsis", "[data-line-clamp]": "ellipsis" },
+    textUnderlineOffset: { default: null, [link]: "0.25rem" },
     textWrap: "var(--text-text-wrap, wrap)",
     WebkitBoxOrient: { default: null, "[data-line-clamp]": "vertical" },
     WebkitLineClamp: { default: null, "[data-line-clamp]": "var(--text-line-clamp)" },

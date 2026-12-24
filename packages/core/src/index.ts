@@ -24,6 +24,7 @@ export { InputLabel, type InputLabelProps } from "#/src/InputLabel.tsx";
 export { InputPlaceholder, type InputPlaceholderProps } from "#/src/InputPlaceholder.tsx";
 export { InputSuccess, type InputSuccessProps } from "#/src/InputSuccess.tsx";
 export { InputWrapper, type InputWrapperProps } from "#/src/InputWrapper.tsx";
+export { Link, type LinkProps } from "#/src/Link.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";
 export { ModalBody, type ModalBodyProps } from "#/src/ModalBody.tsx";

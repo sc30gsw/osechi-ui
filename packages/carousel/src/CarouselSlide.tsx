@@ -18,20 +18,18 @@ declare module "@osechi/core" {
   }
 }
 
-const vertical = '[data-orientation="vertical"]';
 const slideSize = "var(--carousel-slide-size, 100%)";
 
 const styles = stylex.create({
   root: {
     boxSizing: "border-box",
+    flexBasis: { default: slideSize, "[data-own-size]": "auto" },
     flexShrink: 0,
-    height: { default: null, [vertical]: slideSize },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.inside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
     outlineWidth: focusRing.width,
     position: "relative",
-    width: { default: slideSize, [vertical]: null },
   },
 });
 
@@ -46,7 +44,10 @@ export function CarouselSlide(rawProps: CarouselSlideProps) {
   const { root } = carousel.behaviour.bind(
     createParts("CarouselSlide", styles, props, {
       keep: ["children"],
-      mod: () => ({ orientation: carousel.orientation() }),
+      mod: () => ({
+        orientation: carousel.orientation(),
+        "own-size": (carousel.orientation() === "vertical" ? props.h : props.w) !== undefined,
+      }),
       fallback: { "aria-label": () => "Carousel slide" },
       carried: carousel.carried({ root: "slide" }),
     }),

@@ -501,6 +501,27 @@ const slideEntries: CarouselEntry[] = [
     status: "holds",
   },
   {
+    id: "Carousel.slide-size.content",
+    says: "a slide smaller than what it holds grows to hold it, in either orientation, unless it clips it",
+    about: "part slide",
+    fixture: fixture("Carousel", { ...still, slideSize: 50 }, [
+      fixture("CarouselSlide", {}, [fixture("Box", { w: 90, h: 80 }, "One")]),
+      fixture("CarouselSlide", { style: { overflow: "hidden" } }, [
+        fixture("Box", { w: 90, h: 80 }),
+      ]),
+    ]),
+    assert: ({ all, update }) => {
+      const sizes = (side: "width" | "height") =>
+        all({ of: "CarouselSlide", part: "root" }).map((slide) =>
+          Math.round(slide.getBoundingClientRect()[side]),
+        );
+      expect(sizes("width"), "horizontal").toEqual([90, 50]);
+      update({ orientation: "vertical" });
+      expect(sizes("height"), "vertical").toEqual([80, 50]);
+    },
+    status: "holds",
+  },
+  {
     id: "Carousel.slide-size.responsive",
     says: "slideSize by breakpoint takes the value of the widest breakpoint the page reaches",
     about: "variable --carousel-slide-size",
@@ -605,7 +626,7 @@ const slideEntries: CarouselEntry[] = [
   },
   {
     id: "Carousel.orientation.vertical",
-    says: 'orientation="vertical" stacks the slides in a box of the given height, and each part says so by data-orientation',
+    says: 'orientation="vertical" stacks the slides in a box of the given height, with slideSize their height and the carousel their width, and each part says so by data-orientation',
     about: "prop orientation",
     fixture: carousel({ withIndicators: true }),
     assert: async (rendered) => {
@@ -625,6 +646,10 @@ const slideEntries: CarouselEntry[] = [
         (slide) => slide.getBoundingClientRect().top,
       );
       expect((tops[1] ?? 0) - (tops[0] ?? 0)).toBe(120);
+      update({ slideSize: "50%" });
+      const slide = at({ of: "CarouselSlide", part: "root" }).getBoundingClientRect();
+      const { width } = at({ part: "container" }).getBoundingClientRect();
+      expect([slide.width, Math.round(slide.height)]).toEqual([width, 60]);
     },
     status: "holds",
   },

@@ -290,12 +290,20 @@ const themeEntries: readonly Entry[] = [
   {
     ...holds,
     id: "NativeSelect.theme.input-base-defaults",
-    says: "a theme's defaultProps for InputBase reach a NativeSelect, but for the size, which NativeSelect sets to sm itself",
+    says: "a theme's defaultProps for InputBase reach a NativeSelect, but for the size and the right section's pointer events, which NativeSelect sets itself",
     fixture: themedField({
-      InputBase: { defaultProps: { size: "lg", variant: "filled", labelElement: "div" } },
+      InputBase: {
+        defaultProps: {
+          size: "lg",
+          variant: "filled",
+          labelElement: "div",
+          rightSectionPointerEvents: "all",
+        },
+      },
     }),
     assert: ({ root, at }) => {
       expect(root.getAttribute("data-size"), "size").toBe("sm");
+      expect(computed(at({ part: "section" }), "pointer-events"), "pointer events").toBe("none");
       expect(selectIn(root).getAttribute("data-variant"), "variant").toBe("filled");
       expect(at({ part: "label" }).localName, "labelElement").toBe("div");
     },

@@ -39,6 +39,7 @@ export { button } from "@ui-sdk/core/button";
 export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsible";
 export { dialog } from "@ui-sdk/core/dialog";
 export { isRTL } from "@ui-sdk/core";
+export { scrollArea } from "@ui-sdk/core/scroll-area";
 export { separator } from "@ui-sdk/core/separator";
 export { tabs } from "@ui-sdk/core/tabs";
 export { tabsIndicator } from "@ui-sdk/core/renderer";
@@ -97,11 +98,14 @@ function isSdkOwned(property: string): boolean {
   return sdkPlacement.test(property) || property.startsWith("--");
 }
 
-function splitSdkStyle(style: JSX.CSSProperties): {
+function splitSdkStyle(
+  style: JSX.CSSProperties,
+  setsItself: readonly string[],
+): {
   yielded: JSX.CSSProperties;
   kept: JSX.CSSProperties;
 } {
-  const entries = Object.entries(style);
+  const entries = Object.entries(style).filter(([property]) => !setsItself.includes(property));
   return {
     yielded: Object.fromEntries(entries.filter(([property]) => !isSdkOwned(property))),
     kept: Object.fromEntries(entries.filter(([property]) => isSdkOwned(property))),
@@ -131,6 +135,7 @@ export function bindSlot(
   component: ComponentProps,
   slot: (attributes: AnyProps) => AnyProps,
   ours: readonly string[] = [],
+  setsItself: readonly string[] = [],
 ): AnyProps {
   const attributes = merge(omit(component, isOursAlone), omit(styled, isOursAlone), {
     get id() {
@@ -175,7 +180,7 @@ export function bindSlot(
       return classOnThePart(styled.class);
     },
     get style() {
-      const { yielded, kept } = splitSdkStyle(objectStyleOf(behaviour.style));
+      const { yielded, kept } = splitSdkStyle(objectStyleOf(behaviour.style), setsItself);
       return withConsumerStyle(yielded, styled.style as Style | undefined, kept);
     },
   });
@@ -191,6 +196,8 @@ type Bound<P extends Primitive, Own = ComponentProps> = {
     slot: Slot;
     own?: Own;
     ours?: readonly string[];
+    /** The properties of the SDK's inline style that the part's own rule sets, so that a style prop wins over them. */
+    setsItself?: readonly string[];
     measures?: readonly Measure[];
     block?: () => boolean;
   } & SlotPropsGetter<P, Slot>;
@@ -257,13 +264,14 @@ export function createBehaviour<P extends Primitive>(
   ): StyledParts<AnyProps, string, AnyProps> => {
     const bound = new Map(
       Object.entries(slots).map(
-        ([name, { slot, props, own = nothingOfItsOwn, ours, measures, block }]) => {
+        ([name, { slot, props, own = nothingOfItsOwn, ours, setsItself, measures, block }]) => {
           const styled = name === rootPart ? parts.root : parts.part(name);
           const behaved = bindSlot(
             styled,
             own,
             (attributes) => handle.slot(slot, props, attributes),
             ours,
+            setsItself,
           );
           const unbehaved = bindSlot(styled, own, (attributes) => attributes);
           const part = merge(() => (applies() ? behaved : unbehaved));

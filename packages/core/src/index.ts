@@ -42,6 +42,8 @@ export { ModalRoot, type ModalRootProps } from "#/src/ModalRoot.tsx";
 export { ModalTitle, type ModalTitleProps } from "#/src/ModalTitle.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
+export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
+export { ScrollAreaAutosize, type ScrollAreaAutosizeProps } from "#/src/ScrollAreaAutosize.tsx";
 export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
@@ -135,6 +137,7 @@ export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
 export { Portal, type PortalProps } from "#/src/portal.tsx";
+export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
 export {
   isVirtualColor,

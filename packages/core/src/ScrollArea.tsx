@@ -1,0 +1,364 @@
+import * as stylex from "@stylexjs/stylex";
+import type { JSX } from "@solidjs/web";
+import { createEffect, createSignal, merge, omit, onSettled, Show, untrack } from "solid-js";
+import { createDirection } from "#/src/direction.tsx";
+import { createBehaviour, isRTL, scrollArea } from "#/src/headless.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import {
+  type ScrollAreaAxis,
+  type ScrollAreaOwnProps,
+  type ScrollAreaPart,
+  scrollAreaKeys,
+} from "#/src/scroll-area-props.ts";
+import {
+  type AxisPair,
+  edgesAt,
+  edgesHiding,
+  edgesReached,
+  extentsOf,
+  type ScrollEdges,
+  unscrolled,
+} from "#/src/scroll-area-states.ts";
+import { ScrollAreaAutosize } from "#/src/ScrollAreaAutosize.tsx";
+import { scrollAreaVariables } from "#/src/ScrollArea.variables.ts";
+import { stableClass } from "#/src/stable-class.ts";
+import { mergedStyle, type Style } from "#/src/styles-api.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+
+const vertical = '[data-orientation="vertical"]';
+const horizontal = '[data-orientation="horizontal"]';
+const pinnedLeft = '[data-vertical-scrollbar-position="left"]';
+const pinnedRight = '[data-vertical-scrollbar-position="right"]';
+const makesRoomBeside =
+  ':is([data-scrollbars="xy"], [data-scrollbars="y"]):is([data-offset-scrollbars="xy"], [data-offset-scrollbars="y"], [data-offset-scrollbars="present"]):not([data-vertical-hidden])';
+const makesRoomBelow =
+  ':is([data-scrollbars="xy"], [data-scrollbars="x"]):is([data-offset-scrollbars="xy"], [data-offset-scrollbars="x"], [data-offset-scrollbars="present"]):not([data-horizontal-hidden])';
+const room = "var(--scrollarea-offset-size, var(--scrollarea-scrollbar-size))";
+const opaque = "linear-gradient(black, black)";
+const fadeTowards = (side: "top" | "bottom" | "left" | "right") =>
+  `linear-gradient(to ${side}, black calc(100% - var(--scrollarea-fade-size)), transparent)`;
+
+const styles = stylex.create({
+  root: {
+    "--scrollarea-fade-size": "2rem",
+    "--scrollarea-over-scroll-behavior": "auto",
+    "--scrollarea-scrollbar-size": "0.75rem",
+    overflow: "hidden",
+    position: "relative",
+  },
+  viewport: {
+    "--scrollarea-fade-bottom": {
+      default: opaque,
+      "[data-fade-bottom]": fadeTowards("bottom"),
+    },
+    "--scrollarea-fade-left": {
+      default: opaque,
+      "[data-fade-left]": fadeTowards("left"),
+    },
+    "--scrollarea-fade-right": {
+      default: opaque,
+      "[data-fade-right]": fadeTowards("right"),
+    },
+    "--scrollarea-fade-top": {
+      default: opaque,
+      "[data-fade-top]": fadeTowards("top"),
+    },
+    height: "100%",
+    maskComposite: {
+      default: null,
+      "[data-scroll-fade]": "intersect",
+    },
+    maskImage: {
+      default: null,
+      "[data-scroll-fade]":
+        "var(--scrollarea-fade-top), var(--scrollarea-fade-bottom), var(--scrollarea-fade-left), var(--scrollarea-fade-right)",
+    },
+    overscrollBehavior: "var(--scrollarea-over-scroll-behavior)",
+    paddingBottom: {
+      default: null,
+      [makesRoomBelow]: room,
+    },
+    paddingInlineEnd: {
+      default: null,
+      [`${makesRoomBeside}:not([data-vertical-scrollbar-position])`]: room,
+    },
+    paddingLeft: {
+      default: null,
+      [`${makesRoomBeside}${pinnedLeft}`]: room,
+    },
+    paddingRight: {
+      default: null,
+      [`${makesRoomBeside}${pinnedRight}`]: room,
+    },
+    scrollbarWidth: "none",
+    width: "100%",
+  },
+  content: {
+    minWidth: "100%",
+  },
+  scrollbar: {
+    boxSizing: "border-box",
+    display: {
+      default: "flex",
+      "[data-hidden]": "none",
+    },
+    flexDirection: {
+      default: "row",
+      [horizontal]: "column",
+    },
+    height: {
+      default: null,
+      [horizontal]: "var(--scrollarea-scrollbar-size)",
+    },
+    opacity: {
+      default: 0,
+      "[data-visible]": 1,
+    },
+    padding: "calc(var(--scrollarea-scrollbar-size) / 5)",
+    transitionDuration: "150ms",
+    transitionProperty: {
+      default: "opacity",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    width: {
+      default: null,
+      [vertical]: "var(--scrollarea-scrollbar-size)",
+    },
+  },
+  thumb: {
+    backgroundColor: `color-mix(in oklch, ${tokens["--osechi-color-text"]} 15%, transparent)`,
+    borderRadius: "var(--scrollarea-scrollbar-size)",
+    flexGrow: 1,
+  },
+  corner: {
+    display: {
+      default: null,
+      "[data-hidden]": "none",
+    },
+  },
+});
+
+type Side = NonNullable<ScrollAreaOwnProps["verticalScrollbarPosition"]>;
+
+function placedBy(side: Side, near: string, far: string): JSX.CSSProperties {
+  const [left, right] = side === "left" ? [near, far] : [far, near];
+  return { "inset-inline-start": "auto", "inset-inline-end": "auto", left, right };
+}
+
+export type ScrollAreaProps = ElementProps<"div", typeof styles, ScrollAreaOwnProps>;
+
+const defaults = defaultsOf<ScrollAreaProps>(scrollAreaVariables)({
+  scrollHideDelay: 1000,
+  type: "hover",
+  scrollbars: "xy",
+});
+
+type Given = Pick<ScrollAreaProps, "overscrollBehavior" | "scrollbars" | "scrollFade">;
+
+function overscrollOf({ overscrollBehavior, scrollbars }: Given): string | undefined {
+  if (!overscrollBehavior) return undefined;
+  if (scrollbars === "x") return `${overscrollBehavior} auto`;
+  return scrollbars === "y" ? `auto ${overscrollBehavior}` : overscrollBehavior;
+}
+
+function fadedAxes({ scrollFade, scrollbars }: Given): ScrollAreaAxis | "xy" | undefined {
+  if (scrollFade !== true) return scrollFade || undefined;
+  return scrollbars || undefined;
+}
+
+const attribute = (present: boolean) => (present ? "" : undefined);
+
+const nothingHidden: ScrollEdges = { start: false, end: false };
+
+function sameEdges(one: AxisPair<ScrollEdges>, other: AxisPair<ScrollEdges>): boolean {
+  return (["x", "y"] as const).every(
+    (axis) => one[axis].start === other[axis].start && one[axis].end === other[axis].end,
+  );
+}
+
+export function ScrollArea(rawProps: ScrollAreaProps) {
+  const props = withDefaults(defaults, rawProps);
+  const { dir } = createDirection();
+  const behaviour = createBehaviour(scrollArea, () => ({
+    type: props.type === "never" ? "always" : props.type,
+    scrollHideDelay: props.scrollHideDelay,
+  }));
+  let scroller: HTMLDivElement | undefined;
+  let lastEdges = unscrolled(false);
+  const [hidden, setHidden] = createSignal<AxisPair<ScrollEdges>>(
+    { x: nothingHidden, y: nothingHidden },
+    { equals: sameEdges, ownedWrite: true },
+  );
+  const [scrollbarHovered, setScrollbarHovered] = createSignal(false);
+  const extents = (element: HTMLElement) => extentsOf(element, isRTL(element));
+  const readHidden = () => {
+    if (scroller === undefined) return;
+    const { x, y } = extents(scroller);
+    setHidden({ x: edgesHiding(x), y: edgesHiding(y) });
+  };
+  const onScroll = ({ currentTarget }: { readonly currentTarget: HTMLElement }) => {
+    const { x, y } = extents(currentTarget);
+    const edges = { x: edgesAt(x), y: edgesAt(y) };
+    const across = edgesReached(lastEdges.x, edges.x);
+    const down = edgesReached(lastEdges.y, edges.y);
+    lastEdges = edges;
+    readHidden();
+    untrack(() => {
+      props.onScrollPositionChange?.({
+        x: currentTarget.scrollLeft,
+        y: currentTarget.scrollTop,
+      });
+      if (down.end) props.onBottomReached?.();
+      if (down.start) props.onTopReached?.();
+      if (across.end) props.onRightReached?.();
+      if (across.start) props.onLeftReached?.();
+    });
+  };
+  onSettled(() => {
+    if (scroller === undefined) return;
+    lastEdges = unscrolled(isRTL(scroller));
+    const start = props.startScrollPosition;
+    if (start) scroller.scrollTo({ left: start.x ?? 0, top: start.y ?? 0 });
+  });
+  onSettled(() => behaviour.subscribe(readHidden));
+  createEffect(dir, readHidden);
+  const parts = createParts(scrollAreaVariables, styles, props, {
+    keep: [...scrollAreaKeys, "children"],
+    variables: {
+      "scrollarea-scrollbar-size": "scrollbarSize",
+      "scrollarea-fade-size": "scrollFadeSize",
+      "scrollarea-over-scroll-behavior": overscrollOf,
+    },
+  });
+  const viewportGiven = () => ({
+    ...omit(props.viewportProps ?? {}, "children"),
+    style: [
+      {
+        "overflow-x": props.scrollbars === "y" ? "hidden" : undefined,
+        "overflow-y": props.scrollbars === "x" ? "hidden" : undefined,
+      },
+      props.viewportProps?.style,
+    ],
+  });
+  const pinned = () => props.verticalScrollbarPosition;
+  const atThePinnedSide = (bar: { readonly style?: Style }, near: string, far: string) =>
+    merge(bar, () => {
+      const side = pinned();
+      return side === undefined
+        ? {}
+        : { style: mergedStyle([bar.style, placedBy(side, near, far)]) };
+    });
+  const { root, part } = behaviour.bind(
+    {
+      root: parts.root,
+      part: (name: ScrollAreaPart) =>
+        parts.part(name, name === "viewport" ? viewportGiven : undefined),
+    },
+    {
+      root: { slot: "root", setsItself: ["position"] },
+      viewport: {
+        slot: "viewport",
+        own: {
+          ref: (element: HTMLDivElement) => {
+            scroller = element;
+            props.viewportRef?.(element);
+          },
+          onScroll,
+        },
+      },
+      content: { slot: "content" },
+      corner: { slot: "corner" },
+    },
+  );
+  const viewport = part("viewport");
+  const corner = atThePinnedSide(part("corner"), "0", "auto");
+  const overflows = (axis: ScrollAreaAxis) =>
+    Reflect.get(viewport, `data-overflow-${axis}`) !== undefined;
+  const makesNoRoom = (axis: ScrollAreaAxis) =>
+    props.offsetScrollbars === "present" && !overflows(axis);
+  const fades = (axis: ScrollAreaAxis, edge: keyof ScrollEdges) =>
+    attribute(fadedAxes(props)?.includes(axis) === true && hidden()[axis][edge]);
+  const scrollbarOf = (axis: ScrollAreaAxis) => {
+    const orientation = axis === "x" ? "horizontal" : "vertical";
+    const { part: bound } = behaviour.bind(parts, {
+      scrollbar: {
+        slot: "scrollbar",
+        props: () => ({ id: axis, orientation }),
+        own: {
+          onMouseEnter: () => setScrollbarHovered(true),
+          onMouseLeave: () => setScrollbarHovered(false),
+        },
+      },
+      thumb: { slot: "thumb", props: () => ({ id: axis, orientation }) },
+    });
+    const thumb = bound("thumb");
+    const scrollbar =
+      axis === "x"
+        ? atThePinnedSide(bound("scrollbar"), "var(--scroll-area-corner-width, 0px)", "0")
+        : atThePinnedSide(bound("scrollbar"), "0", "auto");
+    return (
+      <Show when={props.scrollbars && props.scrollbars.includes(axis)}>
+        <div
+          {...scrollbar}
+          data-vertical-scrollbar-position={pinned()}
+          data-hidden={attribute(props.type === "never" || makesNoRoom(axis))}
+        >
+          <div {...thumb} />
+        </div>
+      </Show>
+    );
+  };
+  return (
+    <div {...root}>
+      <div
+        {...viewport}
+        data-scrollarea-viewport=""
+        data-scrollbars={props.scrollbars || undefined}
+        data-offset-scrollbars={
+          props.offsetScrollbars === true ? "xy" : props.offsetScrollbars || undefined
+        }
+        data-vertical-scrollbar-position={pinned()}
+        data-horizontal-hidden={attribute(makesNoRoom("x"))}
+        data-vertical-hidden={attribute(makesNoRoom("y"))}
+        data-scroll-fade={fadedAxes(props)}
+        data-fade-top={fades("y", "start")}
+        data-fade-bottom={fades("y", "end")}
+        data-fade-left={fades("x", "start")}
+        data-fade-right={fades("x", "end")}
+      >
+        <div {...part("content")}>{props.children}</div>
+      </div>
+      {scrollbarOf("x")}
+      {scrollbarOf("y")}
+      <Show when={props.scrollbars === "xy" && props.type !== "scroll"}>
+        <div
+          {...corner}
+          data-vertical-scrollbar-position={pinned()}
+          data-hovered={attribute(scrollbarHovered())}
+          data-hidden={attribute(props.type === "never")}
+        />
+      </Show>
+    </div>
+  );
+}
+
+ScrollArea.Autosize = ScrollAreaAutosize;
+
+ScrollArea.classes = {
+  root: stableClass("ScrollArea", "root"),
+  viewport: stableClass("ScrollArea", "viewport"),
+  content: stableClass("ScrollArea", "content"),
+  scrollbar: stableClass("ScrollArea", "scrollbar"),
+  thumb: stableClass("ScrollArea", "thumb"),
+  corner: stableClass("ScrollArea", "corner"),
+};
+
+ScrollArea.extend = extend<ScrollAreaProps>;
+ScrollArea.withProps = withProps(ScrollArea);

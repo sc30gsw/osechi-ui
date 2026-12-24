@@ -90,6 +90,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Primitives](./primitives.md)
 - [Theme from the defaults](./provider-inherit.md)
 - [Scheme change fade](./scheme-fade.md)
+- [ScrollArea](./scroll-area.md)
 - [Size, radius and motion](./size-radius-motion.md)
 - [Skeleton](./skeleton.md)
 - [Tabs looks](./tabs-looks.md)

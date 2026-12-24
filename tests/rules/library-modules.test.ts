@@ -282,6 +282,11 @@ test(
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/carousel/src/internal-carousel-keys.ts",
+    reason:
+      "it reads at each key whether a box in the slide has room to scroll, so that the box keeps the key",
+  },
+  {
     file: "packages/core/src/after-transitions.ts",
     reason:
       "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",

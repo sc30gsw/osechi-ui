@@ -1,0 +1,7 @@
+[
+  {
+    "tests": ["the first section reaches the top of the card and the last its bottom"],
+    "status": "stays",
+    "note": "The case runs with scripts off and on, and `web()` has no `javaScriptEnabled`"
+  }
+]

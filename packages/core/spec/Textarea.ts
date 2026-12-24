@@ -314,14 +314,21 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Textarea.autosize.min-rows",
-      says: "an autosize textarea is never lower than minRows, with each variant and without the look too",
+      says: "an autosize textarea is never lower than minRows, with each variant, at a size whose text is higher than its control and without the look too",
       about: "prop minRows",
       fixture: autosize({ minRows: 3 }),
       assert: (field) => {
-        for (const props of [{}, { variant: "unstyled" }, { variant: "filled", error: true }]) {
+        for (const props of [
+          {},
+          { variant: "unstyled" },
+          { variant: "unstyled", error: true },
+          { variant: "filled", error: true },
+          { size: "60px" },
+        ]) {
           field.update(props);
           isAsHighAs(field, 3, `empty, ${JSON.stringify(props)}`);
         }
+        field.update({ size: "sm" });
         areaOf(field).value = lines(5);
         isAsHighAs(field, 5, "five lines");
         areaOf(field).value = "";

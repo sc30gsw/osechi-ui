@@ -61,8 +61,8 @@ const styles = stylex.create({
   input: {
     "--input-border-width": {
       default: "1px",
-      "[data-error]": "2px",
-      ":user-invalid": "2px",
+      '[data-error]:not([data-variant="unstyled"])': "2px",
+      ':user-invalid:not([data-variant="unstyled"])': "2px",
       '[data-variant="unstyled"]': "0px",
     },
     "--input-bottom-section-height": {
@@ -72,7 +72,7 @@ const styles = stylex.create({
     "--input-padding-y": {
       default: "0px",
       '[data-multiline]:not([data-variant="unstyled"])':
-        "calc((var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
+        "max(0px, (var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
     },
     alignContent: {
       default: "center",

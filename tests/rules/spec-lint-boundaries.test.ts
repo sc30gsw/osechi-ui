@@ -361,6 +361,7 @@ const functionSuites = [
   "shared",
   "system-props",
   "input-members",
+  "field-members",
   "button-members",
   "modal-reference",
   "modal-members",

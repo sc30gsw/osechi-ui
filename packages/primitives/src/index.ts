@@ -29,6 +29,7 @@ export {
 } from "#/src/create-disclosure.ts";
 export { createDocumentTitle } from "#/src/create-document-title.ts";
 export { createDocumentVisibility } from "#/src/create-document-visibility.ts";
+export { createDrag, type DragOptions, type DragReturn } from "#/src/create-drag.ts";
 export { createElementSize, type ElementSize } from "#/src/create-element-size.ts";
 export { createEventListener } from "#/src/create-event-listener.ts";
 export {
@@ -43,6 +44,11 @@ export {
   type FileDialogOptions,
   type FileDialogReturn,
 } from "#/src/create-file-dialog.ts";
+export {
+  createFloatingWindow,
+  type FloatingWindowOptions,
+  type FloatingWindowReturn,
+} from "#/src/create-floating-window.ts";
 export { createFocusReturn, type FocusReturnOptions } from "#/src/create-focus-return.ts";
 export { createFocusTrap } from "#/src/create-focus-trap.ts";
 export {
@@ -79,6 +85,11 @@ export {
 export { createListState, type ListMove, type ListStateHandlers } from "#/src/create-list-state.ts";
 export { createLocalStorage } from "#/src/create-local-storage.ts";
 export { createLogger } from "#/src/create-logger.ts";
+export {
+  createLongPress,
+  type LongPressHandler,
+  type LongPressOptions,
+} from "#/src/create-long-press.ts";
 export { createMap } from "#/src/create-map.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
 export { createMousePosition, type MousePosition } from "#/src/create-mouse-position.ts";
@@ -172,6 +183,9 @@ export type {
   CollapseState,
   CollapseStyle,
   DebounceOptions,
+  DragState,
+  FloatingWindowEdges,
+  FloatingWindowPosition,
   HotkeyItem,
   HotkeyItemOptions,
   ListenerOptions,

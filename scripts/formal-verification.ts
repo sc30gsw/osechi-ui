@@ -16,6 +16,7 @@ export function isFormalVerificationFile(path: string): boolean {
 }
 
 export const kernelModules = [
+  "packages/carousel/src/internal-carousel-states.ts",
   "packages/core/src/accordion-request.ts",
   "packages/core/src/button-states.ts",
   "packages/core/src/collapse-states.ts",
@@ -25,6 +26,7 @@ export const kernelModules = [
   "packages/core/src/input-states.ts",
   "packages/core/src/modal-stack.ts",
   "packages/core/src/modal-states.ts",
+  "packages/core/src/native-select-states.ts",
   "packages/core/src/roving-step.ts",
   "packages/core/src/seam-states.ts",
   "packages/core/src/tabs-request.ts",
@@ -37,8 +39,11 @@ export const kernelModules = [
   "packages/modals/src/internal-order.ts",
   "packages/primitives/src/internal-clipboard-decisions.ts",
   "packages/primitives/src/internal-countdown-decisions.ts",
+  "packages/primitives/src/internal-drag-decisions.ts",
+  "packages/primitives/src/internal-floating-window-decisions.ts",
   "packages/primitives/src/internal-focus-decisions.ts",
   "packages/primitives/src/internal-focus-within-decisions.ts",
+  "packages/primitives/src/internal-long-press-decisions.ts",
   "packages/primitives/src/internal-pace-decisions.ts",
   "packages/primitives/src/internal-press-decisions.ts",
   "packages/primitives/src/internal-scroll-decisions.ts",
@@ -51,6 +56,7 @@ export const kernelModules = [
 ] as const;
 
 export const kernelReplays = [
+  "tests/support/formal-carousel-successors.ts",
   "tests/support/formal-successors.ts",
   "tests/support/formal-clipboard-successors.ts",
   "tests/support/formal-moves-successors.ts",
@@ -61,6 +67,8 @@ export const kernelReplays = [
   "tests/support/formal-dropzone-successors.ts",
   "tests/support/formal-scroll-to-successors.ts",
   "tests/support/formal-modals-manager-successors.ts",
+  "tests/support/formal-native-select-successors.ts",
+  "tests/support/formal-press-drag-successors.ts",
   "tests/support/formal-pace-successors.ts",
   "tests/support/formal-scrub-successors.ts",
   "tests/support/formal-splitter-successors.ts",

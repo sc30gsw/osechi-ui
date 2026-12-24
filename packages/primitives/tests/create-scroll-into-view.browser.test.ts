@@ -175,3 +175,28 @@ for (const start of graph.initial) {
     },
   );
 }
+
+test("a scroll of the page that still runs when its component goes ends there, and calls nothing", () => {
+  const frames = heldFrames(replaced);
+  const target = box("target");
+  target.style.marginTop = "4000px";
+  const calls: string[] = [];
+  const { targetRef, scrollIntoView, scrolling } = mount(() =>
+    createScrollIntoView({
+      duration,
+      onScrollFinish: () => calls.push("onScrollFinish"),
+      onScrollCancel: () => calls.push("onScrollCancel"),
+    }),
+  );
+  targetRef(target);
+  flush();
+  scrollIntoView();
+  flush();
+  const ran = scrolling();
+
+  unmount();
+  expect({ ran, calls }).toEqual({ ran: true, calls: [] });
+
+  frames.restore();
+  target.remove();
+});

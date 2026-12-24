@@ -58,30 +58,6 @@ function userScrolls(area: HTMLTextAreaElement): boolean {
   return area.scrollTop > 0 && !["hidden", "clip"].includes(computed(area, "overflow-y"));
 }
 
-function bareHeights(area: HTMLTextAreaElement): string {
-  const look = "field-sizing:content;font:14px/21px Arial;margin:0;width:200px;";
-  const height = (css: string, given: { placeholder?: string; value?: string }) => {
-    const bare = Object.assign(document.createElement("textarea"), { rows: 1, ...given });
-    bare.style.cssText = look + css;
-    document.body.append(bare);
-    const measured = bare.getBoundingClientRect().height;
-    bare.remove();
-    return `${css}: ${measured}`;
-  };
-  const inside = "padding:0;border:0;";
-  return [
-    `line-height ${getComputedStyle(area, "::placeholder").lineHeight}`,
-    `inside ${area.clientHeight}, content ${area.scrollHeight}`,
-    `value ${height(inside, { value: lines(4) })}`,
-    height(inside, { placeholder: lines(4) }),
-    height(inside, { placeholder: lines(8) }),
-    height(`${inside}overflow:hidden;`, { placeholder: lines(4) }),
-    height("padding:10px 0;border:0;", { placeholder: lines(4) }),
-    height("padding:10px 0;border:0;box-sizing:border-box;", { placeholder: lines(4) }),
-    height("padding:0;border:5px solid;box-sizing:border-box;", { placeholder: lines(4) }),
-  ].join("; ");
-}
-
 const typed: string[] = [];
 const pressed: string[] = [];
 
@@ -278,7 +254,7 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
       about: "prop autosize",
       fixture: autosize({ placeholder: lines(4) }),
       assert: (field) => {
-        isAsHighAs(field, 4, `the placeholder, ${bareHeights(areaOf(field))}`);
+        isAsHighAs(field, 4, "the placeholder");
         type(areaOf(field), "a");
         isAsHighAs(field, 1, "a value of one line");
       },

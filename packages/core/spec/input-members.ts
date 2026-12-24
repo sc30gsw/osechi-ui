@@ -58,7 +58,8 @@ export function wrapperPartProps(
   id: IdOf,
   fixtureOf: (props: Props) => Fixture,
 ): readonly MemberEntry[] {
-  const input = (root: HTMLElement) => root.querySelector("input, textarea") as HTMLInputElement;
+  const input = (root: HTMLElement) =>
+    root.querySelector("input, select, textarea") as HTMLInputElement;
   const given = { c: salmon, size: "lg", "data-given": "given", class: "given" };
   return [
     {
@@ -289,7 +290,7 @@ export function wrapperPartProps(
 const sectionPresses: string[] = [];
 
 export function fieldPartProps(
-  component: "Input" | "InputBase" | "TextInput" | "Textarea",
+  component: "Input" | "InputBase" | "NativeSelect" | "TextInput" | "Textarea",
   id: IdOf,
 ): readonly MemberEntry[] {
   const field = (props: Props) => unbuilt(component, { "aria-label": "Mail", ...props });

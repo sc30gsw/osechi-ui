@@ -86,6 +86,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Modal stack](./modal-stack.md)
 - [Modal](./modal.md)
 - [Modals manager](./modals-manager.md)
+- [NativeSelect](./native-select.md)
 - [Overlay](./overlay.md)
 - [Page load](./page-load.md)
 - [Paper](./paper.md)

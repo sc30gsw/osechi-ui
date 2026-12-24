@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -14,15 +15,16 @@ import * as fc from "fast-check";
 import { createServer, loadConfigFromFile, type Plugin } from "vite-plus";
 import { describe, expect, test } from "vite-plus/test";
 import { compiledSourcesOf, libraryLayout } from "#/scripts/dist-specifiers.ts";
-import { repositoryRoot } from "#/scripts/repository.ts";
+import { repositoryRoot, unique } from "#/scripts/repository.ts";
 import {
   assertBuiltFromItsSources,
   type BuildRecipe,
   buildWithASourceDigest,
   buildInputsOf,
   builtFromItsSources,
-  consumedLibraries,
   digestOf,
+  librariesConsumedBy,
+  linkedStylesOf,
   sourceDigestFile,
   staleBuild,
 } from "#/scripts/source-digest.ts";
@@ -30,7 +32,12 @@ import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import storybookConfig from "#/apps/storybook/.storybook/main.ts";
 
-const pluginName = builtFromItsSources().name;
+const consumedLibraries = unique(
+  ["apps/playground", "apps/storybook"].flatMap((app) =>
+    librariesConsumedBy(join(repositoryRoot, app)),
+  ),
+);
+const pluginName = builtFromItsSources([]).name;
 const rebuild = /run `vp run -r build`/i;
 const changedWithin = 20_000;
 
@@ -85,6 +92,52 @@ test("each library the apps consume holds the digest its build wrote of every in
   for (const packageRoot of consumedLibraries) {
     expect(() => assertBuiltFromItsSources(packageRoot)).not.toThrow();
   }
+});
+
+test("an app's plugin checks the libraries in packages/ that its manifest depends on, and no other library or app", async () => {
+  const dependencies = { used: "workspace:*", shell: "workspace:*", "solid-js": "catalog:" };
+  await inTemporaryTree(
+    {
+      "apps/shop/package.json": JSON.stringify({ dependencies }),
+      "apps/shell/package.json": "{}",
+      "packages/used/package.json": "{}",
+      "packages/unused/package.json": "{}",
+    },
+    (root) => {
+      const modules = join(root, "apps/shop/node_modules");
+      mkdirSync(modules);
+      symlinkSync(join(root, "packages/used"), join(modules, "used"));
+      symlinkSync(join(root, "apps/shell"), join(modules, "shell"));
+
+      expect(librariesConsumedBy(join(root, "apps/shop"))).toEqual([
+        realpathSync(join(root, "packages/used")),
+      ]);
+    },
+  );
+});
+
+test("the digest changes with a StyleX module of a workspace library the manifest names as a peer, and with no other source of it", async () => {
+  await inTemporaryTree(
+    {
+      ...library,
+      "lib/package.json": JSON.stringify({
+        name: "lib",
+        type: "module",
+        imports: { "#/*": "./*" },
+        peerDependencies: { peer: "workspace:*" },
+      }),
+      "peer/src/tokens.stylex.ts": "export const tokens = 1;\n",
+      "peer/src/other.ts": "export const other = 1;\n",
+    },
+    (root) => {
+      symlinkSync(join(root, "peer"), join(root, "lib/node_modules/peer"));
+      const before = digestOf(recipeIn(root));
+      appendFileSync(join(root, "peer/src/other.ts"), "\n");
+      expect(digestOf(recipeIn(root))).toBe(before);
+      appendFileSync(join(root, "peer/src/tokens.stylex.ts"), "\n");
+      expect(digestOf(recipeIn(root))).not.toBe(before);
+    },
+  );
 });
 
 test("the digest changes with a compiled source's content and path, an added source, a file the build script imports, the manifest and an installed dependency's version, and with no file the build does not compile", async () => {
@@ -261,9 +314,12 @@ function copiedLibrary(root: string, packageRoot: string): CopiedLibrary {
     .filter((file) => existsSync(file));
   copyInto(root, join(repositoryRoot, "package.json"));
   for (const file of installed) copyInto(root, file);
-  const inputs = [...buildInputsOf(buildScript), ...sources, manifest].map((file) =>
-    copyInto(root, file),
-  );
+  const inputs = [
+    ...buildInputsOf(buildScript),
+    ...linkedStylesOf(packageRoot),
+    ...sources,
+    manifest,
+  ].map((file) => copyInto(root, file));
   const copiedRoot = join(root, relative(repositoryRoot, packageRoot));
   return {
     packageRoot: copiedRoot,

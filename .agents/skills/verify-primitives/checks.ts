@@ -8,6 +8,7 @@ const primitiveTests = [
   "packages/primitives/tests/create-active-element.browser.test.ts",
   "packages/primitives/tests/create-browser-language.browser.test.ts",
   "packages/primitives/tests/create-click-outside.browser.test.ts",
+  "packages/primitives/tests/create-countdown.browser.test.ts",
   "packages/primitives/tests/create-counter.browser.test.ts",
   "packages/primitives/tests/create-disclosure.browser.test.ts",
   "packages/primitives/tests/create-document-title.browser.test.ts",

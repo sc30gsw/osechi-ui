@@ -46,7 +46,7 @@ test(
           root: join(root, "app"),
           configFile: false,
           logLevel: "silent",
-          plugins: [storyControls(entry)],
+          plugins: [storyControls([entry])],
           server: { middlewareMode: true, hmr: false },
         });
         const served = async () => {
@@ -82,7 +82,7 @@ test("a change to the library's source outside the root of a running server with
         root: join(root, "app"),
         configFile: false,
         logLevel: "silent",
-        plugins: [storyControls(entry)],
+        plugins: [storyControls([entry])],
         server: { middlewareMode: true, ws: false },
       });
       const { client } = server.environments;
@@ -118,7 +118,7 @@ test(
           root,
           configFile: false,
           logLevel: "silent",
-          plugins: [storyControls(join(root, "library/src/index.tsx"))],
+          plugins: [storyControls([join(root, "library/src/index.tsx")])],
           server: { middlewareMode: true, hmr: false },
         });
         try {

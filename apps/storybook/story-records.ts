@@ -136,7 +136,7 @@ function wrapperOfPart(
   const wrapper = isComponent(member) ? wrapperOf.get(member) : undefined;
   if (wrapper === undefined) {
     throw new Error(
-      `${name}.${part}: the type checker gives ${name} this static part, but the library exports no component that is the function it holds, so no story can record it. Export the part from packages/core/src/index.ts.`,
+      `${name}.${part}: the type checker gives ${name} this static part, but the library exports no component that is the function it holds, so no story can record it. Export the part from the library's src/index.ts.`,
     );
   }
   return wrapper;
@@ -154,7 +154,7 @@ export function instrumented(
     const real = library[name];
     if (!isComponent(real)) {
       throw new Error(
-        `${name}: @osechi/core exports no function by this name, so no story can record it. The list comes from scripts/component-props.ts; read it again.`,
+        `${name}: its library exports no function by this name, so no story can record it. The list comes from scripts/component-props.ts; read it again.`,
       );
     }
     const wrapper = wrapperOf.get(real) ?? recordingOf(name, real);

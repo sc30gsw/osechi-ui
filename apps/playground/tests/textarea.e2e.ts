@@ -71,8 +71,10 @@ describe("the textareas of the playground", () => {
       return box;
     };
     const drag = async (name: string) => {
-      await named(name).scrollIntoViewIfNeeded();
+      await named(name).evaluate((node) => node.scrollIntoView({ block: "center" }));
       const { x, y, width, height } = await boxOf(name);
+      const seen = await page.evaluate(() => window.innerHeight);
+      expect(y + height + 55, "the drag ends inside the viewport").toBeLessThan(seen);
       await page.mouse.move(x + width - 5, y + height - 5);
       await page.mouse.down();
       await page.mouse.move(x + width - 5, y + height + 55, { steps: 10 });
@@ -96,7 +98,7 @@ describe("the textareas of the playground", () => {
     const plain = await section.evaluate((node) => {
       const field = document.createElement("textarea");
       field.setAttribute("aria-label", "Plain");
-      field.style.cssText = "display:block;resize:vertical";
+      field.style.cssText = "display:block;resize:vertical;margin-bottom:50vh";
       node.append(field);
       return "Plain";
     });

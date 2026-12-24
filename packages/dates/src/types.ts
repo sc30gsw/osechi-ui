@@ -39,7 +39,7 @@ export type DateLabelFormat<Label = string> = string | ((date: DateStringValue) 
 export type DateFormatterInput = {
   type: DatePickerType;
   date: DatePickerValue<DatePickerType>;
-  /** A BCP 47 language tag, such as `en` or `pt-BR`. */
+  /** A BCP 47 language tag, such as `en` or `pt-BR`. An underscore is read as a hyphen. */
   locale: string;
   /** A string of format tokens, such as `MMMM D, YYYY`. */
   format: string;

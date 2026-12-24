@@ -1,11 +1,13 @@
 import {
   dayPeriodNames,
+  languageTag,
   monthNames,
   type NameWidth,
   twoLetterWeekdayNames,
   weekdayNames,
 } from "#/src/internal-names.ts";
 import { namesADay, partsOf, type Token } from "#/src/internal-tokens.ts";
+import { invalidDate } from "#/src/internal-values.ts";
 
 type Printed = {
   dateTime: Temporal.PlainDateTime;
@@ -21,8 +23,17 @@ function onTwelveHours(hour: number): number {
   return hour % 12 || 12;
 }
 
-function millisecondsSinceTheEpoch(dateTime: Temporal.PlainDateTime): number {
-  return dateTime.toZonedDateTime("UTC").epochMilliseconds;
+function localMoment(dateTime: Temporal.PlainDateTime): Date {
+  const { year, month, day, hour, minute, second, millisecond } = dateTime;
+  const moment = new Date(2000, 0, 1, hour, minute, second, millisecond);
+  // The constructor takes a year below 100 for one of the twentieth century.
+  moment.setFullYear(year, month - 1, day);
+  return moment;
+}
+
+function unixTime(dateTime: Temporal.PlainDateTime, unit: { milliseconds: number }): string {
+  const since = localMoment(dateTime).getTime();
+  return Number.isNaN(since) ? invalidDate : String(Math.floor(since / unit.milliseconds));
 }
 
 function ordinalOf(day: number, locale: string): string {
@@ -77,8 +88,8 @@ const printers: Readonly<Record<Token, (printed: Printed) => string>> = Object.f
   Q: ({ dateTime }) => String(Math.ceil(dateTime.month / 3)),
   WW: ({ dateTime }) => padded(dateTime.weekOfYear, 2),
   W: ({ dateTime }) => String(dateTime.weekOfYear),
-  X: ({ dateTime }) => String(Math.floor(millisecondsSinceTheEpoch(dateTime) / 1000)),
-  x: ({ dateTime }) => String(millisecondsSinceTheEpoch(dateTime)),
+  X: ({ dateTime }) => unixTime(dateTime, { milliseconds: 1000 }),
+  x: ({ dateTime }) => unixTime(dateTime, { milliseconds: 1 }),
   ZZ: () => "",
   Z: () => "",
   zzz: () => "",
@@ -89,12 +100,11 @@ type FormatOptions = { format: string; locale: string };
 
 export function formatDateTime(dateTime: Temporal.PlainDateTime, options: FormatOptions): string {
   const parts = partsOf(options.format);
+  const locale = languageTag(options.locale);
   const besideDay = namesADay(parts);
   return parts
     .map((part) =>
-      "token" in part
-        ? printers[part.token]({ dateTime, locale: options.locale, besideDay })
-        : part.literal,
+      "token" in part ? printers[part.token]({ dateTime, locale, besideDay }) : part.literal,
     )
     .join("");
 }

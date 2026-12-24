@@ -24,7 +24,7 @@ const wrapperSuite = memberSuite({
   statuses: fieldStatuses,
 }).filter(({ id }) => id !== "Input.wrapper-statics.classes" && id !== "Input.wrapper-root.others");
 
-export function successStylesApi(fixtureOf: (props: Props) => Fixture): EntryBody {
+function successStylesApi(fixtureOf: (props: Props) => Fixture): EntryBody {
   return {
     ...holds,
     says: "classes, styles and attributes reach the success part",
@@ -54,11 +54,9 @@ const marksOf = (element: Element) => [
   element.classList.contains("given"),
 ];
 
-export function wrapperPartProps(
-  id: IdOf,
-  fixtureOf: (props: Props) => Fixture,
-): readonly MemberEntry[] {
-  const input = (root: HTMLElement) => root.querySelector("input, select") as HTMLElement;
+function wrapperPartProps(id: IdOf, fixtureOf: (props: Props) => Fixture): readonly MemberEntry[] {
+  const input = (root: HTMLElement) =>
+    root.querySelector("input, select, textarea") as HTMLInputElement;
   const given = { c: salmon, size: "lg", "data-given": "given", class: "given" };
   return [
     {
@@ -289,7 +287,7 @@ export function wrapperPartProps(
 const sectionPresses: string[] = [];
 
 export function fieldPartProps(
-  component: "Input" | "InputBase" | "TextInput" | "NativeSelect",
+  component: "Input" | "InputBase" | "TextInput" | "NativeSelect" | "Textarea",
   id: IdOf,
 ): readonly MemberEntry[] {
   const field = (props: Props) => unbuilt(component, { "aria-label": "Mail", ...props });
@@ -361,6 +359,30 @@ export function fieldPartProps(
     },
     {
       ...holds,
+      id: id("part-props.bottom-section"),
+      says: "bottomSectionProps give the bottom section its own attributes, class and style, which join the class and win over the styles of the part, and attributes.bottomSection wins over them",
+      fixture: field({
+        bottomSection: "B",
+        classes: { bottomSection: "listed" },
+        styles: { bottomSection: { color: olive, "text-align": "end" } },
+        attributes: { bottomSection: { title: "listed" } },
+        bottomSectionProps: { title: "own", lang: "en", class: "given", style: { color: salmon } },
+      }),
+      assert: ({ at }) => {
+        const bottom = at({ part: "bottomSection" });
+        expect([bottom.title, bottom.lang], "attributes").toEqual(["listed", "en"]);
+        expect(
+          ["listed", "given"].map((name) => bottom.classList.contains(name)),
+          "classes",
+        ).toEqual([true, true]);
+        expect([computed(bottom, "color"), computed(bottom, "text-align")], "style").toEqual([
+          salmon,
+          "end",
+        ]);
+      },
+    },
+    {
+      ...holds,
       id: id("part-props.root"),
       says: "wrapperProps go to the root: its attributes win over attributes.root, its class joins the root's and its style wins over style, and its ref receives the root as rootRef does",
       fixture: field({
@@ -413,7 +435,7 @@ const wrapperEntries: readonly MemberEntry[] = [
     says: "id on Input.Wrapper names the input over the Input's own id, the label's for and the messages' ids follow it, and the wrapper's root has no id, with labelElement div too",
     fixture: wrapper({ id: "mail", label: "Mail", description: "Helps" }, { id: "own" }),
     assert: ({ root, at, update }) => {
-      const field = root.querySelector("input");
+      const field = root.querySelector("input, select, textarea");
       expect(field?.id, "the input").toBe("mail");
       expect(at({ part: "label" }).getAttribute("for"), "for").toBe("mail");
       expect(field?.getAttribute("aria-describedby"), "described by").toBe("mail-description");
@@ -445,7 +467,7 @@ const wrapperEntries: readonly MemberEntry[] = [
     says: "the success message renders where inputWrapperOrder places the error, and nowhere when the order leaves the error out, the input then described by no success",
     fixture: wrapper({ label: "Mail", success: "Fine" }),
     assert: ({ root, at, all, update }) => {
-      const input = () => root.querySelector("input");
+      const input = () => root.querySelector("input, select, textarea");
       expect(root.lastElementChild, "after the input").toBe(at({ part: "success" }));
       expect(at({ part: "success" }).textContent, "the message").toBe("Fine");
       expect(input()?.getAttribute("aria-describedby"), "described by it").toBe(
@@ -464,7 +486,8 @@ const wrapperEntries: readonly MemberEntry[] = [
     says: "an error, error={true} among them, takes the place of the success message, its data-success and its id in aria-describedby",
     fixture: wrapper({ error: "Wrong", success: "Fine" }),
     assert: ({ root, all, at, update }) => {
-      const describedBy = () => root.querySelector("input")?.getAttribute("aria-describedby");
+      const describedBy = () =>
+        root.querySelector("input, select, textarea")?.getAttribute("aria-describedby");
       expect(all({ part: "success" }), "no success beside an error").toEqual([]);
       expect(describedBy(), "described by the error alone").toBe(at({ part: "error" }).id);
       expect(root.hasAttribute("data-error"), "data-error").toBe(true);
@@ -485,7 +508,10 @@ const wrapperEntries: readonly MemberEntry[] = [
     assert: ({ root, all, update }) => {
       const nothing = (part: string) => {
         expect(all({ part }), `no ${part} message`).toEqual([]);
-        expect(root.querySelector("input")?.hasAttribute("aria-describedby"), part).toBe(false);
+        expect(
+          root.querySelector("input, select, textarea")?.hasAttribute("aria-describedby"),
+          part,
+        ).toBe(false);
       };
       expect(root.hasAttribute("data-error"), "data-error").toBe(true);
       nothing("error");
@@ -504,7 +530,8 @@ const wrapperEntries: readonly MemberEntry[] = [
       inputWrapperOrder: ["input", "error"],
     }),
     assert: ({ root, at, update }) => {
-      const describedBy = () => root.querySelector("input")?.getAttribute("aria-describedby");
+      const describedBy = () =>
+        root.querySelector("input, select, textarea")?.getAttribute("aria-describedby");
       expect(describedBy(), "no description").toBe(at({ part: "error" }).id);
       update({ inputWrapperOrder: ["description", "input"] });
       expect(describedBy(), "no error").toBe(at({ part: "description" }).id);
@@ -795,7 +822,7 @@ const focusEvents: string[] = [];
 let fieldRoot: unknown;
 
 export function fieldEntries(
-  component: "TextInput" | "InputBase" | "NativeSelect",
+  component: "TextInput" | "InputBase" | "NativeSelect" | "Textarea",
   id: IdOf,
   control = "input",
 ): readonly MemberEntry[] {

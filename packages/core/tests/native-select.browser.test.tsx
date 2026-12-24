@@ -99,8 +99,8 @@ test.for(schemes)(
       </OsechiProvider>
     ));
     const looks = [...host.querySelectorAll('[data-position="right"] > svg')].map((chevron) => {
-      const { color, height, opacity, width } = getComputedStyle(chevron);
-      return { colour: pixelOf(color), height, opacity, width };
+      const { height, opacity, stroke, width } = getComputedStyle(chevron);
+      return { colour: pixelOf(stroke), height, opacity, width };
     });
     const look = { colour: pixelOf(visualReference[scheme].muted), height: "16px", width: "16px" };
     expect(looks).toEqual([

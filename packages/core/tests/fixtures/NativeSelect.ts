@@ -27,6 +27,7 @@ export const nativeSelectFixtures = {
       leftSection: "L",
       rightSection: "R",
       bottomSection: "B",
+      children: "Content",
     },
     hiddenBy: { success: "error" },
     controlPart: "input",

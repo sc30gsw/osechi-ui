@@ -16,7 +16,6 @@ const reference = {
     "required",
     "inputWrapperOrder",
     "rightSection",
-    "rightSectionPointerEvents",
   ],
   parts: [],
   variables: ["--input-height"],
@@ -69,7 +68,8 @@ const describedBy = (root: Element) => selectIn(root).getAttribute("aria-describ
 
 const wiringEntries: readonly Entry[] = [
   {
-    ...holds,
+    about: "prop error",
+    status: "holds",
     id: "NativeSelect.messages.error-and-description",
     says: "description and error are shown together, and the error comes first in the select's aria-describedby",
     fixture: field({ description: "Helps", error: "Wrong" }),
@@ -85,7 +85,8 @@ const wiringEntries: readonly Entry[] = [
     decision: "Q177",
   },
   {
-    ...holds,
+    about: "prop label",
+    status: "holds",
     id: "NativeSelect.label.element",
     says: "a label names the select by its for, and by aria-labelledby with labelElement div",
     fixture: field({ id: "city", label: "City" }),
@@ -103,7 +104,8 @@ const wiringEntries: readonly Entry[] = [
     },
   },
   {
-    ...holds,
+    about: "prop required",
+    status: "holds",
     id: "NativeSelect.asterisk.required",
     says: "withAsterisk decides the asterisk when given and else required does, and the select is required natively, or by aria-required with an asterisk alone",
     fixture: field({ label: "City", required: true }),
@@ -121,7 +123,8 @@ const wiringEntries: readonly Entry[] = [
     },
   },
   {
-    ...holds,
+    about: "prop inputWrapperOrder",
+    status: "holds",
     id: "NativeSelect.order.given",
     says: "inputWrapperOrder orders the label, the description, the select and the error",
     fixture: field({
@@ -137,7 +140,8 @@ const wiringEntries: readonly Entry[] = [
     },
   },
   {
-    ...holds,
+    about: "prop success",
+    status: "holds",
     id: "NativeSelect.success.in-the-order",
     says: "the success message takes the error's place in inputWrapperOrder and describes the select, and an order with no error leaves both out",
     fixture: field({ label: "City", success: "Fine" }),
@@ -151,7 +155,8 @@ const wiringEntries: readonly Entry[] = [
     },
   },
   {
-    ...holds,
+    about: "variable --input-height",
+    status: "holds",
     id: "NativeSelect.variables.where-set",
     says: "an --input-height given on the wrapper part sizes the select, and one on the root is declared again by the wrapper",
     fixture: field({ styles: { wrapper: { "--input-height": "60px" } } }),
@@ -174,7 +179,8 @@ const wiringEntries: readonly Entry[] = [
     },
   },
   {
-    ...holds,
+    about: "prop error",
+    status: "holds",
     id: "NativeSelect.error.boolean",
     says: "error={true} shows no message, and sets aria-invalid on the select and data-error on the root",
     fixture: field({ error: true }),
@@ -648,7 +654,7 @@ const chevronEntries: readonly Entry[] = [
     says: "the chevron fades as much as the select it belongs to when the select is disabled, and an error leaves it as it is",
     fixture: field(),
     assert: ({ root, update }) => {
-      const look = () => ["color", "opacity"].map((name) => computed(chevronIn(root), name));
+      const look = () => ["stroke", "opacity"].map((name) => computed(chevronIn(root), name));
       const [colour] = look();
       update({ error: "Wrong" });
       expect(look(), "with an error").toEqual([colour, "1"]);

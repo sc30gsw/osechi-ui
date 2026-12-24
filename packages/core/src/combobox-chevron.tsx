@@ -5,11 +5,14 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   chevron: {
-    color: tokens["--osechi-color-muted"],
     height: "min(calc(var(--input-fz) + 0.125rem), calc(var(--input-height) / 2))",
     opacity: {
       default: 1,
       "[data-disabled]": statuses.disabledOpacity,
+    },
+    stroke: {
+      default: tokens["--osechi-color-muted"],
+      "@media (forced-colors: active)": "currentColor",
     },
     width: "min(calc(var(--input-fz) + 0.125rem), calc(var(--input-height) / 2))",
   },
@@ -30,10 +33,10 @@ export function ComboboxChevron(props: ComboboxChevronProps) {
       width="16"
       height="16"
       fill="none"
+      stroke="currentColor"
     >
       <path
         d="M3.5 6 8 10.5 12.5 6"
-        stroke="currentColor"
         stroke-width="1.5"
         stroke-linecap="round"
         stroke-linejoin="round"

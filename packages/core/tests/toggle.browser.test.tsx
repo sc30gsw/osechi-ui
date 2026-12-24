@@ -44,11 +44,18 @@ test("Enter and Space on a focused Toggle each turn it over once", async () => {
   expect(asked).toEqual([true, false]);
 });
 
-test("two clicks in one task end where they started, whoever holds the state", () => {
+test("two clicks in one task ask for one state, once, whoever holds it", () => {
   const [active, setActive] = createSignal(false);
-  const own = mounted(() => <Toggle>Bold</Toggle>);
+  const asked: boolean[] = [];
+  const own = mounted(() => <Toggle onActiveChange={(next) => asked.push(next)}>Bold</Toggle>);
   const controlled = mounted(() => (
-    <Toggle active={active()} onActiveChange={setActive}>
+    <Toggle
+      active={active()}
+      onActiveChange={(next) => {
+        asked.push(next);
+        setActive(next);
+      }}
+    >
       Bold
     </Toggle>
   ));
@@ -56,10 +63,11 @@ test("two clicks in one task end where they started, whoever holds the state", (
     root().click();
     root().click();
     flush();
-    expect(pressed(root())).toBe("false");
+    expect(pressed(root())).toBe("true");
     root().click();
     flush();
-    expect(pressed(root())).toBe("true");
+    expect(pressed(root())).toBe("false");
+    expect(asked.splice(0)).toEqual([true, false]);
   }
 });
 

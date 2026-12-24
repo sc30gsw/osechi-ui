@@ -194,7 +194,6 @@ export function Toggle(rawProps: ToggleProps) {
     () => isNativeButton(props),
   );
   const onClick = (event: MouseEvent) => {
-    flush();
     const state = ifLoaded(() => ({ active: active(), disabled: props.disabled }));
     if (state === undefined || state.disabled) {
       event.preventDefault();

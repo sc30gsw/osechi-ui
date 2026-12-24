@@ -541,6 +541,23 @@ export const loadingOverlaySpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "LoadingOverlay.overlay.color-attribute",
+      says: "a color in the attributes of the overlay part does not replace the overlay's colour, the surface or the one overlayProps give",
+      about: "part overlay",
+      fixture: loading({ attributes: { overlay: { color: "red" } } }),
+      assert: ({ at, update }) => {
+        const overlay = at(drawnOverlay);
+        expect(computed(overlay, "background-color"), "with none given").toBe(
+          computedAs("background-color", "color-mix(in srgb, oklch(1 0 0) 75%, transparent)"),
+        );
+        update({ overlayProps: { color: "blue" } });
+        expect(computed(overlay, "background-color"), "with one given").toBe(
+          computedAs("background-color", "color-mix(in srgb, blue 75%, transparent)"),
+        );
+      },
+      status: "holds",
+    },
+    {
       id: "LoadingOverlay.overlay.surface",
       says: "the overlay is the surface colour of the scheme, light or dark",
       about: "part overlay",

@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { merge, Show } from "solid-js";
+import { createMemo, merge, Show } from "solid-js";
 import { Loader, type LoaderProps } from "#/src/Loader.tsx";
 import { loadingOverlayVariables } from "#/src/LoadingOverlay.variables.ts";
 import { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
@@ -108,20 +108,15 @@ export function LoadingOverlay(rawProps: LoadingOverlayProps) {
     hiddenByStyle: transition.isExited,
     winningStyle: transition.style,
   });
+  const overlayProps = createMemo(() => props.overlayProps, { lazy: true });
   return (
     <Show when={transition.isMounted()}>
       <div {...root}>
         <Loader unstyled={props.unstyled} {...part("loader", () => props.loaderProps)} />
         <Overlay
           backgroundOpacity={0.75}
-          {...part("overlay", () => {
-            const given = props.overlayProps;
-            return merge(given, {
-              get color() {
-                return given?.color || tokens["--osechi-color-surface"];
-              },
-            });
-          })}
+          {...part("overlay", overlayProps)}
+          color={overlayProps()?.color || tokens["--osechi-color-surface"]}
           unstyled={props.unstyled}
           zIndex="var(--lo-z-index)"
         />

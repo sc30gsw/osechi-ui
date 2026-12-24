@@ -23,3 +23,11 @@ export function isSamePeriod(
   const start = periodStart(one, period);
   return start !== invalidDate && start === periodStart(other, period);
 }
+
+export function addPeriods(date: DateStringValue, count: number, period: Period): DateStringValue {
+  const dateTime = readDateTime(date);
+  if (dateTime === null) return invalidDate;
+  return dateStringOf(
+    dateTime.add(period === "day" ? { days: count } : { months: count * monthsPerPeriod[period] }),
+  );
+}

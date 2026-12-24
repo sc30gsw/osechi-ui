@@ -193,6 +193,16 @@ test("Space and Enter each toggle a Checkbox.Card once, and neither submits the 
   expect(submitted).not.toHaveBeenCalled();
 });
 
+test("a partly checked box stays as the press left it while the app changes another prop", async () => {
+  const [props, setProps] = createSignal({ indeterminate: true, title: "before" });
+  const { box } = mounted(() => <Checkbox label="All" {...props()} />);
+  expect(box.indeterminate, "at first").toBe(true);
+  await userEvent.click(box);
+  setProps({ indeterminate: true, title: "after" });
+  flush();
+  expect([box.title, box.checked, box.indeterminate]).toEqual(["after", true, false]);
+});
+
 const lookOf = (host: Element) => {
   const [label, box] = [host.querySelector("label"), host.querySelector("input")] as [
     HTMLElement,

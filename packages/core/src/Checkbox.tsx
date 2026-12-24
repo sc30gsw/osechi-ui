@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { applyRef, type JSX } from "@solidjs/web";
-import { children, createEffect, createUniqueId, Show } from "solid-js";
+import { children, createEffect, createMemo, createUniqueId, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { checkboxVariables } from "#/src/Checkbox.variables.ts";
@@ -284,11 +284,11 @@ export function Checkbox(rawProps: CheckboxProps) {
   const disabled = () => props.disabled === true || group?.locks(props.value) === true;
   const held = () => group?.has(props.value) ?? props.checked ?? undefined;
   const { ref, showAfterTheEvent } = createHeldChecked(held);
-  let input: HTMLInputElement | undefined;
+  let control: HTMLInputElement | undefined;
   createEffect(
-    () => props.indeterminate === true,
+    createMemo(() => props.indeterminate === true),
     (indeterminate) => {
-      if (input !== undefined) input.indeterminate = indeterminate;
+      if (control !== undefined) control.indeterminate = indeterminate;
     },
   );
   const { root, part } = createParts(checkboxVariables, styles, props, {
@@ -327,6 +327,7 @@ export function Checkbox(rawProps: CheckboxProps) {
     ],
     color: { variants: variantsOfCheckbox, default: unlistedVariant } satisfies ColorOption,
   });
+  const input = part("input");
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
   const handleClick = (event: MouseEvent) => {
     if (props.readOnly) event.preventDefault();
@@ -342,9 +343,9 @@ export function Checkbox(rawProps: CheckboxProps) {
       <div {...part("body")}>
         <div {...part("inner")} data-label-position={props.labelPosition}>
           <input
-            {...part("input")}
+            {...input}
             ref={(element) => {
-              input = element;
+              control = element;
               ref(element);
               if (props.ref) applyRef(props.ref as (element: HTMLInputElement) => void, element);
             }}

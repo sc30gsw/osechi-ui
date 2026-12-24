@@ -38,6 +38,10 @@ type ElementValued<Props> = {
       : never;
 }[keyof Props];
 
+type OtherPartOf<Props> = Props extends { classes?: infer Classes }
+  ? Exclude<keyof Exclude<NonNullable<Classes>, (...args: never[]) => unknown>, "root">
+  : never;
+
 type Fixture<Component> = {
   tag: string;
   booleanAttribute: string;
@@ -54,6 +58,7 @@ type Fixture<Component> = {
   rootTakesNoId?: true;
   controlOwner?: ComponentName;
   wraps?: string;
+  drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
   keptStyle?: Readonly<Record<string, string>>;
 };
 

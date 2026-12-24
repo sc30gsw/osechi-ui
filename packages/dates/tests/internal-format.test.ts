@@ -111,6 +111,10 @@ onEveryTemporal(() => {
     );
   });
 
+  test("writes the ISO week of a year before 100", () => {
+    expect(written("0049-07-01", "W GGGG")).toBe("26 49");
+  });
+
   test("Do writes the English ordinal, and the plain day in another language", () => {
     const days = [1, 2, 3, 4, 10, 11, 12, 13, 14, 21, 22, 23, 24, 30, 31];
 

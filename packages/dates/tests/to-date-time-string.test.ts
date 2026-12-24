@@ -1,6 +1,10 @@
-import { expect, test } from "vite-plus/test";
+import { afterEach, expect, test, vi } from "vite-plus/test";
 import { toDateTimeString } from "#/src/index.ts";
 import { onEveryTemporal } from "#/tests/support/temporals.ts";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 onEveryTemporal(() => {
   test.each([
@@ -13,6 +17,13 @@ onEveryTemporal(() => {
     ["09/13/2021", "2021-09-13 00:00:00"],
   ])("writes the string %s as %s", (value, written) => {
     expect(toDateTimeString(value)).toBe(written);
+  });
+
+  test("writes a time that the local clock skips as it was given", () => {
+    vi.stubEnv("TZ", "America/New_York");
+
+    expect(new Date(2026, 2, 8, 2, 30).getHours()).toBe(3);
+    expect(toDateTimeString("2026-03-08 02:30:00")).toBe("2026-03-08 02:30:00");
   });
 
   test("reads a Date by its local fields", () => {

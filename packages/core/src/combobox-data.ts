@@ -1,7 +1,5 @@
-export type ComboboxValue = string | number | bigint | boolean;
-
-export type ComboboxItem<Value extends ComboboxValue = string> = {
-  readonly value: Value;
+export type ComboboxItem = {
+  readonly value: string;
   readonly label: string;
   readonly disabled?: boolean | undefined;
 };
@@ -11,32 +9,20 @@ type ComboboxGroup<Item> = {
   readonly items: readonly Item[];
 };
 
-type ComboboxEntry<Value extends ComboboxValue> =
-  | Value
-  | (Omit<ComboboxItem<Value>, "label"> & { readonly label?: string });
+type ComboboxEntry = string | (Omit<ComboboxItem, "label"> & { readonly label?: string });
 
-export type ComboboxData<Value extends ComboboxValue = string> = readonly (
-  | ComboboxEntry<Value>
-  | ComboboxGroup<ComboboxEntry<Value>>
-)[];
+export type ComboboxData = readonly (ComboboxEntry | ComboboxGroup<ComboboxEntry>)[];
 
-export type ParsedComboboxGroup<Value extends ComboboxValue = string> = ComboboxGroup<
-  ComboboxItem<Value>
->;
+export type ParsedComboboxGroup = ComboboxGroup<ComboboxItem>;
 
-export type ParsedComboboxData<Value extends ComboboxValue = string> = readonly (
-  | ComboboxItem<Value>
-  | ParsedComboboxGroup<Value>
-)[];
+export type ParsedComboboxData = readonly (ComboboxItem | ParsedComboboxGroup)[];
 
-function parsedItem<Value extends ComboboxValue>(entry: ComboboxEntry<Value>): ComboboxItem<Value> {
-  if (typeof entry !== "object") return { value: entry, label: String(entry) };
+function parsedItem(entry: ComboboxEntry): ComboboxItem {
+  if (typeof entry !== "object") return { value: String(entry), label: String(entry) };
   return { ...entry, label: entry.label ?? String(entry.value) };
 }
 
-export function parsedComboboxData<Value extends ComboboxValue = string>(
-  data: ComboboxData<Value> | null | undefined,
-): ParsedComboboxData<Value> {
+export function parsedComboboxData(data: ComboboxData | null | undefined): ParsedComboboxData {
   return (data ?? []).map((entry) =>
     typeof entry === "object" && "group" in entry
       ? { group: entry.group, items: entry.items.map((item) => parsedItem(item)) }

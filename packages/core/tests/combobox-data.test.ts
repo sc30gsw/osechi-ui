@@ -1,25 +1,20 @@
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import { type ComboboxData, type ComboboxValue, parsedComboboxData } from "#/src/combobox-data.ts";
+import { type ComboboxData, parsedComboboxData } from "#/src/combobox-data.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const value: fc.Arbitrary<ComboboxValue> = fc.oneof(
-  fc.string(),
-  fc.integer(),
-  fc.bigInt(),
-  fc.boolean(),
-);
+const value = fc.string();
 
 const entry = fc.oneof(
   value,
   fc.record({ value, label: fc.string(), disabled: fc.boolean() }, { requiredKeys: ["value"] }),
 );
 
-const data: fc.Arbitrary<ComboboxData<ComboboxValue>> = fc.array(
+const data: fc.Arbitrary<ComboboxData> = fc.array(
   fc.oneof(entry, fc.record({ group: fc.string(), items: fc.array(entry) })),
 );
 
-const itemsWritten = (written: ComboboxData<ComboboxValue>) =>
+const itemsWritten = (written: ComboboxData) =>
   written.flatMap((each, at) => {
     const inGroup = typeof each === "object" && "group" in each;
     const members = inGroup ? each.items : [each];
@@ -29,7 +24,7 @@ const itemsWritten = (written: ComboboxData<ComboboxValue>) =>
         at,
         group: inGroup ? each.group : undefined,
         value: item.value,
-        label: "label" in item ? item.label : `${item.value}`,
+        label: "label" in item ? item.label : item.value,
         disabled: "disabled" in item ? item.disabled : undefined,
       };
     });

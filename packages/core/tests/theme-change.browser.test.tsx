@@ -1,4 +1,4 @@
-import { createComponent, type JSX, render } from "@solidjs/web";
+import { createComponent, type JSX, render, spread } from "@solidjs/web";
 import {
   type Component,
   createEffect,
@@ -48,10 +48,13 @@ const showsContent = (name: string): Record<string, unknown> => {
   );
 };
 
+const takesAFunction = (name: string) => name === "CopyButton" || name === "Transition";
+
 const required = (name: string) => ({
   value: "first",
   label: "Label",
-  ...(name === "Transition" ? { mounted: true, children: () => null } : {}),
+  ...(name === "Transition" ? { mounted: true } : {}),
+  ...(takesAFunction(name) ? { children: () => null } : {}),
   ...showsContent(name),
 });
 
@@ -98,7 +101,7 @@ function mount(
     createComponent(component, {
       ...props,
       get children() {
-        return name === "Transition" ? child : child();
+        return takesAFunction(name) ? child : child();
       },
     });
   const created = () =>
@@ -198,6 +201,11 @@ type WithoutParts = {
 }[keyof LibraryExports];
 
 const followed: { readonly [Name in WithoutParts]: Followed } = {
+  CopyButton: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
   FocusTrap: {
     prop: "active",
     unset: true,
@@ -252,9 +260,14 @@ test.for(Object.entries(followed))(
   async ([name, { prop, unset, given, shows }]) => {
     const defaultOf = (value: boolean) => entry(name, { defaultProps: { [prop]: value } });
     const [theme, setTheme] = createSignal(defaultOf(!unset));
-    const child = () => {
+    const child = (payload?: { readonly "data-given"?: boolean }) => {
       const made = document.createElement("p");
       made.dataset.followed = "";
+      spread(made, {
+        get "data-given"() {
+          return payload?.["data-given"];
+        },
+      });
       made.append(document.createElement("button"));
       return made;
     };

@@ -1,4 +1,11 @@
-import { createComponent, insert, type JSX, render, spread } from "@solidjs/web";
+import {
+  type ComponentProps,
+  createComponent,
+  insert,
+  type JSX,
+  render,
+  spread,
+} from "@solidjs/web";
 import axe from "axe-core";
 import { createStore, flush, getOwner, merge, type Owner, runWithOwner } from "solid-js";
 import { describe, test } from "vite-plus/test";
@@ -13,6 +20,7 @@ import {
   breakpoints,
   type Children,
   type ComponentPath,
+  copyControl,
   describeLook,
   directionReader,
   type Fixture,
@@ -54,7 +62,11 @@ export type Scope = { readonly defer: (cleanup: Cleanup) => void };
 
 type Component = (props: Props) => JSX.Element;
 
-type ChildFunction = (style: () => JSX.CSSProperties) => JSX.Element;
+type CopyPayload = Parameters<ComponentProps<LibraryExports["CopyButton"]>["children"]>[0];
+
+type ChildFunction =
+  | ((style: () => JSX.CSSProperties) => JSX.Element)
+  | ((payload: CopyPayload) => JSX.Element);
 
 type Resolved = {
   readonly path: ComponentPath;
@@ -151,6 +163,14 @@ function renderStyledChild(style: () => JSX.CSSProperties): HTMLDivElement {
   return child;
 }
 
+function renderCopyControl({ copied, copy, ...others }: CopyPayload): HTMLButtonElement {
+  const control = document.createElement("button");
+  spread(control, others);
+  control.addEventListener("click", copy);
+  insert(control, () => (copied() ? "Copied" : "Copy"));
+  return control;
+}
+
 function renderDirectionReader(): JSX.Element {
   const { dir, setDirection, toggleDirection } = library.createDirection();
   const shown = document.createElement("output");
@@ -197,6 +217,7 @@ function withPropsOf(path: ComponentPath, fixed: Props): Component {
 
 function resolvedChildren(children: Children): NonNullable<Resolved["children"]> {
   if (children === styledChild) return renderStyledChild;
+  if (children === copyControl) return renderCopyControl;
   if (children === directionReader) return renderDirectionReader;
   return typeof children === "string" ? children : children.map(resolve);
 }

@@ -161,7 +161,7 @@ function FloatingWindowExample() {
         <div
           ref={ref}
           role="region"
-          aria-label="Notes"
+          aria-label="Pinned notes"
           style={{
             position: "fixed",
             width: "240px",

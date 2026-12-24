@@ -13,7 +13,7 @@ import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
  * A drag resizes at most once per animation frame. It belongs to the pointer that pressed the
  * handle, which the handle captures, so another finger or a frame under the pointer does not
  * disturb it, and the pointer keeps the handle's `cursor`. A pointer that pressed an element inside
- * the handle is captured once it leaves that element, so a button there gets its click. The drag
+ * the handle is captured once it leaves the handle, so a button there gets its click. The drag
  * ends when the pointer is released or cancelled, when the handle is disabled, at the next event of
  * a pointer once the handle has left the page, and when the owner is disposed, which calls
  * `onResizeEnd` a microtask later. No text is selected meanwhile. Give the handle a name, and

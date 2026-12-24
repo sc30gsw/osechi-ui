@@ -92,6 +92,39 @@ test("a mouse that jumps from the handle, or from what it holds, into a frame go
   }
 });
 
+test("a button in a handle that was pressed on its icon gets the click of a release elsewhere on the button", async () => {
+  const { handle } = logged({ panels: halves });
+  const button = document.createElement("button");
+  button.style.cssText = "position: relative; width: 60px; height: 40px; padding: 0";
+  const icon = document.createElement("span");
+  icon.style.cssText = "position: absolute; left: 0; top: 0; width: 10px; height: 10px";
+  button.append(icon);
+  handle().append(button);
+  const clicked: (EventTarget | null)[] = [];
+  handle().addEventListener("click", ({ target }) => clicked.push(target));
+
+  await userEvent.pointer([{ target: icon, keys: "[MouseLeft>]" }, { target: button }]);
+  await userEvent.pointer([{ target: button, keys: "[/MouseLeft]" }]);
+  await expect.poll(() => clicked).toEqual([button]);
+});
+
+test("a drag whose pressed child is replaced goes on into a frame and ends at the release there", async () => {
+  const { splitter, handle, container, calls } = logged({ panels: halves });
+  const grip = document.createElement("span");
+  grip.style.cssText = "display: block; width: 60px; height: 40px";
+  handle().append(grip);
+  handle().addEventListener("pointerdown", () => grip.replaceWith(document.createElement("i")));
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "position: absolute; left: 100px; width: 200px; height: 200px";
+  container.append(frame);
+
+  await userEvent.pointer([{ target: grip, keys: "[MouseLeft>]" }, { target: frame }]);
+  await userEvent.pointer([{ target: frame, keys: "[/MouseLeft]" }]);
+  await expect.poll(() => calls.map(([kind]) => kind)).toEqual(["start", "sizes", "end"]);
+  flush();
+  expect(splitter.activeHandle()).toBe(-1);
+});
+
 test("while an answer that the next container waits for loads, the one still on the page drags, in percentages and in pixels", async () => {
   for (const defaultSize of [30, "300px"] as const) {
     const [asked, setAsked] = createSignal(false);

@@ -83,11 +83,11 @@ function capturePointer(handle: Element, pressed: PointerEvent): () => void {
   const capture = () => {
     if (pressed.isTrusted) browserMethod(handle, "setPointerCapture")?.(pressed.pointerId);
   };
-  if (pressed.target === handle || !isHtmlOrSvgElement(pressed.target)) {
+  if (pressed.target === handle) {
     capture();
     return () => undefined;
   }
-  return watchEvents(pressed.target, ["pointerleave"], (event) => {
+  return watchEvents(handle, ["pointerleave"], (event) => {
     if (event.pointerId === pressed.pointerId) capture();
   });
 }

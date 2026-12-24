@@ -36,6 +36,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Text`, with `TextProps`
 - `TextInput`, with `TextInputProps`
 - `Title`, with `TitleProps`
+- `Toggle`, with `ToggleProps`
 - `UnstyledButton`, with `UnstyledButtonProps`
 - `VisuallyHidden`, with `VisuallyHiddenProps`
 

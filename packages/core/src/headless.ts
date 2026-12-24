@@ -42,6 +42,7 @@ export { isRTL } from "@ui-sdk/core";
 export { separator } from "@ui-sdk/core/separator";
 export { tabs } from "@ui-sdk/core/tabs";
 export { tabsIndicator } from "@ui-sdk/core/renderer";
+export { toggle } from "@ui-sdk/core/toggle";
 
 type SdkChangeDetails<Reason extends string> = {
   readonly reason: Reason;

@@ -18,9 +18,12 @@ import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
 import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
+import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { children, For, Show } from "solid-js";
 import { calendarHeaderVariables } from "#/src/CalendarHeader.variables.ts";
+
+const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
 const styles = stylex.create({
   root: {
@@ -97,8 +100,11 @@ const styles = stylex.create({
     height: "45%",
     transform: {
       default: null,
-      '[data-direction="next"]': { default: "rotate(270deg)", ":dir(rtl)": "rotate(90deg)" },
-      '[data-direction="previous"]': { default: "rotate(90deg)", ":dir(rtl)": "rotate(270deg)" },
+      '[data-direction="next"]': { default: "rotate(270deg)", [onRightToLeft]: "rotate(90deg)" },
+      '[data-direction="previous"]': {
+        default: "rotate(90deg)",
+        [onRightToLeft]: "rotate(270deg)",
+      },
     },
     width: "45%",
   },

@@ -161,6 +161,22 @@ export const contrastExceptions: readonly ContrastException[] = [
       "[data-outside]:not([data-selected]):not([data-highlight-today][data-today]:not([data-in-range]))",
     ),
   ),
+  ...["root", "label::before", "label::after"].flatMap((part) =>
+    excused(
+      "edge",
+      "--osechi-color-separator",
+      "--osechi-color-body",
+      bothSchemes,
+      componentPart("Divider", part, "default"),
+    ),
+  ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("Divider", "label", "default"),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),

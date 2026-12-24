@@ -58,7 +58,7 @@ export const buttonReference = {
 
 export type ButtonEntry = FunctionEntry<typeof buttonReference>;
 
-export const builtVariants = [
+const builtVariants = [
   "default",
   "filled",
   "light",
@@ -110,9 +110,9 @@ export async function followsTheNamedSizes({ root, update, atWidth }: Rendered):
   }
 }
 
-export type Family = "Button" | "IconButton";
+type Family = "Button" | "IconButton";
 
-export function articleOf(name: string): "a" | "an" {
+function articleOf(name: string): "a" | "an" {
   return name.startsWith("I") ? "an" : "a";
 }
 
@@ -126,7 +126,7 @@ type Painted = {
   readonly member: (props: Props) => Fixture;
 };
 
-export function themeVariantEntries(
+function themeVariantEntries(
   { component, unit, member }: Painted,
   variable: `--${string}`,
   builtIn: (typeof builtVariants)[number],
@@ -157,10 +157,7 @@ function borderOf(root: HTMLElement) {
   return ["width", "style", "color"].map((name) => computed(root, `border-top-${name}`));
 }
 
-export function borderEntry(
-  { component, unit, member }: Painted,
-  variable: `--${string}`,
-): PaintedEntry {
+function borderEntry({ component, unit, member }: Painted, variable: `--${string}`): PaintedEntry {
   return {
     id: `${unit}.border`,
     says: `${variable} is the whole border of ${articleOf(component)} ${component}: an outline one has a solid border of its color, and vars gives another width, style and colour`,

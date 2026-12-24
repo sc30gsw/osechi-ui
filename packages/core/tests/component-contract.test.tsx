@@ -181,13 +181,18 @@ function keptStyleOf(name: string): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
-function behaviourWrites(name: string, element: Element): readonly string[] {
-  const written: Readonly<Record<string, readonly string[]>> =
-    fixtures[name as keyof typeof fixtures]?.behaviourWrites ?? {};
+function behaviourWrites(name: string, element: Element, unstyled: boolean): readonly string[] {
+  const fixture = fixtures[name as keyof typeof fixtures];
+  const written: Readonly<Record<string, readonly string[]>> = fixture?.behaviourWrites ?? {};
+  const alsoWritten: Readonly<Record<string, readonly string[]>> =
+    (unstyled ? fixture?.behaviourWritesUnstyled : undefined) ?? {};
   const wrapped = wrappedBy(name);
   return [
-    ...partsOn(name, element).flatMap((part) => written[part] ?? []),
-    ...(wrapped === undefined ? [] : behaviourWrites(wrapped, element)),
+    ...partsOn(name, element).flatMap((part) => [
+      ...(written[part] ?? []),
+      ...(alsoWritten[part] ?? []),
+    ]),
+    ...(wrapped === undefined ? [] : behaviourWrites(wrapped, element, unstyled)),
   ];
 }
 
@@ -528,7 +533,7 @@ test.for(builtComponents)(
               .filter((found) => !stylePropClasses.has(found))
               .map((found) => `--${found}`);
             const named = wanted.map(([property]) => property);
-            const ofTheBehaviour = behaviourWrites(name, element).filter(
+            const ofTheBehaviour = behaviourWrites(name, element, unstyled).filter(
               (property) => !named.includes(property),
             );
             expect(valuesOf(element, "style").length).toBeLessThanOrEqual(1);
@@ -684,6 +689,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
     ...keptStyleOf(name).map(([property]) => property),
     ...consumerNames,
     ...stylesRootGave.map(([property]) => property),
+    ...behaviourWrites(name, root, generated.unstyled),
   ];
   const keptPairs = new Map(
     styleProps

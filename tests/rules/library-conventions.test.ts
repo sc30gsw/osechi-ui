@@ -74,6 +74,13 @@ const elementPropsType = "ElementProps";
 const polymorphicPropsType = "PolymorphicProps";
 const behaviourType = "Behaviour";
 const behaviourBinder = "bind";
+const bindersOfOneElement = [
+  {
+    file: "packages/core/src/scroll-area-bar.tsx",
+    reason:
+      "ScrollArea draws a scrollbar for each axis and takes one away while it lives, so each binds its parts as it is drawn, and the behaviour lets go of them with it",
+  },
+];
 
 type JsxTag = ts.JsxOpeningElement | ts.JsxSelfClosingElement;
 
@@ -898,7 +905,7 @@ test("the library has components to check", () => {
 });
 
 test(
-  "every component is written the one way: one function, and its root and every other part from one createParts call, which a behaviour binds only as the first argument of its bind, and every reference to that bind is the callee of a component's one binding",
+  "every component is written the one way: one function, and its root and every other part from one createParts call, which a behaviour binds only as the first argument of its bind, and every reference to that bind is the callee of a component's one binding, but in a module that draws one of several elements of a part",
   {
     tags: [
       "rule:component-one-shape-function",
@@ -908,14 +915,20 @@ test(
   },
   () => {
     const componentFiles = components.map(({ file }) => file);
+    const exempt = [...seams, ...bindersOfOneElement.map(({ file }) => file)];
     const boundElsewhere = librarySourceFiles
-      .filter((file) => !componentFiles.includes(file) && !seams.includes(relativePath(file)))
+      .filter((file) => !componentFiles.includes(file) && !exempt.includes(relativePath(file)))
       .flatMap((file) =>
         referencesToTheBinder(typedSource(file)).map(
           (reference) =>
-            `${relativePath(file)}:${lineOf(reference)}: ${reference.parent.getText().split("\n")[0]} refers to ${behaviourBinder} outside a component. Only a component binds a behaviour, to its own ${partsHelper} call.`,
+            `${relativePath(file)}:${lineOf(reference)}: ${reference.parent.getText().split("\n")[0]} refers to ${behaviourBinder} outside a component. Only a component binds a behaviour, to its own ${partsHelper} call. A module that draws one of several elements of a part binds what that component gives it: name it in bindersOfOneElement with the reason.`,
         ),
       );
+    const unusedExemptions = librarySourceFiles
+      .filter((file) => bindersOfOneElement.some((binder) => binder.file === relativePath(file)))
+      .filter((file) => referencesToTheBinder(typedSource(file)).length !== 1);
+
+    expect(unusedExemptions).toEqual([]);
 
     expect(components.filter(({ source }) => behaviourBindings(source).length > 0)).not.toEqual([]);
     expect([...components.flatMap(problemsWith), ...boundElsewhere]).toEqual([]);

@@ -540,17 +540,82 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
             horizontal !== undefined,
             vertical !== undefined,
             all(corner).length === 1,
-            style.overflowX !== "hidden",
-            style.overflowY !== "hidden",
+            style.overflowX,
+            style.overflowY,
           ];
         };
-        expect(seen(), "xy").toEqual([true, true, true, true, true]);
+        expect(seen(), "xy").toEqual([true, true, true, "auto", "auto"]);
         update({ scrollbars: "x" });
-        expect(seen(), "x").toEqual([true, false, false, true, false]);
+        expect(seen(), "x").toEqual([true, false, false, "auto", "hidden"]);
         update({ scrollbars: "y" });
-        expect(seen(), "y").toEqual([false, true, false, false, true]);
+        expect(seen(), "y").toEqual([false, true, false, "hidden", "auto"]);
         update({ scrollbars: false });
-        expect(seen(), "false").toEqual([false, false, false, true, true]);
+        expect(seen(), "false").toEqual([false, false, false, "auto", "auto"]);
+        update({ scrollbars: "x" });
+        update({ scrollbars: "y" });
+        update({ scrollbars: "xy" });
+        expect(seen(), "back to xy").toEqual([true, true, true, "auto", "auto"]);
+        at(viewport).scrollTo({ top: 50, left: 50 });
+        expect([at(viewport).scrollTop, at(viewport).scrollLeft], "scrolled").toEqual([50, 50]);
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.scrollbars.removed",
+      says: "a scrollbar that scrollbars takes away leaves nothing behind: text is cut at the area again, the wheel over the old scrollbar does nothing and the corner is not hovered",
+      about: "prop scrollbars",
+      fixture: fixture("ScrollArea", { h: 100, w: 200, type: "always" }, [
+        fixture(
+          "Box",
+          { style: { "white-space": "nowrap", overflow: "hidden", "text-overflow": "ellipsis" } },
+          "A line of text that is longer than the area is wide. ".repeat(4),
+        ),
+      ]),
+      assert: async (rendered) => {
+        const { at, update } = rendered;
+        const { horizontal } = barsOf(rendered);
+        const width = () => at({ part: "content" }).offsetWidth;
+        await vi.waitFor(() => expect(width(), "xy").toBeGreaterThan(200));
+        horizontal?.dispatchEvent(new MouseEvent("mouseenter"));
+        await vi.waitFor(() =>
+          expect(at(corner).hasAttribute("data-hovered"), "over it").toBe(true),
+        );
+        update({ scrollbars: "y" });
+        await vi.waitFor(() => expect(width(), "y").toBe(200));
+        update({ scrollbars: "xy" });
+        await vi.waitFor(() => expect(width(), "xy again").toBeGreaterThan(200));
+        const wheel = new WheelEvent("wheel", { deltaX: 50, cancelable: true });
+        horizontal?.dispatchEvent(wheel);
+        expect(wheel.defaultPrevented, "the wheel over the old scrollbar").toBe(false);
+        expect(at(corner).hasAttribute("data-hovered"), "the old scrollbar").toBe(false);
+      },
+      status: "holds",
+    },
+    {
+      id: "ScrollArea.unstyled.placement",
+      says: "with unstyled the scrollbars and the corner stay at the edges of the area",
+      about: "every part",
+      fixture: area({
+        unstyled: true,
+        styles: {
+          viewport: { height: "100%" },
+          scrollbar: { "min-width": "10px", "min-height": "10px" },
+        },
+      }),
+      assert: async (rendered) => {
+        const { root, at, update } = rendered;
+        await vi.waitFor(() => expect(at(viewport).tabIndex, "measured").toBe(0));
+        const { horizontal, vertical } = barsOf(rendered);
+        expect(computed(root, "position"), "root").toBe("relative");
+        await vi.waitFor(() => {
+          expect(insetsOf(root, vertical), "vertical").toMatchObject({ right: 0, top: 0 });
+          expect(insetsOf(root, horizontal), "horizontal").toMatchObject({ left: 0, bottom: 0 });
+          expect(insetsOf(root, at(corner)), "corner").toMatchObject({ right: 0, bottom: 0 });
+        });
+        update({ unstyled: false, verticalScrollbarPosition: "left" });
+        await vi.waitFor(() =>
+          expect(insetsOf(root, vertical), "with its styles").toMatchObject({ left: 0 }),
+        );
       },
       status: "holds",
     },

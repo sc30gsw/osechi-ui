@@ -14,7 +14,6 @@ import { merge, omit, untrack, useContext } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { keepMeasures, type Measure } from "#/src/measured-style.ts";
-import type { GivenLook } from "#/src/joined-look.ts";
 import { type GivenToPart, rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
 import {
@@ -69,6 +68,8 @@ type HandlerGiven =
   | ((event: never) => unknown)
   | readonly [(data: never, event: never) => unknown, unknown];
 
+type SdkStyle = (written: JSX.CSSProperties) => JSX.CSSProperties;
+
 type OwnGiven<Slot> = Slot extends { readonly own?: infer Own } ? Own : never;
 
 type RootBehaviourProps<Given> = {
@@ -99,14 +100,11 @@ function isSdkOwned(property: string): boolean {
   return sdkPlacement.test(property) || property.startsWith("--");
 }
 
-function splitSdkStyle(
-  style: JSX.CSSProperties,
-  setsItself: readonly string[],
-): {
+function splitSdkStyle(style: JSX.CSSProperties): {
   yielded: JSX.CSSProperties;
   kept: JSX.CSSProperties;
 } {
-  const entries = Object.entries(style).filter(([property]) => !setsItself.includes(property));
+  const entries = Object.entries(style);
   return {
     yielded: Object.fromEntries(entries.filter(([property]) => !isSdkOwned(property))),
     kept: Object.fromEntries(entries.filter(([property]) => isSdkOwned(property))),
@@ -136,7 +134,7 @@ export function bindSlot(
   component: ComponentProps,
   slot: (attributes: AnyProps) => AnyProps,
   ours: readonly string[] = [],
-  setsItself: readonly string[] = [],
+  sdkStyle: SdkStyle = (written) => written,
 ): AnyProps {
   const attributes = merge(omit(component, isOursAlone), omit(styled, isOursAlone), {
     get id() {
@@ -181,7 +179,7 @@ export function bindSlot(
       return classOnThePart(styled.class);
     },
     get style() {
-      const { yielded, kept } = splitSdkStyle(objectStyleOf(behaviour.style), setsItself);
+      const { yielded, kept } = splitSdkStyle(sdkStyle(objectStyleOf(behaviour.style)));
       return withConsumerStyle(yielded, styled.style as Style | undefined, kept);
     },
   });
@@ -189,20 +187,18 @@ export function bindSlot(
 
 type SlotPropsGetter<P extends Primitive, Slot extends SlotName<P>> =
   object extends PropsOf<P, Slot>
-    ? { props?: (given: GivenLook) => PropsOf<P, Slot> }
-    : { props: (given: GivenLook) => PropsOf<P, Slot> };
+    ? { props?: () => PropsOf<P, Slot> }
+    : { props: () => PropsOf<P, Slot> };
 
 type Bound<P extends Primitive, Own = ComponentProps> = {
   [Slot in SlotName<P>]: {
     slot: Slot;
     own?: Own;
     ours?: readonly string[];
-    /** The properties of the SDK's inline style that the part's own rule sets, so that a style prop wins over them. */
-    setsItself?: readonly string[];
+    sdkStyle?: SdkStyle;
+    given?: GivenToPart;
     measures?: readonly Measure[];
     block?: () => boolean;
-    /** What `part` of `createParts` is given for each element the part is drawn on, when it takes any or is drawn on more than one. `part` of the binding finds the element by the `props` its own argument gives. */
-    elements?: readonly GivenToPart[];
   } & SlotPropsGetter<P, Slot>;
 }[SlotName<P>];
 
@@ -265,32 +261,29 @@ export function createBehaviour<P extends Primitive>(
     parts: StyledParts<AnyProps, string, AnyProps>,
     slots: Readonly<Record<string, Bound<P>>>,
   ): StyledParts<AnyProps, string, AnyProps> => {
-    const boundPart = (name: string, bound: Bound<P>, given?: GivenToPart): AnyProps => {
-      const styled = name === rootPart ? parts.root : parts.part(name, given);
-      const { slot, props, own = nothingOfItsOwn, ours, setsItself, measures, block } = bound;
-      const behaved = bindSlot(
-        styled,
-        own,
-        (attributes) => handle.slot(slot, props && (() => props(given?.() ?? {})), attributes),
-        ours,
-        setsItself,
-      );
-      const unbehaved = bindSlot(styled, own, (attributes) => attributes);
-      const part = merge(() => (applies() ? behaved : unbehaved));
-      return measures === undefined ? part : keepMeasures(part, measures, block);
-    };
-    const keyOf = (name: string, given?: GivenToPart) =>
-      JSON.stringify([name, untrack(() => slots[name]?.props?.(given?.() ?? {}))]);
     const bound = new Map(
-      Object.entries(slots).flatMap(([name, slot]) =>
-        (slot.elements ?? [undefined]).map(
-          (given) => [keyOf(name, given), boundPart(name, slot, given)] as const,
-        ),
+      Object.entries(slots).map(
+        ([
+          name,
+          { slot, props, own = nothingOfItsOwn, ours, sdkStyle, given, measures, block },
+        ]) => {
+          const styled = name === rootPart ? parts.root : parts.part(name, given);
+          const behaved = bindSlot(
+            styled,
+            own,
+            (attributes) => handle.slot(slot, props, attributes),
+            ours,
+            sdkStyle,
+          );
+          const unbehaved = bindSlot(styled, own, (attributes) => attributes);
+          const part = merge(() => (applies() ? behaved : unbehaved));
+          return [name, measures === undefined ? part : keepMeasures(part, measures, block)];
+        },
       ),
     );
     return {
-      root: bound.get(keyOf(rootPart)) ?? parts.root,
-      part: (name, given) => bound.get(keyOf(name, given)) ?? parts.part(name, given),
+      root: bound.get(rootPart) ?? parts.root,
+      part: (name, given) => bound.get(name) ?? parts.part(name, given),
     };
   };
   return {

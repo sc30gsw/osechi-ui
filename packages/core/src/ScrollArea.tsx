@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, createSignal, omit, onSettled, Show, untrack } from "solid-js";
 import { createDirection } from "#/src/direction.tsx";
-import type { GivenLook } from "#/src/joined-look.ts";
 import { createBehaviour, scrollArea } from "#/src/headless.ts";
 import {
   createParts,
@@ -24,7 +23,7 @@ import {
   type ScrollEdges,
 } from "#/src/scroll-area-states.ts";
 import { edgesHiding, extentsOf, positionOf, unscrolled } from "#/src/scroll-area-extents.ts";
-import { goToThePress } from "#/src/scroll-area-track-press.ts";
+import { ScrollAreaBar } from "#/src/scroll-area-bar.tsx";
 import { ScrollAreaAutosize } from "#/src/ScrollAreaAutosize.tsx";
 import { scrollAreaVariables } from "#/src/ScrollArea.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -202,15 +201,10 @@ function fadedAxes({ scrollFade, scrollbars }: Given): ScrollAreaAxis | "xy" | u
   return scrollbars || undefined;
 }
 
-const axisOfTheBar = ({ "data-orientation": along }: GivenLook) => {
-  const orientation = along === "horizontal" ? "horizontal" : "vertical";
-  return { id: orientation, orientation } as const;
-};
-
-const bothBars = [
-  () => ({ "data-orientation": "horizontal" }),
-  () => ({ "data-orientation": "vertical" }),
-];
+function overflowOf(scrollbars: ScrollAreaProps["scrollbars"]): string {
+  if (scrollbars === "x") return "auto hidden";
+  return scrollbars === "y" ? "hidden auto" : "auto";
+}
 
 const attribute = (present: boolean) => (present ? "" : undefined);
 
@@ -236,7 +230,9 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
     { x: nothingHidden, y: nothingHidden },
     { equals: sameEdges, ownedWrite: true },
   );
-  const [scrollbarHovered, setScrollbarHovered] = createSignal(false);
+  const [hoveredAxis, setHoveredAxis] = createSignal<ScrollAreaAxis | undefined>(undefined, {
+    ownedWrite: true,
+  });
   const extentsAfterATurn = (viewport: HTMLElement) => {
     const extents = extentsOf(viewport);
     if (extents.x.beginsAtEnd !== rightToLeft) {
@@ -278,21 +274,6 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
   });
   onSettled(() => behaviour.subscribe(measure));
   createEffect(() => props.dir ?? dir(), measure);
-  const usedByThePointer = {
-    ref: (scrollbar: HTMLDivElement) => scrollbar.addEventListener("pointerdown", goToThePress),
-    onMouseEnter: () => setScrollbarHovered(true),
-    onMouseLeave: () => setScrollbarHovered(false),
-  };
-  const viewportGiven = () => ({
-    ...omit(props.viewportProps ?? {}, "children"),
-    style: [
-      {
-        "overflow-x": props.scrollbars === "y" ? "hidden" : undefined,
-        "overflow-y": props.scrollbars === "x" ? "hidden" : undefined,
-      },
-      props.viewportProps?.style,
-    ],
-  });
   const { root, part } = behaviour.bind(
     createParts(scrollAreaVariables, styles, props, {
       keep: [...scrollAreaKeys, "children"],
@@ -303,10 +284,14 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
       },
     }),
     {
-      root: { slot: "root", setsItself: ["position"] },
+      root: {
+        slot: "root",
+        sdkStyle: (written) => (props.unstyled ? written : omit(written, "position")),
+      },
       viewport: {
         slot: "viewport",
-        elements: [viewportGiven],
+        given: () => omit(props.viewportProps ?? {}, "children"),
+        sdkStyle: (written) => ({ ...written, overflow: overflowOf(props.scrollbars) }),
         own: {
           ref: (element: HTMLDivElement) => {
             scroller = element;
@@ -316,19 +301,12 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
         },
       },
       content: { slot: "content" },
-      scrollbar: {
-        slot: "scrollbar",
-        elements: bothBars,
-        props: axisOfTheBar,
-        own: usedByThePointer,
-        setsItself: ["inset-inline-start", "inset-inline-end"],
+      corner: {
+        slot: "corner",
+        sdkStyle: (written) => (props.unstyled ? written : omit(written, "inset-inline-end")),
       },
-      thumb: { slot: "thumb", elements: bothBars, props: axisOfTheBar },
-      corner: { slot: "corner", setsItself: ["inset-inline-end"] },
     },
   );
-  const horizontalThumb = part("thumb", () => ({ "data-orientation": "horizontal" }));
-  const verticalThumb = part("thumb", () => ({ "data-orientation": "vertical" }));
   const corner = part("corner");
   const has = (axis: ScrollAreaAxis) => props.scrollbars && props.scrollbars.includes(axis);
   const makesNoRoom = (axis: ScrollAreaAxis) => {
@@ -336,6 +314,12 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
     return props.offsetScrollbars === "present" && !start && !end;
   };
   const notDrawn = (axis: ScrollAreaAxis) => attribute(props.type === "never" || makesNoRoom(axis));
+  const hovers = (axis: ScrollAreaAxis) => (isHovered: boolean) => {
+    setHoveredAxis((hovered) => {
+      if (isHovered) return axis;
+      return hovered === axis ? undefined : hovered;
+    });
+  };
   const fades = (axis: ScrollAreaAxis, edge: keyof ScrollEdges) =>
     attribute(fadedAxes(props)?.includes(axis) === true && hidden()[axis][edge]);
   return (
@@ -359,28 +343,32 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
         <div {...part("content")}>{props.children}</div>
       </div>
       <Show when={has("x")}>
-        <div
-          {...part("scrollbar", () => ({ "data-orientation": "horizontal" }))}
-          data-vertical-scrollbar-position={props.verticalScrollbarPosition}
-          data-hidden={notDrawn("x")}
-        >
-          <div {...horizontalThumb} />
-        </div>
+        <ScrollAreaBar
+          orientation="horizontal"
+          behaviour={behaviour}
+          part={part}
+          unstyled={props.unstyled}
+          position={props.verticalScrollbarPosition}
+          hidden={notDrawn("x")}
+          onHover={hovers("x")}
+        />
       </Show>
       <Show when={has("y")}>
-        <div
-          {...part("scrollbar", () => ({ "data-orientation": "vertical" }))}
-          data-vertical-scrollbar-position={props.verticalScrollbarPosition}
-          data-hidden={notDrawn("y")}
-        >
-          <div {...verticalThumb} />
-        </div>
+        <ScrollAreaBar
+          orientation="vertical"
+          behaviour={behaviour}
+          part={part}
+          unstyled={props.unstyled}
+          position={props.verticalScrollbarPosition}
+          hidden={notDrawn("y")}
+          onHover={hovers("y")}
+        />
       </Show>
       <Show when={props.scrollbars === "xy" && props.type !== "scroll"}>
         <div
           {...corner}
           data-vertical-scrollbar-position={props.verticalScrollbarPosition}
-          data-hovered={attribute(scrollbarHovered())}
+          data-hovered={attribute(hoveredAxis() !== undefined)}
           data-hidden={attribute(props.type === "never")}
         />
       </Show>

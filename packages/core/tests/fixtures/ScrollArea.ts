@@ -25,6 +25,12 @@ const behaviourWrites = {
   corner: ["position", "bottom", "width", "height", "display"],
 } as const;
 
+const behaviourWritesUnstyled = {
+  root: ["position"],
+  scrollbar: ["inset-inline-start", "inset-inline-end"],
+  corner: ["inset-inline-end"],
+} as const;
+
 export const scrollAreaFixtures = {
   ScrollArea: {
     tag: "div",
@@ -34,6 +40,7 @@ export const scrollAreaFixtures = {
     elementProps: { children: true },
     props: { children: "Content", type: "always" },
     behaviourWrites,
+    behaviourWritesUnstyled,
   },
   ScrollAreaAutosize: {
     tag: "div",

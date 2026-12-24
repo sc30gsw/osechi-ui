@@ -45,7 +45,10 @@ The peers are `@osechi/core`, at the same version as this package, `solid-js` an
 The package exports each component below with its props type, such as `DayProps`.
 
 - `Day`, with `DayProps`
+- `MonthsList`, with `MonthsListProps`
 - `PickerControl`, with `PickerControlProps`
+- `QuartersList`, with `QuartersListProps`
+- `YearsList`, with `YearsListProps`
 
 ## Temporal
 

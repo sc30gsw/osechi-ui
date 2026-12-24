@@ -56,6 +56,7 @@ export const cacheList = "caches in tests/support/workspace.ts";
 export const errorBoundaryList = "errorBoundaries in tests/support/workspace.ts";
 
 const errorBoundaries: { readonly [Folder in LibraryFolder]?: readonly Required<Home>[] } = {
+  "packages/dates": [{ file: "internal-labels.ts", fn: "readableLocale" }],
   "packages/primitives": [
     { file: "internal-attachment.ts", fn: "createAttachments" },
     { file: "internal-browser-value.ts", fn: "whereAllowed" },

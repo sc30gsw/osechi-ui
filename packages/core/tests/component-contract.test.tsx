@@ -170,6 +170,10 @@ function wrappedBy(name: string): string | undefined {
   return fixtures[name as keyof typeof fixtures]?.wraps;
 }
 
+function componentRendering(name: string, part: string): string | undefined {
+  return fixtures[name as keyof typeof fixtures]?.partsWrapping?.[part];
+}
+
 function keptStyleOf(name: string): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
@@ -186,7 +190,9 @@ function motionClassesOf(name: string, part: string): string[] {
 
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
+  const rendering = componentRendering(name, part);
   return [
+    ...(rendering === undefined ? [] : libraryClassesOf(rendering, builtRootPart)),
     ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
     ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),
@@ -198,7 +204,7 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
   const library = libraryClassesOf(name, part);
   expect(
     classesOf(element).slice(0, library.length),
-    `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class, after those of the component it wraps`,
+    `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class, after those of the component it wraps or that renders the part`,
   ).toEqual(library);
 }
 

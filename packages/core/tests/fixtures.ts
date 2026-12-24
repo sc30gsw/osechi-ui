@@ -55,6 +55,7 @@ type Fixture<Component> = {
   rootTakesNoId?: true;
   controlOwner?: ComponentName;
   wraps?: string;
+  partsWrapping?: Readonly<Record<string, ComponentName>>;
   keptStyle?: Readonly<Record<string, string>>;
 };
 

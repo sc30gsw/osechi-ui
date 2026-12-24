@@ -312,8 +312,8 @@ export function Carousel(rawProps: CarouselProps) {
       if (isByItself) {
         autoplay.shows(page - 1);
       }
-      if (isByItself && untrack(settings).jump && viewportElement && containerElement) {
-        jump.jumpsAheadOfTheSpring(viewportElement, containerElement.children, props.orientation);
+      if (isByItself && untrack(settings).jump && viewportElement) {
+        jump.jumpsAheadOfTheSpring(viewportElement, props.orientation);
       } else {
         jump.scrolls();
       }

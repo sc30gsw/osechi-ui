@@ -394,6 +394,18 @@ test("with jump a hidden slide is passed over at once", async () => {
   }
 });
 
+test("with jump slides inside an element without a box are at once in place", async () => {
+  const carousel = await jumping({ count: 3 });
+  const group = document.createElement("div");
+  group.style.display = "contents";
+  carousel.slide(0).before(group);
+  group.append(carousel.slide(0), carousel.slide(1), carousel.slide(2));
+  await nextFrame();
+  await nextFrame();
+  await carousel.after(1000);
+  expect(carousel.place()).toEqual(carousel.rests[1]);
+});
+
 test("with jump the slides are at once in place in a carousel shown at half its size", async () => {
   const carousel = await jumping({ options: { dragFree: true } }, "scale(0.5)");
   for (const rest of carousel.rests.slice(1)) {

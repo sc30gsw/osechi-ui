@@ -2,6 +2,14 @@ import type { CarouselOrientation } from "#/src/internal-carousel-states.ts";
 
 const leftForTheSpring = 2;
 
+function shownSlidesOf(viewport: HTMLElement) {
+  return [...viewport.querySelectorAll<HTMLElement>("[data-slot=carousel-item]")].filter(
+    (slide) =>
+      slide.closest("[data-slot=carousel-viewport]") === viewport &&
+      slide.getClientRects().length > 0,
+  );
+}
+
 function offsetIn(viewport: HTMLElement, slide: HTMLElement, side: "offsetLeft" | "offsetTop") {
   let offset = 0;
   let at: Element | null = slide;
@@ -45,16 +53,12 @@ export function createCarouselJump() {
     rests: () => {
       isScrolling = false;
     },
-    jumpsAheadOfTheSpring: (
-      viewport: HTMLElement,
-      children: Iterable<Element>,
-      axis: CarouselOrientation,
-    ) => {
+    jumpsAheadOfTheSpring: (viewport: HTMLElement, axis: CarouselOrientation) => {
       if (isScrolling) return;
-      const slides = [...children].filter((slide) => slide.getClientRects().length > 0);
+      const slides = shownSlidesOf(viewport);
       const last = slides.findLastIndex((slide) => slide.hasAttribute("data-active"));
       const next = slides[last + 1] ?? slides[0];
-      if (next instanceof HTMLElement) scrollToRest(viewport, restOf(next, viewport, axis), axis);
+      if (next !== undefined) scrollToRest(viewport, restOf(next, viewport, axis), axis);
     },
   };
 }

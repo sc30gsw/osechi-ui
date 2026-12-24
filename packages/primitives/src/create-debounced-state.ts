@@ -11,7 +11,8 @@ import type { DebounceOptions, MaybeAccessor, PacedStateRequest, ReadOnce } from
  * With `leading`, the first request takes effect at once, and the last one of those that follow it
  * once they stop for `wait`. `wait` and `leading` are read when the setter is called. A request
  * that waits is dropped when the owner is disposed. The setter does nothing on the server. While
- * `wait` or `leading` is still loading it throws Solid's `NotReadyError` and changes nothing.
+ * `wait` is still loading it throws Solid's `NotReadyError` and changes nothing, and a `leading`
+ * that is still loading is `false`.
  *
  * ```tsx
  * const [query, setQuery] = createDebouncedState("", 200);

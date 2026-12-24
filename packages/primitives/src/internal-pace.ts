@@ -1,5 +1,5 @@
-import { createRoot, getOwner, isDisposed, onCleanup, untrack } from "solid-js";
-import { accessUntracked } from "#/src/internal-access.ts";
+import { createMemo, createRoot, getOwner, isDisposed, onCleanup, untrack } from "solid-js";
+import { access, accessUntracked, optionIfLoaded } from "#/src/internal-access.ts";
 import type { BrowserCallback } from "#/src/internal-browser-value.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
 import {
@@ -74,16 +74,15 @@ export function createPace(pacing: Pacing, options: PaceOptions): PacedCalls {
   const limit = timer();
   const leaving = createLeaving();
 
-  const flushesOnDispose = () => accessUntracked(options.flushOnDispose) ?? false;
+  const flushesOnDispose = createMemo(() => access(options.flushOnDispose) ?? false);
 
-  const settings = (): PaceSettings => {
-    flushesOnDispose();
-    return {
-      wait: accessUntracked(options.wait),
-      leading: pacing === "throttle" || (accessUntracked(options.leading) ?? false),
-      maxWait: accessUntracked(options.maxWait),
-    };
-  };
+  const settingsBy = (
+    read: <T>(option: MaybeAccessor<T | undefined>) => T | undefined,
+  ): PaceSettings => ({
+    wait: accessUntracked(options.wait),
+    leading: pacing === "throttle" || (read(options.leading) ?? false),
+    maxWait: read(options.maxWait),
+  });
 
   const called = ({ leading, maxWait }: PaceSettings): PaceSignal => ({
     kind: "called",
@@ -132,7 +131,7 @@ export function createPace(pacing: Pacing, options: PaceOptions): PacedCalls {
     held.pace = flushed.pace;
     stopTimers();
     options.onWaitingChange?.(false);
-    if (flushed.runs && flushesOnDispose()) queueMicrotask(held.run);
+    if (flushed.runs && optionIfLoaded(() => flushesOnDispose)) queueMicrotask(held.run);
   };
 
   onCleanup(() => {
@@ -140,11 +139,11 @@ export function createPace(pacing: Pacing, options: PaceOptions): PacedCalls {
   });
 
   return {
-    settings,
+    settings: () => settingsBy(accessUntracked),
     runsAtOnce: (read) => paceAfter(pacing, held.pace, called(read)).runs,
     call: (run, read) =>
       whileHere(() => {
-        const ready = read ?? settings();
+        const ready = read ?? settingsBy((option) => optionIfLoaded(() => option));
         held.run = run;
         take(called(ready), ready);
       }),

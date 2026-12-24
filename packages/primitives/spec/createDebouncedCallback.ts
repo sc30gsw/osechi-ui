@@ -94,30 +94,53 @@ export const createDebouncedCallbackSpec: PrimitiveSpec = {
     },
     {
       id: "createDebouncedCallback.options.loading",
-      says: "a call made while an option is still loading throws Solid's NotReadyError and changes nothing, and calls work once it has loaded",
+      says: "a call made while the delay is still loading throws Solid's NotReadyError and changes nothing, and calls work once it has loaded",
       status: "holds",
       env: "browser",
       check: async (env) => {
-        const loaded = { delay: 100_000, leading: false, maxWait: 100_000, flushOnUnmount: false };
-        for (const name of ["delay", "leading", "maxWait", "flushOnUnmount"] as const) {
-          const { option, loads } = loadingOption<never>();
+        const { option, loads } = loadingOption<number>();
+        const { call, ran } = env.mount(() => {
           const ran: number[] = [];
-          const call = env.mount(() =>
-            env.library.createDebouncedCallback((value: number) => void ran.push(value), {
-              ...loaded,
-              [name]: option(),
-            }),
+          const save = env.library.createDebouncedCallback(
+            (value: number) => void ran.push(value),
+            option(),
           );
-          expect(() => call(1), name).toThrow(NotReadyError);
-          env.flush();
-          call.flush();
-          expect([ran, call.isPending()], name).toEqual([[], false]);
-          await loads(loaded[name] as never);
-          env.flush();
-          call(2);
-          call.flush();
-          expect(ran, name).toEqual([2]);
-        }
+          return { call: save, ran: () => [...ran] };
+        });
+        expect(() => call(1)).toThrow(NotReadyError);
+        env.flush();
+        call.flush();
+        expect([ran(), call.isPending()]).toEqual([[], false]);
+        await loads(100_000);
+        env.flush();
+        call(2);
+        call.flush();
+        expect(ran()).toEqual([2]);
+      },
+    },
+    {
+      id: "createDebouncedCallback.options.loading-default",
+      says: "leading, maxWait and flushOnUnmount have their defaults while they are still loading, at a call and when the owner is disposed",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const ran: number[] = [];
+        const call = env.mount(() =>
+          env.library.createDebouncedCallback((value: number) => void ran.push(value), {
+            delay: 100_000,
+            leading: loadingOption<boolean>().option(),
+            maxWait: loadingOption<number>().option(),
+            flushOnUnmount: loadingOption<boolean>().option(),
+          }),
+        );
+        call(1);
+        expect(ran).toEqual([]);
+        call.flush();
+        expect(ran).toEqual([1]);
+        call(2);
+        env.unmount();
+        await Promise.resolve();
+        expect(ran).toEqual([1]);
       },
     },
     {

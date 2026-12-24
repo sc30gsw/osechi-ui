@@ -1,4 +1,12 @@
-import { createEffect, createMemo, createRoot, createSignal, onCleanup } from "solid-js";
+import {
+  type Accessor,
+  createEffect,
+  createMemo,
+  createRoot,
+  createSignal,
+  onCleanup,
+  Show,
+} from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge, GraphState } from "../../../scripts/formal/state-graph.ts";
@@ -346,4 +354,41 @@ test("a flush in a cleanup beside the call does nothing when the computation tha
   setPage(2);
   flush();
   expect([ran, save().page]).toEqual([[], 2]);
+});
+
+test("a child of a Show that hides may flush in a cleanup, though the options come from what it showed", async () => {
+  heldClock();
+  const ran: string[] = [];
+  const [shown, setShown] = createSignal<{ delay: number; flushes: boolean } | undefined>({
+    delay: 100,
+    flushes: true,
+  });
+  const made: { save?: (name: string) => void } = {};
+  mount(() =>
+    createMemo(() =>
+      Show({
+        get when() {
+          return shown();
+        },
+        children: (item: Accessor<{ delay: number; flushes: boolean }>) => {
+          const save = createDebouncedCallback((name: string) => void ran.push(name), {
+            delay: () => item().delay,
+            leading: () => item().delay === 0,
+            flushOnUnmount: () => item().flushes,
+          });
+          onCleanup(() => save("late"));
+          onCleanup(save.flush);
+          made.save = save;
+          return "shown";
+        },
+      }),
+    ),
+  );
+
+  made.save?.("waits");
+  setShown(undefined);
+  flush();
+  expect(ran).toEqual([]);
+  await Promise.resolve();
+  expect(ran).toEqual(["waits"]);
 });

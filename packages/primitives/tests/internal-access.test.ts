@@ -1,6 +1,6 @@
-import { createRoot, createSignal } from "solid-js";
+import { createMemo, createRoot, createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { access, accessUntracked } from "#/src/internal-access.ts";
+import { access, accessUntracked, optionIfLoaded } from "#/src/internal-access.ts";
 
 test("access gives a value as it is and calls an accessor", () => {
   expect([access(1), access(() => 2)]).toEqual([1, 2]);
@@ -13,3 +13,28 @@ test("accessUntracked calls an accessor without tracking it", () => {
     dispose();
   });
 });
+
+test(
+  "optionIfLoaded gives undefined for an option that is still loading, its value once it has loaded, and throws any other error",
+  { tags: ["rule:nothing-packages-primitives"] },
+  async () => {
+    const answer = Promise.withResolvers<number>();
+    const { loading, dispose } = createRoot((dispose) => ({
+      loading: createMemo(() => answer.promise),
+      dispose,
+    }));
+    expect([optionIfLoaded(() => loading), optionIfLoaded(() => 4)]).toEqual([undefined, 4]);
+    answer.resolve(3);
+    await answer.promise;
+    flush();
+    expect(optionIfLoaded(() => loading)).toBe(3);
+    dispose();
+
+    const broken = new Error("broken");
+    expect(() =>
+      optionIfLoaded(() => {
+        throw broken;
+      }),
+    ).toThrow(broken);
+  },
+);

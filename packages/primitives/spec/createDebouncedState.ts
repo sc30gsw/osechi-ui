@@ -116,29 +116,28 @@ export const createDebouncedStateSpec: PrimitiveSpec = {
     },
     {
       id: "createDebouncedState.options.loading",
-      says: "a request made while wait or leading is still loading throws Solid's NotReadyError and changes nothing, and requests work once it has loaded",
+      says: "a request made while the wait is still loading throws Solid's NotReadyError and changes nothing, requests work once it has loaded, and a leading that is still loading is false",
       status: "holds",
       env: "browser",
       check: async (env) => {
-        for (const name of ["wait", "leading"] as const) {
-          const { option, loads } = loadingOption<never>();
-          const [value, setValue] = env.mount(() => {
-            const loading = option();
-            return env.library.createDebouncedState("a", name === "wait" ? loading : 100, {
-              leading: name === "wait" ? false : loading,
-            });
-          });
-          expect(() => setValue("b"), name).toThrow(NotReadyError);
+        const { option, loads } = loadingOption<number>();
+        const [value, setValue] = env.mount(() =>
+          env.library.createDebouncedState("a", option(), {
+            leading: loadingOption<boolean>().option(),
+          }),
+        );
+        expect(() => setValue("b")).toThrow(NotReadyError);
+        env.flush();
+        expect(value()).toBe("a");
+        await loads(100);
+        env.flush();
+        onAClock(env, ({ pass }) => {
+          setValue("c");
           env.flush();
-          expect(value(), name).toBe("a");
-          await loads((name === "wait" ? 100 : false) as never);
-          env.flush();
-          onAClock(env, ({ pass }) => {
-            setValue("c");
-            pass(100);
-            expect(value(), name).toBe("c");
-          });
-        }
+          expect(value()).toBe("a");
+          pass(100);
+          expect(value()).toBe("c");
+        });
       },
     },
     {

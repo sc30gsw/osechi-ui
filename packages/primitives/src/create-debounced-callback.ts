@@ -38,8 +38,8 @@ export type DebouncedCallback<Args extends unknown[]> = ((...args: Args) => void
  *
  * `leading` is read at the first call after a quiet time, `delay` at each call, `maxWait` when its
  * time starts and `flushOnUnmount` when the owner is disposed. A change of them leaves a waiting
- * call as it is. A call made while one of them is still loading throws Solid's `NotReadyError` and
- * changes nothing. A waiting call is dropped when the owner is disposed, unless `flushOnUnmount` is
+ * call as it is. While `delay` is still loading a call throws Solid's `NotReadyError` and changes
+ * nothing, and any other option that is still loading has its default. A waiting call is dropped when the owner is disposed, unless `flushOnUnmount` is
  * `true`. A call, a `flush` or a `cancel` does nothing on the server, or once the disposal of the
  * owner has begun. When a leading call throws, the next call runs at once.
  *

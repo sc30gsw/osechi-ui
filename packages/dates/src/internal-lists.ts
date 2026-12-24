@@ -25,5 +25,5 @@ export function decadeRange(
   decade: DateStringValue,
 ): readonly [first: DateStringValue, last: DateStringValue] {
   const first = periodStart(decade, "decade");
-  return [first, addPeriods(first, 9, "year")];
+  return [first, addPeriods(first, lists.year.count - 1, "year")];
 }

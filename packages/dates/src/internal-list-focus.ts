@@ -1,6 +1,13 @@
 import { type Direction, type FocusMove } from "#/src/internal-arrows.ts";
+import { comparePeriods } from "#/src/internal-bounds.ts";
 import { type ListedPeriod, listRows, lists } from "#/src/internal-lists.ts";
-import { pageDates, type ShownPages, type Turn, turnedDate } from "#/src/internal-pages.ts";
+import {
+  pageDates,
+  pagesPerTurn,
+  type ShownPages,
+  type Turn,
+  turnedDate,
+} from "#/src/internal-pages.ts";
 import { type DateStringValue } from "#/src/types.ts";
 
 type ListView = ShownPages & {
@@ -18,16 +25,15 @@ export function moveInList(
 ): FocusMove | undefined {
   const turn = direction === "down" || direction === "right" ? "next" : "previous";
   const isVertical = direction === "up" || direction === "down";
-  const cell =
-    listRows(from, view.period)
-      .find((row) => row.includes(from))
-      ?.indexOf(from) ?? 0;
+  const row = listRows(from, view.period).find((dates) => dates.includes(from));
+  if (row === undefined) return undefined;
+  const cell = row.indexOf(from);
 
   function pathFrom(date: DateStringValue): readonly Placed[] {
     const passed = pageDates(date, lists[view.period].page, view.numberOfColumns).flatMap(
       (page, column) =>
         listRows(page, view.period)
-          .flatMap((row) => (isVertical ? row.slice(cell, cell + 1) : row))
+          .flatMap((dates) => (isVertical ? dates.slice(cell, cell + 1) : dates))
           .map((control) => ({ date: control, column })),
     );
     return turn === "next" ? passed : passed.toReversed();
@@ -39,6 +45,9 @@ export function moveInList(
   if (next !== undefined) return next;
   if (!view.canTurn(turn)) return undefined;
   const showing = turnedDate(turn, view, lists[view.period].page);
-  const entered = pathFrom(showing).find(isEnabled);
+  const entered = pathFrom(showing).find(
+    (placed) =>
+      comparePeriods(placed.date, from, view.period) * pagesPerTurn[turn] > 0 && isEnabled(placed),
+  );
   return entered && { ...entered, turn: { to: turn, showing } };
 }

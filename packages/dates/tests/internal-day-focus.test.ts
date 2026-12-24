@@ -7,7 +7,7 @@ import {
   moveFromDay,
   weekCommandOf,
 } from "#/src/internal-day-focus.ts";
-import { addPeriods, isSamePeriod, periodStart } from "#/src/internal-periods.ts";
+import { addPeriods, isSamePeriod } from "#/src/internal-periods.ts";
 import { monthWeeks, startOfWeek } from "#/src/internal-weeks.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { dates, dayNumber, daysOfWeek, writtenDay } from "#/tests/support/dates.ts";
@@ -245,6 +245,18 @@ onEveryTemporal(() => {
     expect(press("2022-04-13", "PageDown", { canTurn: () => false })).toBeUndefined();
   });
 
+  test("a page key from an outside day never turns to the other side", () => {
+    const isDisabled = nothingHere("2022-04-01", "2022-04-30");
+    expect(press("2022-03-28", "PageDown", { isDisabled })).toEqual({
+      date: "2022-03-31",
+      column: 0,
+    });
+    expect(press("2022-05-08", "PageUp", { isDisabled, consistentWeeks: true })).toEqual({
+      date: "2022-05-01",
+      column: 0,
+    });
+  });
+
   test("Home, End and the page keys only ever go to an enabled day that is then shown", async (context) => {
     await assertProperty(
       context,
@@ -252,7 +264,7 @@ onEveryTemporal(() => {
         dates,
         fc.integer({ min: 1, max: 3 }),
         daysOfWeek,
-        fc.nat({ max: 27 }),
+        fc.nat({ max: 41 }),
         fc.constantFrom<DayCommand>(
           { kind: "week-edge", edge: "start" },
           { kind: "week-edge", edge: "end" },
@@ -263,12 +275,13 @@ onEveryTemporal(() => {
         ),
         fc.array(fc.boolean(), { minLength: 41, maxLength: 41 }),
         (date, numberOfColumns, firstDayOfWeek, day, command, disabled) => {
-          const from = addPeriods(periodStart(date, "month"), day, "day");
+          const consistentWeeks = true;
+          const from = monthWeeks(date, { firstDayOfWeek, consistentWeeks }).flat()[day];
           const isDisabled = (each: string) => disabled[Math.abs(dayNumber(each)) % 41];
           const move = moveFromDay(
             from,
             command,
-            viewOf({ date, numberOfColumns, firstDayOfWeek, isDisabled }),
+            viewOf({ date, numberOfColumns, firstDayOfWeek, consistentWeeks, isDisabled }),
           );
           if (move === undefined) return;
           const isForward =
@@ -279,11 +292,14 @@ onEveryTemporal(() => {
 
           expect(isDisabled(move.date)).toBe(false);
           expect(move.date > from).toBe(isForward);
-          expect(monthWeeks(month, { firstDayOfWeek }).flat()).toContain(move.date);
+          expect(monthWeeks(month, { firstDayOfWeek, consistentWeeks }).flat()).toContain(
+            move.date,
+          );
           if (command.kind === "week-edge") {
             expect(startOfWeek(move.date, firstDayOfWeek)).toBe(startOfWeek(from, firstDayOfWeek));
-          } else {
+          } else if (move.turn !== undefined) {
             expect(isSamePeriod(move.date, month, "month")).toBe(true);
+            expect(move.turn.showing > date).toBe(isForward);
           }
         },
       ),

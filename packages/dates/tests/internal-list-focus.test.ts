@@ -66,6 +66,31 @@ onEveryTemporal(() => {
     });
   });
 
+  test("an arrow goes on past a list that stays on the page when it turns", () => {
+    const beside = { date: "2022-05-17", numberOfColumns: 2, columnsToScroll: 1 };
+    const months = listOf({ ...beside, period: "month" });
+    expect(moveInList("2023-12-01", "right", months)).toEqual({
+      date: "2024-01-01",
+      column: 1,
+      turn: { to: "next", showing: "2023-05-17" },
+    });
+    expect(moveInList("2023-12-01", "down", months)?.date).toBe("2024-03-01");
+    expect(moveInList("2022-01-01", "left", months)).toEqual({
+      date: "2021-12-01",
+      column: 0,
+      turn: { to: "previous", showing: "2021-05-17" },
+    });
+    const quarters = listOf({ ...beside, period: "quarter" });
+    expect(moveInList("2023-10-01", "down", quarters)?.date).toBe("2024-10-01");
+    const years = listOf({ ...beside, period: "year" });
+    expect(moveInList("2039-01-01", "right", years)?.date).toBe("2040-01-01");
+  });
+
+  test("an arrow from a date that no control of the list holds goes nowhere", () => {
+    const months = listOf({ date: "2022-05-17", period: "month" });
+    expect(moveInList("2022-05-17", "right", months)).toBeUndefined();
+  });
+
   test("focus stays when the page cannot turn, or the next one has nothing to focus", () => {
     const months = listOf({ date: "2022-05-17", period: "month" });
     expect(moveInList("2022-12-01", "right", { ...months, canTurn: () => false })).toBeUndefined();

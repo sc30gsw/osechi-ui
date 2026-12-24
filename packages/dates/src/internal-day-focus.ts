@@ -1,6 +1,12 @@
 import { directionOf, type FocusMove } from "#/src/internal-arrows.ts";
-import { type DateBounds, isOutOfBounds } from "#/src/internal-bounds.ts";
-import { pageDates, type ShownPages, type Turn, turnedDate } from "#/src/internal-pages.ts";
+import { comparePeriods, type DateBounds, isOutOfBounds } from "#/src/internal-bounds.ts";
+import {
+  pageDates,
+  pagesPerTurn,
+  type ShownPages,
+  type Turn,
+  turnedDate,
+} from "#/src/internal-pages.ts";
 import { addPeriods, isSamePeriod } from "#/src/internal-periods.ts";
 import { endOfWeek, monthWeeks, startOfWeek, type WeekOptions } from "#/src/internal-weeks.ts";
 import { type DateStringValue } from "#/src/types.ts";
@@ -123,7 +129,7 @@ function pagedDate(
   command: PageCommand,
   isDisabled: DayView["isDisabled"],
 ): DateStringValue | undefined {
-  const onward = command.to === "next" ? 1 : -1;
+  const onward = pagesPerTurn[command.to];
   const target = addPeriods(from, onward, command.period);
   for (let day = target; isSamePeriod(day, target, "month"); day = addPeriods(day, onward, "day")) {
     if (!isDisabled(day)) return day;
@@ -143,8 +149,12 @@ function toPage(from: DateStringValue, command: PageCommand, view: DayView): Foc
     );
   const column = columnAt(view.date);
   if (column !== nowhere) return { date, column };
+  const onward = pagesPerTurn[command.to];
+  if (comparePeriods(date, view.date, "month") * onward < 0) {
+    return { date, column: columnOf(date, gridsAt(view.date, view)) };
+  }
   if (!view.canTurn(command.to)) return undefined;
-  const paged = addPeriods(view.date, command.to === "next" ? 1 : -1, command.period);
+  const paged = addPeriods(view.date, onward, command.period);
   const showing = columnAt(paged) === nowhere ? date : paged;
   return { date, column: columnAt(showing), turn: { to: command.to, showing } };
 }

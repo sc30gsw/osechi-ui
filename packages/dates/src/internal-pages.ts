@@ -6,7 +6,9 @@ const levels = ["month", "year", "decade"] as const;
 
 export type CalendarLevel = (typeof levels)[number];
 
-export type Turn = "previous" | "next";
+export const pagesPerTurn = { previous: -1, next: 1 } as const;
+
+export type Turn = keyof typeof pagesPerTurn;
 
 export type ShownPages = {
   readonly date: DateStringValue;
@@ -34,7 +36,7 @@ export function pageDates(
 export function turnedDate(turn: Turn, pages: ShownPages, level: CalendarLevel): DateStringValue {
   return addPeriods(
     pages.date,
-    (turn === "next" ? 1 : -1) * (pages.columnsToScroll || pages.numberOfColumns || 1),
+    pagesPerTurn[turn] * (pages.columnsToScroll || pages.numberOfColumns || 1),
     level,
   );
 }

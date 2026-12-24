@@ -21,7 +21,7 @@ import type { MaybeAccessor, RefSetter } from "#/src/types.ts";
 /**
  * Each option is read when a scroll starts, but `cancelable`, which is read at the wheel or touch,
  * and the two callbacks, which are read when the scroll ends. An option still loading then counts as
- * its default.
+ * its default. A callback has none, so it must have loaded by the time the scroll ends.
  */
 export type ScrollIntoViewOptions = {
   /** Called when a scroll reaches its target, once `scrolling` is on its way to `false`. */
@@ -144,7 +144,7 @@ export function createScrollIntoView<
       const area = scrollable();
       const axis = optionIfLoaded(() => options?.axis) ?? "y";
       const duration = optionIfLoaded(() => options?.duration) ?? 1250;
-      const easing = untrack(() => options?.easing) ?? easeInOutQuad;
+      const easing = optionIfLoaded(() => () => options?.easing) ?? easeInOutQuad;
       const atOnce = duration === 0 || prefersReducedMotion();
       const { start, size, view } = edges[axis];
       const box = target.getBoundingClientRect();

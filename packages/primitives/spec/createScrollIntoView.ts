@@ -532,23 +532,32 @@ export const createScrollIntoViewSpec: PrimitiveSpec = {
       status: "holds",
       env: "browser",
       check: async (env) => {
-        const answer = Promise.withResolvers<number>();
+        const answer = Promise.withResolvers<{
+          offset: number;
+          easing: (progress: number) => number;
+        }>();
         const { area, target } = scrollArea();
         const hook = env.mount(() => {
-          const offset = createMemo(() => answer.promise);
-          return env.library.createScrollIntoView({ duration: 0, offset });
+          const loaded = createMemo(() => answer.promise);
+          return env.library.createScrollIntoView({
+            duration: 0,
+            offset: () => loaded().offset,
+            get easing() {
+              return loaded().easing;
+            },
+          });
         });
         hook.scrollableRef(area);
         hook.targetRef(target);
         env.flush();
         hook.scrollIntoView();
         expect(area.scrollTop).toBe(targetAt);
-        answer.resolve(20);
+        answer.resolve({ offset: 20, easing: (progress) => progress / 2 });
         await answer.promise;
         env.flush();
         area.scrollTop = 0;
         hook.scrollIntoView();
-        expect(area.scrollTop).toBe(targetAt - 20);
+        expect(area.scrollTop).toBe((targetAt - 20) / 2);
       },
     },
     {

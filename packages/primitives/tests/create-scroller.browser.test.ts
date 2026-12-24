@@ -3,7 +3,7 @@ import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { createScroller, type ScrollerDragHandlers } from "#/src/index.ts";
-import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
+import { flush, mount, reportAfterDispose, unmount } from "#/tests/support/browser-harness.ts";
 import { box, button } from "#/tests/support/dom.ts";
 import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
 
@@ -44,6 +44,17 @@ test("a drag over text keeps the page's selection empty, and focus still goes to
   expect([scroller.isDragging(), element.scrollLeft]).toEqual([true, 120]);
   expect(document.getSelection()?.toString()).toBe("");
   expect(send("mousedown", 40).defaultPrevented).toBe(false);
+});
+
+test("a strip disposed in the task of a drag's release leaves no timer behind", () => {
+  const { scroller, send } = strip(() => true);
+  send("mousedown", 100);
+  send("mousemove", 40);
+  flush();
+  expect(scroller.isDragging()).toBe(true);
+  send("mouseup", 40);
+
+  expect(reportAfterDispose()).toEqual([]);
 });
 
 const graph = await modelGraph(formalModels.scroller);

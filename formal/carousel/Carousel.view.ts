@@ -6,7 +6,7 @@ export const title = "The slide a carousel shows, and what holds focus in it";
 
 const holder: Readonly<Record<string, string>> = {
   elsewhere: "focus elsewhere",
-  control: "focus on a control",
+  control: "focus elsewhere",
   slide: "focus in a slide",
   indicator: "focus on an indicator",
 };
@@ -17,13 +17,12 @@ export function state({ count, index, focus }: Vars): string {
 }
 
 export function step(action: string): string {
-  const [verb, what] = action.split("_");
-  if (verb === "pressNext") return "the next control is pressed";
-  if (verb === "pressPrevious") return "the previous control is pressed";
+  const [verb] = action.split("_");
+  if (verb === "pressNext" || verb === "pressPrevious") return "a control is pressed";
   if (verb === "pressIndicator") return "an indicator is pressed";
   if (verb === "callNext" || verb === "callPrevious") return "your code moves the carousel";
-  if (verb === "focusSlide" || verb === "focusIndicator") return "focus moves in";
-  if (verb === "key") return `${what} is pressed`;
+  if (verb === "focusSlide" || verb === "focusIndicator") return "Tab or a click moves focus";
+  if (verb === "key") return "a key is pressed";
   if (verb === "give") return "your code changes the number of slides";
   throw new Error(`${action} is no action of the carousel model.`);
 }

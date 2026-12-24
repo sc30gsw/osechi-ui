@@ -19,7 +19,8 @@ function withoutGap(size: string, gap: string): string {
 }
 
 function lengthOf(written: string | number): string {
-  return typeof written === "number" ? `${written / 16}rem` : written;
+  const isNumber = String(written).trim() !== "" && Number.isFinite(Number(written));
+  return isNumber ? `${Number(written) / 16}rem` : String(written);
 }
 
 export function slideSizeOf(written: string | number, by: SlideSize): string {

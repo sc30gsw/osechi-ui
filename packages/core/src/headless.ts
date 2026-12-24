@@ -127,9 +127,7 @@ function oursAlone(names: readonly string[], attributes: AnyProps): AnyProps {
 }
 
 type SlotRules = {
-  /** Attributes the component or the consumer sets, whatever the behaviour says. */
   readonly ours?: readonly string[];
-  /** Handlers of the behaviour that the part leaves out, because another element of the component answers the event. */
   readonly unheard?: readonly `on${string}`[];
 };
 
@@ -208,7 +206,6 @@ type StyledParts<Root, Name extends string, Styled> = {
   part: (name: Name) => Styled;
 };
 
-/** A slot written as a function binds its part anew at each `part` call, with that call's props and places, so one part can render many elements. */
 type BoundAtEachCall<P extends Primitive> = (...places: never[]) => Bound<P>;
 
 type NamesBoundAtEachCall<Slots> = {

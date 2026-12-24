@@ -157,7 +157,9 @@ focusRestsOnWhatIsThere ==
   /\ focus \in {"slide", "indicator"} => at < count
 
 onlyALoopGoesRound ==
-  [][(~loop /\ count > 0 /\ (pressNext \/ callNext)) => index' >= index]_vars
+  [][(~loop /\ count > 0) =>
+       /\ (pressNext \/ callNext) => index' >= index
+       /\ (pressPrevious \/ callPrevious) => index' <= index]_vars
 
 anEndWithNoLoopMovesNothing ==
   [][(~loop /\ index = count - 1 /\ pressNext) => (~changed' /\ announced' = "next")]_vars

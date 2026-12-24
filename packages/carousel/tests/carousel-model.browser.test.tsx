@@ -11,18 +11,12 @@ import {
 import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, numberIn, type Vars } from "../../../scripts/formal/tla-value.ts";
+import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
 import type { CarouselApi } from "#/src/types.ts";
 
 const { Carousel } = await import("#/dist/Carousel.jsx");
 
-const stylesheet = document.createElement("link");
-stylesheet.rel = "stylesheet";
-stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
-await new Promise((resolve, reject) => {
-  stylesheet.addEventListener("load", resolve);
-  stylesheet.addEventListener("error", reject);
-  document.head.append(stylesheet);
-});
+await builtStylesheetLoaded();
 
 const model = formalModels.carousel;
 const most = 3;
@@ -223,6 +217,7 @@ const everyPairOfSettings = [
 
 test.each(everyPairOfSettings)(
   "a carousel with loop $loop, vertical $vertical and keys $keys takes every step of the model's state graph",
+  { tags: ["rule:restated-model-carousel-tied"] },
   async ({ loop, vertical, keys }) => {
     const graph = await modelGraph(model);
     const start = graph.initial.find(

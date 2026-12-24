@@ -23,6 +23,7 @@ export {
   type ScaleValue,
   type VariableProp,
   variablesResolver,
+  withBase,
 } from "#/src/style-props.ts";
 export { useTheme } from "#/src/theme-context.ts";
 export { defineVariables, type Variables } from "#/src/variables.ts";

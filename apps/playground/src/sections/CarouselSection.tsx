@@ -1,4 +1,5 @@
 import { Carousel } from "@osechi/carousel";
+import type { JSX } from "@solidjs/web";
 import { createSignal, For } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import {
@@ -8,12 +9,20 @@ import {
 } from "#/src/sections/carousel-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
+const photo = {
+  display: "grid",
+  "place-items": "center",
+  height: "96px",
+  "background-color": "#0b5fae",
+  color: "#fff",
+} satisfies JSX.CSSProperties;
+
 function Places() {
   return (
     <For each={carouselPlaces}>
       {(place) => (
         <Carousel.Slide>
-          <div class="region">{place}</div>
+          <div style={photo}>{place}</div>
         </Carousel.Slide>
       )}
     </For>
@@ -34,7 +43,11 @@ export function CarouselSection() {
         onSlideChange={setShown}
       >
         <Carousel.Slide ref={refOf("CarouselSlide")}>
-          <a href="#photos-of-the-house">The whole house</a>
+          <div style={photo}>
+            <a href="#photos-of-the-house" style={{ color: "inherit" }}>
+              The whole house
+            </a>
+          </div>
         </Carousel.Slide>
         <Places />
       </Carousel>

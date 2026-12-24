@@ -17,6 +17,7 @@ import {
   useTheme,
   type VariableProp,
   variablesResolver,
+  withBase,
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
@@ -50,7 +51,7 @@ declare module "@osechi/core" {
 const vertical = '[data-orientation="vertical"]';
 const next = '[data-type="next"]';
 const slideGap = "var(--carousel-slide-gap, 0rem)";
-const sizeStep = "var(--carousel-size-step)";
+const sizeStep = "var(--carousel-size-step, 0.01px)";
 const controlSize = "var(--carousel-control-size)";
 
 const styles = stylex.create({
@@ -218,7 +219,7 @@ export type CarouselProps = ElementProps<
     withIndicators?: boolean;
     nextControlIcon?: JSX.Element;
     previousControlIcon?: JSX.Element;
-    /** The left and right arrow keys, Home and End move the slides while focus is in the carousel. */
+    /** While focus is in the carousel, the right arrow shows the next slide, the left arrow the previous one, in either text direction, and Home and End the first and the last. */
     withKeyboardEvents?: boolean;
     /** Gives props to the indicator of each index. */
     getIndicatorProps?: (index: number) => ControlProps;
@@ -226,9 +227,10 @@ export type CarouselProps = ElementProps<
   "slide"
 >;
 
+const defaultTrack = { slideSize: "100%", slideGap: 0 } as const;
+
 const defaults = defaultsOf<CarouselProps>(carouselVariables)({
-  slideSize: "100%",
-  slideGap: 0,
+  ...defaultTrack,
   orientation: "horizontal",
   type: "media",
   includeGapInSize: true,
@@ -238,11 +240,30 @@ const defaults = defaultsOf<CarouselProps>(carouselVariables)({
   withKeyboardEvents: true,
 });
 
-const keepsItsKeys = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+const rolesWithArrowKeys = [
+  "grid",
+  "listbox",
+  "menu",
+  "menubar",
+  "radiogroup",
+  "slider",
+  "spinbutton",
+  "tablist",
+  "toolbar",
+  "tree",
+];
+
+const keepsItsKeys = [
+  'input, textarea, select, audio, video, [contenteditable]:not([contenteditable="false"])',
+  ...rolesWithArrowKeys.map((role) => `[role="${role}"]`),
+].join();
 
 const chevronStyles = { root: { transform: "rotate(var(--carousel-chevron-turn))" } } as const;
 
-const scrollKeys = new Set(["ArrowRight", "ArrowLeft", "Home", "End"]);
+const scrollKeys: Record<CarouselOrientation, ReadonlySet<string>> = {
+  horizontal: new Set(["ArrowRight", "ArrowLeft"]),
+  vertical: new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"]),
+};
 
 type CarouselReason = "next-press" | "previous-press" | "item-press" | "list-navigation";
 
@@ -254,6 +275,7 @@ const onTheContainer = () => undefined;
 export function Carousel(rawProps: CarouselProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
+  let rootElement: HTMLElement | undefined;
   let viewportElement: HTMLElement | undefined;
   let containerElement: HTMLElement | undefined;
   let indicatorsElement: HTMLElement | undefined;
@@ -295,7 +317,7 @@ export function Carousel(rawProps: CarouselProps) {
       setPosition(read());
     };
     follow();
-    props.getApi?.(carouselApiOf(behaviour, () => viewportElement));
+    queueMicrotask(() => props.getApi?.(carouselApiOf(behaviour, () => viewportElement)));
     return behaviour.subscribe(() => queueMicrotask(follow));
   });
 
@@ -332,7 +354,9 @@ export function Carousel(rawProps: CarouselProps) {
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || !(event.target instanceof Element) || hasModifier(event)) return;
-    if (event.target.closest(keepsItsKeys)) return;
+    if (!rootElement?.contains(event.target)) return;
+    const keeper = event.target.closest(keepsItsKeys);
+    if (keeper !== null && keeper !== indicatorsElement) return;
     const answer = answerToKey(event.key, {
       orientation: props.orientation,
       count: position().count,
@@ -340,7 +364,8 @@ export function Carousel(rawProps: CarouselProps) {
       withKeyboardEvents: props.withKeyboardEvents,
     });
     if (answer === undefined) {
-      if (event.target === viewportElement && scrollKeys.has(event.key)) event.preventDefault();
+      const scrolls = scrollKeys[props.orientation].has(event.key);
+      if (scrolls && viewportElement?.contains(event.target)) event.preventDefault();
       return;
     }
     event.preventDefault();
@@ -357,9 +382,10 @@ export function Carousel(rawProps: CarouselProps) {
   const track = variablesResolver(
     carouselVariables,
     {
-      "carousel-slide-gap": () => props.slideGap,
+      "carousel-slide-gap": () =>
+        withBase<ScaleValue<"spacing">>(props.slideGap, defaultTrack.slideGap),
       "carousel-slide-size": () =>
-        eachValue(props.slideSize, (size) =>
+        eachValue(withBase(props.slideSize, defaultTrack.slideSize), (size) =>
           slideSizeOf(size, { gap: slideGap, includesGap: props.includeGapInSize, step: sizeStep }),
         ),
     },
@@ -405,7 +431,15 @@ export function Carousel(rawProps: CarouselProps) {
       mod: () => ({ orientation: props.orientation, includeGapInSize: props.includeGapInSize }),
     }),
     {
-      root: { slot: "root", own: { onKeyDown } },
+      root: {
+        slot: "root",
+        own: {
+          onKeyDown,
+          ref: (element: HTMLElement) => {
+            rootElement = element;
+          },
+        },
+      },
       viewport: {
         slot: "viewport",
         unheard: ["onKeyDown"],

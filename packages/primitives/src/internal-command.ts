@@ -38,3 +38,10 @@ export function createBrowserCommand<Args extends unknown[], R>(
   );
   return whileOwned(() => effects.ran || untrack(hydrated), run, idle);
 }
+
+export function createOwnedRun(): (run: () => void) => void {
+  return createStateCommand(
+    (run: () => void) => run(),
+    () => undefined,
+  );
+}

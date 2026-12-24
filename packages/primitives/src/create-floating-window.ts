@@ -1,7 +1,9 @@
 import type { JSX } from "@solidjs/web";
-import { access, accessUntracked } from "#/src/internal-access.ts";
+import { flush, untrack } from "solid-js";
+import { access, optionIfLoaded } from "#/src/internal-access.ts";
 import { createAttachment } from "#/src/internal-attachment.ts";
-import { createElementValue, mapBrowserValue } from "#/src/internal-browser-value.ts";
+import { branded, createElementValue, mapBrowserValue } from "#/src/internal-browser-value.ts";
+import { createOwnedRun } from "#/src/internal-command.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
 import {
   draggedTo,
@@ -12,6 +14,7 @@ import {
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import { isElement, viewOf } from "#/src/internal-node.ts";
 import { holdNativeGestures } from "#/src/internal-native-gesture-hold.ts";
+import { pointOf } from "#/src/internal-point.ts";
 import type {
   BrowserValue,
   FloatingWindowEdges,
@@ -21,13 +24,20 @@ import type {
   RefSetter,
 } from "#/src/types.ts";
 
-/** Each callback is read when it is called, and each option but `initialPosition` when it is used. */
+/**
+ * Each callback is read when it is called, and each option but `initialPosition` when it is used.
+ * While one loads, the window has no place if it is `initialPosition` and no constraint if it is
+ * one of the two constraint options. A press takes the default of any other.
+ */
 export type FloatingWindowOptions = {
   /** Where the window starts. The place its own styles give it when left out. */
   initialPosition?: ReadOnce<FloatingWindowEdges | undefined>;
   /** Whether the window stays inside the viewport. Default `false`. */
   constrainToViewport?: MaybeAccessor<boolean | undefined>;
-  /** How far it stays from the viewport's edges, with `constrainToViewport`. Default `0`. */
+  /**
+   * How far it stays from the viewport's edges, with `constrainToViewport`, and where it starts on
+   * an axis when its styles put it at no distance from either edge. Default `0`.
+   */
   constrainOffset?: MaybeAccessor<number | undefined>;
   /** Whether a press can start a drag. One that is going on goes on. Default `true`. */
   enabled?: MaybeAccessor<boolean | undefined>;
@@ -49,7 +59,11 @@ export type FloatingWindowReturn<E extends HTMLElement> = {
   ref: RefSetter<E>;
   /** `left`, `top`, `right` and `bottom` of the window, and nothing before it is placed. */
   style: BrowserValue<JSX.CSSProperties>;
-  /** Moves the window. An edge left out keeps its place. */
+  /**
+   * Moves the window. An edge left out keeps its place. A call while the page already shows the
+   * element and the window has no place yet, as in an effect of the update that rendered it, waits
+   * until it has one.
+   */
   setPosition: (position: FloatingWindowEdges) => void;
   isDragging: BrowserValue<boolean>;
 };
@@ -94,14 +108,8 @@ function firstPosition(
   return positionAsked(edges, placedByStyles, room);
 }
 
-type PlacedOnPage = Pick<MouseEvent, "clientX" | "clientY">;
-
-function pointIn(place: PlacedOnPage | undefined): FloatingWindowPosition | undefined {
-  return place && { x: place.clientX, y: place.clientY };
-}
-
-function pointOf(event: MouseEvent | TouchEvent): FloatingWindowPosition | undefined {
-  return pointIn("touches" in event ? event.touches[0] : event);
+function placesBothAxes(edges: FloatingWindowEdges): boolean {
+  return (edges.left ?? edges.right) !== undefined && (edges.top ?? edges.bottom) !== undefined;
 }
 
 function isHandle(
@@ -131,19 +139,21 @@ function styleOf(placed: Placed): JSX.CSSProperties {
  * from code, as buttons or arrow keys need, since a drag alone shuts out keyboard users (WCAG
  * 2.1.1 and 2.5.7).
  *
- * The window starts at `initialPosition`, or where its own styles put it. With `constrainToViewport`
+ * The window starts at `initialPosition`, or where its own styles put it, also when its element
+ * takes the place of another in one update. With `constrainToViewport`
  * a drag, `setPosition`, a change of the window's size and a change of the two constraint options
  * keep it inside the viewport; a change of the viewport's size waits for the next of those.
  * `onPositionChange` hears a drag and `setPosition`, and nothing else that moves it.
  *
  * A press with the primary mouse button, or a touch, starts a drag, on `dragHandleSelector` and
  * outside `excludeDragHandleSelector`. A finger that drags does not scroll the page, no text is
- * selected, but in a field, and the browser's own drag of selected text, an image, a link or a
- * `draggable` element does not start. Every event is read in the capture phase, so a widget inside
- * that stops them hides nothing: name it in `excludeDragHandleSelector`.
+ * selected, but in a field or in a closed shadow root inside, and the browser's own drag of
+ * selected text, an image, a link or a `draggable` element does not start. Every event is read in
+ * the capture phase, so a widget inside that stops them hides nothing: name it in
+ * `excludeDragHandleSelector`.
  *
- * Nothing is placed on the server or while the page hydrates, so give the element styles that hold
- * until then. When the element leaves the page with its branch, or the owner is disposed, a drag is
+ * Nothing is placed on the server, while the page hydrates or while `initialPosition` loads, so
+ * give the element styles that hold until then. When the element leaves the page with its branch, or the owner is disposed, a drag is
  * dropped and nothing is called.
  *
  * ```tsx
@@ -154,16 +164,19 @@ function styleOf(placed: Placed): JSX.CSSProperties {
 export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
   options?: FloatingWindowOptions,
 ): FloatingWindowReturn<E> {
-  const edges = accessUntracked(options?.initialPosition) ?? {};
+  const initial: { edges?: FloatingWindowEdges } = {};
   const placement: {
     bounds: Bounds;
-    keep?: () => void;
-    move?: (edges: FloatingWindowEdges) => void;
-  } = { bounds: { constrained: false, offset: 0 } };
+    given?: E;
+    asked: FloatingWindowEdges[];
+    borrowsPlace: boolean;
+    window?: { element: E; keep: () => void; move: (edges: FloatingWindowEdges) => void };
+  } = { bounds: { constrained: false, offset: 0 }, asked: [], borrowsPlace: false };
+  const whileOwned = createOwnedRun();
   createAttachment<Bounds>(
     (bounds) => {
       placement.bounds = bounds;
-      placement.keep?.();
+      placement.window?.keep();
       return () => undefined;
     },
     () => ({
@@ -171,88 +184,131 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       offset: access(options?.constrainOffset) ?? 0,
     }),
   );
-  const [ref, placed] = createElementValue<E, Placed>(
+  const place = (
+    element: E,
+    deliver: (placed: Placed) => void,
+    edges: FloatingWindowEdges,
+  ): (() => void) => {
+    const page = element.ownerDocument;
+    const room = () => roomOf(element, placement.bounds);
+    const state: {
+      position: FloatingWindowPosition;
+      hold: FloatingWindowPosition | undefined;
+      stopFollowing: () => void;
+    } = {
+      position: firstPosition(element, edges, placement.bounds),
+      hold: undefined,
+      stopFollowing: () => undefined,
+    };
+    const show = () => {
+      deliver({ position: state.position, dragging: state.hold !== undefined });
+    };
+    const showThen = (tell: () => void) => {
+      show();
+      flush();
+      if (placement.window?.element === element) untrack(tell);
+    };
+    const drag = (event: MouseEvent | TouchEvent) => {
+      const point = pointOf(event);
+      const { hold, position } = state;
+      if (!hold || !point) return;
+      event.preventDefault();
+      const axis = optionIfLoaded(() => options?.axis);
+      const next = draggedTo({ position, hold }, point, axis, room());
+      state.position = next;
+      showThen(() => options?.onPositionChange?.({ ...next }));
+    };
+    const drop = () => {
+      state.hold = undefined;
+      state.stopFollowing();
+    };
+    const end = () => {
+      drop();
+      showThen(() => options?.onDragEnd?.());
+    };
+    const follow = (press: MouseEvent | TouchEvent) =>
+      disposeAll([
+        watchEvents(page, ["mousemove", "touchmove"], (event) => whileOwned(() => drag(event)), {
+          passive: false,
+        }),
+        watchEvents(page, ["mouseup", "touchend", "touchcancel"], () => whileOwned(end)),
+        holdNativeGestures(press),
+      ]);
+    const start = (event: MouseEvent | TouchEvent) => {
+      const point = pointOf(event);
+      if (!point || optionIfLoaded(() => options?.enabled) === false) return;
+      const handles = optionIfLoaded(() => options?.dragHandleSelector);
+      const excluded = optionIfLoaded(() => options?.excludeDragHandleSelector);
+      if (!isHandle(element, event.target, handles, excluded)) return;
+      const { left, top } = element.getBoundingClientRect();
+      if (!state.hold) state.stopFollowing = follow(event);
+      state.hold = { x: point.x - left, y: point.y - top };
+      showThen(() => options?.onDragStart?.());
+    };
+    const keep = () => {
+      state.position = keptInRoom(state.position, room());
+      show();
+    };
+    const move = (asked: FloatingWindowEdges) => {
+      const next = positionAsked(asked, state.position, room());
+      state.position = next;
+      show();
+      untrack(() => options?.onPositionChange?.({ ...next }));
+    };
+    placement.window = { element, keep, move };
+    show();
+    for (const asked of placement.asked.splice(0)) move(asked);
+    return disposeAll([
+      watchEvents<Element, "mousedown">(element, ["mousedown"], (event) => {
+        if (event.button === 0) whileOwned(() => start(event));
+      }),
+      watchEvents<Element, "touchstart">(
+        element,
+        ["touchstart"],
+        (event) => whileOwned(() => start(event)),
+        { passive: false },
+      ),
+      observe("ResizeObserver", element, undefined, keep),
+      () => {
+        placement.window = undefined;
+        if (placement.given === element) placement.given = undefined;
+        drop();
+      },
+    ]);
+  };
+  const [attach, placed] = createElementValue<E, Placed, FloatingWindowEdges>(
     unplaced,
     () => unplaced,
-    (element, deliver) => {
-      const page = element.ownerDocument;
-      const room = () => roomOf(element, placement.bounds);
-      const state: {
-        position: FloatingWindowPosition;
-        hold: FloatingWindowPosition | undefined;
-        stopFollowing: () => void;
-      } = {
-        position: firstPosition(element, edges, placement.bounds),
-        hold: undefined,
-        stopFollowing: () => undefined,
+    (element, deliver, edges) => {
+      if (!placement.borrowsPlace || placesBothAxes(edges)) return place(element, deliver, edges);
+      const late: { letGo?: () => void; gone: boolean } = { gone: false };
+      queueMicrotask(() => {
+        if (!late.gone) late.letGo = place(element, deliver, edges);
+      });
+      return () => {
+        late.gone = true;
+        late.letGo?.();
+        if (placement.given === element) placement.given = undefined;
       };
-      const show = () => {
-        deliver({ position: state.position, dragging: state.hold !== undefined });
-      };
-      const moveTo = (position: FloatingWindowPosition) => {
-        state.position = position;
-        show();
-        options?.onPositionChange?.({ ...position });
-      };
-      const drag = (event: MouseEvent | TouchEvent) => {
-        const point = pointOf(event);
-        const { hold, position } = state;
-        if (!hold || !point) return;
-        event.preventDefault();
-        moveTo(draggedTo({ position, hold }, point, access(options?.axis), room()));
-      };
-      const drop = () => {
-        state.hold = undefined;
-        state.stopFollowing();
-      };
-      const end = () => {
-        drop();
-        show();
-        options?.onDragEnd?.();
-      };
-      const follow = () =>
-        disposeAll([
-          watchEvents(page, ["mousemove", "touchmove"], drag, { passive: false }),
-          watchEvents(page, ["mouseup", "touchend", "touchcancel"], end),
-          holdNativeGestures(page),
-        ]);
-      const start = (event: MouseEvent | TouchEvent) => {
-        const point = pointOf(event);
-        if (!point || access(options?.enabled) === false) return;
-        const handles = access(options?.dragHandleSelector);
-        const excluded = access(options?.excludeDragHandleSelector);
-        if (!isHandle(element, event.target, handles, excluded)) return;
-        const { left, top } = element.getBoundingClientRect();
-        if (!state.hold) state.stopFollowing = follow();
-        state.hold = { x: point.x - left, y: point.y - top };
-        show();
-        options?.onDragStart?.();
-      };
-      const keep = () => {
-        state.position = keptInRoom(state.position, room());
-        show();
-      };
-      placement.keep = keep;
-      placement.move = (asked) => moveTo(positionAsked(asked, state.position, room()));
-      show();
-      return disposeAll([
-        watchEvents<Element, "mousedown">(element, ["mousedown"], (event) => {
-          if (event.button === 0) start(event);
-        }),
-        watchEvents<Element, "touchstart">(element, ["touchstart"], start, { passive: false }),
-        observe("ResizeObserver", element, undefined, keep),
-        () => {
-          placement.move = undefined;
-          placement.keep = undefined;
-          drop();
-        },
-      ]);
     },
+    () => (initial.edges ??= access(options?.initialPosition) ?? {}),
   );
   return {
-    ref,
+    ref: (element) => {
+      if (placement.given !== element) {
+        placement.asked = [];
+        placement.borrowsPlace = untrack(placed).position !== undefined;
+      }
+      placement.given = element;
+      attach(element);
+    },
     style: mapBrowserValue(placed, styleOf),
-    setPosition: (edges) => placement.move?.(edges),
-    isDragging: mapBrowserValue(placed, ({ dragging }) => dragging),
+    setPosition: (edges) =>
+      whileOwned(() => {
+        const { given, window } = placement;
+        if (given?.isConnected && given !== window?.element) placement.asked.push(edges);
+        else window?.move(edges);
+      }),
+    isDragging: branded(() => placed().dragging),
   };
 }

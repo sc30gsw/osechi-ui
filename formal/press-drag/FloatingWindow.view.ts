@@ -5,16 +5,16 @@ const where = "the floating window view";
 export const title = "A window that createFloatingWindow keeps inside the viewport";
 
 const steps: Readonly<Record<string, string>> = {
-  press: "a press on its handle",
-  pressDisabled: "a press while enabled is false",
-  pressExcluded: "a press on an excluded part",
-  pressOtherButton: "a press of another mouse button",
+  press: "the mouse goes down on its handle",
+  pressDisabled: "the mouse goes down while enabled is false",
+  pressExcluded: "the mouse goes down on an excluded part",
+  pressOtherButton: "another mouse button goes down",
   move: "the pointer moves",
   release: "the pointer goes up",
   askLeft: "your code calls setPosition",
   askRight: "your code calls setPosition",
   askBottom: "your code calls setPosition",
-  constrain: "constrainToViewport changes",
+  constrain: "the limit to the viewport turns on or off",
   resize: "the window changes size",
 };
 

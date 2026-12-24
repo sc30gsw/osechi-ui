@@ -170,13 +170,19 @@ export type DragState = {
   readonly initial: readonly [x: number, y: number];
   /** How far the pointer is from where it went down, along the allowed axis. */
   readonly movement: readonly [x: number, y: number];
-  /** How far the pointer moved since the event before, along the allowed axis. */
+  /**
+   * How far the pointer moved since the event before, along the allowed axis. It is `movement` on a
+   * release before `threshold`.
+   */
   readonly delta: readonly [x: number, y: number];
   /** `movement` without its sign. */
   readonly distance: readonly [x: number, y: number];
   /** The sign of `delta`: `-1`, `0` or `1`. */
   readonly direction: readonly [x: number, y: number];
-  /** The speed of the last move, in pixels per millisecond, without a sign. */
+  /**
+   * The speed of the last move, in pixels per millisecond, without a sign. It is `0` on a release
+   * more than 100 milliseconds after that move or before `threshold`, and on a cancel.
+   */
   readonly velocity: readonly [x: number, y: number];
   /** How long the pointer has been down, in milliseconds. */
   readonly elapsedTime: number;

@@ -1,21 +1,35 @@
+import { createEffect, createRoot, onCleanup } from "solid-js";
 import { expect } from "vite-plus/test";
 import { branch } from "#/spec/branch.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
-import { childOf, placed, pointerAt, nativeDragStarts, selectionStarts } from "#/spec/gestures.ts";
+import {
+  childOf,
+  editedTextIn,
+  inShadowOf,
+  nativeDragStarts,
+  optionsThatLoad,
+  placed,
+  pointerAt,
+  selectionStarts,
+  waitsForAnswerOf,
+} from "#/spec/gestures.ts";
 import type { DragOptions, DragState } from "#/src/index.ts";
 
 function draggable(
   { library, mount, flush }: PrimitiveBrowserEnv,
-  options?: DragOptions,
+  options?: DragOptions | (() => DragOptions),
   handler?: (state: DragState) => void,
+  element = placed(),
 ) {
-  const element = placed();
   const states: DragState[] = [];
   const { ref, active } = mount(() =>
-    library.createDrag((state) => {
-      states.push(state);
-      handler?.(state);
-    }, options),
+    library.createDrag(
+      (state) => {
+        states.push(state);
+        handler?.(state);
+      },
+      typeof options === "function" ? options() : options,
+    ),
   );
   const leave = branch(() => ref(element));
   flush();
@@ -147,17 +161,86 @@ export const createDragSpec: PrimitiveSpec = {
         const { element, send } = draggable(env, { threshold: 5 });
         const field = childOf(element, "input");
         const note = childOf(element, "textarea");
-        const starts = () => [element, field, note].map(selectionStarts);
+        const edited = editedTextIn(element);
+        const starts = () => [element, field, note, edited].map(selectionStarts);
         const before = starts();
         send("down");
         const during = starts();
         send("up");
         expect([before, during, starts()]).toEqual([
-          [true, true, true],
-          [false, true, true],
-          [true, true, true],
+          [true, true, true, true],
+          [false, true, true, true],
+          [true, true, true, true],
         ]);
         expect(document.body.getAttribute("style")).toBe(null);
+      },
+    },
+    {
+      id: "createDrag.selection.shadow-root",
+      says: "stops text from being selected in the shadow root around the element and in one inside it",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const element = inShadowOf(placed());
+        const inner = inShadowOf(childOf(element, "div"));
+        const { send } = draggable(env, {}, undefined, element);
+        const starts = () => [element, inner].map(selectionStarts);
+        pointerAt(inner, "pointerdown");
+        const during = starts();
+        send("up");
+        expect([during, starts()]).toEqual([
+          [false, false],
+          [true, true],
+        ]);
+      },
+    },
+    {
+      id: "createDrag.options.loading",
+      says: "drags by the defaults while its options load, holds nothing once the pointer is up, and takes them once loaded",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { later, load } = optionsThatLoad(env.flush);
+        const { element, states, movements, send } = draggable(env, () => ({
+          axis: later("x" as const),
+          axisThreshold: later(5),
+          enabled: later(true),
+          filterTaps: later(true),
+          tapThreshold: later(20),
+          threshold: later(10),
+        }));
+        send("down");
+        send("move", [4, 4]);
+        send("up", [4, 4]);
+        expect(movements()).toEqual([
+          [0, 0],
+          [4, 4],
+          [4, 4],
+        ]);
+        expect([states.at(-1)?.tap, selectionStarts(element)]).toEqual([false, true]);
+        states.length = 0;
+        await load();
+        send("down");
+        expect(states).toEqual([]);
+        send("up", [4, 4]);
+        expect(states).toMatchObject([{ movement: [4, 0], tap: true }]);
+      },
+    },
+    {
+      id: "createDrag.active.async-work",
+      says: "is active and at rest at once when the handler starts async work, which it does not wait for",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [left, setLeft] = env.createSignal(0);
+        const { active, send } = draggable(env, {}, ({ xy }) => setLeft(xy[0]));
+        env.mount(() => waitsForAnswerOf(left));
+        env.flush();
+        send("down", [1, 0]);
+        send("move", [2, 0]);
+        const during = active();
+        send("up", [3, 0]);
+        expect([during, active()]).toEqual([true, false]);
       },
     },
     {
@@ -472,6 +555,26 @@ export const createDragSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createDrag.cancel.of-the-element-before",
+      says: "ends nothing when code calls a cancel it kept from the element its ref was on before",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const states: DragState[] = [];
+        const { ref, active } = env.mount(() =>
+          env.library.createDrag((state) => states.push(state)),
+        );
+        for (const element of [placed(), placed()]) {
+          ref(element);
+          env.flush();
+          pointerAt(element, "pointerdown");
+        }
+        states[0].cancel();
+        env.flush();
+        expect(active()).toBe(true);
+      },
+    },
+    {
       id: "createDrag.cancel.at-the-start",
       says: "follows nothing after the handler cancels its first call",
       status: "holds",
@@ -607,7 +710,57 @@ export const createDragSpec: PrimitiveSpec = {
         env.flush();
         send("move", [10, 0]);
         send("down");
+        states[0].cancel();
+        env.flush();
         expect([states.length, active(), selectionStarts(element)]).toEqual([1, false, true]);
+      },
+    },
+    {
+      id: "createDrag.lifecycle.disposing",
+      says: "reads no option and calls nothing for a press while its owner is being disposed",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const element = placed();
+        const heard: string[] = [];
+        const ref = env.mount(() => {
+          const drag = env.library.createDrag(() => heard.push("handler"), {
+            get threshold() {
+              heard.push("threshold");
+              return 0;
+            },
+          });
+          onCleanup(() => pointerAt(element, "pointerdown"));
+          return drag.ref;
+        });
+        ref(element);
+        env.flush();
+        env.unmount();
+        expect(heard).toEqual([]);
+      },
+    },
+    {
+      id: "createDrag.lifecycle.stopped-by-active",
+      says: "calls nothing more when an effect on active disposes its owner",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const element = placed();
+        const heard: boolean[] = [];
+        const { ref, active, dispose } = createRoot((dispose) => ({
+          ...env.library.createDrag((state) => heard.push(state.active)),
+          dispose,
+        }));
+        ref(element);
+        env.flush();
+        env.mount(() =>
+          createEffect(active, (dragging) => {
+            if (dragging) dispose();
+          }),
+        );
+        env.flush();
+        pointerAt(element, "pointerdown");
+        expect(heard).toEqual([]);
       },
     },
     {

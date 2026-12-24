@@ -44,7 +44,7 @@ function whereAllowed<R>(run: () => R, blocked: () => R, cleanup: () => void): R
   }
 }
 
-function branded<T>(read: Accessor<T>): BrowserValue<T> {
+export function branded<T>(read: Accessor<T>): BrowserValue<T> {
   return read as BrowserValue<T>;
 }
 

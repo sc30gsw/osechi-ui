@@ -1,4 +1,5 @@
-import { access } from "#/src/internal-access.ts";
+import { flush, untrack } from "solid-js";
+import { optionIfLoaded } from "#/src/internal-access.ts";
 import { createElementValue } from "#/src/internal-browser-value.ts";
 import {
   type DragGesture,
@@ -6,11 +7,12 @@ import {
   type DragSignal,
   dragAfter,
 } from "#/src/internal-drag-decisions.ts";
+import { createOwnedRun } from "#/src/internal-command.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import { holdNativeGestures } from "#/src/internal-native-gesture-hold.ts";
 import type { BrowserValue, DragState, MaybeAccessor, RefSetter } from "#/src/types.ts";
 
-/** Each option is read when a pointer event needs it. */
+/** Each option is read when a pointer event needs it, and is its default while it loads. */
 export type DragOptions = {
   /**
    * The axis the drag follows: `"x"`, `"y"`, or `"lock"` for the one the pointer moves along first,
@@ -61,9 +63,9 @@ function signalFrom(event: PointerEvent): DragSignal {
  * second pointer changes nothing. The last call has `last`. A press that ends before `threshold`
  * calls `handler` only with `filterTaps`. One that the browser cancels calls it with `canceled`, at
  * the last position the pointer was seen at. No text is selected while the pointer is down, but in
- * a field, and the browser's own drag of selected text, an image, a link or a `draggable` element
- * does not start. Every event is read in the capture phase, so a widget inside that stops them
- * hides nothing.
+ * a field or in a closed shadow root inside the element, and the browser's own drag of selected
+ * text, an image, a link or a `draggable` element does not start. Every event is read in the
+ * capture phase, so a widget inside that stops them hides nothing.
  *
  * On a touch screen, give the element `touch-action: none`, or `pan-y` for an `"x"` drag, or the
  * browser scrolls the page and cancels the gesture. A drag needs a way to do the same with a single
@@ -81,21 +83,27 @@ export function createDrag<E extends Element = Element>(
   handler: (state: DragState) => void,
   options?: DragOptions,
 ): DragReturn<E> {
+  const whileOwned = createOwnedRun();
   const [ref, active] = createElementValue<E, boolean>(
     false,
     () => false,
     (element, deliver) => {
       const page = element.ownerDocument;
-      const state: { gesture: DragGesture | undefined; stopFollowing: () => void } = {
+      const state: {
+        attached: boolean;
+        gesture: DragGesture | undefined;
+        stopFollowing: () => void;
+      } = {
+        attached: true,
         gesture: undefined,
         stopFollowing: () => undefined,
       };
       const rules = (): DragRules => ({
-        axis: access(options?.axis),
-        threshold: access(options?.threshold) ?? 0,
-        axisThreshold: access(options?.axisThreshold) ?? 1,
-        filterTaps: access(options?.filterTaps) ?? false,
-        tapThreshold: access(options?.tapThreshold) ?? 3,
+        axis: optionIfLoaded(() => options?.axis),
+        threshold: optionIfLoaded(() => options?.threshold) ?? 0,
+        axisThreshold: optionIfLoaded(() => options?.axisThreshold) ?? 1,
+        filterTaps: optionIfLoaded(() => options?.filterTaps) ?? false,
+        tapThreshold: optionIfLoaded(() => options?.tapThreshold) ?? 3,
       });
       const drop = () => {
         state.gesture = undefined;
@@ -103,28 +111,40 @@ export function createDrag<E extends Element = Element>(
         state.stopFollowing = () => undefined;
       };
       const cancel = () => {
+        if (!state.gesture) return;
         drop();
         deliver(false);
       };
       const take = (event: PointerEvent) => {
         const { gesture, report } = dragAfter(state.gesture, signalFrom(event), rules());
-        if (gesture) state.gesture = gesture;
-        else drop();
+        if (!gesture) drop();
+        else if (!state.gesture) state.stopFollowing = follow(event);
+        state.gesture = gesture;
         deliver(gesture?.active ?? false);
-        if (report) handler({ ...report, cancel, event });
+        if (!report) return;
+        flush();
+        if (state.attached && state.gesture === gesture) {
+          untrack(() => handler({ ...report, cancel, event }));
+        }
       };
-      const follow = () =>
+      const follow = (press: PointerEvent) =>
         disposeAll([
-          watchEvents(page, ["pointermove", "pointerup", "pointercancel"], take),
-          holdNativeGestures(page),
+          watchEvents(page, ["pointermove", "pointerup", "pointercancel"], (event) =>
+            whileOwned(() => take(event)),
+          ),
+          holdNativeGestures(press),
         ]);
       return disposeAll([
         watchEvents<Element, "pointerdown">(element, ["pointerdown"], (event) => {
-          if (state.gesture || event.button !== 0 || access(options?.enabled) === false) return;
-          state.stopFollowing = follow();
-          take(event);
+          if (state.gesture || event.button !== 0) return;
+          whileOwned(() => {
+            if (optionIfLoaded(() => options?.enabled) !== false) take(event);
+          });
         }),
-        drop,
+        () => {
+          state.attached = false;
+          drop();
+        },
       ]);
     },
   );

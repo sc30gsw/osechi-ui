@@ -1,7 +1,8 @@
+import { createEffect, onCleanup } from "solid-js";
 import { expect } from "vite-plus/test";
 import { branch } from "#/spec/branch.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
-import { childOf, mouse, placed, touch, withHeldTimers } from "#/spec/gestures.ts";
+import { childOf, mouse, optionsThatLoad, placed, touch, withHeldTimers } from "#/spec/gestures.ts";
 import type { LongPressOptions } from "#/src/index.ts";
 
 type Pressed = {
@@ -468,6 +469,75 @@ export const createLongPressSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createLongPress.options.loading",
+      says: "presses by the defaults while its options load, and takes them once loaded",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { later, load } = optionsThatLoad(env.flush);
+        const element = placed({}, "button");
+        const calls: string[] = [];
+        const ref = env.mount(() =>
+          env.library.createLongPress(() => calls.push("press"), {
+            threshold: later(50),
+            events: later(["touch"] as const),
+            cancelOnMove: later(1),
+            onStart: () => calls.push("start"),
+            onFinish: () => calls.push("finish"),
+            onCancel: () => calls.push("cancel"),
+          }),
+        );
+        ref(element);
+        env.flush();
+        withHeldTimers(env.replaced, (passes) => {
+          mouse(element, "mousedown");
+          mouse(element, "mousemove", [30, 0]);
+          passes(399);
+          expect(calls).toEqual(["start"]);
+          passes(1);
+          mouse(element, "mouseup");
+          expect(calls).toEqual(["start", "press", "finish"]);
+        });
+        calls.length = 0;
+        await load();
+        withHeldTimers(env.replaced, (passes) => {
+          mouse(element, "mousedown");
+          expect(calls).toEqual([]);
+          touch(element, "touchstart");
+          passes(50);
+          touch(element, "touchend");
+          touch(element, "touchstart");
+          touch(element, "touchmove", [[5, 0]]);
+          expect(calls).toEqual(["start", "press", "finish", "start", "cancel"]);
+        });
+      },
+    },
+    {
+      id: "createLongPress.options.callbacks-untracked",
+      says: "lets a callback read signals when an effect sends the event",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [step] = env.createSignal(8);
+        const read: number[] = [];
+        const tell = () => read.push(step());
+        const options = { onStart: tell, onCancel: tell };
+        pressable(env, options, ({ element }) => {
+          env.mount(() =>
+            createEffect(
+              () => undefined,
+              () => {
+                mouse(element, "mousedown");
+                mouse(element, "mouseup");
+              },
+            ),
+          );
+          env.flush();
+          expect(read).toEqual([8, 8]);
+        });
+      },
+    },
+    {
       id: "createLongPress.options.callbacks-left-out",
       says: "needs no callback but the handler",
       status: "holds",
@@ -538,6 +608,31 @@ export const createLongPressSpec: PrimitiveSpec = {
           mouse(element, "mousedown");
           expect(calls).toEqual(["start mousedown"]);
         }),
+    },
+    {
+      id: "createLongPress.lifecycle.disposing",
+      says: "reads no option and calls nothing for a press while its owner is being disposed",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const element = placed({}, "button");
+        const heard: string[] = [];
+        const ref = env.mount(() => {
+          const press = env.library.createLongPress(() => heard.push("press"), {
+            get threshold() {
+              heard.push("threshold");
+              return 0;
+            },
+            onStart: () => heard.push("start"),
+          });
+          onCleanup(() => mouse(element, "mousedown"));
+          return press;
+        });
+        ref(element);
+        env.flush();
+        env.unmount();
+        expect(heard).toEqual([]);
+      },
     },
     {
       id: "createLongPress.server.no-browser-read",

@@ -10,7 +10,7 @@ import {
   recordIn,
   stringIn,
 } from "../../../scripts/formal/tla-value.ts";
-import { placed, pointerAt } from "#/spec/gestures.ts";
+import { editedTextIn, placed, pointerAt } from "#/spec/gestures.ts";
 import { createDrag, type DragState } from "#/src/index.ts";
 import { flush, mount } from "#/tests/support/browser-harness.ts";
 import { box, engineWait } from "#/tests/support/dom.ts";
@@ -33,6 +33,20 @@ test("a real pointer that drags the element to another place is followed there a
     [0, 1].map((axis) => (last?.xy[axis] ?? 0) - (last?.initial[axis] ?? 0)),
   );
   expect([active(), String(document.getSelection())]).toEqual([false, ""]);
+});
+
+test("a real pointer that presses text the user edits inside the element puts the caret there", async () => {
+  const element = placed({ width: "300px" });
+  const edited = editedTextIn(element);
+  const { ref } = mount(() => createDrag<HTMLElement>(() => undefined));
+  ref(element);
+  flush();
+
+  await userEvent.click(element.querySelector("[contenteditable]") ?? element, {
+    position: { x: 40, y: 5 },
+  });
+  expect(document.getSelection()?.anchorNode).toBe(edited);
+  expect(document.getSelection()?.anchorOffset).toBeGreaterThan(0);
 });
 
 const drag = await modelGraph(formalModels.drag);

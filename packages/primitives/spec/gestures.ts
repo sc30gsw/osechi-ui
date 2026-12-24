@@ -1,3 +1,4 @@
+import { type Accessor, createMemo, createRenderEffect } from "solid-js";
 import type { PrimitiveBrowserEnv } from "#/spec/format.ts";
 
 type Point = readonly [x: number, y: number];
@@ -5,6 +6,29 @@ type Point = readonly [x: number, y: number];
 type Replaced = PrimitiveBrowserEnv["replaced"];
 
 const reachesThePage = { bubbles: true, cancelable: true, composed: true };
+
+export function optionsThatLoad(flush: () => void): {
+  later: <T>(value: T) => Accessor<T>;
+  load: () => Promise<void>;
+} {
+  const answer = Promise.withResolvers<void>();
+  return {
+    later: (value) => createMemo(() => answer.promise.then(() => value)),
+    load: async () => {
+      answer.resolve();
+      await new Promise((resolve) => setTimeout(resolve));
+      flush();
+    },
+  };
+}
+
+export function waitsForAnswerOf(value: () => unknown): void {
+  const answered = value();
+  const answer = createMemo(() =>
+    value() === answered ? undefined : new Promise<undefined>(() => undefined),
+  );
+  createRenderEffect(answer, () => undefined);
+}
 
 export function placed(styles: Readonly<Record<string, string>> = {}, tag = "div"): HTMLElement {
   const element = document.createElement(tag);
@@ -20,6 +44,20 @@ export function childOf(parent: Element, tag: string, className = ""): HTMLEleme
   child.textContent = className || tag;
   parent.append(child);
   return child;
+}
+
+export function inShadowOf(host: Element): HTMLElement {
+  const inside = placed();
+  host.attachShadow({ mode: "open" }).append(inside);
+  return inside;
+}
+
+export function editedTextIn(parent: Element): Text {
+  const text = document.createTextNode("text the user edits");
+  const field = childOf(parent, "div");
+  field.contentEditable = "true";
+  field.replaceChildren(text);
+  return text;
 }
 
 export function mouse(
@@ -68,8 +106,8 @@ export function pointerAt(
   return event;
 }
 
-export function selectionStarts(target: Element): boolean {
-  return target.dispatchEvent(new Event("selectstart", reachesThePage));
+export function selectionStarts(target: Node): boolean {
+  return target.dispatchEvent(new Event("selectstart", { bubbles: true, cancelable: true }));
 }
 
 export function nativeDragStarts(target: Element): boolean {

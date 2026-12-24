@@ -1,19 +1,24 @@
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
-import { isElement } from "#/src/internal-node.ts";
+import { isDocument, isElement, isShadowRoot } from "#/src/internal-node.ts";
 
 const editable = "input, textarea, [contenteditable]:not([contenteditable=false])";
 
 /**
- * Stops what a browser starts on its own when the pointer goes down and moves. It sends no
- * `mousemove` or `mouseup` during its own drag of selected text, an image or a link, so a gesture
- * that let one start would never hear its end.
+ * A browser sends no `mousemove` or `mouseup` during its own drag of selected text, an image or a
+ * link, so a gesture that listens to mouse events would never hear its end. A `selectstart` does
+ * not leave the shadow root it starts in, so each root that `press` went through is held.
  */
-export function holdNativeGestures(page: Document): () => void {
-  return disposeAll([
-    watchEvents(page, ["selectstart"], (event) => {
-      if (isElement(event.target) && event.target.closest(editable)) return;
-      event.preventDefault();
-    }),
-    watchEvents(page, ["dragstart"], (event) => event.preventDefault()),
-  ]);
+export function holdNativeGestures(press: Event): () => void {
+  const roots = press.composedPath().filter((node) => isDocument(node) || isShadowRoot(node));
+  return disposeAll(
+    roots.flatMap((root) => [
+      watchEvents(root, ["selectstart"], (event) => {
+        const inField = event
+          .composedPath()
+          .some((node) => isElement(node) && node.matches(editable));
+        if (!inField) event.preventDefault();
+      }),
+      watchEvents(root, ["dragstart"], (event) => event.preventDefault()),
+    ]),
+  );
 }

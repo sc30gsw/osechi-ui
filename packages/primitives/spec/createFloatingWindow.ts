@@ -1,13 +1,18 @@
+import { createEffect, createRenderEffect, createRoot, onCleanup } from "solid-js";
 import { expect } from "vite-plus/test";
 import { branch } from "#/spec/branch.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 import {
   childOf,
+  editedTextIn,
+  inShadowOf,
   mouse,
-  placed,
   nativeDragStarts,
+  optionsThatLoad,
+  placed,
   selectionStarts,
   touch,
+  waitsForAnswerOf,
 } from "#/spec/gestures.ts";
 import type { FloatingWindowOptions } from "#/src/index.ts";
 
@@ -15,17 +20,17 @@ type Point = readonly [number, number];
 
 function floating(
   { library, mount, flush }: PrimitiveBrowserEnv,
-  options: FloatingWindowOptions = {},
+  options: FloatingWindowOptions | (() => FloatingWindowOptions) = {},
   styles: Readonly<Record<string, string>> = {},
+  element = placed({ position: "fixed", ...styles }),
 ) {
-  const element = placed({ position: "fixed", ...styles });
   const calls: string[] = [];
   const { ref, style, setPosition, isDragging } = mount(() =>
     library.createFloatingWindow({
       onPositionChange: ({ x, y }) => calls.push(`${x},${y}`),
       onDragStart: () => calls.push("start"),
       onDragEnd: () => calls.push("end"),
-      ...options,
+      ...(typeof options === "function" ? options() : options),
     }),
   );
   const show = () => {
@@ -234,15 +239,107 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
       check: (env) => {
         const { element } = floating(env, corner);
         const field = childOf(element, "input");
-        const starts = () => [element, field].map(selectionStarts);
+        const edited = editedTextIn(element);
+        const starts = () => [element, field, edited].map(selectionStarts);
         mouse(element, "mousedown", [25, 35]);
         const during = starts();
         mouse(document, "mouseup");
         expect([during, starts()]).toEqual([
-          [false, true],
-          [true, true],
+          [false, true, true],
+          [true, true, true],
         ]);
         expect(document.body.getAttribute("style")).toBe(null);
+      },
+    },
+    {
+      id: "createFloatingWindow.selection.shadow-root",
+      says: "stops text from being selected in the shadow root around the window and in one inside it",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const element = inShadowOf(placed());
+        element.style.position = "fixed";
+        const inner = inShadowOf(childOf(element, "div"));
+        floating(env, corner, {}, element);
+        const starts = () => [element, inner].map(selectionStarts);
+        mouse(inner, "mousedown", [25, 35]);
+        const during = starts();
+        mouse(document, "mouseup");
+        expect([during, starts()]).toEqual([
+          [false, false],
+          [true, true],
+        ]);
+      },
+    },
+    {
+      id: "createFloatingWindow.options.loading",
+      says: "drags by the defaults while its options load, and takes them once loaded",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { later, load } = optionsThatLoad(env.flush);
+        const { calls, at, drag, setPosition } = floating(env, () => ({
+          ...corner,
+          axis: later("x" as const),
+          constrainOffset: later(10),
+          constrainToViewport: later(true),
+          dragHandleSelector: later(".bar"),
+          enabled: later(true),
+          excludeDragHandleSelector: later("button"),
+        }));
+        drag([25, 35], [-75, 45]);
+        expect(calls).toEqual(["start", "-80,40", "end"]);
+        setPosition({ top: 50 });
+        calls.length = 0;
+        await load();
+        expect([at(), calls]).toEqual([[10, 50], []]);
+        drag([25, 55], [35, 65]);
+        expect(calls).toEqual([]);
+      },
+    },
+    {
+      id: "createFloatingWindow.initial.loading",
+      says: "has no place while initialPosition loads, then starts there and takes the setPosition of the meantime, with its owner run once",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { later, load } = optionsThatLoad(env.flush);
+        const runs: string[] = [];
+        const { calls, style, setPosition, at, drag } = floating(env, () => {
+          runs.push("run");
+          return { initialPosition: later({ left: 40, top: 60 }) };
+        });
+        setPosition({ left: 5 });
+        drag([1, 1], [9, 9]);
+        expect([style(), calls]).toEqual([{}, []]);
+        await load();
+        expect([at(), calls]).toEqual([[5, 60], ["5,60"]]);
+        drag([10, 65], [20, 65]);
+        expect([calls.slice(1), runs]).toEqual([["start", "15,60", "end"], ["run"]]);
+      },
+    },
+    {
+      id: "createFloatingWindow.callbacks.untracked",
+      says: "lets onPositionChange read signals when an effect calls setPosition",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [step] = env.createSignal(8);
+        const read: number[] = [];
+        const { setPosition } = floating(env, {
+          ...corner,
+          onPositionChange: () => read.push(step()),
+        });
+        env.mount(() =>
+          createEffect(
+            () => undefined,
+            () => {
+              setPosition({ left: 50 });
+            },
+          ),
+        );
+        env.flush();
+        expect(read).toEqual([8]);
       },
     },
     {
@@ -551,6 +648,63 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createFloatingWindow.set-position.from-an-effect",
+      says: "takes each setPosition of an effect of the update that rendered the window, one after the other",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [opened, setOpened] = env.createSignal(false);
+        const element = placed({ position: "fixed", left: "1px", top: "1px" });
+        element.remove();
+        const calls: string[] = [];
+        const { style } = env.mount(() => {
+          const floating = env.library.createFloatingWindow({
+            onPositionChange: ({ x, y }) => calls.push(`${x},${y}`),
+          });
+          createEffect(opened, (open) => {
+            if (!open) return;
+            floating.setPosition({ left: 77 });
+            floating.setPosition({ top: 33 });
+          });
+          createRenderEffect(opened, (open) => {
+            if (!open) return;
+            document.body.append(element);
+            floating.ref(element);
+          });
+          return floating;
+        });
+        env.flush();
+        setOpened(true);
+        env.flush();
+        expect(calls).toEqual(["77,1", "77,33"]);
+        expect(style()).toMatchObject({ left: "77px", top: "33px" });
+      },
+    },
+    {
+      id: "createFloatingWindow.drag.async-work",
+      says: "follows the pointer and comes to rest at once when a callback starts async work",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [left, setLeft] = env.createSignal(0);
+        const { element, at, isDragging } = floating(env, {
+          ...corner,
+          onPositionChange: ({ x }) => setLeft(x),
+          onDragEnd: () => setLeft(0),
+        });
+        env.mount(() => waitsForAnswerOf(left));
+        env.flush();
+        mouse(element, "mousedown", [25, 35]);
+        mouse(document, "mousemove", [35, 35]);
+        const first = at();
+        mouse(document, "mousemove", [45, 35]);
+        const second = at();
+        mouse(document, "mouseup");
+        env.flush();
+        expect([first, second, isDragging()]).toEqual([[30, 30], [40, 30], false]);
+      },
+    },
+    {
       id: "createFloatingWindow.ref.moves",
       says: "starts anew at initialPosition on the element its ref moves to, and lets go of the one before",
       status: "holds",
@@ -566,6 +720,37 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         expect(calls).toEqual([]);
         drag([25, 35], [35, 35], next);
         expect(calls).toEqual(["start", "30,30", "end"]);
+      },
+    },
+    {
+      id: "createFloatingWindow.ref.replaced",
+      says: "starts an element that takes the place of another in one update where its own styles put it",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const first = { element: placed({ position: "fixed" }), left: "10px", top: "20px" };
+        const next = { element: placed({ position: "fixed" }), left: "100px", top: "120px" };
+        const [shown, setShown] = env.createSignal(first);
+        const { style, setPosition } = env.mount(() => {
+          const floating = env.library.createFloatingWindow();
+          createRenderEffect(
+            () => ({ ...shown(), style: floating.style() }),
+            ({ element, left, top, style }) => {
+              Object.assign(element.style, { left, top }, style);
+              floating.ref(element);
+            },
+          );
+          return floating;
+        });
+        env.flush();
+        setPosition({ left: 50 });
+        env.flush();
+        expect(style()).toMatchObject({ left: "50px", top: "20px" });
+        setShown(next);
+        env.flush();
+        await Promise.resolve();
+        env.flush();
+        expect(style()).toMatchObject({ left: "100px", top: "120px" });
       },
     },
     {
@@ -621,6 +806,59 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         setPosition({ left: 0 });
         expect([isDragging(), calls]).toEqual([false, ["start"]]);
         expect(selectionStarts(element)).toBe(true);
+      },
+    },
+    {
+      id: "createFloatingWindow.lifecycle.disposing",
+      says: "reads no option and calls nothing for a press or a setPosition while its owner is being disposed",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const element = placed({ position: "fixed" });
+        const heard: string[] = [];
+        const ref = env.mount(() => {
+          const { ref: given, setPosition } = env.library.createFloatingWindow({
+            get enabled() {
+              heard.push("enabled");
+              return true;
+            },
+            onDragStart: () => heard.push("start"),
+            onPositionChange: () => heard.push("position"),
+          });
+          onCleanup(() => {
+            mouse(element, "mousedown");
+            setPosition({ left: 5 });
+          });
+          return given;
+        });
+        ref(element);
+        env.flush();
+        env.unmount();
+        expect(heard).toEqual([]);
+      },
+    },
+    {
+      id: "createFloatingWindow.lifecycle.stopped-by-dragging",
+      says: "calls nothing more when an effect on isDragging disposes its owner",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const element = placed({ position: "fixed" });
+        const calls: string[] = [];
+        const { ref, isDragging, dispose } = createRoot((dispose) => ({
+          ...env.library.createFloatingWindow({ onDragStart: () => calls.push("start") }),
+          dispose,
+        }));
+        ref(element);
+        env.flush();
+        env.mount(() =>
+          createEffect(isDragging, (dragging) => {
+            if (dragging) dispose();
+          }),
+        );
+        env.flush();
+        mouse(element, "mousedown", [25, 35]);
+        expect(calls).toEqual([]);
       },
     },
     {

@@ -47,5 +47,6 @@ node scripts/run-skill-checks.ts verify-formal-press-drag
 ## What this does not check
 
 - Time. The threshold of a long press, the speed of a drag and the 100 milliseconds a speed lasts are held by the entries of `packages/primitives/spec/createLongPress.ts` and `createDrag.ts`.
+- The fields of a drag's report other than `movement` and its flags, and the position `onPositionChange` gets, which the entries of the specs hold.
 - A threshold for each axis, `axisThreshold` and `tapThreshold` of other sizes, the handle selectors, and a window larger than the viewport, which the entries of the specs hold.
 - A ref that moves, an element that leaves the page in the middle of a press, and a widget that stops an event, which the contracts and tests of `verify-primitives` hold.

@@ -110,8 +110,8 @@ export default skillChecks({
       edits: [
         {
           file: `${sources}/create-drag.ts`,
-          replace: "      const cancel = () => {\n        drop();",
-          with: "      const cancel = () => {",
+          replace: "        if (!state.gesture) return;\n        drop();",
+          with: "        if (!state.gesture) return;",
         },
       ],
       steps: [dragPage],

@@ -100,4 +100,34 @@ describe("Code in a freshly hydrated page", () => {
     expect(violet.background).not.toBe(teal.background);
     expect(violet.color).not.toBe(inline.color);
   });
+
+  test("a block from the server keeps the blank line its text starts with", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "code", "Code");
+    const block = inSection(playwrightPage(hydrated), "code").getByTestId(
+      "code-after-a-blank-line",
+    );
+    await caption(
+      browser,
+      "Code",
+      "The second box holds a command after a blank line. The page came from the server, and the blank line is there.",
+    );
+    expect(await block.evaluate((root) => root.textContent)).toBe("\nnpm install @osechi/core");
+  });
+
+  test("a block from the server that holds only a line break takes a new text", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "code", "Code");
+    const section = inSection(playwrightPage(hydrated), "code");
+    const block = section.getByTestId("code-preview");
+    const text = () => block.evaluate((root) => root.textContent);
+    await caption(browser, "Code", "Preview: before (off). The third box holds only a line break.");
+    await section.getByRole("button", { name: "Preview", exact: true }).click();
+    await expect.poll(text).toBe("npm install @osechi/core");
+    await caption(browser, "Code", "Preview: after (on). The third box shows the new text.");
+  });
 });

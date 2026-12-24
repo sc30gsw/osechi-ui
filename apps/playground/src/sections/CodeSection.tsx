@@ -1,9 +1,9 @@
-import { Box, Code } from "@osechi/core";
+import { Box, Code, Stack } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
-const toggles = ["Block", "Long line", "Teal", "Violet with white text"] as const;
+const toggles = ["Block", "Long line", "Teal", "Violet with white text", "Preview"] as const;
 
 type Toggle = (typeof toggles)[number];
 
@@ -16,6 +16,8 @@ const lines = [
   "  return <Button>Save</Button>;",
   "}",
 ].join("\n");
+
+const afterABlankLine = `\n${command}`;
 
 const longLine = `${command} ${Array.from({ length: 12 }, (_, index) => `@scope/package-${index + 1}`).join(" ")}`;
 
@@ -42,6 +44,14 @@ export function CodeSection() {
         </Code>{" "}
         in your project.
       </Box>
+      <Stack maw={480} mb="md">
+        <Code block data-testid="code-after-a-blank-line">
+          {afterABlankLine}
+        </Code>
+        <Code block data-testid="code-preview">
+          {has("Preview") ? command : "\n"}
+        </Code>
+      </Stack>
       <ToggleButtons names={toggles} has={has} flip={flip} />
     </section>
   );

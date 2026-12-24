@@ -5,11 +5,11 @@ import { createElementAttachment, createElementAttachmentWhen } from "#/src/inte
 import { isComposing } from "#/src/internal-hotkey.ts";
 import { createLeaving } from "#/src/internal-leaving.ts";
 import { disposeAll, handleEvent, watchEvents } from "#/src/internal-listener.ts";
+import { carriedCaret } from "#/src/internal-mask.ts";
 import {
   arrowTarget,
   blurredField,
   caretLimit,
-  carriedEdit,
   changeBetween,
   changedText,
   clampedCaret,
@@ -149,8 +149,12 @@ function watchField(
     const { inserted, ...range } = changeBetween(current.display, input.value, start);
     const text = field.incoming(inserted);
     const next = changedText(current, { ...range, inserted: text }, inputType);
-    const left = next ?? { raw: current.raw, caret: start };
-    edit(current.display === now.display ? left : carriedEdit(left, current, now), range.end);
+    const { raw, caret } = next ?? { raw: current.raw, caret: start };
+    const sameText = current.display === now.display;
+    edit(
+      { raw, caret: sameText ? caret : carriedCaret(raw, caret, current.slots, now.slots) },
+      range.end,
+    );
   };
   const editOf = (event: KeyboardEvent, selection: Selection) => {
     const { key } = event;
@@ -196,7 +200,7 @@ function watchField(
     show(page, input, now);
     report(before, now.raw === "" ? { ...now, display: "" } : now);
   };
-  const settleSoon = () => {
+  const leaveUnlessBeingRemoved = () => {
     const settle = () => {
       if (leaving.settle !== settle) return;
       leaving.settle = undefined;
@@ -227,8 +231,7 @@ function watchField(
     watchEvents<HTMLInputElement, "blur">(input, ["blur"], ({ relatedTarget }) => {
       if (isLeaving()) return;
       const clears = field.rules().autoClear && isEditable(input);
-      // The blur of a focused field that the page removes looks like one to nothing until it is gone.
-      if (clears && relatedTarget === null) settleSoon();
+      if (clears && relatedTarget === null) leaveUnlessBeingRemoved();
       else leave(clears);
     }),
     watchEvents(input, ["mousedown"], () => clampSoon(beforeTheEnd)),

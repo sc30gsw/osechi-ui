@@ -132,6 +132,11 @@ export function rawReadFrom(text: string, slots: MaskSlots): string {
   return raw.join("");
 }
 
+/** The caret in the text of `to` that stands after the same characters of `raw` as in `from`. */
+export function carriedCaret(raw: string, caret: number, from: MaskSlots, to: MaskSlots): number {
+  return maskedOf(raw.slice(0, tokensBefore(from, caret)), to).length;
+}
+
 export function isFilled(masked: string, slots: MaskSlots): boolean {
   return slots.every(
     (slot, index) =>

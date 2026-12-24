@@ -1,5 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import {
+  carriedCaret,
   isFilled,
   layoutFor,
   layoutReading,
@@ -69,4 +70,12 @@ test("a text fills a layout when each slot that is not optional has a character 
 test("a pattern keeps an alternation inside its slot and escapes literals", () => {
   const { slots } = layoutFor({ mask: [/a|b/, "."] }, "");
   expect([patternOf(slots, true), patternOf(slots, false)]).toEqual(["(a|b)\\.", "(?:a|b)\\."]);
+});
+
+test("a caret in the text of one mask stands after the same characters in the next", () => {
+  const slots = (mask: string) => layoutFor({ mask }, "").slots;
+  const carets = [0, 1, 3, 4].map((caret) =>
+    carriedCaret("123", caret, slots("99-99"), slots("(9) 999")),
+  );
+  expect(carets).toEqual([1, 4, 5, 6]);
 });

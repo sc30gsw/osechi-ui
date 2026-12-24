@@ -170,12 +170,6 @@ export function changedText(view: MaskView, change: TextChange, inputType: strin
   return undefined;
 }
 
-/** An edit made in the text of one view, with its caret after the same characters in the next. */
-export function carriedEdit(edit: MaskEntry, from: MaskView, to: MaskView): MaskEntry {
-  const before = edit.raw.slice(0, tokensBefore(from.slots, edit.caret));
-  return { raw: edit.raw, caret: maskedOf(before, to.slots).length };
-}
-
 type History = Pick<MaskField, "undo" | "redo">;
 
 function movedTo(entry: MaskEntry, history: History, focused: boolean, rules: MaskRules): MaskStep {

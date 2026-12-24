@@ -2,7 +2,6 @@ import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { layoutFor } from "#/src/internal-mask.ts";
 import {
-  carriedEdit,
   changeBetween,
   editedField,
   emptyField,
@@ -50,16 +49,4 @@ test("an edit undone and redone comes back, with its caret, and nothing is left 
     undefined,
     undefined,
   ]);
-});
-
-test("an edit made in the text of one mask keeps its characters before the caret in the next", () => {
-  const view = (mask: string) =>
-    viewOfField(
-      { ...emptyField, raw: "12" },
-      { ...rules, layoutOf: (raw) => layoutFor({ mask }, raw) },
-    );
-  const carets = [0, 1, 3, 4].map(
-    (caret) => carriedEdit({ raw: "123", caret }, view("99-99"), view("(9) 999")).caret,
-  );
-  expect(carets).toEqual([1, 4, 5, 6]);
 });

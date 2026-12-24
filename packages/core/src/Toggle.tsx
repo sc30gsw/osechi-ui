@@ -48,6 +48,7 @@ const styles = stylex.create({
     color: {
       default: tokens["--osechi-color-text"],
       "[data-active]": "var(--toggle-active-color)",
+      "[data-active]:is(:hover, :active):not([data-disabled])": "var(--toggle-active-color)",
     },
     cursor: {
       default: "pointer",

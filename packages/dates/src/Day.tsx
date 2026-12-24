@@ -130,7 +130,7 @@ export type DayProps = ElementProps<
     lastInRange?: boolean;
     /** Replaces the day's number. It is given the day as `YYYY-MM-DD`. */
     renderDay?: (date: DateStringValue) => JSX.Element;
-    /** Paints today, which the browser's clock and time zone decide after hydration. */
+    /** Paints today, which the browser's clock and time zone decide after hydration and again at each midnight. */
     highlightToday?: boolean;
     /** Fills the width of the parent, as a square no smaller than `size`. */
     fullWidth?: boolean;

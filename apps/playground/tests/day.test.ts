@@ -33,6 +33,23 @@ inEveryEngine((browser) => {
     }
   });
 
+  test("the mark of today moves to the next Day at the reader's midnight, in a page that stays open", async () => {
+    const context = await browser().newContext({ timezoneId: "Asia/Tokyo" });
+    try {
+      const page = await context.newPage();
+      await page.clock.install({ time: `${dayDates.chosen}T14:59:00Z` });
+      await opened(page, url, "hydrated");
+      const marked = inSection(page, daySectionId).locator('[data-today][aria-current="date"]');
+      await expect.poll(() => marked.allTextContents()).toEqual([dayNames.chosen]);
+
+      await page.clock.runFor(60_000);
+
+      await expect.poll(() => marked.allTextContents()).toEqual(["15"]);
+    } finally {
+      await context.close();
+    }
+  });
+
   describe.each(scriptModes)("with scripts %s", (_, javaScriptEnabled) => {
     test("a Day of the dates package takes the size and the root class that the core's provider gives it", async () => {
       const context = await browser().newContext({ javaScriptEnabled });

@@ -146,7 +146,7 @@ export type IconButtonProps<T extends ValidComponent = "button"> = PolymorphicPr
   T,
   typeof styles,
   ColorProps<(typeof variantsOfButton)[number]> & {
-    /** The width and the height. A key of the `control-height` scale is as high as a `Button` of that size, and an `input-*` key as high as an `Input` of that size. A number is a number of pixels. */
+    /** The width and the height. A key of the `control-height` scale is as high as a `Button` of that size, and an `input-*` key as high as an `Input` of that size. A number is a number of pixels. The button is never below 24 pixels. */
     size?: VariableProp<typeof iconButtonVariables, "ai-size", IconButtonSize>;
     radius?: VariableProp<typeof iconButtonVariables, "ai-radius">;
     disabled?: boolean;

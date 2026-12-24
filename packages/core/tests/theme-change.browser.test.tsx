@@ -12,7 +12,7 @@ import {
 } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import type { LibraryExports } from "#/spec/library.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { fixtures } from "#/tests/fixtures.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";

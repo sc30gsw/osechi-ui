@@ -296,7 +296,7 @@ const forbiddenFindings: Record<PrimitiveRuleName, string[]> = {
   ],
   barrelOrder: [forbiddenAt("src/index.ts")],
   serverEffects: [
-    forbiddenAt("src/create-forbidden.ts", "import { createRenderEffect }"),
+    forbiddenAt("src/create-forbidden.ts", "import { createContext, createRenderEffect }"),
     forbiddenAt("src/create-forbidden.ts", "  createRenderEffect("),
     forbiddenAt("src/create-forbidden.ts", 'solid["createRenderEffect"]'),
     forbiddenAt("src/create-forbidden.ts", "solid[effectName]"),
@@ -316,6 +316,7 @@ const forbiddenFindings: Record<PrimitiveRuleName, string[]> = {
     forbiddenAt("src/create-forbidden.ts", "const table"),
     forbiddenAt("src/create-forbidden.ts", "const pattern"),
     forbiddenAt("src/create-forbidden.ts", "const list"),
+    forbiddenAt("src/create-forbidden.ts", "const Seeded"),
     forbiddenAt("src/create-forbidden.ts", "static entries"),
   ],
   readOnceArguments: [

@@ -18,9 +18,11 @@ import { textVariables } from "#/src/Text.variables.ts";
 import type { TextWrap } from "#/src/text-wrap.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { writingDirection } from "#/src/writing-direction.stylex.ts";
 
 const gradient = '[data-variant="gradient"]';
 const cutAtTheStart = '[data-truncate="start"]';
+const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
 const styles = stylex.create({
   root: {
@@ -30,7 +32,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     direction: {
       default: null,
-      [cutAtTheStart]: { default: "rtl", ":dir(rtl)": "ltr" },
+      [cutAtTheStart]: { default: "rtl", [onRightToLeft]: "ltr" },
     },
     display: { default: null, "[data-line-clamp]": "-webkit-box" },
     fontFamily: { default: tokens["--osechi-font-family"], "[data-inherit]": "inherit" },
@@ -53,7 +55,7 @@ const styles = stylex.create({
     padding: 0,
     textAlign: {
       default: null,
-      [cutAtTheStart]: { default: "end", ":dir(rtl)": "start" },
+      [cutAtTheStart]: { default: "end", [onRightToLeft]: "start" },
     },
     textDecorationLine: "none",
     textOverflow: { default: null, "[data-truncate]": "ellipsis", "[data-line-clamp]": "ellipsis" },

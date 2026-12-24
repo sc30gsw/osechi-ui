@@ -145,8 +145,8 @@ aRefusedChangeKeepsTheCells ==
 
 aFormResetKeepsTheCode == [][resetTheForm => cells' = cells /\ shows' = cells]_vars
 
-theFocusStaysInAPinInputUnlessItIsTakenAway ==
-  [][focus # 0 /\ focus' = 0 => blur \/ leave]_vars
+aKeyKeepsTheFocusInThePinInput ==
+  [][right \/ left \/ typeAgain \/ backOver \/ type_taken \/ backspace_taken => focus' # 0]_vars
 
 aPinInputThatLeftIsNotWritten == [][page = "left" => shows' = shows]_vars
 

@@ -112,15 +112,15 @@ export default skillChecks({
       "the model's form reset empties the cells",
       "The model's rule that a form reset keeps the code must fail when the cells show nothing.",
       "resetTheForm == Ready /\\ Move(focus)",
-      "resetTheForm == Ready /\\ shows' = Code(0) /\\ completed' = FALSE /\\ UNCHANGED <<page, app, cells, focus, announced>>",
+      "resetTheForm == Ready /\\ cells' = Code(0) /\\ shows' = Code(0) /\\ completed' = FALSE /\\ UNCHANGED <<page, app, focus, announced>>",
       "Action property aFormResetKeepsTheCode is violated",
     ),
     modelBreak(
       "the model's focus leaves by the first cell",
-      "The model's rule that the focus stays in the cells must fail when ArrowLeft in the first cell gives it away.",
+      "The model's rule that a key keeps the focus in the cells must fail when ArrowLeft in the first cell gives it away.",
       "left == Ready /\\ focus # 0 /\\ Move(Beside(focus - 1))",
       "left == Ready /\\ focus # 0 /\\ Move(focus - 1)",
-      "Action property theFocusStaysInAPinInputUnlessItIsTakenAway is violated",
+      "Action property aKeyKeepsTheFocusInThePinInput is violated",
     ),
     modelBreak(
       "the model writes after it left",
@@ -134,7 +134,7 @@ export default skillChecks({
       "The model's rule that the cells show the code in the end must fail when nothing makes them.",
       "Spec == Init /\\ [][Next]_vars /\\ WF_vars(settle)",
       "Spec == Init /\\ [][Next]_vars",
-      "Temporal properties were violated",
+      "Temporal property theCellsShowInTheEnd was violated",
     ),
   ],
 });

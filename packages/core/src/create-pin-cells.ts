@@ -3,7 +3,6 @@ import { createEffect, createMemo, flush, onCleanup, onSettled } from "solid-js"
 import { giveRef } from "#/src/give-ref.ts";
 import { isGiven } from "#/src/is-given.ts";
 import {
-  cellsOfLength,
   completes,
   isFilled,
   keyStep,
@@ -14,7 +13,6 @@ import {
   type PinStep,
   pinText,
   type PinType,
-  typedEarlyStep,
   typedStep,
 } from "#/src/pin-input-states.ts";
 
@@ -32,6 +30,9 @@ type PinCellsProps = {
   readonly ref?: unknown;
 };
 
+const ofLength = (length: number, cells: PinCells) =>
+  cells.length === Math.max(0, length) ? cells : pinCells(length, pinText(cells));
+
 export function createPinCells(props: PinCellsProps) {
   const [value, setValue] = createUncontrolled<PinCells>({
     value: () => (isGiven(props.value) ? pinCells(props.length, props.value) : undefined),
@@ -46,7 +47,7 @@ export function createPinCells(props: PinCellsProps) {
       if (completed) props.onComplete?.(code);
     },
   });
-  const cells = createMemo(() => cellsOfLength(props.length, value()));
+  const cells = createMemo(() => ofLength(props.length, value()));
   const rules = (): PinRules => ({
     type: props.type,
     manageFocus: props.manageFocus,
@@ -91,12 +92,10 @@ export function createPinCells(props: PinCellsProps) {
     if (index === 0) giveRef(props.ref, element);
   };
   const readTypedEarly = () => {
-    const texts = inputs.map((element) => element.value);
     typedEarly = false;
-    const step = typedEarlyStep(texts, rules());
-    take(
-      inputs.some((element) => element === document.activeElement) ? step : { cells: step.cells },
-    );
+    const step = pasteStep(cells(), inputs.map(({ value: text }) => text).join(""), rules());
+    const typing = inputs.some((element) => element === document.activeElement);
+    take(typing && props.manageFocus ? step : { cells: step.cells });
   };
   createEffect(cells, (shown) => {
     if (!typedEarly) show(shown);

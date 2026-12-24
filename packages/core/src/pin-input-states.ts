@@ -18,7 +18,7 @@ const patterns: Readonly<Record<string, RegExp>> = {
   number: /^[0-9]+$/,
 };
 
-export function accepts(type: PinType, text: string): boolean {
+function accepts(type: PinType, text: string): boolean {
   const pattern = typeof type === "string" ? patterns[type] : type;
   return pattern !== undefined && text.search(pattern) !== -1;
 }
@@ -28,10 +28,6 @@ export function pinCells(length: number, text = ""): PinCells {
   return Array.from({ length: Math.max(0, length) }, (_, index) =>
     (given[index] ?? "").replace(" ", ""),
   );
-}
-
-export function cellsOfLength(length: number, cells: PinCells): PinCells {
-  return cells.length === Math.max(0, length) ? cells : pinCells(length, cells.join(""));
 }
 
 export function pinText(cells: PinCells): string {
@@ -114,14 +110,6 @@ export function pasteStep(cells: PinCells, pasted: string, rules: PinRules): Pin
   if (rules.readOnly || !accepts(rules.type, text)) return {};
   const filled = pinCells(cells.length, text);
   return { cells: filled, focus: firstFreeOrLast(filled) };
-}
-
-export function typedEarlyStep(texts: PinCells, rules: PinRules): PinStep {
-  if (!accepts(rules.type, texts.join(""))) return {};
-  const cells = texts.every((text) => text.length < 2)
-    ? texts
-    : pinCells(texts.length, texts.join(""));
-  return { cells, ...movedTo(cells, firstFreeOrLast(cells), rules) };
 }
 
 export function completes(announced: boolean, shown: PinCells, next: PinCells): boolean {

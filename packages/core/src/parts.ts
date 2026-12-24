@@ -279,7 +279,7 @@ export function createParts(
     options?.color === undefined ? undefined : colorResolver(options.color, props, theme),
     typeof of === "string" || options?.variables === undefined
       ? undefined
-      : variablesResolver(of, options.variables, props, options.queries, options.report),
+      : variablesResolver(of, options.variables, props, theme, options.queries, options.report),
   ].filter(isResolver);
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest, theme)];

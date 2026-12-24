@@ -57,7 +57,7 @@ const styles = stylex.create({
       [inRangeOnly]: primaryColors["1"],
       "[data-selected]": {
         default: primaryColors["6"],
-        ":hover:not([data-static])": primaryColors["7"],
+        ":hover:not(:disabled, [data-static])": primaryColors["7"],
       },
       [`${plain}:hover:not(:disabled, [data-static], [data-disabled])`]:
         tokens["--osechi-color-default"],

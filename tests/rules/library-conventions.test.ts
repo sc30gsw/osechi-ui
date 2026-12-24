@@ -664,7 +664,7 @@ function returnedTagProblems(
     rootComponent === undefined
       ? `the element ${elementPropsType} names`
       : `the component that draws the root of ${name}`;
-  return tag === expected || rendersByAFlag(chosen, element)
+  return tag === expected || rendersByAFlag(chosen, expected)
     ? []
     : [`return <${expected ?? "element"}> as the root, not <${tag}>: ${reason}.`];
 }
@@ -1014,6 +1014,17 @@ test.for([
   { tags: ["rule:component-one-shape-function"] },
   ({ name, element, tag, problems }) => {
     expect(returnedTagProblems(name, element, tag)).toEqual(problems);
+  },
+);
+
+test(
+  "a component whose root another component draws may not choose its element behind a flag",
+  { tags: ["rule:component-one-shape-function"] },
+  () => {
+    const chosen = variableNamed(parseText(`const Root = ${flaggedRoot};`, ".tsx"), "Root");
+
+    expect(returnedTagProblems("Center", "button", "Root", chosen?.initializer)).toEqual([]);
+    expect(returnedTagProblems("Title", "button", "Root", chosen?.initializer)).toHaveLength(1);
   },
 );
 

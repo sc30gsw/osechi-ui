@@ -144,12 +144,12 @@ export const createRovingIndexSpec: PrimitiveSpec = {
     },
     {
       id: "createRovingIndex.items.total-falls",
-      says: "moves the tab stop to the last item that is not disabled when total falls to the index or below it, calls onFocusChange, and keeps the index of an empty group",
+      says: "moves the tab stop to the last item that is not disabled when total falls to the index or below it, calls onFocusChange, as it does again for a request for an item that is gone, and keeps the index of an empty group",
       status: "holds",
       env: "browser",
       check: (env) => {
         const [total, setTotal] = env.createSignal(5);
-        const { focusedIndex, calls, fill } = group(env, {
+        const { focusedIndex, setFocusedIndex, calls, fill } = group(env, {
           total,
           initialIndex: 4,
           isItemDisabled: oneOf(2),
@@ -158,9 +158,12 @@ export const createRovingIndexSpec: PrimitiveSpec = {
         setTotal(3);
         env.flush();
         expect([focusedIndex(), calls]).toEqual([1, [1]]);
+        setFocusedIndex(4);
+        env.flush();
+        expect([focusedIndex(), calls]).toEqual([1, [1, 4, 1]]);
         setTotal(0);
         env.flush();
-        expect([focusedIndex(), calls]).toEqual([1, [1]]);
+        expect([focusedIndex(), calls]).toEqual([1, [1, 4, 1]]);
       },
     },
     {

@@ -42,7 +42,8 @@ export function createControllable<T>(options: {
     },
     {
       equals: (last, next) =>
-        last.controlled === next.controlled &&
+        last.controlled &&
+        next.controlled &&
         Object.is(last.unsettled, next.unsettled) &&
         Object.is(last.shown, next.shown),
     },

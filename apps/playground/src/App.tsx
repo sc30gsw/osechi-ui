@@ -1,3 +1,4 @@
+import "temporal-polyfill/global";
 import { createTheme, DirectionProvider, OsechiProvider } from "@osechi/core";
 import { createEffect, For } from "solid-js";
 import { DiagnosticProbe } from "#/src/diagnostic-probe.tsx";
@@ -12,6 +13,7 @@ import {
 import { styleNonce } from "#/src/style-nonce.ts";
 import "#/src/app.css";
 import "@osechi/core/styles.css";
+import "@osechi/dates/styles.css";
 
 const sections = inPageOrder(
   import.meta.glob<SectionModule>("./sections/*Section.tsx", { eager: true }),

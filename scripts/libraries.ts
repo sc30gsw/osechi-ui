@@ -12,7 +12,7 @@ export const libraryList = "registeredLibraries in scripts/libraries.ts";
 export const registeredLibraries = {
   "packages/primitives": "primitives",
   "packages/core": "components",
-  "packages/dates": "logic",
+  "packages/dates": "extension",
   "packages/form": "logic",
 } as const satisfies Readonly<Record<string, LibraryKind>>;
 

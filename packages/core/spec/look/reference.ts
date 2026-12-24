@@ -89,6 +89,13 @@ export const accordionReference = {
   surfaceRadius: "24px",
 } as const;
 
+export const dayReference = {
+  side: "2.25rem",
+  fontSize: "0.875rem",
+  fontWeight: "500",
+  radius: "1.5rem",
+} as const;
+
 export const functionalReference = {
   defaultGradient: { from: "#228be6", to: "#15aabf", deg: "45deg" },
   transition: { duration: "250ms" },

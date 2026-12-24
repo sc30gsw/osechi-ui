@@ -222,6 +222,21 @@ function isDynamicRoot(initializer: ts.Expression | undefined): boolean {
   return factory.body.getText() === dynamicRootSource;
 }
 
+function rendersByAFlag(initializer: ts.Expression | undefined, element: string | undefined) {
+  if (!initializer || !ts.isCallExpression(initializer) || element === undefined) return false;
+  const [factory, ...others] = initializer.arguments;
+  if (initializer.expression.getText() !== "dynamic" || !factory || others.length > 0) return false;
+  if (!ts.isArrowFunction(factory) || factory.parameters.length > 0) return false;
+  const chosen = ts.isExpression(factory.body) ? unwrapped(factory.body) : factory.body;
+  return (
+    ts.isConditionalExpression(chosen) &&
+    /^props\.\w+$/.test(chosen.condition.getText()) &&
+    ts.isStringLiteral(chosen.whenTrue) &&
+    ts.isStringLiteral(chosen.whenFalse) &&
+    chosen.whenFalse.text === element
+  );
+}
+
 type PropsShape = {
   kind: string;
   element: string | undefined;
@@ -542,10 +557,10 @@ function targetProblems(
         ];
   }
   const expected = name === "Loader" ? loaderRoot : shape.element;
-  return tag === expected
+  return tag === expected || rendersByAFlag(variableNamed(fn, tag)?.initializer, expected)
     ? []
     : [
-        `return <${expected ?? "element"}> as the root, not <${tag}>: the element ${elementPropsType} names, or ${loaderRoot} for Loader.`,
+        `return <${expected ?? "element"}> as the root, not <${tag}>: the element ${elementPropsType} names, ${loaderRoot} for Loader, or \`dynamic(() => (props.flag ? "other" : "${expected ?? "element"}"))\` where one of its props renders another element.`,
       ];
 }
 

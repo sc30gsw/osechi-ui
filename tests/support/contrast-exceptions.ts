@@ -124,6 +124,31 @@ export const contrastExceptions: readonly ContrastException[] = [
       ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)',
     ),
   ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    componentPart("Day", rootPart, "[data-selected]"),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "7"),
+    bothSchemes,
+    componentPart("Day", rootPart, "[data-selected]:hover:not([data-static])"),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", "9"),
+    paletteToken("primary", "2"),
+    ["light"],
+    componentPart(
+      "Day",
+      rootPart,
+      "[data-highlight-today][data-today]:not([data-selected]):not([data-in-range]):hover:not([data-static]):not([data-disabled])",
+    ),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(

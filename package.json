@@ -49,6 +49,7 @@
     "semver": "catalog:",
     "solid-js": "catalog:",
     "solid2-agent-kit": "catalog:",
+    "temporal-polyfill": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:",
     "yaml": "catalog:"

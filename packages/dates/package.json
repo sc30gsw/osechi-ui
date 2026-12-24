@@ -8,24 +8,36 @@
     "src"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "imports": {
     "#/*": "./*"
   },
   "exports": {
     ".": {
-      "types": "./src/index.ts",
+      "osechi-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
       "solid": "./dist/index.js",
       "default": "./dist/index.js"
-    }
+    },
+    "./styles.css": "./dist/styles.css",
+    "./tailwind.css": "./dist/tailwind.css"
   },
   "scripts": {
     "build": "node build.mjs"
   },
   "devDependencies": {
-    "@babel/core": "catalog:",
-    "@babel/preset-typescript": "catalog:",
     "@js-temporal/polyfill": "catalog:",
+    "@osechi/core": "workspace:*",
+    "@solidjs/web": "catalog:",
+    "@stylexjs/stylex": "catalog:",
+    "solid-js": "catalog:",
     "temporal-polyfill": "catalog:"
+  },
+  "peerDependencies": {
+    "@osechi/core": "workspace:*",
+    "@solidjs/web": "^2.0.4",
+    "solid-js": "^2.0.4"
   }
 }

@@ -25,6 +25,12 @@ getFormattedDate({
 }); // "September 13, 2021 – October 8, 2021"
 ```
 
+## Components
+
+The package exports each component below with its props type, such as `DayProps`.
+
+- `Day`, with `DayProps`
+
 ## Temporal
 
 The package calls the global `Temporal` and bundles no polyfill. In a browser or a server without it, load `temporal-polyfill` 0.3.0 or later, or `@js-temporal/polyfill` 0.5.0 or later, as the global before any date is read. Without either, the first call throws an error that names both.

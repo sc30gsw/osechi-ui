@@ -137,14 +137,8 @@ export function accordionReplay(
       async ([module, accordionName, request]) => {
         const { createAgent }: { createAgent: typeof CreateAgent } = await import(module);
         const agent = await createAgent();
-        const entry = agent
-          .snapshot()
-          .find((each) => each.component === "accordion" && each.label === accordionName);
-        if (entry === undefined) {
-          throw new Error(`the agent's snapshot has no accordion named ${accordionName}.`);
-        }
         const result = await agent.act({
-          steps: [{ ref: entry.ref, action: "setValue", args: [request] }],
+          steps: [{ ref: accordionName, action: "setValue", args: [request] }],
         });
         return { ok: result.ok, error: result.error?.message };
       },

@@ -214,10 +214,16 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
         }),
     };
   },
+  createDrag: async (page) => {
+    const shown = await pressed(page, "createDrag");
+    await page.mouse.move(0, 0);
+    return shown;
+  },
   createElementSize: async (page) => ({
     expected: "[200,50]",
     restore: await sized(page, "createElementSize"),
   }),
+  createFloatingWindow: (page) => pressed(page, "createFloatingWindow"),
   createFocusWithin: async (page) => {
     await region(page, "createFocusWithin").focus();
     return {

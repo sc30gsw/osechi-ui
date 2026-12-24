@@ -197,6 +197,14 @@ const cases = {
       expected: "visible",
     },
   }),
+  createDrag: valueCase({
+    create: (createDrag, called) => createDrag(called("drag"), { threshold: 4 }),
+    value: {
+      read: ({ active }) => active(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
+  }),
   createElementSize: valueCase({
     create: (createElementSize) => createElementSize({ box: "border-box" }),
     value: {
@@ -231,6 +239,21 @@ const cases = {
       read: ({ files }) => files()?.length ?? null,
       expected: null,
     },
+  }),
+  createFloatingWindow: valueCase({
+    create: (createFloatingWindow, called) =>
+      createFloatingWindow({
+        initialPosition: () => ({ top: 20, left: 20 }),
+        onPositionChange: called("position"),
+        onDragStart: called("start"),
+        onDragEnd: called("end"),
+      }),
+    value: {
+      read: ({ isDragging }) => isDragging(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
+    browserCommands: ({ setPosition }) => setPosition({ top: 0 }),
   }),
   createFocusReturn: serverCase({
     create: (createFocusReturn) => createFocusReturn({ opened: true, surface: () => undefined }),
@@ -364,6 +387,15 @@ const cases = {
   }),
   createLogger: serverCase({
     create: (createLogger) => createLogger("Server case", () => ["a value"]),
+  }),
+  createLongPress: serverCase({
+    create: (createLongPress, called) =>
+      createLongPress(called("long press"), {
+        onStart: called("start"),
+        onFinish: called("finish"),
+        onCancel: called("cancel"),
+      }),
+    ref: (ref) => ref,
   }),
   createMap: valueCase({
     create: (createMap) => createMap([["key", 1]]),

@@ -45,6 +45,7 @@ Preconditions:
 - **Page effects.** `apps/playground/tests/page-effects.e2e.ts` shows `createDocumentTitle`, `createFavicon` and `createLogger`: the tab's title and icon as messages arrive and are read, and what the console says as a component comes, changes and goes, in the section under the heading `Page effects`.
 - **Debounced and throttled hooks.** `apps/playground/tests/paced-hooks.e2e.ts` shows `createDebouncedCallback` with its flush, cancel, `leading` and `maxWait`, `createDebouncedValue`, `createDebouncedState`, `createThrottledCallback`, `createThrottledValue` and `createThrottledState` in a small use of each, in the section under the heading `Debounced and throttled hooks`.
 - **Timer hooks.** `apps/playground/tests/timer-hooks.e2e.ts` shows `createTimeout` as a delete that Undo cancels, `createInterval` as a stopwatch whose tick length changes while it runs, and `createIdle` as a status that says Away after two seconds with no input, in the section under the heading `Timer hooks`.
+- **Press and drag.** `apps/playground/tests/press-drag.e2e.ts` shows `createLongPress` for a held press, a short one and one that moves, `createDrag` on a card that moves, follows one axis and tells a tap, and `createFloatingWindow` on notes that move by their bar, stay inside the viewport and move from code, in the section under the heading `Press and drag`.
 - **Development build.** `apps/playground/tests/dev-diagnostics.test.ts` drives the same page under Solid's development build, which reports no diagnostic of our own code.
 
 ## Gotchas

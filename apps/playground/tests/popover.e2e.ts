@@ -1,0 +1,123 @@
+import { describe } from "@e2e-dev/web";
+import { expect } from "e2e";
+import { caption, focusOn } from "#/tests/support/captions.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
+
+const name = "Popover";
+
+describe("Popover in a freshly hydrated page", () => {
+  test("the target opens and closes its dropdown, Escape and a press outside dismiss it, and each setting changes it", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, "popover");
+    const target = section.getByRole("button", { name: "Rename the project", exact: true });
+    const dropdown = inSection(page, "popover-portal").getByTestId("popover-rename-dropdown");
+    const field = dropdown.getByRole("textbox", { name: "Project name", exact: true });
+    const calls = section.getByTestId("popover-rename-calls");
+    const toggle = (setting: string) =>
+      section.getByRole("button", { name: setting, exact: true }).click();
+    const boxes = async () => {
+      const [on, panel] = await Promise.all([target.boundingBox(), dropdown.boundingBox()]);
+      if (on === null || panel === null) throw new Error("The target or the dropdown has no box.");
+      return { on, panel };
+    };
+    const targetTakesPresses = () =>
+      target.evaluate((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      });
+    const opens = async () => {
+      await target.click();
+      await dropdown.waitFor();
+      await field.waitFor();
+    };
+    const closes = () => dropdown.waitFor({ state: "hidden" });
+
+    await caption(browser, name, "Before: closed. The target says it opens a dialog.");
+    expect(await dropdown.count()).toBe(0);
+    expect(await target.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(await target.getAttribute("aria-expanded")).toBe("false");
+
+    await opens();
+    await expect
+      .poll(() => field.evaluate((element) => element === document.activeElement))
+      .toBe(true);
+    await caption(
+      browser,
+      name,
+      "After a press: the dropdown is under the target, focus is in its field.",
+    );
+    expect(await target.getAttribute("aria-expanded")).toBe("true");
+    const under = await boxes();
+    expect(under.panel.y).toBeGreaterThan(under.on.y + under.on.height);
+    expect(Math.abs(under.panel.x - under.on.x)).toBeLessThan(1.5);
+
+    await field.press("Escape");
+    await closes();
+    await caption(browser, name, "After Escape: closed, and focus is back on the target.");
+    expect(await target.evaluate((element) => element === document.activeElement)).toBe(true);
+    expect(await calls.textContent()).toBe("open dismiss close");
+
+    await opens();
+    await section.getByRole("heading", { name, exact: true }).click();
+    await closes();
+    await caption(browser, name, "After a press outside: closed again.");
+    expect(await calls.textContent()).toBe("open dismiss close open dismiss close");
+
+    await toggle("To the right");
+    await toggle("With arrow");
+    await opens();
+    await caption(
+      browser,
+      name,
+      "To the right, With arrow: after (on). The arrow points at the target.",
+    );
+    const beside = await boxes();
+    expect(beside.panel.x).toBeGreaterThan(beside.on.x + beside.on.width);
+    expect(await dropdown.locator(".osechi-Popover-arrow").count()).toBe(1);
+    await target.click();
+    await closes();
+
+    await toggle("With overlay");
+    await opens();
+    await expect.poll(targetTakesPresses).toBe(false);
+    await caption(browser, name, "With overlay: after (on). The page behind is dimmed.");
+    await field.press("Escape");
+    await closes();
+    await expect.poll(targetTakesPresses).toBe(true);
+
+    await toggle("With overlay");
+    await toggle("Keep mounted");
+    await opens();
+    await field.fill("Osechi");
+    await field.press("Escape");
+    await closes();
+    await caption(browser, name, "Keep mounted: after (on). The closed dropdown keeps its text.");
+    expect(await dropdown.locator("input").inputValue()).toBe("Osechi");
+  });
+
+  test("a function child has the target's ARIA attributes in the server's HTML, and the app holds the state", async ({
+    browser,
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const html = await (await page.request.get(page.url())).text();
+    expect(html).toMatch(/<button(?=[^>]*aria-haspopup="dialog")[^>]*aria-expanded="false"[^>]*>/);
+
+    await focusOn(browser, "popover", name, ["[data-osechi-shared-portal-node]"]);
+    const card = inSection(page, "popover").getByTestId("popover-confirm");
+    const dropdown = card.getByTestId("popover-confirm-dropdown");
+    await caption(browser, name, "Before: the app holds opened, and it is false.");
+    await card.getByRole("button", { name: "Delete the project", exact: true }).click();
+    await dropdown.waitFor();
+    await caption(browser, name, "After: the app opened the dropdown, over the target.");
+    expect(await dropdown.getAttribute("data-position")).toBe("top");
+    await card.getByRole("button", { name: "Keep it", exact: true }).click();
+    await dropdown.waitFor({ state: "hidden" });
+  });
+});

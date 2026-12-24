@@ -547,3 +547,14 @@ test("the target names the dropdown by an id of the dropdown's own", async () =>
   await expect.poll(() => page.find("dropdown")?.id).toBe("mine");
   await expect.poll(() => page.get("target").getAttribute("aria-controls")).toBe("mine");
 });
+
+test("a finger put down outside dismisses, and one in the dropdown does not", async () => {
+  using page = basic({ defaultOpened: true });
+  await page.opens();
+  const touch = () => new TouchEvent("touchstart", { bubbles: true });
+  page.get("input").dispatchEvent(touch());
+  flush();
+  expect(page.isOpen()).toBe(true);
+  document.documentElement.dispatchEvent(touch());
+  await page.closes();
+});

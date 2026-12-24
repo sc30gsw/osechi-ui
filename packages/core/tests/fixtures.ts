@@ -38,6 +38,10 @@ type ElementValued<Props> = {
       : never;
 }[keyof Props];
 
+type OtherPartOf<Props> = Props extends { classes?: infer Classes }
+  ? Exclude<keyof Exclude<NonNullable<Classes>, (...args: never[]) => unknown>, "root">
+  : never;
+
 type Fixture<Component> = {
   tag: string;
   booleanAttribute: string;
@@ -58,6 +62,7 @@ type Fixture<Component> = {
   ownContainer?: true;
   /** Parts it renders only once the browser has measured it, so no server markup holds them. */
   drawnOnceMeasured?: readonly string[];
+  drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
   keptStyle?: Readonly<Record<string, string>>;
   keptPartStyles?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 };

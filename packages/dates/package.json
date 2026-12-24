@@ -21,6 +21,12 @@
       "solid": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./functions": {
+      "osechi-source": "./src/functions.ts",
+      "types": "./dist/functions.d.ts",
+      "solid": "./dist/functions.js",
+      "default": "./dist/functions.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./tailwind.css": "./dist/tailwind.css"
   },

@@ -2,10 +2,20 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { componentPackages } from "#/scripts/libraries.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { descendants, isExported, modifierFlags, parseAll, ts } from "#/scripts/syntax.ts";
+import {
+  descendants,
+  isExported,
+  moduleSpecifierOf,
+  modifierFlags,
+  parseAll,
+  ts,
+} from "#/scripts/syntax.ts";
 
 export const barrelFile = "src/index.ts";
+export const functionsFile = "src/functions.ts";
 const readmeFile = "README.md";
+const sourcePrefix = "#/src/";
+const writtenModules = [barrelFile, functionsFile].map((file) => basename(file));
 export const writeCommand = "node scripts/core-barrel.ts";
 
 const componentModule = /^[A-Z][A-Za-z0-9]*\.tsx$/;
@@ -22,6 +32,7 @@ type Member = { readonly name: string; readonly component: string };
 export type CoreSources = {
   readonly modules: readonly Module[];
   readonly components: readonly Component[];
+  readonly functions: readonly Module[];
 };
 
 function moduleName(file: string): string {
@@ -93,13 +104,33 @@ function membersOf(name: string, source: ts.SourceFile): Member[] {
   );
 }
 
+function reachesOnlyPlainModules(
+  file: string,
+  sources: ReadonlyMap<string, ts.SourceFile>,
+  reached = new Set<string>(),
+): boolean {
+  if (reached.has(file)) return true;
+  reached.add(file);
+  const source = sources.get(file);
+  if (source === undefined || file.endsWith(".tsx")) return false;
+  return descendants(source).every((node) => {
+    const specifier = moduleSpecifierOf(node);
+    if (specifier === undefined) return true;
+    return (
+      ts.isStringLiteral(specifier) &&
+      specifier.text.startsWith(sourcePrefix) &&
+      reachesOnlyPlainModules(specifier.text.slice(sourcePrefix.length), sources, reached)
+    );
+  });
+}
+
 export function readCoreSources(
   directory: string,
   gives: Gives = "its tagged statements",
 ): CoreSources {
   const files = readdirSync(directory)
     .filter((file) => componentModule.test(file) || otherModule.test(file))
-    .filter((file) => file !== basename(barrelFile))
+    .filter((file) => !writtenModules.includes(file))
     .toSorted((one, other) => byCodeUnits(moduleName(one), moduleName(other)));
   const sources = parseAll(files.map((file) => join(directory, file)));
   const modules = files.map((file, index) => {
@@ -127,7 +158,13 @@ export function readCoreSources(
         ]
       : [],
   );
-  return { modules: modules.filter(({ exported }) => exported.length > 0), components };
+  const sourceOf = new Map(files.map((file, index) => [file, sources[index]]));
+  const exporting = modules.filter(({ exported }) => exported.length > 0);
+  return {
+    modules: exporting,
+    components,
+    functions: exporting.filter(({ file }) => reachesOnlyPlainModules(file, sourceOf)),
+  };
 }
 
 function exportStatement({ file, exported }: Module): string {
@@ -141,8 +178,16 @@ function exportStatement({ file, exported }: Module): string {
     : ["export {", ...specifiers.map((specifier) => `  ${specifier},`), from].join("\n");
 }
 
-export function coreBarrel({ modules }: CoreSources): string {
+function barrelOf(modules: readonly Module[]): string {
   return `${modules.map(exportStatement).join("\n")}\n`;
+}
+
+export function coreBarrel({ modules }: CoreSources): string {
+  return barrelOf(modules);
+}
+
+export function functionsBarrel({ functions }: CoreSources): string {
+  return barrelOf(functions);
 }
 
 function componentLine({ name, members }: Component): string {
@@ -192,6 +237,9 @@ export function generatedFiles(): { file: string; text: string }[] {
     const readme = readFileSync(join(directory, readmeFile), "utf8");
     return [
       { file: `${folder}/${barrelFile}`, text: coreBarrel(sources) },
+      ...(kind === "extension" && sources.functions.length > 0
+        ? [{ file: `${folder}/${functionsFile}`, text: functionsBarrel(sources) }]
+        : []),
       { file: `${folder}/${readmeFile}`, text: coreReadme(readme, sources) },
     ];
   });

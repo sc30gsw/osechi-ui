@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, givesBackItsEntry, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, testColours, unbuilt } from "#/spec/fixtures.ts";
 import {
   type Children,
   type Fixture,
@@ -74,7 +74,10 @@ const iconsOf = ({ all }: Rendered) =>
     return each.hasAttribute("data-with-icon") ? (drawn?.textContent ?? "no part") : null;
   });
 
-const extendAndWithProps = "List.item.statics-extend-with-props";
+const fixedOnTheItem = ({ withProps, ...list }: Fixture): Fixture =>
+  withProps === undefined || !Array.isArray(list.children)
+    ? list
+    : { ...list, children: list.children.map((each) => ({ ...each, withProps })) };
 
 const sharedByTheItem = memberSuite({
   component: "ListItem",
@@ -88,28 +91,14 @@ const sharedByTheItem = memberSuite({
   },
   fixture: (props) => listOf({}, [itemOf({ icon: "+", ...props })]),
   statuses: { ...layoutStatuses, "static classes": "holds" },
-})
-  .filter(({ id }) => id !== extendAndWithProps)
-  .map((entry): MemberEntry => ({
-    ...entry,
-    assert: (rendered) => entry.assert(seenFrom("ListItem", 1, rendered)),
-  }));
+}).map((entry): MemberEntry => ({
+  ...entry,
+  fixture: fixedOnTheItem(entry.fixture),
+  assert: (rendered) => entry.assert(seenFrom("ListItem", 1, rendered)),
+}));
 
 const itemEntries: readonly FunctionEntry<typeof reference>[] = [
   ...sharedByTheItem,
-  {
-    ...holds,
-    id: extendAndWithProps,
-    says: "ListItem.extend gives back the entry it is given, and ListItem.withProps gives a component whose unset props are the ones it fixes",
-    fixture: plain(),
-    assert: ({ exports }) => {
-      givesBackItsEntry(exports, "ListItem");
-      const { withProps } = Object(exports.ListItem);
-      expect(typeof Reflect.apply(withProps, undefined, [{ icon: "+" }]), "withProps").toBe(
-        "function",
-      );
-    },
-  },
   {
     ...holds,
     id: "List.item.children",
@@ -331,6 +320,9 @@ export const listSpec: FunctionSpec<typeof reference> = {
         update({ reversed: false });
         expect(reversed(), "false").toBe(false);
         expect(root.hasAttribute("reversed"), "attribute for false").toBe(false);
+        update({ reversed: true });
+        update({ reversed: undefined });
+        expect(reversed(), "not given").toBe(false);
       },
       status: "holds",
     },
@@ -415,6 +407,17 @@ export const listSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "List.icon.nothing-made",
+      says: "a function that returns nothing takes the markers away and leaves each item an empty icon part",
+      about: "prop icon",
+      fixture: plain({ icon: () => null }),
+      assert: (rendered) => {
+        expect(iconsOf(rendered), "icons").toEqual(["", "", ""]);
+        expect(rendered.all(item).map(markerOf), "markers").toEqual(["none", "none", "none"]);
+      },
+      status: "holds",
+    },
+    {
       id: "List.icon.item-over-list",
       says: "an item's own icon stands in place of the list's, which comes back when the item has none",
       about: "prop icon",
@@ -476,6 +479,9 @@ export const listSpec: FunctionSpec<typeof reference> = {
         expect(read(), "true").toEqual([1, 2, 3].map(() => [true, "16px"]));
         update({ center: false });
         expect(read(), "false").toEqual([1, 2, 3].map(() => [false, "24px"]));
+        update({ center: true });
+        update({ center: undefined });
+        expect(read(), "not given").toEqual([1, 2, 3].map(() => [false, "24px"]));
       },
       status: "holds",
     },
@@ -623,7 +629,7 @@ export const listSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "List.unstyled.browser-look",
-      says: "unstyled leaves the list the browser's look, and keeps the variables, the data attributes, the icons and listStyleType",
+      says: "unstyled leaves the list the browser's look, and keeps the variables, the data attributes and listStyleType",
       about: "part root",
       fixture: plain({
         unstyled: true,
@@ -643,7 +649,7 @@ export const listSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "List.style.over-own",
-      says: "style wins over the list's own padding, margin, font size and line height",
+      says: "style wins over the list's own padding, margin, font size and line height on its root",
       about: "prop style",
       fixture: plain({
         size: "xl",

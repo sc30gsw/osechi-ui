@@ -1,20 +1,25 @@
 import type { Browser } from "@e2e-dev/web";
 
 const bannerId = "recording-caption";
+const bannerInset = { top: "0 0 auto 0", bottom: "auto 0 0 0" } as const;
 const bannerStyle =
-  "position:fixed;inset:0 0 auto 0;width:auto;height:auto;margin:0;border:0;overflow:visible;pointer-events:none;z-index:2147483647;padding:12px 16px;background:#111;color:#fff;font:600 18px/1.35 system-ui,sans-serif;border-bottom:4px solid #f5c542;white-space:pre-line";
+  "position:fixed;width:auto;height:auto;margin:0;border:0;overflow:visible;pointer-events:none;z-index:2147483647;padding:12px 16px;background:#111;color:#fff;font:600 18px/1.35 system-ui,sans-serif;border-bottom:4px solid #f5c542;white-space:pre-line";
 
 export async function focusOn(
   browser: Browser,
   sectionId: string,
   component: string,
   keepSelectors: readonly string[] = [],
+  edge: keyof typeof bannerInset = "top",
 ) {
   await browser.evaluate(
     ([id, name, banner, style, keep]) => {
       const section = document.getElementById(id as string);
       if (section === null) throw new Error(`no section ${id as string}.`);
-      const kept = (node: Element) => (keep as string[]).some((selector) => node.matches(selector));
+      const kept = (node: Element) =>
+        [...(keep as string[]), `#${id as string}-portal`, `.${id as string}-portal`].some(
+          (selector) => node.matches(selector),
+        );
       const hide = (other: Element) => {
         if (other !== section && other.tagName !== "SCRIPT" && !kept(other)) {
           (other as HTMLElement).style.display = "none";
@@ -36,7 +41,13 @@ export async function focusOn(
       section.scrollIntoView();
       return null;
     },
-    [sectionId, component, bannerId, bannerStyle, [...keepSelectors]],
+    [
+      sectionId,
+      component,
+      bannerId,
+      `${bannerStyle};inset:${bannerInset[edge]}`,
+      [...keepSelectors],
+    ],
   );
 }
 

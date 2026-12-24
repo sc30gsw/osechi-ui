@@ -22,6 +22,7 @@ type BehaviourGap = {
     | "verify-formal-accordion"
     | "verify-formal-button-states"
     | "verify-formal-direction"
+    | "verify-formal-modal"
     | "verify-formal-tabs"
     | "verify-formal-transition";
 };

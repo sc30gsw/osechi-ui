@@ -7,7 +7,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, the order of t
 
 ## The promise
 
-The Modals that name themselves with `stackId` inside one `Modal.Stack` form an ordered stack. A Modal that opens goes on top, a Modal that is open again keeps its place, a close takes out the one Modal it names, and a close of all empties the stack. Only the top Modal is uncovered: every Modal under it draws its overlay transparent, so the page shows one backdrop. One Escape closes the top Modal alone.
+The Modals that name themselves with `stackId` inside one `Modal.Stack` form an ordered stack. A Modal that opens goes on top, a Modal that is open again keeps its place, a close takes out the one Modal it names, and a close of all empties the stack. Only the top Modal is uncovered: every Modal under it is hidden, its overlay and its content, so the page shows one backdrop and one dialog. One Escape closes the top Modal of the stack alone.
 
 `formal/modal-stack/ModalStack.tla` is the hand-written TLA+ specification of that behaviour, for three Modals. TLC checks every rule of `ModalStack.cfg`. The model restates the kernel in `packages/core/src/modal-stack.ts`, which `Modal.Stack` calls to keep its order and to say which Modal is covered. `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the stack and the covered set the kernel gives are those the model takes. `apps/playground/tests/modal-stack.model.e2e.ts` ties the model to the page: from each of the 16 states, it opens, closes and presses Escape in the playground's three stacked Modals, in every engine, and compares the open dialogs and the one overlay drawn with the model.
 
@@ -16,7 +16,7 @@ The Modals that name themselves with `stackId` inside one `Modal.Stack` form an 
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/modal-stack.ts`: `stackAfter`, `topOf`, `isCovered` | The pure kernel `Modal.Stack` calls for the order of its Modals and the Modal that is covered. |
-| `packages/core/src/modal-base.ts`: `createModalBase`, `packages/core/src/ModalOverlay.tsx`: `ModalOverlay` | `Modal.Root`, and `Modal` through it, puts its `stackId` in the nearest `Modal.Stack` while it is open, takes it out when it closes, and gives `Modal.Overlay` the covered flag, which draws its overlay transparent under `data-covered`. |
+| `packages/core/src/modal-base.ts`: `createModalBase`, `packages/core/src/ModalOverlay.tsx`: `ModalOverlay` | `Modal.Root`, and `Modal` through it, puts its `stackId` in the nearest `Modal.Stack` while it is open, takes it out when it closes, and gives `Modal.Overlay` and `Modal.Content` the covered flag, which hides the overlay under `data-covered` and the content under `data-hidden`. A covered Modal takes no Escape that `packages/core/src/modal-escape.ts` hands on. |
 | `packages/core/src/modal-stack-provider.tsx`: `ModalStack`, `packages/core/src/modal-stack-context.ts`: `ModalStackContext`, `packages/core/src/create-modals-stack.ts`: `createModalsStack` | `Modal.Stack` keeps its order with `stackAfter` and answers whether a Modal is covered with `isCovered`, and gives both to its Modals through `ModalStackContext`. `createModalsStack` opens and closes the Modals it names. Only the page replay covers them. |
 | `formal/modal-stack` | The model `ModalStack.tla` with its `.cfg`, its chart setup `ModalStack.chart.ts` and its view `ModalStack.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 16. |
@@ -40,7 +40,7 @@ node scripts/run-skill-checks.ts verify-formal-modal-stack
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
 - Three Modals stand for any number: each rule speaks of the top, the Modal under it and the rest.
-- The SDK closes one layer per Escape, the topmost, so the model has no stack of its own for Escape: it takes the top of this one. Two stacks on one page share that single layer order, which `packages/core/tests/modal-stack.browser.test.tsx` pins.
+- The model holds one stack. Each stack of a page, and each Modal outside a stack, answers an Escape by itself, so the step of one stack says nothing of the others. The SDK tells one Modal of the Escape, and `packages/core/src/modal-escape.ts` asks the rest, which `packages/core/tests/modal-stack.browser.test.tsx` pins.
 - The page's order of the stack is the app's own record of the order it opened the Modals in, so the replay finds which Modal an Escape closed from the dialogs that stay open.
 
 ## What this does not check

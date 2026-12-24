@@ -12,7 +12,7 @@
   {
     "tests": [
       "depends on no StyleX build plugin",
-      "gets server-rendered markup whose parts carry their stable classes, and a closed dialog",
+      "gets server-rendered markup whose parts carry their stable classes, and no Modal, which its portal adds in the browser",
       "gets its own stylesheet before the library layer in the bundle"
     ],
     "status": "stays",

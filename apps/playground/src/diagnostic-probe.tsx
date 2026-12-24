@@ -1,15 +1,9 @@
-import { getRequestEvent, isDev, isServer } from "@solidjs/web";
+import { isDev } from "@solidjs/web";
 import { Errored, Show } from "solid-js";
+import { pageHasParameter } from "#/src/page-parameter.ts";
 
 export const diagnosticProbeParameter = "solid-diagnostic-probe";
 export const diagnosticProbeMessage = "The playground's diagnostic probe threw on purpose.";
-
-function probeRequested(): boolean {
-  const url = isServer ? getRequestEvent()?.request.url : globalThis.location?.href;
-  return (
-    url !== undefined && new URL(url, "http://localhost").searchParams.has(diagnosticProbeParameter)
-  );
-}
 
 function ThrowsOnPurpose(): never {
   throw new Error(diagnosticProbeMessage);
@@ -18,7 +12,7 @@ function ThrowsOnPurpose(): never {
 export function DiagnosticProbe() {
   if (!isDev) return null;
   return (
-    <Show when={probeRequested()}>
+    <Show when={pageHasParameter(diagnosticProbeParameter)}>
       <Errored fallback={<p>The diagnostic probe threw.</p>}>
         <ThrowsOnPurpose />
       </Errored>

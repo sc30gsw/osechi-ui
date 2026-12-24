@@ -18,6 +18,7 @@ This directory is the maintained source for verifying what a user and a consumer
 - `e2e.stylex.config.ts`
 - `packages/core/build-pipeline.mjs`
 - `packages/core/src`
+- `packages/form/src`
 - `packages/primitives/src`
 - `scripts/app-server.ts`
 - `tests/support`
@@ -67,6 +68,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Consumer styling](./consumer-styling.md)
 - [CSS variables resolver](./css-variables.md)
 - [Direction](./direction.md)
+- [Form](./form.md)
 - [Input](./input.md)
 - [Layout](./layout.md)
 - [Modal built from parts](./modal-parts.md)
@@ -85,4 +87,5 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Theme and nonce](./theme-and-nonce.md)
 - [Theme colours](./theme-colours.md)
 - [Theme defaults](./theme-defaults.md)
+- [VisuallyHidden](./visually-hidden.md)
 <!-- End of the written list. -->

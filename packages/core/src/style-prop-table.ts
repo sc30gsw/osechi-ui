@@ -180,13 +180,7 @@ export function canonicalOf(name: StylePropName): CanonicalStylePropName {
   return stylePropTable[name].aliasOf;
 }
 
-function setsDisplay(name: StylePropName): name is DisplayStylePropName {
-  return stylePropTable[canonicalOf(name)].property === "display";
-}
-
-export const displayPropNames = [...stylePropNames.filter(setsDisplay), ...visibilityPropNames];
-
-export type DisplayPropName = (typeof displayPropNames)[number];
+export type DisplayPropName = DisplayStylePropName | VisibilityPropName;
 
 export const stylePropKeys = [...stylePropNames, ...visibilityPropNames];
 

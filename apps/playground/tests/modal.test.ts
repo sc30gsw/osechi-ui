@@ -1,13 +1,16 @@
 import { expect, inject, test } from "vite-plus/test";
+import { modalValues } from "#/src/sections/modal-setups.ts";
 import { inEveryEngine, openPage } from "#/tests/support/playground.ts";
 
 const url = inject("playgroundUrl");
 
 inEveryEngine((browser) => {
-  test("a modal stays closed with scripts turned off", async () => {
-    const { page, close } = await openPage(browser(), url, { javaScriptEnabled: false });
+  test("a page whose Modal is open on load holds no dialog with scripts turned off", async () => {
+    const { page, close } = await openPage(browser(), `${url}?${modalValues.openParameter}`, {
+      javaScriptEnabled: false,
+    });
 
-    expect(await page.locator("dialog").isVisible()).toBe(false);
+    expect(await page.locator("[role=dialog]").count()).toBe(0);
 
     await close();
   });

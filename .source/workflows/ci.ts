@@ -44,6 +44,8 @@ const buildPackages = { name: "Build the packages", run: "vp run build:packages"
 
 const vitestLogs = "vitest:browser:pool,vitest:browser:playwright,vitest:browser:api";
 
+const defaultBranch = "refs/remotes/origin/main";
+
 const changedSince = (ctx: StepContext) => `origin/${ctx.inputs.base}`;
 
 export default defineWorkflow("ci", {
@@ -171,4 +173,35 @@ export default defineWorkflow("ci", {
       artifact({ name: "storybook", paths: ["apps/storybook/dist"], retentionDays: 14 }),
     ],
   })
-  .requireAll("verify", { needs: ["static", "test", "stories", "e2e", "storybook"] });
+  .job("fixes", {
+    image: "browser",
+    size: "small",
+    timeoutMinutes: 60,
+    checkout: { depth: 0 },
+    egress: browserHosts,
+    steps: [
+      vitePlus,
+      java,
+      { name: "Browsers", run: "vp exec playwright install --with-deps chromium firefox webkit" },
+      {
+        name: "Fixes carry tests",
+        do: (ctx) =>
+          ctx.sh`node scripts/check-fixes-carry-tests.ts ${changedSince(ctx)} HEAD ${defaultBranch}`,
+      },
+      {
+        name: "Raised timeouts",
+        do: (ctx) =>
+          ctx.sh`node scripts/check-raised-timeouts.ts ${changedSince(ctx)} HEAD ${defaultBranch}`,
+      },
+      {
+        name: "Fallow audit",
+        do: (ctx) => ctx.sh`node scripts/check-fallow-audit.ts ${changedSince(ctx)}`,
+      },
+      {
+        name: "Fails first",
+        do: (ctx) =>
+          ctx.sh`node scripts/check-fails-first.ts ${changedSince(ctx)} HEAD ${defaultBranch}`,
+      },
+    ],
+  })
+  .requireAll("verify", { needs: ["static", "test", "stories", "e2e", "storybook", "fixes"] });

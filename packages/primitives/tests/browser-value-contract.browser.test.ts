@@ -62,6 +62,14 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     create: () => primitives.createReducedMotion(),
   }),
   createScrollDirection: () => ({ create: () => primitives.createScrollDirection() }),
+  createScrollSpy: () => ({
+    create: (raw) => {
+      const spy = primitives.createScrollSpy({ offset: () => Math.round(raw()) });
+      return () => [spy.active(), spy.data(), spy.initialized()];
+    },
+    before: applied,
+    live: true,
+  }),
   createTextSelection: () => ({ create: () => primitives.createTextSelection() }),
   createViewportSize: () => ({
     create: () => {
@@ -101,6 +109,7 @@ const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createPreferredLanguages: () => replaced(navigator, "languages", undefined),
   createReducedMotion: () => replaced(window, "matchMedia", undefined),
   createScrollDirection: () => replaced(window, "scrollY", undefined),
+  createScrollSpy: () => replaced(document, "querySelectorAll", undefined),
   createTextSelection: () => replaced(document, "getSelection", undefined),
   createViewportSize: () => {
     const restores = [

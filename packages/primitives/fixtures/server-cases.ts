@@ -144,6 +144,38 @@ const cases = {
       after: 9,
     },
   }),
+  createDebouncedCallback: valueCase({
+    create: (createDebouncedCallback, called) =>
+      createDebouncedCallback(called("debounced"), { delay: 10, flushOnUnmount: true }),
+    value: {
+      read: (debounced) => debounced.isPending(),
+      expected: false,
+    },
+    browserCommands: (debounced) => {
+      debounced();
+      debounced.flush();
+      debounced.cancel();
+    },
+  }),
+  createDebouncedState: valueCase({
+    create: (createDebouncedState) => createDebouncedState("first", 10, { leading: true }),
+    value: {
+      read: ([value]) => value(),
+      expected: "first",
+    },
+    browserCommands: ([, setValue]) => setValue("second"),
+  }),
+  createDebouncedValue: valueCase({
+    create: (createDebouncedValue) => createDebouncedValue(() => "first", 10),
+    value: {
+      read: ([value]) => value(),
+      expected: "first",
+    },
+    browserCommands: ([, cancel, { flush }]) => {
+      flush();
+      cancel();
+    },
+  }),
   createDisclosure: valueCase({
     create: (createDisclosure) => createDisclosure(true),
     value: {
@@ -460,6 +492,39 @@ const cases = {
       expected: "unknown",
     },
   }),
+  createScrollIntoView: valueCase({
+    create: (createScrollIntoView) => createScrollIntoView({ axis: "x", duration: 0 }),
+    value: {
+      read: ({ scrolling }) => scrolling(),
+      expected: false,
+    },
+    ref: ({ targetRef }) => targetRef,
+    browserCommands: ({ scrollIntoView, cancel }) => {
+      scrollIntoView();
+      cancel();
+    },
+  }),
+  createScrollSpy: valueCase({
+    create: (createScrollSpy) => createScrollSpy({ selector: () => "main > h1", offset: 10 }),
+    value: {
+      read: ({ active, data, initialized }) => [active(), data().length, initialized()],
+      expected: [-1, 0, false],
+    },
+    browserCommands: ({ reinitialize }) => reinitialize(),
+  }),
+  createScroller: valueCase({
+    create: (createScroller) => createScroller(),
+    value: {
+      read: ({ canScrollStart, canScrollEnd, isDragging }) => [
+        canScrollStart(),
+        canScrollEnd(),
+        isDragging(),
+      ],
+      expected: [false, false, false],
+    },
+    ref: ({ ref }) => ref,
+    browserCommands: ({ scrollEnd }) => scrollEnd(),
+  }),
   createSet: valueCase({
     create: (createSet) => createSet(["member"]),
     value: {
@@ -519,6 +584,25 @@ const cases = {
     value: {
       read: (selection) => selection()?.type ?? null,
       expected: null,
+    },
+  }),
+  createThrottledCallback: serverCase({
+    create: (createThrottledCallback, called) => createThrottledCallback(called("throttled"), 10),
+    browserCommands: (throttled) => throttled(),
+  }),
+  createThrottledState: valueCase({
+    create: (createThrottledState) => createThrottledState("first", 10),
+    value: {
+      read: ([value]) => value(),
+      expected: "first",
+    },
+    browserCommands: ([, setValue]) => setValue("second"),
+  }),
+  createThrottledValue: valueCase({
+    create: (createThrottledValue) => createThrottledValue(() => "first", 10),
+    value: {
+      read: (value) => value(),
+      expected: "first",
     },
   }),
   createTimeout: serverCase({

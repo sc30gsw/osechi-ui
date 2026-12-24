@@ -273,6 +273,57 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
       };
     },
   },
+  createScrollIntoView: {
+    make: () => () => {
+      const hook = primitives.createScrollIntoView<HTMLElement>({ duration: 0 });
+      return {
+        ref: hook.targetRef,
+        actsOn: async (element) => {
+          const area = document.createElement("div");
+          Object.assign(area.style, { height: "50px", overflow: "auto", position: "relative" });
+          const spacers = [box("above", area), box("below", area)];
+          for (const spacer of spacers) spacer.style.height = "2000px";
+          const place = document.createComment("the element's place");
+          element.replaceWith(place);
+          spacers[0].after(element);
+          document.body.append(area);
+          hook.scrollableRef(area);
+          flush();
+          hook.scrollIntoView();
+          const acted = Math.abs(area.scrollTop - element.offsetTop) < 1;
+          place.replaceWith(element);
+          area.remove();
+          return acted;
+        },
+        read: hook.scrolling,
+      };
+    },
+  },
+  createScroller: {
+    make: () => () => {
+      const scroller = primitives.createScroller<HTMLElement>();
+      return {
+        ref: scroller.ref,
+        actsOn: async (element) => {
+          const press = new MouseEvent("mousedown", { clientX: 100 });
+          const move = new MouseEvent("mousemove", { clientX: 40 });
+          const content = box("wide", element);
+          Object.assign(element.style, { width: "100px", overflow: "auto" });
+          content.style.width = "2000px";
+          element.scrollLeft = 0;
+          scroller.dragHandlers.onMouseDown(press);
+          scroller.dragHandlers.onMouseMove(move);
+          scroller.dragHandlers.onMouseUp();
+          const acted = element.scrollLeft > 0;
+          content.remove();
+          element.removeAttribute("style");
+          await settled();
+          return acted;
+        },
+        read: () => [scroller.canScrollStart(), scroller.canScrollEnd(), scroller.isDragging()],
+      };
+    },
+  },
   createSplitter: {
     make: () => (tick) => {
       const splitter = primitives.createSplitter<HTMLElement>({

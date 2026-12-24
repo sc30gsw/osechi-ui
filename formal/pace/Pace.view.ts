@@ -21,14 +21,14 @@ export function state({ phase, gone }: Vars): string {
 }
 
 const steps: Readonly<Record<string, string>> = {
-  call: "a call comes",
-  callThatThrows: "a call comes and the callback throws",
+  call: "your code asks for a run",
+  callThatThrows: "your code asks for a run and the callback throws",
   tick: "time passes",
   quietEnds: "the delay ends",
   quietEndsAndThrows: "the delay ends and the callback throws",
   limitEnds: "maxWait ends",
-  flush: "your code calls flush",
-  cancel: "your code calls cancel",
+  flush: "your code asks for the held run now",
+  cancel: "your code drops the held run",
   switchLeading: "leading changes",
   leave: "its owner is disposed",
 };
@@ -36,5 +36,5 @@ const steps: Readonly<Record<string, string>> = {
 export function step(action: string, _: Vars, to: Vars): string {
   const told = steps[action];
   if (told === undefined) throw new Error(`${action} is no action of the pace model.`);
-  return to.ran === true && !action.endsWith("Throws") ? `${told}: the callback runs` : told;
+  return to.ran === true && !action.endsWith("Throws") ? `${told}, and your function runs` : told;
 }

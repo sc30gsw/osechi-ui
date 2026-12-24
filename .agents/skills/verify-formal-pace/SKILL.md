@@ -9,7 +9,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, when a debounc
 
 A debounced callback runs the last call once none has come for its delay. With `leading` it runs the first call instead and drops the rest, and with `maxWait` a call never waits longer than that. A debounced value does the same, but keeps the last change after a leading one. A throttle runs the first call at once and the last one when its wait ends, at most once in each wait. A call that waits is lost only by a cancel or by an owner that goes away, and nothing runs after that but the one call that `flushOnUnmount` asks for.
 
-`formal/pace/Pace.tla` is the hand-written TLA+ specification of that behaviour, with time as ticks. TLC checks every rule of `Pace.cfg`. The model restates the kernel in `packages/primitives/src/internal-pace-decisions.ts`, through which `packages/primitives/src/internal-pace.ts` decides after each signal whether the latest call runs. `tests/formal-pace-differential.test.ts` ties the two: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. `packages/primitives/tests/internal-pace.browser.test.ts` ties the model to the primitives: it takes every step through `createDebouncedCallback`, `createDebouncedValue` and `createThrottledCallback` with timers that the test holds, and compares which call ran and which timers are left.
+`formal/pace/Pace.tla` is the hand-written TLA+ specification of that behaviour, with time as ticks. TLC checks every rule of `Pace.cfg`. The model restates the kernel in `packages/primitives/src/internal-pace-decisions.ts`, through which `packages/primitives/src/internal-pace.ts` decides after each signal whether the latest call runs. `tests/formal-pace-differential.test.ts` ties the two: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. `packages/primitives/tests/internal-pace.browser.test.ts` ties the model to the primitives: it takes every step, but for a call that throws in `createDebouncedValue`, through `createDebouncedCallback`, `createDebouncedValue` and `createThrottledCallback` with timers that the test holds, and compares which call ran and which timers are left.
 
 ## Covered code
 
@@ -47,4 +47,6 @@ node scripts/run-skill-checks.ts verify-formal-pace
 
 - A change of the wait or of `maxWait` while a call waits, which fixed cases in `packages/primitives/tests/internal-pace.browser.test.ts` hold.
 - A call that the callback makes itself, which the same file and the contracts of `verify-component-spec` hold.
-- The two state primitives, which use the same kernel and are compared with models of their own in their browser tests.
+- A call that throws in `createDebouncedValue`, which takes no callback.
+- The two state primitives, which use the same kernel and are compared with models of their own in their browser tests, and `createThrottledValue`, whose browser test holds fixed cases.
+- An option that is still loading, and a flush, a cancel or a call made while the owner is being disposed, which `packages/primitives/tests/internal-pace.browser.test.ts` and the contracts of `verify-component-spec` hold.

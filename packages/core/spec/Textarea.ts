@@ -288,6 +288,42 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Textarea.autosize.steady-width",
+      says: "in a flex row an autosize textarea has one width whatever its text, a long line with wrap=off included, and cols makes it wider",
+      about: "prop autosize",
+      fixture: autosize({ style: undefined }),
+      assert: (field) => {
+        field.container.style.display = "flex";
+        const area = areaOf(field);
+        const width = () => area.getBoundingClientRect().width;
+        const empty = width();
+        expect(empty, "room for some letters").toBeGreaterThan(100);
+        for (const wrap of ["soft", "off"]) {
+          field.update({ wrap });
+          for (const text of ["a", wrapping, "a".repeat(200)]) {
+            area.value = text;
+            expect(width(), `wrap=${wrap}, ${text.length} letters`).toBe(empty);
+          }
+        }
+        field.update({ cols: 40 });
+        expect(width(), "cols={40}").toBeGreaterThan(empty * 1.5);
+      },
+      status: "holds",
+    },
+    {
+      id: "Textarea.autosize.narrow-place",
+      says: "an autosize textarea is no wider than a place narrower than its columns",
+      about: "prop autosize",
+      fixture: autosize({ style: { width: "150px" } }),
+      assert: (field) => {
+        const width = () => areaOf(field).getBoundingClientRect().width;
+        expect(width(), "in 150px").toBe(150);
+        field.update({ style: { width: "300px" }, cols: 40 });
+        expect(width(), "cols={40} in 300px").toBe(300);
+      },
+      status: "holds",
+    },
+    {
       id: "Textarea.autosize.font",
       says: "the height of an autosize textarea follows its wrapped text as its letters change size",
       about: "prop autosize",

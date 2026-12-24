@@ -13,7 +13,7 @@ const aroundTheRows =
 
 const heightOf = (rows: string | number) => `calc(${rows} * 1lh + ${aroundTheRows})`;
 
-function sizedByText({ minRows, maxRows = Infinity }: Rows): JSX.CSSProperties {
+function sizedByText({ minRows, maxRows = Infinity }: Rows, cols: unknown): JSX.CSSProperties {
   return {
     "field-sizing": "content",
     "min-height":
@@ -21,7 +21,8 @@ function sizedByText({ minRows, maxRows = Infinity }: Rows): JSX.CSSProperties {
         ? undefined
         : `max(var(--input-height, 0px), ${heightOf(Math.min(minRows, maxRows))})`,
     "max-height": maxRows === Infinity ? undefined : heightOf(maxRows),
-    "overflow-wrap": "anywhere",
+    contain: "inline-size",
+    "contain-intrinsic-inline-size": `${Number(cols) || 20}ch`,
   } as JSX.CSSProperties;
 }
 
@@ -44,7 +45,10 @@ export function TextareaControl(
   };
   const style = () =>
     withConsumerStyle(
-      inOrder([props.followsText ? sizedByText(props) : {}, { "--input-resize": props.resize }]),
+      inOrder([
+        props.followsText ? sizedByText(props, props.control.cols) : {},
+        { "--input-resize": props.resize },
+      ]),
       props.control.style as Style | undefined,
     );
   return (

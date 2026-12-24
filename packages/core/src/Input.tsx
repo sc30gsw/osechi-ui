@@ -63,6 +63,10 @@ const styles = stylex.create({
       default: "0px",
       ":has([data-resizable])": "16px",
     },
+    minWidth: {
+      default: null,
+      "[data-multiline]": 0,
+    },
     position: "relative",
     width: "100%",
   },

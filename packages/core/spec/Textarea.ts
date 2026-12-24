@@ -58,30 +58,6 @@ function userScrolls(area: HTMLTextAreaElement): boolean {
   return area.scrollTop > 0 && !["hidden", "clip"].includes(computed(area, "overflow-y"));
 }
 
-function bareHeights(area: HTMLTextAreaElement): string {
-  const look = "field-sizing:content;font:14px/21px Arial;margin:0;width:200px;";
-  const height = (css: string, given: { placeholder?: string; value?: string }) => {
-    const bare = Object.assign(document.createElement("textarea"), { rows: 1, ...given });
-    bare.style.cssText = look + css;
-    document.body.append(bare);
-    const measured = bare.getBoundingClientRect().height;
-    bare.remove();
-    return `${css}: ${measured}`;
-  };
-  const inside = "padding:0;border:0;";
-  return [
-    `line-height ${getComputedStyle(area, "::placeholder").lineHeight}`,
-    `inside ${area.clientHeight}, content ${area.scrollHeight}`,
-    `value ${height(inside, { value: lines(4) })}`,
-    height(inside, { placeholder: lines(4) }),
-    height(inside, { placeholder: lines(8) }),
-    height(`${inside}overflow:hidden;`, { placeholder: lines(4) }),
-    height("padding:10px 0;border:0;", { placeholder: lines(4) }),
-    height("padding:10px 0;border:0;box-sizing:border-box;", { placeholder: lines(4) }),
-    height("padding:0;border:5px solid;box-sizing:border-box;", { placeholder: lines(4) }),
-  ].join("; ");
-}
-
 const typed: string[] = [];
 const pressed: string[] = [];
 
@@ -278,7 +254,7 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
       about: "prop autosize",
       fixture: autosize({ placeholder: lines(4) }),
       assert: (field) => {
-        isAsHighAs(field, 4, `the placeholder, ${bareHeights(areaOf(field))}`);
+        isAsHighAs(field, 4, "the placeholder");
         type(areaOf(field), "a");
         isAsHighAs(field, 1, "a value of one line");
       },
@@ -297,6 +273,53 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
         expect(rowsOf(field), "at half the width").toBeGreaterThan(wide * 1.5);
         field.update({ style: { width: "300px" } });
         isAsHighAs(field, wide, "wide again");
+      },
+      status: "holds",
+    },
+    {
+      id: "Textarea.autosize.long-word",
+      says: "a word longer than an autosize textarea breaks onto the next line, and the field stays as wide as its place",
+      about: "prop autosize",
+      fixture: autosize({ defaultValue: "a".repeat(200) }),
+      assert: (field) => {
+        expect(areaOf(field).getBoundingClientRect().width, "the width").toBe(300);
+        expect(rowsOf(field), "rows").toBeGreaterThan(4);
+      },
+      status: "holds",
+    },
+    {
+      id: "Textarea.autosize.steady-width",
+      says: "in a flex row an autosize textarea has one width whatever its text, a long line with wrap=off included, and cols makes it wider",
+      about: "prop autosize",
+      fixture: autosize({ style: undefined }),
+      assert: (field) => {
+        field.container.style.display = "flex";
+        const area = areaOf(field);
+        const width = () => area.getBoundingClientRect().width;
+        const empty = width();
+        expect(empty, "room for some letters").toBeGreaterThan(100);
+        for (const wrap of ["soft", "off"]) {
+          field.update({ wrap });
+          for (const text of ["a", wrapping, "a".repeat(200)]) {
+            area.value = text;
+            expect(width(), `wrap=${wrap}, ${text.length} letters`).toBe(empty);
+          }
+        }
+        field.update({ cols: 40 });
+        expect(width(), "cols={40}").toBeGreaterThan(empty * 1.5);
+      },
+      status: "holds",
+    },
+    {
+      id: "Textarea.autosize.narrow-place",
+      says: "an autosize textarea is no wider than a place narrower than its columns",
+      about: "prop autosize",
+      fixture: autosize({ style: { width: "150px" } }),
+      assert: (field) => {
+        const width = () => areaOf(field).getBoundingClientRect().width;
+        expect(width(), "in 150px").toBe(150);
+        field.update({ style: { width: "300px" }, cols: 40 });
+        expect(width(), "cols={40} in 300px").toBe(300);
       },
       status: "holds",
     },

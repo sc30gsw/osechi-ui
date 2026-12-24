@@ -34,10 +34,7 @@ const styles = stylex.create({
 export type CardProps<T extends ValidComponent = "div"> = PolymorphicProps<
   T,
   typeof styles,
-  {
-    shadow?: PaperProps["shadow"];
-    radius?: PaperProps["radius"];
-    withBorder?: PaperProps["withBorder"];
+  Pick<PaperProps, "shadow" | "radius" | "withBorder"> & {
     /** The space inside the card, which each `Card.Section` reaches over to the card's edge. */
     padding?: VariableProp<typeof cardVariables, "card-padding">;
     /** Lays the children out in a column or in a row. A `Card.Section` follows it. */

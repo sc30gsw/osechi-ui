@@ -1,5 +1,5 @@
 import { render, type JSX } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -117,7 +117,7 @@ describe("an engine without field-sizing", () => {
       { size: "xl" },
       { size: 70 },
       { bottomSection: "0/500" },
-      { unstyled: true, styles: { input: { padding: "12px" } } },
+      { unstyled: true, styles: { input: { padding: "40px" } } },
       { styles: { input: { "line-height": "3" } } },
     ] as const) {
       setProps(change);
@@ -193,6 +193,149 @@ describe("an engine without field-sizing", () => {
     await drawn();
     expect(rowsOf(area), "another size").toBe(1);
   });
+
+  test("a height the user drags an autosize Textarea to stays when a change leaves the text as high as it was", async () => {
+    const [props, setProps] = createSignal<Library.TextareaProps>({});
+    const area = await mountedWithout(() => (
+      <Textarea aria-label="Notes" autosize resize="vertical" {...props()} />
+    ));
+    area.style.height = "200px";
+    await drawn();
+    for (const change of [{ disabled: true }, { description: "Up to 500 letters" }] as const) {
+      setProps(change);
+      flush();
+      await drawn();
+      expect(area.getBoundingClientRect().height, JSON.stringify(change)).toBe(200);
+    }
+  });
+
+  test.each<[cause: string, change: Library.TextareaProps | undefined]>([
+    ["a font that loads", undefined],
+    ["disabled", { disabled: true }],
+    ["a description", { description: "Up to 500 letters" }],
+    ["a bottom section", { bottomSection: "0/500" }],
+  ])(
+    "an autosize Textarea low on a scrolled page leaves the scroll where it is on %s",
+    async (_cause, change) => {
+      const [props, setProps] = createSignal<Library.TextareaProps>({});
+      await mountedWithout(() => (
+        <>
+          <div style={{ height: "3000px" }} />
+          <Textarea aria-label="Notes" autosize defaultValue={lines(60)} {...props()} />
+        </>
+      ));
+      cleanups.push(() => window.scrollTo(0, 0));
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      await drawn();
+      const before = window.scrollY;
+      if (change === undefined) document.fonts.dispatchEvent(new Event("loadingdone"));
+      else setProps(change);
+      flush();
+      await drawn();
+      expect(Math.abs(window.scrollY - before)).toBeLessThan(50);
+    },
+  );
+
+  test("an autosize Textarea follows a form reset and a new default text", async () => {
+    const [text, setText] = createSignal(lines(2));
+    const area = await mountedWithout(() => (
+      <form>
+        <Textarea aria-label="Notes" autosize>
+          {text()}
+        </Textarea>
+      </form>
+    ));
+    expect(rowsOf(area), "two lines").toBe(2);
+    setText(lines(4));
+    flush();
+    await drawn();
+    expect(rowsOf(area), "four lines").toBe(4);
+    await userEvent.type(area, "{Enter}five{Enter}six");
+    expect(rowsOf(area), "typed").toBe(6);
+    area.form?.reset();
+    await drawn();
+    expect(rowsOf(area), "reset").toBe(4);
+  });
+
+  test("measuring an autosize Textarea leaves nothing on the page, and turning autosize off gives the height back", async () => {
+    const [autosize, setAutosize] = createSignal(true);
+    const area = await mountedWithout(() => (
+      <Textarea aria-label="Notes" autosize={autosize()} defaultValue={lines(5)} />
+    ));
+    expect(rowsOf(area), "five lines").toBe(5);
+    expect([...document.querySelectorAll("textarea")]).toEqual([area]);
+    setAutosize(false);
+    flush();
+    expect(area.style.height).toBe("");
+  });
+
+  test("an autosize Textarea keeps what the user types when its app takes the value on change", async () => {
+    const [value, setValue] = createSignal("");
+    const area = await mountedWithout(() => (
+      <Textarea
+        aria-label="Notes"
+        autosize
+        value={value()}
+        onChange={(event) => setValue(event.currentTarget.value)}
+      />
+    ));
+    await userEvent.type(area, "one{Enter}two");
+    expect([area.value, rowsOf(area)], "typed").toEqual(["one\ntwo", 2]);
+    area.blur();
+    flush();
+    expect([value(), area.value], "taken").toEqual(["one\ntwo", "one\ntwo"]);
+  });
+});
+
+test("an engine with field-sizing gets no height from a script", async () => {
+  const area = mounted(() => <Textarea aria-label="Notes" autosize />);
+  await userEvent.type(area, "one{Enter}two");
+  await drawn();
+  expect(rowsOf(area), "two lines").toBe(2);
+  expect(area.style.height).toBe("");
+});
+
+test("a Textarea keeps what the user types when its app takes the value on change, with no warning", async () => {
+  const said = vi.fn();
+  vi.spyOn(console, "warn").mockImplementation(said);
+  window.addEventListener("error", said);
+  cleanups.push(() => window.removeEventListener("error", said));
+  const [value, setValue] = createSignal("");
+  const area = mounted(() => (
+    <Textarea
+      aria-label="Notes"
+      value={value()}
+      onChange={(event) => setValue(event.currentTarget.value)}
+    />
+  ));
+  await userEvent.type(area, "abc");
+  await new Promise((done) => setTimeout(done, 1500));
+  expect(area.value, "typed").toBe("abc");
+  area.blur();
+  flush();
+  expect([value(), area.value], "taken").toEqual(["abc", "abc"]);
+  expect(said).not.toHaveBeenCalled();
+});
+
+test("a Textarea waits under Loading for a value that comes later", async () => {
+  const arrival = Promise.withResolvers<string>();
+  const host = document.body.appendChild(document.createElement("div"));
+  const dispose = render(() => {
+    const text = createMemo(() => arrival.promise);
+    return (
+      <Loading fallback="Waiting">
+        <Textarea aria-label="Notes" value={text()} />
+      </Loading>
+    );
+  }, host);
+  cleanups.push(() => {
+    dispose();
+    host.remove();
+  });
+  flush();
+  expect(host.textContent).toBe("Waiting");
+  arrival.resolve("one");
+  await expect.poll(() => host.querySelector("textarea")?.value).toBe("one");
 });
 
 test.each([[false], [true]])(

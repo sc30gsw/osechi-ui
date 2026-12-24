@@ -13,7 +13,6 @@
     "scripts/check-bot-review-replies.ts",
     "scripts/check-pull-request-status.ts",
     "scripts/check-gate.ts",
-    "scripts/enable-automerge.ts",
     "scripts/check-duplicate-pull-request-title.ts",
     "scripts/notify-evidence-video.ts",
     "scripts/pack-video-evidence.ts",

@@ -1,4 +1,8 @@
+export { assignTime } from "#/src/assign-time.ts";
 export { getFormattedDate } from "#/src/get-formatted-date.ts";
+export { getTimeRange } from "#/src/get-time-range.ts";
+export { isTimeAfter } from "#/src/is-time-after.ts";
+export { isTimeBefore } from "#/src/is-time-before.ts";
 export { toDateString } from "#/src/to-date-string.ts";
 export { toDateTimeString } from "#/src/to-date-time-string.ts";
 export {
@@ -13,4 +17,7 @@ export {
   type DateValue,
   type DayOfWeek,
   type PlainDateValue,
+  type TimePickerAmPmLabels,
+  type TimePickerFormat,
+  type TimePickerPasteSplit,
 } from "#/src/types.ts";

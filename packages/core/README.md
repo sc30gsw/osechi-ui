@@ -7,12 +7,14 @@ The components of Osechi UI, a component library for Solid 2.0. The components a
 The package exports each component below with its props type, such as `AccordionProps`. Each member a component carries, such as `Accordion.Item`, is exported under its own name too, such as `AccordionItem`.
 
 - `Accordion`, with `AccordionProps`, carries `Accordion.Item`, `Accordion.Control`, `Accordion.Panel`, `Accordion.Chevron`
+- `BackgroundImage`, with `BackgroundImageProps`
 - `Badge`, with `BadgeProps`
 - `Box`, with `BoxProps`
 - `Button`, with `ButtonProps`, carries `Button.Group`, `Button.GroupSection`
 - `Card`, with `CardProps`, carries `Card.Section`
 - `Center`, with `CenterProps`
 - `CloseButton`, with `CloseButtonProps`
+- `Code`, with `CodeProps`
 - `Collapse`, with `CollapseProps`
 - `Container`, with `ContainerProps`
 - `Divider`, with `DividerProps`

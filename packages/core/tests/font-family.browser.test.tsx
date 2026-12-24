@@ -6,6 +6,8 @@ import {
   type FontFamilySection,
   type Read,
   rootFont,
+  theApps,
+  theMonospaceToken,
   theToken,
   throughTheRoot,
 } from "#/tests/font-family.ts";
@@ -61,6 +63,12 @@ const reads: {
 await linkLibraryStylesheets();
 
 const appFont = "Palatino, serif";
+
+const written: Record<Read[1], string> = {
+  [theToken]: "var(--osechi-font-family)",
+  [theMonospaceToken]: "var(--osechi-font-family-monospace)",
+  [theApps]: appFont,
+};
 
 const host = document.createElement("div");
 host.style.fontFamily = appFont;
@@ -129,12 +137,10 @@ test.each(
     parts.map(([part, font, of]): [string, string, Read[1], Read[2]] => [name, part, font, of]),
   ),
 )(
-  "under an app's font, the %s's %s computes %s: what shows the library's own text or is a native control the library styles takes the token, and what holds the app's content, UnstyledButton included, keeps the app's",
+  "under an app's font, the %s's %s computes %s: what shows the library's own text or is a native control the library styles takes the token, Code takes the monospace token, and what holds the app's content, UnstyledButton included, keeps the app's",
   { tags: ["rule:library-text-takes-osechi-font-family"] },
   (name, part, font, of) => {
-    expect(computedFont(of, `${name}'s ${part}`)).toBe(
-      fontAs(font === theToken ? "var(--osechi-font-family)" : appFont),
-    );
+    expect(computedFont(of, `${name}'s ${part}`)).toBe(fontAs(written[font]));
   },
 );
 

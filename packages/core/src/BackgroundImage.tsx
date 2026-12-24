@@ -1,0 +1,87 @@
+import * as stylex from "@stylexjs/stylex";
+import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { backgroundImageVariables } from "#/src/BackgroundImage.variables.ts";
+import { declarable, urlOf } from "#/src/css-syntax.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { isGiven } from "#/src/is-given.ts";
+import {
+  createParts,
+  defaultsOf,
+  extend,
+  type PolymorphicProps,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { stableClass } from "#/src/stable-class.ts";
+import { baseKey } from "#/src/style-prop-table.ts";
+import type { VariableProp } from "#/src/style-props.ts";
+
+const nativeControl = ":is(:enabled, :disabled)";
+
+const styles = stylex.create({
+  root: {
+    "--background-image-radius": "initial",
+    backgroundPosition: "center",
+    backgroundSize: "cover",
+    borderRadius: "var(--background-image-radius, 0)",
+    borderStyle: "none",
+    boxSizing: "border-box",
+    display: "block",
+    font: {
+      default: null,
+      [nativeControl]: "inherit",
+    },
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: {
+      default: "none",
+      ":focus-visible": "solid",
+    },
+    outlineWidth: focusRing.width,
+    textDecoration: "none",
+    width: "100%",
+  },
+});
+
+export type BackgroundImageProps<T extends ValidComponent = "div"> = PolymorphicProps<
+  T,
+  typeof styles,
+  {
+    /** The address of the picture behind the content. A `bg` of one value takes its place. Screen readers do not announce it: put what it means in the content, and only for a root with no content use `role="img"` with an `aria-label`. */
+    src: string;
+    /** Square corners unless given. */
+    radius?: VariableProp<typeof backgroundImageVariables, "background-image-radius">;
+  }
+>;
+
+const defaults = defaultsOf<BackgroundImageProps>(backgroundImageVariables)({ component: "div" });
+
+function hasOneBg(bg: BackgroundImageProps["bg"]) {
+  const given = declarable(bg);
+  if (typeof given !== "object") return given !== undefined;
+  return Object.keys(given).join() === baseKey && declarable(given.base) !== undefined;
+}
+
+export function BackgroundImage<T extends ValidComponent = "div">(
+  props: BackgroundImageProps<T>,
+): JSX.Element;
+export function BackgroundImage(props: BackgroundImageProps): JSX.Element;
+export function BackgroundImage<T extends ValidComponent = "div">(
+  rawProps: BackgroundImageProps<T>,
+) {
+  const props = withDefaults(defaults, rawProps);
+  const { root } = createParts(backgroundImageVariables, styles, props, {
+    keep: ["src"],
+    variables: { "background-image-radius": "radius" },
+    winningStyle: () =>
+      isGiven(props.src) && !hasOneBg(props.bg) ? { "background-image": urlOf(props.src) } : {},
+  });
+  const Root = dynamic(() => props.renderRoot ?? props.component);
+  return <Root {...root} />;
+}
+
+BackgroundImage.classes = { root: stableClass("BackgroundImage", "root") };
+BackgroundImage.extend = extend<BackgroundImageProps>;
+const generic: <T extends ValidComponent = "div">(props: BackgroundImageProps<T>) => JSX.Element =
+  BackgroundImage;
+BackgroundImage.withProps = withProps(generic);

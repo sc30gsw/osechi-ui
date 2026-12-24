@@ -9,7 +9,10 @@ type ElementContext = { readonly canvasElement: HTMLElement };
 
 type PointerEvents = NonNullable<InputProps["leftSectionPointerEvents"]>;
 
-const emailBox = (canvas: Canvas) => canvas.getByRole("textbox", { name: "Email" });
+const fieldIn = (canvas: Canvas, name?: string) =>
+  canvas.queryByRole("textbox", { name }) ?? canvas.getByRole("combobox", { name });
+
+const emailBox = (canvas: Canvas) => fieldIn(canvas, "Email");
 
 export function inputStories<const Mark extends true | string>({
   error,
@@ -167,7 +170,7 @@ export function inputStories<const Mark extends true | string>({
 
 export function inWrapperOrder(label: string) {
   return async ({ canvas }: CanvasContext) => {
-    const input = canvas.getByRole("textbox");
+    const input = fieldIn(canvas);
     await expect(
       input.compareDocumentPosition(canvas.getByText(label)) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
@@ -176,7 +179,7 @@ export function inWrapperOrder(label: string) {
 
 export async function inAContainer({ canvas }: CanvasContext): Promise<void> {
   const container = canvas.getByTestId("container");
-  await expect(within(container).getByRole("textbox", { name: "Email" })).toBeInTheDocument();
+  await expect(emailBox(within(container))).toBeInTheDocument();
 }
 
 export const propsOfTheLabelAndTheDescription = {
@@ -192,7 +195,7 @@ export const propsOfTheLabelAndTheDescription = {
       "lg",
     );
     await expect(canvas.getByText("We keep it private")).toHaveStyle({ fontStyle: "italic" });
-    await expect(canvas.getByRole("textbox", { name: "Email address" })).toBeInTheDocument();
+    await expect(fieldIn(canvas, "Email address")).toBeInTheDocument();
   },
 } as const;
 
@@ -206,7 +209,7 @@ export function propsOfTheMessage(message: "error" | "success") {
         : { label: "Email address", success: text, successProps: given },
     play: async ({ canvas }: CanvasContext) => {
       await expect(canvas.getByText(text)).toHaveStyle({ fontWeight: "700" });
-      await expect(canvas.getByRole("textbox")).toHaveAccessibleDescription(text);
+      await expect(fieldIn(canvas)).toHaveAccessibleDescription(text);
     },
   };
 }
@@ -215,13 +218,13 @@ export const fieldStories = {
   Labelled: {
     args: { label: "Email address", description: "We keep it private" },
     play: async ({ canvas }: CanvasContext) => {
-      await expect(canvas.getByRole("textbox")).toHaveAccessibleDescription("We keep it private");
+      await expect(fieldIn(canvas)).toHaveAccessibleDescription("We keep it private");
     },
   },
   WithError: {
     args: { label: "Email address", error: "Enter an address" },
     play: async ({ canvas }: CanvasContext) => {
-      const input = canvas.getByRole("textbox");
+      const input = fieldIn(canvas);
       await expect(input).toHaveAttribute("aria-invalid", "true");
       await expect(input).toHaveAccessibleDescription("Enter an address");
     },
@@ -229,20 +232,20 @@ export const fieldStories = {
   WithSuccess: {
     args: { label: "Email address", success: "Looks good" },
     play: async ({ canvas }: CanvasContext) => {
-      await expect(canvas.getByRole("textbox")).toHaveAccessibleDescription("Looks good");
+      await expect(fieldIn(canvas)).toHaveAccessibleDescription("Looks good");
     },
   },
   Required: {
     args: { label: "Email address", required: true },
     play: async ({ canvas }: CanvasContext) => {
-      await expect(canvas.getByRole("textbox")).toBeRequired();
+      await expect(fieldIn(canvas)).toBeRequired();
       await expect(canvas.getByText("*")).toBeInTheDocument();
     },
   },
   NotRequired: {
     args: { label: "Email address", required: false },
     play: async ({ canvas }: CanvasContext) => {
-      await expect(canvas.getByRole("textbox")).not.toBeRequired();
+      await expect(fieldIn(canvas)).not.toBeRequired();
     },
   },
   WithAsterisk: {
@@ -272,13 +275,13 @@ export const fieldStories = {
   WithAria: {
     args: { label: "Email address", description: "We keep it private", withAria: true },
     play: async ({ canvas }: CanvasContext) => {
-      await expect(canvas.getByRole("textbox")).toHaveAttribute("aria-describedby");
+      await expect(fieldIn(canvas)).toHaveAttribute("aria-describedby");
     },
   },
   WithoutAria: {
     args: { label: "Email address", description: "We keep it private", withAria: false },
     play: async ({ canvas }: CanvasContext) => {
-      await expect(canvas.getByRole("textbox")).not.toHaveAttribute("aria-describedby");
+      await expect(fieldIn(canvas)).not.toHaveAttribute("aria-describedby");
     },
   },
   PropsOfTheLabelAndTheDescription: propsOfTheLabelAndTheDescription,

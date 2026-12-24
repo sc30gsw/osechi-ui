@@ -35,6 +35,7 @@ Preconditions:
 - **Event hooks.** `apps/playground/tests/event-hooks.e2e.ts` shows `createActiveElement` as focus enters and leaves a frame, a shadow root and a field that is removed, and `createEventListener` with one ref on two buttons, in the section under the heading `Event hooks`.
 - **Page values.** `apps/playground/tests/page-values.e2e.ts` shows `createBrowserLanguage`, `createPreferredLanguages`, `createNetwork`, `createOrientation` and `createPreferredColorScheme`, each before and after the browser's value changes, and `createOs` in the server's markup and after hydration, in the section under the heading `Page values`.
 - **Page effects.** `apps/playground/tests/page-effects.e2e.ts` shows `createDocumentTitle`, `createFavicon` and `createLogger`: the tab's title and icon as messages arrive and are read, and what the console says as a component comes, changes and goes, in the section under the heading `Page effects`.
+- **Timer hooks.** `apps/playground/tests/timer-hooks.e2e.ts` shows `createTimeout` as a delete that Undo cancels, `createInterval` as a stopwatch whose tick length changes while it runs, and `createIdle` as a status that says Away after two seconds with no input, in the section under the heading `Timer hooks`.
 - **Development build.** `apps/playground/tests/dev-diagnostics.test.ts` drives the same page under Solid's development build, which reports no diagnostic of our own code.
 
 ## Gotchas

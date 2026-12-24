@@ -26,7 +26,7 @@ const vitePlus = action("voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36a
 });
 
 const java = action("actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880", {
-  with: { distribution: "temurin", "java-version": "25" },
+  with: { distribution: "temurin", "java-version": "25", "job-status": "success" },
 });
 
 const buildPackages = { name: "Build the packages", run: "vp run build:packages" };
@@ -105,12 +105,36 @@ export default defineWorkflow("ci", {
     timeoutMinutes: 90,
     checkout: { depth: 0 },
     matrixInclude: [
-      { script: "e2e:run", engines: "chromium", arguments: "--target chromium --shard 1/2 --workers 2" },
-      { script: "e2e:run", engines: "chromium", arguments: "--target chromium --shard 2/2 --workers 2" },
-      { script: "e2e:run", engines: "firefox", arguments: "--target firefox --shard 1/2 --workers 2" },
-      { script: "e2e:run", engines: "firefox", arguments: "--target firefox --shard 2/2 --workers 2" },
-      { script: "e2e:run", engines: "webkit", arguments: "--target webkit --shard 1/2 --workers 2" },
-      { script: "e2e:run", engines: "webkit", arguments: "--target webkit --shard 2/2 --workers 2" },
+      {
+        script: "e2e:run",
+        engines: "chromium",
+        arguments: "--target chromium --shard 1/2 --workers 2",
+      },
+      {
+        script: "e2e:run",
+        engines: "chromium",
+        arguments: "--target chromium --shard 2/2 --workers 2",
+      },
+      {
+        script: "e2e:run",
+        engines: "firefox",
+        arguments: "--target firefox --shard 1/2 --workers 2",
+      },
+      {
+        script: "e2e:run",
+        engines: "firefox",
+        arguments: "--target firefox --shard 2/2 --workers 2",
+      },
+      {
+        script: "e2e:run",
+        engines: "webkit",
+        arguments: "--target webkit --shard 1/2 --workers 2",
+      },
+      {
+        script: "e2e:run",
+        engines: "webkit",
+        arguments: "--target webkit --shard 2/2 --workers 2",
+      },
       { script: "e2e:dev", engines: "chromium firefox webkit", arguments: "" },
       { script: "e2e:agents", engines: "chromium firefox webkit", arguments: "" },
       { script: "e2e:storybook", engines: "chromium", arguments: "--target chromium" },

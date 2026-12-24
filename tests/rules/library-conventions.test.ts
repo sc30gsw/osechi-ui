@@ -204,9 +204,10 @@ function spreadsOn(tag: JsxTag): string[] {
 }
 
 const loaderRoot = "LoaderRoot";
+const titleRoot = "TitleRoot";
 
 function takesTheRoot(tag: JsxTag): boolean {
-  return tag.tagName.getText() === loaderRoot
+  return [loaderRoot, titleRoot].includes(tag.tagName.getText())
     ? tag.attributes.properties.some((given) => given.getText() === `root={${rootBinding}}`)
     : spreadsOn(tag).includes(rootBinding);
 }
@@ -524,6 +525,7 @@ function targetProblems(
   const target = targetOf(fn, root, call);
   if (typeof target === "string") return [target];
   const tag = target.tagName.getText();
+  if (name === "Title" && tag === titleRoot) return [];
   if (wrapsALibraryComponent(call)) {
     return isLibraryComponent(tag)
       ? []

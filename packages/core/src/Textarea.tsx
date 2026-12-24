@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { createMemo } from "solid-js";
+import { createTextFit } from "#/src/create-text-fit.ts";
 import { createEnv } from "#/src/env.ts";
 import { createBehaviour, textarea } from "#/src/headless.ts";
 import { isGiven } from "#/src/is-given.ts";
@@ -46,12 +47,13 @@ export function Textarea(rawProps: TextareaProps) {
   const props = withDefaults(defaults, rawProps);
   const env = createEnv();
   const followsText = () => props.autosize && env() !== "test";
+  const fit = createTextFit(followsText);
   const held = createMemo((before?: string) => {
     if (isGiven(props.value)) return String(props.value);
     return before === undefined ? undefined : "";
   });
   const behaviour = createBehaviour(textarea, () => ({
-    autoResize: followsText(),
+    autoResize: fit.autoResize(),
     value: held(),
   }));
   const { root } = behaviour.bind(
@@ -59,7 +61,7 @@ export function Textarea(rawProps: TextareaProps) {
       keep: ["autosize", "minRows", "maxRows", "resize", "children"],
       wraps: Object.keys(InputBase.classes),
     }),
-    { root: { slot: "root" } },
+    { root: { slot: "root", own: { ref: fit.ref } } },
   );
   return (
     <InputBase<"textarea">
@@ -70,6 +72,7 @@ export function Textarea(rawProps: TextareaProps) {
           control={control}
           autosize={props.autosize}
           followsText={followsText()}
+          measured={fit.isMeasured()}
           minRows={props.minRows}
           maxRows={props.maxRows}
           resize={props.resize}

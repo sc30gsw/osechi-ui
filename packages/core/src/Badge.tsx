@@ -5,6 +5,7 @@ import { type BadgeSize, badgeSizeLengths } from "#/src/badge-size.ts";
 import { badgeVariables } from "#/src/Badge.variables.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import {
   createParts,
   defaultsOf,
@@ -64,6 +65,13 @@ const styles = stylex.create({
     height: "var(--badge-height)",
     justifyContent: "center",
     lineHeight: "calc(var(--badge-height) - 0.125rem)",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: {
+      default: "none",
+      ":focus-visible": "solid",
+    },
+    outlineWidth: focusRing.width,
     overflow: "hidden",
     paddingBlock: 0,
     paddingInline: {

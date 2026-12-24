@@ -1,6 +1,12 @@
-import { fixture, looks } from "#/spec/fixtures.ts";
+import { fixture, looks, unbuilt } from "#/spec/fixtures.ts";
 import type { GapItem, LookProperty, LookSpec, PropsOf } from "#/spec/format.ts";
-import { functionalReference, mix, schemes, visualReference } from "#/spec/look/reference.ts";
+import {
+  functionalReference,
+  mix,
+  schemes,
+  statuses,
+  visualReference,
+} from "#/spec/look/reference.ts";
 
 const badge = (props: PropsOf<"Badge"> = {}) => fixture("Badge", props, "New");
 
@@ -48,8 +54,25 @@ const inEachScheme = schemes.flatMap((scheme) => {
   ];
 });
 
+const link = unbuilt("Badge", { component: "a", href: "#badge" }, "New");
+
+const focused = schemes.flatMap((scheme) =>
+  (
+    [
+      ["outline-style", "solid"],
+      ["outline-width", statuses.focusRingWidth],
+      ["outline-offset", statuses.focusRingOffset],
+      ["outline-color", visualReference[scheme].accent],
+    ] as const
+  ).map(([property, value]) =>
+    looks(link, property, value, undefined, { scheme, state: "focus-visible" }),
+  ),
+);
+
 export const badgeLook: LookSpec = [
   ...inEachScheme,
+  ...focused,
+  looks(link, "outline-style", "none"),
   looks(badge(), "height", "1.5rem"),
   looks(badge({ size: "xs" }), "height", "1rem"),
   looks(badge({ size: "sm" }), "height", "1.25rem"),

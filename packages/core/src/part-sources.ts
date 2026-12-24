@@ -1,5 +1,10 @@
 import type { JSX } from "@solidjs/web";
-import { type CarriedStyling, carriedAs, wrappedThemeOf } from "#/src/carried-styling.ts";
+import {
+  type CarriedStyling,
+  carriersOf,
+  carriesUnstyled,
+  wrappedThemeOf,
+} from "#/src/carried-styling.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { type ThemeEntry, themeEntryOf } from "#/src/theme-entry.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -67,41 +72,34 @@ function givenStyle({ styling, props, part, theme }: Source): JSX.CSSProperties 
   return stylesOfParts(styling(), props, theme())[part] ?? {};
 }
 
-function wrappedThemeSource(
+function wrappedThemeSources(
   given: object,
   part: string,
   theme: () => OsechiTheme,
-): Source | undefined {
+): readonly Source[] {
   const wrapped = wrappedThemeOf(given);
-  return wrapped === undefined ? undefined : givenSource(wrapped, part, theme);
+  return wrapped === undefined ? [] : [givenSource(wrapped, part, theme)];
 }
 
 function themeSourcesOf(
   { component, props, theme, carried }: PartStyling,
   name: string,
 ): readonly Source[] {
-  const as = carriedAs(carried(), name);
-  const wrappedFrom = as === undefined ? undefined : wrappedThemeOf(as.from);
-  const wrapped =
-    as === undefined
-      ? wrappedThemeSource(props, name, theme)
-      : wrappedFrom === undefined
-        ? undefined
-        : givenSource(wrappedFrom, as.as, as.theme);
+  const carriers = carriersOf(carried(), name);
   const own = themeSource(component, name, props, theme);
-  return as === undefined
-    ? [own, ...(wrapped === undefined ? [] : [wrapped])]
-    : [
-        themeSource(as.component, as.as, as.from, as.theme),
-        ...(wrapped === undefined ? [] : [wrapped]),
-        own,
-      ];
+  if (carriers.length === 0) return [own, ...wrappedThemeSources(props, name, theme)];
+  return [
+    ...carriers.flatMap((as) => [
+      themeSource(as.component, as.as, as.from, as.theme),
+      ...wrappedThemeSources(as.from, as.as, as.theme),
+    ]),
+    own,
+  ];
 }
 
 function givenSourcesOf({ props, theme, carried }: PartStyling, name: string): readonly Source[] {
-  const as = carriedAs(carried(), name);
   return [
-    ...(as === undefined ? [] : [givenSource(as.from, as.as, as.theme)]),
+    ...carriersOf(carried(), name).map((as) => givenSource(as.from, as.as, as.theme)),
     givenSource(props, name, theme),
   ];
 }
@@ -141,17 +139,16 @@ export function isUnstyled(
   props: { readonly unstyled?: boolean },
   carrier: CarriedStyling | undefined,
 ): boolean | undefined {
-  return props.unstyled || (carrier?.passesUnstyled && carrier.from.unstyled);
+  return props.unstyled || carriesUnstyled(carrier);
 }
 
 export function partClass(styling: PartStyling, name: string): JSX.ClassValue {
   const { component, compiled, props, carried } = styling;
   const carrier = carried();
-  const as = carriedAs(carrier, name);
   return [
     isUnstyled(props, carrier) ? undefined : compiledClass(compiled[name]),
     stableClass(component, name),
-    as === undefined ? undefined : stableClass(as.component, as.as),
+    carriersOf(carrier, name).map((as) => stableClass(as.component, as.as)),
     sourceClasses(styling, name),
   ];
 }

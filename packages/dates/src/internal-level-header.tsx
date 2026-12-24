@@ -28,12 +28,14 @@ export const levelUpSettings = [
 
 export type LevelHeaderSettings = Omit<
   Pick<CalendarHeaderProps, (typeof levelHeaderSettings)[number]>,
-  `${Turn}Disabled`
+  `${Turn}Disabled` | "size"
 > & {
   /** Disables the previous button, or enables it with `false`. Unset, it is disabled when the page holds `minDate` or comes before it. */
   previousDisabled?: boolean;
   /** Disables the next button, or enables it with `false`. Unset, it is disabled when the page holds `maxDate` or comes after it. */
   nextDisabled?: boolean;
+  /** Size of the header and of every control below it: `xs` to `xl`, a number of pixels or any CSS length. */
+  size?: CalendarHeaderProps["size"];
 };
 
 export type LevelUpSettings = Pick<CalendarHeaderProps, (typeof levelUpSettings)[number]>;
@@ -42,9 +44,12 @@ type LevelHeaderProps = {
   label: JSX.Element;
   level: CalendarLevel;
   page: DateStringValue;
-  isTop?: boolean;
   settings: LevelHeaderSettings &
-    LevelUpSettings & { readonly minDate?: DateValue; readonly maxDate?: DateValue };
+    LevelUpSettings & {
+      readonly minDate?: DateValue;
+      readonly maxDate?: DateValue;
+      readonly unstyled?: boolean;
+    };
 };
 
 export function LevelHeader(props: LevelHeaderProps): JSX.Element {
@@ -69,7 +74,7 @@ export function LevelHeader(props: LevelHeaderProps): JSX.Element {
       onPrevious={props.settings.onPrevious}
       onNext={props.settings.onNext}
       onLevelClick={props.settings.onLevelClick}
-      hasNextLevel={!props.isTop && props.settings.hasNextLevel}
+      hasNextLevel={props.level !== "decade" && props.settings.hasNextLevel}
       previousDisabled={isDisabled("previous")}
       nextDisabled={isDisabled("next")}
       withPrevious={props.settings.withPrevious}
@@ -78,6 +83,7 @@ export function LevelHeader(props: LevelHeaderProps): JSX.Element {
       levelControlAriaLabel={props.settings.levelControlAriaLabel}
       size={props.settings.size}
       fullWidth={props.settings.fullWidth}
+      unstyled={props.settings.unstyled}
     />
   );
 }

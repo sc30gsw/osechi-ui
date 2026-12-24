@@ -40,7 +40,7 @@ export type DecadeLevelProps = ElementProps<
     Pick<YearsListProps, "yearsListFormat" | "getYearControlProps"> & {
       /** A day of the ten years to show, written `YYYY-MM-DD`: `2026-04-11` shows 2020 to 2029. */
       decade: DateStringValue;
-      /** Writes the label of the header: format tokens for each of its two years, or a function that gets the first day of the first and of the last year as `YYYY-MM-DD`. */
+      /** Writes the label of the header: format tokens for the first and the last year, or a function that gets the first day of each as `YYYY-MM-DD`. */
       decadeLabelFormat?:
         | string
         | ((firstYear: DateStringValue, lastYear: DateStringValue) => JSX.Element);
@@ -80,7 +80,7 @@ export function DecadeLevel(rawProps: DecadeLevelProps): JSX.Element {
   return (
     <div {...root}>
       <LevelCarrierContext value={carrierOf("DecadeLevel", props, theme, { passesUnstyled: true })}>
-        <LevelHeader isTop level="decade" page={props.decade} label={label()} settings={props} />
+        <LevelHeader level="decade" page={props.decade} label={label()} settings={props} />
         <YearsList
           decade={props.decade}
           locale={props.locale}

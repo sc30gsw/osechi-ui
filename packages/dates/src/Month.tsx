@@ -219,7 +219,10 @@ export function Month(rawProps: MonthProps): JSX.Element {
   return (
     <table {...root}>
       <MonthCarrierContext
-        value={level ?? carrierOf("Month", props, theme, { passesUnstyled: true })}
+        value={carrierOf<MonthCarriedPart>("Month", props, theme, {
+          passesUnstyled: true,
+          outer: level,
+        })}
       >
         <Show when={!props.hideWeekdays}>
           <thead {...part("monthThead")}>

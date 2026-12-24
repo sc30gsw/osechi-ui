@@ -32,8 +32,8 @@ export function useLevelCarrier(): Carrier<LevelPart> | undefined {
   return useContext(LevelCarrierContext) ?? undefined;
 }
 
-export const MonthCarrierContext = createContext<Carrier<LevelPart> | null>(null);
+export const MonthCarrierContext = createContext<Carrier<MonthCarriedPart> | null>(null);
 
-export function useMonthCarrier(): Carrier<LevelPart> | undefined {
+export function useMonthCarrier(): Carrier<MonthCarriedPart> | undefined {
   return useContext(MonthCarrierContext) ?? undefined;
 }

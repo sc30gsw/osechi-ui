@@ -107,6 +107,7 @@ export function levelSpec(level: Level): FunctionSpec {
       .filter((turn) => turn.matches(":disabled"))
       .map((turn) => turn.getAttribute("data-direction"));
   const controlsOf = ({ all }: Look) => all({ of: component, part: table.control });
+  const ownControl = table.component === "Month" ? "day" : "control";
   const entries: readonly FunctionEntry[] = [
     {
       id: `${component}.root.header-and-table`,
@@ -361,7 +362,7 @@ export function levelSpec(level: Level): FunctionSpec {
         attributes: { calendarHeaderControl: { "data-mine": "turn" } },
       }),
       assert: (rendered) => {
-        const { root, all, classOf } = rendered;
+        const { root, all } = rendered;
         for (const part of reference.parts) {
           expect(all({ of: component, part }).length, part).toBeGreaterThan(0);
         }
@@ -375,10 +376,6 @@ export function levelSpec(level: Level): FunctionSpec {
           "rgb(1, 2, 3)",
         );
         expect(root.querySelectorAll("[data-mine=turn]").length, "an attribute").toBe(2);
-        expect(
-          root.querySelector(`.${classOf({ of: table.component, part: table.control })}`),
-          "the class of the table's own part",
-        ).toBe(null);
       },
       status: "holds",
     },
@@ -407,6 +404,43 @@ export function levelSpec(level: Level): FunctionSpec {
       status: "holds",
     },
     {
+      id: `${component}.theme.table`,
+      says: `what a theme gives ${table.component} by default reaches its controls here too, beside what the level is given`,
+      about: "every part",
+      fixture: {
+        ...node({
+          classes: { [table.control]: "mine-control" },
+          attributes: { [table.control]: { "data-mine": "level" } },
+        }),
+        provider: {
+          unbuilt: {
+            theme: {
+              components: {
+                [table.component]: {
+                  defaultProps: {
+                    unstyled: true,
+                    classes: { [ownControl]: "by-default" },
+                    attributes: { [ownControl]: { "data-default": "table" } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      assert: (rendered) => {
+        const reached = rendered.root.querySelectorAll(
+          ".by-default.mine-control[data-default=table][data-mine=level]",
+        );
+        expect(reached.length, "classes and attributes").toBe(table.controls);
+        expect(computed(partOf(rendered, table.control), "height"), "unstyled").not.toBe("36px");
+        expect(computed(partOf(rendered, "calendarHeaderControl"), "height"), "header").toBe(
+          "36px",
+        );
+      },
+      status: "holds",
+    },
+    {
       id: `${component}.unstyled.reaches`,
       says: "unstyled drops the look of the header and of the table, and keeps the stable classes",
       about: "every part",
@@ -415,6 +449,8 @@ export function levelSpec(level: Level): FunctionSpec {
         for (const part of ["calendarHeaderControl", table.control]) {
           expect(computed(partOf(rendered, part), "height"), part).not.toBe("36px");
         }
+        const [arrow] = rendered.root.getElementsByTagName("svg");
+        expect(arrow?.getBoundingClientRect().width, "arrow").toBe(16);
         rendered.update({ unstyled: false });
         for (const part of ["calendarHeaderControl", table.control]) {
           expect(computed(partOf(rendered, part), "height"), part).toBe("36px");

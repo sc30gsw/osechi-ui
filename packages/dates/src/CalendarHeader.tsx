@@ -155,7 +155,7 @@ export type CalendarHeaderProps = ElementProps<
   {
     /** Shown between the two arrows, such as the month. A screen reader is told when it changes while `hasNextLevel` stays the same. */
     label: JSX.Element;
-    /** The accessible name of the label, in place of its text. A screen reader may ignore it while `hasNextLevel` is off. */
+    /** The accessible name of the label, in place of its text. A screen reader may ignore it while the label is not a button. */
     levelControlAriaLabel?: string;
     /** Called when the label is pressed, while `hasNextLevel` is on. */
     onLevelClick?: () => void;

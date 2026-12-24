@@ -1,4 +1,4 @@
 export const NativeSelect = {
-  "aria-label": "City",
-  data: ["Tokyo", { group: "Kansai", items: ["Osaka", "Kyoto"] }],
+  "aria-label": "Email",
+  data: ["ume@example.com", "matsu@example.com", "take@example.com"],
 };

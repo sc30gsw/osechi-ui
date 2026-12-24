@@ -8,7 +8,7 @@ import { everyValueOf } from "#/every-value.tsx";
 const meta = {
   component: Divider,
   argTypes: argTypesOf(Divider),
-  args: {},
+  args: { label: "Or continue with" },
   render: (args: DividerProps) => (
     <Box display={args.orientation === "vertical" ? "flex" : "block"}>
       <Box p="sm">First</Box>
@@ -26,6 +26,13 @@ export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
   play: async ({ canvas }) => {
+    await expect(canvas.getByRole("separator", { name: "Or continue with" })).toBeVisible();
+  },
+};
+
+export const Line: Story = {
+  args: { label: undefined },
+  play: async ({ canvas }) => {
     const divider = canvas.getByRole("separator");
     await expect(divider).toHaveAttribute("aria-orientation", "horizontal");
     await expect(getComputedStyle(divider).borderTopWidth).toBe("1px");
@@ -33,20 +40,13 @@ export const Default: Story = {
 };
 
 export const Vertical: Story = {
-  args: { orientation: "vertical" },
+  args: { orientation: "vertical", label: undefined },
   play: async ({ canvas }) => {
     const divider = canvas.getByRole("separator");
     await expect(divider).toHaveAttribute("aria-orientation", "vertical");
     const { width, height } = divider.getBoundingClientRect();
     await expect(width).toBe(1);
     await expect(height).toBeGreaterThan(20);
-  },
-};
-
-export const Label: Story = {
-  args: { label: "Or continue with" },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("separator", { name: "Or continue with" })).toBeVisible();
   },
 };
 
@@ -59,7 +59,7 @@ export const Dashed: Story = {
 };
 
 export const Color: Story = {
-  args: { color: "rgb(255, 0, 0)", size: 4 },
+  args: { color: "rgb(255, 0, 0)", size: 4, label: undefined },
   play: async ({ canvas }) => {
     const style = getComputedStyle(canvas.getByRole("separator"));
     await expect(style.borderTopColor).toBe("rgb(255, 0, 0)");
@@ -68,7 +68,7 @@ export const Color: Story = {
 };
 
 export const Decorative: Story = {
-  args: { role: "presentation" },
+  args: { role: "presentation", label: undefined },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("separator")).toBeNull();
     await expect(canvas.getByTestId("divider")).not.toHaveAttribute("aria-orientation");
@@ -78,8 +78,8 @@ export const Decorative: Story = {
 const everyVariant = everyValueOf(meta, "variant", { args: { size: "md" } });
 export const EveryVariant: Story = { ...everyVariant, play: everyVariant.play };
 
-const everyOrientation = everyValueOf(meta, "orientation");
+const everyOrientation = everyValueOf(meta, "orientation", { args: { label: undefined } });
 export const EveryOrientation: Story = { ...everyOrientation, play: everyOrientation.play };
 
-const everyLabelPosition = everyValueOf(meta, "labelPosition", { args: { label: "Label" } });
+const everyLabelPosition = everyValueOf(meta, "labelPosition");
 export const EveryLabelPosition: Story = { ...everyLabelPosition, play: everyLabelPosition.play };

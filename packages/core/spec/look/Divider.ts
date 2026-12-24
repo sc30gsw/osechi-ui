@@ -20,6 +20,9 @@ export const dividerLook: LookSpec = [
     looks(vertical(), "border-left-color", separatorReference.color[scheme], undefined, {
       scheme,
     }),
-    looks(labelled(), "color", visualReference[scheme].muted, undefined, { at: label, scheme }),
+    looks(labelled(), "color", visualReference[scheme].foreground, undefined, {
+      at: label,
+      scheme,
+    }),
   ]),
 ];

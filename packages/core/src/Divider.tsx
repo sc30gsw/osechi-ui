@@ -37,10 +37,11 @@ const styles = stylex.create({
     borderTopColor: "var(--divider-color)",
     borderTopStyle: { default: null, [horizontalLine]: "var(--divider-border-style)" },
     borderTopWidth: { default: null, [horizontalLine]: "var(--divider-size)" },
+    boxSizing: "border-box",
   },
   label: {
     alignItems: "center",
-    color: tokens["--osechi-color-muted"],
+    color: tokens["--osechi-color-text"],
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-xs"],

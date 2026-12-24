@@ -169,6 +169,18 @@ export const dividerSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Divider.size.given-box",
+      says: "the line is inside a height or a width that a style prop gives the root",
+      about: "prop size",
+      fixture: divider({ size: 3, h: 4 }),
+      assert: ({ root, update }) => {
+        expect(root.getBoundingClientRect().height, "a height of 4").toBe(4);
+        update({ orientation: "vertical", h: undefined, w: 20 });
+        expect(root.getBoundingClientRect().width, "a width of 20").toBe(20);
+      },
+      status: "holds",
+    },
+    {
       id: "Divider.variant.style",
       says: "variant draws the line dashed, dotted or solid, on the root and on both sides of a label",
       about: "prop variant",
@@ -207,7 +219,7 @@ export const dividerSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Divider.color.theme",
-      says: "color takes a palette at the theme's primaryShade, or the shade it names, and dimmed is the label's own colour",
+      says: "color takes a palette at the theme's primaryShade, or the shade it names, and dimmed is the colour that c takes by that name",
       about: "variable --divider-color",
       fixture: {
         ...unbuilt("Divider", { color: "brand" }),
@@ -222,13 +234,12 @@ export const dividerSpec: FunctionSpec<typeof reference> = {
           },
         },
       },
-      assert: ({ root, at, update }) => {
+      assert: ({ root, update }) => {
         expect(computed(root, "border-top-color"), "a palette").toBe(olive);
         update({ color: "brand.5" });
         expect(computed(root, "border-top-color"), "a shade").toBe(salmon);
-        update({ color: "dimmed", label: text });
-        const label = at({ part: "label" });
-        expect(top(label, "::before")[2], "dimmed").toBe(computed(label, "color"));
+        update({ color: "dimmed", c: "dimmed" });
+        expect(computed(root, "border-top-color"), "dimmed").toBe(computed(root, "color"));
       },
       status: "holds",
     },

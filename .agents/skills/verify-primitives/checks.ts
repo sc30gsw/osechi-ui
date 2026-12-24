@@ -103,6 +103,7 @@ const primitiveTests = [
   "packages/primitives/tests/internal-native-gesture-hold.browser.test.ts",
   "packages/primitives/tests/internal-node.browser.test.ts",
   "packages/primitives/tests/internal-number.test.ts",
+  "packages/primitives/tests/internal-owner.browser.test.ts",
   "packages/primitives/tests/internal-os.test.ts",
   "packages/primitives/tests/internal-pace-decisions.test.ts",
   "packages/primitives/tests/internal-pace.browser.test.ts",
@@ -171,6 +172,12 @@ export default skillChecks({
       why: "A state command called in a server render must hold its value in a plain cell, because Solid reports a signal write there as SERVER_WRITE and will make it an error.",
       edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "  const { stage, staged } = isServer\n    ? stagingInACell(initial, equals)\n    : stagingInASignal(box, setBox, equals);", with: "  const { stage, staged } = stagingInASignal(box, setBox, equals);" }],
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/server-state-commands.test.ts", "packages/primitives/tests/internal-value.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/server-state-commands.test.ts", saying: "SERVER_WRITE", test: "every state command, called inside a server render, reads none of the browser resources and writes no signal" }, { file: "packages/primitives/tests/internal-value.test.ts", test: "on the server an update decides on the value staged before it and raises no Solid diagnostic" }] } }],
+    },
+    {
+      name: "a state command learns that its owner goes from the owner's own cleanups",
+      why: "The owner runs the cleanup registered last first, so a command that a later cleanup calls still writes, and Solid's development build throws.",
+      edits: [{ file: "packages/primitives/src/internal-command.ts", replace: "  return inOwnRoot(() => whileOwned(() => true, run, idle));", with: "  return whileOwned(() => true, run, idle);" }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/internal-command.browser.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/internal-command.browser.test.ts", test: "a state command that its own owner calls in a cleanup is idle" }] } }],
     },
     {
       name: "a server state command reads the window",

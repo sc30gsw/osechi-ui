@@ -1,7 +1,5 @@
 import { merged, tablesIn } from "#/spec/collected.ts";
-import type * as Library from "#/src/index.ts";
-
-type LibraryExports = typeof Library;
+import type { LibraryExports } from "#/spec/library.ts";
 
 export type ComponentName = {
   [Name in keyof LibraryExports]: Name extends Capitalize<Name>

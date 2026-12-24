@@ -1,15 +1,16 @@
 import { globSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
+import { componentPackages } from "../../../scripts/libraries.ts";
 import { importsOf, parseText } from "../../../scripts/syntax.ts";
 
 const packageRoot = join(import.meta.dirname, "..");
 const sources = ["src/**/*.{ts,tsx}", "scenes/**/*.{ts,tsx}"];
-const allowed = ["@osechi/core", "solid-js", "@solidjs/web"];
+const allowed = [...componentPackages.map(({ name }) => name), "solid-js", "@solidjs/web"];
 const ownFile = /^#\//;
 
 test(
-  "the configurator and its scenes import only the library, Solid and their own modules, never Storybook, so a page without Storybook mounts them",
+  "the configurator and its scenes import only the component libraries, Solid and their own modules, never Storybook, so a page without Storybook mounts them",
   { tags: ["rule:component-exports-configurator"] },
   () => {
     const files = sources.flatMap((pattern) => globSync(pattern, { cwd: packageRoot }));

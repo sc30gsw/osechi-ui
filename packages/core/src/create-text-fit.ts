@@ -52,6 +52,6 @@ export function createTextFit(follows: () => boolean) {
       element = textarea;
     },
     autoResize: () => follows() && !refitting(),
-    isMeasured: () => measured() !== undefined,
+    isMeasured: () => Boolean(measured()),
   };
 }

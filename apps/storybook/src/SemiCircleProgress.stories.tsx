@@ -16,8 +16,11 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-function partOf(canvasElement: HTMLElement, part: keyof typeof SemiCircleProgress.classes) {
-  const found = canvasElement.querySelector(`.${SemiCircleProgress.classes[part]}`);
+function partOf(
+  canvasElement: HTMLElement,
+  part: "root" | "svg" | "emptySegment" | "filledSegment",
+) {
+  const found = canvasElement.querySelector(`.osechi-SemiCircleProgress-${part}`);
   if (found === null) throw new Error(`the story draws no ${part}`);
   return found;
 }

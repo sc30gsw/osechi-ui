@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
+import { sizeMod } from "#/src/box-mod.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import {
   createParts,
@@ -144,7 +145,12 @@ export function SemiCircleProgress(rawProps: SemiCircleProgressProps) {
         transitionDuration ? `${transitionDuration}ms` : undefined,
       "scp-thickness": "thickness",
     },
+    mod: () => sizeMod(props.size),
   });
+  // Solid reads a spread twice in the browser and once on the server when the element has no
+  // children, so a `part()` call inside one makes hydration ids the server never gave.
+  const emptySegment = part("emptySegment");
+  const filledSegment = part("filledSegment");
   return (
     <div {...root}>
       <Show when={rendersSomething(label())}>
@@ -166,14 +172,14 @@ export function SemiCircleProgress(rawProps: SemiCircleProgressProps) {
           {...circle()}
           stroke="var(--scp-empty-segment-color)"
           stroke-dashoffset={halfCircle()}
-          {...part("emptySegment")}
+          {...emptySegment}
         />
         <circle
           {...circle()}
           stroke="var(--scp-filled-segment-color)"
           stroke-dashoffset={filled()}
           stroke-opacity={filled() === 0 ? 0 : undefined}
-          {...part("filledSegment")}
+          {...filledSegment}
         />
       </svg>
     </div>

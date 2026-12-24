@@ -110,6 +110,7 @@ export const progressReference = {
     lg: { height: "0.75rem", radius: "0.375rem" },
   },
   duration: "300ms",
+  labelWeight: "500",
 } as const;
 
 export const functionalReference = {

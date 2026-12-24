@@ -26,7 +26,7 @@ function drawnIn(filled: HTMLElement | SVGElement) {
     striped: style.backgroundImage !== "none",
     moves: style.animationName !== "none",
     background: style.backgroundColor,
-    text: getComputedStyle(text).color,
+    whiteText: getComputedStyle(text).color === "rgb(255, 255, 255)",
   };
 }
 
@@ -50,18 +50,18 @@ const changes = [
   [
     "White text",
     "The text on yellow turns from dark to white.",
-    {},
-    { text: "rgb(255, 255, 255)" },
+    { whiteText: false },
+    { whiteText: true },
   ],
   [
     "Stand up",
-    "Both bars stand up and fill from the bottom.",
+    "The bar stands up and fills from the bottom.",
     { across: 40, up: 100 },
     { across: 100, up: 40, fromTheBottom: true, thickness: 8 },
   ],
   [
     "Right to left",
-    "The bars fill from the right.",
+    "The bar fills from the right.",
     { fromTheLeft: true, fromTheRight: false },
     { fromTheLeft: false, fromTheRight: true },
   ],

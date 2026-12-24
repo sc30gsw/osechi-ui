@@ -23,6 +23,17 @@ export const progressLook: LookSpec = [
   looks(progress(), "transition-property", "width", undefined, { at: section }),
   looks(progress(), "transition-duration", progressReference.duration, undefined, { at: section }),
   looks(progress(), "transition-timing-function", motion.out, undefined, { at: section }),
+  looks(
+    fixture("Progress.Root", {}, [
+      fixture("Progress.Section", { value: 40, "aria-label": "Upload" }, [
+        fixture("Progress.Label", {}, "Upload"),
+      ]),
+    ]),
+    "font-weight",
+    progressReference.labelWeight,
+    undefined,
+    { at: { of: "Progress.Label", part: "root" } },
+  ),
   looks(progress(), "transition-property", "none", undefined, {
     at: section,
     media: { reducedMotion: true },

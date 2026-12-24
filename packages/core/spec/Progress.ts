@@ -186,7 +186,7 @@ const entries: readonly ProgressEntry[] = [
   },
   {
     id: "Progress.aria.violations",
-    says: "named sections with labels, and a named Progress, have no accessibility violations",
+    says: "named sections with labels have no accessibility violations",
     about: "every part",
     fixture: sections({ size: "xl" }, { value: 40 }, { value: 30, color: "green" }),
     assert: async ({ axe }) => {
@@ -239,9 +239,13 @@ const entries: readonly ProgressEntry[] = [
       const written = () =>
         ["data-striped", "data-animated"].map((name) => at(section).hasAttribute(name));
       expect(written(), "animated").toEqual([true, true]);
+      expect(computed(at(section), "background-image"), "its stripes").toContain(
+        "linear-gradient(",
+      );
       expect(at(section).getAnimations().length, "its animation").toBe(1);
       update({ animated: false });
       expect(written(), "animated={false}").toEqual([false, false]);
+      expect(computed(at(section), "background-image"), "no stripes").toBe("none");
       expect(at(section).getAnimations().length, "no animation").toBe(0);
     },
     status: "holds",
@@ -359,7 +363,7 @@ const entries: readonly ProgressEntry[] = [
   },
   {
     id: "Progress.auto-contrast.label",
-    says: "the label's text is the one that meets the contrast of its section's colour, with or without a color, and white with autoContrast={false}",
+    says: "the label's text is black or white, whichever reads better on a CSS colour, and a palette's own text on a palette or with no color, and white with autoContrast={false}",
     about: "prop autoContrast",
     fixture: sections(
       {},
@@ -590,7 +594,8 @@ const entries: readonly ProgressEntry[] = [
     about: "variable --progress-label-color",
     fixture: sections({}, { value: 40, color: "#ffff00" }),
     assert: ({ at }) => {
-      expect(computed(at(section), "--progress-label-color"), "the variable").not.toBe("");
+      const variable = computed(at(section), "--progress-label-color");
+      expect(textOf(at(label)), "the label").toBe(computedAs("color", variable));
     },
     status: "holds",
   },

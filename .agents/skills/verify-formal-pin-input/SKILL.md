@@ -7,7 +7,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, what the cells
 
 ## The promise
 
-The cells of a `PinInput` show the code. While the app holds the code, a change it refuses is undone, and one it takes has no gap between two characters. A code is told complete once, when its last empty cell is filled, and again only after a cell was empty. A typed character changes its own cell alone, however fast it follows the last one. Typing, Backspace, the arrows and a paste move the focus between the cells, and never out of them. A form reset leaves the code as it is. A `PinInput` that has left the page writes nothing.
+The cells of a `PinInput` show the code. While the app holds the code, a change it refuses is undone, and one it takes has no gap between two characters. A code is told complete once, when its last empty cell is filled, and again only after a cell was empty; a code that was full from the start is told at its first replaced character. A typed character changes its own cell alone, however fast it follows the last one. Typing, Backspace, the arrows and a paste move the focus between the cells, and never out of them. A form reset leaves the code as it is. A `PinInput` that has left the page writes nothing.
 
 When this breaks, the form sends a code the cells do not show, an app checks one code twice or never, or the focus is lost in the middle of a code.
 

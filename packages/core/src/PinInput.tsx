@@ -53,17 +53,17 @@ export type PinInputProps = ElementProps<
   typeof styles,
   {
     children?: never;
-    /** The code. The cells show its characters in order, so a cell emptied between two others is closed up once the app gives the value back. A change the app does not take is undone. */
+    /** The code. The cells show its characters in order, so a cell emptied between two others is closed up once the app gives the value back. A change the app does not take is undone. A space is an empty cell, characters past `length` are left out, and `type` does not test it. A reset of the form keeps the current code. */
     value?: string;
-    /** The code at the start when no `value` is given. */
+    /** The code at the start when no `value` is given, read as `value` is: `type` does not test it, and a reset of the form does not bring it back. */
     defaultValue?: string;
-    /** Called with the characters of all the cells, joined, at every change. */
+    /** Called with the characters of all the cells, joined, each time the user changes a cell. Delete in an empty cell, a refused character typed there and a paste of the same code call it too, with the same text. */
     onChange?: (value: string) => void;
-    /** Called after `onChange` with the code once every cell is filled, and again only after a cell was empty in between. */
+    /** Called after `onChange` with the code once every cell is filled, and again only after a cell was empty in between. A code that `defaultValue` or `value` fills does not call it, so the first character then typed over one of its own does. */
     onComplete?: (value: string) => void;
     /** The number of cells. */
     length?: number;
-    /** The characters a cell takes. A `RegExp` is tested on a typed character and on a pasted text as a whole, so let it match one or more, as `/^[a-f]+$/`. */
+    /** The characters a cell takes. A `RegExp` is tested on a typed character and on a pasted text as a whole, so let it match one or more, as `/^[a-f]+$/`. White space goes from a pasted text before the test. A refused character typed in place of another empties its cell and calls `onChange`; typed beside one it changes nothing, and neither does a refused paste. */
     type?: PinType;
     /** Shows dots in place of the characters. */
     mask?: boolean;
@@ -73,11 +73,12 @@ export type PinInputProps = ElementProps<
     inputMode?: "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search";
     /** Lets a browser or a phone offer the code of a message: `autocomplete` is `one-time-code`, or `off` when false. */
     oneTimeCode?: boolean;
-    /** Moves the focus to the next cell after a character and, on Backspace, ArrowLeft, ArrowRight and Space, to the one beside it. A paste moves it either way. */
+    /** Moves the focus to the next cell after a character and, on Backspace, ArrowLeft, ArrowRight and Space, to the one beside it. Backspace in a filled last cell empties it and stays. A paste moves the focus even when this is false. */
     manageFocus?: boolean;
     /** Gives the first cell the focus once the page shows it. */
     autoFocus?: boolean;
     readOnly?: boolean;
+    /** Turns every cell off. The form still sends the code: give `hiddenInputProps={{ disabled: true }}` to leave it out. */
     disabled?: boolean;
     /** Marks every cell as invalid. */
     error?: boolean;
@@ -85,7 +86,7 @@ export type PinInputProps = ElementProps<
     success?: boolean;
     /** Shown in every empty cell but the one with the focus. */
     placeholder?: string;
-    /** The accessible name of every cell. To tell them apart, name each through `getInputProps`. `aria-label` names the group. */
+    /** The accessible name of every cell. To tell them apart, name each through `getInputProps`. `aria-label` names the group, which the label of an `Input.Wrapper` names otherwise. */
     ariaLabel?: string;
     variant?: InputFieldProps["variant"];
     /** A step, a number of pixels or any CSS length: the height of the cells, which are 2px less wide. Sets `--pin-input-size` on the root. */
@@ -104,7 +105,7 @@ export type PinInputProps = ElementProps<
     form?: string;
     /** The props of the hidden input, over what the component gives it. */
     hiddenInputProps?: HiddenInputProps;
-    /** Props for the cell at `index`, over what the component gives it, such as an `aria-label` of its own. A handler here runs before the component's own, which `preventDefault` skips. */
+    /** Props for the cell at `index`, over what the component gives it, such as an `aria-label` of its own. A handler here runs before the component's own work. `preventDefault` in `onKeyDown` or `onPaste` skips that work; the other events cannot be cancelled. */
     getInputProps?: (index: number) => PinInputCellProps | undefined;
     /** Receives the input of the first cell. */
     ref?: ComponentProps<"input">["ref"];

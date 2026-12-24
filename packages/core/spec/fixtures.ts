@@ -302,6 +302,12 @@ export function hidden(element: HTMLElement): boolean {
   return computed(element, "display") === "none";
 }
 
+export function innerOf(root: HTMLElement): HTMLElement {
+  const inner = root.firstElementChild;
+  if (!(inner instanceof HTMLElement)) throw new Error("The root holds no element.");
+  return inner;
+}
+
 function classNames(value: unknown): string[] {
   if (typeof value === "string") return value.split(/\s+/).filter(Boolean);
   if (Array.isArray(value)) return value.flatMap(classNames);

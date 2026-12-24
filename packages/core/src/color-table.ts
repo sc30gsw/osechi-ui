@@ -156,6 +156,11 @@ const neutral = {
   "--osechic-variant-image": "none",
 } as const;
 
+const neutralAtRest = {
+  ...neutral,
+  "--osechic-variant-hover": neutral["--osechic-variant-background"],
+} as const;
+
 const onTheSurface = {
   background: "--osechi-color-surface",
   hover: "--osechi-color-surface-secondary",
@@ -163,6 +168,7 @@ const onTheSurface = {
 
 export const colorVariantTable = {
   default: { palette: neutral, color: neutral },
+  dot: { palette: neutralAtRest, color: neutralAtRest },
   filled: {
     palette: {
       "--osechic-variant-background": "filled",

@@ -10,7 +10,7 @@ export function TextareaSection() {
     <Box component="section" id={textareaSectionId} aria-label="Textarea">
       <form>
         <Stack>
-          <Textarea label={textareaNames.fixed} ref={refOf("Textarea")} />
+          <Textarea label={textareaNames.fixed} rootRef={refOf("Textarea")} />
           <Textarea label={textareaNames.autosize} autosize />
           <Textarea label={textareaNames.bounded} autosize minRows={2} maxRows={4} />
           <Textarea

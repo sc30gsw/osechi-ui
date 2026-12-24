@@ -167,6 +167,24 @@ test("a callback that disposes the owner stops the callbacks after it, and leave
   expect([calls, frames.size, tasks.size]).toEqual([[], 0, 0]);
 });
 
+test("a callback that disposes the owner as its element goes stops the callbacks after it", () => {
+  const calls: string[] = [];
+  const element = placedArea();
+  const { ref } = mount(() =>
+    createRadialMove<HTMLElement>(() => undefined, {
+      onChangeEnd: unmount,
+      onScrubEnd: () => calls.push("end"),
+    }),
+  );
+  const leave = branch(() => ref(element));
+  flush();
+  mouse(element, "mousedown", at);
+  leave();
+  flush();
+
+  expect(calls).toEqual([]);
+});
+
 test("clamped keeps a number between two others, and pointAt gives where a mouse event or a touch is", () => {
   expect([clamped(-1, 0, 1), clamped(0.5, 0, 1), clamped(2, 0, 1)]).toEqual([0, 0.5, 1]);
   expect(pointAt(new MouseEvent("mousemove", { clientX: 3, clientY: 4 }))).toEqual({ x: 3, y: 4 });

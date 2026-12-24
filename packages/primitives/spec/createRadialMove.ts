@@ -1,10 +1,15 @@
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 import {
+  calledFromAnEffect,
   callsNothingOnceDisposed,
+  callsNothingOnceRerun,
+  errorsOnTheWindow,
+  hearsNoPressWhileDisposing,
   inArea,
   letsGoOfADrag,
   mouse,
+  optionsThatLoad,
   placedArea,
   selectionStarts,
   stopsPropagation,
@@ -192,6 +197,105 @@ export const createRadialMoveSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createRadialMove.step.loading",
+      says: "rounds to 0.01 while step loads, and to step once it is there, and calls every callback both times",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { later, load } = optionsThatLoad(env.flush);
+        const element = placedArea();
+        const { calls, options } = recorded();
+        const { ref } = env.mount(() =>
+          env.library.createRadialMove<HTMLElement>((value) => calls.push(`change ${value}`), {
+            ...options,
+            step: later(30),
+          }),
+        );
+        ref(element);
+        env.flush();
+        const near = inArea(0.75, 0.25);
+        const dragged = () => {
+          mouse(element, "mousedown", near);
+          mouse(document, "mouseup", near);
+          return calls.splice(0);
+        };
+        const told = (value: number) => [
+          "start",
+          `change ${value}`,
+          `change ${value}`,
+          `changeEnd ${value}`,
+          "end",
+        ];
+        expect(dragged()).toEqual(told(63.43));
+        await load();
+        expect(dragged()).toEqual(told(60));
+      },
+    },
+    {
+      id: "createRadialMove.options.throw",
+      says: "still calls onChangeEnd and onScrubEnd at the release when a callback before them throws, and the window hears every error",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const element = placedArea();
+        const calls: string[] = [];
+        const throwing = (name: string) => (value?: number) => {
+          calls.push(value === undefined ? name : `${name} ${value}`);
+          throw new Error(name);
+        };
+        const { ref, active } = env.mount(() =>
+          env.library.createRadialMove<HTMLElement>(throwing("change"), {
+            onScrubStart: throwing("start"),
+            onChangeEnd: throwing("changeEnd"),
+            onScrubEnd: throwing("end"),
+          }),
+        );
+        ref(element);
+        env.flush();
+        const heardOf = async (run: () => void) => {
+          const errors = await errorsOnTheWindow(run);
+          env.flush();
+          return { active: active(), calls: calls.splice(0), errors: errors.toSorted() };
+        };
+        expect(await heardOf(() => mouse(element, "mousedown", right))).toEqual({
+          active: true,
+          calls: ["start", "change 90"],
+          errors: ["Error: change", "Error: start"],
+        });
+        expect(await heardOf(() => mouse(document, "mouseup", bottom))).toEqual({
+          active: false,
+          calls: ["change 180", "changeEnd 180", "end"],
+          errors: ["Error: change", "Error: changeEnd", "Error: end"],
+        });
+      },
+    },
+    {
+      id: "createRadialMove.options.untracked",
+      says: "lets a callback read signals when an effect sends the event",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [value] = env.createSignal(8);
+        const read: number[] = [];
+        const element = placedArea();
+        const tell = () => read.push(value());
+        const { ref } = env.mount(() =>
+          env.library.createRadialMove<HTMLElement>(tell, {
+            onScrubStart: tell,
+            onChangeEnd: tell,
+            onScrubEnd: tell,
+          }),
+        );
+        ref(element);
+        env.flush();
+        calledFromAnEffect(env, () => {
+          mouse(element, "mousedown", right);
+          mouse(document, "mouseup", right);
+        });
+        expect(read).toEqual([8, 8, 8, 8, 8]);
+      },
+    },
+    {
       id: "createRadialMove.options.latest",
       says: "calls the callbacks that the options hold when it calls them, and needs no options",
       status: "holds",
@@ -282,6 +386,36 @@ export const createRadialMoveSpec: PrimitiveSpec = {
             options,
           );
         await callsNothingOnceDisposed(env, create, calls);
+      },
+    },
+    {
+      id: "createRadialMove.lifecycle.rerun",
+      says: "calls nothing when the computation it was called in runs again, during a drag and just after a release",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { calls, options } = recorded();
+        const create = () =>
+          env.library.createRadialMove<HTMLElement>(() => calls.push("change"), options);
+        await callsNothingOnceRerun(env, create, calls);
+      },
+    },
+    {
+      id: "createRadialMove.lifecycle.disposing",
+      says: "reads no option and calls nothing for a press while its owner is being disposed",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { calls, options } = recorded();
+        const create = () =>
+          env.library.createRadialMove<HTMLElement>(() => calls.push("change"), {
+            ...options,
+            get step() {
+              calls.push("step");
+              return 1;
+            },
+          });
+        await hearsNoPressWhileDisposing(env, create, calls);
       },
     },
     {

@@ -1,7 +1,14 @@
 import { expect } from "vite-plus/test";
 import { branch } from "#/spec/branch.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
-import { area, mouse, placedArea, stopsPropagation } from "#/spec/pointer.ts";
+import {
+  area,
+  errorsOnTheWindow,
+  mouse,
+  optionsThatLoad,
+  placedArea,
+  stopsPropagation,
+} from "#/spec/pointer.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 import type { MouseOptions } from "#/src/index.ts";
 
@@ -78,6 +85,30 @@ export const createMouseSpec: PrimitiveSpec = {
         expect(at()).toEqual([30, 12]);
         mouse(element, "mouseleave");
         expect(at()).toEqual([0, 0]);
+      },
+    },
+    {
+      id: "createMouse.leave.reset-loading",
+      says: "keeps the last position while resetOnExit loads, with no error, and goes back to 0, 0 at the next leave once it is there",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { later, load } = optionsThatLoad(env.flush);
+        const element = placedArea();
+        const { ref, x, y } = env.mount(() =>
+          env.library.createMouse<HTMLElement>({ resetOnExit: later(true) }),
+        );
+        ref(element);
+        env.flush();
+        const errors = await errorsOnTheWindow(() => {
+          mouse(element, "mousemove", [area.left + 30, area.top + 12]);
+          mouse(element, "mouseleave");
+        });
+        await load();
+        expect({ errors, at: [x(), y()] }).toEqual({ errors: [], at: [30, 12] });
+        mouse(element, "mouseleave");
+        env.flush();
+        expect([x(), y()]).toEqual([0, 0]);
       },
     },
     {

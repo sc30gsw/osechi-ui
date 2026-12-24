@@ -1,4 +1,4 @@
-import { access } from "#/src/internal-access.ts";
+import { optionIfLoaded } from "#/src/internal-access.ts";
 import { createElementValue, mapBrowserValue } from "#/src/internal-browser-value.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import type { BrowserValue, MaybeAccessor, RefSetter } from "#/src/types.ts";
@@ -42,7 +42,7 @@ export function createMouse<E extends Element = Element>(options?: MouseOptions)
           });
         }),
         watchEvents<Element, "mouseleave">(element, ["mouseleave"], () => {
-          if (access(options?.resetOnExit)) deliver(start);
+          if (optionIfLoaded(() => options?.resetOnExit)) deliver(start);
         }),
       ]),
   );

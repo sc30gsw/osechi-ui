@@ -1,11 +1,16 @@
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 import {
+  calledFromAnEffect,
   callsNothingOnceDisposed,
+  callsNothingOnceRerun,
+  errorsOnTheWindow,
+  hearsNoPressWhileDisposing,
   inArea,
   letsGoOfADrag,
   mouse,
   nextFrame,
+  optionsThatLoad,
   placedArea,
   selectionStarts,
   stopsPropagation,
@@ -231,6 +236,90 @@ export const createMoveSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMove.dir.loading",
+      says: "counts x from the left while dir loads, and by dir once it is there",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { later, load } = optionsThatLoad(env.flush);
+        const element = placedArea();
+        const { calls, onChange, handlers } = recorded();
+        const { ref } = env.mount(() =>
+          env.library.createMove<HTMLElement>(onChange, handlers, later("rtl" as const)),
+        );
+        ref(element);
+        env.flush();
+        mouse(element, "mousedown", inArea(0.25, 0.5));
+        mouse(document, "mouseup");
+        await taskAfterFrame();
+        expect(calls.splice(0)).toEqual(["start", "change 0.25 0.5", "end"]);
+        await load();
+        mouse(element, "mousedown", inArea(0.25, 0.5));
+        mouse(document, "mouseup");
+        await taskAfterFrame();
+        expect(calls).toEqual(["start", "change 0.75 0.5", "end"]);
+      },
+    },
+    {
+      id: "createMove.handlers.throw",
+      says: "still ends the drag and calls onScrubEnd when a callback before it throws, and the window hears the error",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const element = placedArea();
+        const calls: string[] = [];
+        const { ref, active } = env.mount(() =>
+          env.library.createMove<HTMLElement>(
+            () => {
+              throw new Error("change");
+            },
+            {
+              onScrubStart: () => {
+                throw new Error("start");
+              },
+              onScrubEnd: () => calls.push("end"),
+            },
+          ),
+        );
+        ref(element);
+        env.flush();
+        const errors = await errorsOnTheWindow(async () => {
+          mouse(element, "mousedown", inArea(0.5, 0.5));
+          mouse(document, "mouseup");
+          await taskAfterFrame();
+        });
+        env.flush();
+        expect({ active: active(), calls, errors }).toEqual({
+          active: false,
+          calls: ["end"],
+          errors: ["Error: start", "Error: change"],
+        });
+      },
+    },
+    {
+      id: "createMove.handlers.untracked",
+      says: "lets a callback read signals when an effect sends the event",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const [value] = env.createSignal(8);
+        const read: number[] = [];
+        const element = placedArea();
+        const tell = () => read.push(value());
+        const { ref } = env.mount(() =>
+          env.library.createMove<HTMLElement>(tell, { onScrubStart: tell }),
+        );
+        ref(element);
+        env.flush();
+        calledFromAnEffect(env, () => {
+          mouse(element, "mousedown", inArea(0.5, 0.5));
+          mouse(document, "mouseup");
+        });
+        expect(read).toEqual([8, 8]);
+        await taskAfterFrame();
+      },
+    },
+    {
       id: "createMove.handlers.latest",
       says: "calls the handlers that the options hold when it calls them, also during a drag",
       status: "holds",
@@ -331,6 +420,28 @@ export const createMoveSpec: PrimitiveSpec = {
         touch(document, "touchcancel", { changed: [] });
         await nextFrame();
         expect(calls).toEqual([]);
+      },
+    },
+    {
+      id: "createMove.lifecycle.rerun",
+      says: "calls nothing when the computation it was called in runs again, during a drag and just after a release",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { calls, onChange, handlers } = recorded();
+        const create = () => env.library.createMove<HTMLElement>(onChange, handlers);
+        await callsNothingOnceRerun(env, create, calls);
+      },
+    },
+    {
+      id: "createMove.lifecycle.disposing",
+      says: "calls nothing for a press while its owner is being disposed",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { calls, onChange, handlers } = recorded();
+        const create = () => env.library.createMove<HTMLElement>(onChange, handlers);
+        await hearsNoPressWhileDisposing(env, create, calls);
       },
     },
     {

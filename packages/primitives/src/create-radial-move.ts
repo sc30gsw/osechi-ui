@@ -1,4 +1,4 @@
-import { access } from "#/src/internal-access.ts";
+import { optionIfLoaded } from "#/src/internal-access.ts";
 import { radialMoveAfter } from "#/src/internal-scrub-decisions.ts";
 import { createScrub, type Point, pointAt, type ScrubReturn } from "#/src/internal-scrub.ts";
 import { normalizeRadialValue } from "#/src/normalize-radial-value.ts";
@@ -69,7 +69,7 @@ export function createRadialMove<E extends Element = Element>(
       if (name === "changeEnd") options?.onChangeEnd?.(last.value);
       if (name === "end") options?.onScrubEnd?.();
       if (name !== "change") return;
-      const step = access(options?.step) ?? 0.01;
+      const step = optionIfLoaded(() => options?.step) ?? 0.01;
       last.value = normalizeRadialValue(angleOf(point, element), step || 1);
       onChange(last.value);
     },

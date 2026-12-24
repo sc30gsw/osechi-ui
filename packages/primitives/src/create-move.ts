@@ -1,5 +1,5 @@
 import { clampMovePosition, type MovePosition } from "#/src/clamp-move-position.ts";
-import { access } from "#/src/internal-access.ts";
+import { optionIfLoaded } from "#/src/internal-access.ts";
 import { moveAfter } from "#/src/internal-scrub-decisions.ts";
 import { createScrub, type Point, type ScrubReturn } from "#/src/internal-scrub.ts";
 import type { MaybeAccessor } from "#/src/types.ts";
@@ -59,7 +59,8 @@ export function createMove<E extends Element = Element>(
       if (name === "end") handlers?.onScrubEnd?.();
       const position = name === "change" ? positionIn(element, point) : undefined;
       if (!position) return;
-      onChange({ x: access(dir) === "rtl" ? 1 - position.x : position.x, y: position.y });
+      const isRtl = optionIfLoaded(() => dir) === "rtl";
+      onChange({ x: isRtl ? 1 - position.x : position.x, y: position.y });
     },
   );
 }

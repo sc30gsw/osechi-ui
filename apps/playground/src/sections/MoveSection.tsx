@@ -80,12 +80,49 @@ function MovePad() {
   );
 }
 
-function Dial() {
+function Dial(props: {
+  angle: number;
+  step: number;
+  onAngle: (angle: number) => void;
+  onSave: (angle: number) => void;
+}) {
+  const { ref, active } = createRadialMove((angle) => props.onAngle(angle), {
+    step: () => props.step,
+    onChangeEnd: (angle) => props.onSave(angle),
+  });
+
+  return (
+    <div
+      ref={ref}
+      class="move-dial"
+      role="slider"
+      tabindex="0"
+      aria-label="Angle"
+      aria-valuemin="0"
+      aria-valuemax="359"
+      aria-valuenow={props.angle}
+      data-active={active() || undefined}
+      style={{ rotate: `${props.angle}deg` }}
+      onKeyDown={(event) => {
+        const direction = arrows[event.key];
+        if (direction === undefined) return;
+        event.preventDefault();
+        const turned = normalizeRadialValue(
+          (props.angle + direction * props.step + 360) % 360,
+          props.step,
+        );
+        props.onAngle(turned);
+        props.onSave(turned);
+      }}
+    />
+  );
+}
+
+function RemovableDial() {
   const [angle, setAngle] = createSignal(0);
   const [saved, setSaved] = createSignal(0);
   const [coarse, setCoarse] = createSignal(true);
-  const step = () => (coarse() ? 15 : 1);
-  const { ref, active } = createRadialMove(setAngle, { step, onChangeEnd: setSaved });
+  const [shown, setShown] = createSignal(true);
 
   return (
     <div role="group" aria-label="createRadialMove">
@@ -97,26 +134,12 @@ function Dial() {
         />
         step 15
       </label>
-      <div
-        ref={ref}
-        class="move-dial"
-        role="slider"
-        tabindex="0"
-        aria-label="Angle"
-        aria-valuemin="0"
-        aria-valuemax="359"
-        aria-valuenow={angle()}
-        data-active={active() || undefined}
-        style={{ rotate: `${angle()}deg` }}
-        onKeyDown={(event) => {
-          const direction = arrows[event.key];
-          if (direction === undefined) return;
-          event.preventDefault();
-          const turned = normalizeRadialValue((angle() + direction * step() + 360) % 360, step());
-          setAngle(turned);
-          setSaved(turned);
-        }}
-      />
+      <Show when={shown()} fallback={<p>The dial is gone.</p>}>
+        <Dial angle={angle()} step={coarse() ? 15 : 1} onAngle={setAngle} onSave={setSaved} />
+      </Show>
+      <button type="button" onClick={() => setShown((now) => !now)}>
+        Show or remove the dial
+      </button>
       <p>
         Angle: <output data-testid="radial-angle">{angle()}</output>, kept at the release:{" "}
         <output data-testid="radial-saved">{saved()}</output>
@@ -201,7 +224,7 @@ export function MoveSection() {
     <section id="move" aria-labelledby="move-heading">
       <h2 id="move-heading">Moves and the mouse</h2>
       <MovePad />
-      <Dial />
+      <RemovableDial />
       <MousePlace />
       <TiltCard />
     </section>

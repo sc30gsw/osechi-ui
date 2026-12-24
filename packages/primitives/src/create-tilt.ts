@@ -1,4 +1,4 @@
-import { access } from "#/src/internal-access.ts";
+import { optionIfLoaded } from "#/src/internal-access.ts";
 import { createElementValue, mapBrowserValue } from "#/src/internal-browser-value.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import { viewOf } from "#/src/internal-node.ts";
@@ -59,6 +59,7 @@ export function createTilt<E extends Element = Element>(options?: TiltOptions): 
     (element, deliver) => {
       const view = viewOf(element) ?? window;
       const state = { held: level };
+      const tracksWindow = () => optionIfLoaded(() => options?.trackWindow);
       const take = (signal: TiltSignal) => {
         state.held = tiltAfter(state.held, signal);
         deliver(state.held);
@@ -75,13 +76,13 @@ export function createTilt<E extends Element = Element>(options?: TiltOptions): 
           take({ type: "oriented", beta: event.beta, gamma: event.gamma }),
         ),
         watchEvents<Window, "mousemove">(view, ["mousemove"], (event) => {
-          if (access(options?.trackWindow)) moved(event);
+          if (tracksWindow()) moved(event);
         }),
         watchEvents<Element, "mousemove">(element, ["mousemove"], (event) => {
-          if (!access(options?.trackWindow)) moved(event);
+          if (!tracksWindow()) moved(event);
         }),
         watchEvents<Element, "mouseleave">(element, ["mouseleave"], () => {
-          if (!access(options?.trackWindow) && (access(options?.resetOnLeave) ?? true)) {
+          if (!tracksWindow() && (optionIfLoaded(() => options?.resetOnLeave) ?? true)) {
             take({ type: "left" });
           }
         }),

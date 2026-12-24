@@ -1,3 +1,4 @@
+import { type Accessor, createEffect, createMemo, onCleanup } from "solid-js";
 import { expect } from "vite-plus/test";
 import { branch } from "#/spec/branch.ts";
 import type { PrimitiveBrowserEnv } from "#/spec/format.ts";
@@ -71,6 +72,44 @@ export function stopsPropagation(element: Element, types: readonly string[]): vo
   for (const type of types) element.addEventListener(type, (event) => event.stopPropagation());
 }
 
+export function optionsThatLoad(flush: () => void): {
+  later: <T>(value: T) => Accessor<T>;
+  load: () => Promise<void>;
+} {
+  const answer = Promise.withResolvers<void>();
+  return {
+    later: (value) => createMemo(() => answer.promise.then(() => value)),
+    load: async () => {
+      answer.resolve();
+      await new Promise((resolve) => setTimeout(resolve));
+      flush();
+    },
+  };
+}
+
+export async function errorsOnTheWindow(run: () => void | Promise<void>): Promise<string[]> {
+  const errors: string[] = [];
+  const hear = (event: ErrorEvent) => {
+    event.preventDefault();
+    errors.push(String(event.error));
+  };
+  window.addEventListener("error", hear);
+  try {
+    await run();
+  } finally {
+    window.removeEventListener("error", hear);
+  }
+  return errors;
+}
+
+export function calledFromAnEffect(
+  { mount, flush }: Pick<PrimitiveBrowserEnv, "mount" | "flush">,
+  run: () => void,
+): void {
+  mount(() => createEffect(() => undefined, run));
+  flush();
+}
+
 type Following = { ref: (element: HTMLElement) => void; active: () => boolean };
 
 export async function letsGoOfADrag(
@@ -116,4 +155,52 @@ export async function callsNothingOnceDisposed(
   mouse(element, "mousedown", inArea(0.5, 0.25));
   await taskAfterFrame();
   expect({ active: active(), calls }).toEqual({ active: false, calls: [] });
+}
+
+export async function callsNothingOnceRerun(
+  { createSignal, mount, flush }: Pick<PrimitiveBrowserEnv, "createSignal" | "mount" | "flush">,
+  create: () => Following,
+  calls: string[],
+): Promise<void> {
+  const leaving = {
+    "during a drag": () => undefined,
+    "just after a release": () => mouse(document, "mouseup", inArea(0.75, 0.25)),
+  };
+  for (const [name, leave] of Object.entries(leaving)) {
+    const element = placedArea();
+    const [shown, setShown] = createSignal(true);
+    mount(() => {
+      const component = createMemo(() => {
+        if (shown()) create().ref(element);
+      });
+      createEffect(component, () => undefined);
+    });
+    flush();
+    mouse(element, "mousedown", inArea(0.5, 0.25));
+    leave();
+    calls.length = 0;
+    setShown(false);
+    flush();
+    await taskAfterFrame();
+    expect([name, ...calls]).toEqual([name]);
+    element.remove();
+  }
+}
+
+export async function hearsNoPressWhileDisposing(
+  { mount, flush, unmount }: Pick<PrimitiveBrowserEnv, "mount" | "flush" | "unmount">,
+  create: () => Following,
+  heard: string[],
+): Promise<void> {
+  const element = placedArea();
+  const { ref } = mount(() => {
+    const following = create();
+    onCleanup(() => mouse(element, "mousedown", inArea(0.5, 0.25)));
+    return following;
+  });
+  ref(element);
+  flush();
+  unmount();
+  await taskAfterFrame();
+  expect(heard).toEqual([]);
 }

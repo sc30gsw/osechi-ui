@@ -94,7 +94,7 @@ describe("the move and mouse hooks on a freshly hydrated page", () => {
     await shows("50, 50", "off, started 3, ended 3");
   });
 
-  test("createRadialMove turns the dial to the pointer in steps, and keeps the value of the release and of the keyboard", async ({
+  test("createRadialMove turns the dial to the pointer in steps, keeps the value of the release and of the keyboard, and keeps nothing for a dial that goes away during a drag", async ({
     browser,
     hydrated,
   }) => {
@@ -130,6 +130,23 @@ describe("the move and mouse hooks on a freshly hydrated page", () => {
     await page.keyboard.press("ArrowRight");
     await shows("196", "196");
     await caption(browser, name, "With step 1: the right arrow key gives 196.");
+
+    await section.getByLabel("step 15", { exact: true }).check();
+    await moveTo(page, at(0.95, 0.5));
+    await page.mouse.down();
+    await shows("90", "196");
+    await caption(
+      browser,
+      name,
+      "With step 15 again, during a drag: the dial is at 90, and 196 is still kept.",
+    );
+    await section.getByRole("button", { name: "Show or remove the dial", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await section.getByText("The dial is gone.", { exact: true }).waitFor();
+    await shows("90", "196");
+    await caption(browser, name, "After the dial goes away during the drag: 196 is still kept.");
+    await page.mouse.up();
+    await shows("90", "196");
   });
 
   test("createMouse gives the place in its area and createMousePosition the place on the page, and resetOnExit clears the first", async ({

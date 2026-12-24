@@ -1,7 +1,14 @@
 import { expect } from "vite-plus/test";
 import { branch } from "#/spec/branch.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
-import { inArea, mouse, placedArea, stopsPropagation } from "#/spec/pointer.ts";
+import {
+  errorsOnTheWindow,
+  inArea,
+  mouse,
+  optionsThatLoad,
+  placedArea,
+  stopsPropagation,
+} from "#/spec/pointer.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 import type { TiltOptions } from "#/src/index.ts";
 
@@ -156,6 +163,48 @@ export const createTiltSpec: PrimitiveSpec = {
         expect(reads()).toEqual(["mouse", 0.25, 0.25]);
         mouse(element, "mousemove", inArea(0.5, 0.5));
         expect(reads()).toEqual(level);
+      },
+    },
+    {
+      id: "createTilt.window.loading",
+      says: "takes trackWindow for off and resetOnLeave for on while they load, with no error, and follows them once they are there",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { later, load } = optionsThatLoad(env.flush);
+        const element = placedArea();
+        const { ref, roll, tilt } = env.mount(() =>
+          env.library.createTilt<HTMLElement>({
+            trackWindow: later(true),
+            resetOnLeave: later(false),
+          }),
+        );
+        ref(element);
+        env.flush();
+        const seen: number[][] = [];
+        const take = (type: string, target: EventTarget, place = inArea(0.75, 0.25)) => {
+          mouse(target, type, place);
+          env.flush();
+          seen.push([roll(), tilt()]);
+        };
+        const errors = await errorsOnTheWindow(() => {
+          take("mousemove", element);
+          take("mousemove", document, inArea(1, 0));
+          take("mouseleave", element);
+        });
+        await load();
+        take("mousemove", document);
+        take("mouseleave", element);
+        expect({ errors, seen }).toEqual({
+          errors: [],
+          seen: [
+            [0.25, 0.25],
+            [0.25, 0.25],
+            [0, 0],
+            [0.25, 0.25],
+            [0.25, 0.25],
+          ],
+        });
       },
     },
     {

@@ -92,6 +92,25 @@ describe("an engine without field-sizing", () => {
   });
 });
 
+test.each([[false], [true]])(
+  "a Textarea with autosize={%s} keeps what the user types when its app holds the value",
+  async (autosize) => {
+    const [value, setValue] = createSignal("");
+    const area = mounted(() => (
+      <Textarea
+        aria-label="Notes"
+        autosize={autosize}
+        value={value()}
+        onInput={(event) => setValue(event.currentTarget.value)}
+      />
+    ));
+    await userEvent.type(area, "one{Enter}two");
+    expect([value(), area.value]).toEqual(["one\ntwo", "one\ntwo"]);
+    await userEvent.clear(area);
+    expect([value(), area.value]).toEqual(["", ""]);
+  },
+);
+
 test("a Textarea follows a font that loads after it", async () => {
   const text = "The quick brown fox jumps over the lazy dog. ".repeat(6);
   const area = mounted(() => (

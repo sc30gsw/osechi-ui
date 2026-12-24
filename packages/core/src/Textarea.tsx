@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { createEnv } from "#/src/env.ts";
 import { createBehaviour, textarea } from "#/src/headless.ts";
+import { isGiven } from "#/src/is-given.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import { inputFamily, type TextareaFieldProps } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
@@ -44,7 +45,10 @@ export function Textarea(rawProps: TextareaProps) {
   const props = withDefaults(defaults, rawProps);
   const env = createEnv();
   const followsText = () => props.autosize && env() !== "test";
-  const behaviour = createBehaviour(textarea, () => ({ autoResize: followsText() }));
+  const behaviour = createBehaviour(textarea, () => ({
+    autoResize: followsText(),
+    value: isGiven(props.value) ? String(props.value) : undefined,
+  }));
   const { root } = behaviour.bind(
     createParts("Textarea", styles, props, {
       keep: ["autosize", "minRows", "maxRows", "resize", "children"],

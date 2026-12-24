@@ -36,6 +36,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Tabs`, with `TabsProps`, carries `Tabs.Indicator`, `Tabs.List`, `Tabs.Tab`, `Tabs.Panel`
 - `Text`, with `TextProps`
 - `TextInput`, with `TextInputProps`
+- `Textarea`, with `TextareaProps`
 - `Title`, with `TitleProps`
 - `UnstyledButton`, with `UnstyledButtonProps`
 - `VisuallyHidden`, with `VisuallyHiddenProps`

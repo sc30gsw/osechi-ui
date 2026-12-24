@@ -113,7 +113,7 @@ describe("SemiCircleProgress in a freshly hydrated page", () => {
     await progress.evaluate((root) => {
       root.addEventListener("transitionend", (event) => {
         const { propertyName, elapsedTime } = event as TransitionEvent;
-        root.dataset["moved"] = `${propertyName} ${elapsedTime}s`;
+        root.dataset["moved"] = `${propertyName} ${elapsedTime.toFixed(1)}s`;
       });
     });
     await flip("Fill 80%");

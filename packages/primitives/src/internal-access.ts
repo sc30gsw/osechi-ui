@@ -28,3 +28,11 @@ export function undoneIfItThrows<T>(run: () => T, undo: () => void): T {
     if (!state.returned) undo();
   }
 }
+
+export function optionOrLast<T>(read: () => MaybeAccessor<T>, last: Accessor<T>): T | undefined {
+  try {
+    return untrack(() => access(read()));
+  } catch {
+    return optionIfLoaded(() => last);
+  }
+}

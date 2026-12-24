@@ -96,6 +96,37 @@ describe("a Loader a user watches and presses", () => {
     expect(await moving(loader)).toBe(false);
   });
 
+  test("a Loader given no colour takes the theme's shade of the primary in each scheme, as the button beside it does", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, component);
+    const section = inSection(playwrightPage(hydrated), sectionId);
+    const loader = section.getByTestId("loader-sunset");
+    const button = section.getByRole("button", {
+      name: "Paint the loader in the sunset colour",
+      exact: true,
+    });
+    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    const background = () => button.evaluate((root) => getComputedStyle(root).backgroundColor);
+    await caption(
+      browser,
+      component,
+      "Before: the light scheme. The loader has no colour given. It is the dark blue of the buttons beside it.",
+    );
+    const light = await stroke(loader);
+    expect(light).toBe(await background());
+
+    await press("Show it in the dark scheme");
+    await caption(
+      browser,
+      component,
+      "After: the dark scheme. The loader and the buttons take the other blue the theme names.",
+    );
+    await expect.poll(background).toBe(await stroke(loader));
+    expect(await stroke(loader)).not.toBe(light);
+  });
+
   test("a Loader takes a palette that only the theme defines, at the shade the theme gives each scheme", async ({
     browser,
     hydrated,

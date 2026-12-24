@@ -1,3 +1,4 @@
+export { clampMovePosition, type MovePosition } from "#/src/clamp-move-position.ts";
 export { createActiveElement, type ActiveElementOptions } from "#/src/create-active-element.ts";
 export { createBrowserLanguage } from "#/src/create-browser-language.ts";
 export { createClickOutside, type ClickOutsideHandler } from "#/src/create-click-outside.ts";
@@ -14,6 +15,13 @@ export {
   type CountdownReturn,
 } from "#/src/create-countdown.ts";
 export { createCounter, type CounterHandlers, type CounterOptions } from "#/src/create-counter.ts";
+export {
+  createDebouncedCallback,
+  type DebouncedCallback,
+  type DebouncedCallbackOptions,
+} from "#/src/create-debounced-callback.ts";
+export { createDebouncedState } from "#/src/create-debounced-state.ts";
+export { createDebouncedValue, type DebouncedValueHandlers } from "#/src/create-debounced-value.ts";
 export {
   createDisclosure,
   type DisclosureHandlers,
@@ -56,6 +64,7 @@ export {
   createFullscreenElement,
   type FullscreenElementReturn,
 } from "#/src/create-fullscreen-element.ts";
+export { createHash, type HashReturn } from "#/src/create-hash.ts";
 export {
   createHeadroom,
   type HeadroomOptions,
@@ -74,6 +83,7 @@ export {
   type IntervalReturn,
 } from "#/src/create-interval.ts";
 export { createListState, type ListMove, type ListStateHandlers } from "#/src/create-list-state.ts";
+export { createLocalStorage } from "#/src/create-local-storage.ts";
 export { createLogger } from "#/src/create-logger.ts";
 export {
   createLongPress,
@@ -82,6 +92,9 @@ export {
 } from "#/src/create-long-press.ts";
 export { createMap } from "#/src/create-map.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
+export { createMousePosition, type MousePosition } from "#/src/create-mouse-position.ts";
+export { createMouse, type MouseOptions, type MouseReturn } from "#/src/create-mouse.ts";
+export { createMove, type MoveHandlers, type MoveReturn } from "#/src/create-move.ts";
 export { createMutationObserverTarget } from "#/src/create-mutation-observer-target.ts";
 export { createMutationObserver } from "#/src/create-mutation-observer.ts";
 export { createNetwork, type NetworkReturn } from "#/src/create-network.ts";
@@ -96,9 +109,34 @@ export { createPreferredColorScheme } from "#/src/create-preferred-color-scheme.
 export { createPreferredLanguages } from "#/src/create-preferred-languages.ts";
 export { createPrevious } from "#/src/create-previous.ts";
 export { createQueue, type QueueOptions, type QueueReturn } from "#/src/create-queue.ts";
+export {
+  createRadialMove,
+  type RadialMoveOptions,
+  type RadialMoveReturn,
+} from "#/src/create-radial-move.ts";
 export { createReducedMotion } from "#/src/create-reduced-motion.ts";
 export { createResizeObserver, type ResizeObserverReturn } from "#/src/create-resize-observer.ts";
 export { createScrollDirection, type ScrollDirection } from "#/src/create-scroll-direction.ts";
+export {
+  createScrollIntoView,
+  type ScrollIntoViewOptions,
+  type ScrollIntoViewRequest,
+  type ScrollIntoViewReturn,
+} from "#/src/create-scroll-into-view.ts";
+export {
+  createScrollSpy,
+  type ScrollSpyHeading,
+  type ScrollSpyOptions,
+  type ScrollSpyReturn,
+} from "#/src/create-scroll-spy.ts";
+export {
+  createScroller,
+  type ScrollerDragHandlers,
+  type ScrollerOptions,
+  type ScrollerReturn,
+  type ScrollerState,
+} from "#/src/create-scroller.ts";
+export { createSessionStorage } from "#/src/create-session-storage.ts";
 export { createSetState, type SetStatePatch } from "#/src/create-set-state.ts";
 export { createSet } from "#/src/create-set.ts";
 export { createSplitter } from "#/src/create-splitter.ts";
@@ -108,6 +146,15 @@ export {
   type StateHistoryHandlers,
 } from "#/src/create-state-history.ts";
 export { createTextSelection } from "#/src/create-text-selection.ts";
+export { createThrottledCallback } from "#/src/create-throttled-callback.ts";
+export { createThrottledState } from "#/src/create-throttled-state.ts";
+export { createThrottledValue } from "#/src/create-throttled-value.ts";
+export {
+  createTilt,
+  type TiltOptions,
+  type TiltReturn,
+  type TiltSource,
+} from "#/src/create-tilt.ts";
 export { createTimeout, type TimeoutOptions, type TimeoutReturn } from "#/src/create-timeout.ts";
 export { createToggle, type ToggleRequest, type ToggleReturn } from "#/src/create-toggle.ts";
 export {
@@ -124,6 +171,9 @@ export {
   type WindowScrollReturn,
 } from "#/src/create-window-scroll.ts";
 export { getHotkeyHandler } from "#/src/get-hotkey-handler.ts";
+export { normalizeRadialValue } from "#/src/normalize-radial-value.ts";
+export { readLocalStorageValue } from "#/src/read-local-storage-value.ts";
+export { readSessionStorageValue } from "#/src/read-session-storage-value.ts";
 export type {
   BrowserValue,
   CollapseOptions,
@@ -132,6 +182,7 @@ export type {
   CollapseReturn,
   CollapseState,
   CollapseStyle,
+  DebounceOptions,
   DragState,
   FloatingWindowEdges,
   FloatingWindowPosition,
@@ -141,6 +192,7 @@ export type {
   MaybeAccessor,
   ObserverRect,
   OperatingSystem,
+  PacedStateRequest,
   ReadAtReset,
   ReadOnce,
   RefSetter,
@@ -153,4 +205,7 @@ export type {
   SplitterRedistributeInput,
   SplitterResolvedPanel,
   SplitterReturn,
+  StorageOptions,
+  StorageReadOptions,
+  StorageReturn,
 } from "#/src/types.ts";

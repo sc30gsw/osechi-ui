@@ -117,10 +117,40 @@ const layoutReadExemptions: readonly LayoutReadExemption[] = [
       "it runs when code calls setPosition, or as the window gets its place for a call made just before, reads the layout as it is then to place the edges it was asked for, and keeps the position alone; a later move or change of size reads the layout again",
   },
   {
+    file: "create-move.ts",
+    fn: "positionIn",
+    reason:
+      "it runs only for a position a drag gives, in the frame after a press or a move or at the release, and keeps nothing: the next position reads the element's box again. When the element goes, no position is given",
+  },
+  {
+    file: "create-radial-move.ts",
+    fn: "angleOf",
+    reason:
+      "it runs only for a value a drag gives, inside the listener of a press, a move or a release, and keeps nothing: the next value reads the element's box again. When the element goes, no value is read",
+  },
+  {
     file: "internal-collapse.ts",
     fn: "measure",
     reason:
       "collapse measures scrollHeight or scrollWidth, and the computed box-sizing and padding that turn it into the size it writes, only inside requestAnimationFrame during a transition and inside transitionend, and does not keep the measurement across later resizes",
+  },
+  {
+    file: "create-scroll-into-view.ts",
+    fn: "startScroll",
+    reason:
+      "a scroll measures its target and what scrolls once, when the app asks for it, and moves by that distance; the next scroll measures again",
+  },
+  {
+    file: "create-scroll-spy.ts",
+    fn: "activeAmong",
+    reason:
+      "the headings are measured when they are read, so that the active one is known before any scroll, and again at each scroll; a layout change that scrolls nothing is documented to need reinitialize",
+  },
+  {
+    file: "create-scroller.ts",
+    fn: "isRightToLeft",
+    reason:
+      "scrollStart and scrollEnd read the element's direction at the call, to turn a side into left or right, and keep no answer; measure reads it at each scroll and each report of an observer, and a change of the direction alone is followed from the next of those",
   },
 ];
 

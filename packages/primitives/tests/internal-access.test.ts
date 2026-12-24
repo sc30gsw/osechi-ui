@@ -4,6 +4,7 @@ import {
   access,
   accessUntracked,
   optionIfLoaded,
+  optionOrLast,
   undoneIfItThrows,
 } from "#/src/internal-access.ts";
 
@@ -57,3 +58,29 @@ test("undoneIfItThrows gives the result, and undoes the work only when it throws
   ).toThrow(broken);
   expect(undone).toEqual(["undone"]);
 });
+
+test(
+  "optionOrLast gives the option as it is, the last value when the option throws, and throws what the last value throws",
+  { tags: ["rule:nothing-packages-primitives"] },
+  () => {
+    const broken = new Error("broken");
+    const breaks = () => {
+      throw broken;
+    };
+    expect([
+      optionOrLast(
+        () => 1,
+        () => 3,
+      ),
+      optionOrLast(
+        () => () => 2,
+        () => 3,
+      ),
+      optionOrLast(
+        () => breaks,
+        () => 3,
+      ),
+    ]).toEqual([1, 2, 3]);
+    expect(() => optionOrLast(() => breaks, breaks)).toThrow(broken);
+  },
+);

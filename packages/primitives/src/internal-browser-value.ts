@@ -1,5 +1,9 @@
 import { type Accessor, createEffect, createMemo, createSignal, from, untrack } from "solid-js";
-import { type Attach, createElementAttachment } from "#/src/internal-attachment.ts";
+import {
+  type Attach,
+  createAttachment,
+  createElementAttachment,
+} from "#/src/internal-attachment.ts";
 import { type LiveConfig, sameValue } from "#/src/internal-equal.ts";
 import { watchEvents } from "#/src/internal-listener.ts";
 import type { BrowserValue, RefSetter } from "#/src/types.ts";
@@ -48,7 +52,9 @@ export function branded<T>(read: Accessor<T>): BrowserValue<T> {
   return read as BrowserValue<T>;
 }
 
-function createBrowserSignal<T>(initial: T): [value: BrowserValue<T>, deliver: (value: T) => void] {
+export function createBrowserSignal<T>(
+  initial: T,
+): [value: BrowserValue<T>, deliver: (value: T) => void] {
   const [box, setBox] = createSignal<{ value: T }>(
     { value: initial },
     { equals: (left, right) => sameValue(left.value, right.value) },
@@ -126,6 +132,33 @@ export function createBrowserValue<T, C>(
   return branded(() => delivered().value);
 }
 
+export function createSettableBrowserValue<T>(
+  read: BrowserCallback<[], T>,
+  watch: BrowserCallback<[show: Deliver<T>], () => void>,
+  loadingValue: T,
+): [value: BrowserValue<T>, show: Deliver<T>] {
+  const live: { show?: Deliver<T> } = {};
+  const followed = createBrowserValue<BrowserValue<T> | undefined>(
+    (deliver, keep) => {
+      const [value, show] = createBrowserSignal(read());
+      live.show = show;
+      keep(() => {
+        live.show = undefined;
+      });
+      keep(watch(show));
+      deliver(value);
+    },
+    { loadingValue: undefined },
+  );
+  return [
+    branded(() => {
+      const value = followed();
+      return value ? value() : loadingValue;
+    }),
+    (next) => live.show?.(next),
+  ];
+}
+
 export function readOn<T, R extends EventTarget, C = undefined>(
   target: BrowserCallback<[config: C], R | null | undefined>,
   types: readonly string[],
@@ -171,4 +204,17 @@ export function createElementValue<E extends Element, T, C>(
     () => config?.(),
   );
   return [ref, value];
+}
+
+export function createSettledBrowserValue<T, C>(
+  loadingValue: T,
+  watch: Attach<[deliver: Deliver<T>, config: C]>,
+  config: LiveConfig<C>,
+): BrowserValue<T> {
+  const [value, deliver] = createBrowserSignal(loadingValue);
+  createAttachment<{ given: C }>(
+    ({ given }) => watch(deliver, given),
+    () => ({ given: config() }),
+  );
+  return value;
 }

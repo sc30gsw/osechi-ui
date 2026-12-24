@@ -106,6 +106,18 @@ export type HotkeyItem = readonly [
   options?: HotkeyItemOptions,
 ];
 
+/**
+ * What a debounced or throttled setter takes: the next value, or a function that returns it from
+ * the value as it is when the request takes effect.
+ */
+export type PacedStateRequest<T> = T | ((current: T) => T);
+
+/** The options of `createDebouncedState` and `createDebouncedValue`. */
+export type DebounceOptions = {
+  /** Take the first change at once, instead of after the wait. Default `false`. */
+  leading?: MaybeAccessor<boolean | undefined>;
+};
+
 /** The system `createOs` finds; `"undetermined"` when the user agent names none of the others. */
 export type OperatingSystem =
   | "undetermined"
@@ -115,6 +127,53 @@ export type OperatingSystem =
   | "android"
   | "linux"
   | "chromeos";
+
+export type StorageReadOptions<T> = {
+  /** The key the value is stored under. */
+  key: string;
+  /** The value where the storage holds none, or refuses to be read. */
+  defaultValue?: ReadOnce<T>;
+  /**
+   * Turns the stored text into the value. Default `JSON.parse`, and the text itself where that
+   * refuses it. An `undefined` it returns counts as no stored value.
+   */
+  deserialize?: (text: string) => T;
+};
+
+export type StorageOptions<T> = {
+  /**
+   * The key the value is stored under. A change of it moves to the value of the new key. While it
+   * is still loading the value waits, and `setValue` and `removeValue` throw Solid's
+   * `NotReadyError` and change nothing. While Solid holds a change of it back for async work, both
+   * act on the old key, and a change of that key, by them or by another hook, shows here only if
+   * the key goes back to it.
+   */
+  key: MaybeAccessor<string>;
+  /**
+   * The value where the storage holds none, which is then stored. Read again when `key` changes,
+   * when the value is removed and when it is set to `undefined`. Where it is needed and still
+   * loading, the value waits for it.
+   */
+  defaultValue?: ReadAtReset<T>;
+  /**
+   * Whether a change made by another hook or another tab is followed. Default `true`, also while
+   * it is still loading.
+   */
+  sync?: MaybeAccessor<boolean>;
+  /** Turns a value into the text to store. Default `JSON.stringify`. */
+  serialize?: (value: T) => string;
+  /**
+   * Turns the stored text into the value. Default `JSON.parse`, and the text itself where that
+   * refuses it. An `undefined` it returns counts as no stored value.
+   */
+  deserialize?: (text: string) => T;
+};
+
+export type StorageReturn<T> = [
+  value: BrowserValue<T>,
+  setValue: (value: T | undefined | ((previous: T) => T | undefined)) => void,
+  removeValue: () => void,
+];
 
 /** Current transition state of `createCollapse` or `createHorizontalCollapse`. */
 export type CollapseState = "entering" | "entered" | "exiting" | "exited";

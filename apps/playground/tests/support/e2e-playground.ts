@@ -44,7 +44,7 @@ export function unexpectedConsoleProblems(problems: readonly string[]): string[]
   return problems.flatMap(unexpectedInConsole);
 }
 
-export async function openHydrated(app: App, browser: Browser, path: string): Promise<void> {
+export async function openHydrated(app: App, browser: Browser, path = wholePage): Promise<void> {
   const pageUrl = new URL(path, app.baseUrl).toString();
   const documentArrived = browser
     .waitForResponse((response) => response.url === pageUrl, { timeout: hydrationTimeout })
@@ -82,7 +82,7 @@ export async function openHydrated(app: App, browser: Browser, path: string): Pr
   }
 }
 
-export async function openedHydrated(app: App, browser: Browser, path: string): Promise<void> {
+export async function openedHydrated(app: App, browser: Browser, path = wholePage): Promise<void> {
   await browser.addInitScript(recordConsoleProblems, consoleProblemsKey);
   await openHydrated(app, browser, path);
 }

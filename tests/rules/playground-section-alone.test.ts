@@ -7,6 +7,8 @@ const e2eFiles = globSync("apps/playground/tests/**/*.e2e.ts", { cwd: repository
 const sectionCall = /\bshowsOnly\(([^)]*)\)/g;
 const wholePagePath =
   /\bwholePage\b|\bapp\.open\(|\bbaseUrl\b|\bbase\(|(?<!split\()["'`]\/["'`]|["'`]\/\?/;
+const noPathGiven =
+  /\bplaygroundUrl\(\s*\w+\s*,?\s*\)|\b(?:livePage|open(?:ed)?Hydrated)\(\s*\w+\s*,\s*\w+\s*,?\s*\)/;
 
 function problemsWith(text: string, exists: (sectionFile: string) => boolean): string[] {
   const calls = [...text.matchAll(sectionCall)].map(([, files = ""]) => files);
@@ -19,7 +21,9 @@ function problemsWith(text: string, exists: (sectionFile: string) => boolean): s
       ? []
       : ["call showsOnly once, as base.extend(showsOnly(...))"]),
     ...missing.map((file) => `${file} is no section file`),
-    ...(wholePagePath.test(text) ? ["open every page through pagePath"] : []),
+    ...(wholePagePath.test(text) || noPathGiven.test(text)
+      ? ["open every page through pagePath"]
+      : []),
   ];
 }
 
@@ -46,6 +50,8 @@ test.each([
   ["a section no file holds", 'base.extend(showsOnly("../src/sections/NoSection.tsx"))'],
   ["two sets of sections", "base.extend(showsOnly()); other.extend(showsOnly())"],
   ["the whole page beside it", 'base.extend(showsOnly()); openHydrated(app, browser, "/")'],
+  ["a page opened without a path", "base.extend(showsOnly()); openHydrated(app, browser)"],
+  ["an address asked without a path", "base.extend(showsOnly()); playgroundUrl(app)"],
   ["an address built from the server's", "base.extend(showsOnly()); page.goto(`${app.baseUrl}/`)"],
   ["a test of the whole page", 'base.extend(showsOnly()); base("opens it", run)'],
   ["the path in a constant", 'base.extend(showsOnly()); const home = "/"; run(home)'],

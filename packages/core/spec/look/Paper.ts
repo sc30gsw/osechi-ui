@@ -27,6 +27,7 @@ export const paperLook: LookSpec = [
         scheme,
       },
     ),
+    looks(focusable, "outline-style", "solid", undefined, { scheme, state: "focus-visible" }),
     looks(focusable, "outline-width", statuses.focusRingWidth, undefined, {
       scheme,
       state: "focus-visible",

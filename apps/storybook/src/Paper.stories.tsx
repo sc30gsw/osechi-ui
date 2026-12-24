@@ -94,8 +94,8 @@ export const RenderRoot: Story = {
     </Box>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("article", { name: "Order 1024" })).toHaveClass(
-      Paper.classes.root,
+    await expect(canvas.getByRole("article", { name: "Order 1024" })).toHaveTextContent(
+      "Two boxes of tea",
     );
   },
 };

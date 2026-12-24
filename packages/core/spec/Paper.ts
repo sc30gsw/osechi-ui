@@ -230,7 +230,7 @@ export const paperSpec: FunctionSpec<typeof reference> = {
       fixture: unbuilt("Paper", { component: "a", href: "#test-link" }, content),
       assert: ({ root }) => {
         expect(computed(root, "outline-style"), "no focus").toBe("none");
-        root.focus();
+        root.focus({ focusVisible: true });
         expect(computed(root, "outline-style"), "focus").toBe("solid");
       },
       status: "holds",

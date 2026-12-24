@@ -21,7 +21,7 @@ beforeAll(async () => {
 
 afterAll(() => stylesheet.remove());
 
-const themeSetTokens = /^--osechi-(?:color|spacing|radius|font|line-height|shadow)-/;
+const themeSetTokens = /^--osechi-(?:color|spacing|radius|font|line-height|shadow|text-wrap)-/;
 
 function tokensIn(rules: CSSRuleList): string[] {
   return [...rules].flatMap((rule) => {
@@ -48,7 +48,12 @@ const outerTheme = {
   shadows: { sm: "0 0 1px red" },
   fontFamily: "serif",
   fontFamilyMonospace: "serif",
-  headings: { fontFamily: "serif" },
+  headings: {
+    fontFamily: "serif",
+    fontWeight: "1",
+    textWrap: "nowrap",
+    sizes: { h1: { fontSize: "1px", lineHeight: "1px", fontWeight: "2" } },
+  },
   colors: { ...everyLibraryPalette, brand },
   white: "rgb(1, 2, 3)",
   black: "rgb(4, 5, 6)",

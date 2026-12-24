@@ -40,6 +40,7 @@ export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsib
 export { dialog } from "@ui-sdk/core/dialog";
 export { isRTL } from "@ui-sdk/core";
 export { popover } from "@ui-sdk/core/popover";
+export { separator } from "@ui-sdk/core/separator";
 export { tabs } from "@ui-sdk/core/tabs";
 export { tabsIndicator } from "@ui-sdk/core/renderer";
 

@@ -17,12 +17,13 @@ import {
   colorLayer,
   colorSchemeLayer,
   componentLayer,
+  extensionLayer,
   libraryLayerOrder,
   libraryLayers,
   outerLayerOrder,
 } from "#/src/layers.ts";
 import { paletteToken, primaryName, shades } from "#/src/color-table.ts";
-import { builtComponents, builtSource, dist } from "#/tests/built-library.ts";
+import { builtComponents, builtSource, dist, libraryOutputs } from "#/tests/built-library.ts";
 import { schemeValues, tokenKind, tokenValues } from "../../../scripts/tokens";
 import { layersAroundDeclaration, nestedLayerOrder } from "#/tests/cascade-layers.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
@@ -228,10 +229,9 @@ test.each(builtComponents)(
   "%s ships as JSX source with its styles compiled to class names",
   { tags: ["rule:check-covers-component-reads"] },
   (name) => {
-    expect(
-      builtSource(name),
-      `packages/core/dist/${name}.jsx: compile stylex.create away in the build`,
-    ).not.toContain("stylex.create");
+    expect(builtSource(name), `${name}.jsx: compile stylex.create away in the build`).not.toContain(
+      "stylex.create",
+    );
   },
 );
 
@@ -240,12 +240,13 @@ test("input validity compiles to the platform's own selector", () => {
 });
 
 test(
-  "the library layer ranks its colours, then its components, then its style props, then the colour-scheme rules, and the hidden layer last",
+  "the library layer ranks its colours, then its components, then the component libraries built on it, then its style props, then the colour-scheme rules, and the hidden layer last",
   { tags: ["rule:stylesheet-starts-one-order"] },
   () => {
     expect(libraryLayers).toEqual([
       colorLayer,
       componentLayer,
+      extensionLayer,
       STYLE_PROP_LAYER,
       colorSchemeLayer,
       HIDDEN_LAYER,
@@ -436,7 +437,8 @@ test("no rule outside the colours layer sets a custom property the colours layer
   );
 });
 
-const distFiles = readdirSync(dist, { recursive: true, withFileTypes: true })
+const distFiles = libraryOutputs
+  .flatMap((output) => readdirSync(output.dist, { recursive: true, withFileTypes: true }))
   .filter((entry) => entry.isFile())
   .map((entry) => join(entry.parentPath, entry.name));
 

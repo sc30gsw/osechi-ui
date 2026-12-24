@@ -1,6 +1,7 @@
 export const formalModels = {
   accordion: "formal/accordion/Accordion.tla",
   buttonStates: "formal/button-states/ButtonStates.tla",
+  countdown: "formal/countdown/Countdown.tla",
   collapse: "formal/collapse/Collapse.tla",
   inputStates: "formal/input-states/InputStates.tla",
   modal: "formal/modal/Modal.tla",
@@ -12,8 +13,10 @@ export const formalModels = {
   validationMoves: "formal/validation-moves/ValidationMoves.tla",
   seam: "formal/seam/Seam.tla",
   clickOutside: "formal/click-outside/ClickOutside.tla",
+  clipboard: "formal/clipboard/Clipboard.tla",
   colorScheme: "formal/color-scheme/ColorScheme.tla",
   nestedScheme: "formal/color-scheme/NestedScheme.tla",
+  delayedHover: "formal/delayed-hover/DelayedHover.tla",
   direction: "formal/direction/Direction.tla",
   tabHold: "formal/focus/TabHold.tla",
   tabStep: "formal/focus/TabStep.tla",

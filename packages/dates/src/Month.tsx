@@ -69,6 +69,9 @@ const styles = stylex.create({
 
 type GivenToDay = Omit<Partial<DayProps>, "classes" | "styles" | "vars" | "tabindex"> & {
   readonly [Attribute in `data-${string}`]?: string | number | boolean;
+} & {
+  /** Not taken: the month decides which day Tab reaches. */
+  tabindex?: never;
 };
 
 export type MonthProps = ElementProps<

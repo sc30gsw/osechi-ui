@@ -1,7 +1,9 @@
 import type { JSX } from "@solidjs/web";
 
+export const checkboxVariants = ["filled", "outline", "light"] as const;
+
 /** @public */
-export type CheckboxVariant = "filled" | "outline" | "light";
+export type CheckboxVariant = (typeof checkboxVariants)[number];
 
 /** @public */
 export type CheckboxSize = "xs" | "sm" | "md" | "lg" | "xl" | number | (string & {});

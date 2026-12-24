@@ -4,7 +4,7 @@ import { createAskedValue } from "#/src/asked-value.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { CheckboxCardContext, useCheckboxGroup } from "#/src/checkbox-context.ts";
-import { checkboxLengths } from "#/src/checkbox-shape.stylex.ts";
+import { inlineControlLengths } from "#/src/inline-control.stylex.ts";
 import type { CheckboxValue } from "#/src/checkbox-types.ts";
 import { checkboxCardVariables } from "#/src/CheckboxCard.variables.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
@@ -34,7 +34,7 @@ const styles = stylex.create({
       default: "none",
       "[data-with-border]": "solid",
     },
-    borderWidth: checkboxLengths.border,
+    borderWidth: inlineControlLengths.border,
     boxSizing: "border-box",
     color: "inherit",
     cursor: {

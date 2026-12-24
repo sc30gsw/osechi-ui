@@ -9,13 +9,5 @@ export const checkboxSizes = stylex.defineConsts({
 });
 
 export const checkboxLengths = stylex.defineConsts({
-  border: "1px",
-  errorBorder: "2px",
-  gap: "0.75rem",
   iconInset: "20%",
-});
-
-export const checkboxMotion = stylex.defineConsts({
-  duration: "200ms",
-  iconDuration: "100ms",
 });

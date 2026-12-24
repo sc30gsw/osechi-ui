@@ -2,9 +2,15 @@ import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import { useCheckboxCard } from "#/src/checkbox-context.ts";
 import { CheckboxIcon } from "#/src/checkbox-icon.tsx";
-import { checkboxLengths, checkboxMotion, checkboxSizes } from "#/src/checkbox-shape.stylex.ts";
-import { lengthOfCheckboxSize } from "#/src/checkbox-size.ts";
-import type { CheckboxIconComponent, CheckboxSize, CheckboxVariant } from "#/src/checkbox-types.ts";
+import { checkboxLengths, checkboxSizes } from "#/src/checkbox-shape.stylex.ts";
+import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
+import { lengthUnlessNamed } from "#/src/length-unless-named.ts";
+import {
+  type CheckboxIconComponent,
+  type CheckboxSize,
+  type CheckboxVariant,
+  checkboxVariants,
+} from "#/src/checkbox-types.ts";
 import { checkboxIndicatorVariables } from "#/src/CheckboxIndicator.variables.ts";
 import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
@@ -54,7 +60,7 @@ const styles = stylex.create({
     },
     borderRadius: "var(--checkbox-indicator-radius)",
     borderStyle: "solid",
-    borderWidth: checkboxLengths.border,
+    borderWidth: inlineControlLengths.border,
     boxSizing: "border-box",
     flexShrink: 0,
     height: "var(--checkbox-indicator-size)",
@@ -63,7 +69,7 @@ const styles = stylex.create({
       "[data-disabled]": statuses.disabledOpacity,
     },
     position: "relative",
-    transitionDuration: checkboxMotion.duration,
+    transitionDuration: inlineControlMotion.duration,
     transitionProperty: {
       default: "background-color, border-color",
       "@media (prefers-reduced-motion: reduce)": "none",
@@ -75,13 +81,13 @@ const styles = stylex.create({
     alignItems: "center",
     color: "var(--checkbox-indicator-icon-color)",
     display: "flex",
-    inset: `calc(${checkboxLengths.iconInset} - ${checkboxLengths.border})`,
+    inset: `calc(${checkboxLengths.iconInset} - ${inlineControlLengths.border})`,
     justifyContent: "center",
     opacity: "var(--checkbox-indicator-icon-opacity)",
     pointerEvents: "none",
     position: "absolute",
     transform: "var(--checkbox-indicator-icon-transform)",
-    transitionDuration: checkboxMotion.iconDuration,
+    transitionDuration: inlineControlMotion.iconDuration,
     transitionProperty: {
       default: "opacity, transform",
       "@media (prefers-reduced-motion: reduce)": "none",
@@ -89,12 +95,6 @@ const styles = stylex.create({
     transitionTimingFunction: tokens["--osechi-ease-out"],
   },
 });
-
-const variantsOfIndicator = [
-  "filled",
-  "outline",
-  "light",
-] as const satisfies readonly CheckboxVariant[];
 
 export type CheckboxIndicatorProps = ElementProps<
   "div",
@@ -140,10 +140,10 @@ export function CheckboxIndicator(rawProps: CheckboxIndicatorProps) {
     variables: {
       "checkbox-indicator-icon-color": "iconColor",
       "checkbox-indicator-radius": "radius",
-      "checkbox-indicator-size": () => lengthOfCheckboxSize(props.size),
+      "checkbox-indicator-size": () => lengthUnlessNamed(props.size),
     },
     mod: () => [sizeMod(props.size), { checked: isChecked(), disabled: props.disabled }],
-    color: { variants: variantsOfIndicator, default: unlistedVariant } satisfies ColorOption,
+    color: { variants: checkboxVariants, default: unlistedVariant } satisfies ColorOption,
   });
   return (
     <div {...root}>

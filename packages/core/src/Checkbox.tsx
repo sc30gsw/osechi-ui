@@ -6,9 +6,15 @@ import { callHandler } from "#/src/call-handler.ts";
 import { checkboxVariables } from "#/src/Checkbox.variables.ts";
 import { useCheckboxGroup } from "#/src/checkbox-context.ts";
 import { CheckboxIcon } from "#/src/checkbox-icon.tsx";
-import { checkboxLengths, checkboxMotion, checkboxSizes } from "#/src/checkbox-shape.stylex.ts";
-import { lengthOfCheckboxSize } from "#/src/checkbox-size.ts";
-import type { CheckboxIconComponent, CheckboxSize, CheckboxVariant } from "#/src/checkbox-types.ts";
+import { checkboxLengths, checkboxSizes } from "#/src/checkbox-shape.stylex.ts";
+import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
+import { lengthUnlessNamed } from "#/src/length-unless-named.ts";
+import {
+  type CheckboxIconComponent,
+  type CheckboxSize,
+  type CheckboxVariant,
+  checkboxVariants,
+} from "#/src/checkbox-types.ts";
 import { CheckboxCard } from "#/src/CheckboxCard.tsx";
 import { CheckboxGroup } from "#/src/CheckboxGroup.tsx";
 import { CheckboxIndicator } from "#/src/CheckboxIndicator.tsx";
@@ -67,10 +73,10 @@ const styles = stylex.create({
     },
     "--checkbox-gap-end": {
       default: "0px",
-      [labelAtTheLeft]: checkboxLengths.gap,
+      [labelAtTheLeft]: inlineControlLengths.gap,
     },
     "--checkbox-gap-start": {
-      default: checkboxLengths.gap,
+      default: inlineControlLengths.gap,
       [labelAtTheLeft]: "0px",
     },
     "--checkbox-icon-color": variantColors.color,
@@ -138,9 +144,9 @@ const styles = stylex.create({
     borderRadius: "var(--checkbox-radius)",
     borderStyle: "solid",
     borderWidth: {
-      default: checkboxLengths.border,
-      "[data-with-error-styles]:user-invalid": checkboxLengths.errorBorder,
-      "[data-with-error-styles][data-error]": checkboxLengths.errorBorder,
+      default: inlineControlLengths.border,
+      "[data-with-error-styles]:user-invalid": inlineControlLengths.errorBorder,
+      "[data-with-error-styles][data-error]": inlineControlLengths.errorBorder,
     },
     boxSizing: "border-box",
     cursor: "var(--checkbox-cursor)",
@@ -156,7 +162,7 @@ const styles = stylex.create({
     outlineWidth: focusRing.width,
     padding: 0,
     position: "relative",
-    transitionDuration: checkboxMotion.duration,
+    transitionDuration: inlineControlMotion.duration,
     transitionProperty: {
       default: "background-color, border-color",
       "@media (prefers-reduced-motion: reduce)": "none",
@@ -165,7 +171,7 @@ const styles = stylex.create({
     width: "var(--checkbox-size)",
     "::after": {
       content: '""',
-      inset: `calc((${targetSize.minimum} - var(--checkbox-size)) / -2 - ${checkboxLengths.border})`,
+      inset: `calc((${targetSize.minimum} - var(--checkbox-size)) / -2 - ${inlineControlLengths.border})`,
       position: "absolute",
     },
   },
@@ -179,7 +185,7 @@ const styles = stylex.create({
     pointerEvents: "none",
     position: "absolute",
     transform: "var(--checkbox-icon-transform)",
-    transitionDuration: checkboxMotion.iconDuration,
+    transitionDuration: inlineControlMotion.iconDuration,
     transitionProperty: {
       default: "opacity, transform",
       "@media (prefers-reduced-motion: reduce)": "none",
@@ -216,12 +222,6 @@ const styles = stylex.create({
     userSelect: "none",
   },
 });
-
-const variantsOfCheckbox = [
-  "filled",
-  "outline",
-  "light",
-] as const satisfies readonly CheckboxVariant[];
 
 export type CheckboxProps = ElementProps<
   "input",
@@ -316,13 +316,13 @@ export function Checkbox(rawProps: CheckboxProps) {
       "checkbox-icon-color": "iconColor",
       "checkbox-label-size": size,
       "checkbox-radius": "radius",
-      "checkbox-size": () => lengthOfCheckboxSize(size()),
+      "checkbox-size": () => lengthUnlessNamed(size()),
     },
     mod: () => [
       sizeMod(size()),
       { checked: held() === true || props.checked === true, labelPosition: props.labelPosition },
     ],
-    color: { variants: variantsOfCheckbox, default: unlistedVariant } satisfies ColorOption,
+    color: { variants: checkboxVariants, default: unlistedVariant } satisfies ColorOption,
   });
   const input = part("input");
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);

@@ -170,7 +170,7 @@ export function tokenOf(scale: Scale, key: string): string | undefined {
 export function cssValue(
   row: Pick<PropertyRow, "kind" | "scale">,
   written: string | number,
-): string | undefined {
+): string {
   if (typeof written === "number") {
     return row.kind === "length" ? `${written / pixelsPerRem}rem` : String(written);
   }
@@ -350,6 +350,12 @@ function isVariableValue(value: unknown): value is VariableValue {
   );
 }
 
+function variableValue(row: VariableRow, written: string | number, theme: OsechiTheme): string {
+  return typeof written === "string" && row.scale === colorScale
+    ? colourOf(written, theme)
+    : cssValue(row, written);
+}
+
 export function resolveVariables(
   variables: Variables,
   values: Readonly<Record<string, unknown>>,
@@ -364,12 +370,7 @@ export function resolveVariables(
     const value = values[name];
     const keyed = isVariableValue(value) ? value : undefined;
     for (const [className, written, slot] of placed(name, row, keyed, queries)) {
-      const value =
-        typeof written === "string" && row.scale === colorScale
-          ? colourOf(written, theme)
-          : cssValue(row, written);
-      if (value === undefined) continue;
-      declare(declared, className, value, row.property !== undefined);
+      declare(declared, className, variableValue(row, written, theme), row.property !== undefined);
       if (slot !== undefined) used.push([name, slot]);
     }
   }

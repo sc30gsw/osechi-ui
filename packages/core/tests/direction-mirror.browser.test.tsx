@@ -2,7 +2,7 @@ import { createComponent, type JSX } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import type { LibraryExports } from "#/spec/library.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import type { Direction } from "#/src/index.ts";
 import { mounted, reader } from "#/tests/direction-pages.tsx";
 import { type ComponentName, components, fixtures } from "#/tests/fixtures.ts";

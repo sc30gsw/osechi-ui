@@ -11,6 +11,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@osechi/carousel": "workspace:*",
     "@osechi/core": "workspace:*",
     "@solidjs/web": "catalog:",
     "solid-js": "catalog:"

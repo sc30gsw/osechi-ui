@@ -42,3 +42,54 @@ body {
   padding: 1rem;
   border: 1px dashed currentColor;
 }
+
+.move-pad {
+  position: relative;
+  width: 300px;
+  height: 160px;
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+}
+
+.move-thumb {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--osechi-color-primary-6);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.move-pad[data-active],
+.move-dial[data-active] {
+  outline: 3px solid var(--osechi-color-primary-6);
+  outline-offset: 2px;
+}
+
+.move-dial {
+  width: 140px;
+  height: 140px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: top;
+  background-repeat: no-repeat;
+  background-size: 6px 50%;
+}
+
+.move-stage {
+  width: 300px;
+  height: 180px;
+}
+
+.move-card {
+  display: grid;
+  height: 100%;
+  border-radius: 16px;
+  background-color: var(--osechi-color-primary-6);
+  color: var(--osechi-color-primary-contrast);
+  place-items: center;
+  pointer-events: none;
+}

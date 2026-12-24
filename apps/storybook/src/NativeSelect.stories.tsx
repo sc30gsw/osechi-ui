@@ -94,6 +94,14 @@ export const Multiple: Story = {
   },
 };
 
+export const MultipleInFullView: Story = {
+  args: { multiple: true, multiline: true, defaultValue: ["ume@example.com", "take@example.com"] },
+  play: async ({ canvas }) => {
+    const list = canvas.getByRole("listbox");
+    await expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight);
+  },
+};
+
 export const Disabled: Story = { ...input.Disabled, play: input.Disabled.play };
 
 export const Enabled: Story = { ...input.Enabled, play: input.Enabled.play };

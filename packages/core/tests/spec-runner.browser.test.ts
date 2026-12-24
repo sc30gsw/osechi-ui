@@ -1,8 +1,15 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
 import { createEffect, createRoot, createSignal, createStore, flush, merge, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
-import { type Fixture, givenProps, MissingError, type Props, SpecError } from "#/spec/format.ts";
+import { fixture, looks, unbuilt } from "#/spec/fixtures.ts";
+import {
+  type Fixture,
+  givenProps,
+  LookDiffers,
+  MissingError,
+  type Props,
+  SpecError,
+} from "#/spec/format.ts";
 import {
   checkLook,
   enter,
@@ -360,6 +367,32 @@ specTest(
     } as const;
 
     await expect(checkLook(scope, entry)).rejects.toBeInstanceOf(SpecError);
+  },
+);
+
+specTest(
+  "a look of a pseudo-element passes only where its layer is drawn",
+  { tags: ["rule:look-spec-component-packages"] },
+  async ({ scope }) => {
+    const layer = { pseudo: "::before" } as const;
+    const still = (visible: boolean) =>
+      looks(fixture("Skeleton", { visible }), "animation-name", "none", undefined, layer);
+
+    await expect(checkLook(scope, still(true))).resolves.toBeUndefined();
+    await expect(checkLook(scope, still(false)), "no content").rejects.toBeInstanceOf(LookDiffers);
+    await expect(
+      checkLook(
+        scope,
+        looks(
+          fixture("Divider", { label: "Or", labelPosition: "left" }),
+          "animation-name",
+          "none",
+          undefined,
+          { ...layer, at: { part: "label" } },
+        ),
+      ),
+      "display none",
+    ).rejects.toBeInstanceOf(LookDiffers);
   },
 );
 

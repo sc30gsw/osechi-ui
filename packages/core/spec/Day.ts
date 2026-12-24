@@ -304,7 +304,7 @@ export const daySpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Day.disabled.group",
-      says: "inside a disabled fieldset it looks as it does with its own disabled prop",
+      says: "inside a disabled fieldset a plain day looks as it does with its own disabled prop",
       about: "prop disabled",
       fixture: day(still),
       assert: ({ root, container, update }) => {

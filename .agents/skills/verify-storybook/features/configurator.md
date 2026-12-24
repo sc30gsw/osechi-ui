@@ -23,7 +23,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Canvas to panel and back.** Flip `fullWidth` in the canvas, then type into the panel's `children`. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a control changed in the configurator's canvas changes the Controls panel, and a control changed in the panel changes the configurator's preview, code and field, one state".
-- **Docs entries.** `apps/storybook/tests/storybook-interface.test.ts` drives "every component of the story index has a docs page, and only the shared props' and the form's stories have none".
+- **Docs entries.** `apps/storybook/tests/storybook-interface.test.ts` drives "every component the library exports has a docs page, and no other page of the story index has one".
 - **Docs page.** Flip `fullWidth` on `button--docs`. `apps/storybook/tests/storybook-interface.e2e.ts` drives "on a component's docs page, which shows its configurator and no other story, a control changed in the configurator changes its preview and its code".
 - **Docs page axe.** `apps/storybook/tests/storybook-interface.e2e.ts` drives "axe finds no violation of WCAG 2 A or AA on a component's docs page in the %s scheme" for `light` and `dark`.
 - **Docs layout.** Open each docs page wide, then narrow. `apps/storybook/tests/storybook-interface.e2e.ts` drives "on every component's docs page at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel".

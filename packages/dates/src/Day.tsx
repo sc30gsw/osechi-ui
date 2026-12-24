@@ -19,6 +19,7 @@ import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { dayVariables } from "#/src/Day.variables.ts";
 import { useMonthCarrier } from "#/src/internal-month-context.tsx";
+import { rangeMarks } from "#/src/internal-range-marks.ts";
 import { createToday } from "#/src/internal-today.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { DateStringValue } from "#/src/types.ts";
@@ -57,7 +58,7 @@ const styles = stylex.create({
       [inRangeOnly]: primaryColors["1"],
       "[data-selected]": {
         default: primaryColors["6"],
-        ":hover:not([data-static])": primaryColors["7"],
+        ":hover:not(:disabled, [data-static])": primaryColors["7"],
       },
       [`${plain}:hover:not(:disabled, [data-static], [data-disabled])`]:
         tokens["--osechi-color-default"],
@@ -195,10 +196,7 @@ export function Day(rawProps: DayProps): JSX.Element {
         disabled: props.disabled,
         weekend: enabled(props.weekend) && !props.outside,
         outside: enabled(props.outside),
-        selected: enabled(props.selected),
-        inRange: enabled(props.inRange),
-        firstInRange: enabled(props.firstInRange),
-        lastInRange: enabled(props.lastInRange),
+        ...rangeMarks(props),
         static: props.static,
         fullWidth: props.fullWidth,
       },
@@ -208,7 +206,8 @@ export function Day(rawProps: DayProps): JSX.Element {
     fallback: {
       type: () => (props.static ? undefined : "button"),
       "aria-current": () => (isToday() ? "date" : undefined),
-      "aria-pressed": () => (props.static ? undefined : enabled(props.selected) ? "true" : "false"),
+      "aria-pressed": () =>
+        props.static ? undefined : rangeMarks(props).selected ? "true" : "false",
     },
   });
   const Root = dynamic(() => (props.static ? "div" : "button"));

@@ -400,7 +400,7 @@ const stylePropGroups: readonly (readonly [
     "margins",
     [
       ["m", 1, sides("margin"), "1px"],
-      ["mx", 2, inline("margin"), "2px"],
+      ["mx", 22, inline("margin"), "22px"],
       ["my", 3, block("margin"), "3px"],
       ["mt", 4, ["margin-top"], "4px"],
       ["mb", 5, ["margin-bottom"], "5px"],

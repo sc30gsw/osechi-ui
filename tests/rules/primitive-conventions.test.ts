@@ -1,6 +1,7 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { afterAll, expect, test } from "vite-plus/test";
+import { dateCalculationsRule } from "#/tests/support/primitive-rules/date-calculations.ts";
 import { layoutReadsRuleWith } from "#/tests/support/primitive-rules/layout-reads.ts";
 import {
   loadLibrary,
@@ -40,16 +41,22 @@ afterAll(() => {
 });
 
 test(
-  "these rules skip only a library of a kind libraryKinds gives no rule, the components kind, which the component contract checks instead",
+  "these rules skip only a library of a kind libraryKinds gives no rule: the components kind, which the component contract checks instead, and the composed kind, which renders those components",
   { tags: ["rule:packages-registered-libraries"] },
   () => {
     expect(libraryKindNames.filter((kind) => rulesOfKind(kind).length === 0)).toEqual([
       "components",
+      "composed",
     ]);
     expect(libraryKinds.components.rules).toBe("none");
+    expect(libraryKinds.composed.rules).toBe("none");
     expect(
-      libraryPackages.filter(({ kind }) => rulesOfKind(kind).length === 0).map(({ kind }) => kind),
-    ).toEqual(["components"]);
+      new Set(
+        libraryPackages
+          .filter(({ kind }) => rulesOfKind(kind).length === 0)
+          .map(({ kind }) => kind),
+      ),
+    ).toEqual(new Set(["components", "composed"]));
   },
 );
 
@@ -743,5 +750,44 @@ test(
 
     expect(entries.length).toBeGreaterThan(0);
     expect([...preBundledInConfig()].sort()).toEqual(imported);
+  },
+);
+
+test(
+  `packages/dates: ${dateCalculationsRule.description}`,
+  { tags: ["rule:dates-calculate-with-temporal"] },
+  () => {
+    const dates = checked.filter(({ name }) => name === "packages/dates");
+
+    expect(dates).toHaveLength(1);
+    expect(dates.flatMap(({ library }) => dateCalculationsRule.rule(library))).toEqual([]);
+  },
+);
+
+test(
+  "the date calculations rule passes a text parsed in its home and getTime of a given Date, and finds every other use of Date",
+  { tags: ["rule:dates-calculate-with-temporal"] },
+  () => {
+    const linesFound = (fixture: string) => {
+      const directory = join(repositoryRoot, "tests/fixtures/dates-rules", fixture);
+      const library = loadLibrary(directory, logicRegistration);
+      const found = dateCalculationsRule.rule(library);
+      const lines = readFileSync(join(directory, "src/internal-values.ts"), "utf8").split("\n");
+      library.dispose();
+      return locationsOf(found).map((location) =>
+        lines[Number(location.split(":")[1]) - 1]?.trim(),
+      );
+    };
+
+    expect(linesFound("allowed")).toEqual([]);
+    expect(linesFound("forbidden")).toEqual([
+      "return new Date(text).getTime();",
+      "const moved = new Date(date.getTime());",
+      "moved.setDate(moved.getDate() + days);",
+      "moved.setDate(moved.getDate() + days);",
+      "return globalThis.Date.now();",
+      "const { getFullYear } = date;",
+      "return Date.parse(text);",
+    ]);
   },
 );

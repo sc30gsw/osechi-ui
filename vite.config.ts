@@ -38,7 +38,7 @@ const productSources = ["packages/*/src/**", "apps/*/src/**"];
 const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**"];
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
-const browserTests = "packages/{primitives,form}/tests/**/*.browser.test.{ts,tsx}";
+const browserTests = "packages/{primitives,form,modals}/tests/**/*.browser.test.{ts,tsx}";
 const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
 const specTestsInTheirRoot = "tests/**/*.browser.test.{ts,tsx}";
@@ -79,6 +79,7 @@ const specNodeModules = [
   "shared",
   "system-props",
   "input-members",
+  "date-list-members",
   "button-members",
   "modal-*",
   "fixtures",
@@ -117,6 +118,7 @@ const functionSpecDocumentImports = [
     "gaps",
     "system-props",
     "input-members",
+    "date-list-members",
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
   "\\#/spec/modal-*.ts",
@@ -300,6 +302,7 @@ const projects = [
       name: "browser",
       include: browserTests,
       preBundled: preBundledForBrowserTests,
+      leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
       commands: formalCommands,
     }),
   ),
@@ -515,6 +518,10 @@ export default defineConfig({
       {
         files: ["packages/core/src/development-warning.ts"],
         rules: { "no-console": ["error", { allow: ["warn"] }] },
+      },
+      {
+        files: ["packages/primitives/src/create-logger.ts"],
+        rules: { "no-console": ["error", { allow: ["log"] }] },
       },
       {
         files: [

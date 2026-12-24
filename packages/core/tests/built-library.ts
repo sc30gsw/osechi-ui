@@ -31,7 +31,10 @@ const builtComponentFile = /^[A-Z][A-Za-z0-9]*\.jsx$/;
 const compiledStylesVariable = "styles";
 const compiledStylesMarker = "$$css";
 
-type BuiltLibrary = Pick<NamedLibrary, "kind" | "folder"> & { dist: string; components: string[] };
+type BuiltLibrary = Pick<NamedLibrary, "kind" | "folder" | "directory"> & {
+  dist: string;
+  components: string[];
+};
 
 const builtLibraries: BuiltLibrary[] = componentPackages.map(({ kind, folder, directory }) => {
   const built = join(directory, "dist");
@@ -41,7 +44,7 @@ const builtLibraries: BuiltLibrary[] = componentPackages.map(({ kind, folder, di
   if (components.length === 0) {
     throw new Error(`${built}: build the library first; it holds no <Name>.jsx component.`);
   }
-  return { kind, folder, dist: built, components };
+  return { kind, folder, directory, dist: built, components };
 });
 
 const libraryOfComponent = new Map<string, BuiltLibrary>();

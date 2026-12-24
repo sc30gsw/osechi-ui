@@ -59,10 +59,10 @@ test(
   },
 );
 
-test.each(checked)(
-  "$name, a library of the $kind kind, has modules to check, public ones unless it is an extension, which can hold components alone",
-  ({ kind, library }) => {
-    expect(kind === "extension" ? library.modules : publicModules(library)).not.toEqual([]);
+test.each(checked.filter(({ kind }) => libraryKinds[kind].rules !== "modules"))(
+  "$name, a library of the $kind kind, has public modules to check",
+  ({ library }) => {
+    expect(publicModules(library)).not.toEqual([]);
   },
 );
 

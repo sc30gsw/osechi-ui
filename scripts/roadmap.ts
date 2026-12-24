@@ -303,11 +303,13 @@ const builtLibrary: Source = {
   has: "the built library exports",
 };
 
-const hookPackages = [...componentPackages, ...primitivePackages].map(({ name }) => name);
+export const hookPackages = listed(
+  [...componentPackages, ...primitivePackages].map(({ name }) => name),
+);
 
 const builtPackages: Source = {
-  lacks: `none of ${listed(hookPackages)} exports`,
-  has: `one of ${listed(hookPackages)} exports`,
+  lacks: `none of ${hookPackages} exports`,
+  has: `one of ${hookPackages} exports`,
 };
 
 function statusProblems(

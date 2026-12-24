@@ -12,9 +12,9 @@ import { clamped } from "#/src/internal-number.ts";
  * ```
  */
 export function normalizeRadialValue(degree: number, step: number): number {
+  if (!step) return normalizeRadialValue(degree, 1);
   const angle = clamped(degree, 0, 360);
-  const size = step || 1;
-  const decimals = size.toString().split(".")[1]?.length ?? 0;
-  const rounded = Number((Math.round(angle / size) * size).toFixed(decimals));
+  const decimals = step.toString().split(".")[1]?.length ?? 0;
+  const rounded = Number((Math.round(angle / step) * step).toFixed(decimals));
   return rounded >= 360 || 360 - angle <= Math.abs(angle - rounded) ? 0 : rounded;
 }

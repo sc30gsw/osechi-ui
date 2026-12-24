@@ -22,7 +22,7 @@ type ScrubSteps<Call> = {
   };
 };
 
-const moveSteps: ScrubSteps<MoveCall> = {
+const moveSteps = {
   resting: {
     press: { scrub: "waiting", calls: ["start"] },
   },
@@ -44,9 +44,9 @@ const moveSteps: ScrubSteps<MoveCall> = {
     settle: { scrub: "resting", calls: ["end"] },
     gone: { scrub: "resting", calls: ["end"] },
   },
-};
+} as const satisfies ScrubSteps<MoveCall>;
 
-const radialMoveSteps: ScrubSteps<RadialMoveCall> = {
+const radialMoveSteps = {
   resting: {
     press: { scrub: "dragging", calls: ["start", "change"] },
   },
@@ -57,7 +57,7 @@ const radialMoveSteps: ScrubSteps<RadialMoveCall> = {
     cancel: { scrub: "resting", calls: ["changeEnd", "end"] },
     gone: { scrub: "resting", calls: ["changeEnd", "end"] },
   },
-};
+} as const satisfies ScrubSteps<RadialMoveCall>;
 
 function stepOf<Call>(steps: ScrubSteps<Call>, scrub: Scrub, signal: ScrubSignal): ScrubStep<Call> {
   if (signal === "disposed") return { scrub: "resting", calls: [] };

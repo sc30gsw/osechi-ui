@@ -345,6 +345,17 @@ const entries: readonly ProgressEntry[] = [
     status: "holds",
   },
   {
+    id: "Progress.size.padding",
+    says: "a padding on the root is inside its size, and a padding on a section inside its share",
+    about: "prop size",
+    fixture: sections({ size: 20, p: 4, w: 208, ...still }, { value: 20, p: 6 }),
+    assert: ({ root, at }) => {
+      expect(root.getBoundingClientRect().height, "the track").toBe(20);
+      expect(at(section).getBoundingClientRect().width, "the section").toBe(40);
+    },
+    status: "holds",
+  },
+  {
     id: "Progress.radius.value",
     says: "radius rounds the track and the filled ends by a key of the radius scale, a number of pixels or a CSS length",
     about: "prop radius",

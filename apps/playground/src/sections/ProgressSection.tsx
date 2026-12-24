@@ -1,23 +1,33 @@
 import { Box, Progress } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
-import {
-  progressSectionId,
-  type ProgressToggle,
-  progressToggles,
-} from "#/src/sections/progress-setups.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
+const toggles = [
+  "Fill 80%",
+  "Striped",
+  "Animated",
+  "Large",
+  "Small corners",
+  "Green",
+  "White text",
+  "Slow",
+  "Stand up",
+  "Right to left",
+] as const;
+
+type Toggle = (typeof toggles)[number];
+
 export function ProgressSection() {
-  const { has, flip } = createToggles<ProgressToggle>([]);
-  const orientation = () => (has("Vertical") ? "vertical" : "horizontal");
-  const height = () => (has("Vertical") ? 240 : undefined);
+  const { has, flip } = createToggles<Toggle>([]);
+  const orientation = () => (has("Stand up") ? "vertical" : "horizontal");
+  const height = () => (has("Stand up") ? 240 : undefined);
   return (
-    <section id={progressSectionId} aria-label="Progress">
+    <section id="progress" aria-label="Progress">
       <h2>Progress</h2>
       <Box
         dir={has("Right to left") ? "rtl" : "ltr"}
-        display={has("Vertical") ? "flex" : "grid"}
+        display={has("Stand up") ? "flex" : "grid"}
         mih="6rem"
         style={{ gap: "1.5rem" }}
       >
@@ -51,7 +61,7 @@ export function ProgressSection() {
           </Progress.Section>
         </Progress.Root>
       </Box>
-      <ToggleButtons names={progressToggles} has={has} flip={flip} />
+      <ToggleButtons names={toggles} has={has} flip={flip} />
     </section>
   );
 }

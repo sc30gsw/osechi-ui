@@ -16,6 +16,7 @@ const vertical =
 
 const styles = stylex.create({
   root: {
+    boxSizing: "border-box",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "min(calc(var(--progress-size) * 0.65), 1.125rem)",
     fontWeight: 500,

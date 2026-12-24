@@ -1,7 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { merge } from "solid-js";
 import { primaryName } from "#/src/color-table.ts";
-import type { OsechiColor } from "#/src/colors.ts";
 import { createBehaviour, progress } from "#/src/headless.ts";
 import {
   createParts,
@@ -13,6 +11,7 @@ import {
 } from "#/src/parts.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { type ProgressOrientation, useProgress } from "#/src/progress-context.ts";
+import type { ProgressFillProps } from "#/src/progress-props.ts";
 import { progressShape } from "#/src/progress-shape.stylex.ts";
 import { progressSectionVariables } from "#/src/ProgressSection.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -79,6 +78,7 @@ const styles = stylex.create({
       [`${vertical}:last-of-type`]: progressShape.radius,
       [`${vertical}:not(:last-of-type)`]: 0,
     },
+    boxSizing: "border-box",
     color: "var(--progress-label-color)",
     display: "flex",
     height: {
@@ -101,17 +101,6 @@ const styles = stylex.create({
   },
 });
 
-export type ProgressFillProps = {
-  /** The share of the track the section fills, from 0 to 100. */
-  value: number;
-  /** A palette, a palette's shade or any CSS colour; the theme's primary colour unless given. */
-  color?: OsechiColor;
-  /** Draws diagonal stripes on the section. */
-  striped?: boolean;
-  /** Draws the stripes and moves them. Under `prefers-reduced-motion: reduce` they stay still. */
-  animated?: boolean;
-};
-
 export type ProgressSectionProps = ElementProps<
   "div",
   typeof styles,
@@ -121,7 +110,10 @@ export type ProgressSectionProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<ProgressSectionProps>(progressSectionVariables)({ withAria: true });
+const defaults = defaultsOf<ProgressSectionProps>(progressSectionVariables)({
+  color: primaryName,
+  withAria: true,
+});
 
 export function ProgressSection(rawProps: ProgressSectionProps) {
   const props = withDefaults(defaults, rawProps);
@@ -131,20 +123,14 @@ export function ProgressSection(rawProps: ProgressSectionProps) {
     () => ({ value: props.value, getValueLabel: (value) => `${value}%` }),
     () => props.withAria,
   );
-  const coloured = merge(props, {
-    get color() {
-      const given: string | undefined = props.color;
-      return given ?? primaryName;
-    },
-  });
   const { root } = behaviour.bind(
-    createParts(progressSectionVariables, styles, coloured, {
+    createParts(progressSectionVariables, styles, props, {
       variables: { "progress-section-size": ({ value }) => `${value}%` },
       color: {
         filled: { color: "--progress-section-color", text: "--progress-label-color" },
         autoContrast: context.autoContrast,
       },
-      keep: ["value", "withAria", "striped", "animated", "children"],
+      keep: ["value", "color", "withAria", "striped", "animated", "children"],
       mod: () => ({
         orientation: context.orientation(),
         striped: props.striped || props.animated,
@@ -152,7 +138,7 @@ export function ProgressSection(rawProps: ProgressSectionProps) {
       }),
       carried: context.carried({ root: "section" }),
     }),
-    { root: { slot: "root" } },
+    { root: { slot: "root", ours: ["aria-labelledby"] } },
   );
   return <div {...root}>{props.children}</div>;
 }

@@ -1,12 +1,12 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { progressSectionId, type ProgressToggle } from "#/src/sections/progress-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
 const component = "Progress";
+const sectionId = "progress";
 
 function drawnIn(filled: HTMLElement | SVGElement) {
   const track = filled.parentElement;
@@ -54,7 +54,7 @@ const changes = [
     { text: "rgb(255, 255, 255)" },
   ],
   [
-    "Vertical",
+    "Stand up",
     "Both bars stand up and fill from the bottom.",
     { across: 40, up: 100 },
     { across: 100, up: 40, fromTheBottom: true, thickness: 8 },
@@ -65,19 +65,18 @@ const changes = [
     { fromTheLeft: true, fromTheRight: false },
     { fromTheLeft: false, fromTheRight: true },
   ],
-] as const satisfies readonly (readonly [ProgressToggle, string, Partial<Drawn>, Partial<Drawn>])[];
+] as const satisfies readonly (readonly [string, string, Partial<Drawn>, Partial<Drawn>])[];
 
 describe("Progress in a freshly hydrated page", () => {
   test("the buttons after it hydrate, and each one changes the bars, checked with its prop off and then on", async ({
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, progressSectionId, component);
-    const section = inSection(playwrightPage(hydrated), progressSectionId);
+    await focusOn(browser, sectionId, component);
+    const section = inSection(playwrightPage(hydrated), sectionId);
     const upload = section.getByRole("progressbar", { name: "Upload", exact: true });
     const drawn = () => upload.evaluate(drawnIn);
-    const flip = (name: ProgressToggle) =>
-      section.getByRole("button", { name, exact: true }).click();
+    const flip = (name: string) => section.getByRole("button", { name, exact: true }).click();
 
     for (const [name, check, before, after] of changes) {
       await caption(browser, component, `${name}: before (off). ${check}`);
@@ -121,8 +120,8 @@ describe("Progress in a freshly hydrated page", () => {
   }) => {
     const page = playwrightPage(hydrated);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await focusOn(browser, progressSectionId, component);
-    const section = inSection(page, progressSectionId);
+    await focusOn(browser, sectionId, component);
+    const section = inSection(page, sectionId);
     const upload = section.getByRole("progressbar", { name: "Upload", exact: true });
 
     await section.getByRole("button", { name: "Animated", exact: true }).click();

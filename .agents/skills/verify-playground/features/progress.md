@@ -6,7 +6,7 @@ A `Progress` draws how much of a task is done as a bar, and `Progress.Root` with
 
 - `progress-upload`: one bar. `Fill 80%`, `Striped`, `Animated`, `Large`, `Small corners`, `Green` and `Slow` each change one prop of it.
 - `progress-storage`: two sections with labels. `White text` turns `autoContrast` off.
-- `Vertical` and `Right to left` turn both bars.
+- `Stand up` and `Right to left` turn both bars.
 
 ## How to get to it (user POV)
 

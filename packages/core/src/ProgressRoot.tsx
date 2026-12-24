@@ -14,10 +14,10 @@ import {
   type ProgressOrientation,
   type ProgressPart,
 } from "#/src/progress-context.ts";
+import type { ProgressRootOwnProps } from "#/src/progress-props.ts";
 import { progressShape } from "#/src/progress-shape.stylex.ts";
 import { progressRootVariables } from "#/src/ProgressRoot.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import type { VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -29,6 +29,7 @@ const styles = stylex.create({
     "--progress-size": tokens["--osechi-progress-size-md"],
     backgroundColor: tokens["--osechi-color-default"],
     borderRadius: progressShape.radius,
+    boxSizing: "border-box",
     display: "flex",
     flexDirection: {
       default: "row",
@@ -46,19 +47,6 @@ const styles = stylex.create({
     },
   },
 });
-
-export type ProgressRootOwnProps = {
-  /** The height of the track, or its width when `orientation` is `vertical`: a key of the `progress-size` scale (`md` unless given), a number of pixels or any CSS length. */
-  size?: VariableProp<typeof progressRootVariables, "progress-size">;
-  /** The corners of the track and of its filled ends: a key of the `radius` scale, a number of pixels or any CSS length; unless given, the theme's default radius, or with none half of `size`. */
-  radius?: VariableProp<typeof progressRootVariables, "progress-radius">;
-  /** The theme's `autoContrast` unless given. On, the text of each label is the one that meets the contrast of its section's colour; `false` makes it the theme's white. */
-  autoContrast?: boolean;
-  /** Milliseconds a section takes to reach a new value, 300 unless given. Under `prefers-reduced-motion: reduce` it changes at once. */
-  transitionDuration?: number;
-  /** `vertical` fills the track from the bottom; the track is then as tall as you make it. */
-  orientation?: ProgressOrientation;
-};
 
 export type ProgressRootProps = ElementProps<
   "div",

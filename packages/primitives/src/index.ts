@@ -6,6 +6,12 @@ export {
   type ClipboardReturn,
 } from "#/src/create-clipboard.ts";
 export { createCollapse } from "#/src/create-collapse.ts";
+export {
+  createCountdown,
+  type CountdownFormatted,
+  type CountdownOptions,
+  type CountdownReturn,
+} from "#/src/create-countdown.ts";
 export { createCounter, type CounterHandlers, type CounterOptions } from "#/src/create-counter.ts";
 export {
   createDisclosure,

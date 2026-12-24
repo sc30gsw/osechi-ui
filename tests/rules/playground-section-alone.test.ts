@@ -5,7 +5,7 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const e2eFiles = globSync("apps/playground/tests/**/*.e2e.ts", { cwd: repositoryRoot }).sort();
 const sectionCall = /\bshowsOnly\(([^)]*)\)/g;
-const wholePagePath = /\bwholePage\b|\bapp\.open\(|["'`]\/["'`]|["'`]\/\?/;
+const wholePagePath = /\bwholePage\b|\bapp\.open\(|\bbaseUrl\b|\bbase\(|,\s*["'`]\/["'`]|["'`]\/\?/;
 
 function problemsWith(text: string, exists: (sectionFile: string) => boolean): string[] {
   const calls = [...text.matchAll(sectionCall)].map(([, files = ""]) => files);
@@ -45,6 +45,8 @@ test.each([
   ["a section no file holds", 'base.extend(showsOnly("../src/sections/NoSection.tsx"))'],
   ["two sets of sections", "base.extend(showsOnly()); other.extend(showsOnly())"],
   ["the whole page beside it", 'base.extend(showsOnly()); openHydrated(app, browser, "/")'],
+  ["an address built from the server's", "base.extend(showsOnly()); page.goto(`${app.baseUrl}/`)"],
+  ["a test of the whole page", 'base.extend(showsOnly()); base("opens it", run)'],
   ["the page of app.open", "base.extend(showsOnly()); app.open(somewhere)"],
 ])(
   "a file that shows only some sections is refused with %s",

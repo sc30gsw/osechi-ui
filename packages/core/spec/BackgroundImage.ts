@@ -5,7 +5,7 @@ import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
-  props: ["src", "radius", "component", "renderRoot", "mod", "style"],
+  props: ["src", "radius", "component", "renderRoot", "style"],
   parts: ["root"],
   variables: ["--background-image-radius"],
   exports: [],

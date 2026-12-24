@@ -4,7 +4,7 @@ import { builtComponents, componentExports, library } from "#/tests/built-librar
 const builtByName: Record<string, unknown> = library;
 
 test(
-  "the components the library exports are the exports whose call signatures the type checker gives the JSX element type as return type: every built component, the provider, the colour-scheme script, CloseIcon, Transition, Portal, OptionalPortal, FocusTrap, DirectionProvider and ModalStack, and no other export",
+  "the components the library exports are the exports whose call signatures the type checker gives the JSX element type as return type: every built component, the provider, the colour-scheme script, CloseIcon, Transition, Portal, OptionalPortal, FocusTrap, FocusTrapInitialFocus, DirectionProvider and ModalStack, and no other export",
   { tags: ["rule:components-library-exports"] },
   () => {
     expect(new Set(componentExports().map((name) => builtByName[name]))).toEqual(
@@ -17,6 +17,7 @@ test(
         library.Portal,
         library.OptionalPortal,
         library.FocusTrap,
+        library.FocusTrapInitialFocus,
         library.DirectionProvider,
         library.ModalStack,
       ]),

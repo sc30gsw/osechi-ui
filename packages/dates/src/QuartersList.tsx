@@ -17,6 +17,7 @@ import {
   type GetDateListControlProps,
 } from "#/src/internal-date-list.tsx";
 import { defaultLabelFormats } from "#/src/internal-labels.ts";
+import { useLevelCarrier } from "#/src/internal-carrier-contexts.tsx";
 import type { DateLabelFormat, DateStringValue } from "#/src/types.ts";
 
 const styles = stylex.create({
@@ -60,6 +61,12 @@ export function QuartersList(rawProps: QuartersListProps): JSX.Element {
   const { root, part } = createParts("QuartersList", styles, props, {
     keep: [...dateListSettings, "year", "quartersListFormat", "getQuarterControlProps"],
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
+    carried: useLevelCarrier()?.({
+      root: "quartersList",
+      row: "quartersListRow",
+      cell: "quartersListCell",
+      control: "quartersListControl",
+    }),
   });
   return (
     <table {...root}>

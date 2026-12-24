@@ -362,6 +362,7 @@ const functionSuites = [
   "system-props",
   "input-members",
   "date-list-members",
+  "level-members",
   "button-members",
   "modal-reference",
   "modal-members",

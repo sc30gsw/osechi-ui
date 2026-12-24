@@ -22,6 +22,7 @@ import { writingDirection } from "@osechi/core/authoring/writing-direction.style
 import * as stylex from "@stylexjs/stylex";
 import { children, For, Show } from "solid-js";
 import { calendarHeaderVariables } from "#/src/CalendarHeader.variables.ts";
+import { useLevelCarrier } from "#/src/internal-carrier-contexts.tsx";
 
 const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
@@ -225,6 +226,12 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
     ],
     variables: { "dch-control-size": () => (isNamedSize(props.size) ? undefined : props.size) },
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
+    carried: useLevelCarrier()?.({
+      root: "calendarHeader",
+      calendarHeaderControl: "calendarHeaderControl",
+      calendarHeaderControlIcon: "calendarHeaderControlIcon",
+      calendarHeaderLevel: "calendarHeaderLevel",
+    }),
     attributesOf: { calendarHeaderLevel: () => ({ disabled: !props.hasNextLevel }) },
   });
   const previousIcon = children(() => props.previousIcon);

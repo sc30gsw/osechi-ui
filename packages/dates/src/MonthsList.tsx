@@ -17,6 +17,7 @@ import {
   type GetDateListControlProps,
 } from "#/src/internal-date-list.tsx";
 import { defaultLabelFormats } from "#/src/internal-labels.ts";
+import { useLevelCarrier } from "#/src/internal-carrier-contexts.tsx";
 import type { DateLabelFormat, DateStringValue } from "#/src/types.ts";
 
 const styles = stylex.create({
@@ -55,6 +56,12 @@ export function MonthsList(rawProps: MonthsListProps): JSX.Element {
   const { root, part } = createParts("MonthsList", styles, props, {
     keep: [...dateListSettings, "year", "monthsListFormat", "getMonthControlProps"],
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
+    carried: useLevelCarrier()?.({
+      root: "monthsList",
+      row: "monthsListRow",
+      cell: "monthsListCell",
+      control: "monthsListControl",
+    }),
   });
   return (
     <table {...root}>

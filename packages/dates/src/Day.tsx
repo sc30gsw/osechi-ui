@@ -19,7 +19,7 @@ import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createMemo } from "solid-js";
 import { dayVariables } from "#/src/Day.variables.ts";
-import { useMonthCarrier } from "#/src/internal-month-context.tsx";
+import { useMonthCarrier } from "#/src/internal-carrier-contexts.tsx";
 import { rangeMarks } from "#/src/internal-range-marks.ts";
 import { createToday } from "#/src/internal-today.ts";
 import { toDateString } from "#/src/to-date-string.ts";

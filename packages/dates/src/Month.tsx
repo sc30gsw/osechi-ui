@@ -20,8 +20,12 @@ import { useDatesContext } from "#/src/dates-provider.tsx";
 import { Day, type DayProps } from "#/src/Day.tsx";
 import { isDayDisabled } from "#/src/internal-bounds.ts";
 import { dateLabel, defaultLabelFormats } from "#/src/internal-labels.ts";
+import {
+  type MonthCarriedPart,
+  MonthCarrierContext,
+  useLevelCarrier,
+} from "#/src/internal-carrier-contexts.tsx";
 import { isSamePeriod } from "#/src/internal-periods.ts";
-import { type MonthCarriedPart, MonthCarrierContext } from "#/src/internal-month-context.tsx";
 import { createTabStop } from "#/src/internal-tab-stop.ts";
 import { createToday } from "#/src/internal-today.ts";
 import { isWeekend, monthWeeks, weekNumber } from "#/src/internal-weeks.ts";
@@ -131,6 +135,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const dates = useDatesContext();
+  const level = useLevelCarrier();
   const { root, part } = createParts(monthVariables, styles, props, {
     keep: [
       "month",
@@ -156,6 +161,14 @@ export function Month(rawProps: MonthProps): JSX.Element {
     ],
     variables: { "wn-size": () => (isNamedSize(props.size) ? undefined : props.size) },
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
+    carried: level?.({
+      root: "month",
+      monthThead: "monthThead",
+      monthTbody: "monthTbody",
+      monthRow: "monthRow",
+      monthCell: "monthCell",
+      weekNumber: "weekNumber",
+    }),
   });
   const weeks = createMemo(() =>
     monthWeeks(props.month, {
@@ -205,7 +218,9 @@ export function Month(rawProps: MonthProps): JSX.Element {
     !props.size || isNamedSize(props.size) ? props.size : "calc(var(--wn-size) / 3)";
   return (
     <table {...root}>
-      <MonthCarrierContext value={carrierOf("Month", props, theme, { passesUnstyled: true })}>
+      <MonthCarrierContext
+        value={level ?? carrierOf("Month", props, theme, { passesUnstyled: true })}
+      >
         <Show when={!props.hideWeekdays}>
           <thead {...part("monthThead")}>
             <WeekdaysRow

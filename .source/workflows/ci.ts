@@ -48,10 +48,13 @@ const defaultBranch = "refs/remotes/origin/main";
 
 const changedSince = (ctx: StepContext) => `origin/${ctx.inputs.base}`;
 
-const storySpecDecision = "/tmp/story-spec-decision";
+const defaultBranchAndBase = {
+  name: "Default branch and base",
+  do: (ctx: StepContext) =>
+    ctx.sh`git fetch --quiet --no-tags origin ${["main", String(ctx.inputs.base)].map((branch) => `+refs/heads/${branch}:refs/remotes/origin/${branch}`)}`,
+};
 
-const whenStoriesAreReached = (command: string) =>
-  `if grep -qx run=true ${storySpecDecision}; then ${command}; fi`;
+const wordsOf = (value: string | number) => String(value).split(" ").filter(Boolean);
 
 export default defineWorkflow("ci", {
   on: [manual({ inputs: { base: { type: "string", default: "main" } } })],
@@ -64,7 +67,7 @@ export default defineWorkflow("ci", {
     steps: [
       vitePlus,
       { name: "Lockfile", run: "vp run check:lockfile" },
-      { name: "Pre-commit checks", run: "node scripts/pre-commit.ts" },
+      { name: "Format, lint and types", run: "vp check --deny-warnings" },
       { name: "Solid lint", run: "vp run lint:solid" },
       { name: "Fallow", run: "vp run check:fallow" },
     ],
@@ -96,24 +99,18 @@ export default defineWorkflow("ci", {
     egress: browserHosts,
     steps: [
       vitePlus,
-      {
-        name: "Are the stories reached",
-        do: (ctx) =>
-          ctx.sh`OSECHI_CHANGED_SINCE=${changedSince(ctx)} GITHUB_OUTPUT=${storySpecDecision} node scripts/story-spec-affected.ts`,
-      },
       java,
-      {
-        name: "Browsers",
-        run: whenStoriesAreReached(
-          "vp exec playwright install --with-deps chromium firefox webkit",
-        ),
-      },
-      { name: "Build the packages", run: whenStoriesAreReached("vp run build:packages") },
+      defaultBranchAndBase,
       {
         name: "Stories",
-        run: whenStoriesAreReached(
-          `OSECHI_PACKAGES_BUILT=production DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --project 'stories*' --project 'story spec'`,
-        ),
+        do: async (ctx) => {
+          const decision =
+            await ctx.sh`OSECHI_CHANGED_SINCE=${changedSince(ctx)} node scripts/story-spec-affected.ts`;
+          if (decision.stdout.includes("run=false")) return;
+          await ctx.sh`vp exec playwright install --with-deps chromium firefox webkit`;
+          await ctx.sh`vp run build:packages`;
+          await ctx.sh`OSECHI_PACKAGES_BUILT=production DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --project ${"stories*"} --project ${"story spec"}`;
+        },
       },
     ],
   })
@@ -164,16 +161,16 @@ export default defineWorkflow("ci", {
     steps: [
       vitePlus,
       java,
+      defaultBranchAndBase,
       {
         name: "Browsers",
-        do: (ctx) =>
-          ctx.sh`ENGINES=${ctx.matrix.engines} bash -ec ${"vp exec playwright install --with-deps $ENGINES"}`,
+        do: (ctx) => ctx.sh`vp exec playwright install --with-deps ${wordsOf(ctx.matrix.engines)}`,
       },
       buildPackages,
       {
         name: "End-to-end tests",
         do: (ctx) =>
-          ctx.sh`OSECHI_ENGINES=${ctx.matrix.engines} OSECHI_E2E_CHANGED_SINCE=${changedSince(ctx)} SCRIPT=${ctx.matrix.script} ARGUMENTS=${ctx.matrix.arguments} bash -ec ${"vp run $SCRIPT $ARGUMENTS"}`,
+          ctx.sh`OSECHI_ENGINES=${ctx.matrix.engines} OSECHI_E2E_CHANGED_SINCE=${changedSince(ctx)} vp run ${ctx.matrix.script} ${wordsOf(ctx.matrix.arguments)}`,
       },
     ],
   })
@@ -198,6 +195,7 @@ export default defineWorkflow("ci", {
     steps: [
       vitePlus,
       java,
+      defaultBranchAndBase,
       { name: "Browsers", run: "vp exec playwright install --with-deps chromium firefox webkit" },
       {
         name: "Fixes carry tests",

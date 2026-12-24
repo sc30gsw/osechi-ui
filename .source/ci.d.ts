@@ -6,7 +6,7 @@ declare module "@tanstack-source/ci" {
     readonly matrix: Values;
     readonly sh: (
       command: TemplateStringsArray,
-      ...values: readonly (string | number)[]
+      ...values: readonly (string | number | readonly string[])[]
     ) => Promise<{ readonly stdout: string }>;
     readonly addPath: (directory: string) => void;
   }

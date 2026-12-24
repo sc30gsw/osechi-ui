@@ -36,14 +36,11 @@ const writesOnPurpose: Record<string, Record<string, string>> = {
   ".github/workflows/cancel-closed-runs.yml": { cancel: "actions: write" },
   ".github/workflows/skill-checks.yml": { "rerun-receipts-fresh": "actions: write" },
 };
-const automergeWorkflow = ".github/workflows/automerge.yml";
 const secretsTheWorkflowsRead = ["OSECHI_PRIVATE_TERMS"];
 const evidenceVideoWorkflow = ".github/workflows/evidence-video-pr.yml";
 const webhookSecrets = [webhookUrlVariable, webhookSecretVariable];
-const automergeSecret = "AUTOMERGE_TOKEN";
 const secretsOfAWorkflow: Record<string, string[]> = {
   [evidenceVideoWorkflow]: webhookSecrets,
-  [automergeWorkflow]: [automergeSecret],
 };
 
 test(
@@ -91,8 +88,8 @@ function secretsReadIn(
 }
 
 test(
-  `no workflow reads a secret but ${secretsTheWorkflowsRead.join(", ")}, by name, and ${evidenceVideoWorkflow} alone reads ${webhookSecrets.join(" and ")} too and ${automergeWorkflow} alone ${automergeSecret}, so no token that could write reaches another job`,
-  { tags: ["rule:automerge-label-enables-merge"] },
+  `no workflow reads a secret but ${secretsTheWorkflowsRead.join(", ")}, by name, and ${evidenceVideoWorkflow} alone reads ${webhookSecrets.join(" and ")} too, so no token that could write reaches another job`,
+  { tags: ["rule:workflow-job-push-repository"] },
   () => {
     const violations = workflowFiles.flatMap((file) =>
       secretsReadIn(workflowAt(file), [

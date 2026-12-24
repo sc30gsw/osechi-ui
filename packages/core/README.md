@@ -13,6 +13,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Card`, with `CardProps`, carries `Card.Section`
 - `Center`, with `CenterProps`
 - `CloseButton`, with `CloseButtonProps`
+- `Code`, with `CodeProps`
 - `Collapse`, with `CollapseProps`
 - `Container`, with `ContainerProps`
 - `Divider`, with `DividerProps`

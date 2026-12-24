@@ -69,6 +69,12 @@
       "solid": "./dist/tokens.stylex.js",
       "default": "./dist/tokens.stylex.js"
     },
+    "./authoring/writing-direction.stylex": {
+      "osechi-source": "./src/writing-direction.stylex.ts",
+      "types": "./dist/writing-direction.stylex.d.ts",
+      "solid": "./dist/writing-direction.stylex.js",
+      "default": "./dist/writing-direction.stylex.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./tailwind.css": "./dist/tailwind.css"
   },

@@ -17,7 +17,9 @@ export type CopyButtonProps = {
   timeout?: number;
 };
 
-const defaults = defaultsOf<CopyButtonProps>("CopyButton")({ timeout: 1000 });
+const defaultTimeout = 1000;
+
+const defaults = defaultsOf<CopyButtonProps>("CopyButton")({ timeout: defaultTimeout });
 
 function ifLoaded<T>(run: () => T): T | undefined {
   try {
@@ -31,9 +33,8 @@ function ifLoaded<T>(run: () => T): T | undefined {
 /** @public */
 export function CopyButton(rawProps: CopyButtonProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  const whileLoading = withDefaults(defaults, {} as Partial<CopyButtonProps>);
   const { copied, copy } = createClipboard({
-    timeout: () => ifLoaded(() => props.timeout) ?? whileLoading.timeout,
+    timeout: () => ifLoaded(() => props.timeout) ?? defaultTimeout,
   });
   const owner = { live: true };
   onCleanup(() => {

@@ -93,10 +93,28 @@ type LayoutReadExemption = Required<Home> & { reason: string };
 
 const layoutReadExemptions: readonly LayoutReadExemption[] = [
   {
+    file: "create-floating-window.ts",
+    fn: "firstPosition",
+    reason:
+      "a window starts where its own styles or its edges put it, which only a layout read gives; from then on the position is the primitive's own state, kept inside the viewport by a ResizeObserver on the element and by every later move, and a change of the viewport's size waits for the next of those",
+  },
+  {
     file: "create-focus-trap.ts",
     fn: "focusInitially",
     reason:
       "it runs on the next task after the trap turns on and reads the layout once, to pick the element it focuses and to decide whether that element lies outside the viewport, as the browser's own focus does; it keeps neither answer, and a later move of focus reads the layout again",
+  },
+  {
+    file: "create-floating-window.ts",
+    fn: "keep",
+    reason:
+      "it runs when a constraint option or the window's size changes, reads the layout as it is then to bring the position inside, and keeps the position alone; a later move or change of size reads the layout again",
+  },
+  {
+    file: "create-floating-window.ts",
+    fn: "move",
+    reason:
+      "it runs when code calls setPosition, or as the window gets its place for a call made just before, reads the layout as it is then to place the edges it was asked for, and keeps the position alone; a later move or change of size reads the layout again",
   },
   {
     file: "create-move.ts",

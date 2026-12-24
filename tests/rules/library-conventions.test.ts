@@ -176,9 +176,18 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
   return root && intrinsicElement.test(root.tagName.getText()) ? [root] : [];
 }
 
-function inOptionalPortal(returned: ts.Expression): ts.Node {
+const placements = ["OptionalPortal", "Show"];
+
+function hasFallback({ attributes }: JsxTag): boolean {
+  return attributes.properties.some(
+    (given) => ts.isJsxAttribute(given) && given.name.getText() === "fallback",
+  );
+}
+
+function inItsPlacement(returned: ts.Expression): ts.Node {
   if (!ts.isJsxElement(returned)) return returned;
-  if (returned.openingElement.tagName.getText() !== "OptionalPortal") return returned;
+  if (!placements.includes(returned.openingElement.tagName.getText())) return returned;
+  if (hasFallback(returned.openingElement)) return returned;
   const [only, ...others] = rendered(returned.children);
   return only === undefined || others.length > 0 ? returned : only;
 }
@@ -187,7 +196,7 @@ function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
   return descendants(fn).flatMap((node): JsxTag[] => {
     if (!ts.isReturnStatement(node) || !node.expression) return [];
     const returned = unwrapped(node.expression);
-    const placed = inOptionalPortal(returned);
+    const placed = inItsPlacement(returned);
     if (ts.isJsxFragment(placed)) return rootAfterItsRules(placed);
     const tag = tagOf(placed);
     return tag ? [tag] : [];
@@ -477,6 +486,18 @@ function isLibraryComponent(tag: string): boolean {
   return builtComponents.includes(tag);
 }
 
+function drawsAPart(tag: JsxTag, spread: ts.Node): boolean {
+  const name = tag.tagName.getText();
+  const file = components.find((component) => component.name === name)?.file;
+  const declared = declarationsOfSymbol(symbolOf(librarySources, tag.tagName));
+  const isTheLibrarys = declared.some((declaration) => fileOf(declaration) === file);
+  return (
+    isLibraryComponent(name) &&
+    isTheLibrarys &&
+    tag.attributes.properties.filter(ts.isJsxSpreadAttribute).every((found) => found === spread)
+  );
+}
+
 function targetOf(fn: ts.FunctionDeclaration, root: JsxTag, call: ts.CallExpression) {
   const control = partNamedBy(call, controlOption);
   if (control === undefined) return root;
@@ -618,18 +639,18 @@ function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: st
       return problems;
     }
     const element = holder.parent.parent;
-    const tag =
-      ts.isJsxOpeningElement(element) || ts.isJsxSelfClosingElement(element)
-        ? element.tagName.getText()
-        : element.getText();
+    const jsxTag =
+      ts.isJsxOpeningElement(element) || ts.isJsxSelfClosingElement(element) ? element : undefined;
+    const tag = jsxTag?.tagName.getText() ?? element.getText();
     const isDynamicControl =
       control !== undefined &&
       name === control &&
       isDynamicRoot(variableNamed(fn, tag)?.initializer);
     const isCarriedControl = carried !== undefined && name === carried && isLibraryComponent(tag);
-    if (!intrinsicElement.test(tag) && !isDynamicControl && !isCarriedControl) {
+    const isDrawn = jsxTag !== undefined && drawsAPart(jsxTag, holder);
+    if (!intrinsicElement.test(tag) && !isDynamicControl && !isCarriedControl && !isDrawn) {
       problems.push(
-        `spread {...${call.getText()}} on an element such as <div>, not on <${tag}>: a part is one element of the component's own markup.`,
+        `spread {...${call.getText()}} on an element such as <div>, or as the one spread on a component of the library that draws the part, not on <${tag}>: a part is one element, and a second spread could replace its class. Give the props of that component as the arrow function of ${partBinding}, and name it in drawnBy of the fixture in packages/core/tests/fixtures.`,
       );
     }
     return problems;

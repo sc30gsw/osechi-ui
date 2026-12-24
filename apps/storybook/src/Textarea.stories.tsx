@@ -155,17 +155,70 @@ export const AtMostFourRows: Story = {
   },
 };
 
-const resized = (resize: NonNullable<TextareaProps["resize"]>) =>
-  ({
-    args: { resize },
-    play: async ({ canvas }) => {
-      await expect(getComputedStyle(canvas.getByRole("textbox")).resize).toBe(resize);
-    },
-  }) satisfies Story;
+export const StartsWithItsChildren: Story = {
+  args: { children: "Written before", inputSize: "20" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("textbox")).toHaveValue("Written before");
+  },
+};
 
-export const ResizedVertically: Story = { ...resized("vertical"), play: resized("vertical").play };
+const resized = (resize: NonNullable<TextareaProps["resize"]>) => ({
+  tags: ["play-fn"],
+  args: { resize },
+  play: async ({ canvas }: Parameters<NonNullable<Story["play"]>>[0]) => {
+    const area = canvas.getByRole("textbox");
+    await expect(area.style.getPropertyValue("--input-resize")).toBe(resize);
+  },
+});
 
-export const ResizedBothWays: Story = { ...resized("both"), play: resized("both").play };
+export const ResizeMozInitial: Story = {
+  ...resized("-moz-initial"),
+  play: resized("-moz-initial").play,
+};
+export const ResizeBlock: Story = {
+  ...resized("block"),
+  play: resized("block").play,
+};
+export const ResizeBoth: Story = {
+  ...resized("both"),
+  play: resized("both").play,
+};
+export const ResizeHorizontal: Story = {
+  ...resized("horizontal"),
+  play: resized("horizontal").play,
+};
+export const ResizeInherit: Story = {
+  ...resized("inherit"),
+  play: resized("inherit").play,
+};
+export const ResizeInitial: Story = {
+  ...resized("initial"),
+  play: resized("initial").play,
+};
+export const ResizeInline: Story = {
+  ...resized("inline"),
+  play: resized("inline").play,
+};
+export const ResizeNone: Story = {
+  ...resized("none"),
+  play: resized("none").play,
+};
+export const ResizeRevert: Story = {
+  ...resized("revert"),
+  play: resized("revert").play,
+};
+export const ResizeRevertLayer: Story = {
+  ...resized("revert-layer"),
+  play: resized("revert-layer").play,
+};
+export const ResizeUnset: Story = {
+  ...resized("unset"),
+  play: resized("unset").play,
+};
+export const ResizeVertical: Story = {
+  ...resized("vertical"),
+  play: resized("vertical").play,
+};
 
 export const PropsOfTheSectionsAndTheRoot: Story = {
   ...input.PropsOfTheSectionsAndTheRoot,

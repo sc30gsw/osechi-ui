@@ -1,0 +1,39 @@
+{
+  "name": "@osechi/modals",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./*"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "solid": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@babel/core": "catalog:",
+    "@babel/plugin-syntax-jsx": "catalog:",
+    "@babel/preset-typescript": "catalog:",
+    "@osechi/core": "workspace:*",
+    "@osechi/primitives": "workspace:*",
+    "@solidjs/web": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "peerDependencies": {
+    "@osechi/core": "workspace:*",
+    "@solidjs/web": "^2.0.4",
+    "solid-js": "^2.0.4"
+  }
+}

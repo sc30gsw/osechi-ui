@@ -1,6 +1,5 @@
 import type { ConfiguratorInput, Element, PlainData, Token, TokenKind, Value } from "#/src/spec.ts";
 
-export const libraryPackage = "@osechi/core";
 export const demoName = "Demo";
 export const lineWidth = 60;
 
@@ -149,7 +148,7 @@ function elementTokens(element: Element): Token[] {
   ];
 }
 
-function importTokens(name: string): Token[] {
+function importTokens({ name, from }: Element): Token[] {
   return [
     token("keyword", "import"),
     space,
@@ -161,7 +160,7 @@ function importTokens(name: string): Token[] {
     space,
     token("keyword", "from"),
     space,
-    ...stringTokens(libraryPackage),
+    ...stringTokens(from),
     punctuation(";"),
     token("text", "\n"),
   ];
@@ -169,7 +168,7 @@ function importTokens(name: string): Token[] {
 
 export function printElement(element: Element): Token[] {
   return [
-    ...importTokens(element.name),
+    ...importTokens(element),
     token("text", "\n"),
     token("keyword", "export"),
     space,

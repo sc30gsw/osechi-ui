@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { inputOf, inTheNextTask, sizes } from "#/spec/checkbox-readings.ts";
+import { entryOf, inputOf, press, sizes } from "#/spec/checkbox-readings.ts";
 import { computed, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, Props, Rendered } from "#/spec/format.ts";
 import { layoutStatuses } from "#/spec/shared.ts";
@@ -47,20 +47,15 @@ const heard: unknown[] = [];
 
 const hears = { onChange: (value: unknown) => heard.push(value) };
 
-async function press(element: HTMLElement) {
-  element.click();
-  await inTheNextTask();
+const entry = entryOf("Group");
+
+async function aPressChangesNothing({ root }: Pick<Rendered, "root">) {
+  heard.length = 0;
+  await press(boxOf(root, "tyo"));
+  await press(boxOf(root, "osa"));
+  expect(tickedIn(root), "the boxes").toEqual(["tyo"]);
+  expect(heard, "onChange").toEqual([]);
 }
-
-type Body = Omit<MemberEntry, "id" | "about" | "status">;
-
-const entry = (name: string, body: Body): MemberEntry => ({
-  about: "every part",
-  status: "holds",
-  id: `Checkbox.group.${name}`,
-  ...body,
-  says: `Checkbox.Group: ${body.says}`,
-});
 
 const suite = memberSuite({
   component: "CheckboxGroup",
@@ -170,24 +165,12 @@ const valueEntries: readonly MemberEntry[] = [
   entry("read-only-boxes", {
     says: "with readOnly a press calls no onChange of the group and leaves every box as it was",
     fixture: group({ readOnly: true, defaultValue: ["tyo"], ...hears }),
-    assert: async ({ root }) => {
-      heard.length = 0;
-      await press(boxOf(root, "tyo"));
-      await press(boxOf(root, "osa"));
-      expect(tickedIn(root), "the boxes").toEqual(["tyo"]);
-      expect(heard, "onChange").toEqual([]);
-    },
+    assert: aPressChangesNothing,
   }),
   entry("read-only-box", {
     says: "a press on a Checkbox with readOnly calls no onChange and leaves it as it was",
     fixture: group({ defaultValue: ["tyo"], ...hears }, { readOnly: true, ...hears }),
-    assert: async ({ root }) => {
-      heard.length = 0;
-      await press(boxOf(root, "tyo"));
-      await press(boxOf(root, "osa"));
-      expect(tickedIn(root), "the boxes").toEqual(["tyo"]);
-      expect(heard, "onChange").toEqual([]);
-    },
+    assert: aPressChangesNothing,
   }),
 ];
 

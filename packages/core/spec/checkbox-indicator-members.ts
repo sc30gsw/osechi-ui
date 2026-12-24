@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { checkedIcon, dashOrTick, sizes } from "#/spec/checkbox-readings.ts";
+import {
+  checkedIcon,
+  dashOrTick,
+  entryOf,
+  noViolationInAnyState,
+  radiusRounds,
+  sizes,
+} from "#/spec/checkbox-readings.ts";
 import { computed, paletteNames, radiusLengths, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { Props, Rendered } from "#/spec/format.ts";
 import { layoutStatuses, settled } from "#/spec/shared.ts";
@@ -20,15 +27,7 @@ const marksOf = (root: Element) => [root.hasAttribute("data-checked"), dashOrTic
 
 const indicatorIn = ({ at }: Pick<Rendered, "at">) => at({ of: "CheckboxIndicator", part: "root" });
 
-type Body = Omit<MemberEntry, "id" | "about" | "status">;
-
-const entry = (name: string, body: Body): MemberEntry => ({
-  about: "every part",
-  status: "holds",
-  id: `Checkbox.indicator.${name}`,
-  ...body,
-  says: `Checkbox.Indicator: ${body.says}`,
-});
+const entry = entryOf("Indicator");
 
 const suite = memberSuite({
   component: "CheckboxIndicator",
@@ -161,12 +160,7 @@ const lookEntries: readonly MemberEntry[] = [
     assert: ({ root, update }) => {
       const corner = () => computed(root, "border-top-left-radius");
       expect(corner(), "no radius").toBe(radiusLengths.md);
-      for (const [radius, length] of Object.entries(radiusLengths)) {
-        update({ radius });
-        expect(corner(), radius).toBe(length);
-      }
-      update({ radius: 5 });
-      expect(corner(), "a number").toBe("5px");
+      radiusRounds(root, update);
     },
   }),
   entry("variant-colors", {
@@ -234,10 +228,7 @@ const lookEntries: readonly MemberEntry[] = [
     fixture: indicator(),
     assert: async ({ root, axe, update }) => {
       expect(root.hasAttribute("role"), "role").toBe(false);
-      for (const state of [{}, { checked: true }, { indeterminate: true }, { disabled: true }]) {
-        update(state);
-        expect(await axe(), JSON.stringify(state)).toEqual([]);
-      }
+      await noViolationInAnyState({ axe, update });
     },
   }),
 ];

@@ -17,7 +17,7 @@ const written: Readonly<Record<string, readonly string[]>> = {
 
 const ruleNames = ["free", "limit", "readOnly", "disabled"] as const;
 
-export const groupRulesOf = (rule: string): GroupRules => ({
+const groupRulesOf = (rule: string): GroupRules => ({
   disabled: rule === "disabled",
   readOnly: rule === "readOnly",
   maxSelectedValues: rule === "limit" ? 1 : undefined,

@@ -5,6 +5,7 @@ import {
   dashOrTick,
   inputOf,
   inTheNextTask,
+  radiusRounds,
   sizes,
 } from "#/spec/checkbox-readings.ts";
 import { cardEntries } from "#/spec/checkbox-card-members.ts";
@@ -607,12 +608,7 @@ const lookEntries: readonly Entry[] = [
     fixture: checkbox(),
     assert: ({ root, update }) => {
       const corner = () => computed(boxOf(root), "border-top-left-radius");
-      for (const [radius, length] of Object.entries(radiusLengths)) {
-        update({ radius });
-        expect(corner(), radius).toBe(length);
-      }
-      update({ radius: 5 });
-      expect(corner(), "a number").toBe("5px");
+      radiusRounds(boxOf(root), update);
       update({ radius: undefined, vars: () => ({ root: { "--checkbox-radius": "9px" } }) });
       expect(corner(), "--checkbox-radius").toBe("9px");
     },

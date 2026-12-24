@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { inTheNextTask } from "#/spec/checkbox-readings.ts";
+import { entryOf, noViolationInAnyState, press, radiusRounds } from "#/spec/checkbox-readings.ts";
 import { computed, radiusLengths, unbuilt } from "#/spec/fixtures.ts";
 import type { Props, Rendered } from "#/spec/format.ts";
 import { layoutStatuses } from "#/spec/shared.ts";
@@ -29,20 +29,7 @@ const hears = {
   onChange: (value: boolean) => heard.push(`change ${String(value)}`),
 };
 
-async function press(element: HTMLElement) {
-  element.click();
-  await inTheNextTask();
-}
-
-type Body = Omit<MemberEntry, "id" | "about" | "status">;
-
-const entry = (name: string, body: Body): MemberEntry => ({
-  about: "every part",
-  status: "holds",
-  id: `Checkbox.card.${name}`,
-  ...body,
-  says: `Checkbox.Card: ${body.says}`,
-});
+const entry = entryOf("Card");
 
 const suite = memberSuite({
   component: "CheckboxCard",
@@ -182,22 +169,14 @@ const ownEntries: readonly MemberEntry[] = [
     assert: ({ root, update }) => {
       const corner = () => computed(root, "border-top-left-radius");
       expect(corner(), "the theme's").toBe(radiusLengths.xl);
-      for (const [radius, length] of Object.entries(radiusLengths)) {
-        update({ radius });
-        expect(corner(), radius).toBe(length);
-      }
-      update({ radius: 5 });
-      expect(corner(), "a number").toBe("5px");
+      radiusRounds(root, update);
     },
   }),
   entry("accessibility-axe", {
     says: "a card has no accessibility violation unchecked, checked, partly checked or disabled",
     fixture: card(),
     assert: async ({ axe, update }) => {
-      for (const state of [{}, { checked: true }, { indeterminate: true }, { disabled: true }]) {
-        update(state);
-        expect(await axe(), JSON.stringify(state)).toEqual([]);
-      }
+      await noViolationInAnyState({ axe, update });
     },
   }),
 ];

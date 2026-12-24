@@ -15,7 +15,7 @@ export type InlineMessagePart = Extract<InputWrapperPart, "description" | "error
 
 type InlineMessages = Readonly<Record<InlineMessagePart, JSX.Element>>;
 
-export const inlineMessageId = (id: string, part: InlineMessagePart) => `${id}-${part}`;
+const inlineMessageId = (id: string, part: InlineMessagePart) => `${id}-${part}`;
 
 export function inlineDescribedBy(
   id: string,

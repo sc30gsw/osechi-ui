@@ -101,7 +101,7 @@ These packages will ship with v1.0:
   - DateTimePicker and InlineDateTimePicker wait for TimePicker, IconButton and Text.
 - `@osechi/modals`, which opens a modal from a function call, such as a confirmation or a modal that the app registered. It waits for no other component.
 - `@osechi/carousel`, on UI SDK's carousel. It waits for VisuallyHidden.
-- `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for LoadingOverlay.
+- `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for no other component.
 
 The packages that add components build them on `@osechi/core/authoring`, an entry that gives a component its default props from the theme and its styles API. The first of these packages to land adds that entry, and an app can build its own components with it.
 

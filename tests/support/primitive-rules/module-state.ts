@@ -103,7 +103,7 @@ const moduleState: Rule = (library) => [
       .flatMap(stateDeclaredBy)
       .map(
         ([node, what]) =>
-          `${at(module, node)}: ${what}. Module-level state is shared by every request on the server and every instance in the browser. Keep the state inside the primitive, and write a constant as a primitive value, Symbol(...), Object.freeze(...) or a literal with as const.`,
+          `${at(module, node)}: ${what}. Module-level state is shared by every request on the server and every instance in the browser. Keep the state inside the primitive, and write a constant as a primitive value, Symbol(...), Object.freeze(...), createContext(...) or a literal with as const.`,
       ),
   ),
   ...cachesNowhere(library).map(

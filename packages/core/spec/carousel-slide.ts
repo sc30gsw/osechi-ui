@@ -55,7 +55,7 @@ export const carouselSlideEntries: readonly FunctionEntry[] = [
   ...suite.filter(({ id }) => id !== rendersOne),
   {
     id: "Carousel.slide.group",
-    says: "CarouselSlide: each slide is a group with the role description slide, a name that says its place, and the carousel's orientation, and a name it is given replaces that",
+    says: "CarouselSlide: each slide is a group with the role description slide, the name Carousel slide and the carousel's orientation, and a name it is given replaces that",
     about: "every part",
     fixture: fixture("Carousel", { "aria-label": "Photos", orientation: "vertical", height: 200 }, [
       fixture(member, {}, "One"),
@@ -66,7 +66,7 @@ export const carouselSlideEntries: readonly FunctionEntry[] = [
       expect(slides.map((slide) => slide.role)).toEqual(["group", "group"]);
       expect(slides.map((slide) => slide.ariaRoleDescription)).toEqual(["slide", "slide"]);
       expect(slides.map((slide) => slide.dataset.orientation)).toEqual(["vertical", "vertical"]);
-      expect(slides[1]?.ariaLabel, "a given name").toBe("The garden");
+      expect(slides.map((slide) => slide.ariaLabel)).toEqual(["Carousel slide", "The garden"]);
     },
     status: "holds",
   },

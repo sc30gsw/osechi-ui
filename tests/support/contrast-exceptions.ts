@@ -129,6 +129,13 @@ export const contrastExceptions: readonly ContrastException[] = [
   ...excused(
     "edge",
     border,
+    "--osechi-color-surface",
+    bothSchemes,
+    componentPart("Carousel", "control", "default"),
+  ),
+  ...excused(
+    "edge",
+    border,
     "--osechi-color-body",
     bothSchemes,
     componentPart("Input", "input", "default"),

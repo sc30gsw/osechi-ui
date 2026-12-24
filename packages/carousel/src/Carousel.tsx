@@ -11,6 +11,7 @@ import {
   eachValue,
   type ElementProps,
   extend,
+  rendersSomething,
   type ScaleValue,
   stableClass,
   useTheme,
@@ -25,7 +26,7 @@ import { targetSize } from "@osechi/core/authoring/target-size.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { createSignal, createUniqueId, onSettled, Repeat, Show, untrack } from "solid-js";
+import { children, createSignal, createUniqueId, onSettled, Repeat, Show, untrack } from "solid-js";
 import { carouselApiOf } from "#/src/internal-carousel-api.ts";
 import { CarouselContext } from "#/src/internal-carousel-context.ts";
 import type { CarouselApi, CarouselOptions } from "#/src/types.ts";
@@ -239,9 +240,7 @@ const defaults = defaultsOf<CarouselProps>(carouselVariables)({
 
 const keepsItsKeys = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
-const Chevron = AccordionChevron.withProps({
-  style: { transform: "rotate(var(--carousel-chevron-turn))" },
-});
+const chevronStyles = { root: { transform: "rotate(var(--carousel-chevron-turn))" } } as const;
 
 const scrollKeys = new Set(["ArrowRight", "ArrowLeft", "Home", "End"]);
 
@@ -368,6 +367,9 @@ export function Carousel(rawProps: CarouselProps) {
     queryContainer.queries,
     queryContainer.report,
   );
+
+  const previousIcon = children(() => props.previousControlIcon);
+  const nextIcon = children(() => props.nextControlIcon);
 
   const { root, part } = behaviour.bind(
     createParts(carouselVariables, styles, props, {
@@ -496,10 +498,20 @@ export function Carousel(rawProps: CarouselProps) {
       <Show when={props.withControls}>
         <div {...part("controls")} data-orientation={props.orientation}>
           <button {...part("control", () => props.previousControlProps, "previous")}>
-            {props.previousControlIcon ?? <Chevron />}
+            <Show
+              when={rendersSomething(previousIcon())}
+              fallback={<AccordionChevron styles={chevronStyles} />}
+            >
+              {previousIcon()}
+            </Show>
           </button>
           <button {...part("control", () => props.nextControlProps, "next")}>
-            {props.nextControlIcon ?? <Chevron />}
+            <Show
+              when={rendersSomething(nextIcon())}
+              fallback={<AccordionChevron styles={chevronStyles} />}
+            >
+              {nextIcon()}
+            </Show>
           </button>
         </div>
       </Show>

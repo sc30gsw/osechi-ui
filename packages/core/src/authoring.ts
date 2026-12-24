@@ -15,6 +15,7 @@ export {
 } from "#/src/parts.ts";
 export type { ThemeComponent } from "#/src/create-theme.ts";
 export { containerKeysOf, createQueryContainer } from "#/src/query-container.ts";
+export { rendersSomething } from "#/src/renders-something.ts";
 export { stableClass } from "#/src/stable-class.ts";
 export {
   type ContainerProp,

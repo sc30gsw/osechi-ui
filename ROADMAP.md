@@ -35,7 +35,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 17. **Dates** (not started): DatesProvider, Day, WeekdaysRow, Month, PickerControl, YearsList, MonthsList, QuartersList, CalendarHeader, DecadeLevel, YearLevel, QuarterLevel, MonthLevel, LevelsGroup, DecadeLevelGroup, YearLevelGroup, QuarterLevelGroup, MonthLevelGroup, Calendar, DatePicker, WeekPicker, MonthPicker, QuarterPicker, YearPicker, MiniCalendar, HiddenDatesInput, TimeValue, TimeGrid, TimeInput, TimePicker, PickerInputBase, DateInput, MaskedDateInput, DatePickerInput, WeekPickerInput, MonthPickerInput, QuarterPickerInput, YearPickerInput, DateTimePicker, InlineDateTimePicker.
 18. **Modals manager** (not started): ModalsProvider.
     - Hooks: `createModals`.
-19. **Carousel** (not started): Carousel.
+19. **Carousel** (in progress): Carousel.
 20. **Dropzone** (not started): Dropzone.
 21. **The remaining functions** (not started).
 22. **Agent skills and text files for agents** (not started).

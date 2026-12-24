@@ -678,14 +678,74 @@ const getApi = (api: Api) => {
 const moveEntries: CarouselEntry[] = [
   {
     id: "Carousel.initial-slide.value",
-    says: "initialSlide, counted from 0, is the slide that shows first, without a call of onSlideChange",
+    says: "initialSlide, counted from 0, is the slide that shows first",
     about: "prop initialSlide",
+    fixture: carousel({ initialSlide: 2 }),
+    media: instant,
+    assert: (rendered) => shows(rendered, 3),
+    status: "holds",
+  },
+  {
+    id: "Carousel.change.start",
+    says: "onSlideChange is not called for the slide that shows first",
+    about: "prop onSlideChange",
     fixture: carousel({ initialSlide: 2, onSlideChange: recorded("change") }),
     media: instant,
     assert: async (rendered) => {
       calls.length = 0;
       await shows(rendered, 3);
-      expect(calls).toEqual([]);
+      controlsOf(rendered).previous.click();
+      await shows(rendered, 2);
+      expect(calls).toEqual(["change"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.viewport.scrolls",
+    says: "the viewport scrolls its slides natively, and Tab reaches it so that the keyboard can scroll it",
+    about: "part viewport",
+    fixture: carousel(),
+    assert: async (rendered) => {
+      await shows(rendered, 1);
+      const viewport = rendered.at({ part: "viewport" });
+      expect(computed(viewport, "overflow-x")).toBe("auto");
+      expect(viewport.tabIndex).toBe(0);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.loop.too-few",
+    says: "with too few slides to fill both sides, loop still leads from the last slide to the first, and the slides scroll back to it",
+    about: "prop options",
+    fixture: carousel({ options: { loop: true } }, 2),
+    media: instant,
+    assert: async (rendered) => {
+      await shows(rendered, 1, 2);
+      const { next } = controlsOf(rendered);
+      next.click();
+      await shows(rendered, 2, 2);
+      next.click();
+      await shows(rendered, 1, 2);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.keys.focus-follows",
+    says: "an arrow key pressed in a slide shows the next slide and moves focus to it, since the slide it leaves can no longer hold focus",
+    about: "prop withKeyboardEvents",
+    fixture: carousel(),
+    media: instant,
+    assert: async (rendered) => {
+      await shows(rendered, 1);
+      const [first, second] = rendered.all({ of: "CarouselSlide", part: "root" });
+      if (first === undefined) throw new Error("It has no slide.");
+      first.tabIndex = -1;
+      first.focus();
+      first.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+      );
+      await shows(rendered, 2);
+      expect(document.activeElement).toBe(second);
     },
     status: "holds",
   },

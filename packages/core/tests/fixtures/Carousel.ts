@@ -1,12 +1,5 @@
-import { createComponent, type JSX } from "@solidjs/web";
 import type { LibraryExports } from "#/spec/library.ts";
 import type { FixtureOf } from "#/tests/fixtures.ts";
-import type * as Library from "../../../carousel/src/index.ts";
-
-const { CarouselSlide } = (await import("../../../carousel/dist/index.js")) as typeof Library;
-
-const oneSlide = (() =>
-  createComponent(CarouselSlide, { children: "Content" })) as unknown as JSX.Element;
 
 export const carouselFixtures = {
   Carousel: {
@@ -14,8 +7,27 @@ export const carouselFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
+    ownContainer: true,
+    drawnOnceMeasured: ["indicator"],
+    keptPartStyles: {
+      container: { display: "var(--carousel-display,flex)" },
+      viewport: {
+        "overflow-x": "auto",
+        "overflow-y": "hidden",
+        "overscroll-behavior-x": "contain",
+        position: "relative",
+        "scroll-snap-type": "x mandatory",
+      },
+    },
     elementProps: { children: true, nextControlIcon: true, previousControlIcon: true },
-    props: { children: oneSlide, height: 200, slideGap: { base: "xs", md: "xl" } },
+    props: {
+      children: "Content",
+      controlSize: 40,
+      withIndicators: true,
+      nextControlIcon: "after",
+      previousControlIcon: "before",
+      slideGap: { base: "xs", md: "xl" },
+    },
   },
   CarouselSlide: {
     tag: "div",
@@ -24,7 +36,11 @@ export const carouselFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
-    within: "Carousel",
+    keptStyle: {
+      "flex-shrink": "0",
+      "scroll-snap-align": "center",
+      "scroll-snap-stop": "always",
+    },
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
 

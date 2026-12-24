@@ -54,7 +54,12 @@ type Fixture<Component> = {
   rootTakesNoId?: true;
   controlOwner?: ComponentName;
   wraps?: string;
+  /** Its `container` part is inside the root, not around it. */
+  ownContainer?: true;
+  /** Parts it renders only once the browser has measured it, so no server markup holds them. */
+  drawnOnceMeasured?: readonly string[];
   keptStyle?: Readonly<Record<string, string>>;
+  keptPartStyles?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 };
 
 type MotionOf<Name> = Name extends MovingPanel

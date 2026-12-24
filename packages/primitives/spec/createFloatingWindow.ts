@@ -1,4 +1,11 @@
-import { createEffect, createRenderEffect, createRoot, onCleanup } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createRenderEffect,
+  createRoot,
+  Errored,
+  onCleanup,
+} from "solid-js";
 import { expect } from "vite-plus/test";
 import { branch } from "#/spec/branch.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
@@ -675,6 +682,51 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         mouse(document, "mousemove", [115, 125]);
         mouse(document, "mouseup", [115, 125]);
         expect(heard).toEqual([60, 110]);
+      },
+    },
+    {
+      id: "createFloatingWindow.set-position.first-callback-throws",
+      says: "leaves a first element alone when onPositionChange throws at a setPosition that waited for it",
+      status: "holds",
+      env: "browser",
+      check: ({ library, mount, unmount, flush, createSignal }) => {
+        const broken = new Error("the page's callback");
+        const calls: string[] = [];
+        const element = placed({ position: "fixed", left: "100px", top: "120px" });
+        const [opened, setOpened] = createSignal(false);
+        mount(() => {
+          const boundary = createMemo(() =>
+            Errored({
+              fallback: (error) => {
+                calls.push(String(error()));
+                return "caught";
+              },
+              get children() {
+                const { ref, setPosition } = library.createFloatingWindow({
+                  onPositionChange: () => {
+                    throw broken;
+                  },
+                  onDragStart: () => calls.push("start"),
+                });
+                createRenderEffect(opened, (open) => {
+                  if (!open) return;
+                  ref(element);
+                  setPosition({ left: 60 });
+                });
+                return "window";
+              },
+            }),
+          );
+          createRenderEffect(boundary, () => undefined);
+        });
+        setOpened(true);
+        flush();
+        mouse(element, "mousedown", [105, 125]);
+        flush();
+        expect([calls, selectionStarts(element)]).toEqual([[String(broken)], true]);
+        unmount();
+        mouse(element, "mousedown", [105, 125]);
+        expect(calls).toEqual([String(broken)]);
       },
     },
     {

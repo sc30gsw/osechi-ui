@@ -44,6 +44,12 @@ export type ImageProps<T extends ValidComponent = "img"> = PolymorphicProps<
 
 const defaults = defaultsOf<ImageProps>(imageVariables)({ component: "img" });
 
+function reloadIfFailedBeforeHydration(image: unknown) {
+  if (!(image instanceof HTMLImageElement) || !image.complete || image.naturalWidth > 0) return;
+  const src = image.getAttribute("src");
+  if (src !== null) image.setAttribute("src", src);
+}
+
 export function Image<T extends ValidComponent = "img">(props: ImageProps<T>): JSX.Element;
 export function Image(props: ImageProps): JSX.Element;
 export function Image(rawProps: ImageProps) {
@@ -60,11 +66,7 @@ export function Image(rawProps: ImageProps) {
     mod: () => ({ fallback: showsFallback() }),
   });
   let image: unknown;
-  onSettled(() => {
-    if (!(image instanceof HTMLImageElement) || !image.complete || image.naturalWidth > 0) return;
-    const src = image.getAttribute("src");
-    if (src !== null) image.setAttribute("src", src);
-  });
+  onSettled(() => reloadIfFailedBeforeHydration(image));
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
     <Root

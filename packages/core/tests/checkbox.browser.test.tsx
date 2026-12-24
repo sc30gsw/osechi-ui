@@ -1,5 +1,5 @@
 import { type JSX, render } from "@solidjs/web";
-import { createMemo, createSignal, flush, Loading, Show } from "solid-js";
+import { createMemo, createSignal, flush, For, Loading, Show } from "solid-js";
 import { afterEach, beforeAll, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -309,4 +309,103 @@ test("the messages of a Checkbox take its own classes and not those of the group
   const texts = (name: string) =>
     [...host.querySelectorAll(`.${name}`)].map((each) => each.textContent);
   expect([texts("group-description"), texts("box-description")]).toEqual([["Pick"], ["Hint"]]);
+});
+
+function slowAnswers() {
+  let answer: Promise<unknown> = Promise.resolve();
+  const Results = (props: { of: unknown }): JSX.Element => {
+    const found = createMemo(() => {
+      const asked = String(props.of);
+      return answer.then(() => asked);
+    });
+    return (
+      <Loading fallback="Loading">
+        <output>{found()}</output>
+      </Loading>
+    );
+  };
+  return {
+    Results,
+    hold: () => {
+      const held = Promise.withResolvers<void>();
+      answer = held.promise;
+      return () => held.resolve();
+    },
+  };
+}
+
+const settledAt = (host: Element, text: string) =>
+  expect.poll(() => host.querySelector("output")?.textContent).toBe(text);
+
+const groupsOfTwo = [
+  ["boxes and values of the app", true, false],
+  ["boxes and values of its own", false, false],
+  ["cards and values of the app", true, true],
+  ["cards and values of its own", false, true],
+] as const;
+
+test.for(groupsOfTwo)(
+  "a Checkbox.Group with %s keeps a press made while the one before it still loads",
+  async ([, held, cards]) => {
+    const { Results, hold } = slowAnswers();
+    const [values, setValues] = createSignal<string[]>([]);
+    const heard: string[][] = [];
+    const { host } = mounted(() => (
+      <>
+        <Checkbox.Group
+          value={held ? values() : undefined}
+          onChange={(next) => {
+            heard.push(next);
+            setValues(next);
+          }}
+        >
+          <For each={["a", "b"]}>
+            {(value) =>
+              cards ? (
+                <Checkbox.Card value={value}>{value}</Checkbox.Card>
+              ) : (
+                <Checkbox value={value} aria-label={value} />
+              )
+            }
+          </For>
+        </Checkbox.Group>
+        <Results of={values().join()} />
+      </>
+    ));
+    await settledAt(host, "");
+    const answer = hold();
+    for (const control of host.querySelectorAll<HTMLElement>('input[type="checkbox"], button')) {
+      await userEvent.click(control);
+      await inTheNextTask();
+    }
+    expect(heard).toEqual([["a"], ["a", "b"]]);
+    answer();
+    await settledAt(host, "a,b");
+  },
+);
+
+test("a Checkbox.Card of its own takes a second press back while the first still loads", async () => {
+  const { Results, hold } = slowAnswers();
+  const [shown, setShown] = createSignal(false);
+  const heard: boolean[] = [];
+  const { host } = mounted(() => (
+    <>
+      <Checkbox.Card
+        onChange={(next) => {
+          heard.push(next);
+          setShown(next);
+        }}
+      >
+        Tokyo
+      </Checkbox.Card>
+      <Results of={shown()} />
+    </>
+  ));
+  await settledAt(host, "false");
+  hold();
+  const card = host.querySelector("button") as HTMLButtonElement;
+  await userEvent.click(card);
+  await inTheNextTask();
+  await userEvent.click(card);
+  expect(heard).toEqual([true, false]);
 });

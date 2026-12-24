@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { createUncontrolled } from "@osechi/primitives";
-import { untrack } from "solid-js";
+import { latest, untrack } from "solid-js";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { CheckboxCardContext, useCheckboxGroup } from "#/src/checkbox-context.ts";
@@ -114,7 +114,7 @@ export function CheckboxCard(rawProps: CheckboxCardProps) {
     }),
   });
   const handleClick = (event: MouseEvent) => {
-    const next = !untrack(checked);
+    const next = !untrack(() => latest(checked));
     callHandler(props.onClick, event);
     if (props.value !== undefined) group?.press(props.value);
     setChecked(next);

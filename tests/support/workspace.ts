@@ -157,6 +157,13 @@ export const libraryKinds: Readonly<Record<LibraryKind, LibraryKindTraits>> = {
     modules: kebabCaseModule,
     rules: "modules",
   },
+  composed: {
+    what: "a library composed of the components",
+    project: "scripts",
+    allowedNames: [...frameworkPeers, nameOfTheOnly("primitives"), nameOfTheOnly("components")],
+    modules: everyModule,
+    rules: "none",
+  },
   logic: {
     what: "a logic library",
     project: "withNodeTypes",

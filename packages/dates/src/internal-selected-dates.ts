@@ -49,10 +49,7 @@ export function pickedStart(selected: SelectedDates): DateStringValue | null {
 }
 
 export function writeStart(startOf: (date: DateStringValue) => DateStringValue): WriteDate {
-  return (date) => {
-    const day = toDateString(date);
-    return day === invalidDate ? invalidDate : startOf(day);
-  };
+  return (date) => startOf(toDateString(date));
 }
 
 export function inDateOrder(selected: SelectedDates): SelectedDates {

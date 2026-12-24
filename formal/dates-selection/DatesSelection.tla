@@ -28,8 +28,9 @@ Init ==
 
 PickedStart == IF type = "range" /\ value[2] = 0 THEN value[1] ELSE 0
 
-Settled(kind, dates) ==
-  IF kind = "range" /\ (dates[1] = 0 <=> dates[2] = 0) THEN 0 ELSE hovered
+Half(dates) == dates[1] # 0 /\ dates[2] = 0
+
+Settled(kind, dates) == IF kind = "range" /\ Half(dates) THEN hovered ELSE 0
 
 RangeAfter(date) ==
   CASE PickedStart = 0 -> <<date, 0>>
@@ -48,7 +49,7 @@ ValueAfter(date) ==
 Pick(date) ==
   /\ asked' = <<ValueAfter(date)>>
   /\ value' = IF controlled THEN value ELSE ValueAfter(date)
-  /\ hovered' = IF type = "range" THEN 0 ELSE hovered
+  /\ hovered' = 0
   /\ UNCHANGED <<type, rules>>
 
 Hover(date) ==
@@ -57,7 +58,7 @@ Hover(date) ==
   /\ UNCHANGED <<type, value, rules>>
 
 leave ==
-  /\ hovered' = IF type = "range" THEN 0 ELSE hovered
+  /\ hovered' = 0
   /\ asked' = <<>>
   /\ UNCHANGED <<type, value, rules>>
 
@@ -135,7 +136,6 @@ Next ==
 Spec == Init /\ [][Next]_vars
 
 Members(dates) == {dates[at] : at \in DOMAIN dates}
-Half(dates) == dates[1] # 0 /\ dates[2] = 0
 
 everyValueFitsItsType ==
   /\ type \in Types
@@ -144,8 +144,7 @@ everyValueFitsItsType ==
   /\ type = "multiple" => Members(value) \subseteq Dates
   /\ type = "range" => Len(value) = 2 /\ Members(value) \subseteq Dates \cup {0}
 
-aWholeOrEmptyRangeHasNoHover ==
-  type = "range" /\ (value[1] = 0 <=> value[2] = 0) => hovered = 0
+onlyARangeWithAStartAndNoEndHasAHover == PickedStart = 0 => hovered = 0
 
 anAskedRangeIsInOrder ==
   type = "range" /\ asked # <<>> => asked[1][2] = 0 \/ asked[1][1] <= asked[1][2]
@@ -171,6 +170,5 @@ theSecondPickKeepsTheStartOrTakesItBack ==
        \/ PickedStart \in Members(asked'[1]) /\ ~Half(asked'[1])
        \/ asked'[1] = <<0, 0>> /\ ~allowSingle]_vars
 
-aPickOfARangeEndsTheHover ==
-  [][pick /\ type = "range" => hovered' = 0]_vars
+aPickEndsTheHover == [][pick => hovered' = 0]_vars
 ====

@@ -1,6 +1,6 @@
 import { isSamePeriod, type Period } from "#/src/internal-periods.ts";
-import { pickedStart } from "#/src/internal-selected-dates.ts";
 import { type Selection } from "#/src/internal-selection.ts";
+import { toDateString } from "#/src/to-date-string.ts";
 import { type DateStringValue } from "#/src/types.ts";
 
 type DateMarks = {
@@ -24,44 +24,24 @@ function isBetween(
   return one < other ? one <= date && date <= other : other <= date && date <= one;
 }
 
-function isHoveredBeforeStart(selection: Selection): boolean {
-  const start = pickedStart(selection.selected);
-  return start !== null && selection.hovered !== null && selection.hovered < start;
-}
-
 export function dateMarks(selection: Selection, date: DateStringValue, period: Period): DateMarks {
-  const isIn = (picked: DateStringValue | null | undefined) =>
-    picked !== null && picked !== undefined && isSamePeriod(picked, date, period);
-  switch (selection.selected.type) {
-    case "default":
-      return {
-        ...outsideRange,
-        selected: isIn(selection.selected.value),
-        autofocus: isIn(selection.selected.value),
-      };
-    case "multiple":
-      return {
-        ...outsideRange,
-        selected: selection.selected.value.some(isIn),
-        autofocus: isIn(selection.selected.value[0]),
-      };
-    case "range":
-      return {
-        selected: selection.selected.value.some(isIn),
-        inRange: isBetween(
-          date,
-          selection.selected.value[0],
-          selection.selected.value[1] ?? selection.hovered,
-        ),
-        firstInRange: isIn(selection.selected.value[0]) && !isHoveredBeforeStart(selection),
-        lastInRange: isIn(
-          isHoveredBeforeStart(selection)
-            ? selection.selected.value[0]
-            : selection.selected.value[1],
-        ),
-        autofocus: isIn(selection.selected.value[0]),
-      };
-  }
+  const picked = [selection.selected.value]
+    .flat()
+    .map((each) => (each === null ? null : toDateString(each)));
+  const [start = null, end = null] = picked;
+  const isIn = (each: DateStringValue | null) => each !== null && isSamePeriod(each, date, period);
+  const isHoveredBeforeStart =
+    start !== null && selection.hovered !== null && selection.hovered < start;
+  const rangeMarks = {
+    inRange: isBetween(date, start, end ?? selection.hovered),
+    firstInRange: isIn(start) && !isHoveredBeforeStart,
+    lastInRange: isIn(isHoveredBeforeStart ? start : end),
+  };
+  return {
+    ...(selection.selected.type === "range" ? rangeMarks : outsideRange),
+    selected: picked.some(isIn),
+    autofocus: isIn(start),
+  };
 }
 
 export function weekDayMarks(

@@ -24,12 +24,24 @@ onEveryTemporal(() => {
     expect(drawn(["2026-05-14", "2026-05-11"])).toBe(".]--[..");
     expect(drawn(["2026-05-13", "2026-05-13"])).toBe("...|...");
     expect(drawn(["2026-04-30", "2026-05-12"])).toBe("--]....");
+    for (const value of [
+      ["2026-05-11", "2026-05-14"],
+      ["2026-05-11 10:30:00", "2026-05-14 09:00:00"],
+    ] as const) {
+      const selection: Selection = {
+        selected: { type: "range", value: [...value] },
+        hovered: null,
+      };
+      expect(dateMarks(selection, "2026-05-11", "day")).toMatchObject({ inRange: true });
+      expect(dateMarks(selection, "2026-05-14", "day")).toMatchObject({ inRange: true });
+    }
   });
 
   test("a hovered date previews the range from the picked start to it, and turns the start into the end when it is before", () => {
     expect(drawn(["2026-05-13", null])).toBe("...[...");
     expect(drawn(["2026-05-13", null], "2026-05-15")).toBe("...[--.");
     expect(drawn(["2026-05-13", null], "2026-05-11")).toBe(".--]...");
+    expect(drawn(["2026-05-13 10:30:00", null], "2026-05-13")).toBe("...[...");
   });
 
   test("a range with only an end marks the end and previews nothing", () => {

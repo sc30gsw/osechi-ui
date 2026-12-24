@@ -96,21 +96,23 @@ onEveryTemporal(() => {
     expect(selectionAfter(selection, { kind: "leave" }, days).selection.hovered).toBeNull();
   });
 
-  test("a value from outside ends the hover when it is a whole or an empty range, and keeps it when it has another start", () => {
+  test("a value from outside keeps the hover only when it is a range with a start and no end", () => {
     const hovering = selecting({ type: "range", value: ["2026-05-15", null] }, "2026-05-20");
-    const hoveredAfter = (value: [string | null, string | null]) =>
-      selectionAfter(hovering, { kind: "receive", selected: { type: "range", value } }, days)
-        .selection.hovered;
+    const hoveredAfter = (selected: SelectedDates) =>
+      selectionAfter(hovering, { kind: "receive", selected }, days).selection.hovered;
 
-    expect(hoveredAfter(["2026-05-15", "2026-05-20"])).toBeNull();
-    expect(hoveredAfter([null, null])).toBeNull();
-    expect(hoveredAfter(["2026-05-01", null])).toBe("2026-05-20");
+    expect(hoveredAfter({ type: "range", value: ["2026-05-01", null] })).toBe("2026-05-20");
+    expect(hoveredAfter({ type: "range", value: ["2026-05-15", "2026-05-20"] })).toBeNull();
+    expect(hoveredAfter({ type: "range", value: [null, null] })).toBeNull();
+    expect(hoveredAfter({ type: "range", value: [null, "2026-05-20"] })).toBeNull();
+    expect(hoveredAfter({ type: "default", value: "2026-05-15" })).toBeNull();
+    expect(hoveredAfter({ type: "multiple", value: ["2026-05-15"] })).toBeNull();
   });
 
   test("a preset is asked for as it is, but a preset of no dates of several asks for nothing", () => {
-    const empty = selecting({ type: "multiple", value: ["2026-05-15"] });
+    const picked = selecting({ type: "multiple", value: ["2026-05-15"] });
     const requestedByPreset = (selected: SelectedDates) =>
-      selectionAfter(empty, { kind: "preset", selected }, days).requested;
+      selectionAfter(picked, { kind: "preset", selected }, days).requested;
 
     expect(requestedByPreset({ type: "multiple", value: ["2026-05-02", "2026-05-01"] })).toEqual({
       type: "multiple",

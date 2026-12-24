@@ -7,9 +7,9 @@ description: Model-checks with TLC, on a hand-written TLA+ model, what a date pi
 
 ## The promise
 
-A pick asks for one value. For one date it is that date, or none when the date is selected and may be deselected. For several dates it adds the date or takes it out. For a range it is a start, then the start and the date in order, or an empty range when the date is the start and a range of one date is not allowed. A picker whose value the app holds changes only when the app gives another value. A hovered date is held only while a range has a start and no end, so no preview outlives the range it was for.
+A pick asks for one value. For one date it is that date, or none when the date is selected and may be deselected. For several dates it adds the date or takes it out. For a range it is a start, then the start and the date in order, or an empty range when the date is the start and a range of one date is not allowed. A picker whose value the app holds changes only when the app gives another value. A hovered date is held only while a range has a start and no end. A pick, the pointer leaving, a change of type and a value that is a whole range, an empty one or one with only an end all end it. A range with another start and no end keeps it.
 
-`formal/dates-selection/DatesSelection.tla` is the hand-written TLA+ specification of that behaviour, over three periods of two dates each, so a picker of months, quarters or years that holds a date inside a period is in it. TLC checks every rule of `DatesSelection.cfg`. The model restates the kernel in `packages/dates/src/internal-selection.ts`. `tests/formal-dates-selection-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
+`formal/dates-selection/DatesSelection.tla` is the hand-written TLA+ specification of that behaviour, over three periods of two dates each, so a value may hold a date inside a period that is not the one its control gives. TLC checks every rule of `DatesSelection.cfg`. The model restates the kernel in `packages/dates/src/internal-selection.ts`. `tests/formal-dates-selection-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
 
 The picked start is not a state of its own. It is the start of a range that has no end, which `pickedStart` reads from the value.
 
@@ -20,7 +20,7 @@ The picked start is not a state of its own. It is the start of a range that has 
 | `packages/dates/src/internal-selection.ts`: `selectionAfter` | The pure kernel: the value a pick or a preset asks for, and the hovered date after each event. |
 | `packages/dates/src/internal-selected-dates.ts`: `pickedStart`, `packages/dates/src/internal-periods.ts`: `isSamePeriod` | The start the next pick completes, and whether two dates are one control. The kernel calls both. |
 | `formal/dates-selection` | The model `DatesSelection.tla` with its `.cfg`, its chart setup `DatesSelection.chart.ts` and its view `DatesSelection.view.ts`. |
-| `tests/formal-dates-selection-differential.test.ts`, `tests/support/formal-dates-selection-successors.ts` | The kernel replay, and the number of states pinned, 1802. |
+| `tests/formal-dates-selection-differential.test.ts`, `tests/support/formal-dates-selection-successors.ts` | The kernel replay, and the number of states pinned, 692. |
 
 ## Run it
 
@@ -31,19 +31,23 @@ node scripts/run-skill-checks.ts verify-formal-dates-selection
 ## What holds
 
 - A value the app holds changes only from outside. A picker that holds its own takes what it asks for.
-- A range that is asked for is in date order, and is within one period only when that is allowed.
+- A range that a pick asks for is in date order, and is within one period only when that is allowed.
 - The second pick of a range keeps the picked start, or empties the range.
-- Several dates that are asked for hold each period once.
+- Several dates that a pick asks for hold each period once, when the value held each period once.
 - One date is emptied by a pick only when it may be deselected.
-- A whole or an empty range has no hovered date, and a pick of a range ends the hover.
+- Only a range with a start and no end has a hovered date, and a pick ends the hover.
 
 ## Assumptions
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
 - Dates compare as strings, which orders the years from 0000 to 9999.
+- A preset has the type of the picker. The kernel does not check it.
 
 ## What this does not check
 
-- A picker component. None calls the kernel yet, so the replay itself writes a requested value back for a picker that holds its own.
-- The marks of a control, the forms a given date may have, a value that is no date and the order of several dates, which `packages/dates/tests/internal-selection-marks.test.ts` and `packages/dates/tests/internal-selected-dates.test.ts` hold.
+- A picker component. None calls the kernel yet, so the replay itself writes a requested value back for a picker that holds its own, and restates by hand what such a picker asks for when its type changes. No library source calls `selectionAfter`: the marks import only its type, and the check in `tests/formal-kernels.test.ts` that a kernel has a caller counts that import.
+- A picker of days, quarters or years. The replay runs the kernel for months only, over three months. `packages/dates/tests/internal-selection.test.ts` holds the others.
+- A preset or a value from the app that is out of order, is a range inside one period, or holds a period twice. A preset is asked for as it is.
+- A pick from a value with a time, which no test holds.
+- The marks of a control, how a date with a time is written, the forms a given date may have, a value that is no date and the order of several dates, which `packages/dates/tests/internal-selection-marks.test.ts` and `packages/dates/tests/internal-selected-dates.test.ts` hold.
 - A disabled date, which the component must not pick.

@@ -66,16 +66,6 @@ function datesAfter(
   }
 }
 
-function withHoverEnded(selection: Selection): Selection {
-  return selection.selected.type === "range"
-    ? { selected: selection.selected, hovered: null }
-    : selection;
-}
-
-function isWholeOrEmptyRange(selected: SelectedDates): boolean {
-  return selected.type === "range" && (selected.value[0] === null) === (selected.value[1] === null);
-}
-
 export function selectionAfter(
   selection: Selection,
   event: SelectionEvent,
@@ -84,7 +74,7 @@ export function selectionAfter(
   switch (event.kind) {
     case "pick":
       return {
-        selection: withHoverEnded(selection),
+        selection: { selected: selection.selected, hovered: null },
         requested: datesAfter(selection.selected, event.date, rules),
       };
     case "hover":
@@ -95,7 +85,7 @@ export function selectionAfter(
             : { selected: selection.selected, hovered: event.date },
       };
     case "leave":
-      return { selection: withHoverEnded(selection) };
+      return { selection: { selected: selection.selected, hovered: null } };
     case "preset":
       return event.selected.type === "multiple" && event.selected.value.length === 0
         ? { selection }
@@ -104,7 +94,7 @@ export function selectionAfter(
       return {
         selection: {
           selected: event.selected,
-          hovered: isWholeOrEmptyRange(event.selected) ? null : selection.hovered,
+          hovered: pickedStart(event.selected) === null ? null : selection.hovered,
         },
       };
   }

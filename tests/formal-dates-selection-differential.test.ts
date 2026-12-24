@@ -15,10 +15,10 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes DatesSelection and reaches 1802 states: a picker of each type over three periods, with allowDeselect and allowSingleDateInRange on and off, holding its own value or one the app holds",
+  "TLC passes DatesSelection and reaches 692 states: a picker of each type over three periods, with allowDeselect and allowSingleDateInRange on and off, holding its own value or one the app holds",
   { tags: ["rule:restated-model-dates-selection-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(1802);
+    expect((await graph()).states.size).toBe(692);
   },
 );
 
@@ -31,7 +31,7 @@ test(
 );
 
 test(
-  "TLC refuses the dates selection model when a second pick is asked for as it came, and the model disagrees with a kernel that keeps the hover of a range that is whole",
+  "TLC refuses the dates selection model when a second pick is asked for as it came, and the model disagrees with a kernel that keeps the hover of a range that has no start or has an end",
   { tags: ["rule:restated-model-dates-selection-tied"] },
   async () => {
     const ordered = "    [] date < PickedStart -> <<date, PickedStart>>\n";

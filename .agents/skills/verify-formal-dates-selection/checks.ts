@@ -50,20 +50,20 @@ export default skillChecks({
         {
           file: kernel,
           replace:
-            '    case "pick":\n      return {\n        selection: withHoverEnded(selection),',
+            '    case "pick":\n      return {\n        selection: { selected: selection.selected, hovered: null },',
           with: '    case "pick":\n      return {\n        selection,',
         },
       ],
       steps: [kernelRun],
     },
     {
-      name: "a value from outside keeps the hover of a whole range",
-      why: "When the app fills or empties the range, no start is left to preview from.",
+      name: "a value from outside keeps the hover of a range that has no start left",
+      why: "When the app fills or empties the range or changes the type, no start is left to preview from.",
       edits: [
         {
           file: kernel,
           replace:
-            "          hovered: isWholeOrEmptyRange(event.selected) ? null : selection.hovered,",
+            "          hovered: pickedStart(event.selected) === null ? null : selection.hovered,",
           with: "          hovered: selection.hovered,",
         },
       ],

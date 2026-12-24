@@ -32,6 +32,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     display: "block",
+    font: "inherit",
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
     outlineStyle: {

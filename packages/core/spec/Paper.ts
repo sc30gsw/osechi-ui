@@ -48,7 +48,7 @@ const paper = (props: PropsOf<"Paper"> = {}) => fixture("Paper", props, content)
 
 function innerOf(root: HTMLElement): HTMLElement {
   const inner = root.firstElementChild;
-  if (!(inner instanceof HTMLElement)) throw new Error("The outer Paper holds no element.");
+  if (!(inner instanceof HTMLElement)) throw new Error("The root holds no element.");
   return inner;
 }
 
@@ -206,6 +206,20 @@ export const paperSpec: FunctionSpec<typeof reference> = {
       fixture: unbuilt("Paper", { component: "button" }, content),
       assert: ({ root }) => {
         expect(borderOf(root), "border").toBe("0px none");
+      },
+      status: "holds",
+    },
+    {
+      id: "Paper.layout.native-button-font",
+      says: "a Paper rendered as a button takes the font of the text around it",
+      about: "prop component",
+      fixture: unbuilt("Box", { ff: "monospace", fz: 21, fw: 700 }, [
+        unbuilt("Paper", { component: "button" }, content),
+      ]),
+      assert: ({ root }) => {
+        for (const property of ["font-family", "font-size", "font-weight"]) {
+          expect(computed(innerOf(root), property), property).toBe(computed(root, property));
+        }
       },
       status: "holds",
     },

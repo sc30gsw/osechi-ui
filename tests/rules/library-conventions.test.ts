@@ -37,6 +37,7 @@ import {
   virtualFile,
 } from "#/scripts/syntax.ts";
 import {
+  authoringEntry,
   type Component,
   components,
   definedVariablesOf,
@@ -254,7 +255,8 @@ function importedFromParts(source: ts.SourceFile, name: string): boolean {
     if (
       !ts.isImportDeclaration(statement) ||
       !ts.isStringLiteral(statement.moduleSpecifier) ||
-      fileNamedBy(source.fileName, statement.moduleSpecifier.text) !== partsFile
+      (statement.moduleSpecifier.text !== authoringEntry &&
+        fileNamedBy(source.fileName, statement.moduleSpecifier.text) !== partsFile)
     ) {
       return false;
     }

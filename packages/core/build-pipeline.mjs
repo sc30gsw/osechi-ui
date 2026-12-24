@@ -114,7 +114,7 @@ function manifestIn(packageRoot) {
   return JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
 }
 
-function linkedSource(packageRoot, specifier) {
+export function linkedSource(packageRoot, specifier) {
   const name = packageOfSpecifier.exec(specifier)[0];
   const linkedRoot = realpathSync(join(packageRoot, "node_modules", name));
   const source =

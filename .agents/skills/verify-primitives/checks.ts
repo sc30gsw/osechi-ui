@@ -79,6 +79,7 @@ const primitiveTests = [
   "packages/primitives/tests/internal-listener.browser.test.ts",
   "packages/primitives/tests/internal-listener.test.ts",
   "packages/primitives/tests/internal-node.browser.test.ts",
+  "packages/primitives/tests/internal-owner.browser.test.ts",
   "packages/primitives/tests/internal-os.test.ts",
   "packages/primitives/tests/internal-request.browser.test.ts",
   "packages/primitives/tests/internal-scroll.browser.test.ts",
@@ -134,7 +135,7 @@ export default skillChecks({
     {
       name: "a state command learns that its owner goes from the owner's own cleanups",
       why: "The owner runs the cleanup registered last first, so a command that a later cleanup calls still writes, and Solid's development build throws.",
-      edits: [{ file: "packages/primitives/src/internal-command.ts", replace: "  return createRoot(() => whileOwned(() => true, run, idle), { transparent: true });", with: "  return whileOwned(() => true, run, idle);" }],
+      edits: [{ file: "packages/primitives/src/internal-command.ts", replace: "  return inOwnRoot(() => whileOwned(() => true, run, idle));", with: "  return whileOwned(() => true, run, idle);" }],
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/internal-command.browser.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/internal-command.browser.test.ts", test: "a state command that its own owner calls in a cleanup is idle" }] } }],
     },
     {

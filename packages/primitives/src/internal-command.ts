@@ -1,5 +1,6 @@
-import { createEffect, createRoot, onCleanup, untrack } from "solid-js";
+import { createEffect, onCleanup, untrack } from "solid-js";
 import { type BrowserCallback, createBrowserMemo } from "#/src/internal-browser-value.ts";
+import { inOwnRoot } from "#/src/internal-owner.ts";
 
 type Command<Args extends unknown[], R> = (...args: Args) => R;
 
@@ -21,7 +22,7 @@ export function createStateCommand<Args extends unknown[], R>(
   run: StateCommandBody<Args, R>,
   idle: Command<Args, R>,
 ): Command<Args, R> {
-  return createRoot(() => whileOwned(() => true, run, idle), { transparent: true });
+  return inOwnRoot(() => whileOwned(() => true, run, idle));
 }
 
 export function createBrowserCommand<Args extends unknown[], R>(

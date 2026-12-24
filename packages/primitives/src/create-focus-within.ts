@@ -1,9 +1,10 @@
-import { createRoot, getOwner, isDisposed } from "solid-js";
+import { getOwner, isDisposed } from "solid-js";
 import { createElementValue } from "#/src/internal-browser-value.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
 import { type FocusWithinSignal, insideAfter } from "#/src/internal-focus-within-decisions.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import { isNode, isShadowRoot } from "#/src/internal-node.ts";
+import { inOwnRoot } from "#/src/internal-owner.ts";
 import type { BrowserValue, RefSetter } from "#/src/types.ts";
 
 /**
@@ -55,7 +56,7 @@ function removalRoots(element: Element): Node[] {
 export function createFocusWithin<E extends Element = Element>(
   options?: FocusWithinOptions,
 ): FocusWithinReturn<E> {
-  return createRoot(() => createFocusWithinInItsRoot<E>(options), { transparent: true });
+  return inOwnRoot(() => createFocusWithinInItsRoot<E>(options));
 }
 
 function createFocusWithinInItsRoot<E extends Element>(

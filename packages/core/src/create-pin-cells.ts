@@ -13,6 +13,7 @@ import {
   type PinStep,
   pinText,
   type PinType,
+  typedEarlyStep,
   typedStep,
 } from "#/src/pin-input-states.ts";
 
@@ -28,6 +29,12 @@ type PinCellsProps = {
   readonly onChange?: (value: string) => void;
   readonly onComplete?: (value: string) => void;
   readonly ref?: unknown;
+};
+
+export type TypedText = {
+  readonly text: string;
+  readonly composing: boolean;
+  readonly at: number;
 };
 
 const ofLength = (length: number, cells: PinCells) =>
@@ -63,10 +70,9 @@ export function createPinCells(props: PinCellsProps) {
     digitKeysOnly: props.inputMode === "numeric",
   });
   const inputs: HTMLInputElement[] = [];
-  let typedEarly = false;
+  let textReadAt = -Infinity;
   let announced = false;
   let movesFocus = false;
-  let serverRendered = false;
   let left = false;
   onCleanup(() => {
     left = true;
@@ -93,24 +99,23 @@ export function createPinCells(props: PinCellsProps) {
   };
   const adopt = (element: HTMLInputElement, index: number) => {
     inputs[index] = element;
-    if (element.isConnected) serverRendered = true;
-    if (element.value !== element.defaultValue) typedEarly = true;
+    if (element.isConnected) textReadAt = Infinity;
     if (index === 0) giveRef(props.ref, element);
   };
   const readTypedEarly = () => {
-    typedEarly = false;
-    const step = pasteStep(newest(), inputs.map(({ value: text }) => text).join(""), rules());
-    const typing = inputs.some((element) => element === document.activeElement);
-    take(typing && props.manageFocus ? step : { cells: step.cells });
+    textReadAt = performance.now();
+    const early = inputs.map(({ value: text, defaultValue }) => ({ text, given: defaultValue }));
+    const focused = inputs.findIndex((element) => element === document.activeElement);
+    take(typedEarlyStep(newest(), early, focused, rules()));
   };
   createEffect(cells, () => {
-    if (!typedEarly) show(untrack(newest));
+    if (textReadAt !== Infinity) show(untrack(newest));
   });
   onSettled(() => {
     setTimeout(() => {
       if (left) return;
-      if (typedEarly) readTypedEarly();
-      if (props.autoFocus && !serverRendered) inputs[0]?.focus();
+      if (textReadAt === Infinity) readTypedEarly();
+      else if (props.autoFocus && textReadAt === -Infinity) inputs[0]?.focus();
     });
   });
   const eventsOf = (index: number) => {
@@ -119,7 +124,9 @@ export function createPinCells(props: PinCellsProps) {
       if (step !== undefined) take(step);
     };
     return {
-      onText: typed,
+      onText: ({ text, composing, at }: TypedText) => {
+        if (at >= textReadAt) typed(text, composing);
+      },
       onComposed: (text: string) => {
         if (!movesFocus && text !== newest()[index]) typed(text, false);
       },

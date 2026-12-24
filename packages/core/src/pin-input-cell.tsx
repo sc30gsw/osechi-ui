@@ -1,6 +1,7 @@
 import { type ComponentProps, isServer, type JSX } from "@solidjs/web";
 import { createSignal, omit } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
+import type { TypedText } from "#/src/create-pin-cells.ts";
 import { Input, type InputProps } from "#/src/Input.tsx";
 import { unheldInputWiring } from "#/src/input-states.ts";
 import {
@@ -19,7 +20,7 @@ export type PinInputCellProps = Omit<
 > & { readonly [data: `data-${string}`]: string | number | boolean | undefined };
 
 type CellEvents = {
-  readonly onText: (text: string, composing: boolean) => void;
+  readonly onText: (typed: TypedText) => void;
   readonly onComposed: (text: string) => void;
   readonly onKey: (event: KeyboardEvent) => void;
   readonly onPasted: (text: string) => void;
@@ -100,7 +101,11 @@ export function PinInputCell(props: CellProps): JSX.Element {
           setFocused(true);
         })}
         onInput={after("onInput", (event) =>
-          props.events.onText(event.currentTarget.value, event.isComposing),
+          props.events.onText({
+            text: event.currentTarget.value,
+            composing: event.isComposing,
+            at: event.timeStamp,
+          }),
         )}
         onKeyDown={after("onKeyDown", (event) => props.events.onKey(event))}
         onPaste={after("onPaste", (event) => {

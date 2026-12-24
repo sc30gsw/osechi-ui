@@ -14,6 +14,8 @@ export function PinInputSection() {
   const { has, flip } = createToggles<(typeof pinInputToggles)[number]>([]);
   const [code, setCode] = createSignal("");
   const [asked, setAsked] = createSignal("");
+  const [heard, setHeard] = createSignal<readonly string[]>([]);
+  const hear = (value: string) => void setHeard((before) => [...before, value]);
   const [completed, setCompleted] = createSignal("");
   const [sent, setSent] = createSignal("");
   return (
@@ -28,6 +30,7 @@ export function PinInputSection() {
           getInputProps={(index) => ({ "aria-label": digitName(index) })}
           value={code()}
           onChange={(value) => {
+            hear(value);
             setAsked(value);
             if (!has("Refuse every change")) setCode(value);
           }}
@@ -46,6 +49,9 @@ export function PinInputSection() {
           Asked for: <output aria-label="Asked for">{asked()}</output>
         </p>
         <p>
+          Every change: <output aria-label="Every change">{heard().join(" ")}</output>
+        </p>
+        <p>
           Completed: <output aria-label="Completed">{completed()}</output>
         </p>
         <form
@@ -59,7 +65,7 @@ export function PinInputSection() {
             label={pinInputNames.form}
             description="Two characters are printed on the card, and two are yours"
           >
-            <PinInput name="voucher" defaultValue="A7" />
+            <PinInput name="voucher" defaultValue="A7" onChange={hear} />
           </Input.Wrapper>
           <Button type="submit">Send the voucher</Button>
           <Button type="reset">Reset the form</Button>

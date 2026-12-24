@@ -16,7 +16,7 @@ const dependencyFields = [
   "peerDependencies",
   "optionalDependencies",
 ] as const;
-const everyRunReads = [
+export const everyRunReads = [
   "package.json",
   "pnpm-lock.yaml",
   workspaceFile,
@@ -28,7 +28,7 @@ const testsFolder = "tests";
 
 type Workspace = ReadonlyMap<string, Manifest>;
 
-function workspaceAt(projectRoot: string): Workspace {
+export function workspaceAt(projectRoot: string): Workspace {
   const members = new Map<string, Manifest>();
   for (const path of manifestPaths(projectRoot)) {
     const directory = dirname(path);
@@ -42,7 +42,10 @@ function insideTests(path: string): boolean {
   return posix(path).split("/").includes(testsFolder);
 }
 
-function directoriesBuiltInto(workspace: Workspace, apps: readonly string[]): ReadonlySet<string> {
+export function directoriesBuiltInto(
+  workspace: Workspace,
+  apps: readonly string[],
+): ReadonlySet<string> {
   const directories = new Set<string>();
   const visit = (directory: string): void => {
     if (directories.has(directory)) return;

@@ -56,9 +56,6 @@ const headerParts = [
   "calendarHeaderLevel",
 ] as const;
 
-const heard: string[] = [];
-const hears = (name: string) => () => heard.push(name);
-
 export function levelSpec(level: Level): FunctionSpec {
   const { component, mark, page, format, labels, dates, table } = level;
   const isTop = component === "DecadeLevel";
@@ -107,6 +104,84 @@ export function levelSpec(level: Level): FunctionSpec {
       .filter((turn) => turn.matches(":disabled"))
       .map((turn) => turn.getAttribute("data-direction"));
   const controlsOf = ({ all }: Look) => all({ of: component, part: table.control });
+  const disabledControls = (shown: Look) =>
+    controlsOf(shown).filter((control) => control.matches(":disabled"));
+  const names = { previousLabel: "Back", nextLabel: "On", levelControlAriaLabel: "Up" };
+  const namesOf = (shown: Look) =>
+    [...partOf(shown, "calendarHeader").children].map(({ ariaLabel }) => ariaLabel);
+  const turnEntries = (turn: "previous" | "next"): readonly FunctionEntry[] => {
+    const other = turn === "previous" ? "next" : "previous";
+    const { [turn]: name, [other]: otherName } = { previous: "Back", next: "On" };
+    const title = turn === "previous" ? "Previous" : "Next";
+    const turnOf = (shown: Look) =>
+      turnsOf(shown).find((control) => control.getAttribute("data-direction") === turn);
+    const turned: string[] = [];
+    return [
+      {
+        id: `${component}.${turn}-label.reaches`,
+        says: `${turn}Label names the ${turn} button`,
+        about: `prop ${turn}Label`,
+        fixture: node({ [`${turn}Label`]: name }),
+        assert: (rendered) => {
+          expect(turnOf(rendered)?.ariaLabel).toBe(name);
+        },
+        status: "holds",
+      },
+      {
+        id: `${component}.${turn}-icon.reaches`,
+        says: `${turn}Icon takes the place of the arrow of the ${turn} button`,
+        about: `prop ${turn}Icon`,
+        fixture: node({ [`${turn}Icon`]: "»" }),
+        assert: (rendered) => {
+          expect(turnsOf(rendered).map(({ textContent }) => textContent)).toEqual(
+            turn === "previous" ? ["»", ""] : ["", "»"],
+          );
+        },
+        status: "holds",
+      },
+      {
+        id: `${component}.on-${turn}.reaches`,
+        says: `a press of the ${turn} button calls on${title}, and one of the other does not`,
+        about: `prop on${title}`,
+        fixture: node({ [`on${title}`]: () => turned.push(turn) }),
+        assert: (rendered) => {
+          turned.length = 0;
+          for (const control of turnsOf(rendered)) {
+            if (control instanceof HTMLElement) control.click();
+          }
+          expect(turned).toEqual([turn]);
+        },
+        status: "holds",
+      },
+      {
+        id: `${component}.with-${turn}.reaches`,
+        says: `with${title}={false} leaves out the ${turn} button`,
+        about: `prop with${title}`,
+        fixture: node({ ...names, [`with${title}`]: false }),
+        assert: (rendered) => {
+          const left = turn === "previous" ? ["Up", otherName] : [otherName, "Up"];
+          expect(namesOf(rendered), "false").toEqual(left);
+          rendered.update({ [`with${title}`]: true });
+          expect(namesOf(rendered), "true").toEqual(["Back", "Up", "On"]);
+        },
+        status: "holds",
+      },
+    ];
+  };
+  const pressedLevels: string[] = [];
+  const levelClick: FunctionEntry = {
+    id: `${component}.on-level-click.reaches`,
+    says: "a press of the label calls onLevelClick",
+    about: "prop onLevelClick",
+    fixture: node({ onLevelClick: () => pressedLevels.push(component) }),
+    assert: (rendered) => {
+      pressedLevels.length = 0;
+      const pressed = partOf(rendered, "calendarHeaderLevel");
+      if (pressed instanceof HTMLElement) pressed.click();
+      expect(pressedLevels).toEqual([component]);
+    },
+    status: "holds",
+  };
   const ownControl = table.component === "Month" ? "day" : "control";
   const entries: readonly FunctionEntry[] = [
     {
@@ -234,64 +309,69 @@ export function levelSpec(level: Level): FunctionSpec {
       status: "holds",
     },
     {
-      id: `${component}.bounds.table`,
-      says: "minDate and maxDate disable the controls of the table outside them",
+      id: `${component}.min-date.table`,
+      says: "minDate disables the controls of the table before it",
       about: "prop minDate",
-      fixture: node(),
+      fixture: node({ minDate: dates.after }),
       assert: (rendered) => {
-        const disabled = () => controlsOf(rendered).filter((each) => each.matches(":disabled"));
-        expect(disabled().length, "no bounds").toBe(0);
-        rendered.update({ minDate: dates.after });
-        expect(disabled()[0], "minDate").toBe(controlsOf(rendered)[0]);
-        rendered.update({ minDate: null, maxDate: dates.before });
-        expect(disabled().at(-1), "maxDate").toBe(controlsOf(rendered).at(-1));
+        expect(disabledControls(rendered)[0], "minDate").toBe(controlsOf(rendered)[0]);
+        rendered.update({ minDate: null });
+        expect(disabledControls(rendered).length, "none").toBe(0);
       },
       status: "holds",
     },
     {
-      id: `${component}.header.settings`,
-      says: "the props of the header reach it: names, icons, handlers, order and which controls are shown",
-      about: "prop headerControlsOrder",
-      fixture: node({
-        previousLabel: "Back",
-        nextLabel: "On",
-        levelControlAriaLabel: "Up",
-        previousIcon: "«",
-        nextIcon: "»",
-        onPrevious: hears("previous"),
-        onNext: hears("next"),
-        onLevelClick: hears("level"),
-        headerControlsOrder: ["next", "previous", "level"],
-      }),
+      id: `${component}.max-date.table`,
+      says: "maxDate disables the controls of the table after it",
+      about: "prop maxDate",
+      fixture: node({ maxDate: dates.before }),
       assert: (rendered) => {
-        heard.length = 0;
-        const header = partOf(rendered, "calendarHeader");
-        const shown = () =>
-          [...header.children].map((control) => control.getAttribute("aria-label"));
-        expect(shown(), "order and names").toEqual(["On", "Back", "Up"]);
-        expect(
-          turnsOf(rendered).map(({ textContent }) => textContent),
-          "icons",
-        ).toEqual(["»", "«"]);
-        for (const control of header.children) {
-          if (control instanceof HTMLElement) control.click();
-        }
-        expect(heard, "handlers").toEqual(
-          isTop ? ["next", "previous"] : ["next", "previous", "level"],
-        );
-        rendered.update({ withPrevious: false });
-        expect(shown(), "withPrevious").toEqual(["On", "Up"]);
-        rendered.update({ withPrevious: true, withNext: false });
-        expect(shown(), "withNext").toEqual(["Back", "Up"]);
+        expect(disabledControls(rendered).at(-1), "maxDate").toBe(controlsOf(rendered).at(-1));
+        rendered.update({ maxDate: null });
+        expect(disabledControls(rendered).length, "none").toBe(0);
       },
       status: "holds",
     },
+    {
+      id: `${component}.table-format.reaches`,
+      says: `${table.name} writes the names in the table`,
+      about: `prop ${table.name}`,
+      fixture: node({ [table.name]: () => "named" }),
+      assert: (rendered) => {
+        expect(partOf(rendered, table.part).textContent).toContain("namednamed");
+      },
+      status: "holds",
+    },
+    ...(["previous", "next"] as const).flatMap((turn) => turnEntries(turn)),
+    {
+      id: `${component}.header-controls-order.reaches`,
+      says: "headerControlsOrder is the order of the controls of the header",
+      about: "prop headerControlsOrder",
+      fixture: node({ ...names, headerControlsOrder: ["next", "previous", "level"] }),
+      assert: (rendered) => {
+        expect(namesOf(rendered), "given").toEqual(["On", "Back", "Up"]);
+        rendered.update({ headerControlsOrder: undefined });
+        expect(namesOf(rendered), "unset").toEqual(["Back", "Up", "On"]);
+      },
+      status: "holds",
+    },
+    {
+      id: `${component}.level-control-aria-label.reaches`,
+      says: "levelControlAriaLabel names the label of the header",
+      about: "prop levelControlAriaLabel",
+      fixture: node({ levelControlAriaLabel: "Up" }),
+      assert: (rendered) => {
+        expect(partOf(rendered, "calendarHeaderLevel").ariaLabel).toBe("Up");
+      },
+      status: "holds",
+    },
+    ...(isTop ? [] : [levelClick]),
     {
       id: `${component}.header.level`,
       says: isTop
         ? "the label is no button, as there is no level above"
         : "the label is a button, and no longer one with hasNextLevel={false}",
-      about: "part calendarHeaderLevel",
+      about: isTop ? "part calendarHeaderLevel" : "prop hasNextLevel",
       fixture: node(),
       assert: (rendered) => {
         const tag = () => partOf(rendered, "calendarHeaderLevel").localName;

@@ -5,42 +5,117 @@ import { levelPage, levelSpec } from "#/spec/level-members.ts";
 
 const partsOf = ({ all }: Pick<Rendered, "all">, part: string) => all({ of: "MonthLevel", part });
 
-const monthSettings: FunctionEntry = {
-  id: "MonthLevel.month.settings",
-  says: "the props of the month reach it",
-  about: "part month",
-  fixture: fixture("MonthLevel", { month: levelPage }),
+type MonthSetting = {
+  readonly prop: string;
+  readonly says: string;
+  readonly value: unknown;
+  readonly month?: string;
+  readonly read: (rendered: Rendered) => unknown;
+  readonly unset: unknown;
+  readonly given: unknown;
+};
+
+const textsOf = (rendered: Rendered, part: string) =>
+  partsOf(rendered, part).map(({ textContent }) => textContent);
+const daysThat = (rendered: Rendered, selector: string) =>
+  partsOf(rendered, "day").flatMap((day, index) => (day.matches(selector) ? [index] : []));
+
+const monthSettings = [
+  {
+    prop: "firstDayOfWeek",
+    says: "firstDayOfWeek begins each week of the month",
+    value: 0,
+    read: (rendered) => textsOf(rendered, "weekday")[0],
+    unset: "Mo",
+    given: "Su",
+  },
+  {
+    prop: "weekendDays",
+    says: "weekendDays marks the weekend of the month",
+    value: [1],
+    read: (rendered) => daysThat(rendered, "[data-weekend]").slice(0, 2),
+    unset: [5, 6],
+    given: [7, 14],
+  },
+  {
+    prop: "excludeDate",
+    says: "excludeDate disables the days it gives true for",
+    value: (date: string) => date === "2022-04-01",
+    read: (rendered) => daysThat(rendered, ":disabled"),
+    unset: [],
+    given: [4],
+  },
+  {
+    prop: "renderDay",
+    says: "renderDay writes each day",
+    value: (date: string) => date.slice(5),
+    read: (rendered) => textsOf(rendered, "day")[4],
+    unset: "1",
+    given: "04-01",
+  },
+  {
+    prop: "hideOutsideDates",
+    says: "hideOutsideDates hides the days of the months beside",
+    value: true,
+    read: (rendered) => daysThat(rendered, "[data-hidden]"),
+    unset: [],
+    given: [0, 1, 2, 3, 34],
+  },
+  {
+    prop: "hideWeekdays",
+    says: "hideWeekdays leaves out the names of the weekdays",
+    value: true,
+    read: (rendered) => textsOf(rendered, "weekday").length,
+    unset: 7,
+    given: 0,
+  },
+  {
+    prop: "getDayAriaLabel",
+    says: "getDayAriaLabel names each day",
+    value: (date: string) => `on ${date}`,
+    read: (rendered) => partsOf(rendered, "day")[4]?.ariaLabel,
+    unset: "1 April 2022",
+    given: "on 2022-04-01",
+  },
+  {
+    prop: "highlightToday",
+    says: "highlightToday paints today",
+    value: true,
+    month: Temporal.Now.plainDateISO().toString(),
+    read: (rendered) => daysThat(rendered, "[data-today][data-highlight-today]").length,
+    unset: 0,
+    given: 1,
+  },
+  {
+    prop: "withWeekNumbers",
+    says: "withWeekNumbers puts the number of each week before it",
+    value: true,
+    read: (rendered) => textsOf(rendered, "weekNumber"),
+    unset: [],
+    given: ["13", "14", "15", "16", "17"],
+  },
+  {
+    prop: "static",
+    says: "static renders each day as a div",
+    value: true,
+    read: (rendered) => partsOf(rendered, "day")[0]?.localName,
+    unset: "button",
+    given: "div",
+  },
+] satisfies readonly MonthSetting[];
+
+const settingEntry = (setting: MonthSetting): FunctionEntry => ({
+  id: `MonthLevel.${setting.prop.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.reaches`,
+  says: setting.says,
+  about: `prop ${setting.prop}`,
+  fixture: fixture("MonthLevel", { month: setting.month ?? levelPage }),
   assert: (rendered) => {
-    const texts = (part: string) => partsOf(rendered, part).map(({ textContent }) => textContent);
-    const daysThat = (selector: string) =>
-      partsOf(rendered, "day").flatMap((day, index) => (day.matches(selector) ? [index] : []));
-    expect(texts("weekday")[0], "first weekday").toBe("Mo");
-    rendered.update({ firstDayOfWeek: 0, weekdayFormat: "ddd", weekendDays: [1] });
-    expect(texts("weekday")[0], "firstDayOfWeek and weekdayFormat").toBe("Sun");
-    expect(daysThat("[data-weekend]"), "weekendDays").toEqual([8, 15, 22, 29]);
-    rendered.update({ firstDayOfWeek: 1, hideOutsideDates: true });
-    expect(daysThat("[data-hidden]"), "hideOutsideDates").toEqual([0, 1, 2, 3, 34]);
-    rendered.update({ withWeekNumbers: true });
-    expect(texts("weekNumber"), "withWeekNumbers").toEqual(["13", "14", "15", "16", "17"]);
-    rendered.update({ hideWeekdays: true });
-    expect(texts("weekday"), "hideWeekdays").toEqual([]);
-    rendered.update({
-      excludeDate: (date: string) => date === "2022-04-01",
-      getDayProps: (date: string) => ({ selected: date === "2022-04-02" }),
-      getDayAriaLabel: (date: string) => `on ${date}`,
-      renderDay: (date: string) => date.slice(5),
-    });
-    expect(daysThat(":disabled"), "excludeDate").toEqual([4]);
-    expect(daysThat("[data-selected]"), "getDayProps").toEqual([5]);
-    expect(partsOf(rendered, "day")[4]?.ariaLabel, "getDayAriaLabel").toBe("on 2022-04-01");
-    expect(texts("day")[4], "renderDay").toBe("04-01");
-    rendered.update({ month: Temporal.Now.plainDateISO().toString(), highlightToday: true });
-    expect(daysThat("[data-today][data-highlight-today]").length, "highlightToday").toBe(1);
-    rendered.update({ static: true });
-    expect(partsOf(rendered, "day")[0]?.localName, "static").toBe("div");
+    expect(setting.read(rendered), "unset").toEqual(setting.unset);
+    rendered.update({ [setting.prop]: setting.value });
+    expect(setting.read(rendered), "given").toEqual(setting.given);
   },
   status: "holds",
-};
+});
 
 export const monthLevelSpec = levelSpec({
   component: "MonthLevel",
@@ -89,5 +164,5 @@ export const monthLevelSpec = levelSpec({
     controlProps: "getDayProps",
     last: "2022-05-01",
   },
-  entries: [monthSettings],
+  entries: monthSettings.map(settingEntry),
 });

@@ -106,32 +106,13 @@ function rounded(sizes: readonly SplitterPaneSize[]): readonly SplitterPaneSize[
   });
 }
 
-function handlesThatTellErrors(splitter: Splitter) {
-  const container = document.createElement("div");
-  container.style.cssText = "width: 1000px; height: 1000px";
-  const handle = document.createElement("div");
-  container.append(handle);
-  document.body.append(container);
-  splitter.ref(container);
-  const thrown: unknown[] = [];
-  const told = (run: () => void) => {
-    try {
-      run();
-    } catch (error) {
-      thrown.push(error);
-    }
-  };
-  const props = () => splitter.getHandleProps({ index: 0 });
-  handle.addEventListener("pointerdown", (event) => told(() => props().onPointerDown(event)));
-  handle.addEventListener("keydown", (event) => told(() => props().onKeyDown(event)));
-  handle.addEventListener("dblclick", () => told(() => props().onDblClick()));
-  return {
-    thrown,
-    press: () =>
-      handle.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: 500 })),
-    arrow: () => handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" })),
-    doubleClick: () => handle.dispatchEvent(new MouseEvent("dblclick")),
-  };
+function untilLoaded<T>(read: () => T): T | "loading" {
+  try {
+    return read();
+  } catch (error) {
+    if (error instanceof NotReadyError) return "loading";
+    throw error;
+  }
 }
 
 const thirds = (...mins: number[]): readonly SplitterPanel[] =>
@@ -1138,69 +1119,92 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.options.loading-command",
-      says: "a command, a press, a key or a double click that needs an option still loading throws Solid's NotReadyError and changes nothing, and works once it has loaded",
+      says: "a command called while panels or sizes is still loading throws Solid's NotReadyError and changes nothing, and works once it has loaded",
       status: "holds",
       env: "browser",
       check: async ({ library, mount, flush }) => {
-        const panes = Promise.withResolvers<readonly SplitterPanel[]>();
-        const calls: unknown[][] = [];
-        const waiting = mount(() =>
-          library.createSplitter<HTMLElement>(
-            tellingCalls({ panels: createMemo(() => panes.promise) }, calls),
-          ),
-        );
-        for (const command of [
-          () => waiting.setSizes([10, 90]),
-          () => waiting.collapse(0),
-          () => waiting.expand(0),
-          () => waiting.toggleCollapse(0),
-          () => waiting.reset(0),
-        ]) {
-          expect(command).toThrow(NotReadyError);
+        const sizes: readonly SplitterPaneSize[] = [40, 60];
+        const panels = [{ defaultSize: 40, collapsible: true }, { defaultSize: 60 }];
+        const pending = [Promise.withResolvers<void>(), Promise.withResolvers<void>()] as const;
+        for (const [at, { promise, resolve }] of pending.entries()) {
+          const calls: unknown[][] = [];
+          const splitter = mount(() => {
+            const late = <T>(value: T) => createMemo(() => promise.then(() => value));
+            const options = at === 0 ? { panels: late(panels) } : { panels, sizes: late(sizes) };
+            return library.createSplitter<HTMLElement>(tellingCalls(options, calls));
+          });
+          for (const command of [
+            () => splitter.setSizes([10, 90]),
+            () => splitter.collapse(0),
+            () => splitter.expand(0),
+            () => splitter.toggleCollapse(0),
+            () => splitter.reset(0),
+          ]) {
+            expect(command).toThrow(NotReadyError);
+          }
+          resolve();
+          await expect.poll(() => (flush(), untilLoaded(splitter.sizes))).toEqual([40, 60]);
+          expect(calls).toEqual([]);
+          splitter.collapse(0);
+          flush();
+          expect(calls).toEqual([
+            ["sizes", 0, 100],
+            ["collapsed", 0, true],
+          ]);
         }
-        panes.resolve([{ defaultSize: 40, collapsible: true }, { defaultSize: 60 }]);
-        await panes.promise;
-        flush();
-        expect([waiting.sizes(), calls]).toEqual([[40, 60], []]);
-        waiting.collapse(0);
-        waiting.expand(0);
-        flush();
-        expect(waiting.sizes()).toEqual([40, 60]);
-
-        calls.length = 0;
-        const dir = Promise.withResolvers<"ltr" | "rtl">();
-        const resets = Promise.withResolvers<boolean>();
-        const splitter = mount(() =>
-          library.createSplitter<HTMLElement>(
-            tellingCalls(
-              {
-                panels: halves,
-                dir: createMemo(() => dir.promise),
-                resetOnDoubleClick: createMemo(() => resets.promise),
-              },
-              calls,
-            ),
-          ),
+      },
+    },
+    {
+      id: "createSplitter.options.loading-default",
+      says: "a key, a drag, a double click or a command takes the default of step, shiftStep, dir and resetOnDoubleClick while they are still loading, and what they load once they have",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const answer = Promise.withResolvers<void>();
+        const read = env.mount(() => {
+          const late = <T>(value: T) => createMemo(() => answer.promise.then(() => value));
+          return {
+            step: late(5),
+            shiftStep: late(20),
+            dir: late<"rtl">("rtl"),
+            resetOnDoubleClick: late(false),
+          };
+        });
+        const { splitter, key, pointer, doubleClick } = splitterOn(env, {
+          panels: halves,
+          dir: read.dir,
+          resetOnDoubleClick: read.resetOnDoubleClick,
+        });
+        const sizeAfter = (run: () => void) => {
+          run();
+          env.flush();
+          return splitter.sizes()[0];
+        };
+        const drag = () => {
+          pointer("down", 500);
+          pointer("up", 600);
+        };
+        expect(sizeAfter(() => key("ArrowRight"))).toBe(51);
+        expect(sizeAfter(drag)).toBe(61);
+        expect(sizeAfter(doubleClick)).toBe(50);
+        const stepping = env.mount(() =>
+          env.library.createSplitter<HTMLElement>({
+            panels: halves,
+            step: read.step,
+            shiftStep: read.shiftStep,
+          }),
         );
-        const { thrown, press, arrow, doubleClick } = handlesThatTellErrors(splitter);
-        flush();
-        press();
-        arrow();
-        doubleClick();
-        expect(thrown.map((error) => error instanceof NotReadyError)).toEqual([true, true, true]);
-        expect([splitter.activeHandle(), calls]).toEqual([-1, []]);
-        dir.resolve("rtl");
-        resets.resolve(true);
-        await Promise.all([dir.promise, resets.promise]);
-        flush();
-        press();
-        document.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 400 }));
-        flush();
-        expect(calls).toEqual([
-          ["start", 0],
-          ["sizes", 60, 40],
-          ["end", 0, 60, 40],
-        ]);
+        stepping.reset(0);
+        stepping.setSizes([30, 70]);
+        stepping.reset(0);
+        env.flush();
+        expect(stepping.sizes()).toEqual([50, 50]);
+
+        answer.resolve();
+        await expect.poll(() => (env.flush(), untilLoaded(read.dir))).toBe("rtl");
+        expect(sizeAfter(() => key("ArrowRight"))).toBe(49);
+        expect(sizeAfter(drag)).toBe(39);
+        expect(sizeAfter(doubleClick)).toBe(39);
       },
     },
     {

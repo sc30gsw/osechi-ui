@@ -23,8 +23,9 @@ import type { SplitterOptions, SplitterReturn } from "#/src/types.ts";
  * changes nothing calls nothing. A change of the number of panes gives every pane its `defaultSize`,
  * unless `setSizes` gives sizes for the new number in the same update.
  *
- * While an option loads for the first time, `sizes` waits for it. A command, a press or a key that
- * needs it then throws Solid's `NotReadyError` and changes nothing. Once the owner is disposed,
+ * While `panels` or `sizes` loads for the first time, `sizes` waits for it, and a command throws
+ * Solid's `NotReadyError` and changes nothing. A press, a key or a command takes the default of any
+ * other option that is still loading. Once the owner is disposed,
  * every command and handler does nothing.
  *
  * ```tsx

@@ -1,11 +1,18 @@
 import { render } from "@solidjs/web";
-import { createMemo, createSignal, Loading, Show } from "solid-js";
+import { createMemo, createSignal, Loading, onCleanup, Show, untrack } from "solid-js";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { createSplitter, type SplitterPaneSize } from "#/src/index.ts";
+import { tellingCalls } from "#/spec/splitter-calls.ts";
+import { createSplitter, type SplitterPanel, type SplitterPaneSize } from "#/src/index.ts";
 import { flush, mount } from "#/tests/support/browser-harness.ts";
-import { attached } from "#/tests/support/dom.ts";
+import { attached, nextTask } from "#/tests/support/dom.ts";
 import { halves, logged, pointerAt, pressed } from "#/tests/support/splitter-panes.tsx";
+
+function handleIn(host: Element): Element {
+  const handle = host.querySelector("[data-index]");
+  if (handle === null) throw new Error("the handle is not on the page");
+  return handle;
+}
 
 test("in pixels a fixed pane reads its size from the container, and again when the container resizes", async () => {
   const { splitter, container, value } = logged({
@@ -121,11 +128,77 @@ test("while an answer that the next container waits for loads, the one still on 
 
     setAsked(true);
     flush();
-    const handle = host.querySelector("[data-index]");
-    if (handle === null) throw new Error("the first container is not on the page");
-    pointerAt("pointerdown", handle, 300);
+    pointerAt("pointerdown", handleIn(host), 300);
     pointerAt("pointerup", document, 400);
     flush();
     expect(resizing.mock.calls).toEqual([[[defaultSize === 30 ? 40 : "400px", 60]]]);
   }
+});
+
+test("a handle or a command used while a Show takes the splitter away reads no option that goes with it, and does nothing but end the drag", async () => {
+  type Setup = { readonly panels: readonly SplitterPanel[]; readonly step: number };
+  const [setup, setSetup] = createSignal<Setup | null>({ panels: halves, step: 5 });
+  const calls: unknown[][] = [];
+  const thrown: unknown[] = [];
+  const used = { times: 0 };
+  const quietly = (run: () => void) => {
+    try {
+      run();
+    } catch (error) {
+      thrown.push(error);
+    }
+  };
+  function Panes(props: Setup) {
+    const splitter = createSplitter<HTMLElement>(
+      tellingCalls(
+        {
+          panels: () => props.panels,
+          step: () => props.step,
+          shiftStep: () => props.step,
+          dir: () => (props.step > 0 ? "ltr" : "rtl"),
+          resetOnDoubleClick: () => props.step > 0,
+        },
+        calls,
+      ),
+    );
+    const handle = untrack(() => splitter.getHandleProps({ index: 0 }));
+    onCleanup(() => {
+      used.times += 1;
+      quietly(() => pointerAt("pointerup", document, 700));
+      quietly(() => pointerAt("pointerdown", handleIn(host), 500));
+      quietly(() => handle.onKeyDown(new KeyboardEvent("keydown", { key: "ArrowRight" })));
+      quietly(() => handle.onDblClick());
+      quietly(() => splitter.setSizes([10, 90]));
+      quietly(() => splitter.collapse(0));
+      quietly(() => splitter.expand(0));
+      quietly(() => splitter.toggleCollapse(0));
+      quietly(() => splitter.reset(0));
+    });
+    return (
+      <div ref={splitter.ref}>
+        <div {...splitter.getHandleProps({ index: 0 })} />
+      </div>
+    );
+  }
+  const host = attached(document.createElement("div"));
+  onTestFinished(
+    render(
+      () => (
+        <Show when={setup()}>{(item) => <Panes panels={item().panels} step={item().step} />}</Show>
+      ),
+      host,
+    ),
+  );
+  flush();
+  pointerAt("pointerdown", handleIn(host), 500);
+
+  setSetup(null);
+  flush();
+  await nextTask();
+  expect(used.times).toBe(1);
+  expect(thrown).toEqual([]);
+  expect(calls).toEqual([
+    ["start", 0],
+    ["end", 0, 50, 50],
+  ]);
 });

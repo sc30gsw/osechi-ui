@@ -84,7 +84,7 @@ export default skillChecks({
       edits: [
         {
           file: primitive,
-          replace: "      if (next.ends && !state.isOver) {",
+          replace: "      if (next.ends && !leaving()) {",
           with: "      if (next.ends) {",
         },
       ],

@@ -25,6 +25,8 @@ export const formalModels = {
   headroom: "formal/scroll/Headroom.tla",
   scroller: "formal/scroller/Scroller.tla",
   scrollIntoView: "formal/scroll-into-view/ScrollIntoView.tla",
+  splitterDrag: "formal/splitter/SplitterDrag.tla",
+  splitterPanes: "formal/splitter/SplitterPanes.tla",
   rovingList: "formal/tabs/RovingList.tla",
   stepOver: "formal/tabs/StepOver.tla",
   controlledTabs: "formal/tabs/ControlledTabs.tla",

@@ -310,14 +310,17 @@ export const textSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Text.text-wrap.value",
-      says: "textWrap sets the root's text-wrap for each of its values, and the text wraps without it",
+      says: "textWrap sets the root's text-wrap for each of its values, the text wraps without it, and it wraps in an engine that lacks the value",
       about: "prop textWrap",
       fixture: text(),
       assert: ({ root, update }) => {
         expect(computed(root, "text-wrap-mode"), "no textWrap").toBe("wrap");
         for (const textWrap of ["wrap", "nowrap", "balance", "pretty", "stable"]) {
           update({ textWrap });
-          expect(computed(root, "text-wrap"), textWrap).toBe(textWrap);
+          expect(computed(root, "--text-text-wrap"), textWrap).toBe(textWrap);
+          expect(computed(root, "text-wrap"), textWrap).toBe(
+            CSS.supports("text-wrap", textWrap) ? textWrap : "wrap",
+          );
         }
       },
       status: "holds",

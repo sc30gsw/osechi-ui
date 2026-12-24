@@ -1,8 +1,14 @@
 import { createTheme, OsechiProvider } from "@osechi/core";
-import { Day } from "@osechi/dates";
-import { createSignal } from "solid-js";
+import { Day, toDateString } from "@osechi/dates";
+import { createSignal, For } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
-import { dayDates, dayNames, daySectionId, dayTheme } from "#/src/sections/day-setups.ts";
+import {
+  dayDates,
+  dayNames,
+  daySectionId,
+  daySettings,
+  dayTheme,
+} from "#/src/sections/day-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
 const theme = createTheme({
@@ -13,6 +19,13 @@ const theme = createTheme({
 
 export function DaySection() {
   const [chosen, setChosen] = createSignal(false);
+  const [tried, setTried] = createSignal<string>(dayDates.tried);
+  const [given, setGiven] = createSignal<readonly string[]>([]);
+  const settings = () =>
+    Object.assign(
+      {},
+      ...daySettings.filter(({ name }) => given().includes(name)).map((setting) => setting.given),
+    );
 
   return (
     <section id={daySectionId} aria-label="Day">
@@ -32,6 +45,31 @@ export function DaySection() {
         <Day date="2026-01-20" selected inRange firstInRange />
         <Day date="2026-01-21" inRange />
         <Day date="2026-01-22" selected inRange lastInRange />
+      </div>
+      <div role="group" aria-label={dayNames.settings}>
+        <For each={daySettings}>
+          {({ name }) => (
+            <label>
+              <input
+                type="checkbox"
+                checked={given().includes(name)}
+                onChange={(event) => {
+                  const { checked } = event.currentTarget;
+                  setGiven((names) =>
+                    checked ? [...names, name] : names.filter((other) => other !== name),
+                  );
+                }}
+              />
+              {name}
+            </label>
+          )}
+        </For>
+        <button type="button" onClick={() => setTried(toDateString(new Date()))}>
+          {dayNames.today}
+        </button>
+        <div style={{ width: "8rem" }}>
+          <Day date={tried()} {...settings()} />
+        </div>
       </div>
     </section>
   );

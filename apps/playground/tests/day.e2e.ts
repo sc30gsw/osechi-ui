@@ -1,12 +1,14 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { dayNames, daySectionId } from "#/src/sections/day-setups.ts";
+import { dayNames, daySectionId, daySettings } from "#/src/sections/day-setups.ts";
+import { stableClass } from "../../../packages/core/src/stable-class.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
 const component = "Day";
+const dayRoot = stableClass("Day", "root");
 
 describe("the Day section in a freshly hydrated page", () => {
   test("a press selects a Day and tells it to assistive technology, and a second press clears it", async ({
@@ -70,4 +72,29 @@ describe("the Day section in a freshly hydrated page", () => {
       [false, true],
     ]);
   });
+
+  for (const { name, changes } of daySettings) {
+    test(`${name} changes the look of a Day when it is switched on, and gives the look back when it is switched off`, async ({
+      browser,
+      hydrated,
+    }) => {
+      await focusOn(browser, daySectionId, component);
+      const settings = inSection(playwrightPage(hydrated), daySectionId).getByRole("group", {
+        name: dayNames.settings,
+      });
+      await settings.getByRole("button", { name: dayNames.today }).click();
+      const setting = settings.getByRole("checkbox", { name, exact: true });
+      const day = settings.locator(`.${dayRoot}`);
+      const look = () =>
+        day.evaluate((node, read) => getComputedStyle(node).getPropertyValue(read), changes);
+
+      const off = await look();
+      await caption(browser, component, `Before: ${name} is off, and ${changes} is ${off}.`);
+      await setting.check();
+      await expect.poll(look).not.toBe(off);
+      await caption(browser, component, `After: ${name} is on, and ${changes} is ${await look()}.`);
+      await setting.uncheck();
+      await expect.poll(look).toBe(off);
+    });
+  }
 });

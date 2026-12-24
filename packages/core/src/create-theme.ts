@@ -28,6 +28,8 @@ import {
   givenBlackOrWhite,
   givenLuminanceThreshold,
 } from "#/src/color-functions.ts";
+import { type HeadingLevel, headingLevels } from "#/src/headings.ts";
+import type { TextWrap } from "#/src/text-wrap.ts";
 import { tokenDefaults } from "#/src/token-defaults.ts";
 import type { ElementValued } from "#/src/element-valued.ts";
 import { declaredBesideAPalette, paletteDeclarations } from "#/src/color-rules.ts";
@@ -61,19 +63,13 @@ export const scaleOfThemeKey = {
   shadows: "shadow",
 } as const satisfies Record<string, Scale>;
 
-export type TextWrap = "wrap" | "nowrap" | "balance" | "pretty" | "stable";
-
-const headings = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
-
-type Heading = (typeof headings)[number];
-
 type HeadingStyle = {
   fontSize?: string | null;
   lineHeight?: string | null;
   fontWeight?: string | null;
 };
 
-export const themeFonts = [
+export const themeTokens = [
   {
     path: "fontFamily",
     token: "--osechi-font-family",
@@ -99,7 +95,7 @@ export const themeFonts = [
     token: "--osechi-text-wrap-headings",
     of: (theme: OsechiTheme) => theme.headings?.textWrap,
   },
-  ...headings.flatMap((heading) =>
+  ...headingLevels.flatMap((heading) =>
     (
       [
         ["fontSize", "font-size"],
@@ -167,12 +163,12 @@ export type OsechiTheme = {
 } & {
   fontFamily?: string | null;
   fontFamilyMonospace?: string | null;
-  /** The font of the headings: `fontFamily` defaults to the same stack as the theme's `fontFamily` default, and does not follow a theme's `fontFamily`, `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
+  /** The font of the headings: `fontFamily` defaults to the same stack as the theme's `fontFamily` default, and does not follow a theme's `fontFamily`. `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
   headings?: {
     fontFamily?: string | null;
     fontWeight?: string | null;
     textWrap?: TextWrap | null;
-    sizes?: { readonly [Key in Heading]?: HeadingStyle };
+    sizes?: { readonly [Key in HeadingLevel]?: HeadingStyle };
   };
   /** Palettes that `color`, `primaryColor` and a gradient's stops name beside the library's, or in place of one of them: ten or more colours from shade 0 up, none of which names the palette's own tokens, or a `virtualColor` named after its key over two other palettes, each the library's or a list of colours of these `colors`. A name starts with a letter and holds only letters, digits, `_` and `-`; it is not `primary`, no CSS colour keyword other than a library palette's name, and none whose palette class is one the library uses, as `shade`, `custom` and `white-text` are; `OsechiPalettes` types it. An entry that is not such a palette writes nothing, and inside a provider given it, it hides a palette of the same name that an outer provider gives, so `color` reads that name as the primary. */
   colors?: Readonly<Record<string, OsechiColorsTuple | OsechiVirtualColor>> | null;
@@ -407,8 +403,8 @@ function defaultRadiusDeclarationsOf(given: unknown): string[] {
   return isWritableValue(written) ? [`${defaultRadius.property}:${written};`] : [];
 }
 
-function fontDeclarationsOf(theme: OsechiTheme): string[] {
-  return themeFonts.flatMap(({ token, of }) => {
+function tokenDeclarationsOf(theme: OsechiTheme): string[] {
+  return themeTokens.flatMap(({ token, of }) => {
     const value = of(theme);
     return isWritableValue(value) ? [`${token}:${value};`] : [];
   });
@@ -468,7 +464,7 @@ export function themeStyleSheet(
       [
         ...defaults.everyScheme,
         ...scaleDeclarationsOf(theme),
-        ...fontDeclarationsOf(theme),
+        ...tokenDeclarationsOf(theme),
         ...defaultRadiusDeclarationsOf(theme.defaultRadius),
         ...luminanceThresholdDeclarationsOf(theme),
       ],

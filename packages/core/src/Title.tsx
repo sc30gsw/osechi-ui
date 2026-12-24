@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
-import type { TextWrap } from "#/src/create-theme.ts";
+import { headingOf, type HeadingOrder, isHeading } from "#/src/headings.ts";
 import {
   createParts,
   defaultsOf,
@@ -11,7 +11,8 @@ import {
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
-import { headingOf, isHeading, type TitleOrder, TitleRoot } from "#/src/title-root.tsx";
+import type { TextWrap } from "#/src/text-wrap.ts";
+import { TitleRoot } from "#/src/title-root.tsx";
 import { titleVariables } from "#/src/Title.variables.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -38,7 +39,7 @@ export type TitleProps = ElementProps<
   typeof styles,
   {
     /** The heading's level, `h1` to `h6`. It also gives the font size, line height and weight where `size` does not. */
-    order?: TitleOrder;
+    order?: HeadingOrder;
     /** `h1` to `h6` takes the font size, line height and weight of that heading. A key of the font-size scale, a number of pixels or a CSS length sets the font size alone. */
     size?: VariableProp<typeof titleVariables, "title-fz">;
     /** The number of lines after which the heading ends with an ellipsis. */
@@ -57,7 +58,7 @@ export function Title(rawProps: TitleProps) {
     keep: ["lineClamp", "order", "size"],
     variables: {
       "title-fw": () =>
-        `var(--osechi-font-weight-${heading()}, var(--osechi-font-weight-headings))`,
+        `var(--osechi-font-weight-${heading()}, ${tokens["--osechi-font-weight-headings"]})`,
       "title-lh": heading,
       "title-fz": () => props.size ?? headingOf(props.order),
       "title-line-clamp": () => props.lineClamp,

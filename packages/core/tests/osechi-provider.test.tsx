@@ -23,7 +23,7 @@ import { elementsOf, valuesOf } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { scaleOfThemeKey, themeFonts } = (await import(
+const { scaleOfThemeKey, themeTokens } = (await import(
   join(dist, "create-theme.js")
 )) as typeof CreateTheme;
 
@@ -188,8 +188,8 @@ function valueAtPath(given: Record<string, unknown>, path: string): unknown {
     );
 }
 
-function fontDeclarations(given: Record<string, unknown>): string[] {
-  return themeFonts.flatMap(({ path, token }) => {
+function tokenDeclarations(given: Record<string, unknown>): string[] {
+  return themeTokens.flatMap(({ path, token }) => {
     const declared = valueAtPath(given, path);
     return isWritten(declared) ? [`${token}:${declared}`] : [];
   });
@@ -206,7 +206,7 @@ function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] 
   );
   return [
     ...scales,
-    ...fontDeclarations(given),
+    ...tokenDeclarations(given),
     ...defaultRadiusDeclarations(given.defaultRadius),
     ...thresholdDeclarations(given.luminanceThreshold),
   ];

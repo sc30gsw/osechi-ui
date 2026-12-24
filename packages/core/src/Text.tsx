@@ -3,7 +3,6 @@ import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { sizeMod } from "#/src/box-mod.ts";
 import { getGradient } from "#/src/color-functions.ts";
 import type { OsechiGradient } from "#/src/colors.ts";
-import type { TextWrap } from "#/src/create-theme.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import {
   createParts,
@@ -16,6 +15,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { textVariables } from "#/src/Text.variables.ts";
+import type { TextWrap } from "#/src/text-wrap.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 

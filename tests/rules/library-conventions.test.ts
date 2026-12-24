@@ -205,11 +205,13 @@ function spreadsOn(tag: JsxTag): string[] {
   );
 }
 
-const loaderRoot = "LoaderRoot";
-const titleRoot = "TitleRoot";
+const rootComponents: ReadonlyMap<string, string> = new Map([
+  ["Loader", "LoaderRoot"],
+  ["Title", "TitleRoot"],
+]);
 
 function takesTheRoot(tag: JsxTag): boolean {
-  return [loaderRoot, titleRoot].includes(tag.tagName.getText())
+  return [...rootComponents.values()].includes(tag.tagName.getText())
     ? tag.attributes.properties.some((given) => given.getText() === `root={${rootBinding}}`)
     : spreadsOn(tag).includes(rootBinding);
 }
@@ -557,6 +559,18 @@ function polymorphicRootProblems(
       ];
 }
 
+function returnedTagProblems(name: string, element: string | undefined, tag: string): string[] {
+  const rootComponent = rootComponents.get(name);
+  const expected = rootComponent ?? element;
+  const reason =
+    rootComponent === undefined
+      ? `the element ${elementPropsType} names`
+      : `the component that draws the root of ${name}`;
+  return tag === expected
+    ? []
+    : [`return <${expected ?? "element"}> as the root, not <${tag}>: ${reason}.`];
+}
+
 function targetProblems(
   name: string,
   fn: ts.FunctionDeclaration,
@@ -569,7 +583,6 @@ function targetProblems(
   const target = targetOf(fn, root, call);
   if (typeof target === "string") return [target];
   const tag = target.tagName.getText();
-  if (name === "Title" && tag === titleRoot) return [];
   if (wrapsALibraryComponent(call)) {
     return isLibraryComponent(tag)
       ? []
@@ -578,12 +591,7 @@ function targetProblems(
         ];
   }
   if (shape.kind === polymorphicPropsType) return polymorphicRootProblems(fn, shape.ownProps, tag);
-  const expected = name === "Loader" ? loaderRoot : shape.element;
-  return tag === expected
-    ? []
-    : [
-        `return <${expected ?? "element"}> as the root, not <${tag}>: the element ${elementPropsType} names, or ${loaderRoot} for Loader.`,
-      ];
+  return returnedTagProblems(name, shape.element, tag);
 }
 
 function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: string): string[] {
@@ -875,6 +883,39 @@ test.for([
     } finally {
       program.dispose();
     }
+  },
+);
+
+test.for([
+  { name: "Title", element: "h1", tag: "TitleRoot", problems: [] },
+  {
+    name: "Title",
+    element: "h1",
+    tag: "h1",
+    problems: [
+      "return <TitleRoot> as the root, not <h1>: the component that draws the root of Title.",
+    ],
+  },
+  {
+    name: "Loader",
+    element: "span",
+    tag: "TitleRoot",
+    problems: [
+      "return <LoaderRoot> as the root, not <TitleRoot>: the component that draws the root of Loader.",
+    ],
+  },
+  { name: "Center", element: "div", tag: "div", problems: [] },
+  {
+    name: "Center",
+    element: "div",
+    tag: "TitleRoot",
+    problems: ["return <div> as the root, not <TitleRoot>: the element ElementProps names."],
+  },
+])(
+  "a $name that returns $tag as its root is told $problems",
+  { tags: ["rule:component-one-shape-function"] },
+  ({ name, element, tag, problems }) => {
+    expect(returnedTagProblems(name, element, tag)).toEqual(problems);
   },
 );
 

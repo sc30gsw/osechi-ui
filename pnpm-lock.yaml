@@ -455,6 +455,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/modals':
+        specifier: workspace:*
+        version: link:../../packages/modals
       '@osechi/primitives':
         specifier: workspace:*
         version: link:../../packages/primitives

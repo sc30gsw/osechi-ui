@@ -25,6 +25,7 @@ import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { LibraryStyle } from "@osechi/core/authoring/library-style";
 import { targetSize } from "@osechi/core/authoring/target-size.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
+import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -62,6 +63,7 @@ declare module "@osechi/core" {
 
 const vertical = '[data-orientation="vertical"]';
 const next = '[data-type="next"]';
+const rightToLeft = `:where(${writingDirection.rightToLeft})`;
 const slideGap = "var(--carousel-slide-gap, 0rem)";
 const sizeStep = "var(--carousel-size-step, 0.01px)";
 const controlSize = "var(--carousel-control-size)";
@@ -118,7 +120,7 @@ const styles = stylex.create({
     scrollbarWidth: "none",
   },
   container: {
-    "--carousel-size-step": { default: "0.01px", ":dir(rtl)": "1px" },
+    "--carousel-size-step": { default: "0.01px", [rightToLeft]: "1px" },
     display: "flex",
     flexDirection: { default: "row", [vertical]: "column" },
     gap: slideGap,
@@ -142,13 +144,13 @@ const styles = stylex.create({
   control: {
     "--carousel-chevron-turn": {
       default: "90deg",
-      ":dir(rtl)": "-90deg",
+      [rightToLeft]: "-90deg",
       [next]: "-90deg",
-      [`${next}:dir(rtl)`]: "90deg",
+      [`${next}${rightToLeft}`]: "90deg",
       [vertical]: "180deg",
-      [`${vertical}:dir(rtl)`]: "180deg",
+      [`${vertical}${rightToLeft}`]: "180deg",
       [`${vertical}${next}`]: "0deg",
-      [`${vertical}${next}:dir(rtl)`]: "0deg",
+      [`${vertical}${next}${rightToLeft}`]: "0deg",
     },
     ...controlLook,
   },

@@ -3,9 +3,11 @@ import { compiledClass } from "#/src/part-sources.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
+const glyphSize = "min(calc(var(--input-fz) + 0.125rem), calc(var(--input-height) / 2))";
+
 const styles = stylex.create({
   chevron: {
-    height: "min(calc(var(--input-fz) + 0.125rem), calc(var(--input-height) / 2))",
+    height: glyphSize,
     opacity: {
       default: 1,
       "[data-disabled]": statuses.disabledOpacity,
@@ -14,16 +16,16 @@ const styles = stylex.create({
       default: tokens["--osechi-color-muted"],
       "@media (forced-colors: active)": "currentColor",
     },
-    width: "min(calc(var(--input-fz) + 0.125rem), calc(var(--input-height) / 2))",
+    width: glyphSize,
   },
 });
 
-type ComboboxChevronProps = {
+type NativeSelectChevronProps = {
   readonly disabled: boolean | undefined;
   readonly unstyled: boolean | undefined;
 };
 
-export function ComboboxChevron(props: ComboboxChevronProps) {
+export function NativeSelectChevron(props: NativeSelectChevronProps) {
   return (
     <svg
       aria-hidden="true"

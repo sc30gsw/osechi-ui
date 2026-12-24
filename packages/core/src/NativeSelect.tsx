@@ -3,7 +3,7 @@ import { applyRef, isServer, type JSX } from "@solidjs/web";
 import { children, createEffect, Show } from "solid-js";
 import { createMutationObserver } from "@osechi/primitives";
 import { callHandler } from "#/src/call-handler.ts";
-import { ComboboxChevron } from "#/src/combobox-chevron.tsx";
+import { NativeSelectChevron } from "#/src/native-select-chevron.tsx";
 import type { ComboboxData } from "#/src/combobox-data.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import { inputFamily, type InputBaseOwnProps } from "#/src/input-field-props.ts";
@@ -67,7 +67,7 @@ function RightSection(props: {
   return (
     <Show
       when={rendersSomething(given())}
-      fallback={<ComboboxChevron disabled={props.disabled} unstyled={props.unstyled} />}
+      fallback={<NativeSelectChevron disabled={props.disabled} unstyled={props.unstyled} />}
     >
       {given()}
     </Show>

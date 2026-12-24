@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import {
   pastedTime,
   readTimeFields,
@@ -8,6 +8,7 @@ import {
 } from "#/src/internal-time-fields.ts";
 import { secondsOfTime } from "#/src/internal-time.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
+import { onEveryTemporal } from "#/tests/support/temporals.ts";
 import { malformedTimes, wholeTimes } from "#/tests/support/times.ts";
 
 const amPmLabels = { am: "am", pm: "pm" };
@@ -92,6 +93,17 @@ test.each([
   [new Date(2021, 1, 1, 18, 30), "12h", true, "6:30:00 pm"],
 ] as const)("shows %s on a %s clock, seconds %s, as %s", (value, format, withSeconds, label) => {
   expect(timeLabel(value, { format, amPmLabels, withSeconds })).toBe(label);
+});
+
+onEveryTemporal(() => {
+  test("shows the local time of a Date", () => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+
+    expect(timeLabel(new Date("2021-02-01T09:30:56Z"), written24)).toBe("18:30:56");
+  });
 });
 
 test("shows nothing for a value that holds no hours or no minutes", () => {

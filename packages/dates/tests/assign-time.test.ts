@@ -13,6 +13,7 @@ onEveryTemporal(() => {
     ["2021-01-01 12:34:56", "", "2021-01-01 12:34:56"],
     ["2021-12-31", "24:00", "2022-01-01 00:00:00"],
     ["2021-01-01", "10:60:60", "2021-01-01 11:01:00"],
+    ["2021-01-01", "1.5:00", "2021-01-01 01:00:00"],
     ["2021-01-01", "-1:00", "2020-12-31 23:00:00"],
     ["2021-01-01", "12", "Invalid Date"],
     ["2021-01-01", "noon", "Invalid Date"],
@@ -26,6 +27,10 @@ onEveryTemporal(() => {
   });
 
   test("puts the time on today when there is no date, and writes now when there is no time", () => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
     const now = () =>
       Temporal.Now.plainDateTimeISO()
         .toString({ smallestUnit: "second", roundingMode: "trunc" })

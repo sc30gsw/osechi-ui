@@ -31,6 +31,8 @@ function valueAt<T>(values: MatchesValues<T>, widest: Breakpoint | undefined): T
  *
  * A breakpoint listed with `undefined` gives `undefined`, where a style prop skips it. So the value
  * is typed without `undefined` only when there is a `base` and no value listed may be `undefined`.
+ * A type argument given by hand adds `undefined` even then. To keep a narrow type, write the values
+ * `as const` or give the result a type, as in `const size: Accessor<Size> = createMatches(…)`.
  *
  * The server knows no width, so it gives `base`, and the page gives it too until it has hydrated.
  *

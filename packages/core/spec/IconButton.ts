@@ -139,13 +139,17 @@ const sizeEntries: IconButtonEntry[] = [
   },
   {
     id: "IconButton.size.length",
-    says: "a size of 40 or 2.5rem gives the root that width and height, its border counted",
+    says: "a size of 40 or 2.5rem gives the root that width and height, its border counted, in a flex row or column with less room too",
     about: "prop size",
     fixture: iconButton({ size: 40, variant: "outline" }),
-    assert: ({ root, update }) => {
+    assert: ({ root, container, update }) => {
       expect(squareOf(root), "a number of pixels").toEqual(["40px", "40px"]);
       update({ size: "2.5rem" });
       expect(squareOf(root), "a CSS length").toEqual(["40px", "40px"]);
+      for (const direction of ["row", "column"]) {
+        container.style.cssText = `display: flex; flex-direction: ${direction}; width: 30px; height: 30px`;
+        expect(squareOf(root), `in a ${direction} of 30 pixels`).toEqual(["40px", "40px"]);
+      }
     },
     status: "holds",
   },
@@ -168,11 +172,16 @@ const sizeEntries: IconButtonEntry[] = [
   },
   {
     id: "IconButton.size.smallest",
-    says: "a size below 24 pixels leaves the root 24 pixels wide and high, the smallest target",
+    says: "a size of 12, or of fit-content around a child of 8 pixels, leaves the root 24 pixels wide and high, the smallest target",
     about: "prop size",
     fixture: iconButton({ size: 12 }),
-    assert: ({ root }) => {
-      expect(squareOf(root), "the width and the height").toEqual(["24px", "24px"]);
+    assert: ({ root, at, update }) => {
+      expect(squareOf(root), "a number of pixels").toEqual(["24px", "24px"]);
+      const child = document.createElement("span");
+      child.style.cssText = "width: 8px; height: 8px";
+      at({ part: "icon" }).replaceChildren(child);
+      update({ size: "fit-content" });
+      expect(squareOf(root), "fit-content").toEqual(["24px", "24px"]);
     },
     status: "holds",
   },

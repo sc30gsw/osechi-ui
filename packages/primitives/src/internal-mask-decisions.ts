@@ -97,7 +97,8 @@ export function insertedText(view: MaskView, selection: Selection, text: string)
     tokensBefore(view.slots, selection.start) === 0 &&
     tokensBefore(view.slots, selection.end) >= view.raw.length;
   const leading = maskedOf("", view.slots).charAt(0);
-  const carriesLiterals = replacesAll && leading !== "" && text.startsWith(leading);
+  const carriesLiterals =
+    text.length > 1 && replacesAll && leading !== "" && text.startsWith(leading);
   return spliced(view, selection, carriesLiterals ? rawReadFrom(text, view.slots) : text);
 }
 
@@ -167,6 +168,12 @@ export function changedText(view: MaskView, change: TextChange, inputType: strin
     return erasedForward(view, { start: change.start, end: change.start });
   }
   return undefined;
+}
+
+/** An edit made in the text of one view, with its caret after the same characters in the next. */
+export function carriedEdit(edit: MaskEntry, from: MaskView, to: MaskView): MaskEntry {
+  const before = edit.raw.slice(0, tokensBefore(from.slots, edit.caret));
+  return { raw: edit.raw, caret: maskedOf(before, to.slots).length };
 }
 
 type History = Pick<MaskField, "undo" | "redo">;

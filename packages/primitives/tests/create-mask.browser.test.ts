@@ -259,7 +259,7 @@ function redoThenUndo({ mask, press }: Field): string[] {
   });
 }
 
-function historyMismatch(start: string, from: string, edge: GraphEdge): string[] {
+async function historyMismatch(start: string, from: string, edge: GraphEdge): Promise<string[]> {
   const clears = booleanIn(varsOf(history, start).clears, inHistory);
   const field = maskedField({ mask: "99", tokens: { "9": /[12]/ }, autoClear: clears });
   for (const { label } of [...pathBetween(history, start, from), edge]) {
@@ -267,6 +267,7 @@ function historyMismatch(start: string, from: string, edge: GraphEdge): string[]
     const step = historySteps[label];
     if (step === undefined) throw new Error(`the page takes no step ${label}.`);
     step(field);
+    await Promise.resolve();
   }
   flush();
   const got = {
@@ -296,12 +297,15 @@ for (const start of history.initial) {
   test(
     `every step the mask history model takes with autoClear ${clears} leaves a real field with the model's value, focus and history and makes the model's calls`,
     { tags: ["rule:restated-model-mask-tied"] },
-    () => {
+    async () => {
       const steps = reachedFrom(history, start.id).flatMap((from) =>
         (history.out.get(from) ?? []).map((edge) => ({ from, edge })),
       );
       expect(steps).not.toEqual([]);
-      expect(steps.flatMap(({ from, edge }) => historyMismatch(start.id, from, edge))).toEqual([]);
+      const wrong: string[] = [];
+      for (const { from, edge } of steps)
+        wrong.push(...(await historyMismatch(start.id, from, edge)));
+      expect(wrong).toEqual([]);
     },
   );
 }

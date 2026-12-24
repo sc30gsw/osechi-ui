@@ -9,6 +9,7 @@ import {
   arrowTarget,
   blurredField,
   caretLimit,
+  carriedEdit,
   changeBetween,
   changedText,
   clampedCaret,
@@ -62,7 +63,14 @@ function putCaret(input: HTMLInputElement, caret: number): void {
   if (hasFocus(input)) input.setSelectionRange(caret, caret);
 }
 
-function show(input: HTMLInputElement, view: MaskView): void {
+type Page = {
+  /** The view whose text each field got last. */
+  readonly written: WeakMap<HTMLInputElement, MaskView>;
+  composing: boolean;
+};
+
+function show(page: Page, input: HTMLInputElement, view: MaskView): void {
+  page.written.set(input, view);
   if (input.value === view.display) return;
   input.value = view.display;
   putCaret(input, caretLimit(view));
@@ -93,24 +101,27 @@ function historyTurnOf(event: KeyboardEvent): typeof undoneField | undefined {
 function watchField(
   input: HTMLInputElement,
   field: MaskFieldState,
+  page: Page,
   isLeaving: () => boolean,
   report: (before: MaskView, now: MaskView) => void,
 ): () => void {
   const view = viewOf(input);
   const frame = { pending: 0 };
+  const leaving: { settle?: () => void } = {};
   const take = (step: MaskStep | undefined) => {
     if (!step) return;
     const before = field.shown();
     field.change(() => ({ ...step.field, focused: hasFocus(input) }));
-    show(input, field.shown());
+    show(page, input, field.shown());
     putCaret(input, step.caret);
     report(before, field.shown());
   };
   const edit = (next: MaskEdit, caretBefore = selectionOf(input).start) => {
     if (next) take(editedField(field.staged(), next, caretBefore, field.rules()));
   };
+  const writtenView = () => page.written.get(input) ?? field.shown();
   const adoptText = () => {
-    if (input.value === field.shown().display) return;
+    if ([writtenView(), field.shown()].some(({ display }) => input.value === display)) return;
     const raw = field.rawIn(input.value);
     field.change((staged) => ({ ...staged, raw }));
   };
@@ -128,13 +139,18 @@ function watchField(
   const beforeTheEnd = (caret: number) => Math.min(caret, caretLimit(field.shown()));
   const readChange = (inputType: string) => {
     if (isLeaving()) return;
-    const current = field.shown();
-    if (input.value === current.display) return;
+    const current = writtenView();
+    const now = field.shown();
+    if (input.value === current.display) {
+      show(page, input, now);
+      return;
+    }
     const { start } = selectionOf(input);
     const { inserted, ...range } = changeBetween(current.display, input.value, start);
     const text = field.incoming(inserted);
     const next = changedText(current, { ...range, inserted: text }, inputType);
-    edit(next ?? { raw: current.raw, caret: start }, range.end);
+    const left = next ?? { raw: current.raw, caret: start };
+    edit(current.display === now.display ? left : carriedEdit(left, current, now), range.end);
   };
   const editOf = (event: KeyboardEvent, selection: Selection) => {
     const { key } = event;
@@ -164,31 +180,56 @@ function watchField(
     edit(edited?.edit);
   };
 
-  const focusOn = (focused: boolean) => {
+  const enter = () => {
     if (isLeaving()) return;
-    field.change((staged) => ({ ...staged, focused, editedSinceFocus: false }));
-    show(input, field.shown());
-    if (focused) clampSoon(intoValue);
+    leaving.settle?.();
+    field.change((staged) => ({ ...staged, focused: true, editedSinceFocus: false }));
+    const { alwaysShowMask, showMaskOnFocus } = field.rules();
+    if (alwaysShowMask || showMaskOnFocus) show(page, input, field.shown());
+    clampSoon(intoValue);
+  };
+  const leave = (clears: boolean) => {
+    const before = field.shown();
+    adoptText();
+    field.change((staged) => blurredField(staged, { ...field.rules(), autoClear: clears }));
+    const now = field.shown();
+    show(page, input, now);
+    report(before, now.raw === "" ? { ...now, display: "" } : now);
+  };
+  const settleSoon = () => {
+    const settle = () => {
+      if (leaving.settle !== settle) return;
+      leaving.settle = undefined;
+      if (!isLeaving()) leave(input.isConnected);
+    };
+    leaving.settle = settle;
+    queueMicrotask(settle);
   };
 
   if (input.value !== "") adoptText();
-  focusOn(hasFocus(input));
+  field.change((staged) => ({ ...staged, focused: hasFocus(input), editedSinceFocus: false }));
+  show(page, input, field.shown());
+  if (hasFocus(input)) clampSoon(intoValue);
 
   return disposeAll([
     watchEvents<HTMLInputElement, "input">(input, ["input"], (event) => {
       const { inputType, isComposing: composing } = event as InputEvent;
       if (!composing) readChange(inputType ?? "");
     }),
-    watchEvents(input, ["compositionend"], () => readChange("")),
-    watchEvents(input, ["focus"], () => focusOn(true)),
-    watchEvents(input, ["blur"], () => {
+    watchEvents(input, ["compositionstart"], () => {
+      page.composing = true;
+    }),
+    watchEvents(input, ["compositionend"], () => {
+      page.composing = false;
+      readChange("");
+    }),
+    watchEvents(input, ["focus"], enter),
+    watchEvents<HTMLInputElement, "blur">(input, ["blur"], ({ relatedTarget }) => {
       if (isLeaving()) return;
-      const before = field.shown();
-      adoptText();
-      field.change((staged) => blurredField(staged, field.rules()));
-      const now = field.shown();
-      show(input, now);
-      report(before, now.raw === "" ? { ...now, display: "" } : now);
+      const clears = field.rules().autoClear && isEditable(input);
+      // The blur of a focused field that the page removes looks like one to nothing until it is gone.
+      if (clears && relatedTarget === null) settleSoon();
+      else leave(clears);
     }),
     watchEvents(input, ["mousedown"], () => clampSoon(beforeTheEnd)),
     watchEvents(input, ["mouseup"], () => clamp(intoValue)),
@@ -202,6 +243,8 @@ function watchField(
     }),
     () => {
       view?.cancelAnimationFrame(frame.pending);
+      leaving.settle = undefined;
+      page.composing = false;
       field.change((staged) => ({ ...staged, focused: false }));
     },
   ]);
@@ -217,7 +260,8 @@ function watchField(
  * start. Ctrl or Cmd with Z undoes, and with Shift and Z, or Y, redoes, up to 100 changes back. A
  * click or a focus past the value puts the caret at its end. Text from an input method, such as a
  * Japanese one, is read when its composition ends, and so is what a phone's keyboard, a fill-in or a
- * drop writes. A field that is `readOnly` or `disabled` changes nothing.
+ * drop writes. A field that is `readOnly` or `disabled` changes nothing, and `autoClear` leaves it as
+ * it is. After a form's reset, call `reset`: the form changes the text and sends the field no event.
  *
  * Text the field holds when the ref receives it, as in markup from the server, is read as the value,
  * and calls nothing. The mask, its options and the callbacks are live. The primitive writes the
@@ -232,11 +276,12 @@ function watchField(
 export function createMask(options: MaskOptions): MaskReturn {
   const field = createMaskField(options);
   const isLeaving = createLeaving();
+  const page: Page = { written: new WeakMap(), composing: false };
   const attached: { input?: HTMLInputElement } = {};
   const watch = createElementAttachmentWhen<HTMLInputElement, true>(
     (input) => {
       attached.input = input;
-      const stop = watchField(input, field, isLeaving, (before, now) => {
+      const stop = watchField(input, field, page, isLeaving, (before, now) => {
         if (now.raw === before.raw) return;
         untrack(() => options.onChangeRaw?.(now.raw, now.display));
         if (isLeaving() || !now.complete || before.complete) return;
@@ -254,7 +299,7 @@ export function createMask(options: MaskOptions): MaskReturn {
   );
   const followText = createElementAttachment<HTMLInputElement, string>(
     (input) => {
-      show(input, field.shown());
+      if (!page.composing) show(page, input, field.shown());
       return () => undefined;
     },
     () => field.display(),
@@ -282,7 +327,7 @@ export function createMask(options: MaskOptions): MaskReturn {
       if (isLeaving()) return;
       field.rules();
       field.change(() => emptyField);
-      if (attached.input) show(attached.input, field.shown());
+      if (attached.input) show(page, attached.input, field.shown());
       untrack(() => options.onChangeRaw?.("", ""));
     },
   };

@@ -261,7 +261,7 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.focus.auto-clear",
-      says: "clears a value that is not complete on blur with autoClear and calls onChangeRaw with two empty strings, back to the slots with alwaysShowMask, and keeps a complete one",
+      says: "clears a value that is not complete on blur with autoClear and calls onChangeRaw with two empty strings, back to the slots with alwaysShowMask, also when the focus comes back at once, and keeps a complete one",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -271,6 +271,7 @@ export const createMaskSpec: PrimitiveSpec = {
           await env.keyboard(keys);
           field.calls.length = 0;
           field.input.blur();
+          await Promise.resolve();
           return [field.seen().shown, field.seen().raw, field.calls];
         };
         expect([
@@ -283,6 +284,110 @@ export const createMaskSpec: PrimitiveSpec = {
           ["__:__", "", ["change  | "]],
           ["12:34", "1234", []],
           ["12:", "12", []],
+        ]);
+        const back = masked(env, { mask: "99:99", autoClear: true });
+        await back.focus();
+        await env.keyboard("12");
+        back.calls.length = 0;
+        back.input.blur();
+        back.input.focus();
+        await Promise.resolve();
+        expect([back.seen(), back.calls]).toEqual([
+          { shown: "__:__", raw: "", complete: false },
+          ["change  | "],
+        ]);
+      },
+    },
+    {
+      id: "createMask.focus.auto-clear-locked",
+      says: "keeps an unfinished value on blur with autoClear in a field that is readOnly or disabled, and calls nothing",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        for (const lock of ["readOnly", "disabled"] as const) {
+          const { input, focus, seen, calls } = masked(env, { mask: "99/99", autoClear: true });
+          await focus();
+          await env.keyboard("12");
+          calls.length = 0;
+          input[lock] = true;
+          input.dispatchEvent(new FocusEvent("blur"));
+          await lateWindowEventsPass();
+          expect([lock, seen().shown, seen().raw, calls]).toEqual([lock, "12/", "12", []]);
+        }
+      },
+    },
+    {
+      id: "createMask.focus.auto-clear-removed",
+      says: "keeps an unfinished value with autoClear when a Show takes the focused field away and createMask stays, and gives it to the next field",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const [shown, setShown] = createSignal(true);
+        const calls: string[] = [];
+        const host = placed("div");
+        const mask = env.mount(() => {
+          const mask = env.library.createMask({
+            mask: "99-99",
+            autoClear: true,
+            onChangeRaw: (raw) => calls.push(raw),
+          });
+          const field = () => {
+            const input = document.createElement("input");
+            mask.ref(input);
+            return input;
+          };
+          onCleanup(
+            rendered(
+              () =>
+                createComponent(Show<boolean>, {
+                  get when() {
+                    return shown();
+                  },
+                  get children() {
+                    return createComponent(field, {});
+                  },
+                }),
+              host,
+            ),
+          );
+          return mask;
+        });
+        env.flush();
+        host.querySelector("input")?.focus();
+        await env.keyboard("12");
+        setShown(false);
+        env.flush();
+        await lateWindowEventsPass();
+        setShown(true);
+        env.flush();
+        expect([host.querySelector("input")?.value, mask.rawValue(), calls]).toEqual([
+          "12-",
+          "12",
+          ["1", "12"],
+        ]);
+      },
+    },
+    {
+      id: "createMask.focus.text-changed-by-a-script-mask-off",
+      says: "leaves on focus the text that a script wrote without an event when showMaskOnFocus is off, and reads it on blur, and writes its own value over it on focus when the slots show",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const focused = async (showMaskOnFocus: boolean) => {
+          const { input, focus, seen } = masked(
+            env,
+            { mask: "99/99", showMaskOnFocus },
+            { text: "12" },
+          );
+          input.value = "3456";
+          await focus();
+          const held = input.value;
+          input.blur();
+          return [held, seen().shown];
+        };
+        expect([await focused(false), await focused(true)]).toEqual([
+          ["3456", "34/56"],
+          ["12/__", "12/"],
         ]);
       },
     },
@@ -655,6 +760,49 @@ export const createMaskSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMask.text.composition-mask-changes",
+      says: "leaves the field alone when the mask changes while an input method composes, and puts the text in the new mask when the composition ends",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const composed = async (mask: string, next: string, keys: string, ends: string) => {
+          const [pattern, setPattern] = env.createSignal(mask);
+          const { input, focus, seen, caret } = masked(env, { mask: pattern });
+          await focus();
+          await env.keyboard(keys);
+          input.dispatchEvent(new CompositionEvent("compositionstart"));
+          const composing = `${ends}${input.value.slice(ends.length)}`;
+          browserWrites(input, composing, ends.length, { isComposing: true });
+          setPattern(next);
+          env.flush();
+          expect(input.value).toBe(composing);
+          input.dispatchEvent(new CompositionEvent("compositionend"));
+          return [seen().shown, seen().raw, caret()];
+        };
+        expect([
+          await composed("aa-aa", "aa.aa", "a", "ab"),
+          await composed("aa-aa", "(a) aaa", "a", "ab"),
+          await composed("aa-aa", "a.a", "a", "a"),
+        ]).toEqual([
+          ["ab.__", "ab", [3, 3]],
+          ["(a) b__", "ab", [5, 5]],
+          ["a._", "a", [2, 2]],
+        ]);
+      },
+    },
+    {
+      id: "createMask.text.first-character-like-a-literal",
+      says: "puts one character that a phone's keyboard writes into the first slot, where the mask starts with the same character as a literal",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen } = masked(env, { mask: "1 (999)" });
+        await focus();
+        browserWrites(input, "11 (___)", 1, { inputType: "insertText", data: "1" });
+        expect(seen()).toEqual({ shown: "1 (1__)", raw: "1", complete: false });
+      },
+    },
+    {
       id: "createMask.paste.at-the-caret",
       says: "puts pasted text in at the caret or in place of the selection, without what fits no slot, and the caret after it",
       status: "holds",
@@ -995,6 +1143,22 @@ export const createMaskSpec: PrimitiveSpec = {
         next.focus();
         await env.keyboard("4");
         expect(next.value).toBe("(123) 4__-____");
+      },
+    },
+    {
+      id: "createMask.ref.returns",
+      says: "keeps the value when the ref goes from a focused field to another and back, with empty slots that a slot takes",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, ref, seen } = masked(env, { mask: "999", slotChar: "0" });
+        await focus();
+        await env.keyboard("1");
+        expect(seen().shown).toBe("100");
+        ref(placed("input"));
+        env.flush();
+        ref(input);
+        expect(seen()).toEqual({ shown: "100", raw: "1", complete: false });
       },
     },
     {

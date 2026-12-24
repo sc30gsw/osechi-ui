@@ -43,5 +43,6 @@ node scripts/run-skill-checks.ts verify-formal-mask
 
 ## What this does not check
 
+- A blur of a field that is `readOnly`, `disabled` or being removed, and a mask that changes during a composition, which the contracts of `packages/primitives/spec/createMask.ts` hold.
 - A `modify`, an optional slot, a slot that refuses a character, a mask that changes and the limit of 100 changes, which the contracts of `packages/primitives/spec/createMask.ts` hold.
 - Composition from a real input method on each system. The playground's test composes through the browser's own protocol in Chromium only.

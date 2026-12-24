@@ -6,10 +6,13 @@ const kernel = "packages/core/src/delayed-hover-states.ts";
 const hook = "packages/core/src/create-delayed-hover.ts";
 const differential = "tests/formal-delayed-hover-differential.test.ts";
 const page = "packages/core/tests/delayed-hover-model.browser.test.tsx";
+const leaving = "packages/core/tests/delayed-hover-leaves.browser.test.tsx";
 const replay =
   "the delayed hover model takes, from each state it reaches, the steps that the kernel in packages/core/src/delayed-hover-states.ts gives for an open, a close, the end of a delay, a changed delay and an owner that leaves";
 const pageReplay =
   "every step the delayed hover model takes with openDelay true and closeDelay true at the start calls what the model says, and leaves a timer only while a call waits";
+const targetLeaves =
+  "a focused target whose delays leave the page with it calls nothing and reports no error, then or later";
 
 const kernelRun = {
   run: { tool: "vitest", files: [differential] },
@@ -24,7 +27,7 @@ export default skillChecks({
   run: [
     { tool: "tlc", model },
     { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
-    { tool: "vitest", files: [page] },
+    { tool: "vitest", files: [page, leaving] },
   ],
   breaks: [
     {
@@ -68,6 +71,23 @@ export default skillChecks({
       why: "A focused target that the page removes sends its blur after the component's cleanup, and close must not run then.",
       edits: [{ file: hook, replace: "    if (!owner.live) return;\n", with: "" }],
       steps: [pageRun],
+    },
+    {
+      name: "a delay is read before the owner is asked for",
+      why: "A delay can come from the part of the page that leaves, and reading it then throws.",
+      edits: [
+        {
+          file: hook,
+          replace: "    if (!owner.live) return;\n    const delay = untrack(delayNow);\n",
+          with: "    const delay = untrack(delayNow);\n    if (!owner.live) return;\n",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: [leaving] },
+          expect: { fail: [{ file: leaving, test: targetLeaves }] },
+        },
+      ],
     },
     {
       name: "the model has an end of a delay that calls nothing",

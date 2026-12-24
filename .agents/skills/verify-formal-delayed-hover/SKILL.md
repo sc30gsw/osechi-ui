@@ -21,6 +21,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, which of open 
 | `formal/delayed-hover` | The model `DelayedHover.tla` with its `.cfg`, its chart setup and its view. |
 | `tests/formal-delayed-hover-differential.test.ts`, `tests/support/formal-delayed-hover-successors.ts` | The kernel replay, and the number of states pinned, 72. |
 | `packages/core/tests/delayed-hover-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the graph, from each of its 4 starts. |
+| `packages/core/tests/delayed-hover-leaves.browser.test.tsx` | A focused target that leaves the page together with the source of its delays. |
 
 ## Run it
 
@@ -34,7 +35,7 @@ node scripts/run-skill-checks.ts verify-formal-delayed-hover
 - A call that runs is always for the last one asked for.
 - A changed delay leaves the call that waits.
 - A call that waits runs, is dropped by a later one, or ends with the component.
-- A call made after the component has left the page does nothing.
+- A call made after the component has left the page does nothing, and reads no delay.
 
 ## Assumptions
 

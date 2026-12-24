@@ -42,7 +42,7 @@ export type DateListControlProps = PickerControlProps & {
   readonly [attribute: `data-${string}`]: string | number | boolean | undefined;
 };
 
-export type GetDateListControlProps = (date: DateStringValue) => DateListControlProps;
+export type GetDateListControlProps = (date: DateStringValue) => DateListControlProps | undefined;
 
 type DateListPart = (
   name: "row" | "cell" | "control",

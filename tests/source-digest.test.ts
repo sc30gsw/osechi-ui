@@ -24,11 +24,13 @@ import {
   builtFromItsSources,
   digestOf,
   librariesConsumedBy,
+  linkedStylesOf,
   sourceDigestFile,
   staleBuild,
 } from "#/scripts/source-digest.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { libraryPackages } from "#/tests/support/workspace.ts";
 import storybookConfig from "#/apps/storybook/.storybook/main.ts";
 
 const consumedLibraries = unique(
@@ -87,11 +89,12 @@ function namesOf(plugins: unknown): unknown[] {
     );
 }
 
-test("each library the apps consume holds the digest its build wrote of every input it reads", () => {
-  for (const packageRoot of consumedLibraries) {
+test.each(libraryPackages.map(({ path, directory }) => [dirname(path), directory]))(
+  "%s holds the digest its build wrote of every input it reads",
+  (_, packageRoot) => {
     expect(() => assertBuiltFromItsSources(packageRoot)).not.toThrow();
-  }
-});
+  },
+);
 
 test("an app's plugin checks the libraries in packages/ that its manifest depends on, and no other library or app", async () => {
   const dependencies = { used: "workspace:*", shell: "workspace:*", "solid-js": "catalog:" };
@@ -312,10 +315,14 @@ function copiedLibrary(root: string, packageRoot: string): CopiedLibrary {
     .map((name) => join(packageRoot, "node_modules", name, "package.json"))
     .filter((file) => existsSync(file));
   copyInto(root, join(repositoryRoot, "package.json"));
-  for (const file of installed) copyInto(root, file);
-  const inputs = [...buildInputsOf(buildScript), ...sources, manifest].map((file) =>
-    copyInto(root, file),
-  );
+  const otherManifests = consumedLibraries.map((directory) => join(directory, "package.json"));
+  for (const file of [...installed, ...otherManifests]) copyInto(root, file);
+  const inputs = [
+    ...buildInputsOf(buildScript),
+    ...linkedStylesOf(packageRoot),
+    ...sources,
+    manifest,
+  ].map((file) => copyInto(root, file));
   const copiedRoot = join(root, relative(repositoryRoot, packageRoot));
   return {
     packageRoot: copiedRoot,

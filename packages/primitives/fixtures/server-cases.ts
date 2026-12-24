@@ -90,6 +90,13 @@ const cases = {
       expected: null,
     },
   }),
+  createBrowserLanguage: valueCase({
+    create: (createBrowserLanguage) => createBrowserLanguage(),
+    value: {
+      read: (language) => language(),
+      expected: undefined,
+    },
+  }),
   createClickOutside: serverCase({
     create: (createClickOutside) => [
       createClickOutside(() => undefined),
@@ -100,6 +107,14 @@ const cases = {
       ),
     ],
     ref: ([ref]) => ref,
+  }),
+  createClipboard: valueCase({
+    create: (createClipboard) => createClipboard({ timeout: () => 1000 }),
+    value: {
+      read: ({ copied, error }) => [copied(), error()],
+      expected: [false, null],
+    },
+    browserCommands: ({ reset }) => reset(),
   }),
   createCollapse: serverCase({
     create: (createCollapse) => createCollapse({ expanded: false }),
@@ -129,6 +144,38 @@ const cases = {
       after: 9,
     },
   }),
+  createDebouncedCallback: valueCase({
+    create: (createDebouncedCallback, called) =>
+      createDebouncedCallback(called("debounced"), { delay: 10, flushOnUnmount: true }),
+    value: {
+      read: (debounced) => debounced.isPending(),
+      expected: false,
+    },
+    browserCommands: (debounced) => {
+      debounced();
+      debounced.flush();
+      debounced.cancel();
+    },
+  }),
+  createDebouncedState: valueCase({
+    create: (createDebouncedState) => createDebouncedState("first", 10, { leading: true }),
+    value: {
+      read: ([value]) => value(),
+      expected: "first",
+    },
+    browserCommands: ([, setValue]) => setValue("second"),
+  }),
+  createDebouncedValue: valueCase({
+    create: (createDebouncedValue) => createDebouncedValue(() => "first", 10),
+    value: {
+      read: ([value]) => value(),
+      expected: "first",
+    },
+    browserCommands: ([, cancel, { flush }]) => {
+      flush();
+      cancel();
+    },
+  }),
   createDisclosure: valueCase({
     create: (createDisclosure) => createDisclosure(true),
     value: {
@@ -139,6 +186,9 @@ const cases = {
       run: ([, handlers]) => handlers.close(),
       after: false,
     },
+  }),
+  createDocumentTitle: serverCase({
+    create: (createDocumentTitle) => createDocumentTitle("Osechi playground"),
   }),
   createDocumentVisibility: valueCase({
     create: (createDocumentVisibility) => createDocumentVisibility(),
@@ -164,6 +214,24 @@ const cases = {
       ),
     ref: (ref) => ref,
   }),
+  createEyeDropper: valueCase({
+    create: (createEyeDropper) => createEyeDropper(),
+    value: {
+      read: ({ supported }) => supported(),
+      expected: false,
+    },
+  }),
+  createFavicon: serverCase({
+    create: (createFavicon) => createFavicon("data:,"),
+  }),
+  createFileDialog: valueCase({
+    create: (createFileDialog) =>
+      createFileDialog({ initialFiles: [new File(["a file"], "file.txt")] }),
+    value: {
+      read: ({ files }) => files()?.length ?? null,
+      expected: null,
+    },
+  }),
   createFocusReturn: serverCase({
     create: (createFocusReturn) => createFocusReturn({ opened: true, surface: () => undefined }),
     browserCommands: (returnFocus) => returnFocus(),
@@ -176,6 +244,21 @@ const cases = {
     create: (createFocusWithin) => createFocusWithin({ onFocus: () => undefined }),
     value: {
       read: ({ focused }) => focused(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
+  }),
+  createFullscreenDocument: valueCase({
+    create: (createFullscreenDocument) => createFullscreenDocument(),
+    value: {
+      read: ({ fullscreen }) => fullscreen(),
+      expected: false,
+    },
+  }),
+  createFullscreenElement: valueCase({
+    create: (createFullscreenElement) => createFullscreenElement(),
+    value: {
+      read: ({ fullscreen }) => fullscreen(),
       expected: false,
     },
     ref: ({ ref }) => ref,
@@ -279,6 +362,9 @@ const cases = {
     },
     browserCommands: ([, setValue]) => setValue("called while loading"),
   }),
+  createLogger: serverCase({
+    create: (createLogger) => createLogger("Server case", () => ["a value"]),
+  }),
   createMap: valueCase({
     create: (createMap) => createMap([["key", 1]]),
     value: {
@@ -305,6 +391,29 @@ const cases = {
       expected: [false, true],
     },
   }),
+  createMouse: valueCase({
+    create: (createMouse) => createMouse({ resetOnExit: () => true }),
+    value: {
+      read: ({ x, y }) => [x(), y()],
+      expected: [0, 0],
+    },
+    ref: ({ ref }) => ref,
+  }),
+  createMousePosition: valueCase({
+    create: (createMousePosition) => createMousePosition(),
+    value: {
+      read: ({ x, y }) => [x(), y()],
+      expected: [0, 0],
+    },
+  }),
+  createMove: valueCase({
+    create: (createMove) => createMove(() => undefined, { onScrubEnd: () => undefined }, "rtl"),
+    value: {
+      read: ({ active }) => active(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
+  }),
   createMutationObserver: serverCase({
     create: (createMutationObserver) =>
       createMutationObserver(
@@ -321,8 +430,63 @@ const cases = {
         () => document.documentElement,
       ),
   }),
+  createNetwork: valueCase({
+    create: (createNetwork) => createNetwork(),
+    value: {
+      read: (network) => [
+        network.online(),
+        network.downlink(),
+        network.downlinkMax(),
+        network.effectiveType(),
+        network.rtt(),
+        network.saveData(),
+        network.type(),
+      ],
+      expected: [true, undefined, undefined, undefined, undefined, undefined, undefined],
+    },
+  }),
+  createOrientation: valueCase({
+    create: (createOrientation) => [
+      createOrientation(),
+      createOrientation({ defaultAngle: 90, defaultType: () => "portrait-primary" }),
+    ],
+    value: {
+      read: ([withoutDefaults, withDefaults]) => [
+        [withoutDefaults.angle(), withoutDefaults.type()],
+        [withDefaults.angle(), withDefaults.type()],
+      ],
+      expected: [
+        [0, "landscape-primary"],
+        [90, "portrait-primary"],
+      ],
+    },
+  }),
+  createOs: valueCase({
+    create: (createOs) => createOs(),
+    value: {
+      read: (os) => os(),
+      expected: "undetermined",
+    },
+  }),
   createPageLeave: serverCase({
     create: (createPageLeave) => createPageLeave(() => undefined),
+  }),
+  createPreferredColorScheme: valueCase({
+    create: (createPreferredColorScheme) => [
+      createPreferredColorScheme(),
+      createPreferredColorScheme(() => "dark"),
+    ],
+    value: {
+      read: ([withoutInitial, withInitial]) => [withoutInitial(), withInitial()],
+      expected: ["light", "dark"],
+    },
+  }),
+  createPreferredLanguages: valueCase({
+    create: (createPreferredLanguages) => createPreferredLanguages(),
+    value: {
+      read: (languages) => languages(),
+      expected: [],
+    },
   }),
   createPrevious: valueCase({
     create: (createPrevious) => createPrevious(() => "now"),
@@ -345,6 +509,14 @@ const cases = {
       ],
     },
   }),
+  createRadialMove: valueCase({
+    create: (createRadialMove) => createRadialMove(() => undefined, { step: () => 5 }),
+    value: {
+      read: ({ active }) => active(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
+  }),
   createReducedMotion: valueCase({
     create: (createReducedMotion) => [createReducedMotion(), createReducedMotion(true)],
     value: {
@@ -366,6 +538,39 @@ const cases = {
       read: (direction) => direction(),
       expected: "unknown",
     },
+  }),
+  createScrollIntoView: valueCase({
+    create: (createScrollIntoView) => createScrollIntoView({ axis: "x", duration: 0 }),
+    value: {
+      read: ({ scrolling }) => scrolling(),
+      expected: false,
+    },
+    ref: ({ targetRef }) => targetRef,
+    browserCommands: ({ scrollIntoView, cancel }) => {
+      scrollIntoView();
+      cancel();
+    },
+  }),
+  createScrollSpy: valueCase({
+    create: (createScrollSpy) => createScrollSpy({ selector: () => "main > h1", offset: 10 }),
+    value: {
+      read: ({ active, data, initialized }) => [active(), data().length, initialized()],
+      expected: [-1, 0, false],
+    },
+    browserCommands: ({ reinitialize }) => reinitialize(),
+  }),
+  createScroller: valueCase({
+    create: (createScroller) => createScroller(),
+    value: {
+      read: ({ canScrollStart, canScrollEnd, isDragging }) => [
+        canScrollStart(),
+        canScrollEnd(),
+        isDragging(),
+      ],
+      expected: [false, false, false],
+    },
+    ref: ({ ref }) => ref,
+    browserCommands: ({ scrollEnd }) => scrollEnd(),
   }),
   createSessionStorage: valueCase({
     create: (createSessionStorage) =>
@@ -400,6 +605,25 @@ const cases = {
       after: { page: 2 },
     },
   }),
+  createSplitter: valueCase({
+    create: (createSplitter) =>
+      createSplitter({
+        panels: [{ defaultSize: "240px", collapsible: true }, { defaultSize: 100 }],
+      }),
+    ref: ({ ref }) => ref,
+    value: {
+      read: ({ sizes }) => sizes(),
+      expected: ["240px", 100],
+    },
+    stateCommands: {
+      run: ({ setSizes, collapse, expand }) => {
+        setSizes(["120px", 100]);
+        collapse(0);
+        expand(0);
+      },
+      after: ["120px", 100],
+    },
+  }),
   createStateHistory: valueCase({
     create: (createStateHistory) => createStateHistory("first"),
     value: {
@@ -417,6 +641,33 @@ const cases = {
       read: (selection) => selection()?.type ?? null,
       expected: null,
     },
+  }),
+  createThrottledCallback: serverCase({
+    create: (createThrottledCallback, called) => createThrottledCallback(called("throttled"), 10),
+    browserCommands: (throttled) => throttled(),
+  }),
+  createThrottledState: valueCase({
+    create: (createThrottledState) => createThrottledState("first", 10),
+    value: {
+      read: ([value]) => value(),
+      expected: "first",
+    },
+    browserCommands: ([, setValue]) => setValue("second"),
+  }),
+  createThrottledValue: valueCase({
+    create: (createThrottledValue) => createThrottledValue(() => "first", 10),
+    value: {
+      read: (value) => value(),
+      expected: "first",
+    },
+  }),
+  createTilt: valueCase({
+    create: (createTilt) => createTilt({ mouseTiltAdjust: (value) => value * 10 }),
+    value: {
+      read: ({ roll, tilt, source }) => [roll(), tilt(), source()],
+      expected: [0, 0, "mouse"],
+    },
+    ref: ({ ref }) => ref,
   }),
   createTimeout: serverCase({
     create: (createTimeout) => createTimeout(() => undefined, 60_000),

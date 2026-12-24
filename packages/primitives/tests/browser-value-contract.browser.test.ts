@@ -18,7 +18,13 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     create: (raw) => primitives.createActiveElement({ deep: () => Math.round(raw()) < 1 }),
     live: true,
   }),
+  createBrowserLanguage: () => ({ create: () => primitives.createBrowserLanguage() }),
   createDocumentVisibility: () => ({ create: () => primitives.createDocumentVisibility() }),
+  createEyeDropper: () => ({ create: () => primitives.createEyeDropper().supported }),
+  createFileDialog: () => ({ create: () => primitives.createFileDialog().files }),
+  createFullscreenDocument: () => ({
+    create: () => primitives.createFullscreenDocument().fullscreen,
+  }),
   createHash: () => ({
     create: () => {
       const [hash] = primitives.createHash();
@@ -53,10 +59,38 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     create: (raw) => primitives.createMediaQuery(() => `(min-width: ${Math.round(raw())}px)`),
     live: true,
   }),
+  createMousePosition: () => ({
+    create: () => {
+      const { x, y } = primitives.createMousePosition();
+      return () => [x(), y()];
+    },
+  }),
+  createNetwork: () => ({
+    create: () => {
+      const network = primitives.createNetwork();
+      return () => [network.online(), network.effectiveType()];
+    },
+  }),
+  createOrientation: () => ({
+    create: () => {
+      const orientation = primitives.createOrientation();
+      return () => [orientation.angle(), orientation.type()];
+    },
+  }),
+  createOs: () => ({ create: () => primitives.createOs() }),
+  createPreferredColorScheme: () => ({ create: () => primitives.createPreferredColorScheme() }),
+  createPreferredLanguages: () => ({ create: () => primitives.createPreferredLanguages() }),
   createReducedMotion: () => ({
     create: () => primitives.createReducedMotion(),
   }),
   createScrollDirection: () => ({ create: () => primitives.createScrollDirection() }),
+  createScrollSpy: () => ({
+    create: (raw) => {
+      const spy = primitives.createScrollSpy({ offset: () => Math.round(raw()) });
+      return () => [spy.active(), spy.data(), spy.initialized()];
+    },
+    before: applied,
+  }),
   createSessionStorage: () => ({
     create: (raw) => {
       const [value] = primitives.createSessionStorage({
@@ -84,13 +118,32 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
 
 const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createActiveElement: () => replaced(document, "activeElement", undefined),
+  createBrowserLanguage: () => replaced(navigator, "language", undefined),
   createDocumentVisibility: () => replaced(document, "visibilityState", undefined),
+  createEyeDropper: () => replaced(window, "EyeDropper", undefined),
+  createFileDialog: () => replaced(window, "DataTransfer", undefined),
+  createFullscreenDocument: () => replaced(document, "fullscreenElement", undefined),
   createHash: () => () => undefined,
   createHeadroom: () => replaced(window, "scrollY", undefined),
   createLocalStorage: () => replaced(window, "localStorage", undefined),
   createMediaQuery: () => replaced(window, "matchMedia", undefined),
+  createMousePosition: () => replaced(window, "MouseEvent", undefined),
+  createNetwork: () => {
+    const restores = [
+      replaced(navigator, "onLine", undefined),
+      replaced(navigator, "connection", undefined),
+    ];
+    return () => {
+      for (const restore of restores.reverse()) restore();
+    };
+  },
+  createOrientation: () => replaced(screen, "orientation", undefined),
+  createOs: () => replaced(navigator, "userAgent", undefined),
+  createPreferredColorScheme: () => replaced(window, "matchMedia", undefined),
+  createPreferredLanguages: () => replaced(navigator, "languages", undefined),
   createReducedMotion: () => replaced(window, "matchMedia", undefined),
   createScrollDirection: () => replaced(window, "scrollY", undefined),
+  createScrollSpy: () => replaced(document, "querySelectorAll", undefined),
   createSessionStorage: () => replaced(window, "sessionStorage", undefined),
   createTextSelection: () => replaced(document, "getSelection", undefined),
   createViewportSize: () => {

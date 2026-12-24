@@ -1,15 +1,25 @@
 import { join } from "node:path";
 import { manifestAt, repositoryRoot } from "#/scripts/repository.ts";
 
-export const libraryKindNames = ["primitives", "components", "logic"] as const;
+export const libraryKindNames = [
+  "primitives",
+  "components",
+  "extension",
+  "composed",
+  "logic",
+] as const;
 
 export type LibraryKind = (typeof libraryKindNames)[number];
+
+export const componentKinds: readonly LibraryKind[] = ["components", "extension"];
 
 export const libraryList = "registeredLibraries in scripts/libraries.ts";
 
 export const registeredLibraries = {
   "packages/primitives": "primitives",
   "packages/core": "components",
+  "packages/dates": "logic",
+  "packages/modals": "composed",
   "packages/form": "logic",
 } as const satisfies Readonly<Record<string, LibraryKind>>;
 
@@ -19,18 +29,25 @@ export function isRegistered(folder: string): folder is LibraryFolder {
   return Object.hasOwn(registeredLibraries, folder);
 }
 
-type NamedLibrary = {
+export type NamedLibrary = {
+  readonly kind: LibraryKind;
   readonly name: string;
   readonly folder: string;
   readonly directory: string;
   readonly entry: string;
 };
 
-export const componentPackages: readonly NamedLibrary[] = Object.entries(registeredLibraries)
-  .filter(([, kind]) => kind === "components")
-  .map(([folder]) => {
-    const { name } = manifestAt(join(folder, "package.json"));
-    if (name === undefined) throw new Error(`${folder}/package.json: give the library a name.`);
-    const directory = join(repositoryRoot, folder);
-    return { name, folder, directory, entry: join(directory, "src/index.ts") };
-  });
+function librariesOfKind(wanted: LibraryKind): NamedLibrary[] {
+  return Object.entries(registeredLibraries)
+    .filter(([, kind]) => kind === wanted)
+    .map(([folder, kind]) => {
+      const { name } = manifestAt(join(folder, "package.json"));
+      if (name === undefined) throw new Error(`${folder}/package.json: give the library a name.`);
+      const directory = join(repositoryRoot, folder);
+      return { kind, name, folder, directory, entry: join(directory, "src/index.ts") };
+    });
+}
+
+export const componentPackages: readonly NamedLibrary[] = componentKinds.flatMap(librariesOfKind);
+
+export const primitivePackages: readonly NamedLibrary[] = librariesOfKind("primitives");

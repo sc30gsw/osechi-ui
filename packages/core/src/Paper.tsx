@@ -15,6 +15,8 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleKey, VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
+const nativeControl = ":is(:enabled, :disabled)";
+
 const styles = stylex.create({
   root: {
     "--paper-radius": "initial",
@@ -34,7 +36,7 @@ const styles = stylex.create({
     display: "block",
     font: {
       default: null,
-      ":is(:enabled, :disabled)": "inherit",
+      [nativeControl]: "inherit",
     },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,

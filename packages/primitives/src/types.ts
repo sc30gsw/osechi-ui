@@ -23,8 +23,9 @@ export type BrowserValue<T> = Accessor<T> & { readonly [browserValue]: T };
 /**
  * An argument read once, untracked, when the primitive is created. Its name starts with `initial`,
  * `default` or `final`. It takes the value itself or an accessor, so `() => props.defaultValue`
- * forwards a prop without reading it at the top of a component. A value whose type is a function
- * cannot travel through it, since it would be called.
+ * forwards a prop without reading it at the top of a component. The accessor's value must be ready
+ * by then: one that is still loading throws, and no `Loading` above waits for it. A value whose type
+ * is a function cannot travel through it, since it would be called.
  */
 export type ReadOnce<T> = T | Accessor<T>;
 
@@ -104,6 +105,28 @@ export type HotkeyItem = readonly [
   handler: (event: KeyboardEvent) => void,
   options?: HotkeyItemOptions,
 ];
+
+/**
+ * What a debounced or throttled setter takes: the next value, or a function that returns it from
+ * the value as it is when the request takes effect.
+ */
+export type PacedStateRequest<T> = T | ((current: T) => T);
+
+/** The options of `createDebouncedState` and `createDebouncedValue`. */
+export type DebounceOptions = {
+  /** Take the first change at once, instead of after the wait. Default `false`. */
+  leading?: MaybeAccessor<boolean | undefined>;
+};
+
+/** The system `createOs` finds; `"undetermined"` when the user agent names none of the others. */
+export type OperatingSystem =
+  | "undetermined"
+  | "macos"
+  | "ios"
+  | "windows"
+  | "android"
+  | "linux"
+  | "chromeos";
 
 export type StorageReadOptions<T> = {
   /** The key the value is stored under. */
@@ -207,4 +230,143 @@ export type CollapseReturn = {
    * a result kept in a variable does not change.
    */
   getCollapseProps: (input?: CollapsePropsInput) => CollapseProps;
+};
+
+/**
+ * The size of a splitter's pane. A number or a `%` string is flexible: it shares the space the
+ * fixed panes leave. A `px` or `rem` string is fixed: it stays the same when the container resizes.
+ */
+export type SplitterPaneSize = number | `${number}%` | `${number}px` | `${number}rem`;
+
+/** One pane of a splitter. A bare number is a percentage of the container. */
+export type SplitterPanel = {
+  /** The first size of the pane. */
+  defaultSize: SplitterPaneSize;
+  /** The smallest size, `0` by default. */
+  min?: SplitterPaneSize;
+  /** The largest size, no limit by default. */
+  max?: SplitterPaneSize;
+  /** Whether the pane can collapse to a size of 0, `false` by default. */
+  collapsible?: boolean;
+  /** The size below which a resize collapses the pane, `min` by default. */
+  collapseThreshold?: SplitterPaneSize;
+};
+
+/** A pane with its sizes in the one unit a resize is computed in, percentages or pixels. */
+export type SplitterResolvedPanel = {
+  readonly defaultSize: number;
+  readonly min: number;
+  readonly max: number;
+  readonly collapsible: boolean;
+  readonly collapseThreshold: number;
+};
+
+export type SplitterRedistributeInput = {
+  /** The sizes before the resize, in percentages, or in pixels in pixel mode. */
+  sizes: number[];
+  /** The panes, in the unit of `sizes`. */
+  panels: readonly SplitterResolvedPanel[];
+  /** The handle that moves, between the panes `handleIndex` and `handleIndex + 1`. */
+  handleIndex: number;
+  /** How far it moves, in the unit of `sizes`. A positive one grows the pane before the handle. */
+  delta: number;
+};
+
+/** Which panes give the space a growing pane takes, or a function that returns the new sizes. */
+export type SplitterRedistribute =
+  | "nearest"
+  | "equal"
+  | ((input: SplitterRedistributeInput) => readonly number[]);
+
+export type SplitterOptions = {
+  /** The panes, two or more, in the order the page shows them. */
+  panels: MaybeAccessor<readonly SplitterPanel[]>;
+  /** The axis the panes lie along, `horizontal` by default. */
+  orientation?: MaybeAccessor<"horizontal" | "vertical" | undefined>;
+  /** While it reads anything but `undefined`, the sizes are controlled and these are they. */
+  sizes?: Accessor<readonly SplitterPaneSize[] | undefined>;
+  /** Called with the requested sizes, in the units that `sizes` of the splitter describes. */
+  onSizeChange?: (sizes: readonly SplitterPaneSize[]) => void;
+  /** Called when a drag of a handle starts. */
+  onResizeStart?: (handleIndex: number) => void;
+  /** Called when the drag ends, with the sizes it leaves. */
+  onResizeEnd?: (handleIndex: number, sizes: readonly SplitterPaneSize[]) => void;
+  /** Called when a pane beside the handle that moved, or the one asked for, collapses or expands. */
+  onCollapseChange?: (panelIndex: number, collapsed: boolean) => void;
+  /**
+   * Where a growing pane takes space from. Only its neighbour gives by default. `nearest` goes on
+   * to the panes behind the neighbour once it is at its `min`, and `equal` takes the same amount
+   * from each pane on that side. A function returns the new sizes itself. It is read at each
+   * resize, so pass a getter, `get redistribute() { return props.redistribute; }`, to change it.
+   */
+  redistribute?: SplitterRedistribute;
+  /** How far an arrow key moves a handle, `1` by default, a percentage of the container. */
+  step?: MaybeAccessor<SplitterPaneSize | undefined>;
+  /** How far an arrow key moves it while Shift is pressed, `10` by default. */
+  shiftStep?: MaybeAccessor<SplitterPaneSize | undefined>;
+  /** The text direction, `ltr` by default. With `rtl` a horizontal splitter grows leftwards. */
+  dir?: MaybeAccessor<"ltr" | "rtl" | undefined>;
+  /** Whether a double click on a handle resets its two panes, `true` by default. */
+  resetOnDoubleClick?: MaybeAccessor<boolean | undefined>;
+  /** Whether the handles work, `true` by default. */
+  enabled?: MaybeAccessor<boolean | undefined>;
+};
+
+export type SplitterHandleInput = {
+  /** The handle between the panes `index` and `index + 1`. */
+  index: number;
+  /** Turns this handle off: no drag, no key and no double click. */
+  disabled?: boolean;
+};
+
+export type SplitterHandleProps = {
+  ref: RefSetter<HTMLElement>;
+  role: "separator";
+  "aria-orientation": "horizontal" | "vertical";
+  "aria-valuenow": number;
+  "aria-valuemin": number;
+  "aria-valuemax": number;
+  "aria-disabled": "true" | undefined;
+  tabindex: 0 | -1;
+  onPointerDown: (event: PointerEvent) => void;
+  onKeyDown: (event: KeyboardEvent) => void;
+  onDblClick: () => void;
+  "data-active": "" | undefined;
+  "data-orientation": "horizontal" | "vertical";
+  "data-index": number;
+  "data-disabled": "" | undefined;
+};
+
+export type SplitterReturn<E extends Element> = {
+  /** Goes on the element that holds the panes and the handles. */
+  ref: RefSetter<E>;
+  /**
+   * The size of each pane, in the unit of its `defaultSize`, until `setSizes` or the controlled
+   * `sizes` give it one in another unit, which it then keeps.
+   */
+  sizes: Accessor<readonly SplitterPaneSize[]>;
+  /**
+   * Whether a resize is computed in pixels, because a pane, a step or a current size is in `px` or
+   * `rem`. A flexible pane is then a share of the space left, so give it `flex-grow`, not a width.
+   */
+  pixelMode: Accessor<boolean>;
+  /** Whether each pane is collapsed. */
+  collapsed: Accessor<readonly boolean[]>;
+  /** The handle that is dragged, or `-1`. */
+  activeHandle: Accessor<number>;
+  /**
+   * The attributes, the ref and the handlers of a handle. Spread the result in JSX, as in
+   * `<div {...splitter.getHandleProps({ index: 0 })} />`: it reads the current values, so a result
+   * kept in a variable does not change.
+   */
+  getHandleProps: (input: SplitterHandleInput) => SplitterHandleProps;
+  /** Asks for these sizes, one for each pane. */
+  setSizes: (sizes: readonly SplitterPaneSize[]) => void;
+  /** Collapses a `collapsible` pane and gives its space to the pane before it, or after the first. */
+  collapse: (panelIndex: number) => void;
+  /** Gives a collapsed pane the size it had, as far as that neighbour can shrink. */
+  expand: (panelIndex: number) => void;
+  toggleCollapse: (panelIndex: number) => void;
+  /** Gives the two panes of a handle their default ratio, within the space they have together. */
+  reset: (handleIndex: number) => void;
 };

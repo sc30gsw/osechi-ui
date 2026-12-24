@@ -369,3 +369,24 @@ test("a composed character the app refuses is asked for once", async () => {
   expect(heard).toEqual(["1e"]);
   expect(shown()).toBe("1___");
 });
+
+test("an app's own data-cell on an Input, or on what its section holds, leaves the look of the Input", async () => {
+  const stylesheet = document.head.appendChild(document.createElement("link"));
+  stylesheet.rel = "stylesheet";
+  const loaded = new Promise((resolve) => stylesheet.addEventListener("load", resolve));
+  stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
+  cleanups.push(() => stylesheet.remove());
+  await loaded;
+  const { host } = mounted(() => (
+    <div style={{ width: "300px" }}>
+      <Input data-cell="" />
+      <Input rightSection={<span data-cell="">3</span>} />
+    </div>
+  ));
+  const looks = [...host.querySelectorAll("input")].map((input) => {
+    const { width, fontWeight, textAlign } = getComputedStyle(input);
+    return { width, fontWeight, textAlign };
+  });
+  const look = { width: "300px", fontWeight: "400", textAlign: "start" };
+  expect(looks).toEqual([look, look]);
+});

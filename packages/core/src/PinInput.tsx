@@ -134,6 +134,7 @@ export function PinInput(rawProps: PinInputProps) {
   const theme = useTheme();
   const generatedId = createUniqueId();
   const id = () => textId(props.id) ?? generatedId;
+  const cellId = (index: number) => `${id()}-${index + 1}`;
   const { root } = createParts(pinInputVariables, styles, props, {
     keep: [
       "ariaLabel",
@@ -172,7 +173,7 @@ export function PinInput(rawProps: PinInputProps) {
     mod: () => [sizeMod(props.size), { variant: props.variant }],
   });
   const carrier = carrierOf("PinInput", props, theme, { passesUnstyled: true });
-  const field = () => carrier({ root: "pinInput", input: "input" });
+  const styling = carrier({ root: "pinInput", input: "input" });
   const { cells, code, adopt, eventsOf } = createPinCells(props);
   return (
     <div
@@ -185,8 +186,8 @@ export function PinInput(rawProps: PinInputProps) {
       <For each={cells().map((_, index) => index)}>
         {(index) => (
           <PinInputCell
-            id={`${id()}-${index + 1}`}
-            name={props.ariaLabel}
+            id={cellId(index)}
+            label={props.ariaLabel}
             text={cells()[index]}
             placeholder={props.placeholder}
             type={props.inputType ?? cellType(props)}
@@ -200,7 +201,7 @@ export function PinInput(rawProps: PinInputProps) {
             size={props.size}
             radius={props.radius}
             variant={props.variant}
-            field={field}
+            styling={styling}
             takesTheField={index === 0}
             given={props.getInputProps?.(index)}
             events={eventsOf(index)}

@@ -17,7 +17,7 @@ import {
 } from "#/src/input-field-props.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
-import { useInputWrapper } from "#/src/input-wrapper-context.ts";
+import { useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
 import { InputClearButton } from "#/src/InputClearButton.tsx";
 import { madeInInput } from "#/src/input-context.ts";
@@ -64,15 +64,11 @@ const styles = stylex.create({
       ":has([data-resizable])": "16px",
     },
     minWidth: {
-      default: null,
-      ":has([data-cell])": 0,
+      default: "var(--input-min-width, auto)",
       "[data-multiline]": 0,
     },
     position: "relative",
-    width: {
-      default: "100%",
-      ":has([data-cell])": "calc(var(--pin-input-size) - 2px)",
-    },
+    width: "var(--input-width, 100%)",
   },
   input: {
     "--input-border-width": {
@@ -125,29 +121,16 @@ const styles = stylex.create({
     },
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
-    fontSize: {
-      default: "var(--input-fz)",
-      "[data-cell]": "calc(var(--pin-input-size) * 0.45)",
-    },
-    fontWeight: {
-      default: null,
-      "[data-cell]": 600,
-    },
+    fontSize: "var(--input-fz)",
+    fontWeight: "var(--input-fw, revert-layer)",
     height: {
       default: "var(--input-height)",
-      "[data-cell]": "var(--pin-input-size)",
       "[data-multiline]": "auto",
       "[data-multiline]:placeholder-shown": "var(--input-placeholder-height, auto)",
     },
-    letterSpacing: {
-      default: null,
-      "[data-cell]": "-0.015em",
-    },
+    letterSpacing: "var(--input-letter-spacing, revert-layer)",
     lineHeight: 1.5,
-    minHeight: {
-      default: "var(--input-height)",
-      "[data-cell]": "var(--pin-input-size)",
-    },
+    minHeight: "var(--input-height)",
     opacity: {
       default: 1,
       ":disabled": statuses.disabledOpacity,
@@ -167,14 +150,12 @@ const styles = stylex.create({
     paddingBlockEnd: "calc(var(--input-padding-y) + var(--input-bottom-section-height))",
     paddingBlockStart: "var(--input-padding-y)",
     paddingInlineEnd: {
-      default: "0.75rem",
-      "[data-cell]": 0,
+      default: "var(--input-padding-x, 0.75rem)",
       "[data-with-right-section]": "var(--input-right-section-width)",
       '[data-variant="unstyled"]': 0,
     },
     paddingInlineStart: {
-      default: "0.75rem",
-      "[data-cell]": 0,
+      default: "var(--input-padding-x, 0.75rem)",
       "[data-with-left-section]": "var(--input-left-section-width)",
       '[data-variant="unstyled"]': 0,
     },
@@ -183,10 +164,7 @@ const styles = stylex.create({
       ":disabled": "none",
     },
     resize: "var(--input-resize, none)",
-    textAlign: {
-      default: "start",
-      "[data-cell]": "center",
-    },
+    textAlign: "var(--input-text-align, start)",
     width: "100%",
   },
   section: {
@@ -303,6 +281,7 @@ export function Input(rawProps: InputProps) {
     labelable: () => isLabelable(componentOf(props)),
   });
   const field = () => (claim?.held() ? claim : undefined);
+  const styling = useInputStyling();
   const carried = wrapper?.field({
     root: "wrapper",
     input: "input",
@@ -360,7 +339,7 @@ export function Input(rawProps: InputProps) {
       "input-right-section-width": "rightSectionWidth",
     },
     get carried() {
-      return claim?.held() === true ? carried : undefined;
+      return styling ?? (claim?.held() === true ? carried : undefined);
     },
     mod: () => [
       sizeMod(props.size),

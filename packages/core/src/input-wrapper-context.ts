@@ -12,9 +12,7 @@ type Carry<OuterPart extends string> = <OwnPart extends string>(
 
 export type InputCarriers = {
   readonly messages: Carry<InputWrapperPart>;
-  readonly field: <OwnPart extends string>(
-    parts: CarriedStyling<OwnPart, InputFieldPart>["parts"],
-  ) => CarriedStyling | undefined;
+  readonly field: Carry<InputFieldPart>;
 };
 
 export type ClaimingInput = {
@@ -40,4 +38,12 @@ export const InputWrapperContext = createContext<InputWrapperContextValue | null
 
 export function useInputWrapper(): InputWrapperContextValue | null {
   return useContext(InputWrapperContext);
+}
+
+export type InputStyling = CarriedStyling<"root" | "input" | "section" | "bottomSection">;
+
+export const InputStylingContext = createContext<InputStyling | null>(null);
+
+export function useInputStyling(): InputStyling | null {
+  return useContext(InputStylingContext);
 }

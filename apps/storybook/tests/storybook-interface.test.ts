@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { StoryIndexEntry } from "storybook/internal/types";
 import { beforeAll, expect, test } from "vite-plus/test";
+import { libraryComponentProps } from "../../../scripts/component-props.ts";
 import { storybookAppManifest } from "../../../scripts/release-sources.ts";
 import { manifestAt } from "../../../scripts/repository.ts";
+import { analyseTheLibraryFirst } from "../../../tests/support/every-component.ts";
 import { childRunMargin, runVp } from "#/tests/support/child-runs.ts";
 import { collectTelemetry, telemetryUrlVariable } from "#/tests/support/telemetry-collector.ts";
 import { staticStorybookDirectory } from "#/tests/support/test-servers.ts";
@@ -11,9 +13,7 @@ import { staticStorybookDirectory } from "#/tests/support/test-servers.ts";
 const staticBuildScript = "build-storybook";
 const scriptsRunUnderTheCollector = [staticBuildScript];
 const buildTimeout = 300_000;
-const componentAndStorySeparator = "--";
 const docsEntry = "docs";
-const pagesWithoutDocs = ["common-props", "form"];
 let docs: StoryIndexEntry[] = [];
 
 const telemetry = collectTelemetry();
@@ -27,9 +27,7 @@ function builtEntries(type: string): StoryIndexEntry[] {
   return Object.values(index.entries).filter((entry) => entry.type === type);
 }
 
-function componentIdOf({ id }: StoryIndexEntry): string {
-  return id.slice(0, id.indexOf(componentAndStorySeparator));
-}
+analyseTheLibraryFirst();
 
 beforeAll(async () => {
   build = await runVp(
@@ -59,14 +57,12 @@ test(
 );
 
 test(
-  "every component of the story index has a docs page, and only the shared props' and the form's stories have none",
+  "every component the library exports has a docs page, and no other page of the story index has one",
   { tags: ["rule:public-prop-component-library"] },
   () => {
-    const components = [...new Set(stories.map(componentIdOf))].filter(
-      (component) => !pagesWithoutDocs.includes(component),
-    );
+    const components = Object.keys(libraryComponentProps());
 
     expect(components.length).toBeGreaterThan(0);
-    expect(new Set(docs.map(componentIdOf))).toEqual(new Set(components));
+    expect(new Set(docs.map(({ title }) => title))).toEqual(new Set(components));
   },
 );

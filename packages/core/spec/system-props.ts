@@ -1,6 +1,7 @@
 import { expect } from "vite-plus/test";
 import { breakpointPixels, computed, hidden, testColours } from "#/spec/fixtures.ts";
 import type {
+  Address,
   ComponentName,
   ComponentPath,
   ContractId,
@@ -8,6 +9,7 @@ import type {
   FunctionEntry,
   Props,
   Reference,
+  Rendered,
 } from "#/spec/format.ts";
 import {
   type Area,
@@ -21,6 +23,19 @@ import {
 import type { MovingPanel } from "#/src/panel-motion.ts";
 
 const { salmon, olive } = testColours;
+
+export function seenFrom(of: ComponentName, fixtureIndex: number, rendered: Rendered): Rendered {
+  const here = (address: Address): Address => ({ ...address, of: address.of ?? of });
+  return {
+    ...rendered,
+    root: rendered.at({ of, part: "root" }),
+    update: (props) => rendered.update(props, fixtureIndex),
+    at: (address) => rendered.at(here(address)),
+    all: (address) => rendered.all(here(address)),
+    classOf: (address) => rendered.classOf(here(address)),
+    parts: (owner = of) => rendered.parts(owner),
+  };
+}
 
 export type IdOf = (area: Area) => ContractId;
 

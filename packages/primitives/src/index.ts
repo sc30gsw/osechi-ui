@@ -1,5 +1,11 @@
 export { createActiveElement, type ActiveElementOptions } from "#/src/create-active-element.ts";
+export { createBrowserLanguage } from "#/src/create-browser-language.ts";
 export { createClickOutside, type ClickOutsideHandler } from "#/src/create-click-outside.ts";
+export {
+  createClipboard,
+  type ClipboardOptions,
+  type ClipboardReturn,
+} from "#/src/create-clipboard.ts";
 export { createCollapse } from "#/src/create-collapse.ts";
 export {
   createCountdown,
@@ -13,9 +19,22 @@ export {
   type DisclosureHandlers,
   type DisclosureOptions,
 } from "#/src/create-disclosure.ts";
+export { createDocumentTitle } from "#/src/create-document-title.ts";
 export { createDocumentVisibility } from "#/src/create-document-visibility.ts";
 export { createElementSize, type ElementSize } from "#/src/create-element-size.ts";
 export { createEventListener } from "#/src/create-event-listener.ts";
+export {
+  createEyeDropper,
+  type EyeDropperColor,
+  type EyeDropperOpenOptions,
+  type EyeDropperReturn,
+} from "#/src/create-eye-dropper.ts";
+export { createFavicon } from "#/src/create-favicon.ts";
+export {
+  createFileDialog,
+  type FileDialogOptions,
+  type FileDialogReturn,
+} from "#/src/create-file-dialog.ts";
 export { createFocusReturn, type FocusReturnOptions } from "#/src/create-focus-return.ts";
 export { createFocusTrap } from "#/src/create-focus-trap.ts";
 export {
@@ -23,6 +42,14 @@ export {
   type FocusWithinOptions,
   type FocusWithinReturn,
 } from "#/src/create-focus-within.ts";
+export {
+  createFullscreenDocument,
+  type FullscreenDocumentReturn,
+} from "#/src/create-fullscreen-document.ts";
+export {
+  createFullscreenElement,
+  type FullscreenElementReturn,
+} from "#/src/create-fullscreen-element.ts";
 export {
   createHeadroom,
   type HeadroomOptions,
@@ -41,11 +68,21 @@ export {
   type IntervalReturn,
 } from "#/src/create-interval.ts";
 export { createListState, type ListMove, type ListStateHandlers } from "#/src/create-list-state.ts";
+export { createLogger } from "#/src/create-logger.ts";
 export { createMap } from "#/src/create-map.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
 export { createMutationObserverTarget } from "#/src/create-mutation-observer-target.ts";
 export { createMutationObserver } from "#/src/create-mutation-observer.ts";
+export { createNetwork, type NetworkReturn } from "#/src/create-network.ts";
+export {
+  createOrientation,
+  type OrientationOptions,
+  type OrientationReturn,
+} from "#/src/create-orientation.ts";
+export { createOs } from "#/src/create-os.ts";
 export { createPageLeave } from "#/src/create-page-leave.ts";
+export { createPreferredColorScheme } from "#/src/create-preferred-color-scheme.ts";
+export { createPreferredLanguages } from "#/src/create-preferred-languages.ts";
 export { createPrevious } from "#/src/create-previous.ts";
 export { createQueue, type QueueOptions, type QueueReturn } from "#/src/create-queue.ts";
 export { createReducedMotion } from "#/src/create-reduced-motion.ts";
@@ -89,6 +126,7 @@ export type {
   ListenerOptions,
   MaybeAccessor,
   ObserverRect,
+  OperatingSystem,
   ReadAtReset,
   ReadOnce,
   RefSetter,

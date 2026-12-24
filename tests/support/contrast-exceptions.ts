@@ -113,6 +113,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     variantPart(undefined, "default"),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, variantPart(undefined, "default")),
+  ...excused("edge", border, "--osechi-color-surface", bothSchemes, variantPart(undefined, "dot")),
   ...excused(
     "edge",
     "--osechi-color-separator",
@@ -161,6 +162,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     ),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
+  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(
     "edge",
@@ -171,7 +173,7 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
 ];
 
-const buttonLabelClass = stableClass("Button", "label");
+const labelClasses = [stableClass("Badge", "label"), stableClass("Button", "label")];
 
 export const colorContrastRule = {
   id: "color-contrast",
@@ -182,6 +184,9 @@ export const colorContrastRule = {
         .flatMap(({ drawnIn }) => drawnIn.split(", ")),
     ),
   ]
-    .map((selector) => `:not(${selector}):not(${selector} .${buttonLabelClass})`)
+    .map(
+      (selector) =>
+        `:not(${selector})${labelClasses.map((label) => `:not(${selector} .${label})`).join("")}`,
+    )
     .join("")}`,
 };

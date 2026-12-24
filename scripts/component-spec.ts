@@ -2,7 +2,8 @@ import {
   type ComponentProp,
   componentsIn,
   type LibraryComponent,
-  libraryEntry,
+  type LibraryEntries,
+  libraryEntries,
   openLibraryProgram,
   rememberLibrary,
   sharedPropTypes,
@@ -120,13 +121,13 @@ function specOf(
   }));
 }
 
-export function openSpecProgram(entry: string = libraryEntry): {
+export function openSpecProgram(entries: LibraryEntries = libraryEntries): {
   program: Program;
   components: SpecComponent[];
 } {
   const probesFile = virtualFile(probesSource, ".tsx");
-  const { program, elementFile } = openLibraryProgram(entry, [probesFile]);
-  const probes = componentsIn(program, elementFile, probesFile);
+  const { program, elementFile } = openLibraryProgram(entries, [probesFile]);
+  const probes = componentsIn(program, elementFile, [probesFile]);
   const probe = (name: string): LibraryComponent => {
     const found = probes.find((component) => component.name === name);
     if (found === undefined) {
@@ -142,8 +143,8 @@ export function openSpecProgram(entry: string = libraryEntry): {
     stateTypes.map((_, at) => probe(stateProbe(at))),
     common,
   );
-  const library = componentsIn(program, elementFile, entry);
-  rememberLibrary(entry, library);
+  const library = componentsIn(program, elementFile, entries);
+  rememberLibrary(entries, library);
   return { program, components: specOf(library, common, rendering, state) };
 }
 

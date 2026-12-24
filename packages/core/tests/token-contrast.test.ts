@@ -169,8 +169,12 @@ function valueUnder(values: Conditional, condition: string): ts.Expression | und
   return values.get(condition) ?? values.get(nearestWithin(values, condition) ?? "default");
 }
 
+const variableAlone = /^var\((--[\w-]+)\)$/;
+
 function variableIn(root: Block | undefined, value: ts.Expression): Conditional | undefined {
-  return ts.isPropertyAccessExpression(value) ? root?.properties.get(value.getText()) : undefined;
+  if (ts.isPropertyAccessExpression(value)) return root?.properties.get(value.getText());
+  const name = ts.isStringLiteral(value) ? variableAlone.exec(value.text)?.[1] : undefined;
+  return name === undefined ? undefined : root?.properties.get(name);
 }
 
 function keyOf(value: ts.Expression): string | undefined {

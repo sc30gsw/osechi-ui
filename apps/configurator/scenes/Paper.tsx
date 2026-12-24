@@ -1,0 +1,9 @@
+import { Box, Paper, type PaperProps } from "@osechi/core";
+
+export function Demo(props: PaperProps) {
+  return (
+    <Box bg="var(--osechi-color-body)" p="xl" w="100%">
+      <Paper {...props} />
+    </Box>
+  );
+}

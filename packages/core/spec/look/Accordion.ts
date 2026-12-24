@@ -3,6 +3,7 @@ import type { LookEntry, LookFixture, LookProperty, LookSpec, Scheme } from "#/s
 import {
   accordionReference as reference,
   schemes,
+  separatorReference,
   statuses,
   visualReference,
 } from "#/spec/look/reference.ts";
@@ -76,7 +77,7 @@ const colours = schemes.flatMap((scheme) => {
     at(control, closed, "color", tokens.foreground, scheme),
     at(chevron, closed, "color", tokens.foreground, scheme),
     at(content, open, "color", tokens.foreground, scheme),
-    at(item, closed, "border-bottom-color", reference.separator[scheme], scheme),
+    at(item, closed, "border-bottom-color", separatorReference.color[scheme], scheme),
     at(control, closed, "background-color", reference.surfaceSecondary[scheme], scheme, "hover"),
     at(control, contained, "background-color", tokens.neutral, scheme, "hover"),
     at(control, open, "background-color", "rgba(0, 0, 0, 0)", scheme, "hover"),

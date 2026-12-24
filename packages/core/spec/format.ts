@@ -161,6 +161,7 @@ export const lookProperties = {
   "font-weight": "text",
   height: "text",
   "justify-content": "text",
+  "letter-spacing": "text",
   "line-height": "text",
   opacity: "text",
   "outline-color": "colour",

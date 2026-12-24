@@ -85,6 +85,21 @@ export const RenderedAsALink: Story = {
   },
 };
 
+export const RenderRoot: Story = {
+  render: () => (
+    <Box bg="var(--osechi-color-body)" p="xl">
+      <Paper p="md" renderRoot={(root) => <article aria-label="Order 1024" {...root} />}>
+        Two boxes of tea
+      </Paper>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("article", { name: "Order 1024" })).toHaveClass(
+      Paper.classes.root,
+    );
+  },
+};
+
 export const EveryWithBorder: Story = {
   ...everyValueOf(meta, "withBorder"),
   play: everyValueOf(meta, "withBorder").play,

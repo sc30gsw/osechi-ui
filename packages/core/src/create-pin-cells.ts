@@ -14,9 +14,9 @@ import {
   type PinStep,
   pinText,
   type PinType,
-  typedEarlyStep,
   typedStep,
 } from "#/src/pin-input-states.ts";
+import { typedEarlyStep } from "#/src/typed-early-step.ts";
 
 type PinCellsProps = {
   readonly value?: string;

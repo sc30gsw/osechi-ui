@@ -3,7 +3,8 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const model = formalModels.pinInput;
 const kernel = "packages/core/src/pin-input-states.ts";
-const behaviour = "packages/core/src/create-pin-cells.ts";
+const asking = "packages/core/src/create-pin-cells.ts";
+const fields = "packages/core/src/create-pin-fields.ts";
 const differential = "tests/formal-pin-input-differential.test.ts";
 const page = "packages/core/tests/pin-input-model.browser.test.tsx";
 const replay =
@@ -20,10 +21,16 @@ const modelBreak = (name: string, why: string, replace: string, by: string, rule
   ],
 });
 
-const pageBreak = (name: string, why: string, replace: string, by: string) => ({
+const pageBreak = (
+  name: string,
+  why: string,
+  replace: string,
+  by: string,
+  file = fields,
+) => ({
   name,
   why,
-  edits: [{ file: behaviour, replace, with: by }],
+  edits: [{ file, replace, with: by }],
   steps: [
     {
       run: { tool: "vitest" as const, files: [page] },
@@ -65,14 +72,27 @@ export default skillChecks({
     pageBreak(
       "a refused character stays",
       "The cells show the code again after a change the app refuses.",
-      "if (!left) show(newest());",
+      "owed = setTimeout(show);",
       "",
     ),
     pageBreak(
       "a PinInput that left still writes",
       "A PinInput that left the page writes nothing, though it owed a look at its cells.",
-      "if (!left) show(newest());",
-      "show(newest());",
+      "if (left) return;\n    const cells",
+      "const cells",
+    ),
+    kernelBreak(
+      "a character typed after the one a cell shows is not taken",
+      "The character a cell does not show yet is the one typed, on whichever side of the other it is.",
+      "text[1] === shown ? text[0] : text[1]",
+      "text[0]",
+    ),
+    pageBreak(
+      "a fast key meets the text of the last one",
+      "The cells show the code again before a key reads its cell, so three characters never stand in one cell.",
+      "        fields.catchUp();\n",
+      "",
+      asking,
     ),
     pageBreak(
       "a form reset empties the cells",
@@ -83,16 +103,16 @@ export default skillChecks({
     modelBreak(
       "the model's app keeps a gap",
       "The model's rule that a held code has no gap must fail when the app keeps the cells as they were asked for.",
-      'IF app = "holds" THEN Code(Count(next)) ELSE next',
+      'IF app = "holds" THEN Closed(next) ELSE next',
       "next",
       "Invariant aHeldCodeHasNoGap is violated",
     ),
     modelBreak(
       "the model's free PinInput keeps a refused character",
-      "The model's rule that a free PinInput shows its cells must fail when it shows the typed text.",
+      "The model's rule that a free PinInput shows its cells must fail when it shows a character that emptied its cell.",
       'IF app = "free" \\/ cells\' # cells THEN',
       "IF cells' # cells THEN",
-      "Invariant aFreePinInputAlwaysShowsItsCells is violated",
+      "Invariant aFreePinInputShowsItsCellsButForARefusedCharacterBeside is violated",
     ),
     modelBreak(
       "the model completes a code with an empty cell",
@@ -102,24 +122,31 @@ export default skillChecks({
       "Invariant onlyAFullCodeCompletes is violated",
     ),
     modelBreak(
+      "the model's fast characters replace the code",
+      "The model's rule that a typed character changes only its own cell must fail when it empties the others.",
+      "  Ask([cells EXCEPT ![focus] = character], [",
+      "  Ask([Code(0) EXCEPT ![focus] = character], [",
+      "Action property aTypedCharacterChangesOnlyItsOwnCell is violated",
+    ),
+    modelBreak(
       "the model takes a refused change",
       "The model's rule that a refused change keeps the cells must fail when the cells take it.",
       "IF ~taken THEN cells ELSE",
-      "IF ~taken THEN Code(Count(next)) ELSE",
+      "IF ~taken THEN Kept(next) ELSE",
       "Action property aRefusedChangeKeepsTheCells is violated",
     ),
     modelBreak(
       "the model's form reset empties the cells",
       "The model's rule that a form reset keeps the code must fail when the cells show nothing.",
-      "resetTheForm == Ready /\\ Move(focus)",
-      "resetTheForm == Ready /\\ cells' = Code(0) /\\ shows' = Code(0) /\\ completed' = FALSE /\\ UNCHANGED <<page, app, focus, announced>>",
+      "Settled /\\ Turn(focus, cells)",
+      "Settled /\\ cells' = Code(0) /\\ shows' = Code(0) /\\ completed' = FALSE /\\ UNCHANGED <<page, app, focus, announced>>",
       "Action property aFormResetKeepsTheCode is violated",
     ),
     modelBreak(
       "the model's focus leaves by the first cell",
       "The model's rule that a key keeps the focus in the cells must fail when ArrowLeft in the first cell gives it away.",
-      "left == Ready /\\ focus # 0 /\\ Move(Beside(focus - 1))",
-      "left == Ready /\\ focus # 0 /\\ Move(focus - 1)",
+      "left == Here /\\ Turn(Beyond(focus - 1), cells)",
+      "left == Here /\\ Turn(focus - 1, cells)",
       "Action property aKeyKeepsTheFocusInThePinInput is violated",
     ),
     modelBreak(

@@ -1,27 +1,28 @@
 ---
 name: verify-formal-pin-input
-description: Model-checks with TLC, on a hand-written TLA+ model, what the cells of one PinInput show, which one has the focus and when a code is told complete, as its user types, deletes, moves and pastes, its app takes, refuses or writes the code, its form is reset and it leaves the page, and replays every step of the model's state graph against the kernel in packages/core/src/pin-input-states.ts that PinInput calls and against the built PinInput in the browser. Use when a change edits PinInput, packages/core/src/PinInput.tsx, packages/core/src/pin-input-states.ts, packages/core/src/create-pin-cells.ts, packages/core/src/pin-input-cell.tsx, formal/pin-input, tests/formal-pin-input-differential.test.ts, tests/support/formal-pin-input-successors.ts or packages/core/tests/pin-input-model.browser.test.tsx.
+description: Model-checks with TLC, on a hand-written TLA+ model, what the cells of one PinInput show, which one has the focus and when a code is told complete, as its user types, deletes, moves and pastes, its app takes, refuses or writes the code, its form is reset and it leaves the page, and replays every step of the model's state graph against the kernel in packages/core/src/pin-input-states.ts that PinInput calls and against the built PinInput in the browser. Use when a change edits PinInput, packages/core/src/PinInput.tsx, packages/core/src/pin-input-states.ts, packages/core/src/create-pin-cells.ts, packages/core/src/create-pin-fields.ts, packages/core/src/pin-input-cell.tsx, formal/pin-input, tests/formal-pin-input-differential.test.ts, tests/support/formal-pin-input-successors.ts or packages/core/tests/pin-input-model.browser.test.tsx.
 ---
 
 # Verify formal pin input
 
 ## The promise
 
-The cells of a `PinInput` show the code. While the app holds the code, a change it refuses is undone, and one it takes has no gap between two characters. A code is told complete once, when its last empty cell is filled, and again only after a cell was empty. Typing, Backspace, the arrows and a paste move the focus between the cells, and never out of them. A form reset leaves the code as it is. A `PinInput` that has left the page writes nothing.
+The cells of a `PinInput` show the code. While the app holds the code, a change it refuses is undone, and one it takes has no gap between two characters. A code is told complete once, when its last empty cell is filled, and again only after a cell was empty. A typed character changes its own cell alone, however fast it follows the last one. Typing, Backspace, the arrows and a paste move the focus between the cells, and never out of them. A form reset leaves the code as it is. A `PinInput` that has left the page writes nothing.
 
 When this breaks, the form sends a code the cells do not show, an app checks one code twice or never, or the focus is lost in the middle of a code.
 
-`formal/pin-input/PinInput.tla` is the hand-written TLA+ specification of that behaviour: whether the app holds the code, the three cells, what they show, the one with the focus, whether a full code was asked for, and whether the last step told one complete. TLC checks every rule of `PinInput.cfg`. `tests/formal-pin-input-differential.test.ts` ties the model to the kernel: from each of the 127 states TLC reaches, the steps the kernel gives are the ones the model takes. `packages/core/tests/pin-input-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `PinInput`.
+`formal/pin-input/PinInput.tla` is the hand-written TLA+ specification of that behaviour: whether the app holds the code, the three cells, what they show, the one with the focus, whether a full code was asked for, and whether the last step told one complete. TLC checks every rule of `PinInput.cfg`. `tests/formal-pin-input-differential.test.ts` ties the model to the kernel: from each of the 897 states TLC reaches, the steps the kernel gives are the ones the model takes. `packages/core/tests/pin-input-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `PinInput`.
 
 ## Covered code
 
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/pin-input-states.ts` | The pure kernel: what a typed text, a key and a paste ask for, the cells of a code, and when a code completes. |
-| `packages/core/src/create-pin-cells.ts`: `createPinCells` | It asks the app, moves the focus, and shows the cells again after a change the app refused. Only the browser replay covers it. |
+| `packages/core/src/create-pin-cells.ts`: `createPinCells` | It asks the app and moves the focus. Only the browser replay covers it. |
+| `packages/core/src/create-pin-fields.ts`: `createPinFields` | It shows the cells again after a change the app refused, at the latest before the next key. Only the browser replay covers it. |
 | `packages/core/src/pin-input-cell.tsx`: `PinInputCell`, `packages/core/src/PinInput.tsx`: `PinInput` | The events of a cell reach `createPinCells`. Only the browser replay covers it. |
 | `formal/pin-input` | The model `PinInput.tla` with its `.cfg`, its chart setup `PinInput.chart.ts` and its view `PinInput.view.ts`. |
-| `tests/formal-pin-input-differential.test.ts`, `tests/support/formal-pin-input-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 127. |
+| `tests/formal-pin-input-differential.test.ts`, `tests/support/formal-pin-input-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 897. |
 | `packages/core/tests/pin-input-model.browser.test.tsx` | The browser replay: every step of the graph from every state, against the built library. |
 
 ## Run it
@@ -35,12 +36,13 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 ## Assumptions
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
-- Three cells, one character the type takes and one it refuses. A character typed over another one is left to the entries of `verify-component-spec`.
-- The cells show the code again before the user's next key. In the code that is a task of its own after the event, so that every listener of the event sees the typed text first.
+- Three cells, two characters the type takes and one it refuses. A character is typed in place of the one a cell shows, or after it. One typed before it is left to the entries of `verify-component-spec`.
+- Keys can follow each other before the cells show the code again. A press on another cell, a paste, a form reset and a press elsewhere come after it: in the code that is a task of its own after the event, so that every listener of the event sees the typed text first.
+- The browser replay walks from step to step on one `PinInput` and starts again only after a step that leaves the page.
 
 ## What this does not check
 
-- Composed text, `manageFocus`, `readOnly`, a `length` that changes and several characters put in one cell, which the `PinInput` entries of `verify-component-spec` check.
-- Real keys, a real clipboard, a code typed before the page's script runs, and a value from an async source, which `packages/core/tests/pin-input.browser.test.tsx` and `apps/playground/tests/pin-input.e2e.ts` check. The browser replay sends events from a script.
+- Composed text, `manageFocus`, `readOnly`, a `length` that changes and several characters put in one cell at once, which the `PinInput` entries of `verify-component-spec` check.
+- Real keys, a real clipboard, a code typed before the page's script runs (`packages/core/tests/typed-early-step.test.ts` checks what is read from it), and a value from an async source, which `packages/core/tests/pin-input.browser.test.tsx` and `apps/playground/tests/pin-input.e2e.ts` check. The browser replay sends events from a script.
 - A character typed while the app's update loads. The app of the model answers at once, but Solid holds a write until what it loads has arrived, and the `PinInput` then builds on the newest code and not on the one on the page. The same browser test types, refuses, corrects and drops characters there.
 - An app that starts or stops holding the code while the `PinInput` is on the page.

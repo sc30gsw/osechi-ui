@@ -112,36 +112,6 @@ export function pasteStep(cells: PinCells, pasted: string, rules: PinRules): Pin
   return { cells: filled, focus: firstFreeOrLast(filled) };
 }
 
-export type EarlyText = { readonly text: string; readonly given: string };
-
-export function typedEarlyStep(
-  cells: PinCells,
-  early: readonly EarlyText[],
-  focused: number,
-  rules: PinRules,
-): PinStep {
-  const next = [...cells];
-  let free = 0;
-  let focus: number | undefined;
-  for (const [index, { text, given }] of early.entries()) {
-    if (text === given) continue;
-    if (text.length < 2 && index >= free) next[index] = "";
-    const added = text.length > 1 && given !== "" ? text.replace(given, "") : text;
-    for (const character of added.split("").filter((each) => accepts(rules.type, each))) {
-      free = Math.max(free, index);
-      if (free === cells.length) break;
-      next[free] = character;
-      free += 1;
-      if (index === focused) focus = Math.min(free, cells.length - 1);
-    }
-  }
-  const changed = next.some((cell, index) => cell !== cells[index]);
-  return {
-    ...(changed ? { cells: next } : {}),
-    ...(focus !== undefined && rules.manageFocus ? { focus } : {}),
-  };
-}
-
 export function completes(announced: boolean, shown: PinCells, next: PinCells): boolean {
   return isFilled(next) && !(announced && isFilled(shown));
 }

@@ -1,6 +1,7 @@
 import { type Accessor, createEffect, onCleanup, onSettled, untrack } from "solid-js";
 import { giveRef } from "#/src/give-ref.ts";
-import type { EarlyText, PinCells } from "#/src/pin-input-states.ts";
+import type { PinCells } from "#/src/pin-input-states.ts";
+import type { EarlyText } from "#/src/typed-early-step.ts";
 
 type PinFieldsProps = {
   readonly autoFocus?: boolean;

@@ -15,10 +15,10 @@ let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
 test(
-  "TLC passes PinInput and reaches 127 states: a code the app holds or not, three cells, what they show, the one with the focus, a completed code told or not, and the PinInput on the page or gone",
+  "TLC passes PinInput and reaches 897 states: a code the app holds or not, three cells, what they show, the one with the focus, a completed code told or not, and the PinInput on the page or gone",
   { tags: ["rule:restated-model-pin-input-tied"] },
   async () => {
-    expect((await graph()).states.size).toBe(127);
+    expect((await graph()).states.size).toBe(897);
   },
 );
 

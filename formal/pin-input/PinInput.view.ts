@@ -22,17 +22,19 @@ export function state({ page, cells, shows }: Vars): string {
   const code = rowOf(cells);
   const shown = rowOf(shows);
   if (code.some((cell, at) => cell !== shown[at])) {
-    return "A cell shows what was typed, and the app kept its code";
+    return "A cell shows a typed text that is not in the code";
   }
-  const filled = code.filter((cell) => cell === "a").length;
+  const filled = code.filter((cell) => cell !== "none").length;
   if (filled === 0) return "Every cell is empty";
   return filled === code.length ? "Every cell is filled" : "Some cells are filled";
 }
 
 const steps: Readonly<Record<string, string>> = {
-  type: "a character is typed",
+  type: "a character is typed in an empty cell or in place of another",
+  add: "a character is typed after the one the cell shows",
   typeAgain: "the character the cell shows is typed",
-  mistype: "a character the type refuses is typed",
+  mistype: "a character the type refuses is typed in an empty cell or in place of another",
+  addWrong: "a character the type refuses is typed after the one the cell shows",
   delete: "Delete is pressed",
   backspace: "Backspace is pressed in a filled cell",
   backOver: "Backspace is pressed in an empty cell",
@@ -49,7 +51,8 @@ const steps: Readonly<Record<string, string>> = {
 };
 
 export function step(action: string, from: Vars, to: Vars): string {
-  const [name, answer] = action.split("_");
+  const [name, ...rest] = action.split("_");
+  const answer = rest.at(-1);
   const told = steps[name];
   if (told === undefined) throw new Error(`${action} is no action of the pin input model.`);
   if (stringIn(from.app, where) === "free" || (answer !== "taken" && answer !== "refused")) {

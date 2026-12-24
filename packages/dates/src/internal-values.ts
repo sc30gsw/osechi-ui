@@ -1,4 +1,11 @@
-import { platformTemporal } from "#/src/internal-temporal.ts";
+import {
+  dateTimeAt,
+  daysOfACycle,
+  localTimeZone,
+  moved,
+  platformTemporal,
+  yearsOfACycle,
+} from "#/src/internal-temporal.ts";
 import { type DateValue } from "#/src/types.ts";
 
 export type PresentDate = NonNullable<DateValue> | number;
@@ -7,43 +14,34 @@ export type WrittenAs<Value, Text> = Value extends null | undefined ? Value : Te
 
 export const invalidDate = "Invalid Date";
 
-function fromLocalFields(date: Date): Temporal.PlainDateTime | null {
-  if (Number.isNaN(date.getTime())) return null;
-  return new (platformTemporal().PlainDateTime)(
-    date.getFullYear(),
-    date.getMonth() + 1,
-    date.getDate(),
-    date.getHours(),
-    date.getMinutes(),
-    date.getSeconds(),
-    date.getMilliseconds(),
-  );
-}
-
 function fromText(text: string): Temporal.PlainDateTime | null {
   const matched =
     /^([+-]\d{6}|\d{4})[-/]?(\d{1,2})?[-/]?(\d{1,2})?[T\s]*(\d{1,2})?:?(\d{1,2})?:?(\d{1,2})?[.:]?(\d+)?$/i.exec(
       text,
     );
-  if (matched === null) return fromLocalFields(new Date(text));
+  if (matched === null) return dateTimeAt(Date.parse(text), localTimeZone());
   const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] =
     matched;
-  const asUtc = new Date(0);
-  asUtc.setUTCFullYear(Number(year), Number(month) - 1, Number(day));
-  asUtc.setUTCHours(
-    Number(hours),
-    Number(minutes),
-    Number(seconds),
-    Number(rest.slice(0, 3).padEnd(3, "0")),
-  );
-  if (Number.isNaN(asUtc.getTime())) return null;
-  return platformTemporal().PlainDateTime.from(asUtc.toISOString().slice(0, -1));
+  const cycles = Math.floor((Number(year) - 2000) / yearsOfACycle);
+  const firstOfTheMonth = new (platformTemporal().PlainDateTime)(
+    Number(year) - cycles * yearsOfACycle,
+    1,
+    1,
+  ).add({ months: Number(month) - 1 });
+  const midnight = moved(firstOfTheMonth, { days: cycles * daysOfACycle + Number(day) - 1 });
+  if (midnight === null) return null;
+  return moved(midnight, {
+    hours: Number(hours),
+    minutes: Number(minutes),
+    seconds: Number(seconds),
+    milliseconds: Number(rest.slice(0, 3).padEnd(3, "0")),
+  });
 }
 
 export function readDateTime(value: PresentDate): Temporal.PlainDateTime | null {
   if (typeof value === "string") return fromText(value);
-  if (typeof value === "number") return fromLocalFields(new Date(value));
-  if ("getTime" in value) return fromLocalFields(value);
+  if (typeof value === "number") return dateTimeAt(value, localTimeZone());
+  if ("getTime" in value) return dateTimeAt(value.getTime(), localTimeZone());
   return platformTemporal().PlainDateTime.from(value.toString({ calendarName: "never" }));
 }
 

@@ -150,6 +150,16 @@ test(
 );
 
 test(
+  "a string or a template that writes the :dir() pseudo-class is found, in either case, and a selector on the dir attribute and a function named dir are not",
+  { tags: ["rule:no-dir-pseudo-class"] },
+  async () => {
+    const rule = "no-dir-pseudo-class";
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([4, 5, 6]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  },
+);
+
+test(
   "Math.random, Date.now, performance.now and crypto.randomUUID are found at module scope and in a component body, and not in a function that is no component, a shadowed name, a new Date, a reference that is not called or a typeof",
   { tags: ["rule:no-nondeterminism-in-render"] },
   async () => {
@@ -182,6 +192,7 @@ test(
       "rule:no-signal-write-in-component-body",
       "rule:no-augment-solid-js",
       "rule:no-nondeterminism-in-render",
+      "rule:no-dir-pseudo-class",
     ],
   },
   async () => {
@@ -194,6 +205,7 @@ test(
     const augment = fixture("no-augment-solid-js.broken.txt");
     const clock = fixture("no-nondeterminism-in-render.broken.txt");
     const jsx = fixture("no-module-scope-jsx.broken.txt");
+    const dir = fixture("no-dir-pseudo-class.broken.txt");
     const tree = {
       "package.json": JSON.stringify({ name: "osechi-lint-wiring", type: "module" }),
       "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
@@ -216,6 +228,8 @@ test(
       "packages/any/tests/clock.tsx": clock,
       "apps/any/src/jsx.tsx": jsx,
       "packages/any/tests/jsx.tsx": jsx,
+      "packages/any/src/dir.tsx": dir,
+      "packages/any/tests/dir.tsx": dir,
     };
     const found = await inTemporaryTree(tree, (root) => {
       symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
@@ -234,6 +248,7 @@ test(
       "apps/any/src/seeded.tsx",
       "packages/any/src/augment.ts",
       "packages/any/src/browser.tsx",
+      "packages/any/src/dir.tsx",
       "packages/any/src/reactive.tsx",
       "packages/any/src/writing.tsx",
     ]);

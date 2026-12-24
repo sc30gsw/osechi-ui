@@ -10,7 +10,7 @@ const wrapperParts = ["root", "label", "required", "description", "error"] as co
 
 type EntryBody = Omit<MemberEntry, "id">;
 
-const holds = { about: "every part", status: "holds" } as const;
+export const holds = { about: "every part", status: "holds" } as const;
 
 const wrapper = (props: Props = {}, input: Props = {}): Fixture =>
   unbuilt("InputWrapper", props, [unbuilt("Input", { "aria-label": "Mail", ...input })]);
@@ -58,7 +58,7 @@ export function wrapperPartProps(
   id: IdOf,
   fixtureOf: (props: Props) => Fixture,
 ): readonly MemberEntry[] {
-  const input = (root: HTMLElement) => root.querySelector("input") as HTMLInputElement;
+  const input = (root: HTMLElement) => root.querySelector("input, textarea") as HTMLInputElement;
   const given = { c: salmon, size: "lg", "data-given": "given", class: "given" };
   return [
     {
@@ -289,7 +289,7 @@ export function wrapperPartProps(
 const sectionPresses: string[] = [];
 
 export function fieldPartProps(
-  component: "Input" | "InputBase" | "TextInput",
+  component: "Input" | "InputBase" | "TextInput" | "Textarea",
   id: IdOf,
 ): readonly MemberEntry[] {
   const field = (props: Props) => unbuilt(component, { "aria-label": "Mail", ...props });
@@ -361,6 +361,30 @@ export function fieldPartProps(
     },
     {
       ...holds,
+      id: id("part-props.bottom-section"),
+      says: "bottomSectionProps give the bottom section its own attributes, class and style, which join the class and win over the styles of the part, and attributes.bottomSection wins over them",
+      fixture: field({
+        bottomSection: "B",
+        classes: { bottomSection: "listed" },
+        styles: { bottomSection: { color: olive, "text-align": "end" } },
+        attributes: { bottomSection: { title: "listed" } },
+        bottomSectionProps: { title: "own", lang: "en", class: "given", style: { color: salmon } },
+      }),
+      assert: ({ at }) => {
+        const bottom = at({ part: "bottomSection" });
+        expect([bottom.title, bottom.lang], "attributes").toEqual(["listed", "en"]);
+        expect(
+          ["listed", "given"].map((name) => bottom.classList.contains(name)),
+          "classes",
+        ).toEqual([true, true]);
+        expect([computed(bottom, "color"), computed(bottom, "text-align")], "style").toEqual([
+          salmon,
+          "end",
+        ]);
+      },
+    },
+    {
+      ...holds,
       id: id("part-props.root"),
       says: "wrapperProps go to the root: its attributes win over attributes.root, its class joins the root's and its style wins over style, and its ref receives the root as rootRef does",
       fixture: field({
@@ -375,7 +399,7 @@ export function fieldPartProps(
           ref: (element: unknown) => (rooted["ref"] = element),
         },
       }),
-      assert: ({ root, classOf, update }) => {
+      assert: ({ root, at, classOf, update }) => {
         expect([root.title, root.lang], "attributes").toEqual(["own", "en"]);
         expect(
           [classOf({ part: "root" }), "listed", "given"].map((name) =>
@@ -388,7 +412,7 @@ export function fieldPartProps(
           "end",
         ]);
         expect(rooted, "refs").toEqual({ rootRef: root, ref: root });
-        expect(root.querySelector("input")?.title, "not on the input").toBe("");
+        expect(at({ part: "input" }).title, "not on the input").toBe("");
         update({ wrapperProps: undefined });
         expect([root.title, computed(root, "color")], "taken away").toEqual(["listed", olive]);
       },

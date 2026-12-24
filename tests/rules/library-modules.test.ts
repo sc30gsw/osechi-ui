@@ -287,6 +287,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
   },
   {
+    file: "packages/core/src/create-text-fit.ts",
+    reason:
+      "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
+  },
+  {
     file: "packages/core/src/grow-to-content.ts",
     reason:
       "it reads the content's height as a panel opens, once Solid has mounted the content that the behaviour measured without",

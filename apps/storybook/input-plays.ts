@@ -98,13 +98,16 @@ export function inputStories<const Mark extends true | string>({
       args: {
         leftSection: "L",
         rightSection: "R",
+        bottomSection: "B",
         leftSectionProps: { title: "The left section" },
         rightSectionProps: { title: "The right section" },
+        bottomSectionProps: { title: "The bottom section" },
         wrapperProps: { title: "The root" },
       },
       play: async ({ canvas }: CanvasContext) => {
         await expect(canvas.getByTitle("The left section")).toHaveTextContent("L");
         await expect(canvas.getByTitle("The right section")).toHaveTextContent("R");
+        await expect(canvas.getByTitle("The bottom section")).toHaveTextContent("B");
         await expect(canvas.getByTitle("The root")).toContainElement(emailBox(canvas));
       },
     },

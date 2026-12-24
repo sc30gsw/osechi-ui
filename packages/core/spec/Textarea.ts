@@ -331,7 +331,7 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Textarea.autosize.rows-attribute",
-      says: "with autosize the rows attribute is minRows, 1 with none, or the rows given, and the text decides the height",
+      says: "with autosize the rows attribute is minRows, 1 with none or 0, or the rows given, and the text decides the height",
       about: "prop minRows",
       fixture: autosize({ minRows: 2 }),
       assert: (field) => {
@@ -342,6 +342,8 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
         isAsHighAs(field, 2, "rows={5}");
         field.update({ rows: undefined, minRows: undefined });
         expect(rows(), "neither").toBe("1");
+        field.update({ minRows: 0 });
+        expect(rows(), "minRows={0}").toBe("1");
       },
       status: "holds",
     },

@@ -34,7 +34,7 @@ export function TextareaControl(
   const given = omit(props.control, "children", "rows", "style") as Control;
   const rows = () =>
     (props.control.rows as number | undefined) ??
-    (props.followsText ? (props.minRows ?? 1) : undefined);
+    (props.followsText ? Math.max(1, props.minRows ?? 1) : undefined);
   const style = () =>
     withConsumerStyle(
       inOrder([props.followsText ? sizedByText(props) : {}, { "--input-resize": props.resize }]),

@@ -406,6 +406,33 @@ describe("ModalsProvider", () => {
     expect(dialog().querySelector("input")?.value).toBe("");
     await vi.waitFor(() => expect(dialog().contains(document.activeElement)).toBe(true));
   });
+
+  test("gives the id it was given, and makes one for none or an empty one", async () => {
+    const context = provide();
+    expect(context.openModal({ modalId: "mine" })).toBe("mine");
+    const made = [
+      context.openModal({}),
+      context.openModal({ modalId: "" }),
+      context.openConfirmModal({ modalId: "" }),
+      modals.open({ modalId: "" }),
+    ];
+    await settle();
+    expect(made).not.toContain("");
+    expect(context.modals.map((modal) => modal.id)).toEqual(["mine", ...made]);
+  });
+
+  test("lets a modal take the shared label off with a label of undefined", async () => {
+    const context = provide({ modalProps: { label: "Shared" } });
+    context.openModal({ label: undefined, children: "Text" });
+    await settle();
+    expect(heading()).toBeUndefined();
+    const modalId = context.openModal({ label: "Own" });
+    await settle();
+    expect(heading()).toBe("Own");
+    context.updateModal({ modalId, label: undefined });
+    await settle();
+    expect(heading()).toBeUndefined();
+  });
 });
 
 describe("a confirm modal", () => {
@@ -526,6 +553,14 @@ describe("a confirm modal", () => {
     const alone = dialog().querySelector<HTMLElement>(".row");
     expect(alone?.previousElementSibling).toBeNull();
     expect(alone && parseFloat(getComputedStyle(alone).marginTop)).toBeGreaterThan(0);
+  });
+
+  test("uses a label where a confirm button's children are empty", async () => {
+    const context = provide({ labels });
+    context.openConfirmModal({ confirmProps: { children: "" }, cancelProps: { children: "" } });
+    await settle();
+    expect(buttonNamed("Yes")).toBeDefined();
+    expect(buttonNamed("No")).toBeDefined();
   });
 });
 

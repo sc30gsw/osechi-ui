@@ -180,6 +180,11 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
     return shown === undefined ? {} : modalPropsOf(shown);
   });
 
+  const label = () => {
+    const own = state().shown?.props;
+    return own !== undefined && "label" in own ? own.label : props.modalProps?.label;
+  };
+
   const contentOf = (): JSX.Element => {
     const first = untrack(() => state().shown);
     if (first === undefined) return undefined;
@@ -219,7 +224,7 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
       <Modal
         {...props.modalProps}
         {...settings()}
-        label={<Rendered content={state().shown?.props.label ?? props.modalProps?.label} />}
+        label={<Rendered content={label()} />}
         opened={state().modals.length > 0}
         onClose={() => {
           const top = untrack(() => state().shown);

@@ -34,10 +34,10 @@ export function ConfirmContent(props: ConfirmContentProps): JSX.Element {
       </Show>
       <Group mt={given() ? 0 : "md"} justify="flex-end" {...props.settings.groupProps}>
         <Button variant="default" {...props.settings.cancelProps} onClick={cancel}>
-          <Rendered content={props.settings.cancelProps?.children ?? labels()?.cancel} />
+          <Rendered content={props.settings.cancelProps?.children || labels()?.cancel} />
         </Button>
         <Button {...props.settings.confirmProps} onClick={confirm}>
-          <Rendered content={props.settings.confirmProps?.children ?? labels()?.confirm} />
+          <Rendered content={props.settings.confirmProps?.children || labels()?.confirm} />
         </Button>
       </Group>
     </>

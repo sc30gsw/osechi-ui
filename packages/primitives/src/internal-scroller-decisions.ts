@@ -1,4 +1,4 @@
-export type DragState = {
+export type ScrollerDrag = {
   readonly dragging: boolean;
   readonly moved: boolean;
   readonly swallowing: boolean;
@@ -13,7 +13,7 @@ export type DragSignal =
   | "clicked"
   | "expired";
 
-export function dragAfter(state: DragState, signal: DragSignal): DragState {
+export function dragAfter(state: ScrollerDrag, signal: DragSignal): ScrollerDrag {
   switch (signal) {
     case "pressed":
       return { dragging: true, moved: false, swallowing: false };

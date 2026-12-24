@@ -1,6 +1,7 @@
 import { Box } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, waitFor, within } from "storybook/test";
+import { entered } from "#/modal-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import {
   answers,
@@ -37,7 +38,8 @@ function manager({ canvas, canvasElement, userEvent }: PlayContext) {
       userEvent.click(within(await named(heading)).getByRole("button", { name })),
     shows: async (heading: string, text = heading) => {
       const dialog = await named(heading);
-      await waitFor(() => expect(dialog).toBeVisible());
+      await entered(dialog);
+      await expect(dialog).toBeVisible();
       await waitFor(() => expect(dialog).toHaveTextContent(text));
     },
     closed: () => waitFor(() => expect(page.queryByRole("dialog")).toBeNull()),

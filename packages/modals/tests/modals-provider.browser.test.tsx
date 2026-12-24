@@ -12,6 +12,7 @@ import {
   useContext,
 } from "solid-js";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import { drawnUntil } from "../../core/drawn-until.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -197,7 +198,10 @@ describe("ModalsProvider", () => {
     const heldOpen = { duration: 0, exitDuration: 60_000 };
     const context = provide({ modalProps: { transitionProps: heldOpen } });
     const id = context.openModal({ label: "Leaving", children: "Still here" });
-    await vi.waitFor(() => expect(getComputedStyle(dialog()).opacity).toBe("1"));
+    await drawnUntil(
+      () => dialogs().length === 1 && getComputedStyle(dialog()).opacity === "1",
+      "the open dialog is still transparent",
+    );
     context.closeModal(id);
     await vi.waitFor(() => expect(dialog().getAnimations()).not.toEqual([]));
     expect(dialog().textContent).toContain("Still here");

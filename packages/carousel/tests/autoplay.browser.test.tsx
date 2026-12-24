@@ -299,3 +299,77 @@ test("a single slide has no next slide to wait for", async () => {
   await carousel.after(1500);
   expect(carousel.api.timeUntilNext()).toBeNull();
 });
+
+const nextFrame = () => new Promise(requestAnimationFrame);
+
+async function jumping(given: CarouselProps) {
+  const carousel = await mounted({ delay: 1000, jump: true }, { count: 6, ...given });
+  carousel.host.style.margin = "2rem";
+  await nextFrame();
+  await nextFrame();
+  const place = () => {
+    const box = carousel.host.querySelector("[data-active][role=group]")?.getBoundingClientRect();
+    return {
+      shown: carousel.shown(),
+      left: Math.round(box?.left ?? 0),
+      top: Math.round(box?.top ?? 0),
+    };
+  };
+  const rests = [];
+  for (let page = 0; page < carousel.api.scrollSnapCount(); page += 1) {
+    carousel.api.scrollTo(page);
+    await settled();
+    await nextFrame();
+    rests.push(place());
+  }
+  carousel.api.scrollTo(0);
+  await settled();
+  await nextFrame();
+  givenReducedMotion(false);
+  return { ...carousel, place, rests };
+}
+
+test.for<[string, CarouselProps]>([
+  ["one at a time", {}],
+  ["round a loop", { options: { loop: true }, slideSize: "50%" }],
+  ["down a vertical carousel", { orientation: "vertical" }],
+  [
+    "down to the end of a vertical carousel",
+    { orientation: "vertical", slideSize: "60%", options: { align: "end" } },
+  ],
+  ["from right to left", { dir: "rtl", slideSize: "60%", options: { align: "start" } }],
+  ["from right to left in twos", { dir: "rtl", slideGap: 20, options: { slidesToScroll: 2 } }],
+  ["to the start", { slideSize: "60%", slideGap: 20, options: { align: "start" } }],
+  ["to the end", { slideSize: "60%", slideGap: 20, options: { align: "end" } }],
+  ["past several slides that rest at one end", { slideSize: 40 }],
+  ["by as many as fit", { slideSize: 40, options: { slidesToScroll: "auto" } }],
+  ["between slides that rest anywhere", { options: { dragFree: true } }],
+])("with jump the slides are at once where a scroll would bring them, %s", async ([, props]) => {
+  const carousel = await jumping(props);
+  expect(carousel.rests.length).toBeGreaterThan(1);
+  for (const rest of [...carousel.rests.slice(1), carousel.rests[0]]) {
+    await carousel.after(1000);
+    expect(carousel.place()).toEqual(rest);
+    await nextFrame();
+    await nextFrame();
+    expect(carousel.place()).toEqual(rest);
+  }
+});
+
+test.for([0, 1, 2, 3])(
+  "a press %i frames after a jump shows the slide after it",
+  async (frames) => {
+    const carousel = await jumping({});
+    await carousel.after(1000);
+    for (let frame = 0; frame < frames; frame += 1) await nextFrame();
+    await carousel.press('[aria-label="Next slide"]');
+    await vi.waitFor(() => expect(carousel.place()).toEqual(carousel.rests[2]));
+  },
+);
+
+test("with jump the next control still scrolls to its slide", async () => {
+  const carousel = await jumping({});
+  await carousel.press('[aria-label="Next slide"]');
+  expect(carousel.place()).not.toEqual(carousel.rests[1]);
+  await vi.waitFor(() => expect(carousel.place()).toEqual(carousel.rests[1]));
+});

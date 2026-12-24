@@ -21,6 +21,7 @@ export function autoplaySettings(autoplay: CarouselAutoplay, index: number) {
     stopOnInteraction: given.stopOnInteraction ?? true,
     stopOnFocusIn: given.stopOnFocusIn ?? true,
     stopOnLastSnap: given.stopOnLastSnap ?? false,
+    jump: given.jump ?? false,
   };
 }
 

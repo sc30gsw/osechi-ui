@@ -51,6 +51,7 @@ import {
 import { carouselVariables } from "#/src/Carousel.variables.ts";
 import { CarouselSlide } from "#/src/CarouselSlide.tsx";
 import { scrollsTheSlides, widgetWithArrowKeys } from "#/src/internal-carousel-keys.ts";
+import { jumpToNextPage } from "#/src/internal-carousel-jump.ts";
 import { slideSizeOf } from "#/src/internal-slide-size.ts";
 
 declare module "@osechi/core" {
@@ -306,7 +307,16 @@ export function Carousel(rawProps: CarouselProps) {
     onPageChange: (page, { reason }) => {
       const isByItself = reason === "timeout";
       setIsQuiet(isByItself);
-      if (isByItself) autoplay.shows(page - 1);
+      if (isByItself) {
+        if (viewportElement && untrack(settings).jump) {
+          jumpToNextPage(
+            viewportElement,
+            [...(containerElement?.children ?? [])],
+            props.orientation,
+          );
+        }
+        autoplay.shows(page - 1);
+      }
       props.onSlideChange?.(page - 1);
     },
   }));

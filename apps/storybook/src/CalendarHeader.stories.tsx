@@ -2,6 +2,7 @@ import { CalendarHeader } from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { noTurns, turnsDisabled } from "#/calendar-header-plays.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
 const label = "March 2026";
@@ -35,8 +36,14 @@ export const Default: Story = {
     await expect(args.onPrevious).toHaveBeenCalledOnce();
     await expect(args.onLevelClick).toHaveBeenCalledOnce();
     await expect(args.onNext).toHaveBeenCalledOnce();
+    const header = canvas.getByRole("button", { name: "Next" }).parentElement;
+    await expect(header?.getBoundingClientRect().width).toBeLessThan(300);
   },
 };
+
+export const TurnsDisabled: Story = turnsDisabled;
+
+export const NoTurns: Story = noTurns;
 
 export const NoPreviousPage: Story = {
   args: { previousDisabled: true },

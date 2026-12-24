@@ -57,3 +57,10 @@ test("the types give a Checkbox's ref an input and refuse its type and children,
     [value: number[]]
   >();
 });
+
+test("the types of a group's hidden input take its attributes and refuse a property", () => {
+  type HiddenInputProps = NonNullable<CheckboxGroupProps["hiddenInputProps"]>;
+
+  expectTypeOf<{ title: string; "data-given": string }>().toExtend<HiddenInputProps>();
+  expectTypeOf<Extract<keyof HiddenInputProps, `prop:${string}`>>().toBeNever();
+});

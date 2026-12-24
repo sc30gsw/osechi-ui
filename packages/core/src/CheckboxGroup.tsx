@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import type { ComponentProps, JSX } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import { children, createUniqueId } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { CheckboxGroupContext } from "#/src/checkbox-context.ts";
@@ -7,6 +7,7 @@ import type { CheckboxSize, CheckboxValue } from "#/src/checkbox-types.ts";
 import { GroupItems } from "#/src/group-items.tsx";
 import { createGroupValues } from "#/src/group-values.ts";
 import {
+  type HiddenInputProps,
   type InputDivProps,
   inputWrapperDefaults,
   inputWrapperKeys,
@@ -60,8 +61,8 @@ export type CheckboxGroupProps<Value extends CheckboxValue = CheckboxValue> = El
     name?: string;
     /** Stands between the values in the hidden input. */
     hiddenInputValuesSeparator?: string;
-    /** The props of the hidden input, over what the group gives it. */
-    hiddenInputProps?: ComponentProps<"input">;
+    /** The props of the hidden input, over what the group gives it, without `prop:` keys, since one such as `prop:selectionEnd` throws on a hidden input. */
+    hiddenInputProps?: HiddenInputProps;
     /** The props of the root's `<div>`, under the ones given to the group itself. Its `class` joins the root's, and its `style` sits over `style`. */
     wrapperProps?: InputDivProps;
     /** Names the element with role `group` around the boxes. The ids of the label and the messages follow it, and the root has none. */

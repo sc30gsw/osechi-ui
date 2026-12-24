@@ -3,42 +3,20 @@ import { expect, test, vi } from "vite-plus/test";
 import {
   dataOf,
   drag,
+  errorsOfThePage,
   filesOnRequest,
   nativeDialogs,
   paste,
   pick,
+  type Picker,
   png,
-  settled,
-  unmount,
-  zoneWith,
-} from "#/tests/support/harness.tsx";
+  press,
+  textData,
+  withPicker,
+} from "../../../tests/support/file-events.ts";
+import { settled, unmount, zoneWith } from "#/tests/support/harness.tsx";
 
 const text = new File(["x"], "a.txt", { type: "text/plain" });
-
-function textData(): DataTransfer {
-  const data = new DataTransfer();
-  data.setData("text/plain", "words");
-  return data;
-}
-
-function press(target: EventTarget, key: string): KeyboardEvent {
-  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
-  target.dispatchEvent(event);
-  return event;
-}
-
-function errorsOfThePage(): unknown[] {
-  const errors: unknown[] = [];
-  window.addEventListener(
-    "error",
-    (event) => {
-      event.preventDefault();
-      errors.push(event.error);
-    },
-    { once: true },
-  );
-  return errors;
-}
 
 test("a drop calls onDropAny, then onReject, then onDrop, each with its own files", async () => {
   const { root, calls } = zoneWith({ accept: ["image/png"] });
@@ -276,19 +254,6 @@ test("one that takes no files ignores every way in", async () => {
   await settled();
   expect([calls, dialogs.opened]).toEqual([[], 0]);
 });
-
-type Picker = (options: unknown) => Promise<unknown>;
-
-async function withPicker(picker: Picker, run: () => Promise<void>): Promise<void> {
-  const own = Object.getOwnPropertyDescriptor(window, "showOpenFilePicker");
-  Object.defineProperty(window, "showOpenFilePicker", { value: picker, configurable: true });
-  try {
-    await run();
-  } finally {
-    if (own === undefined) Reflect.deleteProperty(window, "showOpenFilePicker");
-    else Object.defineProperty(window, "showOpenFilePicker", own);
-  }
-}
 
 test("useFsAccessApi asks showOpenFilePicker for the accepted types, and its files go through the rules", async () => {
   const picker = vi.fn<Picker>(async () => [

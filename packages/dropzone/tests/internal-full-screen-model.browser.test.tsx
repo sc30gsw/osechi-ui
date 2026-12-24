@@ -3,7 +3,8 @@ import { expect, test } from "vite-plus/test";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import { createFilesOverPage } from "#/src/internal-full-screen.ts";
-import { drag, onTeardown, unmount } from "#/tests/support/harness.tsx";
+import { drag } from "../../../tests/support/file-events.ts";
+import { onTeardown, unmount } from "#/tests/support/harness.tsx";
 
 const graph = await modelGraph(formalModels.dropzoneFullScreen);
 const [start] = graph.initial;

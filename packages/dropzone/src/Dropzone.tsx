@@ -1,4 +1,4 @@
-import { LoadingOverlay, type OsechiColor } from "@osechi/core";
+import { LoadingOverlay, type OsechiColor, VisuallyHidden } from "@osechi/core";
 import {
   bindSlot,
   createParts,
@@ -21,7 +21,6 @@ import { DropzoneFullScreen } from "#/src/DropzoneFullScreen.tsx";
 import { DropzoneAccept, DropzoneIdle, DropzoneReject } from "#/src/dropzone-status.tsx";
 import { createDropzone } from "#/src/internal-dropzone.ts";
 import { DropzoneCarrier, DropzoneContext } from "#/src/internal-dropzone-context.ts";
-import { FileInput } from "#/src/internal-file-input.tsx";
 import { dropzoneOwnKeys, type DropzoneOwnProps } from "#/src/internal-dropzone-props.ts";
 
 const opensOnClick = "[data-activate-on-click]:not([data-loading])";
@@ -31,7 +30,8 @@ const styles = stylex.create({
   root: {
     backgroundColor: {
       default: tokens["--osechi-color-surface"],
-      [`${opensOnClick}:hover`]: tokens["--osechi-color-surface-secondary"],
+      [`${opensOnClick}:not([data-accept], [data-reject]):hover`]:
+        tokens["--osechi-color-surface-secondary"],
       ":is([data-accept], [data-reject])": variantColors.background,
     },
     borderColor: {
@@ -102,6 +102,7 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
     carried: useContext(DropzoneCarrier) ?? undefined,
     keep: [...dropzoneOwnKeys, "variant", "children"],
     variables: { "dropzone-radius": "radius" },
+    own: { role: "presentation" },
     mod: () => ({
       [shown()]: true,
       disabled: props.disabled,
@@ -119,7 +120,6 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
   const bound = bindSlot(
     root,
     merge(zone.rootHandlers, {
-      role: "presentation",
       ref: (given: HTMLDivElement) => {
         element = given;
       },
@@ -142,14 +142,18 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
         unstyled={props.unstyled}
         loaderProps={props.loaderProps}
       />
-      <FileInput
-        aria-label="file upload"
-        accept={zone.accept()}
-        multiple={props.multiple}
-        disabled={!takesFiles()}
-        {...input}
-        name={props.name ?? props.inputProps?.name}
-      />
+      <VisuallyHidden>
+        <input
+          type="file"
+          tabindex="-1"
+          aria-label="file upload"
+          accept={zone.accept()}
+          multiple={props.multiple}
+          disabled={!takesFiles()}
+          {...input}
+          name={props.name ?? props.inputProps?.name}
+        />
+      </VisuallyHidden>
       <div
         {...part("inner")}
         data-enable-pointer-events={props.enablePointerEvents ? "" : undefined}

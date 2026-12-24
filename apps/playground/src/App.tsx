@@ -12,6 +12,7 @@ import {
 import { styleNonce } from "#/src/style-nonce.ts";
 import "#/src/app.css";
 import "@osechi/core/styles.css";
+import "@osechi/dropzone/styles.css";
 
 const sections = inPageOrder(
   import.meta.glob<SectionModule>("./sections/*Section.tsx", { eager: true }),

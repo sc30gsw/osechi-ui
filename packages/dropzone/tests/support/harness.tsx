@@ -98,69 +98,9 @@ export function zoneWith(given: Partial<DropzoneOptions> = {}): Zone {
   return { ...(made as Zone), calls };
 }
 
-export function png(name = "a.png"): File {
-  return new File(["x"], name, { type: "image/png" });
-}
-
-export function dataOf(files: readonly File[]): DataTransfer {
-  const data = new DataTransfer();
-  for (const file of files) data.items.add(file);
-  return data;
-}
-
-export function drag(
-  target: EventTarget,
-  type: "dragenter" | "dragover" | "dragleave" | "drop",
-  files: readonly File[] | DataTransfer = [png()],
-): DragEvent {
-  const event = new DragEvent(type, {
-    bubbles: true,
-    cancelable: true,
-    composed: true,
-    dataTransfer: files instanceof DataTransfer ? files : dataOf(files),
-  });
-  target.dispatchEvent(event);
-  return event;
-}
-
-export function paste(target: EventTarget, data: DataTransfer): ClipboardEvent {
-  const event = new ClipboardEvent("paste", {
-    bubbles: true,
-    cancelable: true,
-    clipboardData: data,
-  });
-  target.dispatchEvent(event);
-  return event;
-}
-
-export function pick(input: HTMLInputElement, files: readonly File[]): void {
-  input.files = dataOf(files).files;
-  input.dispatchEvent(new Event("change", { bubbles: true }));
-}
-
 export async function settled(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve));
   flush();
-}
-
-export function nativeDialogs(input: HTMLInputElement): { opened: number } {
-  const dialogs = { opened: 0 };
-  input.addEventListener("click", (event) => {
-    event.preventDefault();
-    dialogs.opened += 1;
-  });
-  return dialogs;
-}
-
-export function filesOnRequest() {
-  const waiting: { arrive: (files: File[]) => void; fail: (error: unknown) => void }[] = [];
-  return {
-    waiting,
-    getFilesFromEvent: () =>
-      new Promise<File[]>((arrive, fail) => {
-        waiting.push({ arrive, fail });
-      }),
-  };
 }
 
 beforeEach(() => {

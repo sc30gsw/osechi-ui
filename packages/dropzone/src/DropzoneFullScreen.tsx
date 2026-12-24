@@ -39,6 +39,7 @@ const styles = stylex.create({
       "@media (prefers-reduced-motion: reduce)": "none",
     },
     transitionTimingFunction: "ease",
+    zIndex: "var(--dropzone-full-screen-z-index)",
   },
 });
 
@@ -48,6 +49,7 @@ export type DropzoneFullScreenProps = ElementProps<
   DropzoneOwnProps & {
     /** Shows while files are dragged over the page. */
     active?: boolean;
+    /** `--dropzone-full-screen-z-index` on the root. */
     zIndex?: VariableProp<
       typeof dropzoneFullScreenVariables,
       "dropzone-full-screen-z-index",
@@ -90,7 +92,7 @@ export function DropzoneFullScreen(rawProps: DropzoneFullScreenProps): JSX.Eleme
       "portalProps",
     ],
     variables: { "dropzone-full-screen-z-index": "zIndex" },
-    keptStyle: () => (shows() ? {} : hidden),
+    winningStyle: () => (shows() ? {} : hidden),
   });
   const carried = carrierOf("DropzoneFullScreen", props, theme, { passesUnstyled: true })({
     root: "dropzone",

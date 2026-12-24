@@ -21,6 +21,12 @@ test("an entry that is no MIME type and no extension counts for nothing, and wit
   expect(isAccepted(file("a.exe"), acceptOfDrop([]))).toBe(true);
 });
 
+test("an entry that is no text counts for nothing", () => {
+  const read = (json: string) => JSON.parse(json);
+  expect(acceptOfDrop(read('[null, "image/png", 3]'))).toBe("image/png");
+  expect(acceptOfDrag(read('{ "image/png": [null, ".png"] }'))).toBe("image/png,.png");
+});
+
 test("a wildcard of any family counts", () => {
   expect(acceptOfDrop(["font/*"])).toBe("font/*");
 });

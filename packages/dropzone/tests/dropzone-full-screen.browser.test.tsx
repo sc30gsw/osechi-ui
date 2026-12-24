@@ -3,7 +3,8 @@ import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { Dropzone, type DropzoneFullScreenProps } from "#/dist/index.js";
 import "#/tests/support/stylesheets.ts";
-import { dataOf, drag, nativeDialogs, onTeardown, png, settled } from "#/tests/support/harness.tsx";
+import { dataOf, drag, nativeDialogs, png } from "../../../tests/support/file-events.ts";
+import { onTeardown, settled } from "#/tests/support/harness.tsx";
 
 function shown(given: Partial<DropzoneFullScreenProps> = {}) {
   const dropped: string[] = [];

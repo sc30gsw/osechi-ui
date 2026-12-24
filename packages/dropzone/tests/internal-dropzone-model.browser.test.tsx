@@ -11,10 +11,8 @@ import {
   paste,
   pick,
   png,
-  settled,
-  unmount,
-  zoneWith,
-} from "#/tests/support/harness.tsx";
+} from "../../../tests/support/file-events.ts";
+import { settled, unmount, zoneWith } from "#/tests/support/harness.tsx";
 
 const graph = await modelGraph(formalModels.dropzone);
 const [start] = graph.initial;

@@ -81,6 +81,7 @@ const specNodeModules = [
   "input-members",
   "button-members",
   "modal-*",
+  "dropzone-*",
   "fixtures",
   "commands",
   "look/reference",
@@ -120,6 +121,7 @@ const functionSpecDocumentImports = [
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
   "\\#/spec/modal-*.ts",
+  "\\#/spec/dropzone-*.ts",
 ];
 const lookSpecDocumentImports = [...functionSpecDocumentImports, "\\#/spec/look/reference.ts"];
 const specBrowserModules = [

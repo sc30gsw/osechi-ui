@@ -16,16 +16,17 @@ function isExtension(value: string): boolean {
   return /^.*\.\w+$/.test(value);
 }
 
-function acceptedTypes(accept: AcceptedFiles): AcceptedType[] {
-  if (isList(accept)) return accept.map((type) => ({ type, extensions: [] }));
-  return Object.entries(accept).map(([type, extensions]) => ({
-    type,
-    extensions: typeof extensions === "string" ? [extensions] : extensions,
-  }));
+function textsIn(given: unknown): string[] {
+  return [given].flat().filter((text) => typeof text === "string");
 }
 
-function isList(accept: AcceptedFiles): accept is readonly string[] {
-  return Array.isArray(accept);
+function acceptedTypes(accept: AcceptedFiles): AcceptedType[] {
+  return Array.isArray(accept)
+    ? textsIn(accept).map((type) => ({ type, extensions: [] }))
+    : Object.entries(accept).map(([type, extensions]) => ({
+        type,
+        extensions: textsIn(extensions),
+      }));
 }
 
 function listed(

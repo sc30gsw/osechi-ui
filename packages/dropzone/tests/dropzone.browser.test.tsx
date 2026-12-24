@@ -2,17 +2,11 @@ import { OsechiProvider } from "@osechi/core";
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { Dropzone, type DropzoneProps } from "#/dist/index.js";
 import "#/tests/support/stylesheets.ts";
-import {
-  dataOf,
-  drag,
-  nativeDialogs,
-  onTeardown,
-  pick,
-  png,
-  settled,
-} from "#/tests/support/harness.tsx";
+import { dataOf, drag, nativeDialogs, pick, png } from "../../../tests/support/file-events.ts";
+import { onTeardown, settled } from "#/tests/support/harness.tsx";
 
 const pdf = new File(["x"], "a.pdf", { type: "application/pdf" });
 
@@ -66,7 +60,7 @@ test("a Dropzone shows the part and the mark of what is dragged over it, and giv
   drag(root, "dragenter", [pdf]);
   await settled();
   expect([states(root), root.textContent]).toEqual([["reject"], "reject"]);
-  expect(root.querySelector("span")?.textContent).toBe("reject");
+  expect(root.querySelector(".osechi-Dropzone-inner span")?.textContent).toBe("reject");
 
   drag(root, "drop", dataOf([png(), pdf]));
   await settled();
@@ -89,6 +83,17 @@ test("acceptColor and rejectColor paint the state each is for", async () => {
     await settled();
   }
   expect(colours).toEqual(["rgb(0, 255, 0)", "rgb(255, 0, 0)"]);
+});
+
+test("the colour of a drag stays under a pointer that rests on the root", async () => {
+  const { root } = shown({ acceptColor: "#00ff00", variant: "filled" });
+  root.style.transition = "none";
+  await userEvent.hover(root);
+  drag(root, "dragenter");
+  await settled();
+  expect(root.matches(":hover")).toBe(true);
+  expect(getComputedStyle(root).backgroundColor).toBe("rgb(0, 255, 0)");
+  await userEvent.unhover(root);
 });
 
 test("a press on the root opens the file dialog after the consumer's own handler, unless that one prevents it", () => {

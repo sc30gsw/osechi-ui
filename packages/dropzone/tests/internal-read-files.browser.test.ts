@@ -1,35 +1,10 @@
 import { expect, test } from "vite-plus/test";
 import { carriesFiles, readFiles } from "#/src/internal-read-files.ts";
-import { dataOf } from "#/tests/support/harness.tsx";
-
-type Tree = { [name: string]: File | Tree };
+import { dataOf, dropOf, entryOf, type FileTree } from "../../../tests/support/file-events.ts";
 
 const text = (name: string, type = "") => new File(["x"], name, { type });
 
-function entryOf(name: string, node: File | Tree, parent = ""): FileSystemEntry {
-  const fullPath = `${parent}/${name}`;
-  if (node instanceof File) {
-    return {
-      isFile: true,
-      isDirectory: false,
-      name,
-      fullPath,
-      file: (give: (file: File) => void) => give(node),
-    } as unknown as FileSystemEntry;
-  }
-  const batches = Object.entries(node).map(([child, under]) => [entryOf(child, under, fullPath)]);
-  return {
-    isFile: false,
-    isDirectory: true,
-    name,
-    fullPath,
-    createReader: () => ({
-      readEntries: (give: (entries: FileSystemEntry[]) => void) => give(batches.shift() ?? []),
-    }),
-  } as unknown as FileSystemEntry;
-}
-
-function handleOf(name: string, node: File | Tree): FileSystemHandle {
+function handleOf(name: string, node: File | FileTree): FileSystemHandle {
   const handle =
     node instanceof File
       ? { kind: "file", name, getFile: async () => node }
@@ -43,30 +18,11 @@ function handleOf(name: string, node: File | Tree): FileSystemHandle {
   return handle as unknown as FileSystemHandle;
 }
 
-type Item = {
-  file: File | null;
-  entry?: FileSystemEntry;
-  handle?: FileSystemHandle | null;
-};
-
-function dropOf(items: readonly Item[]): Event {
-  const dataTransfer = {
-    types: ["Files"],
-    items: items.map(({ file, entry, handle }) => ({
-      kind: "file",
-      getAsFile: () => file,
-      webkitGetAsEntry: () => entry ?? null,
-      ...(handle === undefined ? {} : { getAsFileSystemHandle: async () => handle }),
-    })),
-  };
-  return Object.assign(new Event("drop"), { dataTransfer });
-}
-
 async function pathsOf(source: Parameters<typeof readFiles>[0]): Promise<string[]> {
   return (await readFiles(source)).map(({ path }) => path);
 }
 
-const album: Tree = {
+const album: FileTree = {
   "a.png": text("a.png"),
   ".DS_Store": text(".DS_Store"),
   trip: { "b.png": text("b.png"), "Thumbs.db": text("Thumbs.db") },

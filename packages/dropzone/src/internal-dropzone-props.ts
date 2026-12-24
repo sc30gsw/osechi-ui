@@ -66,7 +66,7 @@ export type DropzoneOwnProps = {
   /** The `name` of the file input inside. */
   name?: string;
   /** Attributes of the file input inside. */
-  inputProps?: JSX.InputHTMLAttributes<HTMLInputElement>;
+  inputProps?: Omit<JSX.InputHTMLAttributes<HTMLInputElement>, "type" | "value">;
   /** Lets the content take presses. Without it only an element whose own style says so can. */
   enablePointerEvents?: boolean;
 };

@@ -1,4 +1,4 @@
-import { clamped } from "#/src/internal-scrub.ts";
+import { clamped } from "#/src/internal-number.ts";
 
 /** A place in an element, as a share of its size: `0` to `1` from its start and from its top. */
 export type MovePosition = { x: number; y: number };

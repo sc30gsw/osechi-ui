@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
-import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
+import { keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { createMove, createRadialMove } from "#/src/index.ts";
-import { clamped, pointAt } from "#/src/internal-scrub.ts";
+import { pointAt } from "#/src/internal-scrub.ts";
 import { branch } from "#/spec/branch.ts";
 import { inArea, mouse, placedArea, touch } from "#/spec/pointer.ts";
 import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
@@ -51,6 +51,13 @@ afterEach(() => {
   for (const restore of restores.splice(0).reverse()) restore();
 });
 
+const phases: Readonly<Record<string, string>> = {
+  off: "resting",
+  on: "dragging",
+  "on, frame": "waiting",
+  "off, task": "ending",
+};
+
 const pointers = {
   mouse: {
     press: (element: Element) => mouse(element, "mousedown", at),
@@ -63,6 +70,11 @@ const pointers = {
     release: () => touch(document, "touchend", held),
   },
 } as const;
+
+function phaseOf(isActive: boolean, frameWaits: boolean, taskWaits: boolean): string {
+  const shown = `${isActive ? "on" : "off"}${frameWaits ? ", frame" : ""}${taskWaits ? ", task" : ""}`;
+  return phases[shown] ?? shown;
+}
 
 function following(hook: string, pointer: (typeof pointers)[keyof typeof pointers]) {
   const calls: string[] = [];
@@ -108,22 +120,15 @@ function following(hook: string, pointer: (typeof pointers)[keyof typeof pointer
       flush();
     },
     got: () => ({
-      active: active(),
-      waiting: frames.size > 0,
-      ending: tasks.size > 0,
+      phase: phaseOf(active(), frames.size > 0, tasks.size > 0),
       calls: [...calls],
     }),
   };
 }
 
 function modelled(id: string) {
-  const { active, waiting, ending, calls } = varsOf(scrub, id);
-  return {
-    active: booleanIn(active, where),
-    waiting: booleanIn(waiting, where),
-    ending: booleanIn(ending, where),
-    calls,
-  };
+  const { phase, calls } = varsOf(scrub, id);
+  return { phase: stringIn(phase, where), calls };
 }
 
 for (const start of scrub.initial) {
@@ -185,8 +190,7 @@ test("a callback that disposes the owner as its element goes stops the callbacks
   expect(calls).toEqual([]);
 });
 
-test("clamped keeps a number between two others, and pointAt gives where a mouse event or a touch is", () => {
-  expect([clamped(-1, 0, 1), clamped(0.5, 0, 1), clamped(2, 0, 1)]).toEqual([0, 0.5, 1]);
+test("pointAt gives where a mouse event or a touch is", () => {
   expect(pointAt(new MouseEvent("mousemove", { clientX: 3, clientY: 4 }))).toEqual({ x: 3, y: 4 });
   expect(pointAt(undefined)).toBeUndefined();
 });

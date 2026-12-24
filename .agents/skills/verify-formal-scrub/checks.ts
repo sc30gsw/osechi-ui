@@ -39,8 +39,8 @@ export default skillChecks({
         {
           file: kernel,
           replace:
-            "    return { scrub: { active: false, waiting: false, ending: true }, calls: waited };",
-          with: "    return { scrub: { active: false, waiting: false, ending: true }, calls: [] };",
+            '    release: { scrub: "ending", calls: ["change"] },',
+          with: '    release: { scrub: "ending", calls: [] },',
         },
       ],
       steps: [kernelRun, pageRun(["move"])],
@@ -63,8 +63,8 @@ export default skillChecks({
       edits: [
         {
           file: primitive,
-          replace: "          view?.cancelAnimationFrame(state.frame);",
-          with: "          view?.cancelAnimationFrame(0);",
+          replace: "        (id) => view?.cancelAnimationFrame(id),",
+          with: "        () => view?.cancelAnimationFrame(0),",
         },
       ],
       steps: [pageRun(["move"])],
@@ -76,8 +76,8 @@ export default skillChecks({
         {
           file: model,
           replace:
-            '     ELSE Become(FALSE, FALSE, TRUE, IF waiting THEN <<"change">> ELSE <<>>)\n\ncancel ==',
-          with: "     ELSE Become(FALSE, FALSE, TRUE, <<>>)\n\ncancel ==",
+            '     ELSE Become("ending", IF phase = "waiting" THEN <<"change">> ELSE <<>>)\n\ncancel ==',
+          with: '     ELSE Become("ending", <<>>)\n\ncancel ==',
         },
       ],
       steps: [

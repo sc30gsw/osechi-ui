@@ -1,7 +1,6 @@
 import {
   moveAfter,
   radialMoveAfter,
-  resting,
   type Scrub,
   type ScrubSignal,
 } from "#/packages/primitives/src/internal-scrub-decisions.ts";
@@ -22,30 +21,43 @@ function isHook(name: string): name is keyof typeof scrubKernels {
   return Object.hasOwn(scrubKernels, name);
 }
 
+const phases: Readonly<Record<Scrub, true>> = {
+  resting: true,
+  dragging: true,
+  waiting: true,
+  ending: true,
+};
+
+function isPhase(name: string): name is Scrub {
+  return Object.hasOwn(phases, name);
+}
+
 export function scrubStarts(): Vars[] {
-  return Object.keys(scrubKernels).map((hook) => ({ hook, ...resting, over: false, calls: [] }));
+  return Object.keys(scrubKernels).map((hook) => ({
+    hook,
+    phase: "resting",
+    over: false,
+    calls: [],
+  }));
 }
 
 export function scrubSuccessors(vars: Vars, kernels: Kernels = scrubKernels): Successor[] {
   const hook = stringIn(vars.hook, where);
   if (!isHook(hook)) throw new Error(`${where}: the code has no hook ${hook}.`);
   if (booleanIn(vars.over, where)) return [];
-  const scrub: Scrub = {
-    active: booleanIn(vars.active, where),
-    waiting: booleanIn(vars.waiting, where),
-    ending: booleanIn(vars.ending, where),
-  };
+  const phase = stringIn(vars.phase, where);
+  if (!isPhase(phase)) throw new Error(`${where}: the code has no phase ${phase}.`);
   const step = (label: string, signal: ScrubSignal): Successor => {
-    const { scrub: next, calls } = kernels[hook](scrub, signal);
-    return { label, to: { hook, ...next, over: signal === "disposed", calls: [...calls] } };
+    const { scrub, calls } = kernels[hook](phase, signal);
+    return { label, to: { hook, phase: scrub, over: signal === "disposed", calls: [...calls] } };
   };
   return [
     step("press", "press"),
-    ...(scrub.active
+    ...(phase === "dragging" || phase === "waiting"
       ? [step("move", "move"), step("release", "release"), step("cancel", "cancel")]
       : []),
-    ...(scrub.waiting ? [step("frame", "frame")] : []),
-    ...(scrub.ending ? [step("settle", "settle")] : []),
+    ...(phase === "waiting" ? [step("frame", "frame")] : []),
+    ...(phase === "ending" ? [step("settle", "settle")] : []),
     step("elementGone", "gone"),
     step("dispose", "disposed"),
   ];

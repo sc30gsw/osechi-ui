@@ -2,73 +2,71 @@
 EXTENDS Sequences
 
 Hooks == {"move", "radialMove"}
+Phases == {"resting", "dragging", "waiting", "ending"}
 Names == {"start", "change", "changeEnd", "end"}
 
-VARIABLES hook, active, waiting, ending, over, calls
-vars == <<hook, active, waiting, ending, over, calls>>
+VARIABLES hook, phase, over, calls
+vars == <<hook, phase, over, calls>>
 
 Init ==
   /\ hook \in Hooks
-  /\ active = FALSE
-  /\ waiting = FALSE
-  /\ ending = FALSE
+  /\ phase = "resting"
   /\ over = FALSE
   /\ calls = <<>>
 
 Radial == hook = "radialMove"
+Active == phase \in {"dragging", "waiting"}
 
-Become(isActive, isWaiting, isEnding, made) ==
-  /\ active' = isActive
-  /\ waiting' = isWaiting
-  /\ ending' = isEnding
+Become(next, made) ==
+  /\ phase' = next
   /\ calls' = made
   /\ UNCHANGED <<hook, over>>
 
 press ==
   /\ ~over
   /\ IF Radial
-     THEN Become(TRUE, FALSE, FALSE, IF active THEN <<"change">> ELSE <<"start", "change">>)
-     ELSE Become(TRUE, TRUE, FALSE,
-            IF active THEN <<>> ELSE IF ending THEN <<"end", "start">> ELSE <<"start">>)
+     THEN Become("dragging", IF Active THEN <<"change">> ELSE <<"start", "change">>)
+     ELSE Become("waiting",
+            IF Active THEN <<>>
+            ELSE IF phase = "ending" THEN <<"end", "start">>
+            ELSE <<"start">>)
 
 move ==
-  /\ active
+  /\ Active
   /\ IF Radial
-     THEN Become(TRUE, FALSE, FALSE, <<"change">>)
-     ELSE Become(TRUE, TRUE, FALSE, <<>>)
+     THEN Become("dragging", <<"change">>)
+     ELSE Become("waiting", <<>>)
 
 frame ==
-  /\ waiting
-  /\ Become(active, FALSE, ending, <<"change">>)
+  /\ phase = "waiting"
+  /\ Become("dragging", <<"change">>)
 
 release ==
-  /\ active
+  /\ Active
   /\ IF Radial
-     THEN Become(FALSE, FALSE, FALSE, <<"change", "changeEnd", "end">>)
-     ELSE Become(FALSE, FALSE, TRUE, IF waiting THEN <<"change">> ELSE <<>>)
+     THEN Become("resting", <<"change", "changeEnd", "end">>)
+     ELSE Become("ending", IF phase = "waiting" THEN <<"change">> ELSE <<>>)
 
 cancel ==
-  /\ active
+  /\ Active
   /\ IF Radial
-     THEN Become(FALSE, FALSE, FALSE, <<"changeEnd", "end">>)
-     ELSE Become(FALSE, FALSE, TRUE, IF waiting THEN <<"change">> ELSE <<>>)
+     THEN Become("resting", <<"changeEnd", "end">>)
+     ELSE Become("ending", IF phase = "waiting" THEN <<"change">> ELSE <<>>)
 
 settle ==
-  /\ ending
-  /\ Become(FALSE, FALSE, FALSE, <<"end">>)
+  /\ phase = "ending"
+  /\ Become("resting", <<"end">>)
 
 elementGone ==
   /\ ~over
-  /\ Become(FALSE, FALSE, FALSE,
-       IF ~active /\ ~ending THEN <<>>
+  /\ Become("resting",
+       IF phase = "resting" THEN <<>>
        ELSE IF Radial THEN <<"changeEnd", "end">>
        ELSE <<"end">>)
 
 dispose ==
   /\ ~over
-  /\ active' = FALSE
-  /\ waiting' = FALSE
-  /\ ending' = FALSE
+  /\ phase' = "resting"
   /\ over' = TRUE
   /\ calls' = <<>>
   /\ UNCHANGED hook
@@ -88,29 +86,29 @@ Spec == Init /\ [][Next]_vars /\ WF_vars(settle)
 Has(name) == \E i \in DOMAIN calls' : calls'[i] = name
 FirstIs(name) == calls' # <<>> /\ calls'[1] = name
 LastIs(name) == calls' # <<>> /\ calls'[Len(calls')] = name
-Open == active \/ ending
 
 everyStateIsKnown ==
   /\ hook \in Hooks
-  /\ {active, waiting, ending, over} \subseteq BOOLEAN
+  /\ phase \in Phases
+  /\ over \in BOOLEAN
   /\ \A i \in DOMAIN calls : calls[i] \in Names
 
-aPositionWaitsOnlyInADragOfMove == waiting => (active /\ ~Radial)
+onlyADragOfMoveWaits == phase \in {"waiting", "ending"} => ~Radial
 
-nothingIsLeftOnceOver == over => (~active /\ ~waiting /\ ~ending /\ calls = <<>>)
+nothingIsLeftOnceOver == over => (phase = "resting" /\ calls = <<>>)
 
-everyDragStartsOnce == [][Has("start") = (~active /\ active')]_vars
+everyDragStartsOnce == [][Has("start") = (~Active /\ Active')]_vars
 
 everyDragEndsOnce ==
-  [][Has("end") = (Open /\ (~Open' \/ (ending /\ active')) /\ ~over')]_vars
+  [][Has("end") = (phase # "resting" /\ (phase' = "resting" \/ (phase = "ending" /\ Active')) /\ ~over')]_vars
 
-aChangeComesOnlyInADrag == [][Has("change") => (active \/ active')]_vars
+aChangeComesOnlyInADrag == [][Has("change") => (Active \/ Active')]_vars
 
 theLastChangeComesBeforeTheEnd ==
   [][Has("end") => (LastIs("end") \/ (calls' = <<"end", "start">>))]_vars
 
 aReleaseLosesNoPosition ==
-  [][(waiting /\ active /\ ~active' /\ ending') => FirstIs("change")]_vars
+  [][(phase = "waiting" /\ phase' = "ending") => FirstIs("change")]_vars
 
-aReleasedDragEnds == ending ~> ~ending
+aReleasedDragEnds == phase = "ending" ~> phase # "ending"
 ====

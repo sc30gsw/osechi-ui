@@ -2,12 +2,7 @@ import { createRoot, getOwner, isDisposed, untrack } from "solid-js";
 import { createElementValue } from "#/src/internal-browser-value.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import { viewOf } from "#/src/internal-node.ts";
-import {
-  resting,
-  type Scrub,
-  type ScrubSignal,
-  type ScrubStep,
-} from "#/src/internal-scrub-decisions.ts";
+import type { Scrub, ScrubSignal, ScrubStep } from "#/src/internal-scrub-decisions.ts";
 import type { BrowserValue, RefSetter } from "#/src/types.ts";
 
 export type Point = { readonly x: number; readonly y: number };
@@ -21,12 +16,8 @@ type ScrubWay<Call> = {
   after: (scrub: Scrub, signal: ScrubSignal) => ScrubStep<Call>;
   takesTheMousePress: boolean;
   heldTouch: (event: TouchEvent) => Touch | undefined;
-  releasedAt: (event: MouseEvent | TouchEvent) => Point | undefined;
+  givesTheReleasePoint: boolean;
 };
-
-export function clamped(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 export function pointAt(place: MouseEvent | Touch | undefined): Point | undefined {
   return place && { x: place.clientX, y: place.clientY };
@@ -34,6 +25,25 @@ export function pointAt(place: MouseEvent | Touch | undefined): Point | undefine
 
 function refuse(event: Event): void {
   if (event.cancelable) event.preventDefault();
+}
+
+function pending(
+  ask: (run: () => void) => number | undefined,
+  cancel: (id: number) => void,
+  run: () => void,
+): (isPending: boolean) => void {
+  const state: { id: number | undefined } = { id: undefined };
+  return (isPending) => {
+    if (isPending) {
+      state.id ??= ask(() => {
+        state.id = undefined;
+        run();
+      });
+      return;
+    }
+    if (state.id !== undefined) cancel(state.id);
+    state.id = undefined;
+  };
 }
 
 function runEach(runs: readonly (() => void)[]): void {
@@ -67,21 +77,19 @@ export function createScrub<E extends Element, Call>(
             attached: boolean;
             scrub: Scrub;
             point: Point;
-            frame: number | undefined;
-            timer: number | undefined;
             unfollow: (() => void) | undefined;
           } = {
             attached: true,
-            scrub: resting,
+            scrub: "resting",
             point: { x: 0, y: 0 },
-            frame: undefined,
-            timer: undefined,
             unfollow: undefined,
           };
+          const releasePoint = (place: MouseEvent | Touch | undefined) =>
+            way.givesTheReleasePoint ? pointAt(place) : undefined;
           const follow = () =>
             disposeAll([
               watchEvents(page, ["mousemove"], (event) => take("move", pointAt(event))),
-              watchEvents(page, ["mouseup"], (event) => take("release", way.releasedAt(event))),
+              watchEvents(page, ["mouseup"], (event) => take("release", releasePoint(event))),
               watchEvents(
                 page,
                 ["touchmove"],
@@ -91,43 +99,36 @@ export function createScrub<E extends Element, Call>(
                 },
                 { passive: false },
               ),
-              watchEvents(page, ["touchend"], (event) => take("release", way.releasedAt(event))),
+              watchEvents(page, ["touchend"], (event) =>
+                take("release", releasePoint(event.changedTouches[0])),
+              ),
               watchEvents(page, ["touchcancel"], () => take("cancel")),
               watchEvents(page, ["selectstart"], refuse),
             ]);
-          const schedule = () => {
-            const { active: isActive, waiting, ending } = state.scrub;
-            if (isActive) state.unfollow ??= follow();
-            else {
-              state.unfollow?.();
-              state.unfollow = undefined;
-            }
-            if (waiting) {
-              state.frame ??= view?.requestAnimationFrame(() => {
-                state.frame = undefined;
-                take("frame");
-              });
-            } else if (state.frame !== undefined) {
-              view?.cancelAnimationFrame(state.frame);
-              state.frame = undefined;
-            }
-            if (ending) {
-              state.timer ??= view?.setTimeout(() => {
-                state.timer = undefined;
-                take("settle");
-              }, 0);
-            } else if (state.timer !== undefined) {
-              view?.clearTimeout(state.timer);
-              state.timer = undefined;
-            }
-          };
+          const awaitFrame = pending(
+            (run) => view?.requestAnimationFrame(run),
+            (id) => view?.cancelAnimationFrame(id),
+            () => take("frame"),
+          );
+          const awaitTask = pending(
+            (run) => view?.setTimeout(run, 0),
+            (id) => view?.clearTimeout(id),
+            () => take("settle"),
+          );
           const take = (signal: ScrubSignal, point?: Point) => {
             if (signal !== "disposed" && isOver()) return;
             if (point) state.point = point;
             const { scrub, calls } = way.after(state.scrub, signal);
             state.scrub = scrub;
-            schedule();
-            deliver(scrub.active);
+            const isDragging = scrub === "dragging" || scrub === "waiting";
+            if (isDragging) state.unfollow ??= follow();
+            else {
+              state.unfollow?.();
+              state.unfollow = undefined;
+            }
+            awaitFrame(scrub === "waiting");
+            awaitTask(scrub === "ending");
+            deliver(isDragging);
             runEach(
               calls.map((name) => () => {
                 if (state.attached && !isOver()) untrack(() => call(name, element, state.point));

@@ -84,6 +84,7 @@ const primitiveTests = [
   "packages/primitives/tests/internal-listener.browser.test.ts",
   "packages/primitives/tests/internal-listener.test.ts",
   "packages/primitives/tests/internal-node.browser.test.ts",
+  "packages/primitives/tests/internal-number.test.ts",
   "packages/primitives/tests/internal-os.test.ts",
   "packages/primitives/tests/internal-request.browser.test.ts",
   "packages/primitives/tests/internal-scroll.browser.test.ts",

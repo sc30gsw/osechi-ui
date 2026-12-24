@@ -24,20 +24,25 @@ const callbacks: Readonly<Record<string, string>> = {
 
 type Vars = {
   hook: TlaValue;
-  active: TlaValue;
-  waiting: TlaValue;
-  ending: TlaValue;
+  phase: TlaValue;
   over: TlaValue;
   calls: TlaValue;
 };
 
-export function state({ hook, active, waiting, ending, over }: Vars): string {
+const phases: Readonly<Record<string, string>> = {
+  resting: "waits for a press",
+  dragging: "follows a drag",
+  waiting: "follows a drag, and a position waits for the frame",
+  ending: "has a drag to end",
+};
+
+export function state({ hook, phase, over }: Vars): string {
   const name = stringIn(hook, where) === "move" ? "createMove" : "createRadialMove";
   if (over === true) return `${name} is disposed`;
-  if (active === true) {
-    return `${name} follows a drag${waiting === true ? ", and a position waits for the frame" : ""}`;
-  }
-  return ending === true ? `${name} has a drag to end` : `${name} waits for a press`;
+  const held = stringIn(phase, where);
+  const told = phases[held];
+  if (told === undefined) throw new Error(`${held} is no phase of the scrub model.`);
+  return `${name} ${told}`;
 }
 
 export function step(action: string, _from: Vars, to: Vars): string {

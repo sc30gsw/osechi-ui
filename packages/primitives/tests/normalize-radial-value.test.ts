@@ -26,6 +26,11 @@ test("for any angle and whole step, the value is a multiple of the step from 0 u
   );
 });
 
+test("a step of 0 counts as 1, and the smallest step keeps its six decimals", () => {
+  expect(normalizeRadialValue(10.4, 0)).toBe(10);
+  expect(normalizeRadialValue(10.1234567, 0.000001)).toBe(10.123457);
+});
+
 test("a value has no more decimals than its step, and an angle outside the circle is taken to its nearer end", () => {
   expect(normalizeRadialValue(0.2 + 0.1, 0.1)).toBe(0.3);
   expect(normalizeRadialValue(1.26, 0.25)).toBe(1.25);

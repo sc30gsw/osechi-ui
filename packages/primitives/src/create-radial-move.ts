@@ -1,12 +1,15 @@
 import { optionIfLoaded } from "#/src/internal-access.ts";
 import { radialMoveAfter } from "#/src/internal-scrub-decisions.ts";
-import { createScrub, type Point, pointAt, type ScrubReturn } from "#/src/internal-scrub.ts";
+import { createScrub, type Point, type ScrubReturn } from "#/src/internal-scrub.ts";
 import { normalizeRadialValue } from "#/src/normalize-radial-value.ts";
 import type { MaybeAccessor } from "#/src/types.ts";
 
 /** The callbacks are read when they are called. */
 export type RadialMoveOptions = {
-  /** The angle between two values, in degrees. Default `0.01`; `0` counts as `1`. */
+  /**
+   * The angle between two values, in degrees. `0` counts as `1`. Default `0.01`, also while it
+   * loads.
+   */
   step?: MaybeAccessor<number | undefined>;
   /** Called once when a drag ends, with the last value. */
   onChangeEnd?: (value: number) => void;
@@ -25,10 +28,6 @@ function angleOf(point: Point, element: Element): number {
   return 360 - degrees;
 }
 
-function touchReleasedBy(event: MouseEvent | TouchEvent): MouseEvent | Touch | undefined {
-  return "changedTouches" in event ? event.changedTouches[0] : event;
-}
-
 /**
  * Follows a drag around the centre of the element its ref is on, by mouse or by touch, and gives
  * that ref and whether a drag is on. `onChange` gets the angle of the pointer in degrees, from `0`
@@ -38,6 +37,8 @@ function touchReleasedBy(event: MouseEvent | TouchEvent): MouseEvent | Touch | u
  * At the release `onChangeEnd` then gets the same value, and `onScrubEnd` runs. When the browser
  * cancels the touch, or a branch takes the element away during a drag, there is no new value: both
  * run, `onChangeEnd` with the last one. Once the owner is disposed, nothing is called.
+ * A callback that throws does not stop the ones after it. An error thrown as the element goes away
+ * is caught by the `<Errored>` around the hook, and any other reaches the window.
  *
  * The element's touches do not scroll the page, and a drag selects no text. A press of any mouse
  * button starts a drag, and still moves focus as it would without the drag. `active` is `false` on
@@ -62,7 +63,7 @@ export function createRadialMove<E extends Element = Element>(
       after: radialMoveAfter,
       takesTheMousePress: false,
       heldTouch: (event) => event.touches[0],
-      releasedAt: (event) => pointAt(touchReleasedBy(event)),
+      givesTheReleasePoint: true,
     },
     (name, element, point) => {
       if (name === "start") options?.onScrubStart?.();
@@ -70,7 +71,7 @@ export function createRadialMove<E extends Element = Element>(
       if (name === "end") options?.onScrubEnd?.();
       if (name !== "change") return;
       const step = optionIfLoaded(() => options?.step) ?? 0.01;
-      last.value = normalizeRadialValue(angleOf(point, element), step || 1);
+      last.value = normalizeRadialValue(angleOf(point, element), step);
       onChange(last.value);
     },
   );

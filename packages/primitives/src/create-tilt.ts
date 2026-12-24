@@ -29,7 +29,6 @@ export type TiltReturn<E extends Element> = {
   roll: BrowserValue<number>;
   /** From the mouse `-0.5` to `0.5` over the element, positive to the right of its centre. */
   tilt: BrowserValue<number>;
-  /** What `roll` and `tilt` come from. */
   source: BrowserValue<TiltSource>;
 };
 

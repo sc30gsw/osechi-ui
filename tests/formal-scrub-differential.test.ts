@@ -45,11 +45,11 @@ test(
   { tags: ["rule:restated-model-scrub-tied"] },
   async () => {
     const released =
-      '     ELSE Become(FALSE, FALSE, TRUE, IF waiting THEN <<"change">> ELSE <<>>)\n\ncancel ==';
+      '     ELSE Become("ending", IF phase = "waiting" THEN <<"change">> ELSE <<>>)\n\ncancel ==';
     const source = readFileSync(join(repositoryRoot, model), "utf8");
     expect(source).toContain(released);
     const broken = await runTlc(model, {
-      source: source.replace(released, "     ELSE Become(FALSE, FALSE, TRUE, <<>>)\n\ncancel =="),
+      source: source.replace(released, '     ELSE Become("ending", <<>>)\n\ncancel =='),
     });
 
     expect(broken.rule).toBe("aReleaseLosesNoPosition");
@@ -58,7 +58,7 @@ test(
         scrubSuccessors(vars, {
           ...scrubKernels,
           move: (scrub, signal) =>
-            scrubKernels.move(signal === "release" ? { ...scrub, waiting: false } : scrub, signal),
+            scrubKernels.move(signal === "release" ? "dragging" : scrub, signal),
         }),
       ),
     ).not.toEqual([]);

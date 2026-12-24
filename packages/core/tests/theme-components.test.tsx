@@ -266,6 +266,27 @@ test("a theme's defaultProps and withProps give Alert a title of text, and no ti
   for (const html of titled(["Heading"])) expect(html).not.toContain("Heading");
 });
 
+test("a title of false in withProps takes the theme's title off the button", () => {
+  const Untitled = Button.withProps({ title: false });
+  const titleOf = (render: () => JSX.Element) =>
+    valuesOf(
+      elementCarrying(
+        under([themeOf("Button", { defaultProps: { title: "Save" } })], render),
+        "osechi-Button-root",
+      ),
+      "title",
+    );
+
+  expect(
+    titleOf(() => createComponent(Button, {})),
+    "the theme's",
+  ).toEqual(["Save"]);
+  expect(
+    titleOf(() => createComponent(Untitled, {})),
+    "false",
+  ).toEqual([]);
+});
+
 test("a theme's defaultProps and withProps give no children or section, and give a function as it is", () => {
   const elementsGiven = {
     children: "From a default",

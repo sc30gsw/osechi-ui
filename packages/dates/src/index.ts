@@ -1,3 +1,4 @@
+export { CalendarHeader, type CalendarHeaderProps } from "#/src/CalendarHeader.tsx";
 export { Day, type DayProps } from "#/src/Day.tsx";
 export { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx";
 export { WeekdaysRow, type WeekdaysRowProps } from "#/src/WeekdaysRow.tsx";

@@ -14,7 +14,8 @@ import { merge, omit, untrack, useContext } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { keepMeasures, type Measure } from "#/src/measured-style.ts";
-import { rootPart } from "#/src/parts.ts";
+import type { GivenLook } from "#/src/joined-look.ts";
+import { type GivenToPart, rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
 import {
   classOnThePart,
@@ -188,8 +189,8 @@ export function bindSlot(
 
 type SlotPropsGetter<P extends Primitive, Slot extends SlotName<P>> =
   object extends PropsOf<P, Slot>
-    ? { props?: () => PropsOf<P, Slot> }
-    : { props: () => PropsOf<P, Slot> };
+    ? { props?: (given: GivenLook) => PropsOf<P, Slot> }
+    : { props: (given: GivenLook) => PropsOf<P, Slot> };
 
 type Bound<P extends Primitive, Own = ComponentProps> = {
   [Slot in SlotName<P>]: {
@@ -200,12 +201,14 @@ type Bound<P extends Primitive, Own = ComponentProps> = {
     setsItself?: readonly string[];
     measures?: readonly Measure[];
     block?: () => boolean;
+    /** The props of each element the part is drawn on, when it takes any or is drawn on more than one. `part` takes one of these functions to say which element it is. */
+    given?: readonly GivenToPart[];
   } & SlotPropsGetter<P, Slot>;
 }[SlotName<P>];
 
 type StyledParts<Root, Name extends string, Styled> = {
   root: Root;
-  part: (name: Name) => Styled;
+  part: (name: Name, given?: GivenToPart) => Styled;
 };
 
 type PassesChildrenThrough<Root> = "children" extends keyof Root
@@ -262,26 +265,29 @@ export function createBehaviour<P extends Primitive>(
     parts: StyledParts<AnyProps, string, AnyProps>,
     slots: Readonly<Record<string, Bound<P>>>,
   ): StyledParts<AnyProps, string, AnyProps> => {
+    const boundPart = (name: string, bound: Bound<P>, given?: GivenToPart): AnyProps => {
+      const styled = name === rootPart ? parts.root : parts.part(name, given);
+      const { slot, props, own = nothingOfItsOwn, ours, setsItself, measures, block } = bound;
+      const behaved = bindSlot(
+        styled,
+        own,
+        (attributes) => handle.slot(slot, props && (() => props(given?.() ?? {})), attributes),
+        ours,
+        setsItself,
+      );
+      const unbehaved = bindSlot(styled, own, (attributes) => attributes);
+      const part = merge(() => (applies() ? behaved : unbehaved));
+      return measures === undefined ? part : keepMeasures(part, measures, block);
+    };
     const bound = new Map(
-      Object.entries(slots).map(
-        ([name, { slot, props, own = nothingOfItsOwn, ours, setsItself, measures, block }]) => {
-          const styled = name === rootPart ? parts.root : parts.part(name);
-          const behaved = bindSlot(
-            styled,
-            own,
-            (attributes) => handle.slot(slot, props, attributes),
-            ours,
-            setsItself,
-          );
-          const unbehaved = bindSlot(styled, own, (attributes) => attributes);
-          const part = merge(() => (applies() ? behaved : unbehaved));
-          return [name, measures === undefined ? part : keepMeasures(part, measures, block)];
-        },
-      ),
+      Object.entries(slots).map(([name, slot]) => {
+        const elements: readonly (GivenToPart | undefined)[] = slot.given ?? [undefined];
+        return [name, new Map(elements.map((given) => [given, boundPart(name, slot, given)]))];
+      }),
     );
     return {
-      root: bound.get(rootPart) ?? parts.root,
-      part: (name) => bound.get(name) ?? parts.part(name),
+      root: bound.get(rootPart)?.get(undefined) ?? parts.root,
+      part: (name, given) => bound.get(name)?.get(given) ?? parts.part(name, given),
     };
   };
   return {

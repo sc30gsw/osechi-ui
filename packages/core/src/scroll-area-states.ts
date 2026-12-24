@@ -37,6 +37,10 @@ export function edgesReached(last: ScrollEdges, now: ScrollEdges): ScrollEdges {
   return { start: now.start && !last.start, end: now.end && !last.end };
 }
 
+export function edgesStillHeld(last: ScrollEdges, now: ScrollEdges): ScrollEdges {
+  return { start: last.start && now.start, end: last.end && now.end };
+}
+
 export function edgesHiding({ before, after }: Extent): ScrollEdges {
   return { start: before > fadeTolerance, end: after > fadeTolerance };
 }

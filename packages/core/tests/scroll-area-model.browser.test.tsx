@@ -1,0 +1,160 @@
+import { createSignal, flush } from "solid-js";
+import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import type * as Library from "#/src/index.ts";
+import { mounted } from "#/tests/direction-pages.tsx";
+import { modelGraph, varsOf } from "../../primitives/tests/support/model-graph.ts";
+import { formalModels } from "../../../scripts/formal-models.ts";
+import { booleanIn, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
+
+const { ScrollAreaAutosize } = (await import("#/dist/index.js")) as typeof Library;
+
+const graph = await modelGraph(formalModels.scrollArea);
+const where = "the scroll area replay";
+
+let gate: SolidDiagnosticsGate;
+
+beforeEach(() => {
+  gate = openSolidDiagnosticsGate({ exclusive: true });
+});
+
+afterEach(() => {
+  expect(gate.finishDescribed()).toEqual([]);
+});
+
+type Told = { reachedStart: number; reachedEnd: number; said: boolean[] };
+
+type Move = { readonly label: string; readonly to: string; readonly told: Told };
+
+const nothingTold = (): Told => ({ reachedStart: 0, reachedEnd: 0, said: [] });
+
+const stylesheet = document.createElement("link");
+stylesheet.rel = "stylesheet";
+stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
+await new Promise((loaded, failed) => {
+  stylesheet.addEventListener("load", loaded);
+  stylesheet.addEventListener("error", failed);
+  document.head.append(stylesheet);
+});
+
+const isMeasured = (id: string) => !booleanIn(varsOf(graph, id).waiting, where);
+
+function toldBy(path: readonly string[]): Told {
+  const steps = path.map((id) => varsOf(graph, id));
+  return {
+    reachedStart: steps.filter(({ reachedStart }) => reachedStart === true).length,
+    reachedEnd: steps.filter(({ reachedEnd }) => reachedEnd === true).length,
+    said: steps.filter(({ said }) => said === true).map(({ told }) => told === true),
+  };
+}
+
+function movesFrom(id: string): Move[] {
+  return (graph.out.get(id) ?? []).map(({ label, to }) => {
+    if (isMeasured(to)) return { label, to, told: toldBy([to]) };
+    const measured = graph.out.get(to)?.find((edge) => edge.label === "measure")?.to;
+    if (measured === undefined) throw new Error(`${where}: a change is never measured.`);
+    return { label, to: measured, told: toldBy([to, measured]) };
+  });
+}
+
+function pathsOfMeasuredStates(start: string): ReadonlyMap<string, readonly Move[]> {
+  const paths = new Map<string, readonly Move[]>([[start, []]]);
+  for (const [id, path] of paths) {
+    for (const move of movesFrom(id)) {
+      if (!paths.has(move.to)) paths.set(move.to, [...path, move]);
+    }
+  }
+  return paths;
+}
+
+const twoFrames = () =>
+  new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve)));
+  });
+
+function modelledArea() {
+  const [height, setHeight] = createSignal(50);
+  let told = nothingTold();
+  let across = 0;
+  const page = mounted(() => (
+    <ScrollAreaAutosize
+      mah={100}
+      w={200}
+      onTopReached={() => (told.reachedStart += 1)}
+      onBottomReached={() => (told.reachedEnd += 1)}
+      onOverflowChange={(overflows) => told.said.push(overflows)}
+    >
+      <div style={{ height: `${height()}px`, width: "500px" }} />
+    </ScrollAreaAutosize>
+  ));
+  const viewport = page.host.querySelector<HTMLElement>("[data-scrollarea-viewport]");
+  if (viewport === null) throw new Error(`${where}: the area has no viewport.`);
+  const furthest = () => viewport.scrollHeight - viewport.clientHeight;
+  const steps: Readonly<Record<string, () => void>> = {
+    scroll_start: () => viewport.scrollTo({ top: 0 }),
+    scroll_middle: () => viewport.scrollTo({ top: furthest() / 2 }),
+    scroll_end: () => viewport.scrollTo({ top: furthest() }),
+    scrollAcross: () => {
+      across = across === 20 ? 40 : 20;
+      viewport.scrollTo({ left: across });
+    },
+    grow: () => setHeight((from) => (from === 50 ? 300 : from + 200)),
+    shrink: () => setHeight(50),
+  };
+  return {
+    take: async ({ label }: Move) => {
+      const step = steps[label];
+      if (step === undefined) throw new Error(`${where}: the page takes no step ${label}.`);
+      told = nothingTold();
+      step();
+      flush();
+      await twoFrames();
+      flush();
+      await twoFrames();
+      return told;
+    },
+    got: () => {
+      const { scrollTop } = viewport;
+      const overflows = furthest() > 0;
+      const place = scrollTop === 0 ? "start" : scrollTop >= furthest() - 1 ? "end" : "middle";
+      return { place, overflows };
+    },
+    settled: twoFrames,
+    [Symbol.dispose]() {
+      page[Symbol.dispose]();
+    },
+  };
+}
+
+function expectedOf(vars: Vars) {
+  return {
+    place: stringIn(vars.place, where),
+    overflows: booleanIn(vars.overflows, where),
+  };
+}
+
+const [start] = graph.initial;
+if (start === undefined) throw new Error(`${where}: the model has no start.`);
+
+test(
+  "every step the scroll area model takes from the 11 states that measured steps reach, and the measurement after it, gives an Autosize area the place, the edges reported and the overflow told that the model says",
+  { tags: ["rule:restated-model-scroll-area-tied"], timeout: 120_000 },
+  async () => {
+    const paths = pathsOfMeasuredStates(start.id);
+    expect(paths.size).toBe(11);
+    for (const [from, path] of paths) {
+      for (const move of movesFrom(from)) {
+        using area = modelledArea();
+        await area.settled();
+        const labels = [...path, move].map(({ label }) => label).join(", ");
+        for (const step of [...path, move]) {
+          expect(await area.take(step), `${step.label} of ${labels}`).toEqual(step.told);
+        }
+        expect(area.got(), labels).toEqual(expectedOf(varsOf(graph, move.to)));
+      }
+    }
+  },
+);

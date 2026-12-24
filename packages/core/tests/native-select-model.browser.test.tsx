@@ -1,6 +1,7 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush, For, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
+import { server } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
@@ -86,12 +87,13 @@ function mountedIn(vars: Vars) {
   });
   return {
     take: async (edges: readonly GraphEdge[]) => {
+      const shown = [];
       for (const { action, parameters } of edges) {
         const done = steps[action](parameters);
         flush();
         if (action === "look") await done;
+        shown.push(seen());
       }
-      const shown = seen();
       dispose();
       const readBefore = reads;
       await settled();
@@ -120,11 +122,11 @@ test(
         const app = mountedIn(varsOf(graph, start.id));
         await settled();
         const steps = [...path, edge];
-        const trail = `${start.id}: ${steps.map(({ label }) => label).join(", ")}`;
-        const { page, shows } = varsOf(graph, edge.to);
+        const trail = `in ${server.browser}, from ${JSON.stringify(start.vars)}: ${steps.map(({ label }) => label).join(", ")}`;
+        const states = steps.map(({ to }) => varsOf(graph, to));
         expect(await app.take(steps), trail).toEqual({
-          shown: { page, shows },
-          afterItLeft: { shows, reads: 0 },
+          shown: states.map(({ page, shows }) => ({ page, shows })),
+          afterItLeft: { shows: states.at(-1)?.shows, reads: 0 },
         });
         taken += 1;
       }

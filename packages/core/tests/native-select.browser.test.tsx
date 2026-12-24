@@ -220,6 +220,111 @@ test("a choice or a change that takes the select off the page reads the value of
   expect(errors).not.toHaveBeenCalled();
 });
 
+type Shipping = { readonly city: string | undefined };
+
+function whileItsUpdateLoads(taken: (city: string) => Shipping | undefined | "refused") {
+  const [shipping, setShipping] = createSignal<Shipping | undefined>({ city: "Tokyo" });
+  const [label, setLabel] = createSignal("Osaka");
+  let load = Promise.withResolvers<void>();
+  const { host, select } = mounted(() => {
+    const fee = createMemo(() => {
+      const to = shipping()?.city ?? "nowhere";
+      return load.promise.then(() => `Shipping to ${to}`);
+    });
+    return (
+      <>
+        <Show when={shipping()}>
+          {(held) => (
+            <NativeSelect
+              value={held().city}
+              onChange={(event) => {
+                const next = taken(event.currentTarget.value);
+                if (next !== "refused") setShipping(next);
+              }}
+            >
+              <option>Tokyo</option>
+              <option value="Osaka">{label()}</option>
+              <option>Kyoto</option>
+            </NativeSelect>
+          )}
+        </Show>
+        <Loading fallback="Loading">
+          <p>{fee()}</p>
+        </Loading>
+      </>
+    );
+  });
+  const land = async (text: string) => {
+    load.resolve();
+    await expect.poll(() => host.querySelector("p")?.textContent).toBe(text);
+  };
+  return {
+    host,
+    select,
+    setLabel,
+    setShipping,
+    land,
+    started: async () => {
+      await land("Shipping to Tokyo");
+      load = Promise.withResolvers();
+    },
+  };
+}
+
+test("a choice the app takes stays while the app's update loads, also after a refused one, a change of the options and another choice", async () => {
+  const page = whileItsUpdateLoads((city) => (city === "Tokyo" ? "refused" : { city }));
+  const { host, select } = page;
+  await page.started();
+  select.focus();
+  await userEvent.keyboard("{ArrowDown}");
+  await settled();
+  expect(host.querySelector("p")?.textContent, "it loads").toBe("Shipping to Tokyo");
+  expect(select.value, "taken").toBe("Osaka");
+  choose(select, "Tokyo");
+  await settled();
+  expect(select.value, "refused").toBe("Osaka");
+  page.setLabel("Osaka City");
+  flush();
+  await settled();
+  expect(select.options[1].text, "the options changed").toBe("Osaka City");
+  expect(select.value, "after the options changed").toBe("Osaka");
+  choose(select, "Kyoto");
+  await settled();
+  expect(select.value, "another").toBe("Kyoto");
+  await page.land("Shipping to Kyoto");
+  expect(select.value, "loaded").toBe("Kyoto");
+});
+
+test("a value the app drops while its update loads leaves the last choice", async () => {
+  const page = whileItsUpdateLoads((city) => ({ city }));
+  await page.started();
+  choose(page.select, "Osaka");
+  await settled();
+  page.setShipping({ city: undefined });
+  flush();
+  choose(page.select, "Kyoto");
+  page.setShipping({ city: undefined });
+  await settled();
+  expect(page.select.value, "it loads").toBe("Kyoto");
+  await page.land("Shipping to nowhere");
+  expect(page.select.value, "loaded").toBe("Kyoto");
+});
+
+test("a choice that takes the select off the page once the app's update has loaded raises no error", async () => {
+  const errors = vi.fn((event: ErrorEvent) => event.preventDefault());
+  window.addEventListener("error", errors);
+  onTestFinished(() => window.removeEventListener("error", errors));
+  const page = whileItsUpdateLoads(() => undefined);
+  await page.started();
+  choose(page.select, "Osaka");
+  await settled();
+  expect(page.select.isConnected, "it loads").toBe(true);
+  expect(page.select.value, "it loads").toBe("Osaka");
+  await page.land("Shipping to nowhere");
+  expect(page.select.isConnected, "loaded").toBe(false);
+  expect(errors).not.toHaveBeenCalled();
+});
+
 test("a defaultValue that arrives later is chosen, with no diagnostic", async () => {
   const warned = [vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
   onTestFinished(() => {

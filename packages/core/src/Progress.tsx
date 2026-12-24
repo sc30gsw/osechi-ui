@@ -21,7 +21,12 @@ const styles = stylex.create({
 export type ProgressProps = ElementProps<
   "div",
   typeof styles,
-  ProgressRootOwnProps & ProgressFillProps & { children?: never },
+  ProgressRootOwnProps &
+    ProgressFillProps & {
+      children?: never;
+      /** Names the filled section, which is the `progressbar`. Every other attribute goes to the track: to name the section by `aria-labelledby` or give it an `aria-valuetext`, write a `Progress.Section` in a `Progress.Root`. */
+      "aria-label"?: string;
+    },
   ProgressPart
 >;
 

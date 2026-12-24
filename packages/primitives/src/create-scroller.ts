@@ -5,7 +5,11 @@ import { createBrowserCommand } from "#/src/internal-command.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import { isADrag, type ScrollableSides, scrollableSides } from "#/src/internal-scroll-geometry.ts";
-import { dragAfter, type DragSignal, type DragState } from "#/src/internal-scroller-decisions.ts";
+import {
+  dragAfter,
+  type DragSignal,
+  type ScrollerDrag,
+} from "#/src/internal-scroller-decisions.ts";
 import type { BrowserValue, MaybeAccessor, RefSetter } from "#/src/types.ts";
 
 /** Which ways the content can scroll. The start is the left in a left-to-right element, and the right in a right-to-left one. */
@@ -50,7 +54,7 @@ type Held<E extends HTMLElement> = {
   readonly draggable: () => boolean;
   readonly letGo: () => void;
   readonly scrollTowards: (side: "start" | "end") => void;
-  drag: DragState;
+  drag: ScrollerDrag;
   from: { pageX: number; scrollLeft: number };
 };
 

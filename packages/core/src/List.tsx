@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
+import { createMemo } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { ListContext } from "#/src/list-context.ts";
 import { ListRoot } from "#/src/list-root.tsx";
@@ -49,9 +50,9 @@ export type ListProps = ElementProps<
     reversed?: boolean;
     /** The marker of the items, as in CSS `list-style-type`, over the one of `type` and of `style`. */
     listStyleType?: JSX.CSSProperties["list-style-type"];
-    /** Stands before each item in place of its marker, but where an item gives its own: text, a number, or a function List calls once for each item that uses it. */
+    /** Stands before each item that has none of its own, in place of its marker: text, a number, or a function List calls for each of them. A function that returns nothing still takes the markers away: give `undefined` to keep them. */
     icon?: string | number | boolean | null | (() => JSX.Element);
-    /** Gives the items a line height of 1, so that a single line sits level with its icon. */
+    /** Gives the items a line height of 1. */
     center?: boolean;
     /** The space between the items: a key of the `spacing` scale, a number of pixels or any CSS length. A list inside takes it too, unless it gives its own. */
     spacing?: VariableProp<typeof listVariables, "list-spacing">;
@@ -67,7 +68,8 @@ const defaults = defaultsOf<ListProps>(listVariables)({ type: "unordered" });
 
 export function List(rawProps: ListProps) {
   const props = withDefaults(defaults, rawProps);
-  const hasIcon = () => rendersSomething(props.icon);
+  const icon = createMemo(() => props.icon);
+  const hasIcon = () => rendersSomething(icon());
   const { root } = createParts(listVariables, styles, props, {
     keep: [
       "center",
@@ -97,7 +99,10 @@ export function List(rawProps: ListProps) {
   const context = {
     center: () => props.center,
     hasIcon,
-    icon: () => (typeof props.icon === "function" ? props.icon() : props.icon),
+    icon: () => {
+      const given = icon();
+      return typeof given === "function" ? given() : given;
+    },
     item: {
       component: "List",
       from: props,

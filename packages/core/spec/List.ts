@@ -1,14 +1,15 @@
 import { expect } from "vite-plus/test";
 import { computed, givesBackItsEntry, testColours, unbuilt } from "#/spec/fixtures.ts";
-import type {
-  Children,
-  Fixture,
-  FunctionEntry,
-  FunctionSpec,
-  Node,
-  Props,
-  Reference,
-  Rendered,
+import {
+  type Children,
+  type Fixture,
+  type FunctionEntry,
+  type FunctionSpec,
+  type Node,
+  type Props,
+  type Reference,
+  type Rendered,
+  Reread,
 } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { type MemberEntry, memberSuite, rootPromises, seenFrom } from "#/spec/system-props.ts";
@@ -390,6 +391,26 @@ export const listSpec: FunctionSpec<typeof reference> = {
           "square",
         ]);
         expect(startOf(root), "room with none").toBe("24px");
+      },
+      status: "holds",
+    },
+    {
+      id: "List.icon.kept",
+      says: "the elements the function made stay, with their focus, when a signal the icon expression reads changes and gives the same function",
+      about: "prop icon",
+      fixture: plain({ icon: new Reread(() => document.createElement("button")) }),
+      assert: ({ root, at, all, update }) => {
+        const made = () => all(icon).map((each) => each.firstElementChild);
+        const before = made();
+        const focused = at(icon).querySelector("button");
+        focused?.focus();
+        update({ center: true });
+        expect(root.querySelectorAll("[data-centered]").length, "centred").toBe(3);
+        expect(
+          made().map((each, place) => each === before[place]),
+          "the same elements",
+        ).toEqual([true, true, true]);
+        expect(document.activeElement === focused, "its focus").toBe(true);
       },
       status: "holds",
     },

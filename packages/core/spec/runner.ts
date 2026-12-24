@@ -1,6 +1,14 @@
 import { createComponent, insert, type JSX, render, spread } from "@solidjs/web";
 import axe from "axe-core";
-import { createStore, flush, getOwner, merge, type Owner, runWithOwner } from "solid-js";
+import {
+  createSignal,
+  createStore,
+  flush,
+  getOwner,
+  merge,
+  type Owner,
+  runWithOwner,
+} from "solid-js";
 import { describe, test } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
 import type * as PanelMotion from "#/src/panel-motion.ts";
@@ -31,6 +39,7 @@ import {
   type Node,
   type Props,
   type Rendered,
+  Reread,
   type Scheme,
   SpecError,
   type State,
@@ -239,20 +248,38 @@ type Shown = Omit<Beside, "update"> & {
 
 type Giver = (next: Props) => void;
 
+function withRereads(props: Props, given: Props, updates: () => number): Props {
+  const reread = Object.entries(given).flatMap(([name, value]) =>
+    value instanceof Reread
+      ? [
+          {
+            get [name]() {
+              updates();
+              return value.value;
+            },
+          },
+        ]
+      : [],
+  );
+  return reread.length === 0 ? props : merge(props, ...reread);
+}
+
 function live(resolved: Resolved, givers: Giver[]): Resolved {
   const [props, setProps] = createStore<Record<string, unknown>>(
     { ...resolved.props },
     { shallow: true },
   );
-  givers.push((next) =>
+  const [updates, setUpdates] = createSignal(0);
+  givers.push((next) => {
     setProps((draft) => {
       Object.assign(draft, next);
-    }),
-  );
+    });
+    setUpdates((count) => count + 1);
+  });
   const { children } = resolved;
   return {
     ...resolved,
-    props,
+    props: withRereads(props, resolved.props, updates),
     ...(Array.isArray(children)
       ? { children: children.map((child: Resolved) => live(child, givers)) }
       : {}),

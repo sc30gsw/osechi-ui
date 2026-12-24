@@ -32,9 +32,15 @@ export {
 export { createHorizontalCollapse } from "#/src/create-horizontal-collapse.ts";
 export { createHotkeys } from "#/src/create-hotkeys.ts";
 export { createHover, type HoverReturn } from "#/src/create-hover.ts";
+export { createIdle, type IdleOptions } from "#/src/create-idle.ts";
 export { createInViewport, type InViewportReturn } from "#/src/create-in-viewport.ts";
 export { createInputState, type InputChange } from "#/src/create-input-state.ts";
 export { createIntersection, type IntersectionReturn } from "#/src/create-intersection.ts";
+export {
+  createInterval,
+  type IntervalOptions,
+  type IntervalReturn,
+} from "#/src/create-interval.ts";
 export { createListState, type ListMove, type ListStateHandlers } from "#/src/create-list-state.ts";
 export { createMap } from "#/src/create-map.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
@@ -57,6 +63,7 @@ export { createTextSelection } from "#/src/create-text-selection.ts";
 export { createThrottledCallback } from "#/src/create-throttled-callback.ts";
 export { createThrottledState } from "#/src/create-throttled-state.ts";
 export { createThrottledValue } from "#/src/create-throttled-value.ts";
+export { createTimeout, type TimeoutOptions, type TimeoutReturn } from "#/src/create-timeout.ts";
 export { createToggle, type ToggleRequest, type ToggleReturn } from "#/src/create-toggle.ts";
 export {
   createUncontrolled,

@@ -8,6 +8,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const padding = `var(--mb-padding, ${tokens["--osechi-spacing-md"]})`;
@@ -29,12 +30,22 @@ const defaults = defaultsOf<ModalBodyProps>("ModalBody")({});
 export function ModalBody(rawProps: ModalBodyProps) {
   const props = withDefaults(defaults, rawProps);
   const modal = useModal("Modal.Body");
-  const { root } = createParts("ModalBody", styles, props, {
-    keep: ["children"],
-    carried: modal.carried({ root: "body" }),
-  });
+  const id = modal.body.add(() => props.id);
+  const { root } = modal.behaviour.bind(
+    createParts("ModalBody", styles, props, {
+      keep: ["children"],
+      own: {
+        get id() {
+          return id();
+        },
+      },
+      carried: modal.carried({ root: "body" }),
+    }),
+    { root: { slot: "description" } },
+  );
   return <div {...root}>{props.children}</div>;
 }
 
+ModalBody.classes = { root: stableClass("ModalBody", "root") };
 ModalBody.extend = extend<ModalBodyProps>;
 ModalBody.withProps = withProps(ModalBody);

@@ -168,9 +168,11 @@ type TakenWith<Options, Props> = Options extends { color: ColorOption<infer Vari
   ? Props & { readonly variant?: Variant }
   : Options extends { color: FilledColorOption }
     ? Props & { readonly gradient?: never }
-    : Props & {
-        readonly [Key in Exclude<ColorPropKey, "variant" | VariablesKept<Options>>]?: never;
-      };
+    : Options extends { readonly wraps: readonly string[] }
+      ? Props
+      : Props & {
+          readonly [Key in Exclude<ColorPropKey, "variant" | VariablesKept<Options>>]?: never;
+        };
 
 type Parts<
   Styles,

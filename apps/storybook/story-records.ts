@@ -197,9 +197,15 @@ function nodesOf(returned: unknown): unknown[] {
   });
 }
 
+function inAPortal(node: Node): boolean {
+  const element = node instanceof Element ? node : node.parentElement;
+  return Boolean(element?.closest("[data-portal]"));
+}
+
 function shownIn(canvas: Element, { returned }: Live): boolean {
   return nodesOf(returned).some(
-    (node) => node instanceof Node && node.isConnected && canvas.contains(node),
+    (node) =>
+      node instanceof Node && node.isConnected && (canvas.contains(node) || inAPortal(node)),
   );
 }
 

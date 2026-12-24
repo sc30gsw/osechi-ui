@@ -15,6 +15,7 @@ export function ModalPartsSection() {
         opened={opened()}
         onClose={() => setOpened(false)}
         keepMounted
+        portalProps={{ id: "modal-parts-portal", reuseTargetNode: false }}
         ref={refOf("ModalRoot")}
       >
         <Modal.Overlay ref={refOf("ModalOverlay")} />

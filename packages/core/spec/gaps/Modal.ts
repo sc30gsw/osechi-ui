@@ -7,7 +7,7 @@ export const modalGaps = {
   behaviour: {
     "Modal 2": {
       says: "closeOnEscape and closeOnClickOutside: closeOnEscape={false} keeps the Modal open on Escape",
-      specifiedBy: "a TLA+ model, not yet written",
+      specifiedBy: "verify-formal-modal",
     },
   },
 } as const satisfies Gaps;

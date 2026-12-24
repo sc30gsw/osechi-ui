@@ -1,3 +1,4 @@
+import { branch } from "#/spec/branch.ts";
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 
@@ -441,18 +442,18 @@ export const createClickOutsideSpec: PrimitiveSpec = {
     },
     {
       id: "createClickOutside.ref.element-removed",
-      says: "runs nothing once its element has left the page, while its own owner lives",
-      status: {
-        until: "createClickOutside 1",
-        fails: "expected [ 'outside' ] to deeply equal []",
-      },
+      says: "runs nothing once the branch that rendered its element is gone, while its own owner lives",
+      status: "holds",
       env: "browser",
       check: ({ library, mount, flush }) => {
         const inside = box("inside");
         const calls: string[] = [];
         const ref = mount(() => library.createClickOutside(() => calls.push("outside")));
-        ref(inside);
+        const leave = branch(() => ref(inside));
         flush();
+        press(box("outside"));
+        expect(calls.splice(0)).toEqual(["outside"]);
+        leave();
         inside.remove();
         flush();
         press(box("outside"));

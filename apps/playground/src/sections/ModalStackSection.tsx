@@ -29,7 +29,11 @@ export function ModalStackSection() {
   const modals = () => (
     <For each={stackedModals}>
       {(modal) => (
-        <Modal {...stack.register(modal.id)} label={modal.label}>
+        <Modal
+          {...stack.register(modal.id)}
+          label={modal.label}
+          portalProps={{ class: modalStackValues.portalClass, reuseTargetNode: false }}
+        >
           {controls()}
         </Modal>
       )}

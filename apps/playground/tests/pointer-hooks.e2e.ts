@@ -133,6 +133,58 @@ describe("the pointer hooks on a freshly hydrated page", () => {
     await caption(browser, name, "After the pointer leaves: the value is false again.");
   });
 
+  test("a region deleted with the pointer and focus on it is left by createHover, createFocusWithin and createClickOutside, and is heard again once it is back", async ({
+    browser,
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const name = "A region that is deleted";
+    await focusOn(browser, "primitives", name);
+    await show(page, ["[data-removable]"]);
+    const removable = inSection(page, "primitives").locator("[data-removable]");
+    const values = () => removable.locator("p").evaluateAll((all) => all.map((p) => p.textContent));
+    const shows = (over: boolean, inside: boolean, left: number, presses: number) =>
+      expect
+        .poll(values)
+        .toEqual([
+          `Pointer over it: ${over}`,
+          `Focus inside it: ${inside}`,
+          `Times focus left it: ${left}`,
+          `Presses outside it: ${presses}`,
+        ]);
+    const remove = removable.getByRole("button", { name: "Delete this region", exact: true });
+
+    await page.mouse.move(away.x, away.y);
+    await remove.focus();
+    await remove.hover();
+    await shows(true, true, 0, 0);
+    await caption(
+      browser,
+      name,
+      "Before: the pointer and focus are on Delete. Both values are true.",
+    );
+    await page.keyboard.press("Enter");
+    await shows(false, false, 1, 0);
+    await caption(
+      browser,
+      name,
+      "After Enter deletes the region: both values are false, and onBlur ran once.",
+    );
+    await page.mouse.click(away.x, away.y);
+    await shows(false, false, 1, 0);
+    await caption(browser, name, "After a press on the page: no press outside is counted.");
+    await removable.getByRole("button", { name: "Bring the region back", exact: true }).click();
+    await remove.hover();
+    await shows(true, false, 1, 0);
+    await page.mouse.click(away.x, away.y);
+    await shows(false, false, 1, 1);
+    await caption(
+      browser,
+      name,
+      "The region is back: the pointer and a press outside count again.",
+    );
+  });
+
   for (const name of ["createInViewport", "createIntersection"]) {
     test(`${name} follows its region into view and out of it`, async ({ browser, hydrated }) => {
       await followsScroll(browser, playwrightPage(hydrated), name);

@@ -13,6 +13,7 @@ import {
 import { styleNonce } from "#/src/style-nonce.ts";
 import "#/src/app.css";
 import "@osechi/core/styles.css";
+import "@osechi/carousel/styles.css";
 import "@osechi/dates/styles.css";
 
 const sections = inPageOrder(

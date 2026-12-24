@@ -1,6 +1,6 @@
 import type { ColorSchemeOptions } from "#/src/color-schemes.ts";
 import type { ComponentName, GapItem, Section } from "#/spec/gaps.ts";
-import type { LibraryExports as Exports } from "#/spec/library.ts";
+import type { LibraryExports as Exports } from "../../../scripts/library-exports.ts";
 import type { SharedPromise } from "#/spec/shared.ts";
 import type { MovingPanel } from "#/src/panel-motion.ts";
 
@@ -49,7 +49,7 @@ export type Node<C extends ComponentPath> = Given<PropsOf<C>> & {
   readonly children?: Children;
 };
 
-type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
+export type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
 
 export type Children = string | readonly AnyNode[] | typeof styledChild | typeof directionReader;
 
@@ -160,6 +160,7 @@ export const lookProperties = {
   "border-top-left-radius": "text",
   "box-shadow": "text",
   color: "colour",
+  "column-gap": "text",
   cursor: "text",
   "flex-grow": "text",
   "font-size": "text",

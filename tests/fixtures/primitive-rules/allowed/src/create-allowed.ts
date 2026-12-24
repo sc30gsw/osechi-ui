@@ -5,6 +5,7 @@ import type { MaybeAccessor, ReadAtReset, ReadOnce } from "#/packages/primitives
 
 const missing = Symbol("missing");
 const empty = Object.freeze([]);
+const EmptyContext = createContext<string | null>(null);
 const limits = { lowest: 0, names: ["a"] } as const;
 
 export type AllowedOptions = { max?: MaybeAccessor<number>; defaultLabel?: ReadOnce<string> };

@@ -10,6 +10,7 @@
     "build-storybook": "storybook build --output-dir dist"
   },
   "dependencies": {
+    "@osechi/carousel": "workspace:*",
     "@osechi/configurator": "workspace:*",
     "@osechi/core": "workspace:*",
     "@osechi/dates": "workspace:*",

@@ -12,6 +12,7 @@ const toggles = [
   "Frame target",
   "Move the paragraph",
   "Hold focus",
+  "Start on a hidden element",
 ] as const;
 
 type Toggle = (typeof toggles)[number];
@@ -97,10 +98,14 @@ export function PortalSection() {
       </Show>
       <p>
         Focus trap: Tab runs through the two buttons below, a click outside takes focus out, and
-        Escape lets go.
+        Escape lets go. With Start on a hidden element, focus first goes to text only a screen
+        reader reads.
       </p>
       <FocusTrap active={has("Hold focus")}>
         <div role="group" aria-label="Focus trap" style={box}>
+          <Show when={has("Start on a hidden element")}>
+            <FocusTrap.InitialFocus>Two buttons</FocusTrap.InitialFocus>
+          </Show>
           <Button>First in the trap</Button>
           <Button>Second in the trap</Button>
         </div>

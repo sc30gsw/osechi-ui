@@ -1,0 +1,126 @@
+---- MODULE SplitterPanes ----
+EXTENDS Integers, Sequences
+
+Panes == 1..3
+Handles == 1..2
+Total == 6
+Deltas == {-6, -2, -1, 1, 2, 6}
+
+Pane(size, min, max, collapsible, threshold) ==
+  [size |-> size, min |-> min, max |-> max, collapsible |-> collapsible, threshold |-> threshold]
+
+Lists == <<
+  <<Pane(2, 1, 6, TRUE, 1), Pane(2, 1, 6, FALSE, 1), Pane(2, 1, 6, TRUE, 1)>>,
+  <<Pane(2, 1, 4, TRUE, 2), Pane(3, 1, 6, TRUE, 2), Pane(1, 0, 3, FALSE, 0)>>,
+  <<Pane(0, 2, 6, TRUE, 2), Pane(4, 3, 6, FALSE, 3), Pane(2, 2, 6, TRUE, 2)>>
+>>
+
+VARIABLES list, sharing, sizes, before, told
+vars == <<list, sharing, sizes, before, told>>
+
+panes == Lists[list]
+defaults(l) == [i \in Panes |-> Lists[l][i].size]
+
+Init ==
+  /\ list \in 1..3
+  /\ sharing \in {"neighbours", "nearest"}
+  /\ sizes = defaults(list)
+  /\ before = defaults(list)
+  /\ told = <<>>
+
+Min(a, b) == IF a < b THEN a ELSE b
+Max(a, b) == IF a > b THEN a ELSE b
+Clamp(value, low, high) == Min(Max(value, low), high)
+
+Collapses(i, to) ==
+  panes[i].collapsible /\ to < panes[i].threshold /\ to < sizes[i]
+
+Collapsed(base, h, first, second) ==
+  LET both == base[h] + base[h + 1]
+  IN IF Collapses(h, first) THEN [base EXCEPT ![h] = 0, ![h + 1] = both]
+     ELSE IF Collapses(h + 1, second) THEN [base EXCEPT ![h] = both, ![h + 1] = 0]
+     ELSE base
+
+BetweenNeighbours(h, delta) ==
+  LET both == sizes[h] + sizes[h + 1]
+      first == Clamp(sizes[h] + delta,
+                     Max(panes[h].min, both - panes[h + 1].max),
+                     Min(panes[h].max, both - panes[h + 1].min))
+      snapped == Collapsed(sizes, h, sizes[h] + delta, sizes[h + 1] - delta)
+  IN IF Collapses(h, sizes[h] + delta) \/ Collapses(h + 1, sizes[h + 1] - delta)
+       THEN snapped
+     ELSE IF both < panes[h].min + panes[h + 1].min
+       THEN sizes
+       ELSE [sizes EXCEPT ![h] = first, ![h + 1] = both - first]
+
+Room(i) == Max(0, sizes[i] - panes[i].min)
+
+FromNearest(h, delta) ==
+  LET grower == IF delta > 0 THEN h ELSE h + 1
+      nearer(i) == IF delta > 0 THEN {j \in Panes : h < j /\ j < i}
+                                ELSE {j \in Panes : i < j /\ j <= h}
+      gives(i) == IF delta > 0 THEN i > h ELSE i <= h
+      wanted == Min(Max(Max(delta, -delta), panes[grower].min - sizes[grower]),
+                    panes[grower].max - sizes[grower])
+      RECURSIVE RoomIn(_)
+      RoomIn(S) == IF S = {} THEN 0
+                   ELSE LET j == CHOOSE k \in S : TRUE IN Room(j) + RoomIn(S \ {j})
+      take(i) == IF gives(i) THEN Clamp(wanted - RoomIn(nearer(i)), 0, Room(i)) ELSE 0
+      taken == take(1) + take(2) + take(3)
+      moved == [i \in Panes |-> sizes[i] - take(i) + (IF i = grower THEN taken ELSE 0)]
+      isOpenable == sizes[grower] + RoomIn({i \in Panes : gives(i)}) >= panes[grower].min
+  IN IF isOpenable THEN Collapsed(moved, h, moved[h], moved[h + 1]) ELSE sizes
+
+Told(next, indexes) ==
+  SelectSeq([k \in 1..Len(indexes) |-> <<indexes[k], next[indexes[k]] = 0>>],
+            LAMBDA t : t[2] # (sizes[t[1]] = 0))
+
+Take(next, indexes) ==
+  /\ sizes' = next
+  /\ told' = Told(next, indexes)
+  /\ before' = IF \E k \in 1..Len(told') : told'[k][2] THEN sizes ELSE before
+  /\ UNCHANGED <<list, sharing>>
+
+resize(h, delta) ==
+  h \in Handles /\ Take(IF sharing = "nearest" THEN FromNearest(h, delta) ELSE BetweenNeighbours(h, delta),
+       <<h, h + 1>>)
+
+Neighbour(i) == IF i = 1 THEN 2 ELSE i - 1
+
+collapse(i) ==
+  i \in Panes /\ IF panes[i].collapsible /\ sizes[i] # 0
+    THEN Take([sizes EXCEPT ![i] = 0, ![Neighbour(i)] = @ + sizes[i]], <<i>>)
+    ELSE told' = <<>> /\ UNCHANGED <<list, sharing, sizes, before>>
+
+expand(i) ==
+  i \in Panes /\ LET n == Neighbour(i)
+      wanted == IF before[i] = 0 THEN panes[i].size ELSE before[i]
+      size == Min(wanted, sizes[n] - panes[n].min)
+  IN IF panes[i].collapsible /\ sizes[i] = 0 /\ size > 0
+       THEN Take([sizes EXCEPT ![i] = size, ![n] = @ - size], <<i>>)
+       ELSE told' = <<>> /\ UNCHANGED <<list, sharing, sizes, before>>
+
+Next ==
+  \/ \E h \in Handles, delta \in Deltas : resize(h, delta)
+  \/ \E i \in Panes : collapse(i)
+  \/ \E i \in Panes : expand(i)
+
+Spec == Init /\ [][Next]_vars
+
+theContainerStaysFull == sizes[1] + sizes[2] + sizes[3] = Total
+
+noPaneIsNegative == \A i \in Panes : sizes[i] >= 0
+
+onlyACollapsiblePaneIsUnderItsMin ==
+  \A i \in Panes : sizes[i] < panes[i].min => panes[i].collapsible
+
+toldIsTrue == \A k \in 1..Len(told) : (sizes[told[k][1]] = 0) = told[k][2]
+
+aPaneThatCollapsesIsTold ==
+  [][\A i \in Panes : (sizes[i] # 0 /\ sizes'[i] = 0 /\ panes[i].collapsible)
+       => \E k \in 1..Len(told') : told'[k] = <<i, TRUE>>]_vars
+
+onlyAPaneThatGrowsOpens ==
+  [][\A i, j \in Panes :
+       (i # j /\ sizes[i] = 0 /\ sizes'[i] > 0) => sizes'[j] <= sizes[j]]_vars
+====

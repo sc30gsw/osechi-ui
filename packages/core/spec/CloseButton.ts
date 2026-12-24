@@ -1,4 +1,4 @@
-import { expect } from "vite-plus/test";
+import { expect, vi } from "vite-plus/test";
 import {
   computed,
   elementRoot,
@@ -7,7 +7,13 @@ import {
   testColours,
   unbuilt,
 } from "#/spec/fixtures.ts";
-import { type FunctionEntry, type FunctionSpec, linkRoot, type Reference } from "#/spec/format.ts";
+import {
+  type FunctionEntry,
+  type FunctionSpec,
+  linkRoot,
+  type PropsOf,
+  type Reference,
+} from "#/spec/format.ts";
 import { sharedSuite, still } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
@@ -15,7 +21,7 @@ const reference = {
   props: ["size", "radius", "iconSize", "icon", "variant", "disabled", "component", "renderRoot"],
   parts: ["root"],
   variables: ["--cb-size", "--cb-radius", "--cb-icon-size"],
-  exports: [],
+  exports: ["CloseIcon"],
 } as const satisfies Reference;
 
 const closeButton = (props: Record<string, unknown> = {}) =>
@@ -24,10 +30,17 @@ const closeButton = (props: Record<string, unknown> = {}) =>
 const closeAnchor = (props: Record<string, unknown>) =>
   unbuilt("CloseButton", { component: "a", href: "#close", "aria-label": "Close", ...props });
 
+const iconOf = (root: HTMLElement) => root.querySelector("svg") as SVGSVGElement;
+
 const iconBox = (root: HTMLElement) => {
   const icon = root.querySelector("svg");
   return icon === null ? undefined : [computed(icon, "width"), computed(icon, "height")];
 };
+
+const closeIconRef = vi.fn();
+
+const closeIconIn = (box: PropsOf<"Box">, props: PropsOf<"CloseIcon"> = {}) =>
+  fixture("Box", box, [fixture("CloseIcon", props)]);
 
 const closeSizes = { xs: "18px", sm: "22px", md: "28px", lg: "34px", xl: "44px" } as const;
 
@@ -647,6 +660,80 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
         expect(calls.onRenderRoot - before, "onClick").toBe(0);
       },
       status: "holds",
+    },
+    {
+      id: "CloseButton.close-icon.size",
+      says: "size is the width and the height of a CloseIcon, 10% being a tenth of the element that holds it, and a style of its own changes neither",
+      about: "export CloseIcon",
+      fixture: closeIconIn({ w: 200, h: 200 }, { size: "10%" }),
+      assert: ({ root, update }) => {
+        expect(iconBox(root), "a share").toEqual(["20px", "20px"]);
+        update(
+          { size: "12px", style: { width: "3px", height: "3px", color: testColours.olive } },
+          1,
+        );
+        expect(iconBox(root), "a length over a style").toEqual(["12px", "12px"]);
+        expect(computed(iconOf(root), "color"), "the rest of the style").toBe(testColours.olive);
+        update({ style: "width: 3px; height: 3px" }, 1);
+        expect(iconBox(root), "a length over a style in text").toEqual(["12px", "12px"]);
+      },
+      status: "holds",
+      decision: "Q534",
+    },
+    {
+      id: "CloseButton.close-icon.default-size",
+      says: "a CloseIcon with no size takes 70% of the element that holds it, or the --cb-icon-size it stands under",
+      about: "export CloseIcon",
+      fixture: closeIconIn({ w: 40, h: 40 }),
+      assert: ({ root, update }) => {
+        expect(iconBox(root), "no size").toEqual(["28px", "28px"]);
+        update({ style: { "--cb-icon-size": "10px" } });
+        expect(iconBox(root), "under --cb-icon-size").toEqual(["10px", "10px"]);
+      },
+      status: "holds",
+      decision: "Q534",
+    },
+    {
+      id: "CloseButton.close-icon.root",
+      says: "a CloseIcon is one svg that takes the attributes, the class and the ref of an svg, and draws in the text colour what a CloseButton draws",
+      about: "export CloseIcon",
+      fixture: fixture("Box", { style: { color: testColours.salmon } }, [
+        fixture("CloseIcon", {
+          id: "given",
+          class: "spec-consumer",
+          ref: (element: SVGSVGElement) => closeIconRef(element),
+        }),
+        closeButton(),
+      ]),
+      assert: ({ root }) => {
+        const icon = iconOf(root);
+        const paths = [...root.querySelectorAll("path")];
+        const [drawn, drawnByCloseButton] = paths.map((path) => path.getAttribute("d"));
+        expect(icon.id, "its id").toBe("given");
+        expect(icon.classList.contains("spec-consumer"), "the given class").toBe(true);
+        expect(closeIconRef.mock.calls, "what ref got").toEqual([[icon]]);
+        expect(drawn, "its drawing").toBe(drawnByCloseButton);
+        expect(
+          paths.map((path) => computed(path, "fill")),
+          "the colours",
+        ).toContain(testColours.salmon);
+      },
+      status: "holds",
+      decision: "Q534",
+    },
+    {
+      id: "CloseButton.close-icon.accessibility",
+      says: 'a CloseIcon is hidden from assistive technology, and one given role="img", a name and aria-hidden="false" is an image with no accessibility violation',
+      about: "export CloseIcon",
+      fixture: closeIconIn({}, { size: "1rem" }),
+      assert: async ({ root, update, axe }) => {
+        expect(iconOf(root).getAttribute("aria-hidden"), "aria-hidden").toBe("true");
+        update({ role: "img", "aria-label": "Closed", "aria-hidden": "false" }, 1);
+        expect(iconOf(root).getAttribute("aria-hidden"), "the given aria-hidden").toBe("false");
+        expect(await axe(), "a named image").toEqual([]);
+      },
+      status: "holds",
+      decision: "Q534",
     },
   ],
 };

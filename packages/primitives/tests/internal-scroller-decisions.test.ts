@@ -1,9 +1,13 @@
 import { expect, test } from "vite-plus/test";
-import { dragAfter, type DragSignal, type DragState } from "#/src/internal-scroller-decisions.ts";
+import {
+  dragAfter,
+  type DragSignal,
+  type ScrollerDrag,
+} from "#/src/internal-scroller-decisions.ts";
 
-const atRest: DragState = { dragging: false, moved: false, swallowing: false };
+const atRest: ScrollerDrag = { dragging: false, moved: false, swallowing: false };
 
-function after(...signals: DragSignal[]): DragState {
+function after(...signals: DragSignal[]): ScrollerDrag {
   return signals.reduce(dragAfter, atRest);
 }
 

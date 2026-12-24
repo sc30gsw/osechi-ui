@@ -53,6 +53,35 @@ function type(area: HTMLTextAreaElement, text: string): void {
   area.dispatchEvent(new InputEvent("input", { bubbles: true }));
 }
 
+function userScrolls(area: HTMLTextAreaElement): boolean {
+  area.scrollTop = area.scrollHeight;
+  return area.scrollTop > 0 && !["hidden", "clip"].includes(computed(area, "overflow-y"));
+}
+
+function bareHeights(area: HTMLTextAreaElement): string {
+  const look = "field-sizing:content;font:14px/21px Arial;margin:0;width:200px;";
+  const height = (css: string, given: { placeholder?: string; value?: string }) => {
+    const bare = Object.assign(document.createElement("textarea"), { rows: 1, ...given });
+    bare.style.cssText = look + css;
+    document.body.append(bare);
+    const measured = bare.getBoundingClientRect().height;
+    bare.remove();
+    return `${css}: ${measured}`;
+  };
+  const inside = "padding:0;border:0;";
+  return [
+    `line-height ${getComputedStyle(area, "::placeholder").lineHeight}`,
+    `inside ${area.clientHeight}, content ${area.scrollHeight}`,
+    `value ${height(inside, { value: lines(4) })}`,
+    height(inside, { placeholder: lines(4) }),
+    height(inside, { placeholder: lines(8) }),
+    height(`${inside}overflow:hidden;`, { placeholder: lines(4) }),
+    height("padding:10px 0;border:0;", { placeholder: lines(4) }),
+    height("padding:10px 0;border:0;box-sizing:border-box;", { placeholder: lines(4) }),
+    height("padding:0;border:5px solid;box-sizing:border-box;", { placeholder: lines(4) }),
+  ].join("; ");
+}
+
 const typed: string[] = [];
 const pressed: string[] = [];
 
@@ -349,8 +378,7 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
       assert: (field) => {
         const area = areaOf(field);
         isAsHighAs(field, 4, "six lines");
-        expect(area.scrollHeight, "the rest").toBeGreaterThan(area.clientHeight);
-        expect(computed(area, "overflow-y"), "it scrolls").toBe("auto");
+        expect(userScrolls(area), "the rest scrolls").toBe(true);
         field.update({ maxRows: 2 });
         isAsHighAs(field, 2, "maxRows={2}");
         field.update({ maxRows: undefined });
@@ -418,7 +446,7 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
       about: "prop autosize",
       fixture: autosize({ placeholder: lines(4) }),
       assert: (field) => {
-        isAsHighAs(field, 4, "the placeholder");
+        isAsHighAs(field, 4, `the placeholder, ${bareHeights(areaOf(field))}`);
         type(areaOf(field), "a");
         isAsHighAs(field, 1, "a value of one line");
       },
@@ -520,17 +548,20 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
       id: "Textarea.autosize.no-overflow",
       says: "autosize with no maxRows writes data-no-overflow on the textarea and hides its overflow, and either alone does not",
       about: "prop autosize",
-      fixture: autosize(),
+      fixture: autosize({ defaultValue: lines(6) }),
       assert: (field) => {
         const read = () => [
           areaOf(field).hasAttribute("data-no-overflow"),
-          computed(areaOf(field), "overflow-y"),
+          userScrolls(areaOf(field)),
         ];
-        expect(read(), "autosize").toEqual([true, "hidden"]);
+        expect(read(), "autosize").toEqual([true, false]);
+        areaOf(field).style.height = "20px";
+        expect(read(), "cut off by a height").toEqual([true, false]);
+        areaOf(field).style.height = "";
         field.update({ maxRows: 4 });
-        expect(read(), "with maxRows").toEqual([false, "auto"]);
+        expect(read(), "with maxRows").toEqual([false, true]);
         field.update({ autosize: false, maxRows: undefined });
-        expect(read(), "no autosize").toEqual([false, "auto"]);
+        expect(read(), "no autosize").toEqual([false, true]);
       },
       status: "holds",
     },
@@ -592,6 +623,16 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
           expect(room, `room for it, ${said}`).toBeGreaterThanOrEqual(bottom.height);
         }
         isAsHighAs(field, 3, "minRows={3}");
+        const atItsEnd = () => {
+          const { right, bottom } = area.getBoundingClientRect();
+          return document.elementFromPoint(right - 4, bottom - 4);
+        };
+        const section = field.at({ part: "bottomSection" });
+        expect(atItsEnd(), "it reaches the end").toBe(section);
+        field.update({ resize: "vertical" });
+        expect(atItsEnd(), "the corner a user drags is free").toBe(area);
+        field.update({ resize: "none" });
+        expect(atItsEnd(), "it reaches the end again").toBe(section);
         expect(computed(field.at({ part: "bottomSection" }), "pointer-events"), "a press").toBe(
           "auto",
         );

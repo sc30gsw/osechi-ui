@@ -46,6 +46,7 @@ export function TextareaControl(
       rows={rows()}
       style={style()}
       data-no-overflow={props.autosize && props.maxRows === undefined ? "" : undefined}
+      data-resizable={(props.resize ?? "none") === "none" ? undefined : ""}
     >
       {props.control.children as JSX.Element}
     </textarea>

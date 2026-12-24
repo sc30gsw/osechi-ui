@@ -55,6 +55,10 @@ const styles = stylex.create({
     "--input-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
     "--input-right-section-pointer-events": "none",
     "--input-right-section-width": "var(--input-height)",
+    "--input-resize-grip": {
+      default: "1px",
+      ":has([data-resizable])": "17px",
+    },
     position: "relative",
     width: "100%",
   },
@@ -204,7 +208,11 @@ const styles = stylex.create({
       default: null,
       "[data-multiline]": "28px",
     },
-    insetInline: {
+    insetInlineEnd: {
+      default: null,
+      "[data-multiline]": "var(--input-resize-grip)",
+    },
+    insetInlineStart: {
       default: null,
       "[data-multiline]": 1,
     },

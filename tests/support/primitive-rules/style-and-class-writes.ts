@@ -1,6 +1,7 @@
 import { descendants, stringsIn, ts, unwrapped } from "#/scripts/syntax.ts";
 import {
   at,
+  isInHome,
   type Library,
   type PrimitiveRule,
   type Rule,
@@ -33,6 +34,8 @@ const styleElement = "style";
 const adoptedStyleSheets = "adoptedStyleSheets";
 
 const objectAssign = "Object.assign";
+
+const hiddenInputHome = { file: "create-file-dialog.ts", fn: "hiddenFileInput" };
 
 function memberName(library: Library, expression: ts.Expression): string | undefined {
   if (ts.isPropertyAccessExpression(expression)) return expression.name.text;
@@ -87,7 +90,7 @@ function writesStyleOrClass(library: Library, node: ts.Node): boolean {
 const styleAndClassWrites: Rule = (library) =>
   library.modules.flatMap((module) =>
     descendants(module.source)
-      .filter((node) => writesStyleOrClass(library, node))
+      .filter((node) => writesStyleOrClass(library, node) && !isInHome(node, hiddenInputHome))
       .map(
         (node) =>
           `${at(module, node)}: ${node.getText().split("\n")[0]}: a primitive writes no style and no class. Return the state, and let the component that renders the element style it, so a consumer's class and style keep their precedence.`,
@@ -95,6 +98,6 @@ const styleAndClassWrites: Rule = (library) =>
   );
 
 export const styleAndClassWritesRule: PrimitiveRule = {
-  description: "no primitive writes a style or a class",
+  description: `no primitive writes a style or a class but ${hiddenInputHome.fn} in ${hiddenInputHome.file}, which hides an input of its own`,
   rule: styleAndClassWrites,
 };

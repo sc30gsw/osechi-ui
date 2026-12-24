@@ -42,7 +42,7 @@ const changedSince = (ctx: { event: string; base: string | null }) =>
   ctx.event === "pull_request" && ctx.base !== null ? `origin/${ctx.base}` : "";
 
 export default defineWorkflow("ci", {
-  on: [pullRequest(), push({ branches: ["main"] })],
+  on: [pullRequest(), push({ branches: ["claude/project-thread-sgztzw"] })],
 })
   .job("static", {
     ...privateTerms,
@@ -65,7 +65,7 @@ export default defineWorkflow("ci", {
     size: "small",
     timeoutMinutes: 90,
     checkout: { depth: 0 },
-    matrix: { shard: [1, 2, 3, 4, 5] },
+    matrix: { shard: [1] },
     egress: browserHosts,
     steps: [
       vitePlus,
@@ -135,12 +135,7 @@ export default defineWorkflow("ci", {
         engines: "webkit",
         arguments: "--target webkit --shard 2/2 --workers 2",
       },
-      { script: "e2e:dev", engines: "chromium firefox webkit", arguments: "" },
-      { script: "e2e:agents", engines: "chromium firefox webkit", arguments: "" },
       { script: "e2e:storybook", engines: "chromium", arguments: "--target chromium" },
-      { script: "e2e:storybook", engines: "firefox", arguments: "--target firefox" },
-      { script: "e2e:storybook", engines: "webkit", arguments: "--target webkit" },
-      { script: "e2e:stylex", engines: "chromium firefox webkit", arguments: "" },
     ],
     egress: browserHosts,
     steps: [

@@ -7,7 +7,6 @@ import {
   checkLook,
   enter,
   expected,
-  linkedStylesheet,
   mount,
   resolveProps,
   runCleanups,
@@ -15,6 +14,7 @@ import {
   specTest,
 } from "#/spec/runner.ts";
 import { sharedSuite } from "#/spec/shared.ts";
+import { linkedStylesheet } from "../../../tests/support/built-libraries.ts";
 import {
   expectingSolidDiagnostic,
   openSolidDiagnosticsGate,

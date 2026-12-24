@@ -147,12 +147,12 @@ const styles = stylex.create({
     paddingBlockEnd: "calc(var(--input-padding-y) + var(--input-bottom-section-height))",
     paddingBlockStart: "var(--input-padding-y)",
     paddingInlineEnd: {
-      default: "0.75rem",
+      default: "var(--input-padding, 0.75rem)",
       "[data-with-right-section]": "var(--input-right-section-width)",
       '[data-variant="unstyled"]': 0,
     },
     paddingInlineStart: {
-      default: "0.75rem",
+      default: "var(--input-padding, 0.75rem)",
       "[data-with-left-section]": "var(--input-left-section-width)",
       '[data-variant="unstyled"]': 0,
     },
@@ -161,7 +161,7 @@ const styles = stylex.create({
       ":disabled": "none",
     },
     resize: "var(--input-resize, none)",
-    textAlign: "start",
+    textAlign: "var(--input-text-align, start)",
     width: "100%",
   },
   section: {

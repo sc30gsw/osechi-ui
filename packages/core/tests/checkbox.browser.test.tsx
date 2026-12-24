@@ -5,7 +5,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { createForm } from "../../form/src/index.ts";
 
-const { Checkbox } = (await import("#/dist/index.js")) as typeof Library;
+const { Card, Checkbox, Paper } = (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(async () => {
   const stylesheet = document.createElement("link");
@@ -694,4 +694,41 @@ test("a group whose app refuses a press asks for the same values again while som
     await inTheNextTask();
   }
   expect(heard).toEqual([["a"], ["b"]]);
+});
+
+test("a Checkbox.Card in a Card keeps its own corner, whatever --card-radius is around it, and gives none back", async () => {
+  const { host } = mounted(() => (
+    <div style={{ "--card-radius": "40px" }}>
+      <Card radius="33px" style={{ "--card-radius": "41px" }}>
+        <Checkbox.Card>
+          <Card>In the checkbox card</Card>
+        </Checkbox.Card>
+        <Checkbox.Card radius="7px">
+          <Paper radius="5px">In the checkbox card</Paper>
+        </Checkbox.Card>
+        <Checkbox.Card>After</Checkbox.Card>
+      </Card>
+      <Checkbox.Card>Beside</Checkbox.Card>
+    </div>
+  ));
+  const { host: alone } = mounted(() => (
+    <>
+      <Checkbox.Card>Alone</Checkbox.Card>
+      <Card>Alone</Card>
+    </>
+  ));
+  const cornerOf = (element: Element | null) =>
+    getComputedStyle(element as Element).borderTopLeftRadius;
+  const [checkboxCard, card] = [...alone.children].map(cornerOf);
+  const [first, second, after, beside] = host.querySelectorAll('[role="checkbox"]');
+
+  expect([first, second, after, beside].map(cornerOf)).toEqual([
+    checkboxCard,
+    "7px",
+    checkboxCard,
+    checkboxCard,
+  ]);
+  expect(cornerOf(first.closest("div"))).toBe("33px");
+  expect(cornerOf(first.firstElementChild)).toBe(card);
+  expect(cornerOf(second.firstElementChild)).toBe("5px");
 });

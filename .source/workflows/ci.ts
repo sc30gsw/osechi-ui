@@ -48,6 +48,11 @@ const defaultBranch = "refs/remotes/origin/main";
 
 const changedSince = (ctx: StepContext) => `origin/${ctx.inputs.base}`;
 
+const storySpecDecision = "/tmp/story-spec-decision";
+
+const whenStoriesAreReached = (command: string) =>
+  `if grep -qx run=true ${storySpecDecision}; then ${command}; fi`;
+
 export default defineWorkflow("ci", {
   on: [manual({ inputs: { base: { type: "string", default: "main" } } })],
 })
@@ -91,13 +96,24 @@ export default defineWorkflow("ci", {
     egress: browserHosts,
     steps: [
       vitePlus,
+      {
+        name: "Are the stories reached",
+        do: (ctx) =>
+          ctx.sh`OSECHI_CHANGED_SINCE=${changedSince(ctx)} GITHUB_OUTPUT=${storySpecDecision} node scripts/story-spec-affected.ts`,
+      },
       java,
-      { name: "Browsers", run: "vp exec playwright install --with-deps chromium firefox webkit" },
-      buildPackages,
+      {
+        name: "Browsers",
+        run: whenStoriesAreReached(
+          "vp exec playwright install --with-deps chromium firefox webkit",
+        ),
+      },
+      { name: "Build the packages", run: whenStoriesAreReached("vp run build:packages") },
       {
         name: "Stories",
-        do: (ctx) =>
-          ctx.sh`OSECHI_PACKAGES_BUILT=production DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --project ${"stories*"} --project ${"story spec"}`,
+        run: whenStoriesAreReached(
+          `OSECHI_PACKAGES_BUILT=production DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --project 'stories*' --project 'story spec'`,
+        ),
       },
     ],
   })

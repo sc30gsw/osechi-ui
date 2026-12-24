@@ -39,19 +39,23 @@ export function IconButtonSection() {
   return (
     <section id="icon-button" aria-label="IconButton">
       <h2>IconButton</h2>
-      <IconButton ref={refOf("IconButton")} aria-label="Like" loading={busy()} onClick={like}>
-        <Icon shape="heart" />
-      </IconButton>
-      <IconButton aria-label="Like, disabled" disabled onClick={like}>
-        <Icon shape="heart" />
-      </IconButton>
-      <IconButton component="a" href="#icon-button" variant="light" aria-label="Likes, a link">
-        <Icon shape="heart" />
-      </IconButton>
-      <Button variant="default" onClick={() => setBusy((current) => !current)}>
-        Toggle loading
-      </Button>
-      <output aria-label="Likes">{likes()}</output>
+      <div
+        style={{ display: "flex", gap: "8px", "align-items": "center", "margin-block-end": "8px" }}
+      >
+        <IconButton ref={refOf("IconButton")} aria-label="Like" loading={busy()} onClick={like}>
+          <Icon shape="heart" />
+        </IconButton>
+        <IconButton aria-label="Like, disabled" disabled onClick={like}>
+          <Icon shape="heart" />
+        </IconButton>
+        <IconButton component="a" href="#icon-button" variant="light" aria-label="Likes, a link">
+          <Icon shape="heart" />
+        </IconButton>
+        <Button variant="default" onClick={() => setBusy((current) => !current)}>
+          Toggle loading
+        </Button>
+        <output aria-label="Likes">{likes()}</output>
+      </div>
       <IconButton.Group ref={refOf("IconButtonGroup")} aria-label="Guests">
         <IconButton
           variant="default"
@@ -72,7 +76,16 @@ export function IconButtonSection() {
         </IconButton>
       </IconButton.Group>
       {sizes.map((size) => (
-        <div role="group" aria-label={`Size ${size}`} style={{ display: "flex", gap: "8px" }}>
+        <div
+          role="group"
+          aria-label={`Size ${size}`}
+          style={{
+            display: "grid",
+            "grid-template-columns": "12rem repeat(3, max-content)",
+            gap: "8px",
+            "margin-block-start": "8px",
+          }}
+        >
           <Input aria-label={`Input ${size}`} size={size} />
           <IconButton size={`input-${size}`} aria-label={`Like in input-${size}`}>
             <Icon shape="heart" />

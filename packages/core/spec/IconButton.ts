@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, iconButton, iconButtonIcon } from "#/spec/fixtures.ts";
+import { computed, computedAs, iconButton, iconButtonIcon } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Reference } from "#/spec/format.ts";
 import {
   groupEntriesOf,
@@ -150,6 +150,23 @@ const sizeEntries: IconButtonEntry[] = [
     status: "holds",
   },
   {
+    id: "IconButton.size.unstyled",
+    says: "unstyled drops the look and keeps the size's variable, for an input size as for a named one",
+    about: "prop size",
+    fixture: iconButton({ unstyled: true, size: "lg" }),
+    assert: async ({ root, update, atWidth }) => {
+      await atWidth(viewportWidths.wide, () => {
+        const [height] = namedLengths.lg.wide;
+        for (const size of ["lg", "input-lg"]) {
+          update({ size });
+          expect(computedAs("width", variableOf(root, "--ai-size")), size).toBe(height);
+          expect(computed(root, "height"), "the look").not.toBe(height);
+        }
+      });
+    },
+    status: "holds",
+  },
+  {
     id: "IconButton.size.smallest",
     says: "a size below 24 pixels leaves the root 24 pixels wide and high, the smallest target",
     about: "prop size",
@@ -202,6 +219,17 @@ const iconEntries: IconButtonEntry[] = [
       update({ loading: false });
       expect(root.hasAttribute("data-loading"), "data-loading after false").toBe(false);
       expect(computed(at({ part: "icon" }), "opacity"), "the icon is shown").toBe("1");
+    },
+    status: "holds",
+  },
+  {
+    id: "IconButton.loading.given-busy",
+    says: "an IconButton that is not loading keeps the aria-busy it is given",
+    about: "prop loading",
+    fixture: iconButton({ "aria-busy": "true" }),
+    assert: ({ root }) => {
+      expect(root.getAttribute("aria-busy"), "aria-busy").toBe("true");
+      expect(root.hasAttribute("aria-disabled"), "aria-disabled").toBe(false);
     },
     status: "holds",
   },

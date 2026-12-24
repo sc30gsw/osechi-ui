@@ -3,6 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { everyValueOf } from "#/every-value.tsx";
 
 const photo =
   "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20160%22%20width%3D%22320%22%20height%3D%22160%22%3E%3Crect%20width%3D%22320%22%20height%3D%22160%22%20fill%3D%22%23c5f6fa%22%2F%3E%3Ccircle%20cx%3D%22262%22%20cy%3D%2242%22%20r%3D%2220%22%20fill%3D%22%23ffd8a8%22%2F%3E%3Cpath%20d%3D%22M80%2080%20160%2032%20240%2080Z%22%20fill%3D%22%23862e9c%22%2F%3E%3Cpath%20d%3D%22M100%2080h120v60H100z%22%20fill%3D%22%23fff4e6%22%2F%3E%3Cpath%20d%3D%22M146%20100h28v40h-28z%22%20fill%3D%22%23862e9c%22%2F%3E%3C%2Fsvg%3E";
@@ -73,6 +74,17 @@ export const FallbackWithoutASource: Story = {
   },
 };
 
+export const RenderedAsAnImageButton: Story = {
+  render: () => (
+    <Image component="input" type="image" alt="Open the tea house" src={photo} h={160} w={320} />
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Open the tea house" });
+    await expect(button).toHaveAttribute("src", photo);
+    await expect(getComputedStyle(button).objectFit).toBe("cover");
+  },
+};
+
 export const RenderRoot: Story = {
   render: () => (
     <Image h={160} src={photo} renderRoot={(root) => <img {...root} alt={alt} loading="lazy" />} />
@@ -80,4 +92,9 @@ export const RenderRoot: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("img", { name: alt })).toHaveAttribute("loading", "lazy");
   },
+};
+
+export const EveryFit: Story = {
+  ...everyValueOf(meta, "fit"),
+  play: everyValueOf(meta, "fit").play,
 };

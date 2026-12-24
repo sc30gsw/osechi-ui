@@ -17,7 +17,9 @@ import type { VariableProp } from "#/src/style-props.ts";
 const styles = stylex.create({
   root: {
     borderRadius: "var(--image-radius, 0)",
+    boxSizing: "border-box",
     display: "block",
+    font: { default: null, ":is(:enabled, :disabled)": "inherit" },
     objectFit: "var(--image-object-fit, cover)",
     width: "100%",
   },

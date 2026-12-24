@@ -87,6 +87,32 @@ export const imageSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Image.layout.border-box",
+      says: "the root counts its padding and its border inside the box around it",
+      about: "every part",
+      fixture: unbuilt("Box", { w: 200 }, [image({ p: 12, bd: "2px solid" })]),
+      assert: ({ root }) => {
+        expect(root.firstElementChild?.getBoundingClientRect().width, "width").toBe(200);
+      },
+      status: "holds",
+    },
+    {
+      id: "Image.layout.native-control-font",
+      says: "an Image rendered as an input, whose alt shows until it loads, takes the font of the text around it, and as a pre it keeps its own",
+      about: "prop component",
+      fixture: unbuilt("Box", { ff: "serif", fz: 21 }, [
+        unbuilt("Image", { component: "input", type: "image", alt }),
+        unbuilt("Image", { component: "pre" }),
+      ]),
+      assert: ({ root }) => {
+        const [input, pre] = root.children;
+        expect(computed(input, "font-family"), "font-family of the input").toBe("serif");
+        expect(computed(input, "font-size"), "font-size of the input").toBe("21px");
+        expect(computed(pre, "font-family"), "font-family of the pre").toBe("monospace");
+      },
+      status: "holds",
+    },
+    {
       id: "Image.layout.unstyled",
       says: "unstyled drops the width, the fit and the corners, and keeps the stable class, the variables and the fallback",
       about: "every part",

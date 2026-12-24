@@ -1,0 +1,55 @@
+import { type JSX, renderToString } from "@solidjs/web";
+import { expect, expectTypeOf, test } from "vite-plus/test";
+import { PinInput, type PinInputProps } from "#/dist/index.js";
+import { elementsOf, valuesOf } from "#/tests/markup.ts";
+
+const inputsOf = (view: () => JSX.Element) =>
+  elementsOf(renderToString(view)).filter(({ tag }) => tag === "input");
+
+const valuesIn = (view: () => JSX.Element) =>
+  inputsOf(view).map((input) => {
+    const [value] = valuesOf(input, "value");
+    return value === true ? "" : value;
+  });
+
+test("the server writes the code in the cells and, joined, in the hidden input, the value over the defaultValue", () => {
+  expect(
+    valuesIn(() => <PinInput name="code" defaultValue="12" />),
+    "defaultValue",
+  ).toEqual(["1", "2", "", "", "12"]);
+  expect(
+    valuesIn(() => <PinInput name="code" value="abcd" defaultValue="12" />),
+    "value",
+  ).toEqual(["a", "b", "c", "d", "abcd"]);
+});
+
+test("the server names each cell, numbers its id after the root's, and marks the first for the focus with autoFocus", () => {
+  const cells = inputsOf(() => (
+    <PinInput
+      id="code"
+      autoFocus
+      length={2}
+      getInputProps={(index) => ({ "aria-label": `Digit ${index + 1}` })}
+    />
+  ));
+  expect(
+    cells.map((cell) => [valuesOf(cell, "id")[0], valuesOf(cell, "aria-label")[0]]).slice(0, 2),
+  ).toEqual([
+    ["code-1", "Digit 1"],
+    ["code-2", "Digit 2"],
+  ]);
+  expect(cells.map(({ attributes }) => attributes.some(([name]) => name === "autofocus"))).toEqual([
+    true,
+    false,
+    false,
+  ]);
+});
+
+test("PinInput takes no children, and getInputProps gives no cell a value of its own", () => {
+  expectTypeOf<PinInputProps["children"]>().toEqualTypeOf<undefined>();
+  type CellProps = ReturnType<NonNullable<PinInputProps["getInputProps"]>>;
+  expectTypeOf<CellProps>().not.toHaveProperty("value");
+  expectTypeOf<PinInputProps["type"]>().toEqualTypeOf<
+    "alphanumeric" | "number" | RegExp | undefined
+  >();
+});

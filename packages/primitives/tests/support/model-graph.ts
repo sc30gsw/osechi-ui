@@ -62,3 +62,28 @@ export function reachedFrom(graph: ModelGraph, start: string): string[] {
   }
   return reached;
 }
+
+export async function takeEveryStep(
+  graph: ModelGraph,
+  start: GraphState,
+  take: (edge: GraphEdge) => Promise<void>,
+): Promise<void> {
+  const left = new Map<string, GraphEdge[]>(
+    reachedFrom(graph, start.id).map((id) => [id, [...(graph.out.get(id) ?? [])]]),
+  );
+  let here = start.id;
+  const go = async (edge: GraphEdge) => {
+    await take(edge);
+    here = edge.to;
+  };
+  for (;;) {
+    const edge = left.get(here)?.pop();
+    if (edge !== undefined) {
+      await go(edge);
+      continue;
+    }
+    const path = pathToNearest(graph, here, (id) => left.get(id)?.length !== 0);
+    if (path === undefined) return;
+    for (const step of path) await go(step);
+  }
+}

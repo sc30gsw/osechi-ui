@@ -25,6 +25,11 @@ export const carouselLook: LookSpec = [
   entry("width", "26px"),
   entry("height", "26px"),
   entry("width", "40px", { props: { controlSize: 40 } }),
+  ...(["width", "height"] as const).map((side) =>
+    looks(carousel({ autoplay: true, controlSize: 40 }), side, "40px", undefined, {
+      at: { part: "playControl" },
+    }),
+  ),
   entry("opacity", "0.85"),
   entry("opacity", "1", { state: "hover" }),
   entry("border-top-width", "1px"),

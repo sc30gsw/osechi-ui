@@ -27,10 +27,19 @@ import { targetSize } from "@osechi/core/authoring/target-size.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
-import { children, createSignal, createUniqueId, onSettled, Repeat, Show, untrack } from "solid-js";
+import {
+  children,
+  createEffect,
+  createSignal,
+  createUniqueId,
+  onSettled,
+  Repeat,
+  Show,
+  untrack,
+} from "solid-js";
 import { carouselApiOf } from "#/src/internal-carousel-api.ts";
 import { CarouselContext } from "#/src/internal-carousel-context.ts";
-import type { CarouselApi, CarouselOptions } from "#/src/types.ts";
+import type { CarouselApi, CarouselAutoplay, CarouselOptions } from "#/src/types.ts";
 import {
   answerToKey,
   type CarouselMove,
@@ -54,6 +63,39 @@ const next = '[data-type="next"]';
 const slideGap = "var(--carousel-slide-gap, 0rem)";
 const sizeStep = "var(--carousel-size-step, 0.01px)";
 const controlSize = "var(--carousel-control-size)";
+
+const controlLook = {
+  WebkitTapHighlightColor: "transparent",
+  alignItems: "center",
+  appearance: "none",
+  backgroundColor: tokens["--osechi-color-surface"],
+  borderColor: tokens["--osechi-color-border"],
+  borderRadius: controlSize,
+  borderStyle: "solid",
+  borderWidth: "1px",
+  boxShadow: tokens["--osechi-shadow-md"],
+  boxSizing: "border-box",
+  color: tokens["--osechi-color-text"],
+  cursor: "pointer",
+  display: "flex",
+  justifyContent: "center",
+  minHeight: controlSize,
+  minWidth: controlSize,
+  opacity: { default: 0.85, ":hover": 1, ":focus-visible": 1, ":active": 1 },
+  outlineColor: focusRing.color,
+  outlineOffset: focusRing.outside,
+  outlineStyle: { default: "none", ":focus-visible": "solid" },
+  outlineWidth: focusRing.width,
+  padding: 0,
+  pointerEvents: "auto",
+  touchAction: "manipulation",
+  transitionDuration: tokens["--osechi-duration-fast"],
+  transitionProperty: {
+    default: "opacity",
+    "@media (prefers-reduced-motion: reduce)": "none",
+  },
+  transitionTimingFunction: tokens["--osechi-ease-out"],
+} as const;
 
 const styles = stylex.create({
   root: {
@@ -106,36 +148,14 @@ const styles = stylex.create({
       [`${vertical}${next}`]: "0deg",
       [`${vertical}${next}:dir(rtl)`]: "0deg",
     },
-    WebkitTapHighlightColor: "transparent",
-    alignItems: "center",
-    appearance: "none",
-    backgroundColor: tokens["--osechi-color-surface"],
-    borderColor: tokens["--osechi-color-border"],
-    borderRadius: controlSize,
-    borderStyle: "solid",
-    borderWidth: "1px",
-    boxShadow: tokens["--osechi-shadow-md"],
-    boxSizing: "border-box",
-    color: tokens["--osechi-color-text"],
-    cursor: "pointer",
-    display: "flex",
-    justifyContent: "center",
-    minHeight: controlSize,
-    minWidth: controlSize,
-    opacity: { default: 0.85, ":hover": 1, ":focus-visible": 1, ":active": 1 },
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.outside,
-    outlineStyle: { default: "none", ":focus-visible": "solid" },
-    outlineWidth: focusRing.width,
-    padding: 0,
-    pointerEvents: "auto",
-    touchAction: "manipulation",
-    transitionDuration: tokens["--osechi-duration-fast"],
-    transitionProperty: {
-      default: "opacity",
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
+    ...controlLook,
+  },
+  playControl: {
+    ...controlLook,
+    insetBlockStart: "var(--carousel-controls-offset)",
+    insetInlineStart: "var(--carousel-controls-offset)",
+    position: "absolute",
+    zIndex: 1,
   },
   indicators: {
     display: "flex",
@@ -216,6 +236,8 @@ export type CarouselProps = ElementProps<
     includeGapInSize?: boolean;
     /** The index of the slide to start with. */
     initialSlide?: number;
+    /** The slides move on by themselves, from the last to the first too. A control in the corner stops and starts them. They wait under the mouse and out of view. A press, a drag, a key or focus from the keyboard stops them, and with reduced motion they start stopped. */
+    autoplay?: CarouselAutoplay;
     withControls?: boolean;
     withIndicators?: boolean;
     nextControlIcon?: JSX.Element;
@@ -224,6 +246,8 @@ export type CarouselProps = ElementProps<
     withKeyboardEvents?: boolean;
     /** Gives props to the indicator of each index. */
     getIndicatorProps?: (index: number) => ControlProps;
+    /** Gives props to the control that stops and starts `autoplay`. */
+    getPlayControlProps?: (isPlaying: boolean) => ControlProps;
   },
   "slide"
 >;
@@ -232,6 +256,7 @@ const defaultTrack = { slideSize: "100%", slideGap: 0 } as const;
 
 const defaults = defaultsOf<CarouselProps>(carouselVariables)({
   ...defaultTrack,
+  autoplay: false,
   orientation: "horizontal",
   type: "media",
   includeGapInSize: true,
@@ -240,6 +265,11 @@ const defaults = defaultsOf<CarouselProps>(carouselVariables)({
   withIndicators: false,
   withKeyboardEvents: true,
 });
+
+const reducedMotion = "(prefers-reduced-motion: reduce)";
+
+const delayOf = (autoplay: CarouselAutoplay) =>
+  (typeof autoplay === "object" ? autoplay.delay : undefined) ?? 4000;
 
 const chevronStyles = { root: { transform: "rotate(var(--carousel-chevron-turn))" } } as const;
 
@@ -257,6 +287,7 @@ export function Carousel(rawProps: CarouselProps) {
   let containerElement: HTMLElement | undefined;
   let indicatorsElement: HTMLElement | undefined;
 
+  const rotates = () => props.autoplay !== false;
   const behaviour = createBehaviour(carousel, () => ({
     defaultPage: untrack(() => props.initialSlide) + 1,
     orientation: props.orientation,
@@ -266,6 +297,8 @@ export function Carousel(rawProps: CarouselProps) {
     dragFree: props.options?.dragFree,
     skipSnaps: props.options?.skipSnaps,
     drag: props.options?.watchDrag,
+    defaultPlaying: untrack(rotates),
+    interval: delayOf(props.autoplay),
     onPageChange: (page: number) => props.onSlideChange?.(page - 1),
   }));
   const { api } = behaviour;
@@ -278,6 +311,7 @@ export function Carousel(rawProps: CarouselProps) {
     return {
       index: place.index,
       count: place.count,
+      playing: api.isPlaying(),
       previous: landingOf("previous", place) !== place.index,
       next: landingOf("next", place) !== place.index,
     };
@@ -286,6 +320,7 @@ export function Carousel(rawProps: CarouselProps) {
     equals: (before, after) =>
       before.index === after.index &&
       before.count === after.count &&
+      before.playing === after.playing &&
       before.previous === after.previous &&
       before.next === after.next,
   });
@@ -296,7 +331,7 @@ export function Carousel(rawProps: CarouselProps) {
     follow();
     let isGone = false;
     queueMicrotask(() => {
-      if (!isGone) props.getApi?.(carouselApiOf(behaviour, () => viewportElement));
+      if (!isGone) props.getApi?.(carouselApiOf(behaviour, () => viewportElement, rotates));
     });
     const leave = behaviour.subscribe(() => queueMicrotask(follow));
     return () => {
@@ -305,11 +340,20 @@ export function Carousel(rawProps: CarouselProps) {
     };
   });
 
+  createEffect(
+    rotates,
+    (on) => {
+      api.setPlaying(on && !matchMedia(reducedMotion).matches);
+    },
+    { defer: true },
+  );
+
   const announce = (step: CarouselStep | undefined) => {
     if (step === "next") props.onNextSlide?.();
     if (step === "previous") props.onPreviousSlide?.();
   };
   const go = (move: CarouselMove, by: { reason: CarouselReason; event: Event }) => {
+    if (api.isPlaying()) api.setPlaying(false);
     if (position().count === 0) return false;
     return typeof move === "object" ? api.setPage(move.to + 1, by) : api[move](by);
   };
@@ -398,9 +442,11 @@ export function Carousel(rawProps: CarouselProps) {
         "carousel-slide-size": onTheContainer,
       },
       keep: [
+        "autoplay",
         "children",
         "getApi",
         "getIndicatorProps",
+        "getPlayControlProps",
         "includeGapInSize",
         "initialSlide",
         "nextControlIcon",
@@ -469,6 +515,14 @@ export function Carousel(rawProps: CarouselProps) {
           onClick: press(step),
         },
       }),
+      playControl: () => ({
+        slot: "play-toggle",
+        own: {
+          get "aria-label"() {
+            return position().playing ? "Stop automatic slide show" : "Start automatic slide show";
+          },
+        },
+      }),
       indicators: {
         slot: "indicator-group",
         unheard: ["onKeyDown"],
@@ -512,7 +566,18 @@ export function Carousel(rawProps: CarouselProps) {
       <Show when={queryContainer.rules()}>
         {(rules) => <LibraryStyle of="carousel" css={rules()} />}
       </Show>
-      <VisuallyHidden role="status" aria-live="polite" aria-atomic="true">
+      <Show when={rotates()}>
+        <button {...part("playControl", () => props.getPlayControlProps?.(position().playing))}>
+          <svg width="1em" height="1em" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d={position().playing ? "M4 3h3v10H4zM9 3h3v10H9z" : "M5 3l8 5-8 5z"} />
+          </svg>
+        </button>
+      </Show>
+      <VisuallyHidden
+        role="status"
+        aria-live={position().playing ? "off" : "polite"}
+        aria-atomic="true"
+      >
         {position().count > 0 ? `Slide ${position().index + 1} of ${position().count}` : ""}
       </VisuallyHidden>
       <Show when={props.withControls}>
@@ -574,6 +639,7 @@ Carousel.classes = {
   slide: stableClass("Carousel", "slide"),
   controls: stableClass("Carousel", "controls"),
   control: stableClass("Carousel", "control"),
+  playControl: stableClass("Carousel", "playControl"),
   indicators: stableClass("Carousel", "indicators"),
   indicator: stableClass("Carousel", "indicator"),
 };

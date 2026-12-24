@@ -9,20 +9,21 @@ import {
 } from "#/src/sections/carousel-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 
-const photo = {
-  display: "grid",
-  "place-items": "center",
-  height: "96px",
-  "background-color": "#0b5fae",
-  color: "#fff",
-} satisfies JSX.CSSProperties;
+const photo = (height: number) =>
+  ({
+    display: "grid",
+    "place-items": "center",
+    height: `${height}px`,
+    "background-color": "#0b5fae",
+    color: "#fff",
+  }) satisfies JSX.CSSProperties;
 
-function Places() {
+function Places(props: { height?: number }) {
   return (
     <For each={carouselPlaces}>
       {(place) => (
         <Carousel.Slide>
-          <div style={photo}>{place}</div>
+          <div style={photo(props.height ?? 96)}>{place}</div>
         </Carousel.Slide>
       )}
     </For>
@@ -43,7 +44,7 @@ export function CarouselSection() {
         onSlideChange={setShown}
       >
         <Carousel.Slide ref={refOf("CarouselSlide")}>
-          <div style={photo}>
+          <div style={photo(96)}>
             <a href="#photos-of-the-house" style={{ color: "inherit" }}>
               The whole house
             </a>
@@ -73,6 +74,14 @@ export function CarouselSection() {
         withIndicators
       >
         <Places />
+      </Carousel>
+      <Carousel
+        aria-label={carouselNames.byThemselves}
+        height={128}
+        autoplay={{ delay: 1500 }}
+        withIndicators
+      >
+        <Places height={128} />
       </Carousel>
     </section>
   );

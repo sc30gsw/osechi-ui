@@ -148,3 +148,12 @@ export const WithoutControls: Story = {
     await expect(canvas.queryByRole("button", { name: "Next slide" })).toBeNull();
   },
 };
+
+export const Autoplay: Story = {
+  args: { autoplay: { delay: 2000 } },
+  play: async ({ canvas }) => {
+    await shows(canvas, 1);
+    await userEvent.click(canvas.getByRole("button", { name: "Stop automatic slide show" }));
+    await expect(canvas.getByRole("button", { name: "Start automatic slide show" })).toBeVisible();
+  },
+};

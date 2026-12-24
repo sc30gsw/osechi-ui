@@ -2,11 +2,13 @@ import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const model = formalModels.carousel;
+const autoplay = formalModels.carouselAutoplay;
 const kernel = "packages/carousel/src/internal-carousel-states.ts";
 const component = "packages/carousel/src/Carousel.tsx";
 const differential = "tests/formal-carousel-differential.test.ts";
 const page = "packages/carousel/tests/carousel-model.browser.test.tsx";
 const moving = "packages/carousel/tests/carousel.browser.test.tsx";
+const autoplayPage = "packages/carousel/tests/autoplay-model.browser.test.tsx";
 const replay =
   "the carousel model takes, from each state it reaches, the slide shown, the focus and the calls that the kernel in packages/carousel/src/internal-carousel-states.ts gives for a press, a key and a call";
 const pageReplay =
@@ -24,8 +26,9 @@ const pageRun = {
 export default skillChecks({
   run: [
     { tool: "tlc", model },
+    { tool: "tlc", model: autoplay },
     { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
-    { tool: "vitest", files: [page, moving] },
+    { tool: "vitest", files: [page, autoplayPage, moving] },
   ],
   breaks: [
     {
@@ -70,6 +73,30 @@ export default skillChecks({
               {
                 file: moving,
                 test: "{ArrowRight} moves focus with the slides while they are still moving",
+              },
+            ],
+          },
+        },
+      ],
+    },
+    {
+      name: "a press of Next at the last slide leaves the slides moving",
+      why: "A user who presses a control takes over, so the slides stop, also when the control is off.",
+      edits: [
+        {
+          file: component,
+          replace: "    if (api.isPlaying()) api.setPlaying(false);\n",
+          with: "",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: [autoplayPage] },
+          expect: {
+            fail: [
+              {
+                file: autoplayPage,
+                test: "a carousel that starts with autoplay true and reduced motion false takes every step of the autoplay model's state graph",
               },
             ],
           },

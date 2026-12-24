@@ -13,6 +13,10 @@ export type CarouselApi = {
   scrollSnapCount: () => number;
   /** How far the slides have moved, from 0 at the first to 1 at the last. */
   scrollProgress: () => number;
+  /** Starts `autoplay` again, also with reduced motion. Without `autoplay` it does nothing. */
+  play: () => void;
+  stop: () => void;
+  isPlaying: () => boolean;
   /** Calls the listener when the current slide changes, or on each frame that moves the slides. Returns a function that stops it. */
   on: (event: CarouselEvent, listener: () => void) => () => void;
 };
@@ -31,3 +35,10 @@ export type CarouselOptions = {
   /** Lets a finger, a mouse or a trackpad move the slides. */
   watchDrag?: boolean;
 };
+
+export type CarouselAutoplay =
+  | boolean
+  | {
+      /** How long each slide shows, in milliseconds; 4000 unless given. */
+      delay?: number;
+    };

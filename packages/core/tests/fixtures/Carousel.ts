@@ -22,6 +22,7 @@ export const carouselFixtures = {
     elementProps: { children: true, nextControlIcon: true, previousControlIcon: true },
     props: {
       children: "Content",
+      autoplay: true,
       controlSize: 40,
       withIndicators: true,
       nextControlIcon: "after",

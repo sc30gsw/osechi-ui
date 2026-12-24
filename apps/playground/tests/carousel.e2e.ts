@@ -98,4 +98,40 @@ describe("the Carousel section in a freshly hydrated page", () => {
     await expect.poll(() => mirrored.getByRole("status").textContent()).toBe("Slide 2 of 2");
     await caption(browser, component, "One press of Next, on the left, shows the last three.");
   });
+
+  test("a carousel that moves by itself waits under the mouse, and its control stops and starts it", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, carouselSectionId, component);
+    const page = playwrightPage(hydrated);
+    const photos = inSection(page, carouselSectionId).getByRole("region", {
+      name: carouselNames.byThemselves,
+      exact: true,
+    });
+    const shown = () => photos.getByRole("status").textContent();
+    await photos.scrollIntoViewIfNeeded();
+    await caption(browser, component, "The slides move on by themselves.");
+    const first = await shown();
+    await expect.poll(shown).not.toBe(first);
+
+    const stop = photos.getByRole("button", { name: "Stop automatic slide show", exact: true });
+    const start = photos.getByRole("button", { name: "Start automatic slide show", exact: true });
+    await stop.hover();
+    const held = await shown();
+    await caption(browser, component, "They wait while the mouse is over them.");
+    await page.waitForTimeout(2000);
+    expect(await shown()).toBe(held);
+
+    await stop.click();
+    await page.mouse.move(0, 0);
+    await caption(browser, component, "A press of the control stops them.");
+    await page.waitForTimeout(2000);
+    expect(await shown()).toBe(held);
+
+    await start.click();
+    await page.mouse.move(0, 0);
+    await caption(browser, component, "Another press starts them again.");
+    await expect.poll(shown).not.toBe(held);
+  });
 });

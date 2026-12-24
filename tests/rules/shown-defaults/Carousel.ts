@@ -2,6 +2,7 @@ import type { LibraryExports } from "#/packages/core/spec/library.ts";
 
 export const carouselDefaults = {
   Carousel: {
+    autoplay: "false",
     includeGapInSize: "true",
     initialSlide: "0",
     orientation: '"horizontal"',

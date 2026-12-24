@@ -2,15 +2,10 @@ import { render } from "@solidjs/web";
 import { createSignal, flush, Repeat } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import {
-  modelGraph,
-  pathToNearest,
-  reachedFrom,
-  varsOf,
-} from "../../primitives/tests/support/model-graph.ts";
+import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
-import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, numberIn, type Vars } from "../../../scripts/formal/tla-value.ts";
+import { givenReducedMotion } from "#/tests/support/reduced-motion.ts";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
 import type { CarouselApi } from "#/src/types.ts";
 
@@ -26,18 +21,7 @@ afterEach(() => leave?.());
 
 beforeEach(async () => {
   await page.viewport(600, 400);
-  const matches = window.matchMedia.bind(window);
-  vi.spyOn(window, "matchMedia").mockImplementation((query) =>
-    query.includes("prefers-reduced-motion")
-      ? Object.assign(new EventTarget(), {
-          matches: true,
-          media: query,
-          onchange: null,
-          addListener: () => {},
-          removeListener: () => {},
-        })
-      : matches(query),
-  );
+  givenReducedMotion(true);
 });
 
 const measuringTime = 5;
@@ -224,30 +208,15 @@ test.each(everyPairOfSettings)(
       ({ vars }) => vars.loop === loop && vars.vertical === vertical && vars.keys === keys,
     );
     if (start === undefined) throw new Error("the model starts in no such setup.");
-    const left = new Map<string, GraphEdge[]>(
-      reachedFrom(graph, start.id).map((id) => [id, [...(graph.out.get(id) ?? [])]]),
-    );
     const carousel = mountedCarousel(start.vars);
     leave = carousel.leave;
     await carousel.settled();
-    let here = start.id;
-    const take = async (edge: GraphEdge) => {
-      await carousel.act(edge.label);
-      const vars = varsOf(graph, edge.to);
-      const told = `${JSON.stringify(varsOf(graph, here))} ${edge.label}`;
+    await takeEveryStep(graph, start, async ({ from, to, label }) => {
+      await carousel.act(label);
+      const vars = varsOf(graph, to);
+      const told = `${JSON.stringify(varsOf(graph, from))} ${label}`;
       expect(carousel.state(), told).toEqual(stateOf(vars));
       expect(carousel.page(), told).toEqual(pageOf(vars));
-      here = edge.to;
-    };
-    for (;;) {
-      const edge = left.get(here)?.pop();
-      if (edge !== undefined) {
-        await take(edge);
-        continue;
-      }
-      const path = pathToNearest(graph, here, (id) => left.get(id)?.length !== 0);
-      if (path === undefined) break;
-      for (const step of path) await take(step);
-    }
+    });
   },
 );

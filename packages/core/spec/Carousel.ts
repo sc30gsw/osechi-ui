@@ -15,12 +15,14 @@ import { rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
   props: [
+    "autoplay",
     "children",
     "controlSize",
     "controlsOffset",
     "options",
     "getApi",
     "getIndicatorProps",
+    "getPlayControlProps",
     "height",
     "includeGapInSize",
     "initialSlide",
@@ -46,6 +48,7 @@ const reference = {
     "slide",
     "controls",
     "control",
+    "playControl",
     "indicators",
     "indicator",
   ],
@@ -74,7 +77,11 @@ const carousel = (props: CarouselProps = {}, count = 3): Node<"Carousel"> =>
   fixture("Carousel", { ...still, ...props }, slidesOf(count));
 
 const untyped = (props: Props): Node<"Carousel"> =>
-  unbuilt("Carousel", { "aria-label": "Photos", withIndicators: true, ...props }, slidesOf(3));
+  unbuilt(
+    "Carousel",
+    { "aria-label": "Photos", autoplay: true, withIndicators: true, ...props },
+    slidesOf(3),
+  );
 
 const instant = { reducedMotion: true } as const;
 
@@ -944,6 +951,106 @@ const moveEntries: CarouselEntry[] = [
   },
 ];
 
+const playControl = (rendered: Rendered) => {
+  const [control] = rendered.all({ part: "playControl" });
+  if (control === undefined) throw new Error("It has no play control.");
+  return control;
+};
+
+const autoplayEntries: CarouselEntry[] = [
+  {
+    id: "Carousel.autoplay.moves",
+    says: "autoplay moves the slides on after each delay, from the last to the first too, and speaks none of them",
+    about: "prop autoplay",
+    fixture: carousel({
+      autoplay: { delay: 200 },
+      onSlideChange: (index) => calls.push(String(index)),
+    }),
+    assert: async (rendered) => {
+      calls.length = 0;
+      const aMouseLeaves = new PointerEvent("pointerleave", { pointerType: "mouse" });
+      await vi.waitFor(() => {
+        rendered.root.dispatchEvent(aMouseLeaves);
+        expect(calls.slice(0, 3)).toEqual(["1", "2", "0"]);
+      }, 4000);
+      expect(rendered.container.querySelector('[role="status"]')?.ariaLive).toBe("off");
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.autoplay.off",
+    says: "without autoplay there is no control that starts the slides, and play in getApi starts nothing",
+    about: "prop autoplay",
+    fixture: carousel({ getApi }),
+    assert: async (rendered) => {
+      await shows(rendered, 1);
+      expect(rendered.all({ part: "playControl" })).toEqual([]);
+      theApi().play();
+      expect(theApi().isPlaying()).toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.autoplay.control",
+    says: "the play control comes first in the tab order, and its name says what a press does",
+    about: "part playControl",
+    fixture: carousel({ autoplay: true }),
+    assert: async (rendered) => {
+      const control = playControl(rendered);
+      expect(rendered.root.querySelector("button")).toBe(control);
+      expect(control.ariaLabel).toBe("Stop automatic slide show");
+      control.click();
+      await vi.waitFor(() => expect(control.ariaLabel).toBe("Start automatic slide show"));
+      expect(rendered.container.querySelector('[role="status"]')?.ariaLive).toBe("polite");
+      control.click();
+      await vi.waitFor(() => expect(control.ariaLabel).toBe("Stop automatic slide show"));
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.autoplay.reduced-motion",
+    says: "with reduced motion the slides start stopped, and the play control starts them",
+    about: "prop autoplay",
+    fixture: carousel({ autoplay: true, getApi }),
+    media: instant,
+    assert: async (rendered) => {
+      await shows(rendered, 1);
+      expect(theApi().isPlaying()).toBe(false);
+      playControl(rendered).click();
+      expect(theApi().isPlaying()).toBe(true);
+      theApi().stop();
+      expect(theApi().isPlaying()).toBe(false);
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.autoplay.props",
+    says: "getPlayControlProps gives props to the play control, and is told whether the slides move",
+    about: "prop getPlayControlProps",
+    fixture: carousel({
+      autoplay: true,
+      getPlayControlProps: (isPlaying) => ({ "aria-label": isPlaying ? "Pause" : "Play" }),
+    }),
+    assert: async (rendered) => {
+      expect(playControl(rendered).ariaLabel).toBe("Pause");
+      playControl(rendered).click();
+      await vi.waitFor(() => expect(playControl(rendered).ariaLabel).toBe("Play"));
+    },
+    status: "holds",
+  },
+  {
+    id: "Carousel.autoplay.axe",
+    says: "it has no accessibility violation while the slides move by themselves",
+    about: "part playControl",
+    fixture: carousel({ autoplay: true, withIndicators: true }),
+    assert: async (rendered) => {
+      await shows(rendered, 1);
+      expect(await rendered.axe()).toEqual([]);
+    },
+    status: "holds",
+  },
+];
+
 export const carouselSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
@@ -955,6 +1062,7 @@ export const carouselSpec: FunctionSpec<typeof reference> = {
     ...indicatorEntries,
     ...slideEntries,
     ...moveEntries,
+    ...autoplayEntries,
     ...(carouselSlideEntries as readonly CarouselEntry[]),
   ],
 };

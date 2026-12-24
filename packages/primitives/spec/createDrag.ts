@@ -5,6 +5,7 @@ import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 import {
   childOf,
   editedTextIn,
+  nextReportedError,
   inShadowOf,
   nativeDragStarts,
   optionsThatLoad,
@@ -224,6 +225,35 @@ export const createDragSpec: PrimitiveSpec = {
         expect(states).toEqual([]);
         send("up", [4, 4]);
         expect(states).toMatchObject([{ movement: [4, 0], tap: true }]);
+      },
+    },
+    {
+      id: "createDrag.options.failing",
+      says: "ends the drag and lets text be selected when an option throws during it, and starts anew once it does not",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const broken = new Error("the threshold did not load");
+        const [failing, setFailing] = env.createSignal(false);
+        const threshold = () => {
+          if (failing()) throw broken;
+          return 0;
+        };
+        const { element, states, active, send } = draggable(env, { threshold });
+        send("down");
+        setFailing(true);
+        env.flush();
+        const reported = nextReportedError();
+        send("move", [5, 0]);
+        expect(await reported).toBe(broken);
+        send("up", [5, 0]);
+        expect([states.length, active(), selectionStarts(element)]).toEqual([1, false, true]);
+        setFailing(false);
+        env.flush();
+        send("move", [9, 0]);
+        expect(states.length).toBe(1);
+        send("down");
+        expect([states.length, active()]).toEqual([2, true]);
       },
     },
     {

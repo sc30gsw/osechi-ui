@@ -2,7 +2,15 @@ import { createEffect, onCleanup } from "solid-js";
 import { expect } from "vite-plus/test";
 import { branch } from "#/spec/branch.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
-import { childOf, mouse, optionsThatLoad, placed, touch, withHeldTimers } from "#/spec/gestures.ts";
+import {
+  childOf,
+  mouse,
+  nextReportedError,
+  optionsThatLoad,
+  placed,
+  touch,
+  withHeldTimers,
+} from "#/spec/gestures.ts";
 import type { LongPressOptions } from "#/src/index.ts";
 
 type Pressed = {
@@ -510,6 +518,34 @@ export const createLongPressSpec: PrimitiveSpec = {
           touch(element, "touchmove", [[5, 0]]);
           expect(calls).toEqual(["start", "press", "finish", "start", "cancel"]);
         });
+      },
+    },
+    {
+      id: "createLongPress.options.failing",
+      says: "drops the press when events throws during it, and starts anew once it does not",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const broken = new Error("events did not load");
+        const [failing, setFailing] = env.createSignal(false);
+        const events = () => {
+          if (failing()) throw broken;
+          return ["mouse"] as const;
+        };
+        const reported = nextReportedError();
+        pressable(env, { events }, ({ element, calls, waiting }) => {
+          mouse(element, "mousedown");
+          setFailing(true);
+          env.flush();
+          mouse(element, "mouseup");
+          expect(waiting()).toBe(0);
+          setFailing(false);
+          env.flush();
+          mouse(element, "mousedown");
+          mouse(element, "mouseup");
+          expect(calls).toEqual(["start mousedown", "start mousedown", "cancel mouseup"]);
+        });
+        expect(await reported).toBe(broken);
       },
     },
     {

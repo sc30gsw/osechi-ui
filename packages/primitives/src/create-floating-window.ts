@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { flush, untrack } from "solid-js";
-import { access, optionIfLoaded } from "#/src/internal-access.ts";
+import { access, optionIfLoaded, undoneIfItThrows } from "#/src/internal-access.ts";
 import { createAttachment } from "#/src/internal-attachment.ts";
 import { branded, createElementValue, mapBrowserValue } from "#/src/internal-browser-value.ts";
 import { createOwnedRun } from "#/src/internal-command.ts";
@@ -140,10 +140,10 @@ function styleOf(placed: Placed): JSX.CSSProperties {
  * 2.1.1 and 2.5.7).
  *
  * The window starts at `initialPosition`, or where its own styles put it, also when its element
- * takes the place of another in one update. With `constrainToViewport`
- * a drag, `setPosition`, a change of the window's size and a change of the two constraint options
- * keep it inside the viewport; a change of the viewport's size waits for the next of those.
- * `onPositionChange` hears a drag and `setPosition`, and nothing else that moves it.
+ * takes the place of another in one update. With `constrainToViewport` a drag, `setPosition`, a
+ * change of the window's size and a change of the two constraint options keep it inside the
+ * viewport; a change of the viewport's size waits for the next of those. `onPositionChange` hears a
+ * drag and `setPosition`, and nothing else that moves it.
  *
  * A press with the primary mouse button, or a touch, starts a drag, on `dragHandleSelector` and
  * outside `excludeDragHandleSelector`. A finger that drags does not scroll the page, no text is
@@ -153,8 +153,8 @@ function styleOf(placed: Placed): JSX.CSSProperties {
  * `excludeDragHandleSelector`.
  *
  * Nothing is placed on the server, while the page hydrates or while `initialPosition` loads, so
- * give the element styles that hold until then. When the element leaves the page with its branch, or the owner is disposed, a drag is
- * dropped and nothing is called.
+ * give the element styles that hold until then. When the element leaves the page with its branch,
+ * or the owner is disposed, a drag is dropped and nothing is called.
  *
  * ```tsx
  * const { ref, style, isDragging } = createFloatingWindow({ initialPosition: { top: 20, left: 20 } });
@@ -257,7 +257,6 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
     };
     placement.window = { element, keep, move };
     show();
-    for (const asked of placement.asked.splice(0)) move(asked);
     return disposeAll([
       watchEvents<Element, "mousedown">(element, ["mousedown"], (event) => {
         if (event.button === 0) whileOwned(() => start(event));
@@ -276,14 +275,23 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       },
     ]);
   };
+  const moveAsAsked = () => {
+    for (const asked of placement.asked.splice(0)) placement.window?.move(asked);
+  };
   const [attach, placed] = createElementValue<E, Placed, FloatingWindowEdges>(
     unplaced,
     () => unplaced,
     (element, deliver, edges) => {
-      if (!placement.borrowsPlace || placesBothAxes(edges)) return place(element, deliver, edges);
+      if (!placement.borrowsPlace || placesBothAxes(edges)) {
+        const letGo = place(element, deliver, edges);
+        undoneIfItThrows(moveAsAsked, letGo);
+        return letGo;
+      }
       const late: { letGo?: () => void; gone: boolean } = { gone: false };
       queueMicrotask(() => {
-        if (!late.gone) late.letGo = place(element, deliver, edges);
+        if (late.gone) return;
+        late.letGo = place(element, deliver, edges);
+        moveAsAsked();
       });
       return () => {
         late.gone = true;

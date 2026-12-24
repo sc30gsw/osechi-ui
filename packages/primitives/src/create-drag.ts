@@ -1,5 +1,5 @@
 import { flush, untrack } from "solid-js";
-import { optionIfLoaded } from "#/src/internal-access.ts";
+import { optionIfLoaded, undoneIfItThrows } from "#/src/internal-access.ts";
 import { createElementValue } from "#/src/internal-browser-value.ts";
 import {
   type DragGesture,
@@ -71,6 +71,8 @@ function signalFrom(event: PointerEvent): DragSignal {
  * browser scrolls the page and cancels the gesture. A drag needs a way to do the same with a single
  * press or the keyboard too (WCAG 2.5.7 and 2.1.1).
  *
+ * An option that throws ends the gesture as `cancel` does, and the error reaches the browser.
+ *
  * `active` is `false` on the server. When the element leaves the page with its branch, or the owner
  * is disposed, the gesture is dropped and `handler` is not called.
  *
@@ -116,7 +118,8 @@ export function createDrag<E extends Element = Element>(
         deliver(false);
       };
       const take = (event: PointerEvent) => {
-        const { gesture, report } = dragAfter(state.gesture, signalFrom(event), rules());
+        const current = undoneIfItThrows(rules, cancel);
+        const { gesture, report } = dragAfter(state.gesture, signalFrom(event), current);
         if (!gesture) drop();
         else if (!state.gesture) state.stopFollowing = follow(event);
         state.gesture = gesture;

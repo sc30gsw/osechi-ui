@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createMemo, createSignal } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { formalModels } from "../../../scripts/formal-models.ts";
@@ -10,7 +10,7 @@ import {
   recordIn,
   stringIn,
 } from "../../../scripts/formal/tla-value.ts";
-import { editedTextIn, placed, pointerAt } from "#/spec/gestures.ts";
+import { editedTextIn, nextReportedError, placed, pointerAt } from "#/spec/gestures.ts";
 import { createDrag, type DragState } from "#/src/index.ts";
 import { flush, mount } from "#/tests/support/browser-harness.ts";
 import { box, engineWait } from "#/tests/support/dom.ts";
@@ -47,6 +47,32 @@ test("a real pointer that presses text the user edits inside the element puts th
   });
   expect(document.getSelection()?.anchorNode).toBe(edited);
   expect(document.getSelection()?.anchorOffset).toBeGreaterThan(0);
+});
+
+test("an option whose load fails during a drag ends the drag, and its error reaches the page", async () => {
+  const failed = new Error("the threshold did not load");
+  const load = Promise.withResolvers<number>();
+  const [asked, setAsked] = createSignal(false);
+  const states: DragState[] = [];
+  const element = placed();
+  const { ref, active } = mount(() => {
+    const threshold = createMemo(() => (asked() ? load.promise : 0));
+    return createDrag<HTMLElement>((state) => states.push(state), { threshold });
+  });
+  ref(element);
+  flush();
+  pointerAt(element, "pointerdown", [0, 0]);
+  setAsked(true);
+  flush();
+  load.reject(failed);
+  await Promise.allSettled([load.promise]);
+  flush();
+  const reported = nextReportedError();
+
+  pointerAt(document, "pointermove", [5, 0]);
+
+  expect(await reported).toMatchObject({ cause: failed });
+  expect([states.length, active()]).toEqual([1, false]);
 });
 
 const drag = await modelGraph(formalModels.drag);

@@ -1,6 +1,11 @@
 import { createMemo, createRoot, createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { access, accessUntracked, optionIfLoaded } from "#/src/internal-access.ts";
+import {
+  access,
+  accessUntracked,
+  optionIfLoaded,
+  undoneIfItThrows,
+} from "#/src/internal-access.ts";
 
 test("access gives a value as it is and calls an accessor", () => {
   expect([access(1), access(() => 2)]).toEqual([1, 2]);
@@ -38,3 +43,17 @@ test(
     ).toThrow(broken);
   },
 );
+
+test("undoneIfItThrows gives the result, and undoes the work only when it throws, with the same error", () => {
+  const undone: string[] = [];
+  const undo = () => undone.push("undone");
+  const broken = new Error("broken");
+
+  expect([undoneIfItThrows(() => 1, undo), undone]).toEqual([1, []]);
+  expect(() =>
+    undoneIfItThrows(() => {
+      throw broken;
+    }, undo),
+  ).toThrow(broken);
+  expect(undone).toEqual(["undone"]);
+});

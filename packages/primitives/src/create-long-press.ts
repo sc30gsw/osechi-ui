@@ -1,5 +1,5 @@
 import { untrack } from "solid-js";
-import { optionIfLoaded } from "#/src/internal-access.ts";
+import { optionIfLoaded, undoneIfItThrows } from "#/src/internal-access.ts";
 import { createElementAttachment } from "#/src/internal-attachment.ts";
 import { createOwnedRun } from "#/src/internal-command.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
@@ -81,8 +81,13 @@ export function createLongPress<E extends Element = Element>(
         if (call === "none") return undefined;
         return call === "onLongPress" ? onLongPress : options?.[call];
       };
+      const drop = () => {
+        clearTimeout(state.timer);
+        state.press = { phase: "idle" };
+      };
       const take = (signal: LongPressSignal, event: MouseEvent | TouchEvent) => {
-        const events = optionIfLoaded(() => options?.events) ?? everyInput;
+        const events =
+          undoneIfItThrows(() => optionIfLoaded(() => options?.events), drop) ?? everyInput;
         const { press, call } = longPressAfter(state.press, signal, events);
         if (call === "onStart") {
           const threshold = optionIfLoaded(() => options?.threshold) ?? 400;
@@ -126,7 +131,7 @@ export function createLongPress<E extends Element = Element>(
           (event) => whileOwned(() => moved("touch", event)),
           passive,
         ),
-        () => clearTimeout(state.timer),
+        drop,
       ]);
     },
     () => undefined,

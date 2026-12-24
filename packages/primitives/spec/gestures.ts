@@ -30,6 +30,17 @@ export function waitsForAnswerOf(value: () => unknown): void {
   createRenderEffect(answer, () => undefined);
 }
 
+export function nextReportedError(): Promise<unknown> {
+  const { promise, resolve } = Promise.withResolvers<unknown>();
+  const take = (event: ErrorEvent) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    resolve(event.error);
+  };
+  window.addEventListener("error", take, { capture: true, once: true });
+  return promise;
+}
+
 export function placed(styles: Readonly<Record<string, string>> = {}, tag = "div"): HTMLElement {
   const element = document.createElement(tag);
   element.textContent = tag;

@@ -17,3 +17,14 @@ export function optionIfLoaded<T>(read: () => MaybeAccessor<T>): T | undefined {
     throw error;
   }
 }
+
+export function undoneIfItThrows<T>(run: () => T, undo: () => void): T {
+  const state = { returned: false };
+  try {
+    const result = run();
+    state.returned = true;
+    return result;
+  } finally {
+    if (!state.returned) undo();
+  }
+}

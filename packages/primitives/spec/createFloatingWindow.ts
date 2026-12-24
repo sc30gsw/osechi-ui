@@ -8,6 +8,7 @@ import {
   inShadowOf,
   mouse,
   nativeDragStarts,
+  nextReportedError,
   optionsThatLoad,
   placed,
   selectionStarts,
@@ -645,6 +646,35 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         env.flush();
         gone.setPosition({ left: 5 });
         expect([style(), calls, gone.calls]).toEqual([{}, [], []]);
+      },
+    },
+    {
+      id: "createFloatingWindow.set-position.callback-throws",
+      says: "still drags an element that took the place of another when onPositionChange throws at a waiting setPosition",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const broken = new Error("the page's callback");
+        const heard: number[] = [];
+        const next = placed({ position: "fixed", left: "100px", top: "120px" });
+        const { ref, setPosition, isDragging } = floating(env, {
+          onPositionChange: ({ x }) => {
+            heard.push(x);
+            if (heard.length === 1) throw broken;
+          },
+        });
+        const reported = nextReportedError();
+        branch(() => ref(next));
+        env.flush();
+        setPosition({ left: 60 });
+        expect(await reported).toBe(broken);
+        env.flush();
+        mouse(next, "mousedown", [105, 125]);
+        env.flush();
+        expect(isDragging()).toBe(true);
+        mouse(document, "mousemove", [115, 125]);
+        mouse(document, "mouseup", [115, 125]);
+        expect(heard).toEqual([60, 110]);
       },
     },
     {

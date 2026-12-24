@@ -155,6 +155,18 @@ export const semiCircleProgressSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "SemiCircleProgress.size.given-box",
+      says: "a width given to the root or to the label holds its padding, and the drawing keeps its size",
+      about: "every part",
+      fixture: progress({ w: 300, p: 20, styles: { label: { width: "100px" } } }),
+      assert: ({ root, at }) => {
+        expect(root.getBoundingClientRect().width, "the root").toBe(300);
+        expect(at(label).getBoundingClientRect().width, "the label").toBe(100);
+        expect(at(svg).getBoundingClientRect().width, "the drawing").toBe(200);
+      },
+      status: "holds",
+    },
+    {
       id: "SemiCircleProgress.thickness.stroke",
       says: "thickness is the stroke width of both segments, 12 unless given, taken from the inside of the circle, and --scp-thickness holds it in rem",
       about: "prop thickness",

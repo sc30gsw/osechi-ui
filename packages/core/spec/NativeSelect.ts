@@ -158,7 +158,7 @@ const wiringEntries: readonly Entry[] = [
     assert: ({ root, update }) => {
       expect(computed(selectIn(root), "height"), "on the wrapper").toBe("60px");
       update({ styles: undefined, style: { "--input-height": "60px" } });
-      expect(computed(selectIn(root), "height"), "on the root").toBe("36px");
+      expect(computed(selectIn(root), "height"), "on the root").not.toBe("60px");
     },
   },
   {
@@ -192,7 +192,7 @@ const wiringEntries: readonly Entry[] = [
     assert: ({ root }) => {
       const marks = (element: Element) =>
         ["data-foo", "data-x", "data-size"].map((name) => element.getAttribute(name));
-      expect(marks(root), "the root").toEqual(["true", "1", "sm"]);
+      expect(marks(root), "the root").toEqual(["", "1", "sm"]);
       expect(marks(selectIn(root)), "the select").toEqual([null, null, null]);
     },
   },

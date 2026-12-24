@@ -1,4 +1,4 @@
-import { createEffect, DEV, untrack } from "solid-js";
+import { createEffect, DEV, onCleanup, untrack } from "solid-js";
 import { access, accessUntracked, optionIfLoaded } from "#/src/internal-access.ts";
 import { inTheBrowser } from "#/src/internal-browser-api.ts";
 import {
@@ -8,7 +8,7 @@ import {
   mapBrowserValue,
 } from "#/src/internal-browser-value.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
-import { watchEvents } from "#/src/internal-listener.ts";
+import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import { type Held, type StorageSignal, storageStep } from "#/src/internal-storage-decisions.ts";
 import type {
   BrowserValue,
@@ -24,9 +24,11 @@ type Told<T> = { readonly key: string; readonly value: T | undefined };
 type Entry<T> = {
   readonly key: string;
   held: Held<T>;
-  readonly value: BrowserValue<T | undefined>;
-  readonly show: (value: T | undefined) => void;
+  show?: (value: T | undefined) => void;
+  readonly stop: () => void;
 };
+
+type Shown<T> = { readonly entry: Entry<T>; readonly value: BrowserValue<T | undefined> };
 
 const toldAs = {
   localStorage: "osechi-local-storage",
@@ -87,22 +89,50 @@ export function createStorage<T>(
   options: StorageOptions<T>,
 ): StorageReturn<T | undefined> {
   const entries = new Map<string, Entry<T>>();
+  const committed: { entry?: Entry<T> } = {};
   const read: BrowserCallback<[key: string], T | undefined> = (key) =>
     storedValue(name, key, options);
   const fallback = () => accessUntracked(options.defaultValue);
   const fallbackIfLoaded = () => optionIfLoaded(() => options.defaultValue);
   const followsNow = () => optionIfLoaded(() => options.sync) ?? true;
+  const follow: BrowserCallback<[key: string], () => void> = (key) => {
+    const hear: BrowserCallback<[value: T | undefined], void> = (value) => {
+      keep(key, storageStep({ kind: "hear", value }, fallbackIfLoaded).held);
+    };
+    return disposeAll([
+      watchEvents(window, ["storage"], (event) => {
+        const concerns = event.key === key || event.key === null;
+        if (!concerns || event.storageArea === null || !followsNow()) return;
+        const here = unlessRefused(
+          name,
+          (area) => area === event.storageArea,
+          () => false,
+        );
+        if (here) hear(read(key));
+      }),
+      watchEvents(window, [toldAs[name]], (event) => {
+        const told = (event as CustomEvent<Told<T>>).detail;
+        if (told.key === key && followsNow()) hear(told.value);
+      }),
+    ]);
+  };
   const keep: BrowserCallback<[key: string, held: Held<T>], Entry<T>> = (key, held) => {
     const known = entries.get(key);
     if (known) {
       known.held = held;
-      known.show(held.value);
+      known.show?.(held.value);
       return known;
     }
-    const [value, show] = createBrowserSignal(held.value);
-    const entry = { key, held, value, show };
+    const entry: Entry<T> = { key, held, stop: follow(key) };
     entries.set(key, entry);
     return entry;
+  };
+  const releaseAllBut = (...kept: readonly (Entry<T> | undefined)[]) => {
+    for (const entry of entries.values()) {
+      if (kept.includes(entry)) continue;
+      entry.stop();
+      entries.delete(entry.key);
+    }
   };
   const entryOf: BrowserCallback<[key: string], Entry<T>> = (key) =>
     entries.get(key) ?? keep(key, storageStep({ kind: "start", value: read(key) }, fallback).held);
@@ -128,53 +158,39 @@ export function createStorage<T>(
     const detail: Told<T> = { key, value: held.value };
     window.dispatchEvent(new CustomEvent(toldAs[name], { detail }));
   };
-  const hear: BrowserCallback<[key: string, value: T | undefined], void> = (key, value) => {
-    keep(key, storageStep({ kind: "hear", value }, fallbackIfLoaded).held);
-  };
-  const entry = createBrowserValue<Entry<T> | undefined, string>(
+  const shown = createBrowserValue<Shown<T> | undefined, string>(
     (deliver, onStop, key) => {
-      const started = entryOf(key);
+      const entry = entryOf(key);
+      releaseAllBut(committed.entry, entry);
+      const [value, show] = createBrowserSignal(entry.held.value);
+      entry.show = show;
       onStop(() => {
-        if (entries.get(key) === started) entries.delete(key);
+        if (entry.show === show) entry.show = undefined;
       });
-      onStop(
-        watchEvents(window, ["storage"], (event) => {
-          const concerns = event.key === key || event.key === null;
-          if (!concerns || event.storageArea === null || !followsNow()) return;
-          const here = unlessRefused(
-            name,
-            (area) => area === event.storageArea,
-            () => false,
-          );
-          if (here) hear(key, read(key));
-        }),
-      );
-      onStop(
-        watchEvents(window, [toldAs[name]], (event) => {
-          const told = (event as CustomEvent<Told<T>>).detail;
-          if (told.key === key && followsNow()) hear(key, told.value);
-        }),
-      );
-      deliver(started);
+      deliver({ entry, value });
     },
     { loadingValue: undefined, config: () => access(options.key) },
   );
-  const value = mapBrowserValue(entry, (current) => {
+  const value = mapBrowserValue(shown, (current) => {
     if (!current) access(options.key);
-    const shown = current?.value();
-    return shown === undefined ? access(options.defaultValue) : shown;
+    const held = current?.value();
+    return held === undefined ? access(options.defaultValue) : held;
   });
   createEffect(
     () => {
       value();
-      return entry();
+      return shown();
     },
-    (started) => {
-      if (!started) return;
-      const { key, held } = started;
+    (current) => {
+      if (!current) return;
+      const { entry } = current;
+      committed.entry = entry;
+      releaseAllBut(entry);
+      const { key, held } = entry;
       take(key, { kind: "settle", held, read: () => read(key) });
     },
   );
+  onCleanup(() => releaseAllBut());
   const setValue = createBrowserCommand(
     (next: T | undefined | ((previous: T | undefined) => T | undefined)) => {
       const key = accessUntracked(options.key);

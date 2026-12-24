@@ -72,6 +72,18 @@ function CaseProbe(props: { name: Primitive }) {
   );
 }
 
+function HydrationVisit() {
+  const [visits, setVisits] = primitives.createLocalStorage({
+    key: "osechi-hydration-visits",
+    defaultValue: 0,
+  });
+  createEffect(
+    () => undefined,
+    () => setVisits((count) => count + 1),
+  );
+  return <output data-testid="hydration-visits">{visits()}</output>;
+}
+
 function RemovableRegion() {
   const [shown, setShown] = createSignal(true);
   const [departures, setDepartures] = createSignal(0);
@@ -138,6 +150,8 @@ export function PrimitivesSection() {
       {(Object.keys(serverCases) as Primitive[]).map((name) => (
         <CaseProbe name={name} />
       ))}
+      <HydrationVisit />
+      <HydrationVisit />
       <RemovableRegion />
     </section>
   );

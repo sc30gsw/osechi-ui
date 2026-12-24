@@ -10,6 +10,7 @@ import {
   stylesheetDidNotLoad,
   stylesheetUnreadable,
 } from "#/tests/support/opening.ts";
+import { inSection } from "#/tests/support/in-section.ts";
 import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test, test as playgroundTest } from "#/tests/support/e2e-playground.ts";
 
@@ -363,6 +364,20 @@ describe("primitives hydration", () => {
       ]);
     },
   );
+
+  test("two components whose effects add to one stored count while the page hydrates both show the sum, over a reload too", async ({
+    app,
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const counted = async () => ({
+      stored: await page.evaluate(() => localStorage.getItem("osechi-hydration-visits")),
+      shown: await inSection(page, "primitives").getByTestId("hydration-visits").allTextContents(),
+    });
+    await expect.poll(counted).toEqual({ stored: "2", shown: ["2", "2"] });
+    await opened(page, playgroundUrl(app), "hydrated");
+    await expect.poll(counted).toEqual({ stored: "4", shown: ["4", "4"] });
+  });
 
   test(
     "a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix",

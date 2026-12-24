@@ -132,6 +132,29 @@ export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
       }
     },
   });
+  const heldPage = (env: PrimitiveBrowserEnv) => {
+    const [name, setName] = env.createSignal(key);
+    const work = Promise.withResolvers<string>();
+    const made: { set?: StorageReturn<string | undefined>[1] } = {};
+    const page = pageOf(env, () => {
+      const [value, setValue] = kind.create(env.library, { key: name, defaultValue: "none" });
+      const loaded = createMemo(() => (name() === key ? "ready" : work.promise));
+      made.set = setValue;
+      return () => `${value()} ${loaded()}`;
+    });
+    return {
+      page,
+      work,
+      set: (next: Parameters<StorageReturn<string | undefined>[1]>[0]) => {
+        made.set?.(next);
+        env.flush();
+      },
+      moveTo: (next: string) => {
+        setName(next);
+        env.flush();
+      },
+    };
+  };
   const refusing = (
     id: string,
     says: string,
@@ -205,7 +228,7 @@ export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
       "start.newer-value",
       "a hook that starts as another one sets the key keeps the newer value, with sync off too",
       ({ env, storage }) => {
-        for (const sync of [true, false]) {
+        for (const sync of [false, true]) {
           storage.setItem(key, '"old"');
           const [first, second] = env.mount(() => {
             const [value, setValue] = kind.create(env.library, { key });
@@ -406,21 +429,11 @@ export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
       "key.held",
       "while Solid holds a change of key back for async work, a set stores under the key the page shows and reaches its other hooks at once, and the new key's default is stored once the change shows",
       async ({ env, storage }) => {
-        const [name, setName] = env.createSignal(key);
-        const work = Promise.withResolvers<string>();
-        const made: { set?: (value: string) => void } = {};
-        const page = pageOf(env, () => {
-          const [value, setValue] = kind.create(env.library, { key: name, defaultValue: "none" });
-          const loaded = createMemo(() => (name() === key ? "ready" : work.promise));
-          made.set = setValue;
-          return () => `${value()} ${loaded()}`;
-        });
+        const { page, set, moveTo, work } = heldPage(env);
         const [peer] = env.mount(() => kind.create(env.library, { key, defaultValue: "none" }));
         env.flush();
-        setName("other");
-        env.flush();
-        made.set?.("typed");
-        env.flush();
+        moveTo("other");
+        set("typed");
         expect([peer(), storage.getItem(key)]).toEqual(["typed", '"typed"']);
         expect(storage.getItem("other")).toBe(null);
         work.resolve("done");
@@ -431,6 +444,57 @@ export function storageEntries(kind: Kind): readonly PrimitiveEntry[] {
           '"typed"',
           '"none"',
         ]);
+      },
+    ),
+    inTheBrowser(
+      "key.held-return",
+      "a value that another hook sets after a set made in a held change of key shows when the key goes back, during the hold or after it",
+      async ({ env, storage }) => {
+        for (const ends of [false, true]) {
+          storage.clear();
+          const { page, set, moveTo, work } = heldPage(env);
+          const [, setPeer] = env.mount(() => kind.create<string>(env.library, { key }));
+          moveTo("other");
+          set("typed");
+          if (ends) {
+            work.resolve("done");
+            await work.promise;
+          }
+          env.flush();
+          setPeer("newer");
+          env.flush();
+          moveTo(key);
+          expect([page.text(), storage.getItem(key)]).toEqual(["newer ready", '"newer"']);
+          set((previous) => `${previous}!`);
+          expect([page.text(), storage.getItem(key)]).toEqual(["newer! ready", '"newer!"']);
+          env.unmount();
+        }
+      },
+    ),
+    inTheBrowser(
+      "key.held-updater",
+      "in a held change of key an updater gets the value as the other hooks last set it, where the storage is refused too",
+      ({ env }) => {
+        silenced(env, () => {
+          for (const refused of [false, true]) {
+            const restore = refused ? env.replaced(window, area, undefined) : () => undefined;
+            try {
+              const { set, moveTo } = heldPage(env);
+              const [peer, setPeer] = env.mount(() => kind.create<string>(env.library, { key }));
+              set("5");
+              moveTo("other");
+              set((previous) => `${previous}+1`);
+              expect(peer()).toBe("5+1");
+              setPeer("10");
+              env.flush();
+              set((previous) => `${previous}+1`);
+              expect(peer()).toBe("10+1");
+            } finally {
+              env.unmount();
+              restore();
+            }
+          }
+        });
       },
     ),
     inTheBrowser(

@@ -122,7 +122,8 @@ export type StorageOptions<T> = {
    * The key the value is stored under. A change of it moves to the value of the new key. While it
    * is still loading the value waits, and `setValue` and `removeValue` throw Solid's
    * `NotReadyError` and change nothing. While Solid holds a change of it back for async work, both
-   * act on the old key, whose new value shows in the other hooks and not in this one.
+   * act on the old key, and a change of that key, by them or by another hook, shows here only if
+   * the key goes back to it.
    */
   key: MaybeAccessor<string>;
   /**

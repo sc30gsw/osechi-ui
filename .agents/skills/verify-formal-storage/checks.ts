@@ -70,8 +70,8 @@ export default skillChecks({
       edits: [
         {
           file: primitive,
-          replace: "          if (!concerns || event.storageArea === null || !followsNow()) return;",
-          with: "          if (concerns || event.storageArea === null || !followsNow()) return;",
+          replace: "        if (!concerns || event.storageArea === null || !followsNow()) return;",
+          with: "        if (concerns || event.storageArea === null || !followsNow()) return;",
         },
       ],
       steps: [pageRun(pageReplay)],

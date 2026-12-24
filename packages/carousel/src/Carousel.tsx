@@ -40,6 +40,7 @@ import {
 } from "#/src/internal-carousel-states.ts";
 import { carouselVariables } from "#/src/Carousel.variables.ts";
 import { CarouselSlide } from "#/src/CarouselSlide.tsx";
+import { scrollsTheSlides, widgetWithArrowKeys } from "#/src/internal-carousel-keys.ts";
 import { slideSizeOf } from "#/src/internal-slide-size.ts";
 
 declare module "@osechi/core" {
@@ -240,30 +241,7 @@ const defaults = defaultsOf<CarouselProps>(carouselVariables)({
   withKeyboardEvents: true,
 });
 
-const rolesWithArrowKeys = [
-  "grid",
-  "listbox",
-  "menu",
-  "menubar",
-  "radiogroup",
-  "slider",
-  "spinbutton",
-  "tablist",
-  "toolbar",
-  "tree",
-];
-
-const keepsItsKeys = [
-  'input, textarea, select, audio, video, [contenteditable]:not([contenteditable="false"])',
-  ...rolesWithArrowKeys.map((role) => `[role="${role}"]`),
-].join();
-
 const chevronStyles = { root: { transform: "rotate(var(--carousel-chevron-turn))" } } as const;
-
-const scrollKeys: Record<CarouselOrientation, ReadonlySet<string>> = {
-  horizontal: new Set(["ArrowRight", "ArrowLeft"]),
-  vertical: new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"]),
-};
 
 type CarouselReason = "next-press" | "previous-press" | "item-press" | "list-navigation";
 
@@ -275,7 +253,6 @@ const onTheContainer = () => undefined;
 export function Carousel(rawProps: CarouselProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  let rootElement: HTMLElement | undefined;
   let viewportElement: HTMLElement | undefined;
   let containerElement: HTMLElement | undefined;
   let indicatorsElement: HTMLElement | undefined;
@@ -317,8 +294,15 @@ export function Carousel(rawProps: CarouselProps) {
       setPosition(read());
     };
     follow();
-    queueMicrotask(() => props.getApi?.(carouselApiOf(behaviour, () => viewportElement)));
-    return behaviour.subscribe(() => queueMicrotask(follow));
+    let isGone = false;
+    queueMicrotask(() => {
+      if (!isGone) props.getApi?.(carouselApiOf(behaviour, () => viewportElement));
+    });
+    const leave = behaviour.subscribe(() => queueMicrotask(follow));
+    return () => {
+      isGone = true;
+      leave();
+    };
   });
 
   const announce = (step: CarouselStep | undefined) => {
@@ -353,25 +337,32 @@ export function Carousel(rawProps: CarouselProps) {
     if (indicator instanceof HTMLElement) indicator.focus();
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || !(event.target instanceof Element) || hasModifier(event)) return;
-    if (!rootElement?.contains(event.target)) return;
-    const keeper = event.target.closest(keepsItsKeys);
-    if (keeper !== null && keeper !== indicatorsElement) return;
-    const answer = answerToKey(event.key, {
-      orientation: props.orientation,
-      count: position().count,
-      indicator: indicatorOf(event.target),
-      withKeyboardEvents: props.withKeyboardEvents,
-    });
+    const { currentTarget: root, target } = event;
+    if (event.defaultPrevented || hasModifier(event)) return;
+    if (!(root instanceof Element) || !(target instanceof Element) || !root.contains(target)) {
+      return;
+    }
+    const widget = widgetWithArrowKeys(target, root);
+    const answer =
+      widget === undefined || widget === indicatorsElement
+        ? answerToKey(event.key, {
+            orientation: props.orientation,
+            count: position().count,
+            indicator: indicatorOf(target),
+            withKeyboardEvents: props.withKeyboardEvents,
+          })
+        : undefined;
     if (answer === undefined) {
-      const scrolls = scrollKeys[props.orientation].has(event.key);
-      if (scrolls && viewportElement?.contains(event.target)) event.preventDefault();
+      const viewport = viewportElement;
+      if (viewport && scrollsTheSlides(event.key, target, viewport, props.orientation)) {
+        event.preventDefault();
+      }
       return;
     }
     event.preventDefault();
     const moved = go(answer.move, { reason: "list-navigation", event });
     if (answer.focusesIndicator) focusIndicator(api.getPage() - 1);
-    else if (moved) focusShownSlide(event.target);
+    else if (moved) focusShownSlide(target);
     announce(answer.announces);
   };
 
@@ -433,12 +424,7 @@ export function Carousel(rawProps: CarouselProps) {
     {
       root: {
         slot: "root",
-        own: {
-          onKeyDown,
-          ref: (element: HTMLElement) => {
-            rootElement = element;
-          },
-        },
+        own: { onKeyDown },
       },
       viewport: {
         slot: "viewport",

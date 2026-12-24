@@ -5,8 +5,8 @@ type Vars = { count: TlaValue; index: TlaValue; focus: TlaValue };
 export const title = "The slide a carousel shows, and what holds focus in it";
 
 const holder: Readonly<Record<string, string>> = {
-  elsewhere: "focus elsewhere",
-  control: "focus elsewhere",
+  elsewhere: "focus outside the slides",
+  control: "focus outside the slides",
   slide: "focus in a slide",
   indicator: "focus on an indicator",
 };

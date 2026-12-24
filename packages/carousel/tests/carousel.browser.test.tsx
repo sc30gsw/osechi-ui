@@ -12,6 +12,12 @@ await builtStylesheetLoaded();
 
 const sized = { width: "var(--carousel-slide-size)" };
 
+const status = () => document.querySelector('[role="status"]')?.textContent;
+
+const longestMove = 600;
+
+const settled = () => new Promise((resolve) => setTimeout(resolve, longestMove));
+
 let leave: (() => void) | undefined;
 afterEach(() => leave?.());
 
@@ -55,25 +61,93 @@ test.each([
   expect(document.activeElement).toBe(slides[shown - 1]);
 });
 
-test.each([
-  { name: "a video", inside: () => <video controls tabindex={0} aria-label="Inside" /> },
-  { name: "a slider", inside: () => <div role="slider" tabindex={0} aria-label="Inside" /> },
-  {
-    name: "a list of tabs",
-    inside: () => (
-      <div role="tablist">
-        <button role="tab" aria-label="Inside" />
-      </div>
-    ),
-  },
-])("an arrow key pressed on $name in a slide is left to it", async ({ inside }) => {
-  const host = mounted({}, inside);
-  const within = host.querySelector<HTMLElement>('[aria-label="Inside"]');
-  within?.focus();
+const focusOn = (name: string) => {
+  const found = document.querySelector<HTMLElement>(`[aria-label="${name}"]`);
+  found?.focus();
+  return found;
+};
+
+test("an arrow key pressed on a video in a slide is left to it", () => {
+  mounted({}, () => <video controls tabindex={0} aria-label="Inside" />);
   const key = new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true });
-  within?.dispatchEvent(key);
+  focusOn("Inside")?.dispatchEvent(key);
   expect(key.defaultPrevented).toBe(false);
-  expect(document.activeElement).toBe(within);
+  expect(status()).not.toBe("Slide 2 of 3");
+});
+
+const widgets = {
+  "a text field": () => <input aria-label="Inside" />,
+  "a slider": () => <div role="slider" tabindex={0} aria-label="Inside" />,
+  "a list of tabs": () => (
+    <div role="tablist">
+      <button role="tab" aria-label="Inside" />
+    </div>
+  ),
+};
+
+test.each([
+  { name: "a text field", orientation: "horizontal", key: "{ArrowRight}" },
+  { name: "a text field", orientation: "vertical", key: "{PageDown}" },
+  { name: "a slider", orientation: "horizontal", key: "{ArrowRight}" },
+  { name: "a slider", orientation: "vertical", key: "{ArrowDown}" },
+  { name: "a list of tabs", orientation: "horizontal", key: "{ArrowRight}" },
+  { name: "a list of tabs", orientation: "vertical", key: "{PageDown}" },
+] as const)(
+  "$key pressed on $name in a slide leaves a $orientation carousel where it is",
+  async ({ name, orientation, key }) => {
+    mounted({ orientation }, widgets[name]);
+    await expect.poll(status).toBe("Slide 1 of 3");
+    const inside = focusOn("Inside");
+    await userEvent.keyboard(key);
+    await settled();
+    expect(status()).toBe("Slide 1 of 3");
+    expect(document.activeElement).toBe(inside);
+  },
+);
+
+test.each([
+  { orientation: "vertical", key: "{ArrowDown}", withKeyboardEvents: true },
+  { orientation: "vertical", key: "{End}", withKeyboardEvents: false },
+  { orientation: "horizontal", key: "{ArrowRight}", withKeyboardEvents: false },
+] as const)(
+  "$key scrolls a box inside a slide of a $orientation carousel, and at its end nothing",
+  async ({ orientation, key, withKeyboardEvents }) => {
+    mounted({ orientation, withKeyboardEvents }, () => (
+      <div
+        tabindex={0}
+        aria-label="Inside"
+        style={{ overflow: "auto", width: "100px", height: "60px" }}
+      >
+        <div style={{ width: "400px", height: "400px" }} />
+      </div>
+    ));
+    await expect.poll(status).toBe("Slide 1 of 3");
+    const box = focusOn("Inside");
+    await userEvent.keyboard(key);
+    await expect.poll(() => (box?.scrollTop ?? 0) + (box?.scrollLeft ?? 0)).toBeGreaterThan(0);
+    box?.scrollTo(400, 400);
+    await userEvent.keyboard(key);
+    await settled();
+    expect(status()).toBe("Slide 1 of 3");
+  },
+);
+
+test("a carousel inside a toolbar answers its keys", async () => {
+  const host = mounted({});
+  host.setAttribute("role", "toolbar");
+  await expect.poll(status).toBe("Slide 1 of 3");
+  await page.getByRole("button", { name: "In slide 1" }).click();
+  await userEvent.keyboard("{End}");
+  await expect.poll(status).toBe("Slide 3 of 3");
+  expect(document.activeElement).toBe(host.querySelectorAll('[role="group"]')[2]);
+});
+
+test("getApi is not called for a carousel that is already gone", async () => {
+  const getApi = vi.fn();
+  mounted({ getApi });
+  leave?.();
+  await settled();
+  expect(getApi).not.toHaveBeenCalled();
 });
 
 test("an unstyled carousel gives its slide size to the page's own rule", () => {
@@ -81,10 +155,6 @@ test("an unstyled carousel gives its slide size to the page's own rule", () => {
   const slide = host.querySelector<HTMLElement>('[role="group"]');
   expect(slide?.getBoundingClientRect().width).toBe(host.getBoundingClientRect().width / 2);
 });
-
-const status = () => document.querySelector('[role="status"]')?.textContent;
-
-const settled = () => new Promise((resolve) => setTimeout(resolve, 600));
 
 test("a key pressed in a portal that a slide opened is left to the portal", async () => {
   mounted({}, () => (

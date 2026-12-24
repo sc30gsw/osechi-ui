@@ -5,6 +5,7 @@ import type {
   AccordionControl,
   AccordionPanelProps,
   AccordionProps,
+  Alert,
   Button,
   ButtonProps,
   CollapseProps,
@@ -96,6 +97,9 @@ test("a theme's defaultProps and withProps take no element, and still take a fun
   expectTypeOf<FixedBy<typeof Accordion>>().toHaveProperty("chevron");
   expectTypeOf<DefaultsOf<"AccordionControl">>().not.toHaveProperty("chevron");
   expectTypeOf<FixedBy<typeof AccordionControl>>().not.toHaveProperty("chevron");
+  expectTypeOf<DefaultsOf<"Alert">["title"]>().toEqualTypeOf<string | undefined>();
+  expectTypeOf<FixedBy<typeof Alert>["title"]>().toEqualTypeOf<string | undefined>();
+  expectTypeOf<DefaultsOf<"Alert">>().not.toHaveProperty("icon");
 });
 
 type ReceivedBy<Form> = Form extends (theme: never, props: infer Props) => unknown ? Props : never;

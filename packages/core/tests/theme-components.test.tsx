@@ -254,6 +254,18 @@ test("a theme's defaultProps and withProps give Accordion.Control no chevron, wh
   expect(under([], fromWithProps), "withProps").not.toContain("FromControl");
 });
 
+test("a theme's defaultProps and withProps give Alert a title of text, and no title that is an element", () => {
+  const alert = (Alert: typeof library.Alert | ReturnType<typeof library.Alert.withProps>) => () =>
+    createComponent(Alert, { children: "Message" });
+  const titled = (title: unknown) => [
+    under([themeOf("Alert", { defaultProps: { title } })], alert(library.Alert)),
+    under([], alert(library.Alert.withProps(Object({ title })))),
+  ];
+
+  for (const html of titled("Heading")) expect(html).toContain("Heading");
+  for (const html of titled(["Heading"])) expect(html).not.toContain("Heading");
+});
+
 test("a theme's defaultProps and withProps give no children or section, and give a function as it is", () => {
   const elementsGiven = {
     children: "From a default",

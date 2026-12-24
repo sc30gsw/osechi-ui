@@ -41,7 +41,8 @@ export type ElementKey =
   | "leftSection"
   | "legend"
   | "rightSection"
-  | "success";
+  | "success"
+  | "title";
 
 const unfilled = {
   value: true,
@@ -58,10 +59,14 @@ const unfilled = {
   rightSection: true,
   chevron: true,
   success: true,
+  title: true,
 } satisfies Record<ControlledKey | ElementKey, true>;
 
-const fillable = (key: string, fillChevron: boolean) =>
-  key !== "__proto__" && (!Object.hasOwn(unfilled, key) || (fillChevron && key === "chevron"));
+const isTextTitle = (key: string, value: unknown) => key === "title" && typeof value === "string";
+
+const fillable = (key: string, value: unknown, fillChevron: boolean) =>
+  key !== "__proto__" &&
+  (!Object.hasOwn(unfilled, key) || (fillChevron && key === "chevron") || isTextTitle(key, value));
 
 const fillsChevronMark = Symbol("fillsChevron");
 
@@ -80,9 +85,14 @@ type TextChevron<P> = "chevron" extends keyof P
       : { readonly chevron?: P["chevron"] }
   : unknown;
 
+type TextTitle<P> = "title" extends keyof P
+  ? { readonly title?: Extract<P["title"], string | undefined> }
+  : unknown;
+
 export type Fixed<P> = {
   readonly [K in Exclude<keyof P, ControlledKey | ElementKey>]?: P[K];
-} & TextChevron<P>;
+} & TextChevron<P> &
+  TextTitle<P>;
 
 type DefaultsFor<P, D> = {
   readonly [K in keyof D]: K extends ControlledKey
@@ -125,7 +135,7 @@ type Layer = Readonly<Record<string, unknown>>;
 const givenKeys = (layer: Layer, fillChevron: boolean) =>
   new Set(
     Object.entries(layer).flatMap(([key, value]) =>
-      fillable(key, fillChevron) && isGiven(value) ? [key] : [],
+      fillable(key, value, fillChevron) && isGiven(value) ? [key] : [],
     ),
   );
 

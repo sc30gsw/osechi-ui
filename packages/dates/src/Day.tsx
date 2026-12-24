@@ -4,7 +4,7 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
-  isGiven,
+  isNamedSize,
   sizeMod,
   stableClass,
   type VariableProp,
@@ -140,8 +140,6 @@ export type DayProps = ElementProps<
   }
 >;
 
-const namedSizes: ReadonlySet<unknown> = new Set(["xs", "sm", "md", "lg", "xl"]);
-
 const defaults = defaultsOf<DayProps>(dayVariables)({ size: "sm" });
 
 export function Day(rawProps: DayProps): JSX.Element {
@@ -168,7 +166,7 @@ export function Day(rawProps: DayProps): JSX.Element {
       "disabled",
       "children",
     ],
-    variables: { "day-size": () => (namedSizes.has(props.size) ? undefined : props.size) },
+    variables: { "day-size": () => (isNamedSize(props.size) ? undefined : props.size) },
     mod: () => [
       sizeMod(props.size),
       {
@@ -188,18 +186,14 @@ export function Day(rawProps: DayProps): JSX.Element {
     ],
     hiddenByStyle: () => Boolean(props.hidden),
     fallback: {
+      type: () => (props.static ? undefined : "button"),
       "aria-current": () => (isToday() ? "date" : undefined),
       "aria-pressed": () => (props.static ? undefined : enabled(props.selected) ? "true" : "false"),
     },
   });
-  const needsType = () => !props.static && !("type" in root && isGiven(root.type));
   const Root = dynamic(() => (props.static ? "div" : "button"));
   return (
-    <Root
-      {...root}
-      {...(needsType() ? { type: "button" } : {})}
-      {...(props.static ? {} : { disabled: props.disabled })}
-    >
+    <Root {...root} disabled={!props.static && props.disabled}>
       {props.renderDay?.(props.date) || Number(date().slice(-2))}
     </Root>
   );

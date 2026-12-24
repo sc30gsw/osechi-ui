@@ -1,6 +1,6 @@
 export { sizeMod } from "#/src/box-mod.ts";
 export { createBehaviour } from "#/src/headless.ts";
-export { isGiven } from "#/src/is-given.ts";
+export { isNamedSize } from "#/src/named-size.ts";
 export {
   type CompiledPart,
   componentOf,

@@ -146,6 +146,16 @@ export const daySpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Day.static.attributes",
+      says: "a static day takes no disabled attribute from attributes.root either",
+      about: "prop static",
+      fixture: day({ static: true, attributes: { root: { disabled: true } } }),
+      assert: ({ root }) => {
+        expect(root.hasAttribute("disabled"), "disabled").toBe(false);
+      },
+      status: "holds",
+    },
+    {
       id: "Day.size.scale",
       says: "each size from xs to xl makes the day a square of 30, 36, 42, 48 or 54 pixels, and no size one of 36",
       about: "prop size",

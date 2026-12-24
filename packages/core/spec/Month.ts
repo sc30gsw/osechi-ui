@@ -212,7 +212,7 @@ const tabOrder: readonly MonthEntry[] = [
   },
   {
     id: "Month.tab-stop.today",
-    says: "with no selected day, today is the one in the tab order",
+    says: "with no selected day, today is the one in the tab order, and keeps its tabindex when every day is disabled",
     about: "prop month",
     fixture: april({ month: today().toString(), hideOutsideDates: true }),
     assert: (rendered) => {
@@ -226,7 +226,12 @@ const tabOrder: readonly MonthEntry[] = [
       rendered.update({ getDayProps: only(other.toString(), { selected: true }) });
       expect(current[0]?.tabIndex, "today beside a selected day").toBe(-1);
       rendered.update({ getDayProps: undefined, excludeDate: () => true });
-      expect(tabStopsOf(rendered), "with every day disabled").toEqual([]);
+      expect(
+        daysOf(rendered).filter(({ tabIndex }) => tabIndex === 0),
+        "with every day disabled",
+      ).toEqual(current);
+      rendered.update({ month });
+      expect(tabStopsOf(rendered), "another month with every day disabled").toEqual([]);
     },
     status: "holds",
   },

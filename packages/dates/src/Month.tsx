@@ -179,14 +179,14 @@ export function Month(rawProps: MonthProps): JSX.Element {
   const tabStop = createMemo(() =>
     props.static
       ? undefined
-      : dateInTabOrder({
+      : (dateInTabOrder({
           dates: weeks()
             .flat()
             .filter((date) => !(props.hideOutsideDates && isOutside(date))),
           isDisabled,
           isSelected: (date) => Boolean(given().get(date)?.selected),
           isCurrent: (date) => date === today(),
-        }),
+        }) ?? today()),
   );
   const labelOf = (date: DateStringValue) =>
     props.getDayAriaLabel?.(date) ||

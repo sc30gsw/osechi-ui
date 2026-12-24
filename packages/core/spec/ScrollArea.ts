@@ -479,6 +479,32 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "ScrollArea.offset-scrollbars.content",
+      says: "with offsetScrollbars the viewport stays as large as the root and the content stops at the scrollbar, and a padding of the root is inside its size",
+      about: "prop offsetScrollbars",
+      fixture: fixture(
+        "ScrollArea",
+        { h: 100, w: 200, type: "always", offsetScrollbars: true },
+        "Content",
+      ),
+      assert: ({ root, at, update }) => {
+        const content = at({ part: "content" });
+        const sizes = () =>
+          [root, at(viewport)].map((each) => [each.offsetWidth, each.offsetHeight]);
+        expect(sizes(), "root and viewport").toEqual([
+          [200, 100],
+          [200, 100],
+        ]);
+        expect(content.offsetWidth, "content").toBe(188);
+        update({ p: 10 });
+        expect(sizes(), "with a padding").toEqual([
+          [200, 100],
+          [180, 80],
+        ]);
+      },
+      status: "holds",
+    },
+    {
       id: "ScrollArea.offset-scrollbars.room-variable",
       says: "a style that sets --scrollarea-offset-size changes the padding of offsetScrollbars and not the scrollbar",
       about: "prop offsetScrollbars",

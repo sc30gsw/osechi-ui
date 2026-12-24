@@ -51,6 +51,7 @@ const styles = stylex.create({
     "--scrollarea-fade-size": "2rem",
     "--scrollarea-over-scroll-behavior": "auto",
     "--scrollarea-scrollbar-size": "0.75rem",
+    boxSizing: "border-box",
     overflow: "hidden",
     position: "relative",
   },
@@ -71,6 +72,7 @@ const styles = stylex.create({
       default: opaque,
       "[data-fade-top]": fadeTowards("top"),
     },
+    boxSizing: "border-box",
     height: "100%",
     maskComposite: {
       default: null,
@@ -102,6 +104,7 @@ const styles = stylex.create({
     width: "100%",
   },
   content: {
+    boxSizing: "border-box",
     minWidth: "100%",
   },
   scrollbar: {

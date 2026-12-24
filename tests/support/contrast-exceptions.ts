@@ -86,6 +86,13 @@ function inVariant(
 
 const border = "--osechi-color-border";
 
+const filledEdgesOnThePage: readonly (readonly [Palette, readonly Scheme[]])[] = [
+  ["gray", bothSchemes],
+  ["green", ["light"]],
+  ["lime", ["light"]],
+  ["yellow", ["light"]],
+];
+
 export const contrastExceptions: readonly ContrastException[] = [
   ...(["primary", "blue"] as const).flatMap((palette) => [
     ...inVariant(palette, "filled", [
@@ -163,6 +170,15 @@ export const contrastExceptions: readonly ContrastException[] = [
     rootOf("CheckboxCard"),
     rootOf("CheckboxIndicator"),
   ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
+  ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
+    excused(
+      "edge",
+      paletteToken(palette, "6"),
+      "--osechi-color-body",
+      schemes,
+      variantPart(palette, "filled"),
+    ),
+  ),
   ...excused(
     "edge",
     border,

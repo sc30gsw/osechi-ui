@@ -258,7 +258,7 @@ export function looks(
   property: LookProperty,
   value: string,
   until?: GapItem,
-  placement: Pick<LookEntry, "at" | "state" | "scheme" | "media"> = {},
+  placement: Pick<LookEntry, "at" | "pseudo" | "state" | "scheme" | "media"> = {},
 ): LookEntry {
   return {
     fixture,

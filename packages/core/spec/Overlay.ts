@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, innerOf, testColours, unbuilt } from "#/spec/fixtures.ts";
 import {
   type FunctionEntry,
   type FunctionSpec,
@@ -55,12 +55,6 @@ const overlay = (props: OverlayProps = {}) => fixture("Overlay", props, content)
 
 const nested = (outer: OverlayProps, inner: OverlayProps = {}) =>
   fixture("Overlay", outer, [overlay(inner)]);
-
-function innerOf(root: HTMLElement): HTMLElement {
-  const inner = root.firstElementChild;
-  if (!(inner instanceof HTMLElement)) throw new Error("The outer Overlay holds no element.");
-  return inner;
-}
 
 const breakpointPixels = { xs: 576, sm: 768, md: 992, lg: 1200, xl: 1408 } as const;
 

@@ -24,6 +24,7 @@ export const formalModels = {
   focusWithin: "formal/focus-within/FocusWithin.tla",
   dropzone: "formal/dropzone/Dropzone.tla",
   dropzoneFullScreen: "formal/dropzone/DropzoneFullScreen.tla",
+  pace: "formal/pace/Pace.tla",
   headroom: "formal/scroll/Headroom.tla",
   splitterDrag: "formal/splitter/SplitterDrag.tla",
   splitterPanes: "formal/splitter/SplitterPanes.tla",

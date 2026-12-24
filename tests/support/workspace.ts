@@ -58,6 +58,7 @@ export const errorBoundaryList = "errorBoundaries in tests/support/workspace.ts"
 const errorBoundaries: { readonly [Folder in LibraryFolder]?: readonly Required<Home>[] } = {
   "packages/primitives": [
     { file: "internal-access.ts", fn: "optionIfLoaded" },
+    { file: "internal-access.ts", fn: "optionOrLast" },
     { file: "internal-attachment.ts", fn: "createAttachments" },
     { file: "internal-browser-value.ts", fn: "whereAllowed" },
   ],

@@ -45,6 +45,7 @@ export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
 export { Text, type TextProps } from "#/src/Text.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
+export { VisuallyHidden, type VisuallyHiddenProps } from "#/src/VisuallyHidden.tsx";
 export {
   type AccordionChevronPosition,
   type AccordionHeadingOrder,

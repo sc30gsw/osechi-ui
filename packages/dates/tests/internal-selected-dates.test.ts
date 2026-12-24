@@ -6,8 +6,9 @@ import {
   selectedDates,
   writeStart,
 } from "#/src/internal-selected-dates.ts";
+import { startOfWeek } from "#/src/internal-weeks.ts";
 import { toDateTimeString } from "#/src/to-date-time-string.ts";
-import { type DatePickerType } from "#/src/types.ts";
+import { type DatePickerType, type DayOfWeek } from "#/src/types.ts";
 import { onEveryTemporal } from "#/tests/support/temporals.ts";
 
 const quarterStart = writeStart((date) => periodStart(date, "quarter"));
@@ -63,18 +64,21 @@ onEveryTemporal(() => {
     ).toEqual([null, "2026-07-01"]);
   });
 
-  test("a value is written as the start of the week each date is in, by the start it is given", () => {
-    const weekStarts: Readonly<Record<string, string>> = {
-      "2026-03-04": "2026-03-02",
-      "2026-03-20": "2026-03-16",
-    };
-    const weekStart = writeStart((date) => weekStarts[date]);
+  test.each([
+    [0, "2026-03-01", "2026-03-15"],
+    [1, "2026-03-02", "2026-03-16"],
+    [6, "2026-02-28", "2026-03-14"],
+  ] as [DayOfWeek, string, string][])(
+    "with weeks that start on day %i, a value is written as the start of the week each date is in",
+    (firstDayOfWeek, first, second) => {
+      const weekStart = writeStart((date) => startOfWeek(date, firstDayOfWeek));
 
-    expect(
-      selectedDates({ type: "multiple", value: ["2026-03-04 09:00", "2026-03-20"] }, weekStart)
-        .value,
-    ).toEqual(["2026-03-02", "2026-03-16"]);
-  });
+      expect(
+        selectedDates({ type: "multiple", value: ["2026-03-04 09:00", "2026-03-20"] }, weekStart)
+          .value,
+      ).toEqual([first, second]);
+    },
+  );
 
   test("several dates are put in order, and a range or one date is left as it is", () => {
     expect(

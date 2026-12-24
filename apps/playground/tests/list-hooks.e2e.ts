@@ -89,21 +89,25 @@ describe("the list hooks on a freshly hydrated page", () => {
     const row = async () => (await pages.locator("> *").allTextContents()).join(" ");
     const shown = section.getByTestId(listHooksNames.shownPage);
 
-    expect(await row()).toBe("First Previous 1 2 3 4 5  …  10 Next Last");
+    expect(await row()).toBe("First Previous page 1 2 3 4 5  …  10 Next page Last");
     await caption(browser, name, "Before: page 1, with dots before page 10.");
     await button(pages, "5").click();
-    await expect.poll(row).toBe("First Previous 1  …  4 5 6  …  10 Next Last");
+    await expect.poll(row).toBe("First Previous page 1  …  4 5 6  …  10 Next page Last");
     expect(await button(pages, "5").getAttribute("aria-current")).toBe("page");
     await caption(browser, name, "After a click on 5: pages 4 to 6, with dots on both sides.");
     await button(pages, listHooksNames.next).click();
     await expect.poll(() => shown.textContent()).toBe("6");
     await button(pages, listHooksNames.last).click();
-    await expect.poll(row).toBe("First Previous 1  …  6 7 8 9 10 Next Last");
+    await expect.poll(row).toBe("First Previous page 1  …  6 7 8 9 10 Next page Last");
     await caption(browser, name, "After Last: page 10, with dots after page 1.");
     await button(pages, listHooksNames.next).click();
     await button(pages, listHooksNames.previous).click();
     await expect.poll(() => shown.textContent()).toBe("9");
-    await caption(browser, name, "Next on the last page stayed there, so Previous shows page 9.");
+    await caption(
+      browser,
+      name,
+      "Next page on the last page stayed there, so Previous page shows page 9.",
+    );
   });
 
   test("createSelection keeps the rows selected on one page while another is shown, and says whether every row or some row is selected", async ({

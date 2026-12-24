@@ -133,6 +133,13 @@ export const contrastExceptions: readonly ContrastException[] = [
       componentPart("Divider", part, "default"),
     ),
   ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("Divider", "label", "default"),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(

@@ -41,7 +41,7 @@ const styles = stylex.create({
   },
   label: {
     alignItems: "center",
-    color: tokens["--osechi-color-text"],
+    color: tokens["--osechi-color-muted"],
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-xs"],

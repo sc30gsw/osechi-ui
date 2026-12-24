@@ -1,4 +1,4 @@
-import { numberIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 const where = "the pin input view";
 
@@ -15,26 +15,18 @@ type Vars = {
   completed: TlaValue;
 };
 
-const filledIn = (row: TlaValue) => (row as string[]).filter((cell) => cell === "a").length;
+const rowOf = (row: TlaValue) => Object.values(row as Readonly<Record<string, string>>);
 
-const amounts = [
-  "no cell is filled",
-  "one cell is filled",
-  "two cells are filled",
-  "every cell is filled",
-];
-
-export function state({ page, cells, shows, focus }: Vars): string {
+export function state({ page, cells, shows }: Vars): string {
   if (page === "left") return "The PinInput has left the page";
-  const shown = cells as string[];
-  if (shown.some((cell, at) => cell !== (shows as string[])[at])) {
+  const code = rowOf(cells);
+  const shown = rowOf(shows);
+  if (code.some((cell, at) => cell !== shown[at])) {
     return "A cell shows what was typed, and the app kept its code";
   }
-  const amount = amounts[filledIn(cells)];
-  const place = numberIn(focus, where);
-  return place === 0
-    ? `Without the focus: ${amount}`
-    : `The focus is in cell ${String(place)}: ${amount}`;
+  const filled = code.filter((cell) => cell === "a").length;
+  if (filled === 0) return "Every cell is empty";
+  return filled === code.length ? "Every cell is filled" : "Some cells are filled";
 }
 
 const steps: Readonly<Record<string, string>> = {

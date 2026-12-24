@@ -145,8 +145,8 @@ const defaults = defaultsOf<DayProps>(dayVariables)({ size: "sm" });
 
 export function Day(rawProps: DayProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  const today = createToday();
   const date = () => toDateString(props.date);
+  const today = createToday(date);
   const isToday = () => today() === date();
   const enabled = (given: boolean | undefined) => Boolean(given) && !props.disabled;
   const { root } = createParts(dayVariables, styles, props, {

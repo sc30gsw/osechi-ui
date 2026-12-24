@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import { createSignal, flush, Show } from "solid-js";
+import { createSignal, flush, For } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import type { LibraryExports } from "#/spec/library.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
@@ -15,18 +15,15 @@ function clockIn(zone: string, start: string) {
   vi.spyOn(Temporal.Now, "plainDateISO").mockImplementation(() => zoned().toPlainDate());
 }
 
-function mounted(dates: readonly Written[], late?: Written) {
+function mounted(dates: readonly Written[]) {
   const host = document.createElement("div");
   document.body.append(host);
-  const [shown, setShown] = createSignal(false);
+  const [shown, setShown] = createSignal(dates);
   const dispose = render(
     () => (
-      <>
-        {dates.map((date) => (
-          <Day date={date} title={date} />
-        ))}
-        <Show when={shown() && late}>{(date) => <Day date={date()} title={date()} />}</Show>
-      </>
+      <For each={shown()} keyed={false}>
+        {(date) => <Day date={date()} title={date()} />}
+      </For>
     ),
     host,
   );
@@ -37,8 +34,8 @@ function mounted(dates: readonly Written[], late?: Written) {
   };
   return {
     today: () => ({ data: marked("data-today"), aria: marked('aria-current="date"') }),
-    mountTheLateOne: () => {
-      setShown(true);
+    show: (next: readonly Written[]) => {
+      setShown(next);
       flush();
     },
     [Symbol.dispose]() {
@@ -104,29 +101,22 @@ test("a timer that fires before midnight waits again, and one that fires days la
   expect(days.today(), "two days late").toEqual(only("2026-02-18"));
 });
 
-test("a Day mounted on a new day that no timer has told yet moves the mark of every Day at once", () => {
+test("a Day given another date reads the clock again, though no timer has told it of the new day", () => {
   clockIn("Asia/Tokyo", "2026-02-14T23:00:00");
-  using days = mounted(["2026-02-14", "2026-02-16"], "2026-02-15");
+  using days = mounted(["2026-02-14"]);
 
   vi.setSystemTime(Date.now() + minutes(2 * 60));
-  days.mountTheLateOne();
+  days.show(["2026-02-15"]);
 
   expect(days.today()).toEqual(only("2026-02-15"));
 });
 
-test("every Day shares one timer, which goes with the last of them", () => {
+test("a Day that leaves the page leaves no timer", () => {
   clockIn("Asia/Tokyo", "2026-02-14T12:00:00");
   const before = vi.getTimerCount();
-  const one = mounted(["2026-02-14", "2026-02-15"]);
-  const other = mounted(["2026-02-14"]);
-  expect(vi.getTimerCount() - before, "two calendars").toBe(1);
+  const days = mounted(["2026-02-14", "2026-02-15"]);
+  days.show(["2026-02-15", "2026-02-16"]);
 
-  one[Symbol.dispose]();
-  expect(vi.getTimerCount() - before, "one left").toBe(1);
-  other[Symbol.dispose]();
-  expect(vi.getTimerCount() - before, "none left").toBe(0);
-
-  using days = mounted(["2026-02-14", "2026-02-15"]);
-  vi.advanceTimersByTime(minutes(12 * 60));
-  expect(days.today(), "mounted again").toEqual(only("2026-02-15"));
+  days[Symbol.dispose]();
+  expect(vi.getTimerCount() - before).toBe(0);
 });

@@ -20,6 +20,9 @@ test(
         library.FocusTrapInitialFocus,
         library.DirectionProvider,
         library.ModalStack,
+        library.DropzoneAccept,
+        library.DropzoneReject,
+        library.DropzoneIdle,
       ]),
     );
   },

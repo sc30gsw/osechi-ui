@@ -3,7 +3,7 @@ import { joinWrappedExports } from "#/scripts/barrel-statements.ts";
 
 test(
   "a statement the formatter wrapped joins to the one-line shape of the barrel rule",
-  { tags: ["rule:component-one-shape-function"] },
+  { tags: ["rule:component-barrel-generated"] },
   () => {
     const wrapped = [
       "export {",
@@ -20,7 +20,7 @@ test(
 
 test(
   "a statement on one line stays as it is",
-  { tags: ["rule:component-one-shape-function"] },
+  { tags: ["rule:component-barrel-generated"] },
   () => {
     const line = 'export { Button, type ButtonProps } from "#/src/Button.tsx";';
 

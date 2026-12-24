@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
+import { linkedSource } from "#/build-pipeline.mjs";
 import {
   colorVariantTable,
   filledShades,
@@ -27,7 +28,8 @@ import {
   parsedOklch,
   type Oklch,
 } from "../../../tests/support/oklch";
-import { fileNamedBy } from "../../../scripts/subpath";
+import { componentPackages } from "../../../scripts/libraries.ts";
+import { fileNamedBy, insideOf, namesAPackage } from "../../../scripts/subpath";
 import {
   isLengthToken,
   schemeValues,
@@ -97,8 +99,31 @@ function colourIn(name: string, scheme: Scheme): Oklch | undefined {
   return value === undefined ? undefined : parsedOklch(value);
 }
 
+function constantNamed(source: ts.SourceFile, name: string): ts.Expression | undefined {
+  return source.statements
+    .filter(ts.isVariableStatement)
+    .flatMap(({ declarationList }) => declarationList.declarations)
+    .find((declaration) => declaration.name.getText() === name)?.initializer;
+}
+
+function writtenAs(expression: ts.Expression): string {
+  if (ts.isStringLiteral(expression)) return expression.text;
+  if (ts.isTemplateExpression(expression)) {
+    return [
+      expression.head.text,
+      ...expression.templateSpans.map(
+        (span) => `${writtenAs(span.expression)}${span.literal.text}`,
+      ),
+    ].join("");
+  }
+  const constant = ts.isIdentifier(expression)
+    ? constantNamed(expression.getSourceFile(), expression.text)
+    : undefined;
+  return constant === undefined ? expression.getText() : writtenAs(constant);
+}
+
 function keyText(name: ts.PropertyName): string {
-  if (ts.isComputedPropertyName(name)) return name.expression.getText();
+  if (ts.isComputedPropertyName(name)) return writtenAs(name.expression);
   return ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : name.getText();
 }
 
@@ -111,7 +136,14 @@ function conditional(value: ts.Expression): Conditional {
   return new Map(
     value.properties
       .filter(ts.isPropertyAssignment)
-      .map((property): [string, ts.Expression] => [keyText(property.name), property.initializer])
+      .flatMap((property) => {
+        const condition = keyText(property.name);
+        return [...conditional(property.initializer)].map(([within, each]) =>
+          within === "default"
+            ? ([condition, each] as const)
+            : ([condition === "default" ? within : `${condition}${within}`, each] as const),
+        );
+      })
       .filter(([condition, written]) => condition === "default" || !isNull(written)),
   );
 }
@@ -153,20 +185,20 @@ function minimumFor(property: string): Minimum | undefined {
   return minimumContrast.find(([pattern]) => pattern.test(property))?.[1];
 }
 
-const attributeSelector = /\[[^\]]+\]/g;
+const simpleSelector = /\[[^\]]+\]|:not\([^)]*\)|:[\w-]+(?!\()/g;
 
-function attributesOf(condition: string): string[] | undefined {
-  const attributes = condition.match(attributeSelector);
-  return attributes && attributes.join("") === condition ? attributes : undefined;
+function selectorsOf(condition: string): string[] | undefined {
+  const selectors = condition.match(simpleSelector);
+  return selectors && selectors.join("") === condition ? selectors : undefined;
 }
 
 function nearestWithin(values: Conditional, condition: string): string | undefined {
-  const wanted = attributesOf(condition);
+  const wanted = selectorsOf(condition);
   if (wanted === undefined) return undefined;
   return [...values.keys()]
-    .map((key) => ({ key, attributes: attributesOf(key) }))
-    .filter(({ attributes }) => attributes?.every((each) => wanted.includes(each)))
-    .sort((one, other) => (other.attributes?.length ?? 0) - (one.attributes?.length ?? 0))[0]?.key;
+    .map((key) => ({ key, selectors: selectorsOf(key) }))
+    .filter(({ selectors }) => selectors?.every((each) => wanted.includes(each)))
+    .sort((one, other) => (other.selectors?.length ?? 0) - (one.selectors?.length ?? 0))[0]?.key;
 }
 
 function valueUnder(values: Conditional, condition: string): ts.Expression | undefined {
@@ -188,6 +220,14 @@ function keyOf(value: ts.Expression): string | undefined {
     : undefined;
 }
 
+function fileOf(importer: string, specifier: string): string | undefined {
+  const { directory = "" } =
+    componentPackages.find(({ directory: each }) => insideOf(each, importer)) ?? {};
+  return namesAPackage(specifier)
+    ? linkedSource(directory, specifier)
+    : fileNamedBy(importer, specifier);
+}
+
 function importedFrom(identifier: ts.Identifier): string | undefined {
   const source = identifier.getSourceFile();
   const declaration = source.statements.filter(ts.isImportDeclaration).find((statement) => {
@@ -199,7 +239,7 @@ function importedFrom(identifier: ts.Identifier): string | undefined {
     );
   });
   return declaration && ts.isStringLiteral(declaration.moduleSpecifier)
-    ? fileNamedBy(source.fileName, declaration.moduleSpecifier.text)
+    ? fileOf(source.fileName, declaration.moduleSpecifier.text)
     : undefined;
 }
 
@@ -386,10 +426,12 @@ function pairingsIn(
   });
 }
 
-const pairings = readdirSync(join(repositoryRoot, sourceDirectory))
-  .filter((entry) => entry.endsWith(".tsx"))
-  .sort()
-  .flatMap((entry) => pairingsIn(join(sourceDirectory, entry)));
+const pairings = componentPackages.flatMap(({ directory }) =>
+  readdirSync(join(directory, "src"))
+    .filter((entry) => entry.endsWith(".tsx"))
+    .sort()
+    .flatMap((entry) => pairingsIn(relative(repositoryRoot, join(directory, "src", entry)))),
+);
 
 test("every colour token is written in OKLCH, once for the light scheme and once for the dark", () => {
   const violations = colourTokens

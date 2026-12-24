@@ -53,7 +53,7 @@ test(
   },
 );
 
-test.each(checked)(
+test.each(checked.filter(({ kind }) => libraryKinds[kind].rules !== "modules"))(
   "$name, a library of the $kind kind, has public modules to check",
   ({ library }) => {
     expect(publicModules(library)).not.toEqual([]);

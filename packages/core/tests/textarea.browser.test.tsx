@@ -147,7 +147,7 @@ describe("an engine without field-sizing", () => {
     expect(rowsOf(area), "three lines").toBe(3);
   });
 
-  test("an autosize Textarea follows a font that loads after it", async () => {
+  const mountedForALateFont = async () => {
     const area = await mountedWithout(() => (
       <Textarea
         aria-label="Notes"
@@ -156,10 +156,49 @@ describe("an engine without field-sizing", () => {
         styles={{ input: { "font-family": "Late, monospace" } }}
       />
     ));
+    await drawn();
+    return area;
+  };
+
+  test("an autosize Textarea follows a font that loads after it", async () => {
+    const area = await mountedForALateFont();
     const before = rowsOf(area);
     await loadLateFont(letters);
     expect(rowsOf(area), "narrower letters take fewer rows").toBeLessThan(before);
     expect(cutOff(area), "nothing cut off").toBeLessThanOrEqual(0);
+  });
+
+  const silenced = (...types: string[]) => {
+    const listening = new AbortController();
+    cleanups.push(() => listening.abort());
+    for (const type of types) {
+      document.fonts.addEventListener(type, (event) => event.stopImmediatePropagation(), {
+        capture: true,
+        signal: listening.signal,
+      });
+    }
+  };
+
+  test("an autosize Textarea follows a late font in an engine that never fires loadingdone", async () => {
+    silenced("loadingdone");
+    const area = await mountedForALateFont();
+    const before = rowsOf(area);
+    await loadLateFont(letters);
+    expect(rowsOf(area), "narrower letters take fewer rows").toBeLessThan(before);
+  });
+
+  test("an autosize Textarea follows a font that is loading as it mounts in an engine that fires no font event", async () => {
+    silenced("loading", "loadingdone");
+    const loaded = Promise.withResolvers<FontFaceSet>();
+    vi.spyOn(document.fonts, "status", "get").mockReturnValue("loading");
+    const ready = vi.spyOn(document.fonts, "ready", "get").mockReturnValue(loaded.promise);
+    const area = await mountedForALateFont();
+    const before = rowsOf(area);
+    ready.mockRestore();
+    await loadLateFont(letters);
+    loaded.resolve(document.fonts);
+    await drawn();
+    expect(rowsOf(area), "narrower letters take fewer rows").toBeLessThan(before);
   });
 
   test("the rows given to an autosize Textarea do not hold its height up", async () => {
@@ -228,7 +267,7 @@ describe("an engine without field-sizing", () => {
       window.scrollTo(0, document.documentElement.scrollHeight);
       await drawn();
       const before = window.scrollY;
-      if (change === undefined) document.fonts.dispatchEvent(new Event("loadingdone"));
+      if (change === undefined) document.fonts.dispatchEvent(new Event("loading"));
       else setProps(change);
       flush();
       await drawn();

@@ -137,6 +137,7 @@ const styles = stylex.create({
       default: "var(--input-height)",
       "[data-cell]": "var(--pin-input-size)",
       "[data-multiline]": "auto",
+      "[data-multiline]:placeholder-shown": "var(--input-placeholder-height, auto)",
     },
     letterSpacing: {
       default: null,

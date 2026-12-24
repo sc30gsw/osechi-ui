@@ -38,6 +38,7 @@ export function TextareaControl(
   const fit = createTextFit(
     () => props.followsText,
     () => props.control.value,
+    () => props.control.placeholder,
   );
   const rows = () => {
     const leastRows = props.followsText ? Math.max(1, props.minRows ?? 1) : undefined;

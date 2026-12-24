@@ -21,6 +21,7 @@ The package exports each component below with its props type, such as `ButtonPro
 - `Loader`, with `LoaderProps`
 - `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
 - `Overlay`, with `OverlayProps`
+- `Paper`, with `PaperProps`
 - `SimpleGrid`, with `SimpleGridProps`
 - `Space`, with `SpaceProps`
 - `Stack`, with `StackProps`

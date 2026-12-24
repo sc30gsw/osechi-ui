@@ -62,7 +62,7 @@ export type CheckboxGroupProps<Value extends CheckboxValue = CheckboxValue> = El
     hiddenInputValuesSeparator?: string;
     /** The props of the hidden input, over what the group gives it. */
     hiddenInputProps?: ComponentProps<"input">;
-    /** The props of the root's `<div>`, under the ones given to the group itself. Its `class` joins the root's. */
+    /** The props of the root's `<div>`, under the ones given to the group itself. Its `class` joins the root's, and its `style` sits over `style`. */
     wrapperProps?: InputDivProps;
     /** Names the element with role `group` around the boxes. The ids of the label and the messages follow it, and the root has none. */
     id?: string;
@@ -130,9 +130,7 @@ export function CheckboxGroup<Value extends CheckboxValue = string>(
           size={props.size}
           variant={props.variant}
         >
-          <GroupItems role="group" id={textId(props.id)}>
-            {props.children}
-          </GroupItems>
+          <GroupItems id={textId(props.id)}>{props.children}</GroupItems>
           <input
             type="hidden"
             name={props.name}

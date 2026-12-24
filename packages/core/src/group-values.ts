@@ -19,7 +19,7 @@ export function createGroupValues<Value>(props: GroupValuesProps<Value>) {
     finalValue: [],
     onChange: (next) => props.onChange?.([...next]),
   });
-  const asked = createAskedValue(values);
+  const asked = createAskedValue(values, setValues);
   const rules = (): GroupRules => ({
     disabled: props.disabled === true,
     readOnly: props.readOnly === true,
@@ -33,9 +33,7 @@ export function createGroupValues<Value>(props: GroupValuesProps<Value>) {
       untrack(() => {
         const now = asked.now();
         const next = valuesAfter(now, value, rules());
-        if (next === now) return;
-        asked.ask(next);
-        setValues(next);
+        if (next !== now) asked.ask(next);
       }),
   };
 }

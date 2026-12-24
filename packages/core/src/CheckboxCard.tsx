@@ -69,7 +69,7 @@ export type CheckboxCardProps = ElementProps<
     checked?: boolean;
     /** Whether the card is checked at the start when neither `checked` nor a `Checkbox.Group` says. A reset of the form does not bring it back. */
     defaultChecked?: boolean;
-    /** Called with the state a press asks for. In a full or read-only `Checkbox.Group` it is called too, though the group keeps its value. */
+    /** Called with the state a press asks for. In a read-only `Checkbox.Group`, or a full one that does not hold the card's value, it is called too, though the group keeps its value. */
     onChange?: (checked: boolean) => void;
     /** Shows the card as partly checked, over `checked`. A press still asks for the opposite of `checked`. */
     indeterminate?: boolean;
@@ -95,7 +95,7 @@ export function CheckboxCard(rawProps: CheckboxCardProps) {
     finalValue: false,
     onChange: (next) => props.onChange?.(next),
   });
-  const asked = createAskedValue(checked);
+  const asked = createAskedValue(checked, setChecked);
   const { root } = createParts(checkboxCardVariables, styles, props, {
     keep: [
       "checked",
@@ -120,7 +120,6 @@ export function CheckboxCard(rawProps: CheckboxCardProps) {
     callHandler(props.onClick, event);
     if (value !== undefined) group?.press(value);
     asked.ask(next);
-    setChecked(next);
   };
   return (
     <button

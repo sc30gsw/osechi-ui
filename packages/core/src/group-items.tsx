@@ -2,7 +2,6 @@ import type { JSX } from "@solidjs/web";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 
 type GroupItemsProps = {
-  readonly role: "group";
   readonly id: string | undefined;
   readonly children: JSX.Element;
 };
@@ -16,7 +15,7 @@ export function GroupItems(props: GroupItemsProps): JSX.Element {
   });
   return (
     <div
-      role={props.role}
+      role="group"
       id={field?.id()}
       aria-labelledby={field?.labelledBy()}
       aria-describedby={field?.describedBy()}

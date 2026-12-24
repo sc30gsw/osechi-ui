@@ -51,7 +51,7 @@ import {
 import { carouselVariables } from "#/src/Carousel.variables.ts";
 import { CarouselSlide } from "#/src/CarouselSlide.tsx";
 import { scrollsTheSlides, widgetWithArrowKeys } from "#/src/internal-carousel-keys.ts";
-import { jumpToNextPage } from "#/src/internal-carousel-jump.ts";
+import { createCarouselJump } from "#/src/internal-carousel-jump.ts";
 import { slideSizeOf } from "#/src/internal-slide-size.ts";
 
 declare module "@osechi/core" {
@@ -292,7 +292,9 @@ export function Carousel(rawProps: CarouselProps) {
   const [shownIndex, setShownIndex] = createSignal(untrack(() => props.initialSlide));
   const [isQuiet, setIsQuiet] = createSignal(true);
   const settings = createMemo(() => autoplaySettings(props.autoplay, shownIndex()));
+  const jump = createCarouselJump();
   const behaviour = createBehaviour(carousel, () => ({
+    onPageChangeComplete: jump.rests,
     defaultPage: untrack(() => props.initialSlide) + 1,
     orientation: props.orientation,
     align: props.options?.align ?? "center",
@@ -308,14 +310,12 @@ export function Carousel(rawProps: CarouselProps) {
       const isByItself = reason === "timeout";
       setIsQuiet(isByItself);
       if (isByItself) {
-        if (viewportElement && untrack(settings).jump) {
-          jumpToNextPage(
-            viewportElement,
-            [...(containerElement?.children ?? [])],
-            props.orientation,
-          );
-        }
         autoplay.shows(page - 1);
+      }
+      if (isByItself && untrack(settings).jump && viewportElement && containerElement) {
+        jump.jumpsAheadOfTheSpring(viewportElement, containerElement.children, props.orientation);
+      } else {
+        jump.scrolls();
       }
       props.onSlideChange?.(page - 1);
     },

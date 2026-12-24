@@ -1,33 +1,60 @@
 import type { CarouselOrientation } from "#/src/internal-carousel-states.ts";
 
-function distanceToRest(slide: HTMLElement, viewport: HTMLElement, axis: CarouselOrientation) {
+const leftForTheSpring = 2;
+
+function offsetIn(viewport: HTMLElement, slide: HTMLElement, side: "offsetLeft" | "offsetTop") {
+  let offset = 0;
+  let at: Element | null = slide;
+  while (at instanceof HTMLElement && at !== viewport) {
+    offset += at[side];
+    at = at.offsetParent;
+  }
+  return offset;
+}
+
+function restOf(slide: HTMLElement, viewport: HTMLElement, axis: CarouselOrientation) {
   const isVertical = axis === "vertical";
   const isMirrored = !isVertical && getComputedStyle(viewport).direction === "rtl";
   const { scrollSnapAlign, scrollMarginBlockStart, scrollMarginInlineStart } =
     getComputedStyle(slide);
-  const from = viewport.getBoundingClientRect();
-  const to = slide.getBoundingClientRect();
-  const before = isVertical ? to.top - from.top : to.left - from.left;
-  const after = isVertical ? to.bottom - from.bottom : to.right - from.right;
-  if (scrollSnapAlign === "center") return (before + after) / 2;
-  if (scrollSnapAlign === "end") return isMirrored ? before : after;
+  const near = offsetIn(viewport, slide, isVertical ? "offsetTop" : "offsetLeft");
+  const far = isVertical
+    ? near + slide.offsetHeight - viewport.clientHeight
+    : near + slide.offsetWidth - viewport.clientWidth;
+  if (scrollSnapAlign === "center") return (near + far) / 2;
+  if (scrollSnapAlign === "end") return isMirrored ? near : far;
   const margin = Number.parseFloat(isVertical ? scrollMarginBlockStart : scrollMarginInlineStart);
-  return isMirrored ? after + margin : before - margin;
+  return isMirrored ? far + margin : near - margin;
 }
 
-export function jumpToNextPage(
-  viewport: HTMLElement,
-  slides: readonly Element[],
-  axis: CarouselOrientation,
-) {
-  const last = slides.findLastIndex((slide) => slide.hasAttribute("data-active"));
-  const next = slides[last + 1] ?? slides[0];
-  if (!(next instanceof HTMLElement)) return;
-  const distance = distanceToRest(next, viewport, axis);
-  viewport.scrollTo({
-    ...(axis === "vertical"
-      ? { top: viewport.scrollTop + distance }
-      : { left: viewport.scrollLeft + distance }),
-    behavior: "instant",
-  });
+function scrollToRest(viewport: HTMLElement, rest: number, axis: CarouselOrientation) {
+  const isVertical = axis === "vertical";
+  const from = isVertical ? viewport.scrollTop : viewport.scrollLeft;
+  const tellsOfTheEnd = Reflect.has(viewport, "onscrollend");
+  const left = tellsOfTheEnd ? 0 : Math.sign(rest - from) * leftForTheSpring;
+  if (!tellsOfTheEnd) viewport.style.scrollSnapType = "none";
+  viewport.scrollTo({ [isVertical ? "top" : "left"]: rest - left, behavior: "instant" });
+}
+
+export function createCarouselJump() {
+  let isScrolling = false;
+  return {
+    scrolls: () => {
+      isScrolling = true;
+    },
+    rests: () => {
+      isScrolling = false;
+    },
+    jumpsAheadOfTheSpring: (
+      viewport: HTMLElement,
+      children: Iterable<Element>,
+      axis: CarouselOrientation,
+    ) => {
+      if (isScrolling) return;
+      const slides = [...children].filter((slide) => slide.getClientRects().length > 0);
+      const last = slides.findLastIndex((slide) => slide.hasAttribute("data-active"));
+      const next = slides[last + 1] ?? slides[0];
+      if (next instanceof HTMLElement) scrollToRest(viewport, restOf(next, viewport, axis), axis);
+    },
+  };
 }

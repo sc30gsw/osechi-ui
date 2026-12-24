@@ -9,6 +9,7 @@ export function buildTypeScriptSources(
   layout: SourceLayout,
   transform: Transform,
   typeScriptPreset: unknown,
+  jsxSyntaxPlugin?: unknown,
 ): Promise<void> {
   return buildSources(layout, async (filename, source) => {
     const transformed = await transform(source, {
@@ -16,6 +17,8 @@ export function buildTypeScriptSources(
       babelrc: false,
       configFile: false,
       presets: [typeScriptPreset],
+      overrides:
+        jsxSyntaxPlugin === undefined ? [] : [{ test: /\.tsx$/, plugins: [jsxSyntaxPlugin] }],
       plugins: [distSpecifiers(layout)],
     });
     if (typeof transformed?.code !== "string") {

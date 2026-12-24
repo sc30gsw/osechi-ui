@@ -220,7 +220,7 @@ export const backgroundImageSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "BackgroundImage.src.beside-bg",
-      says: "a bg for every width takes the place of the picture, and one with a breakpoint shows under the picture, which is drawn at its own size from the top left at each width that bg names",
+      says: "a bg of one value takes the place of the picture, an empty one leaves it, and one with a breakpoint shows under the picture, which is drawn at its own size from the top left at each width that bg names",
       about: "prop src",
       fixture: backgroundImage({ bg: olive }),
       assert: async ({ root, update, atWidth }) => {

@@ -47,7 +47,7 @@ export type BackgroundImageProps<T extends ValidComponent = "div"> = Polymorphic
   T,
   typeof styles,
   {
-    /** The address of the picture behind the content. A `bg` for every width takes its place. Screen readers do not announce it: put what it means in the content, and only for a root with no content use `role="img"` with an `aria-label`. */
+    /** The address of the picture behind the content. A `bg` of one value takes its place. Screen readers do not announce it: put what it means in the content, and only for a root with no content use `role="img"` with an `aria-label`. */
     src: string;
     /** Square corners unless given. */
     radius?: VariableProp<typeof backgroundImageVariables, "background-image-radius">;

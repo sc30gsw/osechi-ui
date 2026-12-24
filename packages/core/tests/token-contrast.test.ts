@@ -384,8 +384,14 @@ function isTransparent({ written }: Side): boolean {
   return written === '"transparent"';
 }
 
-function isTheBrowsersBorder({ property, written }: Side): boolean {
-  return property.startsWith("border") && written === "null";
+function isTheBrowsersBorder(property: string, values: Conditional, condition: string): boolean {
+  const byDefault = values.get("default");
+  return (
+    property.startsWith("border") &&
+    byDefault !== undefined &&
+    isNull(byDefault) &&
+    valueUnder(values, condition) === byDefault
+  );
 }
 
 function orThePage(background: Side): Side {
@@ -412,6 +418,7 @@ function pairingsIn(
     const offset = properties.get("outlineOffset");
     return [...conditions].flatMap((condition) =>
       foregrounds
+        .filter(({ property, values }) => !isTheBrowsersBorder(property, values, condition))
         .map(({ property, values, minimum }) => ({
           where: `${file} styles.${name} (${condition})`,
           part: componentPart(basename(file, ".tsx"), name, condition),
@@ -422,7 +429,7 @@ function pairingsIn(
               : thePage,
           minimum,
         }))
-        .filter(({ foreground }) => !isTransparent(foreground) && !isTheBrowsersBorder(foreground))
+        .filter(({ foreground }) => !isTransparent(foreground))
         .flatMap(inEachPaletteAndVariant),
     );
   });
@@ -594,6 +601,11 @@ test.for([
     "a colour is null under a media query inside a selector",
     `color: { default: ${text}, ":hover": { default: ${body}, "@media (hover: hover)": null } }, backgroundColor: { default: ${body}, ":hover": { default: ${text}, "@media (hover: hover)": ${body} } }`,
     "styles.root (:hover@media (hover: hover)): color is null, which is not a token",
+  ],
+  [
+    "a border colour is null under a media query inside a selector",
+    `borderColor: { default: null, ":hover": { default: ${text}, "@media (hover: hover)": null } }`,
+    "styles.root (:hover@media (hover: hover)): borderColor is null, which is not a token",
   ],
 ] as const)("the contrast check fails when %s", ([, styles, message]) => {
   const found = violationsOf(styles);

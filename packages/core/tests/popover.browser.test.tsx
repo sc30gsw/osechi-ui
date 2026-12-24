@@ -558,3 +558,13 @@ test("a finger put down outside dismisses, and one in the dropdown does not", as
   document.documentElement.dispatchEvent(touch());
   await page.closes();
 });
+
+test("onPositionChange tells a position given while the dropdown was closed as it opens there", async () => {
+  const log = logged();
+  using page = basic({ onPositionChange: (at) => void log.said.push(at) });
+  page.setProps({ position: "right" });
+  expect(log.said).toEqual([]);
+  await userEvent.click(page.get("target"));
+  await page.opens();
+  await expect.poll(() => log.said).toEqual(["right"]);
+});

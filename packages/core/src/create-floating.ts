@@ -134,7 +134,7 @@ export function createFloating(input: FloatingInput): Floating {
   let kept: Kept | undefined;
   let frame = 0;
   let latest: { readonly placed: Placed; readonly at: AnchoredAt } | undefined;
-  let reported: FloatingPosition | undefined;
+  let reported = untrack(wanted).position;
   let published: Placed | undefined;
   let publishing = false;
   let disposed = false;
@@ -157,7 +157,7 @@ export function createFloating(input: FloatingInput): Floating {
     publishing = false;
     if (disposed || latest === undefined) return;
     const { position } = latest.placed;
-    const before = reported ?? untrack(wanted).position;
+    const before = reported;
     reported = position;
     const differs = !samePlace(published ?? untrack(placed), latest.placed);
     if (differs) {

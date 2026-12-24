@@ -26,10 +26,11 @@ const styles = stylex.create({
     "--alert-bd": variantBorder.plain,
     "--alert-bg": variantColors.background,
     "--alert-color": variantColors.color,
+    "--alert-radius": `var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))`,
     backgroundColor: "var(--alert-bg)",
     "border-block": "var(--alert-bd)",
     "border-inline": "var(--alert-bd)",
-    borderRadius: `var(--alert-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
+    borderRadius: "var(--alert-radius)",
     boxShadow: {
       default: null,
       '[data-variant="default"]': tokens["--osechi-shadow-sm"],
@@ -86,7 +87,6 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
   },
   closeButton: {
-    "--osechi-color-primary-6": "currentColor",
     color: {
       default: "inherit",
       '[data-variant="transparent"]': "inherit",

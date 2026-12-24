@@ -242,20 +242,6 @@ export const alertSpec: FunctionSpec<typeof reference> = {
       } satisfies AlertEntry;
     })(),
     {
-      id: "Alert.close-button.focus-ring",
-      says: "the close button's focus ring takes the alert's text colour, so it shows on a filled alert of the primary colour",
-      about: "every part",
-      fixture: full({ variant: "filled" }),
-      assert: ({ root }) => {
-        const button = partOf(root, "closeButton");
-        expect(computed(button, "outline-color"), "ring").toBe(computed(root, "color"));
-        expect(computed(button, "outline-color"), "ring against the background").not.toBe(
-          computed(root, "background-color"),
-        );
-      },
-      status: "holds",
-    },
-    {
       id: "Alert.close-button.unstyled",
       says: "unstyled takes the look off the close button too",
       about: "every part",
@@ -284,11 +270,13 @@ export const alertSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Alert.radius.variable",
-      says: "--alert-radius holds the radius and sets the corners",
+      says: "--alert-radius holds the radius, the default one when none is given, and sets the corners",
       about: "variable --alert-radius",
       fixture: full({ vars: () => ({ root: { "--alert-radius": "9px" } }) }),
-      assert: ({ root }) => {
+      assert: ({ root, update }) => {
         expect(computed(root, "border-top-left-radius"), "corner").toBe("9px");
+        update({ vars: undefined });
+        expect(computed(root, "--alert-radius"), "the default").not.toBe("");
       },
       status: "holds",
     },

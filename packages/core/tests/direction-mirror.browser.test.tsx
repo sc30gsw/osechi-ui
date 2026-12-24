@@ -6,19 +6,12 @@ import type { LibraryExports } from "#/spec/library.ts";
 import type { Direction } from "#/src/index.ts";
 import { mounted, reader } from "#/tests/direction-pages.tsx";
 import { type ComponentName, components, fixtures } from "#/tests/fixtures.ts";
-import { builtLibraries } from "../../../tests/support/built-libraries.ts";
+import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const library = await builtLibraries<LibraryExports>();
 const { Accordion, DirectionProvider, Tabs } = library;
 
-const stylesheet = document.createElement("link");
-stylesheet.rel = "stylesheet";
-stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
-await new Promise((loaded, failed) => {
-  stylesheet.addEventListener("load", loaded);
-  stylesheet.addEventListener("error", () => failed(new Error(`${stylesheet.href} did not load.`)));
-  document.head.append(stylesheet);
-});
+await linkLibraryStylesheets();
 
 const directions = ["ltr", "rtl"] as const satisfies readonly Direction[];
 

@@ -61,7 +61,7 @@ function namesOf(statement: ts.Statement, source: ts.SourceFile): string[] {
   const names = declaredNames(statement);
   if (names.length === 0 || !names.every(isPlainName)) {
     throw new Error(
-      `${relative(repositoryRoot, source.fileName)}: @public tags a statement that is not one exported declaration with a plain name. Tag one plain declaration, such as \`export const name\` or \`export function name\`, not a destructuring pattern, an export list, a re-export or a default export.`,
+      `${relative(repositoryRoot, source.fileName)}: a public statement is not one exported declaration with a plain name. Write one plain declaration, such as \`export const name\` or \`export function name\`, not a destructuring pattern, an export list, a re-export or a default export.`,
     );
   }
   return names.map(({ text }) => text);

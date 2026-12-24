@@ -1,3 +1,17 @@
+import { insert, type JSX, render } from "@solidjs/web";
+import {
+  type Accessor,
+  type Component,
+  createComponent,
+  createEffect,
+  createMemo,
+  createSignal,
+  Loading,
+  NotReadyError,
+  onCleanup,
+  runWithOwner,
+  Show,
+} from "solid-js";
 import { expect } from "vite-plus/test";
 import { placed, shadowIn } from "#/spec/focus-page.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
@@ -53,6 +67,17 @@ function browserWrites(
   input.value = text;
   input.setSelectionRange(caret, caret);
   input.dispatchEvent(new InputEvent("input", { bubbles: true, ...init }));
+}
+
+type Setup = { readonly mask: string };
+
+const ShowSetup: Component<{
+  when: Setup | null;
+  children: (item: Accessor<Setup>) => JSX.Element;
+}> = Show;
+
+function rendered(view: () => JSX.Element, host: Element): () => void {
+  return runWithOwner(null, () => render(view, host));
 }
 
 export const createMaskSpec: PrimitiveSpec = {
@@ -787,6 +812,100 @@ export const createMaskSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMask.options.loading",
+      says: "with a mask that is still loading the page waits, then the text in the field is read, and the component's body runs once",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush }) => {
+        const answer = Promise.withResolvers<string>();
+        const host = placed("div");
+        const page = { bodies: 0 };
+        const input = document.createElement("input");
+        input.value = "12";
+        const Field = () => {
+          page.bodies += 1;
+          const mask = createMemo(() => answer.promise);
+          const { ref, value } = library.createMask({ mask });
+          ref(input);
+          const shown = document.createElement("p");
+          insert(shown, () => value());
+          return [input, shown];
+        };
+        mount(() =>
+          onCleanup(
+            render(
+              () =>
+                createComponent(Loading, {
+                  fallback: "loading",
+                  get children() {
+                    return createComponent(Field, {});
+                  },
+                }),
+              host,
+            ),
+          ),
+        );
+        expect(host.textContent).toBe("loading");
+        answer.resolve("9-9");
+        await answer.promise;
+        flush();
+        expect([host.textContent, input.value, page.bodies]).toEqual(["1-2", "1-2", 1]);
+      },
+    },
+    {
+      id: "createMask.options.loading-again",
+      says: "keeps the mask on the page while the next one loads, for a typed key too, and then fits the value to the next",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const next = Promise.withResolvers<string>();
+        const [asked, setAsked] = env.createSignal(false);
+        const input = placed("input");
+        const mask = env.mount(() => {
+          const pattern = createMemo(() => (asked() ? next.promise : "99-99"));
+          return env.library.createMask({ mask: pattern });
+        });
+        mask.ref(input);
+        env.flush();
+        input.focus();
+        await env.keyboard("1");
+        setAsked(true);
+        env.flush();
+        await env.keyboard("23");
+        expect(input.value).toBe("12-3_");
+        next.resolve("9.999");
+        await next.promise;
+        env.flush();
+        expect([input.value, mask.rawValue()]).toEqual(["1.23_", "123"]);
+      },
+    },
+    {
+      id: "createMask.reset.loading",
+      says: "throws Solid's NotReadyError while the mask is still loading, and changes and calls nothing",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const answer = Promise.withResolvers<string>();
+        const calls: string[] = [];
+        const input = placed("input");
+        input.value = "12";
+        const mask = env.mount(() => {
+          const pattern = createMemo(() => answer.promise);
+          return env.library.createMask({
+            mask: pattern,
+            onChangeRaw: (raw) => calls.push(raw),
+          });
+        });
+        mask.ref(input);
+        env.flush();
+        expect(mask.reset).toThrow(NotReadyError);
+        answer.resolve("99");
+        await answer.promise;
+        env.flush();
+        expect([input.value, mask.rawValue(), calls]).toEqual(["12", "12", []]);
+      },
+    },
+    {
       id: "createMask.options.modify",
       says: "takes the mask, the tokens and the slot character that modify gives for the raw value, and the options' own where it gives none",
       status: "holds",
@@ -826,6 +945,39 @@ export const createMaskSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMask.options.callbacks-read-signals",
+      says: "a callback or a transform that reads a signal is no dependency of the effect whose callback calls reset or attaches the field",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [unit, setUnit] = createSignal("cm");
+        const input = placed("input");
+        input.value = "1";
+        const calls: string[] = [];
+        env.mount(() => {
+          const mask = env.library.createMask({
+            mask: "99",
+            get transform() {
+              return unit() === "cm" ? undefined : (char: string) => char;
+            },
+            get onChangeRaw() {
+              const suffix = unit();
+              return (raw: string) => calls.push(`${raw} ${suffix} ${unit()}`);
+            },
+          });
+          mask.ref(input);
+          createEffect(
+            () => undefined,
+            () => mask.reset(),
+          );
+        });
+        env.flush();
+        setUnit("mm");
+        env.flush();
+        expect(calls).toEqual([" cm cm"]);
+      },
+    },
+    {
       id: "createMask.ref.moves",
       says: "writes the value into an empty field that takes the ref, leaves the one before, and keeps the value when the same field comes again",
       status: "holds",
@@ -858,6 +1010,143 @@ export const createMaskSpec: PrimitiveSpec = {
         await env.keyboard("ab");
         reset();
         expect([input.value, calls]).toEqual(["ab", []]);
+      },
+    },
+    {
+      id: "createMask.lifecycle.leaves",
+      says: "while a Show takes the field away, in every cleanup of the component, a key, a paste, an input, a blur and reset change and call nothing and read no option that goes with it",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const [setup, setSetup] = createSignal<Setup | null>({ mask: "99" });
+        const calls: string[] = [];
+        const page = { cleanups: 0 };
+        const input = document.createElement("input");
+        const Field = (props: Setup) => {
+          const later: { leave?: () => void } = {};
+          const leavesInACleanup = () => {
+            onCleanup(() => later.leave?.());
+            createEffect(
+              () => undefined,
+              () => () => later.leave?.(),
+            );
+          };
+          leavesInACleanup();
+          const { ref, reset } = env.library.createMask({
+            mask: () => props.mask,
+            autoClear: () => props.mask !== "",
+            get transform() {
+              return props.mask === "" ? undefined : (char: string) => char;
+            },
+            onChangeRaw: (raw) => calls.push(`change ${raw}`),
+            onComplete: (shown) => calls.push(`complete ${shown}`),
+          });
+          later.leave = () => {
+            page.cleanups += 1;
+            pasteInto(input, "2");
+            browserWrites(input, "12", 2);
+            input.dispatchEvent(new KeyboardEvent("keydown", { key: "3" }));
+            input.blur();
+            reset();
+          };
+          leavesInACleanup();
+          ref(input);
+          return input;
+        };
+        const host = placed("div");
+        const failed = env.record(window, "error");
+        env.mount(() =>
+          onCleanup(
+            rendered(
+              () =>
+                createComponent(ShowSetup, {
+                  get when() {
+                    return setup();
+                  },
+                  children: (item: Accessor<Setup>) =>
+                    createComponent(Field, {
+                      get mask() {
+                        return item().mask;
+                      },
+                    }),
+                }),
+              host,
+            ),
+          ),
+        );
+        env.flush();
+        input.focus();
+        await env.keyboard("1");
+        setSetup(null);
+        env.flush();
+        expect([page.cleanups, input.isConnected, failed, calls]).toEqual([
+          4,
+          false,
+          [],
+          ["change 1"],
+        ]);
+      },
+    },
+    {
+      id: "createMask.lifecycle.leaves-focused",
+      says: "a focused field that a Show takes away calls nothing, with autoClear too",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const [shown, setShown] = createSignal(true);
+        const input = document.createElement("input");
+        const calls: string[] = [];
+        const host = placed("div");
+        const Field = () => {
+          const mask = env.library.createMask({
+            mask: "99",
+            autoClear: true,
+            onChangeRaw: (raw) => calls.push(raw),
+          });
+          mask.ref(input);
+          return input;
+        };
+        env.mount(() =>
+          onCleanup(
+            rendered(
+              () =>
+                createComponent(Show<boolean>, {
+                  get when() {
+                    return shown();
+                  },
+                  get children() {
+                    return createComponent(Field, {});
+                  },
+                }),
+              host,
+            ),
+          ),
+        );
+        env.flush();
+        input.focus();
+        await env.keyboard("1");
+        setShown(false);
+        env.flush();
+        await lateWindowEventsPass();
+        expect([input.isConnected, calls]).toEqual([false, ["1"]]);
+      },
+    },
+    {
+      id: "createMask.lifecycle.disposed-in-a-callback",
+      says: "an onChangeRaw that disposes its owner leaves onComplete uncalled",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { focus, calls } = masked(env, {
+          mask: "9",
+          onChangeRaw: (raw) => {
+            calls.push(`change ${raw}`);
+            env.unmount();
+          },
+        });
+        await focus();
+        await env.keyboard("1");
+        expect(calls).toEqual(["change 1"]);
       },
     },
     {

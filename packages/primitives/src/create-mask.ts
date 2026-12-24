@@ -1,10 +1,10 @@
-import type { Accessor } from "solid-js";
+import { type Accessor, untrack } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import { activeElementOf } from "#/src/internal-active.ts";
 import { createElementAttachment, createElementAttachmentWhen } from "#/src/internal-attachment.ts";
-import { createStateCommand } from "#/src/internal-command.ts";
 import { isComposing } from "#/src/internal-hotkey.ts";
-import { disposeAll, handleEvent, watchEvents } from "#/src/internal-listener.ts";
+import { createLeaving } from "#/src/internal-leaving.ts";
+import { disposeAll, handleEvent, type Listener, watchEvents } from "#/src/internal-listener.ts";
 import {
   arrowTarget,
   blurredField,
@@ -93,6 +93,7 @@ function historyTurnOf(event: KeyboardEvent): typeof undoneField | undefined {
 function watchField(
   input: HTMLInputElement,
   field: MaskFieldState,
+  isLeaving: () => boolean,
   report: (before: MaskView, now: MaskView) => void,
 ): () => void {
   const view = viewOf(input);
@@ -166,33 +167,67 @@ function watchField(
     if (focused) clampSoon(intoValue);
   };
 
+  const whileHere =
+    <E extends Event>(listener: Listener<E>): Listener<E> =>
+    (event) => {
+      if (!isLeaving()) listener(event);
+    };
+
   if (input.value !== "") adoptText();
   focusOn(hasFocus(input));
 
   return disposeAll([
-    watchEvents<HTMLInputElement, "input">(input, ["input"], (event) => {
-      const { inputType, isComposing: composing } = event as InputEvent;
-      if (!composing) readChange(inputType ?? "");
-    }),
-    watchEvents(input, ["compositionend"], () => readChange("")),
-    watchEvents(input, ["focus"], () => focusOn(true)),
-    watchEvents(input, ["blur"], () => {
-      const before = field.shown();
-      adoptText();
-      field.change((staged) => blurredField(staged, field.rules()));
-      const now = field.shown();
-      show(input, now);
-      report(before, now.raw === "" ? { ...now, display: "" } : now);
-    }),
-    watchEvents(input, ["mousedown"], () => clampSoon(beforeTheEnd)),
-    watchEvents(input, ["mouseup"], () => clamp(intoValue)),
-    handleEvent(input, "keydown", press),
-    handleEvent(input, "paste", (event) => {
-      event.preventDefault();
-      if (!isEditable(input)) return;
-      const text = event.clipboardData?.getData("text") ?? "";
-      edit(insertedText(field.shown(), selectionOf(input), field.incoming(text)));
-    }),
+    watchEvents<HTMLInputElement, "input">(
+      input,
+      ["input"],
+      whileHere((event) => {
+        const { inputType, isComposing: composing } = event as InputEvent;
+        if (!composing) readChange(inputType ?? "");
+      }),
+    ),
+    watchEvents(
+      input,
+      ["compositionend"],
+      whileHere(() => readChange("")),
+    ),
+    watchEvents(
+      input,
+      ["focus"],
+      whileHere(() => focusOn(true)),
+    ),
+    watchEvents(
+      input,
+      ["blur"],
+      whileHere(() => {
+        const before = field.shown();
+        adoptText();
+        field.change((staged) => blurredField(staged, field.rules()));
+        const now = field.shown();
+        show(input, now);
+        report(before, now.raw === "" ? { ...now, display: "" } : now);
+      }),
+    ),
+    watchEvents(
+      input,
+      ["mousedown"],
+      whileHere(() => clampSoon(beforeTheEnd)),
+    ),
+    watchEvents(
+      input,
+      ["mouseup"],
+      whileHere(() => clamp(intoValue)),
+    ),
+    handleEvent(input, "keydown", whileHere(press)),
+    handleEvent(
+      input,
+      "paste",
+      whileHere((event) => {
+        event.preventDefault();
+        if (!isEditable(input)) return;
+        const text = event.clipboardData?.getData("text") ?? "";
+        edit(insertedText(field.shown(), selectionOf(input), field.incoming(text)));
+      }),
+    ),
     () => {
       view?.cancelAnimationFrame(frame.pending);
       field.change((staged) => ({ ...staged, focused: false }));
@@ -224,21 +259,26 @@ function watchField(
  */
 export function createMask(options: MaskOptions): MaskReturn {
   const field = createMaskField(options);
+  const isLeaving = createLeaving();
   const attached: { input?: HTMLInputElement } = {};
   const watch = createElementAttachmentWhen<HTMLInputElement, true>(
     (input) => {
       attached.input = input;
-      const stop = watchField(input, field, (before, now) => {
+      const stop = watchField(input, field, isLeaving, (before, now) => {
         if (now.raw === before.raw) return;
-        options.onChangeRaw?.(now.raw, now.display);
-        if (now.complete && !before.complete) options.onComplete?.(now.display, now.raw);
+        untrack(() => options.onChangeRaw?.(now.raw, now.display));
+        if (isLeaving() || !now.complete || before.complete) return;
+        untrack(() => options.onComplete?.(now.display, now.raw));
       });
       return () => {
         attached.input = undefined;
         stop();
       };
     },
-    () => true,
+    () => {
+      field.display();
+      return true;
+    },
   );
   const followText = createElementAttachment<HTMLInputElement, string>(
     (input) => {
@@ -266,13 +306,12 @@ export function createMask(options: MaskOptions): MaskReturn {
     value: field.display,
     rawValue: field.raw,
     isComplete: field.complete,
-    reset: createStateCommand(
-      () => {
-        field.change(() => emptyField);
-        if (attached.input) show(attached.input, field.shown());
-        options.onChangeRaw?.("", "");
-      },
-      () => undefined,
-    ),
+    reset: () => {
+      if (isLeaving()) return;
+      field.rules();
+      field.change(() => emptyField);
+      if (attached.input) show(attached.input, field.shown());
+      untrack(() => options.onChangeRaw?.("", ""));
+    },
   };
 }

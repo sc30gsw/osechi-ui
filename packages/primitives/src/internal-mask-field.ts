@@ -15,7 +15,7 @@ export type MaskFieldState = {
   readonly display: Accessor<string>;
   readonly raw: Accessor<string>;
   readonly complete: Accessor<boolean>;
-  /** The view of the staged field, by the options as they are now. */
+  /** The view of the staged field, by the options that last loaded. */
   readonly shown: () => MaskView;
   readonly rules: () => MaskRules;
   readonly staged: () => MaskField;
@@ -25,32 +25,32 @@ export type MaskFieldState = {
 };
 
 export function createMaskField(options: MaskOptions): MaskFieldState {
-  const formatOf = (): MaskFormatOptions => ({
+  const format = createMemo<MaskFormatOptions>(() => ({
     mask: access(options.mask),
     tokens: access(options.tokens),
     slotChar: access(options.slotChar),
     modify: options.modify,
     transform: options.transform,
-  });
-  const rulesOf = (): MaskRules => {
-    const format = formatOf();
+  }));
+  const liveRules = createMemo<MaskRules>(() => {
+    const loaded = format();
     return {
-      layoutOf: (raw) => layoutFor(format, raw),
+      layoutOf: (raw) => layoutFor(loaded, raw),
       alwaysShowMask: access(options.alwaysShowMask) ?? false,
       showMaskOnFocus: access(options.showMaskOnFocus) ?? true,
       autoClear: access(options.autoClear) ?? false,
     };
-  };
+  });
   const field = createValue(emptyField);
-  const view = createMemo(() => viewOfField(field.get(), rulesOf()));
+  const view = createMemo(() => viewOfField(field.get(), liveRules()));
   const staged = () => field.update((current) => current).value;
-  const rules = () => untrack(rulesOf);
-  const incoming = (text: string) => transformed(text, options.transform);
+  const rules = () => untrack(liveRules);
+  const incoming = (text: string) => transformed(text, untrack(format).transform);
   return {
     display: createMemo(() => view().display),
     raw: createMemo(() => view().raw),
     complete: createMemo(() => view().complete),
-    shown: () => untrack(() => viewOfField(staged(), rulesOf())),
+    shown: () => untrack(() => viewOfField(staged(), liveRules())),
     rules,
     staged,
     change: (decide) => {
@@ -58,9 +58,8 @@ export function createMaskField(options: MaskOptions): MaskFieldState {
     },
     incoming,
     rawIn: (text) => {
-      const format = untrack(formatOf);
       const changed = incoming(text);
-      return untrack(() => rawReadFrom(changed, layoutReading(format, changed).slots));
+      return untrack(() => rawReadFrom(changed, layoutReading(format(), changed).slots));
     },
   };
 }

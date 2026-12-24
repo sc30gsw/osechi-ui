@@ -56,6 +56,7 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+export { CloseIcon, type CloseIconProps } from "#/src/close-icon.tsx";
 export {
   alpha,
   colorsTuple,

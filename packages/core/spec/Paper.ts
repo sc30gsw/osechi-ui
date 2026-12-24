@@ -1,21 +1,8 @@
 import { expect } from "vite-plus/test";
-import {
-  breakpointPixels,
-  computed,
-  elementRoot,
-  fixture,
-  hidden,
-  testColours,
-  unbuilt,
-} from "#/spec/fixtures.ts";
-import {
-  type FunctionEntry,
-  type FunctionSpec,
-  linkRoot,
-  type PropsOf,
-  type Reference,
-} from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
+import { computed, elementRoot, fixture, innerOf, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { type FunctionSpec, linkRoot, type PropsOf, type Reference } from "#/spec/format.ts";
+import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
   props: [
@@ -38,19 +25,11 @@ const reference = {
   exports: [],
 } as const satisfies Reference;
 
-type PaperEntry = FunctionEntry<typeof reference>;
-
 const content = "Content";
 
 const { salmon, olive } = testColours;
 
 const paper = (props: PropsOf<"Paper"> = {}) => fixture("Paper", props, content);
-
-function innerOf(root: HTMLElement): HTMLElement {
-  const inner = root.firstElementChild;
-  if (!(inner instanceof HTMLElement)) throw new Error("The root holds no element.");
-  return inner;
-}
 
 const cornerOf = (root: HTMLElement) => computed(root, "border-top-left-radius");
 
@@ -262,62 +241,21 @@ export const paperSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Paper.nested.own-look",
-      says: "a Paper inside one with a shadow, a radius and a border starts from its own defaults",
+      says: "a Paper inside one with a shadow, a radius, a border and a text colour starts from its own defaults",
       about: "every part",
-      fixture: fixture("Paper", { shadow: "md", radius: 0, withBorder: true }, [paper()]),
+      fixture: fixture("Paper", { shadow: "md", radius: 0, withBorder: true, c: salmon }, [
+        paper(),
+      ]),
       assert: ({ root }) => {
         const inner = innerOf(root);
+        expect(computed(root, "color"), "outer text colour").toBe(salmon);
+        expect(computed(inner, "color"), "inner text colour").not.toBe(salmon);
         expect(computed(inner, "box-shadow"), "inner shadow").toBe("none");
         expect(Number.parseFloat(cornerOf(inner)), "inner radius").toBeGreaterThan(0);
         expect(borderOf(inner), "inner border").toBe("0px none");
       },
       status: "holds",
     },
-    {
-      id: "Paper.root.class",
-      says: "class lands on the root beside the class of its part",
-      about: "prop class",
-      fixture: fixture("Paper", { class: "spec-consumer" }, content),
-      assert: ({ root, classOf }) => {
-        expect(root.classList.contains("spec-consumer"), "the given class").toBe(true);
-        expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
-      },
-      status: "holds",
-    },
-    {
-      id: "Paper.root.others",
-      says: "an attribute Paper does not read, such as data-given or aria-label, lands on the root",
-      about: "every part",
-      fixture: unbuilt("Paper", { "data-given": "given", "aria-label": "label" }, content),
-      assert: ({ root }) => {
-        expect(root.getAttribute("data-given"), "data-given").toBe("given");
-        expect(root.getAttribute("aria-label"), "aria-label").toBe("label");
-      },
-      status: "holds",
-    },
-    {
-      id: "Paper.root.id",
-      says: 'id="spec-paper" lands on the root',
-      about: "every part",
-      fixture: fixture("Paper", { id: "spec-paper" }, content),
-      assert: ({ root }) => {
-        expect(root.id, "id").toBe("spec-paper");
-      },
-      status: "holds",
-    },
-    (() => {
-      let given: unknown;
-      return {
-        id: "Paper.root.ref",
-        says: "ref receives the root element",
-        about: "prop ref",
-        fixture: unbuilt("Paper", { ref: (element: unknown) => (given = element) }, content),
-        assert: ({ root }) => {
-          expect(given, "the element ref receives").toBe(root);
-        },
-        status: "holds",
-      } satisfies PaperEntry;
-    })(),
     {
       id: "Paper.root.children",
       says: "children render inside the root",
@@ -389,40 +327,6 @@ export const paperSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      id: "Paper.style.object",
-      says: "style given an object puts its declarations on the root",
-      about: "prop style",
-      fixture: fixture("Paper", { style: { color: salmon } }, content),
-      assert: ({ root }) => {
-        expect(getComputedStyle(root).color, "style").toBe(salmon);
-      },
-      status: "holds",
-    },
-    {
-      id: "Paper.style.list-of-functions",
-      says: "style given a list of functions calls each with the theme, a later result winning",
-      about: "prop style",
-      fixture: unbuilt(
-        "Paper",
-        {
-          style: [
-            (theme: unknown) => ({
-              color: olive,
-              "border-top-color": theme === undefined ? "" : olive,
-            }),
-            () => ({ color: salmon }),
-          ],
-        },
-        content,
-      ),
-      assert: ({ root }) => {
-        const style = getComputedStyle(root);
-        expect(style.borderTopColor, "the first function, given the theme").toBe(olive);
-        expect(style.color, "the later function").toBe(salmon);
-      },
-      status: "holds",
-    },
-    {
       id: "Paper.style.over-own",
       says: "style wins over the root's own background, shadow and corners",
       about: "prop style",
@@ -437,97 +341,7 @@ export const paperSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
-    {
-      id: "Paper.visibility.hidden-from",
-      says: "hiddenFrom hides the root at and above its breakpoint and shows it below, for each of xs to xl",
-      about: "prop hiddenFrom",
-      fixture: fixture("Paper", {}, content),
-      assert: async ({ root, update, atWidth }) => {
-        for (const [name, width] of Object.entries(breakpointPixels)) {
-          update({ hiddenFrom: name });
-          await atWidth(width, () => expect(hidden(root), `${name} at ${width}px`).toBe(true));
-          await atWidth(width - 1, () =>
-            expect(computed(root, "display"), `${name} below ${width}px`).toBe("block"),
-          );
-        }
-      },
-      status: "holds",
-    },
-    {
-      id: "Paper.visibility.visible-from",
-      says: "visibleFrom shows the root at and above its breakpoint and hides it below, for each of xs to xl",
-      about: "prop visibleFrom",
-      fixture: fixture("Paper", {}, content),
-      assert: async ({ root, update, atWidth }) => {
-        for (const [name, width] of Object.entries(breakpointPixels)) {
-          update({ visibleFrom: name });
-          await atWidth(width, () =>
-            expect(computed(root, "display"), `${name} at ${width}px`).toBe("block"),
-          );
-          await atWidth(width - 1, () =>
-            expect(hidden(root), `${name} below ${width}px`).toBe(true),
-          );
-        }
-      },
-      status: "holds",
-    },
-    {
-      id: "Paper.visibility.light-hidden",
-      says: "in the light scheme lightHidden hides the root, and lightHidden={false} and darkHidden show it",
-      about: "prop lightHidden",
-      fixture: {
-        ...fixture("Paper", { lightHidden: true }, content),
-        provider: { props: { defaultColorScheme: "light" } },
-      },
-      assert: ({ root, update }) => {
-        expect(hidden(root), "lightHidden").toBe(true);
-        update({ lightHidden: false });
-        expect(computed(root, "display"), "lightHidden={false}").toBe("block");
-        update({ lightHidden: undefined, darkHidden: true });
-        expect(computed(root, "display"), "darkHidden").toBe("block");
-      },
-      status: "holds",
-    },
-    {
-      id: "Paper.visibility.dark-hidden",
-      says: "in the dark scheme darkHidden hides the root, and darkHidden={false} and lightHidden show it",
-      about: "prop darkHidden",
-      fixture: {
-        ...fixture("Paper", { darkHidden: true }, content),
-        provider: { props: { defaultColorScheme: "dark" } },
-      },
-      assert: ({ root, update }) => {
-        expect(hidden(root), "darkHidden").toBe(true);
-        update({ darkHidden: false });
-        expect(computed(root, "display"), "darkHidden={false}").toBe("block");
-        update({ darkHidden: undefined, lightHidden: true });
-        expect(computed(root, "display"), "lightHidden").toBe("block");
-      },
-      status: "holds",
-    },
-    ...stylePropEntries<typeof reference>("Paper", paper()),
-    {
-      id: "Paper.mod.string",
-      says: 'mod="test" writes data-test on the root beside data-with-border',
-      about: "prop mod",
-      fixture: fixture("Paper", { mod: "test", withBorder: true }, content),
-      assert: ({ root }) => {
-        expect(root.hasAttribute("data-test"), "data-test").toBe(true);
-        expect(root.hasAttribute("data-with-border"), "data-with-border").toBe(true);
-      },
-      status: "holds",
-    },
-    {
-      id: "Paper.mod.record",
-      says: "mod given { test: true, test2: false } writes data-test and no data-test2",
-      about: "prop mod",
-      fixture: fixture("Paper", { mod: { test: true, test2: false } }, content),
-      assert: ({ root }) => {
-        expect(root.hasAttribute("data-test"), "data-test").toBe(true);
-        expect(root.hasAttribute("data-test2"), "data-test2").toBe(false);
-      },
-      status: "holds",
-    },
+    ...rootPromises<typeof reference>("Paper", (props) => unbuilt("Paper", props, content)),
     {
       id: "Paper.mod.over-with-border",
       says: "mod given a value for withBorder writes it over the data-with-border Paper writes for its own withBorder",
@@ -535,56 +349,6 @@ export const paperSpec: FunctionSpec<typeof reference> = {
       fixture: fixture("Paper", { withBorder: true, mod: { withBorder: "from-the-mod" } }, content),
       assert: ({ root }) => {
         expect(root.getAttribute("data-with-border"), "data-with-border").toBe("from-the-mod");
-      },
-      status: "holds",
-    },
-    {
-      id: "Paper.classes.object",
-      says: "classes given { root } puts that class on the root",
-      about: "every part",
-      fixture: unbuilt("Paper", { classes: { root: "test-root" } }, content),
-      assert: ({ root }) => {
-        expect(root.classList.contains("test-root"), "classes.root").toBe(true);
-      },
-      status: "holds",
-    },
-    {
-      id: "Paper.styles.object",
-      says: "styles given { root } puts its declarations on the root, over the root's own",
-      about: "every part",
-      fixture: unbuilt(
-        "Paper",
-        { styles: { root: { "font-size": "17px", "background-color": olive } } },
-        content,
-      ),
-      assert: ({ root }) => {
-        expect(computed(root, "font-size"), "styles.root").toBe("17px");
-        expect(computed(root, "background-color"), "styles.root over the root's own").toBe(olive);
-      },
-      status: "holds",
-    },
-    {
-      id: "Paper.theme.styles-function",
-      says: "a theme's components styles given a function of the theme and the props puts its declarations on the root",
-      about: "every part",
-      fixture: {
-        ...unbuilt("Paper", { "data-test": salmon }, content),
-        provider: {
-          unbuilt: {
-            theme: {
-              components: {
-                Paper: {
-                  styles: (_theme: unknown, props: Record<string, unknown>) => ({
-                    root: { "outline-color": String(props["data-test"]) },
-                  }),
-                },
-              },
-            },
-          },
-        },
-      },
-      assert: ({ root }) => {
-        expect(getComputedStyle(root).outlineColor, "theme styles").toBe(salmon);
       },
       status: "holds",
     },

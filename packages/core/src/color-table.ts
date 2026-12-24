@@ -156,6 +156,11 @@ const neutral = {
   "--osechic-variant-image": "none",
 } as const;
 
+const neutralAtRest = {
+  ...neutral,
+  "--osechic-variant-hover": neutral["--osechic-variant-background"],
+} as const;
+
 const onTheSurface = {
   background: "--osechi-color-surface",
   hover: "--osechi-color-surface-secondary",
@@ -163,6 +168,7 @@ const onTheSurface = {
 
 export const colorVariantTable = {
   default: { palette: neutral, color: neutral },
+  dot: { palette: neutralAtRest, color: neutralAtRest },
   filled: {
     palette: {
       "--osechic-variant-background": "filled",
@@ -366,10 +372,4 @@ export function parseColor(
   return isCssColorKeyword(text) || colourSyntax.test(text)
     ? { kind: "colour", value: text }
     : undefined;
-}
-
-export function colorValueOf(written: string): string | undefined {
-  const parsed = parseColor(written);
-  if (parsed?.kind === "palette") return `var(${paletteToken(parsed.palette, solidShade)})`;
-  return parsed?.kind === "shade" ? parsed.value : undefined;
 }

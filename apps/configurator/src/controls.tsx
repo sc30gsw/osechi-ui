@@ -1,4 +1,4 @@
-import { Box, Group, Stack } from "@osechi/core";
+import { Box, Group, Stack, VisuallyHidden } from "@osechi/core";
 import {
   createContext,
   createEffect,
@@ -55,14 +55,6 @@ export const squareControl = {
   font: "inherit",
 } as const;
 export const inheritedFont = { font: "inherit" } as const;
-const visuallyHidden = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  overflow: "hidden",
-  clip: "rect(0 0 0 0)",
-  "white-space": "nowrap",
-} as const;
 const swatchRing = "0 0 0 2px var(--osechi-color-surface), 0 0 0 4px var(--osechi-color-text)";
 const swatchEdge = "inset 0 0 0 1px var(--osechi-color-muted)";
 const numeric = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
@@ -661,9 +653,7 @@ export function ControlOf(props: ControlProps) {
   return (
     <Box miw={0} pos="relative">
       {drawn()}
-      <Box component="span" id={about} style={visuallyHidden}>
-        {aboutOf(props.spec)}
-      </Box>
+      <VisuallyHidden id={about}>{aboutOf(props.spec)}</VisuallyHidden>
     </Box>
   );
 }

@@ -1,6 +1,6 @@
 import type { ColorSchemeOptions } from "#/src/color-schemes.ts";
-import type * as Library from "#/src/index.ts";
 import type { ComponentName, GapItem, Section } from "#/spec/gaps.ts";
+import type { LibraryExports as Exports } from "#/spec/library.ts";
 import type { SharedPromise } from "#/spec/shared.ts";
 import type { MovingPanel } from "#/src/panel-motion.ts";
 
@@ -29,8 +29,6 @@ export type State = "rest" | "hover" | "pressed" | "focus-visible";
 export type Address = { readonly of?: ComponentPath; readonly part: string };
 
 export type Attribute = { readonly attribute: string; readonly value: string };
-
-type Exports = typeof Library;
 
 type ExportAt<C extends ComponentPath> =
   C extends `${infer Name extends ComponentName}.${infer Member}`
@@ -143,6 +141,9 @@ export type FunctionSpec<R extends Reference = Reference> = {
 };
 
 export const lookProperties = {
+  "animation-duration": "text",
+  "animation-name": "text",
+  "animation-timing-function": "text",
   "background-color": "colour",
   "background-image": "text",
   "border-bottom-color": "colour",
@@ -154,6 +155,7 @@ export const lookProperties = {
   "border-top-color": "colour",
   "border-top-width": "text",
   "border-top-left-radius": "text",
+  "box-shadow": "text",
   color: "colour",
   cursor: "text",
   "flex-grow": "text",
@@ -161,6 +163,8 @@ export const lookProperties = {
   "font-weight": "text",
   height: "text",
   "justify-content": "text",
+  "letter-spacing": "text",
+  "line-height": "text",
   opacity: "text",
   "outline-color": "colour",
   "outline-offset": "text",
@@ -170,6 +174,10 @@ export const lookProperties = {
   "padding-inline-start": "text",
   "padding-top": "text",
   "pointer-events": "text",
+  "text-decoration-color": "colour",
+  "text-decoration-line": "text",
+  "text-decoration-thickness": "text",
+  "text-underline-offset": "text",
   transform: "text",
   "transition-duration": "text",
   "transition-property": "text",
@@ -186,6 +194,7 @@ type Breakpoint = keyof typeof breakpoints;
 export type LookEntry = {
   readonly fixture: LookFixture;
   readonly at?: Address;
+  readonly pseudo?: "::before" | "::after";
   readonly requires?: Attribute;
   readonly state?: State;
   readonly scheme?: Scheme;
@@ -242,6 +251,7 @@ export function describeLook(entry: LookEntry): string {
   const where = [
     described(entry.fixture),
     entry.at === undefined ? "" : `${entry.at.of ?? ""} ${entry.at.part}`.trim(),
+    entry.pseudo ?? "",
     entry.state ?? "rest",
     entry.scheme ?? "light",
     width === undefined ? "" : `${breakpoints[width]}px wide`,

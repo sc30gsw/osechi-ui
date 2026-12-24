@@ -88,7 +88,7 @@ function stylexRuntimeCalls(source: ts.SourceFile): string[] {
 const helperFile =
   /^(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.tsx?|[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.stylex\.ts|index\.ts)$/;
 const tokenName = /^--osechi-[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const exportsOfEveryLibrary = /(?:^|\/)spec\/library\.ts$/;
+const exportsOfEveryLibrary = /(?:^|\/)scripts\/library-exports\.ts$/;
 const libraryEntry = /(?:^|\/)src\/index\.ts$/;
 const builtLibraryFile = "packages/core/tests/built-library.ts";
 const fixturesFile = "packages/core/tests/fixtures.ts";
@@ -281,6 +281,11 @@ test(
 );
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
+  {
+    file: "packages/carousel/src/internal-carousel-keys.ts",
+    reason:
+      "it reads at each key whether a box in the slide has room to scroll, so that the box keeps the key",
+  },
   {
     file: "packages/core/src/after-transitions.ts",
     reason:

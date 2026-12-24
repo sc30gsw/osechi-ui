@@ -16,6 +16,7 @@ This directory is the maintained source for verifying what a user and a consumer
 - `e2e.agents.config.ts`
 - `e2e.dev.config.ts`
 - `e2e.stylex.config.ts`
+- `packages/carousel/src`
 - `packages/core/build-pipeline.mjs`
 - `packages/core/src`
 - `packages/form/src`
@@ -63,7 +64,9 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Button in a form and in a group](./button-in-a-form-and-a-group.md)
 - [UnstyledButton and Loader](./buttons-and-loader.md)
 - [Card](./card.md)
+- [Carousel](./carousel.md)
 - [CloseButton](./close-button.md)
+- [Code](./code.md)
 - [Collapse](./collapse.md)
 - [Colour scheme](./color-scheme.md)
 - [Colour functions](./colour-functions.md)
@@ -85,6 +88,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Modal stack](./modal-stack.md)
 - [Modal](./modal.md)
 - [Modals manager](./modals-manager.md)
+- [NativeSelect](./native-select.md)
 - [Overlay](./overlay.md)
 - [Page load](./page-load.md)
 - [Paper](./paper.md)

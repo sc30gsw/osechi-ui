@@ -48,7 +48,7 @@ export function CardSection() {
             data-testid="card-photo"
             withBorder={has("Lines")}
           >
-            <Box pos="relative" bg="#115e59" c="white" mih="6rem" p="sm">
+            <Box bg="#115e59" c="white" mih="6rem" p="sm">
               Uji tea fields
             </Box>
           </Card.Section>

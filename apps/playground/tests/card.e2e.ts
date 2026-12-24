@@ -115,17 +115,8 @@ describe("Card in a freshly hydrated page", () => {
     expect(await styleOf("card-photo", "outline-style")).toBe("none");
     await section.getByRole("button", { name: "Photo", exact: true }).focus();
     await page.keyboard.press("Shift+Tab");
-    await caption(
-      browser,
-      component,
-      "Focus: after Shift+Tab. A ring shows inside the photo, over its positioned content.",
-    );
+    await caption(browser, component, "Focus: after Shift+Tab. A ring shows inside the photo.");
     expect(await styleOf("card-photo", "outline-style")).toBe("solid");
     expect(await styleOf("card-photo", "outline-offset")).toBe("-2px");
-    const ring = await section.getByTestId("card-photo").evaluate((element) => {
-      const { outlineStyle, zIndex } = getComputedStyle(element, "::after");
-      return { outlineStyle, zIndex };
-    });
-    expect(ring).toEqual({ outlineStyle: "solid", zIndex: "2147483647" });
   });
 });

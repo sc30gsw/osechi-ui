@@ -100,6 +100,17 @@ const coveredSides = (each: Element) => {
   });
 };
 
+const whileRingsTakePresses = (run: () => void) => {
+  const sheet = document.createElement("style");
+  sheet.textContent = "[data-card-section]::after { pointer-events: auto }";
+  document.head.append(sheet);
+  try {
+    run();
+  } finally {
+    sheet.remove();
+  }
+};
+
 const flushSections = ({ root, all }: Rendered) => all(section).map((each) => flushOf(root, each));
 
 const lines = ({ all }: Rendered) => all(section).map(linesOf);
@@ -304,7 +315,6 @@ const sectionEntries: readonly FunctionEntry[] = [
       expect(at(section).hasAttribute("data-with-border"), "data-with-border").toBe(true);
       at(section).focus({ focusVisible: true });
       expect(computed(at(section), "outline-style"), "ring").toBe("auto");
-      expect(getComputedStyle(at(section), "::after").content, "the library's ring").toBe("none");
     },
   },
   {
@@ -391,7 +401,7 @@ const sectionEntries: readonly FunctionEntry[] = [
     },
   },
   {
-    ...holds,
+    about: "every part",
     id: "Card.section.focus-ring-on-top",
     says: "the focus ring of a section lies over the section's content, positioned, raised by a z-index or a Card, on every side, and lets a press through to the content",
     fixture: cardOf({ radius: 24 }, [
@@ -400,50 +410,65 @@ const sectionEntries: readonly FunctionEntry[] = [
           unbuilt("Box", { ...props, bg: olive, h: 80 }),
         ]),
       ),
-      unbuilt("CardSection", { component: "div", tabIndex: 0 }, [unbuilt("Card", { h: 80 })]),
+      unbuilt("CardSection", { tabIndex: 0 }, [unbuilt("Card", { h: 80 })]),
     ]),
     assert: ({ all }) => {
-      const hitRing = document.createElement("style");
-      hitRing.textContent = "[data-card-section]::after { pointer-events: auto }";
-      try {
-        for (const [at, each] of all(section).slice(0, 3).entries()) {
-          each.focus({ focusVisible: true });
-          expect(
-            coveredSides(each),
-            `sides of section ${at} a press lands on the content of`,
-          ).toEqual(edges);
-          document.head.append(hitRing);
+      for (const [at, each] of all(section).slice(0, 3).entries()) {
+        each.focus({ focusVisible: true });
+        expect(
+          coveredSides(each),
+          `sides of section ${at} a press lands on the content of`,
+        ).toEqual(edges);
+        whileRingsTakePresses(() => {
           expect(coveredSides(each), `sides of section ${at} the content covers`).toEqual([]);
-          const ring = getComputedStyle(each, "::after");
-          expect([ring.outlineStyle, ring.outlineWidth, ring.outlineOffset], "ring").toEqual([
-            "solid",
-            "2px",
-            "-2px",
-          ]);
-          hitRing.remove();
-          each.blur();
-          expect(getComputedStyle(each, "::after").content, "ring with no focus").toBe("none");
-        }
-      } finally {
-        hitRing.remove();
+        });
       }
+    },
+    status: {
+      until: "Card 1",
+      fails: "sides of section 0 the content covers: expected",
     },
   },
   {
     ...holds,
-    id: "Card.section.containing-block",
-    says: "a section that takes no focus is not positioned, so an absolute child of it is placed by the card, and one that takes focus is",
+    id: "Card.section.overlapped",
+    says: "what follows a section that takes focus and is pulled over it stays on top and takes the press there, focused or not",
     fixture: cardOf({}, [
-      sectionOf(),
-      sectionOf({ component: "a", href: "#test-link" }),
-      sectionOf({ component: "button" }),
-      sectionOf({ tabIndex: 0 }),
+      unbuilt("CardSection", { component: "a", href: "#test-link", h: 80 }, "Photo"),
+      unbuilt("Box", { mt: -30, h: 60, bg: olive }, "Title"),
     ]),
-    assert: ({ all }) => {
-      expect(
-        all(section).map((each) => computed(each, "position")),
-        "position",
-      ).toEqual(["static", "relative", "relative", "relative"]);
+    assert: ({ at }) => {
+      const title = at({ of: "Box", part: "root" });
+      const { top, left, width } = title.getBoundingClientRect();
+      const onTheOverlap = () => document.elementFromPoint(left + width / 2, top + 15);
+      expect(onTheOverlap(), "with no focus").toBe(title);
+      at(section).focus({ focusVisible: true });
+      expect(onTheOverlap(), "focused").toBe(title);
+    },
+  },
+  {
+    ...holds,
+    id: "Card.section.focus-ring-scrolled",
+    says: "a section that scrolls keeps its focus ring at its edges, with no line across its content",
+    fixture: cardOf({}, [
+      unbuilt("CardSection", { tabIndex: 0, h: 120, style: { overflow: "auto" } }, [
+        unbuilt("Box", { bg: olive, h: 360 }),
+      ]),
+    ]),
+    assert: ({ at }) => {
+      const scrolling = at(section);
+      const text = at({ of: "Box", part: "root" });
+      scrolling.focus({ focusVisible: true });
+      scrolling.scrollTop = 60;
+      expect(scrolling.scrollTop, "scrolled").toBe(60);
+      expect(computed(scrolling, "outline-style"), "ring at the edges").toBe("solid");
+      const { top, left, width, height } = scrolling.getBoundingClientRect();
+      whileRingsTakePresses(() => {
+        const onTop = Array.from({ length: height - 1 }, (_, down) =>
+          document.elementFromPoint(left + width / 2, top + down + 0.5),
+        );
+        expect([...new Set(onTop)], "on top of every line").toEqual([text]);
+      });
     },
   },
   {

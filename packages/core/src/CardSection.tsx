@@ -14,7 +14,6 @@ import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const nativeControl = ":is(:enabled, :disabled)";
-const takesFocus = ":is(:any-link, :enabled, :disabled, [tabindex])";
 const vertical = '[data-card] > [data-orientation="vertical"]';
 const horizontal = '[data-card] > [data-orientation="horizontal"]';
 const notAfterASection = ":not(:first-child, [data-card-section] + *)";
@@ -47,10 +46,6 @@ const styles = stylex.create({
       default: null,
       [nativeControl]: "inherit",
     },
-    isolation: {
-      default: null,
-      [takesFocus]: "isolate",
-    },
     marginBlockEnd: {
       default: null,
       [`:is(${vertical}:last-child, ${horizontal})`]: toTheEdge,
@@ -82,24 +77,7 @@ const styles = stylex.create({
       default: null,
       [`:is(${vertical}[data-inherit-padding])`]: "var(--card-padding)",
     },
-    position: {
-      default: null,
-      [takesFocus]: "relative",
-    },
     textDecoration: "none",
-    "::after": {
-      borderRadius: "inherit",
-      content: {
-        default: null,
-        [`${takesFocus}:focus-visible`]: '""',
-      },
-      inset: 0,
-      outline: "inherit",
-      outlineOffset: "inherit",
-      pointerEvents: "none",
-      position: "absolute",
-      zIndex: 2147483647,
-    },
   },
 });
 

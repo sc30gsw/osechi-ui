@@ -50,7 +50,7 @@ const styles = stylex.create({
       default: "transparent",
       "[data-in-range]:not([data-selected])": primaryColors["1"],
       "[data-selected]": { default: primaryColors["6"], ":hover": primaryColors["7"] },
-      ":hover:not([data-selected]):not([data-in-range]):not(:disabled)":
+      ":hover:not([data-selected]):not([data-in-range]):not(:disabled, [data-disabled])":
         tokens["--osechi-color-default"],
     },
     borderEndEndRadius: { default: cap, [endSquare]: 0 },
@@ -113,7 +113,7 @@ export type PickerControlProps = ElementProps<
     inRange?: boolean;
     firstInRange?: boolean;
     lastInRange?: boolean;
-    /** Height: `xs` to `xl`, a number of pixels or any CSS length. The width and the text grow with it. An `em` is read against the text of the control. */
+    /** Height: `xs` to `xl`, a number of pixels or any CSS length. The width and the text grow with it. */
     size?: VariableProp<
       typeof pickerControlVariables,
       "dpc-size",

@@ -55,6 +55,10 @@ export const pickerControlLook: LookSpec = [
         scheme,
         state: "hover",
       }),
+      looks(control({ mod: { disabled: true } }), "background-color", "transparent", undefined, {
+        scheme,
+        state: "hover",
+      }),
       looks(control({ selected: true }), "background-color", accent, undefined, { scheme }),
       looks(control({ selected: true }), "color", accentForeground, undefined, { scheme }),
       looks(

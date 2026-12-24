@@ -86,6 +86,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Theme from the defaults](./provider-inherit.md)
 - [Scheme change fade](./scheme-fade.md)
 - [Size, radius and motion](./size-radius-motion.md)
+- [Skeleton](./skeleton.md)
 - [Tabs looks](./tabs-looks.md)
 - [Tabs](./tabs.md)
 - [Text input](./text-input.md)

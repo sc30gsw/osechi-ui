@@ -93,6 +93,14 @@ export const accordionReference = {
   surfaceRadius: "24px",
 } as const;
 
+export const skeletonReference = {
+  body: { light: "oklch(0.9702 0 0)", dark: "oklch(12% 0.005 285.823)" },
+  surfaceTertiary: { light: "oklch(0.9373 0.0013 286.37)", dark: "oklch(0.2721 0.0024 247.91)" },
+  opacity: 70,
+  radius: "0.25rem",
+  duration: "2s",
+} as const;
+
 export const functionalReference = {
   defaultGradient: { from: "#228be6", to: "#15aabf", deg: "45deg" },
   transition: { duration: "250ms" },

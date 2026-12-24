@@ -48,7 +48,7 @@ export function CheckboxSection() {
             description="In the order you choose them"
             name="cities"
             value={cities()}
-            onChange={setCities}
+            onChange={(next) => setCities(next)}
             maxSelectedValues={has("Take two cities at most") ? 2 : undefined}
           >
             <Stack>

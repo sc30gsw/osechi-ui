@@ -441,29 +441,67 @@ test("a box and a box of a group stay ticked while the update of the app that to
   expect(ticked(), "loaded").toEqual([true, true, false]);
 });
 
-test("a press that takes the box off the page once the app has loaded reads the state of its app no more", async () => {
-  const errors = errorsOfThePage();
-  const { Results, hold } = slowAnswers();
-  const [user, setUser] = createSignal<{ agrees: boolean } | undefined>({ agrees: false });
-  const { host, box } = mounted(() => (
-    <>
-      <Show when={user()}>
-        {(held) => (
-          <Checkbox label="Agree" checked={held().agrees} onChange={() => setUser(undefined)} />
-        )}
-      </Show>
-      <Results of={!user()} />
-    </>
-  ));
-  await settledAt(host, "false");
-  const answer = hold();
-  await userEvent.click(box);
-  await inTheNextTask();
-  answer();
-  await settledAt(host, "true");
-  expect(host.querySelector("input"), "it left").toBeNull();
-  expect(errors).not.toHaveBeenCalled();
-});
+type Trip = { readonly agrees: boolean; readonly cities: string[] };
+
+const removable: readonly (readonly [
+  string,
+  (trip: () => Trip, leave: () => void) => JSX.Element,
+])[] = [
+  ["a box", (trip, leave) => <Checkbox label="A" checked={trip().agrees} onChange={leave} />],
+  [
+    "a box of a group",
+    (trip, leave) => (
+      <Checkbox.Group value={trip().cities} onChange={leave}>
+        <Checkbox label="A" value="a" />
+      </Checkbox.Group>
+    ),
+  ],
+  [
+    "a card",
+    (trip, leave) => (
+      <Checkbox.Card checked={trip().agrees} onChange={leave}>
+        A
+      </Checkbox.Card>
+    ),
+  ],
+  [
+    "a card of a group",
+    (trip, leave) => (
+      <Checkbox.Group value={trip().cities} onChange={leave}>
+        <Checkbox.Card value="a">A</Checkbox.Card>
+      </Checkbox.Group>
+    ),
+  ],
+];
+
+test.for(removable)(
+  "%s whose press takes it off the page once the app has loaded takes another press meanwhile, with no error",
+  async ([, control]) => {
+    const errors = errorsOfThePage();
+    const { Results, hold } = slowAnswers();
+    const [trip, setTrip] = createSignal<Trip | undefined>({ agrees: false, cities: [] });
+    const leave = vi.fn(() => setTrip(undefined));
+    const { host } = mounted(() => (
+      <>
+        <Show when={trip()}>{(held) => control(held, leave)}</Show>
+        <Results of={!trip()} />
+      </>
+    ));
+    await settledAt(host, "false");
+    const answer = hold();
+    const pressed = host.querySelector('input[type="checkbox"], button') as HTMLElement;
+    for (const times of [1, 2]) {
+      await userEvent.click(pressed);
+      await inTheNextTask();
+      expect(leave).toHaveBeenCalledTimes(times);
+      expect(pressed.isConnected, "while it loads").toBe(true);
+    }
+    answer();
+    await settledAt(host, "true");
+    expect(pressed.isConnected, "loaded").toBe(false);
+    expect(errors).not.toHaveBeenCalled();
+  },
+);
 
 test.for(groupsOfTwo)(
   "a Checkbox.Group with %s keeps both of two presses made at once, by a script and from a handler",

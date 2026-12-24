@@ -1,6 +1,7 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush, For, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
+import { server } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
@@ -120,7 +121,7 @@ test(
         const app = mountedIn(varsOf(graph, start.id));
         await settled();
         const steps = [...path, edge];
-        const trail = `${start.id}: ${steps.map(({ label }) => label).join(", ")}`;
+        const trail = `in ${server.browser}, from ${JSON.stringify(start.vars)}: ${steps.map(({ label }) => label).join(", ")}`;
         const { page, shows } = varsOf(graph, edge.to);
         expect(await app.take(steps), trail).toEqual({
           shown: { page, shows },

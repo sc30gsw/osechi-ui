@@ -48,6 +48,10 @@ import { wrappedRoot } from "#/src/wrapped-root.ts";
 
 const styles = stylex.create({
   root: {
+    "--input-bottom-section-height": {
+      default: "0px",
+      "[data-multiline][data-with-bottom-section]": "28px",
+    },
     "--input-fz": tokens["--osechi-font-size-sm"],
     "--input-height": tokens["--osechi-control-height-sm"],
     "--input-left-section-pointer-events": "none",
@@ -56,8 +60,8 @@ const styles = stylex.create({
     "--input-right-section-pointer-events": "none",
     "--input-right-section-width": "var(--input-height)",
     "--input-resize-grip": {
-      default: "1px",
-      ":has([data-resizable])": "17px",
+      default: "0px",
+      ":has([data-resizable])": "16px",
     },
     position: "relative",
     width: "100%",
@@ -68,10 +72,6 @@ const styles = stylex.create({
       '[data-error]:not([data-variant="unstyled"])': "2px",
       ':user-invalid:not([data-variant="unstyled"])': "2px",
       '[data-variant="unstyled"]': "0px",
-    },
-    "--input-bottom-section-height": {
-      default: "0px",
-      "[data-multiline][data-with-bottom-section]": "28px",
     },
     "--input-padding-y": {
       default: "0px",
@@ -197,8 +197,14 @@ const styles = stylex.create({
       default: null,
       "[data-multiline]": 1,
     },
-    boxSizing: "border-box",
-    color: tokens["--osechi-color-text"],
+    boxSizing: {
+      default: null,
+      "[data-multiline]": "border-box",
+    },
+    color: {
+      default: null,
+      "[data-multiline]": tokens["--osechi-color-text"],
+    },
     display: "flex",
     fontFamily: {
       default: null,
@@ -210,11 +216,11 @@ const styles = stylex.create({
     },
     height: {
       default: null,
-      "[data-multiline]": "28px",
+      "[data-multiline]": "var(--input-bottom-section-height)",
     },
     insetInlineEnd: {
       default: null,
-      "[data-multiline]": "var(--input-resize-grip)",
+      "[data-multiline]": "calc(1px + var(--input-resize-grip))",
     },
     insetInlineStart: {
       default: null,
@@ -377,9 +383,6 @@ export function Input(rawProps: InputProps) {
         data-with-right-section={withRight() ? "" : undefined}
         data-pointer={props.pointer ? "" : undefined}
         data-multiline={props.multiline ? "" : undefined}
-        data-with-bottom-section={
-          props.multiline && rendersSomething(bottomSection()) ? "" : undefined
-        }
       >
         {componentOf(props) === "input" ? undefined : props.children}
       </Control>

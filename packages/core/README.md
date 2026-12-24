@@ -15,6 +15,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Collapse`, with `CollapseProps`
 - `Container`, with `ContainerProps`
 - `Divider`, with `DividerProps`
+- `Fieldset`, with `FieldsetProps`
 - `Flex`, with `FlexProps`
 - `Grid`, with `GridProps`, carries `Grid.Col`
 - `Group`, with `GroupProps`

@@ -244,12 +244,18 @@ function areaOf(text: string): Area {
   return `${area}.${name.join(".")}`;
 }
 
-export type MemberEntry = Omit<FunctionEntry, "about" | "id"> & {
-  readonly about: "every part";
+export type MemberEntry<About extends FunctionEntry["about"] = "every part"> = Omit<
+  FunctionEntry,
+  "about" | "id"
+> & {
+  readonly about: About;
   readonly id: ContractId;
 };
 
-export function named(component: ComponentName, entry: MemberEntry): MemberEntry {
+export function named<About extends FunctionEntry["about"]>(
+  component: ComponentName,
+  entry: MemberEntry<About>,
+): MemberEntry<About> {
   return { ...entry, says: `${component}: ${entry.says}` };
 }
 

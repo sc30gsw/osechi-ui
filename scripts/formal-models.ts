@@ -5,6 +5,7 @@ export const formalModels = {
   collapse: "formal/collapse/Collapse.tla",
   inputStates: "formal/input-states/InputStates.tla",
   modal: "formal/modal/Modal.tla",
+  modalsManager: "formal/modals-manager/ModalsManager.tla",
   modalStack: "formal/modal-stack/ModalStack.tla",
   nativeSelect: "formal/native-select/NativeSelect.tla",
   transition: "formal/transition/Transition.tla",

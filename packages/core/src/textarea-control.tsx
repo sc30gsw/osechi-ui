@@ -28,13 +28,16 @@ export function TextareaControl(
     readonly control: AnyProps;
     readonly autosize: boolean;
     readonly followsText: boolean;
+    readonly measured: boolean;
     readonly resize?: JSX.CSSProperties["resize"];
   },
 ) {
   const given = omit(props.control, "children", "rows", "style") as Control;
-  const rows = () =>
-    (props.control.rows as number | undefined) ??
-    (props.followsText ? (props.minRows ?? 1) : undefined);
+  const rows = () => {
+    if (props.measured) return 1;
+    const leastRows = props.followsText ? Math.max(1, props.minRows ?? 1) : undefined;
+    return (props.control.rows as number | undefined) ?? leastRows;
+  };
   const style = () =>
     withConsumerStyle(
       inOrder([props.followsText ? sizedByText(props) : {}, { "--input-resize": props.resize }]),

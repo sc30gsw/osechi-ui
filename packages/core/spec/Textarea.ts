@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
 import { computed, elementRoot, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Props, Reference, Rendered } from "#/spec/format.ts";
-import { fieldEntries } from "#/spec/input-members.ts";
+import { fieldEntries } from "#/spec/field-members.ts";
 
 const reference = {
   props: [
@@ -89,175 +89,6 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
     {
-      id: "Textarea.messages.error-and-description",
-      says: "description and error are shown together, and aria-describedby names the error first",
-      about: "prop error",
-      fixture: textarea({ description: "Helps", error: "Wrong" }),
-      assert: ({ root, at }) => {
-        expect(root.textContent, "the description").toContain("Helps");
-        expect(root.textContent, "the error").toContain("Wrong");
-        expect(at({ part: "input" }).getAttribute("aria-describedby"), "aria-describedby").toBe(
-          `${at({ part: "error" }).id} ${at({ part: "description" }).id}`,
-        );
-      },
-      status: "holds",
-      decision: "Q177",
-    },
-    {
-      id: "Textarea.label.element",
-      says: "a label names the textarea by for, and labelElement div by aria-labelledby",
-      about: "prop label",
-      fixture: unbuilt("Textarea", { id: "notes", label: "Notes" }),
-      assert: ({ root, at, update }) => {
-        expect(at({ part: "label" }).getAttribute("for"), "for").toBe("notes");
-        expect(at({ part: "input" }).id, "id").toBe("notes");
-        update({ labelElement: "div" });
-        expect(root.querySelector("label"), "no label element").toBeNull();
-        expect(at({ part: "input" }).getAttribute("aria-labelledby"), "aria-labelledby").toBe(
-          at({ part: "label" }).id,
-        );
-      },
-      status: "holds",
-    },
-    {
-      id: "Textarea.asterisk.required",
-      says: "required marks the label and the textarea, and withAsterisk decides the asterisk when given",
-      about: "prop required",
-      fixture: unbuilt("Textarea", { label: "Notes", required: true }),
-      assert: ({ at, all, update }) => {
-        const area = at({ part: "input" });
-        expect(all({ part: "required" }).length, "asterisk").toBe(1);
-        expect(area.hasAttribute("required"), "native required").toBe(true);
-        update({ withAsterisk: false });
-        expect(all({ part: "required" }), "asterisk hidden").toEqual([]);
-        update({ required: false, withAsterisk: true });
-        expect(all({ part: "required" }).length, "asterisk alone").toBe(1);
-        expect(area.getAttribute("aria-required"), "aria-required").toBe("true");
-      },
-      status: "holds",
-    },
-    {
-      id: "Textarea.order.given",
-      says: "inputWrapperOrder orders the label, the description, the textarea and the error",
-      about: "prop inputWrapperOrder",
-      fixture: textarea({
-        label: "Notes",
-        description: "Helps",
-        error: "Wrong",
-        inputWrapperOrder: ["error", "input", "label", "description"],
-      }),
-      assert: ({ root, at }) => {
-        expect([...root.children], "the order").toEqual(
-          ["error", "wrapper", "label", "description"].map((part) => at({ part })),
-        );
-      },
-      status: "holds",
-    },
-    {
-      id: "Textarea.success.in-the-order",
-      says: "the success message renders in the error's place and describes the textarea, and an order with no error leaves both out",
-      about: "prop success",
-      fixture: textarea({ success: "Saved", label: "Notes" }),
-      assert: ({ root, at, all, update }) => {
-        const describedBy = () => at({ part: "input" }).getAttribute("aria-describedby");
-        expect(root.lastElementChild, "after the textarea").toBe(at({ part: "success" }));
-        expect(describedBy(), "described by the success").toBe(at({ part: "success" }).id);
-        update({ inputWrapperOrder: ["error", "label", "input"] });
-        expect(root.firstElementChild, "in the error's place").toBe(at({ part: "success" }));
-        update({ inputWrapperOrder: ["label", "input"] });
-        expect(all({ part: "success" }), "with no place for the error").toEqual([]);
-        expect(describedBy(), "not described").toBeNull();
-      },
-      status: "holds",
-    },
-    {
-      id: "Textarea.error.boolean",
-      says: "error={true} shows no message, sets aria-invalid on the textarea and data-error on the root",
-      about: "prop error",
-      fixture: textarea({ error: true }),
-      assert: ({ root, at, all }) => {
-        expect(all({ part: "error" }), "no message").toEqual([]);
-        expect(at({ part: "input" }).getAttribute("aria-invalid"), "aria-invalid").toBe("true");
-        expect(root.hasAttribute("data-error"), "data-error").toBe(true);
-      },
-      status: "holds",
-    },
-    {
-      id: "Textarea.parts.over-input-base",
-      says: "Textarea is InputBase with a textarea: each part carries InputBase's stable class before Textarea's, and the control has no type",
-      about: "shared attributes",
-      fixture: unbuilt("Textarea", { label: "Notes", class: "given" }),
-      assert: ({ root, at }) => {
-        expect([...root.classList].slice(-3), "the root's classes").toEqual([
-          "osechi-InputBase-root",
-          "osechi-Textarea-root",
-          "given",
-        ]);
-        expect([...at({ part: "input" }).classList].slice(-2), "the control's classes").toEqual([
-          "osechi-InputBase-input",
-          "osechi-Textarea-input",
-        ]);
-        expect(at({ part: "input" }).hasAttribute("type"), "type").toBe(false);
-      },
-      status: "holds",
-      decision: "Q98",
-    },
-    {
-      id: "Textarea.root.data-attributes",
-      says: "mod and the data attributes given for the root land on the root, not on the textarea",
-      about: "shared attributes",
-      fixture: textarea({ mod: { foo: true }, attributes: { root: { "data-x": "1" } } }),
-      assert: ({ root, at }) => {
-        const names = (element: HTMLElement) =>
-          ["data-foo", "data-x"].filter((name) => element.hasAttribute(name));
-        expect(names(root), "on the root").toEqual(["data-foo", "data-x"]);
-        expect(names(at({ part: "input" })), "on the textarea").toEqual([]);
-      },
-      status: "holds",
-    },
-    {
-      id: "Textarea.root.class-and-others",
-      says: "the class goes to the root, and every other attribute to the textarea",
-      about: "shared attributes",
-      fixture: textarea({ class: "given", name: "notes", placeholder: "Write" }),
-      assert: ({ root, at }) => {
-        const area = at({ part: "input" });
-        expect(root.classList.contains("given"), "the class on the root").toBe(true);
-        expect(area.classList.contains("given"), "no class on the textarea").toBe(false);
-        expect(
-          ["name", "placeholder", "aria-label"].map((name) => area.getAttribute(name)),
-          "the attributes on the textarea",
-        ).toEqual(["notes", "Write", "Notes"]);
-        expect(root.hasAttribute("name"), "no name on the root").toBe(false);
-      },
-      status: "holds",
-      decision: "Q97",
-    },
-    {
-      id: "Textarea.aria.consumer",
-      says: "an aria-labelledby, aria-describedby or aria-invalid a consumer gives is kept on the textarea, and undefined gives the component's own back",
-      about: "shared attributes",
-      fixture: unbuilt("Textarea", {
-        "aria-labelledby": "heading",
-        "aria-describedby": "hint",
-        "aria-invalid": "true",
-        withAria: false,
-      }),
-      assert: ({ at, update }) => {
-        const read = () =>
-          ["aria-labelledby", "aria-describedby", "aria-invalid"].map((name) =>
-            at({ part: "input" }).getAttribute(name),
-          );
-        expect(read(), "without withAria").toEqual(["heading", "hint", "true"]);
-        update({ withAria: true });
-        expect(read(), "with withAria").toEqual(["heading", "hint", "true"]);
-        update({ "aria-describedby": undefined, error: "Wrong", id: "notes" });
-        expect(read(), "undefined").toEqual(["heading", "notes-error", "true"]);
-      },
-      status: "holds",
-      decision: "Q501",
-    },
-    {
       id: "Textarea.control.native",
       says: "the control is a native textarea of several lines that takes rows, a name and children, its text starting at the top",
       about: "part input",
@@ -265,6 +96,7 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
       assert: (field) => {
         const area = areaOf(field);
         expect(area.localName, "the element").toBe("textarea");
+        expect(area.hasAttribute("type"), "no type").toBe(false);
         expect([area.rows, area.name, area.value], "its attributes").toEqual([
           4,
           "notes",
@@ -499,7 +331,7 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Textarea.autosize.rows-attribute",
-      says: "with autosize the rows attribute is minRows, 1 with none, or the rows given, and the text decides the height",
+      says: "with autosize the rows attribute is minRows, 1 with none or 0, or the rows given, and the text decides the height",
       about: "prop minRows",
       fixture: autosize({ minRows: 2 }),
       assert: (field) => {
@@ -510,6 +342,8 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
         isAsHighAs(field, 2, "rows={5}");
         field.update({ rows: undefined, minRows: undefined });
         expect(rows(), "neither").toBe("1");
+        field.update({ minRows: 0 });
+        expect(rows(), "minRows={0}").toBe("1");
       },
       status: "holds",
     },

@@ -97,4 +97,32 @@ describe("CloseButton in a freshly hydrated page", () => {
     expect(await disabledBtn.getAttribute("disabled")).not.toBeNull();
     expect(await disabledBtn.getAttribute("data-disabled")).not.toBeNull();
   });
+
+  test("a CloseIcon beside text is as wide as its size says and has no name of its own", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, "CloseIcon");
+    const section = inSection(playwrightPage(hydrated), sectionId);
+    const text = section.getByTestId("close-icon-text");
+    const sides = async () => {
+      const box = await text.locator("svg").boundingBox();
+      return [box?.width, box?.height];
+    };
+
+    expect(await sides()).toEqual([16, 16]);
+    expect(await text.getByRole("img").count()).toBe(0);
+    await caption(
+      browser,
+      "CloseIcon",
+      'Before (off): size="1em". The cross beside "Closed" is 16px wide.',
+    );
+    await section.getByRole("button", { name: "Larger close icon", exact: true }).click();
+    await expect.poll(sides).toEqual([32, 32]);
+    await caption(
+      browser,
+      "CloseIcon",
+      'After (on): size="2em". The cross beside "Closed" is 32px wide.',
+    );
+  });
 });

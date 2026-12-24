@@ -1,7 +1,7 @@
 import { expect } from "vite-plus/test";
 import { computed, elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
-import { fieldEntries } from "#/spec/input-members.ts";
+import { fieldEntries } from "#/spec/field-members.ts";
 
 const reference = {
   props: [
@@ -68,93 +68,6 @@ const describedBy = (root: Element) => selectIn(root).getAttribute("aria-describ
 
 const wiringEntries: readonly Entry[] = [
   {
-    about: "prop error",
-    status: "holds",
-    id: "NativeSelect.messages.error-and-description",
-    says: "description and error are shown together, and the error comes first in the select's aria-describedby",
-    fixture: field({ description: "Helps", error: "Wrong" }),
-    assert: ({ root, at }) => {
-      expect([at({ part: "description" }).textContent, at({ part: "error" }).textContent]).toEqual([
-        "Helps",
-        "Wrong",
-      ]);
-      expect(describedBy(root), "described by").toBe(
-        `${at({ part: "error" }).id} ${at({ part: "description" }).id}`,
-      );
-    },
-    decision: "Q177",
-  },
-  {
-    about: "prop label",
-    status: "holds",
-    id: "NativeSelect.label.element",
-    says: "a label names the select by its for, and by aria-labelledby with labelElement div",
-    fixture: field({ id: "city", label: "City" }),
-    assert: ({ root, at, update }) => {
-      const label = () => at({ part: "label" });
-      expect([label().localName, label().getAttribute("for"), label().id]).toEqual([
-        "label",
-        "city",
-        "city-label",
-      ]);
-      expect(selectIn(root).id, "the select").toBe("city");
-      update({ labelElement: "div" });
-      expect([label().localName, label().getAttribute("for")], "a div").toEqual(["div", null]);
-      expect(selectIn(root).getAttribute("aria-labelledby"), "labelled by").toBe("city-label");
-    },
-  },
-  {
-    about: "prop required",
-    status: "holds",
-    id: "NativeSelect.asterisk.required",
-    says: "withAsterisk decides the asterisk when given and else required does, and the select is required natively, or by aria-required with an asterisk alone",
-    fixture: field({ label: "City", required: true }),
-    assert: ({ root, all, update }) => {
-      const marks = () => [
-        all({ part: "required" }).length,
-        selectIn(root).required,
-        selectIn(root).getAttribute("aria-required"),
-      ];
-      expect(marks(), "required").toEqual([1, true, null]);
-      update({ withAsterisk: false });
-      expect(marks(), "with no asterisk").toEqual([0, true, null]);
-      update({ required: false, withAsterisk: true });
-      expect(marks(), "an asterisk alone").toEqual([1, false, "true"]);
-    },
-  },
-  {
-    about: "prop inputWrapperOrder",
-    status: "holds",
-    id: "NativeSelect.order.given",
-    says: "inputWrapperOrder orders the label, the description, the select and the error",
-    fixture: field({
-      label: "City",
-      description: "Helps",
-      error: "Wrong",
-      inputWrapperOrder: ["error", "input", "label", "description"],
-    }),
-    assert: ({ root, at }) => {
-      expect([...root.children], "the order").toEqual(
-        ["error", "wrapper", "label", "description"].map((part) => at({ part })),
-      );
-    },
-  },
-  {
-    about: "prop success",
-    status: "holds",
-    id: "NativeSelect.success.in-the-order",
-    says: "the success message takes the error's place in inputWrapperOrder and describes the select, and an order with no error leaves both out",
-    fixture: field({ label: "City", success: "Fine" }),
-    assert: ({ root, all, at, update }) => {
-      const success = () => at({ part: "success" });
-      expect([root.lastElementChild, describedBy(root)]).toEqual([success(), success().id]);
-      update({ inputWrapperOrder: ["error", "label", "input"] });
-      expect(root.firstElementChild, "in the error's place").toBe(success());
-      update({ inputWrapperOrder: ["label", "input"] });
-      expect([all({ part: "success" }), describedBy(root)], "no place").toEqual([[], null]);
-    },
-  },
-  {
     about: "variable --input-height",
     status: "holds",
     id: "NativeSelect.variables.where-set",
@@ -179,72 +92,6 @@ const wiringEntries: readonly Entry[] = [
     },
   },
   {
-    about: "prop error",
-    status: "holds",
-    id: "NativeSelect.error.boolean",
-    says: "error={true} shows no message, and sets aria-invalid on the select and data-error on the root",
-    fixture: field({ error: true }),
-    assert: ({ root, all }) => {
-      expect(all({ part: "error" }), "no message").toEqual([]);
-      expect(selectIn(root).getAttribute("aria-invalid"), "aria-invalid").toBe("true");
-      expect(root.hasAttribute("data-error"), "data-error").toBe(true);
-    },
-  },
-  {
-    ...holds,
-    id: "NativeSelect.root.data-attributes",
-    says: "mod and the attributes of the root land on the root and not on the select",
-    fixture: field({ mod: { foo: true }, attributes: { root: { "data-x": "1" } } }),
-    assert: ({ root }) => {
-      const marks = (element: Element) =>
-        ["data-foo", "data-x", "data-size"].map((name) => element.getAttribute(name));
-      expect(marks(root), "the root").toEqual(["", "1", "sm"]);
-      expect(marks(selectIn(root)), "the select").toEqual([null, null, null]);
-    },
-  },
-  {
-    ...holds,
-    id: "NativeSelect.root.class-and-others",
-    says: "the class goes to the root, and every other attribute to the select",
-    fixture: field({ class: "given", name: "city", autocomplete: "address-level2" }),
-    assert: ({ root }) => {
-      const marks = (element: Element) => [
-        element.classList.contains("given"),
-        element.getAttribute("name"),
-        element.getAttribute("autocomplete"),
-      ];
-      expect(marks(root), "the root").toEqual([true, null, null]);
-      expect(marks(selectIn(root)), "the select").toEqual([false, "city", "address-level2"]);
-    },
-  },
-  {
-    ...holds,
-    id: "NativeSelect.aria.consumer",
-    says: "an aria-labelledby, aria-describedby or aria-invalid the consumer gives is kept on the select, with or without withAria, and undefined gives the component's own back",
-    fixture: field({
-      id: "city",
-      "aria-labelledby": "heading",
-      "aria-describedby": "hint",
-      "aria-invalid": "true",
-    }),
-    assert: ({ root, update }) => {
-      const marks = () =>
-        ["aria-labelledby", "aria-describedby", "aria-invalid"].map((name) =>
-          selectIn(root).getAttribute(name),
-        );
-      expect(marks(), "given").toEqual(["heading", "hint", "true"]);
-      update({ withAria: false, error: "Wrong" });
-      expect(marks(), "without withAria").toEqual(["heading", "hint", "true"]);
-      update({
-        withAria: true,
-        "aria-labelledby": undefined,
-        "aria-describedby": undefined,
-        "aria-invalid": undefined,
-      });
-      expect(marks(), "the component's own").toEqual([null, "city-error", "true"]);
-    },
-  },
-  {
     ...holds,
     id: "NativeSelect.aria.input-attributes",
     says: "an aria attribute among the attributes of the input part is kept, and the component's own fills the one left out",
@@ -264,29 +111,6 @@ const wiringEntries: readonly Entry[] = [
 ];
 
 const themeEntries: readonly Entry[] = [
-  {
-    ...holds,
-    id: "NativeSelect.parts.over-input-base",
-    says: "each part carries InputBase's stable class before NativeSelect's, and the control is a select",
-    fixture: field({ label: "City", class: "given" }),
-    assert: ({ root, at }) => {
-      expect([...root.classList].slice(-3), "the root").toEqual([
-        "osechi-InputBase-root",
-        "osechi-NativeSelect-root",
-        "given",
-      ]);
-      for (const part of ["label", "wrapper", "input", "section"]) {
-        const names = [...at({ part }).classList];
-        const [base, own] = ["InputBase", "NativeSelect"].map((name) =>
-          names.indexOf(`osechi-${name}-${part}`),
-        );
-        expect(base, `InputBase's ${part}`).toBeGreaterThan(-1);
-        expect(own, `NativeSelect's ${part}`).toBeGreaterThan(Number(base));
-      }
-      expect(at({ part: "input" }), "the control").toBe(selectIn(root));
-    },
-    decision: "Q98",
-  },
   {
     ...holds,
     id: "NativeSelect.theme.input-base-defaults",

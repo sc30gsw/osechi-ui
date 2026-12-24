@@ -79,8 +79,12 @@ export const tabsReference = {
   transition: { property: "color, background-color, box-shadow, opacity", duration: "150ms" },
 } as const;
 
+export const separatorReference = {
+  color: { light: "oklch(92% 0.004 286.32)", dark: "oklch(25% 0.006 286.033)" },
+  thickness: "1px",
+} as const;
+
 export const accordionReference = {
-  separator: { light: "oklch(92% 0.004 286.32)", dark: "oklch(25% 0.006 286.033)" },
   surfaceSecondary: { light: "oklch(0.9524 0.0013 286.37)", dark: "oklch(0.257 0.0037 286.14)" },
   padding: "16px",
   fontSize: "14px",

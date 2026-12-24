@@ -65,6 +65,15 @@ const styles = stylex.create({
       ":user-invalid": "2px",
       '[data-variant="unstyled"]': "0px",
     },
+    "--input-bottom-section-height": {
+      default: "0px",
+      "[data-multiline][data-with-bottom-section]": "28px",
+    },
+    "--input-padding-y": {
+      default: "0px",
+      '[data-multiline]:not([data-variant="unstyled"])':
+        "calc((var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
+    },
     alignContent: {
       default: "center",
       "[data-multiline]": "normal",
@@ -123,11 +132,12 @@ const styles = stylex.create({
       ":focus-visible": "solid",
     },
     outlineWidth: focusRing.width,
-    paddingBlock: {
-      default: 0,
-      '[data-multiline]:not([data-variant="unstyled"])':
-        "calc((var(--input-height) - 1.5em) / 2 - var(--input-border-width))",
+    overflow: {
+      default: null,
+      "[data-no-overflow]": "hidden",
     },
+    paddingBlockEnd: "calc(var(--input-padding-y) + var(--input-bottom-section-height))",
+    paddingBlockStart: "var(--input-padding-y)",
     paddingInlineEnd: {
       default: "0.75rem",
       "[data-with-right-section]": "var(--input-right-section-width)",
@@ -142,7 +152,7 @@ const styles = stylex.create({
       default: null,
       ":disabled": "none",
     },
-    resize: "none",
+    resize: "var(--input-resize, none)",
     textAlign: "start",
     width: "100%",
   },
@@ -175,8 +185,41 @@ const styles = stylex.create({
     zIndex: 1,
   },
   bottomSection: {
+    alignItems: {
+      default: null,
+      "[data-multiline]": "center",
+    },
+    bottom: {
+      default: null,
+      "[data-multiline]": 1,
+    },
+    boxSizing: "border-box",
+    color: tokens["--osechi-color-text"],
     display: "flex",
-    width: "100%",
+    fontSize: {
+      default: null,
+      "[data-multiline]": "var(--input-fz)",
+    },
+    height: {
+      default: null,
+      "[data-multiline]": "28px",
+    },
+    insetInline: {
+      default: null,
+      "[data-multiline]": 1,
+    },
+    paddingInline: {
+      default: null,
+      "[data-multiline]": "0.75rem",
+    },
+    position: {
+      default: null,
+      "[data-multiline]": "absolute",
+    },
+    width: {
+      default: "100%",
+      "[data-multiline]": "auto",
+    },
   },
 });
 
@@ -322,6 +365,9 @@ export function Input(rawProps: InputProps) {
         data-with-right-section={withRight() ? "" : undefined}
         data-pointer={props.pointer ? "" : undefined}
         data-multiline={props.multiline ? "" : undefined}
+        data-with-bottom-section={
+          props.multiline && rendersSomething(bottomSection()) ? "" : undefined
+        }
       >
         {componentOf(props) === "input" ? undefined : props.children}
       </Control>
@@ -333,7 +379,12 @@ export function Input(rawProps: InputProps) {
         </div>
       </Show>
       <Show when={rendersSomething(bottomSection())}>
-        <div {...part("bottomSection")}>{bottomSection()}</div>
+        <div
+          {...part("bottomSection", () => props.bottomSectionProps)}
+          data-multiline={props.multiline ? "" : undefined}
+        >
+          {bottomSection()}
+        </div>
       </Show>
     </div>
   );

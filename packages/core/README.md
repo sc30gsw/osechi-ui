@@ -26,6 +26,7 @@ The package exports each component below with its props type, such as `ButtonPro
 - `Stack`, with `StackProps`
 - `Tabs`, with `TabsProps`, carries `Tabs.Indicator`, `Tabs.List`, `Tabs.Tab`, `Tabs.Panel`
 - `TextInput`, with `TextInputProps`
+- `Textarea`, with `TextareaProps`
 - `UnstyledButton`, with `UnstyledButtonProps`
 
 ## Build it

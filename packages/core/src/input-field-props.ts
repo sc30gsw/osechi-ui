@@ -23,7 +23,7 @@ export type InputDivProps = ComponentProps<"div"> & NoContent;
 type PartProps<Props> = Omit<Props, "component" | keyof NoContent> &
   NoContent & { component?: ValidComponent };
 
-export type InputFieldProps = {
+type SharedFieldProps = {
   required?: boolean;
   variant?: "default" | "filled" | "unstyled";
   size?: VariableProp<typeof inputVariables, "input-height", ScaleValue<"control-height">>;
@@ -47,11 +47,12 @@ export type InputFieldProps = {
     JSX.CSSProperties["pointer-events"]
   >;
   bottomSection?: JSX.Element;
+  /** The props of the bottom section's `<div>`. `attributes.bottomSection` sits over its attributes. Its `class` joins the section's, and its `style` sits over `styles.bottomSection`. */
+  bottomSectionProps?: InputDivProps;
   disabled?: boolean;
   pointer?: boolean;
   withErrorStyles?: boolean;
   withSuccessStyles?: boolean;
-  multiline?: boolean;
   inputSize?: string;
   loading?: boolean;
   loadingPosition?: "left" | "right";
@@ -61,6 +62,8 @@ export type InputFieldProps = {
   /** The props of the root's `<div>`, over `attributes.root` and what the component writes there. Its `class` joins the root's, and its `style` sits over `style`. On `InputBase` and `TextInput` its `id` names the input, over `id`. */
   wrapperProps?: InputDivProps;
 };
+
+export type InputFieldProps = SharedFieldProps & { multiline?: boolean };
 
 export type InputControlChildren<T extends ValidComponent> = {
   children?: [T] extends ["input"] ? never : JSX.Element;
@@ -88,6 +91,7 @@ export type InputWrapperOwnProps = {
 
 export const inputFieldKeys = everyKeyOf<InputFieldProps>()([
   "bottomSection",
+  "bottomSectionProps",
   "disabled",
   "inputSize",
   "leftSection",
@@ -171,3 +175,5 @@ export function ownWrapperProps<Props extends InputWrapperOwnProps>(
 }
 
 export type InputBaseOwnProps = InputFieldProps & InputWrapperOwnProps;
+
+export type TextareaFieldProps = SharedFieldProps & InputWrapperOwnProps;

@@ -43,6 +43,7 @@ export { TabsList, type TabsListProps } from "#/src/TabsList.tsx";
 export { TabsPanel, type TabsPanelProps } from "#/src/TabsPanel.tsx";
 export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
+export { Textarea, type TextareaProps } from "#/src/Textarea.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export {
   type AccordionChevronPosition,

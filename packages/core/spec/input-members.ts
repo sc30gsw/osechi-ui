@@ -1,8 +1,8 @@
 import { expect } from "vite-plus/test";
 import { computed, elementRoot, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
-import type { Fixture, Props, Reference } from "#/spec/format.ts";
+import type { ComponentName, Fixture, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses } from "#/spec/shared.ts";
-import { type IdOf, type MemberEntry, memberSuite } from "#/spec/system-props.ts";
+import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-props.ts";
 
 export const fieldStatuses = { ...layoutStatuses, "static classes": "holds" } as const;
 
@@ -24,7 +24,7 @@ const wrapperSuite = memberSuite({
   statuses: fieldStatuses,
 }).filter(({ id }) => id !== "Input.wrapper-statics.classes" && id !== "Input.wrapper-root.others");
 
-export function successStylesApi(fixtureOf: (props: Props) => Fixture): EntryBody {
+function successStylesApi(fixtureOf: (props: Props) => Fixture): EntryBody {
   return {
     ...holds,
     says: "classes, styles and attributes reach the success part",
@@ -54,11 +54,8 @@ const marksOf = (element: Element) => [
   element.classList.contains("given"),
 ];
 
-export function wrapperPartProps(
-  id: IdOf,
-  fixtureOf: (props: Props) => Fixture,
-): readonly MemberEntry[] {
-  const input = (root: HTMLElement) => root.querySelector("input") as HTMLInputElement;
+function wrapperPartProps(id: IdOf, fixtureOf: (props: Props) => Fixture): readonly MemberEntry[] {
+  const input = (root: HTMLElement) => root.querySelector("input, textarea") as HTMLInputElement;
   const given = { c: salmon, size: "lg", "data-given": "given", class: "given" };
   return [
     {
@@ -289,7 +286,7 @@ export function wrapperPartProps(
 const sectionPresses: string[] = [];
 
 export function fieldPartProps(
-  component: "Input" | "InputBase" | "TextInput",
+  component: "Input" | "InputBase" | "TextInput" | "Textarea",
   id: IdOf,
 ): readonly MemberEntry[] {
   const field = (props: Props) => unbuilt(component, { "aria-label": "Mail", ...props });
@@ -361,6 +358,30 @@ export function fieldPartProps(
     },
     {
       ...holds,
+      id: id("part-props.bottom-section"),
+      says: "bottomSectionProps give the bottom section its own attributes, class and style, which join the class and win over the styles of the part, and attributes.bottomSection wins over them",
+      fixture: field({
+        bottomSection: "B",
+        classes: { bottomSection: "listed" },
+        styles: { bottomSection: { color: olive, "text-align": "end" } },
+        attributes: { bottomSection: { title: "listed" } },
+        bottomSectionProps: { title: "own", lang: "en", class: "given", style: { color: salmon } },
+      }),
+      assert: ({ at }) => {
+        const bottom = at({ part: "bottomSection" });
+        expect([bottom.title, bottom.lang], "attributes").toEqual(["listed", "en"]);
+        expect(
+          ["listed", "given"].map((name) => bottom.classList.contains(name)),
+          "classes",
+        ).toEqual([true, true]);
+        expect([computed(bottom, "color"), computed(bottom, "text-align")], "style").toEqual([
+          salmon,
+          "end",
+        ]);
+      },
+    },
+    {
+      ...holds,
       id: id("part-props.root"),
       says: "wrapperProps go to the root: its attributes win over attributes.root, its class joins the root's and its style wins over style, and its ref receives the root as rootRef does",
       fixture: field({
@@ -375,7 +396,7 @@ export function fieldPartProps(
           ref: (element: unknown) => (rooted["ref"] = element),
         },
       }),
-      assert: ({ root, classOf, update }) => {
+      assert: ({ root, at, classOf, update }) => {
         expect([root.title, root.lang], "attributes").toEqual(["own", "en"]);
         expect(
           [classOf({ part: "root" }), "listed", "given"].map((name) =>
@@ -388,7 +409,7 @@ export function fieldPartProps(
           "end",
         ]);
         expect(rooted, "refs").toEqual({ rootRef: root, ref: root });
-        expect(root.querySelector("input")?.title, "not on the input").toBe("");
+        expect(at({ part: "input" }).title, "not on the input").toBe("");
         update({ wrapperProps: undefined });
         expect([root.title, computed(root, "color")], "taken away").toEqual(["listed", olive]);
       },
@@ -413,7 +434,7 @@ const wrapperEntries: readonly MemberEntry[] = [
     says: "id on Input.Wrapper names the input over the Input's own id, the label's for and the messages' ids follow it, and the wrapper's root has no id, with labelElement div too",
     fixture: wrapper({ id: "mail", label: "Mail", description: "Helps" }, { id: "own" }),
     assert: ({ root, at, update }) => {
-      const field = root.querySelector("input");
+      const field = root.querySelector("input, textarea");
       expect(field?.id, "the input").toBe("mail");
       expect(at({ part: "label" }).getAttribute("for"), "for").toBe("mail");
       expect(field?.getAttribute("aria-describedby"), "described by").toBe("mail-description");
@@ -445,7 +466,7 @@ const wrapperEntries: readonly MemberEntry[] = [
     says: "the success message renders where inputWrapperOrder places the error, and nowhere when the order leaves the error out, the input then described by no success",
     fixture: wrapper({ label: "Mail", success: "Fine" }),
     assert: ({ root, at, all, update }) => {
-      const input = () => root.querySelector("input");
+      const input = () => root.querySelector("input, textarea");
       expect(root.lastElementChild, "after the input").toBe(at({ part: "success" }));
       expect(at({ part: "success" }).textContent, "the message").toBe("Fine");
       expect(input()?.getAttribute("aria-describedby"), "described by it").toBe(
@@ -464,7 +485,8 @@ const wrapperEntries: readonly MemberEntry[] = [
     says: "an error, error={true} among them, takes the place of the success message, its data-success and its id in aria-describedby",
     fixture: wrapper({ error: "Wrong", success: "Fine" }),
     assert: ({ root, all, at, update }) => {
-      const describedBy = () => root.querySelector("input")?.getAttribute("aria-describedby");
+      const describedBy = () =>
+        root.querySelector("input, textarea")?.getAttribute("aria-describedby");
       expect(all({ part: "success" }), "no success beside an error").toEqual([]);
       expect(describedBy(), "described by the error alone").toBe(at({ part: "error" }).id);
       expect(root.hasAttribute("data-error"), "data-error").toBe(true);
@@ -485,7 +507,9 @@ const wrapperEntries: readonly MemberEntry[] = [
     assert: ({ root, all, update }) => {
       const nothing = (part: string) => {
         expect(all({ part }), `no ${part} message`).toEqual([]);
-        expect(root.querySelector("input")?.hasAttribute("aria-describedby"), part).toBe(false);
+        expect(root.querySelector("input, textarea")?.hasAttribute("aria-describedby"), part).toBe(
+          false,
+        );
       };
       expect(root.hasAttribute("data-error"), "data-error").toBe(true);
       nothing("error");
@@ -504,7 +528,8 @@ const wrapperEntries: readonly MemberEntry[] = [
       inputWrapperOrder: ["input", "error"],
     }),
     assert: ({ root, at, update }) => {
-      const describedBy = () => root.querySelector("input")?.getAttribute("aria-describedby");
+      const describedBy = () =>
+        root.querySelector("input, textarea")?.getAttribute("aria-describedby");
       expect(describedBy(), "no description").toBe(at({ part: "error" }).id);
       update({ inputWrapperOrder: ["description", "input"] });
       expect(describedBy(), "no error").toBe(at({ part: "description" }).id);
@@ -770,3 +795,306 @@ export const inputMemberEntries: readonly MemberEntry[] = [
   ...placeholderEntries,
   ...clearButtonEntries,
 ];
+
+const fieldParts = [
+  "root",
+  "label",
+  "required",
+  "description",
+  "wrapper",
+  "input",
+  "section",
+  "bottomSection",
+  "error",
+] as const;
+
+const boxed = (child: unknown) => {
+  const box = document.createElement("div");
+  box.setAttribute("data-container", "");
+  box.append(...[child].flat().filter((node): node is Node => node instanceof Node));
+  return box;
+};
+
+const focusEvents: string[] = [];
+
+let fieldRoot: unknown;
+
+export function fieldEntries(
+  component: "TextInput" | "InputBase" | "Textarea",
+  id: IdOf,
+  control = "input",
+): readonly MemberEntry[] {
+  const themed = (components: Partial<Record<ComponentName, object>>, props = {}) => ({
+    ...unbuilt(component, { label: "Name", ...props }),
+    provider: { unbuilt: { theme: { components } } },
+  });
+  const defaults = (defaultProps: object) => ({ defaultProps });
+  const suite = memberSuite({
+    component,
+    id,
+    control,
+    reference: { props: [], parts: fieldParts, variables: [], exports: [], polymorphic: false },
+    fixture: (props) =>
+      unbuilt(component, {
+        label: "Name",
+        description: "Helps",
+        error: "Wrong",
+        required: true,
+        leftSection: "L",
+        bottomSection: "B",
+        ...props,
+      }),
+    statuses: fieldStatuses,
+  }).filter((entry) => entry.id !== id("statics.classes"));
+  const entries: readonly MemberEntry[] = [
+    ...wrapperPartProps(id, (props) => unbuilt(component, { "aria-label": "Mail", ...props })),
+    ...fieldPartProps(component, id),
+    {
+      ...holds,
+      id: id("part-props.root-id"),
+      says: "an id in wrapperProps names the input, as an id on Input.Wrapper does, and the root has none",
+      fixture: unbuilt(component, { label: "Name", id: "own", wrapperProps: { id: "wrapped" } }),
+      assert: ({ root, at }) => {
+        expect(at({ part: "input" }).id, "the input").toBe("wrapped");
+        expect(at({ part: "label" }).getAttribute("for"), "for").toBe("wrapped");
+        expect(root.hasAttribute("id"), "the root").toBe(false);
+      },
+    },
+    {
+      ...successStylesApi((props) => unbuilt(component, { label: "Name", ...props })),
+      id: id("success.styles-api"),
+    },
+    {
+      ...holds,
+      id: id("statics.classes"),
+      says: `${component}.classes maps each part to its stable class, success among them`,
+      fixture: unbuilt(component, { label: "Name" }),
+      assert: ({ exports, classOf }) => {
+        expect(Reflect.get(Object(exports[component]), "classes"), "static classes").toEqual(
+          Object.fromEntries([...fieldParts, "success"].map((part) => [part, classOf({ part })])),
+        );
+      },
+    },
+    {
+      ...holds,
+      id: id("field.props"),
+      says: "every prop of the Input reaches the Input it renders: the sections and their widths, the loader, disabled, pointer, radius, inputSize and the look of an error and a success",
+      fixture: unbuilt(component, {
+        label: "Name",
+        leftSection: "L",
+        leftSectionWidth: 50,
+        leftSectionPointerEvents: "all",
+        rightSection: "R",
+        rightSectionWidth: 40,
+        rightSectionPointerEvents: "auto",
+        inputSize: "12",
+        radius: 3,
+        pointer: true,
+      }),
+      assert: ({ root, at, all, update }) => {
+        const input = at({ part: "input" });
+        const [left, right] = all({ part: "section" });
+        expect(
+          [left, right].map((section) => [
+            section?.textContent,
+            section?.offsetWidth,
+            section === undefined ? "" : computed(section, "pointer-events"),
+          ]),
+          "the sections",
+        ).toEqual([
+          ["L", 50, "all"],
+          ["R", 40, "auto"],
+        ]);
+        expect(input.getAttribute("size"), "inputSize").toBe("12");
+        expect(computed(input, "border-top-left-radius"), "radius").toBe("3px");
+        expect(computed(input, "cursor"), "pointer").toBe("pointer");
+        update({ loading: true, loadingPosition: "left", loaderProps: { "data-given": "given" } });
+        const [loader] = all({ of: "Loader", part: "root" });
+        expect(loader?.parentElement, "the loader").toBe(all({ part: "section" })[0]);
+        expect(loader?.getAttribute("data-given"), "loaderProps").toBe("given");
+        update({ disabled: true });
+        expect(input.hasAttribute("disabled"), "disabled").toBe(true);
+        update({ error: "Wrong" });
+        expect(
+          [root, input].map((each) => each.hasAttribute("data-error")),
+          "error",
+        ).toEqual([true, true]);
+        update({ withErrorStyles: false });
+        expect(
+          [root, input].map((each) => each.hasAttribute("data-error")),
+          "withErrorStyles={false} keeps the mark of the root alone",
+        ).toEqual([true, false]);
+        update({ error: undefined, success: "Fine" });
+        expect(input.hasAttribute("data-success"), "success").toBe(true);
+        update({ withSuccessStyles: false });
+        expect(input.hasAttribute("data-success"), "no success look").toBe(false);
+      },
+    },
+    {
+      ...holds,
+      id: id("variant.data-given"),
+      says: "the root carries data-variant only for a variant it is given, and the input the default one with none",
+      fixture: unbuilt(component, { label: "Name" }),
+      assert: ({ root, at, update }) => {
+        expect(root.hasAttribute("data-variant"), "none on the root").toBe(false);
+        expect(at({ part: "input" }).getAttribute("data-variant"), "the input's").toBe("default");
+        update({ variant: "filled" });
+        for (const part of ["root", "label", "input"]) {
+          expect(at({ part }).getAttribute("data-variant"), part).toBe("filled");
+        }
+      },
+    },
+    {
+      ...holds,
+      id: id("root.root-ref"),
+      says: "rootRef receives the root of the field",
+      fixture: unbuilt(component, {
+        label: "Name",
+        rootRef: (element: unknown) => (fieldRoot = element),
+      }),
+      assert: ({ root }) => {
+        expect(fieldRoot, "the element rootRef receives").toBe(root);
+      },
+      decision: "Q97",
+    },
+    {
+      ...holds,
+      id: id("with-aria.off"),
+      says: "withAria={false} writes no aria attribute on the input, which keeps its id for the label, and stays disabled and required",
+      fixture: unbuilt(component, {
+        id: "name",
+        label: "Name",
+        description: "Helps",
+        error: "Wrong",
+        required: true,
+        disabled: true,
+        withAria: false,
+      }),
+      assert: ({ at }) => {
+        const input = at({ part: "input" });
+        expect(
+          input.getAttributeNames().filter((name) => name.startsWith("aria-")),
+          "aria attributes",
+        ).toEqual([]);
+        expect(input.id, "id").toBe("name");
+        expect(at({ part: "label" }).getAttribute("for"), "the label's for").toBe("name");
+        expect(input.hasAttribute("disabled"), "disabled").toBe(true);
+        expect(input.hasAttribute("required"), "required").toBe(true);
+      },
+    },
+    {
+      ...holds,
+      id: id("sections.pointer-events-default"),
+      says: "a section lets the pointer through to the input when its pointer events prop is not given",
+      fixture: unbuilt(component, { label: "Name", leftSection: "L", rightSection: "R" }),
+      assert: ({ all }) => {
+        expect(
+          all({ part: "section" }).map((section) => computed(section, "pointer-events")),
+          "pointer-events",
+        ).toEqual(["none", "none"]);
+      },
+    },
+    {
+      ...holds,
+      id: id("direction.input"),
+      says: "dir reaches the Input, whose sections and text turn with it, and not the root of the field",
+      fixture: unbuilt(component, { label: "Name", leftSection: "L", size: "36px", dir: "rtl" }),
+      assert: ({ root, at }) => {
+        expect(root.hasAttribute("dir"), "dir on the root").toBe(false);
+        expect(at({ part: "wrapper" }).getAttribute("dir"), "dir on the Input").toBe("rtl");
+        const section = at({ part: "section" }).getBoundingClientRect();
+        expect(section.right, "the left section at the start").toBeCloseTo(
+          at({ part: "wrapper" }).getBoundingClientRect().right,
+          1,
+        );
+        expect(computed(at({ part: "input" }), "padding-right"), "the space for it").toBe("36px");
+      },
+    },
+    {
+      ...holds,
+      id: id("error.live"),
+      says: "the error is a polite live region read as a whole",
+      fixture: unbuilt(component, { label: "Name", error: "Wrong" }),
+      assert: ({ at }) => {
+        expect(at({ part: "error" }).getAttribute("aria-live"), "aria-live").toBe("polite");
+        expect(at({ part: "error" }).getAttribute("aria-atomic"), "aria-atomic").toBe("true");
+      },
+      decision: "Q102",
+    },
+    {
+      ...holds,
+      id: id("container.input"),
+      says: "inputContainer wraps the Input alone",
+      fixture: unbuilt(component, { label: "Name", inputContainer: boxed }),
+      assert: ({ root, at }) => {
+        const box = root.querySelector("[data-container]");
+        expect([...(box?.children ?? [])], "in the container").toEqual([at({ part: "wrapper" })]);
+      },
+    },
+    {
+      ...holds,
+      id: id("events.focus"),
+      says: "onFocus and onBlur are called as the input takes and loses focus",
+      fixture: unbuilt(component, {
+        label: "Name",
+        onFocus: () => focusEvents.push("focus"),
+        onBlur: () => focusEvents.push("blur"),
+      }),
+      assert: ({ at }) => {
+        focusEvents.length = 0;
+        at({ part: "input" }).focus();
+        at({ part: "input" }).blur();
+        expect(focusEvents, "calls").toEqual(["focus", "blur"]);
+      },
+    },
+    {
+      ...holds,
+      id: id("accessibility.axe"),
+      says: "axe finds no violation in a field with a label, a description and an error",
+      fixture: unbuilt(component, { label: "Name", description: "Helps", error: "Wrong" }),
+      assert: async ({ axe }) => {
+        expect(await axe(), "axe").toEqual([]);
+      },
+    },
+    {
+      ...holds,
+      id: id("theme.input-defaults"),
+      says: "a theme's defaultProps for Input reach the field",
+      fixture: themed({ Input: defaults({ size: "lg", radius: 3 }) }),
+      assert: ({ root, at }) => {
+        expect(root.getAttribute("data-size"), "the size on the root").toBe("lg");
+        expect(at({ part: "wrapper" }).getAttribute("data-size"), "the Input's size").toBe("lg");
+        expect(computed(at({ part: "input" }), "border-top-left-radius"), "radius").toBe("3px");
+      },
+    },
+    {
+      ...holds,
+      id: id("theme.wrapper-defaults"),
+      says: "a theme's defaultProps for InputWrapper reach the field, over the ones for Input",
+      fixture: themed({
+        InputWrapper: defaults({ withAsterisk: true, size: "xl" }),
+        Input: defaults({ size: "lg" }),
+      }),
+      assert: ({ root, at }) => {
+        expect(at({ part: "required" }).textContent, "withAsterisk").toBe("*");
+        expect(root.getAttribute("data-size"), "size").toBe("xl");
+      },
+    },
+    {
+      ...holds,
+      id: id("theme.own-over-family"),
+      says: `a theme's defaultProps for ${component} win over the ones for Input and InputWrapper, and the caller's prop wins over all`,
+      fixture: themed({
+        [component]: defaults({ size: "xs" }),
+        InputWrapper: defaults({ size: "xl" }),
+        Input: defaults({ size: "lg" }),
+      }),
+      assert: ({ root, update }) => {
+        expect(root.getAttribute("data-size"), `${component}'s default`).toBe("xs");
+        update({ size: "md" });
+        expect(root.getAttribute("data-size"), "the caller's").toBe("md");
+      },
+    },
+  ];
+  return [...suite, ...entries.map((entry) => named(component, entry))];
+}

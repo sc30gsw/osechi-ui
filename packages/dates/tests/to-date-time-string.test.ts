@@ -34,6 +34,12 @@ onEveryTemporal(() => {
     expect(toDateTimeString(new Date(2021, 8, 13, 12, 30))).toBe("2021-09-13 12:30:00");
   });
 
+  test("reads a Date in UTC where the machine names no time zone", () => {
+    vi.stubEnv("TZ", "");
+
+    expect(toDateTimeString(new Date(Date.UTC(2021, 8, 13, 20)))).toBe("2021-09-13 20:00:00");
+  });
+
   test("gives an empty value back as it is, and says so when the value is no date", () => {
     expect(toDateTimeString(null)).toBeNull();
     expect(toDateTimeString(undefined)).toBeUndefined();

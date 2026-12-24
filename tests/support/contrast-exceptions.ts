@@ -147,7 +147,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     componentPart(
       "Day",
       rootPart,
-      "[data-highlight-today][data-today]:not([data-selected]):not([data-in-range]):hover:not([data-static]):not([data-disabled])",
+      "[data-highlight-today][data-today]:not([data-selected]):not([data-in-range]):hover:not(:disabled, [data-static], [data-disabled])",
     ),
   ),
   ...excused(
@@ -160,6 +160,13 @@ export const contrastExceptions: readonly ContrastException[] = [
       rootPart,
       "[data-outside]:not([data-selected]):not([data-highlight-today][data-today]:not([data-in-range]))",
     ),
+  ),
+  ...excused(
+    "edge",
+    "--osechi-color-separator",
+    "--osechi-color-body",
+    bothSchemes,
+    rootOf("CardSection"),
   ),
   ...["root", "label::before", "label::after"].flatMap((part) =>
     excused(
@@ -194,9 +201,25 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("Input", "input", "default"),
   ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-body",
+    bothSchemes,
+    componentPart("Fieldset", rootPart, '[data-variant="default"]'),
+  ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface",
+    bothSchemes,
+    componentPart("Fieldset", rootPart, '[data-variant="filled"]'),
+  ),
 ];
 
 const labelClasses = [stableClass("Badge", "label"), stableClass("Button", "label")];
+
+const betweenSelectors = /, (?![^(]*\))/;
 
 export const colorContrastRule = {
   id: "color-contrast",
@@ -204,7 +227,7 @@ export const colorContrastRule = {
     ...new Set(
       contrastExceptions
         .filter(({ kind }) => kind === "text")
-        .flatMap(({ drawnIn }) => drawnIn.split(", ")),
+        .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors)),
     ),
   ]
     .map(

@@ -13,6 +13,9 @@ const kindByPrefix = [
   ["--osechi-font-family", "font"],
   ["--osechi-duration-", "duration"],
   ["--osechi-ease-", "easing"],
+  ["--osechi-font-weight-", "weight"],
+  ["--osechi-text-wrap-", "wrap"],
+  ["--osechi-line-height-h", "ratio"],
 ] as const;
 const kindOfAnyOtherToken = "length";
 

@@ -57,6 +57,7 @@ export const errorBoundaryList = "errorBoundaries in tests/support/workspace.ts"
 
 const errorBoundaries: { readonly [Folder in LibraryFolder]?: readonly Required<Home>[] } = {
   "packages/primitives": [
+    { file: "internal-access.ts", fn: "optionIfLoaded" },
     { file: "internal-attachment.ts", fn: "createAttachments" },
     { file: "internal-browser-value.ts", fn: "whereAllowed" },
   ],
@@ -165,6 +166,13 @@ export const libraryKinds: Readonly<Record<LibraryKind, LibraryKindTraits>> = {
     allowedNames: [...frameworkPeers, nameOfTheOnly("components")],
     modules: kebabCaseModule,
     rules: "modules",
+  },
+  composed: {
+    what: "a library composed of the components",
+    project: "scripts",
+    allowedNames: [...frameworkPeers, nameOfTheOnly("primitives"), nameOfTheOnly("components")],
+    modules: everyModule,
+    rules: "none",
   },
   logic: {
     what: "a logic library",

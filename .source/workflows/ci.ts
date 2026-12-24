@@ -40,24 +40,35 @@ const java = {
   },
 };
 
+const everyBrowser = {
+  name: "Browsers",
+  run: "vp exec playwright install --with-deps chromium firefox webkit",
+};
+
 const buildPackages = { name: "Build the packages", run: "vp run build:packages" };
 
 const vitestLogs = "vitest:browser:pool,vitest:browser:playwright,vitest:browser:api";
 
-const defaultBranch = "refs/remotes/origin/main";
+const mainBranch = "main";
+
+const remoteRef = (branch: string) => `refs/remotes/origin/${branch}`;
+
+const defaultBranch = remoteRef(mainBranch);
 
 const changedSince = (ctx: StepContext) => `origin/${ctx.inputs.base}`;
+
+const fetched = (branch: string) => `+refs/heads/${branch}:${remoteRef(branch)}`;
 
 const defaultBranchAndBase = {
   name: "Default branch and base",
   do: (ctx: StepContext) =>
-    ctx.sh`git fetch --quiet --no-tags origin ${["main", String(ctx.inputs.base)].map((branch) => `+refs/heads/${branch}:refs/remotes/origin/${branch}`)}`,
+    ctx.sh`git fetch --quiet --no-tags origin ${[mainBranch, String(ctx.inputs.base)].map(fetched)}`,
 };
 
 const wordsOf = (value: string | number) => String(value).split(" ").filter(Boolean);
 
 export default defineWorkflow("ci", {
-  on: [manual({ inputs: { base: { type: "string", default: "main" } } })],
+  on: [manual({ inputs: { base: { type: "string", default: mainBranch } } })],
 })
   .job("static", {
     size: "small",
@@ -82,7 +93,7 @@ export default defineWorkflow("ci", {
     steps: [
       vitePlus,
       java,
-      { name: "Browsers", run: "vp exec playwright install --with-deps chromium firefox webkit" },
+      everyBrowser,
       buildPackages,
       {
         name: "Tests",
@@ -99,16 +110,16 @@ export default defineWorkflow("ci", {
     egress: browserHosts,
     steps: [
       vitePlus,
-      java,
       defaultBranchAndBase,
       {
         name: "Stories",
         do: async (ctx) => {
           const decision =
             await ctx.sh`OSECHI_CHANGED_SINCE=${changedSince(ctx)} node scripts/story-spec-affected.ts`;
-          if (decision.stdout.includes("run=false")) return;
-          await ctx.sh`vp exec playwright install --with-deps chromium firefox webkit`;
-          await ctx.sh`vp run build:packages`;
+          if (decision.stdout.startsWith("story spec: run=false,")) return;
+          await java.do(ctx);
+          await ctx.sh(everyBrowser.run);
+          await ctx.sh(buildPackages.run);
           await ctx.sh`OSECHI_PACKAGES_BUILT=production DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --project ${"stories*"} --project ${"story spec"}`;
         },
       },
@@ -196,7 +207,7 @@ export default defineWorkflow("ci", {
       vitePlus,
       java,
       defaultBranchAndBase,
-      { name: "Browsers", run: "vp exec playwright install --with-deps chromium firefox webkit" },
+      everyBrowser,
       {
         name: "Fixes carry tests",
         do: (ctx) =>

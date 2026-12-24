@@ -36,6 +36,7 @@ import { coveredDigest } from "#/scripts/verification-skills.ts";
 import { defaultExecute, runCommand } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
+import { isRunning } from "#/tests/support/running-process.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
 async function runOneSkill({
@@ -792,12 +793,6 @@ exit 1
     });
   },
 );
-
-function isRunning(pid: number): boolean {
-  const { stdout } = spawnSync("ps", ["-o", "stat=", "-p", String(pid)], { encoding: "utf8" });
-  const state = stdout.trim();
-  return state !== "" && !state.startsWith("Z");
-}
 
 test(
   "runCommand kills a timed-out command's process group",

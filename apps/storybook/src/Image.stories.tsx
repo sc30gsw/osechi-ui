@@ -94,7 +94,23 @@ export const RenderRoot: Story = {
   },
 };
 
-export const EveryFit: Story = {
-  ...everyValueOf(meta, "fit"),
-  play: everyValueOf(meta, "fit").play,
-};
+const everyFit = everyValueOf(meta, "fit", {
+  alike: [
+    {
+      values: ["cover", "inherit", "initial", "revert", "revert-layer", "unset"],
+      because: {
+        kind: "design",
+        reason: "a CSS-wide keyword leaves the variable of fit unset, so its default stays",
+      },
+    },
+    {
+      values: ["fill", "-moz-initial"],
+      because: {
+        kind: "design",
+        reason:
+          "-moz-initial leaves object-fit at its initial value, in an engine that reads it too",
+      },
+    },
+  ],
+});
+export const EveryFit: Story = { ...everyFit, play: everyFit.play };

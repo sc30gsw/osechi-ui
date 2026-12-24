@@ -197,12 +197,24 @@ export const createDelayedHoverSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "createDelayedHover.owner.leaves",
-      says: "once the component that made the hook has left the page, a call that waits never runs and a later one does nothing",
+      says: "once the component that made the hook has left the page, a call that waits never runs and a later one does nothing and reads no delay",
       about: "export createDelayedHover",
       fixture: target,
       assert: (rendered) => {
-        hovering(rendered, { openDelay: 100 }, ({ openDropdown, closeDropdown, calls, after }) => {
+        const read: string[] = [];
+        const delays: Delays = {
+          openDelay: () => {
+            read.push("openDelay");
+            return 100;
+          },
+          closeDelay: () => {
+            read.push("closeDelay");
+            return 0;
+          },
+        };
+        hovering(rendered, delays, ({ openDropdown, closeDropdown, calls, after }) => {
           openDropdown();
+          expect(read.splice(0), "while it is on the page").toEqual(["openDelay"]);
           rendered.leave();
           expect(vi.getTimerCount(), "the timers left").toBe(0);
           expect(after(1000), "after it left").toEqual([]);
@@ -210,6 +222,7 @@ export const createDelayedHoverSpec: FunctionSpec<typeof reference> = {
           expect(calls(), "a close at once after it left").toEqual([]);
           openDropdown();
           expect(after(1000), "a delayed open after it left").toEqual([]);
+          expect(read, "the delays read after it left").toEqual([]);
         });
       },
       status: "holds",

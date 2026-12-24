@@ -40,8 +40,9 @@ export function createDelayedHover(options: DelayedHoverOptions): DelayedHoverHa
     if (request === "open") options.open();
     else options.close();
   };
-  const ask = (request: HoverRequest, delay: number | undefined) => {
+  const ask = (request: HoverRequest, delayNow: () => number | undefined) => {
     if (!owner.live) return;
+    const delay = untrack(delayNow);
     clearTimeout(waiting.timer);
     const { runs, waits } = askedAfter(request, delay);
     if (waits !== undefined) waiting.timer = setTimeout(() => run(waits), delay);
@@ -52,15 +53,7 @@ export function createDelayedHover(options: DelayedHoverOptions): DelayedHoverHa
     clearTimeout(waiting.timer);
   });
   return {
-    openDropdown: () =>
-      ask(
-        "open",
-        untrack(() => access(options.openDelay)),
-      ),
-    closeDropdown: () =>
-      ask(
-        "close",
-        untrack(() => access(options.closeDelay)),
-      ),
+    openDropdown: () => ask("open", () => access(options.openDelay)),
+    closeDropdown: () => ask("close", () => access(options.closeDelay)),
   };
 }

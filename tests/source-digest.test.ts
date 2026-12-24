@@ -313,7 +313,8 @@ function copiedLibrary(root: string, packageRoot: string): CopiedLibrary {
     .map((name) => join(packageRoot, "node_modules", name, "package.json"))
     .filter((file) => existsSync(file));
   copyInto(root, join(repositoryRoot, "package.json"));
-  for (const file of installed) copyInto(root, file);
+  const otherManifests = consumedLibraries.map((directory) => join(directory, "package.json"));
+  for (const file of [...installed, ...otherManifests]) copyInto(root, file);
   const inputs = [
     ...buildInputsOf(buildScript),
     ...linkedStylesOf(packageRoot),

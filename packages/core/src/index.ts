@@ -3,6 +3,7 @@ export { AccordionChevron, type AccordionChevronProps } from "#/src/AccordionChe
 export { AccordionControl, type AccordionControlProps } from "#/src/AccordionControl.tsx";
 export { AccordionItem, type AccordionItemProps } from "#/src/AccordionItem.tsx";
 export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.tsx";
+export { Badge, type BadgeProps } from "#/src/Badge.tsx";
 export { Box, type BoxProps } from "#/src/Box.tsx";
 export { Button, type ButtonProps } from "#/src/Button.tsx";
 export { ButtonGroup, type ButtonGroupProps } from "#/src/ButtonGroup.tsx";
@@ -11,6 +12,7 @@ export { Center, type CenterProps } from "#/src/Center.tsx";
 export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
+export { Divider, type DividerProps } from "#/src/Divider.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
@@ -24,6 +26,7 @@ export { InputLabel, type InputLabelProps } from "#/src/InputLabel.tsx";
 export { InputPlaceholder, type InputPlaceholderProps } from "#/src/InputPlaceholder.tsx";
 export { InputSuccess, type InputSuccessProps } from "#/src/InputSuccess.tsx";
 export { InputWrapper, type InputWrapperProps } from "#/src/InputWrapper.tsx";
+export { Link, type LinkProps } from "#/src/Link.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";
 export { ModalBody, type ModalBodyProps } from "#/src/ModalBody.tsx";
@@ -87,7 +90,7 @@ export { type ColorVariant, type OsechiPalettes } from "#/src/color-table.ts";
 export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
-export { createTheme, type OsechiTheme } from "#/src/create-theme.ts";
+export { createTheme, type OsechiTheme, type OsechiThemedComponents } from "#/src/create-theme.ts";
 export {
   type OsechiCssVariables,
   type OsechiCssVariablesResolver,

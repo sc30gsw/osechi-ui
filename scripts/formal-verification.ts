@@ -36,6 +36,7 @@ export const kernelModules = [
   "packages/primitives/src/internal-press-decisions.ts",
   "packages/primitives/src/internal-scroll-decisions.ts",
   "packages/primitives/src/internal-storage-decisions.ts",
+  "packages/primitives/src/internal-timer-decisions.ts",
 ] as const;
 
 export const kernelReplays = [
@@ -44,4 +45,5 @@ export const kernelReplays = [
   "tests/support/formal-direction-successors.ts",
   "tests/support/formal-storage-successors.ts",
   "tests/support/formal-transition-successors.ts",
+  "tests/support/formal-timers-successors.ts",
 ] as const;

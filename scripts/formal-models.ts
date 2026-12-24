@@ -24,6 +24,7 @@ export const formalModels = {
   stepOver: "formal/tabs/StepOver.tla",
   controlledTabs: "formal/tabs/ControlledTabs.tla",
   rovingSpec: "formal/tabs/RovingSpec.tla",
+  timers: "formal/timers/Timers.tla",
 } as const;
 
 export type FormalModel = (typeof formalModels)[keyof typeof formalModels];

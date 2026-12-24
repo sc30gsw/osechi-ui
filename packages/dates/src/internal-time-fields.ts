@@ -6,6 +6,7 @@ import {
   type TimeFields,
   timeParts,
 } from "#/src/internal-time.ts";
+import { readDateTime } from "#/src/internal-values.ts";
 import {
   type TimePickerAmPmLabels,
   type TimePickerFormat,
@@ -79,7 +80,8 @@ export function pastedTime(text: string, options: PasteOptions): string | null {
 
 function clockTimeOf(value: string | Date): string {
   if (typeof value === "string") return value;
-  return `${value.getHours()}:${value.getMinutes()}:${value.getSeconds()}`;
+  const dateTime = readDateTime(value);
+  return dateTime === null ? "" : clockText([dateTime.hour, dateTime.minute, dateTime.second]);
 }
 
 export function timeLabel(value: string | Date, written: WrittenTime): string | null {

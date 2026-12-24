@@ -34,7 +34,7 @@ const styles = stylex.create({
     display: "block",
     font: {
       default: null,
-      ":is(button, input, select, textarea)": "inherit",
+      ":is(:enabled, :disabled)": "inherit",
     },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,

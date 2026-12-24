@@ -5,21 +5,7 @@ import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
-  props: [
-    "shadow",
-    "radius",
-    "withBorder",
-    "component",
-    "renderRoot",
-    "mod",
-    "class",
-    "style",
-    "ref",
-    "hiddenFrom",
-    "visibleFrom",
-    "lightHidden",
-    "darkHidden",
-  ],
+  props: ["shadow", "radius", "withBorder", "component", "renderRoot", "mod", "style"],
   parts: ["root"],
   variables: ["--paper-radius", "--paper-shadow"],
   exports: [],
@@ -190,17 +176,19 @@ export const paperSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Paper.layout.native-control-font",
-      says: "a Paper rendered as a button, input, select or textarea takes the font of the text around it",
+      says: "a Paper rendered as a button, input, select or textarea, disabled or not, takes the font of the text around it",
       about: "prop component",
       fixture: unbuilt(
         "Box",
         { ff: "monospace", fz: 21, fw: 700 },
-        ["button", "input", "select", "textarea"].map((component) =>
-          unbuilt("Paper", { component, "aria-label": component }),
+        ["button", "input", "select", "textarea"].flatMap((component) =>
+          [false, true].map((disabled) =>
+            unbuilt("Paper", { component, disabled, "aria-label": component }),
+          ),
         ),
       ),
       assert: ({ root }) => {
-        expect(root.children.length, "controls").toBe(4);
+        expect(root.children.length, "controls").toBe(8);
         for (const control of root.children) {
           for (const property of ["font-family", "font-size", "font-weight"]) {
             expect(computed(control, property), `${property} of ${control.localName}`).toBe(

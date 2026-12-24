@@ -24,13 +24,12 @@ import type { MovingPanel } from "#/src/panel-motion.ts";
 
 const { salmon, olive } = testColours;
 
-/** What `rendered` shows, read as the component `of`, the one at `place` in the order the fixture writes them. */
-export function seenFrom(of: ComponentName, place: number, rendered: Rendered): Rendered {
+export function seenFrom(of: ComponentName, fixtureIndex: number, rendered: Rendered): Rendered {
   const here = (address: Address): Address => ({ ...address, of: address.of ?? of });
   return {
     ...rendered,
     root: rendered.at({ of, part: "root" }),
-    update: (props) => rendered.update(props, place),
+    update: (props) => rendered.update(props, fixtureIndex),
     at: (address) => rendered.at(here(address)),
     all: (address) => rendered.all(here(address)),
     classOf: (address) => rendered.classOf(here(address)),

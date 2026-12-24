@@ -20,7 +20,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Turning the page.** Press the right arrow, then the left one twice, then the label. `apps/playground/tests/calendar-header.e2e.ts` drives "the arrows turn the month until one has no page left, and a press on the label goes up to the year".
+- **Turning the page.** Press the right arrow, then the left one twice, then the label. `apps/playground/tests/calendar-header.e2e.ts` drives "the arrows turn the month of an element label whose press handler a condition picks, and a press on it goes up to the year".
 - **Keyboard.** Tab from the left arrow to the right one and press Enter. `apps/playground/tests/calendar-header.e2e.ts` drives "the keyboard reaches the arrows and the label, and turns the month".
 - **The app's own style.** Read the padding of the header and the background of its label. `apps/playground/tests/calendar-header.e2e.ts` drives "the app's own class on a part and a style prop win over the look of a CalendarHeader".
 - **Right to left.** Read where the arrows stand and point. `apps/playground/tests/calendar-header.e2e.ts` drives "from right to left the previous arrow stands and points to the right".

@@ -154,7 +154,7 @@ export type CalendarHeaderProps = ElementProps<
   {
     /** Shown between the two arrows, such as the month. A screen reader is told when it changes while `hasNextLevel` stays the same. */
     label: JSX.Element;
-    /** The accessible name of the label, a button or not, in place of its text. */
+    /** The accessible name of the label, in place of its text. A screen reader may ignore it while `hasNextLevel` is off. */
     levelControlAriaLabel?: string;
     /** Called when the label is pressed, while `hasNextLevel` is on. */
     onLevelClick?: () => void;
@@ -174,7 +174,7 @@ export type CalendarHeaderProps = ElementProps<
     nextDisabled?: boolean;
     withPrevious?: boolean;
     withNext?: boolean;
-    /** The controls to show, in this order, each named once: the previous button, the label and the next button unless given. One that is left out is not shown. */
+    /** The controls to show, in this order. Name each one once. One that is left out is not shown. Without this prop: previous, level, next. */
     headerControlsOrder?: readonly ("previous" | "level" | "next")[];
     /** Height of the controls: `xs` to `xl`, a number of pixels or any CSS length. The text and the greatest width of the header grow with it. */
     size?: VariableProp<
@@ -242,13 +242,13 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
         disabled={props[`${direction}Disabled`]}
         tabindex={props[`${direction}Disabled`] ? -1 : 0}
         aria-label={props[`${direction}Label`]}
-        onClick={() => given.press()}
+        onClick={given.press}
       >
         <Show
           when={rendersSomething(given.icon())}
           fallback={
             <span {...part("calendarHeaderControlIcon")} data-direction={direction}>
-              <AccordionChevron size="100%" />
+              <AccordionChevron size={props.unstyled ? undefined : "100%"} />
             </span>
           }
         >
@@ -286,6 +286,7 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
           {...part("calendarHeaderLevel")}
           data-level-control=""
           data-static={undefined}
+          disabled={false}
           aria-label={props.levelControlAriaLabel}
           tabindex={0}
           onClick={() => props.onLevelClick?.()}

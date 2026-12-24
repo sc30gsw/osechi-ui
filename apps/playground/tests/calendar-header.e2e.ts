@@ -13,7 +13,7 @@ import { inSection } from "#/tests/support/in-section.ts";
 const component = "CalendarHeader";
 
 describe("the CalendarHeader section in a freshly hydrated page", () => {
-  test("the arrows turn the month until one has no page left, and a press on the label goes up to the year", async ({
+  test("the arrows turn the month of an element label whose press handler a condition picks, and a press on it goes up to the year", async ({
     browser,
     hydrated,
   }) => {

@@ -232,12 +232,15 @@ export const calendarHeaderSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "CalendarHeader.has-next-level.own-mark",
-      says: "attributes cannot mark a level control that is a button as static",
+      says: "attributes can neither mark a level control that is a button as static nor disable it",
       about: "prop hasNextLevel",
-      fixture: header({ attributes: { calendarHeaderLevel: { "data-static": "" } } }),
+      fixture: header({
+        attributes: { calendarHeaderLevel: { "data-static": "", disabled: true } },
+      }),
       assert: (rendered) => {
         expect(levelOf(rendered).localName, "tag").toBe("button");
         expect(levelOf(rendered).hasAttribute("data-static"), "data-static").toBe(false);
+        expect(levelOf(rendered).hasAttribute("disabled"), "disabled").toBe(false);
       },
       status: "holds",
     },
@@ -392,6 +395,19 @@ export const calendarHeaderSpec: FunctionSpec<typeof reference> = {
           unbuilt: { theme: { components: { AccordionChevron: { defaultProps: { size: 40 } } } } },
         },
       },
+      assert: ({ all }) => {
+        const drawn = all({ part: "calendarHeaderControlIcon" }).map((icon) =>
+          Math.round(icon.querySelector("svg")?.getBoundingClientRect().width ?? 0),
+        );
+        expect(drawn).toEqual([16, 16]);
+      },
+      status: "holds",
+    },
+    {
+      id: "CalendarHeader.unstyled.arrow",
+      says: "with unstyled the arrows are 16 pixels wide",
+      about: "part calendarHeaderControlIcon",
+      fixture: header({ unstyled: true }),
       assert: ({ all }) => {
         const drawn = all({ part: "calendarHeaderControlIcon" }).map((icon) =>
           Math.round(icon.querySelector("svg")?.getBoundingClientRect().width ?? 0),

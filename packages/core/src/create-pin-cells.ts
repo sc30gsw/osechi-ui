@@ -72,30 +72,33 @@ export function createPinCells(props: PinCellsProps) {
   const inputs: HTMLInputElement[] = [];
   let textReadAt = -Infinity;
   let announced = false;
-  let movesFocus = false;
+  let composed: { readonly index: number; readonly asked: string | undefined } | undefined;
+  let owed: ReturnType<typeof setTimeout> | undefined;
   let left = false;
   onCleanup(() => {
     left = true;
   });
-  const show = (shown: PinCells) => {
+  const show = () => {
+    clearTimeout(owed);
+    owed = undefined;
+    if (left) return;
+    const shown = newest();
     for (const [index, element] of inputs.entries()) {
       const cell = shown[index];
-      if (cell === undefined) continue;
+      if (cell === undefined || index === composed?.index) continue;
       if (element.value !== cell) element.value = cell;
       if (element.defaultValue !== cell) element.defaultValue = cell;
     }
   };
+  const showSoon = () => {
+    clearTimeout(owed);
+    owed = setTimeout(show);
+  };
   const take = ({ cells: next, focus }: PinStep) => {
     if (next !== undefined) setValue(next);
-    if (focus !== undefined) {
-      movesFocus = true;
-      inputs[focus]?.focus();
-      movesFocus = false;
-    }
+    if (focus !== undefined) inputs[focus]?.focus();
     if (next !== undefined) flush();
-    setTimeout(() => {
-      if (!left) show(newest());
-    });
+    showSoon();
   };
   const adopt = (element: HTMLInputElement, index: number) => {
     inputs[index] = element;
@@ -109,7 +112,7 @@ export function createPinCells(props: PinCellsProps) {
     take(typedEarlyStep(newest(), early, focused, rules()));
   };
   createEffect(cells, () => {
-    if (textReadAt !== Infinity) show(untrack(newest));
+    if (textReadAt !== Infinity) untrack(show);
   });
   onSettled(() => {
     setTimeout(() => {
@@ -118,9 +121,14 @@ export function createPinCells(props: PinCellsProps) {
       else if (props.autoFocus && textReadAt === -Infinity) inputs[0]?.focus();
     });
   });
+  const catchUp = () => {
+    if (textReadAt === Infinity) readTypedEarly();
+    if (owed !== undefined) show();
+  };
   const eventsOf = (index: number) => {
     const typed = (text: string, composing: boolean) => {
       const step = typedStep(newest(), index, text, rules(), composing);
+      composed = composing ? { index, asked: step === undefined ? undefined : text } : undefined;
       if (step !== undefined) take(step);
     };
     return {
@@ -128,10 +136,14 @@ export function createPinCells(props: PinCellsProps) {
         if (at >= textReadAt) typed(text, composing);
       },
       onComposed: (text: string) => {
-        if (!movesFocus && text !== newest()[index]) typed(text, false);
+        const asked = composed?.asked;
+        composed = undefined;
+        if (text === asked) showSoon();
+        else if (text !== newest()[index]) typed(text, false);
       },
       onKey: (event: KeyboardEvent) => {
         if (event.isComposing) return;
+        catchUp();
         const step = keyStep(newest(), index, event, rules());
         if (step === undefined) return;
         event.preventDefault();

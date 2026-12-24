@@ -288,3 +288,84 @@ test("a change that takes the PinInput off the page once the app's update has lo
   window.removeEventListener("error", hear);
   expect(errors).toEqual([]);
 });
+
+function keyInOneTask(characters: string) {
+  for (const character of characters) {
+    const cell = document.activeElement;
+    const goesOn = cell?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: character, bubbles: true, cancelable: true }),
+    );
+    if (goesOn) document.execCommand("insertText", false, character);
+  }
+}
+
+test("keys that come faster than the page answers change the last cell alone, and the code completes once", async () => {
+  const page = whileItsUpdateLoads((code) => ({ code }));
+  await page.ready();
+  await userEvent.click(page.cells()[0]);
+  keyInOneTask("1234567");
+  await settled();
+  expect([page.shown(), page.focused(), page.sent()]).toEqual(["1237", 3, "1237"]);
+  expect(page.heard).toEqual(["1", "12", "123", "1234", "complete 1234", "1235", "1236", "1237"]);
+});
+
+test("each of several fast characters is asked for alone while the app refuses them, and an accepted one after a refused one is kept", async () => {
+  const heard: string[] = [];
+  const refusing = mounted(() => <PinInput value="12" onChange={(code) => heard.push(code)} />);
+  await userEvent.click(refusing.cells()[3]);
+  keyInOneTask("345");
+  await settled();
+  expect(heard, "refused by the app").toEqual(["123", "124", "125"]);
+  expect(refusing.shown()).toBe("12__");
+  const digits = mounted(() => {
+    const [code, setCode] = createSignal("");
+    return <PinInput type="number" value={code()} onChange={setCode} />;
+  });
+  await userEvent.click(digits.cells()[0]);
+  keyInOneTask("ab1");
+  await settled();
+  expect(digits.shown(), "refused by the type").toBe("1___");
+});
+
+test("while the app's update loads, the cell with the focus hides its placeholder", async () => {
+  const page = whileItsUpdateLoads((code) => ({ code }));
+  await page.ready();
+  await userEvent.click(page.cells()[0]);
+  await userEvent.keyboard("1");
+  await settled();
+  expect(page.note(), "it loads").toBe("Checked ");
+  expect(page.focused()).toBe(1);
+  expect(page.cells().map(({ placeholder }) => placeholder)).toEqual(["○", "", "○", "○"]);
+});
+
+test("text that is being composed stays as the app's update lands", async () => {
+  const page = whileItsUpdateLoads((code) => ({ code }));
+  await page.ready();
+  await userEvent.click(page.cells()[0]);
+  await userEvent.keyboard("1");
+  const second = page.cells()[1];
+  second.value = "´";
+  second.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+  await expect.poll(page.note).toBe("Checked 1");
+  expect(page.shown(), "it landed").toBe("1´__");
+  second.value = "e";
+  second.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+  await settled();
+  expect([page.shown(), page.focused()], "composed").toEqual(["1e__", 2]);
+});
+
+test("a composed character the app refuses is asked for once", async () => {
+  const heard: string[] = [];
+  const { cells, shown } = mounted(() => (
+    <PinInput value="1" onChange={(code) => heard.push(code)} />
+  ));
+  const last = cells()[3];
+  await userEvent.click(last);
+  last.value = "e";
+  last.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+  await settled();
+  last.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+  await settled();
+  expect(heard).toEqual(["1e"]);
+  expect(shown()).toBe("1___");
+});

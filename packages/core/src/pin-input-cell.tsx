@@ -1,5 +1,5 @@
 import { type ComponentProps, isServer, type JSX } from "@solidjs/web";
-import { createSignal, omit } from "solid-js";
+import { createSignal, latest, omit } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { TypedText } from "#/src/create-pin-cells.ts";
 import { Input, type InputProps } from "#/src/Input.tsx";
@@ -84,7 +84,7 @@ export function PinInputCell(props: CellProps): JSX.Element {
       <Input
         {...omit(props, "events", "field", "given", "name", "onElement", "takesTheField", "text")}
         aria-label={props.name}
-        placeholder={focused() ? "" : props.placeholder}
+        placeholder={latest(focused) ? "" : props.placeholder}
         {...(isServer ? { value: props.text } : {})}
         {...props.given}
         data-cell=""

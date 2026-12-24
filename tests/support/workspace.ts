@@ -43,10 +43,15 @@ export type RuleSet = "every" | "shared" | "modules" | "none";
 
 export type Home = { file: string; fn?: string };
 
+export type ModuleCache = { file: string; name: string };
+
 export type LibraryRegistration = {
   kind: LibraryKind;
   errorBoundaries: readonly Required<Home>[];
+  caches?: readonly ModuleCache[];
 };
+
+export const cacheList = "caches in tests/support/workspace.ts";
 
 export const errorBoundaryList = "errorBoundaries in tests/support/workspace.ts";
 
@@ -61,6 +66,10 @@ const errorBoundaries: { readonly [Folder in LibraryFolder]?: readonly Required<
     { file: "internal-values.ts", fn: "readWith" },
     { file: "is-json-string.ts", fn: "isJSONString" },
   ],
+};
+
+const caches: { readonly [Folder in LibraryFolder]?: readonly ModuleCache[] } = {
+  "packages/dates": [{ file: "internal-names.ts", name: "nameLists" }],
 };
 
 export const libraryHome = "packages/*";
@@ -101,6 +110,7 @@ export const libraryPackages = packages.flatMap((found) => {
   const registration: LibraryRegistration = {
     kind: registeredLibraries[folder],
     errorBoundaries: errorBoundaries[folder] ?? [],
+    caches: caches[folder] ?? [],
   };
   return [{ ...found, ...registration }];
 });

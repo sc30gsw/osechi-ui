@@ -1,0 +1,66 @@
+# @osechi/dates
+
+Dates for Solid 2.0, on the platform's `Temporal` and `Intl`. `src/index.ts` exports every function and type, and each one's doc comment, in `src/<file>.ts` and in your editor, says what it does. This page covers what the doc comments leave out.
+
+## Quickstart
+
+From the repository root, with the Vite+ CLI (`vp`). Without a global `vp`, put `pnpm exec` in front of each command.
+
+```bash
+vp install
+vp run -r build
+```
+
+```ts
+import { getFormattedDate, toDateString } from "@osechi/dates";
+
+toDateString(new Date(2021, 8, 13)); // "2021-09-13"
+
+getFormattedDate({
+  type: "range",
+  date: ["2021-09-13", "2021-10-08"],
+  locale: "en",
+  format: "MMMM D, YYYY",
+  labelSeparator: "–",
+}); // "September 13, 2021 – October 8, 2021"
+```
+
+## Temporal
+
+The package calls the global `Temporal` and bundles no polyfill. In a browser or a server without it, load `temporal-polyfill` 0.3.0 or later, or `@js-temporal/polyfill` 0.5.0 or later, as the global before any date is read. Without either, the first call throws an error that names both.
+
+The types of the package are its TypeScript sources, which name `Temporal` too. Set `lib` in your `tsconfig.json` to `["ESNext", "DOM"]`, or add `"ESNext.Temporal"` to the list you have. With an older `lib`, `tsc` reports `Cannot find namespace 'Temporal'`, and `skipLibCheck` does not hide it.
+
+## Values
+
+A value goes in as a string, a `Date`, a `Temporal.PlainDate` or a `Temporal.PlainDateTime`, and comes out as a string with no time zone. A plain date of the platform and one of a polyfill are both accepted, whichever the page has as its global.
+
+A `Date`, a number, and a string with an offset such as `2021-09-13T00:00:00Z` name a moment, so the day they give depends on the time zone of the machine that reads them. A server and a browser in two zones can then render two days. A string without an offset gives the same day everywhere.
+
+`X` and `x` depend on that time zone too, whatever the value. They count an hour that the clock has twice as the first of the two, even for a `Date` in the second.
+
+A string that is not `YYYY-MM-DD`, with or without a time, goes to `new Date(text)`, whose answer for most other forms depends on the engine.
+
+The separators of that form may be missing, so `20210913103055` is read too. A part past its end moves into the next one, so `2021-02-31` is read as `2021-03-03`. A string outside the range of `Date` is written as `Invalid Date`.
+
+## Format tokens
+
+| Tokens                          | Written                                                                 |
+| ------------------------------- | ----------------------------------------------------------------------- |
+| `YYYY`, `YY`, `GGGG`            | Year, its last two digits, the year of the ISO week                     |
+| `MMMM`, `MMM`, `MM`, `M`        | Month by name, short name or number                                     |
+| `DD`, `D`, `Do`                 | Day of the month, `Do` with its ending in English only                  |
+| `dddd`, `ddd`, `dd`, `d`        | Weekday by name, short name, two letters, or number from `0` for Sunday |
+| `HH`, `H`, `hh`, `h`, `kk`, `k` | Hour from 0 to 23, 1 to 12, or 1 to 24                                  |
+| `mm`, `m`, `ss`, `s`, `SSS`     | Minute, second, millisecond                                             |
+| `A`, `a`                        | `AM` or `PM`, `am` or `pm`                                              |
+| `Q`, `WW`, `W`                  | Quarter, ISO week                                                       |
+| `X`, `x`                        | Unix seconds or milliseconds of the date and time in the local zone     |
+| `Z`, `ZZ`, `z`, `zzz`           | Nothing, since a value has no zone                                      |
+| `[text]`                        | `text` as it stands                                                     |
+
+Every name comes from `Intl` in the Gregorian calendar, so it can change with the version of the browser's language data, and an app cannot define a language. A formatter function writes what the tokens cannot. An underscore in a tag is read as a hyphen, so `pt_BR` is `pt-BR`. Any other tag that is no BCP 47 tag, such as `pt-`, throws, and a language that `Intl` does not know is written in English.
+
+- A month beside a day token takes the form the language uses there, so Russian writes `13 сентября 2021` and `сентябрь 2021`.
+- `dd` cuts the short weekday to two letters. Where two days would then read the same, as in Arabic, Vietnamese and Indonesian, it writes the narrow names, or the whole short names if those repeat too.
+- `A` writes the day period of `Intl` in a language not written in Latin letters, such as `午前` in Japanese.

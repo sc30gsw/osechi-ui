@@ -1,5 +1,19 @@
-import { isAsConst, modifierFlags, outsideClosures, ts, unwrapped } from "#/scripts/syntax.ts";
-import { at, type PrimitiveRule, type Rule } from "#/tests/support/primitive-rules/library.ts";
+import {
+  isAsConst,
+  modifierFlags,
+  nameOf,
+  outsideClosures,
+  ts,
+  unwrapped,
+} from "#/scripts/syntax.ts";
+import {
+  at,
+  type Library,
+  type Module,
+  type PrimitiveRule,
+  type Rule,
+} from "#/tests/support/primitive-rules/library.ts";
+import { libraryList, type ModuleCache } from "#/tests/support/workspace.ts";
 
 const callsAllowedAtModuleLevel = ["Symbol", "Object.freeze"];
 
@@ -58,17 +72,48 @@ function stateDeclaredBy(statement: ts.Statement): Found[] {
   return [];
 }
 
-const moduleState: Rule = (library) =>
-  library.modules.flatMap((module) =>
+function isConstantNamed(statement: ts.Statement, name: string): boolean {
+  return (
+    ts.isVariableStatement(statement) &&
+    (statement.declarationList.flags & ts.NodeFlags.Const) !== 0 &&
+    statement.declarationList.declarations.every((declaration) => nameOf(declaration) === name)
+  );
+}
+
+function holdsCache(module: Module, statement: ts.Statement, cache: ModuleCache): boolean {
+  return cache.file === module.file && isConstantNamed(statement, cache.name);
+}
+
+function cachesNowhere(library: Library): ModuleCache[] {
+  return library.caches.filter(
+    (cache) =>
+      !library.modules.some((module) =>
+        module.source.statements.some(
+          (statement) =>
+            holdsCache(module, statement, cache) && stateDeclaredBy(statement).length > 0,
+        ),
+      ),
+  );
+}
+
+const moduleState: Rule = (library) => [
+  ...library.modules.flatMap((module) =>
     module.source.statements
+      .filter((statement) => !library.caches.some((cache) => holdsCache(module, statement, cache)))
       .flatMap(stateDeclaredBy)
       .map(
         ([node, what]) =>
           `${at(module, node)}: ${what}. Module-level state is shared by every request on the server and every instance in the browser. Keep the state inside the primitive, and write a constant as a primitive value, Symbol(...), Object.freeze(...) or a literal with as const.`,
       ),
-  );
+  ),
+  ...cachesNowhere(library).map(
+    ({ file, name }) =>
+      `${file}: ${libraryList} names ${name} here as a cache, but no module-level constant of that name holds state. Name the cache, or remove the entry.`,
+  ),
+];
 
 export const moduleStateRule: PrimitiveRule = {
-  description: "no module keeps state at module level",
+  description:
+    "no module keeps state at module level but the caches its library names, each of which exists",
   rule: moduleState,
 };

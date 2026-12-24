@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createSignal, flush, onCleanup } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
@@ -73,3 +73,58 @@ test("a fade shows over an opacity that style gives the root", async () => {
   flush();
   await vi.waitFor(() => expect(shown).toEqual(["0", "1"]));
 });
+
+test.each(["loaderProps", "overlayProps"] as const)(
+  "an element in %s is created once at each show, its ref receives the one on the page, and a hide cleans it up",
+  (prop) => {
+    const received: HTMLElement[] = [];
+    let cleaned = 0;
+    function Content() {
+      onCleanup(() => {
+        cleaned += 1;
+      });
+      return <b ref={(element: HTMLElement) => received.push(element)}>Saving</b>;
+    }
+    const [visible, setVisible] = createSignal(false);
+    const [name, setName] = createSignal("first");
+    const container = document.body.appendChild(document.createElement("div"));
+    disposers.push(
+      render(
+        () => (
+          <LoadingOverlay
+            visible={visible()}
+            loaderProps={
+              prop === "loaderProps" ? { class: name(), children: <Content /> } : undefined
+            }
+            overlayProps={
+              prop === "overlayProps" ? { class: name(), children: <Content /> } : undefined
+            }
+          />
+        ),
+        container,
+      ),
+    );
+    const show = (shown: boolean) => {
+      setVisible(shown);
+      flush();
+    };
+    expect(received, "before the first show").toEqual([]);
+    for (const shows of [1, 2]) {
+      show(true);
+      const content = container.querySelector("b");
+      expect(content, `show ${shows}`).not.toBeNull();
+      expect(received.length, `created after show ${shows}`).toBe(shows);
+      expect(received.at(-1), `the ref at show ${shows}`).toBe(content);
+      show(false);
+      expect(container.querySelector("b"), `hide ${shows}`).toBeNull();
+      expect(cleaned, `cleaned up at hide ${shows}`).toBe(shows);
+    }
+    show(true);
+    setName("second");
+    flush();
+    expect(container.querySelector(".second"), "the changed class").not.toBeNull();
+    expect(received.at(-1), "the ref after a change of the class").toBe(
+      container.querySelector("b"),
+    );
+  },
+);

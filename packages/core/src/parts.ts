@@ -1,4 +1,4 @@
-import { merge, omit } from "solid-js";
+import { createMemo, merge, omit } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { type BoxMod, boxAttributes, isRecord } from "#/src/box-mod.ts";
 import {
@@ -407,7 +407,8 @@ export function createParts(
       name,
       refusedOn(name),
     );
-  const partOf = (name: string, givenToPart?: GivenToPart): Part => {
+  const partOf = (name: string, readGiven?: GivenToPart): Part => {
+    const givenToPart = readGiven && createMemo(readGiven, { lazy: true });
     const attributes = [
       () => givenToPart?.() ?? {},
       () =>

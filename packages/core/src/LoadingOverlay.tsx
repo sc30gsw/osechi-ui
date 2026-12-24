@@ -114,8 +114,14 @@ export function LoadingOverlay(rawProps: LoadingOverlayProps) {
         <Loader unstyled={props.unstyled} {...part("loader", () => props.loaderProps)} />
         <Overlay
           backgroundOpacity={0.75}
-          {...part("overlay", () => props.overlayProps)}
-          color={props.overlayProps?.color || tokens["--osechi-color-surface"]}
+          {...part("overlay", () => {
+            const given = props.overlayProps;
+            return merge(given, {
+              get color() {
+                return given?.color || tokens["--osechi-color-surface"];
+              },
+            });
+          })}
           unstyled={props.unstyled}
           zIndex="var(--lo-z-index)"
         />

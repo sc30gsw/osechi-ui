@@ -1,0 +1,140 @@
+import { formalModels } from "#/scripts/formal-verification.ts";
+import { skillChecks } from "#/scripts/skill-checks.ts";
+
+const model = formalModels.pinInput;
+const kernel = "packages/core/src/pin-input-states.ts";
+const behaviour = "packages/core/src/create-pin-cells.ts";
+const differential = "tests/formal-pin-input-differential.test.ts";
+const page = "packages/core/tests/pin-input-model.browser.test.tsx";
+const replay =
+  "the pin input model takes, from each state it reaches, the steps that the kernel in packages/core/src/pin-input-states.ts gives for typing, keys, pastes, writes, a reset, a restore and leaving";
+const pageReplay =
+  "a PinInput takes every step of its model from every state: what the cells show, the one with the focus and whether the code was told complete, and it writes nothing after it left";
+
+const modelBreak = (name: string, why: string, replace: string, by: string, rule: string) => ({
+  name,
+  why,
+  edits: [{ file: model, replace, with: by }],
+  steps: [
+    { run: { tool: "tlc" as const, model }, expect: { fail: [{ file: model, saying: rule }] } },
+  ],
+});
+
+const pageBreak = (name: string, why: string, replace: string, by: string) => ({
+  name,
+  why,
+  edits: [{ file: behaviour, replace, with: by }],
+  steps: [
+    {
+      run: { tool: "vitest" as const, files: [page] },
+      expect: { fail: [{ file: page, test: pageReplay }] },
+    },
+  ],
+});
+
+const kernelBreak = (name: string, why: string, replace: string, by: string) => ({
+  name,
+  why,
+  edits: [{ file: kernel, replace, with: by }],
+  steps: [
+    {
+      run: { tool: "vitest" as const, files: [differential] },
+      expect: { fail: [{ file: differential, test: replay }] },
+    },
+  ],
+});
+
+export default skillChecks({
+  run: [
+    { tool: "tlc", model },
+    { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts", page] },
+  ],
+  breaks: [
+    kernelBreak(
+      "Backspace in the last cell moves the focus",
+      "The first Backspace in the last cell empties it and keeps the focus.",
+      "...(index === cells.length - 1 ? {} : movedTo(cells, index - 1, rules)),",
+      "...movedTo(cells, index - 1, rules),",
+    ),
+    kernelBreak(
+      "a paste gives the last filled cell the focus",
+      "A short code pasted leaves the focus in the first empty cell.",
+      'const free = cells.indexOf("");',
+      'const free = cells.indexOf("") - 1;',
+    ),
+    pageBreak(
+      "a refused character stays",
+      "The cells show the code again after a change the app refuses.",
+      "if (!left) show(cells());",
+      "",
+    ),
+    pageBreak(
+      "a PinInput that left still writes",
+      "A PinInput that left the page writes nothing, though it owed a look at its cells.",
+      "if (!left) show(cells());",
+      "show(cells());",
+    ),
+    pageBreak(
+      "a form reset empties the cells",
+      "The cells keep the code as their default value, so a form reset leaves it.",
+      "if (element.defaultValue !== cell) element.defaultValue = cell;",
+      "",
+    ),
+    modelBreak(
+      "the model's app keeps a gap",
+      "The model's rule that a held code has no gap must fail when the app keeps the cells as they were asked for.",
+      'IF app = "holds" THEN Code(Count(next)) ELSE next',
+      "next",
+      "Invariant aHeldCodeHasNoGap is violated",
+    ),
+    modelBreak(
+      "the model's free PinInput keeps a refused character",
+      "The model's rule that a free PinInput shows its cells must fail when it shows the typed text.",
+      'IF app = "free" \\/ cells\' # cells THEN',
+      "IF cells' # cells THEN",
+      "Invariant aFreePinInputAlwaysShowsItsCells is violated",
+    ),
+    modelBreak(
+      "the model completes a code with an empty cell",
+      "The model's rule that only a full code completes must fail when two characters complete.",
+      "completed' = (Full(next) /\\ ~(announced /\\ Full(cells)))",
+      "completed' = (Count(next) = 2)",
+      "Invariant onlyAFullCodeCompletes is violated",
+    ),
+    modelBreak(
+      "the model takes a refused change",
+      "The model's rule that a refused change keeps the cells must fail when the cells take it.",
+      "IF ~taken THEN cells ELSE",
+      "IF ~taken THEN Code(Count(next)) ELSE",
+      "Action property aRefusedChangeKeepsTheCells is violated",
+    ),
+    modelBreak(
+      "the model's form reset empties the cells",
+      "The model's rule that a form reset keeps the code must fail when the cells show nothing.",
+      "resetTheForm == Ready /\\ Move(focus)",
+      "resetTheForm == Ready /\\ shows' = Code(0) /\\ completed' = FALSE /\\ UNCHANGED <<page, app, cells, focus, announced>>",
+      "Action property aFormResetKeepsTheCode is violated",
+    ),
+    modelBreak(
+      "the model's focus leaves by the first cell",
+      "The model's rule that the focus stays in the cells must fail when ArrowLeft in the first cell gives it away.",
+      "left == Ready /\\ focus # 0 /\\ Move(Beside(focus - 1))",
+      "left == Ready /\\ focus # 0 /\\ Move(focus - 1)",
+      "Action property theFocusStaysInAPinInputUnlessItIsTakenAway is violated",
+    ),
+    modelBreak(
+      "the model writes after it left",
+      "The model's rule that a PinInput that left is not written must fail when it still settles.",
+      '  /\\ page = "live" /\\ ~Settled',
+      "  /\\ ~Settled",
+      "Action property aPinInputThatLeftIsNotWritten is violated",
+    ),
+    modelBreak(
+      "the model never settles",
+      "The model's rule that the cells show the code in the end must fail when nothing makes them.",
+      "Spec == Init /\\ [][Next]_vars /\\ WF_vars(settle)",
+      "Spec == Init /\\ [][Next]_vars",
+      "Temporal properties were violated",
+    ),
+  ],
+});

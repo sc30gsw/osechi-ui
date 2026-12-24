@@ -12,7 +12,9 @@ type Carry<OuterPart extends string> = <OwnPart extends string>(
 
 export type InputCarriers = {
   readonly messages: Carry<InputWrapperPart>;
-  readonly field: Carry<InputFieldPart>;
+  readonly field: <OwnPart extends string>(
+    parts: CarriedStyling<OwnPart, InputFieldPart>["parts"],
+  ) => CarriedStyling | undefined;
 };
 
 export type ClaimingInput = {

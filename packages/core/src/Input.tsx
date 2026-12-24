@@ -122,9 +122,17 @@ const styles = stylex.create({
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--input-fz)",
+    fontWeight: {
+      default: null,
+      "[data-cell]": 600,
+    },
     height: {
       default: "var(--input-height)",
       "[data-multiline]": "auto",
+    },
+    letterSpacing: {
+      default: null,
+      "[data-cell]": "-0.015em",
     },
     lineHeight: 1.5,
     minHeight: "var(--input-height)",

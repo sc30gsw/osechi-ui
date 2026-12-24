@@ -1,10 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
-import { applyRef, type ComponentProps } from "@solidjs/web";
+import type { ComponentProps } from "@solidjs/web";
 import { createUniqueId, For } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
-import { Input, type InputProps } from "#/src/Input.tsx";
+import { createPinCells } from "#/src/create-pin-cells.ts";
+import { giveRef } from "#/src/give-ref.ts";
 import type { InputFieldProps } from "#/src/input-field-props.ts";
 import {
+  carrierOf,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -12,10 +14,12 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import type { PinType } from "#/src/pin-input-states.ts";
+import { PinInputCell, type PinInputCellProps, type PinInputPart } from "#/src/pin-input-cell.tsx";
+import { pinText, type PinType } from "#/src/pin-input-states.ts";
 import { pinInputVariables } from "#/src/PinInput.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { useTheme } from "#/src/theme-context.ts";
 import { textId } from "#/src/text-id.ts";
 
 const styles = stylex.create({
@@ -35,25 +39,11 @@ const styles = stylex.create({
     flexWrap: "nowrap",
     gap: "var(--pin-input-gap)",
   },
-  pinInput: {
-    flexBasis: "calc(var(--pin-input-size) - 2px)",
-    flexGrow: 0,
-    flexShrink: 1,
-  },
-  input: {
-    fontWeight: 600,
-    letterSpacing: "-0.015em",
-  },
 });
 
 type PinInputSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const namedSizes: ReadonlySet<unknown> = new Set<PinInputSize>(["xs", "sm", "md", "lg", "xl"]);
-
-type PinInputCellProps = Omit<
-  InputProps,
-  "children" | "component" | "defaultValue" | "renderRoot" | "value"
-> & { readonly [data: `data-${string}`]: string | number | boolean | undefined };
 
 export type PinInputProps = ElementProps<
   "div",
@@ -117,7 +107,8 @@ export type PinInputProps = ElementProps<
     ref?: ComponentProps<"input">["ref"];
     /** Receives the root. */
     rootRef?: ComponentProps<"div">["ref"];
-  }
+  },
+  PinInputPart
 >;
 
 const defaults = defaultsOf<PinInputProps>(pinInputVariables, [
@@ -133,15 +124,15 @@ const defaults = defaultsOf<PinInputProps>(pinInputVariables, [
   type: "alphanumeric",
 });
 
-const giveRef = <Target extends Element>(ref: unknown, element: Target) => {
-  if (ref) applyRef(ref as (element: Target) => void, element);
-};
+const cellType = (props: Pick<PinInputProps, "mask" | "type">) =>
+  props.mask ? "password" : props.type === "number" ? "tel" : "text";
 
 export function PinInput(rawProps: PinInputProps) {
   const props = withDefaults(defaults, rawProps);
+  const theme = useTheme();
   const generatedId = createUniqueId();
   const id = () => textId(props.id) ?? generatedId;
-  const { root, part } = createParts(pinInputVariables, styles, props, {
+  const { root } = createParts(pinInputVariables, styles, props, {
     keep: [
       "ariaLabel",
       "autoFocus",
@@ -166,16 +157,21 @@ export function PinInput(rawProps: PinInputProps) {
       "readOnly",
       "ref",
       "rootRef",
+      "size",
       "success",
       "type",
       "value",
+      "variant",
     ],
     variables: {
       "pin-input-gap": "gap",
       "pin-input-size": () => (namedSizes.has(props.size) ? undefined : props.size),
     },
-    mod: () => sizeMod(props.size),
+    mod: () => [sizeMod(props.size), { variant: props.variant }],
   });
+  const carrier = carrierOf("PinInput", props, theme, { passesUnstyled: true });
+  const field = () => carrier({ root: "pinInput", input: "input" });
+  const { cells, adopt, eventsOf } = createPinCells(props);
   return (
     <div
       {...root}
@@ -184,9 +180,39 @@ export function PinInput(rawProps: PinInputProps) {
       id={id()}
       dir="ltr"
     >
-      <For each={Array.from({ length: props.length }, (_, index) => index)}>
-        {(index) => <Input size={props.size} {...part("pinInput")} id={`${id()}-${index + 1}`} />}
+      <For each={cells().map((_, index) => index)}>
+        {(index) => (
+          <PinInputCell
+            id={`${id()}-${index + 1}`}
+            name={props.ariaLabel}
+            text={cells()[index]}
+            placeholder={props.placeholder}
+            type={props.inputType ?? cellType(props)}
+            inputmode={props.inputMode ?? (props.type === "number" ? "numeric" : "text")}
+            autocomplete={props.oneTimeCode ? "one-time-code" : "off"}
+            autofocus={props.autoFocus && index === 0}
+            disabled={props.disabled}
+            readonly={props.readOnly}
+            error={props.error}
+            success={props.success}
+            size={props.size}
+            radius={props.radius}
+            variant={props.variant}
+            field={field}
+            takesTheField={index === 0}
+            given={props.getInputProps?.(index)}
+            events={eventsOf(index)}
+            onElement={(element) => adopt(element, index)}
+          />
+        )}
       </For>
+      <input
+        type="hidden"
+        name={props.name}
+        form={props.form}
+        value={pinText(cells())}
+        {...props.hiddenInputProps}
+      />
     </div>
   );
 }

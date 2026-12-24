@@ -263,6 +263,13 @@ const cases = {
     },
     ref: ({ ref }) => ref,
   }),
+  createHash: valueCase({
+    create: (createHash) => createHash(),
+    value: {
+      read: ([hash]) => hash(),
+      expected: "",
+    },
+  }),
   createHeadroom: valueCase({
     create: (createHeadroom, called) =>
       createHeadroom({
@@ -346,6 +353,15 @@ const cases = {
       after: [1, 2, 3],
     },
   }),
+  createLocalStorage: valueCase({
+    create: (createLocalStorage) =>
+      createLocalStorage({ key: "osechi-local-case", defaultValue: () => "default" }),
+    value: {
+      read: ([value]) => value(),
+      expected: "default",
+    },
+    browserCommands: ([, setValue]) => setValue("called while loading"),
+  }),
   createLogger: serverCase({
     create: (createLogger) => createLogger("Server case", () => ["a value"]),
   }),
@@ -374,6 +390,29 @@ const cases = {
       read: ([withoutInitial, withInitial]) => [withoutInitial(), withInitial()],
       expected: [false, true],
     },
+  }),
+  createMouse: valueCase({
+    create: (createMouse) => createMouse({ resetOnExit: () => true }),
+    value: {
+      read: ({ x, y }) => [x(), y()],
+      expected: [0, 0],
+    },
+    ref: ({ ref }) => ref,
+  }),
+  createMousePosition: valueCase({
+    create: (createMousePosition) => createMousePosition(),
+    value: {
+      read: ({ x, y }) => [x(), y()],
+      expected: [0, 0],
+    },
+  }),
+  createMove: valueCase({
+    create: (createMove) => createMove(() => undefined, { onScrubEnd: () => undefined }, "rtl"),
+    value: {
+      read: ({ active }) => active(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
   }),
   createMutationObserver: serverCase({
     create: (createMutationObserver) =>
@@ -470,6 +509,14 @@ const cases = {
       ],
     },
   }),
+  createRadialMove: valueCase({
+    create: (createRadialMove) => createRadialMove(() => undefined, { step: () => 5 }),
+    value: {
+      read: ({ active }) => active(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
+  }),
   createReducedMotion: valueCase({
     create: (createReducedMotion) => [createReducedMotion(), createReducedMotion(true)],
     value: {
@@ -491,6 +538,48 @@ const cases = {
       read: (direction) => direction(),
       expected: "unknown",
     },
+  }),
+  createScrollIntoView: valueCase({
+    create: (createScrollIntoView) => createScrollIntoView({ axis: "x", duration: 0 }),
+    value: {
+      read: ({ scrolling }) => scrolling(),
+      expected: false,
+    },
+    ref: ({ targetRef }) => targetRef,
+    browserCommands: ({ scrollIntoView, cancel }) => {
+      scrollIntoView();
+      cancel();
+    },
+  }),
+  createScrollSpy: valueCase({
+    create: (createScrollSpy) => createScrollSpy({ selector: () => "main > h1", offset: 10 }),
+    value: {
+      read: ({ active, data, initialized }) => [active(), data().length, initialized()],
+      expected: [-1, 0, false],
+    },
+    browserCommands: ({ reinitialize }) => reinitialize(),
+  }),
+  createScroller: valueCase({
+    create: (createScroller) => createScroller(),
+    value: {
+      read: ({ canScrollStart, canScrollEnd, isDragging }) => [
+        canScrollStart(),
+        canScrollEnd(),
+        isDragging(),
+      ],
+      expected: [false, false, false],
+    },
+    ref: ({ ref }) => ref,
+    browserCommands: ({ scrollEnd }) => scrollEnd(),
+  }),
+  createSessionStorage: valueCase({
+    create: (createSessionStorage) =>
+      createSessionStorage({ key: "osechi-session-case", defaultValue: () => "default" }),
+    value: {
+      read: ([value]) => value(),
+      expected: "default",
+    },
+    browserCommands: ([, setValue]) => setValue("called while loading"),
   }),
   createSet: valueCase({
     create: (createSet) => createSet(["member"]),
@@ -571,6 +660,14 @@ const cases = {
       read: (value) => value(),
       expected: "first",
     },
+  }),
+  createTilt: valueCase({
+    create: (createTilt) => createTilt({ mouseTiltAdjust: (value) => value * 10 }),
+    value: {
+      read: ({ roll, tilt, source }) => [roll(), tilt(), source()],
+      expected: [0, 0, "mouse"],
+    },
+    ref: ({ ref }) => ref,
   }),
   createTimeout: serverCase({
     create: (createTimeout) => createTimeout(() => undefined, 60_000),

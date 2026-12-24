@@ -516,7 +516,10 @@ export default defineConfig({
         rules: { "no-console": "off" },
       },
       {
-        files: ["packages/core/src/development-warning.ts"],
+        files: [
+          "packages/core/src/development-warning.ts",
+          "packages/primitives/src/internal-storage.ts",
+        ],
         rules: { "no-console": ["error", { allow: ["warn"] }] },
       },
       {

@@ -103,6 +103,21 @@ const flushOf = (card: Element, inner: Element) => {
 const linesOf = (element: Element) =>
   edges.filter((edge) => computed(element, `border-${edge}-width`) === "1px");
 
+const coveredSides = (each: Element) => {
+  const { top, right, bottom, left } = each.getBoundingClientRect();
+  const [middle, center] = [(top + bottom) / 2, (left + right) / 2];
+  const justInside = {
+    top: [center, top + 1],
+    right: [right - 1, middle],
+    bottom: [center, bottom - 1],
+    left: [left + 1, middle],
+  } satisfies Record<Edge, readonly [number, number]>;
+  return edges.filter((edge) => {
+    const [x, y] = justInside[edge];
+    return document.elementFromPoint(x, y) !== each;
+  });
+};
+
 const flushSections = ({ root, all }: Rendered) => all(section).map((each) => flushOf(root, each));
 
 const lines = ({ all }: Rendered) => all(section).map(linesOf);
@@ -299,12 +314,15 @@ const sectionEntries: readonly FunctionEntry[] = [
   {
     ...holds,
     id: "Card.section.unstyled-from-card",
-    says: "unstyled given to the Card drops the look of its sections too",
-    fixture: cardOf({ unstyled: true }, [sectionOf({ withBorder: true })]),
+    says: "unstyled given to the Card drops the look of its sections too, and leaves one that takes focus the browser's own ring",
+    fixture: cardOf({ unstyled: true }, [sectionOf({ withBorder: true, tabIndex: 0 })]),
     assert: ({ at }) => {
       expect(computed(at(section), "margin-left"), "margin").toBe("0px");
       expect(linesOf(at(section)), "lines").toEqual([]);
       expect(at(section).hasAttribute("data-with-border"), "data-with-border").toBe(true);
+      at(section).focus({ focusVisible: true });
+      expect(computed(at(section), "outline-style"), "ring").toBe("auto");
+      expect(getComputedStyle(at(section), "::after").content, "the library's ring").toBe("none");
     },
   },
   {
@@ -388,6 +406,62 @@ const sectionEntries: readonly FunctionEntry[] = [
       link.focus({ focusVisible: true });
       expect(computed(link, "outline-style"), "focus").toBe("solid");
       expect(computed(link, "outline-offset"), "offset").toBe("-2px");
+    },
+  },
+  {
+    ...holds,
+    id: "Card.section.focus-ring-on-top",
+    says: "the focus ring of a section lies over the section's content, positioned, raised by a z-index or a Card, on every side, and lets a press through to the content",
+    fixture: cardOf({ radius: 24 }, [
+      ...[{ pos: "relative" }, { pos: "relative", style: { "z-index": "5" } }].map((props) =>
+        unbuilt("CardSection", { component: "a", href: "#test-link" }, [
+          unbuilt("Box", { ...props, bg: olive, h: 80 }),
+        ]),
+      ),
+      unbuilt("CardSection", { component: "div", tabIndex: 0 }, [unbuilt("Card", { h: 80 })]),
+    ]),
+    assert: ({ all }) => {
+      const hitRing = document.createElement("style");
+      hitRing.textContent = "[data-card-section]::after { pointer-events: auto }";
+      try {
+        for (const [at, each] of all(section).slice(0, 3).entries()) {
+          each.focus({ focusVisible: true });
+          expect(
+            coveredSides(each),
+            `sides of section ${at} a press lands on the content of`,
+          ).toEqual(edges);
+          document.head.append(hitRing);
+          expect(coveredSides(each), `sides of section ${at} the content covers`).toEqual([]);
+          const ring = getComputedStyle(each, "::after");
+          expect([ring.outlineStyle, ring.outlineWidth, ring.outlineOffset], "ring").toEqual([
+            "solid",
+            "2px",
+            "-2px",
+          ]);
+          hitRing.remove();
+          each.blur();
+          expect(getComputedStyle(each, "::after").content, "ring with no focus").toBe("none");
+        }
+      } finally {
+        hitRing.remove();
+      }
+    },
+  },
+  {
+    ...holds,
+    id: "Card.section.containing-block",
+    says: "a section that takes no focus is not positioned, so an absolute child of it is placed by the card, and one that takes focus is",
+    fixture: cardOf({}, [
+      sectionOf(),
+      sectionOf({ component: "a", href: "#test-link" }),
+      sectionOf({ component: "button" }),
+      sectionOf({ tabIndex: 0 }),
+    ]),
+    assert: ({ all }) => {
+      expect(
+        all(section).map((each) => computed(each, "position")),
+        "position",
+      ).toEqual(["static", "relative", "relative", "relative"]);
     },
   },
   {

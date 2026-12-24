@@ -1,4 +1,4 @@
-import { Box, Card, type CardSectionProps } from "@osechi/core";
+import { Badge, Box, Card, type CardSectionProps } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -87,6 +87,30 @@ export const RenderedAsALink: Story = {
       "href",
       "#tour",
     );
+  },
+};
+
+export const FocusRingOverPositionedContent: Story = {
+  render: () => (
+    <Box bg="var(--osechi-color-body)" p="xl">
+      <Card>
+        <Card.Section component="a" href="#tour">
+          <Box pos="relative" bg="#115e59" c="white" h={120} p="md">
+            Uji tea fields
+            <Badge pos="absolute" top="1rem" right="1rem">
+              New
+            </Badge>
+          </Box>
+        </Card.Section>
+        <Box pt="md">A half-day walk through the fields</Box>
+      </Card>
+    </Box>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab();
+    const link = canvas.getByRole("link", { name: /Uji tea fields/ });
+    await expect(link).toHaveFocus();
+    await expect(getComputedStyle(link, "::after").outlineStyle).toBe("solid");
   },
 };
 

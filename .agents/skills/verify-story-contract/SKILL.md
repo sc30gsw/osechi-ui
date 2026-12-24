@@ -125,7 +125,7 @@ Storybook's Vitest addon turns each story into a Vitest browser test, so the sto
 - A run again that runs out of time. It is not stopped, so its play may still be running beside the runs after it, and a play that passes only after the story's timeout counts as failed and so plays the value.
 - A cast to `Defaults`, or an `Object.assign` around what `defaultsOf` returns. Either can make the defaults the controls read disagree with the values `withDefaults` merges at run time, and no check refuses them.
 - What a value does, beyond what the play reads of it. A play that only echoes a value back, such as `toHaveAttribute("aria-orientation", "vertical")`, plays it, though it checks no keyboard behaviour.
-- Every other value. A value is played when its play tells it from the one substitute its type gives, not from each other literal, and a callback's no-op returns nothing.
+- Every other value. A value is played when its play tells it from the one substitute its type gives, not from each other literal, and a callback's no-op returns nothing, or an empty list where its type asks for a list.
 - A story that a run leaves changed while the next run as written still passes, and a play that passes or fails by how many times it ran before.
 - A default that the library reaches other than through `withDefaults` and a literal fallback on a prop, such as `Math.max(props.columns, 12)`.
 - That a story's play function ran to its end. The listing and the plugin's tags hold that a story runs, not a result of the run itself.

@@ -248,6 +248,9 @@ export function takeRecord(canvas: Element): Mount[] {
 
 function noOpFrom(noOp: NoOp): unknown {
   if ("gives" in noOp) return noOp.gives;
+  if ("resolves" in noOp) {
+    return Promise.resolve(noOp.resolves === "nothing" ? undefined : noOpFrom(noOp.resolves));
+  }
   if ("members" in noOp) {
     return Object.fromEntries(
       Object.entries(noOp.members).map(([name, member]) => [name, noOpFrom(member)]),

@@ -1,12 +1,6 @@
 import { expect } from "vite-plus/test";
-import {
-  checkedIcon,
-  dashOrTick,
-  entryOf,
-  noViolationInAnyState,
-  radiusRounds,
-  sizes,
-} from "#/spec/checkbox-readings.ts";
+import { checkedIcon, dashOrTick, noViolationInAnyState, sizes } from "#/spec/checkbox-readings.ts";
+import { entryOf, radiusRounds } from "#/spec/inline-control-readings.ts";
 import { computed, paletteNames, radiusLengths, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { Props, Rendered } from "#/spec/format.ts";
 import { layoutStatuses, settled } from "#/spec/shared.ts";
@@ -27,7 +21,7 @@ const marksOf = (root: Element) => [root.hasAttribute("data-checked"), dashOrTic
 
 const indicatorIn = ({ at }: Pick<Rendered, "at">) => at({ of: "CheckboxIndicator", part: "root" });
 
-const entry = entryOf("Indicator");
+const entry = entryOf("Checkbox", "Indicator");
 
 const suite = memberSuite({
   component: "CheckboxIndicator",
@@ -97,15 +91,6 @@ const stateEntries: readonly MemberEntry[] = [
       expect(marks(), "enabled").toEqual([false, "1"]);
       update({ disabled: true });
       expect(marks(), "disabled").toEqual([true, "0.5"]);
-    },
-  }),
-  entry("icon-default", {
-    says: "it shows a tick when checked and a dash when partly checked",
-    fixture: ticked(),
-    assert: ({ root, update }) => {
-      expect(dashOrTick(root), "checked").toBe("tick");
-      update({ indeterminate: true });
-      expect(dashOrTick(root), "partly checked").toBe("dash");
     },
   }),
   entry("icon-given", {

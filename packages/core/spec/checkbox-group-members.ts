@@ -1,5 +1,6 @@
 import { expect } from "vite-plus/test";
-import { entryOf, inputOf, press, sizes } from "#/spec/checkbox-readings.ts";
+import { inputOf, sizes } from "#/spec/checkbox-readings.ts";
+import { entryOf, press } from "#/spec/inline-control-readings.ts";
 import { computed, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, Props, Rendered } from "#/spec/format.ts";
 import { layoutStatuses } from "#/spec/shared.ts";
@@ -47,7 +48,7 @@ const heard: unknown[] = [];
 
 const hears = { onChange: (value: unknown) => heard.push(value) };
 
-const entry = entryOf("Group");
+const entry = entryOf("Checkbox", "Group");
 
 async function aPressChangesNothing({ root }: Pick<Rendered, "root">) {
   heard.length = 0;

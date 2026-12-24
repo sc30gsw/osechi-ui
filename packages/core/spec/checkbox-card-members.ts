@@ -1,5 +1,6 @@
 import { expect } from "vite-plus/test";
-import { entryOf, noViolationInAnyState, press, radiusRounds } from "#/spec/checkbox-readings.ts";
+import { noViolationInAnyState } from "#/spec/checkbox-readings.ts";
+import { entryOf, press, radiusRounds } from "#/spec/inline-control-readings.ts";
 import { computed, radiusLengths, unbuilt } from "#/spec/fixtures.ts";
 import type { Props, Rendered } from "#/spec/format.ts";
 import { layoutStatuses } from "#/spec/shared.ts";
@@ -29,7 +30,7 @@ const hears = {
   onChange: (value: boolean) => heard.push(`change ${String(value)}`),
 };
 
-const entry = entryOf("Card");
+const entry = entryOf("Checkbox", "Card");
 
 const suite = memberSuite({
   component: "CheckboxCard",

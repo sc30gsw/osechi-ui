@@ -48,7 +48,7 @@ The package exports each component below with its props type, such as `DropzoneP
 
 ## Notes
 
-- While files are dragged, the browser tells their types and number, but not their names or sizes. So `Dropzone.Accept` can show for a file that the drop then rejects. An extension listed alone, as `accept={[".png"]}`, lets every drag through. Give its type, as `accept={{ "image/png": [".png"] }}`, to refuse other types during the drag.
+- While files are dragged, the browser tells their types and number, but not their names or sizes. So `Dropzone.Accept` can show for a file that the drop then rejects. An extension listed alone, as `accept={[".png"]}`, refuses no type during the drag. Give its type, as `accept={{ "image/png": [".png"] }}`, to refuse other types during the drag.
 - Call the function of `openRef` right after a press or a key. At another time the browser can refuse to open the dialog, and `onFileDialogOpen` does not run.
 - With a `validator`, a drag of files that pass the other rules shows `Dropzone.Idle`, since only the drop can run it.
 - A handler given to `onClick`, `onKeyDown` or `onPaste` runs before the `Dropzone`'s own, which does nothing once the event's default is prevented.

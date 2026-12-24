@@ -70,6 +70,33 @@ async function seesItLeave(element: HTMLElement, inside: () => boolean): Promise
   return before && !after;
 }
 
+function sendMouse(element: HTMLElement, type: string, fromLeft: number): void {
+  const { left, top } = element.getBoundingClientRect();
+  (element.querySelector("button") ?? element).dispatchEvent(
+    new MouseEvent(type, { bubbles: true, clientX: left + fromLeft, clientY: top + 1 }),
+  );
+  flush();
+}
+
+function dragged({
+  ref,
+  active,
+}: {
+  ref: primitives.RefSetter<Element>;
+  active: () => boolean;
+}): Reading {
+  return {
+    ref,
+    actsOn: async (element) => {
+      sendMouse(element, "mousedown", 1);
+      const acted = active();
+      sendMouse(element, "mouseup", 1);
+      return acted;
+    },
+    read: active,
+  };
+}
+
 function showsFullscreen(element: HTMLElement): () => void {
   const send = () => element.dispatchEvent(new Event("fullscreenchange", { bubbles: true }));
   const restore = replaced(document, "fullscreenElement", element);
@@ -242,6 +269,30 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
       };
     },
   },
+  createMouse: {
+    make: () => () => {
+      const { ref, x, y } = primitives.createMouse<HTMLElement>();
+      return {
+        ref,
+        actsOn: async (element) => {
+          const before = [x(), y()];
+          sendMouse(element, "mousemove", 7 + before[0]);
+          return x() !== before[0];
+        },
+        read: () => [x(), y()],
+      };
+    },
+  },
+  createMove: {
+    make: () => (tick) =>
+      dragged(
+        primitives.createMove(
+          () => undefined,
+          undefined,
+          () => (tick() >= 0 ? "rtl" : "ltr"),
+        ),
+      ),
+  },
   createMutationObserver: {
     make: () => {
       const targets: Node[] = [];
@@ -260,6 +311,10 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
         },
       });
     },
+  },
+  createRadialMove: {
+    make: () => (tick) =>
+      dragged(primitives.createRadialMove(() => undefined, { step: () => (tick() >= 0 ? 1 : 2) })),
   },
   createResizeObserver: {
     make: () => (tick) => {
@@ -321,6 +376,22 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
           return acted;
         },
         read: () => [scroller.canScrollStart(), scroller.canScrollEnd(), scroller.isDragging()],
+      };
+    },
+  },
+  createTilt: {
+    make: () => (tick) => {
+      const { ref, roll, tilt, source } = primitives.createTilt<HTMLElement>({
+        trackWindow: () => tick() < 0,
+      });
+      return {
+        ref,
+        actsOn: async (element) => {
+          const before = tilt();
+          sendMouse(element, "mousemove", tilt() < 0 ? 30 : 7);
+          return tilt() !== before;
+        },
+        read: () => [roll(), tilt(), source()],
       };
     },
   },

@@ -375,6 +375,29 @@ const cases = {
       expected: [false, true],
     },
   }),
+  createMouse: valueCase({
+    create: (createMouse) => createMouse({ resetOnExit: () => true }),
+    value: {
+      read: ({ x, y }) => [x(), y()],
+      expected: [0, 0],
+    },
+    ref: ({ ref }) => ref,
+  }),
+  createMousePosition: valueCase({
+    create: (createMousePosition) => createMousePosition(),
+    value: {
+      read: ({ x, y }) => [x(), y()],
+      expected: [0, 0],
+    },
+  }),
+  createMove: valueCase({
+    create: (createMove) => createMove(() => undefined, { onScrubEnd: () => undefined }, "rtl"),
+    value: {
+      read: ({ active }) => active(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
+  }),
   createMutationObserver: serverCase({
     create: (createMutationObserver) =>
       createMutationObserver(
@@ -469,6 +492,14 @@ const cases = {
         [3, 4],
       ],
     },
+  }),
+  createRadialMove: valueCase({
+    create: (createRadialMove) => createRadialMove(() => undefined, { step: () => 5 }),
+    value: {
+      read: ({ active }) => active(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
   }),
   createReducedMotion: valueCase({
     create: (createReducedMotion) => [createReducedMotion(), createReducedMotion(true)],
@@ -604,6 +635,14 @@ const cases = {
       read: (value) => value(),
       expected: "first",
     },
+  }),
+  createTilt: valueCase({
+    create: (createTilt) => createTilt({ mouseTiltAdjust: (value) => value * 10 }),
+    value: {
+      read: ({ roll, tilt, source }) => [roll(), tilt(), source()],
+      expected: [0, 0, "mouse"],
+    },
+    ref: ({ ref }) => ref,
   }),
   createTimeout: serverCase({
     create: (createTimeout) => createTimeout(() => undefined, 60_000),

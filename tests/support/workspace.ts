@@ -61,6 +61,7 @@ const errorBoundaries: { readonly [Folder in LibraryFolder]?: readonly Required<
     { file: "internal-access.ts", fn: "optionOrLast" },
     { file: "internal-attachment.ts", fn: "createAttachments" },
     { file: "internal-browser-value.ts", fn: "whereAllowed" },
+    { file: "internal-scrub.ts", fn: "runEach" },
   ],
   "packages/form": [
     { file: "internal-validate.ts", fn: "messageOf" },

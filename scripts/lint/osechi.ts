@@ -1,6 +1,7 @@
 import { definePlugin } from "vite-plus/lint/plugins";
 import { noAugmentSolidJs } from "#/scripts/lint/rules/no-augment-solid-js.ts";
 import { noBrowserGlobalInRender } from "#/scripts/lint/rules/no-browser-global-in-render.ts";
+import { noDirPseudoClass } from "#/scripts/lint/rules/no-dir-pseudo-class.ts";
 import { noEffectWritesSignal } from "#/scripts/lint/rules/no-effect-writes-signal.ts";
 import { noFastCheckRunner } from "#/scripts/lint/rules/no-fast-check-runner.ts";
 import { noModuleScopeJsx } from "#/scripts/lint/rules/no-module-scope-jsx.ts";
@@ -15,6 +16,7 @@ export default definePlugin({
   rules: {
     "no-augment-solid-js": noAugmentSolidJs,
     "no-browser-global-in-render": noBrowserGlobalInRender,
+    "no-dir-pseudo-class": noDirPseudoClass,
     "no-effect-writes-signal": noEffectWritesSignal,
     "no-fast-check-runner": noFastCheckRunner,
     "no-module-scope-jsx": noModuleScopeJsx,

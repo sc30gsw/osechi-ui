@@ -332,10 +332,13 @@ export const paperSpec: FunctionSpec<typeof reference> = {
     ...rootPromises<typeof reference>("Paper", (props) => unbuilt("Paper", props, content)),
     {
       id: "Paper.mod.over-with-border",
-      says: "mod given a value for withBorder writes it over the data-with-border Paper writes for its own withBorder",
+      says: "mod given a value for withBorder writes it over the data-with-border Paper writes for its own withBorder, and a mod that names another attribute leaves data-with-border as it is",
       about: "prop mod",
-      fixture: fixture("Paper", { withBorder: true, mod: { withBorder: "from-the-mod" } }, content),
-      assert: ({ root }) => {
+      fixture: paper({ withBorder: true, mod: "test" }),
+      assert: ({ root, update }) => {
+        expect(root.hasAttribute("data-test"), "data-test").toBe(true);
+        expect(root.getAttribute("data-with-border"), "data-with-border beside it").toBe("");
+        update({ mod: { withBorder: "from-the-mod" } });
         expect(root.getAttribute("data-with-border"), "data-with-border").toBe("from-the-mod");
       },
       status: "holds",

@@ -4,6 +4,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 const model = formalModels.rovingIndex;
 const kernel = "packages/primitives/src/internal-roving-decisions.ts";
 const primitive = "packages/primitives/src/create-roving-index.ts";
+const controllable = "packages/primitives/src/internal-controllable.ts";
 const differential = "tests/formal-roving-index-differential.test.ts";
 const page = "packages/primitives/tests/create-roving-index-model.browser.test.tsx";
 const replay =
@@ -34,8 +35,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "    next: () => walk(from + 1, 1, after) ?? wrapped(0, 1, from),",
-          with: "    next: () => walk(from + 1, 1, after),",
+          replace: "walk(from + 1, 1, after) ?? (loop ? walk(0, 1, from) : undefined);",
+          with: "walk(from + 1, 1, after);",
         },
       ],
       steps: [kernelRun, pageRun("loops")],
@@ -46,8 +47,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "    nextInRow: () => walk(from + 1, 1, row.length - 1 - row.column),",
-          with: "    nextInRow: () => walk(from + 1, 1, after),",
+          replace: "    nextInRow: [from + 1, 1, length - 1 - column],",
+          with: "    nextInRow: [from + 1, 1, items.total - 1 - from],",
         },
       ],
       steps: [kernelRun, pageRun("grid")],
@@ -69,9 +70,9 @@ export default skillChecks({
       why: "A consumer that holds the index hears of the tab stop's move when its item goes.",
       edits: [
         {
-          file: primitive,
-          replace: "    if (!Object.is(given, shown)) untrack(() => options.onFocusChange?.(shown));",
-          with: "    void [given, shown, untrack];",
+          file: controllable,
+          replace: "      untrack(() => options.onChange(shown));\n",
+          with: "",
         },
       ],
       steps: [pageRun("loops")],

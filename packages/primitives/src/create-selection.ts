@@ -1,6 +1,6 @@
-import { type Accessor, createMemo, untrack } from "solid-js";
+import { type Accessor, createMemo } from "solid-js";
 import { access, optionIfLoaded } from "#/src/internal-access.ts";
-import { createStateCommand } from "#/src/internal-command.ts";
+import { createUntrackedCommand } from "#/src/internal-command.ts";
 import { sameItems } from "#/src/internal-equal.ts";
 import { createValue } from "#/src/internal-value.ts";
 import type { MaybeAccessor, ReadOnce } from "#/src/types.ts";
@@ -71,19 +71,15 @@ export function createSelection<T>(options: SelectionOptions<T>): SelectionRetur
     equals: sameItems,
   });
   const members = createMemo(() => new Set(selection()));
-  const request = createStateCommand(
-    (decide: (staged: readonly T[]) => readonly T[]) =>
-      untrack(() => {
-        access(options.data);
-        const period = optionIfLoaded(() => seen().period) ?? 0;
-        held.update((staged) => {
-          const before = itemsIn(staged, period);
-          const items = decide(before);
-          return sameItems(before, items) ? staged : { period, items };
-        });
-      }),
-    () => undefined,
-  );
+  const request = createUntrackedCommand((decide: (staged: readonly T[]) => readonly T[]) => {
+    access(options.data);
+    const period = optionIfLoaded(() => seen().period) ?? 0;
+    held.update((staged) => {
+      const before = itemsIn(staged, period);
+      const items = decide(before);
+      return sameItems(before, items) ? staged : { period, items };
+    });
+  });
   const added = (items: readonly T[], item: T) => (items.includes(item) ? items : [...items, item]);
   const without = (items: readonly T[], item: T) => {
     const kept = new Set(items);

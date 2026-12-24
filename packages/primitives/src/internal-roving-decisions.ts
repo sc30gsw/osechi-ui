@@ -11,17 +11,11 @@ type RovingLayout = {
 
 type RovingItems = { total: number; isDisabled: (index: number) => boolean };
 
-type RovingMove =
-  | "next"
-  | "previous"
-  | "nextInRow"
-  | "previousInRow"
-  | "below"
-  | "above"
-  | "firstInRow"
-  | "lastInRow"
-  | "first"
-  | "last";
+type ListMove = "next" | "previous";
+
+type GridMove = "nextInRow" | "previousInRow" | "below" | "above" | "firstInRow" | "lastInRow";
+
+type RovingMove = ListMove | GridMove | "first" | "last";
 
 type Press = { key: string; ctrlKey: boolean };
 
@@ -85,10 +79,38 @@ function lastEnabled(items: RovingItems): number {
   return firstEnabledOf(items, items.total - 1, -1, items.total) ?? 0;
 }
 
-function rowOf(from: number, columns: number, total: number) {
+function targetInList(
+  move: ListMove,
+  from: number,
+  items: RovingItems,
+  loop: boolean,
+): number | undefined {
+  const after = items.total - 1 - from;
+  const walk = (start: number, by: number, count: number) =>
+    firstEnabledOf(items, start, by, count);
+  if (move === "next") return walk(from + 1, 1, after) ?? (loop ? walk(0, 1, from) : undefined);
+  return walk(from - 1, -1, from) ?? (loop ? walk(items.total - 1, -1, after) : undefined);
+}
+
+function targetInGrid(
+  move: GridMove,
+  from: number,
+  items: RovingItems,
+  columns: number,
+): number | undefined {
   const column = from % columns;
   const start = from - column;
-  return { column, start, length: Math.min(columns, total - start) };
+  const length = Math.min(columns, items.total - start);
+  const rowsBelow = Math.ceil((items.total - start) / columns) - 1;
+  const walks: Record<GridMove, [start: number, by: number, count: number]> = {
+    nextInRow: [from + 1, 1, length - 1 - column],
+    previousInRow: [from - 1, -1, column],
+    below: [from + columns, columns, rowsBelow],
+    above: [from - columns, -columns, start / columns],
+    firstInRow: [start, 1, length],
+    lastInRow: [start + length - 1, -1, length],
+  };
+  return firstEnabledOf(items, ...walks[move]);
 }
 
 export function targetOf(
@@ -97,30 +119,17 @@ export function targetOf(
   items: RovingItems,
   layout: { loop: boolean; columns: number },
 ): number {
-  const row = rowOf(from, layout.columns, items.total);
-  const rowsBelow = Math.ceil((items.total - row.start) / layout.columns) - 1;
-  const after = items.total - 1 - from;
-  const walk = (start: number, by: number, count: number) =>
-    firstEnabledOf(items, start, by, count);
-  const wrapped = (start: number, by: number, count: number) =>
-    layout.loop ? walk(start, by, count) : undefined;
-  const targets: Record<RovingMove, () => number | undefined> = {
-    next: () => walk(from + 1, 1, after) ?? wrapped(0, 1, from),
-    previous: () => walk(from - 1, -1, from) ?? wrapped(items.total - 1, -1, after),
-    nextInRow: () => walk(from + 1, 1, row.length - 1 - row.column),
-    previousInRow: () => walk(from - 1, -1, row.column),
-    below: () => walk(from + layout.columns, layout.columns, rowsBelow),
-    above: () => walk(from - layout.columns, -layout.columns, row.start / layout.columns),
-    firstInRow: () => walk(row.start, 1, row.length),
-    lastInRow: () => walk(row.start + row.length - 1, -1, row.length),
-    first: () => firstEnabled(items),
-    last: () => lastEnabled(items),
-  };
-  return targets[move]() ?? from;
+  if (move === "first") return firstEnabled(items);
+  if (move === "last") return lastEnabled(items);
+  if (move === "next" || move === "previous") {
+    return targetInList(move, from, items, layout.loop) ?? from;
+  }
+  return targetInGrid(move, from, items, layout.columns) ?? from;
 }
 
 export function settledIndex(index: number, items: RovingItems): number {
   if (items.total === 0) return index;
   if (index >= items.total) return lastEnabled(items);
+  if (index < 0) return firstEnabled(items);
   return items.isDisabled(index) ? firstEnabled(items) : index;
 }

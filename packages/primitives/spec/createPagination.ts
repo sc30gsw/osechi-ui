@@ -1,7 +1,7 @@
 import { NotReadyError } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
-import { lateOptions, pageThatWaits } from "#/spec/loading.ts";
+import { heldUpdates, lateOptions, pageThatWaits } from "#/spec/loading.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 import type { PaginationOptions } from "#/src/index.ts";
 
@@ -198,6 +198,48 @@ export const createPaginationSpec: PrimitiveSpec = {
         next();
         env.flush();
         expect([active(), calls]).toEqual([3, [2, 3]]);
+      },
+    },
+    {
+      id: "createPagination.request.held-update",
+      says: "while the page keeps the old rows because the new ones load, a controlled request decides on the page the consumer last wrote, and calls onChange again for a page the consumer took back",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const [page, setPage] = env.createSignal(4);
+        const [takes, calls] = [{ requests: true }, new Array<number>()];
+        const { waiting, load } = heldUpdates(env);
+        const made: { pagination?: ReturnType<typeof env.library.createPagination> } = {};
+        const shown = pageThatWaits(env, () => {
+          made.pagination = env.library.createPagination({
+            total: 9,
+            page,
+            onChange: (asked) => {
+              calls.push(asked);
+              if (takes.requests) setPage(asked);
+            },
+          });
+          const rows = waiting(page);
+          return () => `rows of ${rows()}`;
+        });
+        const { pagination } = made;
+        if (!pagination) throw new Error("the page has no pagination");
+        const ask = (request: () => void) => {
+          request();
+          env.flush();
+        };
+        ask(pagination.next);
+        ask(pagination.next);
+        expect([shown.text(), calls]).toEqual(["rows of 4", [5, 6]]);
+        ask(() => setPage(4));
+        ask(() => pagination.setPage(6));
+        expect(calls).toEqual([5, 6, 6]);
+        takes.requests = false;
+        ask(pagination.next);
+        ask(pagination.next);
+        expect(calls).toEqual([5, 6, 6, 7, 7]);
+        await load();
+        expect([shown.text(), pagination.active()]).toEqual(["rows of 6", 6]);
       },
     },
     {

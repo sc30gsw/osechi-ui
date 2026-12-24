@@ -47,8 +47,9 @@ export type PaginationReturn = {
  * uncontrolled, a request writes the page, then calls `onChange`, and one for the active page
  * writes nothing and calls nothing. Each request decides on the page staged by the requests before
  * it in the same tick, so `next()` twice moves two pages, and a request that repeats the one before
- * it in the same tick calls nothing. A later change of `total` or `startValue` does not move the
- * active page.
+ * it in the same tick calls nothing. While an update waits for data and the old page still shows, a
+ * request decides on the page that update asks for. A later change of `total` or `startValue` does
+ * not move the active page.
  *
  * While `total`, `page` or the option that gives the first active page loads, a request throws
  * Solid's `NotReadyError` and changes nothing. A request made while only `startValue` loads takes its
@@ -68,12 +69,11 @@ export type PaginationReturn = {
 export function createPagination(options: PaginationOptions): PaginationReturn {
   const start = () => firstPageOf(access(options.startValue) ?? 1);
   const end = () => lastPageOf(access(options.total), start());
-  const { settled, request } = createControllable<number>({
+  const { shown: active, request } = createControllable<number>({
     value: () => options.page?.(),
     first: () => access(options.initialPage) ?? start(),
     onChange: (page) => options.onChange?.(page),
   });
-  const active = createMemo(() => settled().shown);
   const goTo = (decide: (staged: number, first: number, last: number) => number) =>
     request((staged) => {
       const first = firstPageOf(optionIfLoaded(() => options.startValue) ?? 1);

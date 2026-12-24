@@ -24,6 +24,15 @@ export function createStateCommand<Args extends unknown[], R>(
   return whileOwned(() => true, run, idle);
 }
 
+export function createUntrackedCommand<Args extends unknown[]>(
+  run: StateCommandBody<Args, void>,
+): Command<Args, void> {
+  return createStateCommand(
+    (...args: Args) => untrack(() => run(...args)),
+    () => undefined,
+  );
+}
+
 export function createBrowserCommand<Args extends unknown[], R>(
   run: BrowserCallback<Args, R>,
   idle: Command<Args, R>,

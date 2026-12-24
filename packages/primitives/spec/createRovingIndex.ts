@@ -2,7 +2,7 @@ import { NotReadyError } from "solid-js";
 import { expect } from "vite-plus/test";
 import { placed } from "#/spec/focus-page.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
-import { lateOptions, pageThatWaits } from "#/spec/loading.ts";
+import { heldUpdates, lateOptions, pageThatWaits } from "#/spec/loading.ts";
 import { readOnTheServer } from "#/spec/server.ts";
 import type { RovingIndexOptions, RovingItemInput } from "#/src/index.ts";
 
@@ -44,6 +44,7 @@ function group(
     buttons.flatMap((_, index) => (roving.getItemProps({ index }).tabindex === 0 ? [index] : []));
   const fill = (count: number) => {
     while (buttons.length < count) add();
+    flush();
   };
   return { ...roving, calls, buttons, press, tabStops, fill };
 }
@@ -181,7 +182,7 @@ export const createRovingIndexSpec: PrimitiveSpec = {
     },
     {
       id: "createRovingIndex.items.controlled-keeps-a-tab-stop",
-      says: "keeps a tab stop on an item that is not disabled when a controlled index points at a disabled or a missing one, and calls onFocusChange with it",
+      says: "keeps a tab stop on an item that is not disabled when the index points at a disabled one or a missing one, below the first item too, and calls onFocusChange with it",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -191,6 +192,44 @@ export const createRovingIndexSpec: PrimitiveSpec = {
         setFocusedIndex(9);
         env.flush();
         expect([tabStops(), calls]).toEqual([[2], [0, 2]]);
+        setFocusedIndex(-1);
+        env.flush();
+        expect([tabStops(), calls]).toEqual([[0], [0, 2, 0]]);
+        const uncontrolled = filled(env, 3, { initialIndex: -1, isItemDisabled: oneOf(0) });
+        env.flush();
+        expect([uncontrolled.tabStops(), uncontrolled.calls]).toEqual([[1], [1]]);
+      },
+    },
+    {
+      id: "createRovingIndex.items.held-update",
+      says: "while the page keeps the old items because the new ones load, a tab stop that would move stays, and once they show it moves from the item the page last showed and onFocusChange is called once",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const shownAfter = async (...totals: number[]) => {
+          const [total, setTotal] = env.createSignal(5);
+          const { waiting, load } = heldUpdates(env);
+          const calls: number[] = [];
+          const shown = pageThatWaits(env, () => {
+            const { focusedIndex } = env.library.createRovingIndex({
+              total,
+              initialIndex: 4,
+              onFocusChange: (index) => calls.push(index),
+            });
+            const items = waiting(total);
+            return () => `${focusedIndex()} of ${items()}`;
+          });
+          for (const next of totals) {
+            setTotal(next);
+            env.flush();
+          }
+          const held = [shown.text(), ...calls];
+          await load();
+          return { held, after: [shown.text(), ...calls] };
+        };
+        expect(await shownAfter(2)).toEqual({ held: ["4 of 5"], after: ["1 of 2", 1] });
+        expect(await shownAfter(2, 3)).toEqual({ held: ["4 of 5"], after: ["2 of 3", 2] });
+        expect(await shownAfter(2, 5)).toEqual({ held: ["4 of 5"], after: ["4 of 5"] });
       },
     },
     {

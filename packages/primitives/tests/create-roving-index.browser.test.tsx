@@ -1,4 +1,4 @@
-import { For, render } from "@solidjs/web";
+import { For, Loading, render, Show } from "@solidjs/web";
 import * as fc from "fast-check";
 import { createSignal, onCleanup } from "solid-js";
 import { expect, onTestFinished, test } from "vite-plus/test";
@@ -9,6 +9,7 @@ import {
   type RovingIndexReturn,
   type RovingItemInput,
 } from "#/src/index.ts";
+import { heldUpdates } from "#/spec/loading.ts";
 import { expectNoAxeViolations } from "#/tests/support/accessibility.ts";
 import { flush, mount, record, unmount } from "#/tests/support/browser-harness.ts";
 import { attached, button, focusedId, tab } from "#/tests/support/dom.ts";
@@ -126,30 +127,6 @@ test("the first tab stop is initialIndex, read once, or the first item that is n
   expect(calls).toEqual([]);
 });
 
-test("in a grid the arrow keys stay in the row and the column, Home and End go to the ends of the row, and with Ctrl to those of the grid", async () => {
-  toolbar({ names: () => letters(8) }, { columns: 3 });
-
-  expect(await pressed("d", "{ArrowRight}{ArrowRight}{ArrowRight}")).toBe("f");
-  expect(await pressed("f", "{ArrowDown}")).toBe("f");
-  expect(await pressed("e", "{ArrowDown}{ArrowDown}")).toBe("h");
-  expect(await pressed("h", "{ArrowUp}{ArrowUp}{ArrowUp}")).toBe("b");
-  expect(await pressed("e", "{Home}")).toBe("d");
-  expect(await pressed("d", "{End}")).toBe("f");
-  expect(await pressed("e", "{Control>}{Home}{/Control}")).toBe("a");
-  expect(await pressed("a", "{Control>}{End}{/Control}")).toBe("h");
-  expect(await pressed("g", "{End}")).toBe("h");
-});
-
-test("a key that finds no item to go to, or belongs to the other orientation, keeps its default and moves nothing", async () => {
-  const { calls } = toolbar({ names: () => letters(2) }, { loop: false, initialIndex: 1 });
-  const reached = record(document.body, "keydown");
-
-  expect(await pressed("b", "{ArrowRight}{ArrowDown}")).toBe("b");
-  expect(await pressed("b", "{ArrowLeft}")).toBe("a");
-  expect(calls).toEqual([0]);
-  expect(reached.map(({ defaultPrevented }) => defaultPrevented)).toEqual([false, false]);
-});
-
 test("the item's own handlers run first, and a key whose default they prevent moves nothing", async () => {
   const seen: string[] = [];
   const { focusedIndex } = toolbar({
@@ -168,18 +145,6 @@ test("the item's own handlers run first, and a key whose default they prevent mo
   flush();
   expect(focusedIndex()).toBe(2);
   expect(seen).toEqual(["ArrowRight on a", "ArrowRight on b", "click c"]);
-});
-
-test("activateOnFocus clicks the item a key moves focus to, once, and calls onFocusChange once", async () => {
-  const clicked: string[] = [];
-  const { calls } = toolbar(
-    { names: () => letters(3), on: (name) => ({ onClick: () => clicked.push(name) }) },
-    { activateOnFocus: true },
-  );
-
-  expect(await pressed("a", "{ArrowRight}")).toBe("b");
-  expect(clicked).toEqual(["b"]);
-  expect(calls).toEqual([1]);
 });
 
 test("the options are live: orientation, dir and loop change which key moves where", async () => {
@@ -221,6 +186,79 @@ test("items that are removed, added and moved are found at their new place", () 
   expect(tabStops()).toEqual(["e"]);
 });
 
+for (const { rows, idAfter } of [
+  { rows: "the same rows and a new one first", idAfter: (id: string) => id },
+  { rows: "rows that are all made again", idAfter: (id: string) => `${id}2` },
+]) {
+  test(`while an update to ${rows} loads, the keys move focus among the items the page still shows, and after it among the new ones`, async () => {
+    const [ids, setIds] = createSignal(letters(3));
+    const { waiting, load } = heldUpdates({ flush });
+    const host = attached(document.createElement("div"));
+    const Rows = () => {
+      const { getItemProps } = createRovingIndex({ total: () => ids().length });
+      const loaded = waiting(ids);
+      return (
+        <div>
+          <p>{loaded().length}</p>
+          <For each={ids()}>
+            {(id, index) => (
+              <button type="button" id={id} {...getItemProps({ index: index() })}>
+                {id}
+              </button>
+            )}
+          </For>
+        </div>
+      );
+    };
+    onTestFinished(
+      render(
+        () => (
+          <Loading fallback="loading">
+            <Rows />
+          </Loading>
+        ),
+        host,
+      ),
+    );
+    flush();
+
+    setIds(["new", ...letters(3).map(idAfter)]);
+    flush();
+    expect(host.textContent).toBe("3abc");
+    expect([heard("b", "ArrowRight"), heard("c", "Home"), heard("a", "End")]).toEqual([
+      "c",
+      "a",
+      "c",
+    ]);
+    await load();
+    expect([heard(idAfter("a"), "ArrowLeft"), heard("new", "End")]).toEqual(["new", idAfter("c")]);
+  });
+}
+
+test("an item's own onKeyDown that takes the group away ends the key there", () => {
+  const [group, setGroup] = createSignal<{ items: number } | undefined>({ items: 2 });
+  const host = attached(document.createElement("div"));
+  const Item = (props: { items: number }) => {
+    const { getItemProps } = createRovingIndex({ total: () => props.items });
+    const close = () => {
+      setGroup(undefined);
+      flush();
+    };
+    return <button type="button" id="only" {...getItemProps({ index: 0, onKeyDown: close })} />;
+  };
+  onTestFinished(
+    render(() => <Show when={group()}>{(shown) => <Item items={shown().items} />}</Show>, host),
+  );
+  flush();
+  const errors = record(window, "error");
+  const only = item("only");
+
+  only.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+  );
+  expect([host.childElementCount, errors]).toEqual([0, []]);
+});
+
 test("when the tab stop's item goes or is disabled, the tab stop moves to one that is not, is told once, and stays when the items come back", () => {
   const [names, setNames] = createSignal(letters(5));
   const [disabled, setDisabled] = createSignal<string[]>(["c"]);
@@ -242,15 +280,6 @@ test("when the tab stop's item goes or is disabled, the tab stop moves to one th
   setNames(letters(2));
   flush();
   expect([tabStops(), calls]).toEqual([["a"], [4, 1, 0]]);
-});
-
-test("a disabled initialIndex moves to the first item that is not disabled and says so", () => {
-  const { tabStops, calls } = toolbar(
-    { names: () => letters(3), disabled: () => ["b"] },
-    { initialIndex: 1 },
-  );
-
-  expect([tabStops(), calls]).toEqual([["a"], [0]]);
 });
 
 test("controlled, a request leaves the index to the consumer, focus moves, and a consumer that follows moves the tab stop", async () => {

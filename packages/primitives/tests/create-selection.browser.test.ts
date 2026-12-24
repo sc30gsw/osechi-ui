@@ -15,43 +15,9 @@ function selectionOf(options: SelectionOptions<string>) {
 
 const abc = ["a", "b", "c"];
 
-test("it starts with defaultSelection, read once and each item once, or with nothing", () => {
-  const [defaultSelection, setDefaultSelection] = createSignal<string[]>(["b", "b", "a"]);
-  const given = selectionOf({ data: abc, defaultSelection });
-  const empty = selectionOf({ data: abc });
-
-  setDefaultSelection([]);
-  flush();
-  expect([given.selection(), empty.selection()]).toEqual([["b", "a"], []]);
-});
-
-test("select, deselect, toggle, setSelection and resetSelection each decide on what the ones before them left", () => {
-  const { selection, handlers } = selectionOf({ data: abc });
-
-  handlers.select("c");
-  handlers.select("a");
-  handlers.toggle("c");
-  handlers.toggle("b");
-  flush();
-  expect(selection()).toEqual(["a", "b"]);
-  handlers.deselect("a");
-  handlers.toggle("z");
-  flush();
-  expect(selection()).toEqual(["b", "z"]);
-  handlers.setSelection(["c", "c", "a"]);
-  flush();
-  expect(selection()).toEqual(["c", "a"]);
-  handlers.resetSelection();
-  flush();
-  expect(selection()).toEqual([]);
-});
-
-test("a request that changes nothing keeps the same array", () => {
+test("two requests that undo each other in one tick keep the same array", () => {
   const { handlers, seen } = selectionOf({ data: abc, defaultSelection: ["a"] });
 
-  handlers.select("a");
-  handlers.deselect("b");
-  handlers.setSelection(["a"]);
   handlers.toggle("b");
   handlers.toggle("b");
   flush();

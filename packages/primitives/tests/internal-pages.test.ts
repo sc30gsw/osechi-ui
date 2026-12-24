@@ -27,7 +27,7 @@ test("for every active page among generated pages, siblings and boundaries, the 
         start: fc.integer({ min: 1, max: 9 }),
         size: fc.integer({ min: 1, max: 40 }),
         siblings: fc.nat(4),
-        boundaries: fc.integer({ min: 1, max: 4 }),
+        boundaries: fc.nat(4),
       }),
       ({ start, size, siblings, boundaries }) => {
         const end = start + size - 1;
@@ -44,7 +44,8 @@ test("for every active page among generated pages, siblings and boundaries, the 
           expect(row).toHaveLength(length);
           expect(row).toEqual(expect.arrayContaining(wanted));
           for (const [place, page] of row.entries()) {
-            const [before, after] = [row[place - 1], row[place + 1]];
+            const before = row[place - 1] ?? start - 1;
+            const after = row[place + 1] ?? end + 1;
             if (page === "dots") expect(Number(after) - Number(before)).toBeGreaterThan(2);
             else if (typeof before === "number") expect(page).toBe(before + 1);
           }

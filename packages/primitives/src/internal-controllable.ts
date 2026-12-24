@@ -1,20 +1,17 @@
-import { type Accessor, createMemo, untrack } from "solid-js";
-import { createStateCommand } from "#/src/internal-command.ts";
+import { type Accessor, createEffect, createMemo, latest, untrack } from "solid-js";
+import { createUntrackedCommand } from "#/src/internal-command.ts";
 import { createValue } from "#/src/internal-value.ts";
 
-type Request<T> = { readonly value: T; readonly controlled: boolean };
+type Request<T> = { readonly value: T };
 
 type Settled<T> = {
-  readonly request: Request<T> | undefined;
   readonly controlled: boolean;
-  readonly inside: T;
-  /** The value before `settle` looked at it. */
-  readonly given: T;
+  readonly unsettled: T;
   readonly shown: T;
 };
 
 type Controllable<T> = {
-  settled: Accessor<Settled<T>>;
+  shown: Accessor<T>;
   request: (decide: (staged: T) => T) => void;
 };
 
@@ -24,38 +21,53 @@ export function createControllable<T>(options: {
   settle?: (value: T) => T;
   onChange: (value: T) => void;
 }): Controllable<T> {
-  const latest = createValue<Request<T> | undefined>(undefined);
-  const insideAfter = (last: Settled<T> | undefined, request: Request<T> | undefined): T => {
-    if (last === undefined) return options.first();
-    const isNew = request !== undefined && request !== last.request && !request.controlled;
-    return isNew ? request.value : last.inside;
+  const first = createMemo<{ value: T }>((last) => last ?? { value: options.first() });
+  const inside = createValue<Request<T> | undefined>(undefined);
+  const asked = createValue<Request<T> | undefined>(undefined);
+  const onPage: { correction?: { of: Request<T> | undefined; to: T } } = {};
+  const insideNow = (): T => {
+    const request = inside.get();
+    const start = first();
+    const { correction } = onPage;
+    if (correction && correction.of === request) return correction.to;
+    return (request ?? start).value;
   };
-  const settled = createMemo<Settled<T>>((last) => {
-    const request = latest.get();
-    const outside = options.value();
-    const controlled = outside !== undefined;
-    const inside = insideAfter(last, request);
-    const given = controlled ? outside : inside;
-    const shown = options.settle ? options.settle(given) : given;
-    return { request, controlled, inside: controlled ? inside : shown, given, shown };
-  });
+  const settled = createMemo<Settled<T>>(
+    () => {
+      const held = insideNow();
+      const outside = options.value();
+      const unsettled = outside === undefined ? held : outside;
+      const shown = options.settle ? options.settle(unsettled) : unsettled;
+      return { controlled: outside !== undefined, unsettled, shown };
+    },
+    {
+      equals: (last, next) =>
+        last.controlled === next.controlled &&
+        Object.is(last.unsettled, next.unsettled) &&
+        Object.is(last.shown, next.shown),
+    },
+  );
+  if (options.settle) {
+    createEffect(settled, ({ controlled, unsettled, shown }) => {
+      if (Object.is(unsettled, shown)) return;
+      if (!controlled) onPage.correction = { of: untrack(inside.get), to: shown };
+      untrack(() => options.onChange(shown));
+    });
+  }
   return {
-    settled,
-    request: createStateCommand(
-      (decide: (staged: T) => T) =>
-        untrack(() => {
-          const { controlled, shown } = settled();
-          const update = latest.update((staged) => {
-            const earlier = staged === latest.get() ? undefined : staged;
-            const next = decide(earlier ? earlier.value : shown);
-            const repeats = earlier
-              ? Object.is(earlier.value, next)
-              : !controlled && Object.is(shown, next);
-            return repeats ? staged : { value: next, controlled };
-          });
-          if (update.changed && update.value) options.onChange(update.value.value);
-        }),
-      () => undefined,
-    ),
+    shown: createMemo(() => settled().shown),
+    request: createUntrackedCommand((decide: (staged: T) => T) => {
+      settled();
+      const { controlled, shown } = latest(settled);
+      const slot = controlled ? asked : inside;
+      const update = slot.update((staged) => {
+        const earlier = staged === latest(slot.get) ? undefined : staged;
+        const before = earlier ? earlier.value : shown;
+        const next = decide(before);
+        const repeats = Object.is(before, next) && (earlier !== undefined || !controlled);
+        return repeats ? staged : { value: next };
+      });
+      if (update.changed && update.value) options.onChange(update.value.value);
+    }),
   };
 }

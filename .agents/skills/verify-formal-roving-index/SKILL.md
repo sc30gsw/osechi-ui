@@ -7,7 +7,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, which item of 
 
 ## The promise
 
-A group of `createRovingIndex` has one tab stop. Tab reaches an enabled item while the group has one. A key that moves focus moves the tab stop to the same item, and that item is enabled. In a grid a key keeps its row or its column. When items go, or the tab stop's item is disabled, the tab stop moves to an item that serves and `onFocusChange` is told, while focus stays where it is.
+A group of `createRovingIndex` has one tab stop. Tab reaches an enabled item while the group has one. A key that moves focus moves the tab stop to the same item, and that item is enabled while the group has an enabled one. In a grid a key keeps its row or its column. When items go, or the tab stop's item is disabled, the tab stop moves to an item that serves and `onFocusChange` is told, while focus stays where it is.
 
 `formal/roving-index/RovingIndex.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `RovingIndex.cfg`. The model says each target as the nearest member of a set, where the kernel in `packages/primitives/src/internal-roving-decisions.ts` walks the items, so the two do not share a mistake. `tests/formal-roving-index-differential.test.ts` ties them: from every state TLC reaches, the steps the kernel gives are the ones the model takes. `packages/primitives/tests/create-roving-index-model.browser.test.tsx` ties the model to the primitive: it takes every step on rendered buttons, and compares the tab stop, the focused item and the calls.
 
@@ -34,7 +34,7 @@ node scripts/run-skill-checks.ts verify-formal-roving-index
 - In a list that goes round, the arrow key back undoes the arrow key forward.
 - A grid's left, right, Home and End keep the row, and up and down the column.
 - A tab stop that still serves stays when items come, go or change.
-- Only a key or a click asks for an index.
+- Of the steps the model takes, only a key or a click asks for an index.
 
 ## Assumptions
 
@@ -44,5 +44,5 @@ node scripts/run-skill-checks.ts verify-formal-roving-index
 
 ## What this does not check
 
-- `orientation`, `dir`, `activateOnFocus`, `initialIndex`, a controlled index and the item's own handlers, which `packages/primitives/tests/create-roving-index.browser.test.tsx`, `packages/primitives/tests/internal-roving-decisions.test.ts` and the spec entries of `createRovingIndex` hold.
+- `setFocusedIndex`, an index below the first item, an update that waits for data, `orientation`, `dir`, `activateOnFocus`, `initialIndex`, a controlled index and the item's own handlers, which `packages/primitives/tests/create-roving-index.browser.test.tsx`, `packages/primitives/tests/internal-roving-decisions.test.ts` and the spec entries of `createRovingIndex` hold.
 - An item that leaves with its element while focus is on it, beyond the engine that drops focus to the body.

@@ -19,91 +19,26 @@ function pages(options: PaginationOptions) {
   return { ...pagination, calls };
 }
 
-test("it starts at the first page, or at initialPage read once, and shows the pages around it", () => {
-  const [initialPage, setInitialPage] = createSignal(7);
-  const plain = pages({ total: 10 });
-  const given = pages({ total: 20, siblings: 2, boundaries: 2, initialPage });
-
-  setInitialPage(1);
-  flush();
-  expect([plain.active(), plain.range()]).toEqual([1, [1, 2, 3, 4, 5, "dots", 10]]);
-  expect(given.active()).toBe(7);
-  expect(given.range()).toEqual([1, 2, "dots", 5, 6, 7, 8, 9, "dots", 19, 20]);
-});
-
-test("setPage stops at the ends, next and previous move by one, and first and last go to the ends", () => {
-  const { active, calls, ...moves } = pages({ total: 15, startValue: 5 });
-  const seen = [
-    () => moves.setPage(10),
-    moves.next,
-    moves.previous,
-    moves.last,
-    moves.next,
-    moves.first,
-    moves.previous,
-    () => moves.setPage(99),
-    () => moves.setPage(3),
-  ].map((move) => {
-    move();
-    flush();
-    return active();
-  });
-
-  expect(seen).toEqual([10, 11, 10, 15, 15, 5, 5, 15, 5]);
-  expect(calls).toEqual([10, 11, 10, 15, 5, 15, 5]);
-});
-
-test("two moves in one tick move two pages, controlled or not", () => {
-  const [page, setPage] = createSignal<number | undefined>(undefined);
-  const { active, next, calls } = pages({ total: 10, page });
-
-  next();
-  next();
-  flush();
-  expect([active(), calls]).toEqual([3, [2, 3]]);
-  setPage(5);
-  flush();
-  next();
-  next();
-  flush();
-  expect([active(), calls]).toEqual([5, [2, 3, 6, 7]]);
-});
-
-test("controlled, it shows page, leaves each request to onChange, and gives its own page back once page reads undefined", () => {
+test("it gives its own page back once page reads undefined", () => {
   const [page, setPage] = createSignal<number | undefined>(7);
-  const { active, next, last, calls } = pages({ total: 20, siblings: 2, boundaries: 2, page });
+  const { active } = pages({ total: 20, page });
 
-  next();
-  flush();
-  last();
-  flush();
-  expect([active(), calls]).toEqual([7, [8, 20]]);
   setPage(undefined);
   flush();
   expect(active()).toBe(1);
 });
 
-test("total, siblings, boundaries and startValue are live, and leave the active page where it is", () => {
-  const [total, setTotal] = createSignal(10);
-  const [siblings, setSiblings] = createSignal<number | undefined>(undefined);
+test("boundaries and startValue are live, and leave the active page where it is", () => {
   const [boundaries, setBoundaries] = createSignal(1);
   const [startValue, setStartValue] = createSignal(1);
-  const { active, range, next, calls } = pages({
-    total,
-    siblings,
+  const { active, range } = pages({
+    total: 30,
+    siblings: 2,
     boundaries,
     startValue,
-    initialPage: 9,
+    initialPage: 5,
   });
 
-  setTotal(5);
-  flush();
-  expect([active(), range(), calls]).toEqual([9, [1, 2, 3, 4, 5], []]);
-  next();
-  flush();
-  expect([active(), calls]).toEqual([5, [5]]);
-  setTotal(30);
-  setSiblings(2);
   setBoundaries(0);
   setStartValue(3);
   flush();

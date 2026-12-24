@@ -1,8 +1,9 @@
-import { type Accessor, createEffect, createMemo, untrack } from "solid-js";
+import type { Accessor } from "solid-js";
 import { access, optionIfLoaded } from "#/src/internal-access.ts";
-import { createStateCommand } from "#/src/internal-command.ts";
+import { createUntrackedCommand } from "#/src/internal-command.ts";
 import { createControllable } from "#/src/internal-controllable.ts";
 import { moveFocus } from "#/src/internal-focus.ts";
+import { whenThePageShowsThis } from "#/src/internal-held-elements.ts";
 import {
   firstEnabled,
   moveOf,
@@ -78,7 +79,7 @@ export type RovingIndexReturn = {
  *
  * A click moves the tab stop to its item. When `total` falls to the index or below it, the tab stop
  * goes to the last item that is not disabled, and when the item at the index is disabled, to the
- * first one that is not. Focus itself stays where it is, and `onFocusChange` is called with the new
+ * first one that is not, as it does for an index below `0`. Focus itself stays where it is, and `onFocusChange` is called with the new
  * index.
  *
  * It is controlled while `focusedIndex` reads anything but `undefined`. Then a request writes
@@ -103,68 +104,54 @@ export type RovingIndexReturn = {
  * ```
  */
 export function createRovingIndex(options: RovingIndexOptions): RovingIndexReturn {
-  const elements = new Map<number, HTMLElement>();
+  const elementsOnPage = new Map<number, HTMLElement>();
   const items = () => ({
     total: access(options.total),
     isDisabled: (index: number) => options.isItemDisabled?.(index) ?? false,
   });
-  const { settled, request } = createControllable<number>({
+  const { shown: focusedIndex, request } = createControllable<number>({
     value: () => options.focusedIndex?.(),
     first: () => access(options.initialIndex) ?? firstEnabled(items()),
     settle: (index) => settledIndex(index, items()),
     onChange: (index) => options.onFocusChange?.(index),
   });
-  const focusedIndex = createMemo(() => settled().shown);
   const setFocusedIndex = (index: number) => request(() => index);
 
-  const corrected = createMemo(settled, {
-    equals: (last, next) =>
-      last.controlled &&
-      next.controlled &&
-      Object.is(last.given, next.given) &&
-      Object.is(last.shown, next.shown),
-  });
-  createEffect(corrected, ({ given, shown }) => {
-    if (!Object.is(given, shown)) untrack(() => options.onFocusChange?.(shown));
-  });
-
   const moveTo = (index: number) => {
+    const clicks = optionIfLoaded(() => options.activateOnFocus) ?? false;
     setFocusedIndex(index);
-    const element = elements.get(index);
+    const element = elementsOnPage.get(index);
     if (!element?.isConnected) return;
     moveFocus(element);
-    if (optionIfLoaded(() => options.activateOnFocus)) element.click();
+    if (clicks) element.click();
   };
 
-  const click = createStateCommand(
-    (event: MouseEvent, { index, onClick }: RovingItemInput) =>
-      untrack(() => {
-        onClick?.(event);
-        setFocusedIndex(index);
-      }),
-    () => undefined,
-  );
+  const click = createUntrackedCommand((event: MouseEvent, { index, onClick }: RovingItemInput) => {
+    onClick?.(event);
+    setFocusedIndex(index);
+  });
 
-  const pressKey = createStateCommand(
-    (event: KeyboardEvent, { index, onKeyDown }: RovingItemInput) =>
-      untrack(() => {
-        onKeyDown?.(event);
-        if (event.defaultPrevented) return;
-        const layout = {
-          orientation: optionIfLoaded(() => options.orientation) ?? "horizontal",
-          direction: optionIfLoaded(() => options.dir) ?? "ltr",
-          loop: optionIfLoaded(() => options.loop) ?? true,
-          columns: optionIfLoaded(() => options.columns) ?? 0,
-        };
-        const move = moveOf(event, layout);
-        if (move === undefined) return;
-        const target = targetOf(move, index, items(), layout);
-        if (target === index) return;
-        event.preventDefault();
-        event.stopPropagation();
-        moveTo(target);
-      }),
-    () => undefined,
+  const moveByKey = createUntrackedCommand((event: KeyboardEvent, index: number) => {
+    const layout = {
+      orientation: optionIfLoaded(() => options.orientation) ?? "horizontal",
+      direction: optionIfLoaded(() => options.dir) ?? "ltr",
+      loop: optionIfLoaded(() => options.loop) ?? true,
+      columns: optionIfLoaded(() => options.columns) ?? 0,
+    };
+    const move = moveOf(event, layout);
+    if (move === undefined) return;
+    const target = targetOf(move, index, items(), layout);
+    if (target === index) return;
+    event.preventDefault();
+    event.stopPropagation();
+    moveTo(target);
+  });
+
+  const pressKey = createUntrackedCommand(
+    (event: KeyboardEvent, { index, onKeyDown }: RovingItemInput) => {
+      onKeyDown?.(event);
+      if (!event.defaultPrevented) moveByKey(event, index);
+    },
   );
 
   return {
@@ -173,7 +160,9 @@ export function createRovingIndex(options: RovingIndexOptions): RovingIndexRetur
     getItemProps: (input) => ({
       tabindex: input.index === focusedIndex() ? 0 : -1,
       ref: (element) => {
-        elements.set(input.index, element);
+        whenThePageShowsThis(() => {
+          elementsOnPage.set(input.index, element);
+        });
       },
       onClick: (event) => click(event, input),
       onKeyDown: (event) => pressKey(event, input),

@@ -5,7 +5,6 @@ import type { PrimitiveBrowserEnv } from "#/spec/format.ts";
 
 type Page = Pick<PrimitiveBrowserEnv, "mount" | "flush">;
 
-/** Options that load together, once `load` is called. `late` belongs in a component or a `mount`. */
 export function lateOptions({ flush }: Pick<Page, "flush">) {
   const { promise, resolve } = Promise.withResolvers<void>();
   return {
@@ -13,6 +12,33 @@ export function lateOptions({ flush }: Pick<Page, "flush">) {
     load: async (read: () => unknown) => {
       resolve();
       await expect.poll(() => (flush(), isLoaded(read))).toBe(true);
+    },
+  };
+}
+
+/** `waiting` belongs in what a page shows: from its second value on, the page keeps the old one until `load`. */
+export function heldUpdates({ flush }: Pick<Page, "flush">) {
+  const gates: (() => void)[] = [];
+  return {
+    waiting: <T>(read: () => T) => {
+      const state = { reads: 0 };
+      return createMemo((): T | Promise<T> => {
+        const value = read();
+        state.reads += 1;
+        if (state.reads === 1) return value;
+        const { promise, resolve } = Promise.withResolvers<void>();
+        gates.push(resolve);
+        return promise.then(() => value);
+      });
+    },
+    load: async () => {
+      while (gates.length > 0) {
+        for (const open of gates.splice(0)) open();
+        await new Promise((settled) => {
+          setTimeout(settled, 0);
+        });
+        flush();
+      }
     },
   };
 }
@@ -27,7 +53,6 @@ function isLoaded(read: () => unknown): boolean {
   return true;
 }
 
-/** Shows what `body` returns under a `Loading`, and counts how often the component's body runs. */
 export function pageThatWaits({ mount }: Pick<Page, "mount">, body: () => () => string) {
   const host = document.createElement("div");
   const page = { bodies: 0 };

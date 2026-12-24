@@ -11,7 +11,7 @@ The `List hooks` section uses `createRovingIndex`, `createSelection` and `create
 
 ## How to get to it (user POV)
 
-- Read the section under the heading `List hooks`, the last one on the playground root page `/`.
+- Read the section under the heading `List hooks` on the playground root page `/`.
 - Tab into the toolbar `Text style` and press the arrow keys.
 - Tick invoices and press the page numbers below them.
 
@@ -28,5 +28,4 @@ Preconditions:
 
 ## Gotchas
 
-- WebKit skips buttons on Tab by default on macOS, so the Tab steps of the toolbar are read in the engines the run installs.
 - `verify-primitives` holds each hook on the server and against its model, and `verify-formal-roving-index` every step of the toolbar's keys, beyond the setup the section shows.

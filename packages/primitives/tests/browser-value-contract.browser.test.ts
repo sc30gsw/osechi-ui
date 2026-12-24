@@ -19,6 +19,11 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
     live: true,
   }),
   createDocumentVisibility: () => ({ create: () => primitives.createDocumentVisibility() }),
+  createEyeDropper: () => ({ create: () => primitives.createEyeDropper().supported }),
+  createFileDialog: () => ({ create: () => primitives.createFileDialog().files }),
+  createFullscreenDocument: () => ({
+    create: () => primitives.createFullscreenDocument().fullscreen,
+  }),
   createHeadroom: () => {
     const scroll = stubbedScroll(0);
     return {
@@ -59,6 +64,9 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
 const missingApis: { [K in PageValuePrimitive]: () => () => void } = {
   createActiveElement: () => replaced(document, "activeElement", undefined),
   createDocumentVisibility: () => replaced(document, "visibilityState", undefined),
+  createEyeDropper: () => replaced(window, "EyeDropper", undefined),
+  createFileDialog: () => replaced(window, "DataTransfer", undefined),
+  createFullscreenDocument: () => replaced(document, "fullscreenElement", undefined),
   createHeadroom: () => replaced(window, "scrollY", undefined),
   createMediaQuery: () => replaced(window, "matchMedia", undefined),
   createReducedMotion: () => replaced(window, "matchMedia", undefined),

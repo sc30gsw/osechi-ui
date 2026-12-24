@@ -101,6 +101,14 @@ const cases = {
     ],
     ref: ([ref]) => ref,
   }),
+  createClipboard: valueCase({
+    create: (createClipboard) => createClipboard({ timeout: () => 1000 }),
+    value: {
+      read: ({ copied, error }) => [copied(), error()],
+      expected: [false, null],
+    },
+    browserCommands: ({ reset }) => reset(),
+  }),
   createCollapse: serverCase({
     create: (createCollapse) => createCollapse({ expanded: false }),
   }),
@@ -164,6 +172,21 @@ const cases = {
       ),
     ref: (ref) => ref,
   }),
+  createEyeDropper: valueCase({
+    create: (createEyeDropper) => createEyeDropper(),
+    value: {
+      read: ({ supported }) => supported(),
+      expected: false,
+    },
+  }),
+  createFileDialog: valueCase({
+    create: (createFileDialog) =>
+      createFileDialog({ initialFiles: [new File(["a file"], "file.txt")] }),
+    value: {
+      read: ({ files }) => files()?.length ?? null,
+      expected: null,
+    },
+  }),
   createFocusReturn: serverCase({
     create: (createFocusReturn) => createFocusReturn({ opened: true, surface: () => undefined }),
     browserCommands: (returnFocus) => returnFocus(),
@@ -176,6 +199,21 @@ const cases = {
     create: (createFocusWithin) => createFocusWithin({ onFocus: () => undefined }),
     value: {
       read: ({ focused }) => focused(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
+  }),
+  createFullscreenDocument: valueCase({
+    create: (createFullscreenDocument) => createFullscreenDocument(),
+    value: {
+      read: ({ fullscreen }) => fullscreen(),
+      expected: false,
+    },
+  }),
+  createFullscreenElement: valueCase({
+    create: (createFullscreenElement) => createFullscreenElement(),
+    value: {
+      read: ({ fullscreen }) => fullscreen(),
       expected: false,
     },
     ref: ({ ref }) => ref,

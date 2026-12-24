@@ -1,5 +1,10 @@
 export { createActiveElement, type ActiveElementOptions } from "#/src/create-active-element.ts";
 export { createClickOutside, type ClickOutsideHandler } from "#/src/create-click-outside.ts";
+export {
+  createClipboard,
+  type ClipboardOptions,
+  type ClipboardReturn,
+} from "#/src/create-clipboard.ts";
 export { createCollapse } from "#/src/create-collapse.ts";
 export {
   createCountdown,
@@ -16,6 +21,17 @@ export {
 export { createDocumentVisibility } from "#/src/create-document-visibility.ts";
 export { createElementSize, type ElementSize } from "#/src/create-element-size.ts";
 export { createEventListener } from "#/src/create-event-listener.ts";
+export {
+  createEyeDropper,
+  type EyeDropperColor,
+  type EyeDropperOpenOptions,
+  type EyeDropperReturn,
+} from "#/src/create-eye-dropper.ts";
+export {
+  createFileDialog,
+  type FileDialogOptions,
+  type FileDialogReturn,
+} from "#/src/create-file-dialog.ts";
 export { createFocusReturn, type FocusReturnOptions } from "#/src/create-focus-return.ts";
 export { createFocusTrap } from "#/src/create-focus-trap.ts";
 export {
@@ -23,6 +39,14 @@ export {
   type FocusWithinOptions,
   type FocusWithinReturn,
 } from "#/src/create-focus-within.ts";
+export {
+  createFullscreenDocument,
+  type FullscreenDocumentReturn,
+} from "#/src/create-fullscreen-document.ts";
+export {
+  createFullscreenElement,
+  type FullscreenElementReturn,
+} from "#/src/create-fullscreen-element.ts";
 export {
   createHeadroom,
   type HeadroomOptions,

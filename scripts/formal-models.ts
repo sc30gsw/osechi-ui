@@ -12,6 +12,7 @@ export const formalModels = {
   validationMoves: "formal/validation-moves/ValidationMoves.tla",
   seam: "formal/seam/Seam.tla",
   clickOutside: "formal/click-outside/ClickOutside.tla",
+  clipboard: "formal/clipboard/Clipboard.tla",
   colorScheme: "formal/color-scheme/ColorScheme.tla",
   nestedScheme: "formal/color-scheme/NestedScheme.tla",
   delayedHover: "formal/delayed-hover/DelayedHover.tla",

@@ -102,6 +102,24 @@ async function scrolledIntoView(page: Page, name: string): Promise<Revealed> {
   return { expected: "true", restore: () => scrolledTo(page, 0) };
 }
 
+async function fullscreenShown(page: Page, shown: () => Element | null): Promise<Revealed> {
+  await page.evaluate(`(() => {
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      get: ${shown.toString()},
+    });
+    document.dispatchEvent(new Event("fullscreenchange"));
+  })()`);
+  return {
+    expected: "true",
+    restore: () =>
+      page.evaluate(() => {
+        Reflect.deleteProperty(document, "fullscreenElement");
+        document.dispatchEvent(new Event("fullscreenchange"));
+      }),
+  };
+}
+
 const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> } = {
   createActiveElement: async (page) => {
     await page.evaluate(() => document.querySelector("h1")?.focus());
@@ -135,6 +153,16 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
       },
     };
   },
+  createEyeDropper: async (page) => ({
+    expected: await page.evaluate(() => String("EyeDropper" in window)),
+    restore: async () => undefined,
+  }),
+  createFileDialog: async () => ({ expected: "1", restore: async () => undefined }),
+  createFullscreenDocument: (page) => fullscreenShown(page, () => document.documentElement),
+  createFullscreenElement: (page) =>
+    fullscreenShown(page, () =>
+      document.querySelector('[data-case-region="createFullscreenElement"]'),
+    ),
   createHeadroom: async (page) => {
     await scrolledTo(page, 0);
     await scrolledTo(page, 200);

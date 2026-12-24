@@ -24,6 +24,19 @@ import type { MovingPanel } from "#/src/panel-motion.ts";
 
 const { salmon, olive } = testColours;
 
+export function seenFrom(of: ComponentName, fixtureIndex: number, rendered: Rendered): Rendered {
+  const here = (address: Address): Address => ({ ...address, of: address.of ?? of });
+  return {
+    ...rendered,
+    root: rendered.at({ of, part: "root" }),
+    update: (props) => rendered.update(props, fixtureIndex),
+    at: (address) => rendered.at(here(address)),
+    all: (address) => rendered.all(here(address)),
+    classOf: (address) => rendered.classOf(here(address)),
+    parts: (owner = of) => rendered.parts(owner),
+  };
+}
+
 export type IdOf = (area: Area) => ContractId;
 
 type MemberSuite<R extends Reference> = SharedSuite<R> & {
@@ -276,17 +289,4 @@ export function memberSuite<const R extends Reference>({
     }),
   );
   return [...shared, ...system].map((entry) => named(component, entry));
-}
-
-export function seenFromMember(name: ComponentName, place: number, rendered: Rendered): Rendered {
-  const here = (address: Address): Address => ({ ...address, of: address.of ?? name });
-  return {
-    ...rendered,
-    root: rendered.at({ of: name, part: "root" }),
-    update: (props) => rendered.update(props, place),
-    at: (address) => rendered.at(here(address)),
-    all: (address) => rendered.all(here(address)),
-    classOf: (address) => rendered.classOf(here(address)),
-    parts: (of = name) => rendered.parts(of),
-  };
 }

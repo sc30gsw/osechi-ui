@@ -3,7 +3,7 @@ import { fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { ComponentName, ContractId, Fixture, Props, Reference } from "#/spec/format.ts";
 import { opened, popover, type PopoverEntry, soon } from "#/spec/popover-reference.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite, seenFromMember } from "#/spec/system-props.ts";
+import { type MemberEntry, memberSuite, seenFrom } from "#/spec/system-props.ts";
 
 const name = "PopoverDropdown";
 const place = 3;
@@ -265,7 +265,7 @@ export const popoverMembers: readonly PopoverEntry[] = [
   ...[...system, position].map((entry): PopoverEntry => ({
     ...entry,
     fixture: onTheDropdown(entry.fixture),
-    assert: (rendered) => entry.assert(seenFromMember(name, place, rendered)),
+    assert: (rendered) => entry.assert(seenFrom(name, place, rendered)),
   })),
   thrownOutside(
     name,

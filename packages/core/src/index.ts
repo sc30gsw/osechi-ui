@@ -8,11 +8,14 @@ export { Box, type BoxProps } from "#/src/Box.tsx";
 export { Button, type ButtonProps } from "#/src/Button.tsx";
 export { ButtonGroup, type ButtonGroupProps } from "#/src/ButtonGroup.tsx";
 export { ButtonGroupSection, type ButtonGroupSectionProps } from "#/src/ButtonGroupSection.tsx";
+export { Card, type CardProps } from "#/src/Card.tsx";
+export { CardSection, type CardSectionProps } from "#/src/CardSection.tsx";
 export { Center, type CenterProps } from "#/src/Center.tsx";
 export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";
+export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
@@ -38,6 +41,7 @@ export { ModalRoot, type ModalRootProps } from "#/src/ModalRoot.tsx";
 export { ModalTitle, type ModalTitleProps } from "#/src/ModalTitle.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
+export { PopoverDropdown, type PopoverDropdownProps } from "#/src/PopoverDropdown.tsx";
 export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
@@ -56,6 +60,7 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+export { CloseIcon, type CloseIconProps } from "#/src/close-icon.tsx";
 export {
   alpha,
   colorsTuple,
@@ -110,6 +115,9 @@ export {
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
+export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
+export { type FloatingMiddlewares } from "#/src/floating-middlewares.ts";
+export { type FloatingOffsets, type FloatingPosition } from "#/src/floating-position.ts";
 export {
   FocusTrap,
   FocusTrapInitialFocus,
@@ -129,11 +137,7 @@ export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
-export type { PopoverTransitionProps } from "#/src/popover-base.ts";
-export type { FloatingArrowPosition } from "#/src/floating-arrow.ts";
-export type { FloatingMiddlewares } from "#/src/floating-middlewares.ts";
-export type { FloatingOffsets, FloatingPosition } from "#/src/floating-position.ts";
-export { PopoverDropdown, type PopoverDropdownProps } from "#/src/PopoverDropdown.tsx";
+export { type PopoverTransitionProps } from "#/src/popover-base.ts";
 export {
   PopoverTarget,
   type PopoverTargetChildProps,

@@ -10,11 +10,13 @@ The package exports each component below with its props type, such as `Accordion
 - `Badge`, with `BadgeProps`
 - `Box`, with `BoxProps`
 - `Button`, with `ButtonProps`, carries `Button.Group`, `Button.GroupSection`
+- `Card`, with `CardProps`, carries `Card.Section`
 - `Center`, with `CenterProps`
 - `CloseButton`, with `CloseButtonProps`
 - `Collapse`, with `CollapseProps`
 - `Container`, with `ContainerProps`
 - `Divider`, with `DividerProps`
+- `Fieldset`, with `FieldsetProps`
 - `Flex`, with `FlexProps`
 - `Grid`, with `GridProps`, carries `Grid.Col`
 - `Group`, with `GroupProps`
@@ -25,7 +27,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
 - `Overlay`, with `OverlayProps`
 - `Paper`, with `PaperProps`
-- `Popover`, with `PopoverProps`, carries `Popover.Target`, `Popover.Dropdown`
+- `PopoverDropdown`, with `PopoverDropdownProps`
 - `SimpleGrid`, with `SimpleGridProps`
 - `Space`, with `SpaceProps`
 - `Stack`, with `StackProps`

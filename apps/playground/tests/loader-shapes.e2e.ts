@@ -13,6 +13,9 @@ const sectionId = "loader";
 const drawnWidth = (loader: Locator) =>
   loader.locator("svg").evaluate((svg) => getComputedStyle(svg).width);
 
+const stroke = (loader: Locator) =>
+  loader.locator("path").evaluate((path) => getComputedStyle(path).stroke);
+
 describe("a Loader a user watches and presses", () => {
   test("a button inside a Loader counts each press", async ({ browser, hydrated }) => {
     await focusOn(browser, sectionId, component);
@@ -91,5 +94,39 @@ describe("a Loader a user watches and presses", () => {
     );
     expect(await drawnWidth(loader)).toBe(styled);
     expect(await moving(loader)).toBe(false);
+  });
+
+  test("a Loader takes a palette that only the theme defines, at the shade the theme gives each scheme", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, sectionId, component);
+    const section = inSection(playwrightPage(hydrated), sectionId);
+    const loader = section.getByTestId("loader-sunset");
+    const press = (name: string) => section.getByRole("button", { name, exact: true }).click();
+    await caption(browser, component, "Before: the loader has no colour given. It is blue.");
+    const unset = await stroke(loader);
+
+    await press("Paint the loader in the sunset colour");
+    await caption(
+      browser,
+      component,
+      "After: color is sunset, a palette of the theme alone. The loader is dark red, the shade the theme names for the light scheme.",
+    );
+    expect(await stroke(loader)).not.toBe(unset);
+    expect(await stroke(loader)).toBe("rgb(180, 73, 58)");
+
+    await press("Show it in the dark scheme");
+    await caption(
+      browser,
+      component,
+      "After: the dark scheme. The same loader is light coral, the shade the theme names for the dark scheme.",
+    );
+    expect(await stroke(loader)).toBe("rgb(255, 160, 143)");
+
+    await press("Show it in the light scheme");
+    await press("Drop the sunset colour");
+    await caption(browser, component, "After: the colour is taken away. The loader is blue again.");
+    expect(await stroke(loader)).toBe(unset);
   });
 });

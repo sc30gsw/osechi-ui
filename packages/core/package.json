@@ -21,6 +21,42 @@
       "solid": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./authoring": {
+      "osechi-source": "./src/authoring.ts",
+      "types": "./dist/authoring.d.ts",
+      "solid": "./dist/authoring.js",
+      "default": "./dist/authoring.js"
+    },
+    "./authoring/default-radius.stylex": {
+      "osechi-source": "./src/default-radius.stylex.ts",
+      "types": "./dist/default-radius.stylex.d.ts",
+      "solid": "./dist/default-radius.stylex.js",
+      "default": "./dist/default-radius.stylex.js"
+    },
+    "./authoring/focus-ring.stylex": {
+      "osechi-source": "./src/focus-ring.stylex.ts",
+      "types": "./dist/focus-ring.stylex.d.ts",
+      "solid": "./dist/focus-ring.stylex.js",
+      "default": "./dist/focus-ring.stylex.js"
+    },
+    "./authoring/primary-colors.stylex": {
+      "osechi-source": "./src/primary-colors.stylex.ts",
+      "types": "./dist/primary-colors.stylex.d.ts",
+      "solid": "./dist/primary-colors.stylex.js",
+      "default": "./dist/primary-colors.stylex.js"
+    },
+    "./authoring/statuses.stylex": {
+      "osechi-source": "./src/statuses.stylex.ts",
+      "types": "./dist/statuses.stylex.d.ts",
+      "solid": "./dist/statuses.stylex.js",
+      "default": "./dist/statuses.stylex.js"
+    },
+    "./authoring/tokens.stylex": {
+      "osechi-source": "./src/tokens.stylex.ts",
+      "types": "./dist/tokens.stylex.d.ts",
+      "solid": "./dist/tokens.stylex.js",
+      "default": "./dist/tokens.stylex.js"
+    },
     "./styles.css": "./dist/styles.css",
     "./tailwind.css": "./dist/tailwind.css"
   },

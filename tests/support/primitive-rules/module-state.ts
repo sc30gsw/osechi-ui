@@ -13,7 +13,7 @@ import {
   type PrimitiveRule,
   type Rule,
 } from "#/tests/support/primitive-rules/library.ts";
-import { libraryList, type ModuleCache } from "#/tests/support/workspace.ts";
+import { cacheList, type ModuleCache } from "#/tests/support/workspace.ts";
 
 const callsAllowedAtModuleLevel = ["Symbol", "Object.freeze"];
 
@@ -108,7 +108,7 @@ const moduleState: Rule = (library) => [
   ),
   ...cachesNowhere(library).map(
     ({ file, name }) =>
-      `${file}: ${libraryList} names ${name} here as a cache, but no module-level constant of that name holds state. Name the cache, or remove the entry.`,
+      `${file}: ${cacheList} names ${name} here as a cache, but no module-level constant of that name holds state. Name the cache, or remove the entry.`,
   ),
 ];
 

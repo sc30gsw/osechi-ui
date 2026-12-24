@@ -1,8 +1,12 @@
 import * as fc from "fast-check";
-import { expect, expectTypeOf, test } from "vite-plus/test";
+import { afterEach, expect, expectTypeOf, test, vi } from "vite-plus/test";
 import { type DateValue, toDateString, toDateTimeString } from "#/src/index.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { onEveryTemporal, temporals } from "#/tests/support/temporals.ts";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 onEveryTemporal(() => {
   test.each([
@@ -22,6 +26,13 @@ onEveryTemporal(() => {
 
   test("moves a day the month does not have into the next month, as Date does", () => {
     expect(toDateString("2021-02-31")).toBe("2021-03-03");
+  });
+
+  test("writes a day that the local calendar skips as it was given", () => {
+    vi.stubEnv("TZ", "Pacific/Apia");
+
+    expect(new Date(2011, 11, 30).getDate()).toBe(31);
+    expect(toDateString("2011-12-30")).toBe("2011-12-30");
   });
 
   test("reads a Date and a number of milliseconds by their local fields", () => {

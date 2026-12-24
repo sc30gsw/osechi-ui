@@ -78,6 +78,32 @@ export default skillChecks({
       ],
     },
     {
+      name: "a part a library component draws lands on a box around it",
+      why: "What styles, classes and attributes give the loader part of LoadingOverlay must reach the Loader itself, or a colour is painted beside it and an aria-label names nothing.",
+      edits: [
+        {
+          file: "packages/core/src/LoadingOverlay.tsx",
+          replace:
+            '<Loader unstyled={props.unstyled} {...part("loader", () => props.loaderProps)} />',
+          with: '<div {...part("loader")}>\n          <Loader unstyled={props.unstyled} {...props.loaderProps} />\n        </div>',
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/component-contract.test.tsx"], seed: -413326733 },
+          expect: {
+            fail: [
+              {
+                file: "packages/core/tests/component-contract.test.tsx",
+                test: "LoadingOverlay renders, under its fixture, the root on one element",
+              },
+            ],
+            othersPass: true,
+          },
+        },
+      ],
+    },
+    {
       name: "a carried part puts the carrier's consumer props under its own theme entry",
       why: "A consumer's styles, vars and classes on Modal, Modal.Root, Tabs or Accordion must beat a theme entry keyed by the carried export, such as ModalContent.",
       edits: [

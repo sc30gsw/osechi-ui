@@ -53,9 +53,11 @@ const entersIn = (phase: TransitionPhase) =>
 type TransitionWithoutThemeDefaultsProps = TransitionProps &
   Required<Pick<TransitionProps, "transition" | "duration">>;
 
-export function TransitionWithoutThemeDefaults(
-  props: TransitionWithoutThemeDefaultsProps,
-): JSX.Element {
+type TransitionRun = Omit<TransitionProps, "children" | "transition"> & {
+  readonly transition?: TransitionProps["transition"];
+};
+
+export function createTransition(props: TransitionRun) {
   const { durationOf, delayOf } = createTransitionTiming(props);
   const atOnce = (mounted: boolean) => durationOf(mounted) === 0 && delayOf(mounted) === undefined;
   const [phase, setPhase] = createSignal<TransitionPhase>(
@@ -126,22 +128,27 @@ export function TransitionWithoutThemeDefaults(
     { defer: true },
   );
 
+  const isExited = () => shown() === "exited";
+
   const style = (): JSX.CSSProperties => {
     const now = shown();
     if (now === "exited") return { display: "none" };
     const duration = durationOf(entersIn(now));
     if (duration === 0) return {};
-    return transitionStyles(props.transition, now, {
+    return transitionStyles(props.transition ?? "fade", now, {
       duration,
       timingFunction: props.timingFunction || tokens["--osechi-ease-smooth"],
     });
   };
 
-  return (
-    <Show when={props.keepMounted === true || shown() !== "exited"}>
-      {untrack(() => props.children(style))}
-    </Show>
-  );
+  return { style, isExited, isMounted: () => props.keepMounted === true || !isExited() };
+}
+
+export function TransitionWithoutThemeDefaults(
+  props: TransitionWithoutThemeDefaultsProps,
+): JSX.Element {
+  const { style, isMounted } = createTransition(props);
+  return <Show when={isMounted()}>{untrack(() => props.children(style))}</Show>;
 }
 
 /** @public */

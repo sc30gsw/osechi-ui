@@ -252,7 +252,7 @@ export function looks(
   property: LookProperty,
   value: string,
   until?: GapItem,
-  placement: Pick<LookEntry, "at" | "state" | "scheme" | "media"> = {},
+  placement: Pick<LookEntry, "at" | "pseudo" | "state" | "scheme" | "media"> = {},
 ): LookEntry {
   return {
     fixture,
@@ -281,6 +281,12 @@ export const breakpointPixels = { xs: 576, sm: 768, md: 992, lg: 1200, xl: 1408 
 
 export function hidden(element: HTMLElement): boolean {
   return computed(element, "display") === "none";
+}
+
+export function innerOf(root: HTMLElement): HTMLElement {
+  const inner = root.firstElementChild;
+  if (!(inner instanceof HTMLElement)) throw new Error("The root holds no element.");
+  return inner;
 }
 
 function classNames(value: unknown): string[] {

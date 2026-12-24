@@ -408,14 +408,14 @@ test("a callback that throws does not stop the ones after it", async () => {
   const thrown: string[] = [];
   const hear = (event: ErrorEvent) => {
     event.preventDefault();
-    thrown.push(event.message);
+    thrown.push(String(event.error));
   };
   window.addEventListener("error", hear);
   outside();
   window.removeEventListener("error", hear);
   await page.closes();
   expect(log.said).toEqual(["dismiss", "close"]);
-  expect(thrown).toEqual(["Uncaught Error: from onChange"]);
+  expect(thrown).toEqual(["Error: from onChange"]);
 });
 
 test("a disabled Popover shows no dropdown and its target does nothing", async () => {
@@ -551,7 +551,7 @@ test("the target names the dropdown by an id of the dropdown's own", async () =>
 test("a finger put down outside dismisses, and one in the dropdown does not", async () => {
   using page = basic({ defaultOpened: true });
   await page.opens();
-  const touch = () => new TouchEvent("touchstart", { bubbles: true });
+  const touch = () => new Event("touchstart", { bubbles: true });
   page.get("input").dispatchEvent(touch());
   flush();
   expect(page.isOpen()).toBe(true);

@@ -16,7 +16,7 @@ A part bound to a slot is given three sets of props: the consumer's and the styl
 - A ref receives the element in the same order.
 - The id is the consumer's, else the component's, else the SDK's.
 - The class is ours alone, even if the SDK gave one.
-- A declaration of the SDK's style gives way to ours, whether ours is an object or a string, except a placement property and a custom property, which the SDK's keeps. A style of the SDK's that is a string is read into declarations first. The placement properties are `position`, `top`, `right`, `bottom`, `left`, `inset` with its block and inline forms, and `margin` with its side, block and inline forms; the owner decided that they win over a consumer's `style`.
+- A declaration of the SDK's style gives way to ours, whether ours is an object or a string, except a placement property and a custom property, which the SDK's keeps. Where the slot's `ours` names `style`, the whole of the SDK's style is left out and the style is ours alone. A style of the SDK's that is a string is read into declarations first. The placement properties are `position`, `top`, `right`, `bottom`, `left`, `inset` with its block and inline forms, and `margin` with its side, block and inline forms; the owner decided that they win over a consumer's `style`.
 - Every other attribute the SDK returns is on the part.
 
 Bound to the SDK's real tabs slots through `bind`, each part keeps exactly our classes and style, takes the slot's role, takes our id where we gave one and the SDK's where we did not, with the panel labelled by whichever id the tab has, and a click reaches the component's handler and then selects through the SDK unless the component prevented the default or the tab is disabled.

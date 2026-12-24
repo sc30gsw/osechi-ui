@@ -282,6 +282,17 @@ test(
   },
 );
 
+test(
+  "bindSlot leaves out the behaviour's whole style, its placement and custom properties too, where it is told that style is ours",
+  { tags: ["rule:part-bound-behaviour-slot"] },
+  () => {
+    const sdk = () => ({ style: { position: "absolute", "--sdk": "1", color: "red" } });
+
+    expect(bindSlot({ style: { top: "4px" } }, {}, sdk, ["style"]).style).toEqual({ top: "4px" });
+    expect(bindSlot({}, {}, sdk, ["style"]).style).toBeUndefined();
+  },
+);
+
 function Switched(props: { applies: boolean }) {
   const behaviour = createBehaviour(
     tabs,

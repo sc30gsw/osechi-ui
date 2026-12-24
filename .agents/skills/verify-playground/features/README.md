@@ -84,6 +84,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Tabs looks](./tabs-looks.md)
 - [Tabs](./tabs.md)
 - [Text input](./text-input.md)
+- [Textarea](./textarea.md)
 - [Theme and nonce](./theme-and-nonce.md)
 - [Theme colours](./theme-colours.md)
 - [Theme defaults](./theme-defaults.md)

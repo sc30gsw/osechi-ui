@@ -1,3 +1,4 @@
+import { createMemo } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 import {
@@ -13,6 +14,7 @@ import {
   placedArea,
   selectionStarts,
   stopsPropagation,
+  taskAfterFrame,
   touch,
 } from "#/spec/pointer.ts";
 import { readOnTheServer } from "#/spec/server.ts";
@@ -229,6 +231,57 @@ export const createRadialMoveSpec: PrimitiveSpec = {
         expect(dragged()).toEqual(told(63.43));
         await load();
         expect(dragged()).toEqual(told(60));
+      },
+    },
+    {
+      id: "createRadialMove.step.failing",
+      says: "calls onChangeEnd only with a value of this drag, so not at all while step fails, and still calls onScrubEnd",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const [fails, setFails] = env.createSignal(false);
+        const failingSteps = {
+          thrown: () => () => {
+            if (fails()) throw new Error("step");
+            return 1;
+          },
+          rejected: () => createMemo(() => Promise.reject<number>(new Error("step"))),
+        };
+        for (const [name, stepOf] of Object.entries(failingSteps)) {
+          const element = placedArea();
+          const { calls, options } = recorded();
+          const { ref } = env.mount(() =>
+            env.library.createRadialMove<HTMLElement>((value) => calls.push(`change ${value}`), {
+              ...options,
+              step: stepOf(),
+            }),
+          );
+          ref(element);
+          env.flush();
+          await taskAfterFrame();
+          if (name === "thrown") {
+            mouse(element, "mousedown", right);
+            mouse(document, "mouseup", right);
+            expect(calls.splice(0)).toEqual([
+              "start",
+              "change 90",
+              "change 90",
+              "changeEnd 90",
+              "end",
+            ]);
+          }
+          setFails(true);
+          env.flush();
+          const errors = await errorsOnTheWindow(() => {
+            mouse(element, "mousedown", bottom);
+            mouse(document, "mouseup", bottom);
+          });
+          expect([name, errors, calls]).toEqual([
+            name,
+            ["Error: step", "Error: step"],
+            ["start", "end"],
+          ]);
+        }
       },
     },
     {

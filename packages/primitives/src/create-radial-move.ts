@@ -11,7 +11,7 @@ export type RadialMoveOptions = {
    * loads.
    */
   step?: MaybeAccessor<number | undefined>;
-  /** Called once when a drag ends, with the last value. */
+  /** Called once when a drag ends, with its last value. A drag that got no value does not call it. */
   onChangeEnd?: (value: number) => void;
   /** Called when a drag starts, before its first value. */
   onScrubStart?: () => void;
@@ -57,7 +57,7 @@ export function createRadialMove<E extends Element = Element>(
   onChange: (value: number) => void,
   options?: RadialMoveOptions,
 ): RadialMoveReturn<E> {
-  const last = { value: 0 };
+  const last: { value?: number } = {};
   return createScrub(
     {
       after: radialMoveAfter,
@@ -66,13 +66,17 @@ export function createRadialMove<E extends Element = Element>(
       givesTheReleasePoint: true,
     },
     (name, element, point) => {
-      if (name === "start") options?.onScrubStart?.();
-      if (name === "changeEnd") options?.onChangeEnd?.(last.value);
+      if (name === "start") {
+        last.value = undefined;
+        options?.onScrubStart?.();
+      }
+      if (name === "changeEnd" && last.value !== undefined) options?.onChangeEnd?.(last.value);
       if (name === "end") options?.onScrubEnd?.();
       if (name !== "change") return;
       const step = optionIfLoaded(() => options?.step) ?? 0.01;
-      last.value = normalizeRadialValue(angleOf(point, element), step);
-      onChange(last.value);
+      const value = normalizeRadialValue(angleOf(point, element), step);
+      last.value = value;
+      onChange(value);
     },
   );
 }

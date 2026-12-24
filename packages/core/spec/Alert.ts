@@ -92,15 +92,18 @@ export const alertSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Alert.ids.given",
-      says: "an id names the root, the title takes <id>-title and the message <id>-body, and the root is labelled by the one and described by the other",
+      says: "an id names the root, the title takes <id>-title and the message <id>-body, and the root is labelled by the one and described by the other, unless it is given an aria-labelledby or an aria-describedby",
       about: "every part",
       fixture: full({ id: "spec-alert" }),
-      assert: ({ root }) => {
+      assert: ({ root, update }) => {
         expect(root.id, "root").toBe("spec-alert");
         expect(partOf(root, "label").id, "title").toBe("spec-alert-title");
         expect(partOf(root, "message").id, "message").toBe("spec-alert-body");
         expect(root.getAttribute("aria-labelledby"), "aria-labelledby").toBe("spec-alert-title");
         expect(root.getAttribute("aria-describedby"), "aria-describedby").toBe("spec-alert-body");
+        update({ "aria-labelledby": "own-label", "aria-describedby": "own-description" });
+        expect(root.getAttribute("aria-labelledby"), "given label").toBe("own-label");
+        expect(root.getAttribute("aria-describedby"), "given description").toBe("own-description");
       },
       status: "holds",
     },
@@ -146,12 +149,17 @@ export const alertSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Alert.message.shown",
-      says: "children show in the message part, which carries the variant; without them there is no message part and no aria-describedby",
+      says: "children show in the message part, which carries the variant; without them, or for children that render nothing, there is no message part and no aria-describedby",
       about: "every part",
-      fixture: full({ variant: "outline" }),
-      assert: ({ root }) => {
+      fixture: unbuilt("Alert", { title: "Payment failed", variant: "outline", children: message }),
+      assert: ({ root, update }) => {
         expect(partOf(root, "message").textContent, "message").toBe(message);
         expect(partOf(root, "message").getAttribute("data-variant"), "variant").toBe("outline");
+        for (const children of nothing) {
+          update({ children });
+          expect(shows(root, "message"), `children ${JSON.stringify(children)}`).toBe(false);
+          expect(root.hasAttribute("aria-describedby"), "aria-describedby").toBe(false);
+        }
       },
       status: "holds",
     },
@@ -270,13 +278,13 @@ export const alertSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Alert.radius.variable",
-      says: "--alert-radius holds the radius, the default one when none is given, and sets the corners",
+      says: "--alert-radius sets the corners, which are 24px round without it",
       about: "variable --alert-radius",
       fixture: full({ vars: () => ({ root: { "--alert-radius": "9px" } }) }),
       assert: ({ root, update }) => {
         expect(computed(root, "border-top-left-radius"), "corner").toBe("9px");
         update({ vars: undefined });
-        expect(computed(root, "--alert-radius"), "the default").not.toBe("");
+        expect(computed(root, "border-top-left-radius"), "the default").toBe("24px");
       },
       status: "holds",
     },
@@ -412,7 +420,7 @@ export const alertSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Alert.layout.long-text",
-      says: "a word longer than the alert is cut with an ellipsis in the title and the message, and leaves the icon and the close button inside",
+      says: "a word longer than the alert is cut with an ellipsis in the title and the message, and leaves the icon and the close button inside, at their own widths",
       about: "every part",
       fixture: unbuilt(
         "Alert",
@@ -427,10 +435,9 @@ export const alertSpec: FunctionSpec<typeof reference> = {
         }
         const edge = root.getBoundingClientRect();
         expect(partOf(root, "icon").getBoundingClientRect().width, "icon").toBe(24);
-        expect(
-          partOf(root, "closeButton").getBoundingClientRect().right,
-          "the close button's edge",
-        ).toBeLessThanOrEqual(edge.right);
+        const button = partOf(root, "closeButton").getBoundingClientRect();
+        expect(button.width, "close button").toBe(22);
+        expect(button.right, "the close button's edge").toBeLessThanOrEqual(edge.right);
       },
       status: "holds",
     },

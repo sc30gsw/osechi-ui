@@ -18,6 +18,7 @@ export const alertLook: LookSpec = [
   looks(alert({ variant: "white" }), "box-shadow", surfaceShadow),
   looks(alert({ variant: "default" }), "box-shadow", surfaceShadow),
   looks(alert(), "box-shadow", "none"),
+  atPart("wrapper", "column-gap", "1rem"),
   atPart("icon", "width", "24px"),
   atPart("icon", "height", "24px"),
   atPart("title", "font-size", "0.875rem"),
@@ -47,6 +48,9 @@ export const alertLook: LookSpec = [
       ]),
       ...["outline", "transparent"].map((variant) =>
         looks(alert({ variant }), "background-color", "transparent", undefined, { scheme }),
+      ),
+      ...["outline", "transparent", "white"].map((variant) =>
+        looks(alert({ variant }), "color", accent, "Button 22", at("title")),
       ),
       looks(alert({ variant: "outline" }), "border-top-color", accent, "Button 22", { scheme }),
       looks(alert({ variant: "default" }), "border-top-color", border, undefined, { scheme }),

@@ -21,6 +21,9 @@ const probedProperty = {
   font: "font-family",
   duration: "transition-duration",
   easing: "transition-timing-function",
+  weight: "font-weight",
+  wrap: "text-wrap",
+  ratio: "line-height",
 } satisfies Record<TokenKind, string>;
 
 type Probe = [name: string, property: string, value: string, conditions: Record<string, string>];
@@ -58,6 +61,9 @@ function sentinelValues(tokens: Record<string, string>): Record<string, string> 
   const fonts = names.filter((name) => tokenKind(name) === "font");
   const durations = names.filter((name) => tokenKind(name) === "duration");
   const easings = names.filter((name) => tokenKind(name) === "easing");
+  const weights = names.filter((name) => tokenKind(name) === "weight");
+  const wraps = names.filter((name) => tokenKind(name) === "wrap");
+  const ratios = names.filter((name) => tokenKind(name) === "ratio");
   const lengths = names.filter(isLengthToken);
   return Object.fromEntries([
     ...colours.map((name, index) => [
@@ -68,6 +74,9 @@ function sentinelValues(tokens: Record<string, string>): Record<string, string> 
     ...shadows.map((name, index) => [name, `0 0 ${lengthNoEngineRounds(index)} oklch(0 0 0)`]),
     ...fonts.map((name, index) => [name, `sentinel-font-${index}, ${tokens[name]}`]),
     ...durations.map((name, index) => [name, `${index + 1}ms`]),
+    ...weights.map((name, index) => [name, `${index + 1}`]),
+    ...wraps.map((name) => [name, "nowrap"]),
+    ...ratios.map((name, index) => [name, `${index + 2}`]),
     ...easings.map((name, index) => [name, `cubic-bezier(0.${index + 1}, 0, 0.5, 1)`]),
   ]);
 }

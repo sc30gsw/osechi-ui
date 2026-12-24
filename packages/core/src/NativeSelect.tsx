@@ -1,10 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
-import { applyRef, isServer, type JSX } from "@solidjs/web";
-import { children, createEffect, latest, NotReadyError, Show } from "solid-js";
+import { isServer, type JSX } from "@solidjs/web";
+import { children, createEffect, Show } from "solid-js";
 import { createMutationObserver } from "@osechi/primitives";
 import { callHandler } from "#/src/call-handler.ts";
 import { NativeSelectChevron } from "#/src/native-select-chevron.tsx";
 import type { ComboboxData } from "#/src/combobox-data.ts";
+import { giveRef } from "#/src/give-ref.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import { inputFamily, type InputBaseOwnProps } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
@@ -15,6 +16,7 @@ import {
   showDefaultValue,
   showValue,
 } from "#/src/native-select-value.ts";
+import { newestOf } from "#/src/newest-of.ts";
 import {
   createParts,
   defaultsOf,
@@ -93,13 +95,12 @@ export function NativeSelect(rawProps: NativeSelectProps) {
   let onPage = false;
   const showNewest = () => {
     if (select === undefined || !onPage) return;
-    let newest: NativeSelectValue | undefined;
-    try {
-      newest = latest(held);
-    } catch (error) {
-      if (!(error instanceof NotReadyError)) return;
-      newest = committed;
-    }
+    const pending = newestOf(
+      () => ({ value: held() }),
+      () => ({ value: committed }),
+    );
+    if (pending === undefined) return;
+    const { value: newest } = pending;
     showValue(select, newest === undefined || hasOptionOf(select, newest) ? newest : committed);
   };
   const observed = createMutationObserver<HTMLSelectElement>(showNewest, optionChanges);
@@ -140,7 +141,7 @@ export function NativeSelect(rawProps: NativeSelectProps) {
       ref={(element: HTMLSelectElement) => {
         select = element;
         observed(element);
-        if (props.ref) applyRef(props.ref as (element: HTMLSelectElement) => void, element);
+        giveRef(props.ref, element);
       }}
       onChange={(event) => {
         callHandler(props.onChange, event);

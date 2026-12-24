@@ -1,0 +1,85 @@
+import { type Accessor, createEffect, onCleanup, onSettled, untrack } from "solid-js";
+import { giveRef } from "#/src/give-ref.ts";
+import type { EarlyText, PinCells } from "#/src/pin-input-states.ts";
+
+type PinFieldsProps = {
+  readonly autoFocus?: boolean;
+  readonly ref?: unknown;
+};
+
+type PinFieldsCode = {
+  readonly onPage: Accessor<PinCells>;
+  readonly newest: () => PinCells;
+  readonly onTypedEarly: (early: readonly EarlyText[], focused: number) => void;
+};
+
+type Composed = { readonly index: number; readonly asked: string | undefined };
+
+const beforeAnyEvent = -Infinity;
+const untilTheTextIsRead = Infinity;
+
+export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
+  const inputs: HTMLInputElement[] = [];
+  let hearsFrom = beforeAnyEvent;
+  let composed: Composed | undefined;
+  let owed: ReturnType<typeof setTimeout> | undefined;
+  let left = false;
+  onCleanup(() => {
+    left = true;
+  });
+  const show = () => {
+    clearTimeout(owed);
+    owed = undefined;
+    if (left) return;
+    const cells = code.newest();
+    for (const [index, element] of inputs.entries()) {
+      const cell = cells[index];
+      if (cell === undefined || index === composed?.index) continue;
+      if (element.value !== cell) element.value = cell;
+      if (element.defaultValue !== cell) element.defaultValue = cell;
+    }
+  };
+  const readTypedEarly = () => {
+    hearsFrom = performance.now();
+    code.onTypedEarly(
+      inputs.map(({ value: text, defaultValue: given }) => ({ text, given })),
+      inputs.findIndex((element) => element === document.activeElement),
+    );
+  };
+  createEffect(code.onPage, ({ length }) => {
+    inputs.splice(length);
+    if (hearsFrom !== untilTheTextIsRead) untrack(show);
+  });
+  onSettled(() => {
+    setTimeout(() => {
+      if (left) return;
+      if (hearsFrom === untilTheTextIsRead) readTypedEarly();
+      else if (props.autoFocus && hearsFrom === beforeAnyEvent) inputs[0]?.focus();
+    });
+  });
+  return {
+    adopt: (element: HTMLInputElement, index: number) => {
+      inputs[index] = element;
+      if (element.isConnected) hearsFrom = untilTheTextIsRead;
+      if (index === 0) giveRef(props.ref, element);
+    },
+    focus: (index: number) => inputs[index]?.focus(),
+    showSoon: () => {
+      clearTimeout(owed);
+      owed = setTimeout(show);
+    },
+    catchUp: () => {
+      if (hearsFrom === untilTheTextIsRead) readTypedEarly();
+      if (owed !== undefined) show();
+    },
+    hears: (at: number) => at >= hearsFrom,
+    composes: (text: Composed | undefined) => {
+      composed = text;
+    },
+    endsComposing: () => {
+      const asked = composed?.asked;
+      composed = undefined;
+      return asked;
+    },
+  };
+}

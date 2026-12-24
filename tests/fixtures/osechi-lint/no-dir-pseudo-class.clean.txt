@@ -1,0 +1,9 @@
+const rightToLeft = ':where([dir="rtl"], [dir="rtl"] *)';
+
+export function dir(value: string) {
+  return value;
+}
+
+export const styles = {
+  direction: { default: "rtl", [rightToLeft]: dir("ltr") },
+};

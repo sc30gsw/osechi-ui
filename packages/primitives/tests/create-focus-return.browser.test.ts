@@ -1,7 +1,7 @@
-import { createSignal, runWithOwner } from "solid-js";
+import { createEffect, createMemo, createSignal, onSettled, runWithOwner } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { createClickOutside, createFocusReturn } from "#/src/index.ts";
+import { createClickOutside, createFocusReturn, createFocusWithin } from "#/src/index.ts";
 import { expectNoAxeViolations } from "#/tests/support/accessibility.ts";
 import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
 import { attached, button, focusedId } from "#/tests/support/dom.ts";
@@ -36,6 +36,29 @@ test("closing returns focus at once to the element that had it when the surface 
   inside.remove();
   close();
   expect(focusedId()).toBe("trigger");
+});
+
+test("returnFocus returned from onSettled returns focus as its component leaves, and a region around the target sees it arrive", () => {
+  const { trigger, inside, opened, open } = surface();
+  const [shown, setShown] = createSignal(true);
+  const region = mount(() => {
+    const component = createMemo(() => {
+      if (!shown()) return;
+      const returnFocus = createFocusReturn({ opened });
+      onSettled(() => returnFocus);
+    });
+    createEffect(component, () => undefined);
+    return createFocusWithin<HTMLElement>();
+  });
+  region.ref(trigger);
+  flush();
+  open();
+
+  setShown(false);
+  flush();
+  inside.remove();
+  flush();
+  expect([focusedId(), region.focused()]).toEqual(["trigger", true]);
 });
 
 test("focus still inside the surface when it closes is returned, and without the surface it stays", () => {

@@ -13,6 +13,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Card`, with `CardProps`, carries `Card.Section`
 - `Center`, with `CenterProps`
 - `CloseButton`, with `CloseButtonProps`
+- `Code`, with `CodeProps`
 - `Collapse`, with `CollapseProps`
 - `Container`, with `ContainerProps`
 - `Divider`, with `DividerProps`
@@ -20,6 +21,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Flex`, with `FlexProps`
 - `Grid`, with `GridProps`, carries `Grid.Col`
 - `Group`, with `GroupProps`
+- `Image`, with `ImageProps`
 - `Input`, with `InputProps`, carries `Input.Wrapper`, `Input.ClearButton`, `Input.Label`, `Input.Description`, `Input.Error`, `Input.Success`, `Input.Placeholder`
 - `InputBase`, with `InputBaseProps`
 - `Link`, with `LinkProps`

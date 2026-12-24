@@ -1,7 +1,6 @@
 import { Box } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, waitFor, within } from "storybook/test";
-import { watchOpening } from "../../../packages/modals/tests/watch-opening.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import {
   answers,
@@ -38,12 +37,7 @@ function manager({ canvas, canvasElement, userEvent }: PlayContext) {
       userEvent.click(within(await named(heading)).getByRole("button", { name })),
     shows: async (heading: string, text = heading) => {
       const dialog = await named(heading);
-      const opening = watchOpening(() => dialog);
-      try {
-        await waitFor(() => expect(dialog).toBeVisible());
-      } catch {
-        throw new Error(`DIAGNOSTIC ${heading}: ${await opening}`);
-      }
+      await waitFor(() => expect(dialog).toBeVisible());
       await waitFor(() => expect(dialog).toHaveTextContent(text));
     },
     closed: () => waitFor(() => expect(page.queryByRole("dialog")).toBeNull()),

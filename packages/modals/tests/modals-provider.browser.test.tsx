@@ -11,8 +11,6 @@ import {
   untrack,
   useContext,
 } from "solid-js";
-import { Modal } from "@osechi/core";
-import { watchOpening } from "#/tests/watch-opening.ts";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import {
   openSolidDiagnosticsGate,
@@ -96,32 +94,6 @@ const buttonNamed = (name: string) => {
   return found;
 };
 const closed = () => vi.waitFor(() => expect(dialogs()).toEqual([]));
-
-test("diagnostic: how the manager's Modal and core's own Modal show", async () => {
-  const report: string[] = [];
-  const both = () => dialogs()[0];
-  for (const duration of [0, 200, 0, 200]) {
-    const context = provide({ modalProps: { transitionProps: { duration } } });
-    const id = context.openModal({ label: "Managed" });
-    report.push(`manager ${duration}: ${await watchOpening(both)}`);
-    context.closeModal(id);
-    await vi.waitFor(() => expect(dialogs()).toEqual([]), 8000);
-    const host = document.createElement("div");
-    document.body.append(host);
-    const [opened, setOpened] = createSignal(false);
-    const dispose = render(
-      () => <Modal opened={opened()} label="Alone" transitionProps={{ duration }} />,
-      host,
-    );
-    flush();
-    setOpened(true);
-    flush();
-    report.push(`core ${duration}: ${await watchOpening(both)}`);
-    dispose();
-    host.remove();
-  }
-  throw new Error(`DIAGNOSTIC ${navigator.userAgent}\n${report.join("\n")}`);
-}, 60_000);
 
 describe("ModalsProvider", () => {
   test("opens a content modal with its label and its content, and closes it by its id", async () => {
@@ -225,12 +197,7 @@ describe("ModalsProvider", () => {
     const heldOpen = { duration: 0, exitDuration: 60_000 };
     const context = provide({ modalProps: { transitionProps: heldOpen } });
     const id = context.openModal({ label: "Leaving", children: "Still here" });
-    const opening = watchOpening(() => dialogs()[0]);
-    try {
-      await vi.waitFor(() => expect(getComputedStyle(dialog()).opacity).toBe("1"));
-    } catch {
-      throw new Error(`DIAGNOSTIC exit test: ${await opening}`);
-    }
+    await vi.waitFor(() => expect(getComputedStyle(dialog()).opacity).toBe("1"));
     context.closeModal(id);
     await vi.waitFor(() => expect(dialog().getAnimations()).not.toEqual([]));
     expect(dialog().textContent).toContain("Still here");
@@ -521,7 +488,7 @@ describe("a registered modal", () => {
     const asked = vi.fn();
     const User = (props: ContextModalProps<{ id: number }>) => {
       const user = createMemo(() => {
-        const { id } = props.innerProps;
+        const id = props.innerProps.id;
         asked(id);
         return id === 1 ? Promise.resolve("Aya") : new Promise<string>(() => undefined);
       });
@@ -686,7 +653,7 @@ describe("a registered modal", () => {
   test("keeps its content and the focus while an inner prop it does not load by changes", async () => {
     const Profile = (props: ContextModalProps<{ id: number; note: string }>) => {
       const user = createMemo(() => {
-        const { id } = props.innerProps;
+        const id = props.innerProps.id;
         return new Promise<string>((resolve) => setTimeout(() => resolve(`user ${id}`), 50));
       });
       return (

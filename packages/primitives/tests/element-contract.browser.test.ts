@@ -273,6 +273,22 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
       };
     },
   },
+  createSplitter: {
+    make: () => (tick) => {
+      const splitter = primitives.createSplitter<HTMLElement>({
+        panels: () => [
+          { defaultSize: "240px", min: tick() >= 0 ? "40px" : "50px" },
+          { defaultSize: 100 },
+        ],
+      });
+      return {
+        ref: splitter.ref,
+        actsOn: (element) =>
+          resizes(element, () => splitter.getHandleProps({ index: 0 })["aria-valuemax"]),
+        read: splitter.sizes,
+      };
+    },
+  },
 };
 
 function element(label: string): HTMLElement {

@@ -3,6 +3,7 @@ export const formalModels = {
   buttonStates: "formal/button-states/ButtonStates.tla",
   carousel: "formal/carousel/Carousel.tla",
   carouselAutoplay: "formal/carousel/Autoplay.tla",
+  countdown: "formal/countdown/Countdown.tla",
   collapse: "formal/collapse/Collapse.tla",
   inputStates: "formal/input-states/InputStates.tla",
   modal: "formal/modal/Modal.tla",

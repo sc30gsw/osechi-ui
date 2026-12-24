@@ -47,8 +47,8 @@ export default skillChecks({
       edits: [
         {
           file: provider,
-          replace: "setState(finished ? finishClose : abandonClose);",
-          with: "setState(finished ? finishClose : finishClose);",
+          replace: "publishAfterTick(finished ? finishClose(current) : abandonClose(current));",
+          with: "publishAfterTick(finished ? finishClose(current) : finishClose(current));",
         },
       ],
       steps: [

@@ -1,18 +1,16 @@
 import { expect } from "vite-plus/test";
 import { expectRefusedOutside, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type {
-  Address,
   Children,
   ComponentName,
   ContractId,
   Fixture,
   Props,
   Reference,
-  Rendered,
 } from "#/spec/format.ts";
 import { modalReference } from "#/spec/modal-reference.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite } from "#/spec/system-props.ts";
+import { type MemberEntry, memberSuite, seenFrom } from "#/spec/system-props.ts";
 
 const statuses = {
   ...layoutStatuses,
@@ -130,19 +128,6 @@ const ownStyleProps: Readonly<
   },
 };
 
-function seenFrom(name: Member, rendered: Rendered): Rendered {
-  const here = (address: Address): Address => ({ ...address, of: address.of ?? name });
-  return {
-    ...rendered,
-    root: rendered.at({ of: name, part: "root" }),
-    update: (props) => rendered.update(props, 1 + members.indexOf(name)),
-    at: (address) => rendered.at(here(address)),
-    all: (address) => rendered.all(here(address)),
-    classOf: (address) => rendered.classOf(here(address)),
-    parts: (of = name) => rendered.parts(of),
-  };
-}
-
 const aPart = {
   props: [],
   parts: ["root"],
@@ -180,7 +165,7 @@ function partEntries(name: Member, part: string): MemberEntry[] {
     ...[...suite.filter(({ id }) => !replaced.has(id)), ...own].map((entry): MemberEntry => ({
       ...entry,
       fixture: onTheMember(name, entry.fixture),
-      assert: (rendered) => entry.assert(seenFrom(name, rendered)),
+      assert: (rendered) => entry.assert(seenFrom(name, 1 + members.indexOf(name), rendered)),
     })),
     outside(name, `Modal.${part}-context.outside` as ContractId),
   ];

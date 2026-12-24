@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { merge, Show } from "solid-js";
+import { createMemo, merge, Show } from "solid-js";
 import { Loader, type LoaderProps } from "#/src/Loader.tsx";
 import { loadingOverlayVariables } from "#/src/LoadingOverlay.variables.ts";
 import { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
@@ -20,6 +20,7 @@ const styles = stylex.create({
   root: {
     "--lo-z-index": "400",
     alignItems: "center",
+    boxSizing: "border-box",
     display: "flex",
     inset: 0,
     justifyContent: "center",
@@ -28,15 +29,10 @@ const styles = stylex.create({
     zIndex: "var(--lo-z-index)",
   },
   loader: {
-    display: "flex",
     position: "relative",
     zIndex: "calc(var(--lo-z-index) + 1)",
   },
-  overlay: {
-    inset: 0,
-    position: "absolute",
-    zIndex: "var(--lo-z-index)",
-  },
+  overlay: {},
 });
 
 type TransitionCallbacks = "onEnter" | "onEntered" | "onExit" | "onExited";
@@ -51,7 +47,7 @@ export type LoadingOverlayProps = ElementProps<
     zIndex?: VariableProp<typeof loadingOverlayVariables, "lo-z-index", number | string>;
     /** The props of the `Loader`. Its `children` replace the loader with content of your own. */
     loaderProps?: LoaderProps;
-    /** The props of the `Overlay`, whose `backgroundOpacity` is 0.75 and whose `color` is the surface colour of the scheme unless given. A `zIndex` here does nothing: the `overlay` part takes the one of `LoadingOverlay`. */
+    /** The props of the `Overlay`, whose `backgroundOpacity` is 0.75 and whose `color` is the surface colour of the scheme unless given. An undefined `backgroundOpacity` gives the `Overlay`'s own 0.6. A `zIndex` or `unstyled` here does nothing: the overlay takes those of `LoadingOverlay`. */
     overlayProps?: OverlayProps;
     /** Takes none: give your own content as the `children` of `loaderProps`. */
     children?: never;
@@ -74,8 +70,6 @@ const defaultTransition = {
   transition: "fade",
   duration: 0,
 } as const satisfies LoadingOverlayProps["transitionProps"];
-
-const DimmingOverlay = Overlay.withProps({ backgroundOpacity: 0.75 });
 
 export function LoadingOverlay(rawProps: LoadingOverlayProps) {
   const props = withDefaults(defaults, rawProps);
@@ -116,18 +110,21 @@ export function LoadingOverlay(rawProps: LoadingOverlayProps) {
   });
   return (
     <Show when={transition.isMounted()}>
-      <div {...root}>
-        <div {...part("loader")}>
-          <Loader unstyled={props.unstyled} {...props.loaderProps} />
-        </div>
-        <div {...part("overlay")}>
-          <DimmingOverlay
-            unstyled={props.unstyled}
-            {...props.overlayProps}
-            color={props.overlayProps?.color || tokens["--osechi-color-surface"]}
-          />
-        </div>
-      </div>
+      {(_showCallsOnlyWithAParameter) => {
+        const overlayProps = createMemo(() => props.overlayProps, { lazy: true });
+        return (
+          <div {...root}>
+            <Loader unstyled={props.unstyled} {...part("loader", () => props.loaderProps)} />
+            <Overlay
+              backgroundOpacity={0.75}
+              {...part("overlay", () => overlayProps())}
+              color={overlayProps()?.color || tokens["--osechi-color-surface"]}
+              unstyled={props.unstyled}
+              zIndex="var(--lo-z-index)"
+            />
+          </div>
+        );
+      }}
     </Show>
   );
 }

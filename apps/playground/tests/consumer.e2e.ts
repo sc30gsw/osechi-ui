@@ -16,7 +16,8 @@ const themedSelector = '[data-testid="themed"]';
 
 type RefRecord = { component: string | null; classes: string[] };
 
-const partsWithTheRef: Readonly<Record<string, string>> = { DropzoneFullScreen: "dropzone" };
+const partWithTheRef = (component: string) =>
+  component === "DropzoneFullScreen" ? "dropzone" : builtRootPart;
 
 function recordsOfConsumerRefs(): RefRecord[] {
   return [...document.querySelectorAll("[data-ref]")].map((node) => ({
@@ -85,7 +86,7 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
       const received = await browser.evaluate(recordsOfConsumerRefs);
 
       for (const name of builtComponents) {
-        const refClass = builtStableClass(name, partsWithTheRef[name] ?? builtRootPart);
+        const refClass = builtStableClass(name, partWithTheRef(name));
         expect(
           received
             .filter(({ component }) => component === name)

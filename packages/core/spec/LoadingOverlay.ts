@@ -1,5 +1,13 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, computedAs, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  breakpointPixels,
+  computed,
+  computedAs,
+  fixture,
+  hidden,
+  testColours,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, PropsOf, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
 
@@ -202,7 +210,7 @@ export const loadingOverlaySpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "LoadingOverlay.overlay.props-not-given",
-      says: "a colour or an opacity that overlayProps give as undefined leaves the overlay as it is with none, and so does an empty colour",
+      says: "a colour that overlayProps give as undefined or empty leaves the overlay as it is with none",
       about: "prop overlayProps",
       fixture: loading(),
       assert: ({ at, update }) => {
@@ -210,8 +218,6 @@ export const loadingOverlaySpec: FunctionSpec<typeof reference> = {
         const withNone = background();
         update({ overlayProps: { color: undefined } });
         expect(background(), "an undefined colour").toBe(withNone);
-        update({ overlayProps: { backgroundOpacity: undefined } });
-        expect(background(), "an undefined opacity").toBe(withNone);
         update({ overlayProps: { color: "" } });
         expect(background(), "an empty colour").toBe(withNone);
         update({ overlayProps: { backgroundOpacity: 0 } });
@@ -267,6 +273,378 @@ export const loadingOverlaySpec: FunctionSpec<typeof reference> = {
         for (const part of reference.parts) {
           expect(at({ part }).classList, part).toContain(classOf({ part }));
         }
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.visible.absent",
+      says: "nothing is in the document until visible is true, nor once it is false again",
+      about: "prop visible",
+      fixture: unbuilt("Box", {}, [
+        unbuilt("LoadingOverlay", {}),
+        unbuilt("LoadingOverlay", { visible: false }),
+      ]),
+      assert: ({ root }) => {
+        expect(root.childElementCount, "elements").toBe(0);
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.root.class",
+      says: "class lands on the root beside the class of its part",
+      about: "every part",
+      fixture: loading({ class: "spec-consumer" }),
+      assert: ({ root, classOf }) => {
+        expect(root.classList.contains("spec-consumer"), "the given class").toBe(true);
+        expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.root.others",
+      says: "an attribute LoadingOverlay does not read, such as data-given or aria-label, lands on the root",
+      about: "every part",
+      fixture: unbuilt("LoadingOverlay", {
+        visible: true,
+        "data-given": "given",
+        "aria-label": "label",
+      }),
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-given"), "data-given").toBe("given");
+        expect(root.getAttribute("aria-label"), "aria-label").toBe("label");
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.root.id",
+      says: 'id="spec-loading-overlay" lands on the root',
+      about: "every part",
+      fixture: loading({ id: "spec-loading-overlay" }),
+      assert: ({ root }) => {
+        expect(root.id, "id").toBe("spec-loading-overlay");
+      },
+      status: "holds",
+    },
+    (() => {
+      let given: unknown;
+      return {
+        id: "LoadingOverlay.root.ref",
+        says: "ref receives the root element",
+        about: "every part",
+        fixture: unbuilt("LoadingOverlay", {
+          visible: true,
+          ref: (element: unknown) => (given = element),
+        }),
+        assert: ({ root }) => {
+          expect(given, "the element ref receives").toBe(root);
+        },
+        status: "holds",
+      } satisfies FunctionEntry<typeof reference>;
+    })(),
+    {
+      id: "LoadingOverlay.style.object",
+      says: "style given an object puts its declarations on the root",
+      about: "every part",
+      fixture: loading({ style: { color: salmon } }),
+      assert: ({ root }) => {
+        expect(computed(root, "color"), "style").toBe(salmon);
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.style.list-of-functions",
+      says: "style given a list of functions calls each with the theme, a later result winning",
+      about: "every part",
+      fixture: unbuilt("LoadingOverlay", {
+        visible: true,
+        style: [
+          (theme: unknown) => ({
+            color: olive,
+            "border-top-color": theme === undefined ? "" : olive,
+          }),
+          () => ({ color: salmon }),
+        ],
+      }),
+      assert: ({ root }) => {
+        expect(computed(root, "border-top-color"), "the first function, given the theme").toBe(
+          olive,
+        );
+        expect(computed(root, "color"), "the later function").toBe(salmon);
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.visibility.hidden-from",
+      says: "hiddenFrom hides the root at and above its breakpoint and shows it below, for each of xs to xl",
+      about: "every part",
+      fixture: loading(),
+      assert: async ({ root, update, atWidth }) => {
+        for (const [name, width] of Object.entries(breakpointPixels)) {
+          update({ hiddenFrom: name });
+          await atWidth(width, () => expect(hidden(root), `${name} at ${width}px`).toBe(true));
+          await atWidth(width - 1, () =>
+            expect(computed(root, "display"), `${name} below ${width}px`).toBe("flex"),
+          );
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.visibility.visible-from",
+      says: "visibleFrom shows the root at and above its breakpoint and hides it below, for each of xs to xl",
+      about: "every part",
+      fixture: loading(),
+      assert: async ({ root, update, atWidth }) => {
+        for (const [name, width] of Object.entries(breakpointPixels)) {
+          update({ visibleFrom: name });
+          await atWidth(width, () =>
+            expect(computed(root, "display"), `${name} at ${width}px`).toBe("flex"),
+          );
+          await atWidth(width - 1, () =>
+            expect(hidden(root), `${name} below ${width}px`).toBe(true),
+          );
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.visibility.light-hidden",
+      says: "in the light scheme lightHidden hides the root, and lightHidden={false} and darkHidden show it",
+      about: "every part",
+      fixture: {
+        ...loading({ lightHidden: true }),
+        provider: { props: { defaultColorScheme: "light" } },
+      },
+      assert: ({ root, update }) => {
+        expect(hidden(root), "lightHidden").toBe(true);
+        update({ lightHidden: false });
+        expect(computed(root, "display"), "lightHidden={false}").toBe("flex");
+        update({ lightHidden: undefined, darkHidden: true });
+        expect(computed(root, "display"), "darkHidden").toBe("flex");
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.visibility.dark-hidden",
+      says: "in the dark scheme darkHidden hides the root, and darkHidden={false} and lightHidden show it",
+      about: "every part",
+      fixture: {
+        ...loading({ darkHidden: true }),
+        provider: { props: { defaultColorScheme: "dark" } },
+      },
+      assert: ({ root, update }) => {
+        expect(hidden(root), "darkHidden").toBe(true);
+        update({ darkHidden: false });
+        expect(computed(root, "display"), "darkHidden={false}").toBe("flex");
+        update({ darkHidden: undefined, lightHidden: true });
+        expect(computed(root, "display"), "lightHidden").toBe("flex");
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.mod.record",
+      says: "mod given { test: true, test2: false } writes data-test and no data-test2",
+      about: "every part",
+      fixture: loading({ mod: { test: true, test2: false } }),
+      assert: ({ root }) => {
+        expect(root.hasAttribute("data-test"), "data-test").toBe(true);
+        expect(root.hasAttribute("data-test2"), "data-test2").toBe(false);
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.classes.object",
+      says: "classes given an object puts each class on the part it names",
+      about: "every part",
+      fixture: loading({
+        classes: { root: "test-root", loader: "test-loader", overlay: "test-overlay" },
+      }),
+      assert: ({ at }) => {
+        for (const part of reference.parts) {
+          expect(at({ part }).classList, part).toContain(`test-${part}`);
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.styles.object",
+      says: "styles given { root } puts its declarations on the root, over the root's own",
+      about: "every part",
+      fixture: loading({ styles: { root: { "font-size": "17px", overflow: "visible" } } }),
+      assert: ({ root }) => {
+        expect(computed(root, "font-size"), "styles.root").toBe("17px");
+        expect(computed(root, "overflow"), "styles.root over the root's own").toBe("visible");
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.theme.styles-function",
+      says: "a theme's components styles given a function of the theme and the props puts its declarations on the root",
+      about: "every part",
+      fixture: {
+        ...unbuilt("LoadingOverlay", { visible: true, "data-test": salmon }),
+        provider: {
+          unbuilt: {
+            theme: {
+              components: {
+                LoadingOverlay: {
+                  styles: (_theme: unknown, props: Record<string, unknown>) => ({
+                    root: { "outline-color": String(props["data-test"]) },
+                  }),
+                },
+              },
+            },
+          },
+        },
+      },
+      assert: ({ root }) => {
+        expect(computed(root, "outline-color"), "theme styles").toBe(salmon);
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.loader.part",
+      says: "styles and attributes for the loader part reach the Loader itself, so they change its colour and its name",
+      about: "part loader",
+      fixture: loading({
+        styles: { loader: { "--loader-color": salmon } },
+        attributes: { loader: { "aria-label": "Saving" } },
+      }),
+      assert: ({ at }) => {
+        const loader = at(drawnLoader);
+        expect(computed(loader, "--loader-color"), "the loader's colour").toBe(salmon);
+        expect(loader.getAttribute("aria-label"), "the loader's name").toBe("Saving");
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.loader.unstyled",
+      says: "unstyled in loaderProps drops the look of the loader and leaves the overlay's",
+      about: "prop loaderProps",
+      fixture: loading({ loaderProps: { unstyled: true } }),
+      assert: ({ at }) => {
+        expect(computed(at(drawnLoader), "flex-shrink"), "the loader's look").toBe("1");
+        expect(alphaOf(at(drawnOverlay)), "the overlay's look").toBe(0.75);
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.overlay.part",
+      says: "styles for the overlay part take the place of the overlay's own, so a background-color given there is the only one painted",
+      about: "part overlay",
+      fixture: loading({ styles: { overlay: { "background-color": olive } } }),
+      assert: ({ at }) => {
+        expect(computed(at(drawnOverlay), "background-color"), "the overlay's background").toBe(
+          olive,
+        );
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.overlay.color-attribute",
+      says: "a color in the attributes of the overlay part does not replace the overlay's colour, the surface or the one overlayProps give",
+      about: "part overlay",
+      fixture: loading({ attributes: { overlay: { color: "red" } } }),
+      assert: ({ at, update }) => {
+        const overlay = at(drawnOverlay);
+        expect(computed(overlay, "background-color"), "with none given").toBe(
+          computedAs("background-color", "color-mix(in srgb, oklch(1 0 0) 75%, transparent)"),
+        );
+        update({ overlayProps: { color: "blue" } });
+        expect(computed(overlay, "background-color"), "with one given").toBe(
+          computedAs("background-color", "color-mix(in srgb, blue 75%, transparent)"),
+        );
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.overlay.surface",
+      says: "the overlay is the surface colour of the scheme, light or dark",
+      about: "part overlay",
+      fixture: {
+        ...loading(),
+        provider: { props: { defaultColorScheme: "dark" } },
+      },
+      assert: ({ at }) => {
+        expect(computed(at(drawnOverlay), "background-color"), "dark").toBe(
+          computedAs(
+            "background-color",
+            "color-mix(in srgb, oklch(0.2103 0.0059 285.89) 75%, transparent)",
+          ),
+        );
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.overlay.opacity-undefined",
+      says: "an undefined backgroundOpacity in overlayProps reaches the Overlay, which takes its own default of 0.6",
+      about: "prop overlayProps",
+      fixture: loading({ overlayProps: { backgroundOpacity: undefined } }),
+      assert: ({ at }) => {
+        expect(alphaOf(at(drawnOverlay)), "opacity").toBe(0.6);
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.overlay.unstyled",
+      says: "unstyled in overlayProps does nothing: the overlay takes the unstyled of LoadingOverlay",
+      about: "prop overlayProps",
+      fixture: loading({ overlayProps: { unstyled: true } }),
+      assert: ({ at }) => {
+        expect(alphaOf(at(drawnOverlay)), "the overlay's look").toBe(0.75);
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.layout.border-box",
+      says: "the root's padding counts inside the size it is given",
+      about: "part root",
+      fixture: loading({ w: 100, h: 60, p: 10 }),
+      assert: ({ root }) => {
+        expect(root.offsetWidth, "width").toBe(100);
+        expect(root.offsetHeight, "height").toBe(60);
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.transition.default",
+      says: "with no transitionProps the overlay shows and hides at once, with no transition",
+      about: "prop transitionProps",
+      fixture: unbuilt("Box", {}, [unbuilt("LoadingOverlay", { visible: true, "data-shown": "" })]),
+      assert: ({ container }) => {
+        const shown = container.querySelector<HTMLElement>("[data-shown]");
+        if (shown === null) throw new Error("the visible overlay is not in the document");
+        expect(shown.style.opacity, "no opacity is written").toBe("");
+        expect(computed(shown, "transition-duration"), "duration").toBe("0s");
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.transition.duration",
+      says: "transitionProps with no duration fade the overlay over 250 milliseconds, and with one over it",
+      about: "prop transitionProps",
+      fixture: loading({ visible: false, transitionProps: { keepMounted: true } }),
+      assert: async ({ root, update }) => {
+        update({ visible: true });
+        await vi.waitFor(() => expect(root.style.transitionProperty, "fade").toBe("opacity"));
+        expect(root.style.transitionDuration, "no duration").toBe("250ms");
+        update({ transitionProps: { keepMounted: true, duration: 60_000 } });
+        expect(root.style.transitionDuration, "a duration").toBe("60000ms");
+      },
+      status: "holds",
+    },
+    {
+      id: "LoadingOverlay.transition.over-style",
+      says: "a fade shows over an opacity that style gives the root",
+      about: "prop transitionProps",
+      fixture: loading({
+        visible: false,
+        style: { opacity: 0.5 },
+        transitionProps: { keepMounted: true, duration: 60_000 },
+      }),
+      assert: async ({ root, update }) => {
+        update({ visible: true });
+        await vi.waitFor(() => expect(root.style.opacity, "the end of the fade").toBe("1"));
       },
       status: "holds",
     },

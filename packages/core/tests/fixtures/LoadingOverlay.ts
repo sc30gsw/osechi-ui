@@ -9,6 +9,7 @@ export const loadingOverlayFixtures = {
     polymorphic: false,
     elementProps: {},
     props: { visible: true },
+    drawnBy: { loader: "Loader", overlay: "Overlay" },
     drawings: [{ visible: true }],
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

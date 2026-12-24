@@ -5,6 +5,7 @@ import { beforeAll, expect, test } from "vite-plus/test";
 import { libraryComponentProps } from "../../../scripts/component-props.ts";
 import { storybookAppManifest } from "../../../scripts/release-sources.ts";
 import { manifestAt } from "../../../scripts/repository.ts";
+import { analyseTheLibraryFirst } from "../../../tests/support/every-component.ts";
 import { childRunMargin, runVp } from "#/tests/support/child-runs.ts";
 import { collectTelemetry, telemetryUrlVariable } from "#/tests/support/telemetry-collector.ts";
 import { staticStorybookDirectory } from "#/tests/support/test-servers.ts";
@@ -25,6 +26,8 @@ function builtEntries(type: string): StoryIndexEntry[] {
   };
   return Object.values(index.entries).filter((entry) => entry.type === type);
 }
+
+analyseTheLibraryFirst();
 
 beforeAll(async () => {
   build = await runVp(

@@ -18,6 +18,7 @@ export const libraryList = "registeredLibraries in scripts/libraries.ts";
 export const registeredLibraries = {
   "packages/primitives": "primitives",
   "packages/core": "components",
+  "packages/dates": "logic",
   "packages/dropzone": "extension",
   "packages/form": "logic",
   "packages/modals": "composed",

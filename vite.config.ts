@@ -302,6 +302,7 @@ const projects = [
       name: "browser",
       include: browserTests,
       preBundled: preBundledForBrowserTests,
+      leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
       commands: formalCommands,
     }),
   ),
@@ -517,6 +518,10 @@ export default defineConfig({
       {
         files: ["packages/core/src/development-warning.ts"],
         rules: { "no-console": ["error", { allow: ["warn"] }] },
+      },
+      {
+        files: ["packages/primitives/src/create-logger.ts"],
+        rules: { "no-console": ["error", { allow: ["log"] }] },
       },
       {
         files: [

@@ -90,4 +90,40 @@ describe("LoadingOverlay in a freshly hydrated page", () => {
     await overlay.waitFor({ state: "hidden" });
     expect(await coversTheField()).toBe(false);
   });
+
+  test("elements given to the loader and the overlay are created once by hydration and once more at a new show, and the ones on the page work", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "loading-overlay", "LoadingOverlay");
+    const card = inSection(playwrightPage(hydrated), "loading-overlay").getByTestId(
+      "loading-overlay-cancellable",
+    );
+    const cancel = card.getByRole("button", { name: "Cancel", exact: true });
+    const note = card.getByText("Opening the profile", { exact: true });
+    const created = async () =>
+      Promise.all([cancel, note].map((content) => content.getAttribute("data-created")));
+
+    await caption(
+      browser,
+      "LoadingOverlay",
+      "Before: the card opens covered. Cancel is an element of the app's own in loaderProps.",
+    );
+    expect(await created()).toEqual(["1", "1"]);
+
+    await cancel.click();
+    await caption(browser, "LoadingOverlay", "Cancel is pressed: the overlay leaves the card.");
+    expect(await cancel.count()).toBe(0);
+    expect(await note.count()).toBe(0);
+
+    await card.getByRole("button", { name: "Open the profile", exact: true }).click();
+    await caption(
+      browser,
+      "LoadingOverlay",
+      "After: the card is covered again, with a new Cancel that works too.",
+    );
+    expect(await created()).toEqual(["2", "2"]);
+    await cancel.click();
+    expect(await cancel.count()).toBe(0);
+  });
 });

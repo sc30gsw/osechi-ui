@@ -1,6 +1,7 @@
 import { expect } from "vite-plus/test";
 import {
   backgroundOf,
+  brandShades,
   computed,
   computedAs,
   fixture,
@@ -193,16 +194,14 @@ export const codeSpec: FunctionSpec<typeof reference> = {
           unbuilt: {
             theme: {
               primaryShade: 3,
-              colors: {
-                brand: Array.from({ length: 10 }, (_, shade) => (shade === 3 ? olive : salmon)),
-              },
+              colors: { brand: brandShades },
             },
           },
         },
       },
       assert: ({ root, update }) => {
         expect(backgroundOf(root), "a palette").toBe(olive);
-        update({ color: "brand.5" });
+        update({ color: "brand.6" });
         expect(backgroundOf(root), "a shade").toBe(salmon);
         update({ color: "dimmed", c: "dimmed" });
         expect(backgroundOf(root), "dimmed").toBe(computed(root, "color"));
@@ -219,16 +218,14 @@ export const codeSpec: FunctionSpec<typeof reference> = {
           unbuilt: {
             defaultColorScheme: "dark",
             theme: {
-              primaryShade: { light: 3, dark: 5 },
-              colors: {
-                brand: Array.from({ length: 10 }, (_, shade) => (shade === 5 ? olive : salmon)),
-              },
+              primaryShade: { light: 3, dark: 6 },
+              colors: { brand: brandShades },
             },
           },
         },
       },
       assert: ({ root }) => {
-        expect(backgroundOf(root), "a palette").toBe(olive);
+        expect(backgroundOf(root), "a palette").toBe(salmon);
       },
       status: "holds",
     },

@@ -46,4 +46,5 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 - A choice by a real key or pointer. The browser replay makes each choice from a script, because a key press returns only after the look, and the model takes steps between the two. `packages/core/tests/native-select.browser.test.tsx` presses a real key, and a listener on the form hears the choice before the look.
 - `multiple`, `defaultValue`, two options with one value, and `data`, which the `NativeSelect` entries of `verify-component-spec` and `packages/core/tests/native-select.browser.test.tsx` check.
 - An option that is switched on in a select that shows nothing, where the browser may choose it by itself. The same browser test checks it for a held value.
+- A choice while the app's update loads. The app of the model answers at once, but Solid holds a write until what it loads has arrived, and the select then looks at the newest value and not at the one on the page. The same browser test takes, refuses, repeats and drops a choice there.
 - A value or options that arrive late from an async source.

@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { applyRef, isServer, type JSX } from "@solidjs/web";
-import { children, createEffect, Show } from "solid-js";
+import { children, createEffect, latest, Show } from "solid-js";
 import { createMutationObserver } from "@osechi/primitives";
 import { callHandler } from "#/src/call-handler.ts";
 import { NativeSelectChevron } from "#/src/native-select-chevron.tsx";
@@ -83,26 +83,33 @@ export function NativeSelect(rawProps: NativeSelectProps) {
   const held = () => ownValue(props.value);
   const inMarkup = () => (isServer ? (held() ?? ownValue(props.defaultValue)) : undefined);
   let select: HTMLSelectElement | undefined;
-  let appValue: NativeSelectValue | undefined;
   let started = false;
-  const showHeld = () => {
-    if (select !== undefined) showValue(select, appValue);
+  let onPage = false;
+  const showNewest = () => {
+    if (select === undefined || !onPage) return;
+    let newest: NativeSelectValue | undefined;
+    try {
+      newest = latest(held);
+    } catch {
+      return;
+    }
+    showValue(select, newest);
   };
-  const observed = createMutationObserver<HTMLSelectElement>(showHeld, optionChanges);
+  const observed = createMutationObserver<HTMLSelectElement>(showNewest, optionChanges);
   createEffect(
     () => {
       const value = held();
       return { value, initial: value === undefined ? ownValue(props.defaultValue) : undefined };
     },
     ({ value, initial }) => {
-      appValue = value;
-      if (!started && initial !== undefined && select !== undefined) {
-        showDefaultValue(select, initial);
+      if (select !== undefined) {
+        if (!started && initial !== undefined) showDefaultValue(select, initial);
+        showValue(select, value);
       }
-      showHeld();
       started = true;
+      onPage = true;
       return () => {
-        appValue = undefined;
+        onPage = false;
       };
     },
   );
@@ -129,7 +136,7 @@ export function NativeSelect(rawProps: NativeSelectProps) {
       }}
       onChange={(event) => {
         callHandler(props.onChange, event);
-        setTimeout(showHeld);
+        setTimeout(showNewest);
       }}
     >
       <NativeSelectOptions data={props.data}>{props.children}</NativeSelectOptions>

@@ -58,7 +58,7 @@ export default skillChecks({
     pageBreak(
       "a refused choice stays",
       "The select looks again after a choice, so one the app refuses is undone.",
-      "        setTimeout(showHeld);\n",
+      "        setTimeout(showNewest);\n",
       "",
     ),
     pageBreak(
@@ -70,7 +70,7 @@ export default skillChecks({
     pageBreak(
       "a select that left still holds its value",
       "The select forgets the value when it leaves, so a look that was owed writes nothing.",
-      "      return () => {\n        appValue = undefined;\n      };\n",
+      "      return () => {\n        onPage = false;\n      };\n",
       "",
     ),
     modelBreak(

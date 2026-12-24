@@ -2,14 +2,14 @@ import { globSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { describeLook, type FunctionSpec } from "#/spec/format.ts";
-import { parityGapItems } from "#/spec/gaps.ts";
+import { hookSections, parityGapItems } from "#/spec/gaps.ts";
 import { functionSpecs, lookSpecs, type Registered, registry } from "#/spec/registry.ts";
 import { componentExports } from "#/tests/built-library.ts";
 
 const slots: readonly Registered[] = Object.values(registry);
 
-test("the registry names the shared foundations, the colours and theme functions and exactly the components the built library exports", () => {
-  const sections = ["foundations", "ColorTheme", ...componentExports()];
+test("the registry names the shared foundations, the colours and theme functions, the hooks of hookSections and exactly the components the built library exports", () => {
+  const sections = ["foundations", "ColorTheme", ...hookSections, ...componentExports()];
   expect([
     ...sections
       .filter((section) => !Object.hasOwn(registry, section))
@@ -19,7 +19,10 @@ test("the registry names the shared foundations, the colours and theme functions
       ),
     ...Object.keys(registry)
       .filter((section) => !sections.includes(section))
-      .map((section) => `${section}: the built library exports no such component; drop its row.`),
+      .map(
+        (section) =>
+          `${section}: the built library exports no such component and hookSections lists no such hook; drop its row.`,
+      ),
   ]).toEqual([]);
 });
 

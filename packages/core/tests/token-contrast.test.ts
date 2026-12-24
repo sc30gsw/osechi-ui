@@ -444,6 +444,17 @@ test("every other token is a length in rem, so it means the same wherever it is 
   expect(violations).toEqual([]);
 });
 
+test("the line height of each heading is a length in rem over the heading's own font size, so its lines keep their distance at another size", () => {
+  const ratios = Object.keys(tokens).filter((name) => tokenKind(name) === "ratio");
+  const violations = ratios.filter((name) => {
+    const fontSize = tokens[name.replace("line-height", "font-size")].replace("rem", "");
+    return !new RegExp(`^calc\\(${cssNumber} / ${RegExp.escape(fontSize)}\\)$`).test(tokens[name]);
+  });
+
+  expect(ratios).toHaveLength(6);
+  expect(violations).toEqual([]);
+});
+
 test("every shadow token is a list of shadows, each two to four lengths in rem or 0 and then an OKLCH colour", () => {
   const violations = shadowTokens
     .filter(

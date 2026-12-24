@@ -1,4 +1,4 @@
-import { type Accessor, untrack } from "solid-js";
+import { type Accessor, NotReadyError, untrack } from "solid-js";
 import type { MaybeAccessor, ReadOnce } from "#/src/types.ts";
 
 export function access<T>(value: MaybeAccessor<T>): T {
@@ -7,4 +7,13 @@ export function access<T>(value: MaybeAccessor<T>): T {
 
 export function accessUntracked<T>(value: MaybeAccessor<T> | ReadOnce<T>): T {
   return untrack(() => access(value));
+}
+
+export function optionIfLoaded<T>(read: () => MaybeAccessor<T>): T | undefined {
+  try {
+    return untrack(() => access(read()));
+  } catch (error) {
+    if (error instanceof NotReadyError) return undefined;
+    throw error;
+  }
 }

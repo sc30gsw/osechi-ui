@@ -61,8 +61,6 @@ export type DropzoneOwnProps = {
   onFileDialogOpen?: () => void;
   /** Called when the file dialog closes with no file. */
   onFileDialogCancel?: () => void;
-  /** Focuses the `Dropzone` when it comes on the page. */
-  autoFocus?: boolean;
   /** The `name` of the file input inside. */
   name?: string;
   /** Attributes of the file input inside. */
@@ -98,7 +96,6 @@ export const dropzoneOwnKeys = [
   "onDragLeave",
   "onFileDialogOpen",
   "onFileDialogCancel",
-  "autoFocus",
   "name",
   "inputProps",
   "enablePointerEvents",

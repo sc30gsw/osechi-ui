@@ -32,7 +32,7 @@ export function Photos(props: { upload: (files: File[]) => void }) {
 }
 ```
 
-`Dropzone.FullScreen` takes the same props, and covers the page while files are dragged over it:
+`Dropzone.FullScreen` takes the same props but `autoFocus`, and covers the page while files are dragged over it:
 
 ```tsx
 <Dropzone.FullScreen active={isLoggedIn()} onDrop={upload}>

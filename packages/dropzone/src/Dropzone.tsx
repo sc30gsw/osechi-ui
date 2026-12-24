@@ -66,7 +66,14 @@ const styles = stylex.create({
   },
 });
 
-export type DropzoneProps = ElementProps<"div", typeof styles, DropzoneOwnProps>;
+export type DropzoneProps = ElementProps<
+  "div",
+  typeof styles,
+  DropzoneOwnProps & {
+    /** Focuses the `Dropzone` when it comes on the page. */
+    autoFocus?: boolean;
+  }
+>;
 
 const defaults = defaultsOf<DropzoneProps>(dropzoneVariables)({
   rejectColor: "red",
@@ -103,7 +110,7 @@ export function Dropzone(rawProps: DropzoneProps): JSX.Element {
       },
     },
     carried: useContext(DropzoneCarrier) ?? undefined,
-    keep: [...dropzoneOwnKeys, "variant", "children"],
+    keep: [...dropzoneOwnKeys, "autoFocus", "variant", "children"],
     variables: { "dropzone-radius": "radius" },
     own: { role: "presentation" },
     mod: () => ({

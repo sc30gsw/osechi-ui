@@ -176,9 +176,16 @@ function rootAfterItsRules(fragment: ts.JsxFragment): JsxTag[] {
 
 const placements = ["OptionalPortal", "Show"];
 
+function hasFallback({ attributes }: JsxTag): boolean {
+  return attributes.properties.some(
+    (given) => ts.isJsxAttribute(given) && given.name.getText() === "fallback",
+  );
+}
+
 function inItsPlacement(returned: ts.Expression): ts.Node {
   if (!ts.isJsxElement(returned)) return returned;
   if (!placements.includes(returned.openingElement.tagName.getText())) return returned;
+  if (hasFallback(returned.openingElement)) return returned;
   const [only, ...others] = rendered(returned.children);
   return only === undefined || others.length > 0 ? returned : only;
 }

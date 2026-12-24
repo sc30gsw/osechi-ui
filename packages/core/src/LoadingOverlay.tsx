@@ -75,6 +75,8 @@ const defaultTransition = {
   duration: 0,
 } as const satisfies LoadingOverlayProps["transitionProps"];
 
+const DimmingOverlay = Overlay.withProps({ backgroundOpacity: 0.75 });
+
 export function LoadingOverlay(rawProps: LoadingOverlayProps) {
   const props = withDefaults(defaults, rawProps);
   const transition = createTransition(
@@ -119,11 +121,10 @@ export function LoadingOverlay(rawProps: LoadingOverlayProps) {
           <Loader unstyled={props.unstyled} {...props.loaderProps} />
         </div>
         <div {...part("overlay")}>
-          <Overlay
-            backgroundOpacity={0.75}
-            color={tokens["--osechi-color-surface"]}
+          <DimmingOverlay
             unstyled={props.unstyled}
             {...props.overlayProps}
+            color={props.overlayProps?.color || tokens["--osechi-color-surface"]}
           />
         </div>
       </div>

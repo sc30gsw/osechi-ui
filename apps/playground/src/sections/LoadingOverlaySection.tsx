@@ -22,7 +22,7 @@ export function LoadingOverlaySection() {
           ref={refOf("LoadingOverlay")}
           data-testid="loading-overlay-live"
           visible={has("Loading")}
-          transitionProps={{ duration: has("Fade slowly") ? 600 : 0 }}
+          transitionProps={{ duration: has("Fade slowly") ? 600 : 0, keepMounted: true }}
           loaderProps={{
             type: has("Dots loader") ? "dots" : "oval",
             children: has("Own content") ? "Saving your profile" : undefined,

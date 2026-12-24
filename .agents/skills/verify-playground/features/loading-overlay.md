@@ -16,7 +16,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Each setting off, then on.** `apps/playground/tests/loading-overlay.e2e.ts` drives "the overlay takes the presses of the form it covers while loading, and each setting changes it": it hides the rest of the page, captions the state before and after each switch, and reads which element a press on the field would reach, the loader's type and content, the blur, and that a slow fade keeps the overlay on the page until it ends.
+- **Each setting off, then on.** `apps/playground/tests/loading-overlay.e2e.ts` drives "the overlay takes the presses of the form it covers while loading, and each setting changes it": it hides the rest of the page, captions the state before and after each switch, and reads which element a press on the field would reach, the loader's type and content, the blur, and that a slow fade keeps the overlay in sight until it ends.
 
 ## Gotchas
 

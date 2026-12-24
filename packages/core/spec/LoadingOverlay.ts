@@ -201,6 +201,25 @@ export const loadingOverlaySpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "LoadingOverlay.overlay.props-not-given",
+      says: "a colour or an opacity that overlayProps give as undefined leaves the overlay as it is with none, and so does an empty colour",
+      about: "prop overlayProps",
+      fixture: loading(),
+      assert: ({ at, update }) => {
+        const background = () => computed(at(drawnOverlay), "background-color");
+        const withNone = background();
+        update({ overlayProps: { color: undefined } });
+        expect(background(), "an undefined colour").toBe(withNone);
+        update({ overlayProps: { backgroundOpacity: undefined } });
+        expect(background(), "an undefined opacity").toBe(withNone);
+        update({ overlayProps: { color: "" } });
+        expect(background(), "an empty colour").toBe(withNone);
+        update({ overlayProps: { backgroundOpacity: 0 } });
+        expect(alphaOf(at(drawnOverlay)), "an opacity of 0").toBe(0);
+      },
+      status: "holds",
+    },
+    {
       id: "LoadingOverlay.transition.keep-mounted",
       says: "keepMounted in transitionProps keeps the hidden overlay in the document with display: none",
       about: "prop transitionProps",

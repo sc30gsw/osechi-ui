@@ -50,7 +50,7 @@ const styles = stylex.create({
       default: "transparent",
       "[data-in-range]:not([data-selected])": primaryColors["1"],
       "[data-selected]": { default: primaryColors["6"], ":hover": primaryColors["7"] },
-      ":hover:not([data-selected]):not([data-in-range]):not([data-disabled])":
+      ":hover:not([data-selected]):not([data-in-range]):not(:disabled, [data-disabled])":
         tokens["--osechi-color-default"],
     },
     borderEndEndRadius: { default: cap, [endSquare]: 0 },
@@ -64,7 +64,7 @@ const styles = stylex.create({
       default: tokens["--osechi-color-text"],
       "[data-selected]": primaryColors.contrast,
     },
-    cursor: { default: "pointer", "[data-disabled]": "not-allowed" },
+    cursor: { default: "pointer", ":disabled": "not-allowed", "[data-disabled]": "not-allowed" },
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--dpc-fz)",
@@ -72,13 +72,21 @@ const styles = stylex.create({
     height: "var(--dpc-size)",
     justifyContent: "center",
     lineHeight: 1,
-    opacity: { default: null, "[data-disabled]": statuses.disabledOpacity },
+    opacity: {
+      default: null,
+      ":disabled": statuses.disabledOpacity,
+      "[data-disabled]": statuses.disabledOpacity,
+    },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
     outlineWidth: focusRing.width,
     padding: 0,
-    textDecorationLine: { default: "none", "[data-disabled]": "line-through" },
+    textDecorationLine: {
+      default: "none",
+      ":disabled": "line-through",
+      "[data-disabled]": "line-through",
+    },
     touchAction: "manipulation",
     transitionDuration: tokens["--osechi-duration-fast"],
     transitionProperty: {
@@ -101,11 +109,9 @@ export type PickerControlProps = ElementProps<
     disabled?: boolean;
     /** Not taken by a disabled control, which cannot be selected or be in a range. */
     selected?: boolean;
-    /** Marks a control of a selected range. A selected control is not marked. */
+    /** Marks a control of a selected range. Its corners are square, except the start corners of `firstInRange` and the end corners of `lastInRange`. A selected control is not marked. */
     inRange?: boolean;
-    /** Squares the end corners, so that the range goes on after this control. */
     firstInRange?: boolean;
-    /** Squares the start corners, so that the range comes in from before this control. */
     lastInRange?: boolean;
     /** Height: `xs` to `xl`, a number of pixels or any CSS length. The width and the text grow with it. */
     size?: VariableProp<

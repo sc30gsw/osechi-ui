@@ -257,6 +257,30 @@ export const pickerControlSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "PickerControl.disabled.group",
+      says: "inside a disabled fieldset it looks as it does with its own disabled prop",
+      about: "prop disabled",
+      fixture: control(still),
+      assert: ({ root, container, update }) => {
+        const look = () =>
+          ["opacity", "cursor", "text-decoration-line"].map((property) => computed(root, property));
+        const enabled = look();
+        update({ disabled: true });
+        const disabled = look();
+        update({ disabled: false });
+        expect(look(), "enabled again").toEqual(enabled);
+        const group = document.createElement("fieldset");
+        group.disabled = true;
+        container.replaceWith(group);
+        group.append(container);
+        const grouped = look();
+        group.replaceWith(container);
+        expect(grouped, "in a disabled fieldset").toEqual(disabled);
+        expect(grouped, "against an enabled one").not.toEqual(enabled);
+      },
+      status: "holds",
+    },
+    {
       id: "PickerControl.unstyled.keeps",
       says: "unstyled drops the look and keeps the stable class, the type and the data attributes",
       about: "every part",

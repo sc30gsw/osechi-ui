@@ -72,6 +72,7 @@ export function createCarouselAutoplay({ behaviour, rotates, settings, root }: G
     { defer: true },
   );
 
+  const pressed = new Set<number>();
   let released: AbortController | undefined;
   onCleanup(() => {
     released?.abort();
@@ -106,15 +107,15 @@ export function createCarouselAutoplay({ behaviour, rotates, settings, root }: G
     onPlayingChange: (playing: boolean, change: { reason: string; cancel: () => void }) => {
       const isAsked = change.reason === "imperative" || change.reason === "toggle-press";
       if (!isAsked) change.cancel();
-      else if (change.reason === "toggle-press") held = { ...held, resumes: false };
+      else held = { ...held, resumes: false };
     },
     onPointerDown: ({ button, pointerId }: PointerEvent) => {
       if (button !== 0) return;
-      released?.abort();
-      const { signal } = (released = new AbortController());
       hear("press");
+      if (pressed.add(pointerId).size > 1) return;
+      const { signal } = (released = new AbortController());
       const release = (event: PointerEvent) => {
-        if (event.pointerId !== pointerId) return;
+        if (!pressed.delete(event.pointerId) || pressed.size > 0) return;
         released?.abort();
         hear("release");
       };

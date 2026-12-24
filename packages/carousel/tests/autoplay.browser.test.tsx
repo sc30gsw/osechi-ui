@@ -275,6 +275,25 @@ test("with stopOnInteraction false the release of a second finger leaves the sli
   expect(carousel.api.isPlaying()).toBe(true);
 });
 
+test("with stopOnInteraction false the slides stay held until the last of two fingers leaves them", async () => {
+  const carousel = await mounted({ delay: 1000, stopOnInteraction: false });
+  carousel.slide(0).dispatchEvent(pointer("pointerdown", 1));
+  carousel.slide(0).dispatchEvent(pointer("pointerdown", 2));
+  document.dispatchEvent(pointer("pointerup", 2));
+  expect(carousel.api.isPlaying()).toBe(false);
+  document.dispatchEvent(pointer("pointerup", 1));
+  expect(carousel.api.isPlaying()).toBe(true);
+});
+
+test("a carousel that is gone from the page times nothing more", async () => {
+  const carousel = await mounted({ delay: 1000 });
+  carousel.api.scrollNext();
+  leave?.();
+  leave = undefined;
+  await settled();
+  expect(carousel.api.timeUntilNext()).toBeNull();
+});
+
 test("a single slide has no next slide to wait for", async () => {
   const carousel = await mounted({ delay: 1000 }, { count: 1 });
   await carousel.after(1500);

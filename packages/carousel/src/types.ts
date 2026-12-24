@@ -55,7 +55,7 @@ export type CarouselAutoplay =
       delay?: number | ((index: number) => number);
       /** `false` leaves the slides still until the play control or `play` starts them. `true` unless given. */
       playOnInit?: boolean;
-      /** A press or a swipe on the slides stops them until the play control or `play` starts them, unless `watchDrag` is `false`. `false` moves them again after the press, and after the focus of `stopOnFocusIn`. `true` unless given. */
+      /** A press of a slide, by mouse or touch, stops them until the play control or `play` starts them, unless `watchDrag` is `false`. `false` moves them again after the press, and after the focus of `stopOnFocusIn`. `true` unless given. */
       stopOnInteraction?: boolean;
       /** Focus that comes to a slide from the keyboard stops the slides. `true` unless given. */
       stopOnFocusIn?: boolean;

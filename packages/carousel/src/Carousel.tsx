@@ -340,13 +340,14 @@ export function Carousel(rawProps: CarouselProps) {
       before.next === after.next,
   });
   onSettled(() => {
+    let isGone = false;
     const follow = () => {
+      if (isGone) return;
       setPosition(read());
       setShownIndex(api.getPage() - 1);
       autoplay.follow();
     };
     follow();
-    let isGone = false;
     queueMicrotask(() => {
       if (!isGone) props.getApi?.(carouselApiOf(behaviour, () => viewportElement, autoplay));
     });

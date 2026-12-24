@@ -83,7 +83,7 @@ export default skillChecks({
     {
       name: "a press of Next stops the slides",
       why: "The UI SDK stops the slides on every press, and only a press of a slide may stop them here.",
-      edits: [{ file: autoplaySource, replace: "if (!isAsked) change.cancel();\n      else if", with: "if" }],
+      edits: [{ file: autoplaySource, replace: "if (!isAsked) change.cancel();\n      else held", with: "held" }],
       steps: [
         {
           run: { tool: "vitest", files: [autoplayPage] },

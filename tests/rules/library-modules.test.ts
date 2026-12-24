@@ -297,6 +297,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
   },
   {
+    file: "packages/core/src/scroll-area-extents.ts",
+    reason:
+      "it reads how far the viewport is scrolled at each scroll and each time the behaviour measures it, to tell which edges it is at",
+  },
+  {
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },

@@ -201,8 +201,8 @@ type Bound<P extends Primitive, Own = ComponentProps> = {
     setsItself?: readonly string[];
     measures?: readonly Measure[];
     block?: () => boolean;
-    /** The props of each element the part is drawn on, when it takes any or is drawn on more than one. `part` takes one of these functions to say which element it is. */
-    given?: readonly GivenToPart[];
+    /** What `part` of `createParts` is given for each element the part is drawn on, when it takes any or is drawn on more than one. `part` of the binding finds the element by the `props` its own argument gives. */
+    elements?: readonly GivenToPart[];
   } & SlotPropsGetter<P, Slot>;
 }[SlotName<P>];
 
@@ -279,15 +279,18 @@ export function createBehaviour<P extends Primitive>(
       const part = merge(() => (applies() ? behaved : unbehaved));
       return measures === undefined ? part : keepMeasures(part, measures, block);
     };
+    const keyOf = (name: string, given?: GivenToPart) =>
+      JSON.stringify([name, untrack(() => slots[name]?.props?.(given?.() ?? {}))]);
     const bound = new Map(
-      Object.entries(slots).map(([name, slot]) => {
-        const elements: readonly (GivenToPart | undefined)[] = slot.given ?? [undefined];
-        return [name, new Map(elements.map((given) => [given, boundPart(name, slot, given)]))];
-      }),
+      Object.entries(slots).flatMap(([name, slot]) =>
+        (slot.elements ?? [undefined]).map(
+          (given) => [keyOf(name, given), boundPart(name, slot, given)] as const,
+        ),
+      ),
     );
     return {
-      root: bound.get(rootPart)?.get(undefined) ?? parts.root,
-      part: (name, given) => bound.get(name)?.get(given) ?? parts.part(name, given),
+      root: bound.get(keyOf(rootPart)) ?? parts.root,
+      part: (name, given) => bound.get(keyOf(name, given)) ?? parts.part(name, given),
     };
   };
   return {

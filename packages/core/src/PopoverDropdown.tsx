@@ -93,7 +93,10 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
       position: popover.floating.position(),
       variant: popover.look.variant,
     }),
-    keptStyle: popover.dropdownStyle,
+    keptStyle: () => {
+      const { width, ...kept } = popover.dropdownStyle();
+      return given.w === undefined ? { ...kept, width } : kept;
+    },
     hiddenByStyle: popover.hiddenByStyle,
     fallback: { "aria-labelledby": popover.nameOf(() => given["aria-label"]) },
     carried: popover.carried({ root: "dropdown", arrow: "arrow" }),

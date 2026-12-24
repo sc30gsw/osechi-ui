@@ -120,6 +120,7 @@ const functionSpecDocumentImports = [
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
   "\\#/spec/modal-*.ts",
+  "\\#/spec/popover-*.ts",
 ];
 const lookSpecDocumentImports = [...functionSpecDocumentImports, "\\#/spec/look/reference.ts"];
 const specBrowserModules = [

@@ -1,9 +1,11 @@
+import { popoverLook } from "#/spec/look/Popover.ts";
+import { popoverSpec } from "#/spec/Popover.ts";
 import type { RegistryRows } from "#/spec/registry.ts";
 
 export const popoverRows = {
   Popover: {
-    function: { writtenBy: "Popover 1" },
-    look: { writtenBy: "Popover 1" },
+    function: { written: popoverSpec },
+    look: { written: popoverLook },
   },
   PopoverDropdown: { coveredBy: "Popover" },
   PopoverTarget: { coveredBy: "Popover" },

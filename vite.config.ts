@@ -520,6 +520,10 @@ export default defineConfig({
         rules: { "no-console": ["error", { allow: ["warn"] }] },
       },
       {
+        files: ["packages/primitives/src/create-logger.ts"],
+        rules: { "no-console": ["error", { allow: ["log"] }] },
+      },
+      {
         files: [
           "vite.config.ts",
           "e2e.config.ts",

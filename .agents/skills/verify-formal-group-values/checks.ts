@@ -55,7 +55,7 @@ export default skillChecks({
     codeBreak(
       "a press the app refuses leaves its tick",
       "The browser ticks a box before the app hears of it, so the box looks at the value again after the event.",
-      { file: held, replace: "setTimeout(show);", with: "void show;" },
+      { file: held, replace: "setTimeout(() => show(", with: "void (() => show(" },
       browserReplay,
     ),
     codeBreak(

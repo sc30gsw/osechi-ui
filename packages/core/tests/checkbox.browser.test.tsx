@@ -409,3 +409,65 @@ test("a Checkbox.Card of its own takes a second press back while the first still
   await userEvent.click(card);
   expect(heard).toEqual([true, false]);
 });
+
+test("a box and a box of a group stay ticked while the update of the app that took the tick loads", async () => {
+  const { Results, hold } = slowAnswers();
+  const [agrees, setAgrees] = createSignal(false);
+  const [cities, setCities] = createSignal<string[]>([]);
+  const { host } = mounted(() => (
+    <>
+      <Checkbox
+        label="Agree"
+        checked={agrees()}
+        onChange={(event) => setAgrees(event.currentTarget.checked)}
+      />
+      <Checkbox.Group label="Cities" value={cities()} onChange={setCities}>
+        <Checkbox label="A" value="a" />
+      </Checkbox.Group>
+      <Checkbox label="Refused" checked={false} />
+      <Results of={`${agrees()} ${cities().join()}`} />
+    </>
+  ));
+  await settledAt(host, "false ");
+  const answer = hold();
+  const ticked = () => boxesIn(host).map((box) => box.checked);
+  for (const box of boxesIn(host)) {
+    await userEvent.click(box);
+    await inTheNextTask();
+  }
+  expect(ticked(), "while it loads").toEqual([true, true, false]);
+  answer();
+  await settledAt(host, "true a");
+  expect(ticked(), "loaded").toEqual([true, true, false]);
+});
+
+test("a press that takes the box off the page once the app has loaded reads the state of its app no more", async () => {
+  const errors = errorsOfThePage();
+  const { Results, hold } = slowAnswers();
+  const [user, setUser] = createSignal<{ agrees: boolean } | undefined>({ agrees: false });
+  const { host, box } = mounted(() => (
+    <>
+      <Show when={user()}>
+        {(held) => (
+          <Checkbox label="Agree" checked={held().agrees} onChange={() => setUser(undefined)} />
+        )}
+      </Show>
+      <Results of={user() === undefined} />
+    </>
+  ));
+  await settledAt(host, "false");
+  const answer = hold();
+  await userEvent.click(box);
+  await inTheNextTask();
+  answer();
+  await settledAt(host, "true");
+  expect(host.querySelector("input"), "it left").toBeNull();
+  expect(errors).not.toHaveBeenCalled();
+});
+
+function errorsOfThePage() {
+  const errors = vi.fn((event: ErrorEvent) => event.preventDefault());
+  window.addEventListener("error", errors);
+  onTestFinished(() => window.removeEventListener("error", errors));
+  return errors;
+}

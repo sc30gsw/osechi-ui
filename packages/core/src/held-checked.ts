@@ -1,24 +1,18 @@
-import { createEffect } from "solid-js";
+import { createEffect, createMemo, latest, untrack } from "solid-js";
 
 export function createHeldChecked(held: () => boolean | undefined) {
   let input: HTMLInputElement | undefined;
-  let checked: boolean | undefined;
-  const show = () => {
-    if (input !== undefined && checked !== undefined) input.checked = checked;
+  const checked = createMemo(held, { equals: false });
+  const show = (next: boolean | undefined) => {
+    if (input !== undefined && next !== undefined) input.checked = next;
   };
-  createEffect(held, (next) => {
-    checked = next;
-    show();
-    return () => {
-      checked = undefined;
-    };
-  });
+  createEffect(checked, show);
   return {
     ref: (element: HTMLInputElement) => {
       input = element;
     },
     showAfterTheEvent: () => {
-      setTimeout(show);
+      setTimeout(() => show(untrack(() => latest(checked))));
     },
   };
 }

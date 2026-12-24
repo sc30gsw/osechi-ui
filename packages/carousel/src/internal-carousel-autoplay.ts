@@ -6,14 +6,17 @@ import {
   type AutoplaySignal,
   type AutoplayState,
 } from "#/src/internal-autoplay-states.ts";
+import { isElement } from "#/src/internal-element.ts";
 import type { AutoplayEvent, CarouselAutoplay } from "#/src/types.ts";
 
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 
 const longestTimer = 2 ** 31 - 1;
 
+const optionsIn = (autoplay: CarouselAutoplay) => (typeof autoplay === "object" ? autoplay : {});
+
 export function autoplaySettings(autoplay: CarouselAutoplay, index: number) {
-  const given = typeof autoplay === "object" ? autoplay : {};
+  const given = optionsIn(autoplay);
   const delay = typeof given.delay === "function" ? given.delay(index) : given.delay;
   return {
     delay: delay !== undefined && delay >= 1 && delay <= longestTimer ? delay : 4000,
@@ -34,8 +37,7 @@ type Given = {
 
 export type Autoplay = ReturnType<typeof createCarouselAutoplay>;
 
-export function createCarouselAutoplay({ behaviour, rotates, settings, root }: Given) {
-  const { api } = behaviour;
+export function createCarouselAutoplay(given: Given) {
   const listeners = new Map<AutoplayEvent, Set<() => void>>();
   const tell = (event: AutoplayEvent) => {
     for (const listener of listeners.get(event) ?? []) listener();
@@ -45,30 +47,30 @@ export function createCarouselAutoplay({ behaviour, rotates, settings, root }: G
 
   const ask = (playing: boolean) => {
     held = { ...held, resumes: false };
-    api.setPlaying(playing);
+    given.behaviour.api.setPlaying(playing);
   };
   const hear = (signal: AutoplaySignal) => {
-    const before = { ...held, playing: api.isPlaying() };
-    const { playing, ...after } = autoplayAfter(signal, before, untrack(settings));
-    if (playing !== before.playing) api.setPlaying(playing);
+    const before = { ...held, playing: given.behaviour.api.isPlaying() };
+    const { playing, ...after } = autoplayAfter(signal, before, untrack(given.settings));
+    if (playing !== before.playing) given.behaviour.api.setPlaying(playing);
     held = after;
   };
   const reset = () => {
-    if (!api.isPlaying()) return;
-    api.setPlaying(false);
-    api.setPlaying(true);
+    if (!given.behaviour.api.isPlaying()) return;
+    given.behaviour.api.setPlaying(false);
+    given.behaviour.api.setPlaying(true);
     clock.restart();
   };
 
   createEffect(
-    rotates,
+    given.rotates,
     (on) => {
-      ask(on && untrack(settings).starts && !matchMedia(reducedMotion).matches);
+      ask(on && untrack(given.settings).starts && !matchMedia(reducedMotion).matches);
     },
     { defer: true },
   );
   createEffect(
-    createMemo(() => settings().delay),
+    createMemo(() => given.settings().delay),
     reset,
     { defer: true },
   );
@@ -83,7 +85,7 @@ export function createCarouselAutoplay({ behaviour, rotates, settings, root }: G
 
   return {
     play: () => {
-      if (untrack(rotates)) ask(true);
+      if (untrack(given.rotates)) ask(true);
     },
     stop: () => ask(false),
     reset,
@@ -95,14 +97,20 @@ export function createCarouselAutoplay({ behaviour, rotates, settings, root }: G
     },
     follow: () => {
       clock.follow({
-        playing: api.isPlaying(),
-        waits: api.getPageCount() === 1 || (root()?.hasAttribute("data-paused") ?? false),
-        index: api.getPage() - 1,
-        delay: untrack(settings).delay,
+        playing: given.behaviour.api.isPlaying(),
+        waits:
+          given.behaviour.api.getPageCount() === 1 ||
+          (given.root()?.hasAttribute("data-paused") ?? false),
+        index: given.behaviour.api.getPage() - 1,
+        delay: untrack(given.settings).delay,
       });
     },
     shows: (index: number) => {
-      if (untrack(settings).stopOnLastSnap && index === (api.getPageCount() ?? 0) - 1) ask(false);
+      if (
+        untrack(given.settings).stopOnLastSnap &&
+        index === (given.behaviour.api.getPageCount() ?? 0) - 1
+      )
+        ask(false);
       queueMicrotask(() => tell("autoplay:select"));
     },
     onPlayingChange: (playing: boolean, change: { reason: string; cancel: () => void }) => {
@@ -124,7 +132,7 @@ export function createCarouselAutoplay({ behaviour, rotates, settings, root }: G
       document.addEventListener("pointercancel", release, { capture: true, signal });
     },
     onFocusIn: ({ target }: FocusEvent) => {
-      if (target instanceof Element && target.matches(":focus-visible")) hear("focus");
+      if (isElement(target) && target.matches(":focus-visible")) hear("focus");
     },
     focusRef,
   };

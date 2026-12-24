@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import type { within } from "storybook/test";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, mocked, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -54,6 +54,15 @@ const shows = (canvas: Canvas, slide: number, count = 6) =>
   waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent(`Slide ${slide} of ${count}`));
 
 const next = (canvas: Canvas) => canvas.getByRole("button", { name: "Next slide" });
+
+function firstTwoSlides(canvas: Canvas) {
+  const [first, second] = canvas.getAllByRole("group", { hidden: true });
+  if (first === undefined || second === undefined) throw new Error("the carousel has one slide.");
+  return { first: first.getBoundingClientRect(), second: second.getBoundingClientRect() };
+}
+
+const carouselBox = (canvas: Canvas) =>
+  canvas.getByRole("region", { name: "Photos" }).getBoundingClientRect();
 
 export const Default: Story = {
   play: async ({ canvas, args }) => {
@@ -108,6 +117,70 @@ export const SizedByItsOwnWidth: Story = {
   },
 };
 
+const narrowCarousel = { w: 250, slideSize: { base: "100%", xs: "50%" } };
+
+export const NarrowCarouselSizedByThePage: Story = {
+  args: { ...narrowCarousel, type: "media" },
+  play: async ({ canvas }) => {
+    const isWidePage = window.matchMedia("(min-width: 36em)").matches;
+    await waitFor(() =>
+      expect(firstTwoSlides(canvas).first.width).toBeCloseTo(isWidePage ? 125 : 250, 0),
+    );
+  },
+};
+
+export const NarrowCarouselSizedByItsOwnWidth: Story = {
+  args: { ...narrowCarousel, type: "container" },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(firstTwoSlides(canvas).first.width).toBeCloseTo(250, 0));
+  },
+};
+
+export const GapInsideTheSlideSize: Story = {
+  args: { includeGapInSize: true, slideSize: "50%", slideGap: "md" },
+  play: async ({ canvas }) => {
+    const { right } = carouselBox(canvas);
+    await waitFor(() => expect(firstTwoSlides(canvas).second.right).toBeCloseTo(right, 0));
+  },
+};
+
+export const GapAddedToTheSlideSize: Story = {
+  args: { includeGapInSize: false, slideSize: "50%", slideGap: "md" },
+  play: async ({ canvas }) => {
+    const { width } = carouselBox(canvas);
+    await waitFor(() => expect(firstTwoSlides(canvas).first.width).toBeCloseTo(width / 2, 0));
+  },
+};
+
+export const StartsAtTheThirdSlide: Story = {
+  args: { initialSlide: 2 },
+  play: async ({ canvas }) => shows(canvas, 3),
+};
+
+export const RequestsForASlide: Story = {
+  args: { onNextSlide: fn(), onPreviousSlide: fn() },
+  play: async ({ canvas, args }) => {
+    await shows(canvas, 1);
+    await userEvent.click(next(canvas));
+    await expect(args.onNextSlide).toHaveBeenCalledOnce();
+    await shows(canvas, 2);
+    await userEvent.click(canvas.getByRole("button", { name: "Previous slide" }));
+    await expect(args.onPreviousSlide).toHaveBeenCalledOnce();
+  },
+};
+
+export const MovedByTheApp: Story = {
+  args: { getApi: fn() },
+  play: async ({ canvas, args }) => {
+    if (args.getApi === undefined) throw new Error("the story gives getApi.");
+    const { calls } = mocked(args.getApi).mock;
+    await shows(canvas, 1);
+    await waitFor(() => expect(calls).toHaveLength(1));
+    calls[0]?.[0].scrollTo(3);
+    await shows(canvas, 4);
+  },
+};
+
 export const Loop: Story = {
   args: { options: { loop: true } },
   play: async ({ canvas }) => {
@@ -117,10 +190,21 @@ export const Loop: Story = {
   },
 };
 
+export const Horizontal: Story = {
+  args: { orientation: "horizontal" },
+  play: async ({ canvas }) => {
+    await shows(canvas, 1);
+    const { first, second } = firstTwoSlides(canvas);
+    await expect(second.left).toBeCloseTo(first.right, 0);
+  },
+};
+
 export const Vertical: Story = {
   args: { orientation: "vertical" },
   play: async ({ canvas }) => {
     await shows(canvas, 1);
+    const { first, second } = firstTwoSlides(canvas);
+    await expect(second.top).toBeCloseTo(first.bottom, 0);
     await userEvent.click(next(canvas));
     await shows(canvas, 2);
   },
@@ -130,15 +214,45 @@ export const RightToLeft: Story = {
   args: { dir: "rtl", slideSize: "50%", slideGap: "md" },
   play: async ({ canvas }) => {
     await shows(canvas, 1);
-    const [first, second] = canvas.getAllByRole("group", { hidden: true });
-    await expect(second?.getBoundingClientRect().left).toBeLessThan(
-      first?.getBoundingClientRect().left ?? 0,
-    );
+    const { first, second } = firstTwoSlides(canvas);
+    await expect(second.left).toBeLessThan(first.left);
   },
 };
 
 export const LargeControlsWithIcons: Story = {
   args: { controlSize: 48, controlsOffset: "xl", nextControlIcon: "→", previousControlIcon: "←" },
+};
+
+export const NamedControls: Story = {
+  args: {
+    withControls: true,
+    previousControlProps: { "aria-label": "Earlier photo" },
+    nextControlProps: { "aria-label": "Later photo" },
+  },
+  play: async ({ canvas }) => {
+    await shows(canvas, 1);
+    await userEvent.click(canvas.getByRole("button", { name: "Later photo" }));
+    await shows(canvas, 2);
+    await userEvent.click(canvas.getByRole("button", { name: "Earlier photo" }));
+    await shows(canvas, 1);
+  },
+};
+
+export const NamedIndicators: Story = {
+  args: { getIndicatorProps: (index) => ({ "aria-label": `Photo ${index + 1}` }) },
+  play: async ({ canvas }) => {
+    await shows(canvas, 1);
+    await userEvent.click(canvas.getByRole("tab", { name: "Photo 3" }));
+    await shows(canvas, 3);
+  },
+};
+
+export const WithoutIndicators: Story = {
+  args: { withIndicators: false },
+  play: async ({ canvas }) => {
+    await shows(canvas, 1);
+    await expect(canvas.queryByRole("tablist")).toBeNull();
+  },
 };
 
 export const WithoutControls: Story = {
@@ -149,11 +263,61 @@ export const WithoutControls: Story = {
   },
 };
 
+export const KeysThatMoveTheSlides: Story = {
+  args: { withKeyboardEvents: true },
+  play: async ({ canvas }) => {
+    await shows(canvas, 1);
+    next(canvas).focus();
+    await userEvent.keyboard("{End}");
+    await shows(canvas, 6);
+  },
+};
+
+export const WithoutKeyboardEvents: Story = {
+  args: { withKeyboardEvents: false, onNextSlide: fn() },
+  play: async ({ canvas, args }) => {
+    await shows(canvas, 1);
+    next(canvas).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(args.onNextSlide).not.toHaveBeenCalled();
+  },
+};
+
+const stopControl = { name: "Stop automatic slide show" };
+
+export const PlaysByItself: Story = {
+  args: { autoplay: true },
+  play: async ({ canvas }) => {
+    await shows(canvas, 1);
+    await expect(canvas.getByRole("button", stopControl)).toBeVisible();
+  },
+};
+
+export const WithoutAutoplay: Story = {
+  args: { autoplay: false },
+  play: async ({ canvas }) => {
+    await shows(canvas, 1);
+    await expect(canvas.queryByRole("button", stopControl)).toBeNull();
+  },
+};
+
+export const NamedPlayControl: Story = {
+  args: {
+    autoplay: true,
+    getPlayControlProps: (isPlaying) => ({ "aria-label": isPlaying ? "Pause" : "Play" }),
+  },
+  play: async ({ canvas }) => {
+    await shows(canvas, 1);
+    await userEvent.click(canvas.getByRole("button", { name: "Pause" }));
+    await expect(canvas.getByRole("button", { name: "Play" })).toBeVisible();
+  },
+};
+
 export const Autoplay: Story = {
   args: { autoplay: { delay: 2000 } },
   play: async ({ canvas }) => {
     await shows(canvas, 1);
-    await userEvent.click(canvas.getByRole("button", { name: "Stop automatic slide show" }));
+    await userEvent.click(canvas.getByRole("button", stopControl));
     await expect(canvas.getByRole("button", { name: "Start automatic slide show" })).toBeVisible();
   },
 };

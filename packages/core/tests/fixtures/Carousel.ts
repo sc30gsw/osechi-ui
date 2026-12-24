@@ -7,8 +7,8 @@ export const carouselFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
-    ownContainer: true,
-    drawnOnceMeasured: ["indicator"],
+    containerInsideRoot: true,
+    partsMissingFromServerMarkup: ["indicator"],
     keptPartStyles: {
       container: { display: "var(--carousel-display,flex)" },
       viewport: {

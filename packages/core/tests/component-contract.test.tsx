@@ -150,7 +150,7 @@ function fixtureOf(name: string) {
 }
 
 function hasItsRootInAContainer(name: string): boolean {
-  return containerPart in compiled[name] && fixtureOf(name)?.ownContainer !== true;
+  return containerPart in compiled[name] && fixtureOf(name)?.containerInsideRoot !== true;
 }
 
 function structuralRootOf(name: string, html: string): Element {
@@ -167,7 +167,7 @@ function expectTheRootPartOnTheRoot(name: string, html: string): void {
 }
 
 function partsOf(name: string): string[] {
-  const late = fixtureOf(name)?.drawnOnceMeasured ?? [];
+  const late = fixtureOf(name)?.partsMissingFromServerMarkup ?? [];
   return Object.keys(compiled[name]).filter((part) => !late.includes(part));
 }
 

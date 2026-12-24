@@ -10,14 +10,17 @@ function shownSlidesOf(viewport: HTMLElement) {
   );
 }
 
-function offsetIn(viewport: HTMLElement, slide: HTMLElement, side: "offsetLeft" | "offsetTop") {
-  let offset = 0;
-  let at: Element | null = slide;
-  while (at instanceof HTMLElement && at !== viewport) {
-    offset += at[side];
-    at = at.offsetParent;
-  }
-  return offset;
+const isPlacedIn = (viewport: HTMLElement, parent: Element | null): parent is HTMLElement =>
+  parent !== null && parent !== viewport && "offsetParent" in parent;
+
+function offsetIn(
+  viewport: HTMLElement,
+  slide: HTMLElement,
+  side: "offsetLeft" | "offsetTop",
+): number {
+  return isPlacedIn(viewport, slide.offsetParent)
+    ? slide[side] + offsetIn(viewport, slide.offsetParent, side)
+    : slide[side];
 }
 
 function restOf(slide: HTMLElement, viewport: HTMLElement, axis: CarouselOrientation) {
@@ -45,9 +48,12 @@ function withinTheScroll(rest: number, viewport: HTMLElement, axis: CarouselOrie
     : Math.min(Math.max(rest, 0), end);
 }
 
+const positionOf = (viewport: HTMLElement, axis: CarouselOrientation) =>
+  axis === "vertical" ? viewport.scrollTop : viewport.scrollLeft;
+
 function scrollToRest(viewport: HTMLElement, rest: number, axis: CarouselOrientation) {
   const isVertical = axis === "vertical";
-  const from = isVertical ? viewport.scrollTop : viewport.scrollLeft;
+  const from = positionOf(viewport, axis);
   const tellsOfTheEnd = Reflect.has(viewport, "onscrollend");
   const to = withinTheScroll(rest, viewport, axis);
   if (!tellsOfTheEnd && Math.abs(to - from) < leftForTheSpring) return;

@@ -151,12 +151,14 @@ export const contrastExceptions: readonly ContrastException[] = [
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
-  ...excused(
-    "edge",
-    border,
-    "--osechi-color-surface",
-    bothSchemes,
-    componentPart("Carousel", "control", "default"),
+  ...["control", "playControl"].flatMap((part) =>
+    excused(
+      "edge",
+      border,
+      "--osechi-color-surface",
+      bothSchemes,
+      componentPart("Carousel", part, "default"),
+    ),
   ),
   ...excused(
     "edge",

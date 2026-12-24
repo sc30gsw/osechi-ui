@@ -77,6 +77,7 @@ test("an arrow key pressed on a video in a slide is left to it", () => {
 
 const widgets = {
   "a text field": () => <input aria-label="Inside" />,
+  "a text area": () => <textarea aria-label="Inside" />,
   "a slider": () => <div role="slider" tabindex={0} aria-label="Inside" />,
   "a list of tabs": () => (
     <div role="tablist">
@@ -88,6 +89,7 @@ const widgets = {
 test.each([
   { name: "a text field", orientation: "horizontal", key: "{ArrowRight}" },
   { name: "a text field", orientation: "vertical", key: "{PageDown}" },
+  { name: "a text area", orientation: "horizontal", key: "{ArrowRight}" },
   { name: "a slider", orientation: "horizontal", key: "{ArrowRight}" },
   { name: "a slider", orientation: "vertical", key: "{ArrowDown}" },
   { name: "a list of tabs", orientation: "horizontal", key: "{ArrowRight}" },
@@ -104,6 +106,40 @@ test.each([
     expect(document.activeElement).toBe(inside);
   },
 );
+
+test.each([
+  { dir: "ltr", key: "ArrowRight", caret: 2, moves: false },
+  { dir: "ltr", key: "ArrowRight", caret: 1, moves: true },
+  { dir: "ltr", key: "ArrowLeft", caret: 0, moves: false },
+  { dir: "ltr", key: "ArrowLeft", caret: 2, moves: true },
+  { dir: "rtl", key: "ArrowRight", caret: 0, moves: false },
+  { dir: "rtl", key: "ArrowRight", caret: 2, moves: true },
+] as const)(
+  "$key in a $dir text field, with the caret at $caret of 2, is left to the field only where it moves the caret: $moves",
+  ({ dir, key, caret, moves }) => {
+    mounted({}, () => <input aria-label="Inside" dir={dir} value="ab" />);
+    const field = focusOn("Inside");
+    if (!(field instanceof HTMLInputElement)) throw new Error("the slide has no text field.");
+    field.setSelectionRange(caret, caret);
+    const pressed = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    field.dispatchEvent(pressed);
+    expect(pressed.defaultPrevented).toBe(!moves);
+  },
+);
+
+test("an arrow key is left to a text field whose whole text is selected", () => {
+  mounted({}, () => <input aria-label="Inside" value="ab" />);
+  const field = focusOn("Inside");
+  if (!(field instanceof HTMLInputElement)) throw new Error("the slide has no text field.");
+  field.select();
+  const pressed = new KeyboardEvent("keydown", {
+    key: "ArrowRight",
+    bubbles: true,
+    cancelable: true,
+  });
+  field.dispatchEvent(pressed);
+  expect(pressed.defaultPrevented).toBe(false);
+});
 
 test.each([
   { orientation: "vertical", key: "{ArrowDown}", withKeyboardEvents: true },

@@ -26,6 +26,7 @@ beforeEach(async () => {
 
 const measuringTime = 5;
 const measured = () => new Promise((resolve) => setTimeout(resolve, measuringTime));
+const scrolledToFocus = () => new Promise((resolve) => setTimeout(resolve));
 const aFrameLater = () => new Promise(requestAnimationFrame);
 
 function scrollsOf(viewport: Element) {
@@ -159,8 +160,10 @@ function mountedCarousel(setup: Vars) {
       const run = actions[action];
       if (run === undefined) throw new Error(`the test takes no step ${label}.`);
       if (action === "give") await scrolls.rested();
+      const focused = document.activeElement;
       await run(what);
       await settled();
+      if (document.activeElement !== focused) await scrolledToFocus();
       if (action === "give") {
         await scrolls.rested();
         await measured();

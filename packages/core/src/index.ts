@@ -12,6 +12,7 @@ export { Card, type CardProps } from "#/src/Card.tsx";
 export { CardSection, type CardSectionProps } from "#/src/CardSection.tsx";
 export { Center, type CenterProps } from "#/src/Center.tsx";
 export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
+export { Code, type CodeProps } from "#/src/Code.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";

@@ -64,6 +64,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [UnstyledButton and Loader](./buttons-and-loader.md)
 - [Card](./card.md)
 - [CloseButton](./close-button.md)
+- [Code](./code.md)
 - [Collapse](./collapse.md)
 - [Colour scheme](./color-scheme.md)
 - [Colour functions](./colour-functions.md)

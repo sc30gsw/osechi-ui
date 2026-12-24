@@ -207,6 +207,7 @@ function spreadsOn(tag: JsxTag): string[] {
 }
 
 const rootComponents: ReadonlyMap<string, string> = new Map([
+  ["Code", "CodeRoot"],
   ["Loader", "LoaderRoot"],
   ["Title", "TitleRoot"],
 ]);

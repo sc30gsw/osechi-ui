@@ -1,5 +1,12 @@
 export { Day, type DayProps } from "#/src/Day.tsx";
 export { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx";
+export {
+  DATES_PROVIDER_DEFAULT_SETTINGS,
+  DatesProvider,
+  type DatesProviderProps,
+  type DatesProviderSettings,
+  useDatesContext,
+} from "#/src/dates-provider.tsx";
 export { getFormattedDate } from "#/src/get-formatted-date.ts";
 export { toDateString } from "#/src/to-date-string.ts";
 export { toDateTimeString } from "#/src/to-date-time-string.ts";

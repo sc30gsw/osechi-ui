@@ -1,0 +1,81 @@
+import type { JSX } from "@solidjs/web";
+import { createContext, useContext } from "solid-js";
+import type { DayOfWeek } from "#/src/types.ts";
+
+type DatesSettings = {
+  /** A BCP 47 language tag, such as `en` or `pt-BR`. An underscore is read as a hyphen. */
+  locale: string;
+  firstDayOfWeek: DayOfWeek;
+  weekendDays: readonly DayOfWeek[];
+  /** What stands between the two dates of a range. */
+  labelSeparator: string;
+  /** Shows six weeks for every month, so that each is as tall as the others. */
+  consistentWeeks: boolean;
+};
+
+export type DatesProviderSettings = Partial<DatesSettings>;
+
+export type DatesProviderProps = {
+  /** The settings of the date components below. One left out takes its default, even inside another provider. */
+  settings: DatesProviderSettings;
+  children?: JSX.Element;
+};
+
+type DatesContext = Readonly<DatesSettings> & {
+  /** The given locale, or that of the provider for none or `""`. */
+  readonly getLocale: (given?: string) => string;
+  readonly getFirstDayOfWeek: (given?: DayOfWeek) => DayOfWeek;
+  readonly getWeekendDays: (given?: readonly DayOfWeek[]) => readonly DayOfWeek[];
+  readonly getLabelSeparator: (given?: string) => string;
+};
+
+export const DATES_PROVIDER_DEFAULT_SETTINGS = {
+  locale: "en",
+  firstDayOfWeek: 1,
+  weekendDays: [0, 6],
+  labelSeparator: "–",
+  consistentWeeks: false,
+} as const satisfies DatesSettings;
+
+const defaults: DatesSettings = DATES_PROVIDER_DEFAULT_SETTINGS;
+
+function contextOf(settings: () => DatesProviderSettings): DatesContext {
+  const context: DatesContext = {
+    get locale() {
+      return settings().locale ?? defaults.locale;
+    },
+    get firstDayOfWeek() {
+      return settings().firstDayOfWeek ?? defaults.firstDayOfWeek;
+    },
+    get weekendDays() {
+      return settings().weekendDays ?? defaults.weekendDays;
+    },
+    get labelSeparator() {
+      return settings().labelSeparator ?? defaults.labelSeparator;
+    },
+    get consistentWeeks() {
+      return settings().consistentWeeks ?? defaults.consistentWeeks;
+    },
+    getLocale: (given) => given || context.locale,
+    getFirstDayOfWeek: (given) => given ?? context.firstDayOfWeek,
+    getWeekendDays: (given) => given ?? context.weekendDays,
+    getLabelSeparator: (given) => given ?? context.labelSeparator,
+  };
+  return context;
+}
+
+const SettingsContext = createContext(contextOf(() => defaults));
+
+/** Gives the date components below it their settings, and renders no element of its own. */
+export function DatesProvider(props: DatesProviderProps): JSX.Element {
+  return (
+    <SettingsContext value={contextOf(() => props.settings)}>{props.children}</SettingsContext>
+  );
+}
+
+/**
+ * Reads the settings of the nearest `DatesProvider`, or the defaults outside one. Each is read live, so read it in JSX or a memo and do not destructure it. Each `get…` function gives back its argument, and the setting when it has none.
+ */
+export function useDatesContext(): DatesContext {
+  return useContext(SettingsContext);
+}

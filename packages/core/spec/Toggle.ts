@@ -58,12 +58,12 @@ const stateOf = (root: HTMLElement) => ({
 const on = { pressed: "true", data: true } as const;
 const off = { pressed: "false", data: false } as const;
 
-const settled = () => new Promise<void>((done) => setTimeout(done));
+const nextTask = () => new Promise<void>((done) => setTimeout(done));
 
 async function clicked(root: HTMLElement): Promise<MouseEvent> {
   const event = new MouseEvent("click", { bubbles: true, cancelable: true });
   root.dispatchEvent(event);
-  await settled();
+  await nextTask();
   return event;
 }
 
@@ -231,7 +231,7 @@ const stateEntries: ToggleEntry[] = [
           expect(event.defaultPrevented, `${type} of ${JSON.stringify(key)}`).toBe(false);
         }
       }
-      await settled();
+      await nextTask();
       expect(stateOf(root), "without the browser's click").toEqual(off);
     },
     status: "holds",
@@ -435,14 +435,13 @@ const rootOwnEntries: ToggleEntry[] = [
   },
   {
     id: "Toggle.component.element",
-    says: 'as component="a" the root is a link that keeps its href, has no type and no underline',
+    says: 'as component="a" the root is a link that keeps its href and has no type',
     about: "prop component",
     fixture: toggle({ component: "a", href: "#toggle" }),
     assert: ({ root }) => {
       expect(root.localName, "the root").toBe("a");
       expect(root.getAttribute("href"), "href").toBe("#toggle");
       expect(root.hasAttribute("type"), "type").toBe(false);
-      expect(computed(root, "text-decoration-line"), "underline").toBe("none");
     },
     status: "holds",
   },

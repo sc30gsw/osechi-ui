@@ -32,4 +32,4 @@ Preconditions:
 
 ## Gotchas
 
-- `verify-component-spec` and `verify-visual-spec` hold every prop, `--toggle-*` variable, variant and state of `Toggle`; this drive proves them live on the hydrated playground page.
+- `verify-component-spec` and `verify-visual-spec` hold the props, `--toggle-*` variables, variants and states of `Toggle`; this drive proves them live on the hydrated playground page.

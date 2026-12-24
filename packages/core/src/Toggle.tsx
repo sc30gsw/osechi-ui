@@ -1,7 +1,7 @@
 import { createUncontrolled } from "@osechi/primitives";
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { createMemo, flush, NotReadyError, untrack } from "solid-js";
+import { flush, NotReadyError, untrack } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { buttonAttributes, buttonType, isNativeButton } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -48,7 +48,6 @@ const styles = stylex.create({
     color: {
       default: tokens["--osechi-color-text"],
       "[data-active]": "var(--toggle-active-color)",
-      "[data-active]:is(:hover, :active):not([data-disabled])": "var(--toggle-active-color)",
     },
     cursor: {
       default: "pointer",
@@ -118,11 +117,10 @@ export type ToggleProps<T extends ValidComponent = "button"> = PolymorphicProps<
   T,
   typeof styles,
   ColorProps<(typeof variantsOfToggle)[number]> & {
-    /** Whether it is on. Giving it makes the Toggle controlled: it changes only when `active` does. Giving `undefined` again makes it uncontrolled, with the state it had before it was controlled. The state is in `aria-pressed`, which only a button may carry, so give a root that is a link `role="button"`. */
+    /** Whether it is on. Giving it makes the Toggle controlled: it changes only when `active` does. Giving `undefined` again makes it uncontrolled, with the state it last had while uncontrolled, or `defaultActive`. The state is in `aria-pressed`, which only a button may carry, so give a root that is a link `role="button"`. */
     active?: boolean;
-    /** Whether it is on at first, while `active` is not given. */
     defaultActive?: boolean;
-    /** Called with the state a press asks for, before `onClick`. */
+    /** Called with the state a press or an agent asks for; on a press, before `onClick`. */
     onActiveChange?: (active: boolean) => void;
     /** Takes no press and leaves the tab order. */
     disabled?: boolean;
@@ -252,10 +250,6 @@ export function Toggle(rawProps: ToggleProps) {
       },
     },
   );
-  const focusOrder = createMemo(() => {
-    const tabindex = tabIndexOf(props);
-    return tabindex === undefined ? {} : { tabindex };
-  });
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
     <Root
@@ -264,7 +258,7 @@ export function Toggle(rawProps: ToggleProps) {
         disabled: props.disabled && isNativeButton(props),
         ariaDisabled: props.disabled,
       })}
-      {...focusOrder()}
+      tabindex={tabIndexOf(props)}
       aria-pressed={active() ? "true" : "false"}
     >
       {props.children}

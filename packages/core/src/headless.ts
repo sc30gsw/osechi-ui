@@ -131,6 +131,7 @@ export function bindSlot(
   component: ComponentProps,
   slot: (attributes: AnyProps) => AnyProps,
   ours: readonly string[] = [],
+  hears: (event: Event) => boolean = () => true,
 ): AnyProps {
   const attributes = merge(omit(component, isOursAlone), omit(styled, isOursAlone), {
     get id() {
@@ -148,6 +149,7 @@ export function bindSlot(
         let stopped = false;
         for (const props of inOrder) {
           if (!hearsHandler(props === behaviour, event.defaultPrevented, stopped)) continue;
+          if (props === behaviour && !hears(event)) continue;
           const before = event.defaultPrevented;
           callHandler(props[name], event, delegated);
           stopped = stopsDispatch(before, event.defaultPrevented);
@@ -193,6 +195,7 @@ type Bound<P extends Primitive, Own = ComponentProps> = {
     ours?: readonly string[];
     measures?: readonly Measure[];
     block?: () => boolean;
+    hears?: (event: Event) => boolean;
   } & SlotPropsGetter<P, Slot>;
 }[SlotName<P>];
 
@@ -257,13 +260,14 @@ export function createBehaviour<P extends Primitive>(
   ): StyledParts<AnyProps, string, AnyProps> => {
     const bound = new Map(
       Object.entries(slots).map(
-        ([name, { slot, props, own = nothingOfItsOwn, ours, measures, block }]) => {
+        ([name, { slot, props, own = nothingOfItsOwn, ours, measures, block, hears }]) => {
           const styled = name === rootPart ? parts.root : parts.part(name);
           const behaved = bindSlot(
             styled,
             own,
             (attributes) => handle.slot(slot, props, attributes),
             ours,
+            hears,
           );
           const unbehaved = bindSlot(styled, own, (attributes) => attributes);
           const part = merge(() => (applies() ? behaved : unbehaved));

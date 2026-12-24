@@ -110,6 +110,17 @@ export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
+export { Popover, type PopoverProps } from "#/src/popover.tsx";
+export type { PopoverTransitionProps } from "#/src/popover-base.ts";
+export type { FloatingArrowPosition } from "#/src/floating-arrow.ts";
+export type { FloatingMiddlewares } from "#/src/floating-middlewares.ts";
+export type { FloatingOffsets, FloatingPosition } from "#/src/floating-position.ts";
+export { PopoverDropdown, type PopoverDropdownProps } from "#/src/PopoverDropdown.tsx";
+export {
+  PopoverTarget,
+  type PopoverTargetChildProps,
+  type PopoverTargetProps,
+} from "#/src/popover-target.tsx";
 export { Portal, type PortalProps } from "#/src/portal.tsx";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
 export {

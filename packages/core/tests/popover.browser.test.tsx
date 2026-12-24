@@ -1,0 +1,421 @@
+import { createSignal, Errored, flush } from "solid-js";
+import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import { basic, library, listeners, logged, shown } from "#/tests/popover-pages.tsx";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
+
+const { Modal, Popover } = library;
+
+const frames = async (count: number) => {
+  for (let frame = 0; frame < count; frame += 1) await new Promise(requestAnimationFrame);
+};
+
+let gate: SolidDiagnosticsGate;
+
+beforeEach(() => {
+  gate = openSolidDiagnosticsGate({ exclusive: true });
+});
+
+afterEach(() => {
+  for (const node of document.querySelectorAll("[data-osechi-shared-portal-node]")) node.remove();
+  expect(gate.finishDescribed()).toEqual([]);
+});
+
+const outside = () =>
+  document.documentElement.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+
+test("a press on the target opens the dropdown under it and the next one closes it, and each callback is called once", async () => {
+  const log = logged();
+  using page = basic(listeners(log));
+  await userEvent.click(page.get("target"));
+  await page.opens();
+  const target = page.get("target").getBoundingClientRect();
+  const dropdown = page.get("dropdown").getBoundingClientRect();
+  expect(dropdown.top - target.bottom).toBeCloseTo(8, 0);
+  expect(dropdown.left + dropdown.width / 2).toBeCloseTo(target.left + target.width / 2, 0);
+  expect(page.get("dropdown").dataset.position).toBe("bottom");
+  expect(document.activeElement).toBe(page.get("target"));
+  await userEvent.click(page.get("target"));
+  await page.closes();
+  expect(log.said).toEqual(["change:true", "open", "change:false", "close"]);
+});
+
+test("the target names the dropdown while it is open", async () => {
+  using page = basic({ id: "menu" });
+  const target = page.get("target");
+  await expect.poll(() => target.id).toBe("menu");
+  expect(target.getAttribute("aria-haspopup")).toBe("dialog");
+  expect(target.getAttribute("aria-expanded")).toBe("false");
+  expect(target.hasAttribute("aria-controls")).toBe(false);
+  await userEvent.click(target);
+  await page.opens();
+  expect(target.getAttribute("aria-expanded")).toBe("true");
+  expect(target.getAttribute("aria-controls")).toBe("menu-dropdown");
+  const dropdown = page.get("dropdown");
+  expect(dropdown.id).toBe("menu-dropdown");
+  expect(dropdown.getAttribute("role")).toBe("dialog");
+  expect(dropdown.getAttribute("aria-labelledby")).toBe("menu");
+  expect(dropdown.getAttribute("tabindex")).toBe("-1");
+});
+
+test("withRoles false leaves neither an id, a role nor an ARIA attribute on the target and the dropdown", async () => {
+  using bare = basic({ withRoles: false, defaultOpened: true });
+  await bare.opens();
+  await bare.opens();
+  expect(
+    bare
+      .get("target")
+      .getAttributeNames()
+      .filter((name) => name === "id" || name.startsWith("aria-")),
+  ).toEqual([]);
+  expect(
+    bare
+      .get("dropdown")
+      .getAttributeNames()
+      .filter((name) => ["id", "role", "tabindex"].includes(name) || name.startsWith("aria-")),
+  ).toEqual([]);
+});
+
+test("a press outside dismisses, with onChange, onDismiss and onClose called in that order", async () => {
+  const log = logged();
+  using page = basic({ defaultOpened: true, ...listeners(log) });
+  await page.opens();
+  outside();
+  await page.closes();
+  expect(log.said).toEqual(["change:false", "dismiss", "close"]);
+  outside();
+  flush();
+  expect(log.said).toHaveLength(3);
+});
+
+test("Escape closes from inside the dropdown and gives focus back, and leaves it open on the target", async () => {
+  const log = logged();
+  using page = basic(listeners(log));
+  await userEvent.click(page.get("target"));
+  await page.opens();
+  await userEvent.keyboard("{Escape}");
+  expect(page.isOpen()).toBe(true);
+  page.get("input").focus();
+  await userEvent.keyboard("{Escape}");
+  await page.closes();
+  expect(document.activeElement).toBe(page.get("target"));
+  expect(log.said).toEqual(["change:true", "open", "change:false", "dismiss", "close"]);
+});
+
+test("Tab leaves the target for the page, and reaches a portaled dropdown last", async () => {
+  using page = basic();
+  await userEvent.click(page.get("target"));
+  await page.opens();
+  await userEvent.keyboard("{Tab}");
+  expect(document.activeElement).toBe(page.get("after"));
+  await userEvent.keyboard("{Tab}");
+  expect(document.activeElement).toBe(page.get("input"));
+  expect(page.isOpen()).toBe(true);
+});
+
+test("trapFocus moves focus in, also into a Popover that mounts open, and keeps Tab there", async () => {
+  using page = basic({ defaultOpened: true, trapFocus: true });
+  await page.opens();
+  await expect.poll(() => document.activeElement).toBe(page.get("input"));
+  await userEvent.keyboard("{Tab}");
+  expect(document.activeElement).toBe(page.get("input"));
+});
+
+test("a controlled Popover asks and does not move by itself", async () => {
+  const log = logged();
+  using page = basic({ opened: true, ...listeners(log) });
+  await page.opens();
+  await userEvent.click(page.get("target"));
+  outside();
+  flush();
+  expect(page.isOpen()).toBe(true);
+  expect(log.said).toEqual(["change:false", "dismiss"]);
+  page.setProps({ opened: false });
+  await page.closes();
+  expect(log.said).toEqual(["change:false", "dismiss", "close"]);
+});
+
+test("a press in the portaled dropdown of a nested Popover closes both", async () => {
+  using page = shown(() => (
+    <Popover defaultOpened>
+      <Popover.Target>
+        <button type="button">Outer</button>
+      </Popover.Target>
+      <Popover.Dropdown data-testid="outer">
+        <Popover defaultOpened>
+          <Popover.Target>
+            <button type="button">Inner</button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="inner">
+            <p data-testid="text">Text</p>
+          </Popover.Dropdown>
+        </Popover>
+      </Popover.Dropdown>
+    </Popover>
+  ));
+  await expect.poll(() => page.find("inner")?.matches(":popover-open")).toBe(true);
+  await userEvent.click(page.get("text"));
+  await expect.poll(() => [page.find("outer"), page.find("inner")]).toEqual([null, null]);
+});
+
+function inModal(portaled: boolean) {
+  const log = logged();
+  const [opened, setOpened] = createSignal(true);
+  const page = shown(() => (
+    <Modal
+      label="Modal"
+      opened={opened()}
+      onClose={() => {
+        log.said.push("modal");
+        setOpened(false);
+      }}
+    >
+      <Popover defaultOpened withinPortal={portaled} onDismiss={log.say("popover")}>
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="dropdown">
+          <input aria-label="Name" data-testid="input" />
+        </Popover.Dropdown>
+      </Popover>
+    </Modal>
+  ));
+  return { ...page, log };
+}
+
+for (const portaled of [true, false]) {
+  test(`Escape in a Popover ${portaled ? "in a portal" : "in place"} inside a Modal closes the Popover alone, and the next one the Modal`, async () => {
+    using page = inModal(portaled);
+    await expect.poll(() => page.find("dropdown")?.matches(":popover-open")).toBe(true);
+    page.get("input").focus();
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => page.find("dropdown")).toBe(null);
+    expect(page.log.said).toEqual(["popover"]);
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => page.log.said).toEqual(["popover", "modal"]);
+  });
+
+  test(`Escape in a Modal ${portaled ? "in a portal" : "in place"} inside the dropdown of a Popover asks the Modal alone`, async () => {
+    const log = logged();
+    using page = shown(() => (
+      <Popover defaultOpened onDismiss={log.say("popover")}>
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="dropdown">
+          <Modal label="Modal" opened withinPortal={portaled} onClose={log.say("modal")}>
+            <input aria-label="Name" data-testid="input" />
+          </Modal>
+        </Popover.Dropdown>
+      </Popover>
+    ));
+    await expect.poll(() => page.find("input")?.checkVisibility()).toBe(true);
+    page.get("input").focus();
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => log.said).toEqual(["modal"]);
+    expect(page.find("dropdown")?.matches(":popover-open")).toBe(true);
+  });
+}
+
+test("a function child is given the props, and an element child keeps its own class, attributes and handler", async () => {
+  const log = logged();
+  using page = shown(() => (
+    <>
+      <Popover id="one">
+        <Popover.Target class="ours" data-extra="yes">
+          {(target) => (
+            <button {...target} data-testid="function" type="button">
+              One
+            </button>
+          )}
+        </Popover.Target>
+        <Popover.Dropdown data-testid="first">First</Popover.Dropdown>
+      </Popover>
+      <Popover id="two">
+        <Popover.Target class="ours" data-extra="yes">
+          <button class="theirs" data-testid="element" onClick={log.say("click")} type="button">
+            Two
+          </button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="second">Second</Popover.Dropdown>
+      </Popover>
+    </>
+  ));
+  for (const name of ["function", "element"]) {
+    await expect.poll(() => page.get(name).getAttribute("aria-haspopup")).toBe("dialog");
+    expect(page.get(name).classList.contains("ours")).toBe(true);
+    expect(page.get(name).dataset.extra).toBe("yes");
+  }
+  expect(page.get("element").classList.contains("theirs")).toBe(true);
+  await userEvent.click(page.get("function"));
+  await expect.poll(() => page.find("first")?.matches(":popover-open")).toBe(true);
+  await userEvent.click(page.get("element"));
+  await expect.poll(() => page.find("second")?.matches(":popover-open")).toBe(true);
+  expect(log.said).toEqual(["click"]);
+});
+
+function refusalOf(view: () => unknown): string {
+  using page = shown(() => (
+    <Errored fallback={(error) => <output>{String(error())}</output>}>{view() as never}</Errored>
+  ));
+  return page.host.textContent;
+}
+
+test("Popover.Target refuses children it cannot give its props to, and a place outside Popover", () => {
+  for (const children of ["text", 7, [<b>one</b>, <b>two</b>]]) {
+    expect(
+      refusalOf(() => (
+        <Popover>
+          <Popover.Target>{children}</Popover.Target>
+        </Popover>
+      )),
+    ).toContain("Popover.Target takes one element");
+  }
+  expect(refusalOf(() => <Popover.Target>{<b>one</b>}</Popover.Target>)).toContain(
+    "Popover.Target must be rendered inside Popover.",
+  );
+  expect(refusalOf(() => <Popover.Dropdown>one</Popover.Dropdown>)).toContain(
+    "Popover.Dropdown must be rendered inside Popover.",
+  );
+});
+
+test("the dropdown keeps the side it opened on, chooses again at the next opening, and follows its room with preventPositionChangeWhenVisible false", async () => {
+  const high = window.innerHeight - 100;
+  for (const kept of [true, false]) {
+    const seen: string[] = [];
+    using page = basic(
+      { preventPositionChangeWhenVisible: kept, onPositionChange: (at) => void seen.push(at) },
+      { left: 150, top: high },
+    );
+    await userEvent.click(page.get("target"));
+    await page.opens();
+    await expect.poll(() => page.get("dropdown").dataset.position).toBe("top");
+    expect(seen).toEqual(["top"]);
+    await frames(4);
+    const box = page.get("target").parentElement as HTMLElement;
+    box.style.top = "10px";
+    if (kept) {
+      await frames(6);
+      expect(page.get("dropdown").dataset.position).toBe("top");
+      await userEvent.click(page.get("target"));
+      await page.closes();
+      await userEvent.click(page.get("target"));
+    }
+    await expect.poll(() => page.get("dropdown").dataset.position).toBe("bottom");
+    expect(seen).toEqual(["top", "bottom"]);
+  }
+});
+
+test("flip and shift are switched apart, and shift stops 5 pixels from the edge", async () => {
+  using shifted = basic({ defaultOpened: true }, { left: 2, top: 200 });
+  await shifted.opens();
+  expect(shifted.get("dropdown").getBoundingClientRect().left).toBeCloseTo(5, 0);
+  shifted.setProps({ middlewares: { shift: false } });
+  await expect.poll(() => shifted.get("dropdown").getBoundingClientRect().left).toBeLessThan(0);
+});
+
+test("the open dropdown is hidden while its target is out of view", async () => {
+  using page = shown(() => (
+    <div data-testid="box" style={{ height: "200px", overflow: "auto" }}>
+      <Popover defaultOpened>
+        <Popover.Target>
+          <button type="button">Target</button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="dropdown">Text</Popover.Dropdown>
+      </Popover>
+      <div style={{ height: "900px" }} />
+    </div>
+  ));
+  const seen = () => page.find("dropdown")?.checkVisibility();
+  await expect.poll(seen).toBe(true);
+  page.get("box").scrollTop = 500;
+  await expect.poll(seen).toBe(false);
+  page.get("box").scrollTop = 0;
+  await expect.poll(seen).toBe(true);
+});
+
+test("the overlay covers the page under the dropdown, takes its props, and fades with the Popover", async () => {
+  using page = basic({
+    defaultOpened: true,
+    withOverlay: true,
+    overlayProps: {
+      class: "shade",
+      color: "red",
+      "data-testid": "overlay",
+    },
+  });
+  await page.opens();
+  const overlay = page.get("overlay");
+  expect(overlay.classList.contains("shade")).toBe(true);
+  expect(overlay.getBoundingClientRect().height).toBe(window.innerHeight);
+  expect(getComputedStyle(overlay).zIndex).toBe("200");
+  await userEvent.click(overlay, { position: { x: 5, y: 5 } });
+  await page.closes();
+  await expect.poll(() => page.find("overlay")).toBe(null);
+});
+
+test("keepMounted keeps the content, hidden, and keepMountedMode display-none hides it by its style too", async () => {
+  using page = basic({ keepMounted: true });
+  await expect.poll(() => page.find("dropdown")).not.toBe(null);
+  expect(page.get("dropdown").checkVisibility()).toBe(false);
+  expect(page.get("dropdown").style.display).toBe("");
+  page.setProps({ keepMountedMode: "display-none" });
+  expect(page.get("dropdown").style.display).toBe("none");
+  await userEvent.click(page.get("target"));
+  await page.opens();
+  expect(page.get("dropdown").checkVisibility()).toBe(true);
+  expect(
+    page.get("dropdown").getBoundingClientRect().top -
+      page.get("target").getBoundingClientRect().bottom,
+  ).toBeCloseTo(8, 0);
+});
+
+test("each transition end calls the callback of transitionProps, then the prop, once", async () => {
+  const log = logged();
+  using page = basic({
+    transitionProps: { duration: 40, onEntered: log.say("entered"), onExited: log.say("exited") },
+    onEnterTransitionEnd: log.say("enter end"),
+    onExitTransitionEnd: log.say("exit end"),
+  });
+  await userEvent.click(page.get("target"));
+  await expect.poll(() => log.said).toEqual(["entered", "enter end"]);
+  await userEvent.click(page.get("target"));
+  await expect.poll(() => log.said).toEqual(["entered", "enter end", "exited", "exit end"]);
+});
+
+test("a callback that throws does not stop the ones after it", async () => {
+  const log = logged();
+  using page = basic({
+    defaultOpened: true,
+    ...listeners(log),
+    onChange: () => {
+      throw new Error("from onChange");
+    },
+  });
+  await page.opens();
+  const thrown: string[] = [];
+  const hear = (event: ErrorEvent) => {
+    event.preventDefault();
+    thrown.push(event.message);
+  };
+  window.addEventListener("error", hear);
+  outside();
+  window.removeEventListener("error", hear);
+  await page.closes();
+  expect(log.said).toEqual(["dismiss", "close"]);
+  expect(thrown).toEqual(["Uncaught Error: from onChange"]);
+});
+
+test("a disabled Popover shows no dropdown and its target does nothing", async () => {
+  const log = logged();
+  using page = basic({ disabled: true, defaultOpened: true, ...listeners(log) });
+  await frames(3);
+  expect(page.find("dropdown")).toBe(null);
+  await userEvent.click(page.get("target"));
+  expect(log.said).toEqual([]);
+  page.setProps({ disabled: false });
+  await page.opens();
+});

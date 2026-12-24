@@ -125,6 +125,15 @@ export const contrastExceptions: readonly ContrastException[] = [
     ),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
+  ...[rootPart, "arrow"].flatMap((part) =>
+    excused(
+      "edge",
+      border,
+      "--osechi-color-overlay",
+      bothSchemes,
+      componentPart("PopoverDropdown", part, "default"),
+    ),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(
     "edge",

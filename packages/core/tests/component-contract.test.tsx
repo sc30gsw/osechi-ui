@@ -172,6 +172,11 @@ function keptStyleOf(name: string): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
+function keptPartStyleOf(name: string, part: string | undefined): [string, string][] {
+  const kept = fixtures[name as keyof typeof fixtures]?.keptPartStyle ?? {};
+  return Object.entries((part === undefined ? undefined : kept[part]) ?? {});
+}
+
 function keepsMotionUnstyled(name: string): name is MovingPanel {
   return fixtures[name as keyof typeof fixtures]?.keepsMotionUnstyled === true;
 }
@@ -489,7 +494,7 @@ test.for(builtComponents)(
           for (const element of elementsOf(html)) {
             const [part] = partsOn(name, element);
             const wanted = [
-              ...(part === builtRootPart ? keptStyleOf(name) : []),
+              ...(part === builtRootPart ? keptStyleOf(name) : keptPartStyleOf(name, part)),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
             ];

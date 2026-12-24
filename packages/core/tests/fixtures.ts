@@ -49,12 +49,14 @@ type Fixture<Component> = {
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
   within?: ComponentName;
-  carrier?: ComponentName;
+  carrier?: keyof typeof Library;
+  carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;
   rootTakesNoId?: true;
   controlOwner?: ComponentName;
   wraps?: string;
   keptStyle?: Readonly<Record<string, string>>;
+  keptPartStyle?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 };
 
 type MotionOf<Name> = Name extends MovingPanel

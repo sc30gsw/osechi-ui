@@ -11,6 +11,8 @@ const { NativeSelect } = (await import("#/dist/index.js")) as typeof Library;
 
 const model = formalModels.nativeSelect;
 
+const settled = () => Promise.resolve();
+
 type Listed = { readonly text: string; readonly disabled: boolean };
 
 const listOf = (names: readonly TlaValue[]): Listed[] =>
@@ -75,7 +77,7 @@ function mountedIn(vars: Vars) {
       for (const [at, option] of listOf(names).entries()) options()[at].become(option);
     },
     resetTheForm: () => form.reset(),
-    look: () => Promise.resolve(),
+    look: settled,
     leave: () => setOnPage(false),
   };
   const seen = () => ({
@@ -83,24 +85,21 @@ function mountedIn(vars: Vars) {
     shows: select.selectedIndex + 1,
   });
   return {
-    seen,
     take: async (edges: readonly GraphEdge[]) => {
       for (const { action, parameters } of edges) {
         const done = steps[action](parameters);
         flush();
         if (action === "look") await done;
       }
-      return seen();
-    },
-    reads: () => reads,
-    release: () => {
+      const shown = seen();
       dispose();
+      const readBefore = reads;
+      await settled();
       form.remove();
+      return { shown, afterItLeft: { shows: seen().shows, reads: reads - readBefore } };
     },
   };
 }
-
-const expectedIn = ({ page, shows }: Vars) => ({ page, shows });
 
 test(
   "a NativeSelect takes every step of its model from every state: the option that shows, on the page and after it left, where it reads the app's value no more",
@@ -119,17 +118,14 @@ test(
       const { start, path } = pathTo(from);
       for (const edge of graph.out.get(from) ?? []) {
         const app = mountedIn(varsOf(graph, start.id));
-        await Promise.resolve();
+        await settled();
         const steps = [...path, edge];
         const trail = `${start.id}: ${steps.map(({ label }) => label).join(", ")}`;
-        expect(await app.take(steps), trail).toEqual(expectedIn(varsOf(graph, edge.to)));
-        app.release();
-        const [reads, shows] = [app.reads(), app.seen().shows];
-        await Promise.resolve();
-        expect([app.reads(), app.seen().shows], `${trail}, and then it leaves`).toEqual([
-          reads,
-          shows,
-        ]);
+        const { page, shows } = varsOf(graph, edge.to);
+        expect(await app.take(steps), trail).toEqual({
+          shown: { page, shows },
+          afterItLeft: { shows, reads: 0 },
+        });
         taken += 1;
       }
     }

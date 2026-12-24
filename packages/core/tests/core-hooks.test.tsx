@@ -1,4 +1,5 @@
 import { createComponent, renderToString } from "@solidjs/web";
+import type { Accessor } from "solid-js";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { createDelayedHover, createHovered, createMatches } from "#/dist/index.js";
 import type { DelayedHoverHandlers } from "#/src/index.ts";
@@ -32,5 +33,14 @@ test("createMatches is typed with undefined without a base, and where a breakpoi
     createMatches(values)(),
   ).returns.toEqualTypeOf<number | undefined>();
   expectTypeOf(() => createMatches({ md: 2 })()).returns.toEqualTypeOf<number | undefined>();
+  type Size = "sm" | "lg";
+  expectTypeOf(() => createMatches<Size>({ base: "sm", md: "lg" })()).returns.toEqualTypeOf<
+    Size | undefined
+  >();
+  expectTypeOf(() =>
+    createMatches({ base: "sm", md: "lg" } as const)(),
+  ).returns.toEqualTypeOf<Size>();
+  const sizeWithAType = (): Accessor<Size> => createMatches({ base: "sm", md: "lg" });
+  expectTypeOf(sizeWithAType).returns.returns.toEqualTypeOf<Size>();
   expectTypeOf<ReturnType<typeof createDelayedHover>>().toEqualTypeOf<DelayedHoverHandlers>();
 });

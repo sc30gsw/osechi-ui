@@ -27,7 +27,12 @@ afterEach(() => {
 
 type Told = { reachedStart: number; reachedEnd: number; said: boolean[] };
 
-type Move = { readonly label: string; readonly to: string; readonly told: Told };
+type Move = {
+  readonly label: string;
+  readonly to: string;
+  readonly told: Told;
+  readonly changesContent: boolean;
+};
 
 const nothingTold = (): Told => ({ reachedStart: 0, reachedEnd: 0, said: [] });
 
@@ -53,10 +58,10 @@ function toldBy(path: readonly string[]): Told {
 
 function movesFrom(id: string): Move[] {
   return (graph.out.get(id) ?? []).map(({ label, to }) => {
-    if (isMeasured(to)) return { label, to, told: toldBy([to]) };
+    if (isMeasured(to)) return { label, to, told: toldBy([to]), changesContent: false };
     const measured = graph.out.get(to)?.find((edge) => edge.label === "measure")?.to;
     if (measured === undefined) throw new Error(`${where}: a change is never measured.`);
-    return { label, to: measured, told: toldBy([to, measured]) };
+    return { label, to: measured, told: toldBy([to, measured]), changesContent: true };
   });
 }
 
@@ -68,6 +73,13 @@ function pathsOfMeasuredStates(start: string): ReadonlyMap<string, readonly Move
     }
   }
   return paths;
+}
+
+function walksFrom(id: string): (readonly Move[])[] {
+  return movesFrom(id).flatMap((move) => [
+    [move],
+    ...(move.changesContent ? movesFrom(move.to).map((next) => [move, next]) : []),
+  ]);
 }
 
 const twoFrames = () =>
@@ -140,20 +152,22 @@ const [start] = graph.initial;
 if (start === undefined) throw new Error(`${where}: the model has no start.`);
 
 test(
-  "every step the scroll area model takes from the 11 states that measured steps reach, and the measurement after it, gives an Autosize area the place, the edges reported and the overflow told that the model says",
+  "every step the scroll area model takes from the 11 states that measured steps reach, and the measurement after it, then every step after a change of the content, gives an Autosize area the place, the edges reported and the overflow told that the model says",
   { tags: ["rule:restated-model-scroll-area-tied"], timeout: 120_000 },
   async () => {
     const paths = pathsOfMeasuredStates(start.id);
     expect(paths.size).toBe(11);
     for (const [from, path] of paths) {
-      for (const move of movesFrom(from)) {
+      for (const walk of walksFrom(from)) {
         using area = modelledArea();
         await area.settled();
-        const labels = [...path, move].map(({ label }) => label).join(", ");
-        for (const step of [...path, move]) {
+        const labels = [...path, ...walk].map(({ label }) => label).join(", ");
+        let last = from;
+        for (const step of [...path, ...walk]) {
           expect(await area.take(step), `${step.label} of ${labels}`).toEqual(step.told);
+          last = step.to;
         }
-        expect(area.got(), labels).toEqual(expectedOf(varsOf(graph, move.to)));
+        expect(area.got(), labels).toEqual(expectedOf(varsOf(graph, last)));
       }
     }
   },

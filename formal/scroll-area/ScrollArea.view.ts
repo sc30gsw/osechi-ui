@@ -33,9 +33,9 @@ const steps: Readonly<Record<string, string>> = {
   scroll_middle: "a scroll arrives between the ends",
   scroll_end: "a scroll arrives at the end",
   scrollAcross: "the other axis scrolls",
-  grow: "the content grows",
-  shrink: "the content shrinks until it fits",
-  measure: "the change is measured",
+  grow: "the content becomes longer than it was",
+  shrink: "the content gets shorter until it fits",
+  measure: "the area looks at its size again",
 };
 
 export function step(action: string, _: Vars, to: Vars): string {

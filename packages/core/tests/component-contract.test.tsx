@@ -181,6 +181,16 @@ function keptStyleOf(name: string): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
+function behaviourWrites(name: string, element: Element): readonly string[] {
+  const written: Readonly<Record<string, readonly string[]>> =
+    fixtures[name as keyof typeof fixtures]?.behaviourWrites ?? {};
+  const wrapped = wrappedBy(name);
+  return [
+    ...partsOn(name, element).flatMap((part) => written[part] ?? []),
+    ...(wrapped === undefined ? [] : behaviourWrites(wrapped, element)),
+  ];
+}
+
 function keepsMotionUnstyled(name: string): name is MovingPanel {
   return fixtures[name as keyof typeof fixtures]?.keepsMotionUnstyled === true;
 }
@@ -517,11 +527,16 @@ test.for(builtComponents)(
               .filter((found) => found.startsWith(`${LIBRARY_CLASS_PREFIX}-`))
               .filter((found) => !stylePropClasses.has(found))
               .map((found) => `--${found}`);
+            const named = wanted.map(([property]) => property);
+            const ofTheBehaviour = behaviourWrites(name, element).filter(
+              (property) => !named.includes(property),
+            );
             expect(valuesOf(element, "style").length).toBeLessThanOrEqual(1);
             expect(
               Object.fromEntries(
                 declarationsIn(valuesOf(element, "style")[0]).filter(
-                  ([property]) => !ownVariables.includes(property),
+                  ([property]) =>
+                    !ownVariables.includes(property) && !ofTheBehaviour.includes(property),
                 ),
               ),
               part === undefined

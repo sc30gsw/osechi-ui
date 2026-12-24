@@ -1,6 +1,30 @@
 import type * as Library from "#/src/index.ts";
 import type { FixtureOf } from "#/tests/fixtures.ts";
 
+const behaviourWrites = {
+  viewport: ["overflow", "scrollbar-width"],
+  content: [
+    "min-width",
+    ...["x", "y"].flatMap((axis) =>
+      [`overflow-${axis}-start`, `overflow-${axis}-end`, `progress-${axis}`].map(
+        (name) => `--scroll-area-${name}`,
+      ),
+    ),
+  ],
+  scrollbar: [
+    "position",
+    "touch-action",
+    "user-select",
+    "-webkit-user-select",
+    "top",
+    "bottom",
+    "display",
+    "pointer-events",
+  ],
+  thumb: ["width", "height", "transform", "display"],
+  corner: ["position", "bottom", "width", "height", "display"],
+} as const;
+
 export const scrollAreaFixtures = {
   ScrollArea: {
     tag: "div",
@@ -9,6 +33,7 @@ export const scrollAreaFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content", type: "always" },
+    behaviourWrites,
   },
   ScrollAreaAutosize: {
     tag: "div",
@@ -18,6 +43,7 @@ export const scrollAreaFixtures = {
     elementProps: { children: true },
     props: { children: "Content", type: "always" },
     wraps: "ScrollArea",
+    standalone: true,
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

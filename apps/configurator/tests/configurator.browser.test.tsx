@@ -38,6 +38,13 @@ afterEach(() => {
   expect(gate?.finishDescribed() ?? []).toEqual([]);
 });
 
+// A behaviour makes a region that overflows a tab stop once the browser has observed its size.
+async function sizesObserved(): Promise<void> {
+  const frame = () => new Promise((done) => requestAnimationFrame(done));
+  await frame();
+  await frame();
+}
+
 function mount(
   name: string,
   scheme?: "light" | "dark",
@@ -362,6 +369,7 @@ for (const scheme of ["light", "dark"] as const) {
       try {
         const host = mount(name, scheme);
         openEveryGroup(host);
+        await sizesObserved();
         const { violations } = await axe.run(host, {
           runOnly: { type: "tag", values: wcag2AAndAATags },
         });

@@ -19,13 +19,17 @@ import {
 import {
   type AxisPair,
   edgesAt,
-  edgesHiding,
   edgesReached,
   edgesStillHeld,
   type ScrollEdges,
-  unscrolled,
 } from "#/src/scroll-area-states.ts";
-import { edgesUnscrolled, extentsOf, positionOf } from "#/src/scroll-area-extents.ts";
+import {
+  edgesHiding,
+  edgesUnscrolled,
+  extentsOf,
+  positionOf,
+  unscrolled,
+} from "#/src/scroll-area-extents.ts";
 import { ScrollAreaAutosize } from "#/src/ScrollAreaAutosize.tsx";
 import { scrollAreaVariables } from "#/src/ScrollArea.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";

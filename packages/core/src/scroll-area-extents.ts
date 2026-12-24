@@ -1,11 +1,19 @@
 import { isRTL } from "#/src/headless.ts";
 import type { ScrollAreaPosition } from "#/src/scroll-area-props.ts";
-import {
-  type AxisPair,
-  type Extent,
-  type ScrollEdges,
-  unscrolled,
-} from "#/src/scroll-area-states.ts";
+import type { AxisPair, Extent, ScrollEdges } from "#/src/scroll-area-states.ts";
+
+const fadeTolerance = 0.8;
+
+export function unscrolled(rightToLeft: boolean): AxisPair<ScrollEdges> {
+  return {
+    x: { start: !rightToLeft, end: rightToLeft },
+    y: { start: true, end: false },
+  };
+}
+
+export function edgesHiding({ before, after }: Extent): ScrollEdges {
+  return { start: before > fadeTolerance, end: after > fadeTolerance };
+}
 
 export function extentsOf(viewport: HTMLElement): AxisPair<Extent> {
   const across = viewport.scrollWidth - viewport.clientWidth;

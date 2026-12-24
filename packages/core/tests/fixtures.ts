@@ -60,6 +60,7 @@ type Fixture<Component> = {
   wraps?: string;
   drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
   keptStyle?: Readonly<Record<string, string>>;
+  behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
 };
 
 type MotionOf<Name> = Name extends MovingPanel

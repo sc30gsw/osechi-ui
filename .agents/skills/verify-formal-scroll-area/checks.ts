@@ -9,7 +9,7 @@ const page = "packages/core/tests/scroll-area-model.browser.test.tsx";
 const replay =
   "the scroll area model takes, from each state it reaches, the steps that the kernel in packages/core/src/scroll-area-states.ts gives for a scroll, a scroll across, content that grows or shrinks and a measurement";
 const pageReplay =
-  "every step the scroll area model takes from the 11 states that measured steps reach, and the measurement after it, gives an Autosize area the place, the edges reported and the overflow told that the model says";
+  "every step the scroll area model takes from the 11 states that measured steps reach, and the measurement after it, then every step after a change of the content, gives an Autosize area the place, the edges reported and the overflow told that the model says";
 
 const kernelRun = {
   run: { tool: "vitest", files: [differential] },

@@ -21,7 +21,7 @@ export const plainMonth = {
   tabStop: "29 December 2025",
 } as const;
 
-export type MonthShown = {
+type MonthShown = {
   readonly [Fact in keyof typeof plainMonth]: (typeof plainMonth)[Fact] extends number
     ? number
     : string;

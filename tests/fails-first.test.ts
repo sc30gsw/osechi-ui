@@ -496,12 +496,14 @@ test(
       {
         ...brokenSources,
         "packages/core/tests/component-spec.browser.test.ts": testOf({
-          "function specs::Button::says a": "src/a.ts has fixed",
+          "function specs::Button::says a": "packages/core/src/button.tsx has fixed",
         }),
+        "packages/core/src/button.tsx": "broken\n",
+        "packages/core/spec/Button.ts": "no entry\n",
       },
       ({ base, commit, check }) => {
         const head = commit("fix: a button", {
-          "src/a.ts": "fixed\n",
+          "packages/core/src/button.tsx": "fixed\n",
           "packages/core/spec/Button.ts": "an entry\n",
         });
 
@@ -571,12 +573,54 @@ test(
 );
 
 test(
+  "a fix is judged as without its spec change when it adds the spec file, whose export the parent may lack, changes no library source, or changes a story or an e2e test, which the check does not run",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const reworded = { [dragSpec]: "an entry that says nothing new\n" };
+    const changes: readonly Change[] = [
+      { ...reworded, ".agents/skills/verify-a/SKILL.md": "a\n" },
+      {
+        ...reworded,
+        [dragSource]: "newer\n",
+        "apps/storybook/src/Button.stories.tsx": "a\n",
+      },
+      { ...reworded, [dragSource]: "newer\n", "apps/playground/tests/b.e2e.ts": "b\n" },
+      {
+        [dragSource]: "newer\n",
+        "packages/primitives/src/create-flag.ts": "flag\n",
+        "packages/primitives/spec/createFlag.ts": "an entry\n",
+      },
+    ];
+    const withAFlagEntry = {
+      ...brokenDrag,
+      [primitiveSpecRunner]: testOf({
+        [dragEntry]: "src/a.ts has broken",
+        "primitive specs > createFlag::createFlag.initial":
+          "packages/primitives/src/create-flag.ts has flag",
+      }),
+    };
+    for (const change of changes) {
+      await inScratchRepository(withAFlagEntry, ({ base, commit, check }) => {
+        const run = check(base, commit("fix: a drag", change));
+
+        expect
+          .soft(run, Object.keys(change).join(", "))
+          .toMatchObject({ status: 0, held: [], skipped: ["fix: a drag"], flagged: [] });
+      });
+    }
+  },
+);
+
+test(
   "every package's spec folder has a suite the check runs, and each suite's test file names its tests as the check looks for them",
   { tags: ["rule:commit-fix-fails-first"] },
   () => {
     const specFolders = globSync("packages/*/spec", { cwd: repositoryRoot });
     expect(new Set(specSuites.map(({ documents }) => documents.split("/spec/")[0]))).toEqual(
       new Set(specFolders.map((folder) => dirname(folder))),
+    );
+    expect(specSuites.map(({ test: file }): string => file).toSorted()).toEqual(
+      globSync("packages/*/tests/*-spec{,.browser}.test.ts", { cwd: repositoryRoot }).toSorted(),
     );
     for (const { test: file, suite } of specSuites) {
       expect(readFileSync(join(repositoryRoot, file), "utf8")).toMatch(

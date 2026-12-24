@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   commitFindingOf,
+  holdsATestOutOfReach,
   parentFindingOf,
   planOf,
   specPlanOf,
@@ -94,21 +95,25 @@ async function judge(tree: string, sha: string, named: string, plan: RunPlan): P
   return { finding, settled: finding.kind === "held" };
 }
 
-async function findingFor(tree: string, commit: Commit): Promise<Finding> {
-  const { sha } = commit;
-  const named = `${sha.slice(0, 7)} "${commit.subject}"`;
-  const deleted = pathsIn(
+function pathsOf(sha: string, filter: "D" | "M"): string[] {
+  return pathsIn(
     git([
       "diff-tree",
       "-r",
       "--no-commit-id",
       "--no-renames",
-      "--diff-filter=D",
+      `--diff-filter=${filter}`,
       "-z",
       "--name-only",
       sha,
     ]),
   );
+}
+
+async function findingFor(tree: string, commit: Commit): Promise<Finding> {
+  const { sha } = commit;
+  const named = `${sha.slice(0, 7)} "${commit.subject}"`;
+  const deleted = pathsOf(sha, "D");
   const plan = planOf(commit, deleted);
   const { finding, settled }: Judged =
     plan.kind === "skip"
@@ -117,8 +122,9 @@ async function findingFor(tree: string, commit: Commit): Promise<Finding> {
           settled: false,
         }
       : await judge(tree, sha, named, plan);
-  const specPlan = specPlanOf(commit, deleted);
-  if (settled || specPlan === undefined) return finding;
+  if (settled || (plan.kind === "skip" && holdsATestOutOfReach(commit, deleted))) return finding;
+  const specPlan = specPlanOf(commit, pathsOf(sha, "M"));
+  if (specPlan === undefined) return finding;
   return withSpecFinding(finding, (await judge(tree, sha, named, specPlan)).finding);
 }
 

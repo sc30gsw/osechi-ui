@@ -29,6 +29,8 @@ export type Finding = {
 
 export const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const stories = "apps/storybook/src/**/*.stories.tsx";
+const testsOutOfReach = [stories, storySpec, "**/*.e2e.ts"];
+const librarySources = "packages/*/src/**";
 
 function whyNotRun(path: string, deleted: readonly string[]): string | undefined {
   if (deleted.includes(path)) return `it deletes ${path}`;
@@ -62,11 +64,20 @@ export function planOf({ files }: Commit, deleted: readonly string[]): Plan {
   return { kind: "run", tests, verification };
 }
 
-export function specPlanOf({ files }: Commit, deleted: readonly string[]): RunPlan | undefined {
-  if (files.every(isVerificationFile)) return undefined;
+export function holdsATestOutOfReach({ files }: Commit, deleted: readonly string[]): boolean {
+  return files.some(
+    (path) =>
+      !deleted.includes(path) && testsOutOfReach.some((pattern) => matchesGlob(path, pattern)),
+  );
+}
+
+export function specPlanOf({ files }: Commit, modified: readonly string[]): RunPlan | undefined {
+  if (!files.some((path) => matchesGlob(path, librarySources) && !isVerificationFile(path))) {
+    return undefined;
+  }
   const runs = specSuites.flatMap(({ documents, test, suite }) =>
-    files
-      .filter((path) => matchesGlob(path, documents) && !deleted.includes(path))
+    modified
+      .filter((path) => matchesGlob(path, documents))
       .map((path) => ({ test, suite, section: basename(path, ".ts") })),
   );
   if (runs.length === 0) return undefined;

@@ -19,7 +19,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Each prop, off and on.** `apps/playground/tests/progress.e2e.ts` drives "the buttons after it hydrate, and each one changes the bars, checked with its prop off and then on": it captions each switch and measures the filled part against its track.
-- **Reduced motion.** The same file drives "the stripes stand still and a new value shows at once for a user who asks for reduced motion".
+- **Reduced motion.** The same file drives "the stripes stand still and a new value shows at once for a user who asks for reduced motion", lying down and standing up.
 
 ## Gotchas
 

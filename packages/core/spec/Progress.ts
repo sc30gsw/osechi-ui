@@ -260,6 +260,25 @@ const entries: readonly ProgressEntry[] = [
     status: "holds",
   },
   {
+    id: "Progress.orientation.vertical-reduced-motion",
+    says: "under prefers-reduced-motion: reduce a vertical animated section draws still stripes, and a new value shows at once",
+    about: "prop orientation",
+    fixture: progress({
+      orientation: "vertical",
+      h: 200,
+      animated: true,
+      transitionDuration: 1000,
+    }),
+    media: { reducedMotion: true },
+    assert: ({ at, update }) => {
+      expect(computed(at(section), "background-image"), "its stripes").not.toBe("none");
+      update({ value: 80 });
+      expect(at(section).getAnimations().length, "animations").toBe(0);
+      expect(at(section).getBoundingClientRect().height, "its height").toBe(160);
+    },
+    status: "holds",
+  },
+  {
     id: "Progress.color.palette",
     says: "color paints the section with a palette, the same as its shade 6, with another shade of it, or with a CSS colour",
     about: "prop color",

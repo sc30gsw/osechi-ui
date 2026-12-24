@@ -136,5 +136,18 @@ describe("Progress in a freshly hydrated page", () => {
     expect(await upload.evaluate((filled) => filled.getAnimations().length)).toBe(0);
     await caption(browser, component, "Reduced motion: after. 80% shows at once.");
     expect((await upload.evaluate(drawnIn)).across).toBe(80);
+
+    await section.getByRole("button", { name: "Stand up", exact: true }).click();
+    await caption(
+      browser,
+      component,
+      "Reduced motion, standing up: the stripes stand still at 80%.",
+    );
+    expect(await upload.evaluate(drawnIn)).toMatchObject({ up: 80, striped: true, moves: false });
+
+    await section.getByRole("button", { name: "Fill 80%", exact: true }).click();
+    expect(await upload.evaluate((filled) => filled.getAnimations().length)).toBe(0);
+    await caption(browser, component, "Reduced motion, standing up: 40% shows at once.");
+    expect((await upload.evaluate(drawnIn)).up).toBe(40);
   });
 });

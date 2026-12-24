@@ -32,6 +32,8 @@ const stripes = `${light} 25%, transparent 25%, transparent 50%, ${light} 50%, $
 const vertical =
   '[data-orientation="vertical"]' satisfies `[data-orientation="${ProgressOrientation}"]`;
 
+const reducedMotion = "@media (prefers-reduced-motion: reduce)";
+
 const styles = stylex.create({
   root: {
     "--progress-label-color": primaryColors.contrast,
@@ -43,8 +45,8 @@ const styles = stylex.create({
       default: "none",
       "[data-animated]": {
         default: slide,
-        [vertical]: climb,
-        "@media (prefers-reduced-motion: reduce)": "none",
+        [vertical]: { default: climb, [reducedMotion]: "none" },
+        [reducedMotion]: "none",
       },
     },
     animationTimingFunction: "linear",
@@ -89,8 +91,8 @@ const styles = stylex.create({
     transitionDuration: "var(--progress-transition-duration, 300ms)",
     transitionProperty: {
       default: "width",
-      [vertical]: "height",
-      "@media (prefers-reduced-motion: reduce)": "none",
+      [vertical]: { default: "height", [reducedMotion]: "none" },
+      [reducedMotion]: "none",
     },
     transitionTimingFunction: tokens["--osechi-ease-out"],
     width: {

@@ -1,4 +1,4 @@
-import { type Accessor, onCleanup } from "solid-js";
+import { type Accessor, onCleanup, untrack } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
 import { createElementHolder } from "#/src/internal-element-holder.ts";
@@ -18,7 +18,10 @@ import {
 import { createValue } from "#/src/internal-value.ts";
 import type { MaybeAccessor, RefSetter } from "#/src/types.ts";
 
-/** Each option is read when a scroll starts, but `cancelable`, which is read at the wheel or touch. */
+/**
+ * Each option is read when a scroll starts, but `cancelable`, which is read at the wheel or touch,
+ * and the two callbacks, which are read when the scroll ends.
+ */
 export type ScrollIntoViewOptions = {
   /** Called when a scroll reaches its target, once `scrolling` is on its way to `false`. */
   onScrollFinish?: () => void;
@@ -30,13 +33,19 @@ export type ScrollIntoViewOptions = {
   axis?: MaybeAccessor<ScrollAxis | undefined>;
   /** Maps the time gone, from 0 to 1, to the distance gone. By default it speeds up, then slows. */
   easing?: (progress: number) => number;
-  /** The space left between the target and the edge it is aligned with, in pixels. Default `0`. */
+  /**
+   * The space left between the target and the edge it is aligned with, in pixels. Not used for
+   * `"center"`. Default `0`.
+   */
   offset?: MaybeAccessor<number | undefined>;
   /** Whether a wheel or a touch move ends a scroll. Default `true`. */
   cancelable?: MaybeAccessor<boolean | undefined>;
   /**
-   * For a list that scrolls to one of its rows: a row that is in view already stays where it is,
-   * for the alignments `start` and `end`. Use it with `scrollableRef`. Default `false`.
+   * For a list that scrolls to one of its rows as the user moves through them. `"start"` scrolls
+   * only to a row before the start of the view, and `"end"` only to a row after its end. Any other
+   * row stays where it is, one out of view on the other side too. On the x axis, a row within its
+   * own width of that edge is scrolled to as well. `"center"` always scrolls. Use it with
+   * `scrollableRef`. Default `false`.
    */
   isList?: MaybeAccessor<boolean | undefined>;
 };
@@ -68,9 +77,9 @@ function scrolledBy(area: HTMLElement | undefined, axis: ScrollAxis): number {
 }
 
 function scrollOf(area: HTMLElement | undefined, axis: ScrollAxis, position: number): void {
-  const { scroll } = edges[axis];
+  const { start } = edges[axis];
   for (const element of area ? [area] : [document.body, document.documentElement]) {
-    element[scroll] = position;
+    element.scrollTo({ [start]: position, behavior: "instant" });
   }
 }
 
@@ -81,10 +90,10 @@ function scrollOf(area: HTMLElement | undefined, axis: ScrollAxis, position: num
  * starts a new one from where the page is. `scrolling` is `true` while it runs.
  *
  * A wheel or a touch move ends the scroll at the next frame and calls `onScrollCancel`, unless
- * `cancelable` is `false`. `cancel` ends it at once and calls nothing. So do the disposal of the
- * owner and an element that scrolls and leaves the page. When the user prefers reduced motion, or
+ * `cancelable` is `false`. `cancel` ends it at once and calls nothing. Disposing the owner, or
+ * removing the element that scrolls, does the same. When the user prefers reduced motion, or
  * `duration` is `0`, the page is at the target before `scrollIntoView` returns, and
- * `onScrollFinish` has been called.
+ * `onScrollFinish` has been called. A `scroll-behavior` of the page does not change the scroll.
  *
  * `scrollIntoView` does nothing while `targetRef` holds no element, on the server, and once the
  * owner is disposed. It moves no focus, so move focus too when the scroll is a user's way to that
@@ -105,7 +114,7 @@ export function createScrollIntoView<
   Parent extends HTMLElement = HTMLElement,
 >(options?: ScrollIntoViewOptions): ScrollIntoViewReturn<Target, Parent> {
   const scrolling = createValue(false);
-  const animation: { phase: ScrollPhase; release: () => void } = {
+  const animation: { phase: ScrollPhase; area?: Parent; release: () => void } = {
     phase: "idle",
     release: () => undefined,
   };
@@ -114,18 +123,17 @@ export function createScrollIntoView<
     animation.phase = phase;
     if (phase === "idle") animation.release();
     scrolling.update(() => phase !== "idle");
-    if (end === "finished") options?.onScrollFinish?.();
+    if (end === "finished") untrack(() => options?.onScrollFinish?.());
     if (end === "stopped") options?.onScrollCancel?.();
   };
   const cancel = () => {
     if (animation.phase !== "idle") step("cancelled");
   };
-  const [scrollableRef, scrollable] = createElementHolder<Parent>(cancel);
-  const [targetRef, targetHeld] = createElementHolder<Target>();
-  onCleanup(() => {
-    animation.phase = phaseAfter(animation.phase, "cancelled").phase;
-    animation.release();
+  const [scrollableRef, scrollable] = createElementHolder<Parent>((left) => {
+    if (animation.area === left) cancel();
   });
+  const [targetRef, targetHeld] = createElementHolder<Target>();
+  onCleanup(cancel);
 
   const scrollIntoView = createBrowserCommand(
     function startScroll({ alignment = "start" }: ScrollIntoViewRequest = {}) {
@@ -133,9 +141,13 @@ export function createScrollIntoView<
       if (!target) return;
       cancel();
       const area = scrollable();
-      const axis = access(options?.axis) ?? "y";
-      const duration = access(options?.duration) ?? 1250;
-      const easing = options?.easing ?? easeInOutQuad;
+      const { axis, duration, easing, offset, isList } = untrack(() => ({
+        axis: access(options?.axis) ?? "y",
+        duration: access(options?.duration) ?? 1250,
+        easing: options?.easing ?? easeInOutQuad,
+        offset: access(options?.offset) ?? 0,
+        isList: access(options?.isList) ?? false,
+      }));
       const atOnce = duration === 0 || prefersReducedMotion();
       const { start, size, view } = edges[axis];
       const box = target.getBoundingClientRect();
@@ -144,8 +156,8 @@ export function createScrollIntoView<
       const distance = distanceTo({
         axis,
         alignment,
-        offset: access(options?.offset) ?? 0,
-        isList: access(options?.isList) ?? false,
+        offset,
+        isList,
         fromStart: box[start] - areaBox[start],
         targetSize: box[size],
         viewSize: area ? areaBox[size] : window[view],
@@ -155,7 +167,7 @@ export function createScrollIntoView<
       const frame = { id: 0 };
       const move = () => {
         const progress = atOnce ? 1 : Math.min((performance.now() - startedAt) / duration, 1);
-        scrollOf(area, axis, from + (to - from) * easing(progress));
+        scrollOf(area, axis, from + (to - from) * untrack(() => easing(progress)));
         if (progress < 1) frame.id = requestAnimationFrame(move);
         step(progress < 1 ? "frame" : "lastFrame");
       };
@@ -170,6 +182,7 @@ export function createScrollIntoView<
           { passive: true },
         ),
       ]);
+      animation.area = area;
       step("started");
       move();
     },

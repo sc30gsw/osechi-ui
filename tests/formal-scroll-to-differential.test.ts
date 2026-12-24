@@ -30,10 +30,10 @@ function replacedIn(model: FormalModel, replace: string, by: string): string {
 }
 
 test(
-  "TLC passes Scroller and reaches 16 states: a drag that has moved far or not, a click still to swallow, draggable on or off, and what became of the last click",
+  "TLC passes Scroller and reaches 20 states: a drag that has moved far or not, one the pointer left, a click still to swallow, draggable on or off, and what became of the last click",
   { tags: ["rule:restated-model-scroll-to-tied"] },
   async () => {
-    expect((await graphOf(scroller)).states.size).toBe(16);
+    expect((await graphOf(scroller)).states.size).toBe(20);
   },
 );
 

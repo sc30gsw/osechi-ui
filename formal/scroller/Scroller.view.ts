@@ -10,6 +10,7 @@ const steps: Readonly<Record<string, string>> = {
   moveFar: "the mouse moves by more than five pixels",
   release: "the button goes up",
   leave: "the pointer goes off the element",
+  noClickFollows: "no click follows the release",
   clickInside: "a click arrives",
   switchDraggable: "draggable is switched",
 };
@@ -28,10 +29,14 @@ type Vars = {
   click: TlaValue;
 };
 
+function dragOf(dragging: TlaValue, moved: TlaValue): string {
+  if (dragging === true) return moved === true ? "Dragging, past five pixels" : "Dragging";
+  return moved === true ? "The pointer left a drag past five pixels" : "Not dragging";
+}
+
 export function state({ draggable, dragging, moved, swallowing }: Vars): string[] {
-  const drag = moved === true ? "Dragging, past five pixels" : "Dragging";
   return [
-    `${dragging === true ? drag : "Not dragging"}${draggable === true ? "" : ", not draggable"}`,
+    `${dragOf(dragging, moved)}${draggable === true ? "" : ", not draggable"}`,
     swallowing === true ? "The next click is swallowed" : "The next click goes through",
   ];
 }

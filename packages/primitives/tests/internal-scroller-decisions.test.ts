@@ -13,19 +13,25 @@ test("a drag that moved far and ends swallows the next click, once", () => {
   expect(after("pressed", "movedFar", "released", "clicked")).toEqual(atRest);
 });
 
-test("a drag that leaves and is let go of inside swallows the next click too", () => {
+test("a drag that leaves swallows no click until it is let go of inside", () => {
+  expect(after("pressed", "movedFar", "left").swallowing).toBe(false);
   expect(after("pressed", "movedFar", "left", "released")).toEqual({ ...atRest, swallowing: true });
 });
 
+test("a click that never came is swallowed no more", () => {
+  expect(after("pressed", "movedFar", "released", "expired")).toEqual(atRest);
+});
+
 test.each<DragSignal>(["pressed", "refused"])(
-  "a press that is %s forgets a click still to swallow",
+  "a press that is %s forgets a click still to swallow, and a drag that left",
   (press) => {
-    expect(after("pressed", "movedFar", "left", press).swallowing).toBe(false);
+    expect(after("pressed", "movedFar", "released", press).swallowing).toBe(false);
+    expect(after("pressed", "movedFar", "left", press, "released").swallowing).toBe(false);
   },
 );
 
 test("nothing but a press starts a drag", () => {
-  for (const signal of ["refused", "movedFar", "released", "left", "clicked"] as const) {
+  for (const signal of ["refused", "movedFar", "released", "left", "clicked", "expired"] as const) {
     expect(after(signal)).toEqual(atRest);
   }
 });

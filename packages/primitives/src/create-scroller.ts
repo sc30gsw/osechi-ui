@@ -1,3 +1,4 @@
+import { untrack } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import { createElementValue, mapBrowserValue } from "#/src/internal-browser-value.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
@@ -47,6 +48,7 @@ type Held<E extends HTMLElement> = {
   readonly element: E;
   readonly show: (change: Partial<ScrollerView>) => void;
   readonly draggable: () => boolean;
+  readonly letGo: () => void;
   readonly scrollTowards: (side: "start" | "end") => void;
   drag: DragState;
   from: { pageX: number; scrollLeft: number };
@@ -59,13 +61,15 @@ function isRightToLeft(element: HTMLElement): boolean {
 /**
  * Scrolls an element's content sideways by buttons and by dragging it with a mouse. `ref` goes on
  * the element that scrolls and `dragHandlers` are spread beside it. `canScrollStart` and
- * `canScrollEnd` say whether more content waits on that side, with one pixel of tolerance, and
- * follow a scroll, a resize and a change of the content. `scrollStart` and `scrollEnd` scroll
- * smoothly by `scrollAmount`. Both sides follow the element's direction.
+ * `canScrollEnd` say whether more content waits on that side, with one pixel of tolerance. They
+ * follow a scroll, a resize of the element or of its first child, and children that come or go, so
+ * put content of several children that change size in one wrapper. `scrollStart` and `scrollEnd`
+ * scroll smoothly by `scrollAmount`. Both sides follow the element's direction.
  *
  * `isDragging` is `true` from the press to the release, or until the pointer leaves the element. A
  * drag selects no text, and one that moved more than five pixels swallows the click that ends it, so
- * letting go over a link does not open it. The primitive writes no style, so give the element its
+ * letting go over a link does not open it. While `draggable`, the browser drags no link, image or
+ * `draggable` element out of the element. The primitive writes no style, so give the element its
  * `cursor` from `isDragging`.
  *
  * The three values are `false` on the server, and until the element is measured, right after its ref
@@ -98,6 +102,7 @@ export function createScroller<E extends HTMLElement = HTMLElement>(
     () => still,
     (element, deliver) => {
       const shown = { view: still };
+      const swallow: { expiry: ReturnType<typeof setTimeout> | undefined } = { expiry: undefined };
       const held: Held<E> = {
         element,
         show: (change) => {
@@ -105,8 +110,13 @@ export function createScroller<E extends HTMLElement = HTMLElement>(
           deliver(shown.view);
         },
         draggable: () => access(options?.draggable) ?? true,
+        letGo: () => {
+          step(held, "released");
+          clearTimeout(swallow.expiry);
+          swallow.expiry = setTimeout(() => step(held, "expired"), 0);
+        },
         scrollTowards: (side) => {
-          const amount = access(options?.scrollAmount) ?? 200;
+          const amount = untrack(() => access(options?.scrollAmount)) ?? 200;
           const rightwards = (side === "end") !== isRightToLeft(element);
           element.scrollBy({ left: rightwards ? amount : -amount, behavior: "smooth" });
         },
@@ -133,9 +143,13 @@ export function createScroller<E extends HTMLElement = HTMLElement>(
           measure();
         }),
         watchEvents<HTMLElement, "scroll">(element, ["scroll"], measure, { passive: true }),
-        watchEvents<HTMLElement, "selectstart">(element, ["selectstart"], (event) => {
-          if (held.drag.dragging) event.preventDefault();
-        }),
+        watchEvents<HTMLElement, "selectstart" | "dragstart">(
+          element,
+          ["selectstart", "dragstart"],
+          (event) => {
+            if (held.drag.dragging) event.preventDefault();
+          },
+        ),
         watchEvents<HTMLElement, "click">(element, ["click"], (event) => {
           if (!held.drag.swallowing) return;
           event.stopPropagation();
@@ -143,6 +157,7 @@ export function createScroller<E extends HTMLElement = HTMLElement>(
           step(held, "clicked");
         }),
         () => content.stopWatching(),
+        () => clearTimeout(swallow.expiry),
         () => {
           current.held = undefined;
         },
@@ -182,7 +197,7 @@ export function createScroller<E extends HTMLElement = HTMLElement>(
         held.element.scrollLeft = held.from.scrollLeft - walked;
       },
       onMouseUp: () => {
-        if (current.held) step(current.held, "released");
+        current.held?.letGo();
       },
       onMouseLeave: () => {
         if (current.held) step(current.held, "left");

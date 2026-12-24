@@ -29,6 +29,7 @@ export function scrollerSuccessors(vars: Vars, after = dragAfter): Successor[] {
     step("moveFar", "movedFar"),
     step("release", "released"),
     ...(drag.dragging ? [step("leave", "left")] : []),
+    ...(drag.swallowing ? [step("noClickFollows", "expired")] : []),
     step("clickInside", "clicked", drag.swallowing ? "swallowed" : "reaches"),
     { label: "switchDraggable", to: { draggable: !draggable, ...drag, click: "none" } },
   ];

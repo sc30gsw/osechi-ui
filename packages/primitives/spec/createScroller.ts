@@ -395,6 +395,68 @@ export const createScrollerSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createScroller.drag.a-later-click-goes-through",
+      says: "lets a key open a card after a drag that no click ended: one let go of outside, or one of a button that clicks nothing",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        for (const ending of ["mouseleave", "mouseup"]) {
+          const { element, link } = strip();
+          scrollerOn(env, element);
+          const clicks = clicksOn(link);
+          mouse(link, "mousedown", 100);
+          mouse(link, "mousemove", 50);
+          mouse(element, ending, 50);
+          link.focus();
+          await env.keyboard("{Enter}");
+          expect(clicks.length).toBe(1);
+        }
+      },
+    },
+    {
+      id: "createScroller.drag.leaves-and-a-refused-press-follows",
+      says: "lets the click of a press it refuses through, after a drag that was let go of outside",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [draggable, setDraggable] = env.createSignal(true);
+        const { element, link } = strip();
+        scrollerOn(env, element, { draggable });
+        const clicks = clicksOn(link);
+        mouse(link, "mousedown", 100);
+        mouse(link, "mousemove", 50);
+        mouse(element, "mouseleave");
+        setDraggable(false);
+        env.flush();
+        mouse(link, "mousedown", 50);
+        mouse(link, "mouseup", 50);
+        mouse(link, "click");
+        expect(clicks.length).toBe(1);
+      },
+    },
+    {
+      id: "createScroller.drag.keeps-the-browser-from-dragging",
+      says: "keeps the browser from dragging a link or an image away while it drags, and lets it otherwise",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const [draggable, setDraggable] = env.createSignal(true);
+        const { element, link } = strip();
+        scrollerOn(env, element, { draggable });
+        const drag = () => {
+          mouse(link, "mousedown", 100);
+          const event = new DragEvent("dragstart", { bubbles: true, cancelable: true });
+          link.dispatchEvent(event);
+          mouse(link, "mouseup", 100);
+          return event.defaultPrevented;
+        };
+        expect(drag()).toBe(true);
+        setDraggable(false);
+        env.flush();
+        expect(drag()).toBe(false);
+      },
+    },
+    {
       id: "createScroller.drag.not-draggable",
       says: "drags nothing when draggable is false at the press",
       status: "holds",

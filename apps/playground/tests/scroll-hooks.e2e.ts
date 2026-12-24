@@ -96,6 +96,55 @@ describe("the scroll hooks on a freshly hydrated page", () => {
     await caption(browser, name, "Right to left: Next scrolls to the left.");
   });
 
+  test("createScroller drags a strip of links with no browser drag, follows no link, and leaves the next Enter alone after a drag that ends outside", async ({
+    browser,
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const name = "createScroller";
+    await focusOn(browser, sectionId, name);
+    const group = await only(page, name);
+    const strip = group.getByTestId("scroller-strip");
+    const dragging = group.getByTestId("scroller-dragging");
+    const left = () => scrollOf(strip, "scrollLeft");
+    await expect
+      .poll(() => group.getByRole("button", { name: "Next", exact: true }).isEnabled())
+      .toBe(true);
+    await strip.evaluate((element) => {
+      const link = document.createElement("a");
+      link.href = "#followed";
+      link.textContent = "a card that is a link";
+      Object.assign(link.style, { flex: "none", width: "300px", height: "72px" });
+      element.prepend(link);
+    });
+
+    const link = await middleOf(strip.getByRole("link"));
+    await page.mouse.move(link.x, link.y);
+    await page.mouse.down();
+    await page.mouse.move(link.x - 120, link.y, { steps: 12 });
+    await page.mouse.up();
+    await expect.poll(() => dragging.textContent()).toBe("false");
+    await page.mouse.move(link.x - 40, link.y, { steps: 4 });
+    expect(await left()).toBe(120);
+    expect(new URL(page.url()).hash).not.toBe("#followed");
+    await caption(
+      browser,
+      name,
+      "A strip of links: the drag moved it by 120 px and followed none.",
+    );
+
+    const box = await strip.boundingBox();
+    if (box === null) throw new Error("the strip is not on the page");
+    await page.mouse.move(link.x, link.y);
+    await page.mouse.down();
+    await page.mouse.move(link.x - 20, link.y, { steps: 4 });
+    await page.mouse.move(link.x - 20, box.y + box.height + 30, { steps: 4 });
+    await page.mouse.up();
+    await strip.getByRole("button", { name: "Card 1", exact: true }).press("Enter");
+    await expect.poll(() => group.getByTestId("scroller-opened").textContent()).toBe("Card 1");
+    await caption(browser, name, "After a drag let go of outside: the first Enter opens the card.");
+  });
+
   test("createScrollIntoView scrolls to a row at each edge, and stops for a wheel only while cancelable", async ({
     browser,
     hydrated,

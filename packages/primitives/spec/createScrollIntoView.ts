@@ -149,6 +149,32 @@ export const createScrollIntoViewSpec: PrimitiveSpec = {
         }),
     },
     {
+      id: "createScrollIntoView.scroll.smooth-scrolling-by-css",
+      says: "is at the target at once in an element, or on a page, whose scroll-behavior is smooth",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const page = document.documentElement;
+        const { area, hook } = started(env, { duration: 0 });
+        area.style.scrollBehavior = "smooth";
+        hook.scrollIntoView();
+        expect(area.scrollTop).toBe(targetAt);
+        const target = block(document.body, targetSize, targetSize);
+        target.style.marginTop = "2000px";
+        block(document.body, targetSize, 5000);
+        const whole = env.mount(() => env.library.createScrollIntoView({ duration: 0 }));
+        whole.targetRef(target);
+        env.flush();
+        page.style.scrollBehavior = "smooth";
+        try {
+          whole.scrollIntoView();
+          expect(Math.abs(target.getBoundingClientRect().top)).toBeLessThan(20);
+        } finally {
+          page.style.scrollBehavior = "";
+        }
+      },
+    },
+    {
       id: "createScrollIntoView.scroll.reduced-motion-is-at-once",
       says: "is at the target at once when the user prefers reduced motion",
       status: "holds",
@@ -357,7 +383,7 @@ export const createScrollIntoViewSpec: PrimitiveSpec = {
     },
     {
       id: "createScrollIntoView.placement.a-row-in-view-stays",
-      says: "with isList, leaves a target that is inside the view where it is, and scrolls to one outside it",
+      says: "with isList, leaves a target that is inside the view where it is, scrolls to one before the start of the view for start and to one after its end for end, and leaves one on the other side out of view",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -372,6 +398,8 @@ export const createScrollIntoViewSpec: PrimitiveSpec = {
             landing(env, list, "end", inside),
             landing(env, { axis }, "end", inside),
             landing(env, list, "end", 0),
+            landing(env, list, "start", 0),
+            landing(env, list, "end", past + targetSize),
             landing(env, list, "center", inside),
           ]).toEqual([
             inside,
@@ -380,6 +408,8 @@ export const createScrollIntoViewSpec: PrimitiveSpec = {
             inside,
             targetAt + targetSize - viewSize,
             targetAt + targetSize - viewSize,
+            0,
+            past + targetSize,
             targetAt + targetSize / 2 - viewSize / 2,
           ]);
         }

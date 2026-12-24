@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
@@ -76,6 +76,10 @@ function modelled(draggableAtFirst: boolean) {
       page.element.dispatchEvent(new MouseEvent("mouseleave"));
       return "none";
     },
+    noClickFollows: () => {
+      vi.runAllTimers();
+      return "none";
+    },
     clickInside: () => {
       clicks.length = 0;
       const { defaultPrevented } = page.send("click");
@@ -107,6 +111,10 @@ for (const start of graph.initial) {
         (graph.out.get(from) ?? []).map((edge) => ({ from, edge })),
       );
       expect(steps).not.toEqual([]);
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
       for (const { from, edge } of steps) {
         const { scroller, take } = modelled(draggable);
         for (const step of pathBetween(graph, start.id, from)) take(step);

@@ -14,7 +14,7 @@ Init ==
 
 press ==
   /\ dragging' = (draggable \/ dragging)
-  /\ moved' = (~draggable /\ moved)
+  /\ moved' = (~draggable /\ dragging /\ moved)
   /\ swallowing' = FALSE
   /\ click' = "none"
   /\ UNCHANGED draggable
@@ -24,25 +24,28 @@ moveNear ==
   /\ UNCHANGED <<draggable, dragging, moved, swallowing>>
 
 moveFar ==
-  /\ moved' = dragging
+  /\ moved' = (moved \/ dragging)
   /\ click' = "none"
   /\ UNCHANGED <<draggable, dragging, swallowing>>
 
-LetGo ==
+release ==
   /\ dragging' = FALSE
   /\ moved' = FALSE
   /\ swallowing' = (swallowing \/ moved)
-
-release ==
-  /\ LetGo
   /\ click' = "none"
   /\ UNCHANGED draggable
 
 leave ==
   /\ dragging
-  /\ LetGo
+  /\ dragging' = FALSE
   /\ click' = "none"
-  /\ UNCHANGED draggable
+  /\ UNCHANGED <<draggable, moved, swallowing>>
+
+noClickFollows ==
+  /\ swallowing
+  /\ swallowing' = FALSE
+  /\ click' = "none"
+  /\ UNCHANGED <<draggable, dragging, moved>>
 
 clickInside ==
   /\ swallowing' = FALSE
@@ -60,6 +63,7 @@ Next ==
   \/ moveFar
   \/ release
   \/ leave
+  \/ noClickFollows
   \/ clickInside
   \/ switchDraggable
 
@@ -72,13 +76,13 @@ everyStateIsKnown ==
   /\ swallowing \in BOOLEAN
   /\ click \in Clicks
 
-onlyADragMoves == moved => dragging
+onlyADragMoves == [][(~moved /\ moved') => (dragging /\ moveFar)]_vars
 
 aDragStartsAtAPressWhileDraggable ==
   [][(~dragging /\ dragging') => (draggable /\ press)]_vars
 
-onlyADragThatMovedArmsTheSwallow ==
-  [][(~swallowing /\ swallowing') => (moved /\ ~dragging')]_vars
+onlyTheReleaseOfADragThatMovedArmsTheSwallow ==
+  [][(~swallowing /\ swallowing') => (moved /\ release)]_vars
 
 aDragSwallowsOneClickAtMost ==
   [][click' = "swallowed" => (swallowing /\ ~swallowing')]_vars

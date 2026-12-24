@@ -59,6 +59,30 @@ export default skillChecks({
       steps: [scrollerKernelRun, scrollerPageRun],
     },
     {
+      name: "a drag that leaves swallows the next click",
+      why: "A drag let go of outside is ended by no click, so the swallow would take the next key's.",
+      edits: [
+        {
+          file: scrollerKernel,
+          replace: "return { dragging: false, moved: state.moved, swallowing: state.swallowing };",
+          with: 'return dragAfter(state, "released");',
+        },
+      ],
+      steps: [scrollerKernelRun, scrollerPageRun],
+    },
+    {
+      name: "the swallow outlives a release that no click follows",
+      why: "The primitive must tell the kernel that no click came, or the next key's click is lost.",
+      edits: [
+        {
+          file: "packages/primitives/src/create-scroller.ts",
+          replace: 'step(held, "expired")',
+          with: "undefined",
+        },
+      ],
+      steps: [scrollerPageRun],
+    },
+    {
       name: "the swallow is not spent by the click",
       why: "The primitive must tell the kernel of the click it swallowed, or every later click is lost.",
       edits: [

@@ -1,4 +1,4 @@
-import { createUniqueId } from "solid-js";
+import { createUniqueId, untrack } from "solid-js";
 import { access } from "#/src/internal-access.ts";
 import { browserMethod } from "#/src/internal-browser-api.ts";
 import { createSettledBrowserValue, mapBrowserValue } from "#/src/internal-browser-value.ts";
@@ -7,7 +7,7 @@ import { nearestTo } from "#/src/internal-scroll-geometry.ts";
 import type { BrowserValue, MaybeAccessor } from "#/src/types.ts";
 
 export type ScrollSpyHeading = {
-  /** What `getDepth` gave, from 1 to 6 by default. */
+  /** What `getDepth` gave, by default 1 to 6 for `h1` to `h6`. */
   depth: number;
   /** What `getValue` gave, the heading's text by default. */
   value: string;
@@ -23,7 +23,10 @@ export type ScrollSpyHeading = {
 export type ScrollSpyOptions = {
   /** Which elements are headings. Default `"h1, h2, h3, h4, h5, h6"`. */
   selector?: MaybeAccessor<string | undefined>;
-  /** The depth of a heading, by default the number in its tag name. */
+  /**
+   * The depth of a heading, by default the number in its tag name. Give it when `selector` matches
+   * other elements, whose depth is `NaN` without it.
+   */
   getDepth?: (element: HTMLElement) => number;
   /** The text of a heading, by default its `textContent`. */
   getValue?: (element: HTMLElement) => string;
@@ -100,20 +103,23 @@ function activeAmong(headings: readonly ScrollSpyHeading[], offset: number): num
 export function createScrollSpy(options?: ScrollSpyOptions): ScrollSpyReturn {
   const generatedId = createUniqueId();
   const current: { read?: () => void } = {};
+  const unread: Spied = { active: -1, data: [], initialized: false };
   const spied = createSettledBrowserValue(
-    { active: -1, data: [], initialized: false } as Spied,
+    unread,
     (deliver, { selector, offset, scrollHost }) => {
       if (browserMethod(document, "querySelectorAll") === undefined) return () => undefined;
       const seen: { data: readonly ScrollSpyHeading[] } = { data: [] };
       const look = () =>
         deliver({ active: activeAmong(seen.data, offset), data: seen.data, initialized: true });
       const read = () => {
-        seen.data = headingsMatching(selector).map((element, index) => ({
-          depth: options?.getDepth?.(element) ?? Number(element.tagName[1]),
-          value: options?.getValue?.(element) ?? element.textContent,
-          id: element.id || `${generatedId}-${index}`,
-          getNode: () => onThePage(element, selector, index),
-        }));
+        seen.data = untrack(() =>
+          headingsMatching(selector).map((element, index) => ({
+            depth: options?.getDepth?.(element) ?? Number(element.tagName[1]),
+            value: options?.getValue?.(element) ?? element.textContent,
+            id: element.id || `${generatedId}-${index}`,
+            getNode: () => onThePage(element, selector, index),
+          })),
+        );
         look();
       };
       read();

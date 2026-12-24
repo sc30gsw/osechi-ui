@@ -72,6 +72,7 @@ const primitiveTests = [
   "packages/primitives/tests/internal-value.browser.test.ts",
   "packages/primitives/tests/property-runner.browser.test.ts",
   "packages/primitives/tests/ref-release.browser.test.tsx",
+  "packages/primitives/tests/scroll-from-effects.browser.test.tsx",
   "packages/primitives/tests/server-render.test.ts",
   "packages/primitives/tests/server-state-commands.test.ts",
 ];

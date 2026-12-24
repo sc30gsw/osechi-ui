@@ -189,12 +189,13 @@ describe("a Button", { tags: ["ported"] }, () => {
     browser,
     screen,
   }) => {
-    const button = located(screen, { role: "button", name: "Unstyled" });
+    const section = located(screen, { role: "region", name: "Styles API" });
+    const button = section.getByRole("button", "Unstyled");
 
     expect(
       await lookOf(browser, button),
       "packages/core/src/part-sources.ts: with unstyled, leave out the library's classes, so the Unstyled button looks like the Plain button the library does not style, in every property lookOf reads",
-    ).toEqual(await lookOf(browser, located(screen, { role: "button", name: "Plain button" })));
+    ).toEqual(await lookOf(browser, section.getByRole("button", "Plain button")));
     expect((await button.getAttribute("class"))?.split(/\s+/)).toContain(
       builtStableClass("Button", builtRootPart),
     );

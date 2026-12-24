@@ -1,5 +1,6 @@
 import { createEffect, onCleanup, untrack } from "solid-js";
 import { type BrowserCallback, createBrowserMemo } from "#/src/internal-browser-value.ts";
+import { inOwnRoot } from "#/src/internal-owner.ts";
 
 type Command<Args extends unknown[], R> = (...args: Args) => R;
 
@@ -21,7 +22,7 @@ export function createStateCommand<Args extends unknown[], R>(
   run: StateCommandBody<Args, R>,
   idle: Command<Args, R>,
 ): Command<Args, R> {
-  return whileOwned(() => true, run, idle);
+  return inOwnRoot(() => whileOwned(() => true, run, idle));
 }
 
 export function createBrowserCommand<Args extends unknown[], R>(
@@ -37,4 +38,11 @@ export function createBrowserCommand<Args extends unknown[], R>(
     },
   );
   return whileOwned(() => effects.ran || untrack(hydrated), run, idle);
+}
+
+export function createOwnedRun(): (run: () => void) => void {
+  return createStateCommand(
+    (run: () => void) => run(),
+    () => undefined,
+  );
 }

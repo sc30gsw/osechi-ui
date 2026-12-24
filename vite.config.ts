@@ -79,6 +79,7 @@ const specNodeModules = [
   "shared",
   "system-props",
   "input-members",
+  "field-members",
   "button-members",
   "modal-*",
   "carousel-slide",
@@ -118,6 +119,7 @@ const functionSpecDocumentImports = [
     "gaps",
     "system-props",
     "input-members",
+    "field-members",
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
   "\\#/spec/modal-*.ts",
@@ -425,6 +427,7 @@ export default defineConfig({
       {
         files: productSources,
         rules: {
+          "osechi/no-dir-pseudo-class": "error",
           "osechi/no-effect-writes-signal": "error",
           "osechi/no-module-scope-jsx": "error",
           "osechi/no-module-scope-reactive": "error",
@@ -516,7 +519,10 @@ export default defineConfig({
         rules: { "no-console": "off" },
       },
       {
-        files: ["packages/core/src/development-warning.ts"],
+        files: [
+          "packages/core/src/development-warning.ts",
+          "packages/primitives/src/internal-storage.ts",
+        ],
         rules: { "no-console": ["error", { allow: ["warn"] }] },
       },
       {

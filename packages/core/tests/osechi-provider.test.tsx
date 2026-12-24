@@ -101,7 +101,28 @@ const fontTheme = fc.record(
     fontFamily: value,
     fontFamilyMonospace: value,
     headings: fc.oneof(
-      fc.record({ fontFamily: value }, { requiredKeys: [] }),
+      fc.record(
+        {
+          fontFamily: value,
+          fontWeight: value,
+          textWrap: value,
+          sizes: fc.oneof(
+            fc.dictionary(
+              fc.constantFrom("h1", "h2", "h6", "h7", "md"),
+              fc.oneof(
+                fc.record(
+                  { fontSize: value, lineHeight: value, fontWeight: value },
+                  { requiredKeys: [] },
+                ),
+                value,
+              ),
+              { maxKeys: 3 },
+            ),
+            value,
+          ),
+        },
+        { requiredKeys: [] },
+      ),
       value,
       fc.constant({ fontFamily: { fontFamily: "serif" } }),
     ),

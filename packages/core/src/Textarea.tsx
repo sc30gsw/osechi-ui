@@ -1,10 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createMemo } from "solid-js";
-import { createTextFit } from "#/src/create-text-fit.ts";
 import { createEnv } from "#/src/env.ts";
-import { createBehaviour, textarea } from "#/src/headless.ts";
-import { isGiven } from "#/src/is-given.ts";
 import { InputBase } from "#/src/InputBase.tsx";
 import { inputFamily, type InputBaseOwnProps } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
@@ -46,23 +42,10 @@ const defaults = defaultsOf<TextareaProps>("Textarea", inputFamily)({ autosize: 
 export function Textarea(rawProps: TextareaProps) {
   const props = withDefaults(defaults, rawProps);
   const env = createEnv();
-  const followsText = () => props.autosize && env() !== "test";
-  const fit = createTextFit(followsText);
-  const held = createMemo((before?: string) => {
-    if (isGiven(props.value)) return String(props.value);
-    return before === undefined ? undefined : "";
+  const { root } = createParts("Textarea", styles, props, {
+    keep: ["autosize", "minRows", "maxRows", "resize", "children"],
+    wraps: Object.keys(InputBase.classes),
   });
-  const behaviour = createBehaviour(textarea, () => ({
-    autoResize: fit.autoResize(),
-    value: held(),
-  }));
-  const { root } = behaviour.bind(
-    createParts("Textarea", styles, props, {
-      keep: ["autosize", "minRows", "maxRows", "resize", "children"],
-      wraps: Object.keys(InputBase.classes),
-    }),
-    { root: { slot: "root", own: { ref: fit.ref } } },
-  );
   return (
     <InputBase<"textarea">
       {...root}
@@ -71,8 +54,7 @@ export function Textarea(rawProps: TextareaProps) {
         <TextareaControl
           control={control}
           autosize={props.autosize}
-          followsText={followsText()}
-          measured={fit.isMeasured()}
+          followsText={props.autosize && env() !== "test"}
           minRows={props.minRows}
           maxRows={props.maxRows}
           resize={props.resize}

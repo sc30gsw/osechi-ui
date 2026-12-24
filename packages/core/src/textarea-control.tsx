@@ -1,9 +1,10 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { omit } from "solid-js";
+import { createTextFit } from "#/src/create-text-fit.ts";
 import type { AnyProps } from "#/src/headless.ts";
 import { inOrder, type Style, withConsumerStyle } from "#/src/styles-api.ts";
 
-type Control = Omit<ComponentProps<"textarea">, "children" | "rows" | "style">;
+type Control = Omit<ComponentProps<"textarea">, "children" | "ref" | "rows" | "style">;
 
 type Rows = { readonly minRows?: number; readonly maxRows?: number };
 
@@ -28,13 +29,15 @@ export function TextareaControl(
     readonly control: AnyProps;
     readonly autosize: boolean;
     readonly followsText: boolean;
-    readonly measured: boolean;
     readonly resize?: JSX.CSSProperties["resize"];
   },
 ) {
-  const given = omit(props.control, "children", "rows", "style") as Control;
+  const given = omit(props.control, "children", "ref", "rows", "style") as Control;
+  const fit = createTextFit(
+    () => props.followsText,
+    () => props.control.value,
+  );
   const rows = () => {
-    if (props.measured) return 1;
     const leastRows = props.followsText ? Math.max(1, props.minRows ?? 1) : undefined;
     return (props.control.rows as number | undefined) ?? leastRows;
   };
@@ -46,6 +49,7 @@ export function TextareaControl(
   return (
     <textarea
       {...given}
+      ref={[props.control.ref as JSX.Ref<HTMLTextAreaElement>, fit]}
       rows={rows()}
       style={style()}
       data-no-overflow={props.autosize && props.maxRows === undefined ? "" : undefined}

@@ -1,57 +1,85 @@
-import { createEffect, createMemo, createSignal, flush, onSettled } from "solid-js";
+import { createElementSize, createMutationObserverTarget } from "@osechi/primitives";
+import { createEffect, createMemo, createSignal, onSettled, untrack } from "solid-js";
 
-function lookOf(area: HTMLTextAreaElement): string {
-  const { style } = document.createElement("textarea");
-  style.cssText = area.style.cssText;
-  style.height = "";
-  style.width = "";
-  return style.cssText;
+const hiddenCopy = {
+  display: "block",
+  height: "0",
+  "max-height": "none",
+  "min-height": "0",
+  overflow: "hidden",
+  position: "fixed",
+  visibility: "hidden",
+};
+
+function heightOfText(area: HTMLTextAreaElement): number {
+  const style = getComputedStyle(area);
+  const copy = document.createElement("textarea");
+  for (const name of style) copy.style.setProperty(name, style.getPropertyValue(name));
+  for (const [name, value] of Object.entries(hiddenCopy)) {
+    copy.style.setProperty(name, value, "important");
+  }
+  copy.value = area.value || area.placeholder || "x";
+  document.body.append(copy);
+  const text = copy.scrollHeight - copy.clientHeight;
+  const height = style.boxSizing === "border-box" ? text + copy.offsetHeight : text;
+  copy.remove();
+  return height;
 }
 
-export function createTextFit(follows: () => boolean) {
+export function createTextFit(follows: () => boolean, value: () => unknown) {
   let element: HTMLTextAreaElement | undefined;
+  let written: number | undefined;
   const [area, setArea] = createSignal<HTMLTextAreaElement>();
-  const [refitting, setRefitting] = createSignal(false);
+  const size = createElementSize<HTMLTextAreaElement>();
   onSettled(() => {
     const sizedByCss = globalThis.CSS?.supports("field-sizing", "content") ?? true;
-    if (!sizedByCss) setArea(element);
+    if (sizedByCss || element === undefined) return;
+    setArea(element);
+    size.ref(element);
   });
   const measured = createMemo(() => (follows() ? area() : undefined));
 
-  createEffect(measured, (measuredArea) => {
-    if (measuredArea === undefined) return;
-    let look = lookOf(measuredArea);
-    const refit = () => {
-      setRefitting(true);
-      flush();
-      setRefitting(false);
-      flush();
-      look = lookOf(measuredArea);
-      observer.takeRecords();
-    };
-    const observer = new MutationObserver((records) => {
-      const onlyItsSize =
-        records.every(
-          ({ target, attributeName }) => target === measuredArea && attributeName === "style",
-        ) && look === lookOf(measuredArea);
-      if (!onlyItsSize) refit();
-    });
-    observer.observe(measuredArea, { attributes: true });
-    if (measuredArea.parentElement !== null) {
-      observer.observe(measuredArea.parentElement, { attributes: true, childList: true });
-    }
-    document.fonts.addEventListener("loadingdone", refit);
+  const fit = () => {
+    const current = untrack(measured);
+    if (current === undefined) return;
+    const height = heightOfText(current);
+    if (height === written) return;
+    written = height;
+    current.style.height = `${height}px`;
+  };
+
+  createEffect(measured, (current) => {
+    if (current === undefined) return;
+    const listening = new AbortController();
+    const { signal } = listening;
+    current.addEventListener("input", fit, { signal });
+    document.fonts.addEventListener("loadingdone", fit, { signal });
+    document.addEventListener(
+      "reset",
+      ({ target }) => {
+        if (target === current.form) requestAnimationFrame(fit);
+      },
+      { signal },
+    );
     return () => {
-      observer.disconnect();
-      document.fonts.removeEventListener("loadingdone", refit);
+      listening.abort();
+      current.style.removeProperty("height");
+      written = undefined;
     };
   });
+  createEffect(() => [measured(), value(), size.width()], fit);
+  createMutationObserverTarget(
+    fit,
+    { attributes: true, characterData: true, childList: true, subtree: true },
+    measured,
+  );
+  createMutationObserverTarget(
+    fit,
+    { attributes: true, childList: true },
+    () => measured()?.parentElement,
+  );
 
-  return {
-    ref: (textarea: HTMLTextAreaElement) => {
-      element = textarea;
-    },
-    autoResize: () => follows() && !refitting(),
-    isMeasured: () => Boolean(measured()),
+  return (textarea: HTMLTextAreaElement) => {
+    element = textarea;
   };
 }

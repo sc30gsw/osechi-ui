@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, relative } from "node:path";
 import { createComponent, renderToString } from "@solidjs/web";
 import type { Component } from "solid-js";
 import { definedVariables } from "#/build-pipeline.mjs";
 import type * as Colors from "#/src/colors.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
-import type * as Library from "#/src/index.ts";
+import type { LibraryExports } from "#/spec/library.ts";
 import type * as PartProps from "#/src/part-props.ts";
 import type * as PanelMotion from "#/src/panel-motion.ts";
 import type * as Parts from "#/src/parts.ts";
@@ -18,6 +18,8 @@ import {
   openLibraryProgram,
 } from "../../../scripts/component-props.ts";
 import { writeCommand } from "../../../scripts/core-barrel.ts";
+import { componentPackages, type NamedLibrary } from "../../../scripts/libraries.ts";
+import { repositoryRoot } from "../../../scripts/repository.ts";
 import { parse, staticPropertyName, ts } from "../../../scripts/syntax";
 import { memberMarkupOf } from "#/tests/markup.ts";
 
@@ -29,19 +31,50 @@ const builtComponentFile = /^[A-Z][A-Za-z0-9]*\.jsx$/;
 const compiledStylesVariable = "styles";
 const compiledStylesMarker = "$$css";
 
-export const builtComponents: string[] = readdirSync(dist)
-  .filter((file) => builtComponentFile.test(file))
-  .map((file) => basename(file, ".jsx"))
-  .sort();
+type BuiltLibrary = Pick<NamedLibrary, "kind" | "folder" | "directory"> & {
+  dist: string;
+  components: string[];
+};
 
-if (builtComponents.length === 0) {
-  throw new Error(`${dist}: build the library first; it holds no <Name>.jsx component.`);
+const builtLibraries: BuiltLibrary[] = componentPackages.map(({ kind, folder, directory }) => {
+  const built = join(directory, "dist");
+  const components = readdirSync(built)
+    .filter((file) => builtComponentFile.test(file))
+    .map((file) => basename(file, ".jsx"));
+  if (components.length === 0) {
+    throw new Error(`${built}: build the library first; it holds no <Name>.jsx component.`);
+  }
+  return { kind, folder, directory, dist: built, components };
+});
+
+const libraryOfComponent = new Map<string, BuiltLibrary>();
+for (const built of builtLibraries) {
+  for (const name of built.components) {
+    const earlier = libraryOfComponent.get(name);
+    if (earlier !== undefined) {
+      throw new Error(
+        `${built.folder}: ${name} is a component of ${earlier.folder} too. Give it another name.`,
+      );
+    }
+    libraryOfComponent.set(name, built);
+  }
 }
 
-export const library = (await import(join(dist, "index.js"))) as typeof Library;
+export const builtComponents: string[] = [...libraryOfComponent.keys()].sort();
+
+function builtFileOf(name: string): string {
+  const built = libraryOfComponent.get(name);
+  if (built === undefined) throw new Error(`${name}: no component library builds it.`);
+  return join(built.dist, `${name}.jsx`);
+}
+
+export const library = Object.assign(
+  {},
+  ...(await Promise.all(builtLibraries.map((built) => import(join(built.dist, "index.js"))))),
+) as LibraryExports;
 
 const builtComponentModules: Record<string, unknown>[] = await Promise.all(
-  builtComponents.map((name) => import(join(dist, `${name}.jsx`))),
+  builtComponents.map((name) => import(builtFileOf(name))),
 );
 
 export function isBuiltComponent(exported: unknown): boolean {
@@ -82,13 +115,32 @@ export const builtStylesheet = readFileSync(join(dist, "styles.css"), "utf8");
 
 export const builtVariables = await definedVariables(dist);
 
-export const variableRows: readonly { of: Variables; name: string; row: VariableRow }[] =
-  builtVariables.flatMap((of) => Object.entries(of.rows).map(([name, row]) => ({ of, name, row })));
+type VariableOf = { of: Variables; name: string; row: VariableRow };
+
+function rowsOf(variables: readonly Variables[]): VariableOf[] {
+  return variables.flatMap((of) =>
+    Object.entries(of.rows).map(([name, row]) => ({ of, name, row })),
+  );
+}
+
+export const coreVariableRows: readonly VariableOf[] = rowsOf(builtVariables);
+
+export const libraryOutputs = await Promise.all(
+  builtLibraries.map(async (built) => ({
+    ...built,
+    stylesheet: readFileSync(join(built.dist, "styles.css"), "utf8"),
+    variableRows: rowsOf(await definedVariables(built.dist)),
+  })),
+);
+
+export const variableRows: readonly VariableOf[] = libraryOutputs.flatMap(
+  (output) => output.variableRows,
+);
 
 export const variableNames = variableRows.map(({ name }) => name);
 
 export function builtSource(name: string): string {
-  return readFileSync(join(dist, `${name}.jsx`), "utf8");
+  return readFileSync(builtFileOf(name), "utf8");
 }
 
 const builtByName: Record<string, unknown> = library;
@@ -99,7 +151,7 @@ function exportsReturningTheJsxElement(): string[] {
     return exportsReturningAJsxElement(program, elementFile).map(({ text }) => {
       if (!(text in builtByName)) {
         throw new Error(
-          `packages/core/dist/index.js: the source entry exports ${text}, which the build does not. Build the library again.`,
+          `${text}: a component library exports it from its source, and its build does not. Build the library again.`,
         );
       }
       return text;
@@ -209,7 +261,7 @@ function keyOf(property: ts.ObjectLiteralElementLike, where: string): string {
 }
 
 function compiledStylesOf(name: string, where: string): ts.ObjectLiteralExpression {
-  const source = parse(join(dist, `${name}.jsx`));
+  const source = parse(builtFileOf(name));
   const initializer = source.statements
     .filter(ts.isVariableStatement)
     .flatMap((statement) => [...statement.declarationList.declarations])
@@ -235,7 +287,7 @@ function classesIn(entry: ts.ObjectLiteralElementLike, where: string): string[] 
 }
 
 export function compiledClassesOf(name: string): Record<string, string[]> {
-  const where = `packages/core/dist/${name}.jsx`;
+  const where = relative(repositoryRoot, builtFileOf(name));
   return Object.fromEntries(
     compiledStylesOf(name, where).properties.map((part): [string, string[]] => {
       if (!ts.isPropertyAssignment(part) || !ts.isObjectLiteralExpression(part.initializer)) {

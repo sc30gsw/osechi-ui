@@ -1,6 +1,6 @@
 import { ref as put } from "@solidjs/web";
 import { type Accessor, createRoot, createSignal } from "solid-js";
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { replaced } from "#/tests/support/replace.ts";
 import type { BrowserValuePrimitive, ElementPrimitive } from "#/fixtures/primitive-kinds.ts";
@@ -68,6 +68,16 @@ async function seesItLeave(element: HTMLElement, inside: () => boolean): Promise
   await witnessed(control.seen, inView, "the element back in view");
   control.disconnect();
   return before && !after;
+}
+
+function showsFullscreen(element: HTMLElement): () => void {
+  const send = () => element.dispatchEvent(new Event("fullscreenchange", { bubbles: true }));
+  const restore = replaced(document, "fullscreenElement", element);
+  send();
+  return () => {
+    restore();
+    send();
+  };
 }
 
 async function pressesDuring(
@@ -198,6 +208,27 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
     },
     alreadyOn: async (element) => {
       element.querySelector("button")?.focus();
+      return true;
+    },
+  },
+  createFullscreenElement: {
+    make: () => () => {
+      const screen = primitives.createFullscreenElement<HTMLElement>();
+      return {
+        ref: screen.ref,
+        actsOn: async (element) => {
+          const leave = showsFullscreen(element);
+          await settled();
+          const acted = screen.fullscreen();
+          leave();
+          await settled();
+          return acted;
+        },
+        read: screen.fullscreen,
+      };
+    },
+    alreadyOn: async (element) => {
+      onTestFinished(showsFullscreen(element));
       return true;
     },
   },

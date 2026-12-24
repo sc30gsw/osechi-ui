@@ -14,6 +14,7 @@ export function EventHooksSection() {
   const [deep, setDeep] = createSignal(true);
   const [watchesRemoval, setWatchesRemoval] = createSignal(true);
   const [once, setOnce] = createSignal(false);
+  const [hasFrame, setHasFrame] = createSignal(false);
   const [hasField, setHasField] = createSignal(true);
   const [hasShare, setHasShare] = createSignal(true);
   const [heard, setHeard] = createSignal<string[]>([]);
@@ -48,8 +49,13 @@ export function EventHooksSection() {
           />
           triggerOnRemoval
         </label>
+        <button type="button" onClick={() => setHasFrame(true)}>
+          Add the frame
+        </button>
         <div class="region">
-          <iframe title="Frame" srcdoc={framed} width="240" height="48" />
+          <Show when={hasFrame()}>
+            <iframe title="Frame" srcdoc={framed} width="240" height="48" />
+          </Show>
           <div ref={attachShadowField} aria-label="Shadow host" role="group" />
           <Show when={hasField()}>
             <input

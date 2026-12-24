@@ -20,6 +20,7 @@ export const kernelModules = [
   "packages/core/src/button-states.ts",
   "packages/core/src/collapse-states.ts",
   "packages/core/src/color-scheme-states.ts",
+  "packages/core/src/delayed-hover-states.ts",
   "packages/core/src/direction-states.ts",
   "packages/core/src/input-states.ts",
   "packages/core/src/modal-stack.ts",
@@ -31,6 +32,8 @@ export const kernelModules = [
   "packages/core/src/transition-stop.ts",
   "packages/form/src/internal-lists.ts",
   "packages/form/src/internal-timing.ts",
+  "packages/primitives/src/internal-clipboard-decisions.ts",
+  "packages/primitives/src/internal-countdown-decisions.ts",
   "packages/primitives/src/internal-drag-decisions.ts",
   "packages/primitives/src/internal-floating-window-decisions.ts",
   "packages/primitives/src/internal-focus-decisions.ts",
@@ -38,12 +41,17 @@ export const kernelModules = [
   "packages/primitives/src/internal-long-press-decisions.ts",
   "packages/primitives/src/internal-press-decisions.ts",
   "packages/primitives/src/internal-scroll-decisions.ts",
+  "packages/primitives/src/internal-timer-decisions.ts",
 ] as const;
 
 export const kernelReplays = [
   "tests/support/formal-successors.ts",
+  "tests/support/formal-clipboard-successors.ts",
   "tests/support/formal-moves-successors.ts",
+  "tests/support/formal-countdown-successors.ts",
+  "tests/support/formal-delayed-hover-successors.ts",
   "tests/support/formal-direction-successors.ts",
   "tests/support/formal-press-drag-successors.ts",
   "tests/support/formal-transition-successors.ts",
+  "tests/support/formal-timers-successors.ts",
 ] as const;

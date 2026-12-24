@@ -200,6 +200,10 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     display: "flex",
+    fontFamily: {
+      default: null,
+      "[data-multiline]": tokens["--osechi-font-family"],
+    },
     fontSize: {
       default: null,
       "[data-multiline]": "var(--input-fz)",

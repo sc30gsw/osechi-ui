@@ -636,6 +636,9 @@ export const textareaSpec: FunctionSpec<typeof reference> = {
         expect(computed(field.at({ part: "bottomSection" }), "pointer-events"), "a press").toBe(
           "auto",
         );
+        expect(computed(section, "font-family"), "the font of the field").toBe(
+          computed(area, "font-family"),
+        );
         const { classList } = field.at({ part: "wrapper" });
         expect(classList.contains("osechi-Textarea-wrapper"), "the wrapper").toBe(true);
         expect(

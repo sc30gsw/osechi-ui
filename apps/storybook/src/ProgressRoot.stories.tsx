@@ -25,6 +25,7 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
+const darkColour = "oklch(0.4 0.12 260)";
 const white = "rgb(255, 255, 255)";
 
 export const Configurator: Story = configuratorOf(meta);
@@ -62,6 +63,13 @@ export const ContrastingText: Story = {
 
 export const WhiteText: Story = {
   args: { autoContrast: false },
+  render: (args) => (
+    <Progress.Root {...args}>
+      <Progress.Section value={60} color={darkColour} aria-label="Photos">
+        <Progress.Label>Photos</Progress.Label>
+      </Progress.Section>
+    </Progress.Root>
+  ),
   play: async ({ canvas }) => {
     await expect(getComputedStyle(canvas.getByText("Photos")).color).toBe(white);
   },

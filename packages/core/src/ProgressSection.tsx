@@ -8,7 +8,6 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { type ProgressOrientation, useProgress } from "#/src/progress-context.ts";
 import type { ProgressFillProps } from "#/src/progress-props.ts";
 import { progressShape } from "#/src/progress-shape.stylex.ts";
@@ -36,8 +35,8 @@ const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 
 const styles = stylex.create({
   root: {
-    "--progress-label-color": primaryColors.contrast,
-    "--progress-section-color": primaryColors["6"],
+    "--progress-label-color": "var(--osechic-shade-contrast)",
+    "--progress-section-color": "var(--osechic-shade-filled)",
     alignItems: "center",
     animationDuration: "1s",
     animationIterationCount: "infinite",
@@ -126,7 +125,7 @@ export function ProgressSection(rawProps: ProgressSectionProps) {
       variables: { "progress-section-size": ({ value }) => `${value}%` },
       color: {
         filled: { color: "--progress-section-color", text: "--progress-label-color" },
-        whiteOnPrimary: true,
+        orPrimary: true,
         autoContrast: context.autoContrast,
       },
       keep: ["value", "color", "withAria", "striped", "animated", "children"],

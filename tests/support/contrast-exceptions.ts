@@ -47,6 +47,10 @@ export function componentPart(component: string, part: string, condition: string
     : `.${stableClass(component, rootPart)}${condition} ${own}`;
 }
 
+export function inPalette(palette: Palette, part: string): string {
+  return `${part}.${paletteClass(palette)}:not(.${shadeClass})`;
+}
+
 function rootOf(component: string): string {
   return componentPart(component, rootPart, "default");
 }
@@ -150,12 +154,14 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
-  ...excused(
-    "text",
-    paletteToken("primary", contrastShade),
-    paletteToken("primary", "6"),
-    bothSchemes,
-    rootOf("ProgressSection"),
+  ...(["primary", "blue", "red"] as const).flatMap((palette) =>
+    excused(
+      "text",
+      paletteToken(palette, contrastShade),
+      paletteToken(palette, "6"),
+      bothSchemes,
+      inPalette(palette, rootOf("ProgressSection")),
+    ),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(

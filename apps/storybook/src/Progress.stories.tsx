@@ -64,11 +64,12 @@ export const ReportsAChange: Story = {
 };
 
 export const SizeRadiusAndColor: Story = {
-  args: { size: 20, radius: 5, color: "teal" },
+  args: { size: 20, radius: 5, color: "rgb(192, 38, 38)" },
   play: async ({ canvas }) => {
     const track = trackOf(bar(canvas));
     await expect(track.getBoundingClientRect().height).toBe(20);
     await expect(lookOf(track).borderTopLeftRadius).toBe("5px");
+    await expect(lookOf(bar(canvas)).backgroundColor).toBe("rgb(192, 38, 38)");
   },
 };
 
@@ -118,6 +119,7 @@ export const Horizontal: Story = {
   },
 };
 
+const darkColour = "oklch(0.4 0.12 260)";
 const white = "rgb(255, 255, 255)";
 
 export const ContrastingText: Story = {
@@ -128,7 +130,7 @@ export const ContrastingText: Story = {
 };
 
 export const WhiteText: Story = {
-  args: { color: "yellow", autoContrast: false },
+  args: { color: darkColour, autoContrast: false },
   play: async ({ canvas }) => {
     await expect(lookOf(bar(canvas)).color).toBe(white);
   },

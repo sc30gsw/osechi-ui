@@ -9,14 +9,17 @@ import {
   namedPalettes as palettes,
   type Palette,
   paletteToken,
+  type Shade,
   primaryName,
   primaryPalette,
+  shadeProperty,
   shades,
 } from "#/src/color-table.ts";
 import {
   componentPart,
   type ContrastKind,
   contrastExceptions,
+  inPalette,
   inScheme,
   variantPart,
 } from "../../../tests/support/contrast-exceptions";
@@ -42,7 +45,13 @@ import { parse, parseText, ts } from "../../../scripts/syntax";
 type Minimum = { ratio: number; criterion: string };
 type Conditional = Map<string, ts.Expression>;
 type Block = { name: string; properties: Map<string, Conditional> };
-type Side = { property: string; token: string | undefined; written: string; slot?: string };
+type Side = {
+  property: string;
+  token: string | undefined;
+  written: string;
+  slot?: string;
+  shade?: Shade;
+};
 type Pairing = {
   where: string;
   part: string;
@@ -299,6 +308,16 @@ function slotReferencedBy(value: ts.Expression | undefined): string | undefined 
   return ts.isStringLiteral(value) ? fallbackVariantSlot.exec(value.text)?.[1] : undefined;
 }
 
+const shadeReads: ReadonlyMap<string, Shade> = new Map(
+  [...shades.map((shade) => [shade, shade] as const), ...Object.entries(filledShades)].map(
+    ([name, shade]) => [`var(${shadeProperty(name)})`, shade] as const,
+  ),
+);
+
+function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined {
+  return value && ts.isStringLiteral(value) ? shadeReads.get(value.text) : undefined;
+}
+
 function side(
   property: string,
   values: Conditional,
@@ -311,6 +330,7 @@ function side(
   return {
     property,
     slot: slotReferencedBy(resolved),
+    shade: shadeReferencedBy(resolved),
     token: tokenReferencedBy(resolved, property),
     written: variable
       ? `${written.getText()}, which the root block sets to ${resolved?.getText() ?? "nothing"}`
@@ -338,6 +358,22 @@ function slotToken(
   return isShade(value)
     ? { token: paletteToken(palette, value), fromAShade: true }
     : { token: value, fromAShade: false };
+}
+
+function inEachPalette(pairing: Pairing): Pairing[] {
+  const { foreground, background } = pairing;
+  if (foreground.shade === undefined && background.shade === undefined) return [pairing];
+  return palettes.map((palette) => {
+    const resolve = (given: Side): Side =>
+      given.shade === undefined ? given : { ...given, token: paletteToken(palette, given.shade) };
+    return {
+      ...pairing,
+      where: `${pairing.where} with color="${palette}"`,
+      part: inPalette(palette, pairing.part),
+      foreground: resolve(foreground),
+      background: resolve(background),
+    };
+  });
 }
 
 function inEachPaletteAndVariant(pairing: Pairing): Pairing[] {
@@ -430,6 +466,7 @@ function pairingsIn(
           minimum,
         }))
         .filter(({ foreground }) => !isTransparent(foreground))
+        .flatMap(inEachPalette)
         .flatMap(inEachPaletteAndVariant),
     );
   });

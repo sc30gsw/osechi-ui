@@ -304,6 +304,49 @@ const entries: readonly ProgressEntry[] = [
     },
     status: "holds",
   },
+  ...(["light", "dark"] as const).map((scheme): ProgressEntry => ({
+    id: `Progress.color.default-shade-${scheme}`,
+    says: `in the ${scheme} scheme a section with no color takes the primary palette at the theme's primaryShade for that scheme, and the text color="primary" has on it, white with autoContrast={false}`,
+    about: "prop color",
+    fixture: {
+      ...progress(),
+      provider: {
+        unbuilt: {
+          theme: {
+            primaryColor: "brand",
+            primaryShade: scheme === "light" ? { light: 3, dark: 8 } : { light: 8, dark: 3 },
+            colors: { brand: brandShades },
+          },
+          defaultColorScheme: scheme,
+        },
+      },
+    },
+    assert: ({ at, update }) => {
+      const look = () => [backgroundOf(at(section)), textOf(at(section))];
+      const byDefault = look();
+      expect(byDefault[0], "with no color").toBe(olive);
+      update({ color: "primary" });
+      expect(look(), 'color="primary"').toEqual(byDefault);
+      update({ color: undefined, autoContrast: false });
+      expect(look(), "autoContrast={false}").toEqual([olive, "rgb(255, 255, 255)"]);
+    },
+    status: "holds",
+  })),
+  {
+    id: "Progress.color.class",
+    says: "a class that sets --progress-section-color paints a section given no color, whatever the theme's primaryShade",
+    about: "variable --progress-section-color",
+    fixture: themed({ primaryShade: 3 }, progress({ classes: { section: "spec-section-color" } })),
+    assert: ({ at }) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(`.spec-section-color{--progress-section-color:${salmon}}`);
+      document.adoptedStyleSheets.push(sheet);
+      const painted = backgroundOf(at(section));
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((each) => each !== sheet);
+      expect(painted, "the class's colour").toBe(salmon);
+    },
+    status: "holds",
+  },
   {
     id: "Progress.color.per-section",
     says: "each section of a Progress.Root takes its own color",

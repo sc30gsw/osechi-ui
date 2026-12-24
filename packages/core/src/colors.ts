@@ -61,8 +61,7 @@ export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
 export type FilledColorOption = {
   readonly filled: { readonly color: `--${string}`; readonly text?: `--${string}` };
   readonly autoContrast?: () => boolean | undefined;
-  /** With no `color` given and `autoContrast` off, resolves the primary palette, whose text is then white. */
-  readonly whiteOnPrimary?: true;
+  readonly orPrimary?: true;
   readonly unless?: () => boolean;
 };
 
@@ -82,6 +81,7 @@ function isColorPropKey(name: PropertyKey): name is ColorPropKey {
 export const colorPropKeys = Object.keys(colorProps).filter(isColorPropKey);
 
 const defaultPalette = primaryName satisfies Palette;
+const takesTheDefaultPalette = `The component takes the ${defaultPalette} palette`;
 
 function parsedOrWarned(
   color: unknown,
@@ -124,9 +124,7 @@ export function resolveColor(
   theme: OsechiTheme,
 ): Resolved {
   const isPaletteName = isPaletteOf(theme);
-  const resolved = classesOf(
-    parsedOrWarned(props.color, `The component takes the ${defaultPalette} palette`, isPaletteName),
-  );
+  const resolved = classesOf(parsedOrWarned(props.color, takesTheDefaultPalette, isPaletteName));
   return {
     classes: withoutContrast(props.autoContrast, theme)
       ? [...resolved.classes, whiteTextClass]
@@ -151,22 +149,22 @@ function resolveFilled(
   theme: OsechiTheme,
 ): Resolved {
   if (option.unless?.()) return nothingResolved;
-  const autoContrast =
-    option.autoContrast === undefined ? props.autoContrast : option.autoContrast();
-  const unset =
-    option.whiteOnPrimary && withoutContrast(autoContrast, theme) ? primaryName : undefined;
   const parsed = parsedOrWarned(
-    props.color ?? unset,
-    "The component writes no colour",
+    props.color,
+    option.orPrimary ? takesTheDefaultPalette : "The component writes no colour",
     isPaletteOf(theme),
   );
-  if (parsed === undefined) return nothingResolved;
+  if (parsed === undefined && !option.orPrimary) return nothingResolved;
   const resolved = classesOf(parsed);
+  const autoContrast =
+    option.autoContrast === undefined ? props.autoContrast : option.autoContrast();
+  const classes = withoutContrast(autoContrast, theme)
+    ? [...resolved.classes, whiteTextClass]
+    : resolved.classes;
+  if (parsed === undefined) return { classes, properties: {}, mod: {} };
   const { color, text } = option.filled;
   return {
-    classes: withoutContrast(autoContrast, theme)
-      ? [...resolved.classes, whiteTextClass]
-      : resolved.classes,
+    classes,
     properties: {
       ...resolved.properties,
       [color]: `var(${shadeProperty("filled")})`,

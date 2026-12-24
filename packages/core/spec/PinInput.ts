@@ -848,15 +848,27 @@ const formEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.form.hidden-input",
-    says: "a hidden input with name and form carries the code, and the cells send nothing",
+    says: "a hidden input with name carries the code, and the cells send nothing",
     about: "prop name",
-    fixture: pin({ name: "code", form: "sign-in", defaultValue: "12" }),
+    fixture: pin({ name: "code", defaultValue: "12" }),
     assert: ({ root, container }) => {
+      const form = document.createElement("form");
+      container.append(form);
+      form.append(root);
+      typeIn(root, 2, "3");
+      expect([...new FormData(form)], "what the form sends").toEqual([["code", "123"]]);
+    },
+  },
+  {
+    ...holds,
+    id: "PinInput.form.form-attribute",
+    says: "form ties the hidden input to a form elsewhere on the page",
+    about: "prop form",
+    fixture: pin({ name: "code", form: "sign-in", defaultValue: "123" }),
+    assert: ({ container }) => {
       const form = document.createElement("form");
       form.id = "sign-in";
       container.append(form);
-      typeIn(root, 2, "3");
-      expect(hiddenIn(root).getAttribute("form"), "form").toBe("sign-in");
       expect([...new FormData(form)], "what the form sends").toEqual([["code", "123"]]);
     },
   },
@@ -938,14 +950,20 @@ const rootEntries: readonly Entry[] = [
   {
     ...holds,
     id: "PinInput.root.ref",
-    says: "ref receives the input of the first cell and rootRef the root",
+    says: "rootRef receives the root",
     about: "prop rootRef",
-    fixture: pin({
-      ref: (element: HTMLInputElement) => void (received.first = element),
-      rootRef: (element: HTMLDivElement) => void (received.root = element),
-    }),
+    fixture: pin({ rootRef: (element: HTMLDivElement) => void (received.root = element) }),
     assert: ({ root }) => {
       expect(received.root, "rootRef").toBe(root);
+    },
+  },
+  {
+    ...holds,
+    id: "PinInput.root.first-ref",
+    says: "ref receives the input of the first cell",
+    about: "prop ref",
+    fixture: pin({ ref: (element: HTMLInputElement) => void (received.first = element) }),
+    assert: ({ root }) => {
       expect(received.first, "ref").toBe(inputsIn(root)[0]);
     },
   },
@@ -1030,6 +1048,18 @@ const rootEntries: readonly Entry[] = [
       expect(heightOf(root), "50").toBe("50px");
       update({ size: "4rem" });
       expect(heightOf(root), "4rem").toBe("64px");
+    },
+  },
+  {
+    ...holds,
+    id: "PinInput.size.variable",
+    says: "an app's own --pin-input-size on the root sizes the cells and their text",
+    about: "variable --pin-input-size",
+    fixture: pin({ styles: { root: { "--pin-input-size": "50px" } } }),
+    assert: ({ root }) => {
+      const { width, height } = inputsIn(root)[0].getBoundingClientRect();
+      expect([width, height], "the box").toEqual([48, 50]);
+      expect(computed(inputsIn(root)[0], "font-size"), "the text").toBe("22.5px");
     },
   },
   {

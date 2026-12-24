@@ -546,3 +546,21 @@ test("a prop whose callbacks return nothing or a union of literals has a no-op t
     text: undefined,
   });
 });
+
+const patternProbe = `import type { JSX } from "@solidjs/web";
+
+type PatternProps = { characters?: "letters" | "digits" | RegExp };
+
+function Pattern(props: PatternProps): JSX.Element {
+  return <div>{String(props.characters)}</div>;
+}
+
+export { Pattern };
+`;
+
+test("a RegExp beside literals is an object and no function, so a story that gives one of the literals records it and plays another", () => {
+  const [[characters]] = Object.values(componentPropsOf([virtualFile(patternProbe, ".tsx")]));
+
+  expect([...characters.kinds].sort()).toEqual(["absent", "literal", "object"]);
+  expect(characters.substitute).toEqual({ kind: "another", values: ["digits", "letters"] });
+});

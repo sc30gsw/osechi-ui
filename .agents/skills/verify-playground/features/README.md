@@ -87,6 +87,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Overlay](./overlay.md)
 - [Page load](./page-load.md)
 - [Paper](./paper.md)
+- [PinInput](./pin-input.md)
 - [Portal](./portal.md)
 - [Primitives](./primitives.md)
 - [Theme from the defaults](./provider-inherit.md)

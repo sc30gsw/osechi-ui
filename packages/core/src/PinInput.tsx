@@ -45,6 +45,8 @@ type PinInputSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const namedSizes: ReadonlySet<unknown> = new Set<PinInputSize>(["xs", "sm", "md", "lg", "xl"]);
 
+type HiddenInputProps = Omit<ComponentProps<"input">, "type" | `prop:${string}`>;
+
 export type PinInputProps = ElementProps<
   "div",
   typeof styles,
@@ -65,7 +67,7 @@ export type PinInputProps = ElementProps<
     /** Shows dots in place of the characters. */
     mask?: boolean;
     /** The native `type` of the cells, over the one `type` and `mask` give. */
-    inputType?: ComponentProps<"input">["type"];
+    inputType?: "text" | "password" | "tel" | "number" | "email" | "url" | "search";
     /** The native `inputmode` of the cells, `numeric` for the type `number` and `text` otherwise unless given. Giving `numeric` also turns away every key that types something other than a digit. */
     inputMode?: "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search";
     /** Lets a browser or a phone offer the code of a message: `autocomplete` is `one-time-code`, or `off` when false. */
@@ -100,9 +102,9 @@ export type PinInputProps = ElementProps<
     /** The `form` of the hidden input. */
     form?: string;
     /** The props of the hidden input, over what the component gives it. */
-    hiddenInputProps?: ComponentProps<"input">;
+    hiddenInputProps?: HiddenInputProps;
     /** Props for the cell at `index`, over what the component gives it, such as an `aria-label` of its own. A handler here runs before the component's own, which `preventDefault` skips. */
-    getInputProps?: (index: number) => PinInputCellProps;
+    getInputProps?: (index: number) => PinInputCellProps | undefined;
     /** Receives the input of the first cell. */
     ref?: ComponentProps<"input">["ref"];
     /** Receives the root. */

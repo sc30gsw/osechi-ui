@@ -127,10 +127,21 @@ function memberOf(program: Program, type: Type): Member[] {
   if (isStringLike(part)) return [{ kind: "text" }];
   if ((part.flags & TypeFlags.Number) !== 0) return [{ kind: "number" }];
   if (isCallable(program, part)) return [{ kind: "function", allCallable: true }];
+  if (isRegExp(part)) return [{ kind: "object" }];
   const callables = propertiesCallable(program, part);
   return callables.some(Boolean)
     ? [{ kind: "function", allCallable: callables.every(Boolean) }]
     : [{ kind: "object" }];
+}
+
+function isRegExp(type: Type): boolean {
+  const symbol = type.getSymbol();
+  return (
+    symbol?.name === "RegExp" &&
+    declarationsOfSymbol(symbol).every((declaration) =>
+      isPackageFile(declaration.getSourceFile().fileName),
+    )
+  );
 }
 
 function propertiesCallable(program: Program, type: Type): boolean[] {

@@ -56,13 +56,6 @@ type EventOf<Name extends HandlerName> = Parameters<
   Extract<NonNullable<ComponentProps<"input">[Name]>, (event: never) => void>
 >[0];
 
-const cellVariables = {
-  "--input-fz": "calc(var(--pin-input-size) * 0.45)",
-  "--input-height": "var(--pin-input-size)",
-  "--input-padding": "0px",
-  "--input-text-align": "center",
-};
-
 export function PinInputCell(props: CellProps): JSX.Element {
   const wrapper = useInputWrapper();
   const [focused, setFocused] = createSignal(false);
@@ -89,17 +82,11 @@ export function PinInputCell(props: CellProps): JSX.Element {
     <InputWrapperContext value={{ messages: () => undefined, field: props.field, claim }}>
       <Input
         {...omit(props, "events", "field", "given", "name", "onElement", "takesTheField", "text")}
-        w="calc(var(--pin-input-size) - 2px)"
-        miw={0}
         aria-label={props.name}
         placeholder={focused() ? "" : props.placeholder}
         {...(isServer ? { value: props.text } : {})}
         {...props.given}
         data-cell=""
-        vars={(theme, cellProps) => {
-          const vars = props.given?.vars?.(theme, cellProps);
-          return { ...vars, root: { ...cellVariables, ...vars?.root } };
-        }}
         ref={(element: HTMLInputElement) => {
           props.onElement(element);
           giveRef(props.given?.ref, element);

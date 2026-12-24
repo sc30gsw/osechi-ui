@@ -65,10 +65,14 @@ const styles = stylex.create({
     },
     minWidth: {
       default: null,
+      ":has([data-cell])": 0,
       "[data-multiline]": 0,
     },
     position: "relative",
-    width: "100%",
+    width: {
+      default: "100%",
+      ":has([data-cell])": "calc(var(--pin-input-size) - 2px)",
+    },
   },
   input: {
     "--input-border-width": {
@@ -121,13 +125,17 @@ const styles = stylex.create({
     },
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
-    fontSize: "var(--input-fz)",
+    fontSize: {
+      default: "var(--input-fz)",
+      "[data-cell]": "calc(var(--pin-input-size) * 0.45)",
+    },
     fontWeight: {
       default: null,
       "[data-cell]": 600,
     },
     height: {
       default: "var(--input-height)",
+      "[data-cell]": "var(--pin-input-size)",
       "[data-multiline]": "auto",
     },
     letterSpacing: {
@@ -135,7 +143,10 @@ const styles = stylex.create({
       "[data-cell]": "-0.015em",
     },
     lineHeight: 1.5,
-    minHeight: "var(--input-height)",
+    minHeight: {
+      default: "var(--input-height)",
+      "[data-cell]": "var(--pin-input-size)",
+    },
     opacity: {
       default: 1,
       ":disabled": statuses.disabledOpacity,
@@ -155,12 +166,14 @@ const styles = stylex.create({
     paddingBlockEnd: "calc(var(--input-padding-y) + var(--input-bottom-section-height))",
     paddingBlockStart: "var(--input-padding-y)",
     paddingInlineEnd: {
-      default: "var(--input-padding, 0.75rem)",
+      default: "0.75rem",
+      "[data-cell]": 0,
       "[data-with-right-section]": "var(--input-right-section-width)",
       '[data-variant="unstyled"]': 0,
     },
     paddingInlineStart: {
-      default: "var(--input-padding, 0.75rem)",
+      default: "0.75rem",
+      "[data-cell]": 0,
       "[data-with-left-section]": "var(--input-left-section-width)",
       '[data-variant="unstyled"]': 0,
     },
@@ -169,7 +182,10 @@ const styles = stylex.create({
       ":disabled": "none",
     },
     resize: "var(--input-resize, none)",
-    textAlign: "var(--input-text-align, start)",
+    textAlign: {
+      default: "start",
+      "[data-cell]": "center",
+    },
     width: "100%",
   },
   section: {

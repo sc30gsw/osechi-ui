@@ -1,0 +1,248 @@
+import { describe } from "@e2e-dev/web";
+import { expect } from "e2e";
+import type { Page } from "playwright";
+import {
+  digitName,
+  pinInputNames,
+  pinInputSectionId,
+  type pinInputToggles,
+} from "#/src/sections/pin-input-setups.ts";
+import { hydratedMark } from "#/src/hydrated-mark.ts";
+import { caption, focusOn } from "#/tests/support/captions.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
+
+const component = "PinInput";
+const clientScript = "**/assets/**/*.js";
+
+function driveOf(page: Page) {
+  const section = inSection(page, pinInputSectionId);
+  const cellsOf = (group: ReturnType<typeof section.getByRole>) =>
+    group.locator("input:not([type=hidden])");
+  const live = cellsOf(section.getByRole("group", { name: pinInputNames.live, exact: true }));
+  const voucher = cellsOf(section.locator("form").getByRole("group"));
+  const shownIn = (cells: typeof live) =>
+    cells.evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
+  const focusedIn = (cells: typeof live) =>
+    cells.evaluateAll((inputs) =>
+      inputs.findIndex((input) => input === input.ownerDocument.activeElement),
+    );
+  return {
+    section,
+    live,
+    voucher,
+    shown: () => shownIn(live),
+    shownVoucher: () => shownIn(voucher),
+    focused: () => focusedIn(live),
+    focusedVoucher: () => focusedIn(voucher),
+    told: (name: string) => section.getByRole("status", { name, exact: true }).textContent(),
+    press: (name: (typeof pinInputToggles)[number] | "Send the voucher" | "Reset the form") =>
+      section.getByRole("button", { name, exact: true }).click(),
+    styleOf: (property: string) =>
+      live
+        .first()
+        .evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property),
+    paste: (text: string) =>
+      page.evaluate((pasted) => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData("text/plain", pasted);
+        document.activeElement?.dispatchEvent(
+          new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+        );
+      }, text),
+  };
+}
+
+describe("the pin inputs of the playground", () => {
+  test("typed digits fill the cells one after another, a letter is turned away, Backspace goes back, a paste fills them all, and the app hears each change and one completed code", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, pinInputSectionId, component);
+    const page = playwrightPage(hydrated);
+    const { live, shown, focused, told, press, paste } = driveOf(page);
+    const type = (text: string) => page.keyboard.type(text, { delay: 250 });
+
+    await caption(browser, component, "Type: before. Six cells are empty.");
+    expect(await shown()).toEqual(["", "", "", "", "", ""]);
+    await live.first().click();
+    await type("123");
+    await expect.poll(shown).toEqual(["1", "2", "3", "", "", ""]);
+    expect(await focused()).toBe(3);
+    await caption(browser, component, "Type: after. Each digit moved the focus to the next cell.");
+
+    await type("x");
+    expect(await shown()).toEqual(["1", "2", "3", "", "", ""]);
+    expect(await focused()).toBe(3);
+    await caption(browser, component, "A letter was typed. The cells take digits only.");
+
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    await expect.poll(shown).toEqual(["1", "2", "", "", "", ""]);
+    expect(await focused()).toBe(1);
+    await caption(browser, component, "Backspace: the focus went back, and the 3 is gone.");
+
+    expect(await told("Completed")).toBe("");
+    await paste("482 913");
+    await expect.poll(shown).toEqual(["4", "8", "2", "9", "1", "3"]);
+    await expect.poll(() => told("Completed")).toBe("482913");
+    expect(await told("Asked for")).toBe("482913");
+    await caption(browser, component, "Paste: 482 913 fills every cell, and the code is complete.");
+
+    await press("Refuse every change");
+    await caption(browser, component, "Refuse: before. The app will keep 482913.");
+    await live.first().click();
+    await type("7");
+    await expect.poll(() => told("Asked for")).toBe("782913");
+    await expect.poll(shown).toEqual(["4", "8", "2", "9", "1", "3"]);
+    await caption(browser, component, "Refuse: after. 782913 was asked for, 482913 is shown.");
+  });
+
+  test("each setting changes the cells", async ({ browser, hydrated }) => {
+    await focusOn(browser, pinInputSectionId, component);
+    const page = playwrightPage(hydrated);
+    const { live, shown, focused, press, styleOf } = driveOf(page);
+    const cell = live.first();
+    const leftOf = (index: number) =>
+      live.nth(index).evaluate((element) => element.getBoundingClientRect().left);
+
+    await live.first().click();
+    await page.keyboard.type("12");
+    await expect.poll(shown).toEqual(["1", "2", "", "", "", ""]);
+
+    await caption(browser, component, "Disabled: before (off).");
+    expect(await styleOf("opacity")).toBe("1");
+    await press("Turn the code off");
+    await expect.poll(() => cell.isDisabled()).toBe(true);
+    expect(await styleOf("opacity")).toBe("0.5");
+    await caption(browser, component, "Disabled: after (on). The cells are half as strong.");
+    await press("Turn the code off");
+
+    await caption(browser, component, "Read only: before (off). A cell takes another digit.");
+    await press("Only show the code");
+    await expect.poll(() => cell.isEditable()).toBe(false);
+    await cell.click();
+    await page.keyboard.type("9");
+    expect(await shown()).toEqual(["1", "2", "", "", "", ""]);
+    await caption(browser, component, "Read only: after (on). A 9 was typed, and the 1 stays.");
+    await press("Only show the code");
+
+    await caption(browser, component, "Error: before (off).");
+    await press("Show the error");
+    await expect.poll(() => cell.getAttribute("aria-invalid")).toBe("true");
+    expect(await styleOf("border-top-width")).toBe("2px");
+    await caption(browser, component, "Error: after (on). The lines are thick and red.");
+    await press("Show the error");
+
+    await caption(browser, component, "Success: before (off).");
+    const line = await styleOf("border-top-color");
+    await press("Show the success");
+    await expect.poll(() => styleOf("border-top-color")).not.toBe(line);
+    expect(await cell.getAttribute("aria-invalid")).toBeNull();
+    await caption(browser, component, "Success: after (on). The lines are green.");
+    await press("Show the success");
+
+    await caption(browser, component, "Mask: before (off). The digits can be read.");
+    await press("Hide the characters");
+    await expect.poll(() => cell.getAttribute("type")).toBe("password");
+    await caption(browser, component, "Mask: after (on). Dots stand for the digits.");
+    await press("Hide the characters");
+
+    await caption(browser, component, "Filled: before (off). The cells have the page's colour.");
+    const surface = await styleOf("background-color");
+    await press("Fill the cells");
+    await expect.poll(() => styleOf("background-color")).not.toBe(surface);
+    await caption(browser, component, "Filled: after (on). The cells have a surface of their own.");
+    await press("Fill the cells");
+
+    await caption(browser, component, "Size: before (sm), 40 pixels high.");
+    expect(await styleOf("height")).toBe("40px");
+    await press("Enlarge the cells");
+    await expect.poll(() => styleOf("height")).toBe("54px");
+    await caption(browser, component, "Size: after (lg), 54 pixels high.");
+    await press("Enlarge the cells");
+
+    await caption(browser, component, "Gap: before (xs).");
+    const step = (await leftOf(1)) - (await leftOf(0));
+    await press("Widen the gaps");
+    await expect.poll(async () => (await leftOf(1)) - (await leftOf(0))).toBeGreaterThan(step);
+    await caption(browser, component, "Gap: after (lg). The cells stand further apart.");
+    await press("Widen the gaps");
+
+    await caption(browser, component, "Focus: before. A digit moves the focus on.");
+    await press("Keep the focus still");
+    await live.nth(2).click();
+    await page.keyboard.type("3");
+    await expect.poll(shown).toEqual(["1", "2", "3", "", "", ""]);
+    expect(await focused()).toBe(2);
+    await caption(browser, component, "Focus: after. The 3 is in, and the focus stays on it.");
+  });
+
+  test("the first code comes from the server and is sent with the form, the label focuses the first cell, and a reset leaves the code", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, pinInputSectionId, component);
+    const page = playwrightPage(hydrated);
+    const { section, voucher, shownVoucher, focusedVoucher, told, press } = driveOf(page);
+
+    await caption(browser, component, "Form: before. The first two characters are given.");
+    expect(await shownVoucher()).toEqual(["A", "7", "", ""]);
+    await section.getByText(pinInputNames.form, { exact: true }).click();
+    await expect.poll(focusedVoucher).toBe(0);
+    await voucher.nth(2).click();
+    await page.keyboard.type("k9", { delay: 250 });
+    await expect.poll(shownVoucher).toEqual(["A", "7", "k", "9"]);
+    await press("Send the voucher");
+    await expect.poll(() => told("Sent")).toBe("A7k9");
+    await caption(browser, component, "Form: after. A7k9 was sent as one value.");
+    await press("Reset the form");
+    await press("Send the voucher");
+    await expect.poll(() => told("Sent")).toBe("A7k9");
+    expect(await shownVoucher()).toEqual(["A", "7", "k", "9"]);
+    await caption(browser, component, "Reset: the code stays in the cells and in the form.");
+  });
+
+  test("a code typed before the page's script runs is kept, no cell of the server is replaced, and a button after the cells responds", async ({
+    browser,
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    let run = () => {};
+    const released = new Promise<void>((resolve) => {
+      run = resolve;
+    });
+    await page.route(clientScript, async (route) => {
+      await released;
+      await route.continue();
+    });
+    await page.reload({ waitUntil: "commit" });
+    const { live, shown, shownVoucher, told, press } = driveOf(page);
+    await live.nth(5).waitFor();
+    expect(
+      await live.evaluateAll((inputs) => inputs.map((input) => input.getAttribute("aria-label"))),
+    ).toEqual(Array.from({ length: 6 }, (_, index) => digitName(index)));
+    expect(await shownVoucher()).toEqual(["A", "7", "", ""]);
+    const server = await live.elementHandles();
+    await live.first().click();
+    await page.keyboard.type("5");
+    await live.nth(1).click();
+    await page.keyboard.type("6");
+    expect(await page.locator(`html[${hydratedMark}]`).count()).toBe(0);
+    run();
+    await page.locator(`html[${hydratedMark}]`).waitFor({ state: "attached" });
+    await expect.poll(shown).toEqual(["5", "6", "", "", "", ""]);
+    await expect.poll(() => told("Asked for")).toBe("56");
+    expect(
+      await Promise.all(server.map((cell) => cell.evaluate((element) => element.isConnected))),
+    ).toEqual(server.map(() => true));
+    await press("Enlarge the cells");
+    await expect
+      .poll(() => live.first().evaluate((element) => getComputedStyle(element).height))
+      .toBe("54px");
+    await page.unroute(clientScript);
+    await focusOn(browser, pinInputSectionId, component);
+    await caption(browser, component, "56 was typed before the script ran. It is still there.");
+  });
+});

@@ -302,6 +302,7 @@ const projects = [
       name: "browser",
       include: browserTests,
       preBundled: preBundledForBrowserTests,
+      leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
       commands: formalCommands,
     }),
   ),

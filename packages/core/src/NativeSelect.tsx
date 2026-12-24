@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { applyRef, isServer, type JSX } from "@solidjs/web";
-import { children, createEffect, latest, Show } from "solid-js";
+import { children, createEffect, latest, NotReadyError, Show } from "solid-js";
 import { createMutationObserver } from "@osechi/primitives";
 import { callHandler } from "#/src/call-handler.ts";
 import { NativeSelectChevron } from "#/src/native-select-chevron.tsx";
@@ -9,7 +9,12 @@ import { InputBase } from "#/src/InputBase.tsx";
 import { inputFamily, type InputBaseOwnProps } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import { NativeSelectOptions } from "#/src/native-select-options.tsx";
-import { type NativeSelectValue, showDefaultValue, showValue } from "#/src/native-select-value.ts";
+import {
+  hasOptionOf,
+  type NativeSelectValue,
+  showDefaultValue,
+  showValue,
+} from "#/src/native-select-value.ts";
 import {
   createParts,
   defaultsOf,
@@ -83,6 +88,7 @@ export function NativeSelect(rawProps: NativeSelectProps) {
   const held = () => ownValue(props.value);
   const inMarkup = () => (isServer ? (held() ?? ownValue(props.defaultValue)) : undefined);
   let select: HTMLSelectElement | undefined;
+  let committed: NativeSelectValue | undefined;
   let started = false;
   let onPage = false;
   const showNewest = () => {
@@ -90,10 +96,11 @@ export function NativeSelect(rawProps: NativeSelectProps) {
     let newest: NativeSelectValue | undefined;
     try {
       newest = latest(held);
-    } catch {
-      return;
+    } catch (error) {
+      if (!(error instanceof NotReadyError)) return;
+      newest = committed;
     }
-    showValue(select, newest);
+    showValue(select, newest === undefined || hasOptionOf(select, newest) ? newest : committed);
   };
   const observed = createMutationObserver<HTMLSelectElement>(showNewest, optionChanges);
   createEffect(
@@ -102,6 +109,7 @@ export function NativeSelect(rawProps: NativeSelectProps) {
       return { value, initial: value === undefined ? ownValue(props.defaultValue) : undefined };
     },
     ({ value, initial }) => {
+      committed = value;
       if (select !== undefined) {
         if (!started && initial !== undefined) showDefaultValue(select, initial);
         showValue(select, value);

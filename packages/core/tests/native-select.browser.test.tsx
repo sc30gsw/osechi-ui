@@ -325,6 +325,122 @@ test("a choice that takes the select off the page once the app's update has load
   expect(errors).not.toHaveBeenCalled();
 });
 
+type Stay = { readonly city: string | string[]; readonly list: readonly string[] };
+
+async function whileANewOptionLoads(first: Stay, taken: (city: string) => Stay | "refused") {
+  const [stay, setStay] = createSignal(first);
+  const [closed, setClosed] = createSignal("Tokyo");
+  let load = Promise.withResolvers<void>();
+  const { host, select } = mounted(() => {
+    const price = createMemo(() => {
+      const { city } = stay();
+      return load.promise.then(() => `A stay in ${String(city)}`);
+    });
+    return (
+      <>
+        <NativeSelect
+          multiple={typeof first.city === "object"}
+          value={stay().city as string}
+          onChange={(event) => {
+            const next = taken(event.currentTarget.value);
+            if (next !== "refused") setStay(next);
+          }}
+        >
+          <option value="Tokyo">{closed()}</option>
+          <For each={stay().list}>{(city) => <option>{city}</option>}</For>
+        </NativeSelect>
+        <Loading fallback="Loading">
+          <p>{price()}</p>
+        </Loading>
+      </>
+    );
+  });
+  const land = async (text: string) => {
+    load.resolve();
+    await expect.poll(() => host.querySelector("p")?.textContent).toBe(text);
+  };
+  await land(`A stay in ${String(first.city)}`);
+  load = Promise.withResolvers();
+  return {
+    select,
+    land,
+    chosen: () => [...select.selectedOptions].map(({ value }) => value),
+    write: (next: Stay) => {
+      setStay(next);
+      flush();
+    },
+    changeAText: async () => {
+      setClosed("Tokyo (closed)");
+      flush();
+      await settled();
+      expect(select.options[0].text, "the text changed").toBe("Tokyo (closed)");
+    },
+  };
+}
+
+test("while the option of the app's new value loads, the select shows the value the page still holds, after a text change and a refused choice", async () => {
+  const page = await whileANewOptionLoads(
+    { city: "Kyoto", list: ["Osaka", "Kyoto"] },
+    () => "refused",
+  );
+  page.write({ city: "Nara", list: ["Osaka", "Kyoto", "Nara"] });
+  await page.changeAText();
+  expect(page.chosen(), "after a text change").toEqual(["Kyoto"]);
+  choose(page.select, "Osaka");
+  await settled();
+  expect(page.chosen(), "after a refused choice").toEqual(["Kyoto"]);
+  await page.land("A stay in Nara");
+  expect(page.chosen(), "loaded").toEqual(["Nara"]);
+});
+
+test("a choice the app answers with an option that still loads shows the value the page still holds until then", async () => {
+  const page = await whileANewOptionLoads({ city: "Kyoto", list: ["Osaka", "Kyoto"] }, () => ({
+    city: "Nara",
+    list: ["Osaka", "Kyoto", "Nara"],
+  }));
+  choose(page.select, "Osaka");
+  await settled();
+  expect(page.chosen(), "it loads").toEqual(["Kyoto"]);
+  await page.land("A stay in Nara");
+  expect(page.chosen(), "loaded").toEqual(["Nara"]);
+});
+
+test("with multiple, new values show while they load when an option has one of them or there are none, and otherwise the ones the page still holds", async () => {
+  const list = ["Osaka", "Kyoto"];
+  const page = await whileANewOptionLoads({ city: ["Kyoto"], list }, () => "refused");
+  page.write({ city: ["Nara"], list: [...list, "Nara"] });
+  await page.changeAText();
+  expect(page.chosen(), "no option has one").toEqual(["Kyoto"]);
+  page.write({ city: ["Osaka", "Nara"], list: [...list, "Nara"] });
+  choose(page.select, "Tokyo");
+  await settled();
+  expect(page.chosen(), "an option has one").toEqual(["Osaka"]);
+  page.write({ city: [], list });
+  choose(page.select, "Tokyo");
+  await settled();
+  expect(page.chosen(), "there are none").toEqual([]);
+  await page.land("A stay in ");
+  expect(page.chosen(), "loaded").toEqual([]);
+});
+
+test("a refused choice is undone while the value waits for its first load", async () => {
+  const [remote, setRemote] = createSignal(false);
+  const { select } = mounted(() => {
+    const saved = createMemo(() => new Promise<string>(() => {}));
+    return (
+      <Loading fallback="Loading">
+        <NativeSelect data={cities} value={remote() ? saved() : "Kyoto"} />
+      </Loading>
+    );
+  });
+  await settled();
+  setRemote(true);
+  flush();
+  choose(select, "Osaka");
+  await settled();
+  expect(select.value).toBe("Kyoto");
+});
+
 test("a defaultValue that arrives later is chosen, with no diagnostic", async () => {
   const warned = [vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
   onTestFinished(() => {

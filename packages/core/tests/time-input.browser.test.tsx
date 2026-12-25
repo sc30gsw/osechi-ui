@@ -43,6 +43,30 @@ test("a form holds the limit that a time typed past it turns into, and judges th
   await expect.poll(() => host.textContent).toBe("Visit");
 });
 
+test("a page hears of the limit that replaces a typed time from an input in a shadow root", async () => {
+  const outside = document.body.appendChild(document.createElement("div"));
+  const inside = outside.attachShadow({ mode: "open" }).appendChild(document.createElement("div"));
+  const dispose = render(() => <TimeInput label="Visit" maxTime="18:00" />, inside);
+  let heard = 0;
+  const count = () => {
+    heard += 1;
+  };
+  document.addEventListener("input", count);
+  onTestFinished(() => {
+    document.removeEventListener("input", count);
+    dispose();
+    outside.remove();
+  });
+  flush();
+  const input = inside.querySelector("input");
+  if (input === null) throw new Error("no input");
+  input.focus();
+  input.value = "19:30";
+  input.blur();
+  expect(input.value, "shown").toBe("18:00");
+  expect(heard, "input events the page hears").toBe(1);
+});
+
 function styleRulesIn(list: CSSRuleList): CSSStyleRule[] {
   return [...list].flatMap((rule) => {
     if (rule instanceof CSSStyleRule) return [rule];
@@ -68,25 +92,37 @@ function lookOf(input: HTMLInputElement, pseudoElement: string) {
   );
 }
 
+function keepsRuleOf(selector: string): boolean {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`${selector} { color: red }`);
+  return sheet.cssRules.length === 1;
+}
+
 test.for(["hour", "minute", "second", "ampm"])(
-  "the %s takes the accent only while it has the focus itself, and the error's colour with an error",
+  "the %s takes the accent only while it has the focus itself, in an engine that draws it so, and the error's colour with an error",
   (field) => {
     const at = `::-webkit-datetime-edit-${field}-field`;
     const { input: plain } = mounted(() => <TimeInput label="Visit" />);
     const { input: wrong } = mounted(() => <TimeInput label="Visit" error="We are closed then" />);
+    const accent = (look: Readonly<Record<string, string>>) =>
+      keepsRuleOf(`input${at}:focus-within`) ? look : { "background-color": "", color: "" };
     plain.focus();
     expect(lookOf(plain, at), "beside the focus").toEqual({ "background-color": "", color: "" });
-    expect(lookOf(plain, `${at}:focus-within`), "with the focus").toEqual({
-      "background-color": "var(--osechi-color-primary-1)",
-      color: "var(--osechi-color-primary-9)",
-    });
+    expect(lookOf(plain, `${at}:focus-within`), "with the focus").toEqual(
+      accent({
+        "background-color": "var(--osechi-color-primary-1)",
+        color: "var(--osechi-color-primary-9)",
+      }),
+    );
     expect(lookOf(wrong, at), "with an error").toEqual({
       "background-color": "",
       color: "var(--osechi-color-red-9)",
     });
-    expect(lookOf(wrong, `${at}:focus-within`), "with an error and the focus").toEqual({
-      "background-color": "var(--osechi-color-red-1)",
-      color: "var(--osechi-color-red-9)",
-    });
+    expect(lookOf(wrong, `${at}:focus-within`), "with an error and the focus").toEqual(
+      accent({
+        "background-color": "var(--osechi-color-red-1)",
+        color: "var(--osechi-color-red-9)",
+      }),
+    );
   },
 );

@@ -76,7 +76,7 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
     const limit = passedTimeLimit(input.value, props);
     if (limit === undefined) return;
     input.value = limit;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
   };
   return (

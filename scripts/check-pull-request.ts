@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { git, gitRun, pathsIn } from "#/scripts/git.ts";
+import { git, gitRun } from "#/scripts/git.ts";
 import { type Base, baseNamed, fetchBase } from "#/scripts/pull-request-check/base.ts";
 import {
   type Execute,
@@ -10,6 +10,7 @@ import {
 import { keep } from "#/scripts/pull-request-check/kept.ts";
 import {
   type Check,
+  onlyOnSource,
   planOf,
   repeatedOnSource,
   sharedIn,
@@ -18,19 +19,21 @@ import { factsOf } from "#/scripts/pull-request-check/reads.ts";
 import {
   type Checkout,
   dirtyProblems,
+  isBranchName,
   type KnownRed,
   problemsOf,
   recordIn,
   recordOf,
   recordProblems,
-  repeatProblems,
   type Seen,
 } from "#/scripts/pull-request-check/record.ts";
+import { changedSince } from "#/scripts/story-spec-affected.ts";
 import { installIfNeeded } from "#/scripts/worktree-run.ts";
 
 type Problems = readonly string[];
 
-const usage = "usage: check-pull-request.ts related [--base <branch>] | repeated";
+const usage =
+  "usage: check-pull-request.ts related [--base <branch>] [--remote <remote>] | repeated";
 const merger = ["-c", "user.name=pull-request-check", "-c", "user.email=ci@example.invalid"];
 
 function say(line: string): void {
@@ -44,22 +47,20 @@ function checkoutAt(cwd: string): Checkout {
   };
 }
 
-function changedAt(cwd: string, { ref }: Base): readonly string[] {
-  return pathsIn(git(["diff", "--name-only", "--no-renames", "-z", `${ref}...HEAD`], { cwd }));
-}
-
-function planAt(cwd: string, base: Base): readonly Check[] {
-  const facts = factsOf(cwd, base.ref, changedAt(cwd, base));
+function planAt(cwd: string, { ref }: Base) {
+  const changed = changedSince(ref, cwd);
+  const branchedAt = git(["merge-base", ref, "HEAD"], { cwd }).trim();
+  const facts = factsOf(cwd, branchedAt, changed);
   for (const { file, reached } of sharedIn(facts))
     say(`shared code: ${reached.length} of ${facts.parts.size} public modules read ${file}.`);
-  return planOf(facts);
+  return { changed, plan: planOf(facts) };
 }
 
 async function seenOf(
   plan: readonly Check[],
   execute: Execute,
   known: KnownRed[],
-  failedOnBase?: FailedOnBase,
+  failedOnBase: FailedOnBase = () => Promise.resolve([]),
 ): Promise<Seen[]> {
   const seen: Seen[] = [];
   for (const check of plan) {
@@ -69,10 +70,7 @@ async function seenOf(
     const failed = new Set(
       ended.tests.filter(({ state }) => state === "failed").map(({ file }) => file),
     );
-    if (failedOnBase !== undefined && failed.size > 0) {
-      say(`running ${failed.size} failed files again on the base`);
-      known.push(...(await failedOnBase(check, [...failed])));
-    }
+    if (failed.size > 0) known.push(...(await failedOnBase(check, [...failed])));
     if (problemsOf(ended, known).length > 0) break;
   }
   return seen;
@@ -87,16 +85,20 @@ export async function checkRelated(
   const dirty = dirtyProblems(before);
   if (dirty.length > 0) return dirty;
   fetchBase(cwd, base);
-  const plan = planAt(cwd, base);
+  const { changed, plan } = planAt(cwd, base);
   const known: KnownRed[] = [];
-  const seen = await seenOf(plan, execute, known, failedOnBase);
+  const here = plan.filter(({ id }) => id !== onlyOnSource);
+  const seen = await seenOf(here, execute, known, async (check, failed) => {
+    if (failed.some((file) => changed.includes(file))) return [];
+    say(`running ${failed.length} failed files again on the base`);
+    return failedOnBase(check, failed);
+  });
   const made = recordOf({
     before,
     after: checkoutAt(cwd),
     base: base.name,
-    plan,
     seen,
-    redOnBase: known.filter(({ file }) => !changedAt(cwd, base).includes(file)),
+    redOnBase: known,
   });
   if (made.kind === "refused") return made.reasons;
   keep(cwd, made.record);
@@ -111,21 +113,17 @@ export async function repeatOnSource(
   const record = recordIn(text);
   if (record === undefined)
     return ["The run holds no record. Start it with node scripts/open-checked-pull-request.ts."];
-  const base = baseNamed(record.base);
+  const base = baseNamed(record.base, "source");
   fetchBase(cwd, base);
-  const plan = planAt(cwd, base);
-  const changed = changedAt(cwd, base);
+  const { changed, plan } = planAt(cwd, base);
   const problems = recordProblems(record, { head: checkoutAt(cwd).head, plan, changed });
   if (problems.length > 0) return problems;
   const merged = gitRun([...merger, "merge", "--quiet", "--no-edit", base.ref], { cwd });
   if (merged.status !== 0)
     return [`The branch does not merge with ${base.name}:\n${merged.stdout}`];
   const again = plan.filter(({ id }) => repeatedOnSource.has(id));
-  return repeatProblems(
-    record,
-    plan,
-    await seenOf(again, executeAgainst(base), [...record.redOnBase]),
-  );
+  const seen = await seenOf(again, executeAgainst(base), [...record.redOnBase]);
+  return seen.flatMap((each) => problemsOf(each, record.redOnBase));
 }
 
 async function run(args: string[]): Promise<Problems> {
@@ -133,10 +131,14 @@ async function run(args: string[]): Promise<Problems> {
   const { positionals, values } = parseArgs({
     args,
     allowPositionals: true,
-    options: { base: { type: "string", default: "main" } },
+    options: {
+      base: { type: "string", default: "main" },
+      remote: { type: "string", default: "source" },
+    },
   });
   if (positionals.join(" ") === "related") {
-    const base = baseNamed(values.base);
+    if (!isBranchName(values.base)) return [`${values.base} is no branch this can compare with.`];
+    const base = baseNamed(values.base, values.remote);
     return checkRelated(cwd, base, {
       execute: executeIn(cwd, base.ref),
       failedOnBase: failedOnBaseIn(cwd, base.ref),

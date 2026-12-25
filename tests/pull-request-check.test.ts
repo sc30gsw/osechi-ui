@@ -48,6 +48,12 @@ const sources: Record<string, string> = {
   "tests/roadmap.test.ts": "",
   "apps/playground/package.json": `{ "name": "playground", "dependencies": { "@scratch/core": "workspace:*" } }`,
   "e2e.config.ts": "",
+  "tests/support/project-setups.ts": `export const first = "tests/support/first.ts";`,
+  "tests/support/first.ts": "",
+  "formal/card/Card.tla": "",
+  "formal/card/Card.cfg": "one",
+  "notes.json": "{}",
+  "tests/names.test.ts": `const named = ["formal/card/Card.tla", "notes.json"];`,
 };
 const changedCard = {
   "packages/core/src/Card.ts": "export const Card = 2;",
@@ -117,14 +123,28 @@ function executing(failing: readonly string[] = [], testsInAFile = 3) {
   return { ran, execute };
 }
 
-function related(base = "main", failing: readonly string[] = [], red: readonly string[] = []) {
-  return checkRelated(cwd, baseNamed(base), {
-    execute: executing(failing).execute,
-    failedOnBase: (_, files) =>
+async function relatedFiles(): Promise<readonly string[]> {
+  let files: readonly string[] = [];
+  const problems = await related("main", (check) => {
+    if (check.id === "related tests") files = check.files;
+    return executing().execute(check);
+  });
+  expect(problems).toEqual([]);
+  return files;
+}
+
+function related(
+  base = "main",
+  failing: readonly string[] | Execute = [],
+  red: readonly string[] = [],
+) {
+  return checkRelated(cwd, baseNamed(base, "source"), {
+    execute: typeof failing === "function" ? failing : executing(failing).execute,
+    failedOnBase: ({ id }, files) =>
       Promise.resolve(
         files
           .filter((file) => red.includes(file))
-          .flatMap((file) => [0, 1, 2].map((at) => ({ file, name: `test ${at}` }))),
+          .flatMap((file) => [0, 1, 2].map((at) => ({ check: id, file, name: `test ${at}` }))),
       ),
   });
 }
@@ -188,7 +208,7 @@ describe("the check of a pull request", () => {
   );
 
   test(
-    "no record, a missing check, other files or another count is red",
+    "no record, a missing check or other files is red",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       commit(changedCard);
@@ -204,9 +224,6 @@ describe("the check of a pull request", () => {
       expect(
         (await repeated(withCheck("related tests", { digest: "0".repeat(16) }))).join(),
       ).toContain("related tests: the record covers");
-      expect(await repeated(withCheck("changed tests", { passed: 4 }))).toEqual([
-        "changed tests: the record counts 4 passed tests, but Source counted 3.",
-      ]);
     },
   );
 
@@ -247,7 +264,7 @@ describe("the check of a pull request", () => {
       write({ "untracked.ts": "" });
       expect((await related()).join()).toContain("untracked.ts");
       rmSync(join(cwd, "untracked.ts"));
-      const problems = await checkRelated(cwd, baseNamed("main"), {
+      const problems = await checkRelated(cwd, baseNamed("main", "source"), {
         execute(check) {
           write({ "during.ts": "" });
           return executing().execute(check);
@@ -300,12 +317,77 @@ describe("the check of a pull request", () => {
   );
 
   test(
-    "a claim on a check that Source does not repeat stays unseen",
+    "a base that adds an export after the checks ran keeps the record good",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const entry = "packages/core/src/index.ts";
+      const adds = (name: string, before: string) =>
+        `export { ${name} } from "#/src/${name}.ts";\n${before}`;
+      commit({
+        [entry]: adds("Mine", sources[entry] ?? ""),
+        "packages/core/src/Mine.ts": "export const Mine = 1;",
+        "apps/playground/tests/one.e2e.ts": "",
+      });
+      expect(await related()).toEqual([]);
+      commitOnBase("main", "origin", {
+        "packages/core/src/Theirs.ts": "export const Theirs = 1;",
+        [entry]: `${sources[entry]}\n\n${adds("Theirs", "")}`,
+      });
+      expect(await repeated(recordHere())).toEqual([]);
+    },
+  );
+
+  test.for([
+    ["a setup that every test runs first", { "tests/support/first.ts": "void 0;" }, [cardTest]],
+    [
+      "the settings beside a model that a test names",
+      { "formal/card/Card.cfg": "two" },
+      ["tests/names.test.ts"],
+    ],
+  ] as const)(
+    "a change of %s runs the tests that read it",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async ([, files, expected]) => {
+      commit(files);
+      expect(await relatedFiles()).toEqual(expect.arrayContaining([...expected]));
+    },
+  );
+
+  test(
+    "a deleted file that a test names runs that test",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      git("rm", "--quiet", "notes.json");
+      git("commit", "--quiet", "--message", "delete");
+      expect(await relatedFiles()).toEqual(["tests/names.test.ts"]);
+    },
+  );
+
+  test(
+    "a test that fails in more engines than on the base is not excused",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ "packages/core/src/shared.ts": "export const shared = 3;" });
+      const inTwoEngines: Execute = async (check) => {
+        const seen = await executing([everyPartTest]).execute(check);
+        return { ...seen, tests: [...seen.tests, ...seen.tests] };
+      };
+      expect((await related("main", inTwoEngines, [everyPartTest])).join()).toContain(
+        `${everyPartTest} failed.`,
+      );
+    },
+  );
+
+  test(
+    "a check whose every test is skipped makes no record",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       commit(changedCard);
-      await related();
-      expect(await repeated(withCheck("related tests", { passed: 999 }))).toEqual([]);
+      const skipping: Execute = async (check) => {
+        const seen = await executing().execute(check);
+        return { ...seen, tests: seen.tests.map((each) => ({ ...each, state: "skipped" })) };
+      };
+      expect((await related("main", skipping)).join()).toContain("every test was skipped.");
     },
   );
 });

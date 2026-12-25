@@ -1,6 +1,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, posix } from "node:path";
+import { join } from "node:path";
+import { engineNames } from "#/scripts/browser-engines.mjs";
 import { git } from "#/scripts/git.ts";
 import type { Run } from "#/scripts/skill-checks.ts";
 import {
@@ -13,6 +14,7 @@ import {
 } from "#/scripts/worktree-run.ts";
 import { mainRef } from "#/scripts/pull-request-check/base.ts";
 import type { Check, CheckId } from "#/scripts/pull-request-check/plan.ts";
+import { configOf } from "#/scripts/pull-request-check/reads.ts";
 import type { KnownRed, Seen } from "#/scripts/pull-request-check/record.ts";
 
 export type Execute = (check: Check) => Promise<Seen>;
@@ -46,13 +48,6 @@ const engines: Partial<Record<CheckId, string>> = {
   "shared code": "webkit",
 };
 
-function configOf(file: string): string {
-  if (file.startsWith("apps/storybook/")) return "e2e.storybook.config.ts";
-  if (file.startsWith("apps/stylex-consumer/")) return "e2e.stylex.config.ts";
-  if (posix.dirname(file) !== "apps/playground/tests/dev") return "e2e.config.ts";
-  return file.endsWith("-agent.model.e2e.ts") ? "e2e.agents.config.ts" : "e2e.dev.config.ts";
-}
-
 function runsOf({ id, files }: Check): Run[] {
   if (id === "story spec")
     return [{ tool: "vitest", files: [], projects: ["stories", "story spec"], timeoutMs: longest }];
@@ -72,9 +67,12 @@ function runsOf({ id, files }: Check): Run[] {
 export function executeIn(root: string, base: string): Execute {
   const commands = commandsAgainst(base);
   return async (check) => {
-    const only = engines[check.id];
     const env = withTheTreesOwnBin(
-      { ...cleanEnvironment(), ...(only === undefined ? {} : { OSECHI_ENGINES: only }) },
+      {
+        ...cleanEnvironment(),
+        CI: "1",
+        OSECHI_ENGINES: engines[check.id] ?? engineNames.join(" "),
+      },
       root,
     );
     const steps = [
@@ -112,7 +110,9 @@ export function failedOnBaseIn(root: string, base: string): FailedOnBase {
     try {
       installIfNeeded(tree);
       const { tests } = await executeIn(tree, base)({ ...check, files: failed });
-      return tests.flatMap(({ file, name, state }) => (state === "failed" ? [{ file, name }] : []));
+      return tests.flatMap(({ file, name, state }) =>
+        state === "failed" ? [{ check: check.id, file, name }] : [],
+      );
     } finally {
       removeWorktree(root, tree);
     }

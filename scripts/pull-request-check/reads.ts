@@ -1,7 +1,7 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
-import { basename, dirname, extname, join, relative, resolve } from "node:path";
+import { basename, extname, join, posix as posixPath, relative } from "node:path";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
-import { withoutTypeImports } from "#/scripts/import-closure.ts";
+import { filesNamedBy, importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
 import { sectionReachOf } from "#/scripts/section-reach.ts";
 import { fileNamedBy, posix } from "#/scripts/subpath.ts";
 import type { Facts } from "#/scripts/pull-request-check/plan.ts";
@@ -12,11 +12,12 @@ const statement = /\b(?:import|export)\s+([\w*{][^"';]*?)\s+from\s*["']([^"']+)[
 const bareOrCalled =
   /(?:const\s+(\{[^}]*\})\s*=\s*\(?\s*await\s+)?\bimport\s*\(?\s*["']([^"']+)["']/g;
 const reexport = /\bexport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
-const namedFile = /["'`]([^"'`\s${}\\]+\.[A-Za-z][A-Za-z0-9]*)["'`]/g;
 const everyBuild = /["'`][^"'`\s]*(?:packages\/\*\/dist\/|\/dist(?:["'`]|\/\$\{))/;
 const builtModule = /^(packages\/[^/]+)\/dist\/(.+?)\.jsx?$/;
 const librarySource = /^(packages\/[^/]+)\/src\//;
 const libraryEntry = /^packages\/[^/]+\/src\/index\.ts$/;
+const setupLists = /\b(?:globalSetup|setupFiles):\s*\[([^\]]*)\]/g;
+const sharedSetups = "tests/support/project-setups.ts";
 const readable = new Set([".ts", ".tsx", ".mjs", ".js"]);
 const notTests = new Set(["node_modules", "dist", "fixtures", ".git"]);
 const testFiles = [
@@ -52,7 +53,8 @@ function memoized<T>(compute: (file: string) => T): (file: string) => T {
   };
 }
 
-function importGraphOf(root: string) {
+function importGraphOf(root: string, changed: readonly string[]) {
+  const deleted = changed.filter((file) => !existsSync(join(root, file)));
   const library = new Set(globSync("packages/*/src/**/*.{ts,tsx}", { cwd: root }).map(posix));
   const packages = [...workspaceAt(root)].flatMap(([directory, { name }]) =>
     name === undefined ? [] : [{ name, directory: posix(directory) }],
@@ -118,13 +120,15 @@ function importGraphOf(root: string) {
     });
   };
 
-  const namedBy = (file: string): string[] =>
-    [...textOf(file).matchAll(namedFile)].flatMap(([, name = ""]) =>
-      [join(root, name), resolve(root, dirname(file), name)]
-        .filter((path) => extname(path) !== ".css" && existsSync(path))
-        .map((path) => posix(relative(root, path)))
-        .filter((path) => !path.startsWith("..") && !path.includes("node_modules/")),
-    );
+  const namedBy = (file: string): string[] => [
+    ...filesNamedBy(join(root, file), textOf(file), root)
+      .map((path) => posix(relative(root, path)))
+      .filter(
+        (path) =>
+          extname(path) !== ".css" && !path.startsWith("..") && !path.includes("node_modules/"),
+      ),
+    ...deleted.filter((path) => textOf(file).includes(path)),
+  ];
 
   const readBy = memoized((file): readonly string[] => {
     const [, directory] = librarySource.exec(file) ?? [];
@@ -152,6 +156,30 @@ function importGraphOf(root: string) {
   };
 }
 
+const storybookConfig = "e2e.storybook.config.ts";
+
+export function configOf(file: string): string {
+  if (file.startsWith("apps/storybook/")) return storybookConfig;
+  if (file.startsWith("apps/stylex-consumer/")) return "e2e.stylex.config.ts";
+  if (posixPath.dirname(file) !== "apps/playground/tests/dev") return "e2e.config.ts";
+  return file.endsWith("-agent.model.e2e.ts") ? "e2e.agents.config.ts" : "e2e.dev.config.ts";
+}
+
+function setupsAt(root: string): string[] {
+  const read = (file: string) => {
+    const path = join(root, file);
+    return existsSync(path) ? readFileSync(path, "utf8") : "";
+  };
+  const lists = [...read("vite.config.ts").matchAll(setupLists)].map(([list]) => list);
+  const named = filesNamedBy(
+    join(root, "vite.config.ts"),
+    [read(sharedSetups), ...lists].join("\n"),
+    root,
+  );
+  const setups = [join(root, sharedSetups), join(root, "scripts/browser-instances.ts"), ...named];
+  return importClosure(setups, { atRunTime: true }).map((file) => posix(relative(root, file)));
+}
+
 function e2eReachedBy(root: string, base: string, changed: readonly string[], e2e: string[]) {
   const playground = sectionReachOf({
     projectRoot: root,
@@ -161,23 +189,28 @@ function e2eReachedBy(root: string, base: string, changed: readonly string[], e2
     base,
   });
   const everyPlaygroundTest = playground.reachingEveryTest(changed) !== undefined;
-  const reachesApp = memoized((app) => {
-    const configFile =
-      app === "apps/storybook" ? "e2e.storybook.config.ts" : "e2e.stylex.config.ts";
-    return (
-      reachOf({ projectRoot: root, configFile, apps: [app] }).firstReaching(changed) !== undefined
-    );
-  });
+  const reachesApp = memoized(
+    (configFile) =>
+      reachOf({
+        projectRoot: root,
+        configFile,
+        apps: [configFile === storybookConfig ? "apps/storybook" : "apps/stylex-consumer"],
+      }).firstReaching(changed) !== undefined,
+  );
+  const reachesConfig = memoized((configFile) =>
+    importClosure([join(root, configFile)], { literalsFrom: root }).some((file) =>
+      changed.includes(posix(relative(root, file))),
+    ),
+  );
   return e2e.filter((file) => {
-    if (changed.includes(file)) return true;
-    const app = file.split("/").slice(0, 2).join("/");
-    if (app !== "apps/playground") return reachesApp(app);
+    if (changed.includes(file) || reachesConfig(configOf(file))) return true;
+    if (!file.startsWith("apps/playground/")) return reachesApp(configOf(file));
     return everyPlaygroundTest || playground.reaches(file, changed);
   });
 }
 
 export function factsOf(root: string, base: string, changed: readonly string[]): Facts {
-  const graph = importGraphOf(root);
+  const graph = importGraphOf(root, changed);
   const files = globSync(testFiles, {
     cwd: root,
     exclude: (entry) => notTests.has(basename(entry)),
@@ -186,7 +219,7 @@ export function factsOf(root: string, base: string, changed: readonly string[]):
   const others = files.filter((file) => !file.endsWith(".e2e.ts"));
   return {
     changed,
-    readByEveryTest: [...everyRunReads, "vite.config.ts"],
+    readByEveryTest: [...everyRunReads, "vite.config.ts", ...setupsAt(root)],
     vitest: new Map(others.map((file) => [file, graph.closureOf(file)])),
     e2e,
     e2eReached: changed.length === 0 ? [] : e2eReachedBy(root, base, changed, e2e),

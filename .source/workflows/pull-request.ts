@@ -26,6 +26,7 @@ export default defineWorkflow("pull-request", {
     manual({
       inputs: {
         base: { type: "string", default: "main" },
+        remote: { type: "string", default: "source" },
         record: { type: "string", default: "" },
       },
     }),
@@ -41,7 +42,7 @@ export default defineWorkflow("pull-request", {
       {
         name: "Every check the change reaches",
         do: (ctx) =>
-          ctx.sh`node scripts/check-pull-request.ts related --base ${String(ctx.inputs.base)}`,
+          ctx.sh`node scripts/check-pull-request.ts related --base ${String(ctx.inputs.base)} --remote ${String(ctx.inputs.remote)}`,
       },
     ],
   })

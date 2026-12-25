@@ -211,6 +211,10 @@ const opensUnchecked = [
   "cd /repo && git status && src pr create --fill",
   "gh api repos/o/osechi-ui/pulls -f title=one -f head=two -f base=main",
   "gh api -X POST repos/o/osechi-ui/pulls --input body.json",
+  "gh pr new --title one --body-file two.md",
+  "gh pr create -R o/osechi-ui.git --fill",
+  "gh api repos/{owner}/{repo}/pulls -f title=one",
+  "gh api https://api.github.com/repos/o/osechi-ui/pulls -f title=one",
 ];
 
 describe(`${hook}, ${howTheHookRuns}`, () => {

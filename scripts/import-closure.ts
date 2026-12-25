@@ -20,7 +20,7 @@ export function withoutTypeImports(source: string): string {
   return source.replace(typeOnly, "");
 }
 
-function filesNamedBy(file: string, source: string, root: string): string[] {
+export function filesNamedBy(file: string, source: string, root: string): string[] {
   const named: string[] = [];
   for (const [, , literal] of source.matchAll(fileLiteral)) {
     const target = [join(root, literal), resolve(dirname(file), literal)].find(isFile);

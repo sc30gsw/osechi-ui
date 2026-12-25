@@ -1,3 +1,5 @@
+import { storySpec } from "#/scripts/fails-first.ts";
+
 export type CheckId =
   | "static"
   | "fix proofs"
@@ -29,7 +31,7 @@ type Shared = {
 const partsThatMakeAFileShared = 1 / 10;
 const rulesTest = /^tests\/rules\//;
 const structureTest = /^tests\/(?:repository-conventions|migration|roadmap)\.test\.ts$/;
-const storySpec = "apps/storybook/tests/story-spec.test.ts";
+const storybook = /^apps\/storybook\/(?!tests\/)/;
 const isStory = (file: string) => file.endsWith(".stories.tsx");
 const libraryBrowserTest = /^packages\/.*\.browser\.test\.tsx?$/;
 
@@ -40,6 +42,8 @@ export const repeatedOnSource: ReadonlySet<CheckId> = new Set([
   "changed e2e",
   "shared code",
 ]);
+
+export const onlyOnSource: CheckId = "shared code";
 
 function readsEveryFile(file: string): boolean {
   return rulesTest.test(file) || structureTest.test(file);
@@ -71,7 +75,10 @@ export function planOf(facts: Facts): readonly Check[] {
   const readsEveryReachedPart = (file: string) =>
     reachedByPackage.some((parts) => parts.every((part) => vitest.get(file)?.has(part)));
   const playsEveryStory =
-    tests.includes(storySpec) && (isChanged(storySpec) || readsAChange(storySpec));
+    tests.includes(storySpec) &&
+    (isChanged(storySpec) ||
+      readsAChange(storySpec) ||
+      changed.some((file) => storybook.test(file) && !isStory(file)));
   const withFiles: readonly Check[] = [
     { id: "rules", files: tests.filter((file) => rulesTest.test(file)) },
     { id: "structure", files: tests.filter((file) => structureTest.test(file)) },

@@ -85,7 +85,9 @@ const decidingMethods = new Set(["PUT", "POST", "PATCH"]);
 const mergeEndpoint = /\/pulls\/[^/]+\/(?:merge|auto-merge|queue|ccr\/auto_merge)$/;
 const reviewEndpoint = /\/pulls\/[^/]+\/reviews(?:\/[^/]+\/events)?$/;
 const methodOptions = new Set(["X", "--method"]);
-const pullRequestsEndpoint = /^\/?repos\/[^/]+\/osechi-ui\/pulls\/?$/;
+const pullRequestsEndpoint =
+  /^(?:https:\/\/api\.github\.com)?\/?repos\/(?:[^/]+\/osechi-ui|\{owner\}\/\{repo\}|:owner\/:repo)\/pulls\/?$/;
+const opensOne = new Set(["create", "new"]);
 const jobOptions = new Set(["j", "--job"]);
 const repositoryOptions = new Set(["R", "--repo"]);
 const fieldOptions = new Set(["f", "F", "--field", "--raw-field"]);
@@ -255,7 +257,8 @@ function decidesAPullRequest({ name, args }) {
 }
 
 function isHere(repository = thisRepository) {
-  return repository.toLowerCase().split("/").at(-1) === thisRepository;
+  const name = repository.toLowerCase().split("/").at(-1) ?? "";
+  return name.replace(/\.git$/, "") === thisRepository;
 }
 
 function opensAPullRequest({ name, args }) {
@@ -267,7 +270,9 @@ function opensAPullRequest({ name, args }) {
   const given = optionsOf(args, options.pullRequest);
   const [command, subcommand] = given.operands;
   return (
-    command === "pr" && subcommand === "create" && isHere(valuesOf(given, repositoryOptions).at(-1))
+    command === "pr" &&
+    opensOne.has(subcommand) &&
+    isHere(valuesOf(given, repositoryOptions).at(-1))
   );
 }
 

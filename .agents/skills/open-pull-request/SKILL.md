@@ -19,7 +19,7 @@ Before each commit, follow `/deslop` over the diff of the working tree against `
 
 ## 1. Verify
 
-`ci.yml` runs no test shard, story or e2e test on a pull request, only daily (`pull-request-push-main`). So run the tests the branch adds or changes here, and before you call it ready to merge, the tests of each part it changes with current `main` merged in, its rules files in `slowRuleFiles` of `scripts/commit-rules.ts` among them. Say in the body what you ran and what stays unverified. Do not run `vp run verify` (Q268) or a check skill's `Run it`. Run fallow's audit of the changed files too.
+`ci.yml` runs no test shard, story or e2e test on a pull request, only daily (`pull-request-push-main`). So the command of step 7 runs them on this machine, before the pull request opens and again after its last fix. While you work, run only the tests the branch adds or changes. Before you call the pull request ready to merge, merge current `main` in and run that command again. Say in the body what you ran and what stays unverified. Do not run `vp run verify` (Q268) or a check skill's `Run it`. Run fallow's audit of the changed files too.
 
 ```bash
 vp check --deny-warnings

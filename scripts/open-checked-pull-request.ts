@@ -51,14 +51,23 @@ function branchHere(): string {
   return branch;
 }
 
-function passedRecord(base: string): PullRequestRecord {
+function passedRecord(base: string, remote: string): PullRequestRecord {
   const checked = { head: git(["rev-parse", "HEAD"], { cwd }).trim(), base };
   const before = keptFor(cwd, checked);
   if (before !== undefined) {
     process.stdout.write(`${checked.head.slice(0, 9)} passed against ${base} before.\n`);
     return before;
   }
-  const related = ["ci", "run", "pull-request", "related", "--input", `base=${base}`];
+  const related = [
+    "ci",
+    "run",
+    "pull-request",
+    "related",
+    "--input",
+    `base=${base}`,
+    "--input",
+    `remote=${remote}`,
+  ];
   run("The related checks failed, so nothing was pushed or opened.", "src", related);
   const record = keptFor(cwd, checked);
   if (record === undefined)
@@ -87,7 +96,7 @@ function checkAndOpen({ forge, base: wanted, text }: Asked): void {
   const base = opened?.base ?? wanted ?? "main";
   if (wanted !== undefined && wanted !== base)
     throw new Refusal(`The open pull request goes into ${base}, not ${wanted}.`);
-  const record = passedRecord(base);
+  const record = passedRecord(base, forge.remote);
   run("The push failed.", "git", ["push", forge.remote, `${record.head}:refs/heads/${branch}`]);
   if (opened === undefined && text !== undefined) {
     const [command, ...args] = forge.create(cwd, { branch, base, ...text });

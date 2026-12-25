@@ -166,8 +166,20 @@ export function withSlotsHidden(masked: string, slots: MaskSlots): string {
   return masked.slice(0, end + 1);
 }
 
+/** The layout for what `read` takes, picked again while the layout it gives takes more. */
+export function settledLayout(
+  layoutOf: (raw: string) => MaskLayout,
+  read: (slots: MaskSlots) => string,
+  slots: MaskSlots,
+): MaskLayout {
+  const raw = read(slots);
+  const next = layoutOf(raw);
+  return read(next.slots).length > raw.length ? settledLayout(layoutOf, read, next.slots) : next;
+}
+
 export function layoutReading(options: MaskFormatOptions, masked: string): MaskLayout {
-  return layoutFor(options, rawReadFrom(masked, layoutFor(options, "").slots));
+  const layoutOf = (raw: string) => layoutFor(options, raw);
+  return settledLayout(layoutOf, (slots) => rawReadFrom(masked, slots), layoutOf("").slots);
 }
 
 function opensOptionalPart(slots: MaskSlots, index: number): boolean {

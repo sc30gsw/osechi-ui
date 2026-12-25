@@ -7,6 +7,7 @@ import {
   type MaskSlots,
   rawFitting,
   rawReadFrom,
+  settledLayout,
   takesAt,
   tokensBefore,
   withSlotsHidden,
@@ -112,8 +113,8 @@ export function insertedText(
   const carriesLiterals =
     text.length > 1 && replacesAll && leading !== "" && text.startsWith(leading);
   if (!carriesLiterals) return spliced(view, selection, text);
-  const { slots } = rules.layoutOf(rawReadFrom(text, view.slots));
-  return spliced(view, selection, rawReadFrom(text, slots));
+  const read = (slots: MaskSlots) => rawReadFrom(text, slots);
+  return spliced(view, selection, read(settledLayout(rules.layoutOf, read, view.slots).slots));
 }
 
 export function typedKey(view: MaskView, selection: Selection, text: string): MaskEdit {
@@ -207,11 +208,13 @@ function movedTo(entry: MaskEntry, history: History, focused: boolean, rules: Ma
 }
 
 function entryAfter(change: MaskChange, now: MaskView, rules: MaskRules): MaskEntry {
-  const raw = change.before + change.after;
-  const { slots } = rules.layoutOf(rawFitting(raw, now.slots));
-  const sameText = maskedOf(raw, slots) === maskedOf(raw, now.slots);
+  const text = change.before + change.after;
+  const fitting = (slots: MaskSlots) => rawFitting(text, slots);
+  const raw = fitting(settledLayout(rules.layoutOf, fitting, now.slots).slots);
+  const { slots } = rules.layoutOf(raw);
+  const sameText = maskedOf(text, slots) === maskedOf(text, now.slots);
   return {
-    raw: rawFitting(raw, slots),
+    raw,
     caret: (sameText ? change.caret : undefined) ?? maskedOf(change.before, slots).length,
   };
 }

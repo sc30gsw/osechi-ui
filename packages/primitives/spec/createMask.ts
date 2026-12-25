@@ -1283,6 +1283,39 @@ export const createMaskSpec: PrimitiveSpec = {
           ["(1)(2)(3)-456", 13],
           ["17-8", 1],
         ]);
+        const longer = (raw: string) => {
+          if (raw.length > 7) return { mask: "(999) 999-9999" };
+          return raw.length > 6 ? { mask: "999-9999?9" } : undefined;
+        };
+        const flips = (raw: string) => (raw.length > 4 ? { mask: "999" } : undefined);
+        const written = async (
+          options: MaskOptions,
+          write: (input: HTMLInputElement) => void,
+          keys: string,
+        ) => {
+          const field = masked(env, { slotChar: null, ...options });
+          await field.focus();
+          write(field.input);
+          const shown = [field.seen().shown, field.caret()[0]];
+          await env.keyboard(keys);
+          return [...shown, field.seen().raw];
+        };
+        const phoneMasks = { mask: "999-999?9", modify: longer };
+        expect([
+          await written(phoneMasks, (field) => pasteInto(field, "5551234567"), "8"),
+          await written(phoneMasks, (field) => pasteInto(field, "55512345"), "6"),
+          await written(phoneMasks, (field) => browserWrites(field, "5551234567", 10), "8"),
+          await written(
+            { mask: "99999", modify: flips },
+            (field) => pasteInto(field, "123456"),
+            "4",
+          ),
+        ]).toEqual([
+          ["(555) 123-4567", 14, "5551234567"],
+          ["(555) 123-45", 12, "555123456"],
+          ["(555) 123-4567", 14, "5551234567"],
+          ["123", 3, "1234"],
+        ]);
       },
     },
     {
@@ -1630,6 +1663,17 @@ export const createMaskSpec: PrimitiveSpec = {
           "341234567890123",
           true,
         ]);
+        const byLength = {
+          mask: "999-999?9",
+          modify: (raw: string) => {
+            if (raw.length > 7) return { mask: "(999) 999-9999" };
+            return raw.length > 6 ? { mask: "999-9999?9" } : undefined;
+          },
+        };
+        expect([
+          unformatMask("(555) 123-4567", byLength),
+          isMaskComplete("(555) 123-4567", byLength),
+        ]).toEqual(["5551234567", true]);
       },
     },
     {

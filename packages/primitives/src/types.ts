@@ -106,6 +106,18 @@ export type HotkeyItem = readonly [
   options?: HotkeyItemOptions,
 ];
 
+/**
+ * What a debounced or throttled setter takes: the next value, or a function that returns it from
+ * the value as it is when the request takes effect.
+ */
+export type PacedStateRequest<T> = T | ((current: T) => T);
+
+/** The options of `createDebouncedState` and `createDebouncedValue`. */
+export type DebounceOptions = {
+  /** Take the first change at once, instead of after the wait. Default `false`. */
+  leading?: MaybeAccessor<boolean | undefined>;
+};
+
 /** The system `createOs` finds; `"undetermined"` when the user agent names none of the others. */
 export type OperatingSystem =
   | "undetermined"
@@ -115,6 +127,53 @@ export type OperatingSystem =
   | "android"
   | "linux"
   | "chromeos";
+
+export type StorageReadOptions<T> = {
+  /** The key the value is stored under. */
+  key: string;
+  /** The value where the storage holds none, or refuses to be read. */
+  defaultValue?: ReadOnce<T>;
+  /**
+   * Turns the stored text into the value. Default `JSON.parse`, and the text itself where that
+   * refuses it. An `undefined` it returns counts as no stored value.
+   */
+  deserialize?: (text: string) => T;
+};
+
+export type StorageOptions<T> = {
+  /**
+   * The key the value is stored under. A change of it moves to the value of the new key. While it
+   * is still loading the value waits, and `setValue` and `removeValue` throw Solid's
+   * `NotReadyError` and change nothing. While Solid holds a change of it back for async work, both
+   * act on the old key, and a change of that key, by them or by another hook, shows here only if
+   * the key goes back to it.
+   */
+  key: MaybeAccessor<string>;
+  /**
+   * The value where the storage holds none, which is then stored. Read again when `key` changes,
+   * when the value is removed and when it is set to `undefined`. Where it is needed and still
+   * loading, the value waits for it.
+   */
+  defaultValue?: ReadAtReset<T>;
+  /**
+   * Whether a change made by another hook or another tab is followed. Default `true`, also while
+   * it is still loading.
+   */
+  sync?: MaybeAccessor<boolean>;
+  /** Turns a value into the text to store. Default `JSON.stringify`. */
+  serialize?: (value: T) => string;
+  /**
+   * Turns the stored text into the value. Default `JSON.parse`, and the text itself where that
+   * refuses it. An `undefined` it returns counts as no stored value.
+   */
+  deserialize?: (text: string) => T;
+};
+
+export type StorageReturn<T> = [
+  value: BrowserValue<T>,
+  setValue: (value: T | undefined | ((previous: T) => T | undefined)) => void,
+  removeValue: () => void,
+];
 
 /** Current transition state of `createCollapse` or `createHorizontalCollapse`. */
 export type CollapseState = "entering" | "entered" | "exiting" | "exited";
@@ -171,6 +230,60 @@ export type CollapseReturn = {
    * a result kept in a variable does not change.
    */
   getCollapseProps: (input?: CollapsePropsInput) => CollapseProps;
+};
+
+/** What a drag is doing, as its handler gets it. Each pair is `[x, y]`, in pixels. */
+export type DragState = {
+  /** Where the pointer is in the viewport. */
+  readonly xy: readonly [x: number, y: number];
+  /** Where the pointer went down. */
+  readonly initial: readonly [x: number, y: number];
+  /** How far the pointer is from where it went down, along the allowed axis. */
+  readonly movement: readonly [x: number, y: number];
+  /**
+   * How far the pointer moved since the event before, along the allowed axis. It is `movement` on a
+   * release before `threshold`.
+   */
+  readonly delta: readonly [x: number, y: number];
+  /** `movement` without its sign. */
+  readonly distance: readonly [x: number, y: number];
+  /** The sign of `delta`: `-1`, `0` or `1`. */
+  readonly direction: readonly [x: number, y: number];
+  /**
+   * The speed of the last move, in pixels per millisecond, without a sign. It is `0` on a release
+   * more than 100 milliseconds after that move or before `threshold`, and on a cancel.
+   */
+  readonly velocity: readonly [x: number, y: number];
+  /** How long the pointer has been down, in milliseconds. */
+  readonly elapsedTime: number;
+  /** Whether this is the first call of the gesture. */
+  readonly first: boolean;
+  /** Whether this is the last call of the gesture. */
+  readonly last: boolean;
+  /** Whether the drag goes on after this call. */
+  readonly active: boolean;
+  /** Whether the gesture was a tap. Only `filterTaps` makes it `true`. */
+  readonly tap: boolean;
+  /** Whether the browser ended the gesture, as when it scrolls the page instead. */
+  readonly canceled: boolean;
+  /** Ends the current gesture, and the handler is not called for it again. */
+  readonly cancel: () => void;
+  /** The pointer event behind this call. */
+  readonly event: PointerEvent;
+};
+
+/** Where a floating window is: how far its left and top edges are from the viewport's, in pixels. */
+export type FloatingWindowPosition = { readonly x: number; readonly y: number };
+
+/**
+ * How far a floating window is from edges of the viewport, in pixels. `left` wins over `right`, and
+ * `top` over `bottom`.
+ */
+export type FloatingWindowEdges = {
+  readonly top?: number;
+  readonly left?: number;
+  readonly right?: number;
+  readonly bottom?: number;
 };
 
 /**

@@ -9,8 +9,9 @@ import {
   type TypesOf,
 } from "@ui-sdk/core";
 import { usePrimitive } from "@ui-sdk/solid/primitive";
+import { runBindWrites } from "@ui-sdk/core/renderer";
 import { DelegatedEvents, isServer, type JSX } from "@solidjs/web";
-import { merge, omit, untrack, useContext } from "solid-js";
+import { merge, omit, onSettled, runWithOwner, untrack, useContext } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { keepMeasures, type Measure } from "#/src/measured-style.ts";
@@ -127,6 +128,10 @@ function oursAlone(names: readonly string[], attributes: AnyProps): AnyProps {
   );
 }
 
+function writeWhatTheBindingChanged(): void {
+  runWithOwner(null, () => onSettled(runBindWrites));
+}
+
 type SlotRules = {
   readonly ours?: readonly string[];
   readonly unheard?: readonly `on${string}`[];
@@ -173,7 +178,10 @@ export function bindSlot(
     return dispatching;
   };
   return merge(behaviour, oursAlone(ours, attributes), handlers, {
-    ref: untrack(() => inOrder.flatMap((props) => props.ref ?? [])),
+    ref: untrack(() => [
+      ...inOrder.flatMap((props) => props.ref ?? []),
+      writeWhatTheBindingChanged,
+    ]),
     get id() {
       return idOnThePart(styled.id, component.id, behaviour.id);
     },

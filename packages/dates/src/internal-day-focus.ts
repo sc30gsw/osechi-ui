@@ -126,21 +126,17 @@ function toWeekEdge(
     .find(({ date, column }) => column !== nowhere && !view.isDisabled(date));
 }
 
-function pagedDate(
-  { date: from, column }: Placed,
-  command: PageCommand,
-  view: DayView,
-): DateStringValue | undefined {
-  const { isDisabled } = view;
+function pagedDate(from: Placed, command: PageCommand, view: DayView): DateStringValue | undefined {
   const onward = pagesPerTurn[command.to];
-  const page = addPeriods(view.date, column, "month");
-  const months = comparePeriods(page, from, "month") + onward * monthsPerPeriod[command.period];
-  const target = addPeriods(from, months, "month");
+  const page = addPeriods(view.date, from.column, "month");
+  const months =
+    comparePeriods(page, from.date, "month") + onward * monthsPerPeriod[command.period];
+  const target = addPeriods(from.date, months, "month");
   for (let day = target; isSamePeriod(day, target, "month"); day = addPeriods(day, onward, "day")) {
-    if (!isDisabled(day)) return day;
+    if (!view.isDisabled(day)) return day;
   }
-  for (let day = target; day !== from; day = addPeriods(day, -onward, "day")) {
-    if (!isDisabled(day)) return day;
+  for (let day = target; day !== from.date; day = addPeriods(day, -onward, "day")) {
+    if (!view.isDisabled(day)) return day;
   }
   return undefined;
 }

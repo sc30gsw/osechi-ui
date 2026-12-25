@@ -47,7 +47,7 @@ test("an autosize Textarea on a page that is hidden as it mounts gets no height 
   document.body.style.removeProperty("display");
   await drawn();
   await drawn();
-  expect(area.getAttribute("style")).not.toContain("height: ");
+  expect(area.style.height).toBe("");
   area.value = lines(9);
   expect(area.scrollHeight - area.clientHeight, "cut off").toBeLessThanOrEqual(0);
 });

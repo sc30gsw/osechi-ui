@@ -937,7 +937,7 @@ describe("the video lines of a pull request", () => {
   const core = ["packages/core/src/Tabs.tsx"];
 
   test(
-    "asks for the evidence-video marker line when a Video line links a video that no line of the body shows, or the body holds an attached video block. It does not see whether the shown video is the linked one. It does not see whether the marker sits next to the Video line, whether a URL serves a video, or that a marker or block sits inside fenced code, which it counts. A not recorded line asks for no marker, even when its reason holds a URL. It cannot read the docs repository, so it does not see a video in notes/evidence/pr-<N>/ that the body neither links nor holds",
+    "asks for the evidence-video marker line when the body has more recorded Video lines than videos it shows, or holds an attached video block. It does not see whether a shown video is the linked one. It does not see whether the marker sits next to the Video line, whether a URL serves a video, or that a marker or block sits inside fenced code, which it counts. A not recorded line asks for no marker, even when its reason holds a URL. It cannot read the docs repository, so it does not see a video in notes/evidence/pr-<N>/ that the body neither links nor holds",
     { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const recorded = `${videoLine}verify-playground ${reviewed} ${url}`;
@@ -945,26 +945,34 @@ describe("the video lines of a pull request", () => {
       const notRecordedWithALink = `${videoLine}verify-playground not recorded: the runner broke, see https://github.com/o/r/issues/1`;
       const attached =
         "<!-- evidence-video:sha=0123abc name=tabs -->\n\nhttps://github.com/user-attachments/assets/1\n\n<!-- /evidence-video -->";
-      const unmarked = `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "<!-- evidence-video:sha=… -->" block, but no line "${marker}". Show the video on a line of its own, as <video src="<https URL>" controls></video>. If the owner's bot attaches it, put the marker line right after the Video line instead.`;
+      const unshown = (linked: number, videos: number) =>
+        `The body has ${linked} recorded "${videoLine.trim()}" lines, which name a skill, a commit and an https URL, but shows ${videos} videos and has no line "${marker}". Show each video on a line of its own, as <video src="<https URL>" controls></video>, or, when the owner's bot attaches it, put the marker line right after the Video line.`;
+      const unmarked = `The body has an "<!-- evidence-video:sha=… -->" block, but no line "${marker}". Put that line right after the Video line.`;
+      const another = `${videoLine}verify-storybook ${reviewed} ${url}`;
       const shown = `<video src="${url}" controls></video>`;
+      const shownToo = `<video src="${url}/2" controls></video>`;
       const markerProblems = (lines: readonly string[]) =>
         problemsOf(
           { title, body: inVerification(bodyWith(minimal), lines.join("\n")) },
           changing(core),
         ).filter((problem) => problem.includes(marker));
 
-      expect(markerProblems([aCase, recorded])).toEqual([unmarked]);
+      expect(markerProblems([aCase, recorded])).toEqual([unshown(1, 0)]);
       expect(markerProblems([aCase, notRecorded, attached])).toEqual([unmarked]);
       expect(markerProblems([aCase, recorded, marker])).toEqual([]);
       expect(markerProblems([aCase, recorded, "", shown])).toEqual([]);
+      expect(markerProblems([aCase, recorded, another, "", shown])).toEqual([unshown(2, 1)]);
+      expect(markerProblems([aCase, recorded, another, "", shown, shown])).toEqual([unshown(2, 1)]);
+      expect(markerProblems([aCase, recorded, another, "", shown, shownToo])).toEqual([]);
       expect(markerProblems([aCase, recorded, "", shown, attached])).toEqual([unmarked]);
-      expect(markerProblems([aCase, recorded, "", "```html", shown, "```"])).toEqual([unmarked]);
-      expect(markerProblems([aCase, recorded, "", `<video src="${url}"></video>`])).toEqual([
-        unmarked,
-      ]);
-      expect(
-        markerProblems([aCase, recorded, "", '<video src="./tabs.mp4" controls></video>']),
-      ).toEqual([unmarked]);
+      for (const hidden of [
+        ["```html", shown, "```"],
+        [`    ${shown}`],
+        [`<video src="${url}"></video>`],
+        ['<video src="./tabs.mp4" controls></video>'],
+      ]) {
+        expect(markerProblems([aCase, recorded, "", ...hidden])).toEqual([unshown(1, 0)]);
+      }
       expect(markerProblems([aCase, recorded, `  ${marker}`, attached])).toEqual([]);
       expect(markerProblems([aCase, notRecorded])).toEqual([]);
       expect(markerProblems([aCase, notRecordedWithALink])).toEqual([]);

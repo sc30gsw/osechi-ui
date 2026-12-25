@@ -442,7 +442,7 @@ test(
     for (const text of [
       "`src asset push <files> -R <owner>/<docs repository> --to evidence/pr-<N>`",
       '`<video src="<asset address>" controls></video>`',
-      "`src pr edit <N> -F <file>`",
+      "`src pr edit <N> -F <body>`",
     ]) {
       expect(step).toContain(text);
     }

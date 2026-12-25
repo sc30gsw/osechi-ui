@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
+import { isRunning } from "#/tests/support/running-process.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const compilerModule = pathToFileURL(join(repositoryRoot, "scripts/syntax/program.ts")).href;
@@ -22,15 +23,6 @@ function childrenOf(pid: number): number[] {
       .map(Number);
   } catch {
     return [];
-  }
-}
-
-function isRunning(pid: number): boolean {
-  try {
-    const state = execFileSync("ps", ["-o", "stat=", "-p", String(pid)], { encoding: "utf8" });
-    return state.trim() !== "" && !state.trim().startsWith("Z");
-  } catch {
-    return false;
   }
 }
 

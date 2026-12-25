@@ -37,6 +37,7 @@ export const formalModels = {
   drag: "formal/press-drag/Drag.tla",
   floatingWindow: "formal/press-drag/FloatingWindow.tla",
   longPress: "formal/press-drag/LongPress.tla",
+  rovingIndex: "formal/roving-index/RovingIndex.tla",
   scroller: "formal/scroller/Scroller.tla",
   scrollIntoView: "formal/scroll-into-view/ScrollIntoView.tla",
   splitterDrag: "formal/splitter/SplitterDrag.tla",

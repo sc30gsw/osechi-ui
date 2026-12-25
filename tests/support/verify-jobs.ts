@@ -5,6 +5,7 @@ import { engineNames } from "#/scripts/browser-engines.mjs";
 import { commitSteps, hookCommand } from "#/scripts/pre-commit.ts";
 import { rootManifest } from "#/scripts/repository.ts";
 import {
+  events,
   onEveryPullRequest,
   onEveryPushToMain,
   triggerProblems,
@@ -16,6 +17,7 @@ import {
   type Step,
   type Workflow,
 } from "#/tests/support/workflows.ts";
+import { cronProblems } from "#/tests/support/weekly-workflow.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 export const ciWorkflow = ".github/workflows/ci.yml";
@@ -52,8 +54,14 @@ const storySpecDecision = {
 const installEngines = `vp exec playwright install --with-deps ${engineNames.join(" ")}`;
 const installEnginesOfTheEntry = `vp exec playwright install --with-deps ${enginesOfTheEntry}`;
 const storybookBuild = "vp run -F @osechi/storybook build-storybook";
+const notOnAPush = "${{ github.event_name != 'push' }}";
 const stateOfAFinishedJob = "success";
 const gateScript = `for result in $RESULTS; do\n  test "$result" = ${stateOfAFinishedJob} || exit 1\ndone\n`;
+
+const resultOf = (name: PieceName): string =>
+  name === "e2e"
+    ? "${{ github.event_name == 'push' && needs.e2e.result == 'skipped' && 'success' || needs.e2e.result }}"
+    : `\${{ needs.${name}.result }}`;
 
 export function verifyChain(): string[] {
   return (rootManifest().scripts?.verify ?? "").split(" && ");
@@ -292,7 +300,9 @@ function gateProblems(workflow: Workflow): string[] {
   const wantedKeys = ["if", "needs", "runs-on", "steps", "timeout-minutes"];
   const step = job.steps?.[2];
   const run = typeof step?.run === "string" ? step.run : "";
-  const results = isDeepStrictEqual(step?.env, { RESULTS: "${{ join(needs.*.result, ' ') }}" });
+  const results = isDeepStrictEqual(step?.env, {
+    RESULTS: pieceNames.map(resultOf).join(" "),
+  });
   const needed = Array.isArray(job.needs) ? job.needs.map(String) : [];
   return [
     ...(keys.every((key) => wantedKeys.includes(key))
@@ -317,9 +327,24 @@ function gateProblems(workflow: Workflow): string[] {
     ...(results && run === gateScript
       ? []
       : [
-          `the ${verifyJob} job's step must fail unless every result in $RESULTS is ${stateOfAFinishedJob}.`,
+          `the ${verifyJob} job's step must fail unless the result of every job is ${stateOfAFinishedJob}, but for e2e, which a push skips.`,
         ]),
   ];
+}
+
+function dailyRunProblems(on: unknown): string[] {
+  const { schedule = [] } = Object(on) as { schedule?: { cron?: string }[] };
+  const fires = schedule.some(
+    ({ cron = "" }) => /^\d+ \d+ .* \*$/.test(cron) && cronProblems(cron).length === 0,
+  );
+  return [
+    ...(fires
+      ? []
+      : ["no schedule entry fires every day, so nothing runs e2e on main, whose pushes skip it."]),
+    ...(events(on).includes("workflow_dispatch")
+      ? []
+      : ["the workflow cannot be started by hand."]),
+  ].map((problem) => `${ciWorkflow}: ${problem}`);
 }
 
 function chainProblems(workflow: Workflow): string[] {
@@ -393,6 +418,7 @@ export function verifyJobsProblems(
     ...[onEveryPullRequest, onEveryPushToMain]
       .flatMap((rule) => triggerProblems(ci.on, rule))
       .map((problem) => `${ciWorkflow}: ${problem}`),
+    ...dailyRunProblems(ci.on),
     ...piece("static", chain.privateTerms, {
       env: privateTermsEnv,
       runsBeforeTheGate: [chain.lockfile, hookCommand, chain.lint, chain.fallow],
@@ -414,6 +440,7 @@ export function verifyJobsProblems(
       env: e2eEnv,
       runsBeforeTheGate: [installEnginesOfTheEntry, chain.build],
       matrixProblems: matrixOfE2eProblems(e2eScripts),
+      onlyIf: notOnAPush,
     }),
     ...piece("storybook", storybookBuild, {
       runsBeforeTheGate: [chain.build],

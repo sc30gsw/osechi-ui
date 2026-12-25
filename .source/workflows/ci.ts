@@ -12,6 +12,8 @@ import {
   defaultBranchAndBase,
 } from "../shared.ts";
 
+const testShards = [1, 2, 3, 4, 5];
+
 const vitestLogs = "vitest:browser:pool,vitest:browser:playwright,vitest:browser:api";
 
 const wordsOf = (value: string | number) => String(value).split(" ").filter(Boolean);
@@ -37,7 +39,7 @@ export default defineWorkflow("ci", {
     size: "small",
     timeoutMinutes: 90,
     checkout: { depth: 0 },
-    matrix: { shard: [1, 2, 3, 4, 5] },
+    matrix: { shard: testShards },
     egress: browserHosts,
     steps: [
       vitePlus,
@@ -47,7 +49,7 @@ export default defineWorkflow("ci", {
       {
         name: "Tests",
         do: (ctx) =>
-          ctx.sh`OSECHI_PACKAGES_BUILT=production OSECHI_STORY_SPEC_ELSEWHERE=1 DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --shard=${`${ctx.matrix.shard}/5`}`,
+          ctx.sh`OSECHI_PACKAGES_BUILT=production OSECHI_STORY_SPEC_ELSEWHERE=1 DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --shard=${`${ctx.matrix.shard}/${testShards.length}`}`,
       },
     ],
   })

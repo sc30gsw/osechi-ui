@@ -105,6 +105,12 @@ export {
 } from "#/src/create-orientation.ts";
 export { createOs } from "#/src/create-os.ts";
 export { createPageLeave } from "#/src/create-page-leave.ts";
+export {
+  createPagination,
+  type PaginationItem,
+  type PaginationOptions,
+  type PaginationReturn,
+} from "#/src/create-pagination.ts";
 export { createPreferredColorScheme } from "#/src/create-preferred-color-scheme.ts";
 export { createPreferredLanguages } from "#/src/create-preferred-languages.ts";
 export { createPrevious } from "#/src/create-previous.ts";
@@ -116,6 +122,13 @@ export {
 } from "#/src/create-radial-move.ts";
 export { createReducedMotion } from "#/src/create-reduced-motion.ts";
 export { createResizeObserver, type ResizeObserverReturn } from "#/src/create-resize-observer.ts";
+export {
+  createRovingIndex,
+  type RovingIndexOptions,
+  type RovingIndexReturn,
+  type RovingItemInput,
+  type RovingItemProps,
+} from "#/src/create-roving-index.ts";
 export { createScrollDirection, type ScrollDirection } from "#/src/create-scroll-direction.ts";
 export {
   createScrollIntoView,
@@ -136,6 +149,12 @@ export {
   type ScrollerReturn,
   type ScrollerState,
 } from "#/src/create-scroller.ts";
+export {
+  createSelection,
+  type SelectionHandlers,
+  type SelectionOptions,
+  type SelectionReturn,
+} from "#/src/create-selection.ts";
 export { createSessionStorage } from "#/src/create-session-storage.ts";
 export { createSetState, type SetStatePatch } from "#/src/create-set-state.ts";
 export { createSet } from "#/src/create-set.ts";

@@ -1,0 +1,271 @@
+name: Probe all
+
+on:
+  push:
+    branches: [claude/project-thread-bqyw8q-start-probe]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event_name == 'push' && 'main' || github.run_id }}
+  cancel-in-progress: ${{ github.event.action == 'synchronize' }}
+
+jobs:
+  static:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - if: ${{ false }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - if: ${{ false }}
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.1"
+          node-version-file: package.json
+          cache: true
+      - if: ${{ false }}
+        run: vp run check:lockfile
+      - if: ${{ false }}
+        run: node scripts/pre-commit.ts
+      - if: ${{ false }}
+        run: vp run lint:solid
+      - if: ${{ false }}
+        run: vp run check:fallow
+      - if: ${{ false }}
+        run: vp run check:private-terms
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+  test:
+    if: ${{ github.ref_name != 'main' }}
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - if: ${{ false }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - if: ${{ false }}
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.1"
+          node-version-file: package.json
+          cache: true
+      - if: ${{ false }}
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - if: ${{ false }}
+        run: vp exec playwright install --with-deps chromium firefox webkit
+      - if: ${{ false }}
+        run: vp run build:packages
+      - if: ${{ false }}
+        run: OSECHI_PACKAGES_BUILT=production vp test --shard=${{ matrix.shard }}/5
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          OSECHI_STORIES_ELSEWHERE: "1"
+          DEBUG: vitest:browser:pool,vitest:browser:playwright,vitest:browser:api
+          VITEST_PW_DEBUG: "1"
+  stories:
+    if: ${{ github.ref_name != 'main' }}
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    steps:
+      - if: ${{ false }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - if: ${{ false }}
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.1"
+          node-version-file: package.json
+          cache: true
+      - if: ${{ false }}
+        id: affected
+        run: node scripts/story-spec-affected.ts
+        env:
+          OSECHI_CHANGED_SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+      - if: ${{ false }}
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - if: ${{ false }}
+        run: vp exec playwright install --with-deps chromium firefox webkit
+      - if: ${{ false }}
+        run: vp run build:packages
+      - if: ${{ false }}
+        run: OSECHI_PACKAGES_BUILT=production vp test --project 'stories*' --project 'story spec'
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          DEBUG: vitest:browser:pool,vitest:browser:playwright,vitest:browser:api
+          VITEST_PW_DEBUG: "1"
+  e2e:
+    if: ${{ github.ref_name != 'main' }}
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - script: e2e:run
+            engines: chromium
+            arguments: --target chromium --shard 1/2 --workers 2
+          - script: e2e:run
+            engines: chromium
+            arguments: --target chromium --shard 2/2 --workers 2
+          - script: e2e:dev
+            engines: chromium
+            arguments: ""
+          - script: e2e:agents
+            engines: chromium
+            arguments: ""
+          - script: e2e:storybook
+            engines: chromium
+            arguments: --target chromium
+          - script: e2e:stylex
+            engines: chromium
+            arguments: ""
+    steps:
+      - if: ${{ false }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - if: ${{ false }}
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.1"
+          node-version-file: package.json
+          cache: true
+      - if: ${{ false }}
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - if: ${{ false }}
+        run: vp exec playwright install --with-deps ${{ matrix.engines }}
+      - if: ${{ false }}
+        run: vp run build:packages
+      - if: ${{ false }}
+        run: vp run ${{ matrix.script }} ${{ matrix.arguments }}
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          OSECHI_ENGINES: ${{ matrix.engines }}
+          OSECHI_E2E_CHANGED_SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+  e2e-other-engines:
+    if: ${{ github.ref_name != 'main' }}
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - script: e2e:run
+            engines: firefox
+            arguments: --target firefox --shard 1/2 --workers 2
+          - script: e2e:run
+            engines: firefox
+            arguments: --target firefox --shard 2/2 --workers 2
+          - script: e2e:run
+            engines: webkit
+            arguments: --target webkit --shard 1/2 --workers 2
+          - script: e2e:run
+            engines: webkit
+            arguments: --target webkit --shard 2/2 --workers 2
+          - script: e2e:dev
+            engines: firefox webkit
+            arguments: ""
+          - script: e2e:agents
+            engines: firefox webkit
+            arguments: ""
+          - script: e2e:storybook
+            engines: firefox
+            arguments: --target firefox
+          - script: e2e:storybook
+            engines: webkit
+            arguments: --target webkit
+          - script: e2e:stylex
+            engines: firefox webkit
+            arguments: ""
+    steps:
+      - if: ${{ false }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - if: ${{ false }}
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.1"
+          node-version-file: package.json
+          cache: true
+      - if: ${{ false }}
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - if: ${{ false }}
+        run: vp exec playwright install --with-deps ${{ matrix.engines }}
+      - if: ${{ false }}
+        run: vp run build:packages
+      - if: ${{ false }}
+        run: vp run ${{ matrix.script }} ${{ matrix.arguments }}
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          OSECHI_ENGINES: ${{ matrix.engines }}
+          OSECHI_E2E_CHANGED_SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+  storybook:
+    if: ${{ github.ref_name != 'main' }}
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - if: ${{ false }}
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - if: ${{ false }}
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.1"
+          node-version-file: package.json
+          cache: true
+      - if: ${{ false }}
+        run: vp run build:packages
+      - if: ${{ false }}
+        run: vp run -F @osechi/storybook build-storybook
+      - if: ${{ false }}
+        name: Upload the static Storybook build
+        uses: actions/upload-artifact@v7
+        with:
+          name: storybook
+          path: apps/storybook/dist
+          if-no-files-found: error
+          retention-days: 14
+  verify:
+    needs: [static, test, stories, e2e, e2e-other-engines, storybook]
+    if: ${{ always() }}
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - if: ${{ false }}
+        uses: actions/checkout@v7
+      - if: ${{ false }}
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.1"
+          node-version-file: package.json
+          run-install: false
+      - if: ${{ false }}
+        run: |
+          for result in $RESULTS; do
+            test "$result" = success || exit 1
+          done
+        env:
+          RESULTS: ${{ needs.static.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.test.result == 'skipped' && 'success' || needs.test.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.stories.result == 'skipped' && 'success' || needs.stories.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e.result == 'skipped' && 'success' || needs.e2e.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e-other-engines.result == 'skipped' && 'success' || needs.e2e-other-engines.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.storybook.result == 'skipped' && 'success' || needs.storybook.result }}

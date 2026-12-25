@@ -46,6 +46,7 @@ The package exports each component below with its props type, such as `DayProps`
 
 - `Day`, with `DayProps`
 - `TimeGrid`, with `TimeGridProps`
+- `TimeInput`, with `TimeInputProps`
 
 ## Temporal
 

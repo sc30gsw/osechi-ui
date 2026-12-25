@@ -1,4 +1,4 @@
-import { isSameTime } from "#/src/internal-time.ts";
+import { isSameTime, secondsOfTime } from "#/src/internal-time.ts";
 import { isSamePeriod } from "#/src/internal-periods.ts";
 import { isTimeAfter } from "#/src/is-time-after.ts";
 import { isTimeBefore } from "#/src/is-time-before.ts";
@@ -25,6 +25,18 @@ export function isTimeDisabled(time: string, limits: TimeGridLimits): boolean {
   if (limits.minTime && isTimeBefore(time, limits.minTime)) return true;
   if (limits.maxTime && isTimeAfter(time, limits.maxTime)) return true;
   return isExcluded(time, limits);
+}
+
+type TimeInputLimits = Pick<TimeGridLimits, "minTime" | "maxTime"> & { withSeconds?: boolean };
+
+export function passedTimeLimit(time: string, limits: TimeInputLimits): string | undefined {
+  if (time === "") return undefined;
+  const { minTime, maxTime, withSeconds } = limits;
+  const at = (given: string) =>
+    withSeconds ? secondsOfTime(given) : Math.floor(secondsOfTime(given) / 60);
+  if (minTime && at(time) < at(minTime)) return minTime;
+  if (maxTime && at(time) > at(maxTime)) return maxTime;
+  return undefined;
 }
 
 export function timeLimitOn(

@@ -1,5 +1,6 @@
 export { Day, type DayProps } from "#/src/Day.tsx";
 export { TimeGrid, type TimeGridProps } from "#/src/TimeGrid.tsx";
+export { TimeInput, type TimeInputProps } from "#/src/TimeInput.tsx";
 export { assignTime } from "#/src/assign-time.ts";
 export { getFormattedDate } from "#/src/get-formatted-date.ts";
 export { getTimeRange } from "#/src/get-time-range.ts";

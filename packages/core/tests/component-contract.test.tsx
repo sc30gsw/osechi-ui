@@ -205,7 +205,10 @@ function motionClassesOf(name: string, part: string): string[] {
 
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
+  const owner = controlOwnerOf(name);
+  const ofTheOwner = owner !== name && part === controlPartOf(name);
   return [
+    ...(ofTheOwner ? libraryClassesOf(owner, part) : []),
     ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
     ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),

@@ -598,6 +598,8 @@ function videoProblems(markdown: Markdown, changes: PullRequestChanges | undefin
 }
 
 const attachedVideo = "<!-- evidence-video:sha=";
+const shownVideoForm = '<video src="<https URL>" controls></video>';
+const shownVideo = /^<video src="https:\/\/[^\s"]+" controls><\/video>$/;
 
 function videoMarkerProblems(markdown: Markdown): string[] {
   const lines = markdown.lines.map((line) => line.trim());
@@ -605,9 +607,12 @@ function videoMarkerProblems(markdown: Markdown): string[] {
     (line) => line.startsWith(videoLine) && videoEntryOf(line).kind === "recorded",
   );
   const attached = lines.some((line) => line.startsWith(attachedVideo));
-  return (linked || attached) && !lines.includes(evidenceMarker)
+  const shown = markdown.sections.some((section) =>
+    section.prose.some((line) => shownVideo.test(line.trim())),
+  );
+  return ((linked && !shown) || attached) && !lines.includes(evidenceMarker)
     ? [
-        `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "${attachedVideo}… -->" block, but no line "${evidenceMarker}". Put that line right after the Video line.`,
+        `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "${attachedVideo}… -->" block, but no line "${evidenceMarker}". Show the video on a line of its own, as ${shownVideoForm}. If the owner's bot attaches it, put the marker line right after the Video line instead.`,
       ]
     : [];
 }

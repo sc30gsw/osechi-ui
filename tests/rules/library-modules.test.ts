@@ -282,6 +282,11 @@ test(
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/carousel/src/internal-carousel-jump.ts",
+    reason:
+      "it reads where the next slide rests as autoplay shows it, so that the slides are there before the behaviour would scroll to it",
+  },
+  {
     file: "packages/carousel/src/internal-carousel-keys.ts",
     reason:
       "it reads at each key whether a box in the slide has room to scroll, so that the box keeps the key",

@@ -302,6 +302,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the target, the panel and the page each time the behaviour places an open panel, which it does again on a scroll, a resize and a change of either box",
   },
   {
+    file: "packages/core/src/create-layer-motion.ts",
+    reason:
+      "it reads how far a closing layer has faded as it opens again, so that it enters from there",
+  },
+  {
     file: "packages/core/src/create-text-fit.ts",
     reason:
       "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",

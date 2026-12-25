@@ -338,6 +338,36 @@ describe("the check of a pull request", () => {
     },
   );
 
+  test(
+    "a base that takes a commit of the branch, or renames a test, keeps the record good",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ "packages/core/src/shared.ts": "export const shared = 3;" });
+      const first = git("rev-parse", "HEAD");
+      commit(changedCard);
+      expect(await related()).toEqual([]);
+      const record = recordHere();
+      git("switch", "--quiet", "main");
+      git("merge", "--quiet", "--no-ff", "--no-edit", first);
+      git("mv", everyPartTest, "packages/core/tests/renamed.browser.test.ts");
+      git("commit", "--quiet", "--message", "rename");
+      git("push", "--quiet", "origin", "main");
+      git("switch", "--quiet", "work");
+      expect(await repeated(record)).toEqual([]);
+    },
+  );
+
+  test(
+    "a record that compares with a commit the base lacks is red",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit(changedCard);
+      await related();
+      const record = { ...recordHere(), branchedAt: git("rev-parse", "HEAD") };
+      expect((await repeated(record)).join()).toContain("The record compares with");
+    },
+  );
+
   test.for([
     ["a setup that every test runs first", { "tests/support/first.ts": "void 0;" }, [cardTest]],
     [
@@ -407,7 +437,7 @@ describe("open-checked-pull-request and the pre-push note", () => {
     write({ ".git/info/exclude": "scripts\nnode_modules\n" });
     mkdirSync(join(scratch, "bin"));
     const file = join(scratch, "bin/src");
-    const record = `{"head":"'"$(git rev-parse HEAD)"'","base":"main","checks":[],"redOnBase":[]}`;
+    const record = `{"head":"'"$(git rev-parse HEAD)"'","base":"main","branchedAt":"'"$(git rev-parse HEAD)"'","checks":[],"redOnBase":[]}`;
     const keep = `mkdir -p .git/pull-request-check/$(git rev-parse HEAD); echo '${record}' > .git/pull-request-check/$(git rev-parse HEAD)/main.json`;
     writeFileSync(
       file,
@@ -416,7 +446,7 @@ echo "$1 $2 $3" >> ${scratch}/log
 case "$1 $2" in
   "pr list") echo '${JSON.stringify(opened)}' ;;
   "ci runs") echo '${JSON.stringify({ items: ran.map(({ headSha }, id) => ({ id: `${id}`, headSha, status: "completed" })) })}' ;;
-  "ci view") echo '${JSON.stringify({ inputs: { record: JSON.stringify({ head: ran[0]?.headSha, base: ran[0]?.base, checks: [], redOnBase: [] }) } })}' ;;
+  "ci view") echo '${JSON.stringify({ inputs: { record: JSON.stringify({ head: ran[0]?.headSha, base: ran[0]?.base, branchedAt: ran[0]?.headSha, checks: [], redOnBase: [] }) } })}' ;;
   "ci run") ${checks === "pass" ? keep : "exit 1"} ;;
 esac
 `,
@@ -436,7 +466,7 @@ esac
     return { status: run.status, said: `${run.stdout}${run.stderr}` };
   }
 
-  const titled = ["--title", "one", "--body-file", "two.md"];
+  const titled = ["--title", "one", "--body-file", "package.json"];
   function summaryOf(parts: readonly string[]): string {
     const file = join(scratch, "summary.md");
     writeFileSync(file, parts.map((part) => `## ${part}\n\nNone.\n`).join("\n"));

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { git } from "#/scripts/git.ts";
 import { type Forge, github, runOnSource, source } from "#/scripts/pull-request-check/forge.ts";
@@ -49,6 +49,7 @@ function askedIn(args: string[]): Asked {
   if (forge === undefined || (title === undefined) !== (bodyFile === undefined))
     throw new Refusal(usage);
   if (title === undefined || bodyFile === undefined) return { forge, base };
+  if (!existsSync(bodyFile)) throw new Refusal(`${bodyFile} does not exist.`);
   const summary = summaryFile === undefined ? undefined : readFileSync(summaryFile, "utf8");
   if (forge === source && summary === undefined) throw new Refusal(usage);
   const problems = summary === undefined ? [] : summaryProblems(summary);

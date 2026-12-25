@@ -111,7 +111,7 @@ export function failedOnBaseIn(root: string, base: string): FailedOnBase {
       installIfNeeded(tree);
       const { tests } = await executeIn(tree, base)({ ...check, files: failed });
       return tests.flatMap(({ file, name, state }) =>
-        state === "failed" ? [{ check: check.id, file, name }] : [],
+        state === "failed" && failed.includes(file) ? [{ check: check.id, file, name }] : [],
       );
     } finally {
       removeWorktree(root, tree);

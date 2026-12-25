@@ -25,6 +25,7 @@ type Passed = {
 export type PullRequestRecord = {
   readonly head: string;
   readonly base: string;
+  readonly branchedAt: string;
   readonly checks: readonly Passed[];
   readonly redOnBase: readonly KnownRed[];
 };
@@ -96,10 +97,11 @@ export function recordOf(run: {
   readonly before: Checkout;
   readonly after: Checkout;
   readonly base: string;
+  readonly branchedAt: string;
   readonly seen: readonly Seen[];
   readonly redOnBase: readonly KnownRed[];
 }): Made {
-  const { before, after, base, seen, redOnBase } = run;
+  const { before, after, base, branchedAt, seen, redOnBase } = run;
   const reasons = [
     ...dirtyProblems(after),
     ...(before.head === after.head ? [] : ["The commit changed while the checks ran."]),
@@ -112,6 +114,7 @@ export function recordOf(run: {
         record: {
           head: before.head,
           base,
+          branchedAt,
           checks: seen.map(({ check }) => passedOf(check)),
           redOnBase,
         },
@@ -141,6 +144,7 @@ export function recordIn(text: string): PullRequestRecord | undefined {
   const redOnBase = field(value, "redOnBase");
   return sha.test(String(field(value, "head"))) &&
     isBranchName(String(field(value, "base"))) &&
+    sha.test(String(field(value, "branchedAt"))) &&
     Array.isArray(checks) &&
     checks.every(isPassed) &&
     Array.isArray(redOnBase) &&

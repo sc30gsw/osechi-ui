@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { git, gitRun } from "#/scripts/git.ts";
 import { type Base, baseNamed, fetchBase } from "#/scripts/pull-request-check/base.ts";
@@ -47,9 +49,8 @@ function checkoutAt(cwd: string): Checkout {
   };
 }
 
-function planAt(cwd: string, { ref }: Base) {
-  const changed = changedSince(ref, cwd);
-  const branchedAt = git(["merge-base", ref, "HEAD"], { cwd }).trim();
+function planFrom(cwd: string, branchedAt: string) {
+  const changed = changedSince(branchedAt, cwd);
   const facts = factsOf(cwd, branchedAt, changed);
   for (const { file, reached } of sharedIn(facts))
     say(`shared code: ${reached.length} of ${facts.parts.size} public modules read ${file}.`);
@@ -85,7 +86,8 @@ export async function checkRelated(
   const dirty = dirtyProblems(before);
   if (dirty.length > 0) return dirty;
   fetchBase(cwd, base);
-  const { changed, plan } = planAt(cwd, base);
+  const branchedAt = git(["merge-base", base.ref, "HEAD"], { cwd }).trim();
+  const { changed, plan } = planFrom(cwd, branchedAt);
   const known: KnownRed[] = [];
   const here = plan.filter(({ id }) => id !== onlyOnSource);
   const seen = await seenOf(here, execute, known, async (check, failed) => {
@@ -97,6 +99,7 @@ export async function checkRelated(
     before,
     after: checkoutAt(cwd),
     base: base.name,
+    branchedAt,
     seen,
     redOnBase: known,
   });
@@ -115,13 +118,21 @@ export async function repeatOnSource(
     return ["The run holds no record. Start it with node scripts/open-checked-pull-request.ts."];
   const base = baseNamed(record.base, "source");
   fetchBase(cwd, base);
-  const { changed, plan } = planAt(cwd, base);
+  const { branchedAt } = record;
+  const isIn = (ref: string) =>
+    gitRun(["merge-base", "--is-ancestor", branchedAt, ref], { cwd }).status === 0;
+  if (!isIn("HEAD") || !isIn(base.ref))
+    return [`The record compares with ${branchedAt}, which ${base.name} or this branch lacks.`];
+  const { changed, plan } = planFrom(cwd, branchedAt);
   const problems = recordProblems(record, { head: checkoutAt(cwd).head, plan, changed });
   if (problems.length > 0) return problems;
   const merged = gitRun([...merger, "merge", "--quiet", "--no-edit", base.ref], { cwd });
   if (merged.status !== 0)
     return [`The branch does not merge with ${base.name}:\n${merged.stdout}`];
-  const again = plan.filter(({ id }) => repeatedOnSource.has(id));
+  const again = plan
+    .filter(({ id }) => repeatedOnSource.has(id))
+    .map(({ id, files }) => ({ id, files: files.filter((file) => existsSync(join(cwd, file))) }))
+    .filter(({ id, files }) => id === "static" || files.length > 0);
   const seen = await seenOf(again, executeAgainst(base), [...record.redOnBase]);
   return seen.flatMap((each) => problemsOf(each, record.redOnBase));
 }

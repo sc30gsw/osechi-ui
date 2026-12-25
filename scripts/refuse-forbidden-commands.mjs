@@ -32,7 +32,7 @@ const options = {
   },
   other: { nextWord: "", stuck: "", long: [] },
   pullRequest: { nextWord: "bFR", stuck: "", long: ["--body", "--body-file", "--repo"] },
-  sourceCi: { nextWord: "RfFrj", stuck: "", long: ["--repo", "--ref", "--job"] },
+  sourceCi: { nextWord: "Rj", stuck: "", long: ["--repo", "--job"] },
   asset: { nextWord: "R", stuck: "", long: ["--repo", "--to"] },
   api: {
     nextWord: "XfFHpqt",
@@ -93,7 +93,6 @@ const ownerOnlyForgeCommands = [
   "github-sync open",
 ];
 const sourceRemote = "source";
-const startsSourceCi = /^(?:ci start|workflow run) /;
 const rerunsSourceCi = /^(?:ci|run) rerun /;
 const thisRepository = "osechi-ui";
 
@@ -104,8 +103,7 @@ const reasons = {
   pullRequestDecision:
     "Leave the pull request open and say whether it can merge now and what blocks it.",
   forgeDecision: "Give the owner this command to run, and say what it changes.",
-  sourceCi:
-    "Run node scripts/start-source-ci.ts <branch> <base branch>, which runs the checks here first. Repeat one job with src ci rerun <run> --job <key>.",
+  wholeRerun: "Repeat one job with src ci rerun <run> --job <key>.",
   sourcePush:
     "Push with git -C <checkout> push source <branch>, as the first push of the command. Another form uploads no conversation.",
   publicAsset: "Assets of this repository are public. Name a private repository with -R.",
@@ -245,12 +243,10 @@ function decidesOnTheForge({ name, args }) {
   return ownerOnlyForgeCommands.some((each) => `${words} `.startsWith(`${each} `));
 }
 
-function spendsMinutesUnchecked({ name, args }) {
+function repeatsAWholeRun({ name, args }) {
   if (name !== "src") return false;
   const given = optionsOf(args, options.sourceCi);
-  const words = given.operands.join(" ");
-  if (startsSourceCi.test(words)) return true;
-  return rerunsSourceCi.test(words) && valuesOf(given, jobOptions).length === 0;
+  return rerunsSourceCi.test(given.operands.join(" ")) && valuesOf(given, jobOptions).length === 0;
 }
 
 function pushesWithoutItsConversation(commands) {
@@ -278,7 +274,7 @@ function reasonOf(command) {
   if (git.some(rebases)) return reasons.rebase;
   if (commands.some(decidesAPullRequest)) return reasons.pullRequestDecision;
   if (commands.some(decidesOnTheForge)) return reasons.forgeDecision;
-  if (commands.some(spendsMinutesUnchecked)) return reasons.sourceCi;
+  if (commands.some(repeatsAWholeRun)) return reasons.wholeRerun;
   if (pushesWithoutItsConversation(commands)) return reasons.sourcePush;
   if (commands.some(publishesAnAsset)) return reasons.publicAsset;
   return undefined;

@@ -38,8 +38,6 @@
     "scripts/skill-checks-ci.ts",
     "scripts/app-server.ts",
     "scripts/review-checkout.ts",
-    "scripts/start-source-ci.ts",
-    "scripts/run-changed-tests.ts",
     "scripts/run-core-node-if-shared.ts",
     "scripts/lint/osechi.ts",
     "formal/**/*.{chart,view}.ts",

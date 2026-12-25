@@ -204,7 +204,11 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
 ];
 
-const labelClasses = [stableClass("Badge", "label"), stableClass("Button", "label")];
+const labelClasses = [
+  stableClass("Badge", "label"),
+  stableClass("Button", "label"),
+  stableClass("IconButton", "icon"),
+];
 
 export const colorContrastRule = {
   id: "color-contrast",

@@ -89,6 +89,7 @@ const specNodeModules = [
   "commands",
   "look/reference",
 ].map((module) => `packages/core/spec/${module}.ts`);
+const sharedLookModule = "packages/core/spec/look/button-family.ts";
 const specRunnerModuleNames = ["spec/runner.ts", "spec/computed.ts"];
 const specRunnerModules = specRunnerModuleNames.map((name) => `packages/core/${name}`);
 const specRunnerImporters = [
@@ -129,7 +130,11 @@ const functionSpecDocumentImports = [
   "\\#/spec/carousel-slide.ts",
   "\\#/spec/dropzone-*.ts",
 ];
-const lookSpecDocumentImports = [...functionSpecDocumentImports, "\\#/spec/look/reference.ts"];
+const lookSpecDocumentImports = [
+  ...functionSpecDocumentImports,
+  "\\#/spec/look/reference.ts",
+  "\\#/spec/look/button-family.ts",
+];
 const specBrowserModules = [
   "@solidjs/web",
   "axe-core",
@@ -141,6 +146,10 @@ const lookReference = {
   group: inEverySpelling("spec/look/reference.ts"),
   message:
     "Only a look spec document under packages/core/spec/look imports the reference's literal values.",
+};
+const noBrowserModule = {
+  group: specBrowserModules,
+  message: "A spec module that Node loads imports no browser module.",
 };
 const sourceValues = {
   regex: "^(#/|\\./|(\\.\\./)+)src/|(^|/)core/src/",
@@ -475,15 +484,15 @@ export default defineConfig({
         files: [...specNodeModules],
         rules: {
           "no-restricted-imports": restrictedImports({
-            patterns: [
-              sourceValues,
-              runnerOnlyInItsTests,
-              lookReference,
-              {
-                group: specBrowserModules,
-                message: "A spec module that Node loads imports no browser module.",
-              },
-            ],
+            patterns: [sourceValues, runnerOnlyInItsTests, lookReference, noBrowserModule],
+          }),
+        },
+      },
+      {
+        files: [sharedLookModule],
+        rules: {
+          "no-restricted-imports": restrictedImports({
+            patterns: [sourceValues, runnerOnlyInItsTests, noBrowserModule],
           }),
         },
       },

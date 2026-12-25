@@ -111,15 +111,17 @@ test("a turn that waits for the app's data takes the focus along only if the use
     await expect.poll(() => shown.host.textContent).toContain("Events of 2022-05-01");
     shown.day("5 June 2022").focus();
     shown.press("ArrowDown");
+    expect(shown.host.querySelector("[data-level-control]")?.textContent, "it waits").toBe(
+      "May 2022",
+    );
     await leave();
     loads[0]?.();
     await expect.poll(() => shown.host.textContent).toContain("Events of 2022-06-01");
-    return shown.focused();
+    return shown.host.querySelector(":focus")?.ariaLabel;
   };
   using empty = mounted(() => <p>An empty place</p>);
   expect(await settled(async () => {}), "still there").toBe("12 June 2022");
-  await settled(() => userEvent.click(empty.host));
-  expect(document.activeElement, "gone").toBe(document.body);
+  expect(await settled(() => userEvent.click(empty.host)), "gone").toBeUndefined();
 });
 
 test("focus goes on when the turn takes the row of the focused day away", () => {

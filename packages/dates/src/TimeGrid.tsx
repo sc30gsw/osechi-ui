@@ -18,7 +18,7 @@ import { primaryColors } from "@osechi/core/authoring/primary-colors.stylex";
 import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { createMemo, For } from "solid-js";
+import { For } from "solid-js";
 import { isTimeDisabled } from "#/src/internal-time-limits.ts";
 import { isSameTime } from "#/src/internal-time.ts";
 import { TimeValue } from "#/src/time-value.tsx";
@@ -160,6 +160,14 @@ export function TimeGrid(rawProps: TimeGridProps): JSX.Element {
   });
   const withSeconds = () => Boolean(props.withSeconds);
   const isChosen = (time: string) => isSameTime(time, value() ?? "", withSeconds());
+  const isDisabled = (time: string) =>
+    isTimeDisabled(time, {
+      minTime: props.minTime,
+      maxTime: props.maxTime,
+      disableTime: props.disableTime,
+      disabled: props.disabled,
+      withSeconds: withSeconds(),
+    });
   const choose = (time: string) => {
     const chosen = value();
     const next = props.allowDeselect && chosen !== null && isChosen(time) ? null : time;
@@ -172,36 +180,24 @@ export function TimeGrid(rawProps: TimeGridProps): JSX.Element {
         {...part("simpleGrid", () => props.simpleGridProps ?? defaultGrid)}
       >
         <For each={props.data}>
-          {(time) => {
-            const isActive = createMemo(() => isChosen(time));
-            const isDisabled = createMemo(() =>
-              isTimeDisabled(time, {
-                minTime: props.minTime,
-                maxTime: props.maxTime,
-                disableTime: props.disableTime,
-                disabled: props.disabled,
-                withSeconds: withSeconds(),
-              }),
-            );
-            return (
-              <button
-                type="button"
-                aria-pressed={isActive() ? "true" : "false"}
-                data-active={isActive() ? "" : undefined}
-                data-disabled={isDisabled() ? "" : undefined}
-                disabled={isDisabled()}
-                onClick={() => choose(time)}
-                {...part("control", () => props.getControlProps?.(time))}
-              >
-                <TimeValue
-                  value={time}
-                  format={props.format}
-                  amPmLabels={props.amPmLabels}
-                  withSeconds={props.withSeconds}
-                />
-              </button>
-            );
-          }}
+          {(time) => (
+            <button
+              type="button"
+              aria-pressed={isChosen(time) ? "true" : "false"}
+              data-active={isChosen(time) ? "" : undefined}
+              data-disabled={isDisabled(time) ? "" : undefined}
+              disabled={isDisabled(time)}
+              onClick={() => choose(time)}
+              {...part("control", () => props.getControlProps?.(time))}
+            >
+              <TimeValue
+                value={time}
+                format={props.format}
+                amPmLabels={props.amPmLabels}
+                withSeconds={props.withSeconds}
+              />
+            </button>
+          )}
         </For>
       </SimpleGrid>
     </div>

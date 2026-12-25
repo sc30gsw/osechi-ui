@@ -18,7 +18,7 @@
     "e2e:storybook": "vp run e2e:run --config e2e.storybook.config.ts",
     "e2e:stylex": "vp run e2e:run --config e2e.stylex.config.ts",
     "fallow:audit": "node scripts/check-fallow-audit.ts",
-    "lint:solid": "solid2-kit check . .agents apps/storybook/.storybook apps/storybook/fixtures/.storybook && solid2-kit doctor",
+    "lint:solid": "solid2-kit check . .agents .source apps/storybook/.storybook apps/storybook/fixtures/.storybook && solid2-kit doctor",
     "migrate:subpath-imports": "node scripts/migrate-to-subpath-imports.ts",
     "prepare": "vp config --no-agent",
     "stories-loop": "vp test run --project \"stories*\" --project \"story spec\" apps/storybook/src apps/storybook/tests/story-spec.test.ts",

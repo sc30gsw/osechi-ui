@@ -8,7 +8,6 @@ import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts
 import {
   idleCallbacks,
   interfaceTest as test,
-  interfaceViewport,
   openInterface,
   panelText,
   panelTimeout,
@@ -33,6 +32,15 @@ const schemes = ["light", "dark"] as const;
 const wideScreen = { width: 1440, height: 1000 };
 const narrowScreen = { width: 600 };
 const layoutTimeout = 300_000;
+const pagesInOneTab = 10;
+
+const docsPagesWalkedTogether = Object.keys(libraryComponentProps()).reduce<string[][]>(
+  (groups, component, index) =>
+    index % pagesInOneTab === 0
+      ? [...groups, [component]]
+      : [...groups.slice(0, -1), [...(groups.at(-1) ?? []), component]],
+  [],
+);
 
 function componentIdOf({ id }: StoryIndexEntry): string {
   return id.slice(0, id.indexOf(componentAndStorySeparator));
@@ -508,20 +516,22 @@ for (const mode of interfaceModes) {
       });
     }
 
-    test(
-      "on every component's docs page at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel",
-      { timeout: layoutTimeout },
-      async ({ app, browser, services }) => {
-        const components = Object.keys(libraryComponentProps());
-        expect(components.length).toBeGreaterThan(0);
-        expect(new Set(services.staticStorybook.docs.map(({ title }) => title))).toEqual(
-          new Set(components),
-        );
+    for (const components of docsPagesWalkedTogether) {
+      test(
+        `on the docs pages of ${components.join(", ")} at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel`,
+        { timeout: layoutTimeout },
+        async ({ app, browser, services }) => {
+          expect(new Set(services.staticStorybook.docs.map(({ title }) => title))).toEqual(
+            new Set(docsPagesWalkedTogether.flat()),
+          );
+          const docs = services.staticStorybook.docs.filter(({ title }) =>
+            components.includes(title),
+          );
+          expect(docs.length).toBeGreaterThan(0);
 
-        const problems: string[] = [];
-        await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });
-        try {
-          for (const { id } of services.staticStorybook.docs) {
+          const problems: string[] = [];
+          await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });
+          for (const { id } of docs) {
             await browser.setViewport(wideScreen);
             await browser.goto(`${app.baseUrl}${storybookPath(`/docs/${id}`)}`, {
               waitUntil: "networkidle",
@@ -556,14 +566,11 @@ for (const mode of interfaceModes) {
               problems.push(`${id}: at ${narrowScreen.width} px ${issue}`);
             }
           }
-        } finally {
-          await browser.setViewport(interfaceViewport);
-        }
 
-        expect(services.staticStorybook.docs.length).toBeGreaterThan(0);
-        expect(problems).toEqual([]);
-      },
-    );
+          expect(problems).toEqual([]);
+        },
+      );
+    }
 
     test("the interface has requestIdleCallback and cancelIdleCallback", async ({
       app,

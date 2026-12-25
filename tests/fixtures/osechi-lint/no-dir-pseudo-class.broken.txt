@@ -1,0 +1,7 @@
+const next = '[data-direction="next"]';
+
+export const styles = {
+  direction: { default: "rtl", ":dir(rtl)": "ltr" },
+  rotate: { default: null, [`${next}:dir(rtl)`]: "90deg" },
+  textAlign: { default: "end", ":not(:DIR(ltr))": "start" },
+};

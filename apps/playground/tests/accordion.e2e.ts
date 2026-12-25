@@ -10,9 +10,14 @@ import {
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { located, openHydrated, test } from "#/tests/support/e2e-playground.ts";
+import { located, openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { computed } from "#/tests/support/playground.ts";
 import type { Target } from "#/tests/support/targets.ts";
+
+const test = base.extend(
+  showsOnly("../src/sections/AccordionSection.tsx", "../src/sections/StylesApiSection.tsx"),
+);
 
 function sectionOf(page: Page): Locator {
   return page.locator(`section[aria-label="${accordionSection}"]`);
@@ -211,9 +216,10 @@ describe("the Accordion section in a freshly hydrated page", () => {
   test("where the user asks for reduced motion, a panel opens and closes at once, and reports the end of each change", async ({
     app,
     hydrated,
+    pagePath,
   }) => {
     await hydrated.emulateMedia({ reducedMotion: "reduce" });
-    await openHydrated(app, hydrated);
+    await openHydrated(app, hydrated, pagePath);
     const { section, accordion, shipping, panel } = await shippingIn(hydrated);
 
     expect(await computed(panel, "transition-duration")).toBe("0s");

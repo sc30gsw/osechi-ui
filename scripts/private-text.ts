@@ -1,6 +1,8 @@
 const emailAddress = /(?<![\w.+-])[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi;
 const addressLogin = /(?<=:\/\/)[^\s:@/"\\]+:[^\s@/"\\]+(?=@)/g;
 const secretName = /token|key|secret|pass|private|credential/i;
+const removed = "█████";
+const nothing = "(?!)";
 const shortestSecret = 8;
 const termSeparator = /[,\n]/;
 
@@ -28,14 +30,31 @@ export function privateTextIn(environment: NodeJS.ProcessEnv): RegExp {
     .flatMap((value) => [value, escaped(value), escaped(escaped(value))])
     .toSorted((a, b) => b.length - a.length);
   const patterns = [...new Set(forms)].map((form) => RegExp.escape(form));
-  return new RegExp(patterns.length === 0 ? "(?!)" : patterns.join("|"), "gi");
+  return new RegExp(`(?=(${patterns.length === 0 ? nothing : patterns.join("|")}))`, "gi");
+}
+
+type Range = { start: number; end: number };
+
+function privateRanges(text: string, privateText: RegExp): Range[] {
+  const found = [privateText, addressLogin, emailAddress].flatMap((pattern) =>
+    Array.from(text.matchAll(pattern), ({ 0: whole, 1: ahead = whole, index }) => ({
+      start: index,
+      end: index + ahead.length,
+    })),
+  );
+  const merged: Range[] = [];
+  for (const { start, end } of found.toSorted((a, b) => a.start - b.start)) {
+    const last = merged.at(-1);
+    if (last !== undefined && start < last.end) last.end = Math.max(last.end, end);
+    else merged.push({ start, end });
+  }
+  return merged;
 }
 
 export function withoutPrivateText(text: string, privateText: RegExp): string {
-  return text
-    .replaceAll(privateText, "[private]")
-    .replaceAll(addressLogin, "[private]")
-    .replaceAll(emailAddress, "[email]");
+  const ranges = privateRanges(text, privateText);
+  const kept = ranges.map(({ start }, at) => text.slice(ranges[at - 1]?.end ?? 0, start));
+  return [...kept, text.slice(ranges.at(-1)?.end ?? 0)].join(removed);
 }
 
 export function jsonLineWithoutPrivateText(line: string, privateText: RegExp): string {

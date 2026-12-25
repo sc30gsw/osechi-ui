@@ -38,12 +38,17 @@ const outsideAnyRepository = Object.fromEntries(
 
 type Upload = { uploaded: boolean; said: string };
 
-function pushedBranches(url: string | undefined): string[] {
+type Pushed = { branch: string; from: string };
+
+function branchOf(ref: string): string {
+  return ref.startsWith(branchRef) ? ref.slice(branchRef.length) : "";
+}
+
+function pushedBranches(url: string | undefined): Pushed[] {
   if (!thisRepository.test(url ?? "")) return [];
   return pushesIn(readFileSync(0, "utf8"))
-    .map(({ remoteRef }) => remoteRef)
-    .filter((ref) => ref.startsWith(branchRef) && ref !== `${branchRef}main`)
-    .map((ref) => ref.slice(branchRef.length));
+    .map(({ localRef, remoteRef }) => ({ branch: branchOf(remoteRef), from: branchOf(localRef) }))
+    .filter(({ branch }) => branch !== "" && branch !== "main");
 }
 
 function isOff(key: string): boolean {
@@ -52,13 +57,12 @@ function isOff(key: string): boolean {
   return !unset && stdout.trim() !== "true";
 }
 
-function turnedOff(branch: string): boolean {
+function turnedOff({ branch, from }: Pushed): boolean {
   const checkedOut = gitRun(["branch", "--show-current"]).stdout.trim();
   return (
     process.env.SRC_TRANSCRIPTS === "0" ||
     isOff("osechi.uploadConversation") ||
-    isOff(`branch.${branch}.srcTranscripts`) ||
-    isOff(`branch.${checkedOut}.srcTranscripts`)
+    [branch, from, checkedOut].some((name) => isOff(`branch.${name}.srcTranscripts`))
   );
 }
 
@@ -189,17 +193,18 @@ function main(): void {
     options: { branch: { type: "string", multiple: true } },
     allowPositionals: true,
   });
-  const branches = values.branch ?? pushedBranches(positionals[0]);
-  const off = branches.filter(turnedOff);
-  for (const branch of off) {
+  const pushed =
+    values.branch?.map((branch) => ({ branch, from: branch })) ?? pushedBranches(positionals[0]);
+  const off = pushed.filter(turnedOff);
+  for (const { branch } of off) {
     console.error(`Conversation of ${branch}: not uploaded, since uploads are turned off here.`);
   }
-  if (branches.length > 0 && sendsUnfiltered()) {
+  if (pushed.length > 0 && sendsUnfiltered()) {
     console.error(
       "SOURCE'S OWN HOOK CAN SEND THIS CONVERSATION WITH ITS PRIVATE TEXT. Run src transcripts remove, which takes that hook out.",
     );
   }
-  uploadAll(branches.filter((branch) => !off.includes(branch)));
+  uploadAll(pushed.filter((each) => !off.includes(each)).map(({ branch }) => branch));
 }
 
 try {

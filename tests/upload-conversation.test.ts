@@ -84,6 +84,7 @@ function withStandInSrc(
 function run({
   url = onSource,
   refs = ["refs/heads/claude/work"],
+  from = "HEAD",
   localSha = sha,
   args = [url],
   env,
@@ -91,12 +92,13 @@ function run({
 }: {
   url?: string;
   refs?: string[];
+  from?: string;
   localSha?: string;
   args?: string[];
   env?: NodeJS.ProcessEnv;
   cwd?: string;
 }) {
-  const input = refs.map((ref) => `HEAD ${localSha} ${ref} ${unset}\n`).join("");
+  const input = refs.map((ref) => `${from} ${localSha} ${ref} ${unset}\n`).join("");
   const { status, stderr } = spawnSync(process.execPath, [uploader, ...args], {
     cwd,
     env,
@@ -170,11 +172,11 @@ test(
       ).toContain("218 messages");
       expect(readFileSync(join(root, "sent"), "utf8").split("\n")).toEqual([
         JSON.stringify({
-          text: "line\n[email] [private] [private] [private] [private]",
-          "[email]": 1,
+          text: "line\n█████ █████ █████ █████ █████",
+          "█████": 1,
         }),
-        JSON.stringify({ text: "[email] [private] [private] [private] [private]" }),
-        "by [email] [private] [private] [private] [private] [email], vite@7.1.0",
+        JSON.stringify({ text: "█████ █████ █████ █████ █████" }),
+        "by █████ █████ █████ █████ █████ █████, vite@7.1.0",
         "",
       ]);
       expect(readFileSync(join(root, `claude/projects/-home/${session}.jsonl`), "utf8")).toContain(
@@ -205,7 +207,10 @@ test(
       ]);
       expect(upload({}).stderr).toContain("turned off");
       gitInScratchRepository(join(root, "work"), ["checkout", "--quiet", "-b", "claude/work"]);
-      expect(upload({ refs: ["refs/heads/claude/other"] }).stderr).toContain("turned off");
+      const refs = ["refs/heads/claude/other"];
+      expect(upload({ refs }).stderr).toContain("turned off");
+      gitInScratchRepository(join(root, "work"), ["checkout", "--quiet", "--orphan", "elsewhere"]);
+      expect(upload({ refs, from: "refs/heads/claude/work" }).stderr).toContain("turned off");
       expect(received()).toEqual([]);
     });
   },
@@ -249,17 +254,22 @@ test(
 );
 
 test(
-  "the copy leaves out each private term of OSECHI_PRIVATE_TERMS in any case and of any length, a secret that holds an address whole, and the login in an address",
+  "the copy leaves out each private term of OSECHI_PRIVATE_TERMS in any case and of any length, each address and secret whole where they overlap, and a user:password login in an address",
   { tags: ["rule:push-uploads-conversation"] },
   () => {
     const privateText = privateTextIn({
-      OSECHI_PRIVATE_TERMS: "Northwind Labs, abc\nContoso",
+      OSECHI_PRIVATE_TERMS: "Northwind Labs, abc\nContoso, foo b",
       db_password: "Zk9$tr0ng#pass@host.example!tail99",
+      CLAUDE_CODE_USER_EMAIL: "jane@example.com",
+      API_KEY: "bar-secret-1",
     });
     for (const [text, kept] of [
-      ["at northwind labs, ABC and Contoso", "at [private], [private] and [private]"],
-      ["with Zk9$tr0ng#pass@host.example!tail99.", "with [private]."],
-      ["postgres://user:hunter2hunter2@db/x", "postgres://[private]@db/x"],
+      ["at northwind labs, ABC and Contoso", "at █████, █████ and █████"],
+      ["with Zk9$tr0ng#pass@host.example!tail99.", "with █████."],
+      ["other.person@example.com and jane@example.com", "█████ and █████"],
+      ["ask jo@contoso.com", "ask █████"],
+      ["foo bar-secret-1", "█████"],
+      ["postgres://user:hunter2hunter2@db/x", "postgres://█████@db/x"],
     ]) {
       expect(withoutPrivateText(text, privateText)).toBe(kept);
       expect(jsonLineWithoutPrivateText(JSON.stringify({ text }), privateText)).toBe(

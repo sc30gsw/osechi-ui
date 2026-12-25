@@ -26,6 +26,7 @@ const mergedBranch = "claude/p3-14b-validation-timing";
 const mergeOf239 = "632d38f769c539d009063c843f41c9978e55d1d1";
 const headOf239 = "89498c04abda4f51062e105f61784cfb1e8c6e54";
 const pushedAfterTheMerge = {
+  localRef: "refs/heads/work",
   localSha: "7c4066bf3d0e5a1c4a0f4d2a7e3b0c5d6e7f8a9b",
   remoteRef: `refs/heads/${mergedBranch}`,
   remoteSha: "89498c04abda4f51062e105f61784cfb1e8c6e54",

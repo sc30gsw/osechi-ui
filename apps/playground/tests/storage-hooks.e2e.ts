@@ -4,9 +4,12 @@ import type { Page } from "playwright";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { opened } from "#/tests/support/opening.ts";
+
+const test = base.extend(showsOnly("../src/sections/StorageHooksSection.tsx"));
 
 const sectionId = "storage-hooks";
 
@@ -39,6 +42,7 @@ describe("the storage hooks on a freshly hydrated page", () => {
     app,
     browser,
     hydrated,
+    pagePath,
   }) => {
     const name = "createLocalStorage";
     await focusOn(browser, sectionId, name);
@@ -57,7 +61,7 @@ describe("the storage hooks on a freshly hydrated page", () => {
     await field.fill("Buy rice");
     await expect.poll(() => preview.textContent()).toBe("Buy rice");
     await caption(browser, name, "After typing: the preview, another component, shows the note.");
-    await opened(playwrightPage(hydrated), playgroundUrl(app), "hydrated");
+    await opened(playwrightPage(hydrated), playgroundUrl(app, pagePath), "hydrated");
     await focusOn(browser, sectionId, name);
     await expect.poll(() => field.inputValue()).toBe("Buy rice");
     await caption(browser, name, "After a reload: the note is still there.");
@@ -115,6 +119,7 @@ describe("the storage hooks on a freshly hydrated page", () => {
     app,
     browser,
     hydrated,
+    pagePath,
   }) => {
     const name = "createSessionStorage";
     await focusOn(browser, sectionId, name);
@@ -127,7 +132,7 @@ describe("the storage hooks on a freshly hydrated page", () => {
     await next.click();
     await next.click();
     await expect.poll(() => step.textContent()).toBe("3");
-    await opened(page, playgroundUrl(app), "hydrated");
+    await opened(page, playgroundUrl(app, pagePath), "hydrated");
     await focusOn(browser, sectionId, name);
     await expect.poll(() => step.textContent()).toBe("3");
     await caption(browser, name, "After two presses and a reload: step 3.");

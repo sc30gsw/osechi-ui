@@ -10,6 +10,10 @@ function readClock() {
   };
 }
 
+export function readToday(): string {
+  return readClock().today;
+}
+
 export function createToday(date: Accessor<string>): Accessor<string | undefined> {
   const [today, setToday] = createSignal<string>();
   createEffect(date, () => {

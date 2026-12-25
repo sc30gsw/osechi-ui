@@ -1,6 +1,7 @@
 export { CalendarHeader, type CalendarHeaderProps } from "#/src/CalendarHeader.tsx";
 export { Day, type DayProps } from "#/src/Day.tsx";
 export { DecadeLevel, type DecadeLevelProps } from "#/src/DecadeLevel.tsx";
+export { MiniCalendar, type MiniCalendarProps } from "#/src/MiniCalendar.tsx";
 export { Month, type MonthProps } from "#/src/Month.tsx";
 export { MonthLevel, type MonthLevelProps } from "#/src/MonthLevel.tsx";
 export { MonthsList, type MonthsListProps } from "#/src/MonthsList.tsx";

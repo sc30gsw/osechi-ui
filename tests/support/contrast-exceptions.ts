@@ -41,10 +41,7 @@ export function variantPart(palette: Palette | undefined, variant: string): stri
 
 export function componentPart(component: string, part: string, condition: string): string {
   const own = `.${stableClass(component, part)}`;
-  if (condition === "default") return own;
-  return part === rootPart
-    ? `${own}${condition}`
-    : `.${stableClass(component, rootPart)}${condition} ${own}`;
+  return condition === "default" ? own : `${own}${condition}`;
 }
 
 function rootOf(component: string): string {
@@ -200,6 +197,20 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...excused(
     "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    componentPart("MiniCalendar", "day", "[data-selected]"),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "7"),
+    bothSchemes,
+    componentPart("MiniCalendar", "day", "[data-selected]:hover:not(:disabled, [data-disabled])"),
+  ),
+  ...excused(
+    "text",
     "--osechi-color-muted",
     "--osechi-color-body",
     ["light"],
@@ -272,6 +283,8 @@ const labelClasses = [
   stableClass("Badge", "label"),
   stableClass("Button", "label"),
   stableClass("IconButton", "icon"),
+  stableClass("MiniCalendar", "dayMonth"),
+  stableClass("MiniCalendar", "dayNumber"),
 ];
 
 const betweenSelectors = /, (?![^(]*\))/;

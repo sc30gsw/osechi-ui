@@ -47,6 +47,7 @@ The package exports each component below with its props type, such as `CalendarH
 - `CalendarHeader`, with `CalendarHeaderProps`
 - `Day`, with `DayProps`
 - `DecadeLevel`, with `DecadeLevelProps`
+- `MiniCalendar`, with `MiniCalendarProps`
 - `Month`, with `MonthProps`
 - `MonthLevel`, with `MonthLevelProps`
 - `MonthsList`, with `MonthsListProps`

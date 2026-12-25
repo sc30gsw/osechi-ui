@@ -16,8 +16,6 @@ import { invalidDate } from "#/src/internal-values.ts";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { DateStringValue } from "#/src/types.ts";
 
-type OfOneLevel = "withPrevious" | "withNext" | "levelControlAriaLabel";
-
 type PagesSettings = {
   /** How many pages to show next to each other. The first has the previous button and the last has the next one. */
   numberOfColumns?: number;
@@ -27,7 +25,11 @@ type PagesSettings = {
   children?: never;
 };
 
-export type LevelGroupSettings = Omit<LevelHeaderSettings, OfOneLevel> & PagesSettings;
+export type LevelGroupSettings = Omit<
+  LevelHeaderSettings,
+  "withPrevious" | "withNext" | "levelControlAriaLabel"
+> &
+  PagesSettings;
 
 export const pagesSettings = [
   "numberOfColumns",

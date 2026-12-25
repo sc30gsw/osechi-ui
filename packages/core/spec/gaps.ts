@@ -1,7 +1,5 @@
 import { merged, tablesIn } from "#/spec/collected.ts";
-import type * as Library from "#/src/index.ts";
-
-type LibraryExports = typeof Library;
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
 
 export type ComponentName = {
   [Name in keyof LibraryExports]: Name extends Capitalize<Name>
@@ -11,7 +9,13 @@ export type ComponentName = {
     : never;
 }[keyof LibraryExports];
 
-export type Section = "foundations" | "ColorTheme" | ComponentName;
+export const hookSections = [
+  "createDelayedHover",
+  "createHovered",
+  "createMatches",
+] as const satisfies readonly (keyof LibraryExports)[];
+
+export type Section = "foundations" | "ColorTheme" | (typeof hookSections)[number] | ComponentName;
 
 type GapKey = `${Section} ${number}` | `step ${number}`;
 
@@ -23,6 +27,7 @@ type BehaviourGap = {
     | "verify-formal-button-states"
     | "verify-formal-direction"
     | "verify-formal-modal"
+    | "verify-formal-native-select"
     | "verify-formal-tabs"
     | "verify-formal-transition";
 };

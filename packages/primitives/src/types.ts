@@ -23,8 +23,9 @@ export type BrowserValue<T> = Accessor<T> & { readonly [browserValue]: T };
 /**
  * An argument read once, untracked, when the primitive is created. Its name starts with `initial`,
  * `default` or `final`. It takes the value itself or an accessor, so `() => props.defaultValue`
- * forwards a prop without reading it at the top of a component. A value whose type is a function
- * cannot travel through it, since it would be called.
+ * forwards a prop without reading it at the top of a component. The accessor's value must be ready
+ * by then: one that is still loading throws, and no `Loading` above waits for it. A value whose type
+ * is a function cannot travel through it, since it would be called.
  */
 export type ReadOnce<T> = T | Accessor<T>;
 
@@ -105,6 +106,75 @@ export type HotkeyItem = readonly [
   options?: HotkeyItemOptions,
 ];
 
+/**
+ * What a debounced or throttled setter takes: the next value, or a function that returns it from
+ * the value as it is when the request takes effect.
+ */
+export type PacedStateRequest<T> = T | ((current: T) => T);
+
+/** The options of `createDebouncedState` and `createDebouncedValue`. */
+export type DebounceOptions = {
+  /** Take the first change at once, instead of after the wait. Default `false`. */
+  leading?: MaybeAccessor<boolean | undefined>;
+};
+
+/** The system `createOs` finds; `"undetermined"` when the user agent names none of the others. */
+export type OperatingSystem =
+  | "undetermined"
+  | "macos"
+  | "ios"
+  | "windows"
+  | "android"
+  | "linux"
+  | "chromeos";
+
+export type StorageReadOptions<T> = {
+  /** The key the value is stored under. */
+  key: string;
+  /** The value where the storage holds none, or refuses to be read. */
+  defaultValue?: ReadOnce<T>;
+  /**
+   * Turns the stored text into the value. Default `JSON.parse`, and the text itself where that
+   * refuses it. An `undefined` it returns counts as no stored value.
+   */
+  deserialize?: (text: string) => T;
+};
+
+export type StorageOptions<T> = {
+  /**
+   * The key the value is stored under. A change of it moves to the value of the new key. While it
+   * is still loading the value waits, and `setValue` and `removeValue` throw Solid's
+   * `NotReadyError` and change nothing. While Solid holds a change of it back for async work, both
+   * act on the old key, and a change of that key, by them or by another hook, shows here only if
+   * the key goes back to it.
+   */
+  key: MaybeAccessor<string>;
+  /**
+   * The value where the storage holds none, which is then stored. Read again when `key` changes,
+   * when the value is removed and when it is set to `undefined`. Where it is needed and still
+   * loading, the value waits for it.
+   */
+  defaultValue?: ReadAtReset<T>;
+  /**
+   * Whether a change made by another hook or another tab is followed. Default `true`, also while
+   * it is still loading.
+   */
+  sync?: MaybeAccessor<boolean>;
+  /** Turns a value into the text to store. Default `JSON.stringify`. */
+  serialize?: (value: T) => string;
+  /**
+   * Turns the stored text into the value. Default `JSON.parse`, and the text itself where that
+   * refuses it. An `undefined` it returns counts as no stored value.
+   */
+  deserialize?: (text: string) => T;
+};
+
+export type StorageReturn<T> = [
+  value: BrowserValue<T>,
+  setValue: (value: T | undefined | ((previous: T) => T | undefined)) => void,
+  removeValue: () => void,
+];
+
 /** Current transition state of `createCollapse` or `createHorizontalCollapse`. */
 export type CollapseState = "entering" | "entered" | "exiting" | "exited";
 
@@ -160,4 +230,197 @@ export type CollapseReturn = {
    * a result kept in a variable does not change.
    */
   getCollapseProps: (input?: CollapsePropsInput) => CollapseProps;
+};
+
+/** What a drag is doing, as its handler gets it. Each pair is `[x, y]`, in pixels. */
+export type DragState = {
+  /** Where the pointer is in the viewport. */
+  readonly xy: readonly [x: number, y: number];
+  /** Where the pointer went down. */
+  readonly initial: readonly [x: number, y: number];
+  /** How far the pointer is from where it went down, along the allowed axis. */
+  readonly movement: readonly [x: number, y: number];
+  /**
+   * How far the pointer moved since the event before, along the allowed axis. It is `movement` on a
+   * release before `threshold`.
+   */
+  readonly delta: readonly [x: number, y: number];
+  /** `movement` without its sign. */
+  readonly distance: readonly [x: number, y: number];
+  /** The sign of `delta`: `-1`, `0` or `1`. */
+  readonly direction: readonly [x: number, y: number];
+  /**
+   * The speed of the last move, in pixels per millisecond, without a sign. It is `0` on a release
+   * more than 100 milliseconds after that move or before `threshold`, and on a cancel.
+   */
+  readonly velocity: readonly [x: number, y: number];
+  /** How long the pointer has been down, in milliseconds. */
+  readonly elapsedTime: number;
+  /** Whether this is the first call of the gesture. */
+  readonly first: boolean;
+  /** Whether this is the last call of the gesture. */
+  readonly last: boolean;
+  /** Whether the drag goes on after this call. */
+  readonly active: boolean;
+  /** Whether the gesture was a tap. Only `filterTaps` makes it `true`. */
+  readonly tap: boolean;
+  /** Whether the browser ended the gesture, as when it scrolls the page instead. */
+  readonly canceled: boolean;
+  /** Ends the current gesture, and the handler is not called for it again. */
+  readonly cancel: () => void;
+  /** The pointer event behind this call. */
+  readonly event: PointerEvent;
+};
+
+/** Where a floating window is: how far its left and top edges are from the viewport's, in pixels. */
+export type FloatingWindowPosition = { readonly x: number; readonly y: number };
+
+/**
+ * How far a floating window is from edges of the viewport, in pixels. `left` wins over `right`, and
+ * `top` over `bottom`.
+ */
+export type FloatingWindowEdges = {
+  readonly top?: number;
+  readonly left?: number;
+  readonly right?: number;
+  readonly bottom?: number;
+};
+
+/**
+ * The size of a splitter's pane. A number or a `%` string is flexible: it shares the space the
+ * fixed panes leave. A `px` or `rem` string is fixed: it stays the same when the container resizes.
+ */
+export type SplitterPaneSize = number | `${number}%` | `${number}px` | `${number}rem`;
+
+/** One pane of a splitter. A bare number is a percentage of the container. */
+export type SplitterPanel = {
+  /** The first size of the pane. */
+  defaultSize: SplitterPaneSize;
+  /** The smallest size, `0` by default. */
+  min?: SplitterPaneSize;
+  /** The largest size, no limit by default. */
+  max?: SplitterPaneSize;
+  /** Whether the pane can collapse to a size of 0, `false` by default. */
+  collapsible?: boolean;
+  /** The size below which a resize collapses the pane, `min` by default. */
+  collapseThreshold?: SplitterPaneSize;
+};
+
+/** A pane with its sizes in the one unit a resize is computed in, percentages or pixels. */
+export type SplitterResolvedPanel = {
+  readonly defaultSize: number;
+  readonly min: number;
+  readonly max: number;
+  readonly collapsible: boolean;
+  readonly collapseThreshold: number;
+};
+
+export type SplitterRedistributeInput = {
+  /** The sizes before the resize, in percentages, or in pixels in pixel mode. */
+  sizes: number[];
+  /** The panes, in the unit of `sizes`. */
+  panels: readonly SplitterResolvedPanel[];
+  /** The handle that moves, between the panes `handleIndex` and `handleIndex + 1`. */
+  handleIndex: number;
+  /** How far it moves, in the unit of `sizes`. A positive one grows the pane before the handle. */
+  delta: number;
+};
+
+/** Which panes give the space a growing pane takes, or a function that returns the new sizes. */
+export type SplitterRedistribute =
+  | "nearest"
+  | "equal"
+  | ((input: SplitterRedistributeInput) => readonly number[]);
+
+export type SplitterOptions = {
+  /** The panes, two or more, in the order the page shows them. */
+  panels: MaybeAccessor<readonly SplitterPanel[]>;
+  /** The axis the panes lie along, `horizontal` by default. */
+  orientation?: MaybeAccessor<"horizontal" | "vertical" | undefined>;
+  /** While it reads anything but `undefined`, the sizes are controlled and these are they. */
+  sizes?: Accessor<readonly SplitterPaneSize[] | undefined>;
+  /** Called with the requested sizes, in the units that `sizes` of the splitter describes. */
+  onSizeChange?: (sizes: readonly SplitterPaneSize[]) => void;
+  /** Called when a drag of a handle starts. */
+  onResizeStart?: (handleIndex: number) => void;
+  /** Called when the drag ends, with the sizes it leaves. */
+  onResizeEnd?: (handleIndex: number, sizes: readonly SplitterPaneSize[]) => void;
+  /** Called when a pane beside the handle that moved, or the one asked for, collapses or expands. */
+  onCollapseChange?: (panelIndex: number, collapsed: boolean) => void;
+  /**
+   * Where a growing pane takes space from. Only its neighbour gives by default. `nearest` goes on
+   * to the panes behind the neighbour once it is at its `min`, and `equal` takes the same amount
+   * from each pane on that side. A function returns the new sizes itself. It is read at each
+   * resize, so pass a getter, `get redistribute() { return props.redistribute; }`, to change it.
+   */
+  redistribute?: SplitterRedistribute;
+  /** How far an arrow key moves a handle, `1` by default, a percentage of the container. */
+  step?: MaybeAccessor<SplitterPaneSize | undefined>;
+  /** How far an arrow key moves it while Shift is pressed, `10` by default. */
+  shiftStep?: MaybeAccessor<SplitterPaneSize | undefined>;
+  /** The text direction, `ltr` by default. With `rtl` a horizontal splitter grows leftwards. */
+  dir?: MaybeAccessor<"ltr" | "rtl" | undefined>;
+  /** Whether a double click on a handle resets its two panes, `true` by default. */
+  resetOnDoubleClick?: MaybeAccessor<boolean | undefined>;
+  /** Whether the handles work, `true` by default. */
+  enabled?: MaybeAccessor<boolean | undefined>;
+};
+
+export type SplitterHandleInput = {
+  /** The handle between the panes `index` and `index + 1`. */
+  index: number;
+  /** Turns this handle off: no drag, no key and no double click. */
+  disabled?: boolean;
+};
+
+export type SplitterHandleProps = {
+  ref: RefSetter<HTMLElement>;
+  role: "separator";
+  "aria-orientation": "horizontal" | "vertical";
+  "aria-valuenow": number;
+  "aria-valuemin": number;
+  "aria-valuemax": number;
+  "aria-disabled": "true" | undefined;
+  tabindex: 0 | -1;
+  onPointerDown: (event: PointerEvent) => void;
+  onKeyDown: (event: KeyboardEvent) => void;
+  onDblClick: () => void;
+  "data-active": "" | undefined;
+  "data-orientation": "horizontal" | "vertical";
+  "data-index": number;
+  "data-disabled": "" | undefined;
+};
+
+export type SplitterReturn<E extends Element> = {
+  /** Goes on the element that holds the panes and the handles. */
+  ref: RefSetter<E>;
+  /**
+   * The size of each pane, in the unit of its `defaultSize`, until `setSizes` or the controlled
+   * `sizes` give it one in another unit, which it then keeps.
+   */
+  sizes: Accessor<readonly SplitterPaneSize[]>;
+  /**
+   * Whether a resize is computed in pixels, because a pane, a step or a current size is in `px` or
+   * `rem`. A flexible pane is then a share of the space left, so give it `flex-grow`, not a width.
+   */
+  pixelMode: Accessor<boolean>;
+  /** Whether each pane is collapsed. */
+  collapsed: Accessor<readonly boolean[]>;
+  /** The handle that is dragged, or `-1`. */
+  activeHandle: Accessor<number>;
+  /**
+   * The attributes, the ref and the handlers of a handle. Spread the result in JSX, as in
+   * `<div {...splitter.getHandleProps({ index: 0 })} />`: it reads the current values, so a result
+   * kept in a variable does not change.
+   */
+  getHandleProps: (input: SplitterHandleInput) => SplitterHandleProps;
+  /** Asks for these sizes, one for each pane. */
+  setSizes: (sizes: readonly SplitterPaneSize[]) => void;
+  /** Collapses a `collapsible` pane and gives its space to the pane before it, or after the first. */
+  collapse: (panelIndex: number) => void;
+  /** Gives a collapsed pane the size it had, as far as that neighbour can shrink. */
+  expand: (panelIndex: number) => void;
+  toggleCollapse: (panelIndex: number) => void;
+  /** Gives the two panes of a handle their default ratio, within the space they have together. */
+  reset: (handleIndex: number) => void;
 };

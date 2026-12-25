@@ -29,7 +29,7 @@ import {
 import type { BoxMod } from "#/src/box-mod.ts";
 import type { ContainerQueries, ContainerWidth, Used } from "#/src/query-container.ts";
 import { type VariableRow, type Variables } from "#/src/variables.ts";
-import { colorValueOf, isTextColour, parseColor, textColours } from "#/src/color-table.ts";
+import { isTextColour, parseColor, textColours } from "#/src/color-table.ts";
 import { getThemeColor } from "#/src/color-functions.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isPaletteOf } from "#/src/theme-palettes.ts";
@@ -170,7 +170,7 @@ export function tokenOf(scale: Scale, key: string): string | undefined {
 export function cssValue(
   row: Pick<PropertyRow, "kind" | "scale">,
   written: string | number,
-): string | undefined {
+): string {
   if (typeof written === "number") {
     return row.kind === "length" ? `${written / pixelsPerRem}rem` : String(written);
   }
@@ -179,7 +179,7 @@ export function cssValue(
   if (row.kind === "length" && written.trim() !== "" && Number.isFinite(Number(written))) {
     return cssValue(row, Number(written));
   }
-  return row.scale === colorScale ? (colorValueOf(written) ?? written) : written;
+  return written;
 }
 
 type Declared = { classes: string[]; properties: Record<`--${string}`, string> };
@@ -350,11 +350,18 @@ function isVariableValue(value: unknown): value is VariableValue {
   );
 }
 
+function variableValue(row: VariableRow, written: string | number, theme: OsechiTheme): string {
+  return typeof written === "string" && row.scale === colorScale
+    ? colourOf(written, theme)
+    : cssValue(row, written);
+}
+
 export function resolveVariables(
   variables: Variables,
   values: Readonly<Record<string, unknown>>,
   queries: ContainerQueries | undefined,
   leaveOut: (row: VariableRow) => boolean,
+  theme: OsechiTheme,
 ): ResolvedVariables {
   const declared: Declared = { classes: [], properties: {} };
   const used: Used[] = [];
@@ -363,9 +370,7 @@ export function resolveVariables(
     const value = values[name];
     const keyed = isVariableValue(value) ? value : undefined;
     for (const [className, written, slot] of placed(name, row, keyed, queries)) {
-      const value = cssValue(row, written);
-      if (value === undefined) continue;
-      declare(declared, className, value, row.property !== undefined);
+      declare(declared, className, variableValue(row, written, theme), row.property !== undefined);
       if (slot !== undefined) used.push([name, slot]);
     }
   }
@@ -376,6 +381,7 @@ export function variablesResolver<Props extends Readonly<Record<string, unknown>
   variables: Variables,
   from: Readonly<Record<string, VariableSource<Props>>>,
   props: Props,
+  theme: () => OsechiTheme,
   queries: (() => ContainerQueries | undefined) | undefined,
   report: ((used: () => readonly Used[]) => void) | undefined,
 ): Resolver {
@@ -390,6 +396,7 @@ export function variablesResolver<Props extends Readonly<Record<string, unknown>
       ),
       queries?.(),
       (row) => props.unstyled === true && row.children !== undefined,
+      theme(),
     ),
   );
   report?.(() => resolved().used);

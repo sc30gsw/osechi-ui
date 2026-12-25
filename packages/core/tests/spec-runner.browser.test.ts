@@ -1,13 +1,19 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
 import { createEffect, createRoot, createSignal, createStore, flush, merge, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
-import { type Fixture, givenProps, MissingError, type Props, SpecError } from "#/spec/format.ts";
+import { fixture, looks, unbuilt } from "#/spec/fixtures.ts";
+import {
+  type Fixture,
+  givenProps,
+  LookDiffers,
+  MissingError,
+  type Props,
+  SpecError,
+} from "#/spec/format.ts";
 import {
   checkLook,
   enter,
   expected,
-  linkedStylesheet,
   mount,
   resolveProps,
   runCleanups,
@@ -15,6 +21,7 @@ import {
   specTest,
 } from "#/spec/runner.ts";
 import { sharedSuite } from "#/spec/shared.ts";
+import { libraryStylesheets, linkedStylesheet } from "../../../tests/support/built-libraries.ts";
 import {
   expectingSolidDiagnostic,
   openSolidDiagnosticsGate,
@@ -34,13 +41,15 @@ function bodyChildren(): number {
   return document.body.children.length;
 }
 
-test("the built stylesheet is linked once, before any test runs", () => {
+test("the built stylesheet of each library is linked once, before any test runs", () => {
   const links = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].filter(
     ({ href }) => href.endsWith("/dist/styles.css"),
   );
 
-  expect(links).toHaveLength(1);
-  expect(links[0].sheet).not.toBeNull();
+  expect(links.map(({ href }) => href)).toEqual(
+    Object.values(libraryStylesheets).map((href) => new URL(href, document.baseURI).href),
+  );
+  expect(links.filter(({ sheet }) => sheet === null)).toEqual([]);
 });
 
 test("a stylesheet that does not load is a SpecError and leaves no link behind", async () => {
@@ -358,6 +367,32 @@ specTest(
     } as const;
 
     await expect(checkLook(scope, entry)).rejects.toBeInstanceOf(SpecError);
+  },
+);
+
+specTest(
+  "a look of a pseudo-element passes only where its layer is drawn",
+  { tags: ["rule:look-spec-component-packages"] },
+  async ({ scope }) => {
+    const layer = { pseudo: "::before" } as const;
+    const still = (visible: boolean) =>
+      looks(fixture("Skeleton", { visible }), "animation-name", "none", undefined, layer);
+
+    await expect(checkLook(scope, still(true))).resolves.toBeUndefined();
+    await expect(checkLook(scope, still(false)), "no content").rejects.toBeInstanceOf(LookDiffers);
+    await expect(
+      checkLook(
+        scope,
+        looks(
+          fixture("Divider", { label: "Or", labelPosition: "left" }),
+          "animation-name",
+          "none",
+          undefined,
+          { ...layer, at: { part: "label" } },
+        ),
+      ),
+      "display none",
+    ).rejects.toBeInstanceOf(LookDiffers);
   },
 );
 

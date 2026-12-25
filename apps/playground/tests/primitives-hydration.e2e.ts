@@ -10,6 +10,7 @@ import {
   stylesheetDidNotLoad,
   stylesheetUnreadable,
 } from "#/tests/support/opening.ts";
+import { inSection } from "#/tests/support/in-section.ts";
 import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test, test as playgroundTest } from "#/tests/support/e2e-playground.ts";
 
@@ -97,15 +98,107 @@ async function sized(page: Page, name: string): Promise<() => Promise<unknown>> 
   return () => region(page, name).evaluate((element) => element.removeAttribute("style"));
 }
 
+const connectionValues = [
+  "downlink",
+  "downlinkMax",
+  "effectiveType",
+  "rtt",
+  "saveData",
+  "type",
+] as const;
+
+async function heldOffline(page: Page): Promise<Revealed> {
+  const expected = await page.evaluate((names) => {
+    const connection: unknown = Reflect.get(navigator, "connection");
+    const values = names.map((name) => {
+      if (typeof connection !== "object" || connection === null) return undefined;
+      const value: unknown = Reflect.get(connection, name);
+      Object.defineProperty(connection, name, { configurable: true, value });
+      return value;
+    });
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+    window.dispatchEvent(new Event("offline"));
+    return JSON.stringify([false, ...values.map((value) => value ?? "undefined")]);
+  }, connectionValues);
+  return {
+    expected,
+    restore: () =>
+      page.evaluate((names) => {
+        const connection: unknown = Reflect.get(navigator, "connection");
+        if (typeof connection === "object" && connection !== null) {
+          for (const name of names) Reflect.deleteProperty(connection, name);
+        }
+        Reflect.deleteProperty(navigator, "onLine");
+        window.dispatchEvent(new Event("online"));
+      }, connectionValues),
+  };
+}
+
+function languageSet(page: Page, name: "language" | "languages", value: string | string[]) {
+  return page.evaluate(
+    ([property, next]) => {
+      Object.defineProperty(navigator, property, { configurable: true, value: next });
+      window.dispatchEvent(new Event("languagechange"));
+    },
+    [name, value] as const,
+  );
+}
+
+function languageRestored(page: Page, name: "language" | "languages") {
+  return page.evaluate((property) => {
+    Reflect.deleteProperty(navigator, property);
+    window.dispatchEvent(new Event("languagechange"));
+  }, name);
+}
+
 async function scrolledIntoView(page: Page, name: string): Promise<Revealed> {
   await region(page, name).scrollIntoViewIfNeeded();
   return { expected: "true", restore: () => scrolledTo(page, 0) };
+}
+
+async function mouseAway(page: Page): Promise<void> {
+  await page.mouse.move(0, 0);
+  await scrolledTo(page, 0);
+}
+
+async function pressed(page: Page, name: string): Promise<Revealed> {
+  await region(page, name).hover();
+  await page.mouse.down();
+  return {
+    expected: "true",
+    restore: async () => {
+      await page.mouse.up();
+      await mouseAway(page);
+    },
+  };
+}
+
+async function fullscreenShown(page: Page, shown: () => Element | null): Promise<Revealed> {
+  await page.evaluate(`(() => {
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      get: ${shown.toString()},
+    });
+    document.dispatchEvent(new Event("fullscreenchange"));
+  })()`);
+  return {
+    expected: "true",
+    restore: () =>
+      page.evaluate(() => {
+        Reflect.deleteProperty(document, "fullscreenElement");
+        document.dispatchEvent(new Event("fullscreenchange"));
+      }),
+  };
 }
 
 const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> } = {
   createActiveElement: async (page) => {
     await page.evaluate(() => document.querySelector("h1")?.focus());
     return { expected: '"body"', restore: async () => undefined };
+  },
+  createBrowserLanguage: async (page) => {
+    await languageSet(page, "language", "ja-JP");
+    return { expected: '"ja-JP"', restore: () => languageRestored(page, "language") };
   },
   createDocumentVisibility: async (page) => {
     await page.evaluate(() => {
@@ -121,10 +214,16 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
         }),
     };
   },
+  createDrag: async (page) => {
+    const shown = await pressed(page, "createDrag");
+    await page.mouse.move(0, 0);
+    return shown;
+  },
   createElementSize: async (page) => ({
     expected: "[200,50]",
     restore: await sized(page, "createElementSize"),
   }),
+  createFloatingWindow: (page) => pressed(page, "createFloatingWindow"),
   createFocusWithin: async (page) => {
     await region(page, "createFocusWithin").focus();
     return {
@@ -133,6 +232,25 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
         await region(page, "createFocusWithin").blur();
         await scrolledTo(page, 0);
       },
+    };
+  },
+  createEyeDropper: async (page) => ({
+    expected: await page.evaluate(() => String("EyeDropper" in window)),
+    restore: async () => undefined,
+  }),
+  createFileDialog: async () => ({ expected: "1", restore: async () => undefined }),
+  createFullscreenDocument: (page) => fullscreenShown(page, () => document.documentElement),
+  createFullscreenElement: (page) =>
+    fullscreenShown(page, () =>
+      document.querySelector('[data-case-region="createFullscreenElement"]'),
+    ),
+  createHash: async (page) => {
+    await page.evaluate(() => {
+      window.location.hash = "revealed";
+    });
+    return {
+      expected: '"#revealed"',
+      restore: () => page.goBack().then(() => scrolledTo(page, 0)),
     };
   },
   createHeadroom: async (page) => {
@@ -152,7 +270,60 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
   },
   createInViewport: (page) => scrolledIntoView(page, "createInViewport"),
   createIntersection: (page) => scrolledIntoView(page, "createIntersection"),
+  createLocalStorage: async () => ({
+    expected: '"called while loading"',
+    restore: async () => undefined,
+  }),
   createMediaQuery: async () => ({ expected: "[true,true]", restore: async () => undefined }),
+  createMouse: async (page) => {
+    const listening = region(page, "createMouse");
+    await listening.scrollIntoViewIfNeeded();
+    const box = await listening.boundingBox();
+    if (box === null) throw new Error("the region of createMouse is not on the page");
+    const [x, y] = [Math.round(box.x) + 30, Math.round(box.y) + 12];
+    await page.mouse.move(x, y);
+    return {
+      expected: JSON.stringify([Math.round(x - box.x), Math.round(y - box.y)]),
+      restore: () => mouseAway(page),
+    };
+  },
+  createMousePosition: async (page) => {
+    await page.mouse.move(20, 30);
+    await page.mouse.move(40, 50);
+    return { expected: "[40,50]", restore: () => mouseAway(page) };
+  },
+  createMove: (page) => pressed(page, "createMove"),
+  createRadialMove: (page) => pressed(page, "createRadialMove"),
+  createNetwork: heldOffline,
+  createOrientation: async (page) => ({
+    expected: await page.evaluate(() => {
+      const orientation: unknown = Reflect.get(screen, "orientation");
+      const read = (angle: number, type: string) =>
+        orientation instanceof EventTarget
+          ? [Reflect.get(orientation, "angle"), Reflect.get(orientation, "type")]
+          : [angle, type];
+      return JSON.stringify([read(0, "landscape-primary"), read(90, "portrait-primary")]);
+    }),
+    restore: async () => undefined,
+  }),
+  createOs: async (page) => ({
+    expected: await page.evaluate(() => {
+      if (navigator.userAgent.includes("Windows")) return '"windows"';
+      return navigator.userAgent.includes("Linux") ? '"linux"' : '"macos"';
+    }),
+    restore: async () => undefined,
+  }),
+  createPreferredColorScheme: async (page) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    return {
+      expected: '["dark","dark"]',
+      restore: () => page.emulateMedia({ colorScheme: null }),
+    };
+  },
+  createPreferredLanguages: async (page) => {
+    await languageSet(page, "languages", ["ja-JP", "en"]);
+    return { expected: '["ja-JP","en"]', restore: () => languageRestored(page, "languages") };
+  },
   createReducedMotion: async (page) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     return {
@@ -178,6 +349,33 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
     await scrolledTo(page, 80);
     return { expected: '"up"', restore: () => scrolledTo(page, 0) };
   },
+  createScrollSpy: async (page) => {
+    await scrolledTo(page, 0);
+    return { expected: "[0,1,true]", restore: async () => undefined };
+  },
+  createScroller: async (page) => {
+    const strip = region(page, "createScroller");
+    await strip.evaluate((element) => {
+      const content = document.createElement("div");
+      content.style.width = "4000px";
+      content.textContent = "wide";
+      element.append(content);
+      element.style.overflow = "auto";
+      element.scrollLeft = 100;
+    });
+    return {
+      expected: "[true,true,false]",
+      restore: () =>
+        strip.evaluate((element) => {
+          element.lastElementChild?.remove();
+          element.removeAttribute("style");
+        }),
+    };
+  },
+  createSessionStorage: async () => ({
+    expected: '"called while loading"',
+    restore: async () => undefined,
+  }),
   createTextSelection: async (page) => {
     await page.evaluate(() => {
       const heading = document.querySelector("h1");
@@ -186,6 +384,15 @@ const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> 
     return {
       expected: '"Range"',
       restore: () => page.evaluate(() => document.getSelection()?.removeAllRanges()),
+    };
+  },
+  createTilt: async (page) => {
+    await page.evaluate(() =>
+      window.dispatchEvent(Object.assign(new Event("deviceorientation"), { beta: -45, gamma: 9 })),
+    );
+    return {
+      expected: '[0.5,0.1,"deviceOrientation"]',
+      restore: async () => undefined,
     };
   },
   createViewportSize: async (page) => ({
@@ -346,6 +553,20 @@ describe("primitives hydration", () => {
       ]);
     },
   );
+
+  test("two components whose effects add to one stored count while the page hydrates both show the sum, over a reload too", async ({
+    app,
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const counted = async () => ({
+      stored: await page.evaluate(() => localStorage.getItem("osechi-hydration-visits")),
+      shown: await inSection(page, "primitives").getByTestId("hydration-visits").allTextContents(),
+    });
+    await expect.poll(counted).toEqual({ stored: "2", shown: ["2", "2"] });
+    await opened(page, playgroundUrl(app), "hydrated");
+    await expect.poll(counted).toEqual({ stored: "4", shown: ["4", "4"] });
+  });
 
   test(
     "a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix",

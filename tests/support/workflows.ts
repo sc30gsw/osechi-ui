@@ -108,6 +108,7 @@ type GateJobOptions = {
   stepsAfterTheGate?: number;
   matrixProblems?: (matrix: unknown) => string[];
   skippedBy?: DecisionStep;
+  onlyIf?: string;
 };
 
 type DecisionStep = {
@@ -348,10 +349,16 @@ export function gateJobProblems(
           workflow,
           typeof workflow.name === "string" ? workflow.name : "unnamed",
         ).map((problem) => `the workflow of the ${name} job sets concurrency, and ${problem}`)),
-    ...keysBeyond(
-      job,
-      options?.matrixProblems ? [...keysOfAGateJob, "strategy"] : keysOfAGateJob,
-    ).map(
+    ...(options?.onlyIf === undefined || job.if === options.onlyIf
+      ? []
+      : [
+          `the ${name} job has if ${JSON.stringify(job.if)}, not ${JSON.stringify(options.onlyIf)}.`,
+        ]),
+    ...keysBeyond(job, [
+      ...keysOfAGateJob,
+      ...(options?.matrixProblems ? ["strategy"] : []),
+      ...(options?.onlyIf === undefined ? [] : ["if"]),
+    ]).map(
       (key) => `the ${name} job sets ${key}; a gate job sets only ${keysOfAGateJob.join(", ")}.`,
     ),
     ...strategyProblems(name, job, options),

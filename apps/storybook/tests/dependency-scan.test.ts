@@ -1,22 +1,18 @@
-import { readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createLogger, createServer, mergeConfig, type Plugin } from "vite-plus";
 import { expect, test } from "vite-plus/test";
 import { storiesProject } from "#/stories-project.ts";
 import { storiesServer } from "#/tests/support/test-servers.ts";
 import { repositoryRoot } from "../../../scripts/repository.ts";
-import { consumedLibraries } from "../../../scripts/source-digest.ts";
 import { storyFiles } from "../../../scripts/story-files.ts";
 import { inTemporaryTree } from "../../../tests/support/temporary-tree.ts";
 
 const scanTimeout = 120_000;
 
-const consumedLibraryNames = consumedLibraries.map((packageRoot) => {
-  const { name }: { name: string } = JSON.parse(
-    readFileSync(join(packageRoot, "package.json"), "utf8"),
-  );
-  return name;
-});
+const libraryNames = readdirSync(join(repositoryRoot, "packages")).map(
+  (folder) => `@osechi/${folder}`,
+);
 
 function librariesNotBuiltYet(cacheDir: string): Plugin {
   return {
@@ -24,7 +20,7 @@ function librariesNotBuiltYet(cacheDir: string): Plugin {
     enforce: "pre",
     config: { order: "post", handler: () => ({ cacheDir }) },
     resolveId(source) {
-      if (consumedLibraryNames.includes(source)) throw new Error(`${source} is not built yet`);
+      if (libraryNames.includes(source)) throw new Error(`${source} is not built yet`);
       return undefined;
     },
   };

@@ -19,6 +19,7 @@ describe("the event hooks on a freshly hydrated page", () => {
 
     await expect.poll(() => active.textContent()).toBe("body");
     await caption(browser, name, "Before: nothing has focus, and the page shows body.");
+    await section.getByRole("button", { name: "Add the frame", exact: true }).click();
     await section.frameLocator("iframe").getByLabel("Field in the frame", { exact: true }).click();
     await expect.poll(() => active.textContent()).toBe("iframe");
     await caption(browser, name, "After a click in the frame's field: the page shows iframe.");

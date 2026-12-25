@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import solid from "@solidjs/vite-plugin";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { defineConfig } from "vite-plus";
 import { browserInEveryEngine } from "../../scripts/browser-instances.ts";
 import { allowedRuntimeDependencyNames } from "../../scripts/runtime-dependencies.ts";
-import { consumedLibraries } from "../../scripts/source-digest.ts";
 import "#/story-color-scheme.ts";
 import type { StoriesServer } from "#/tests/support/test-servers.ts";
 import { instrumentedLibrary } from "#/instrumented-library.ts";
@@ -17,11 +16,12 @@ const recordOfEachStory = join(import.meta.dirname, "story-records.setup.ts");
 
 const storyTimeout = 30_000;
 
-function nameOfPackage(packageRoot: string): string {
-  const { name }: { name: string } = JSON.parse(
-    readFileSync(join(packageRoot, "package.json"), "utf8"),
-  );
-  return name;
+function librariesNotBuiltAtStart(): string[] {
+  const manifests = globSync(join(import.meta.dirname, "../../packages/*/package.json"));
+  return manifests.map((manifest) => {
+    const { name }: { name: string } = JSON.parse(readFileSync(manifest, "utf8"));
+    return name;
+  });
 }
 
 export function storiesProject({ project, colorScheme }: StoriesServer, configDir: string) {
@@ -29,7 +29,7 @@ export function storiesProject({ project, colorScheme }: StoriesServer, configDi
     root: dirname(configDir),
     plugins: [solid(), storybookTest({ configDir }), instrumentedLibrary()],
     optimizeDeps: {
-      exclude: [...allowedRuntimeDependencyNames(), ...consumedLibraries.map(nameOfPackage)],
+      exclude: [...allowedRuntimeDependencyNames(), ...librariesNotBuiltAtStart()],
     },
     test: {
       name: project,

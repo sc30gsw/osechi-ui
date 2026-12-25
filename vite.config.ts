@@ -38,7 +38,8 @@ const productSources = ["packages/*/src/**", "apps/*/src/**"];
 const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**"];
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
-const browserTests = "packages/{primitives,form}/tests/**/*.browser.test.{ts,tsx}";
+const browserTests =
+  "packages/{carousel,dropzone,form,modals,primitives}/tests/**/*.browser.test.{ts,tsx}";
 const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
 const specTestsInTheirRoot = "tests/**/*.browser.test.{ts,tsx}";
@@ -79,8 +80,11 @@ const specNodeModules = [
   "shared",
   "system-props",
   "input-members",
+  "field-members",
   "button-members",
   "modal-*",
+  "carousel-slide",
+  "dropzone-*",
   "fixtures",
   "commands",
   "look/reference",
@@ -117,9 +121,12 @@ const functionSpecDocumentImports = [
     "gaps",
     "system-props",
     "input-members",
+    "field-members",
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
   "\\#/spec/modal-*.ts",
+  "\\#/spec/carousel-slide.ts",
+  "\\#/spec/dropzone-*.ts",
 ];
 const lookSpecDocumentImports = [...functionSpecDocumentImports, "\\#/spec/look/reference.ts"];
 const specBrowserModules = [
@@ -300,6 +307,7 @@ const projects = [
       name: "browser",
       include: browserTests,
       preBundled: preBundledForBrowserTests,
+      leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
       commands: formalCommands,
     }),
   ),
@@ -422,6 +430,7 @@ export default defineConfig({
       {
         files: productSources,
         rules: {
+          "osechi/no-dir-pseudo-class": "error",
           "osechi/no-effect-writes-signal": "error",
           "osechi/no-module-scope-jsx": "error",
           "osechi/no-module-scope-reactive": "error",
@@ -513,8 +522,15 @@ export default defineConfig({
         rules: { "no-console": "off" },
       },
       {
-        files: ["packages/core/src/development-warning.ts"],
+        files: [
+          "packages/core/src/development-warning.ts",
+          "packages/primitives/src/internal-storage.ts",
+        ],
         rules: { "no-console": ["error", { allow: ["warn"] }] },
+      },
+      {
+        files: ["packages/primitives/src/create-logger.ts"],
+        rules: { "no-console": ["error", { allow: ["log"] }] },
       },
       {
         files: [
@@ -523,6 +539,7 @@ export default defineConfig({
           "e2e.dev.config.ts",
           "e2e.agents.config.ts",
           "e2e.storybook.config.ts",
+          ".source/workflows/*.ts",
           "e2e.stylex.config.ts",
           "apps/*/vite.config.ts",
           "apps/*/src/App.tsx",

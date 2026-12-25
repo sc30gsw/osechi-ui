@@ -4,7 +4,7 @@ import {
   componentPropsOf,
   type Control,
   libraryComponentProps,
-  libraryEntry,
+  libraryEntries,
 } from "#/scripts/component-props.ts";
 import { merged, tablesIn } from "#/packages/core/spec/collected.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
@@ -47,7 +47,7 @@ const select = (...options: (string | number | boolean)[]): Control => ({
 });
 
 test("a prop's control is a select only for a closed union of literals or literals beside the string & {} idiom, a boolean only for both booleans, otherwise the control of the union's open part, and an object control only where no scalar control can give a value, so no control offers a value the type refuses or hides its open values", () => {
-  const [props] = Object.values(componentPropsOf(virtualFile(probe, ".tsx")));
+  const [props] = Object.values(componentPropsOf([virtualFile(probe, ".tsx")]));
   const controls = Object.fromEntries(props.map(({ name, control }) => [name, control]));
 
   expect(controls).toEqual({
@@ -124,7 +124,7 @@ test(
   "a prop keeps every literal of its type, open union or not, says what else it takes, names the token scale its type takes the keys of, by the variable row or the ScaleValue that types it and not by its literals alone, with the keys in the order the tokens declare them, gives the palettes and shades of a prop typed as the library's colour, and is shared when every element or polymorphic component takes it",
   { tags: ["rule:configurator-served-specof"] },
   () => {
-    const { Probe, Shaped } = componentPropsOf(virtualFile(factsProbe, ".tsx"));
+    const { Probe, Shaped } = componentPropsOf([virtualFile(factsProbe, ".tsx")]);
     const facts = Object.fromEntries(
       Probe.filter(({ shared }) => !shared).map(({ name, literals, open, scale, color }) => [
         name,
@@ -188,7 +188,7 @@ test(
   "an object prop that takes an element's props says what each of them takes, a data attribute by its pattern among them, and leaves out children and what only a function can give; another object prop says nothing",
   { tags: ["rule:configurator-served-specof"] },
   () => {
-    const { Probe } = componentPropsOf(virtualFile(factsProbe, ".tsx"));
+    const { Probe } = componentPropsOf([virtualFile(factsProbe, ".tsx")]);
     const entriesOf = (prop: string) => Probe.find(({ name }) => name === prop)?.entries;
 
     expect(entriesOf("bag")).toMatchObject({
@@ -243,7 +243,7 @@ test(
   "a prop carries its doc comment as its description, and none where it has no doc comment, the literal its component's defaults object declares as its default, every value of a closed union, whether the props every element component shares declare it, and whether it is behaviour: a callback, a prop ControlledProps declares, or an own boolean or closed union of a component that has one of those",
   { tags: ["rule:public-prop-component-library"] },
   () => {
-    const { program, components } = openSpecProgram(virtualFile(statefulProbe, ".tsx"));
+    const { program, components } = openSpecProgram([virtualFile(statefulProbe, ".tsx")]);
     program.dispose();
     const [{ props }] = components;
     const own = props.filter(({ common }) => !common);
@@ -343,7 +343,7 @@ export { Calm, Loud, Plain };
 
 test("a declared default belongs to the component that gives its defaults object to withDefaults with its own props, itself or through a function it passes its props to, so components that share a prop's declaration keep their own defaults and one that reads none has none", () => {
   const defaults = Object.fromEntries(
-    Object.entries(componentPropsOf(virtualFile(sharedDefaultsProbe, ".tsx"))).map(
+    Object.entries(componentPropsOf([virtualFile(sharedDefaultsProbe, ".tsx")])).map(
       ([component, props]) => [component, props.find(({ name }) => name === "tone")?.defaultValue],
     ),
   );
@@ -399,12 +399,15 @@ test(
     const { program: specProgram, components } = openSpecProgram();
     specProgram.dispose();
     const closedOf = (name: string) => `Closed${name}`;
+    const libraries = libraryEntries.map((_, at) => `typeof library${at}`).join(" & ");
     const probe = virtualFile(
       [
         `import type { ClosedPropsOf } from ${JSON.stringify(everyValue)};`,
-        `import type * as library from ${JSON.stringify(libraryEntry)};`,
+        ...libraryEntries.map(
+          (entry, at) => `import type * as library${at} from ${JSON.stringify(entry)};`,
+        ),
         ...components.map(
-          ({ name }) => `export type ${closedOf(name)} = ClosedPropsOf<typeof library.${name}>;`,
+          ({ name }) => `export type ${closedOf(name)} = ClosedPropsOf<(${libraries})["${name}"]>;`,
         ),
         "",
       ].join("\n"),
@@ -479,7 +482,7 @@ export { Dialog, Owner, Part, Rooted, Sharer };
 `;
 
 test("a component is stateful when a prop drives its state, a callback other than the renderRoot every polymorphic component takes or one that ControlledProps or OpenedProps declares, or when it is a static part of a stateful component; its own closed props are behaviour, and so is any prop whose declaration is behaviour on another component", () => {
-  const { program, components } = openSpecProgram(virtualFile(inheritingProbe, ".tsx"));
+  const { program, components } = openSpecProgram([virtualFile(inheritingProbe, ".tsx")]);
   program.dispose();
   const behaviour = Object.fromEntries(
     components.map(({ name, props }) => [
@@ -505,7 +508,15 @@ type Manager = {
   subscribe: (onUpdate: (value: "light" | "dark") => void) => void;
 };
 
-type NoOpProps = { manager?: Manager; open?: () => "yes" | "no"; text?: () => string };
+type NoOpProps = {
+  manager?: Manager;
+  open?: () => "yes" | "no";
+  list?: () => File[];
+  read?: (from: string) => Promise<File[]>;
+  save?: () => Promise<void>;
+  text?: () => string;
+  later?: () => Promise<string>;
+};
 
 function NoOp(props: NoOpProps): JSX.Element {
   return <div>{String(props.manager)}</div>;
@@ -520,12 +531,12 @@ test("a hash import and Storybook's relative import of component-props are one m
     await import("#/apps/storybook/tests/support/component-props-module.ts");
   expect(hashed.libraryComponentProps).toBe(relative.libraryComponentProps);
   hashed.libraryComponentProps();
-  relative.forgetComponentProps([libraryEntry]);
+  relative.forgetComponentProps(libraryEntries);
   expect(hashed.libraryComponentProps()).toBe(relative.libraryComponentProps());
 });
 
-test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, one that returns another type has none", () => {
-  const [props] = Object.values(componentPropsOf(virtualFile(noOpProbe, ".tsx")));
+test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, as has one that returns a list or a promise of these, and one that returns another type has none", () => {
+  const [props] = Object.values(componentPropsOf([virtualFile(noOpProbe, ".tsx")]));
   const substitutes = Object.fromEntries(props.map(({ name, substitute }) => [name, substitute]));
 
   expect(substitutes).toEqual({
@@ -540,6 +551,10 @@ test("a prop whose callbacks return nothing or a union of literals has a no-op t
       },
     },
     open: { kind: "no-op", noOp: { returns: { gives: expect.toBeOneOf(["yes", "no"]) } } },
+    list: { kind: "no-op", noOp: { returns: { gives: [] } } },
+    read: { kind: "no-op", noOp: { returns: { resolves: { gives: [] } } } },
+    save: { kind: "no-op", noOp: { returns: { resolves: "nothing" } } },
     text: undefined,
+    later: undefined,
   });
 });

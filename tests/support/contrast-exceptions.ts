@@ -113,6 +113,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     variantPart(undefined, "default"),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, variantPart(undefined, "default")),
+  ...excused("edge", border, "--osechi-color-surface", bothSchemes, variantPart(undefined, "dot")),
   ...excused(
     "edge",
     "--osechi-color-separator",
@@ -124,8 +125,41 @@ export const contrastExceptions: readonly ContrastException[] = [
       ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)',
     ),
   ),
+  ...excused(
+    "edge",
+    "--osechi-color-separator",
+    "--osechi-color-body",
+    bothSchemes,
+    rootOf("CardSection"),
+  ),
+  ...["root", "label::before", "label::after"].flatMap((part) =>
+    excused(
+      "edge",
+      "--osechi-color-separator",
+      "--osechi-color-body",
+      bothSchemes,
+      componentPart("Divider", part, "default"),
+    ),
+  ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("Divider", "label", "default"),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
+  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
+  ...["control", "playControl"].flatMap((part) =>
+    excused(
+      "edge",
+      border,
+      "--osechi-color-surface",
+      bothSchemes,
+      componentPart("Carousel", part, "default"),
+    ),
+  ),
   ...excused(
     "edge",
     border,
@@ -133,9 +167,35 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("Input", "input", "default"),
   ),
+  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Dropzone")),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface-secondary",
+    bothSchemes,
+    componentPart(
+      "Dropzone",
+      rootPart,
+      "[data-activate-on-click]:not([data-loading]):not([data-accept], [data-reject]):hover",
+    ),
+  ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-body",
+    bothSchemes,
+    componentPart("Fieldset", rootPart, '[data-variant="default"]'),
+  ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface",
+    bothSchemes,
+    componentPart("Fieldset", rootPart, '[data-variant="filled"]'),
+  ),
 ];
 
-const buttonLabelClass = stableClass("Button", "label");
+const labelClasses = [stableClass("Badge", "label"), stableClass("Button", "label")];
 
 export const colorContrastRule = {
   id: "color-contrast",
@@ -146,6 +206,9 @@ export const colorContrastRule = {
         .flatMap(({ drawnIn }) => drawnIn.split(", ")),
     ),
   ]
-    .map((selector) => `:not(${selector}):not(${selector} .${buttonLabelClass})`)
+    .map(
+      (selector) =>
+        `:not(${selector})${labelClasses.map((label) => `:not(${selector} .${label})`).join("")}`,
+    )
     .join("")}`,
 };

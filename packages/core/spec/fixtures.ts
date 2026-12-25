@@ -49,6 +49,25 @@ export function givesBackItsEntry(exports: Rendered["exports"], component: Compo
   expect(Reflect.apply(Object(extend), undefined, [entry]), "extend").toBe(entry);
 }
 
+export function expectRefusedOutside(
+  { exports, update }: Pick<Rendered, "exports" | "update">,
+  name: keyof Rendered["exports"],
+  { member, root }: { readonly member: string; readonly root: string },
+): void {
+  let message = "nothing thrown";
+  update({
+    children: () => {
+      try {
+        return Reflect.apply(Object(exports[name]), undefined, [{}]);
+      } catch (error) {
+        message = String(error);
+        return null;
+      }
+    },
+  });
+  expect(message, `outside a ${root}`).toBe(`Error: ${member} must be rendered inside ${root}.`);
+}
+
 export function functionEntry<R extends Reference>(
   entry: Omit<FunctionEntry<R>, "fixture" | "status">,
 ): FunctionEntry<R> {
@@ -252,7 +271,7 @@ export function looks(
   property: LookProperty,
   value: string,
   until?: GapItem,
-  placement: Pick<LookEntry, "at" | "state" | "scheme" | "media"> = {},
+  placement: Pick<LookEntry, "at" | "pseudo" | "state" | "scheme" | "media"> = {},
 ): LookEntry {
   return {
     fixture,
@@ -281,6 +300,12 @@ export const breakpointPixels = { xs: 576, sm: 768, md: 992, lg: 1200, xl: 1408 
 
 export function hidden(element: HTMLElement): boolean {
   return computed(element, "display") === "none";
+}
+
+export function innerOf(root: HTMLElement): HTMLElement {
+  const inner = root.firstElementChild;
+  if (!(inner instanceof HTMLElement)) throw new Error("The root holds no element.");
+  return inner;
 }
 
 function classNames(value: unknown): string[] {

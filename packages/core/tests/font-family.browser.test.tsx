@@ -1,16 +1,18 @@
 import { render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
-import type * as Library from "#/src/index.ts";
 import {
   type FontFamilyReads,
   type FontFamilySection,
   type Read,
   rootFont,
+  theApps,
+  theMonospaceToken,
   theToken,
   throughTheRoot,
 } from "#/tests/font-family.ts";
 import { type ComponentName, fixtures } from "#/tests/fixtures.ts";
+import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 
 const folder = "packages/core/tests/font-family";
@@ -55,19 +57,18 @@ for (const [file, { throughTheRoot = [] }] of sections) {
 }
 
 const reads: {
-  [Name in keyof typeof Library as Name extends ComponentName ? Name : never]: Read[];
+  [Name in ComponentName]: Read[];
 } = Object.assign({}, ...sections.map(([, section]) => section.reads)) as FontFamilyReads;
 
-const stylesheet = document.createElement("link");
-stylesheet.rel = "stylesheet";
-stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
-await new Promise((loaded, failed) => {
-  stylesheet.addEventListener("load", loaded);
-  stylesheet.addEventListener("error", () => failed(new Error(`${stylesheet.href} did not load.`)));
-  document.head.append(stylesheet);
-});
+await linkLibraryStylesheets();
 
 const appFont = "Palatino, serif";
+
+const written: Record<Read[1], string> = {
+  [theToken]: "var(--osechi-font-family)",
+  [theMonospaceToken]: "var(--osechi-font-family-monospace)",
+  [theApps]: appFont,
+};
 
 const host = document.createElement("div");
 host.style.fontFamily = appFont;
@@ -96,7 +97,6 @@ beforeAll(() => {
 afterAll(() => {
   dispose();
   host.remove();
-  stylesheet.remove();
 });
 
 function fontAs(written: string): string {
@@ -137,12 +137,10 @@ test.each(
     parts.map(([part, font, of]): [string, string, Read[1], Read[2]] => [name, part, font, of]),
   ),
 )(
-  "under an app's font, the %s's %s computes %s: what shows the library's own text or is a native control the library styles takes the token, and what holds the app's content, UnstyledButton included, keeps the app's",
+  "under an app's font, the %s's %s computes %s: what shows the library's own text or is a native control the library styles takes the token, Code takes the monospace token, and what holds the app's content, UnstyledButton included, keeps the app's",
   { tags: ["rule:library-text-takes-osechi-font-family"] },
   (name, part, font, of) => {
-    expect(computedFont(of, `${name}'s ${part}`)).toBe(
-      fontAs(font === theToken ? "var(--osechi-font-family)" : appFont),
-    );
+    expect(computedFont(of, `${name}'s ${part}`)).toBe(fontAs(written[font]));
   },
 );
 

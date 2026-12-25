@@ -1,6 +1,6 @@
 import { ref as put } from "@solidjs/web";
 import { type Accessor, createRoot, createSignal } from "solid-js";
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { replaced } from "#/tests/support/replace.ts";
 import type { BrowserValuePrimitive, ElementPrimitive } from "#/fixtures/primitive-kinds.ts";
@@ -70,6 +70,61 @@ async function seesItLeave(element: HTMLElement, inside: () => boolean): Promise
   return before && !after;
 }
 
+function sendMouse(element: HTMLElement, type: string, fromLeft: number): void {
+  const { left, top } = element.getBoundingClientRect();
+  (element.querySelector("button") ?? element).dispatchEvent(
+    new MouseEvent(type, { bubbles: true, clientX: left + fromLeft, clientY: top + 1 }),
+  );
+  flush();
+}
+
+function dragged({
+  ref,
+  active,
+}: {
+  ref: primitives.RefSetter<Element>;
+  active: () => boolean;
+}): Reading {
+  return {
+    ref,
+    actsOn: async (element) => {
+      sendMouse(element, "mousedown", 1);
+      const acted = active();
+      sendMouse(element, "mouseup", 1);
+      return acted;
+    },
+    read: active,
+  };
+}
+
+function showsFullscreen(element: HTMLElement): () => void {
+  const send = () => element.dispatchEvent(new Event("fullscreenchange", { bubbles: true }));
+  const restore = replaced(document, "fullscreenElement", element);
+  send();
+  return () => {
+    restore();
+    send();
+  };
+}
+
+async function pressesDuring(
+  element: HTMLElement,
+  events: { down: string; up: string; Event: typeof MouseEvent },
+  pressed: () => boolean,
+): Promise<boolean> {
+  const init = { bubbles: true, cancelable: true, composed: true };
+  const target = element.querySelector("button") ?? element;
+  target.dispatchEvent(new events.Event(events.down, init));
+  flush();
+  const acted = pressed();
+  target.dispatchEvent(new events.Event(events.up, init));
+  flush();
+  return acted;
+}
+
+const byMouse = { down: "mousedown", up: "mouseup", Event: MouseEvent };
+const byPointer = { down: "pointerdown", up: "pointerup", Event: PointerEvent };
+
 const contracts: { [K in ElementPrimitive]: Contract<K> } = {
   createClickOutside: {
     make: () => {
@@ -88,6 +143,18 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
           return calls.length === 1;
         },
       });
+    },
+  },
+  createDrag: {
+    make: () => (tick) => {
+      const drag = primitives.createDrag<HTMLElement>(() => undefined, {
+        threshold: () => (tick() >= 0 ? 0 : 4),
+      });
+      return {
+        ref: drag.ref,
+        actsOn: (element) => pressesDuring(element, byPointer, drag.active),
+        read: drag.active,
+      };
     },
   },
   createElementSize: {
@@ -119,6 +186,18 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
       });
     },
     staysOnEach: true,
+  },
+  createFloatingWindow: {
+    make: () => (tick) => {
+      const floating = primitives.createFloatingWindow({
+        constrainToViewport: () => tick() >= 0,
+      });
+      return {
+        ref: floating.ref,
+        actsOn: (element) => pressesDuring(element, byMouse, floating.isDragging),
+        read: floating.isDragging,
+      };
+    },
   },
   createFocusTrap: {
     make: () => (tick) => ({
@@ -156,6 +235,27 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
     },
     alreadyOn: async (element) => {
       element.querySelector("button")?.focus();
+      return true;
+    },
+  },
+  createFullscreenElement: {
+    make: () => () => {
+      const screen = primitives.createFullscreenElement<HTMLElement>();
+      return {
+        ref: screen.ref,
+        actsOn: async (element) => {
+          const leave = showsFullscreen(element);
+          await settled();
+          const acted = screen.fullscreen();
+          leave();
+          await settled();
+          return acted;
+        },
+        read: screen.fullscreen,
+      };
+    },
+    alreadyOn: async (element) => {
+      onTestFinished(showsFullscreen(element));
       return true;
     },
   },
@@ -211,6 +311,45 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
       };
     },
   },
+  createLongPress: {
+    make: () => {
+      const calls: string[] = [];
+      return (tick) => ({
+        ref: primitives.createLongPress(() => undefined, {
+          threshold: () => 400 + tick(),
+          onStart: () => calls.push("start"),
+        }),
+        actsOn: (element) => {
+          calls.length = 0;
+          return pressesDuring(element, byMouse, () => calls.length === 1);
+        },
+      });
+    },
+  },
+  createMouse: {
+    make: () => () => {
+      const { ref, x, y } = primitives.createMouse<HTMLElement>();
+      return {
+        ref,
+        actsOn: async (element) => {
+          const before = [x(), y()];
+          sendMouse(element, "mousemove", 7 + before[0]);
+          return x() !== before[0];
+        },
+        read: () => [x(), y()],
+      };
+    },
+  },
+  createMove: {
+    make: () => (tick) =>
+      dragged(
+        primitives.createMove(
+          () => undefined,
+          undefined,
+          () => (tick() >= 0 ? "rtl" : "ltr"),
+        ),
+      ),
+  },
   createMutationObserver: {
     make: () => {
       const targets: Node[] = [];
@@ -230,6 +369,10 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
       });
     },
   },
+  createRadialMove: {
+    make: () => (tick) =>
+      dragged(primitives.createRadialMove(() => undefined, { step: () => (tick() >= 0 ? 1 : 2) })),
+  },
   createResizeObserver: {
     make: () => (tick) => {
       const [ref, rect] = primitives.createResizeObserver<HTMLElement>(() => ({
@@ -239,6 +382,89 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
         ref,
         actsOn: (element) => resizes(element, () => rect().width),
         read: rect,
+      };
+    },
+  },
+  createScrollIntoView: {
+    make: () => () => {
+      const hook = primitives.createScrollIntoView<HTMLElement>({ duration: 0 });
+      return {
+        ref: hook.targetRef,
+        actsOn: async (element) => {
+          const area = document.createElement("div");
+          Object.assign(area.style, { height: "50px", overflow: "auto", position: "relative" });
+          const spacers = [box("above", area), box("below", area)];
+          for (const spacer of spacers) spacer.style.height = "2000px";
+          const place = document.createComment("the element's place");
+          element.replaceWith(place);
+          spacers[0].after(element);
+          document.body.append(area);
+          hook.scrollableRef(area);
+          flush();
+          hook.scrollIntoView();
+          const acted = Math.abs(area.scrollTop - element.offsetTop) < 1;
+          place.replaceWith(element);
+          area.remove();
+          return acted;
+        },
+        read: hook.scrolling,
+      };
+    },
+  },
+  createScroller: {
+    make: () => () => {
+      const scroller = primitives.createScroller<HTMLElement>();
+      return {
+        ref: scroller.ref,
+        actsOn: async (element) => {
+          const press = new MouseEvent("mousedown", { clientX: 100 });
+          const move = new MouseEvent("mousemove", { clientX: 40 });
+          const content = box("wide", element);
+          Object.assign(element.style, { width: "100px", overflow: "auto" });
+          content.style.width = "2000px";
+          element.scrollLeft = 0;
+          scroller.dragHandlers.onMouseDown(press);
+          scroller.dragHandlers.onMouseMove(move);
+          scroller.dragHandlers.onMouseUp();
+          const acted = element.scrollLeft > 0;
+          content.remove();
+          element.removeAttribute("style");
+          await settled();
+          return acted;
+        },
+        read: () => [scroller.canScrollStart(), scroller.canScrollEnd(), scroller.isDragging()],
+      };
+    },
+  },
+  createTilt: {
+    make: () => (tick) => {
+      const { ref, roll, tilt, source } = primitives.createTilt<HTMLElement>({
+        trackWindow: () => tick() < 0,
+      });
+      return {
+        ref,
+        actsOn: async (element) => {
+          const before = tilt();
+          sendMouse(element, "mousemove", tilt() < 0 ? 30 : 7);
+          return tilt() !== before;
+        },
+        read: () => [roll(), tilt(), source()],
+      };
+    },
+  },
+  createSplitter: {
+    make: () => (tick) => {
+      const splitter = primitives.createSplitter<HTMLElement>({
+        panels: () => [
+          { defaultSize: "240px", min: tick() >= 0 ? "40px" : "50px" },
+          { defaultSize: 100 },
+        ],
+      });
+      return {
+        ref: splitter.ref,
+        actsOn: (element) =>
+          resizes(element, () => splitter.getHandleProps({ index: 0 })["aria-valuemax"]),
+        read: splitter.sizes,
       };
     },
   },

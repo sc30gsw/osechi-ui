@@ -38,7 +38,7 @@ async function sourceWorkflow() {
 }
 
 test(
-  "the workflow of TanStack Source requires every job that CI runs on a pull request, with the same end-to-end cells and as many test shards",
+  "the workflow of TanStack Source requires every job of CI but the one of the other engines, with the same end-to-end cells and as many test shards",
   { tags: ["rule:pull-request-push-main"] },
   async () => {
     const { jobs, required } = await sourceWorkflow();

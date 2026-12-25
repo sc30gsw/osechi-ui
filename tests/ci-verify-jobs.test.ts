@@ -36,7 +36,7 @@ test(
 );
 
 test(
-  "CI's e2e job sets OSECHI_E2E_CHANGED_SINCE so a pull request runs only the e2e tests a changed file reaches",
+  "CI's e2e job sets OSECHI_E2E_CHANGED_SINCE so a run for a pull request takes only the e2e tests a changed file reaches",
   { tags: ["rule:e2e-run-affected-tests"] },
   () => {
     expect(problemsOfClause(theWorkflows(), "e2e-run-affected-tests")).toEqual([]);
@@ -44,7 +44,7 @@ test(
 );
 
 test(
-  "the storybook job builds the static Storybook and uploads it on a pull request, and verify needs that job",
+  "the storybook job builds the static Storybook and uploads it, and verify needs that job",
   { tags: ["rule:pull-request-after-vp"] },
   () => {
     expect(problemsOfClause(theWorkflows(), "pull-request-after-vp")).toEqual([]);
@@ -52,7 +52,7 @@ test(
 );
 
 test(
-  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify, on every pull request, on every push to main but for e2e, and every day with e2e in every engine, and no other job of any workflow is keyed or named ${verifyJob}`,
+  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify every day and by hand, and of which only static runs on a pull request and on a push to main, and no other job of any workflow is keyed or named ${verifyJob}`,
   { tags: ["rule:pull-request-push-main"] },
   () => {
     expect(problemsOf(theWorkflows())).toEqual([]);
@@ -216,7 +216,7 @@ const skippedWorkflowWide: [string, Change][] = [
       }),
   ],
   [
-    "no schedule, so nothing runs e2e on main",
+    "no schedule, so nothing runs the tests on main",
     (workflow) => Reflect.deleteProperty(Object(workflow.on), "schedule"),
   ],
   [
@@ -227,10 +227,10 @@ const skippedWorkflowWide: [string, Change][] = [
     "no start by hand",
     (workflow) => Reflect.deleteProperty(Object(workflow.on), "workflow_dispatch"),
   ],
-  [
-    "an e2e job that every push to main runs",
-    (workflow) => Reflect.deleteProperty(workflow.jobs?.e2e ?? {}, "if"),
-  ],
+  ...["test", "stories", "e2e", "storybook"].map((name): [string, (workflow: Workflow) => void] => [
+    `a ${name} job that every pull request and push to main runs`,
+    (workflow) => Reflect.deleteProperty(workflow.jobs?.[name] ?? {}, "if"),
+  ]),
   [
     "an e2e job that the daily run skips",
     (workflow) =>
@@ -302,11 +302,14 @@ const gatheredWrongly: [string, Change][] = [
     },
   ],
   [
-    "a verify step that takes a skipped e2e job for success on a pull request",
+    "a verify step that takes a skipped e2e job for success in the daily run",
     (workflow) => {
       const step = workflow.jobs?.[verifyJob]?.steps?.[2];
       const env = Object(step?.env) as { RESULTS: string };
-      env.RESULTS = env.RESULTS.replace("github.event_name == 'push' && ", "");
+      env.RESULTS = env.RESULTS.replace(
+        "(github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e.result",
+        "needs.e2e.result",
+      );
     },
   ],
   [
@@ -389,7 +392,7 @@ const matrixBroken: [string, PieceName | typeof verifyJob, Change][] = [
     },
   ],
   [
-    "an e2e matrix of a pull request that also runs firefox",
+    "an e2e matrix of the first engine that also runs firefox",
     "e2e",
     (_, job) => {
       const matrix = (job.strategy as { matrix: { include: object[] } }).matrix;
@@ -411,8 +414,8 @@ const matrixBroken: [string, PieceName | typeof verifyJob, Change][] = [
     (_, __, gate) => {
       const env = Object(gate.env);
       env.RESULTS = String(env.RESULTS).replace(
-        "(github.event_name == 'push' || github.event_name == 'pull_request') && ",
-        "",
+        "(github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e-other-engines.result",
+        "needs.e2e-other-engines.result",
       );
     },
   ],
@@ -704,10 +707,10 @@ const uploadBroken: [string, Change][] = [
     },
   ],
   [
-    "an upload that runs on a push as well as a pull request",
+    "an upload that only a pull request makes, which starts no storybook job",
     (_, job) => {
       const upload = job.steps?.find((step) => step.uses?.startsWith("actions/upload-artifact"));
-      if (upload !== undefined) Reflect.deleteProperty(upload, "if");
+      if (upload !== undefined) upload.if = "github.event_name == 'pull_request'";
     },
   ],
   [

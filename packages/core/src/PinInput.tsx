@@ -4,7 +4,7 @@ import { createUniqueId, For } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { createPinCells } from "#/src/create-pin-cells.ts";
 import { giveRef } from "#/src/give-ref.ts";
-import type { InputFieldProps } from "#/src/input-field-props.ts";
+import type { HiddenInputProps, InputFieldProps } from "#/src/input-field-props.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import {
   carrierOf,
@@ -25,6 +25,14 @@ import { textId } from "#/src/text-id.ts";
 
 const styles = stylex.create({
   root: {
+    "--input-box-height": "var(--pin-input-size)",
+    "--input-fw": 600,
+    "--input-letter-spacing": "-0.015em",
+    "--input-min-width": 0,
+    "--input-padding-x": 0,
+    "--input-text-align": "center",
+    "--input-text-size": "calc(var(--pin-input-size) * 0.45)",
+    "--input-width": "calc(var(--pin-input-size) - 2px)",
     "--pin-input-size": {
       default: "2.5rem",
       '[data-size="xs"]': "2.125rem",
@@ -45,8 +53,6 @@ const styles = stylex.create({
 type PinInputSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const namedSizes: ReadonlySet<unknown> = new Set<PinInputSize>(["xs", "sm", "md", "lg", "xl"]);
-
-type HiddenInputProps = Omit<ComponentProps<"input">, "type" | `prop:${string}`>;
 
 export type PinInputProps = ElementProps<
   "div",
@@ -103,8 +109,8 @@ export type PinInputProps = ElementProps<
     name?: string;
     /** The `form` of the hidden input. */
     form?: string;
-    /** The props of the hidden input, over what the component gives it. */
-    hiddenInputProps?: HiddenInputProps;
+    /** The props of the hidden input, over what the component gives it, without `prop:` keys, since one such as `prop:selectionEnd` throws on a hidden input. */
+    hiddenInputProps?: Omit<HiddenInputProps, "type">;
     /** Props for the cell at `index`, over what the component gives it, such as an `aria-label` of its own. A handler here runs before the component's own work. `preventDefault` in `onKeyDown` or `onPaste` skips that work; the other events cannot be cancelled. */
     getInputProps?: (index: number) => PinInputCellProps | undefined;
     /** Receives the input of the first cell. */

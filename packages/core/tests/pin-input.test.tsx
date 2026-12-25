@@ -69,3 +69,10 @@ test("PinInput takes no children, and getInputProps gives no cell a value of its
     "alphanumeric" | "number" | RegExp | undefined
   >();
 });
+
+test("the types of the hidden input take its attributes and refuse a type and a property", () => {
+  type HiddenInputProps = NonNullable<PinInputProps["hiddenInputProps"]>;
+
+  expectTypeOf<{ title: string; "data-given": string }>().toExtend<HiddenInputProps>();
+  expectTypeOf<Extract<keyof HiddenInputProps, "type" | `prop:${string}`>>().toBeNever();
+});

@@ -50,10 +50,10 @@ function checkoutAt(cwd: string): Checkout {
   };
 }
 
-function renamedSince(cwd: string, head: string): (file: string) => string {
-  const said = git(["diff", "--name-status", "--find-renames", head, "HEAD"], { cwd });
+function renamedBetween(cwd: string, before: string, after: string): (file: string) => string {
+  const said = git(["diff", "--name-status", "--find-renames", before, after], { cwd });
   const renames = new Map(
-    [...said.matchAll(renameLine)].map(([, before = "", after = ""]) => [before, after]),
+    [...said.matchAll(renameLine)].map(([, old = "", renamed = ""]) => [old, renamed]),
   );
   return (file) => renames.get(file) ?? file;
 }
@@ -138,12 +138,14 @@ export async function repeatOnSource(
   const merged = gitRun([...merger, "merge", "--quiet", "--no-edit", base.ref], { cwd });
   if (merged.status !== 0)
     return [`The branch does not merge with ${base.name}:\n${merged.stdout}`];
-  const now = renamedSince(cwd, record.head);
+  const now = renamedBetween(cwd, branchedAt, base.ref);
   const again = plan
     .filter(({ id }) => repeatedOnSource.has(id))
     .map(({ id, files }) => ({
       id,
-      files: files.map(now).filter((file) => existsSync(join(cwd, file))),
+      files: files
+        .filter((file) => changed.includes(file) || existsSync(join(cwd, now(file))))
+        .map(now),
     }))
     .filter(({ id, files }) => id === "static" || files.length > 0);
   const redOnBase = record.redOnBase.map((each) => ({ ...each, file: now(each.file) }));

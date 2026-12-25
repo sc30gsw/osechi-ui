@@ -386,6 +386,33 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a changed test that the base renames and rewrites runs under its new name on Source",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const lines = (from: number, to: number, text: string) =>
+        Array.from({ length: to - from }, (_, at) => `${text}(${from + at});`).join("\n");
+      const first = sources[cardTest];
+      const replaced = "packages/core/tests/replaced.browser.test.tsx";
+      const whole = `${first}\n${lines(0, 60, "void ")}\n${lines(60, 100, "void ")}\n`;
+      commitOnBase("main", "origin", { [cardTest]: whole });
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({ [cardTest]: `${first}\n${lines(60, 100, "void ")}\n` });
+      expect(await related()).toEqual([]);
+      const record = recordHere();
+      git("switch", "--quiet", "main");
+      git("mv", cardTest, replaced);
+      commit({
+        [replaced]: `${first}\n${lines(0, 66, "void ")}\n${lines(66, 100, "other")}\n`,
+      });
+      git("push", "--quiet", "origin", "main");
+      git("switch", "--quiet", "work");
+      expect(await repeated(record, executing([cardTest, replaced]).execute)).toEqual([
+        `changed tests: ${replaced} failed.`,
+      ]);
+    },
+  );
+
+  test(
     "a record that compares with a commit the base lacks is red",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {

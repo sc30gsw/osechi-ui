@@ -82,6 +82,15 @@ export function serialized(value: unknown): string {
 
 const emptyRect = { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, bottom: 0, right: 0 };
 
+export function maskedInputIn(region: HTMLElement): HTMLInputElement {
+  const present = region.querySelector("input");
+  if (present) return present;
+  const input = document.createElement("input");
+  input.setAttribute("aria-label", "masked");
+  region.append(input);
+  return input;
+}
+
 const cases = {
   createActiveElement: valueCase({
     create: (createActiveElement) => createActiveElement({ deep: () => false }),
@@ -412,6 +421,22 @@ const cases = {
         ["other", 2],
       ]),
     },
+  }),
+  createMask: valueCase({
+    create: (createMask, called) =>
+      createMask({ mask: "99/99", alwaysShowMask: true, onChangeRaw: called("change") }),
+    value: {
+      read: ({ value, rawValue, isComplete }) => [value(), rawValue(), isComplete()],
+      expected: ["__/__", "", false],
+    },
+    stateCommands: {
+      run: ({ reset }) => reset(),
+      after: ["__/__", "", false],
+    },
+    ref:
+      ({ ref }) =>
+      (region) =>
+        ref(maskedInputIn(region)),
   }),
   createMediaQuery: valueCase({
     create: (createMediaQuery) => [

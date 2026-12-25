@@ -74,6 +74,74 @@ export type RefSetter<E extends Element> = (element: E) => void;
  */
 export type ListenerOptions = boolean | AddEventListenerOptions;
 
+/**
+ * The pattern a masked value follows. In a string, each character that `tokens` names is a slot for
+ * one character it matches, `\\` makes the next character a literal, `?` makes everything after it
+ * optional, and any other character is a literal. A field that shows no empty slots ends before an
+ * optional literal that no character follows. In a list, a regular expression is a slot and a string
+ * is literals.
+ */
+export type MaskPattern = string | readonly (string | RegExp)[];
+
+/** What one character of a mask string stands for: `{ h: /[0-9a-f]/ }`. */
+export type MaskTokens = Readonly<Record<string, RegExp>>;
+
+export type MaskFormat = {
+  /** The pattern, such as `"(999) 999-9999"`. */
+  mask: MaskPattern;
+  /**
+   * Tokens added to the default ones, or in place of them: `9` a digit, `a` a letter, `A` an
+   * uppercase letter, `*` a letter or a digit, `#` a digit, `+` or `-`.
+   */
+  tokens?: MaskTokens;
+  /**
+   * What an empty slot shows, `"_"` by default. A longer string gives each position of the mask its
+   * own character, such as `"DD/MM/YYYY"`. `null` and `""` show nothing from the first empty slot on.
+   */
+  slotChar?: string | null;
+};
+
+export type MaskFormatOptions = MaskFormat & {
+  /** Gives another mask, tokens or slot character for a raw value, such as one per card brand. */
+  modify?: (rawValue: string) => Partial<MaskFormat> | undefined;
+  /** Changes each character that comes in before its slot tests it. */
+  transform?: (char: string) => string;
+};
+
+export type MaskOptions = {
+  /** The pattern, such as `"(999) 999-9999"`. A change of it fits the value again. */
+  mask: MaybeAccessor<MaskPattern>;
+  /** Tokens added to the default ones, or in place of them, as `formatMask` takes them. */
+  tokens?: MaybeAccessor<MaskTokens | undefined>;
+  /**
+   * What an empty slot shows, `"_"` by default. A longer string gives each position of the mask its
+   * own character, such as `"DD/MM/YYYY"`. `null` and `""` show nothing from the first empty slot on.
+   */
+  slotChar?: MaybeAccessor<string | null | undefined>;
+  /** Shows the empty slots without focus and without a value too. Default `false`. */
+  alwaysShowMask?: MaybeAccessor<boolean | undefined>;
+  /**
+   * Shows the empty slots on focus. Default `true`. With `false` they show from the first change
+   * after the focus on, while the field has a value.
+   */
+  showMaskOnFocus?: MaybeAccessor<boolean | undefined>;
+  /** Clears a value that is not complete when the field loses focus. Default `false`. */
+  autoClear?: MaybeAccessor<boolean | undefined>;
+  /**
+   * Whether the field has `aria-invalid="true"`. Left out, the attribute stays what the consumer
+   * wrote.
+   */
+  invalid?: MaybeAccessor<boolean | undefined>;
+  /** Gives another mask, tokens or slot character for a raw value, such as one per card brand. */
+  modify?: (rawValue: string) => Partial<MaskFormat> | undefined;
+  /** Changes each character that comes in, once, before its slot tests it. */
+  transform?: (char: string) => string;
+  /** Called with the raw value and the shown one, each time a user changes the raw value. */
+  onChangeRaw?: (rawValue: string, maskedValue: string) => void;
+  /** Called with the shown value and the raw one when a change fills the last required slot. */
+  onComplete?: (maskedValue: string, rawValue: string) => void;
+};
+
 /** Each option is read when a key is pressed. */
 export type HotkeyItemOptions = {
   /** Whether a match prevents the key's default action. Default `true`. */

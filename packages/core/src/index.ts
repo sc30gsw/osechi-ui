@@ -3,6 +3,7 @@ export { AccordionChevron, type AccordionChevronProps } from "#/src/AccordionChe
 export { AccordionControl, type AccordionControlProps } from "#/src/AccordionControl.tsx";
 export { AccordionItem, type AccordionItemProps } from "#/src/AccordionItem.tsx";
 export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.tsx";
+export { BackgroundImage, type BackgroundImageProps } from "#/src/BackgroundImage.tsx";
 export { Badge, type BadgeProps } from "#/src/Badge.tsx";
 export { Box, type BoxProps } from "#/src/Box.tsx";
 export { Button, type ButtonProps } from "#/src/Button.tsx";
@@ -36,6 +37,8 @@ export { InputPlaceholder, type InputPlaceholderProps } from "#/src/InputPlaceho
 export { InputSuccess, type InputSuccessProps } from "#/src/InputSuccess.tsx";
 export { InputWrapper, type InputWrapperProps } from "#/src/InputWrapper.tsx";
 export { Link, type LinkProps } from "#/src/Link.tsx";
+export { List, type ListProps } from "#/src/List.tsx";
+export { ListItem, type ListItemProps } from "#/src/ListItem.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { LoadingOverlay, type LoadingOverlayProps } from "#/src/LoadingOverlay.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";

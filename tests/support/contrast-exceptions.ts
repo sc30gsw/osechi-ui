@@ -188,6 +188,18 @@ export const contrastExceptions: readonly ContrastException[] = [
       variantPart(palette, "filled"),
     ),
   ),
+  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Dropzone")),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface-secondary",
+    bothSchemes,
+    componentPart(
+      "Dropzone",
+      rootPart,
+      "[data-activate-on-click]:not([data-loading]):not([data-accept], [data-reject]):hover",
+    ),
+  ),
   ...excused(
     "edge",
     border,

@@ -375,6 +375,11 @@ const functionSuites = [
   "modal-actions",
   "modal-behaviour",
   "modal-stack-behaviour",
+  "dropzone-reference",
+  "dropzone-members",
+  "dropzone-actions",
+  "dropzone-files",
+  "dropzone-drags",
 ].map((module) => `packages/core/spec/${module}.ts`);
 
 const token = /--osechi-[\w-]+/g;

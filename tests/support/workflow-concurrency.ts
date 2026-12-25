@@ -2,7 +2,7 @@ import { events, pullRequestEvent, pushEvent } from "#/tests/support/triggers.ts
 
 export type Run =
   | { event: "pull_request"; action: string; id: number; number: number }
-  | { event: "push"; id: number };
+  | { event: "push" | "schedule"; id: number };
 
 type Value = string | number | boolean | undefined;
 
@@ -137,13 +137,26 @@ function pullRequestProblems(concurrency: Resolve, workflowName: string): string
 
 function pushProblems(concurrency: Resolve, workflowName: string): string[] {
   const first = concurrency({ event: "push", id: 5 });
+  if (first === undefined) return [];
   const second = concurrency({ event: "push", id: 6 });
-  if (first !== undefined && (first.group === second?.group || first.cancel || second?.cancel)) {
-    return [
-      `two pushes to main in the ${workflowName} workflow share a group or cancel in progress, so a later push cancels or replaces the run that checks the merge before it.`,
-    ];
-  }
-  return [];
+  const daily = concurrency({ event: "schedule", id: 7 });
+  return [
+    ...(first.group === second?.group
+      ? []
+      : [
+          `two pushes to main in the ${workflowName} workflow do not share a group, so the runs of older commits wait beside the run of the newest.`,
+        ]),
+    ...(first.cancel
+      ? [
+          `a push to main cancels the run in progress of the ${workflowName} workflow, so frequent merges leave no run of main finished.`,
+        ]
+      : []),
+    ...(first.group === daily?.group
+      ? [
+          `the daily run of the ${workflowName} workflow shares the group of the pushes to main, so a merge can replace it while it waits.`,
+        ]
+      : []),
+  ];
 }
 
 export function supersededRunProblems(

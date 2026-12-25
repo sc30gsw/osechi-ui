@@ -1,4 +1,4 @@
-import { Accordion } from "@osechi/core";
+import { Accordion, Button } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { createMemo, createSignal, Loading } from "solid-js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
@@ -284,9 +284,7 @@ export const PressedAgainAfterACancel: Story = {
             <Accordion.Panel>Returns panel</Accordion.Panel>
           </Accordion.Item>
         </Accordion>
-        <button type="button" onClick={() => setOpen(null)}>
-          Cancel
-        </button>
+        <Button onClick={() => setOpen(null)}>Cancel</Button>
         <Loading fallback={<p>Loading the first page</p>}>
           <p>Page: {page()}</p>
         </Loading>

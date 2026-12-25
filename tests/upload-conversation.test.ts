@@ -13,6 +13,7 @@ const sha = "7c4066bf3d0e5a1c4a0f4d2a7e3b0c5d6e7f8a9b";
 const unset = "0".repeat(40);
 const onSource = "https://source.tanstack.com/@sc30gsw/osechi-ui.git";
 const onGitHub = "https://github.com/sc30gsw/osechi-ui";
+const address = "someone.private@example.co.jp";
 const uploaded = `uploaded: ${onSource}: 218 messages, 11 secrets removed.`;
 
 function withStandInSrc(
@@ -22,7 +23,9 @@ function withStandInSrc(
   return inTemporaryTree(
     {
       "bin/.keep": "",
-      [`claude/projects/-home/${session}.jsonl`]: "{}\n",
+      [`claude/projects/-home/${session}.jsonl`]: `${JSON.stringify({ text: `line\n${address}` })}\n`,
+      [`claude/projects/-home/${session}/subagents/agent-a.jsonl`]: `${JSON.stringify({ text: address })}\n`,
+      [`claude/projects/-home/${session}/tool-results/b.txt`]: `by ${address}, vite@7.1.0\n`,
       "work/.keep": "",
       gitconfig: "",
       "gitconfig-off": "[osechi]\n\tuploadConversation = false\n",
@@ -33,7 +36,10 @@ function withStandInSrc(
         join(root, "bin/src"),
         [
           "#!/bin/sh",
-          `cat >> ${calls}`,
+          `cat > ${calls}.one`,
+          `cat ${calls}.one >> ${calls}`,
+          `sent=$(sed 's/.*"transcript_path":"//;s/".*//' ${calls}.one)`,
+          `cat "$sent" "$(dirname "$sent")/${session}/subagents/agent-a.jsonl" "$(dirname "$sent")/${session}/tool-results/b.txt" > ${join(root, "sent")}`,
           `echo >> ${calls}`,
           `echo '2026-12-25T00:00:00.000Z claude-code: ${logged}' >> "$XDG_CONFIG_HOME/src/upload.log"`,
           "",
@@ -135,6 +141,25 @@ test(
         status: 0,
         stderr: expect.stringMatching(/^CONVERSATION NOT UPLOADED .*no transcript/),
       });
+    });
+  },
+);
+
+test(
+  "a push sends a copy of the conversation, its subagents and its long tool outputs with every email address replaced, and leaves the original as it is. It does not see a name, or an address split over two texts",
+  { tags: ["rule:push-uploads-conversation"] },
+  async () => {
+    await withStandInSrc(uploaded, (upload, _received, root) => {
+      expect(upload({}).stderr).toContain("218 messages");
+      expect(readFileSync(join(root, "sent"), "utf8").split("\n")).toEqual([
+        JSON.stringify({ text: "line\n[email]" }),
+        JSON.stringify({ text: "[email]" }),
+        "by [email], vite@7.1.0",
+        "",
+      ]);
+      expect(readFileSync(join(root, `claude/projects/-home/${session}.jsonl`), "utf8")).toContain(
+        address,
+      );
     });
   },
 );

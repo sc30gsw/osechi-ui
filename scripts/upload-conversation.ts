@@ -1,7 +1,15 @@
 import { spawnSync } from "node:child_process";
-import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  globSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { gitRun, pushesIn } from "#/scripts/git.ts";
 
@@ -10,6 +18,7 @@ const repository = `${forge}/@sc30gsw/osechi-ui.git`;
 const thisRepository =
   /(?:github\.com[:/]|source\.tanstack\.com\/@?)sc30gsw\/osechi-ui(?:\.git)?\/?$/;
 const branchRef = "refs/heads/";
+const emailAddress = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi;
 const uploadTimeoutMs = 60_000;
 const outsideAnyRepository = Object.fromEntries(
   Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
@@ -38,6 +47,39 @@ function transcriptOf(session: string): string | undefined {
   return globSync(join(config, "projects", "*", `${session}.jsonl`))[0];
 }
 
+function withoutAddresses(text: string): string {
+  return text.replaceAll(emailAddress, "[email]");
+}
+
+function lineWithoutAddresses(line: string): string {
+  try {
+    return JSON.stringify(
+      JSON.parse(line, (_, value: unknown) =>
+        typeof value === "string" ? withoutAddresses(value) : value,
+      ),
+    );
+  } catch {
+    return withoutAddresses(line);
+  }
+}
+
+function copyWithoutAddresses(transcript: string, folder: string): string {
+  const source = dirname(transcript);
+  const files = [transcript, ...globSync(join(transcript.slice(0, -".jsonl".length), "**/*.*"))];
+  for (const file of files.filter((each) => statSync(each).isFile())) {
+    const copy = join(folder, relative(source, file));
+    mkdirSync(dirname(copy), { recursive: true });
+    const text = readFileSync(file, "utf8");
+    writeFileSync(
+      copy,
+      file.endsWith(".jsonl")
+        ? text.split("\n").map(lineWithoutAddresses).join("\n")
+        : withoutAddresses(text),
+    );
+  }
+  return join(folder, relative(source, transcript));
+}
+
 function uploadResult(session: string, transcript: string, branch: string): string {
   const folder = mkdtempSync(join(tmpdir(), "osechi-conversation-"));
   try {
@@ -64,7 +106,7 @@ function uploadResult(session: string, transcript: string, branch: string): stri
         input: JSON.stringify({
           hook_event_name: "PostToolUse",
           session_id: session,
-          transcript_path: transcript,
+          transcript_path: copyWithoutAddresses(transcript, join(folder, "conversation")),
           cwd: checkout,
           tool_name: "Bash",
           tool_input: { command: `git push ${repository} ${branch}` },

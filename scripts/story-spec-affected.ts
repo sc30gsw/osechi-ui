@@ -39,7 +39,7 @@ if (import.meta.main) {
   const base = process.env.OSECHI_CHANGED_SINCE ?? "";
   const decision =
     base === ""
-      ? { run: true, reason: "a push to main runs every check" }
+      ? { run: true, reason: "a run off a pull request runs it" }
       : decide(changedSince(base));
   process.stdout.write(`story spec: run=${decision.run}, ${decision.reason}\n`);
   const output = process.env.GITHUB_OUTPUT;

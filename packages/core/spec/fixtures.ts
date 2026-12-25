@@ -164,6 +164,12 @@ export function unbuiltButton(props: Props): Node<"Button"> {
   return unbuilt("Button", props, buttonLabel);
 }
 
+export const iconButtonIcon = "\u2605";
+
+export function iconButton(props: Props): Node<"IconButton"> {
+  return unbuilt("IconButton", props, iconButtonIcon);
+}
+
 export function group(props: Props = {}): Node<"Button.Group"> {
   return fixture("Button.Group", { "aria-label": "Actions", ...props }, [
     button({}, "One"),

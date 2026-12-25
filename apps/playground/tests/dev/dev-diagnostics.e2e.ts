@@ -25,14 +25,15 @@ import {
   unexpectedConsoleProblems,
   unexpectedInConsole,
 } from "#/tests/support/e2e-playground.ts";
+import { withParameter } from "#/tests/support/shows-only.ts";
 import { account, optional, panelOf, tabNames } from "#/tests/support/tabs.ts";
 
 const configuredTest = baseTest.extend<{}, {}, typeof config>({});
 const test = configuredTest.extend({
   hydrated: [
-    async ({ app, browser, reportsToTheConsole, services }, use) => {
+    async ({ app, browser, pagePath, reportsToTheConsole, services }, use) => {
       await services.developmentDiagnostics.serverProbe(app.baseUrl, diagnosticProbeParameter);
-      await openedHydrated(app, browser);
+      await openedHydrated(app, browser, pagePath);
       await use(browser);
       expect(
         unexpectedConsoleProblems(
@@ -161,8 +162,9 @@ test("a page whose Modal is open on load reports no console error or warning, no
   browser,
   hydrated,
   screen,
+  pagePath,
 }) => {
-  await openHydrated(app, browser, `/?${modalValues.openParameter}`);
+  await openHydrated(app, browser, withParameter(pagePath, modalValues.openParameter));
   await screen.getByRole("dialog", "Settings").waitFor({ state: "visible" });
 
   expect((await consoleProblems(hydrated)).flatMap(unexpectedInConsole)).toEqual([]);

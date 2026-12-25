@@ -4,7 +4,7 @@ import { describe, expect, onTestFinished, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { replaced } from "#/tests/support/replace.ts";
 import type { BrowserValuePrimitive, ElementPrimitive } from "#/fixtures/primitive-kinds.ts";
-import { startCase } from "#/fixtures/server-cases.ts";
+import { maskedInputIn, startCase } from "#/fixtures/server-cases.ts";
 import * as primitives from "#/src/index.ts";
 import {
   attachmentsDuring,
@@ -308,6 +308,27 @@ const contracts: { [K in ElementPrimitive]: Contract<K> } = {
               intersection.entry()?.isIntersecting === true,
           ),
         read: () => intersection.entry()?.isIntersecting ?? null,
+      };
+    },
+  },
+  createMask: {
+    make: () => (tick) => {
+      const mask = primitives.createMask({
+        mask: () => (tick() >= 0 ? "99/99" : "99"),
+        alwaysShowMask: true,
+      });
+      return {
+        ref: (region) => mask.ref(maskedInputIn(region)),
+        actsOn: async (region) => {
+          const input = maskedInputIn(region);
+          await userEvent.click(input);
+          await userEvent.keyboard("1");
+          const acted = input.value === "1_/__";
+          await userEvent.keyboard("{Backspace}");
+          button("elsewhere").focus();
+          return acted;
+        },
+        read: () => [mask.value(), mask.rawValue(), mask.isComplete()],
       };
     },
   },

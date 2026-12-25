@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   globSync,
   mkdirSync,
   mkdtempSync,
@@ -12,133 +13,186 @@ import { homedir, tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { gitRun, pushesIn } from "#/scripts/git.ts";
+import {
+  jsonLineWithoutPrivateText,
+  privateValuesIn,
+  withoutPrivateText,
+} from "#/scripts/private-text.ts";
 
 const forge = "https://source.tanstack.com";
 const repository = `${forge}/@sc30gsw/osechi-ui.git`;
 const thisRepository =
   /(?:github\.com[:/]|source\.tanstack\.com\/@?)sc30gsw\/osechi-ui(?:\.git)?\/?$/;
+const helperKey = `credential.${forge}.helper`;
+const sourcesOwnHook = /"transcripts",?\s*"upload"/;
 const branchRef = "refs/heads/";
-const emailAddress = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi;
+const transcriptEnding = ".jsonl";
+const uploadedLine = /claude-code: (uploaded: .*)$/;
+const tooLarge = /the transcript is too large/;
 const uploadTimeoutMs = 60_000;
+const claudeFolder = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
+const loginFolder = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config");
 const outsideAnyRepository = Object.fromEntries(
   Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
 );
 
-const { values, positionals } = parseArgs({
-  options: { branch: { type: "string", multiple: true } },
-  allowPositionals: true,
-});
+type Upload = { uploaded: boolean; said: string };
 
-function pushedBranches(): string[] {
-  if (!thisRepository.test(positionals[0] ?? "")) return [];
+function pushedBranches(url: string | undefined): string[] {
+  if (!thisRepository.test(url ?? "")) return [];
   return pushesIn(readFileSync(0, "utf8"))
     .map(({ remoteRef }) => remoteRef)
     .filter((ref) => ref.startsWith(branchRef) && ref !== `${branchRef}main`)
     .map((ref) => ref.slice(branchRef.length));
 }
 
-function turnedOff(): boolean {
-  const set = gitRun(["config", "--get", "--type=bool", "osechi.uploadConversation"]);
-  return process.env.SRC_TRANSCRIPTS === "0" || set.stdout.trim() === "false";
+function isOff(key: string): boolean {
+  const { status, stdout } = gitRun(["config", "--get", "--type=bool", key]);
+  const unset = status === 1;
+  return !unset && stdout.trim() !== "true";
 }
 
-function transcriptOf(session: string): string | undefined {
-  const config = process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
-  return globSync(join(config, "projects", "*", `${session}.jsonl`))[0];
+function turnedOff(branch: string): boolean {
+  return (
+    process.env.SRC_TRANSCRIPTS === "0" ||
+    isOff("osechi.uploadConversation") ||
+    isOff(`branch.${branch}.srcTranscripts`)
+  );
 }
 
-function withoutAddresses(text: string): string {
-  return text.replaceAll(emailAddress, "[email]");
+function transcriptOf(session: string): string {
+  const [transcript] = globSync(
+    join(claudeFolder, "projects", "*", `${session}${transcriptEnding}`),
+  );
+  if (transcript === undefined) throw new Error(`there is no transcript of session ${session}`);
+  return transcript;
 }
 
-function lineWithoutAddresses(line: string): string {
-  try {
-    return JSON.stringify(
-      JSON.parse(line, (_, value: unknown) =>
-        typeof value === "string" ? withoutAddresses(value) : value,
-      ),
-    );
-  } catch {
-    return withoutAddresses(line);
-  }
+function besideOf(transcript: string): string {
+  return transcript.slice(0, -transcriptEnding.length);
 }
 
-function copyWithoutAddresses(transcript: string, folder: string): string {
+function copyWithoutPrivateText(transcript: string, folder: string): string {
+  const values = privateValuesIn(process.env);
   const source = dirname(transcript);
-  const files = [transcript, ...globSync(join(transcript.slice(0, -".jsonl".length), "**/*.*"))];
-  for (const file of files.filter((each) => statSync(each).isFile())) {
+  const besides = globSync(join(besideOf(transcript), "**", "*"));
+  for (const file of [transcript, ...besides]) {
+    if (!statSync(file).isFile()) continue;
+    const text = readFileSync(file, "utf8");
+    const kept = file.endsWith(transcriptEnding)
+      ? text
+          .split("\n")
+          .map((line) => jsonLineWithoutPrivateText(line, values))
+          .join("\n")
+      : withoutPrivateText(text, values);
+    if (values.some((value) => kept.includes(value))) {
+      throw new Error(`a private value is still in the copy of ${relative(source, file)}`);
+    }
     const copy = join(folder, relative(source, file));
     mkdirSync(dirname(copy), { recursive: true });
-    const text = readFileSync(file, "utf8");
-    writeFileSync(
-      copy,
-      file.endsWith(".jsonl")
-        ? text.split("\n").map(lineWithoutAddresses).join("\n")
-        : withoutAddresses(text),
-    );
+    writeFileSync(copy, kept);
   }
   return join(folder, relative(source, transcript));
 }
 
-function uploadResult(session: string, transcript: string, branch: string): string {
+function pushEvent(session: string, transcript: string, checkout: string, branch: string) {
+  return {
+    hook_event_name: "PostToolUse",
+    session_id: session,
+    transcript_path: transcript,
+    cwd: checkout,
+    tool_name: "Bash",
+    tool_input: { command: `git push ${repository} ${branch}` },
+  };
+}
+
+function uploadFor(branch: string, session: string, transcript: string, folder: string): Upload {
+  const checkout = join(folder, "checkout");
+  const config = join(folder, "config", "src");
+  const log = join(config, "upload.log");
+  rmSync(checkout, { recursive: true, force: true });
+  rmSync(log, { force: true });
+  mkdirSync(config, { recursive: true });
+  writeFileSync(join(config, "config.json"), JSON.stringify({ hosts: [forge] }));
+  gitRun(["init", "--quiet", `--initial-branch=${branch}`, checkout], {
+    env: outsideAnyRepository,
+  });
+  const run = spawnSync(
+    "src",
+    ["transcripts", "upload", "--agent", "claude-code", "--foreground"],
+    {
+      encoding: "utf8",
+      timeout: uploadTimeoutMs,
+      env: {
+        ...outsideAnyRepository,
+        XDG_CONFIG_HOME: join(folder, "config"),
+        GIT_CONFIG_COUNT: "2",
+        GIT_CONFIG_KEY_0: helperKey,
+        GIT_CONFIG_VALUE_0: "",
+        GIT_CONFIG_KEY_1: helperKey,
+        GIT_CONFIG_VALUE_1: `!XDG_CONFIG_HOME='${loginFolder}' src auth git-credential`,
+      },
+      input: JSON.stringify(pushEvent(session, transcript, checkout, branch)),
+    },
+  );
+  if (run.error !== undefined) {
+    return { uploaded: false, said: `src did not finish: ${run.error.message}` };
+  }
+  const logged = existsSync(log) ? readFileSync(log, "utf8").trim() : "";
+  const uploaded = uploadedLine.exec(logged)?.[1];
+  if (uploaded !== undefined) return { uploaded: true, said: uploaded };
+  return { uploaded: false, said: logged || run.stderr.trim() || `src exited ${run.status}` };
+}
+
+function sendsUnfiltered(): boolean {
+  const settings = join(claudeFolder, "settings.json");
+  return existsSync(settings) && sourcesOwnHook.test(readFileSync(settings, "utf8"));
+}
+
+function report(branch: string, { uploaded, said }: Upload): void {
+  const start = uploaded ? "Conversation of" : "CONVERSATION NOT UPLOADED for";
+  console.error(`${start} ${branch}: ${said}`);
+}
+
+function uploadAll(branches: readonly string[], session: string): void {
+  if (branches.length === 0) return;
   const folder = mkdtempSync(join(tmpdir(), "osechi-conversation-"));
   try {
-    const checkout = join(folder, "checkout");
-    const config = join(folder, "config", "src");
-    mkdirSync(config, { recursive: true });
-    writeFileSync(join(config, "config.json"), JSON.stringify({ hosts: [forge] }));
-    gitRun(["init", "--quiet", `--initial-branch=${branch}`, checkout], {
-      env: outsideAnyRepository,
-    });
-    const run = spawnSync(
-      "src",
-      ["transcripts", "upload", "--agent", "claude-code", "--foreground"],
-      {
-        encoding: "utf8",
-        timeout: uploadTimeoutMs,
-        env: {
-          ...outsideAnyRepository,
-          XDG_CONFIG_HOME: join(folder, "config"),
-          GIT_CONFIG_COUNT: "1",
-          GIT_CONFIG_KEY_0: `credential.${forge}.helper`,
-          GIT_CONFIG_VALUE_0: "!src auth git-credential",
-        },
-        input: JSON.stringify({
-          hook_event_name: "PostToolUse",
-          session_id: session,
-          transcript_path: copyWithoutAddresses(transcript, join(folder, "conversation")),
-          cwd: checkout,
-          tool_name: "Bash",
-          tool_input: { command: `git push ${repository} ${branch}` },
-        }),
-      },
-    );
-    if (run.error !== undefined) return `src did not run: ${run.error.message}`;
-    return readFileSync(join(config, "upload.log"), "utf8").trim().split("\n").at(-1) ?? "";
+    const transcript = copyWithoutPrivateText(transcriptOf(session), join(folder, "conversation"));
+    for (const branch of branches) {
+      let upload = uploadFor(branch, session, transcript, folder);
+      if (tooLarge.test(upload.said)) {
+        rmSync(besideOf(transcript), { recursive: true, force: true });
+        upload = uploadFor(branch, session, transcript, folder);
+      }
+      report(branch, upload);
+    }
   } catch (error) {
-    return error instanceof Error ? error.message : String(error);
+    const said = error instanceof Error ? error.message : String(error);
+    for (const branch of branches) report(branch, { uploaded: false, said });
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
 }
 
 const session = process.env.CLAUDE_CODE_SESSION_ID;
-const branches = values.branch ?? pushedBranches();
 if (process.env.CLAUDE_CODE_REMOTE === "true" && session !== undefined) {
-  const transcript = transcriptOf(session);
-  for (const branch of branches) {
-    if (turnedOff()) {
-      console.error(`Conversation of ${branch}: not uploaded, since uploads are turned off here.`);
-      continue;
-    }
-    const result =
-      transcript === undefined
-        ? `no transcript of the session ${session}`
-        : uploadResult(session, transcript, branch);
+  const { values, positionals } = parseArgs({
+    options: { branch: { type: "string", multiple: true } },
+    allowPositionals: true,
+  });
+  const branches = values.branch ?? pushedBranches(positionals[0]);
+  const off = branches.filter(turnedOff);
+  for (const branch of off) {
+    console.error(`Conversation of ${branch}: not uploaded, since uploads are turned off here.`);
+  }
+  if (branches.length > 0 && sendsUnfiltered()) {
     console.error(
-      result.includes("uploaded: ")
-        ? `Conversation of ${branch}: ${result}`
-        : `CONVERSATION NOT UPLOADED for ${branch}: ${result}`,
+      "SOURCE'S OWN HOOK CAN SEND THIS CONVERSATION WITH ITS PRIVATE TEXT. Run src transcripts remove, which takes that hook out.",
     );
   }
+  uploadAll(
+    branches.filter((branch) => !off.includes(branch)),
+    session,
+  );
 }

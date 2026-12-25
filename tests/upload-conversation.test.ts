@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
+import { withoutPrivateText } from "#/scripts/private-text.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -14,6 +15,11 @@ const unset = "0".repeat(40);
 const onSource = "https://source.tanstack.com/@sc30gsw/osechi-ui.git";
 const onGitHub = "https://github.com/sc30gsw/osechi-ui";
 const address = "someone.private@example.co.jp";
+const inAnAddress = address.replace("@", "%40");
+const secret = 'one "quoted"\nand two';
+const once = JSON.stringify(secret).slice(1, -1);
+const twice = JSON.stringify(once).slice(1, -1);
+const privateText = `${address} ${secret} ${once} ${twice} corp.example`;
 const uploaded = `uploaded: ${onSource}: 218 messages, 11 secrets removed.`;
 
 function withStandInSrc(
@@ -23,9 +29,9 @@ function withStandInSrc(
   return inTemporaryTree(
     {
       "bin/.keep": "",
-      [`claude/projects/-home/${session}.jsonl`]: `${JSON.stringify({ text: `line\n${address}` })}\n`,
-      [`claude/projects/-home/${session}/subagents/agent-a.jsonl`]: `${JSON.stringify({ text: address })}\n`,
-      [`claude/projects/-home/${session}/tool-results/b.txt`]: `by ${address}, vite@7.1.0\n`,
+      [`claude/projects/-home/${session}.jsonl`]: `${JSON.stringify({ text: `line\n${privateText}`, [address]: 1 })}\n`,
+      [`claude/projects/-home/${session}/subagents/agent-a.jsonl`]: `${JSON.stringify({ text: privateText })}\n`,
+      [`claude/projects/-home/${session}/tool-results/b.txt`]: `by ${privateText} ${inAnAddress}, vite@7.1.0\n`,
       "work/.keep": "",
       gitconfig: "",
       "gitconfig-off": "[osechi]\n\tuploadConversation = false\n",
@@ -135,26 +141,33 @@ test(
       });
       expect(upload({ env: { PATH: "/usr/bin:/bin" } })).toEqual({
         status: 0,
-        stderr: expect.stringMatching(/^CONVERSATION NOT UPLOADED .*src did not run/),
+        stderr: expect.stringMatching(/^CONVERSATION NOT UPLOADED .*src did not finish/),
       });
       expect(upload({ env: { CLAUDE_CODE_SESSION_ID: "unknown" } })).toEqual({
         status: 0,
-        stderr: expect.stringMatching(/^CONVERSATION NOT UPLOADED .*no transcript/),
+        stderr: expect.stringMatching(/^CONVERSATION NOT UPLOADED .*there is no transcript/),
       });
     });
   },
 );
 
 test(
-  "a push sends a copy of the conversation, its subagents and its long tool outputs with every email address replaced, and leaves the original as it is. It does not see a name, or an address split over two texts",
+  "a push sends a copy of the conversation, its subagents and its long tool outputs without email addresses and without the values of the environment's secrets, plain or escaped, and leaves the original as it is. It does not see a name, a secret the environment lacks, a value of under eight characters, or one split over two texts",
   { tags: ["rule:push-uploads-conversation"] },
   async () => {
     await withStandInSrc(uploaded, (upload, _received, root) => {
-      expect(upload({}).stderr).toContain("218 messages");
+      expect(
+        upload({
+          env: { OSECHI_PRIVATE_TERMS: secret, CLAUDE_CODE_USER_EMAIL: "first.last@corp.example" },
+        }).stderr,
+      ).toContain("218 messages");
       expect(readFileSync(join(root, "sent"), "utf8").split("\n")).toEqual([
-        JSON.stringify({ text: "line\n[email]" }),
-        JSON.stringify({ text: "[email]" }),
-        "by [email], vite@7.1.0",
+        JSON.stringify({
+          text: "line\n[email] [private] [private] [private] [private]",
+          "[email]": 1,
+        }),
+        JSON.stringify({ text: "[email] [private] [private] [private] [private]" }),
+        "by [email] [private] [private] [private] [private] [email], vite@7.1.0",
         "",
       ]);
       expect(readFileSync(join(root, `claude/projects/-home/${session}.jsonl`), "utf8")).toContain(
@@ -178,7 +191,66 @@ test(
       expect(upload({ env: { GIT_CONFIG_GLOBAL: join(root, "gitconfig-off") } }).stderr).toContain(
         "turned off",
       );
+      gitInScratchRepository(join(root, "work"), [
+        "config",
+        "branch.claude/work.srcTranscripts",
+        "false",
+      ]);
+      expect(upload({}).stderr).toContain("turned off");
       expect(received()).toEqual([]);
+    });
+  },
+);
+
+test(
+  "a long run of letters without an address is read in linear time",
+  {
+    tags: ["rule:push-uploads-conversation"],
+    timeout: 2000,
+  },
+  () => {
+    const run = "a".repeat(2_000_000);
+    expect(withoutPrivateText(run, [])).toBe(run);
+  },
+);
+
+test(
+  "a push sends the main conversation alone when Source finds the whole too large",
+  { tags: ["rule:push-uploads-conversation"] },
+  async () => {
+    await withStandInSrc(uploaded, (upload, received, root) => {
+      writeFileSync(
+        join(root, "bin/src"),
+        [
+          "#!/bin/sh",
+          `cat > ${join(root, "one")}`,
+          `cat ${join(root, "one")} >> ${join(root, "calls")}`,
+          `echo >> ${join(root, "calls")}`,
+          `sent=$(sed 's/.*"transcript_path":"//;s/".*//' ${join(root, "one")})`,
+          `[ -d "$(dirname "$sent")/${session}" ] && said='failed: the transcript is too large (9 bytes compressed)' || said='${uploaded}'`,
+          `echo "claude-code: $said" >> "$XDG_CONFIG_HOME/src/upload.log"`,
+          "",
+        ].join("\n"),
+        { mode: 0o755 },
+      );
+      expect(upload({}).stderr).toMatch(/^Conversation of claude\/work: uploaded/);
+      expect(received()).toHaveLength(2);
+    });
+  },
+);
+
+test(
+  "a push names the way to take out Source's own hook, which sends the conversation as it is, while the settings hold it",
+  { tags: ["rule:push-uploads-conversation"] },
+  async () => {
+    await withStandInSrc(uploaded, (upload, _received, root) => {
+      expect(upload({}).stderr).not.toContain("src transcripts remove");
+      const args = ["/root/.source/bin/src.mjs", "transcripts", "upload", "--agent", "claude-code"];
+      writeFileSync(
+        join(root, "claude/settings.json"),
+        JSON.stringify({ hooks: { PostToolUse: [{ hooks: [{ args }] }] } }, null, 2),
+      );
+      expect(upload({}).stderr).toContain("Run src transcripts remove");
     });
   },
 );

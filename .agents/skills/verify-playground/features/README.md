@@ -66,6 +66,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Button in a form and in a group](./button-in-a-form-and-a-group.md)
 - [UnstyledButton and Loader](./buttons-and-loader.md)
 - [CalendarHeader](./calendar-header.md)
+- [Calendar](./calendar.md)
 - [Card](./card.md)
 - [Carousel](./carousel.md)
 - [CloseButton](./close-button.md)

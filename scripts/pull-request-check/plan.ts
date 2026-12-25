@@ -9,7 +9,6 @@ export type CheckId =
   | "changed e2e"
   | "related tests"
   | "story spec"
-  | "related e2e"
   | "shared code";
 
 export type Check = { readonly id: CheckId; readonly files: readonly string[] };
@@ -45,6 +44,13 @@ export const repeatedOnSource: ReadonlySet<CheckId> = new Set([
 
 export const onlyOnSource: CheckId = "shared code";
 
+export const narrowed: ReadonlySet<string> = new Set<CheckId>([
+  "changed tests",
+  "changed e2e",
+  "related tests",
+  "story spec",
+]);
+
 function readsEveryFile(file: string): boolean {
   return rulesTest.test(file) || structureTest.test(file);
 }
@@ -64,12 +70,26 @@ export function sharedIn({ changed, readByEveryTest, parts }: Facts): Shared[] {
   });
 }
 
+function readsAChangeOf({ changed, readByEveryTest, vitest }: Facts) {
+  return (file: string) =>
+    changed.some((path) => readByEveryTest.includes(path) || vitest.get(file)?.has(path));
+}
+
+export function filesReached(facts: Facts): ReadonlySet<string> {
+  const reached = [...facts.changed, ...[...facts.vitest.keys()].filter(readsAChangeOf(facts))];
+  return new Set([
+    ...reached,
+    ...(reached.some(isStory) ? [storySpec] : []),
+    ...facts.e2eReached,
+    ...checksFor(facts).flatMap(({ files }) => files),
+  ]);
+}
+
 export function checksFor(facts: Facts): readonly Check[] {
-  const { changed, readByEveryTest, vitest, e2e, e2eReached } = facts;
+  const { changed, vitest, e2e } = facts;
   const tests = [...vitest.keys()].sort();
   const isChanged = (file: string) => changed.includes(file);
-  const readsAChange = (file: string) =>
-    changed.some((path) => readByEveryTest.includes(path) || vitest.get(file)?.has(path));
+  const readsAChange = readsAChangeOf(facts);
   const reachedParts = new Set(sharedIn(facts).flatMap(({ reached }) => reached));
   const reachedByPackage = [...Map.groupBy(reachedParts, packageOf).values()];
   const readsEveryReachedPart = (file: string) =>
@@ -99,7 +119,6 @@ export function checksFor(facts: Facts): readonly Check[] {
       ),
     },
     { id: "story spec", files: playsEveryStory ? [storySpec] : [] },
-    { id: "related e2e", files: e2eReached.filter((file) => !isChanged(file)).toSorted() },
     {
       id: "shared code",
       files: tests.filter(

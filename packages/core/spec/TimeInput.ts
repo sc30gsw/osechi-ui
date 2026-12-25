@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
+import { elementRoot, fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, PropsOf, Reference } from "#/spec/format.ts";
 import { entriesOverInputBase, fieldEntries } from "#/spec/field-members.ts";
 
@@ -59,6 +59,31 @@ const entries: readonly Entry[] = [
       expect(inputIn(root).type, "a given type").toBe("time");
       update({ type: undefined });
       expect(inputIn(root).type, "the theme's").toBe("time");
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.theme.element",
+    says: "a theme's component for Input or renderRoot for InputBase leaves the control a native input of type time",
+    about: "shared attributes",
+    fixture: {
+      ...unbuilt("TimeInput", { label, required: true }),
+      provider: {
+        unbuilt: {
+          theme: {
+            components: {
+              Input: { defaultProps: { component: "textarea" } },
+              InputBase: { defaultProps: { renderRoot: elementRoot("button") } },
+            },
+          },
+        },
+      },
+    },
+    assert: ({ root, at }) => {
+      const control = at({ part: "input" });
+      expect(control, "the element").toBe(inputIn(root));
+      expect(control.getAttribute("type"), "its type").toBe("time");
+      expect(control.hasAttribute("required"), "required").toBe(true);
     },
     status: "holds",
   },

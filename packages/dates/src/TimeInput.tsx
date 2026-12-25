@@ -18,10 +18,17 @@ import * as stylex from "@stylexjs/stylex";
 import { passedTimeLimit } from "#/src/internal-time-limits.ts";
 
 const segment = {
-  backgroundColor: { default: null, ":focus": primaryColors["1"] },
   borderRadius: tokens["--osechi-radius-md"],
-  color: { default: null, ":focus": primaryColors["9"] },
+  color: { default: null, "[data-error]": tokens["--osechi-color-red-9"] },
   paddingInline: "0.125rem",
+};
+
+const focusedSegment = {
+  backgroundColor: {
+    default: primaryColors["1"],
+    "[data-error]": tokens["--osechi-color-red-1"],
+  },
+  color: { default: primaryColors["9"], "[data-error]": tokens["--osechi-color-red-9"] },
 };
 
 const styles = stylex.create({
@@ -29,9 +36,13 @@ const styles = stylex.create({
   input: {
     "::-webkit-calendar-picker-indicator": { display: "none" },
     "::-webkit-datetime-edit-ampm-field": segment,
+    "::-webkit-datetime-edit-ampm-field:focus-within": focusedSegment,
     "::-webkit-datetime-edit-hour-field": segment,
+    "::-webkit-datetime-edit-hour-field:focus-within": focusedSegment,
     "::-webkit-datetime-edit-minute-field": segment,
+    "::-webkit-datetime-edit-minute-field:focus-within": focusedSegment,
     "::-webkit-datetime-edit-second-field": segment,
+    "::-webkit-datetime-edit-second-field:focus-within": focusedSegment,
     "::-webkit-datetime-edit-text": { color: tokens["--osechi-color-muted"] },
   },
 });

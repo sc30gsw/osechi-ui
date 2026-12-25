@@ -29,9 +29,10 @@ describe("the time inputs of the playground", () => {
       section.getByRole("button", { name, exact: true }).click();
     const styleOf = (property: string) =>
       live.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
+    const leave = () => section.getByRole("heading", { name: component, exact: true }).click();
     const leaveWith = async (time: string) => {
       await live.fill(time);
-      await live.press("Tab");
+      await leave();
     };
 
     await caption(browser, component, "Type a time: before. It is 12:00.");
@@ -56,7 +57,7 @@ describe("the time inputs of the playground", () => {
     expect(await live.inputValue()).toBe("21:00");
     await press("Hold it to 18:00 or earlier");
     await live.focus();
-    await live.press("Tab");
+    await leave();
     await expect.poll(() => live.inputValue()).toBe("18:00");
     await caption(browser, component, "Latest: after (on). 21:00 turned into 18:00.");
     await press("Hold it to 18:00 or earlier");

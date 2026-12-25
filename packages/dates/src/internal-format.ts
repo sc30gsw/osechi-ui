@@ -7,6 +7,7 @@ import {
   weekdayNames,
 } from "#/src/internal-names.ts";
 import { epochMillisecondsOf, isInRange, localTimeZone } from "#/src/internal-temporal.ts";
+import { onTwelveHours } from "#/src/internal-time.ts";
 import { namesADay, partsOf, type Token } from "#/src/internal-tokens.ts";
 import { invalidDate } from "#/src/internal-values.ts";
 
@@ -18,10 +19,6 @@ type Printed = {
 
 function padded(value: number | undefined, length: number): string {
   return String(value ?? "").padStart(length, "0");
-}
-
-function onTwelveHours(hour: number): number {
-  return hour % 12 || 12;
 }
 
 function unixTime(dateTime: Temporal.PlainDateTime, unit: { milliseconds: number }): string {

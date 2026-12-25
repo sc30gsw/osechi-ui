@@ -35,8 +35,8 @@ The work comes in this order. Each step has a status: not started, in progress o
 17. **Dates** (not started): DatesProvider, Day, WeekdaysRow, Month, PickerControl, YearsList, MonthsList, QuartersList, CalendarHeader, DecadeLevel, YearLevel, QuarterLevel, MonthLevel, LevelsGroup, DecadeLevelGroup, YearLevelGroup, QuarterLevelGroup, MonthLevelGroup, Calendar, DatePicker, WeekPicker, MonthPicker, QuarterPicker, YearPicker, MiniCalendar, HiddenDatesInput, TimeValue, TimeGrid, TimeInput, TimePicker, PickerInputBase, DateInput, MaskedDateInput, DatePickerInput, WeekPickerInput, MonthPickerInput, QuarterPickerInput, YearPickerInput, DateTimePicker, InlineDateTimePicker.
 18. **Modals manager** (in progress): ModalsProvider.
     - Hooks: `createModals`.
-19. **Carousel** (not started): Carousel.
-20. **Dropzone** (not started): Dropzone.
+19. **Carousel** (in progress): Carousel.
+20. **Dropzone** (in progress): Dropzone.
 21. **The remaining functions** (not started).
 22. **Agent skills and text files for agents** (not started).
 23. **Reference coverage and look match** (not started).
@@ -101,7 +101,7 @@ These packages will ship with v1.0:
   - DateTimePicker and InlineDateTimePicker wait for TimePicker, IconButton and Text.
 - `@osechi/modals`, which opens a modal from a function call, such as a confirmation or a modal that the app registered. It waits for no other component.
 - `@osechi/carousel`, on UI SDK's carousel. It waits for VisuallyHidden.
-- `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for LoadingOverlay.
+- `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for no other component.
 
 The packages that add components build them on `@osechi/core/authoring`, an entry that gives a component its default props from the theme and its styles API. The first of these packages to land adds that entry, and an app can build its own components with it.
 

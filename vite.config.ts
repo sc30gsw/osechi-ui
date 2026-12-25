@@ -126,6 +126,7 @@ const functionSpecDocumentImports = [
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
   "\\#/spec/modal-*.ts",
+  "\\#/spec/popover-*.ts",
   "\\#/spec/carousel-slide.ts",
   "\\#/spec/dropzone-*.ts",
 ];

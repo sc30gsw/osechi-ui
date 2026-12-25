@@ -28,7 +28,8 @@ type MemberKind = "literal" | "suggested" | "text" | "number" | "object" | "func
 
 export type NoOp =
   | { readonly returns: "nothing" | NoOp }
-  | { readonly gives: Option }
+  | { readonly resolves: "nothing" | NoOp }
+  | { readonly gives: Option | readonly [] }
   | { readonly members: Readonly<Record<string, NoOp>> };
 
 export type Substitute =
@@ -182,13 +183,22 @@ function callbackNoOp(program: Program, type: Type, depth: number): NoOp | undef
     return { returns: "nothing" };
   }
   const [only] = returned;
-  const gives = returned.length === 1 && only !== undefined ? firstLiteralOf(only) : undefined;
-  if (gives !== undefined) return { returns: { gives } };
   const inner =
     returned.length === 1 && only !== undefined
-      ? callbackNoOp(program, only, depth + 1)
+      ? returnedNoOp(program, only, depth + 1)
       : undefined;
   return inner === undefined ? undefined : { returns: inner };
+}
+
+function returnedNoOp(program: Program, type: Type, depth: number): NoOp | undefined {
+  const awaited = program.checker.getAwaitedType(type);
+  if (awaited !== undefined && awaited !== type) {
+    const resolves = takesNothing(awaited) ? "nothing" : returnedNoOp(program, awaited, depth);
+    return resolves === undefined ? undefined : { resolves };
+  }
+  if (program.checker.isArrayType(type)) return { gives: [] };
+  const gives = firstLiteralOf(type);
+  return gives === undefined ? callbackNoOp(program, type, depth) : { gives };
 }
 
 function noOpOf(program: Program, type: Type): NoOp | undefined {

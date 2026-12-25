@@ -508,7 +508,15 @@ type Manager = {
   subscribe: (onUpdate: (value: "light" | "dark") => void) => void;
 };
 
-type NoOpProps = { manager?: Manager; open?: () => "yes" | "no"; text?: () => string };
+type NoOpProps = {
+  manager?: Manager;
+  open?: () => "yes" | "no";
+  list?: () => File[];
+  read?: (from: string) => Promise<File[]>;
+  save?: () => Promise<void>;
+  text?: () => string;
+  later?: () => Promise<string>;
+};
 
 function NoOp(props: NoOpProps): JSX.Element {
   return <div>{String(props.manager)}</div>;
@@ -527,7 +535,7 @@ test("a hash import and Storybook's relative import of component-props are one m
   expect(hashed.libraryComponentProps()).toBe(relative.libraryComponentProps());
 });
 
-test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, one that returns another type has none", () => {
+test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, as has one that returns a list or a promise of these, and one that returns another type has none", () => {
   const [props] = Object.values(componentPropsOf([virtualFile(noOpProbe, ".tsx")]));
   const substitutes = Object.fromEntries(props.map(({ name, substitute }) => [name, substitute]));
 
@@ -543,7 +551,11 @@ test("a prop whose callbacks return nothing or a union of literals has a no-op t
       },
     },
     open: { kind: "no-op", noOp: { returns: { gives: expect.toBeOneOf(["yes", "no"]) } } },
+    list: { kind: "no-op", noOp: { returns: { gives: [] } } },
+    read: { kind: "no-op", noOp: { returns: { resolves: { gives: [] } } } },
+    save: { kind: "no-op", noOp: { returns: { resolves: "nothing" } } },
     text: undefined,
+    later: undefined,
   });
 });
 

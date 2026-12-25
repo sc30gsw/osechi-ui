@@ -1,7 +1,7 @@
 import { BaseSequencer } from "vite-plus/test/node";
 import type { TestSpecification } from "vite-plus/test/node";
 
-const projectsOfTheStoriesJob = /^(stories|story spec)\b/;
+const projectsOfTheStoriesJob = /^(stories\b.*|story spec)$/;
 
 export class ShardSequencer extends BaseSequencer {
   override async shard(files: TestSpecification[]): Promise<TestSpecification[]> {

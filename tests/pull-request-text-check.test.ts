@@ -153,7 +153,7 @@ describe("the text check", () => {
         );
         const covered = inVerification(
           body,
-          `${video}\n<!-- evidence-video -->\n${caseLine}open the page, press Save → the page shows Saved`,
+          `${video}\n\n<video src="https://example.com/page.mp4" controls></video>\n\n${caseLine}open the page, press Save → the page shows Saved`,
         );
         expect(check({ title, body: inVerification(body, video) }, recorded).stderr).toContain(
           `verify-page owes a video, but ## Verification has no line that starts "${caseLine}"`,

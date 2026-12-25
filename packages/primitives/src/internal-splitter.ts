@@ -83,12 +83,15 @@ function createLeaving(): () => boolean {
   return () => [owner, child].some((each) => each !== null && isDisposed(each));
 }
 
-function capturePointer(handle: Element, pressed: PointerEvent): () => void {
+function capturePointer(
+  handle: Element,
+  pressed: PointerEvent,
+  target: EventTarget | null,
+): () => void {
   const capture = () => {
     if (!pressed.isTrusted || !handle.isConnected) return;
     browserMethod(handle, "setPointerCapture")?.(pressed.pointerId);
   };
-  const { target } = pressed;
   if (target === handle) {
     capture();
     return () => undefined;
@@ -307,7 +310,7 @@ export function createSplitterPanes<E extends Element>(
       watchEvents(page, ["pointerup"], (event) => signal("release", event)),
       watchEvents(page, ["pointercancel"], (event) => signal("cancel", event)),
       handleEvent(page, "selectstart", (event) => event.preventDefault()),
-      capturePointer(element, pressed),
+      capturePointer(element, pressed, pressed.target),
     ]);
   };
 

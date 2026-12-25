@@ -398,7 +398,7 @@ test(
   { tags: ["rule:pull-request-text-one-minute"] },
   () => {
     expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
-      "The text check below refuses a body whose Video line links a video that the body does not show, or that holds such a block, without the marker line.",
+      "The text check below refuses a body that shows fewer videos than its Video lines link, unless it holds such a block and the marker line. It also refuses a body that holds such a block without the marker line.",
     );
   },
 );

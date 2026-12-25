@@ -1,7 +1,8 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { createSignal, createStore, flush } from "solid-js";
+import { createMemo, createSignal, createStore, flush, Loading } from "solid-js";
 import { expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
@@ -74,6 +75,51 @@ test("a page that turns after the user has gone elsewhere takes no focus", () =>
   turns[0]?.();
   flush();
   expect(shown.focused()).toBe("Elsewhere");
+});
+
+test("a page that turns after the user pressed an empty place takes no focus, though the day's row is gone", async () => {
+  const turns: (() => void)[] = [];
+  using shown = mounted(pagedMonth("2022-05-01", (turn) => turns.push(turn)));
+  using empty = mounted(() => <p>An empty place</p>);
+  const last = shown.day("5 June 2022");
+  last.focus();
+  shown.press("ArrowDown");
+  await userEvent.click(empty.host);
+  expect(document.activeElement).toBe(document.body);
+
+  turns[0]?.();
+  flush();
+  expect(last.isConnected, "the row is gone").toBe(false);
+  expect(document.activeElement).toBe(document.body);
+});
+
+test("a turn that waits for the app's data takes the focus along only if the user is still there", async () => {
+  const settled = async (leave: () => Promise<void>) => {
+    const [month, setMonth] = createSignal("2022-05-01");
+    const loads: (() => void)[] = [];
+    const events = createMemo(async () => {
+      const shown = month();
+      if (shown !== "2022-05-01") await new Promise<void>((done) => loads.push(done));
+      return `Events of ${shown}`;
+    });
+    using shown = mounted(() => (
+      <Loading>
+        <p>{events()}</p>
+        <MonthLevelGroup month={month()} onNext={() => setMonth((date) => monthOn(date, 1))} />
+      </Loading>
+    ));
+    await expect.poll(() => shown.host.textContent).toContain("Events of 2022-05-01");
+    shown.day("5 June 2022").focus();
+    shown.press("ArrowDown");
+    await leave();
+    loads[0]?.();
+    await expect.poll(() => shown.host.textContent).toContain("Events of 2022-06-01");
+    return shown.focused();
+  };
+  using empty = mounted(() => <p>An empty place</p>);
+  expect(await settled(async () => {}), "still there").toBe("12 June 2022");
+  await settled(() => userEvent.click(empty.host));
+  expect(document.activeElement, "gone").toBe(document.body);
 });
 
 test("focus goes on when the turn takes the row of the focused day away", () => {

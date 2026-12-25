@@ -4,6 +4,7 @@ import {
   createContext,
   createEffect,
   createMemo,
+  createRenderEffect,
   untrack,
   useContext,
 } from "solid-js";
@@ -55,10 +56,9 @@ function controlIn(table: DrawnTable | undefined, date: DateStringValue): HTMLEl
   return cell?.querySelector("button") ?? undefined;
 }
 
-function isLeft(control: HTMLElement): boolean {
-  if (control.isConnected) return !control.matches(":focus");
-  const { activeElement, body } = control.ownerDocument;
-  return activeElement !== null && activeElement !== body;
+function isFocused(control: HTMLElement): boolean {
+  const root = control.getRootNode();
+  return "activeElement" in root && root.activeElement === control;
 }
 
 export function createGroupFocus<Command>(
@@ -80,10 +80,13 @@ export function createGroupFocus<Command>(
   }
 
   const firstPage = createMemo(() => periodStart(input.shown().date, input.level()));
+  createRenderEffect(firstPage, () => {
+    if (awaited !== undefined && !isFocused(awaited.from)) awaited = undefined;
+  });
   createEffect(firstPage, () => {
     const asked = awaited;
     awaited = undefined;
-    if (asked !== undefined && !isLeft(asked.from)) untrack(() => focus(asked.date));
+    if (asked !== undefined) untrack(() => focus(asked.date));
   });
 
   return (column) => ({

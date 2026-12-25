@@ -124,7 +124,7 @@ export const timeGridSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "TimeGrid.format.labels",
-      says: "format 12h writes the times with AM and PM, and amPmLabels replace those",
+      says: "format 12h writes the times with AM and PM, and format 24h as data does",
       about: "prop format",
       fixture: grid({ format: "12h" }),
       assert: (rendered) => {

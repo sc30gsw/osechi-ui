@@ -87,7 +87,7 @@ export type TimeGridProps = ElementProps<
   {
     /** The times to choose from, such as `["10:00", "18:30"]`, each one once. */
     data: readonly string[];
-    /** The chosen time, `null` for none. Giving it makes the grid controlled: a press then only calls `onChange`. */
+    /** The chosen time, `null` for none. Giving it makes the grid controlled: a press then only calls `onChange`. Giving `undefined` again makes it uncontrolled, with the time it had before. */
     value?: string | null;
     /** The time chosen at first while `value` is not given. */
     defaultValue?: string | null;

@@ -131,6 +131,7 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
       },
     },
   );
+  const arrow = part("arrow", () => ({ style: popover.arrowStyle() }));
   const named = () => popover.look.withRoles;
   const naming = {
     get id() {
@@ -157,7 +158,7 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
         <div {...root} {...naming} onKeyDown={heard}>
           {props.children}
           <Show when={popover.look.withArrow}>
-            <div role="presentation" {...part("arrow", () => ({ style: popover.arrowStyle() }))} />
+            <div role="presentation" {...arrow} />
           </Show>
         </div>
       </Show>

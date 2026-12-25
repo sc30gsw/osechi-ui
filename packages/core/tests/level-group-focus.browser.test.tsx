@@ -242,36 +242,74 @@ test("a page that turns after the user pressed an empty place takes no focus, th
   expect(document.activeElement).toBe(document.body);
 });
 
+async function turnedWhileLoading(
+  steps: readonly { readonly from?: string; readonly key: string }[],
+  shows: string,
+  leave: () => Promise<void> = async () => {},
+) {
+  const [month, setMonth] = createSignal("2022-05-01");
+  const loads: (() => void)[] = [];
+  const events = createMemo(async () => {
+    const shown = month();
+    if (shown !== "2022-05-01") await new Promise<void>((done) => loads.push(done));
+    return `Events of ${shown}`;
+  });
+  using shown = mounted(() => (
+    <Loading>
+      <p>{events()}</p>
+      <MonthLevelGroup month={month()} onNext={() => setMonth((date) => monthOn(date, 1))} />
+    </Loading>
+  ));
+  await expect.poll(() => shown.host.textContent).toContain("Events of 2022-05-01");
+  for (const { from, key } of steps) {
+    if (from !== undefined) shown.day(from).focus();
+    shown.press(key);
+  }
+  expect(shown.host.querySelector("[data-level-control]")?.textContent, "it waits").toBe(
+    "May 2022",
+  );
+  await leave();
+  for (const load of loads) load();
+  await expect.poll(() => shown.host.textContent).toContain(`Events of ${shows}`);
+  return shown.host.querySelector(":focus")?.ariaLabel;
+}
+
 test("a turn that waits for the app's data takes the focus along only if the user is still there", async () => {
-  const settled = async (leave: () => Promise<void>) => {
-    const [month, setMonth] = createSignal("2022-05-01");
-    const loads: (() => void)[] = [];
-    const events = createMemo(async () => {
-      const shown = month();
-      if (shown !== "2022-05-01") await new Promise<void>((done) => loads.push(done));
-      return `Events of ${shown}`;
-    });
-    using shown = mounted(() => (
-      <Loading>
-        <p>{events()}</p>
-        <MonthLevelGroup month={month()} onNext={() => setMonth((date) => monthOn(date, 1))} />
-      </Loading>
-    ));
-    await expect.poll(() => shown.host.textContent).toContain("Events of 2022-05-01");
-    shown.day("5 June 2022").focus();
-    shown.press("ArrowDown");
-    expect(shown.host.querySelector("[data-level-control]")?.textContent, "it waits").toBe(
-      "May 2022",
-    );
-    await leave();
-    loads[0]?.();
-    await expect.poll(() => shown.host.textContent).toContain("Events of 2022-06-01");
-    return shown.host.querySelector(":focus")?.ariaLabel;
-  };
   using empty = mounted(() => <p>An empty place</p>);
-  expect(await settled(async () => {}), "still there").toBe("12 June 2022");
-  expect(await settled(() => userEvent.click(empty.host)), "gone").toBeUndefined();
+  const steps = [{ from: "5 June 2022", key: "ArrowDown" }];
+  expect(await turnedWhileLoading(steps, "2022-06-01"), "still there").toBe("12 June 2022");
+  expect(
+    await turnedWhileLoading(steps, "2022-06-01", () => userEvent.click(empty.host)),
+    "gone",
+  ).toBeUndefined();
 });
+
+test("two turns asked for while the app's data loads leave the focus in the month then shown", async () => {
+  using empty = mounted(() => <p>An empty place</p>);
+  const steps = [{ from: "5 June 2022", key: "ArrowDown" }, { key: "ArrowDown" }];
+  expect(await turnedWhileLoading(steps, "2022-07-01"), "still there").toBe("27 June 2022");
+  expect(
+    await turnedWhileLoading(steps, "2022-07-01", () => userEvent.click(empty.host)),
+    "gone",
+  ).toBeUndefined();
+});
+
+test.for(["End", "ArrowLeft"])(
+  "a turn that comes after a later %s and takes the row of the focused day away focuses the month's tab stop",
+  (key) => {
+    const turns: (() => void)[] = [];
+    using shown = mounted(pagedMonth("2022-05-01", (turn) => turns.push(turn)));
+    const last = shown.day("5 June 2022");
+    last.focus();
+    shown.press("ArrowDown");
+    shown.press(key);
+
+    turns[0]?.();
+    flush();
+    expect(last.isConnected, "the row is gone").toBe(false);
+    expect(shown.focused()).toBe("30 May 2022");
+  },
+);
 
 test("focus goes on when the turn takes the row of the focused day away", () => {
   using shown = mounted(pagedMonth("2022-05-01"));

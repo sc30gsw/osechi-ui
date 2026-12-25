@@ -68,26 +68,43 @@ export function createGroupFocus<Command>(
   const direction = createDirection();
   const tables = new Map<number, DrawnTable>();
   let awaited: { readonly date: DateStringValue; readonly from: HTMLElement } | undefined;
+  let focusedBefore: HTMLElement | undefined;
 
-  function focusOnAnyPage(date: DateStringValue) {
+  function controlOnAnyPage(date: DateStringValue): HTMLElement | undefined {
     const drawn = input.pages().map((page, column) => ({
       isOfPage: isSamePeriod(date, page, input.level()),
       control: controlIn(tables.get(column), date),
     }));
-    const found =
+    const placed =
       drawn.find(({ isOfPage, control }) => isOfPage && control) ??
       drawn.find(({ control }) => control);
-    found?.control?.focus();
+    return placed?.control;
+  }
+
+  function firstTabStop(): HTMLElement | undefined {
+    const stops = input
+      .pages()
+      .map((_, column) => tables.get(column)?.body.querySelector<HTMLElement>('[tabindex="0"]'));
+    return stops.find(Boolean) ?? undefined;
   }
 
   const firstPage = createMemo(() => periodStart(input.shown().date, input.level()));
   createRenderEffect(firstPage, () => {
-    if (awaited !== undefined && !isFocused(awaited.from)) awaited = undefined;
+    focusedBefore = [...tables.values()]
+      .flatMap(({ body }) => [...body.querySelectorAll("button")])
+      .find(isFocused);
+    if (awaited?.from !== focusedBefore) awaited = undefined;
   });
   createEffect(firstPage, () => {
     const asked = awaited;
+    const isFocusLost = focusedBefore?.isConnected === false;
     awaited = undefined;
-    if (asked !== undefined) untrack(() => focusOnAnyPage(asked.date));
+    focusedBefore = undefined;
+    untrack(() => {
+      const target = asked && controlOnAnyPage(asked.date);
+      if (target !== undefined) target.focus();
+      else if (isFocusLost) firstTabStop()?.focus();
+    });
   });
 
   return (column) => ({

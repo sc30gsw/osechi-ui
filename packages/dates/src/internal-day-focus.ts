@@ -7,7 +7,7 @@ import {
   type Turn,
   turnedDate,
 } from "#/src/internal-pages.ts";
-import { addPeriods, isSamePeriod } from "#/src/internal-periods.ts";
+import { addPeriods, isSamePeriod, monthsPerPeriod } from "#/src/internal-periods.ts";
 import { endOfWeek, monthWeeks, startOfWeek, type WeekOptions } from "#/src/internal-weeks.ts";
 import { type DateStringValue } from "#/src/types.ts";
 
@@ -61,8 +61,6 @@ export function dayCommandOf(pressed: DayKey): DayCommand | undefined {
 type Grid = { readonly month?: DateStringValue; readonly dates: readonly DateStringValue[] };
 
 const nowhere = -1;
-
-const monthsPerPeriod = { month: 1, year: 12 } as const;
 
 function gridsAt(date: DateStringValue, view: DayView): readonly Grid[] {
   return pageDates(date, "month", view.numberOfColumns).map((month) => {
@@ -129,8 +127,8 @@ function toWeekEdge(
 function pagedDate(from: Placed, command: PageCommand, view: DayView): DateStringValue | undefined {
   const onward = pagesPerTurn[command.to];
   const page = addPeriods(view.date, from.column, "month");
-  const months =
-    comparePeriods(page, from.date, "month") + onward * monthsPerPeriod[command.period];
+  const signToPage = comparePeriods(page, from.date, "month");
+  const months = signToPage + onward * monthsPerPeriod[command.period];
   const target = addPeriods(from.date, months, "month");
   for (let day = target; isSamePeriod(day, target, "month"); day = addPeriods(day, onward, "day")) {
     if (!view.isDisabled(day)) return day;

@@ -20,7 +20,8 @@ import {
 } from "#/scripts/private-text.ts";
 
 const forge = "https://source.tanstack.com";
-const repository = `${forge}/@sc30gsw/osechi-ui.git`;
+const project = "sc30gsw/osechi-ui";
+const repository = `${forge}/@${project}.git`;
 const thisRepository =
   /(?:github\.com[:/]|source\.tanstack\.com\/@?)sc30gsw\/osechi-ui(?:\.git)?\/?$/;
 const helperKey = `credential.${forge}.helper`;
@@ -155,6 +156,59 @@ function sendsUnfiltered(): boolean {
   return existsSync(settings) && sourcesOwnHook.test(readFileSync(settings, "utf8"));
 }
 
+function askSource(args: readonly string[]): string {
+  const { error, status, stdout, stderr } = spawnSync("src", [...args, "-R", project], {
+    encoding: "utf8",
+    timeout: uploadTimeoutMs,
+    env: outsideAnyRepository,
+  });
+  if (error !== undefined) throw new Error(`src did not finish: ${error.message}`);
+  if (status !== 0) throw new Error(stderr.trim() || `src exited ${status}`);
+  return stdout.trim();
+}
+
+function openPullRequest(branch: string): string {
+  const found = askSource(["pr", "list", "--state=open", `--head=${branch}`, "--json=number"]);
+  return found.match(/\d+/)?.[0] ?? "";
+}
+
+function reportMissing(branch: string): void {
+  try {
+    const pullRequest = openPullRequest(branch);
+    if (pullRequest === "" || askSource(["transcripts", "list", pullRequest]) !== "") return;
+    console.error(
+      `PULL REQUEST ${pullRequest} HAS NO CONVERSATION. When it was opened on GitHub from a branch that Source did not have, no upload attaches to it.`,
+    );
+  } catch (error) {
+    console.error(
+      `It is not known whether a pull request of ${branch} has the conversation: ${reasonOf(error)}`,
+    );
+  }
+}
+
+function hasOpenPullRequest(branch: string): boolean {
+  try {
+    return openPullRequest(branch) !== "";
+  } catch {
+    return false;
+  }
+}
+
+function uploadAtPush(branches: readonly string[]): void {
+  const opened = branches.filter(hasOpenPullRequest);
+  for (const branch of opened) {
+    console.error(
+      `Conversation of ${branch}: not uploaded, since its pull request is open and each upload pays for a new Intent. If a later decision belongs in it, run node scripts/upload-conversation.ts --branch ${branch} once, before the merge.`,
+    );
+    reportMissing(branch);
+  }
+  uploadAll(branches.filter((branch) => !opened.includes(branch)));
+}
+
+function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function report(branch: string, { uploaded, said }: Upload): void {
   const start = uploaded ? "Conversation of" : "CONVERSATION NOT UPLOADED for";
   console.error(`${start} ${branch}: ${said}`);
@@ -180,8 +234,7 @@ function uploadAll(branches: readonly string[]): void {
       report(branch, upload);
     }
   } catch (error) {
-    const said = error instanceof Error ? error.message : String(error);
-    for (const branch of branches) report(branch, { uploaded: false, said });
+    for (const branch of branches) report(branch, { uploaded: false, said: reasonOf(error) });
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -204,13 +257,14 @@ function main(): void {
       "SOURCE'S OWN HOOK CAN SEND THIS CONVERSATION WITH ITS PRIVATE TEXT. Run src transcripts remove, which takes that hook out.",
     );
   }
-  uploadAll(pushed.filter((each) => !off.includes(each)).map(({ branch }) => branch));
+  const on = pushed.filter((each) => !off.includes(each)).map(({ branch }) => branch);
+  if (values.branch === undefined) return uploadAtPush(on);
+  uploadAll(on);
+  for (const branch of on) reportMissing(branch);
 }
 
 try {
   main();
 } catch (error) {
-  console.error(
-    `CONVERSATION NOT UPLOADED: ${error instanceof Error ? error.message : String(error)}`,
-  );
+  console.error(`CONVERSATION NOT UPLOADED: ${reasonOf(error)}`);
 }

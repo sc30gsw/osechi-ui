@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {
@@ -26,6 +26,13 @@ const twice = JSON.stringify(once).slice(1, -1);
 const privateText = `${address} ${secret} ${once} ${twice} corp.example`;
 const uploaded = `uploaded: ${onSource}: 218 messages, 11 secrets removed.`;
 
+function standInAnswers(root: string): string[] {
+  return [
+    `[ "$1 $2" = "pr list" ] && exec cat ${join(root, "open")}`,
+    `[ "$1 $2" = "transcripts list" ] && exec cat ${join(root, "attached")}`,
+  ];
+}
+
 function withStandInSrc(
   logged: string,
   use: (upload: typeof run, received: () => unknown[], root: string) => void,
@@ -38,6 +45,8 @@ function withStandInSrc(
       [`claude/projects/-home/${session}/tool-results/b.txt`]: `by ${privateText} ${inAnAddress}, vite@7.1.0\n`,
       "work/.keep": "",
       gitconfig: "",
+      open: "[]",
+      attached: "",
       "gitconfig-off": "[osechi]\n\tuploadConversation = false\n",
     },
     (root) => {
@@ -46,6 +55,7 @@ function withStandInSrc(
         join(root, "bin/src"),
         [
           "#!/bin/sh",
+          ...standInAnswers(root),
           `cat > ${calls}.one`,
           `cat ${calls}.one >> ${calls}`,
           `sent=$(sed 's/.*"transcript_path":"//;s/".*//' ${calls}.one)`,
@@ -229,6 +239,28 @@ test(
 );
 
 test(
+  "a push of a branch whose pull request is open uploads nothing more and names the command that does, and both say so when the pull request has no conversation. A push uploads when Source does not answer whether one is open",
+  { tags: ["rule:push-uploads-conversation"] },
+  async () => {
+    await withStandInSrc(uploaded, (upload, received, root) => {
+      writeFileSync(join(root, "open"), '[{"number":7}]');
+      expect(upload({}).stderr).toMatch(
+        /its pull request is open .*upload-conversation\.ts --branch claude\/work .*\nPULL REQUEST 7 HAS NO CONVERSATION/,
+      );
+      expect(received()).toEqual([]);
+      const byHand = { args: ["--branch", "claude/work"] };
+      expect(upload(byHand).stderr).toMatch(/218 messages.*\nPULL REQUEST 7 HAS NO CONVERSATION/);
+      writeFileSync(join(root, "attached"), "an-id\tclaude-code\n");
+      expect(upload(byHand).stderr).not.toContain("NO CONVERSATION");
+      expect(received()).toHaveLength(2);
+      rmSync(join(root, "open"));
+      expect(upload(byHand).stderr).toMatch(/218 messages.*\nIt is not known whether/);
+      expect(upload({}).stderr).toMatch(/^Conversation of claude\/work: .*218 messages/);
+    });
+  },
+);
+
+test(
   "a push sends the main conversation alone when Source finds the whole too large",
   { tags: ["rule:push-uploads-conversation"] },
   async () => {
@@ -237,6 +269,7 @@ test(
         join(root, "bin/src"),
         [
           "#!/bin/sh",
+          ...standInAnswers(root),
           `cat > ${join(root, "one")}`,
           `cat ${join(root, "one")} >> ${join(root, "calls")}`,
           `echo >> ${join(root, "calls")}`,

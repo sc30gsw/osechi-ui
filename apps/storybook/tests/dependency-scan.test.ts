@@ -28,7 +28,7 @@ function librariesNotBuiltYet(cacheDir: string): Plugin {
 
 test(
   "a stories server that starts before the libraries are built still finds the dependencies of every story file, so none is pre-bundled in the middle of the run",
-  { timeout: scanTimeout },
+  { tags: ["rule:stories-scan-without-build"], timeout: scanTimeout },
   async () => {
     await inTemporaryTree({}, async (cacheDir) => {
       const project = storiesProject(

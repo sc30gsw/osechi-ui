@@ -647,9 +647,10 @@ export function Carousel(rawProps: CarouselProps) {
       <Show when={props.withIndicators}>
         <div {...part("indicators")}>
           <Repeat count={position().count}>
-            {(index) => (
-              <button {...part("indicator", () => props.getIndicatorProps?.(index), index)} />
-            )}
+            {(index) => {
+              const indicator = part("indicator", () => props.getIndicatorProps?.(index), index);
+              return <button {...indicator} />;
+            }}
           </Repeat>
         </div>
       </Show>

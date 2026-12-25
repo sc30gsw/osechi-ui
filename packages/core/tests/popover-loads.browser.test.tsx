@@ -338,3 +338,24 @@ for (const controlled of [true, false]) {
     await expect.poll(() => on.log.said).toContain("open");
   });
 }
+
+for (const presses of [2, 3]) {
+  const opens = presses % 2 === 1;
+  test(`${presses} presses on the target while the opening waits for a load leave an uncontrolled Popover ${opens ? "open" : "closed"}`, async () => {
+    using on = reloading(false, "content and page");
+    await expect.poll(() => on.page.find("page")?.textContent).toBe("Aya");
+    on.startLoad();
+    for (let press = 0; press < presses; press += 1) {
+      on.open();
+      await settled();
+      expect(on.isOpen()).toBe(false);
+    }
+    const asked = ["change:true", "change:false", "change:true"].slice(0, presses);
+    expect(on.log.said).toEqual(asked);
+    on.endLoad();
+    await expect.poll(() => on.page.get("page").textContent).toBe("Bea");
+    await settled();
+    expect(on.isOpen()).toBe(opens);
+    expect(on.log.said).toEqual(opens ? [...asked, "open"] : asked);
+  });
+}

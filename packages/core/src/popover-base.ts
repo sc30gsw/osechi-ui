@@ -292,7 +292,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   const ask = (what: PopoverAsk): boolean => {
     if (disposed) return false;
     const { asksFor, dismisses, returnsFocus } = untrack(() =>
-      answerTo(what, opened(), {
+      answerTo(what, latest(openedOnceLoaded), {
         controlled: controlled(),
         disabled: props.disabled,
         closeOnEscape: props.closeOnEscape,

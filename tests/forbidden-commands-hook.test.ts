@@ -11,7 +11,7 @@ const refusals = {
   forgeDecision: "Give the owner this command to run, and say what it changes.",
   wholeRerun: "Repeat one job with src ci rerun <run> --job <key>.",
   sourcePush:
-    "Push with git -C <checkout> push source <branch>, as the first push of the command. Another form uploads no conversation.",
+    "Push with git -C <checkout> push source <branch>, as the first push of the command. Another form can upload no conversation.",
   publicAsset: "Assets of this repository are public. Name a private repository with -R.",
 };
 const refused: [keyof typeof refusals, string][] = [
@@ -88,16 +88,21 @@ const refused: [keyof typeof refusals, string][] = [
   ["pullRequestDecision", "src pr queue add 12"],
   ["pullRequestDecision", "src pr review 12 --approve"],
   ["pullRequestDecision", "src api -X PUT repos/o/r/pulls/12/merge"],
+  ["pullRequestDecision", "src api -X PUT repos/o/r/pulls/12/auto-merge"],
+  ["pullRequestDecision", "src api -X POST repos/o/r/pulls/12/queue"],
 ];
 const refusedOnTheForge: [keyof typeof refusals, string][] = [
   ["forgeDecision", "src github-sync open 12 -R o/r"],
   ["forgeDecision", "src github-sync -R o/r disable"],
+  ["forgeDecision", "src github-sync enable"],
+  ["forgeDecision", "src ci rule delete main"],
   ["forgeDecision", "src factory start 12 review"],
   ["forgeDecision", "echo '{}' | src factory configure --file -"],
   ["forgeDecision", "src ci rule set main --require-pull"],
   ["forgeDecision", "src ci approve 12"],
+  ["forgeDecision", "src factory agent-run approve 12"],
   ["publicAsset", "src asset push shot.png --to evidence/pr-12"],
-  ["publicAsset", "src asset push shot.png -R o/osechi-ui"],
+  ["publicAsset", "src asset push shot.png -R o/Osechi-UI"],
   ["publicAsset", "src asset push shot.png --repo=o/osechi-ui"],
 ];
 const refusedOnTheWayToSource: [keyof typeof refusals, string][] = [
@@ -168,6 +173,12 @@ const allowed = [
   "git rebase -C2 --continue",
   "git push --push-option -f origin",
   "src pr view 12",
+  "gh pr merge --help",
+  "src pr merge 12 --disable-auto",
+  "src pr merge --help",
+  "src github-sync open --help",
+  "src asset push --help",
+  "git --no-pager -C /repo push source branch",
   "src pr create --base main --fill",
   "src pr review 12 --comment -b ok",
   "src pr queue list",

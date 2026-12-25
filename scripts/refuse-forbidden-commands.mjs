@@ -32,8 +32,11 @@ const options = {
   },
   other: { nextWord: "", stuck: "", long: [] },
   pullRequest: { nextWord: "bFR", stuck: "", long: ["--body", "--body-file", "--repo"] },
-  sourceCi: { nextWord: "Rj", stuck: "", long: ["--repo", "--job"] },
-  asset: { nextWord: "R", stuck: "", long: ["--repo", "--to"] },
+  source: {
+    nextWord: "bFRj",
+    stuck: "",
+    long: ["--body", "--body-file", "--file", "--repo", "--job", "--to"],
+  },
   api: {
     nextWord: "XfFHpqt",
     stuck: "",
@@ -75,7 +78,7 @@ const rebaseRecovery = new Set(["--abort", "--continue", "--quit", "--skip"]);
 const asksForAMerge = /^(?:false|no|off|0)$/i;
 const asksForNo = /^(?:false|f|0)$/i;
 const decidingMethods = new Set(["PUT", "POST", "PATCH"]);
-const mergeEndpoint = /\/pulls\/[^/]+\/(?:merge|ccr\/auto_merge)$/;
+const mergeEndpoint = /\/pulls\/[^/]+\/(?:merge|auto-merge|queue|ccr\/auto_merge)$/;
 const reviewEndpoint = /\/pulls\/[^/]+\/reviews(?:\/[^/]+\/events)?$/;
 const methodOptions = new Set(["X", "--method"]);
 const jobOptions = new Set(["j", "--job"]);
@@ -86,6 +89,7 @@ const ownerOnlyForgeCommands = [
   "ci approve",
   "ci rule delete",
   "ci rule set",
+  "factory agent-run approve",
   "factory configure",
   "factory start",
   "github-sync disable",
@@ -105,7 +109,7 @@ const reasons = {
   forgeDecision: "Give the owner this command to run, and say what it changes.",
   wholeRerun: "Repeat one job with src ci rerun <run> --job <key>.",
   sourcePush:
-    "Push with git -C <checkout> push source <branch>, as the first push of the command. Another form uploads no conversation.",
+    "Push with git -C <checkout> push source <branch>, as the first push of the command. Another form can upload no conversation.",
   publicAsset: "Assets of this repository are public. Name a private repository with -R.",
 };
 
@@ -224,7 +228,7 @@ function decidesWithApi(args) {
 function decidesWithPr(args) {
   const given = optionsOf(args.slice(1), options.pullRequest);
   const [subcommand] = given.operands;
-  if (subcommand === "merge") return true;
+  if (subcommand === "merge") return !given.flags.has("--disable-auto");
   if (subcommand === "queue") return given.operands[1] === "add";
   if (subcommand !== "review") return false;
   const approves = ([name, value]) => name === "--approve" && !asksForNo.test(value);
@@ -232,38 +236,38 @@ function decidesWithPr(args) {
 }
 
 function decidesAPullRequest({ name, args }) {
-  if (name !== "gh" && name !== "src") return false;
+  if ((name !== "gh" && name !== "src") || args.includes("--help")) return false;
   if (args[0] === "api") return decidesWithApi(args);
   return args[0] === "pr" && decidesWithPr(args);
 }
 
-function decidesOnTheForge({ name, args }) {
-  if (name !== "src") return false;
-  const words = optionsOf(args, options.pullRequest).operands.join(" ");
-  return ownerOnlyForgeCommands.some((each) => `${words} `.startsWith(`${each} `));
+function publishesHere(given) {
+  if (given.operands[0] !== "asset" || given.operands[1] !== "push") return false;
+  const repository = valuesOf(given, repositoryOptions).at(-1) ?? thisRepository;
+  return repository.toLowerCase().split("/").at(-1) === thisRepository;
 }
 
-function repeatsAWholeRun({ name, args }) {
-  if (name !== "src") return false;
-  const given = optionsOf(args, options.sourceCi);
-  return rerunsSourceCi.test(given.operands.join(" ")) && valuesOf(given, jobOptions).length === 0;
+function sourceReasonOf({ name, args }) {
+  if (name !== "src" || args.includes("--help")) return undefined;
+  const given = optionsOf(args, options.source);
+  const words = `${given.operands.join(" ")} `;
+  if (ownerOnlyForgeCommands.some((each) => words.startsWith(`${each} `))) {
+    return reasons.forgeDecision;
+  }
+  if (rerunsSourceCi.test(words) && valuesOf(given, jobOptions).length === 0) {
+    return reasons.wholeRerun;
+  }
+  return publishesHere(given) ? reasons.publicAsset : undefined;
 }
 
 function pushesWithoutItsConversation(commands) {
-  const pushes = commands.filter((command) => gitCallsOf([command])[0]?.subcommand === "push");
-  return pushes.some((command, at) => {
-    const [{ rest }] = gitCallsOf([command]);
-    if (optionsOf(rest, options.push).operands[0] !== sourceRemote) return false;
-    return at > 0 || command.args[0] !== "-C";
+  const pushes = commands
+    .map((command) => ({ before: command.args, call: gitCallsOf([command])[0] }))
+    .filter(({ call }) => call?.subcommand === "push");
+  return pushes.some(({ before, call }, at) => {
+    if (optionsOf(call.rest, options.push).operands[0] !== sourceRemote) return false;
+    return at > 0 || !before.slice(0, before.indexOf("push")).includes("-C");
   });
-}
-
-function publishesAnAsset({ name, args }) {
-  if (name !== "src") return false;
-  const given = optionsOf(args, options.asset);
-  if (given.operands[0] !== "asset" || given.operands[1] !== "push") return false;
-  const repository = valuesOf(given, repositoryOptions).at(-1) ?? thisRepository;
-  return repository.split("/").at(-1) === thisRepository;
 }
 
 function reasonOf(command) {
@@ -273,11 +277,8 @@ function reasonOf(command) {
   if (git.some(pushesByForce)) return reasons.forcePush;
   if (git.some(rebases)) return reasons.rebase;
   if (commands.some(decidesAPullRequest)) return reasons.pullRequestDecision;
-  if (commands.some(decidesOnTheForge)) return reasons.forgeDecision;
-  if (commands.some(repeatsAWholeRun)) return reasons.wholeRerun;
   if (pushesWithoutItsConversation(commands)) return reasons.sourcePush;
-  if (commands.some(publishesAnAsset)) return reasons.publicAsset;
-  return undefined;
+  return commands.map(sourceReasonOf).find((reason) => reason !== undefined);
 }
 
 refuseBashCommandWhen(reasonOf);

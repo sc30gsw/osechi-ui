@@ -78,6 +78,9 @@ export const headerNames = {
 
 type Turn = keyof typeof turnNames;
 
+const kebabCase = (name: string) =>
+  name.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
 const titleOf = { previous: "Previous", next: "Next" } as const;
 
 export function readsOf(component: LevelName | GroupName, control: string) {
@@ -158,7 +161,7 @@ export function specOf(
       return pressed.join();
     });
   const pressEntry = (prop: keyof typeof handlers, says: string): FunctionEntry => ({
-    id: `${component}.${prop.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.reaches`,
+    id: `${component}.${kebabCase(prop)}.reaches`,
     says,
     about: `prop ${prop}`,
     fixture: node(handlers),
@@ -776,7 +779,7 @@ export const monthSettingEntries = (
   component: "MonthLevel" | "MonthLevelGroup",
 ): readonly FunctionEntry[] =>
   monthSettings.map((setting: MonthSetting) => ({
-    id: `${component}.${setting.prop.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.reaches`,
+    id: `${component}.${kebabCase(setting.prop)}.reaches`,
     says: setting.says,
     about: `prop ${setting.prop}`,
     fixture: unbuilt(component, { month: levelPage }),

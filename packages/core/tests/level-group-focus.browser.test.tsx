@@ -1,12 +1,13 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { createMemo, createSignal, createStore, flush, Loading } from "solid-js";
+import { type Accessor, createMemo, createSignal, createStore, flush, Loading } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
-const { DatesProvider, MonthLevelGroup, YearLevelGroup } = await builtLibraries<LibraryExports>();
+const { DatesProvider, DecadeLevelGroup, MonthLevelGroup, QuarterLevelGroup, YearLevelGroup } =
+  await builtLibraries<LibraryExports>();
 
 function mounted(view: () => JSX.Element, into: Element | ShadowRoot = document.body) {
   const host = document.createElement("div");
@@ -51,6 +52,154 @@ function pagedMonth(first: string, later?: (turn: () => void) => void) {
   };
   return () => <MonthLevelGroup month={month()} onPrevious={turnBy(-1)} onNext={turnBy(1)} />;
 }
+
+type Turning = {
+  readonly page: Accessor<string>;
+  readonly onPrevious: () => void;
+  readonly onNext: () => void;
+};
+
+const dated = (date: string) => ({ "data-date": date });
+
+const turningGroups = [
+  {
+    of: "MonthLevelGroup",
+    monthsPerPage: 1,
+    view: (turning: Turning) => (
+      <MonthLevelGroup
+        month={turning.page()}
+        onPrevious={turning.onPrevious}
+        onNext={turning.onNext}
+        getDayProps={dated}
+      />
+    ),
+    from: "2022-03-28",
+    steps: [
+      ["ArrowLeft", "2022-03-27"],
+      ["ArrowDown", "2022-04-03"],
+      ["ArrowRight", "2022-04-04"],
+    ],
+  },
+  {
+    of: "YearLevelGroup",
+    monthsPerPage: 12,
+    view: (turning: Turning) => (
+      <YearLevelGroup
+        year={turning.page()}
+        onPrevious={turning.onPrevious}
+        onNext={turning.onNext}
+        getMonthControlProps={dated}
+      />
+    ),
+    from: "2022-01-01",
+    steps: [
+      ["ArrowLeft", "2021-12-01"],
+      ["ArrowRight", "2022-01-01"],
+      ["ArrowUp", "2021-10-01"],
+      ["ArrowDown", "2022-01-01"],
+    ],
+  },
+  {
+    of: "QuarterLevelGroup",
+    monthsPerPage: 12,
+    view: (turning: Turning) => (
+      <QuarterLevelGroup
+        year={turning.page()}
+        onPrevious={turning.onPrevious}
+        onNext={turning.onNext}
+        getQuarterControlProps={dated}
+      />
+    ),
+    from: "2022-01-01",
+    steps: [
+      ["ArrowLeft", "2021-10-01"],
+      ["ArrowRight", "2022-01-01"],
+      ["ArrowUp", "2021-01-01"],
+      ["ArrowDown", "2022-01-01"],
+    ],
+  },
+  {
+    of: "DecadeLevelGroup",
+    monthsPerPage: 120,
+    view: (turning: Turning) => (
+      <DecadeLevelGroup
+        decade={turning.page()}
+        onPrevious={turning.onPrevious}
+        onNext={turning.onNext}
+        getYearControlProps={dated}
+      />
+    ),
+    from: "2020-01-01",
+    steps: [
+      ["ArrowLeft", "2019-01-01"],
+      ["ArrowRight", "2020-01-01"],
+      ["ArrowUp", "2019-01-01"],
+      ["ArrowDown", "2020-01-01"],
+    ],
+  },
+] as const;
+
+const focusedDate = () =>
+  document.activeElement instanceof HTMLElement ? document.activeElement.dataset.date : undefined;
+
+function turnedGroup(view: (turning: Turning) => JSX.Element, monthsPerPage: number) {
+  const [page, setPage] = createSignal("2022-04-11");
+  const turnBy = (months: number) => () => {
+    setPage((date) => monthOn(date, months));
+  };
+  return mounted(() =>
+    view({ page, onPrevious: turnBy(-monthsPerPage), onNext: turnBy(monthsPerPage) }),
+  );
+}
+
+test.for(turningGroups)("$of goes on in the page the app then shows, there and back", (group) => {
+  using shown = turnedGroup(group.view, group.monthsPerPage);
+  shown.host.querySelector<HTMLElement>(`[data-date="${group.from}"]`)?.focus();
+  expect(focusedDate(), "at first").toBe(group.from);
+  for (const [key, date] of group.steps) {
+    expect(shown.press(key), `${key} is taken`).toBe(true);
+    expect(focusedDate(), key).toBe(date);
+  }
+});
+
+test.for([
+  {
+    name: "Page Down and Page Up",
+    from: "2022-04-17",
+    hide: false,
+    steps: [
+      ["PageDown", "2022-05-17"],
+      ["PageUp", "2022-04-17"],
+    ],
+  },
+  {
+    name: "an arrow key past the last day with hideOutsideDates",
+    from: "2022-04-30",
+    hide: true,
+    steps: [
+      ["ArrowRight", "2022-05-01"],
+      ["ArrowLeft", "2022-04-30"],
+    ],
+  },
+] as const)("$name turn the month of a MonthLevelGroup", ({ from, hide, steps }) => {
+  using shown = turnedGroup(
+    (turning) => (
+      <MonthLevelGroup
+        month={turning.page()}
+        onPrevious={turning.onPrevious}
+        onNext={turning.onNext}
+        hideOutsideDates={hide}
+        getDayProps={dated}
+      />
+    ),
+    1,
+  );
+  shown.host.querySelector<HTMLElement>(`[data-date="${from}"]`)?.focus();
+  for (const [key, date] of steps) {
+    shown.press(key);
+    expect(focusedDate(), key).toBe(date);
+  }
+});
 
 test("focus waits for an app that turns the page later", () => {
   const turns: (() => void)[] = [];

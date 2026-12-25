@@ -1,24 +1,20 @@
 import {
-  createContext,
   createEffect,
   createMemo,
   createSignal,
   createUniqueId,
+  latest,
   onCleanup,
   untrack,
   useContext,
 } from "solid-js";
 import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
-import { isGiven } from "#/src/is-given.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import {
-  modalMotion,
-  type ModalPartTransitionProps,
-  type ModalTransitionProps,
-} from "#/src/modal-motion.ts";
+import { createLayerMotion, layerTransitionWith, whenSettled } from "#/src/create-layer-motion.ts";
+import type { ModalPartTransitionProps, ModalTransitionProps } from "#/src/modal-motion.ts";
 import { addOpenModal, escapeOpenModals } from "#/src/modal-escape.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
 import {
@@ -30,10 +26,7 @@ import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import type { OpenedProps } from "#/src/part-props.ts";
 import type { PortalProps } from "#/src/portal.tsx";
 import type { WithDefaults } from "#/src/defaults.ts";
-import type { Carrier } from "#/src/carried-styling.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
-import { tokens } from "#/src/tokens.stylex.ts";
-import { createTransitionTiming } from "#/src/transition-timing.ts";
 
 export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
 
@@ -95,13 +88,10 @@ const defaultTransitionProps = {
 
 type ResolvedTransition = ModalTransitionProps & typeof defaultTransitionProps;
 
-const givenOf = (transition: ModalTransitionProps | undefined) =>
-  Object.fromEntries(Object.entries(transition ?? {}).filter(([, value]) => isGiven(value)));
-
 const resolvedTransition = (
   root: ModalTransitionProps | undefined,
   part?: ModalPartTransitionProps,
-): ResolvedTransition => ({ ...defaultTransitionProps, ...givenOf(root), ...givenOf(part) });
+): ResolvedTransition => layerTransitionWith(defaultTransitionProps, root, part);
 
 const atOnce = { duration: 0, exitDuration: 0, enterDelay: 0, exitDelay: 0 } as const;
 
@@ -176,29 +166,10 @@ export type ModalBase = {
   readonly createOverlayMotion: (given: PartTransition) => Motion;
 };
 
-export type ModalContextValue = ModalBase & {
-  readonly carried: Carrier<ModalPart>;
-};
-
-export const ModalContext = createContext<ModalContextValue | null>(null);
-
-export function useModal(part: string): ModalContextValue {
-  const context = useContext(ModalContext);
-  if (context === null) throw new Error(`${part} must be rendered inside Modal.Root.`);
-  return context;
-}
-
 const modalOf = (trapFocus: boolean, lockScroll: boolean): boolean | "trap-focus" =>
   trapFocus ? (lockScroll ? true : "trap-focus") : false;
 
 const contentBorders = "2px";
-
-function keepsEscapeToItself(event: Event | undefined): boolean {
-  const target = event?.target;
-  return (
-    target instanceof Element && target.getAttribute("data-osechi-stop-propagation") === "true"
-  );
-}
 
 const dialogContent = "[data-slot=dialog-content]";
 
@@ -233,37 +204,13 @@ function createNamer(firstId: () => string): Namer {
   };
 }
 
-function createMotion(transition: () => ResolvedTransition): Motion {
-  const timing = createTransitionTiming({
-    get duration() {
-      return transition().duration;
-    },
-    get exitDuration() {
-      return transition().exitDuration;
-    },
-    get enterDelay() {
-      return transition().enterDelay;
-    },
-    get exitDelay() {
-      return transition().exitDelay;
-    },
-  });
-  return () =>
-    modalMotion(transition().transition, {
-      enter: timing.durationOf(true),
-      exit: timing.durationOf(false),
-      enterDelay: timing.delayOf(true),
-      exitDelay: timing.delayOf(false),
-      timingFunction: transition().timingFunction ?? tokens["--osechi-ease-smooth"],
-    });
-}
-
 export function createModalBase(props: ModalBaseInput): ModalBase {
+  const opened = () => latest(() => props.opened) && props.opened;
   const modal = () => modalOf(props.trapFocus, props.lockScroll);
   const stack = useContext(ModalStackContext);
   const stacked = () => (stack === null ? undefined : props.stackId);
   createEffect(
-    () => (props.opened ? stacked() : undefined),
+    () => (opened() ? stacked() : undefined),
     (id) => {
       if (id === undefined) return;
       stack?.add(id);
@@ -280,30 +227,28 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     if (callsOnClose(reason, closeOnEscape)) untrack(() => props.onClose)?.();
   };
   const holdsFocus = () => content?.matches(":focus-within") === true;
-  createEffect(
-    () => props.opened,
-    (opened) => {
-      if (!opened) return;
-      return addOpenModal({
-        takesEscape: () => untrack(() => !covered() && (modal() !== false || holdsFocus())),
-        escaped: () => closeAsked("escape-key"),
-      });
-    },
-  );
+  createEffect(opened, (isOpened) => {
+    if (!isOpened) return;
+    return addOpenModal({
+      takesEscape: () => untrack(() => !covered() && (modal() !== false || holdsFocus())),
+      escaped: () => closeAsked("escape-key"),
+    });
+  });
   const transition = () => resolvedTransition(props.transitionProps);
   const createPartMotion = (given: PartTransition) => {
-    const motion = createMotion(() => resolvedTransition(props.transitionProps, given()));
+    const motion = createLayerMotion(() => resolvedTransition(props.transitionProps, given()));
     return () => {
       const own = given();
       return own === undefined ? {} : motion();
     };
   };
   const behaviour = createBehaviour(dialog, () => ({
-    open: props.opened,
+    open: opened(),
     modal: modal(),
     closeOnOutsidePress: props.closeOnClickOutside,
-    onOpenChangeComplete: (open) =>
-      untrack(() => {
+    onOpenChangeComplete: whenSettled(
+      () => props.opened,
+      (open) => {
         if (open) {
           props.onEnterTransitionEnd?.();
           transition().onEntered?.();
@@ -311,12 +256,13 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
         }
         props.onExitTransitionEnd?.();
         transition().onExited?.();
-      }),
+      },
+    ),
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();
       if (details.reason !== "escape-key") closeAsked(details.reason);
-      else if (!keepsEscapeToItself(details.event)) escapeOpenModals();
+      else escapeOpenModals(details.event);
     },
   }));
   const shown = () => behaviour.present("content");
@@ -344,7 +290,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     overlayMod: () => ({ covered: covered() }),
     layoutMod,
     contentMod: () => ({ modalContent: true, hidden: covered(), ...layoutMod() }),
-    motion: createMotion(transition),
+    motion: createLayerMotion(transition),
     createContentMotion: createPartMotion,
     createOverlayMotion: (given) =>
       createPartMotion(() => {

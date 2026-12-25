@@ -26,6 +26,12 @@ export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
+export { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
+export { IconButtonGroup, type IconButtonGroupProps } from "#/src/IconButtonGroup.tsx";
+export {
+  IconButtonGroupSection,
+  type IconButtonGroupSectionProps,
+} from "#/src/IconButtonGroupSection.tsx";
 export { Image, type ImageProps } from "#/src/Image.tsx";
 export { Input, type InputProps } from "#/src/Input.tsx";
 export { InputBase, type InputBaseProps } from "#/src/InputBase.tsx";
@@ -52,6 +58,8 @@ export { ModalTitle, type ModalTitleProps } from "#/src/ModalTitle.tsx";
 export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
+export { PopoverDropdown, type PopoverDropdownProps } from "#/src/PopoverDropdown.tsx";
+export { SemiCircleProgress, type SemiCircleProgressProps } from "#/src/SemiCircleProgress.tsx";
 export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
@@ -135,6 +143,16 @@ export {
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
 export { createEnv, type OsechiEnv } from "#/src/env.ts";
+export { type FloatingArrowPosition } from "#/src/floating-arrow.ts";
+export {
+  type FloatingFlip,
+  type FloatingMiddlewares,
+  type FloatingPadding,
+  type FloatingRoom,
+  type FloatingShift,
+  type FloatingSize,
+} from "#/src/floating-middlewares.ts";
+export { type FloatingOffsets, type FloatingPosition } from "#/src/floating-position.ts";
 export {
   FocusTrap,
   FocusTrapInitialFocus,
@@ -153,6 +171,13 @@ export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
+export { Popover, type PopoverProps } from "#/src/popover.tsx";
+export { type PopoverTransitionProps } from "#/src/popover-base.ts";
+export {
+  PopoverTarget,
+  type PopoverTargetChildProps,
+  type PopoverTargetProps,
+} from "#/src/popover-target.tsx";
 export { Portal, type PortalProps } from "#/src/portal.tsx";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
 export {

@@ -101,8 +101,13 @@ export function observedTestsOfE2eReport(
   const run: unknown = isRecord(parsed) ? Reflect.get(parsed, "run") : undefined;
   const results: unknown = isRecord(run) ? Reflect.get(run, "results") : undefined;
   if (!Array.isArray(results)) return [];
+  const errors: unknown = Reflect.get(Object(run), "errors");
+  const besideAnError = Array.isArray(errors) && errors.length > 0;
   return results
     .filter(isReportResult)
     .filter((result) => result.selected && result.kind === "test")
-    .map((result) => observedOf(result, projectDirectory));
+    .map((result) => ({
+      ...observedOf(result, projectDirectory),
+      ...(besideAnError ? { besideAnError } : {}),
+    }));
 }

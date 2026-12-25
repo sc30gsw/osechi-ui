@@ -143,3 +143,15 @@ export const EveryType: Story = { ...everyType, play: everyType.play };
 
 const everyWithPadding = everyValueOf(meta, "withPadding");
 export const EveryWithPadding: Story = { ...everyWithPadding, play: everyWithPadding.play };
+
+const everyReversed = everyValueOf(meta, "reversed", {
+  args: { type: "ordered" },
+  observe: {
+    name: "the way its numbers run",
+    of: (container) => [[container.querySelector("ol")?.reversed ? "down" : "up"]],
+  },
+});
+export const EveryReversed: Story = { ...everyReversed, play: everyReversed.play };
+
+const everyCenter = everyValueOf(meta, "center", { args: { icon: done } });
+export const EveryCenter: Story = { ...everyCenter, play: everyCenter.play };

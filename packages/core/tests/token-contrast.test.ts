@@ -373,6 +373,10 @@ function slotReferencedBy(value: ts.Expression | undefined): string | undefined 
   return ts.isStringLiteral(value) ? fallbackVariantSlot.exec(value.text)?.[1] : undefined;
 }
 
+function isInherit(value: ts.Expression | undefined): boolean {
+  return value !== undefined && ts.isStringLiteral(value) && value.text === "inherit";
+}
+
 function side(
   property: string,
   values: Conditional,
@@ -380,6 +384,10 @@ function side(
   root: Block | undefined,
 ): Side {
   const written = valueUnder(values, condition);
+  const inherited = root?.properties.get(property);
+  if (inherited !== undefined && property === "backgroundColor" && isInherit(written)) {
+    return side(property, inherited, condition, undefined);
+  }
   const resolved = resolvedIn(root, written, condition);
   return {
     property,

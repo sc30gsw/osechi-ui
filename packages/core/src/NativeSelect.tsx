@@ -86,7 +86,10 @@ export function NativeSelect(rawProps: NativeSelectProps) {
     wraps: Object.keys(InputBase.classes),
   });
   const held = () => ownValue(props.value);
-  const inMarkup = () => (isServer ? (held() ?? ownValue(props.defaultValue)) : undefined);
+  const inMarkup = () => {
+    const value = isServer ? (held() ?? ownValue(props.defaultValue)) : undefined;
+    return value === undefined ? {} : { value };
+  };
   let select: HTMLSelectElement | undefined;
   let committed: NativeSelectValue | undefined;
   let started = false;
@@ -124,7 +127,7 @@ export function NativeSelect(rawProps: NativeSelectProps) {
   return (
     <InputBase<"select">
       {...root}
-      {...(inMarkup() === undefined ? {} : { value: inMarkup() })}
+      {...inMarkup()}
       component="select"
       pointer
       renderRoot={(control) => <select {...control} />}

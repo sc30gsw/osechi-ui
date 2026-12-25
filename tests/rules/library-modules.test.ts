@@ -282,6 +282,11 @@ test(
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/carousel/src/internal-carousel-jump.ts",
+    reason:
+      "it reads where the next slide rests as autoplay shows it, so that the slides are there before the behaviour would scroll to it",
+  },
+  {
     file: "packages/carousel/src/internal-carousel-keys.ts",
     reason:
       "it reads at each key whether a box in the slide has room to scroll, so that the box keeps the key",
@@ -290,6 +295,16 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/after-transitions.ts",
     reason:
       "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
+  },
+  {
+    file: "packages/core/src/create-floating.ts",
+    reason:
+      "it reads the target, the panel and the page each time the behaviour places an open panel, which it does again on a scroll, a resize and a change of either box",
+  },
+  {
+    file: "packages/core/src/create-layer-motion.ts",
+    reason:
+      "it reads how far a closing layer has faded as it opens again, so that it enters from there",
   },
   {
     file: "packages/core/src/create-text-fit.ts",
@@ -543,7 +558,16 @@ const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
   outlineWidth: ["focusRing.width"],
 };
 
-function otherOutlinesIn(source: ts.SourceFile): string[] {
+const focusedByScriptAlone: readonly { file: string; outline: string; reason: string }[] = [
+  {
+    file: "packages/core/src/PopoverDropdown.tsx",
+    outline: '{default:null,":focus":"none"}',
+    reason:
+      "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press",
+  },
+];
+
+function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] {
   const styles = descendants(source).filter(
     (node) => ts.isCallExpression(node) && node.expression.getText() === "stylex.create",
   );
@@ -558,6 +582,11 @@ function otherOutlinesIn(source: ts.SourceFile): string[] {
       }),
     );
     if (outlines.size === 0) return [];
+    const listed = focusedByScriptAlone.find(({ file }) => file === relativePath(source.fileName));
+    if (listed && outlines.size === 1 && outlines.get("outline") === listed.outline) {
+      taken.push(listed.outline);
+      return [];
+    }
     const wrong = [...new Set([...Object.keys(focusRingDeclarations), ...outlines.keys()])].filter(
       (name) => !focusRingDeclarations[name]?.includes(outlines.get(name) ?? ""),
     );
@@ -592,7 +621,15 @@ test(
     const styled = components.map(({ file }) => parse(file));
 
     expect(styled.some((source) => source.text.includes("focusRing.color"))).toBe(true);
-    expect(styled.flatMap(otherOutlinesIn)).toEqual([]);
+    expect(styled.flatMap((source) => otherOutlinesIn(source))).toEqual([]);
+    for (const { file, outline, reason } of focusedByScriptAlone) {
+      const taken: string[] = [];
+      otherOutlinesIn(parse(join(repositoryRoot, file)), taken);
+      expect(
+        taken,
+        `${file} is listed because ${reason}, so it takes the outline off once`,
+      ).toEqual([outline]);
+    }
   },
 );
 

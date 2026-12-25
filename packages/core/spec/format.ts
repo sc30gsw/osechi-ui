@@ -183,6 +183,7 @@ export const lookProperties = {
   "padding-inline-start": "text",
   "padding-top": "text",
   "pointer-events": "text",
+  stroke: "colour",
   "text-decoration-color": "colour",
   "text-decoration-line": "text",
   "text-decoration-thickness": "text",

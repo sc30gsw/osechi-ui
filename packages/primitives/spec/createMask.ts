@@ -217,19 +217,32 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.focus.optional-slots",
-      says: "hides the empty optional slots of a complete value on blur too",
+      says: "hides the empty optional slots of a complete value on blur too, and an optional literal that no character follows, and shows both again on focus",
       status: "holds",
       env: "browser",
       check: async (env) => {
-        const { input, focus, seen } = masked(env, { mask: "99? x99" });
+        const { input, calls, focus, seen, caret } = masked(env, { mask: "9999 99?99 999" });
         await focus();
-        await env.keyboard("12");
+        await env.keyboard("12345678");
         const focused = seen();
         input.blur();
-        expect([focused, seen()]).toEqual([
-          { shown: "12 x__", raw: "12", complete: true },
-          { shown: "12 x", raw: "12", complete: true },
+        const left = seen();
+        await focus();
+        await env.keyboard("9");
+        expect([focused, left, seen().shown, caret()]).toEqual([
+          { shown: "1234 5678 ___", raw: "12345678", complete: true },
+          { shown: "1234 5678", raw: "12345678", complete: true },
+          "1234 5678 9__",
+          [11, 11],
         ]);
+        expect(calls.at(-1)).toBe("change 123456789 | 1234 5678 9__");
+        const hidden = masked(env, { mask: "99?-99", showMaskOnFocus: false }, { text: "12" });
+        const ended = masked(env, { mask: "99?)" }, { text: "12" });
+        expect([hidden.seen().shown, ended.seen().shown]).toEqual(["12", "12)"]);
+        await hidden.focus();
+        await env.keyboard("3{Backspace}");
+        hidden.input.blur();
+        expect(hidden.seen()).toEqual({ shown: "12", raw: "12", complete: true });
       },
     },
     {
@@ -952,7 +965,7 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.paste.with-its-literals",
-      says: "reads a pasted or filled-in text that starts with the mask's first literal as masked text, so a digit of the literals is no character of the value",
+      says: "reads a pasted or filled-in text that starts with the mask's first literal as masked text, so a digit of the literals is no character of the value, by the mask that modify gives for it too",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -966,6 +979,12 @@ export const createMaskSpec: PrimitiveSpec = {
         reset();
         pasteInto(input, "5551234567");
         expect([whole, filled, seen().raw]).toEqual(["5551234567", "5551234567", "5551234567"]);
+        const longer = masked(env, {
+          mask: "+1 (999)",
+          modify: (raw) => (raw.startsWith("5") ? { mask: "+1 (999) 999" } : undefined),
+        });
+        pasteInto(longer.input, "+1 (555) 123");
+        expect(longer.seen().raw).toBe("555123");
       },
     },
     {
@@ -1200,6 +1219,60 @@ export const createMaskSpec: PrimitiveSpec = {
           shown.push(seen().shown);
         }
         expect(shown).toEqual(["____ ____", "34__ ___", "3456 78z", "5... ...."]);
+      },
+    },
+    {
+      id: "createMask.options.modify-by-length",
+      says: "moves the value and the caret into the mask that modify gives for a longer or a shorter value, and loses no character that the new mask has a slot for, with keys, Backspace, a paste, a fill-in and undo",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret, reset } = masked(env, {
+          mask: "99-99?9",
+          slotChar: null,
+          modify: (raw) => {
+            if (raw.length > 4) return { mask: "(9)(9)(9)-999" };
+            return raw.startsWith("7") ? { mask: "99" } : undefined;
+          },
+        });
+        const now = () => [seen().shown, caret()[0]];
+        await focus();
+        await env.keyboard("1234");
+        const four = now();
+        await env.keyboard("5");
+        const five = now();
+        await env.keyboard("6");
+        const six = now();
+        await env.keyboard("{Backspace}{Backspace}");
+        expect([four, five, six, now()]).toEqual([
+          ["12-34", 5],
+          ["(1)(2)(3)-45", 12],
+          ["(1)(2)(3)-456", 13],
+          ["12-34", 5],
+        ]);
+        input.setSelectionRange(4, 4);
+        await env.keyboard("0");
+        const between = now();
+        await env.keyboard("{Control>}z{/Control}");
+        expect([between, now()]).toEqual([
+          ["(1)(2)(3)-04", 11],
+          ["12-34", 4],
+        ]);
+        reset();
+        pasteInto(input, "123456");
+        const pasted = now();
+        reset();
+        browserWrites(input, "123456", 6);
+        const filled = now();
+        reset();
+        await env.keyboard("78");
+        input.setSelectionRange(0, 0);
+        await env.keyboard("1");
+        expect([pasted, filled, now()]).toEqual([
+          ["(1)(2)(3)-456", 13],
+          ["(1)(2)(3)-456", 13],
+          ["17-8", 1],
+        ]);
       },
     },
     {
@@ -1575,7 +1648,7 @@ export const createMaskSpec: PrimitiveSpec = {
           generatePattern("full", { mask: "(99)?9" }),
           generatePattern("full-inexact", { mask: "99" }),
           generatePattern("full-inexact", { mask: "9.?9" }),
-        ]).toEqual(["\\(([0-9])([0-9])\\)([0-9])?", "[0-9][0-9]", "[0-9]\\.[0-9]?"]);
+        ]).toEqual(["\\(([0-9])([0-9])\\)([0-9])?", "[0-9][0-9]", "[0-9]\\.(?:[0-9])?"]);
         for (const mode of ["full", "full-inexact"] as const) {
           const signed = new RegExp(`^(?:${generatePattern(mode, { mask: "#999" })})$`, "v");
           const either = new RegExp(`^(?:${generatePattern(mode, { mask: [/a|b/, "-"] })})$`, "v");
@@ -1585,6 +1658,35 @@ export const createMaskSpec: PrimitiveSpec = {
           ]).toEqual([
             [true, true, true, false],
             [true, true, false],
+          ]);
+        }
+      },
+    },
+    {
+      id: "createMask.pattern.optional-literals",
+      says: "generatePattern lets the text end before a literal after ? and before each slot behind it, and wants the literal once a character follows",
+      status: "holds",
+      env: "server",
+      check: ({ library: { formatMask, generatePattern } }) => {
+        const mask = "99?-9 .9";
+        expect([
+          generatePattern("full", { mask }),
+          generatePattern("full-inexact", { mask }),
+        ]).toEqual([
+          "([0-9])([0-9])(?:-([0-9])?(?: \\.([0-9])?)?)?",
+          "[0-9][0-9](?:-(?:[0-9])?(?: \\.(?:[0-9])?)?)?",
+        ]);
+        for (const mode of ["full", "full-inexact"] as const) {
+          const whole = new RegExp(`^(?:${generatePattern(mode, { mask })})$`, "v");
+          const texts = ["12", formatMask("12", { mask }), "12-3", "12-3 .4", "123", "12-34", "1"];
+          expect(texts.map((text) => whole.test(text))).toEqual([
+            true,
+            true,
+            true,
+            true,
+            false,
+            false,
+            false,
           ]);
         }
       },

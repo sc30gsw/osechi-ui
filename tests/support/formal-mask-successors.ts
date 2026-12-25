@@ -35,7 +35,7 @@ const kept = 2;
 const chars = ["1", "2"] as const;
 
 function rulesOf(leading: string, autoClear = false): MaskRules {
-  const literal = (char: string) => ({ kind: "literal", char }) as const;
+  const literal = (char: string) => ({ kind: "literal", char, optional: false }) as const;
   const token = { kind: "token", pattern: /[12]/, optional: false } as const;
   return {
     layoutOf: () => ({
@@ -79,7 +79,7 @@ export function maskEditSuccessors(vars: Vars, kernel = maskEditKernel): Success
   const browserErases = (label: string, from: number, inputType: string): Successor => {
     const text = view.display.slice(0, from) + view.display.slice(end);
     const change = changeBetween(view.display, text, from);
-    return after(label, changedText(view, change, inputType) ?? { raw, caret: from });
+    return after(label, changedText(view, change, inputType, rules));
   };
   const arrow = (label: string, forward: boolean): Successor => {
     const native = Math.min(Math.max(start + (forward ? 1 : -1), 0), view.display.length);
@@ -88,7 +88,7 @@ export function maskEditSuccessors(vars: Vars, kernel = maskEditKernel): Success
 
   return [
     ...chars.map((char) => after(`type_${char}`, typedKey(view, selection, char))),
-    after("paste", insertedText(view, selection, "12")),
+    after("paste", insertedText(view, selection, "12", rules)),
     after("backspace", kernel.erasedBackward(view, selection)),
     after("deleteKey", erasedForward(view, selection)),
     after("eraseToStart", erasedToStart(view, selection)),
@@ -145,7 +145,7 @@ export function maskHistorySuccessors(vars: Vars, kernel = maskHistoryKernel): S
   };
   const edits = (label: string, edit: MaskEdit): Successor[] => {
     if (edit === undefined) return [reached(label, field)];
-    if (edit.raw !== field.raw && field.undo.length === kept) return [];
+    if (edit.before + edit.after !== field.raw && field.undo.length === kept) return [];
     return [reached(label, kernel.editedField(field, edit, caret, rules).field)];
   };
   const turns = (label: string, step: MaskStep | undefined): Successor[] =>

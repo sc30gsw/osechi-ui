@@ -65,8 +65,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "movedTo(edit, { undo, redo: [] }, field.focused, rules)",
-          with: "movedTo(edit, { undo, redo: field.redo }, field.focused, rules)",
+          replace: "movedTo(next, { undo, redo: [] }, field.focused, rules)",
+          with: "movedTo(next, { undo, redo: field.redo }, field.focused, rules)",
         },
       ],
       steps: [kernelRun(historyReplay), pageRun(historyPage)],

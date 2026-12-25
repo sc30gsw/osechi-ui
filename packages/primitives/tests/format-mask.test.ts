@@ -9,12 +9,15 @@ const masks = fc
     maxLength: 10,
   })
   .map((parts) => parts.join(""));
+const maybeOptional = fc
+  .tuple(masks, masks, fc.boolean())
+  .map(([start, end, optional]) => (optional ? `${start}?${end}` : start));
 const texts = fc.stringMatching(/^[0-9A-Za-z()+ .-]{0,14}$/);
 
 test("for every generated mask and text, what formatMask writes reads back and writes the same again, and is complete exactly when its pattern matches it", async (context) => {
   await assertProperty(
     context,
-    fc.property(masks, texts, (mask, text) => {
+    fc.property(maybeOptional, texts, (mask, text) => {
       const written = formatMask(text, { mask });
       const raw = unformatMask(written, { mask });
       expect(formatMask(raw, { mask })).toBe(written);

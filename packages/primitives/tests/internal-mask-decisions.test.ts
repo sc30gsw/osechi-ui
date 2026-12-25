@@ -40,7 +40,7 @@ test("empty slots show with focus only once an edit leaves a value, when showMas
 });
 
 test("an edit undone and redone comes back, with its caret, and nothing is left past either end", () => {
-  const { field } = editedField(emptyField, { raw: "12", caret: 3 }, 0, rules);
+  const { field } = editedField(emptyField, { before: "12", after: "" }, 0, rules);
   const undone = undoneField(field, 3, rules);
   if (!undone) throw new Error("the edit left nothing to undo");
   const redone = redoneField(undone.field, undone.caret, rules);

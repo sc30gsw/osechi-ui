@@ -1,6 +1,6 @@
 import type { MaskFormatOptions, MaskPattern, MaskTokens } from "#/src/types.ts";
 
-type LiteralSlot = { readonly kind: "literal"; readonly char: string };
+type LiteralSlot = { readonly kind: "literal"; readonly char: string; readonly optional: boolean };
 
 type TokenSlot = { readonly kind: "token"; readonly pattern: RegExp; readonly optional: boolean };
 
@@ -26,7 +26,7 @@ function slotsOf(mask: MaskPattern, tokenFor: (char: string) => RegExp | undefin
   if (typeof mask !== "string") {
     return mask.flatMap((item): MaskSlot[] =>
       typeof item === "string"
-        ? item.split("").map((char) => ({ kind: "literal", char }))
+        ? item.split("").map((char) => ({ kind: "literal", char, optional: false }))
         : [{ kind: "token", pattern: item, optional: false }],
     );
   }
@@ -36,7 +36,7 @@ function slotsOf(mask: MaskPattern, tokenFor: (char: string) => RegExp | undefin
     const pattern = tokenFor(char);
     if (reading.escaped) {
       reading.escaped = false;
-      slots.push({ kind: "literal", char });
+      slots.push({ kind: "literal", char, optional: reading.optional });
     } else if (char === "\\" && index + 1 < mask.length) {
       reading.escaped = true;
     } else if (char === "?") {
@@ -44,7 +44,7 @@ function slotsOf(mask: MaskPattern, tokenFor: (char: string) => RegExp | undefin
     } else if (pattern) {
       slots.push({ kind: "token", pattern, optional: reading.optional });
     } else {
-      slots.push({ kind: "literal", char });
+      slots.push({ kind: "literal", char, optional: reading.optional });
     }
   }
   return slots;
@@ -132,11 +132,6 @@ export function rawReadFrom(text: string, slots: MaskSlots): string {
   return raw.join("");
 }
 
-/** The caret in the text of `to` that stands after the same characters of `raw` as in `from`. */
-export function carriedCaret(raw: string, caret: number, from: MaskSlots, to: MaskSlots): number {
-  return maskedOf(raw.slice(0, tokensBefore(from, caret)), to).length;
-}
-
 export function isFilled(masked: string, slots: MaskSlots): boolean {
   return slots.every(
     (slot, index) =>
@@ -159,17 +154,35 @@ export function withSlotsShown(masked: string, layout: MaskLayout): string {
   return shown.slice(0, hidden === -1 ? undefined : hidden).join("");
 }
 
+export function withSlotsHidden(masked: string, slots: MaskSlots): string {
+  if (masked.length === slots.length) return masked;
+  const end = slots.findLastIndex(
+    ({ kind, optional }, index) => index < masked.length && !(kind === "literal" && optional),
+  );
+  return masked.slice(0, end + 1);
+}
+
 export function layoutReading(options: MaskFormatOptions, masked: string): MaskLayout {
   return layoutFor(options, rawReadFrom(masked, layoutFor(options, "").slots));
 }
 
+function opensOptionalPart(slots: MaskSlots, index: number): boolean {
+  const { kind, optional } = slots[index];
+  const before = index > 0 ? slots[index - 1] : undefined;
+  return kind === "literal" && optional && !(before?.kind === "literal" && before.optional);
+}
+
 export function patternOf(slots: MaskSlots, grouped: boolean): string {
-  return slots
-    .map((slot) => {
-      if (slot.kind === "literal") return slot.char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const { source } = slot.pattern;
-      const alternatives = source.includes("|") ? `(?:${source})` : source;
-      return `${grouped ? `(${source})` : alternatives}${slot.optional ? "?" : ""}`;
-    })
-    .join("");
+  const parts = slots.map((slot, index) => {
+    if (slot.kind === "literal") {
+      const char = slot.char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return opensOptionalPart(slots, index) ? `(?:${char}` : char;
+    }
+    const { source } = slot.pattern;
+    if (grouped) return `(${source})${slot.optional ? "?" : ""}`;
+    if (slot.optional) return `(?:${source})?`;
+    return source.includes("|") ? `(?:${source})` : source;
+  });
+  const opened = slots.filter((_slot, index) => opensOptionalPart(slots, index));
+  return parts.join("") + ")?".repeat(opened.length);
 }

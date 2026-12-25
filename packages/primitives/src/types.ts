@@ -76,9 +76,10 @@ export type ListenerOptions = boolean | AddEventListenerOptions;
 
 /**
  * The pattern a masked value follows. In a string, each character that `tokens` names is a slot for
- * one character it matches, `\\` makes the next character a literal, `?` makes every slot after it
- * optional, and any other character is a literal. In a list, a regular expression is a slot and a
- * string is literals.
+ * one character it matches, `\\` makes the next character a literal, `?` makes everything after it
+ * optional, and any other character is a literal. A field that shows no empty slots ends before an
+ * optional literal that no character follows. In a list, a regular expression is a slot and a string
+ * is literals.
  */
 export type MaskPattern = string | readonly (string | RegExp)[];
 

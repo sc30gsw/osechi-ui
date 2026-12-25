@@ -78,7 +78,11 @@ test(
       maskHistorySuccessors(vars, {
         editedField: (field, edit, caret) => ({
           caret,
-          field: { ...field, raw: edit.raw, undo: [...field.undo, { raw: field.raw, caret }] },
+          field: {
+            ...field,
+            raw: edit.before + edit.after,
+            undo: [...field.undo, { raw: field.raw, caret }],
+          },
         }),
       });
 

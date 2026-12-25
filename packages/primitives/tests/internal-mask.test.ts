@@ -1,6 +1,5 @@
 import { expect, test } from "vite-plus/test";
 import {
-  carriedCaret,
   isFilled,
   layoutFor,
   layoutReading,
@@ -9,6 +8,7 @@ import {
   rawFitting,
   rawReadFrom,
   tokensBefore,
+  withSlotsHidden,
   withSlotsShown,
 } from "#/src/internal-mask.ts";
 
@@ -18,15 +18,17 @@ test("a layout reads escapes, optional slots and tokens, and what modify changes
       mask: "99",
       tokens: { h: /[a-f]/ },
       slotChar: "#",
-      modify: (raw) => (raw === "x" ? { mask: "\\9h?9", slotChar: null } : undefined),
+      modify: (raw) => (raw === "x" ? { mask: "\\9h?9-\\9", slotChar: null } : undefined),
     },
     "x",
   );
   expect([slots, slotChar]).toEqual([
     [
-      { kind: "literal", char: "9" },
+      { kind: "literal", char: "9", optional: false },
       { kind: "token", pattern: /[a-f]/, optional: false },
       { kind: "token", pattern: /[0-9]/, optional: true },
+      { kind: "literal", char: "-", optional: true },
+      { kind: "literal", char: "9", optional: true },
     ],
     "",
   ]);
@@ -72,10 +74,12 @@ test("a pattern keeps an alternation inside its slot and escapes literals", () =
   expect([patternOf(slots, true), patternOf(slots, false)]).toEqual(["(a|b)\\.", "(?:a|b)\\."]);
 });
 
-test("a caret in the text of one mask stands after the same characters in the next", () => {
-  const slots = (mask: string) => layoutFor({ mask }, "").slots;
-  const carets = [0, 1, 3, 4].map((caret) =>
-    carriedCaret("123", caret, slots("99-99"), slots("(9) 999")),
-  );
-  expect(carets).toEqual([1, 4, 5, 6]);
+test("a text without its empty slots drops the optional literals at its end, unless it fills the mask", () => {
+  const { slots } = layoutFor({ mask: "9-?-(9)" }, "");
+  expect(["1--(", "1--(2)", "1-", ""].map((text) => withSlotsHidden(text, slots))).toEqual([
+    "1-",
+    "1--(2)",
+    "1-",
+    "",
+  ]);
 });

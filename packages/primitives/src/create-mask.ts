@@ -5,7 +5,6 @@ import { createElementAttachment, createElementAttachmentWhen } from "#/src/inte
 import { isComposing } from "#/src/internal-hotkey.ts";
 import { createLeaving } from "#/src/internal-leaving.ts";
 import { disposeAll, handleEvent, watchEvents } from "#/src/internal-listener.ts";
-import { carriedCaret } from "#/src/internal-mask.ts";
 import {
   arrowTarget,
   blurredField,
@@ -147,16 +146,14 @@ function watchField(
       show(page, input, now);
       return;
     }
-    const { start } = selectionOf(input);
-    const { inserted, ...range } = changeBetween(current.display, input.value, start);
-    const text = field.incoming(inserted);
-    const next = changedText(current, { ...range, inserted: text }, inputType);
-    const { raw, caret } = next ?? { raw: current.raw, caret: start };
-    const sameText = current.display === now.display;
-    edit(
-      { raw, caret: sameText ? caret : carriedCaret(raw, caret, current.slots, now.slots) },
-      range.end,
+    const { inserted, ...range } = changeBetween(
+      current.display,
+      input.value,
+      selectionOf(input).start,
     );
+    const text = field.incoming(inserted);
+    const next = changedText(current, { ...range, inserted: text }, inputType, field.rules());
+    edit(current.display === now.display ? next : { ...next, caret: undefined }, range.end);
   };
   const editOf = (event: KeyboardEvent, selection: Selection) => {
     const { key } = event;
@@ -248,8 +245,9 @@ function watchField(
       if (isLeaving()) return;
       event.preventDefault();
       if (!isEditable(input)) return;
-      const text = event.clipboardData?.getData("text") ?? "";
-      edit(insertedText(field.shown(), selectionOf(input), field.incoming(text)));
+      const text = field.incoming(event.clipboardData?.getData("text") ?? "");
+      if (text === "") return;
+      edit(insertedText(field.shown(), selectionOf(input), text, field.rules()));
     }),
     () => {
       view?.cancelAnimationFrame(frame.pending);

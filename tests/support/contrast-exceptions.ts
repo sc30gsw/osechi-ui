@@ -41,10 +41,7 @@ export function variantPart(palette: Palette | undefined, variant: string): stri
 
 export function componentPart(component: string, part: string, condition: string): string {
   const own = `.${stableClass(component, part)}`;
-  if (condition === "default") return own;
-  return part === rootPart
-    ? `${own}${condition}`
-    : `.${stableClass(component, rootPart)}${condition} ${own}`;
+  return condition === "default" ? own : `${own}${condition}`;
 }
 
 function rootOf(component: string): string {
@@ -238,32 +235,33 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("Fieldset", rootPart, '[data-variant="filled"]'),
   ),
-  ...["--osechi-color-surface", "--osechi-color-body"].flatMap((background) =>
-    excused(
-      "edge",
-      border,
-      background,
-      bothSchemes,
-      componentPart("TimeGrid", "control", "default"),
-    ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface",
+    bothSchemes,
+    componentPart("TimeGrid", "control", "default"),
+  ),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-body",
+    bothSchemes,
+    componentPart("TimeGrid", "control", ":hover:not(:disabled, [data-disabled])"),
   ),
   ...excused(
     "text",
     paletteToken("primary", contrastShade),
     paletteToken("primary", "6"),
     bothSchemes,
-    componentPart("TimeGrid", "control[data-active]", "default"),
+    componentPart("TimeGrid", "control", "[data-active]"),
   ),
   ...excused(
     "text",
     paletteToken("primary", contrastShade),
     paletteToken("primary", "7"),
     bothSchemes,
-    componentPart(
-      "TimeGrid",
-      "control[data-active]:hover:not(:disabled, [data-disabled])",
-      "default",
-    ),
+    componentPart("TimeGrid", "control", "[data-active]:hover:not(:disabled, [data-disabled])"),
   ),
 ];
 

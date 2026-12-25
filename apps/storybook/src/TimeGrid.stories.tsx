@@ -1,3 +1,4 @@
+import { Button } from "@osechi/core";
 import { TimeGrid } from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal } from "solid-js";
@@ -53,9 +54,9 @@ export const HeldByTheApp: Story = {
     return (
       <>
         <TimeGrid {...args} value={time()} />
-        <button type="button" onClick={() => setTime(null)}>
+        <Button mt="md" onClick={() => setTime(null)}>
           Clear
-        </button>
+        </Button>
       </>
     );
   },
@@ -138,10 +139,10 @@ export const TwoColumns: Story = {
 
 export const ControlProps: Story = {
   args: {
-    getControlProps: (time) => (time === "12:00" ? { "aria-label": "Noon" } : undefined),
+    getControlProps: (time) => (time === "12:00" ? { "aria-label": "12:00, noon" } : undefined),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Noon" })).toHaveTextContent("12:00");
+    await expect(canvas.getByRole("button", { name: "12:00, noon" })).toHaveTextContent("12:00");
   },
 };
 

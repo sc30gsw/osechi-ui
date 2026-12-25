@@ -48,7 +48,7 @@ export function TimeGridSection() {
             aria-label={timeGridNames.held}
             data={data}
             value={kept()}
-            onChange={setKept}
+            onChange={(time) => setKept(time)}
             allowDeselect
             mt="md"
           />

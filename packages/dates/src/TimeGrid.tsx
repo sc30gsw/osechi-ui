@@ -161,8 +161,9 @@ export function TimeGrid(rawProps: TimeGridProps): JSX.Element {
   const withSeconds = () => Boolean(props.withSeconds);
   const isChosen = (time: string) => isSameTime(time, value() ?? "", withSeconds());
   const choose = (time: string) => {
-    const next = props.allowDeselect && value() !== null && isChosen(time) ? null : time;
-    if (next !== value()) setValue(next);
+    const chosen = value();
+    const next = props.allowDeselect && chosen !== null && isChosen(time) ? null : time;
+    if (next !== chosen) setValue(next);
   };
   return (
     <div {...root}>

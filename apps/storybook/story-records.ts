@@ -203,9 +203,10 @@ function inAPortal(node: Node): boolean {
 }
 
 function shownIn(canvas: Element, { returned }: Live): boolean {
-  return nodesOf(returned).some(
-    (node) =>
-      node instanceof Node && node.isConnected && (canvas.contains(node) || inAPortal(node)),
+  return nodesOf(returned).some((node) =>
+    typeof node === "string"
+      ? node !== "" && canvas.textContent.includes(node)
+      : node instanceof Node && node.isConnected && (canvas.contains(node) || inAPortal(node)),
   );
 }
 

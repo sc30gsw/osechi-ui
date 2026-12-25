@@ -6,7 +6,7 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 const e2eFiles = globSync("apps/playground/tests/**/*.e2e.ts", { cwd: repositoryRoot }).sort();
 const sectionCall = /\bshowsOnly\(([^)]*)\)/g;
 const wholePagePath =
-  /\bwholePage\b|\bapp\.open\(|\bbaseUrl\b|\bbase\(|(?<!split\()["'`]\/["'`]|["'`]\/\?/;
+  /\bwholePage\b|\blocation\.pathname\b|\bapp\.open\(|\bbaseUrl\b|\bbase\(|(?<!split\()["'`]\/["'`]|["'`]\/\?/;
 const noPathGiven =
   /\bplaygroundUrl\(\s*\w+\s*,?\s*\)|\b(?:livePage|open(?:ed)?Hydrated)\(\s*\w+\s*,\s*\w+\s*,?\s*\)/;
 
@@ -55,6 +55,10 @@ test.each([
   ["an address built from the server's", "base.extend(showsOnly()); page.goto(`${app.baseUrl}/`)"],
   ["a test of the whole page", 'base.extend(showsOnly()); base("opens it", run)'],
   ["the path in a constant", 'base.extend(showsOnly()); const home = "/"; run(home)'],
+  [
+    "the page's own address without its sections",
+    "base.extend(showsOnly()); frame.src = location.pathname",
+  ],
   ["the page of app.open", "base.extend(showsOnly()); app.open(somewhere)"],
 ])(
   "a file that shows only some sections is refused with %s",

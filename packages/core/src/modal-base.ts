@@ -3,6 +3,7 @@ import {
   createMemo,
   createSignal,
   createUniqueId,
+  latest,
   onCleanup,
   untrack,
   useContext,
@@ -204,11 +205,12 @@ function createNamer(firstId: () => string): Namer {
 }
 
 export function createModalBase(props: ModalBaseInput): ModalBase {
+  const opened = () => latest(() => props.opened) && props.opened;
   const modal = () => modalOf(props.trapFocus, props.lockScroll);
   const stack = useContext(ModalStackContext);
   const stacked = () => (stack === null ? undefined : props.stackId);
   createEffect(
-    () => (props.opened ? stacked() : undefined),
+    () => (opened() ? stacked() : undefined),
     (id) => {
       if (id === undefined) return;
       stack?.add(id);
@@ -225,16 +227,13 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     if (callsOnClose(reason, closeOnEscape)) untrack(() => props.onClose)?.();
   };
   const holdsFocus = () => content?.matches(":focus-within") === true;
-  createEffect(
-    () => props.opened,
-    (opened) => {
-      if (!opened) return;
-      return addOpenModal({
-        takesEscape: () => untrack(() => !covered() && (modal() !== false || holdsFocus())),
-        escaped: () => closeAsked("escape-key"),
-      });
-    },
-  );
+  createEffect(opened, (isOpened) => {
+    if (!isOpened) return;
+    return addOpenModal({
+      takesEscape: () => untrack(() => !covered() && (modal() !== false || holdsFocus())),
+      escaped: () => closeAsked("escape-key"),
+    });
+  });
   const transition = () => resolvedTransition(props.transitionProps);
   const createPartMotion = (given: PartTransition) => {
     const motion = createLayerMotion(() => resolvedTransition(props.transitionProps, given()));
@@ -244,7 +243,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     };
   };
   const behaviour = createBehaviour(dialog, () => ({
-    open: props.opened,
+    open: opened(),
     modal: modal(),
     closeOnOutsidePress: props.closeOnClickOutside,
     onOpenChangeComplete: whenSettled(

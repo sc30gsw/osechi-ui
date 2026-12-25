@@ -620,8 +620,8 @@ const scaledDown = {
   out: { opacity: "0", transform: "scale(0.1)" },
   transitionProperty: "opacity, transform",
 } as const;
-const stepped = 60_000;
-const movedProperties = scaledDown.transitionProperty.split(",").length;
+const longerThanTheTest = 60_000;
+const movedPropertyCount = scaledDown.transitionProperty.split(",").length;
 const rounding = 0.01;
 
 for (const layer of ["Popover", "kept Popover", "Popover kept in place", "Modal"] as const) {
@@ -630,7 +630,7 @@ for (const layer of ["Popover", "kept Popover", "Popover kept in place", "Modal"
     const [updates, setUpdates] = createSignal(0);
     const transitionProps = {
       transition: scaledDown,
-      duration: stepped,
+      duration: longerThanTheTest,
       timingFunction: "linear",
     } as const;
     using page = shown(() =>
@@ -666,13 +666,13 @@ for (const layer of ["Popover", "kept Popover", "Popover kept in place", "Modal"
     };
     const isShown = () => page.find("layer")?.checkVisibility() === true;
     const moves = async () => {
-      await expect.poll(() => page.get("layer").getAnimations().length).toBe(movedProperties);
+      await expect.poll(() => page.get("layer").getAnimations().length).toBe(movedPropertyCount);
       return page.get("layer").getAnimations();
     };
     const holdAt = (animations: readonly Animation[], part: number) => {
       for (const animation of animations) {
         animation.pause();
-        animation.currentTime = part * stepped;
+        animation.currentTime = part * Number(animation.effect?.getComputedTiming().endTime);
       }
     };
     const finish = (animations: readonly Animation[]) => {
@@ -705,6 +705,7 @@ for (const layer of ["Popover", "kept Popover", "Popover kept in place", "Modal"
         goesOn();
         await frames(1);
       }
+      await expect.poll(() => page.get("layer").hasAttribute("data-starting-style")).toBe(false);
       const returning = await moves();
       for (let step = 0; step <= 10; step += 1) {
         holdAt(returning, step / 10);

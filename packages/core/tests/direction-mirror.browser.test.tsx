@@ -73,20 +73,21 @@ function sectionsOf(within: ParentNode) {
   };
 }
 
+function fromTheInlineStart(dir: Direction, box: DOMRect, around: DOMRect): number[] {
+  const sides =
+    dir === "ltr"
+      ? [box.left - around.left, box.right - around.left]
+      : [around.right - box.right, around.right - box.left];
+  return sides.map(Math.round).map(unsignedZero);
+}
+
 function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
   using page = mounted(() => created(name), dir);
   const { start, end } = sectionsOf(page.host);
   let around = start;
   while (!around.contains(end) && around.parentElement !== null) around = around.parentElement;
   const box = around.getBoundingClientRect();
-  const span = (element: Element) => {
-    const sides = element.getBoundingClientRect();
-    const [from, to] =
-      dir === "ltr"
-        ? [sides.left - box.left, sides.right - box.left]
-        : [box.right - sides.right, box.right - sides.left];
-    return [unsignedZero(Math.round(from)), unsignedZero(Math.round(to))];
-  };
+  const span = (element: Element) => fromTheInlineStart(dir, element.getBoundingClientRect(), box);
   return { start: span(start), end: span(end) };
 }
 
@@ -103,14 +104,11 @@ function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
     .filter((part) => part.getClientRects().length > 0)
     .map((part) => {
       const box = part.getBoundingClientRect();
-      const inline =
-        dir === "ltr"
-          ? { start: box.left - around.left, end: box.right - around.left }
-          : { start: around.right - box.right, end: around.right - box.left };
-      const rounded = [inline.start, inline.end, box.top - around.top, box.height].map((side) =>
-        unsignedZero(Math.round(side)),
-      );
-      return { part: [...part.classList].find((name) => name.startsWith("osechi-")), box: rounded };
+      const block = [box.top - around.top, box.height].map(Math.round).map(unsignedZero);
+      return {
+        part: [...part.classList].find((name) => name.startsWith("osechi-")),
+        box: [...fromTheInlineStart(dir, box, around), ...block],
+      };
     });
 }
 

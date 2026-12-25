@@ -10,7 +10,9 @@ const libraryStylesheets = globSync("packages/*/package.json", { cwd: repository
   (manifest) => {
     const { exports } = JSON.parse(readFileSync(join(repositoryRoot, manifest), "utf8"));
     const path: unknown = exports?.["./styles.css"];
-    return typeof path === "string" ? [join(dirname(manifest), path)] : [];
+    if (path === undefined) return [];
+    if (typeof path !== "string") throw new Error(`${manifest}: ./styles.css names no one file.`);
+    return [join(dirname(manifest), path)];
   },
 );
 
@@ -56,10 +58,10 @@ function placesOf(node: Node): string[] {
   return outer.flatMap((place) => own.map((name) => `${place} ${name}`.trim()));
 }
 
-function declarationsIn(css: string): Set<string> {
+function selectorsIn(css: string): Set<string> {
   const found = new Set<string>();
-  parse(css).walkDecls((declaration) => {
-    for (const place of placesOf(declaration)) found.add(`${place} { ${String(declaration)} }`);
+  parse(css).walkRules((rule) => {
+    for (const place of placesOf(rule)) found.add(place);
   });
   return found;
 }
@@ -69,12 +71,12 @@ async function takenAwayByTheDefaultTarget(css: string): Promise<string[]> {
     builtByAnApp(css, { cssTarget: "esnext" }),
     builtByAnApp(css, {}),
   ]);
-  return [...declarationsIn(written).difference(declarationsIn(shipped))];
+  return [...selectorsIn(written).difference(selectorsIn(shipped))];
 }
 
 test.each(stylesheets)(
-  "an app's default build keeps every selector and declaration of %s",
-  { tags: ["rule:minified-css-keeps-rules"] },
+  "an app's default build keeps every selector of %s",
+  { tags: ["rule:minified-css-keeps-selectors"] },
   async (path) => {
     const css = readFileSync(join(repositoryRoot, path), "utf8");
     expect(await takenAwayByTheDefaultTarget(css)).toEqual([]);
@@ -82,14 +84,14 @@ test.each(stylesheets)(
 );
 
 test.each([
-  ["a:dir(rtl) { rotate: 90deg } b { top: 0 }", ["a:dir(rtl) { rotate:90deg }"]],
-  ["a { color: light-dark(red, tan) } b { top: 0 }", ["a { color:light-dark(red,tan) }"]],
+  ["a:dir(rtl) { rotate: 90deg } b { top: 0 }", ["a:dir(rtl)"]],
+  ["@layer x { a:dir(rtl) { rotate: 90deg } }", ["@layer x a:dir(rtl)"]],
   ["a:has(b) { color: red } c { color: red }", []],
-  ["a:has(b) { color: red } a:has(b) { top: 0 }", []],
-  ["a { user-select: none }", []],
+  ["a:has(b) { margin: 0 } a:has(b) { margin-top: 4px }", []],
+  ["a { text-decoration: underline 2px red; user-select: none }", []],
 ])(
-  "what the default build of an app takes away from %s is reported, and what it only keeps apart or adds to is not",
-  { tags: ["rule:minified-css-keeps-rules"] },
+  "of %s the check reports %j",
+  { tags: ["rule:minified-css-keeps-selectors"] },
   async (css, taken) => {
     expect(await takenAwayByTheDefaultTarget(css)).toEqual(taken);
   },

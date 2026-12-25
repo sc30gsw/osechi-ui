@@ -4,7 +4,7 @@ run-name: "Skill checks for ${{ inputs.ref || github.ref_name }}: ${{ inputs.ski
 
 on:
   schedule:
-    - cron: "41 2 * * 3"
+    - cron: "0 12 * * *"
   push:
     branches-ignore:
       - main

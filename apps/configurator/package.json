@@ -13,6 +13,7 @@
   "dependencies": {
     "@osechi/carousel": "workspace:*",
     "@osechi/core": "workspace:*",
+    "@osechi/dropzone": "workspace:*",
     "@solidjs/web": "catalog:",
     "solid-js": "catalog:"
   },

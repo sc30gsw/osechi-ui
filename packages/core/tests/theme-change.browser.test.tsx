@@ -44,7 +44,9 @@ const showsContent = (name: string): Record<string, unknown> => {
     ? fixtures[name as keyof typeof fixtures].props
     : {};
   return Object.fromEntries(
-    ["opened", "visible"].flatMap((key) => (Object.hasOwn(props, key) ? [[key, props[key]]] : [])),
+    ["opened", "visible", "onDrop"].flatMap((key) =>
+      Object.hasOwn(props, key) ? [[key, props[key]]] : [],
+    ),
   );
 };
 

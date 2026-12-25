@@ -1,5 +1,5 @@
 import { createUncontrolled } from "@osechi/primitives";
-import { createEffect, createMemo, untrack } from "solid-js";
+import { createEffect, createMemo, latest, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -10,7 +10,7 @@ import {
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
 import { createEnv } from "#/src/env.ts";
-import { acceptsTheRequest } from "#/src/accordion-request.ts";
+import { acceptsTheRequest, pressedInNewest } from "#/src/accordion-request.ts";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
 import { AccordionControl } from "#/src/AccordionControl.tsx";
 import { AccordionItem } from "#/src/AccordionItem.tsx";
@@ -154,14 +154,19 @@ export function Accordion(rawProps: AccordionProps) {
     multiple: multiple(),
     collapsible: !props.disableCollapse,
     keepMounted: true,
-    onValueChange: (next: string[], sdk: { cancel: () => void }) => {
+    onValueChange: (next: string[], sdk: { reason: string; cancel: () => void }) => {
       if (pushing) return;
       if (!acceptsTheRequest(openListOf(value()), next, multiple(), props.disableCollapse)) {
         sdk.cancel();
         return;
       }
-      setValue(multiple() ? next : (next[0] ?? null));
-      if (props.value !== undefined) sdk.cancel();
+      const controlled = props.value !== undefined;
+      const open =
+        controlled && sdk.reason === "trigger-press"
+          ? pressedInNewest(openListOf(value()), openListOf(latest(value)), next)
+          : next;
+      setValue(multiple() ? open : (next[0] ?? null));
+      if (controlled) sdk.cancel();
     },
   }));
   const steps = stepOverDisabled({

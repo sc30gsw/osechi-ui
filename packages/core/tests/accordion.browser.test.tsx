@@ -794,53 +794,79 @@ test("a click that a control's child prevents opens nothing", async () => {
   }
 });
 
-test("a controlled accordion opens an item pressed again after the app took back the first press while the item's page was loading", async () => {
-  const [open, setOpen] = createSignal<string | null>(null);
+function controlledBesideAFetch(props: object, first: string | null | string[]) {
+  const [open, setOpen] = createSignal<string | null | string[]>(first);
   const calls: unknown[] = [];
   const host = document.createElement("div");
   const Fetched = () => {
     const page = createMemo(async () => {
       const shown = open();
       await new Promise((resolve) => setTimeout(resolve, fetchTime));
-      return `Page ${shown}`;
+      return `Page ${JSON.stringify(shown)}`;
     });
     return <output>{page()}</output>;
   };
-  const page = document.createElement("div");
-  using accordion = threeItems(
-    {
-      get value() {
-        return open();
-      },
-      onChange: (next: string | null) => {
-        calls.push(next);
-        setOpen(next);
-      },
+  const accordion = threeItems({
+    ...props,
+    get value() {
+      return open();
     },
-    host,
-  );
+    onChange: (next: string | null | string[]) => {
+      calls.push(next);
+      setOpen(next);
+    },
+  });
   const dispose = render(
     () => (
       <Loading fallback="Loading">
         <Fetched />
       </Loading>
     ),
-    page,
+    host,
   );
-  try {
-    await expect.poll(() => page.textContent).toBe("Page null");
-    accordion.press("a");
-    flush();
-    expect(page.textContent, "the fetch holds the page").toBe("Page null");
-    setOpen(null);
-    flush();
-    accordion.press("a");
-    await expect.poll(() => page.textContent, { timeout: fetchTime * 4 }).toBe("Page a");
-    expect({ calls, expanded: accordion.expanded() }).toEqual({
-      calls: ["a", "a"],
-      expanded: ["a"],
-    });
-  } finally {
-    dispose();
-  }
+  return {
+    calls,
+    setOpen,
+    expanded: accordion.expanded,
+    press: (value: string) => {
+      accordion.press(value);
+      flush();
+    },
+    page: () => host.textContent,
+    [Symbol.dispose]() {
+      dispose();
+      accordion[Symbol.dispose]();
+    },
+  };
+}
+
+test("a controlled accordion opens an item pressed again after the app took back the first press while the item's page was loading", async () => {
+  using accordion = controlledBesideAFetch({}, null);
+  await expect.poll(accordion.page).toBe("Page null");
+  accordion.press("a");
+  expect(accordion.page(), "the fetch holds the page").toBe("Page null");
+  accordion.setOpen(null);
+  flush();
+  accordion.press("a");
+  await expect.poll(accordion.page, { timeout: fetchTime * 4 }).toBe('Page "a"');
+  expect({ calls: accordion.calls, expanded: accordion.expanded() }).toEqual({
+    calls: ["a", "a"],
+    expanded: ["a"],
+  });
+});
+
+test("a controlled accordion with multiple adds each press to the items the app last opened while their page was loading", async () => {
+  using accordion = controlledBesideAFetch({ multiple: true }, ["c"]);
+  await expect.poll(accordion.page).toBe('Page ["c"]');
+  for (const pressed of ["a", "b", "c"]) accordion.press(pressed);
+  expect(accordion.page(), "the fetch holds the page").toBe('Page ["c"]');
+  await expect.poll(accordion.page, { timeout: fetchTime * 4 }).toBe('Page ["a","b"]');
+  expect({ calls: accordion.calls, expanded: accordion.expanded() }).toEqual({
+    calls: [
+      ["c", "a"],
+      ["c", "a", "b"],
+      ["a", "b"],
+    ],
+    expanded: ["a", "b"],
+  });
 });

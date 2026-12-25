@@ -818,21 +818,30 @@ test("a Modal closed in the tick of a load that the page waits for closes at onc
   await expect.poll(() => page.opened()).toBe(false);
 });
 
-test("a Modal opened in the tick of a load that the page waits for opens with the loaded content, never with the old", async () => {
-  using page = mountedLoading(() => ({ label: "Name" }), "content and page");
-  await expect.poll(() => page.host.querySelector("output")?.textContent).toBe("Aki");
-  page.setOpened(false);
-  await shown(page.host).toBe(false);
-  page.setOpened(true);
-  page.startLoad();
-  const seen: (string | null | undefined)[] = [];
-  for (let frame = 0; frame < 10; frame += 1) {
-    await new Promise(requestAnimationFrame);
-    if (content(page.host)?.matches(":popover-open") === true)
-      seen.push(page.host.querySelector("output")?.textContent);
-  }
-  expect(seen).not.toContain("Aki");
-  page.endLoad();
-  await shown(page.host).toBe(true);
-  await expect.poll(() => page.host.querySelector("output")?.textContent).toBe("Bea");
-});
+const openings = [
+  { modal: "a Modal", keepMounted: false, loadReadBeside: "content and page" },
+  { modal: "a keepMounted Modal", keepMounted: true, loadReadBeside: "content and page" },
+  { modal: "a keepMounted Modal", keepMounted: true, loadReadBeside: "content" },
+] as const;
+
+for (const { modal, keepMounted, loadReadBeside } of openings) {
+  test(`${modal} opened in the tick of a load that the ${loadReadBeside} read stays closed until the load ends, then shows what it loaded`, async () => {
+    using page = mountedLoading(() => ({ label: "Name", keepMounted }), loadReadBeside);
+    await expect.poll(() => page.host.querySelector("output")?.textContent).toBe("Aki");
+    page.setOpened(false);
+    await shown(page.host).toBe(false);
+    page.setOpened(true);
+    page.startLoad();
+    const openWhileLoading: boolean[] = [];
+    for (let frame = 0; frame < 10; frame += 1) {
+      await new Promise(requestAnimationFrame);
+      openWhileLoading.push(content(page.host)?.matches(":popover-open") === true);
+    }
+    expect(openWhileLoading).not.toContain(true);
+    await userEvent.keyboard("{Escape}");
+    expect(page.closed).toEqual([]);
+    page.endLoad();
+    await shown(page.host).toBe(true);
+    expect(page.host.querySelector("output")?.textContent).toBe("Bea");
+  });
+}

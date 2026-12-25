@@ -260,7 +260,7 @@ function createMotion(transition: () => ResolvedTransition): Motion {
 }
 
 export function createModalBase(props: ModalBaseInput): ModalBase {
-  const opened = () => latest(() => props.opened);
+  const opened = () => latest(() => props.opened) && props.opened;
   const modal = () => modalOf(props.trapFocus, props.lockScroll);
   const stack = useContext(ModalStackContext);
   const stacked = () => (stack === null ? undefined : props.stackId);

@@ -13,9 +13,9 @@ import { rootPromises } from "#/spec/system-props.ts";
 
 type LevelName = "MonthLevel" | "YearLevel" | "QuarterLevel" | "DecadeLevel";
 
-type Level = {
-  readonly component: LevelName;
-  readonly mark: string;
+export type GroupName = `${LevelName}Group`;
+
+export type LevelPage = {
   readonly page: "month" | "year" | "decade";
   readonly format: string;
   readonly labels: {
@@ -42,6 +42,10 @@ type Level = {
     readonly controlProps: string;
     readonly last: string;
   };
+};
+
+type Level<Name extends LevelName | GroupName> = LevelPage & {
+  readonly component: Name;
   readonly entries?: readonly FunctionEntry[];
 };
 
@@ -56,9 +60,55 @@ const headerParts = [
   "calendarHeaderLevel",
 ] as const;
 
-export function levelSpec(level: Level): FunctionSpec {
-  const { component, mark, page, format, labels, dates, table } = level;
-  const isTop = component === "DecadeLevel";
+export type MemberNode = (props?: Props) => Node<LevelName | GroupName>;
+
+const pressed: string[] = [];
+const handlers = {
+  onPrevious: () => pressed.push("onPrevious"),
+  onLevelClick: () => pressed.push("onLevelClick"),
+  onNext: () => pressed.push("onNext"),
+};
+
+export const turnNames = { previous: "Back", next: "On" } as const;
+export const headerNames = {
+  previousLabel: turnNames.previous,
+  nextLabel: turnNames.next,
+  levelControlAriaLabel: "Up",
+};
+
+type Turn = keyof typeof turnNames;
+
+const titleOf = { previous: "Previous", next: "Next" } as const;
+
+export function readsOf(component: LevelName | GroupName, control: string) {
+  const partOf = ({ at }: Look, part: string) => at({ of: component, part });
+  const turnsOf = ({ all }: Look) => all({ of: component, part: "calendarHeaderControl" });
+  const controlsOf = ({ all }: Look) => all({ of: component, part: control });
+  const headerOf = (shown: Look) =>
+    [...partOf(shown, "calendarHeader").children].filter((each) => each instanceof HTMLElement);
+  return {
+    partOf,
+    turnsOf,
+    controlsOf,
+    headerOf,
+    labelOf: (shown: Look) => partOf(shown, "calendarHeaderLevel").textContent,
+    namesOf: (shown: Look) => headerOf(shown).map(({ ariaLabel }) => ariaLabel),
+    disabledTurns: (shown: Look) =>
+      turnsOf(shown)
+        .filter((turn) => turn.matches(":disabled"))
+        .map((turn) => turn.getAttribute("data-direction")),
+  };
+}
+
+export function specOf(
+  level: Level<LevelName | GroupName>,
+  own: {
+    readonly props: readonly string[];
+    readonly entriesOf: (node: MemberNode) => readonly FunctionEntry[];
+  },
+): FunctionSpec {
+  const { component, page, format, labels, dates, table } = level;
+  const isTop = component.startsWith("DecadeLevel");
   const reference = {
     props: [
       page,
@@ -72,10 +122,9 @@ export function levelSpec(level: Level): FunctionSpec {
       "onNext",
       "previousDisabled",
       "nextDisabled",
-      "withPrevious",
-      "withNext",
       "headerControlsOrder",
       "levelControlAriaLabel",
+      ...own.props,
       ...(isTop ? [] : ["onLevelClick", "hasNextLevel"]),
       "minDate",
       "maxDate",
@@ -89,33 +138,43 @@ export function levelSpec(level: Level): FunctionSpec {
     exports: [],
     polymorphic: false,
   } as const satisfies Reference;
-  const node = (props: Props = {}): Node<LevelName> =>
+  const node: MemberNode = (props = {}) =>
     unbuilt(component, {
       [page]: levelPage,
-      ...(component === "MonthLevel" ? { withWeekNumbers: true } : {}),
+      ...(table.component === "Month" ? { withWeekNumbers: true } : {}),
       ...props,
     });
   const narrow = (props: Props) => node({ size: 8, ...props });
-  const partOf = ({ at }: Look, part: string) => at({ of: component, part });
-  const labelOf = (shown: Look) => partOf(shown, "calendarHeaderLevel").textContent;
-  const turnsOf = ({ all }: Look) => all({ of: component, part: "calendarHeaderControl" });
-  const disabledTurns = (shown: Look) =>
-    turnsOf(shown)
-      .filter((turn) => turn.matches(":disabled"))
-      .map((turn) => turn.getAttribute("data-direction"));
-  const controlsOf = ({ all }: Look) => all({ of: component, part: table.control });
+  const { partOf, turnsOf, controlsOf, headerOf, labelOf, namesOf, disabledTurns } = readsOf(
+    component,
+    table.control,
+  );
   const disabledControls = (shown: Look) =>
     controlsOf(shown).filter((control) => control.matches(":disabled"));
-  const names = { previousLabel: "Back", nextLabel: "On", levelControlAriaLabel: "Up" };
-  const namesOf = (shown: Look) =>
-    [...partOf(shown, "calendarHeader").children].map(({ ariaLabel }) => ariaLabel);
-  const turnEntries = (turn: "previous" | "next"): readonly FunctionEntry[] => {
-    const other = turn === "previous" ? "next" : "previous";
-    const { [turn]: name, [other]: otherName } = { previous: "Back", next: "On" };
-    const title = turn === "previous" ? "Previous" : "Next";
+  const pressesOfEach = (shown: Look) =>
+    headerOf(shown).map((control) => {
+      pressed.length = 0;
+      control.click();
+      return pressed.join();
+    });
+  const pressEntry = (prop: keyof typeof handlers, says: string): FunctionEntry => ({
+    id: `${component}.${prop.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.reaches`,
+    says,
+    about: `prop ${prop}`,
+    fixture: node(handlers),
+    assert: (rendered) => {
+      expect(pressesOfEach(rendered)).toEqual([
+        "onPrevious",
+        isTop ? "" : "onLevelClick",
+        "onNext",
+      ]);
+    },
+    status: "holds",
+  });
+  const turnEntries = (turn: Turn): readonly FunctionEntry[] => {
+    const name = turnNames[turn];
     const turnOf = (shown: Look) =>
       turnsOf(shown).find((control) => control.getAttribute("data-direction") === turn);
-    const turned: string[] = [];
     return [
       {
         id: `${component}.${turn}-label.reaches`,
@@ -139,75 +198,37 @@ export function levelSpec(level: Level): FunctionSpec {
         },
         status: "holds",
       },
-      {
-        id: `${component}.on-${turn}.reaches`,
-        says: `a press of the ${turn} button calls on${title}, and one of the other does not`,
-        about: `prop on${title}`,
-        fixture: node({ [`on${title}`]: () => turned.push(turn) }),
-        assert: (rendered) => {
-          turned.length = 0;
-          for (const control of turnsOf(rendered)) {
-            if (control instanceof HTMLElement) control.click();
-          }
-          expect(turned).toEqual([turn]);
-        },
-        status: "holds",
-      },
-      {
-        id: `${component}.with-${turn}.reaches`,
-        says: `with${title}={false} leaves out the ${turn} button`,
-        about: `prop with${title}`,
-        fixture: node({ ...names, [`with${title}`]: false }),
-        assert: (rendered) => {
-          const left = turn === "previous" ? ["Up", otherName] : [otherName, "Up"];
-          expect(namesOf(rendered), "false").toEqual(left);
-          rendered.update({ [`with${title}`]: true });
-          expect(namesOf(rendered), "true").toEqual(["Back", "Up", "On"]);
-        },
-        status: "holds",
-      },
+      pressEntry(
+        `on${titleOf[turn]}`,
+        `a press of the ${turn} button calls on${titleOf[turn]}, and no other control of the header does`,
+      ),
     ];
   };
-  const pressedLevels: string[] = [];
-  const levelClick: FunctionEntry = {
-    id: `${component}.on-level-click.reaches`,
-    says: "a press of the label calls onLevelClick",
-    about: "prop onLevelClick",
-    fixture: node({ onLevelClick: () => pressedLevels.push(component) }),
+  const labelTag = (shown: Look) => partOf(shown, "calendarHeaderLevel").localName;
+  const topLabel: FunctionEntry = {
+    id: `${component}.header.level`,
+    says: "the label is no button, as there is no level above",
+    about: "part calendarHeaderLevel",
+    fixture: node(),
     assert: (rendered) => {
-      pressedLevels.length = 0;
-      const pressed = partOf(rendered, "calendarHeaderLevel");
-      if (pressed instanceof HTMLElement) pressed.click();
-      expect(pressedLevels).toEqual([component]);
+      expect(labelTag(rendered)).toBe("div");
+    },
+    status: "holds",
+  };
+  const levelLabel: FunctionEntry = {
+    id: `${component}.header.level`,
+    says: "the label is a button, and no longer one with hasNextLevel={false}",
+    about: "prop hasNextLevel",
+    fixture: node(),
+    assert: (rendered) => {
+      expect(labelTag(rendered), "unset").toBe("button");
+      rendered.update({ hasNextLevel: false });
+      expect(labelTag(rendered), "false").toBe("div");
     },
     status: "holds",
   };
   const ownControl = table.component === "Month" ? "day" : "control";
   const entries: readonly FunctionEntry[] = [
-    {
-      id: `${component}.root.header-and-table`,
-      says: `the root is a div with data-${mark} that holds a CalendarHeader and a ${table.component}`,
-      about: "part root",
-      fixture: node(),
-      assert: ({ root, classOf }) => {
-        expect(root.localName, "root tag").toBe("div");
-        expect(root.getAttribute(`data-${mark}`), "mark").toBe("");
-        expect(
-          [...root.children].map(({ localName }) => localName),
-          "tags",
-        ).toEqual(["div", "table"]);
-        const [header, body] = root.children;
-        expect(
-          header?.classList.contains(classOf({ of: "CalendarHeader", part: "root" })),
-          "header",
-        ).toBe(true);
-        expect(
-          body?.classList.contains(classOf({ of: table.component, part: "root" })),
-          "table",
-        ).toBe(true);
-      },
-      status: "holds",
-    },
     {
       id: `${component}.${page}.shown`,
       says: `${page} is what the header names and the table shows, and another one keeps the elements`,
@@ -347,7 +368,7 @@ export function levelSpec(level: Level): FunctionSpec {
       id: `${component}.header-controls-order.reaches`,
       says: "headerControlsOrder is the order of the controls of the header",
       about: "prop headerControlsOrder",
-      fixture: node({ ...names, headerControlsOrder: ["next", "previous", "level"] }),
+      fixture: node({ ...headerNames, headerControlsOrder: ["next", "previous", "level"] }),
       assert: (rendered) => {
         expect(namesOf(rendered), "given").toEqual(["On", "Back", "Up"]);
         rendered.update({ headerControlsOrder: undefined });
@@ -365,23 +386,15 @@ export function levelSpec(level: Level): FunctionSpec {
       },
       status: "holds",
     },
-    ...(isTop ? [] : [levelClick]),
-    {
-      id: `${component}.header.level`,
-      says: isTop
-        ? "the label is no button, as there is no level above"
-        : "the label is a button, and no longer one with hasNextLevel={false}",
-      about: isTop ? "part calendarHeaderLevel" : "prop hasNextLevel",
-      fixture: node(),
-      assert: (rendered) => {
-        const tag = () => partOf(rendered, "calendarHeaderLevel").localName;
-        expect(tag(), "unset").toBe(isTop ? "div" : "button");
-        if (isTop) return;
-        rendered.update({ hasNextLevel: false });
-        expect(tag(), "false").toBe("div");
-      },
-      status: "holds",
-    },
+    ...(isTop
+      ? []
+      : [
+          pressEntry(
+            "onLevelClick",
+            "a press of the label calls onLevelClick, and none of an arrow does",
+          ),
+        ]),
+    isTop ? topLabel : levelLabel,
     {
       id: `${component}.size.reaches`,
       says: "size is that of the header and of every control of the table, by name or as a length",
@@ -560,6 +573,7 @@ export function levelSpec(level: Level): FunctionSpec {
       },
       status: "holds",
     },
+    ...own.entriesOf(node),
     ...(level.entries ?? []),
   ];
   return {
@@ -595,3 +609,183 @@ export function levelSpec(level: Level): FunctionSpec {
     ],
   };
 }
+
+export function levelSpec(level: Level<LevelName> & { readonly mark: string }): FunctionSpec {
+  const { component, mark, table } = level;
+  const { namesOf } = readsOf(component, table.control);
+  const withTurn =
+    (node: MemberNode) =>
+    (turn: Turn): FunctionEntry => ({
+      id: `${component}.with-${turn}.reaches`,
+      says: `with${titleOf[turn]}={false} leaves out the ${turn} button`,
+      about: `prop with${titleOf[turn]}`,
+      fixture: node({ ...headerNames, [`with${titleOf[turn]}`]: false }),
+      assert: (rendered) => {
+        const every = [turnNames.previous, "Up", turnNames.next];
+        expect(namesOf(rendered), "false").toEqual(
+          every.filter((name) => name !== turnNames[turn]),
+        );
+        rendered.update({ [`with${titleOf[turn]}`]: true });
+        expect(namesOf(rendered), "true").toEqual(every);
+      },
+      status: "holds",
+    });
+  return specOf(level, {
+    props: ["withPrevious", "withNext"],
+    entriesOf: (node) => [
+      {
+        id: `${component}.root.header-and-table`,
+        says: `the root is a div with data-${mark} that holds a CalendarHeader and a ${table.component}`,
+        about: "part root",
+        fixture: node(),
+        assert: ({ root, classOf }) => {
+          expect(root.localName, "root tag").toBe("div");
+          expect(root.getAttribute(`data-${mark}`), "mark").toBe("");
+          expect(
+            [...root.children].map(({ localName }) => localName),
+            "tags",
+          ).toEqual(["div", "table"]);
+          const [header, body] = root.children;
+          expect(
+            header?.classList.contains(classOf({ of: "CalendarHeader", part: "root" })),
+            "header",
+          ).toBe(true);
+          expect(
+            body?.classList.contains(classOf({ of: table.component, part: "root" })),
+            "table",
+          ).toBe(true);
+        },
+        status: "holds",
+      },
+      ...(["previous", "next"] as const).map(withTurn(node)),
+    ],
+  });
+}
+
+type MonthSetting = {
+  readonly prop: string;
+  readonly says: string;
+  readonly value: unknown;
+  readonly month?: () => string;
+  readonly read: (shown: MonthReads) => unknown;
+  readonly unset: unknown;
+  readonly given: unknown;
+};
+
+type MonthReads = {
+  readonly parts: (part: string) => readonly HTMLElement[];
+  readonly texts: (part: string) => readonly (string | null)[];
+  readonly daysThat: (selector: string) => readonly number[];
+};
+
+function monthReadsOf({ all }: Look, component: "MonthLevel" | "MonthLevelGroup"): MonthReads {
+  const parts = (part: string) => all({ of: component, part });
+  return {
+    parts,
+    texts: (part) => parts(part).map(({ textContent }) => textContent),
+    daysThat: (selector) =>
+      parts("day").flatMap((day, index) => (day.matches(selector) ? [index] : [])),
+  };
+}
+
+const monthSettings = [
+  {
+    prop: "firstDayOfWeek",
+    says: "firstDayOfWeek begins each week of the month",
+    value: 0,
+    read: ({ texts }) => texts("weekday")[0],
+    unset: "Mo",
+    given: "Su",
+  },
+  {
+    prop: "weekendDays",
+    says: "weekendDays marks the weekend of the month",
+    value: [1],
+    read: ({ daysThat }) => daysThat("[data-weekend]"),
+    unset: [5, 6, 12, 13, 19, 20, 26, 27, 33],
+    given: [7, 14, 21, 28],
+  },
+  {
+    prop: "excludeDate",
+    says: "excludeDate disables the days it gives true for",
+    value: (date: string) => date === "2022-04-01",
+    read: ({ daysThat }) => daysThat(":disabled"),
+    unset: [],
+    given: [4],
+  },
+  {
+    prop: "renderDay",
+    says: "renderDay writes each day",
+    value: (date: string) => date.slice(5),
+    read: ({ texts }) => texts("day")[4],
+    unset: "1",
+    given: "04-01",
+  },
+  {
+    prop: "hideOutsideDates",
+    says: "hideOutsideDates hides the days of the months beside",
+    value: true,
+    read: ({ daysThat }) => daysThat("[data-hidden]"),
+    unset: [],
+    given: [0, 1, 2, 3, 34],
+  },
+  {
+    prop: "hideWeekdays",
+    says: "hideWeekdays leaves out the names of the weekdays",
+    value: true,
+    read: ({ texts }) => texts("weekday").length,
+    unset: 7,
+    given: 0,
+  },
+  {
+    prop: "getDayAriaLabel",
+    says: "getDayAriaLabel names each day",
+    value: (date: string) => `on ${date}`,
+    read: ({ parts }) => parts("day")[4]?.ariaLabel,
+    unset: "1 April 2022",
+    given: "on 2022-04-01",
+  },
+  {
+    prop: "highlightToday",
+    says: "highlightToday paints today",
+    value: true,
+    month: () => Temporal.Now.plainDateISO().toString(),
+    read: ({ daysThat }) => daysThat("[data-today][data-highlight-today]").length,
+    unset: 0,
+    given: 1,
+  },
+  {
+    prop: "withWeekNumbers",
+    says: "withWeekNumbers puts the number of each week before it",
+    value: true,
+    read: ({ texts }) => texts("weekNumber"),
+    unset: [],
+    given: ["13", "14", "15", "16", "17"],
+  },
+  {
+    prop: "static",
+    says: "static renders each day as a div",
+    value: true,
+    read: ({ parts }) => parts("day")[0]?.localName,
+    unset: "button",
+    given: "div",
+  },
+] satisfies readonly MonthSetting[];
+
+export const monthSettingEntries = (
+  component: "MonthLevel" | "MonthLevelGroup",
+): readonly FunctionEntry[] =>
+  monthSettings.map((setting: MonthSetting) => ({
+    id: `${component}.${setting.prop.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.reaches`,
+    says: setting.says,
+    about: `prop ${setting.prop}`,
+    fixture: unbuilt(component, { month: levelPage }),
+    assert: (rendered) => {
+      const read = () => setting.read(monthReadsOf(rendered, component));
+      if (setting.month !== undefined) rendered.update({ month: setting.month() });
+      expect(read(), "unset").toEqual(setting.unset);
+      rendered.update({ [setting.prop]: setting.value });
+      expect(read(), "given").toEqual(setting.given);
+    },
+    status: "holds",
+  }));

@@ -214,15 +214,17 @@ const tabOrder: readonly MonthEntry[] = [
     id: "Month.tab-stop.today",
     says: "with no selected day, today is the one in the tab order, and keeps its tabindex when every day is disabled",
     about: "prop month",
-    fixture: april({ month: today().toString(), hideOutsideDates: true }),
+    fixture: april({ hideOutsideDates: true }),
     assert: (rendered) => {
+      const now = today();
+      rendered.update({ month: now.toString() });
       const current = daysOf(rendered).filter((day) => day.hasAttribute("data-today"));
       expect(current.length, "days that are today").toBe(1);
       expect(
         daysOf(rendered).filter(({ tabIndex }) => tabIndex === 0),
         "tab stop",
       ).toEqual(current);
-      const other = today().with({ day: today().day === 1 ? 2 : 1 });
+      const other = now.with({ day: now.day === 1 ? 2 : 1 });
       rendered.update({ getDayProps: only(other.toString(), { selected: true }) });
       expect(current[0]?.tabIndex, "today beside a selected day").toBe(-1);
       rendered.update({ getDayProps: undefined, excludeDate: () => true });
@@ -602,11 +604,13 @@ export const monthSpec: FunctionSpec<typeof reference> = {
       id: "Month.highlight-today.data",
       says: "highlightToday reaches the days, and today has data-today and aria-current with it or without",
       about: "prop highlightToday",
-      fixture: april({ month: today().toString() }),
+      fixture: april(),
       assert: (rendered) => {
+        const now = today();
+        rendered.update({ month: now.toString() });
         const current = () =>
           daysOf(rendered).find((day) => day.getAttribute("aria-current") === "date");
-        expect(current()?.textContent, "today").toBe(String(today().day));
+        expect(current()?.textContent, "today").toBe(String(now.day));
         expect(current()?.hasAttribute("data-highlight-today"), "plain").toBe(false);
         rendered.update({ highlightToday: true });
         expect(current()?.hasAttribute("data-highlight-today"), "highlighted").toBe(true);

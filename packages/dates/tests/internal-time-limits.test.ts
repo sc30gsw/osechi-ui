@@ -34,6 +34,9 @@ test.each([
   ["18:00:30", { maxTime: "18:00" }, undefined],
   ["18:00:30", { maxTime: "18:00", withSeconds: true }, "18:00"],
   ["10:00", { minTime: "10:00:30", withSeconds: true }, "10:00:30"],
+  ["18:00:00.5", { maxTime: "18:00:00", withSeconds: true }, "18:00:00"],
+  ["10:00:00.2", { minTime: "10:00:00.5", withSeconds: true }, "10:00:00.5"],
+  ["18:00:00.5", { maxTime: "18:00:00" }, undefined],
   ["15:00", { minTime: "20:00", maxTime: "10:00" }, "20:00"],
   ["09:00", { minTime: "noon" }, undefined],
 ])("the limit that %s passes with %o is %s", (time, limits, limit) => {

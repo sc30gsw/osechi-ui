@@ -32,7 +32,8 @@ type TimeInputLimits = Pick<TimeGridLimits, "minTime" | "maxTime"> & { withSecon
 export function passedTimeLimit(time: string, limits: TimeInputLimits): string | undefined {
   if (time === "") return undefined;
   const { minTime, maxTime, withSeconds } = limits;
-  const at = (given: string) => Math.floor(secondsOfTime(given) / (withSeconds ? 1 : 60));
+  const at = (given: string) =>
+    withSeconds ? secondsOfTime(given) : Math.floor(secondsOfTime(given) / 60);
   if (minTime && at(time) < at(minTime)) return minTime;
   if (maxTime && at(time) > at(maxTime)) return maxTime;
   return undefined;

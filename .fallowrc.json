@@ -68,7 +68,8 @@
   ],
   "circularDependencies": {
     "allow": [
-      ["packages/dropzone/src/Dropzone.tsx", "packages/dropzone/src/DropzoneFullScreen.tsx"]
+      ["packages/dropzone/src/Dropzone.tsx", "packages/dropzone/src/DropzoneFullScreen.tsx"],
+      ["packages/core/src/ScrollArea.tsx", "packages/core/src/ScrollAreaAutosize.tsx"]
     ]
   },
   "ignoreExports": [

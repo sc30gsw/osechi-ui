@@ -5,6 +5,7 @@ import { engineNames } from "#/scripts/browser-engines.mjs";
 import { commitSteps, hookCommand } from "#/scripts/pre-commit.ts";
 import { rootManifest } from "#/scripts/repository.ts";
 import {
+  events,
   onEveryPullRequest,
   onEveryPushToMain,
   triggerProblems,
@@ -332,17 +333,18 @@ function gateProblems(workflow: Workflow): string[] {
 }
 
 function dailyRunProblems(on: unknown): string[] {
-  const { schedule, ...rest } = Object(on) as { schedule?: { cron?: string }[] };
-  const daily = /^\d+ \d+ \* \* \*$/;
-  const fires = (schedule ?? []).some(
-    ({ cron = "" }) => daily.test(cron) && cronProblems(cron).length === 0,
+  const { schedule = [] } = Object(on) as { schedule?: { cron?: string }[] };
+  const fires = schedule.some(
+    ({ cron = "" }) => /^\d+ \d+ .* \*$/.test(cron) && cronProblems(cron).length === 0,
   );
   return [
     ...(fires
       ? []
       : ["no schedule entry fires every day, so nothing runs e2e on main, whose pushes skip it."]),
-    ...("workflow_dispatch" in rest ? [] : ["the workflow cannot be started by hand."]),
-  ];
+    ...(events(on).includes("workflow_dispatch")
+      ? []
+      : ["the workflow cannot be started by hand."]),
+  ].map((problem) => `${ciWorkflow}: ${problem}`);
 }
 
 function chainProblems(workflow: Workflow): string[] {

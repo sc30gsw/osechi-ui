@@ -357,7 +357,7 @@ export function gateJobProblems(
     ...keysBeyond(job, [
       ...keysOfAGateJob,
       ...(options?.matrixProblems ? ["strategy"] : []),
-      ...(options?.onlyIf ? ["if"] : []),
+      ...(options?.onlyIf === undefined ? [] : ["if"]),
     ]).map(
       (key) => `the ${name} job sets ${key}; a gate job sets only ${keysOfAGateJob.join(", ")}.`,
     ),

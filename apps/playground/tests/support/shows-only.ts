@@ -3,7 +3,7 @@ import { sectionFileName, sectionParameter } from "#/src/section-order.ts";
 
 export const wholePage = "/";
 
-type SectionFile = `../src/sections/${string}Section.tsx`;
+type SectionFile = `${"../" | "../../"}src/sections/${string}Section.tsx`;
 type PagePath = {
   pagePath: (app: { app: App }, use: (path: string) => Promise<void>) => Promise<void>;
 };

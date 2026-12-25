@@ -70,8 +70,8 @@ export default skillChecks({
       edits: [
         {
           file: component,
-          replace: "  const shown = createMemo(() => isShown(opened(), props.disabled));",
-          with: "  const shown = createMemo(() => isShown(opened(), false));",
+          replace: "  const shown = closesAtOnce(() => isShown(openedOnceLoaded(), props.disabled));",
+          with: "  const shown = closesAtOnce(() => isShown(openedOnceLoaded(), false));",
         },
         {
           file: component,

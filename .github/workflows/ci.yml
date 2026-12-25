@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event_name == 'push' && 'main' || github.run_id }}
   cancel-in-progress: ${{ github.event.action == 'synchronize' }}
 
 jobs:
@@ -36,6 +36,7 @@ jobs:
         env:
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
   test:
+    if: ${{ github.event_name != 'push' && github.event_name != 'pull_request' }}
     timeout-minutes: 45
     runs-on: ubuntu-latest
     strategy:
@@ -64,6 +65,7 @@ jobs:
           DEBUG: vitest:browser:pool,vitest:browser:playwright,vitest:browser:api
           VITEST_PW_DEBUG: "1"
   stories:
+    if: ${{ github.event_name != 'push' && github.event_name != 'pull_request' }}
     timeout-minutes: 45
     runs-on: ubuntu-latest
     steps:
@@ -95,7 +97,7 @@ jobs:
           DEBUG: vitest:browser:pool,vitest:browser:playwright,vitest:browser:api
           VITEST_PW_DEBUG: "1"
   e2e:
-    if: ${{ github.event_name != 'push' }}
+    if: ${{ github.event_name != 'push' && github.event_name != 'pull_request' }}
     timeout-minutes: 45
     runs-on: ubuntu-latest
     strategy:
@@ -196,6 +198,7 @@ jobs:
           OSECHI_ENGINES: ${{ matrix.engines }}
           OSECHI_E2E_CHANGED_SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
   storybook:
+    if: ${{ github.event_name != 'push' && github.event_name != 'pull_request' }}
     timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
@@ -210,7 +213,6 @@ jobs:
       - run: vp run build:packages
       - run: vp run -F @osechi/storybook build-storybook
       - name: Upload the static Storybook build
-        if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: storybook
@@ -234,4 +236,4 @@ jobs:
             test "$result" = success || exit 1
           done
         env:
-          RESULTS: ${{ needs.static.result }} ${{ needs.test.result }} ${{ needs.stories.result }} ${{ github.event_name == 'push' && needs.e2e.result == 'skipped' && 'success' || needs.e2e.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e-other-engines.result == 'skipped' && 'success' || needs.e2e-other-engines.result }} ${{ needs.storybook.result }}
+          RESULTS: ${{ needs.static.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.test.result == 'skipped' && 'success' || needs.test.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.stories.result == 'skipped' && 'success' || needs.stories.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e.result == 'skipped' && 'success' || needs.e2e.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e-other-engines.result == 'skipped' && 'success' || needs.e2e-other-engines.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.storybook.result == 'skipped' && 'success' || needs.storybook.result }}

@@ -165,8 +165,7 @@ export function calendarSuccessors(
           .filter((level) => level !== shown.level)
           .map((level) => {
             const next = { level, date: shown.date };
-            const held = askedLevel === "none" ? "outside" : focusOn(focus, next);
-            return given(`give_${level}`, next, held);
+            return given(`give_${level}`, next, focusOn(focus, next));
           })
       : []),
   ];

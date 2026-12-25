@@ -159,7 +159,7 @@ Give(at) ==
   /\ at # level
   /\ Clamped(at) = at
   /\ level' = at
-  /\ focus' = IF asked.level = "none" THEN "outside" ELSE FocusAt(focus, at, date)
+  /\ focus' = FocusAt(focus, at, date)
   /\ asked' = Nothing
   /\ UNCHANGED <<date, rules>>
 
@@ -222,11 +222,12 @@ aPressedLabelHandsFocusToTheLabelOfItsColumn ==
        /\ focus' \in Labels => (label_1 /\ focus' = "label_1") \/ (label_2 /\ focus' = "label_2")
        /\ focus' = "grid" => ~HasLabel(level')]_vars
 
-focusLeavesOnlyWithTheUserTheAppOrADisabledTurn ==
+focusLeavesOnlyWithTheUserOrADisabledTurn ==
   [][focus # "outside" /\ focus' = "outside" =>
        \/ leave
-       \/ give
-       \/ \E turn \in Turns : ~CanTurn(turn, level', date') /\ CanTurn(turn, level, date)]_vars
+       \/ focus \in Turns /\ ~CanTurn(focus, level', date')
+       \/ previous /\ ~CanTurn("previous", level', date')
+       \/ next /\ ~CanTurn("next", level', date')]_vars
 
 theCalendarNeverTakesFocusFromElsewhere ==
   [][focus = "outside" /\ focus' # "outside" => press \/ enter]_vars

@@ -6,6 +6,7 @@ export const calendarNames = {
   own: "A calendar that keeps its own page",
   held: "A calendar whose page the app holds",
   selects: "A calendar with a month and a year to choose",
+  today: "A calendar that starts from today",
   modelled: "A calendar of four months, two at a time",
   shown: "The day of the page shown",
   refuses: "The app refuses every request",

@@ -60,6 +60,9 @@ export function CalendarSection() {
       <div role="group" aria-label={calendarNames.selects}>
         <Calendar defaultDate={heldFirst.date} withNativeLevelSelect {...calendarBounds} />
       </div>
+      <div role="group" aria-label={calendarNames.today}>
+        <Calendar withNativeLevelSelect />
+      </div>
       <div role="group" aria-label={calendarNames.modelled}>
         <Calendar
           {...modelledPages}

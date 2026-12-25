@@ -55,8 +55,8 @@ export default skillChecks({
     disagrees({
       name: "a year key passes the bounds",
       why: "A year key stops at the first and at the last allowed date.",
-      replace: "  const landed = toDateString(clampDate(turnedDate(to, { ...rules, date }, period), rules));",
-      with: "  const landed = turnedDate(to, { ...rules, date }, period);",
+      replace: "  const landed = toDateString(clampDate(turnedDate(to, pagesFrom(date, rules), period), rules));",
+      with: "  const landed = turnedDate(to, pagesFrom(date, rules), period);",
     }),
     disagrees({
       name: "a year key that stays in its month asks for the bound",
@@ -149,10 +149,10 @@ export default skillChecks({
     }),
     refused({
       name: "the model drops the focus of the grid when a key changes the date",
-      why: "Only the user, the app or a disabled arrow ends the focus.",
+      why: "Only the user or a disabled arrow ends the focus.",
       replace: "    [] OTHER -> held\n\nInit",
       with: "    [] OTHER -> IF day # date THEN \"outside\" ELSE held\n\nInit",
-      saying: "Action property focusLeavesOnlyWithTheUserTheAppOrADisabledTurn is violated",
+      saying: "Action property focusLeavesOnlyWithTheUserOrADisabledTurn is violated",
     }),
     refused({
       name: "the model takes the focus from elsewhere",

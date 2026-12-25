@@ -15,15 +15,7 @@ import {
   withProps,
 } from "@osechi/core/authoring";
 import * as stylex from "@stylexjs/stylex";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  Match,
-  onSettled,
-  Switch,
-  untrack,
-} from "solid-js";
+import { createEffect, createMemo, createRenderEffect, Match, Switch, untrack } from "solid-js";
 import { DecadeLevelGroup, type DecadeLevelGroupProps } from "#/src/DecadeLevelGroup.tsx";
 import { defaultShownDate } from "#/src/internal-bounds.ts";
 import {
@@ -52,7 +44,7 @@ import {
   type MonthsListSettings,
   type YearsListSettings,
 } from "#/src/internal-shared-settings.ts";
-import { readToday } from "#/src/internal-today.ts";
+import { createFirstToday } from "#/src/internal-today.ts";
 import { MonthLevelGroup, type MonthLevelGroupProps } from "#/src/MonthLevelGroup.tsx";
 import { toDateString } from "#/src/to-date-string.ts";
 import type { CalendarLevel, DateStringValue, DateValue } from "#/src/types.ts";
@@ -187,12 +179,23 @@ type Asked = {
   readonly picked?: "month" | "year";
 };
 
-type Awaited = {
-  readonly from: CalendarLevel;
-  readonly asksLevel: boolean;
+type FocusBefore = {
+  readonly control: Element;
+  readonly isInGrid: boolean;
   readonly column: number | undefined;
-  readonly control: Element | undefined;
 };
+
+const keptFocus = ":focus:not(:disabled, [data-hidden])";
+
+function hasFocusElsewhere(calendar: HTMLElement): boolean {
+  const root = calendar.getRootNode();
+  const focused = "activeElement" in root ? root.activeElement : null;
+  return (
+    focused instanceof Element &&
+    focused !== calendar.ownerDocument.body &&
+    !calendar.contains(focused)
+  );
+}
 
 export function Calendar(rawProps: CalendarProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
@@ -235,10 +238,7 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
     minDate: toDateString(props.minDate),
     maxDate: toDateString(props.maxDate),
   });
-  const [today, setToday] = createSignal(() => readToday());
-  onSettled(() => {
-    setToday(readToday());
-  });
+  const { today, mark } = createFirstToday();
   const firstDate = createMemo(() => {
     const day = today();
     return untrack(() => defaultShownDate(day, bounds()));
@@ -258,7 +258,7 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
   const level = createMemo(() => clampLevel(heldLevel(), props.minLevel, props.maxLevel));
   const date = createMemo(() => heldDate() || firstDate());
 
-  const drawn: { root?: HTMLElement; awaited?: Awaited } = {};
+  const drawn: { root?: HTMLElement; focusBefore?: FocusBefore } = {};
   const labels = () => [
     ...(drawn.root?.querySelectorAll<HTMLElement>("button[data-level-control]") ?? []),
   ];
@@ -266,15 +266,6 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
     drawn.root?.querySelector<HTMLElement>('table [tabindex="0"]')?.focus({ preventScroll: true });
 
   function ask({ level: nextLevel, date: nextDate, turned, picked }: Asked) {
-    const from = level();
-    const control = drawn.root?.querySelector(":focus") ?? undefined;
-    const column = labels().findIndex((label) => label === control);
-    drawn.awaited = {
-      from,
-      asksLevel: nextLevel !== undefined,
-      column: column === -1 ? undefined : column,
-      control,
-    };
     if (turned && nextDate !== undefined) {
       props[turnHandlers[turned.to][turned.period]]?.(nextDate);
     }
@@ -293,29 +284,32 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
       }),
     );
 
-  createEffect(
-    () => ({ level: level(), date: date(), isStatic: props.static }),
-    (shown) => {
-      const { awaited } = drawn;
-      if (awaited === undefined || (awaited.asksLevel && shown.level === awaited.from)) return;
-      drawn.awaited = undefined;
-      const page = drawn.root;
-      if (shown.isStatic || page === undefined) return;
-      const { activeElement, body } = page.ownerDocument;
-      const isElsewhere = activeElement !== body && !page.contains(activeElement);
-      if (activeElement !== null && isElsewhere) return;
-      if (shown.level === awaited.from) {
-        const isLost =
-          awaited.control?.closest("table") &&
-          (!awaited.control.isConnected || awaited.control.matches(":disabled, [data-hidden]"));
-        if (isLost) focusGrid();
-        return;
-      }
-      const target = focusAfterLevel(awaited.column, labels().length);
-      if (target.on === "grid") focusGrid();
-      else labels()[target.column].focus({ preventScroll: true });
-    },
-  );
+  const page = createMemo(() => ({ level: level(), date: date() }));
+  createRenderEffect(page, () => {
+    const control = drawn.root?.querySelector(":focus");
+    const column = labels().findIndex((label) => label === control);
+    drawn.focusBefore = control
+      ? {
+          control,
+          isInGrid: control.closest("table") !== null,
+          column: column === -1 ? undefined : column,
+        }
+      : undefined;
+  });
+  createEffect(page, (shown, before) => {
+    const { focusBefore, root: calendar } = drawn;
+    if (focusBefore === undefined || calendar === undefined) return;
+    if (untrack(() => props.static) || hasFocusElsewhere(calendar)) return;
+    if (shown.level === before?.level) {
+      const { control, isInGrid } = focusBefore;
+      const isLost = !control.isConnected || control.matches(":disabled, [data-hidden]");
+      if (isInGrid && isLost && calendar.querySelector(keptFocus) === null) focusGrid();
+      return;
+    }
+    const target = focusAfterLevel(focusBefore.column, labels().length);
+    if (target.on === "grid") focusGrid();
+    else labels()[target.column].focus({ preventScroll: true });
+  });
 
   const link: CalendarLink = {
     today,
@@ -372,6 +366,7 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
   return (
     <div
       {...root}
+      data-first-today={mark()}
       ref={[
         (element: HTMLElement) => {
           drawn.root = element;

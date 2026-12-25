@@ -32,7 +32,7 @@ node scripts/run-skill-checks.ts verify-formal-calendar
 - A label has the focus only while it is a button, and an arrow only while it is enabled.
 - A page that the user reaches holds a date in the bounds.
 - A calendar that holds its own page takes what it asks for. One whose page the app holds changes only from the app.
-- The focus leaves only with the user, with a level that the app gives unasked, or with an arrow that becomes disabled.
+- The focus leaves only with the user, or with an arrow that becomes disabled.
 
 ## Assumptions
 

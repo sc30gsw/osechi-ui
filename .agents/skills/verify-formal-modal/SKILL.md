@@ -18,7 +18,7 @@ The app holds a Modal's `opened` and closes it from `onClose`. Escape asks to cl
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/modal-states.ts`: `callsOnClose`, `mountsContent` | The pure kernel `createModalBase` calls: a close the dialog behaviour asks for calls `onClose` unless it is Escape with `closeOnEscape` off, and the content is mounted while the Modal is kept or shown. |
-| `packages/core/src/modal-base.ts`: `createModalBase` | It gives the dialog behaviour the latest `opened`, ahead of a load that holds it, as `open` and `closeOnClickOutside` as `closeOnOutsidePress`, cancels each close the behaviour asks for and calls `onClose` when the kernel says so, mounts the content by the kernel, and calls `onExitTransitionEnd` when the behaviour finishes closing. |
+| `packages/core/src/modal-base.ts`: `createModalBase` | It gives the dialog behaviour `opened` as `open`, with a close taken ahead of a load that holds it and an open only after that load, and `closeOnClickOutside` as `closeOnOutsidePress`, cancels each close the behaviour asks for and calls `onClose` when the kernel says so, mounts the content by the kernel, and calls `onExitTransitionEnd` when the behaviour finishes closing. |
 | `packages/core/src/Modal.tsx`, `packages/core/src/ModalRoot.tsx`, `packages/core/src/ModalContent.tsx`, `packages/core/src/ModalCloseButton.tsx`, `packages/core/src/ModalOverlay.tsx` | `Modal` passes its props to `Modal.Root`, renders its children in the content, and renders a Close button bound to the dialog behaviour's close slot; `Modal.Overlay` is the backdrop a press outside lands on. |
 | `formal/modal` | The model `Modal.tla` with its `.cfg`, its chart setup `Modal.chart.ts` and its view `Modal.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 44. |
@@ -53,7 +53,7 @@ It runs TLC, the differential replay, and the page replay, which builds the libr
 - Focus: `trapFocus`, `returnFocus`, where focus goes, and what the page behind can take. `verify-modal-protocol` checks the page behind, and `verify-formal-focus` owns the focus trap and the return of focus.
 - A Modal that opens again, or takes a key or a press, while its exit transition runs. The page replay acts only on settled states.
 - An app that changes `opened` on its own or ignores `onClose`.
-- An `opened` that a load holds. `packages/core/tests/modal.browser.test.tsx` and `modal-stack.browser.test.tsx` pin that the Modal closes ahead of the load and opens with it.
+- An `opened` that a load holds. `packages/core/tests/modal.browser.test.tsx` and `modal-stack.browser.test.tsx` pin that the Modal closes ahead of the load, and stays closed until the load ends when it opens, also when its content has a `<Loading>` of its own.
 - `withCloseButton`, `withOverlay`, `lockScroll`, `keepMountedMode`, and the look and timing of the transitions, which the `modal-motion-on-presence` tests pin.
 - Several Modals, which `verify-formal-modal-stack` checks.
 

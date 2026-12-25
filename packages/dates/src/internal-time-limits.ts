@@ -1,4 +1,4 @@
-import { isSameTime } from "#/src/internal-time.ts";
+import { clockText, isSameTime, numbersIn } from "#/src/internal-time.ts";
 import { isSamePeriod } from "#/src/internal-periods.ts";
 import { isTimeAfter } from "#/src/is-time-after.ts";
 import { isTimeBefore } from "#/src/is-time-before.ts";
@@ -25,6 +25,18 @@ export function isTimeDisabled(time: string, limits: TimeGridLimits): boolean {
   if (limits.minTime && isTimeBefore(time, limits.minTime)) return true;
   if (limits.maxTime && isTimeAfter(time, limits.maxTime)) return true;
   return isExcluded(time, limits);
+}
+
+type TimeInputLimits = Pick<TimeGridLimits, "minTime" | "maxTime"> & { withSeconds?: boolean };
+
+export function passedTimeLimit(time: string, limits: TimeInputLimits): string | undefined {
+  if (time === "") return undefined;
+  const { minTime, maxTime, withSeconds } = limits;
+  const compared = (given: string) =>
+    withSeconds ? given : clockText(numbersIn(given).slice(0, 2));
+  if (minTime && isTimeBefore(compared(time), compared(minTime))) return minTime;
+  if (maxTime && isTimeAfter(compared(time), compared(maxTime))) return maxTime;
+  return undefined;
 }
 
 export function timeLimitOn(

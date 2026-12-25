@@ -10,7 +10,7 @@ import {
 } from "#/spec/input-members.ts";
 import { type IdOf, type MemberEntry, memberSuite, named } from "#/spec/system-props.ts";
 
-type Field = "TextInput" | "InputBase" | "NativeSelect" | "Textarea";
+type Field = "TextInput" | "InputBase" | "NativeSelect" | "Textarea" | "TimeInput";
 
 type WrapperProp = "label" | "error" | "success" | "required" | "inputWrapperOrder";
 
@@ -516,7 +516,7 @@ export function fieldEntries(component: Field, id: IdOf, control = "input"): rea
 type OwnDefaults = { readonly size?: string; readonly rightSectionPointerEvents?: string };
 
 export function entriesOverInputBase(
-  component: "TextInput" | "NativeSelect",
+  component: "TextInput" | "NativeSelect" | "TimeInput",
   id: IdOf,
   own: OwnDefaults = {},
 ): readonly MemberEntry<"shared attributes" | "prop success" | "variable --input-height">[] {

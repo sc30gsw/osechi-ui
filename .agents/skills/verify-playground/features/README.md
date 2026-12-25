@@ -115,6 +115,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Theme and nonce](./theme-and-nonce.md)
 - [Theme colours](./theme-colours.md)
 - [Theme defaults](./theme-defaults.md)
+- [TimeInput](./time-input.md)
 - [Title](./title.md)
 - [VisuallyHidden](./visually-hidden.md)
 <!-- End of the written list. -->

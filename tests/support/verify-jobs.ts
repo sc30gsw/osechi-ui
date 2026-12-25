@@ -17,7 +17,7 @@ import {
   type Step,
   type Workflow,
 } from "#/tests/support/workflows.ts";
-import { cronProblems } from "#/tests/support/weekly-workflow.ts";
+import { firesEveryDay } from "#/tests/support/weekly-workflow.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 export const ciWorkflow = ".github/workflows/ci.yml";
@@ -379,9 +379,7 @@ function gateProblems(workflow: Workflow): string[] {
 
 function dailyRunProblems(on: unknown): string[] {
   const { schedule = [] } = Object(on) as { schedule?: { cron?: string }[] };
-  const fires = schedule.some(
-    ({ cron = "" }) => /^\d+ \d+ .* \*$/.test(cron) && cronProblems(cron).length === 0,
-  );
+  const fires = schedule.some(({ cron }) => firesEveryDay(cron));
   return [
     ...(fires
       ? []

@@ -1,1 +1,1 @@
-export const MiniCalendar = { date: "2026-01-15" };
+export const MiniCalendar = { defaultDate: "2026-01-12" };

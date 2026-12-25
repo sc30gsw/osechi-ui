@@ -53,7 +53,8 @@ type Fixture<Component> = {
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
   within?: ComponentName;
-  carrier?: ComponentName;
+  carrier?: keyof LibraryExports;
+  carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;
   rootTakesNoId?: true;
   controlOwner?: ComponentName;

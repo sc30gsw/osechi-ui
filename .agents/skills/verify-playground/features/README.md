@@ -16,6 +16,7 @@ This directory is the maintained source for verifying what a user and a consumer
 - `e2e.agents.config.ts`
 - `e2e.dev.config.ts`
 - `e2e.stylex.config.ts`
+- `packages/carousel/src`
 - `packages/core/build-pipeline.mjs`
 - `packages/core/src`
 - `packages/form/src`
@@ -59,11 +60,14 @@ Each feature file starts with an H1 title, which the list under Features links i
 
 <!-- `node scripts/feature-index.ts` writes the list from here to the end marker, one link for each feature file beside this one, by its title. -->
 - [Accordion](./accordion.md)
+- [BackgroundImage](./background-image.md)
 - [Badge](./badge.md)
 - [Button in a form and in a group](./button-in-a-form-and-a-group.md)
 - [UnstyledButton and Loader](./buttons-and-loader.md)
 - [Card](./card.md)
+- [Carousel](./carousel.md)
 - [CloseButton](./close-button.md)
+- [Code](./code.md)
 - [Collapse](./collapse.md)
 - [Colour scheme](./color-scheme.md)
 - [Colour functions](./colour-functions.md)
@@ -73,17 +77,21 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [CSS variables resolver](./css-variables.md)
 - [Direction](./direction.md)
 - [Divider](./divider.md)
+- [Dropzone](./dropzone.md)
 - [Fieldset](./fieldset.md)
 - [Form](./form.md)
+- [Image](./image.md)
 - [Input](./input.md)
 - [Layout](./layout.md)
 - [Link](./link.md)
+- [List](./list.md)
 - [LoadingOverlay](./loading-overlay.md)
 - [Modal that loads](./modal-loading.md)
 - [Modal built from parts](./modal-parts.md)
 - [Modal stack](./modal-stack.md)
 - [Modal](./modal.md)
 - [Modals manager](./modals-manager.md)
+- [NativeSelect](./native-select.md)
 - [Overlay](./overlay.md)
 - [Page load](./page-load.md)
 - [Paper](./paper.md)
@@ -97,6 +105,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Tabs](./tabs.md)
 - [Text input](./text-input.md)
 - [Text](./text.md)
+- [Textarea](./textarea.md)
 - [Theme and nonce](./theme-and-nonce.md)
 - [Theme colours](./theme-colours.md)
 - [Theme defaults](./theme-defaults.md)

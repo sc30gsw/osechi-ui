@@ -17,6 +17,29 @@ export const verificationFiles = [
   "scripts/expected-values.ts",
 ] as const;
 
+export const specSuites = [
+  {
+    documents: "packages/core/spec/*.ts",
+    test: "packages/core/tests/component-spec.browser.test.ts",
+    suite: "function specs",
+  },
+  {
+    documents: "packages/core/spec/look/*.ts",
+    test: "packages/core/tests/visual-spec.browser.test.ts",
+    suite: "look specs",
+  },
+  {
+    documents: "packages/primitives/spec/*.ts",
+    test: "packages/primitives/tests/primitive-spec.browser.test.ts",
+    suite: "primitive specs >",
+  },
+  {
+    documents: "packages/primitives/spec/*.ts",
+    test: "packages/primitives/tests/primitive-spec.test.ts",
+    suite: "primitive specs (server) >",
+  },
+] as const;
+
 const subjectType = /^(\w+)(?:\([^()]*\))?!?:/;
 
 export function isVerificationFile(path: string): boolean {
@@ -60,6 +83,11 @@ function rowsIn(lines: readonly string[]): Set<string> {
 
 function whyTestsCannotFail({ diff }: ChangedFix): string[] {
   const hunks = hunksOf(diff);
+  const changesASpec = hunks.some(
+    ({ file, deleted }) =>
+      !deleted && specSuites.some(({ documents }) => matchesGlob(file, documents)),
+  );
+  if (changesASpec) return [];
   const rows = hunks.filter(({ file }) => file === rulesFile);
   const kept = rowsIn(rows.flatMap(({ removed }) => removed));
   const addedRows = new Set(

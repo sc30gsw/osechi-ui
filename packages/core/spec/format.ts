@@ -1,6 +1,6 @@
 import type { ColorSchemeOptions } from "#/src/color-schemes.ts";
 import type { ComponentName, GapItem, Section } from "#/spec/gaps.ts";
-import type { LibraryExports as Exports } from "#/spec/library.ts";
+import type { LibraryExports as Exports } from "../../../scripts/library-exports.ts";
 import type { SharedPromise } from "#/spec/shared.ts";
 import type { MovingPanel } from "#/src/panel-motion.ts";
 
@@ -21,6 +21,14 @@ export const linkRoot = Symbol("osechi.spec.linkRoot");
 export const styledChild = Symbol("osechi.spec.styledChild");
 
 export const directionReader = Symbol("osechi.spec.directionReader");
+
+/** A prop whose expression gives `value` again at every update of its component, as one does that also reads a signal another prop reads. */
+export class Reread {
+  readonly value: unknown;
+  constructor(value: unknown) {
+    this.value = value;
+  }
+}
 
 export type Scheme = "light" | "dark";
 
@@ -49,7 +57,7 @@ export type Node<C extends ComponentPath> = Given<PropsOf<C>> & {
   readonly children?: Children;
 };
 
-type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
+export type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
 
 export type Children = string | readonly AnyNode[] | typeof styledChild | typeof directionReader;
 
@@ -157,6 +165,7 @@ export const lookProperties = {
   "border-top-left-radius": "text",
   "box-shadow": "text",
   color: "colour",
+  "column-gap": "text",
   cursor: "text",
   "flex-grow": "text",
   "font-size": "text",

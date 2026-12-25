@@ -134,7 +134,7 @@ function isNull(value: ts.Expression): boolean {
 function conditional(value: ts.Expression, nested = false): Conditional {
   if (!ts.isObjectLiteralExpression(value)) return new Map([["default", value]]);
   return new Map(
-    value.properties
+    writtenOut(value)
       .filter(ts.isPropertyAssignment)
       .filter(
         ({ name, initializer }) => nested || keyText(name) === "default" || !isNull(initializer),
@@ -150,10 +150,27 @@ function conditional(value: ts.Expression, nested = false): Conditional {
   );
 }
 
+function objectSpread(expression: ts.Expression): ts.ObjectLiteralExpression {
+  const constant = ts.isIdentifier(expression)
+    ? constantNamed(expression.getSourceFile(), expression.text)
+    : undefined;
+  const object = constant && ts.isAsExpression(constant) ? constant.expression : constant;
+  if (object !== undefined && ts.isObjectLiteralExpression(object)) return object;
+  throw new Error(
+    `...${expression.getText()} is no object of its own file, so its colours go unread.`,
+  );
+}
+
+function writtenOut(style: ts.ObjectLiteralExpression): ts.ObjectLiteralElementLike[] {
+  return style.properties.flatMap((property) =>
+    ts.isSpreadAssignment(property) ? writtenOut(objectSpread(property.expression)) : [property],
+  );
+}
+
 function blocksIn(name: string, style: ts.ObjectLiteralExpression): Block[] {
   const properties = new Map<string, Conditional>();
   const pseudoElements: Block[] = [];
-  for (const property of style.properties.filter(ts.isPropertyAssignment)) {
+  for (const property of writtenOut(style).filter(ts.isPropertyAssignment)) {
     const key = keyText(property.name);
     if (key.startsWith("::") && ts.isObjectLiteralExpression(property.initializer)) {
       pseudoElements.push(...blocksIn(`${name}${key}`, property.initializer));

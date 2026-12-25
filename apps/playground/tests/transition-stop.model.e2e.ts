@@ -12,8 +12,11 @@ import {
 } from "#/src/sections/scheme-fade-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { type GraphReplay, projected, replayGraph } from "#/tests/support/graph-replay.ts";
-import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
+import { manuallyOpenedTest as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
+
+const test = base.extend(showsOnly("../src/sections/SchemeFadeSection.tsx"));
 
 afterEach(() => {
   expect(

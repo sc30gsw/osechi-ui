@@ -43,10 +43,10 @@ function aroundOf(name: string): Around | undefined {
     (isComponentName(name) ? fixtures[name].carrier : undefined) ??
     carriedComponents[name]?.carrier;
   if (carrier === undefined) return undefined;
-  const within = isComponentName(name) ? fixtures[name].within : undefined;
+  const { within, carrierProps } = isComponentName(name) ? fixtures[name] : {};
   return {
     carrier,
-    props: fixturePropsOf(carrier),
+    props: carrierProps ?? fixturePropsOf(carrier),
     ...(within === undefined ? {} : { within: { name: within, props: fixturePropsOf(within) } }),
   };
 }

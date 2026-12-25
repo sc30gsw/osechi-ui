@@ -13,6 +13,7 @@ import {
   openLibraryProgram,
   sharedDefaults,
 } from "#/scripts/component-props.ts";
+import { repositoryRoot } from "#/scripts/repository.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import {
   calledDeclaration,
@@ -184,12 +185,12 @@ function hasFallback({ attributes }: JsxTag): boolean {
   );
 }
 
-function inItsPlacement(returned: ts.Expression): ts.Node {
+function inItsPlacement(returned: ts.Node): ts.Node {
   if (!ts.isJsxElement(returned)) return returned;
   if (!placements.includes(returned.openingElement.tagName.getText())) return returned;
   if (hasFallback(returned.openingElement)) return returned;
   const [only, ...others] = rendered(returned.children);
-  return only === undefined || others.length > 0 ? returned : only;
+  return only === undefined || others.length > 0 ? returned : inItsPlacement(only);
 }
 
 function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {
@@ -217,6 +218,7 @@ function spreadsOn(tag: JsxTag): string[] {
 
 const rootComponents: ReadonlyMap<string, string> = new Map([
   ["Code", "CodeRoot"],
+  ["List", "ListRoot"],
   ["Loader", "LoaderRoot"],
   ["Title", "TitleRoot"],
 ]);
@@ -368,8 +370,11 @@ function readType(type: ts.TypeNode, given: Given = new Map()): ReadType {
     : { members: [], rest: [type] };
 }
 
+const isRefused = (member: ts.Node) => /\?: never;?$/.test(member.getText());
+
 function ownPropNames(ownProps: ts.TypeNode | undefined): OwnPropNames {
-  const { members, rest } = ownProps ? readType(ownProps) : { members: [], rest: [] };
+  const { members: read, rest } = ownProps ? readType(ownProps) : { members: [], rest: [] };
+  const members = read.filter((member) => !isRefused(member));
   return {
     names: [...new Set(members.flatMap((member) => staticPropertyName(member) ?? []))],
     unread: [
@@ -525,9 +530,14 @@ function drawsAPart(tag: JsxTag, spread: ts.Node): boolean {
 function targetOf(fn: ts.FunctionDeclaration, root: JsxTag, call: ts.CallExpression) {
   const control = partNamedBy(call, controlOption);
   if (control === undefined) return root;
+  const written = `${partBinding}("${control}")`;
+  const spreads = descendants(fn)
+    .filter(ts.isCallExpression)
+    .filter((found) => found.getText() === written)
+    .map((found) => placementOf(fn, found).spread);
   return (
-    jsxTags(fn).find((found) => spreadsOn(found).includes(`${partBinding}("${control}")`)) ??
-    `spread {...${partBinding}("${control}")} on the control element.`
+    jsxTags(fn).find((tag) => spreads.some((spread) => spread?.parent.parent === tag)) ??
+    `spread {...${written}} on the control element.`
   );
 }
 
@@ -638,6 +648,64 @@ function targetProblems(
   return returnedTagProblems(name, shape.element, tag);
 }
 
+type Placement = { readonly spread?: ts.JsxSpreadAttribute; readonly problem?: string };
+
+function spreadsOfTheConstant(
+  fn: ts.FunctionDeclaration,
+  call: ts.CallExpression,
+): ts.JsxSpreadAttribute[] {
+  const constant = call.parent;
+  if (!ts.isVariableDeclaration(constant)) return [];
+  return descendants(fn)
+    .filter(ts.isJsxSpreadAttribute)
+    .filter(({ expression }) => expression.getText() === constant.name.getText());
+}
+
+function isChildless(element: ts.Node): boolean {
+  const tag = tagOf(element);
+  if (tag === undefined || !intrinsicElement.test(tag.tagName.getText())) return false;
+  return !ts.isJsxElement(element) || rendered(element.children).length === 0;
+}
+
+function elementUnder(spread: ts.JsxSpreadAttribute): ts.Node {
+  const tag = spread.parent.parent;
+  return ts.isJsxOpeningElement(tag) ? tag.parent : tag;
+}
+
+function isBodyOfTheElement(
+  fn: ts.FunctionDeclaration,
+  body: ts.Node,
+  spread: ts.JsxSpreadAttribute,
+): boolean {
+  if (body === fn.body) return true;
+  return (
+    ts.isArrowFunction(body.parent) &&
+    body.parent.body === body &&
+    ts.isJsxExpression(body.parent.parent) &&
+    descendants(body).includes(spread)
+  );
+}
+
+function placementOf(fn: ts.FunctionDeclaration, call: ts.CallExpression): Placement {
+  const written = call.getText();
+  const inline = `spread ${written} inline on the element it styles, as {...${written}}.`;
+  const once = `make ${written} a constant in the body of the component, or of the function in the JSX that draws the element, one for each element, and spread it once: the browser reads the spread of an element with no children twice and the server once, so an inline call shifts the hydration ids of all that follows.`;
+  const { parent } = call;
+  if (ts.isJsxSpreadAttribute(parent)) {
+    return isChildless(elementUnder(parent))
+      ? { spread: parent, problem: once }
+      : { spread: parent };
+  }
+  const spreads = spreadsOfTheConstant(fn, call);
+  const [spread] = spreads;
+  if (spread === undefined || !spreads.some((found) => isChildless(elementUnder(found)))) {
+    return { problem: inline };
+  }
+  const isMadeOnce =
+    spreads.length === 1 && isBodyOfTheElement(fn, parent.parent.parent.parent, spread);
+  return isMadeOnce ? { spread } : { problem: once };
+}
+
 function partsBoundAtEachCall(binding: ts.CallExpression | undefined): Set<string> {
   const slots = binding?.arguments[1];
   if (slots === undefined || !ts.isObjectLiteralExpression(slots)) return new Set();
@@ -658,41 +726,46 @@ type PartNames = {
   readonly placed: ReadonlySet<string>;
 };
 
-function partProblems(
+function namesOnePart(call: ts.CallExpression, placed: PartNames["placed"]): boolean {
+  const [argument, given, ...others] = call.arguments;
+  if (argument === undefined || !ts.isStringLiteral(argument)) return false;
+  return (
+    (given === undefined || ts.isArrowFunction(given)) &&
+    (others.length === 0 || placed.has(argument.text))
+  );
+}
+
+function isControlTag(
   fn: ts.FunctionDeclaration,
-  { control, carried, placed }: PartNames,
-): string[] {
+  call: ts.CallExpression,
+  { control, carried }: PartNames,
+  tag: string,
+): boolean {
+  const [argument] = call.arguments;
+  if (argument === undefined || !ts.isStringLiteral(argument)) return false;
+  return (
+    (argument.text === control && isDynamicRoot(variableNamed(fn, tag)?.initializer)) ||
+    (argument.text === carried && isLibraryComponent(tag))
+  );
+}
+
+function partProblems(fn: ts.FunctionDeclaration, names: PartNames): string[] {
   return callsOf(fn, partBinding).flatMap((call) => {
-    const [argument, given, ...others] = call.arguments;
-    const name = argument && ts.isStringLiteral(argument) ? argument.text : undefined;
     const problems: string[] = [];
-    if (
-      name === undefined ||
-      (given !== undefined && !ts.isArrowFunction(given)) ||
-      (others.length > 0 && !placed.has(name))
-    ) {
+    if (!namesOnePart(call, names.placed)) {
       problems.push(
         `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function. Only a part whose slot is a function of the place takes the place after them.`,
       );
     }
-    const holder = call.parent;
-    if (!ts.isJsxSpreadAttribute(holder) || holder.expression !== call) {
-      problems.push(
-        `spread ${call.getText()} inline on the element it styles, as {...${call.getText()}}.`,
-      );
-      return problems;
-    }
+    const { spread: holder, problem } = placementOf(fn, call);
+    if (problem !== undefined) problems.push(problem);
+    if (holder === undefined) return problems;
     const element = holder.parent.parent;
     const jsxTag =
       ts.isJsxOpeningElement(element) || ts.isJsxSelfClosingElement(element) ? element : undefined;
     const tag = jsxTag?.tagName.getText() ?? element.getText();
-    const isDynamicControl =
-      control !== undefined &&
-      name === control &&
-      isDynamicRoot(variableNamed(fn, tag)?.initializer);
-    const isCarriedControl = carried !== undefined && name === carried && isLibraryComponent(tag);
     const isDrawn = jsxTag !== undefined && drawsAPart(jsxTag, holder);
-    if (!intrinsicElement.test(tag) && !isDynamicControl && !isCarriedControl && !isDrawn) {
+    if (!intrinsicElement.test(tag) && !isControlTag(fn, call, names, tag) && !isDrawn) {
       problems.push(
         `spread {...${call.getText()}} on an element such as <div>, or as the one spread on a component of the library that draws the part, not on <${tag}>: a part is one element, and a second spread could replace its class. Give the props of that component as the arrow function of ${partBinding}, and name it in drawnBy of the fixture in packages/core/tests/fixtures.`,
       );
@@ -896,6 +969,24 @@ function problemsWith({ name, file, source }: Component): string[] {
   return componentProblems(name, source).map((problem) => `${where}: ${problem}`);
 }
 
+const bindsWithoutParts: readonly { file: string; reason: string }[] = [
+  {
+    file: "packages/core/src/popover-target.tsx",
+    reason:
+      "it renders no element of its own: it puts the behaviour's props on the element the app gives, which keeps its own look",
+  },
+];
+
+const styledOutsideAComponent: readonly { file: string; reason: string }[] = [
+  {
+    file: "packages/core/src/popover-overlay.tsx",
+    reason:
+      "it renders the exported Overlay under the part name of Popover, and it is no component that an app writes",
+  },
+];
+
+const filesOf = (listed: readonly { readonly file: string }[]) => listed.map(({ file }) => file);
+
 test("the library has components to check", () => {
   expect(libraries.length).toBeGreaterThan(0);
   expect(components.length).toBeGreaterThan(1);
@@ -903,11 +994,18 @@ test("the library has components to check", () => {
 
 test(
   "every component is written the one way: one function, and its root and every other part from one createParts call, which a behaviour binds only as the first argument of its bind, and every reference to that bind is the callee of a component's one binding",
-  { tags: ["rule:component-one-shape-function", "rule:component-variables-sit-beside"] },
+  {
+    tags: [
+      "rule:component-one-shape-function",
+      "rule:component-variables-sit-beside",
+      "rule:childless-part-is-made-once",
+    ],
+  },
   () => {
     const componentFiles = components.map(({ file }) => file);
     const boundElsewhere = librarySourceFiles
       .filter((file) => !componentFiles.includes(file) && !seams.includes(relativePath(file)))
+      .filter((file) => !filesOf(bindsWithoutParts).includes(relativePath(file)))
       .flatMap((file) =>
         referencesToTheBinder(typedSource(file)).map(
           (reference) =>
@@ -917,6 +1015,13 @@ test(
 
     expect(components.filter(({ source }) => behaviourBindings(source).length > 0)).not.toEqual([]);
     expect([...components.flatMap(problemsWith), ...boundElsewhere]).toEqual([]);
+    for (const { file, reason } of bindsWithoutParts) {
+      const source = typedSource(join(repositoryRoot, file));
+      expect(
+        [referencesToTheBinder(source).length, descendants(source).filter(callsCreateParts).length],
+        `${file} is listed because ${reason}, so it binds once and calls ${partsHelper} nowhere`,
+      ).toEqual([1, 0]);
+    }
   },
 );
 
@@ -1014,6 +1119,71 @@ test.for([
   },
 );
 
+test.for([
+  { body: 'return <div {...part("a")}>text</div>;', advice: undefined },
+  { body: 'const a = part("a"); return <circle {...a} />;', advice: undefined },
+  { body: 'const input = part("input"); return <input {...input} />;', advice: undefined },
+  { body: 'const icon = part("icon"); return <img src={p.icon} {...icon} />;', advice: undefined },
+  { body: 'return <circle {...part("a")} />;', advice: "make" },
+  { body: 'return <hr {...part("a")}></hr>;', advice: "make" },
+  { body: 'const a = part("a"); return [<b {...a} />, <b {...a} />];', advice: "make" },
+  { body: 'return each(() => { const a = part("a"); return <b {...a} />; });', advice: "make" },
+  {
+    body: 'return <p>{() => { const a = part("a"); return <b {...a} />; }}</p>;',
+    advice: undefined,
+  },
+  {
+    body: 'return <p>{() => { const a = part("a"); return [<b {...a} />, <b {...a} />]; }}</p>;',
+    advice: "make",
+  },
+  { body: 'const a = part("a"); return <div {...a}>text</div>;', advice: "spread" },
+  { body: 'const a = placed(part("a")); return <b {...a} />;', advice: "spread" },
+])(
+  "a part in `$body` is told to $advice",
+  { tags: ["rule:childless-part-is-made-once"] },
+  ({ body, advice }) => {
+    const file = virtualFile(`export function Sample() { ${body} }`, ".tsx");
+    const program = openProgram([file]);
+    try {
+      const nodes = descendants(program.sourceFile(file) ?? unread());
+      const fn = nodes.find(ts.isFunctionDeclaration) ?? unread();
+      const call =
+        nodes.filter(ts.isCallExpression).find((found) => found.getText().startsWith("part(")) ??
+        unread();
+      expect(placementOf(fn, call).problem?.split(" ")[0]).toBe(advice);
+    } finally {
+      program.dispose();
+    }
+  },
+);
+
+test.for([
+  { body: 'const input = part("input"); return <div {...root}><input {...input} /></div>;' },
+  { body: 'return <div {...root}><select {...part("input")}>{p.children}</select></div>;' },
+])(
+  "the control part of `$body` is found",
+  { tags: ["rule:childless-part-is-made-once"] },
+  ({ body }) => {
+    const file = virtualFile(
+      `export function Sample() { const { root, part } = createParts(v, s, p, { control: "input" }); ${body} }`,
+      ".tsx",
+    );
+    const program = openProgram([file]);
+    try {
+      const nodes = descendants(program.sourceFile(file) ?? unread());
+      const fn = nodes.find(ts.isFunctionDeclaration) ?? unread();
+      const call = nodes.find(ts.isCallExpression) ?? unread();
+      const [root] = jsxTags(fn);
+      const target = targetOf(fn, root ?? unread(), call);
+      expect(typeof target === "string" ? target : target.tagName.getText()).toMatch(
+        /^(input|select)$/,
+      );
+    } finally {
+      program.dispose();
+    }
+  },
+);
+
 function callsCreateParts(node: ts.Node): boolean {
   if (!ts.isCallExpression(node)) return false;
   const called = calledDeclaration(librarySources, node);
@@ -1029,6 +1199,7 @@ test("only a Component.tsx calls createParts, so a module that renders a styled 
   const componentFiles = components.map(({ file }) => file);
   const violations = librarySourceFiles
     .filter((file) => !componentFiles.includes(file))
+    .filter((file) => !filesOf(styledOutsideAComponent).includes(relativePath(file)))
     .flatMap((file) =>
       descendants(typedSource(file))
         .filter(callsCreateParts)
@@ -1040,6 +1211,12 @@ test("only a Component.tsx calls createParts, so a module that renders a styled 
 
   expect(components.some(({ source }) => descendants(source).some(callsCreateParts))).toBe(true);
   expect(violations).toEqual([]);
+  for (const { file, reason } of styledOutsideAComponent) {
+    expect(
+      descendants(typedSource(join(repositoryRoot, file))).filter(callsCreateParts),
+      `${file} is listed because ${reason}, so it calls ${partsHelper} once`,
+    ).toHaveLength(1);
+  }
 });
 
 const mergedTypeName = "WithDefaults";

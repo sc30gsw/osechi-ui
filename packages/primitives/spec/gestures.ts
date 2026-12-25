@@ -149,7 +149,7 @@ export function withHeldTimers(
     }
   };
   const restores = [
-    replaced(window, "setTimeout", hold as unknown as typeof window.setTimeout),
+    replaced(window, "setTimeout", hold as unknown as typeof setTimeout),
     replaced(window, "clearTimeout", release),
   ];
   try {

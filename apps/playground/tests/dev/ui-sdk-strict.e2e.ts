@@ -125,17 +125,17 @@ async function drive(browser: Browser, screen: Screen): Promise<DriveResult> {
 
 strictTest(
   "strict mode keeps the hydrated Tabs behavior unchanged and turns the controlled-refusal warning into a page error",
-  async ({ app, browser, screen }) => {
+  async ({ app, browser, screen, pagePath }) => {
     const off = await drive(browser, screen);
 
     const afterTab = await browser.newTab();
-    await openHydrated(app, browser);
+    await openHydrated(app, browser, pagePath);
     await browser.evaluate(setStrictMode);
     const afterHydration = await drive(browser, screen);
 
     await browser.addInitScript(setStrictMode);
     const beforeTab = await browser.newTab();
-    await openHydrated(app, browser);
+    await openHydrated(app, browser, pagePath);
     const beforeHydration = await drive(browser, screen);
 
     for (const result of [off, beforeHydration, afterHydration]) {

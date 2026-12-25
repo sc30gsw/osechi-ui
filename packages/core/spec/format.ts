@@ -22,6 +22,14 @@ export const styledChild = Symbol("osechi.spec.styledChild");
 
 export const directionReader = Symbol("osechi.spec.directionReader");
 
+/** A prop whose expression gives `value` again at every update of its component, as one does that also reads a signal another prop reads. */
+export class Reread {
+  readonly value: unknown;
+  constructor(value: unknown) {
+    this.value = value;
+  }
+}
+
 export type Scheme = "light" | "dark";
 
 export type State = "rest" | "hover" | "pressed" | "focus-visible";
@@ -175,6 +183,7 @@ export const lookProperties = {
   "padding-inline-start": "text",
   "padding-top": "text",
   "pointer-events": "text",
+  stroke: "colour",
   "text-decoration-color": "colour",
   "text-decoration-line": "text",
   "text-decoration-thickness": "text",

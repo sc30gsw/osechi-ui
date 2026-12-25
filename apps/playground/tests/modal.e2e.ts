@@ -2,9 +2,12 @@ import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { pressOutside } from "#/tests/support/press-outside.ts";
 import { settled } from "#/tests/support/settled.ts";
+
+const test = base.extend(showsOnly("../src/sections/ModalSection.tsx"));
 
 const component = "Modal";
 
@@ -369,7 +372,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   }) => {
     await focusOn(browser, "modal", component);
     const { page, clickButton } = modalOn(hydrated);
-    const content = page.locator("[role=dialog] p");
+    const content = page.locator(".osechi-Modal-content p");
 
     await clickButton("Keep mounted");
     await caption(

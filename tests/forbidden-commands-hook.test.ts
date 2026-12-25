@@ -8,6 +8,11 @@ const refusals = {
   rebase: "Merge the base into your branch with git merge -m.",
   pullRequestDecision:
     "Leave the pull request open and say whether it can merge now and what blocks it.",
+  forgeDecision: "Give the owner this command to run, and say what it changes.",
+  wholeRerun: "Repeat one job with src ci rerun <run> --job <key>.",
+  uncheckedPullRequest:
+    "Open it with node scripts/open-checked-pull-request.ts --title <title> --body-file <file> --summary <file>, which runs the related checks first and opens nothing when one fails.",
+  publicAsset: "Assets of this repository are public. Name a private repository with -R.",
 };
 const refused: [keyof typeof refusals, string][] = [
   ["noVerify", "git commit --no-verify -m wip"],
@@ -76,6 +81,36 @@ const refused: [keyof typeof refusals, string][] = [
   ["rebase", "git rebase --ex --abort main"],
   ["rebase", "git rebase --exe --continue main"],
   ["rebase", "git rebase --strategy-o --continue main"],
+  ["pullRequestDecision", "src pr merge 12 --merge"],
+  ["pullRequestDecision", "src pr merge 12 --merge --admin"],
+  ["pullRequestDecision", "src pr merge 12 --auto --merge"],
+  ["pullRequestDecision", "~/.source/bin/src pr -R o/r merge 12"],
+  ["pullRequestDecision", "src pr merge 12 --subject --disable-auto"],
+  ["pullRequestDecision", "src pr merge 12 --help=false"],
+  ["pullRequestDecision", "src pr queue add 12"],
+  ["pullRequestDecision", "src pr review 12 --approve"],
+  ["pullRequestDecision", "src api -X PUT repos/o/r/pulls/12/merge"],
+  ["pullRequestDecision", "src api -X PUT repos/o/r/pulls/12/auto-merge"],
+  ["pullRequestDecision", "src api -X POST repos/o/r/pulls/12/queue"],
+];
+const refusedOnTheForge: [keyof typeof refusals, string][] = [
+  ["forgeDecision", "src github-sync open 12 -R o/r"],
+  ["forgeDecision", "src github-sync -R o/r disable"],
+  ["forgeDecision", "src github-sync enable"],
+  ["forgeDecision", "src held approve pull 14"],
+  ["forgeDecision", "src ci rule delete main"],
+  ["forgeDecision", "src factory start 12 review"],
+  ["forgeDecision", "echo '{}' | src factory configure --file -"],
+  ["forgeDecision", "src ci rule set main --require-pull"],
+  ["forgeDecision", "src ci approve 12"],
+  ["forgeDecision", "src factory agent-run approve 12"],
+  ["publicAsset", "src asset push shot.png --to evidence/pr-12"],
+  ["publicAsset", "src asset push shot.png -R o/Osechi-UI"],
+  ["publicAsset", "src asset push shot.png --repo=o/osechi-ui"],
+];
+const refusedOnTheWayToSource: [keyof typeof refusals, string][] = [
+  ["wholeRerun", "src ci rerun 12"],
+  ["wholeRerun", "src run rerun 12 --failed"],
 ];
 const allowed = [
   "git status",
@@ -137,12 +172,78 @@ const allowed = [
   "gh pr review 12 --approve=0",
   "git rebase -C2 --continue",
   "git push --push-option -f origin",
+  "src pr view 12",
+  "gh pr merge --help",
+  "src pr merge 12 --disable-auto",
+  "src pr merge --help",
+  "src pr merge 12 -h",
+  "src github-sync open --help",
+  "src asset push --help",
+  "git --no-pager -C /repo push source branch",
+  "src pr create --help",
+  "src pr create -R o/private --title one --body two",
+  "gh api repos/o/osechi-ui/pulls?state=open",
+  "gh api -X GET repos/o/osechi-ui/pulls -f state=open",
+  "gh api -X PATCH repos/o/osechi-ui/pulls/12 -f title=one",
+  "node scripts/open-checked-pull-request.ts --title one --body-file two.md",
+  "src pr review 12 --comment -b ok",
+  "src pr queue list",
+  "src github-sync status",
+  "src factory runs",
+  "src ci rule list",
+  'src ci rerun 12 --job "test (shard: 1)"',
+  "src ci run ci static",
+  "git -C /repo push source branch",
+  "cd /repo && git push -u source branch",
+  "src asset push shot.png -R o/private --to evidence/pr-12",
+  "src asset list",
+];
+
+const opensUnchecked = [
+  "src pr create --base main --fill",
+  "src pr create -R sc30gsw/osechi-ui --title one -F two.md",
+  "src -R sc30gsw/osechi-ui pr create --fill",
+  "gh pr create --title one --body-file two.md",
+  "cd /repo && git status && src pr create --fill",
+  "gh api repos/o/osechi-ui/pulls -f title=one -f head=two -f base=main",
+  "gh api -X POST repos/o/osechi-ui/pulls --input body.json",
+  "gh pr new --title one --body-file two.md",
+  "gh pr create -R o/osechi-ui.git --fill",
+  "gh api repos/{owner}/{repo}/pulls -f title=one",
+  "gh api https://api.github.com/repos/o/osechi-ui/pulls -f title=one",
 ];
 
 describe(`${hook}, ${howTheHookRuns}`, () => {
   test.each(refused)(
     "the forbidden commands hook refuses %s for %j and says what to do instead",
     { tags: ["rule:agent-runs-no-forbidden-command"] },
+    (kind, command) => {
+      expect(hookOn(hook, command)).toEqual({ status: 2, said: `Refused: ${refusals[kind]}\n` });
+    },
+  );
+
+  test.each(opensUnchecked)(
+    "the forbidden commands hook refuses %j, which opens a pull request that no check passed",
+    { tags: ["rule:pull-request-opens-checked"] },
+    (command) => {
+      expect(hookOn(hook, command)).toEqual({
+        status: 2,
+        said: `Refused: ${refusals.uncheckedPullRequest}\n`,
+      });
+    },
+  );
+
+  test.each(refusedOnTheForge)(
+    "the forbidden commands hook refuses %s for %j and says what to do instead",
+    { tags: ["rule:agent-leaves-forge-decisions"] },
+    (kind, command) => {
+      expect(hookOn(hook, command)).toEqual({ status: 2, said: `Refused: ${refusals[kind]}\n` });
+    },
+  );
+
+  test.each(refusedOnTheWayToSource)(
+    "the forbidden commands hook refuses %s for %j and says what to do instead",
+    { tags: ["rule:source-rerun-names-job"] },
     (kind, command) => {
       expect(hookOn(hook, command)).toEqual({ status: 2, said: `Refused: ${refusals[kind]}\n` });
     },

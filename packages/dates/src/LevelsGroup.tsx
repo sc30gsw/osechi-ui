@@ -27,7 +27,7 @@ export type LevelsGroupProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** Written on the root as `data-size`. It sizes nothing: each level takes a `size` of its own. */
+    /** Written on the root as `data-size`, unless it is a number or a CSS length. It sizes nothing: each level takes a `size` of its own. */
     size?: CalendarHeaderProps["size"];
     /** Fills the width of the parent, which the levels share evenly. */
     fullWidth?: boolean;

@@ -270,7 +270,7 @@ test(
             styled,
             own,
             () => ({ title: given.behaviour, role: "sdk" }),
-            listed ? ["title"] : [],
+            listed ? { ours: ["title"] } : {},
           );
 
           expect(bound.role).toBe("sdk");
@@ -290,16 +290,12 @@ test(
       context,
       fc.property(declarationsDrawn, declarationsDrawn, declarationsDrawn, (ours, sdk, instead) => {
         const seen: unknown[] = [];
-        const bound = bindSlot(
-          { style: ours },
-          {},
-          () => ({ style: sdk }),
-          [],
-          (written) => {
+        const bound = bindSlot({ style: ours }, {}, () => ({ style: sdk }), {
+          sdkStyle: (written) => {
             seen.push({ ...written });
             return instead as JSX.CSSProperties;
           },
-        );
+        });
 
         expect(declared(bound.style)).toEqual({
           ...instead,
@@ -498,6 +494,70 @@ test("bound to the SDK's tabs slots, each part keeps exactly our classes and our
     ),
     { numRuns: generatedRuns },
   );
+});
+
+type ListedProps = Pick<ProbeProps, "class"> & { labels: Readonly<Record<string, string>> };
+
+function Listed(props: ListedProps) {
+  const behaviour = createBehaviour(tabs, () => ({ value: null }));
+  const { root, part } = behaviour.bind(
+    createParts("Probe", compiled, props, { keep: ["labels"] }),
+    {
+      root: { slot: "root" },
+      list: { slot: "list" },
+      tab: (value: string, place: number) => ({
+        slot: "tab",
+        props: () => ({ value }),
+        own: { title: "ours", "data-place": place },
+      }),
+    },
+  );
+  return (
+    <div {...root}>
+      <div {...part("list")}>
+        {Object.keys(props.labels).map((value, place) => (
+          <button
+            {...part(
+              "tab",
+              () => ({ "aria-label": props.labels[value], title: value }),
+              value,
+              place,
+            )}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+test("a part whose slot is a function of the place is bound anew for each element, with that element's own props over the component's", () => {
+  const html = renderToString(() =>
+    createComponent(Listed, { labels: { one: "First", two: "Second" } }),
+  );
+  const [, , ...listed] = elementsOf(html);
+
+  expect(listed.map((tab) => valuesOf(tab, "role"))).toEqual([["tab"], ["tab"]]);
+  expect(listed.map((tab) => valuesOf(tab, "aria-label"))).toEqual([["First"], ["Second"]]);
+  expect(listed.map((tab) => valuesOf(tab, "title"))).toEqual([["one"], ["two"]]);
+  expect(listed.map((tab) => valuesOf(tab, "data-place"))).toEqual([["0"], ["1"]]);
+  expect(listed.map((tab) => valuesOf(tab, "id"))).toEqual([
+    [expect.stringMatching(/-tab-one$/)],
+    [expect.stringMatching(/-tab-two$/)],
+  ]);
+});
+
+test("a handler of the behaviour that a slot leaves unheard is not called, and the others are", () => {
+  const calls: string[] = [];
+  const bound = bindSlot(
+    { onKeyDown: () => calls.push("consumer") },
+    {},
+    () => ({ onKeyDown: () => calls.push("sdk key"), onClick: () => calls.push("sdk click") }),
+    { unheard: ["onKeyDown"] },
+  );
+
+  (bound.onKeyDown as (handled: Handled) => void)(event());
+  (bound.onClick as (handled: Handled) => void)(event());
+  expect(calls).toEqual(["consumer", "sdk click"]);
 });
 
 type Bind = Headless.Behaviour<typeof tabs>["bind"];

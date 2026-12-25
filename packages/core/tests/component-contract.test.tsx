@@ -145,9 +145,17 @@ function rootOf(name: string, html: string): Element {
   return elementCarrying(html, builtStableClass(name, builtRootPart));
 }
 
+function fixtureOf(name: string) {
+  return fixtures[name as keyof typeof fixtures];
+}
+
+function hasItsRootInAContainer(name: string): boolean {
+  return containerPart in compiled[name] && fixtureOf(name)?.containerInsideRoot !== true;
+}
+
 function structuralRootOf(name: string, html: string): Element {
   const outer = withoutLeadingRules(html);
-  if (!(containerPart in compiled[name])) return rootElementOf(outer);
+  if (!hasItsRootInAContainer(name)) return rootElementOf(outer);
   return rootElementOf(outer.slice(outer.indexOf(">") + 1, outer.lastIndexOf("</")));
 }
 
@@ -159,7 +167,8 @@ function expectTheRootPartOnTheRoot(name: string, html: string): void {
 }
 
 function partsOf(name: string): string[] {
-  return Object.keys(compiled[name]);
+  const late = fixtureOf(name)?.partsMissingFromServerMarkup ?? [];
+  return Object.keys(compiled[name]).filter((part) => !late.includes(part));
 }
 
 function partsOn(name: string, element: Element): string[] {
@@ -177,7 +186,10 @@ function drawerOf(name: string, part: string): string | undefined {
   return drawnBy[part];
 }
 
-function keptStyleOf(name: string): [string, string][] {
+function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
+  if (part !== builtRootPart) {
+    return Object.entries(fixtureOf(name)?.keptPartStyles?.[part] ?? {});
+  }
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
@@ -524,7 +536,7 @@ test.for(builtComponents)(
           for (const element of elementsOf(html)) {
             const [part] = partsOn(name, element);
             const wanted = [
-              ...(part === builtRootPart ? keptStyleOf(name) : []),
+              ...(part === undefined ? [] : keptStyleOf(name, part)),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
             ];
@@ -1287,7 +1299,7 @@ test.each(builtComponents)(
   (name) => {
     const html = render(name);
     const outer = withoutLeadingRules(html);
-    const wrapped = containerPart in compiledClassesOf(name);
+    const wrapped = hasItsRootInAContainer(name);
     const first = rootElementOf(outer);
     const inside = outer.slice(outer.indexOf(">") + 1, outer.lastIndexOf("</"));
 
@@ -1414,13 +1426,13 @@ function expectPartAttributes({
   readonly name: string;
   readonly html: string;
   readonly entry: PartAttributeCase;
-  readonly ownByPart: Readonly<Record<string, Record<string, string | true>>>;
+  readonly ownByPart: Readonly<Record<string, readonly OwnAttributes[]>>;
   readonly controlPart: string;
   readonly given: PartAttributeProps;
 }) {
   const matched = elementsOf(html).filter((element) => partsOn(name, element).includes(entry.part));
   expect(matched.length, `${name} ${entry.part}: at least one element`).toBeGreaterThan(0);
-  for (const element of matched) {
+  for (const [at, element] of matched.entries()) {
     expect(
       valuesOf(element, entry.consumerKey),
       `${name} ${entry.part}: consumer ${entry.consumerKey}`,
@@ -1436,7 +1448,7 @@ function expectPartAttributes({
       ).toEqual([given.lowerAria]);
     }
     for (const [canonical, , value] of entry.ownOverrides) {
-      const baselineValue = ownByPart[entry.part]?.[canonical];
+      const baselineValue = ownByPart[entry.part]?.[at]?.[canonical];
       if (!isWrittenValue(value) && baselineValue !== undefined) {
         expect(
           valuesOf(element, canonical),
@@ -1447,8 +1459,10 @@ function expectPartAttributes({
   }
 }
 
-function ownAttributesByPart(name: string): Record<string, Record<string, string | true>> {
-  const ownByPart: Record<string, Record<string, string | true>> = {};
+type OwnAttributes = Readonly<Record<string, string | true>>;
+
+function ownAttributesByPart(name: string): Record<string, OwnAttributes[]> {
+  const ownByPart: Record<string, OwnAttributes[]> = {};
   for (const element of elementsOf(render(name))) {
     const [part] = partsOn(name, element);
     if (part === undefined) continue;
@@ -1457,7 +1471,7 @@ function ownAttributesByPart(name: string): Record<string, Record<string, string
       const lower = key.toLowerCase();
       if (ownKeySet.has(lower)) own[lower] = value;
     }
-    ownByPart[part] = { ...ownByPart[part], ...own };
+    ownByPart[part] = [...(ownByPart[part] ?? []), own];
   }
   return ownByPart;
 }
@@ -1466,7 +1480,7 @@ test.for(builtComponents)(
   "%s keeps each aria attribute it writes on its control part when a consumer passes that attribute directly as null, undefined, an array or an object",
   (name) => {
     const controlPart = controlPartOf(name);
-    const own = ownAttributesByPart(name)[controlPart] ?? {};
+    const own = ownAttributesByPart(name)[controlPart]?.[0] ?? {};
     for (const [key, baseline] of Object.entries(own)) {
       if (!key.startsWith("aria-")) continue;
       for (const unwritten of unwrittenAttributeValues) {
@@ -1490,7 +1504,10 @@ test.for(builtComponents)(
     const controlPart = controlPartOf(name);
     const ownByPart = ownAttributesByPart(name);
     const ownKeysByPart = Object.fromEntries(
-      parts.map((part) => [part, Object.keys(ownByPart[part] ?? {})]),
+      parts.map((part) => [
+        part,
+        [...new Set((ownByPart[part] ?? []).flatMap((own) => Object.keys(own)))],
+      ]),
     );
 
     await assertProperty(

@@ -27,6 +27,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Loader`, with `LoaderProps`
 - `LoadingOverlay`, with `LoadingOverlayProps`
 - `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
+- `NativeSelect`, with `NativeSelectProps`
 - `Overlay`, with `OverlayProps`
 - `Paper`, with `PaperProps`
 - `ScrollArea`, with `ScrollAreaProps`, carries `ScrollArea.Autosize`
@@ -38,6 +39,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Tabs`, with `TabsProps`, carries `Tabs.Indicator`, `Tabs.List`, `Tabs.Tab`, `Tabs.Panel`
 - `Text`, with `TextProps`
 - `TextInput`, with `TextInputProps`
+- `Textarea`, with `TextareaProps`
 - `Title`, with `TitleProps`
 - `UnstyledButton`, with `UnstyledButtonProps`
 - `VisuallyHidden`, with `VisuallyHiddenProps`

@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { merged, tablesIn } from "#/spec/collected.ts";
-import type { LibraryExports } from "#/spec/library.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import type { MovingPanel } from "#/src/panel-motion.ts";
 import type { StylesApiProps } from "#/src/part-props.ts";
 import type { DisplayPropName } from "#/src/style-prop-table.ts";
@@ -58,12 +58,15 @@ type Fixture<Component> = {
   rootTakesNoId?: true;
   controlOwner?: ComponentName;
   wraps?: string;
+  containerInsideRoot?: true;
+  partsMissingFromServerMarkup?: readonly string[];
   drawnBy?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: ComponentName };
   keptStyle?: Readonly<Record<string, string>>;
   behaviourWrites?: { readonly [Part in OtherPartOf<PropsOf<Component>>]?: readonly string[] };
   behaviourWritesUnstyled?: {
     readonly [Part in OtherPartOf<PropsOf<Component>> | "root"]?: readonly string[];
   };
+  keptPartStyles?: Readonly<Record<string, Readonly<Record<string, string>>>>;
 };
 
 type MotionOf<Name> = Name extends MovingPanel

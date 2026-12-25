@@ -4,6 +4,7 @@ import { storyFiles } from "#/scripts/story-files.ts";
 const quickFiles = [
   "apps/storybook/tests/accessibility-scan.test.ts",
   "apps/storybook/tests/broken-stories.test.ts",
+  "apps/storybook/tests/dependency-scan.test.ts",
   "apps/storybook/tests/every-value-judge.test.ts",
   "apps/storybook/tests/every-value-stories.test.ts",
   "apps/storybook/tests/stories-in-verify.test.ts",
@@ -16,6 +17,7 @@ const quickFiles = [
 ];
 const storyRunFiles = [...storyFiles, "apps/storybook/tests/story-spec.test.ts"];
 const brokenFile = "apps/storybook/tests/broken-stories.test.ts";
+const scanFile = "apps/storybook/tests/dependency-scan.test.ts";
 const controlsFile = "apps/storybook/tests/story-controls.test.ts";
 const coverageFile = "apps/storybook/tests/story-coverage.test.ts";
 const judgeFile = "apps/storybook/tests/every-value-judge.test.ts";
@@ -99,6 +101,12 @@ export default skillChecks({
       why: "No test may read a dist built from sources other than the current ones.",
       edits: [{ file: "scripts/source-digest.ts", replace: "  if (digestOf(recipe) !== recorded.digest) {", with: "  return;\n  if (digestOf(recipe) !== recorded.digest) {" }],
       steps: [{ run: { tool: "vitest", files: [sourceDigestFile], seed: 1 }, expect: { fail: [{ file: sourceDigestFile, test: "a dist with no digest, or one of other inputs, is refused with the command that rebuilds it" }] } }],
+    },
+    {
+      name: "the dependency scan reads the libraries",
+      why: "A stories server starts before the libraries are built, so its dependency scan may not need them.",
+      edits: [{ file: "apps/storybook/stories-project.ts", replace: ", ...librariesNotBuiltAtStart()", with: "" }],
+      steps: [{ run: { tool: "vitest", files: [scanFile] }, expect: { fail: [{ file: scanFile, test: "a stories server that starts before the libraries are built still finds the dependencies of every story file" }] } }],
     },
     {
       name: "Storybook does not prove its library build",

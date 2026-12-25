@@ -1,8 +1,12 @@
 declare module "@tanstack-source/ci" {
   type Values = Readonly<Record<string, string | number>>;
 
-  export interface StepContext {
+  interface JobContext {
+    readonly trust: "local" | "untrusted" | "trusted" | "protected";
     readonly inputs: Values;
+  }
+
+  export interface StepContext extends JobContext {
     readonly matrix: Values;
     readonly sh: (
       command: TemplateStringsArray | string,
@@ -21,6 +25,7 @@ declare module "@tanstack-source/ci" {
     | { readonly name: string; readonly do: (ctx: StepContext) => Promise<unknown> };
 
   interface Job {
+    readonly if?: (ctx: JobContext) => boolean;
     readonly size: "small";
     readonly image?: "node" | "browser";
     readonly timeoutMinutes: number;

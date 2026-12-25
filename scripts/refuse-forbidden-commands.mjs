@@ -85,6 +85,9 @@ const decidingMethods = new Set(["PUT", "POST", "PATCH"]);
 const mergeEndpoint = /\/pulls\/[^/]+\/(?:merge|auto-merge|queue|ccr\/auto_merge)$/;
 const reviewEndpoint = /\/pulls\/[^/]+\/reviews(?:\/[^/]+\/events)?$/;
 const methodOptions = new Set(["X", "--method"]);
+const pullRequestsEndpoint =
+  /^(?:https:\/\/api\.github\.com)?\/?repos\/(?:[^/]+\/osechi-ui|\{owner\}\/\{repo\}|:owner\/:repo)\/pulls\/?$/;
+const opensOne = new Set(["create", "new"]);
 const jobOptions = new Set(["j", "--job"]);
 const repositoryOptions = new Set(["R", "--repo"]);
 const fieldOptions = new Set(["f", "F", "--field", "--raw-field"]);
@@ -113,6 +116,8 @@ const reasons = {
     "Leave the pull request open and say whether it can merge now and what blocks it.",
   forgeDecision: "Give the owner this command to run, and say what it changes.",
   wholeRerun: "Repeat one job with src ci rerun <run> --job <key>.",
+  uncheckedPullRequest:
+    "Open it with node scripts/open-checked-pull-request.ts --title <title> --body-file <file> --summary <file>, which runs the related checks first and opens nothing when one fails.",
   publicAsset: "Assets of this repository are public. Name a private repository with -R.",
 };
 
@@ -213,14 +218,18 @@ function valuesOf(given, names) {
   return given.values.filter(([name]) => names.has(name)).map(([, value]) => value);
 }
 
-function decidesWithApi(args) {
+function apiCallOf(args) {
   const given = optionsOf(args.slice(1), options.api);
   const fields = valuesOf(given, fieldOptions);
   const explicit = valuesOf(given, methodOptions).at(-1);
   const sends = fields.length > 0 || given.values.some(([name]) => name === "--input");
   const method = (explicit ?? (sends ? "POST" : "GET")).toUpperCase();
+  return { method, fields, endpoints: given.operands.map((operand) => operand.split(/[?#]/)[0]) };
+}
+
+function decidesWithApi(args) {
+  const { method, fields, endpoints } = apiCallOf(args);
   if (!decidingMethods.has(method)) return false;
-  const endpoints = given.operands.map((operand) => operand.split(/[?#]/)[0]);
   if (endpoints.some((endpoint) => mergeEndpoint.test(endpoint))) return true;
   return (
     endpoints.some((endpoint) => reviewEndpoint.test(endpoint)) &&
@@ -244,10 +253,29 @@ function decidesAPullRequest({ name, args }) {
   return args[0] === "pr" && decidesWithPr(args);
 }
 
+function isHere(repository = thisRepository) {
+  const name = repository.toLowerCase().split("/").at(-1) ?? "";
+  return name.replace(/\.git$/, "") === thisRepository;
+}
+
+function opensAPullRequest({ name, args }) {
+  if (name !== "gh" && name !== "src") return false;
+  if (args[0] === "api") {
+    const { method, endpoints } = apiCallOf(args);
+    return method === "POST" && endpoints.some((each) => pullRequestsEndpoint.test(each));
+  }
+  const given = optionsOf(args, options.pullRequest);
+  const [command, subcommand] = given.operands;
+  return (
+    command === "pr" &&
+    opensOne.has(subcommand) &&
+    isHere(valuesOf(given, repositoryOptions).at(-1))
+  );
+}
+
 function publishesHere(given) {
   if (given.operands[0] !== "asset" || given.operands[1] !== "push") return false;
-  const repository = valuesOf(given, repositoryOptions).at(-1) ?? thisRepository;
-  return repository.toLowerCase().split("/").at(-1) === thisRepository;
+  return isHere(valuesOf(given, repositoryOptions).at(-1));
 }
 
 function sourceReasonOf({ name, args }) {
@@ -276,6 +304,7 @@ function reasonOf(command) {
   if (git.some(pushesByForce)) return reasons.forcePush;
   if (git.some(rebases)) return reasons.rebase;
   if (commands.some(decidesAPullRequest)) return reasons.pullRequestDecision;
+  if (commands.some(opensAPullRequest)) return reasons.uncheckedPullRequest;
   return commands.map(sourceReasonOf).find((reason) => reason !== undefined);
 }
 

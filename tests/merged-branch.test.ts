@@ -254,7 +254,7 @@ test(
     ).toEqual({
       refusals: [],
       notes: [
-        `Note: this push goes ahead unchecked, since #239 from ${mergedBranch} merged into main as 632d38f, a commit this checkout lacks, so it cannot tell whether the push holds that merge. Fetch main to have it checked.`,
+        `Note: this push goes ahead unchecked, since #239 from ${mergedBranch} merged into main as 632d38f, a commit this shallow checkout lacks, so it cannot tell whether the push holds that merge. Run git fetch --unshallow to have it checked.`,
       ],
     });
     expect(
@@ -308,9 +308,14 @@ test(
       }
       writeFileSync(join(root, "answer"), answered);
       expect(pushChecked(env, { cwd: repository, localSha: afterTheMerge })).toMatchObject({
+        status: 1,
+        stderr: `${refusalOf239(afterTheMerge)}\n`,
+      });
+      writeFileSync(join(repository, ".git/shallow"), `${base}\n`);
+      expect(pushChecked(env, { cwd: repository, localSha: afterTheMerge })).toMatchObject({
         status: 0,
         stderr: expect.stringMatching(
-          /^Note: this push goes ahead unchecked, since #239 .* a commit this checkout lacks/,
+          /^Note: this push goes ahead unchecked, since #239 .* a commit this shallow checkout lacks/,
         ),
       });
       expect(pushChecked(env, { cwd: repository }, "/tmp/remote.git")).toMatchObject({

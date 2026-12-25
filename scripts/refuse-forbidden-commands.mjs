@@ -31,7 +31,11 @@ const options = {
     long: ["--strategy", "--strategy-option", "--jobs", "--server-option"],
   },
   other: { nextWord: "", stuck: "", long: [] },
-  pullRequest: { nextWord: "bFR", stuck: "", long: ["--body", "--body-file", "--repo"] },
+  pullRequest: {
+    nextWord: "bFRt",
+    stuck: "",
+    long: ["--body", "--body-file", "--repo", "--subject"],
+  },
   source: {
     nextWord: "bFRj",
     stuck: "",
@@ -95,6 +99,8 @@ const ownerOnlyForgeCommands = [
   "github-sync disable",
   "github-sync enable",
   "github-sync open",
+  "held approve",
+  "held reject",
 ];
 const sourceRemote = "source";
 const rerunsSourceCi = /^(?:ci|run) rerun /;
@@ -236,7 +242,7 @@ function decidesWithPr(args) {
 }
 
 function decidesAPullRequest({ name, args }) {
-  if ((name !== "gh" && name !== "src") || args.includes("--help")) return false;
+  if (name !== "gh" && name !== "src") return false;
   if (args[0] === "api") return decidesWithApi(args);
   return args[0] === "pr" && decidesWithPr(args);
 }
@@ -248,7 +254,7 @@ function publishesHere(given) {
 }
 
 function sourceReasonOf({ name, args }) {
-  if (name !== "src" || args.includes("--help")) return undefined;
+  if (name !== "src") return undefined;
   const given = optionsOf(args, options.source);
   const words = `${given.operands.join(" ")} `;
   if (ownerOnlyForgeCommands.some((each) => words.startsWith(`${each} `))) {
@@ -270,8 +276,14 @@ function pushesWithoutItsConversation(commands) {
   });
 }
 
+function asksForHelp({ name, args }) {
+  return (name === "gh" || name === "src") && ["--help", "-h"].includes(args.at(-1));
+}
+
 function reasonOf(command) {
-  const commands = commandsOf(command).flat();
+  const commands = commandsOf(command)
+    .flat()
+    .filter((each) => !asksForHelp(each));
   const git = gitCallsOf(commands);
   if (git.some(wantsNoVerify)) return reasons.noVerify;
   if (git.some(pushesByForce)) return reasons.forcePush;

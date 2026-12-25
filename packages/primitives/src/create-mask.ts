@@ -293,7 +293,8 @@ export function createMask(options: MaskOptions): MaskReturn {
       const stop = watchField(input, field, page, isLeaving, (before, now) => {
         if (now.raw === before.raw) return;
         untrack(() => options.onChangeRaw?.(now.raw, now.display));
-        if (isLeaving() || !now.complete || before.complete) return;
+        const wasFilled = before.complete && before.raw !== "";
+        if (isLeaving() || !now.complete || wasFilled) return;
         untrack(() => options.onComplete?.(now.display, now.raw));
       });
       return () => {

@@ -608,7 +608,7 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.type.fills",
-      says: "fills the slots as keys are pressed, writes the literals by itself, and calls onChangeRaw for each and onComplete once, when the last slot fills",
+      says: "fills the slots as keys are pressed, writes the literals by itself, and calls onChangeRaw for each and onComplete once, when the last slot fills, or at the first character of an empty field when every slot is optional",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -621,6 +621,13 @@ export const createMaskSpec: PrimitiveSpec = {
           "change 12 | (1) 2_",
           "change 123 | (1) 23",
           "complete (1) 23 | 123",
+        ]);
+        const optional = masked(env, { mask: "?99" });
+        await optional.focus();
+        await env.keyboard("12{Backspace}{Backspace}3");
+        expect(optional.calls.filter((call) => call.startsWith("complete"))).toEqual([
+          "complete 1_ | 1",
+          "complete 3_ | 3",
         ]);
       },
     },

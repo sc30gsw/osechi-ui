@@ -32,7 +32,7 @@ const cardTypes: readonly CardType[] = [
 const cardTypeOf = (raw: string) => cardTypes.find(({ starts }) => starts.test(raw));
 
 const cardFormat = {
-  mask: "9999 9999 9999 9999",
+  mask: "9999 9999 9999 9999? 999",
   slotChar: null,
   modify: (raw) => {
     const type = cardTypeOf(raw);

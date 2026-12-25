@@ -7,10 +7,11 @@ import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { livePage, playgroundUrl } from "#/tests/support/e2e-page.ts";
-import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
+import { manuallyOpenedTest as base } from "#/tests/support/e2e-playground.ts";
 import { type Key, keys } from "#/tests/support/formal.ts";
 import { pressKey } from "#/tests/support/press-key.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { lateReadWait, snapshotAfterThePoll } from "#/tests/support/late-read.ts";
 import { hydrationTimeout, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 import {
@@ -33,6 +34,8 @@ import {
   tabNames,
   vertical,
 } from "#/tests/support/tabs.ts";
+
+const test = base.extend(showsOnly("../src/sections/TabsSection.tsx"));
 
 const generatedRuns = 15;
 const longestSequence = 12;

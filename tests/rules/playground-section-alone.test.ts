@@ -10,9 +10,18 @@ const wholePagePath =
 const noPathGiven =
   /\bplaygroundUrl\(\s*\w+\s*,?\s*\)|\b(?:livePage|open(?:ed)?Hydrated)\(\s*\w+\s*,\s*\w+\s*,?\s*\)/;
 
+function reopensForEachRun(text: string): boolean {
+  return (
+    /\bfc\.(?:property|commands)\(/.test(text) &&
+    /\bplaygroundUrl\(|\bopen(?:ed)?Hydrated\(/.test(text)
+  );
+}
+
 function problemsWith(text: string, exists: (sectionFile: string) => boolean): string[] {
   const calls = [...text.matchAll(sectionCall)].map(([, files = ""]) => files);
-  if (calls.length === 0) return [];
+  if (calls.length === 0) {
+    return reopensForEachRun(text) ? ["name the sections its generated runs need"] : [];
+  }
   const missing = calls
     .flatMap((files) => [...files.matchAll(/"([^"]+)"/g)].map(([, file = ""]) => file))
     .filter((file) => !exists(file));
@@ -58,6 +67,10 @@ test.each([
   [
     "the page's own address without its sections",
     "base.extend(showsOnly()); frame.src = location.pathname",
+  ],
+  [
+    "the whole page opened again for each generated run",
+    "fc.assert(fc.property(steps, () => opened(page, playgroundUrl(app, pagePath))))",
   ],
   ["the page of app.open", "base.extend(showsOnly()); app.open(somewhere)"],
 ])(

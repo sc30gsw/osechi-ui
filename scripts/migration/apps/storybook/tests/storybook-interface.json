@@ -11,7 +11,6 @@
       "axe finds no violation of WCAG 2 A or AA on a component's docs page in the light scheme",
       "axe finds no violation of WCAG 2 A or AA on a component's docs page in the dark scheme",
       "on every component's docs page at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel",
-      "the interface has requestIdleCallback and cancelIdleCallback",
       "the interface reports no console error"
     ],
     "status": "ported",

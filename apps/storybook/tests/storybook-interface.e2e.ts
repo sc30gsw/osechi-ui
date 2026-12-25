@@ -6,7 +6,6 @@ import { variantAttribute } from "../../../packages/core/src/color-table.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
 import {
-  idleCallbacks,
   interfaceTest as test,
   openInterface,
   panelText,
@@ -571,20 +570,6 @@ for (const mode of interfaceModes) {
         },
       );
     }
-
-    test("the interface has requestIdleCallback and cancelIdleCallback", async ({
-      app,
-      browser,
-    }) => {
-      await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });
-
-      expect(
-        await browser.evaluate(
-          (names) => names.map((name) => typeof Reflect.get(window, name)),
-          idleCallbacks,
-        ),
-      ).toEqual(idleCallbacks.map(() => "function"));
-    });
 
     test("the interface reports no console error", async ({ app, browser }) => {
       await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });

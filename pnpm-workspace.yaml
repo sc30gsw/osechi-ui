@@ -11,13 +11,13 @@ catalog:
   "@babel/preset-typescript": ^8.1.8
   "@e2e-dev/web": 0.17.2
   "@js-temporal/polyfill": 0.5.1
-  "@solidjs/compiler": 2.0.4
-  "@solidjs/signals": 2.0.5
+  "@solidjs/compiler": 2.0.5
+  "@solidjs/signals": 2.0.6
   "@solidjs/vite-plugin": 3.0.1
-  "@solidjs/web": 2.0.5
-  "@storybook/addon-a11y": 11.0.7
-  "@storybook/addon-docs": 11.0.7
-  "@storybook/addon-vitest": 11.0.7
+  "@solidjs/web": 2.0.6
+  "@storybook/addon-a11y": 11.1.0
+  "@storybook/addon-docs": 11.1.0
+  "@storybook/addon-vitest": 11.1.0
   "@stylexjs/babel-plugin": 0.19.2
   "@stylexjs/stylex": 0.19.2
   "@stylexjs/unplugin": 0.19.2
@@ -30,7 +30,7 @@ catalog:
   "@vitest/browser-playwright": 5.1.2
   axe-core: 4.14.1
   e2e: 0.26.1
-  fallow: 3.59.1
+  fallow: 4.0.1
   fast-check: 5.0.1
   jsdom: 31.3.0
   mermaid: 13.0.0
@@ -40,15 +40,15 @@ catalog:
   postcss-selector-parser: 7.2.1
   postcss-value-parser: 4.2.0
   semver: 7.8.6
-  solid-js: 2.0.5
+  solid-js: 2.0.6
   solid2-agent-kit: 0.30.0
-  storybook: 11.0.7
-  storybook-solidjs-vite: 11.0.2
+  storybook: 11.1.0
+  storybook-solidjs-vite: 11.0.3
   tailwindcss: 4.3.5
   temporal-polyfill: 1.0.9
   typescript: 7.1.2
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
-  vite-plus: 1.11.1
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vite-plus: 1.12.0
   yaml: 2.9.1
 overrides:
   "@solidjs/compiler": "catalog:"

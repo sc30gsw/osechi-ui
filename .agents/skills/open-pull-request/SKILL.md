@@ -26,7 +26,9 @@ vp check --deny-warnings
 vp run fallow:audit origin/<base branch>
 ```
 
-Then push and open the pull request at once, as step 7 says: its base, its title's duplicate check and `gh pr create`, with a body as far as you know it, so CI starts while steps 2 to 6 go on. When it is already open, push. After each push, read each CI job at its head and fix from its log. The `text` job stays red until step 7 fills in the body.
+Push each green commit so the work is safe. A push runs only the light pre-push checks, and opens nothing.
+
+Then open the pull request as step 7 says, with a body as far as you know it, while steps 2 to 6 go on. Its command runs every check the change reaches on this machine, which takes from some minutes to about an hour, and opens nothing when one fails. Run it in the background. After each push to an open pull request, read each CI job at its head and fix from its log. The `text` job stays red until step 7 fills in the body.
 
 CI's `fallow` job warns with `weakened-tests` on each entry the branch adds to `.fallowrc.json`: a file that runs in the product belongs in `entry`, and a script, setup file or other tooling in `supportEntry`. Judge each fallow warning as step 5 judges a finding below Medium. Give the measurement beside every option you offer the owner.
 
@@ -104,7 +106,14 @@ Once every rule holds, show that the check can still fail: break the code a rule
   ```
 
 - Before creating, run `node scripts/check-duplicate-pull-request-title.ts --title <title>`. When it fails, update or reopen the pull request it names; never close an open pull request to open a replacement with the same title, a near-identical one, or nearly the same changed files. Fix a mis-typed Conventional commit on that branch (revert it and recommit with the right type), or reopen the closed pull request on that head.
-- Open it ready, with `gh pr create --title <title> --body-file <body>` or the PR tool, unless step 1 already opened it: then edit it with `gh pr edit --body-file <body>`. Read the body back. If the tool changed the body, restore it with `gh pr edit --body-file <body>` or the tool's update. On TanStack Source, use `src pr create --title <title> -F <body>`, `src pr edit <N> -F <body>` and `src pr view <N> --json body -q .body` instead, and never edit that body through `gh`: a cloud container's `gh api` can turn images and tags into plain text, which Source copies within seconds.
+- Open it ready with the command below, unless step 1 already did. It runs the job `related` through `src ci run`, and only when that passes pushes, opens the pull request and starts the job `check` on TanStack Source, which checks the record and repeats a part. Give `--base <branch>` for a stacked one, and `--on github` when TanStack Source is out of reach. Never type `src ci start` for it.
+
+  ```bash
+  node scripts/open-checked-pull-request.ts --title <title> --body-file <body>
+  ```
+
+- After a fix, and when a stacked pull request's parent merged and its base became `main`, run the command again with no option before you call the pull request ready. A commit that already passed against the same base is not checked again. A pull request changed after its last run on Source has no result for its new commit, so it is not ready.
+- Edit the body with `src pr edit <N> -F <body>` and read it back with `src pr view <N> --json body -q .body`. Never edit the body of a pull request on TanStack Source through `gh`: a cloud container's `gh api` can turn images and tags into plain text, which Source copies within seconds. A pull request opened on GitHub alone is edited with `gh pr edit --body-file <body>`, and restored with it when a tool changed the body.
 
 ## 8. Reflect
 

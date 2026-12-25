@@ -12,6 +12,8 @@ const refusals = {
   wholeRerun: "Repeat one job with src ci rerun <run> --job <key>.",
   sourcePush:
     "Push with git -C <checkout> push source <branch>, as the first push of the command. Another form can upload no conversation.",
+  uncheckedPullRequest:
+    "Open it with node scripts/open-checked-pull-request.ts --title <title> --body-file <file>, which runs the related checks first and opens nothing when one fails.",
   publicAsset: "Assets of this repository are public. Name a private repository with -R.",
 };
 const refused: [keyof typeof refusals, string][] = [
@@ -183,7 +185,12 @@ const allowed = [
   "src github-sync open --help",
   "src asset push --help",
   "git --no-pager -C /repo push source branch",
-  "src pr create --base main --fill",
+  "src pr create --help",
+  "src pr create -R o/private --title one --body two",
+  "gh api repos/o/osechi-ui/pulls?state=open",
+  "gh api -X GET repos/o/osechi-ui/pulls -f state=open",
+  "gh api -X PATCH repos/o/osechi-ui/pulls/12 -f title=one",
+  "node scripts/open-checked-pull-request.ts --title one --body-file two.md",
   "src pr review 12 --comment -b ok",
   "src pr queue list",
   "src github-sync status",
@@ -196,12 +203,33 @@ const allowed = [
   "src asset list",
 ];
 
+const opensUnchecked = [
+  "src pr create --base main --fill",
+  "src pr create -R sc30gsw/osechi-ui --title one -F two.md",
+  "src -R sc30gsw/osechi-ui pr create --fill",
+  "gh pr create --title one --body-file two.md",
+  "cd /repo && git status && src pr create --fill",
+  "gh api repos/o/osechi-ui/pulls -f title=one -f head=two -f base=main",
+  "gh api -X POST repos/o/osechi-ui/pulls --input body.json",
+];
+
 describe(`${hook}, ${howTheHookRuns}`, () => {
   test.each(refused)(
     "the forbidden commands hook refuses %s for %j and says what to do instead",
     { tags: ["rule:agent-runs-no-forbidden-command"] },
     (kind, command) => {
       expect(hookOn(hook, command)).toEqual({ status: 2, said: `Refused: ${refusals[kind]}\n` });
+    },
+  );
+
+  test.each(opensUnchecked)(
+    "the forbidden commands hook refuses %j, which opens a pull request that no check passed",
+    { tags: ["rule:pull-request-opens-checked"] },
+    (command) => {
+      expect(hookOn(hook, command)).toEqual({
+        status: 2,
+        said: `Refused: ${refusals.uncheckedPullRequest}\n`,
+      });
     },
   );
 

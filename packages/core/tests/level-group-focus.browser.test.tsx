@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createSignal, createStore, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
@@ -169,4 +169,18 @@ test("the keys and a turn work in a shadow root", () => {
     expect(shown.focused(), "after a turn").toBe("12 June 2022");
   }
   outer.remove();
+});
+
+test("a prop that the app gives for the first time redraws no level, so the focus stays", () => {
+  const [given, give] = createStore<{ title?: string }>({});
+  using shown = mounted(() => <MonthLevelGroup month="2022-04-01" {...given} />);
+  const day = shown.day("12 April 2022");
+  day.focus();
+  give((draft) => {
+    draft.title = "Pick a day";
+  });
+  flush();
+  expect(shown.host.querySelector("[title]")).not.toBeNull();
+  expect(shown.day("12 April 2022")).toBe(day);
+  expect(shown.focused()).toBe("12 April 2022");
 });

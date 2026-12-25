@@ -1,5 +1,12 @@
 import { createDirection } from "@osechi/core";
-import { type Accessor, createContext, createEffect, createMemo, useContext } from "solid-js";
+import {
+  type Accessor,
+  createContext,
+  createEffect,
+  createMemo,
+  untrack,
+  useContext,
+} from "solid-js";
 import type { FocusMove } from "#/src/internal-arrows.ts";
 import type { CalendarLevel, ShownPages, Turn } from "#/src/internal-pages.ts";
 import { isSamePeriod, periodStart } from "#/src/internal-periods.ts";
@@ -80,7 +87,7 @@ export function createGroupFocus<Command>(
   createEffect(firstPage, () => {
     const asked = awaited;
     awaited = undefined;
-    if (asked !== undefined && !isLeft(asked.from)) focus(asked.date);
+    if (asked !== undefined && !isLeft(asked.from)) untrack(() => focus(asked.date));
   });
 
   return (column) => ({

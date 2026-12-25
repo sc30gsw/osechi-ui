@@ -11,6 +11,7 @@ import {
 } from "@osechi/core/authoring";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { children } from "solid-js";
 import type { CalendarHeaderProps } from "#/src/CalendarHeader.tsx";
 
 const styles = stylex.create({
@@ -39,10 +40,11 @@ const defaults = defaultsOf<LevelsGroupProps>("LevelsGroup")({});
 export function LevelsGroup(rawProps: LevelsGroupProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts("LevelsGroup", styles, props, {
-    keep: ["size", "fullWidth"],
+    keep: ["size", "fullWidth", "children"],
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
   });
-  return <div {...root} />;
+  const levels = children(() => props.children);
+  return <div {...root}>{levels()}</div>;
 }
 
 LevelsGroup.classes = { root: stableClass("LevelsGroup", "root") };

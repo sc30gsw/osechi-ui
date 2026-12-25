@@ -89,7 +89,7 @@ export function enterFromWhereItIs(
     const element = untrack(layer);
     if (!isShown) {
       for (const start of Object.values(startOf)) element?.style.removeProperty(start);
-      leaving = wasShown ? element : undefined;
+      if (wasShown) leaving = element;
       return;
     }
     if (element === undefined || element !== leaving) return;

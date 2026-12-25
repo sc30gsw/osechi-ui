@@ -624,6 +624,7 @@ const scaledDown = {
 for (const layer of ["Popover", "kept Popover", "Popover kept in place", "Modal"] as const) {
   test(`a ${layer} opened again while it leaves goes on from where it is, and the next opening starts from the beginning`, async () => {
     const [opened, setOpened] = createSignal(false);
+    const [updates, setUpdates] = createSignal(0);
     const transitionProps = {
       transition: scaledDown,
       duration: 1000,
@@ -643,6 +644,7 @@ for (const layer of ["Popover", "kept Popover", "Popover kept in place", "Modal"
         </Modal.Root>
       ) : (
         <Popover
+          disabled={updates() > 2}
           keepMounted={layer !== "Popover"}
           opened={opened()}
           transitionProps={transitionProps}
@@ -667,6 +669,8 @@ for (const layer of ["Popover", "kept Popover", "Popover kept in place", "Modal"
       await expect.poll(() => now()[0], { timeout: 5000 }).toBe(1);
       setOpened(false);
       await expect.poll(() => now()[0]).toBeLessThan(0.7);
+      setUpdates(round);
+      flush();
       const before = now();
       setOpened(true);
       flush();

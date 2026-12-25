@@ -5,9 +5,14 @@ import type { Locator, Page } from "playwright";
 import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { settled } from "#/tests/support/settled.ts";
+
+const test = base.extend(
+  showsOnly("../src/sections/ButtonSection.tsx", "../src/sections/ModalSection.tsx"),
+);
 const generatedRuns = 15;
 const longestSequence = 10;
 const generatedSequencesTimeout = 70_000;
@@ -163,12 +168,12 @@ describe("the modal protocol", { tags: ["ported"] }, () => {
   test(
     "for fixed sequences that take every action, and for every generated sequence of user actions, the modal agrees with a model of open and closed",
     { timeout: generatedSequencesTimeout },
-    async ({ app, hydrated }) => {
+    async ({ app, hydrated, pagePath }) => {
       const page = playwrightPage(hydrated);
 
       await assertPropertyWithin(
         fc.property(fc.commands(steps, { maxCommands: longestSequence }), async (sequence) => {
-          await opened(page, playgroundUrl(app), "hydrated");
+          await opened(page, playgroundUrl(app, pagePath), "hydrated");
           const real: Real = {
             page,
             dialog: page.locator("[role=dialog]", { hasText: "Modal content" }),

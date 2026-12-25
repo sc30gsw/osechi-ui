@@ -15,7 +15,14 @@ const lines = {
   never: { away: "none", under: "none", shows: "No underline appears." },
 } as const satisfies Record<(typeof linkUnderlines)[number], object>;
 
-const plain = { font: "16px", weight: "500", line: "underline", image: "none", display: "inline" };
+const plain = {
+  font: "16px",
+  weight: "500",
+  line: "underline",
+  image: "none",
+  display: "inline",
+  oneLine: false,
+};
 
 const changes: readonly {
   readonly toggle: LinkToggle;
@@ -31,7 +38,7 @@ const changes: readonly {
   {
     toggle: "Clamp to one line",
     shows: "The link stands on a line of its own and ends with an ellipsis.",
-    look: { display: "flow-root" },
+    look: { display: "flow-root", oneLine: true },
   },
   {
     toggle: "Inherit from the box",
@@ -75,7 +82,11 @@ describe("a Link", () => {
           weight: style.fontWeight,
           line: style.textDecorationLine,
           image: style.backgroundImage.replace(/\(.*/s, ""),
-          display: style.display,
+          display: style.display.replace("-webkit-box", "flow-root"),
+          oneLine:
+            Math.round(
+              link.getBoundingClientRect().height / Number.parseFloat(style.lineHeight),
+            ) === 1,
         };
       });
     for (const change of changes) {

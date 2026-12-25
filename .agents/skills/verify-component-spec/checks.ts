@@ -95,19 +95,19 @@ export default skillChecks({
     {
       name: "spec node modules may open programs",
       why: "A spec module loaded by Node must not become a program opener and bypass the import boundary.",
-      edits: [{ file: "vite.config.ts", replace: "          \"no-restricted-imports\": restrictedImports({\n            patterns: [\n              sourceValues,", with: "          \"no-restricted-imports\": restrictedImports({\n            opensPrograms: true,\n            patterns: [\n              sourceValues," }],
+      edits: [{ file: "vite.config.ts", replace: "patterns: [sourceValues, runnerOnlyInItsTests, lookReference, noBrowserModule],", with: "opensPrograms: true, patterns: [sourceValues, runnerOnlyInItsTests, lookReference, noBrowserModule]," }],
       steps: [{ run: lintRun, expect: { fail: [{ file: lintFile, test: "only the program openers' overrides drop the patterns" }] } }],
     },
     {
       name: "spec node modules may import the look reference",
       why: "The reference's literal values must stay restricted to look spec documents.",
-      edits: [{ file: "vite.config.ts", replace: "              lookReference,\n", with: "" }],
+      edits: [{ file: "vite.config.ts", replace: "patterns: [sourceValues, runnerOnlyInItsTests, lookReference, noBrowserModule],", with: "patterns: [sourceValues, runnerOnlyInItsTests, noBrowserModule]," }],
       steps: [{ run: lintRun, expect: { fail: [{ file: lintFile, test: "reference's literal values" }] } }],
     },
     {
       name: "a function spec names an osechi token",
       why: "A function spec compares behaviour and promises, never a visual token's literal value.",
-      edits: [{ file: "packages/core/spec/Button.ts", replace: '"--button-radius follows the radius"', with: '"--button-radius follows --osechi-radius-lg"' }],
+      edits: [{ file: "packages/core/spec/button-members.ts", replace: '"the radius variable follows the radius"', with: '"the radius variable follows --osechi-radius-lg"' }],
       steps: [{ run: lintRun, expect: { fail: [{ file: lintFile, test: "no function spec document or shared suite names a --osechi-* token" }] } }],
     },
     {

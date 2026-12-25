@@ -3,8 +3,11 @@ import { expect } from "e2e";
 import { textSectionId, type TextToggle } from "#/src/sections/text-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+
+const test = base.extend(showsOnly("../src/sections/TextSection.tsx"));
 
 const component = "Text";
 
@@ -112,5 +115,39 @@ describe("a Text in a narrow box", () => {
       await button.click();
     }
     expect(await look()).toEqual(plain);
+  });
+
+  test("cuts at the start by the dir of the page, whatever its language", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, textSectionId, component);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, textSectionId);
+    const cut = () =>
+      section.getByTestId("text-live").evaluate((text) => {
+        const { direction, textAlign } = getComputedStyle(text);
+        return { direction, textAlign };
+      });
+    const writePage = (written: { dir: string; lang: string }) =>
+      page.evaluate((attributes) => Object.assign(document.documentElement, attributes), written);
+    const cutOnTheLeft = { direction: "rtl", textAlign: "end" };
+    const cutOnTheRight = { direction: "ltr", textAlign: "start" };
+
+    await section.getByRole("button", { name: "Cut at the start", exact: true }).click();
+    await caption(browser, component, "Before: a left to right page. The ellipsis is on the left.");
+    expect(await cut()).toEqual(cutOnTheLeft);
+
+    await writePage({ dir: "rtl", lang: "en" });
+    await caption(browser, component, 'After dir="rtl" on the page: the ellipsis is on the right.');
+    expect(await cut()).toEqual(cutOnTheRight);
+
+    await writePage({ dir: "ltr", lang: "ar" });
+    await caption(
+      browser,
+      component,
+      'After dir="ltr" on an Arabic page: the ellipsis is on the left again.',
+    );
+    expect(await cut()).toEqual(cutOnTheLeft);
   });
 });

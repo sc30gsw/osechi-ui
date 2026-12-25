@@ -1,7 +1,7 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush, For } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
-import type { LibraryExports } from "#/spec/library.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
 const { Day } = await builtLibraries<LibraryExports>();

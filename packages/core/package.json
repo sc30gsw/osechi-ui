@@ -39,6 +39,12 @@
       "solid": "./dist/focus-ring.stylex.js",
       "default": "./dist/focus-ring.stylex.js"
     },
+    "./authoring/library-style": {
+      "osechi-source": "./src/library-style.tsx",
+      "types": "./dist/library-style.d.ts",
+      "solid": "./dist/library-style.jsx",
+      "default": "./dist/library-style.jsx"
+    },
     "./authoring/primary-colors.stylex": {
       "osechi-source": "./src/primary-colors.stylex.ts",
       "types": "./dist/primary-colors.stylex.d.ts",
@@ -51,11 +57,29 @@
       "solid": "./dist/statuses.stylex.js",
       "default": "./dist/statuses.stylex.js"
     },
+    "./authoring/target-size.stylex": {
+      "osechi-source": "./src/target-size.stylex.ts",
+      "types": "./dist/target-size.stylex.d.ts",
+      "solid": "./dist/target-size.stylex.js",
+      "default": "./dist/target-size.stylex.js"
+    },
     "./authoring/tokens.stylex": {
       "osechi-source": "./src/tokens.stylex.ts",
       "types": "./dist/tokens.stylex.d.ts",
       "solid": "./dist/tokens.stylex.js",
       "default": "./dist/tokens.stylex.js"
+    },
+    "./authoring/variant-colors.stylex": {
+      "osechi-source": "./src/variant-colors.stylex.ts",
+      "types": "./dist/variant-colors.stylex.d.ts",
+      "solid": "./dist/variant-colors.stylex.js",
+      "default": "./dist/variant-colors.stylex.js"
+    },
+    "./authoring/writing-direction.stylex": {
+      "osechi-source": "./src/writing-direction.stylex.ts",
+      "types": "./dist/writing-direction.stylex.d.ts",
+      "solid": "./dist/writing-direction.stylex.js",
+      "default": "./dist/writing-direction.stylex.js"
     },
     "./styles.css": "./dist/styles.css",
     "./tailwind.css": "./dist/tailwind.css"

@@ -26,6 +26,7 @@ import {
   type Selection,
   typedKey,
   undoneField,
+  viewOfField,
 } from "#/src/internal-mask-decisions.ts";
 import { createMaskField, type MaskFieldState } from "#/src/internal-mask-field.ts";
 import { viewOf } from "#/src/internal-node.ts";
@@ -72,6 +73,7 @@ type Page = {
 function show(page: Page, input: HTMLInputElement, view: MaskView): void {
   page.written.set(input, view);
   if (input.value === view.display) return;
+  page.composing = false;
   input.value = view.display;
   putCaret(input, caretLimit(view));
 }
@@ -107,7 +109,7 @@ function watchField(
 ): () => void {
   const view = viewOf(input);
   const frame = { pending: 0 };
-  const leaving: { settle?: () => void } = {};
+  const leaving: { settle?: () => void; detached: boolean } = { detached: false };
   const take = (step: MaskStep | undefined) => {
     if (!step) return;
     const before = field.shown();
@@ -187,24 +189,26 @@ function watchField(
   const enter = () => {
     if (isLeaving()) return;
     leaving.settle?.();
+    if (leaving.detached || isLeaving()) return;
     field.change((staged) => ({ ...staged, focused: true, editedSinceFocus: false }));
     const { alwaysShowMask, showMaskOnFocus } = field.rules();
     if (alwaysShowMask || showMaskOnFocus) show(page, input, field.shown());
     clampSoon(intoValue);
   };
-  const leave = (clears: boolean) => {
-    const before = field.shown();
-    adoptText();
-    field.change((staged) => blurredField(staged, { ...field.rules(), autoClear: clears }));
+  const leftBy = (clears: boolean) =>
+    blurredField(field.staged(), { ...field.rules(), autoClear: clears });
+  const leave = (before: MaskView, clears: boolean) => {
+    field.change(() => leftBy(clears));
     const now = field.shown();
     show(page, input, now);
     report(before, now.raw === "" ? { ...now, display: "" } : now);
   };
-  const leaveUnlessBeingRemoved = () => {
+  const leaveUnlessBeingRemoved = (before: MaskView) => {
+    show(page, input, viewOfField(leftBy(true), field.rules()));
     const settle = () => {
       if (leaving.settle !== settle) return;
       leaving.settle = undefined;
-      if (!isLeaving()) leave(input.isConnected);
+      if (!isLeaving()) leave(before, input.isConnected);
     };
     leaving.settle = settle;
     queueMicrotask(settle);
@@ -230,9 +234,12 @@ function watchField(
     watchEvents(input, ["focus"], enter),
     watchEvents<HTMLInputElement, "blur">(input, ["blur"], ({ relatedTarget }) => {
       if (isLeaving()) return;
+      page.composing = false;
+      const before = field.shown();
+      adoptText();
       const clears = field.rules().autoClear && isEditable(input);
-      if (clears && relatedTarget === null) leaveUnlessBeingRemoved();
-      else leave(clears);
+      if (clears && relatedTarget === null) leaveUnlessBeingRemoved(before);
+      else leave(before, clears);
     }),
     watchEvents(input, ["mousedown"], () => clampSoon(beforeTheEnd)),
     watchEvents(input, ["mouseup"], () => clamp(intoValue)),
@@ -247,6 +254,7 @@ function watchField(
     () => {
       view?.cancelAnimationFrame(frame.pending);
       leaving.settle = undefined;
+      leaving.detached = true;
       page.composing = false;
       field.change((staged) => ({ ...staged, focused: false }));
     },

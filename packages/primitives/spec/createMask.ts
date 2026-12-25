@@ -317,6 +317,82 @@ export const createMaskSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMask.focus.auto-clear-at-once",
+      says: "clears the text at the blur with autoClear, so a form sent in the same tick sends none of it, and calls onChangeRaw once",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const form = placed("form");
+        const { input, focus, seen, calls } = masked(
+          env,
+          { mask: "99", autoClear: true },
+          { parent: form },
+        );
+        input.name = "code";
+        const sent: unknown[] = [];
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          sent.push(new FormData(form).get("code"));
+        });
+        await focus();
+        await env.keyboard("1");
+        calls.length = 0;
+        input.blur();
+        form.requestSubmit();
+        await Promise.resolve();
+        expect([sent, seen().raw, calls]).toEqual([[""], "", ["change  | "]]);
+      },
+    },
+    {
+      id: "createMask.focus.auto-clear-hides",
+      says: "shows no slots in value when the onChangeRaw of a blur with autoClear removes a field that takes the focus back in the same tick",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const [shown, setShown] = createSignal(true);
+        const input = document.createElement("input");
+        const host = placed("div");
+        const mask = env.mount(() => {
+          const mask = env.library.createMask({
+            mask: "99-99",
+            autoClear: true,
+            onChangeRaw: (raw) => {
+              if (raw !== "") return;
+              setShown(false);
+              env.flush();
+            },
+          });
+          const field = () => {
+            mask.ref(input);
+            return input;
+          };
+          onCleanup(
+            rendered(
+              () =>
+                createComponent(Show<boolean>, {
+                  get when() {
+                    return shown();
+                  },
+                  get children() {
+                    return createComponent(field, {});
+                  },
+                }),
+              host,
+            ),
+          );
+          return mask;
+        });
+        env.flush();
+        input.focus();
+        await env.keyboard("1");
+        input.blur();
+        input.focus();
+        await lateWindowEventsPass();
+        env.flush();
+        expect([input.isConnected, mask.value(), mask.rawValue()]).toEqual([false, "", ""]);
+      },
+    },
+    {
       id: "createMask.focus.auto-clear-removed",
       says: "keeps an unfinished value with autoClear when a Show takes the focused field away and createMask stays, and gives it to the next field",
       status: "holds",
@@ -389,6 +465,23 @@ export const createMaskSpec: PrimitiveSpec = {
           ["3456", "34/56"],
           ["12/__", "12/"],
         ]);
+      },
+    },
+    {
+      id: "createMask.focus.auto-clear-out-of-the-page",
+      says: "keeps an unfinished value with autoClear, and its text, when the page takes the focused field out and puts it back with its ref",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, calls } = masked(env, { mask: "99-99", autoClear: true });
+        await focus();
+        await env.keyboard("12");
+        calls.length = 0;
+        const { parentNode } = input;
+        input.remove();
+        await lateWindowEventsPass();
+        parentNode?.append(input);
+        expect([seen(), calls]).toEqual([{ shown: "12-", raw: "12", complete: false }, []]);
       },
     },
     {
@@ -788,6 +881,40 @@ export const createMaskSpec: PrimitiveSpec = {
           ["(a) b__", "ab", [5, 5]],
           ["a._", "a", [2, 2]],
         ]);
+      },
+    },
+    {
+      id: "createMask.text.composition-blur",
+      says: "follows a mask that changes after a blur ended a composition with no compositionend, and keeps the composed text",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const [mask, setMask] = env.createSignal("aa");
+        const { input, focus, seen } = masked(env, { mask });
+        await focus();
+        await env.keyboard("a");
+        input.dispatchEvent(new CompositionEvent("compositionstart"));
+        browserWrites(input, "ab", 2, { isComposing: true });
+        input.blur();
+        setMask("a-a");
+        expect(seen()).toEqual({ shown: "a-b", raw: "ab", complete: true });
+      },
+    },
+    {
+      id: "createMask.text.composition-reset",
+      says: "follows a mask that changes in a focused field after a reset broke a composition off with no compositionend",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const [mask, setMask] = env.createSignal("aa-aa");
+        const { input, focus, reset, seen } = masked(env, { mask, alwaysShowMask: true });
+        await focus();
+        await env.keyboard("a");
+        input.dispatchEvent(new CompositionEvent("compositionstart"));
+        browserWrites(input, "ab_-__", 2, { isComposing: true });
+        reset();
+        setMask("aa.aa");
+        expect(seen()).toEqual({ shown: "__.__", raw: "", complete: false });
       },
     },
     {

@@ -15,14 +15,14 @@ type GitHubJob = {
 
 async function sourceWorkflow() {
   const jobs = new Map<string, SourceJob>();
-  const required: string[] = [];
+  const required = new Map<string, readonly string[]>();
   const workflow = {
     job(name: string, job: SourceJob) {
       jobs.set(name, job);
       return workflow;
     },
-    requireAll(_name: string, rule: { needs: readonly string[] }) {
-      required.push(...rule.needs);
+    requireAll(name: string, rule: { needs: readonly string[] }) {
+      required.set(name, rule.needs);
       return workflow;
     },
   };
@@ -43,9 +43,16 @@ test(
     const { jobs, required } = await sourceWorkflow();
     const github = workflowAt(".github/workflows/ci.yml").jobs as Record<string, GitHubJob>;
 
-    expect(required).toEqual(expect.arrayContaining(github.verify?.needs ?? []));
+    const cells = github.e2e?.strategy?.matrix?.include;
+    const shards = github.test?.strategy?.matrix;
+
     expect(github.verify?.needs?.length).toBeGreaterThan(0);
-    expect(jobs.get("e2e")?.matrixInclude).toEqual(github.e2e?.strategy?.matrix?.include);
-    expect(jobs.get("test")?.matrix).toEqual(github.test?.strategy?.matrix);
+    expect(cells?.length).toBeGreaterThan(0);
+    expect(shards).toBeDefined();
+    expect(required.get("verify")?.toSorted()).toEqual(
+      [...(github.verify?.needs ?? []), "fixes"].toSorted(),
+    );
+    expect(jobs.get("e2e")?.matrixInclude).toEqual(cells);
+    expect(jobs.get("test")?.matrix).toEqual(shards);
   },
 );

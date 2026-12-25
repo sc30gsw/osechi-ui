@@ -21,6 +21,8 @@ const browserHosts = [
   "deb.debian.org",
 ];
 
+const testShards = [1, 2, 3, 4, 5];
+
 const vitePlus = action("voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76", {
   with: { version: "1.11.1", "node-version-file": "package.json", cache: true },
 });
@@ -88,7 +90,7 @@ export default defineWorkflow("ci", {
     size: "small",
     timeoutMinutes: 90,
     checkout: { depth: 0 },
-    matrix: { shard: [1, 2, 3, 4, 5] },
+    matrix: { shard: testShards },
     egress: browserHosts,
     steps: [
       vitePlus,
@@ -98,7 +100,7 @@ export default defineWorkflow("ci", {
       {
         name: "Tests",
         do: (ctx) =>
-          ctx.sh`OSECHI_PACKAGES_BUILT=production OSECHI_STORY_SPEC_ELSEWHERE=1 DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --shard=${`${ctx.matrix.shard}/5`}`,
+          ctx.sh`OSECHI_PACKAGES_BUILT=production OSECHI_STORY_SPEC_ELSEWHERE=1 DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --shard=${`${ctx.matrix.shard}/${testShards.length}`}`,
       },
     ],
   })

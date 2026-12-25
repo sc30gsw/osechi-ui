@@ -36,6 +36,8 @@ export type MaskView = {
   readonly masked: string;
   readonly display: string;
   readonly complete: boolean;
+  /** Whether an edit left it complete: an empty field with only optional slots is, once erased. */
+  readonly completed: boolean;
 };
 
 export type Selection = { readonly start: number; readonly end: number };
@@ -68,6 +70,7 @@ export function viewOfField(field: MaskField, rules: MaskRules): MaskView {
   const layout = rules.layoutOf(field.raw);
   const raw = rawFitting(field.raw, layout.slots);
   const masked = raw === "" ? "" : maskedOf(raw, layout.slots);
+  const complete = isFilled(masked, layout.slots);
   return {
     slots: layout.slots,
     raw,
@@ -75,7 +78,8 @@ export function viewOfField(field: MaskField, rules: MaskRules): MaskView {
     display: showsSlots(field, raw, rules)
       ? withSlotsShown(masked, layout)
       : withSlotsHidden(masked, layout.slots),
-    complete: isFilled(masked, layout.slots),
+    complete,
+    completed: complete && (raw !== "" || field.editedSinceFocus),
   };
 }
 

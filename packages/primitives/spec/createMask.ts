@@ -624,10 +624,13 @@ export const createMaskSpec: PrimitiveSpec = {
         ]);
         const optional = masked(env, { mask: "?99" });
         await optional.focus();
-        await env.keyboard("12{Backspace}{Backspace}3");
+        await env.keyboard("12{Backspace}{Backspace}3{Backspace}");
+        optional.input.blur();
+        await optional.focus();
+        await env.keyboard("4");
         expect(optional.calls.filter((call) => call.startsWith("complete"))).toEqual([
           "complete 1_ | 1",
-          "complete 3_ | 3",
+          "complete 4_ | 4",
         ]);
       },
     },

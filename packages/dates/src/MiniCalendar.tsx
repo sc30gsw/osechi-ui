@@ -175,9 +175,9 @@ export type MiniCalendarProps = ElementProps<
     value?: DateValue;
     /** Called with the day that is pressed, as `YYYY-MM-DD`. */
     onChange?: (date: DateStringValue) => void;
-    /** Disables the days before it, and the previous button once no enabled day comes before the first one shown. */
+    /** Disables the days before it, and the previous button once the day before the first one shown is one of them. */
     minDate?: DateValue;
-    /** Disables the days after it, and the next button once no enabled day comes after the last one shown. */
+    /** Disables the days after it, and the next button once the day after the last one shown is one of them. */
     maxDate?: DateValue;
     /** How many days are shown, and how many a turn moves by. */
     numberOfDays?: number;
@@ -247,11 +247,11 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
   const firstDay = createMemo(() => heldDate() || startingDay);
   const dayAt = (index: number) => addPeriods(firstDay(), index, "day");
   const days = createMemo(() => Array.from({ length: props.numberOfDays }, (_, at) => dayAt(at)));
-  const isDisabled = (date: DateStringValue) =>
-    isOutOfBounds(date, "day", {
-      minDate: toDateString(props.minDate),
-      maxDate: toDateString(props.maxDate),
-    });
+  const isBeforeMinDate = (date: DateStringValue) =>
+    isOutOfBounds(date, "day", { minDate: toDateString(props.minDate) });
+  const isAfterMaxDate = (date: DateStringValue) =>
+    isOutOfBounds(date, "day", { maxDate: toDateString(props.maxDate) });
+  const isDisabled = (date: DateStringValue) => isBeforeMinDate(date) || isAfterMaxDate(date);
   const isSelected = (date: DateStringValue) =>
     !!props.value && isSamePeriod(date, toDateString(props.value), "day");
 
@@ -272,7 +272,7 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
       name: string;
       props: () => MiniCalendarControlProps | undefined;
       content: () => JSX.Element;
-      dayBeyond: () => DateStringValue;
+      isDisabled: () => boolean;
       tell: () => void;
     },
   ) => (
@@ -280,8 +280,8 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
       type="button"
       aria-label={given.name}
       data-direction={direction}
-      data-disabled={isDisabled(given.dayBeyond()) ? "" : undefined}
-      disabled={isDisabled(given.dayBeyond())}
+      data-disabled={given.isDisabled() ? "" : undefined}
+      disabled={given.isDisabled()}
       onClick={() => {
         given.tell();
         setDate(dayAt(pagesPerTurn[direction] * props.numberOfDays));
@@ -337,7 +337,7 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
           name: "Previous",
           props: previousProps,
           content: previousContent,
-          dayBeyond: () => dayAt(-1),
+          isDisabled: () => isBeforeMinDate(dayAt(-1)),
           tell: () => props.onPrevious?.(),
         })}
         <div
@@ -351,7 +351,7 @@ export function MiniCalendar(rawProps: MiniCalendarProps): JSX.Element {
           name: "Next",
           props: nextProps,
           content: nextContent,
-          dayBeyond: () => dayAt(props.numberOfDays),
+          isDisabled: () => isAfterMaxDate(dayAt(props.numberOfDays)),
           tell: () => props.onNext?.(),
         })}
       </Show>

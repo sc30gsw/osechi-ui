@@ -6,7 +6,7 @@ A `MiniCalendar` of `@osechi/dates` shows a few days in a row between two arrows
 
 - `mini-calendar-turn`: an arrow moves the row by the number of days shown, and a press on a day chooses it.
 - `mini-calendar-keyboard`: Tab reaches the arrows and each day, and Enter and Space press them.
-- `mini-calendar-limits`: the days past a limit are disabled, and so is an arrow with no enabled day behind it.
+- `mini-calendar-limits`: the days past a limit are disabled, and so is the arrow that only leads further past it.
 - `mini-calendar-direction`: from right to left the arrows change sides and point the other way.
 - `mini-calendar-today`: with no date the row starts at the reader's own today once the page is hydrated.
 - `mini-calendar-settings`: each setting changes the row when switched on, and gives it back when switched off.

@@ -361,7 +361,7 @@ export const miniCalendarSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "MiniCalendar.min-date.previous",
-      says: "the previous control is disabled once minDate leaves no enabled day before the first one shown, and enabled while the day before is minDate's own",
+      says: "the previous control is disabled while the day before the first one shown is before minDate, and enabled while it is minDate's own",
       about: "prop minDate",
       fixture: calendar({ minDate: "2025-01-01" }),
       assert: (rendered) => {
@@ -383,6 +383,19 @@ export const miniCalendarSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "MiniCalendar.min-date.way-back",
+      says: "with every day shown past a limit, the control that leads back to it is enabled and the other is disabled",
+      about: "prop minDate",
+      fixture: calendar({ maxDate: "2024-11-20" }),
+      assert: (rendered) => {
+        const states = () => turns.map(({ direction }) => turnOf(rendered, direction).disabled);
+        expect(states(), "after maxDate").toEqual([false, true]);
+        rendered.update({ maxDate: undefined, minDate: "2025-03-10" });
+        expect(states(), "before minDate").toEqual([true, false]);
+      },
+      status: "holds",
+    },
+    {
       id: "MiniCalendar.max-date.disables",
       says: "maxDate disables the days after it and not its own",
       about: "prop maxDate",
@@ -396,7 +409,7 @@ export const miniCalendarSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "MiniCalendar.max-date.next",
-      says: "the next control is disabled once maxDate leaves no enabled day after the last one shown",
+      says: "the next control is disabled while the day after the last one shown is after maxDate",
       about: "prop maxDate",
       fixture: calendar({ maxDate: "2025-01-03" }),
       assert: (rendered) => {

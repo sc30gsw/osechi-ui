@@ -116,16 +116,15 @@ function mounted(keeper: Keeper, first: Settings) {
 
 function modelOf(keeper: Keeper, first: Settings) {
   let now = first;
-  const isOut = (date: string) =>
-    (now.minDate !== undefined && date < now.minDate) ||
-    (now.maxDate !== undefined && date > now.maxDate);
+  const isBefore = (date: string) => now.minDate !== undefined && date < now.minDate;
+  const isAfter = (date: string) => now.maxDate !== undefined && date > now.maxDate;
   const shown = () => [
-    { name: "previous", isOff: isOut(dayAfter(now.date, -1)) },
+    { name: "previous", isOff: isBefore(dayAfter(now.date, -1)) },
     ...Array.from({ length: now.numberOfDays }, (_, at) => dayAfter(now.date, at)).map((date) => ({
       name: date,
-      isOff: isOut(date),
+      isOff: isBefore(date) || isAfter(date),
     })),
-    { name: "next", isOff: isOut(dayAfter(now.date, now.numberOfDays)) },
+    { name: "next", isOff: isAfter(dayAfter(now.date, now.numberOfDays)) },
   ];
   return {
     shown: () => shown().map(({ name, isOff }) => (isOff ? `${name} off` : name)),

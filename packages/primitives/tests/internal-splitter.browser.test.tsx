@@ -149,6 +149,42 @@ test("a pressed child that leaves the page with its handle ends the drag at the 
   await userEvent.pointer([{ keys: "[/MouseLeft]" }]);
 });
 
+test("a handle that its own press takes off the page ends the drag at the next move, with no error", async () => {
+  const { splitter, handle, container, calls } = logged({ panels: halves });
+  const pressed = handle();
+  pressed.style.height = "40px";
+  pressed.addEventListener("pointerdown", () => pressed.remove());
+  const elsewhere = document.createElement("p");
+  elsewhere.style.cssText = "position: absolute; left: 100px; width: 200px; height: 200px";
+  container.append(elsewhere);
+  const errors = record(window, "error");
+
+  await userEvent.pointer([{ target: pressed, keys: "[MouseLeft>]" }, { target: elsewhere }]);
+  await expect.poll(() => calls.map(([kind]) => kind)).toEqual(["start", "end"]);
+  flush();
+  expect(splitter.activeHandle()).toBe(-1);
+  expect(errors).toEqual([]);
+  await userEvent.pointer([{ keys: "[/MouseLeft]" }]);
+});
+
+test("a pressed child that is replaced leaves the pointer free while it stays inside the handle", async () => {
+  const { handle } = logged({ panels: halves });
+  handle().style.height = "80px";
+  const grip = document.createElement("span");
+  grip.style.cssText = "display: block; width: 60px; height: 40px";
+  const button = document.createElement("button");
+  button.style.cssText = "display: block; width: 60px; height: 40px";
+  handle().append(grip, button);
+  handle().addEventListener("pointerdown", () => grip.replaceWith(grip.cloneNode()));
+  const captured = record(handle(), "gotpointercapture");
+  const overTheButton = record(button, "pointerup");
+
+  await userEvent.pointer([{ target: grip, keys: "[MouseLeft>]" }, { target: button }]);
+  await userEvent.pointer([{ target: button, keys: "[/MouseLeft]" }]);
+  await expect.poll(() => overTheButton.length).toBe(1);
+  expect(captured).toEqual([]);
+});
+
 test("while an answer that the next container waits for loads, the one still on the page drags, in percentages and in pixels", async () => {
   for (const defaultSize of [30, "300px"] as const) {
     const [asked, setAsked] = createSignal(false);

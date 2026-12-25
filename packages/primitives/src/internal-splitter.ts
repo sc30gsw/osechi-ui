@@ -81,7 +81,8 @@ function createLeaving(): () => boolean {
 
 function capturePointer(handle: Element, pressed: PointerEvent): () => void {
   const capture = () => {
-    if (pressed.isTrusted) browserMethod(handle, "setPointerCapture")?.(pressed.pointerId);
+    if (!pressed.isTrusted || !handle.isConnected) return;
+    browserMethod(handle, "setPointerCapture")?.(pressed.pointerId);
   };
   const { target } = pressed;
   if (target === handle) {
@@ -89,8 +90,8 @@ function capturePointer(handle: Element, pressed: PointerEvent): () => void {
     return () => undefined;
   }
   const isPressed = ({ pointerId }: PointerEvent) => pointerId === pressed.pointerId;
-  const lostItsPressedChild = () => handle.isConnected && isNode(target) && !target.isConnected;
-  const isOutside = ({ target: over }: PointerEvent) => !(isNode(over) && handle.contains(over));
+  const lostItsPressedChild = () => isNode(target) && !target.isConnected;
+  const isOutside = (event: PointerEvent) => !event.composedPath().includes(handle);
   return disposeAll([
     watchEvents(handle, ["pointerleave"], (event) => {
       if (isPressed(event)) capture();

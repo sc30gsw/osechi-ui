@@ -54,6 +54,10 @@ export function cronProblems(cron: string | undefined): string[] {
     );
 }
 
+export function firesEveryDay(cron: string | undefined): boolean {
+  return /^\d+ \d+ .* \*$/.test(cron ?? "") && cronProblems(cron).length === 0;
+}
+
 const refusedBecause: Record<string, string> = {
   if: "so it can be skipped.",
   needs: "so it is skipped when the job it needs fails.",

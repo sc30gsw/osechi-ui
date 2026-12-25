@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
-import { useModal } from "#/src/modal-base.ts";
+import { useModal } from "#/src/modal-context.ts";
 import {
   createParts,
   defaultsOf,

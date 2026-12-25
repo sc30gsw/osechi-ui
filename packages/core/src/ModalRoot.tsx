@@ -2,12 +2,12 @@ import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import {
   createModalBase,
-  ModalContext,
   type ModalPart,
   modalRootDefaults,
   modalRootPropNames,
   type ModalRootOwnProps,
 } from "#/src/modal-base.ts";
+import { ModalContext } from "#/src/modal-context.ts";
 import { OptionalPortal } from "#/src/optional-portal.tsx";
 import { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import {

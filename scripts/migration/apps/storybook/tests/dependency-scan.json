@@ -1,0 +1,6 @@
+[
+  {
+    "status": "stays",
+    "note": "Vitest runs it without driving Playwright itself, so it stays outside the migration"
+  }
+]

@@ -598,18 +598,30 @@ function videoProblems(markdown: Markdown, changes: PullRequestChanges | undefin
 }
 
 const attachedVideo = "<!-- evidence-video:sha=";
+const shownVideoForm = '<video src="<https URL>" controls></video>';
+const shownVideo = /^ {0,3}<video src="https:\/\/[^\s"]+" controls><\/video>\s*$/;
 
 function videoMarkerProblems(markdown: Markdown): string[] {
   const lines = markdown.lines.map((line) => line.trim());
-  const linked = (verificationOf(markdown)?.prose ?? []).some(
-    (line) => line.startsWith(videoLine) && videoEntryOf(line).kind === "recorded",
-  );
   const attached = lines.some((line) => line.startsWith(attachedVideo));
-  return (linked || attached) && !lines.includes(evidenceMarker)
-    ? [
-        `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "${attachedVideo}… -->" block, but no line "${evidenceMarker}". Put that line right after the Video line.`,
-      ]
-    : [];
+  if (attached && lines.includes(evidenceMarker)) return [];
+  const linked = (verificationOf(markdown)?.prose ?? []).filter(
+    (line) => line.startsWith(videoLine) && videoEntryOf(line).kind === "recorded",
+  ).length;
+  const prose = markdown.sections.flatMap((section) => section.prose);
+  const shown = new Set(prose.filter((line) => shownVideo.test(line)).map((line) => line.trim()));
+  return [
+    ...(linked > shown.size
+      ? [
+          `Recorded "${videoLine.trim()}" lines, which name a skill, a commit and an https URL: ${linked}. Distinct videos the body shows: ${shown.size}. Show each video on a line of its own, as ${shownVideoForm}.`,
+        ]
+      : []),
+    ...(attached
+      ? [
+          `The body has an "${attachedVideo}… -->" block, but no line "${evidenceMarker}". Put that line right after the Video line.`,
+        ]
+      : []),
+  ];
 }
 
 const partSource = /^packages\/[^/]+\/src\//;

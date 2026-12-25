@@ -172,9 +172,9 @@ const ownersRules = [
   {
     part: "1. Verify",
     names: [
-      "CI runs on the pull request only",
-      "Run no CI job here",
-      "Then push and open the pull request at once, as step 7 says",
+      "Its command runs every check the change reaches on this machine",
+      "run only the tests the branch adds or changes",
+      "Then open the pull request as step 7 says, with a body as far as you know it, while steps 2 to 6 go on",
       "read each CI job at its head and fix from its log",
     ],
   },
@@ -394,11 +394,11 @@ test(
 );
 
 test(
-  "open-pull-request says in step 7 that the text check refuses a body that links or holds a video without the marker line",
+  "open-pull-request says in step 7 that the text check refuses a body that links a video it does not show, or holds one, without the marker line",
   { tags: ["rule:pull-request-text-one-minute"] },
   () => {
     expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
-      "The text check below refuses a body whose Video line links a video, or that holds such a block, without the marker line.",
+      "The text check below refuses a body that shows fewer videos than its Video lines link, unless it holds such a block and the marker line. It also refuses a body that holds such a block without the marker line.",
     );
   },
 );
@@ -416,17 +416,15 @@ test(
 );
 
 test(
-  "open-pull-request asks in step 7 for the body's Video line to be edited in the turn that pushes a video to the docs repository, keeping the marker and the attached blocks, which the workflow that tells the owner's bot of the edit names",
-  { tags: ["rule:evidence-video-pull-request-event"] },
+  "open-pull-request has step 7 upload a video on TanStack Source to the docs repository, show it with a video tag, and change the body with src",
+  { tags: ["rule:pull-request-text-one-minute"] },
   () => {
     const step = partsOf(read(openPullRequest)).get("7. Open it") ?? "";
 
     for (const text of [
-      "`notes/evidence/pr-<N>/`",
-      "edit the pull request's body",
-      "`<!-- evidence-video -->` marker",
-      "`<!-- evidence-video:… -->` block",
-      "`.github/workflows/evidence-video-pr.yml`",
+      "`src asset push <files> -R <owner>/<docs repository> --to evidence/pr-<N>/<skill>`",
+      '`<video src="<asset address>" controls></video>`',
+      "`src pr edit <N> -F <body>`",
     ]) {
       expect(step).toContain(text);
     }

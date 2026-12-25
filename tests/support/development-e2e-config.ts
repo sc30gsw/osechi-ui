@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { defineConfig } from "e2e";
-import { affectedTests } from "#/scripts/affected-e2e.ts";
+import { affectedSectionTests } from "#/scripts/affected-e2e.ts";
 import { enginesToVerify } from "#/scripts/browser-engines.mjs";
 import { playgroundEngines } from "#/apps/playground/e2e-engines.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
@@ -41,7 +41,9 @@ export function developmentE2eConfig(tests: string | string[]) {
   return defineConfig({
     tests,
     retries: 0,
-    filters: [affectedTests({ apps: ["apps/playground"] })],
+    filters: [
+      affectedSectionTests({ app: "apps/playground", sections: "apps/playground/src/sections" }),
+    ],
     workers: engines.length,
     services: { developmentDiagnostics },
     targets: engines.map((engine: string) => ({

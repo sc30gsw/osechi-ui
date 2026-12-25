@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { componentPackages } from "#/scripts/libraries.ts";
-import { repositoryRoot } from "#/scripts/repository.ts";
+import { manifestAt, repositoryRoot } from "#/scripts/repository.ts";
 import {
   descendants,
   isExported,
@@ -13,6 +13,7 @@ import {
 
 export const barrelFile = "src/index.ts";
 export const functionsFile = "src/functions.ts";
+const functionsEntry = "./functions";
 const readmeFile = "README.md";
 const sourcePrefix = "#/src/";
 const writtenModules = [barrelFile, functionsFile].map((file) => basename(file));
@@ -228,6 +229,11 @@ export function coreReadme(current: string, { components }: CoreSources): string
   return `${current.slice(0, start + 1)}${componentsSection(components)}${next === -1 ? "" : "\n"}${current.slice(end)}`;
 }
 
+function exportsOf(folder: string): object {
+  const { exports } = manifestAt(join(folder, "package.json"));
+  return typeof exports === "object" && exports !== null ? exports : {};
+}
+
 export function generatedFiles(): { file: string; text: string }[] {
   return componentPackages.flatMap(({ folder, directory, kind }) => {
     const sources = readCoreSources(
@@ -237,7 +243,7 @@ export function generatedFiles(): { file: string; text: string }[] {
     const readme = readFileSync(join(directory, readmeFile), "utf8");
     return [
       { file: `${folder}/${barrelFile}`, text: coreBarrel(sources) },
-      ...(kind === "extension" && sources.functions.length > 0
+      ...(Object.hasOwn(exportsOf(folder), functionsEntry)
         ? [{ file: `${folder}/${functionsFile}`, text: functionsBarrel(sources) }]
         : []),
       { file: `${folder}/${readmeFile}`, text: coreReadme(readme, sources) },

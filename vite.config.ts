@@ -38,7 +38,8 @@ const productSources = ["packages/*/src/**", "apps/*/src/**"];
 const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**"];
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
-const browserTests = "packages/{primitives,form,modals}/tests/**/*.browser.test.{ts,tsx}";
+const browserTests =
+  "packages/{carousel,dropzone,form,modals,primitives}/tests/**/*.browser.test.{ts,tsx}";
 const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
 const specTestsInTheirRoot = "tests/**/*.browser.test.{ts,tsx}";
@@ -80,12 +81,16 @@ const specNodeModules = [
   "system-props",
   "input-members",
   "date-list-members",
+  "field-members",
   "button-members",
   "modal-*",
+  "carousel-slide",
+  "dropzone-*",
   "fixtures",
   "commands",
   "look/reference",
 ].map((module) => `packages/core/spec/${module}.ts`);
+const sharedLookModule = "packages/core/spec/look/button-family.ts";
 const specRunnerModuleNames = ["spec/runner.ts", "spec/computed.ts"];
 const specRunnerModules = specRunnerModuleNames.map((name) => `packages/core/${name}`);
 const specRunnerImporters = [
@@ -119,11 +124,19 @@ const functionSpecDocumentImports = [
     "system-props",
     "input-members",
     "date-list-members",
+    "field-members",
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
   "\\#/spec/modal-*.ts",
+  "\\#/spec/popover-*.ts",
+  "\\#/spec/carousel-slide.ts",
+  "\\#/spec/dropzone-*.ts",
 ];
-const lookSpecDocumentImports = [...functionSpecDocumentImports, "\\#/spec/look/reference.ts"];
+const lookSpecDocumentImports = [
+  ...functionSpecDocumentImports,
+  "\\#/spec/look/reference.ts",
+  "\\#/spec/look/button-family.ts",
+];
 const specBrowserModules = [
   "@solidjs/web",
   "axe-core",
@@ -135,6 +148,10 @@ const lookReference = {
   group: inEverySpelling("spec/look/reference.ts"),
   message:
     "Only a look spec document under packages/core/spec/look imports the reference's literal values.",
+};
+const noBrowserModule = {
+  group: specBrowserModules,
+  message: "A spec module that Node loads imports no browser module.",
 };
 const sourceValues = {
   regex: "^(#/|\\./|(\\.\\./)+)src/|(^|/)core/src/",
@@ -360,7 +377,7 @@ const projects = [
     test: {
       name: "story spec",
       environment: "node",
-      include: process.env.OSECHI_STORY_SPEC_ELSEWHERE === "1" ? [] : [storySpec],
+      include: [storySpec],
       globalSetup: [storyRecordsSetup],
     },
   }),
@@ -425,6 +442,7 @@ export default defineConfig({
       {
         files: productSources,
         rules: {
+          "osechi/no-dir-pseudo-class": "error",
           "osechi/no-effect-writes-signal": "error",
           "osechi/no-module-scope-jsx": "error",
           "osechi/no-module-scope-reactive": "error",
@@ -468,15 +486,15 @@ export default defineConfig({
         files: [...specNodeModules],
         rules: {
           "no-restricted-imports": restrictedImports({
-            patterns: [
-              sourceValues,
-              runnerOnlyInItsTests,
-              lookReference,
-              {
-                group: specBrowserModules,
-                message: "A spec module that Node loads imports no browser module.",
-              },
-            ],
+            patterns: [sourceValues, runnerOnlyInItsTests, lookReference, noBrowserModule],
+          }),
+        },
+      },
+      {
+        files: [sharedLookModule],
+        rules: {
+          "no-restricted-imports": restrictedImports({
+            patterns: [sourceValues, runnerOnlyInItsTests, noBrowserModule],
           }),
         },
       },
@@ -516,7 +534,10 @@ export default defineConfig({
         rules: { "no-console": "off" },
       },
       {
-        files: ["packages/core/src/development-warning.ts"],
+        files: [
+          "packages/core/src/development-warning.ts",
+          "packages/primitives/src/internal-storage.ts",
+        ],
         rules: { "no-console": ["error", { allow: ["warn"] }] },
       },
       {
@@ -530,6 +551,7 @@ export default defineConfig({
           "e2e.dev.config.ts",
           "e2e.agents.config.ts",
           "e2e.storybook.config.ts",
+          ".source/workflows/*.ts",
           "e2e.stylex.config.ts",
           "apps/*/vite.config.ts",
           "apps/*/src/App.tsx",

@@ -1,6 +1,12 @@
 import { expect } from "vite-plus/test";
 import { computed, elementRoot, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
-import { type FunctionSpec, linkRoot, type PropsOf, type Reference } from "#/spec/format.ts";
+import {
+  type AnyNode,
+  type FunctionSpec,
+  linkRoot,
+  type PropsOf,
+  type Reference,
+} from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
@@ -29,6 +35,14 @@ const content = "Content";
 const { salmon } = testColours;
 
 const long = "Some text that is far too long for a narrow box ".repeat(4);
+
+const directions = [
+  { around: [{ dir: "rtl" }, { dir: "ltr" }], page: "ltr" },
+  { around: [{ dir: "rtl" }, { dir: "ltr" }, { dir: "rtl" }], page: "rtl" },
+  { around: [{ dir: "rtl" }, { dir: "auto" }], page: "rtl" },
+  { around: [{ dir: "rtl", lang: "en" }], page: "rtl" },
+  { around: [{ dir: "ltr", lang: "ar" }], page: "ltr" },
+] as const;
 
 const steps = [
   ["xs", "12px", "16px"],
@@ -190,6 +204,32 @@ export const textSpec: FunctionSpec<typeof reference> = {
         expect(drawn(), "on a left to right page").toEqual(["rtl", "end"]);
         update({ dir: "rtl" });
         expect(drawn(), "on right to left text").toEqual(["ltr", "start"]);
+      },
+      status: "holds",
+    },
+    {
+      id: "Text.truncate.nearest-dir",
+      says: 'truncate="start" cuts by the nearest dir="rtl" or dir="ltr" at or around the text, up to a right to left part inside a left to right part of a right to left page, whatever the language, and passes over dir="auto"',
+      about: "prop truncate",
+      fixture: unbuilt(
+        "Box",
+        {},
+        directions.map(({ around }) =>
+          around.reduceRight<AnyNode>(
+            (inner, props) => unbuilt("Box", props, [inner]),
+            unbuilt("Text", { truncate: "start" }, content),
+          ),
+        ),
+      ),
+      assert: ({ root }) => {
+        const texts = [...root.querySelectorAll<HTMLElement>("[data-truncate]")];
+        const drawn = texts.map((text) => [
+          computed(text, "direction"),
+          computed(text, "text-align"),
+        ]);
+        expect(drawn).toEqual(
+          directions.map(({ page }) => (page === "rtl" ? ["ltr", "start"] : ["rtl", "end"])),
+        );
       },
       status: "holds",
     },

@@ -1,0 +1,182 @@
+import { createHash } from "node:crypto";
+import { field } from "#/scripts/github-api.ts";
+import { type Check, type CheckId, onlyOnSource } from "#/scripts/pull-request-check/plan.ts";
+
+type SeenTest = {
+  readonly file: string;
+  readonly name: string;
+  readonly state: "passed" | "failed" | "skipped";
+};
+
+export type KnownRed = Pick<SeenTest, "file" | "name"> & { readonly check: CheckId };
+
+export type Seen = {
+  readonly check: Check;
+  readonly exit: number | undefined;
+  readonly tests: readonly SeenTest[];
+};
+
+type Passed = {
+  readonly id: CheckId;
+  readonly files: number;
+  readonly digest: string;
+};
+
+export type PullRequestRecord = {
+  readonly head: string;
+  readonly base: string;
+  readonly branchedAt: string;
+  readonly checks: readonly Passed[];
+  readonly redOnBase: readonly KnownRed[];
+};
+
+export type Checkout = { readonly head: string; readonly dirty: readonly string[] };
+
+type Made =
+  | { readonly kind: "record"; readonly record: PullRequestRecord }
+  | { readonly kind: "refused"; readonly reasons: readonly string[] };
+
+const sha = /^[0-9a-f]{40}$/;
+const branchName = /^\w[^\s~^:?*[\\]*$/;
+const digestText = /^[0-9a-f]{16}$/;
+
+function digestOf(files: readonly string[]): string {
+  return createHash("sha256").update(files.toSorted().join("\n")).digest("hex").slice(0, 16);
+}
+
+export function isBranchName(name: string): boolean {
+  return branchName.test(name);
+}
+
+function timesIn(tests: readonly Pick<SeenTest, "file" | "name">[], test: SeenTest): number {
+  return tests.filter(({ file, name }) => file === test.file && name === test.name).length;
+}
+
+export function problemsOf(
+  { check, exit, tests }: Seen,
+  known: readonly KnownRed[] = [],
+): string[] {
+  const allFailed = tests.filter(({ state }) => state === "failed");
+  const knownHere = known.filter(
+    (each) =>
+      each.check === check.id || (check.id === onlyOnSource && each.check === "related tests"),
+  );
+  const failed = new Set(
+    allFailed
+      .filter((test) => timesIn(allFailed, test) > timesIn(knownHere, test))
+      .map(({ file }) => file),
+  );
+  const ran = new Set(tests.map(({ file }) => file));
+  return [
+    ...[...failed].map((file) => `${check.id}: ${file} failed.`),
+    ...check.files
+      .filter((file) => !ran.has(file))
+      .map((file) => `${check.id}: ${file} did not run.`),
+    ...(exit !== 0 && allFailed.length === 0
+      ? [`${check.id}: the command ended with ${exit}.`]
+      : []),
+    ...(tests.length > 0 && tests.every(({ state }) => state === "skipped")
+      ? [`${check.id}: every test was skipped.`]
+      : []),
+  ];
+}
+
+function passedOf({ id, files }: Check): Passed {
+  return { id, files: files.length, digest: digestOf(files) };
+}
+
+export function dirtyProblems({ dirty }: Checkout): string[] {
+  return dirty.length === 0
+    ? []
+    : [
+        `Commit or remove these files first, because the record names a commit: ${dirty.join(", ")}.`,
+      ];
+}
+
+export function recordOf(run: {
+  readonly before: Checkout;
+  readonly after: Checkout;
+  readonly base: string;
+  readonly branchedAt: string;
+  readonly seen: readonly Seen[];
+  readonly redOnBase: readonly KnownRed[];
+}): Made {
+  const { before, after, base, branchedAt, seen, redOnBase } = run;
+  const reasons = [
+    ...dirtyProblems(after),
+    ...(before.head === after.head ? [] : ["The commit changed while the checks ran."]),
+    ...seen.flatMap((each) => problemsOf(each, redOnBase)),
+  ];
+  return reasons.length > 0
+    ? { kind: "refused", reasons }
+    : {
+        kind: "record",
+        record: {
+          head: before.head,
+          base,
+          branchedAt,
+          checks: seen.map(({ check }) => passedOf(check)),
+          redOnBase,
+        },
+      };
+}
+
+function isPassed(value: unknown): value is Passed {
+  return (
+    typeof field(value, "id") === "string" &&
+    Number.isInteger(field(value, "files")) &&
+    digestText.test(String(field(value, "digest")))
+  );
+}
+
+function isKnownRed(value: unknown): value is KnownRed {
+  return ["check", "file", "name"].every((key) => typeof field(value, key) === "string");
+}
+
+export function recordIn(text: string): PullRequestRecord | undefined {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+  const checks = field(value, "checks");
+  const redOnBase = field(value, "redOnBase");
+  return sha.test(String(field(value, "head"))) &&
+    isBranchName(String(field(value, "base"))) &&
+    sha.test(String(field(value, "branchedAt"))) &&
+    Array.isArray(checks) &&
+    checks.every(isPassed) &&
+    Array.isArray(redOnBase) &&
+    redOnBase.every(isKnownRed)
+    ? (value as PullRequestRecord)
+    : undefined;
+}
+
+export function recordProblems(
+  record: PullRequestRecord,
+  {
+    head,
+    plan,
+    changed,
+  }: {
+    readonly head: string;
+    readonly plan: readonly Check[];
+    readonly changed: readonly string[];
+  },
+): string[] {
+  if (record.head !== head) return [`The record is of ${record.head}, but this run is of ${head}.`];
+  const excused = record.redOnBase.filter(({ file }) => changed.includes(file));
+  if (excused.length > 0)
+    return excused.map(({ file }) => `${file}: this branch changes it, so it cannot be left red.`);
+  return plan.flatMap(({ id, files }) => {
+    if (id === onlyOnSource) return [];
+    const passed = record.checks.find((each) => each.id === id);
+    if (passed === undefined) return [`${id}: the record does not hold it.`];
+    if (passed.digest !== digestOf(files))
+      return [
+        `${id}: the record covers ${passed.files} other files, not the ${files.length} needed.`,
+      ];
+    return [];
+  });
+}

@@ -36,7 +36,7 @@ const field = () => screen.getByLabelText("Name", { selector: "input" });
 const part = (name: "arrow" | "overlay") =>
   document.querySelector<HTMLElement>(`.osechi-Popover-${name}`);
 
-const settling = { timeout: 5000 };
+const settling = { timeout: 3000 };
 
 async function shown(): Promise<HTMLElement> {
   const found = await screen.findByTestId("dropdown");

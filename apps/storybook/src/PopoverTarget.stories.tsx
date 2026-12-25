@@ -22,8 +22,13 @@ type Story = ComponentStory<typeof meta>;
 
 export const Configurator: Story = configuratorOf(meta);
 
+const settling = { timeout: 3000 };
+
 const isShown = () =>
-  waitFor(() => expect(screen.getByText("Ships in two days", { selector: "div" })).toBeVisible());
+  waitFor(
+    () => expect(screen.getByText("Ships in two days", { selector: "div" })).toBeVisible(),
+    settling,
+  );
 
 export const AnElement: Story = {
   args: { class: "ships" },

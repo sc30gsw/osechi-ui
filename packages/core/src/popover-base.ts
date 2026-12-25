@@ -11,6 +11,7 @@ import {
   createSignal,
   createUniqueId,
   merge,
+  latest,
   onCleanup,
   untrack,
 } from "solid-js";
@@ -216,6 +217,8 @@ function isInAModalInside(dropdown: HTMLElement | undefined, target: EventTarget
   return modal !== null && dropdown !== undefined && !modal.contains(dropdown);
 }
 
+const closesAtOnce = (open: () => boolean) => () => latest(open) && open();
+
 export function createPopoverBase(props: PopoverInput): PopoverBase {
   let disposed = false;
   onCleanup(() => {
@@ -229,13 +232,14 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   );
   const dropdownId = () => named().id() ?? `${targetId()}-dropdown`;
   const direction = createDirection().dir;
-  const [opened, setOpened, controlled] = createUncontrolled({
+  const [openedOnceLoaded, setOpened, controlled] = createUncontrolled({
     value: () => props.opened,
     defaultValue: () => props.defaultOpened,
     finalValue: false,
     onChange: (next: boolean) => untrack(() => props.onChange)?.(next),
   });
-  const shown = createMemo(() => isShown(opened(), props.disabled));
+  const opened = closesAtOnce(openedOnceLoaded);
+  const shown = closesAtOnce(() => isShown(openedOnceLoaded(), props.disabled));
 
   const transition = () => layerTransitionWith(defaultTransition, props.transitionProps);
   const timing = createLayerTiming(transition);
@@ -247,21 +251,21 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       : [props.transitionProps?.onExited, props.onExitTransitionEnd];
   let endedAtOnce = false;
 
-  createEffect(
-    opened,
-    (isOpen) => {
-      callEach(
-        untrack(() => {
-          endedAtOnce = !props.disabled && movesAtOnce(isOpen);
-          return [
-            ...(endedAtOnce ? transitionEnds(isOpen) : []),
-            isOpen ? props.onOpen : props.onClose,
-          ];
-        }),
-      );
-    },
-    { defer: true },
-  );
+  let wasOpen: boolean | undefined;
+  createEffect(opened, (isOpen) => {
+    const changes = wasOpen !== undefined && wasOpen !== isOpen;
+    wasOpen = isOpen;
+    if (!changes) return;
+    callEach(
+      untrack(() => {
+        endedAtOnce = !props.disabled && movesAtOnce(isOpen);
+        return [
+          ...(endedAtOnce ? transitionEnds(isOpen) : []),
+          isOpen ? props.onOpen : props.onClose,
+        ];
+      }),
+    );
+  });
 
   const floating = createFloating({
     opened: shown,

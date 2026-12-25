@@ -13,13 +13,9 @@ const wholeExpression = /^\s*\$\{\{((?:(?!\}\})[\s\S])*)\}\}\s*$/;
 const literal = /^'([^']*)'$/;
 const equality = /^(.+?)\s*==\s*(.+)$/;
 
-export const notifierWorkflows: Record<string, string> = {
-  ".github/workflows/evidence-video-pr.yml":
-    "it posts to a webhook for each pull request event, and the owner's bot reads the opening and the push as well as the edit, so a later event must not cancel or replace the run that sends an earlier one",
+export const closingWorkflows: Record<string, string> = {
   ".github/workflows/retarget-children.yml":
     "it runs once when a pull request closes and checks no head, so a group would only make a second closing of another pull request wait for the first",
-  ".github/workflows/merged-head.yml":
-    "it runs once when a pull request merges and reads the branch tip then, so a group would only make a second merge of another pull request wait for the first",
   ".github/workflows/cancel-closed-runs.yml":
     "it runs once when a pull request closes and checks no head, and a group that cancelled it would stop the job that cancels the runs",
 };

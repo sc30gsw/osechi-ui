@@ -9,6 +9,10 @@ const refusals = {
   pullRequestDecision:
     "Leave the pull request open and say whether it can merge now and what blocks it.",
   forgeDecision: "Give the owner this command to run, and say what it changes.",
+  sourceCi:
+    "Run node scripts/start-source-ci.ts <branch> <base branch>, which runs static and fixes here first. Repeat one job with src ci rerun <run> --job <key>.",
+  sourcePush:
+    "Push with git -C <checkout> push source <branch>, as the first push of the command. Another form uploads no conversation.",
   publicAsset: "Assets of this repository are public. Name a private repository with -R.",
 };
 const refused: [keyof typeof refusals, string][] = [
@@ -97,6 +101,15 @@ const refusedOnTheForge: [keyof typeof refusals, string][] = [
   ["publicAsset", "src asset push shot.png -R o/osechi-ui"],
   ["publicAsset", "src asset push shot.png --repo=o/osechi-ui"],
 ];
+const refusedOnTheWayToSource: [keyof typeof refusals, string][] = [
+  ["sourceCi", "src ci start ci --ref branch -f base=parent"],
+  ["sourceCi", "src workflow run ci --ref branch"],
+  ["sourceCi", "src ci rerun 12"],
+  ["sourceCi", "src run rerun 12 --failed"],
+  ["sourcePush", "git push source branch"],
+  ["sourcePush", "cd /repo && git push -u source branch"],
+  ["sourcePush", "git push origin branch; git -C /repo push source branch"],
+];
 const allowed = [
   "git status",
   "git push",
@@ -164,7 +177,10 @@ const allowed = [
   "src github-sync status",
   "src factory runs",
   "src ci rule list",
-  "src ci start ci --ref branch -f base=parent",
+  'src ci rerun 12 --job "test (shard: 1)"',
+  "src ci run ci static",
+  "node scripts/start-source-ci.ts branch parent",
+  "git -C /repo push source branch",
   "src asset push shot.png -R o/private --to evidence/pr-12",
   "src asset list",
 ];
@@ -181,6 +197,14 @@ describe(`${hook}, ${howTheHookRuns}`, () => {
   test.each(refusedOnTheForge)(
     "the forbidden commands hook refuses %s for %j and says what to do instead",
     { tags: ["rule:agent-leaves-forge-decisions"] },
+    (kind, command) => {
+      expect(hookOn(hook, command)).toEqual({ status: 2, said: `Refused: ${refusals[kind]}\n` });
+    },
+  );
+
+  test.each(refusedOnTheWayToSource)(
+    "the forbidden commands hook refuses %s for %j and says what to do instead",
+    { tags: ["rule:source-ci-starts-after-local-jobs"] },
     (kind, command) => {
       expect(hookOn(hook, command)).toEqual({ status: 2, said: `Refused: ${refusals[kind]}\n` });
     },

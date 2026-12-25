@@ -32,6 +32,7 @@ const options = {
   },
   other: { nextWord: "", stuck: "", long: [] },
   pullRequest: { nextWord: "bFR", stuck: "", long: ["--body", "--body-file", "--repo"] },
+  sourceCi: { nextWord: "RfFrj", stuck: "", long: ["--repo", "--ref", "--job"] },
   asset: { nextWord: "R", stuck: "", long: ["--repo", "--to"] },
   api: {
     nextWord: "XfFHpqt",
@@ -77,6 +78,7 @@ const decidingMethods = new Set(["PUT", "POST", "PATCH"]);
 const mergeEndpoint = /\/pulls\/[^/]+\/(?:merge|ccr\/auto_merge)$/;
 const reviewEndpoint = /\/pulls\/[^/]+\/reviews(?:\/[^/]+\/events)?$/;
 const methodOptions = new Set(["X", "--method"]);
+const jobOptions = new Set(["j", "--job"]);
 const repositoryOptions = new Set(["R", "--repo"]);
 const fieldOptions = new Set(["f", "F", "--field", "--raw-field"]);
 
@@ -90,6 +92,9 @@ const ownerOnlyForgeCommands = [
   "github-sync enable",
   "github-sync open",
 ];
+const sourceRemote = "source";
+const startsSourceCi = /^(?:ci start|workflow run) ci(?: |$)/;
+const rerunsSourceCi = /^(?:ci|run) rerun /;
 const thisRepository = "osechi-ui";
 
 const reasons = {
@@ -99,6 +104,10 @@ const reasons = {
   pullRequestDecision:
     "Leave the pull request open and say whether it can merge now and what blocks it.",
   forgeDecision: "Give the owner this command to run, and say what it changes.",
+  sourceCi:
+    "Run node scripts/start-source-ci.ts <branch> <base branch>, which runs static and fixes here first. Repeat one job with src ci rerun <run> --job <key>.",
+  sourcePush:
+    "Push with git -C <checkout> push source <branch>, as the first push of the command. Another form uploads no conversation.",
   publicAsset: "Assets of this repository are public. Name a private repository with -R.",
 };
 
@@ -236,6 +245,23 @@ function decidesOnTheForge({ name, args }) {
   return ownerOnlyForgeCommands.some((each) => `${words} `.startsWith(`${each} `));
 }
 
+function spendsMinutesUnchecked({ name, args }) {
+  if (name !== "src") return false;
+  const given = optionsOf(args, options.sourceCi);
+  const words = given.operands.join(" ");
+  if (startsSourceCi.test(words)) return true;
+  return rerunsSourceCi.test(words) && valuesOf(given, jobOptions).length === 0;
+}
+
+function pushesWithoutItsConversation(commands) {
+  const pushes = commands.filter((command) => gitCallsOf([command])[0]?.subcommand === "push");
+  return pushes.some((command, at) => {
+    const [{ rest }] = gitCallsOf([command]);
+    if (optionsOf(rest, options.push).operands[0] !== sourceRemote) return false;
+    return at > 0 || command.args[0] !== "-C";
+  });
+}
+
 function publishesAnAsset({ name, args }) {
   if (name !== "src") return false;
   const given = optionsOf(args, options.asset);
@@ -252,6 +278,8 @@ function reasonOf(command) {
   if (git.some(rebases)) return reasons.rebase;
   if (commands.some(decidesAPullRequest)) return reasons.pullRequestDecision;
   if (commands.some(decidesOnTheForge)) return reasons.forgeDecision;
+  if (commands.some(spendsMinutesUnchecked)) return reasons.sourceCi;
+  if (pushesWithoutItsConversation(commands)) return reasons.sourcePush;
   if (commands.some(publishesAnAsset)) return reasons.publicAsset;
   return undefined;
 }

@@ -61,6 +61,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       component,
       "Press inside: after. The dialog stays open and the app still records opened.",
     );
+    await page.waitForTimeout(500);
     expect(await isOpen()).toBe(true);
     await expect.poll(() => readout.textContent()).toBe("The app records the modal as opened.");
 

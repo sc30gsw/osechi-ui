@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Every row names its level and the check that holds it. CI's `verify` job passes only when the jobs that together run every command of `vp run verify` have all passed.
+Every row names its level and the check that holds it. In a daily or manual run, CI's `verify` job passes only when the jobs that together run every command of `vp run verify` have all passed. On a pull request or a push to `main` it says only that `static` passed.
 
 While you iterate, two Vitest flags run fewer tests. This is advice, not a rule, and no check holds it. Neither flag replaces `vp run verify`, which no agent runs locally. CI runs it daily and by hand; `pull-request-push-main` says what a pull request runs. Step 1 of open-pull-request runs only the cheap checks.
 

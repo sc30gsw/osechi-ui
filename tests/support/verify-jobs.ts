@@ -60,12 +60,12 @@ const storySpecDecision = {
 const installEngines = `vp exec playwright install --with-deps ${engineNames.join(" ")}`;
 const installEnginesOfTheEntry = `vp exec playwright install --with-deps ${enginesOfTheEntry}`;
 const storybookBuild = "vp run -F @osechi/storybook build-storybook";
-const firstEngines = ["chromium"];
+const enginesOfTheE2eJob = ["chromium"];
 const e2eJobs = [
-  { name: "e2e", engines: firstEngines },
+  { name: "e2e", engines: enginesOfTheE2eJob },
   {
     name: otherEnginesJob,
-    engines: engineNames.filter((engine) => !firstEngines.includes(engine)),
+    engines: engineNames.filter((engine) => !enginesOfTheE2eJob.includes(engine)),
   },
 ] as const;
 type E2eJob = (typeof e2eJobs)[number];

@@ -1,8 +1,11 @@
 import { events, pullRequestEvent, pushEvent } from "#/tests/support/triggers.ts";
 
+const ownRunEvents = ["schedule", "workflow_dispatch"] as const;
+type OwnRunEvent = (typeof ownRunEvents)[number];
+
 export type Run =
   | { event: "pull_request"; action: string; id: number; number: number }
-  | { event: "push" | "schedule"; id: number };
+  | { event: "push" | OwnRunEvent; id: number };
 
 type Value = string | number | boolean | undefined;
 
@@ -135,11 +138,17 @@ function pullRequestProblems(concurrency: Resolve, workflowName: string): string
   return problems;
 }
 
-function pushProblems(concurrency: Resolve, workflowName: string): string[] {
+function pushProblems(
+  concurrency: Resolve,
+  workflowName: string,
+  triggers: readonly string[],
+): string[] {
   const first = concurrency({ event: "push", id: 5 });
   if (first === undefined) return [];
   const second = concurrency({ event: "push", id: 6 });
-  const daily = concurrency({ event: "schedule", id: 7 });
+  const replaceable = ownRunEvents.filter(
+    (event) => triggers.includes(event) && concurrency({ event, id: 7 })?.group === first.group,
+  );
   return [
     ...(first.group === second?.group
       ? []
@@ -151,11 +160,10 @@ function pushProblems(concurrency: Resolve, workflowName: string): string[] {
           `a push to main cancels the run in progress of the ${workflowName} workflow, so frequent merges leave no run of main finished.`,
         ]
       : []),
-    ...(first.group === daily?.group
-      ? [
-          `the daily run of the ${workflowName} workflow shares the group of the pushes to main, so a merge can replace it while it waits.`,
-        ]
-      : []),
+    ...replaceable.map(
+      (event) =>
+        `the ${event} run of the ${workflowName} workflow shares the group of the pushes to main, so a merge can replace it while it waits.`,
+    ),
   ];
 }
 
@@ -173,5 +181,7 @@ export function supersededRunProblems(
   }
   const concurrency: Resolve = (run) => concurrencyOf(workflow, workflowName, run);
   const pullRequest = onPullRequest ? pullRequestProblems(concurrency, workflowName) : [];
-  return onPush ? [...pullRequest, ...pushProblems(concurrency, workflowName)] : pullRequest;
+  return onPush
+    ? [...pullRequest, ...pushProblems(concurrency, workflowName, triggers)]
+    : pullRequest;
 }

@@ -136,7 +136,7 @@ Storybook's Vitest addon turns each story into a Vitest browser test, so the sto
 - An `openUntil` group, which passes while the values render alike until the follow-up it names lands, and a state the look is not read in, such as hover.
 - A library no app consumes, such as `packages/form`: its build writes no digest.
 - A package the build reads from the repository root's install, such as `typescript` and `postcss-value-parser`, and `apps/stylex-consumer`, which builds against the library without `builtFromItsSources`.
-- The upload itself. Only a pull request's run on GitHub uploads the build.
+- The upload itself. Only GitHub's daily and manual runs upload the build.
 - Keys that need trusted browser events, such as `Escape` on a modal dialog. The user-event of `storybook/test` dispatches events, so the playground's tests keep those.
 - Firefox and WebKit where they are not installed.
 

@@ -148,9 +148,19 @@ const refused: [string, Record<string, unknown>, string][] = [
     "a group that the daily run shares with the pushes to main",
     {
       ...alsoOnMain,
+      on: { ...alsoOnMain.on, schedule: [{ cron: "0 12 * * *" }] },
       concurrency: { ...alsoOnMain.concurrency, group: "${{ github.workflow }}-${{ github.ref }}" },
     },
-    "the daily run of the Check workflow shares the group",
+    "the schedule run of the Check workflow shares the group",
+  ],
+  [
+    "a group that a run started by hand shares with the pushes to main",
+    {
+      ...alsoOnMain,
+      on: { ...alsoOnMain.on, workflow_dispatch: null },
+      concurrency: { ...alsoOnMain.concurrency, group: "${{ github.workflow }}-${{ github.ref }}" },
+    },
+    "the workflow_dispatch run of the Check workflow shares the group",
   ],
   [
     "a cancel that a push to main sets off",

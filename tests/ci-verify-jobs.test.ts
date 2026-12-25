@@ -36,7 +36,7 @@ test(
 );
 
 test(
-  "CI's e2e job sets OSECHI_E2E_CHANGED_SINCE so a pull request runs only the e2e tests a changed file reaches",
+  "CI's e2e job sets OSECHI_E2E_CHANGED_SINCE so a run for a pull request takes only the e2e tests a changed file reaches",
   { tags: ["rule:e2e-run-affected-tests"] },
   () => {
     expect(problemsOfClause(theWorkflows(), "e2e-run-affected-tests")).toEqual([]);
@@ -216,7 +216,7 @@ const skippedWorkflowWide: [string, Change][] = [
       }),
   ],
   [
-    "no schedule, so nothing runs e2e on main",
+    "no schedule, so nothing runs the tests on main",
     (workflow) => Reflect.deleteProperty(Object(workflow.on), "schedule"),
   ],
   [
@@ -392,7 +392,7 @@ const matrixBroken: [string, PieceName | typeof verifyJob, Change][] = [
     },
   ],
   [
-    "an e2e matrix of a pull request that also runs firefox",
+    "an e2e matrix of the first engine that also runs firefox",
     "e2e",
     (_, job) => {
       const matrix = (job.strategy as { matrix: { include: object[] } }).matrix;
@@ -414,8 +414,8 @@ const matrixBroken: [string, PieceName | typeof verifyJob, Change][] = [
     (_, __, gate) => {
       const env = Object(gate.env);
       env.RESULTS = String(env.RESULTS).replace(
-        "(github.event_name == 'push' || github.event_name == 'pull_request') && ",
-        "",
+        "(github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e-other-engines.result",
+        "needs.e2e-other-engines.result",
       );
     },
   ],

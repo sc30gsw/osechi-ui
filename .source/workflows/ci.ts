@@ -100,7 +100,7 @@ export default defineWorkflow("ci", {
       {
         name: "Tests",
         do: (ctx) =>
-          ctx.sh`OSECHI_PACKAGES_BUILT=production OSECHI_STORY_SPEC_ELSEWHERE=1 DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --shard=${`${ctx.matrix.shard}/${testShards.length}`}`,
+          ctx.sh`OSECHI_PACKAGES_BUILT=production OSECHI_STORY_SPEC_ELSEWHERE=1 DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --project ${"!stories*"} --shard=${`${ctx.matrix.shard}/${testShards.length}`}`,
       },
     ],
   })
@@ -143,32 +143,10 @@ export default defineWorkflow("ci", {
         engines: "chromium",
         arguments: "--target chromium --shard 2/2 --workers 2",
       },
-      {
-        script: "e2e:run",
-        engines: "firefox",
-        arguments: "--target firefox --shard 1/2 --workers 2",
-      },
-      {
-        script: "e2e:run",
-        engines: "firefox",
-        arguments: "--target firefox --shard 2/2 --workers 2",
-      },
-      {
-        script: "e2e:run",
-        engines: "webkit",
-        arguments: "--target webkit --shard 1/2 --workers 2",
-      },
-      {
-        script: "e2e:run",
-        engines: "webkit",
-        arguments: "--target webkit --shard 2/2 --workers 2",
-      },
-      { script: "e2e:dev", engines: "chromium firefox webkit", arguments: "" },
-      { script: "e2e:agents", engines: "chromium firefox webkit", arguments: "" },
+      { script: "e2e:dev", engines: "chromium", arguments: "" },
+      { script: "e2e:agents", engines: "chromium", arguments: "" },
       { script: "e2e:storybook", engines: "chromium", arguments: "--target chromium" },
-      { script: "e2e:storybook", engines: "firefox", arguments: "--target firefox" },
-      { script: "e2e:storybook", engines: "webkit", arguments: "--target webkit" },
-      { script: "e2e:stylex", engines: "chromium firefox webkit", arguments: "" },
+      { script: "e2e:stylex", engines: "chromium", arguments: "" },
     ],
     egress: browserHosts,
     steps: [

@@ -22,7 +22,15 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 export const ciWorkflow = ".github/workflows/ci.yml";
 export const verifyJob = "verify";
-export const pieceNames = ["static", "test", "stories", "e2e", "storybook"] as const;
+export const otherEnginesJob = "e2e-other-engines";
+export const pieceNames = [
+  "static",
+  "test",
+  "stories",
+  "e2e",
+  otherEnginesJob,
+  "storybook",
+] as const;
 export type PieceName = (typeof pieceNames)[number];
 
 const uploadAction = "actions/upload-artifact";
@@ -55,13 +63,27 @@ const installEngines = `vp exec playwright install --with-deps ${engineNames.joi
 const installEnginesOfTheEntry = `vp exec playwright install --with-deps ${enginesOfTheEntry}`;
 const storybookBuild = "vp run -F @osechi/storybook build-storybook";
 const notOnAPush = "${{ github.event_name != 'push' }}";
+const notOnAPushOrPullRequest =
+  "${{ github.event_name != 'push' && github.event_name != 'pull_request' }}";
+const pullRequestEngines = ["chromium"];
+const enginesOfE2eJob = {
+  e2e: pullRequestEngines,
+  [otherEnginesJob]: engineNames.filter((engine) => !pullRequestEngines.includes(engine)),
+};
 const stateOfAFinishedJob = "success";
 const gateScript = `for result in $RESULTS; do\n  test "$result" = ${stateOfAFinishedJob} || exit 1\ndone\n`;
 
-const resultOf = (name: PieceName): string =>
-  name === "e2e"
-    ? "${{ github.event_name == 'push' && needs.e2e.result == 'skipped' && 'success' || needs.e2e.result }}"
-    : `\${{ needs.${name}.result }}`;
+const skippingEvents: Partial<Record<PieceName, string>> = {
+  e2e: "github.event_name == 'push'",
+  [otherEnginesJob]: "(github.event_name == 'push' || github.event_name == 'pull_request')",
+};
+
+const resultOf = (name: PieceName): string => {
+  const skipping = skippingEvents[name];
+  return skipping === undefined
+    ? `\${{ needs.${name}.result }}`
+    : `\${{ ${skipping} && needs.${name}.result == 'skipped' && 'success' || needs.${name}.result }}`;
+};
 
 export function verifyChain(): string[] {
   return (rootManifest().scripts?.verify ?? "").split(" && ");
@@ -173,7 +195,11 @@ function targetProblems(script: string, target: string, parts: readonly Slice[])
   ];
 }
 
-function scriptProblems(script: string, entries: readonly Entry[]): string[] {
+function scriptProblems(
+  script: string,
+  entries: readonly Entry[],
+  engines: readonly string[],
+): string[] {
   const slices = entries
     .filter((entry) => entry.script === script)
     .map((entry) => sliceOf(entry.arguments));
@@ -194,7 +220,7 @@ function scriptProblems(script: string, entries: readonly Entry[]): string[] {
             : `the e2e matrix must give every ${script} entry --workers ${workers}.`,
         ]
       : []),
-    ...(everyEngineAtOnce ? [""] : engineNames).flatMap((target) =>
+    ...(everyEngineAtOnce ? [""] : engines).flatMap((target) =>
       targetProblems(script, target, byTarget.get(target) ?? []),
     ),
     ...(!everyEngineAtOnce && byTarget.has("")
@@ -203,17 +229,23 @@ function scriptProblems(script: string, entries: readonly Entry[]): string[] {
   ];
 }
 
-function enginesProblems({ script, arguments: text, engines }: Entry): string[] {
+function enginesProblems(
+  { script, arguments: text, engines }: Entry,
+  enginesOfTheJob: readonly string[],
+): string[] {
   const target = sliceOf(text)?.target;
-  const wanted = target === undefined ? engineNames.join(" ") : target;
-  return engines === wanted
+  const wanted = target === undefined ? enginesOfTheJob.join(" ") : target;
+  return engines === wanted && (target === undefined || enginesOfTheJob.includes(target))
     ? []
     : [
-        `the e2e matrix entry for ${script} ${JSON.stringify(text)} installs and verifies ${JSON.stringify(engines)}, not ${JSON.stringify(wanted)}, the engine its arguments target or every engine when they target none.`,
+        `the e2e matrix entry for ${script} ${JSON.stringify(text)} installs and verifies ${JSON.stringify(engines)}, not ${JSON.stringify(wanted)}, the engine its arguments target or every engine of its job when they target none, ${JSON.stringify(enginesOfTheJob)}.`,
       ];
 }
 
-function matrixOfE2eProblems(scripts: readonly string[]): (matrix: unknown) => string[] {
+function matrixOfE2eProblems(
+  scripts: readonly string[],
+  engines: readonly string[],
+): (matrix: unknown) => string[] {
   return (matrix) => {
     if (typeof matrix !== "object" || matrix === null) return ["the e2e job has no matrix."];
     const include: unknown = Reflect.get(matrix, "include");
@@ -231,11 +263,11 @@ function matrixOfE2eProblems(scripts: readonly string[]): (matrix: unknown) => s
           ({ script }) =>
             `an entry of the e2e matrix for ${script} sets more than script, engines and arguments.`,
         ),
-      ...entries.flatMap(enginesProblems),
+      ...entries.flatMap((entry) => enginesProblems(entry, engines)),
       ...entries
         .filter(({ script }) => !scripts.includes(script))
         .map(({ script }) => `the e2e matrix runs ${script}, which no command of verify runs.`),
-      ...scripts.flatMap((script) => scriptProblems(script, entries)),
+      ...scripts.flatMap((script) => scriptProblems(script, entries, engines)),
     ];
   };
 }
@@ -327,7 +359,7 @@ function gateProblems(workflow: Workflow): string[] {
     ...(results && run === gateScript
       ? []
       : [
-          `the ${verifyJob} job's step must fail unless the result of every job is ${stateOfAFinishedJob}, but for e2e, which a push skips.`,
+          `the ${verifyJob} job's step must fail unless the result of every job is ${stateOfAFinishedJob}, but for an e2e job on an event that skips it.`,
         ]),
   ];
 }
@@ -423,25 +455,31 @@ export function verifyJobsProblems(
       env: privateTermsEnv,
       runsBeforeTheGate: [chain.lockfile, hookCommand, chain.lint, chain.fallow],
     }),
-    ...piece("test", `${chain.vitest} --shard=\${{ matrix.shard }}/${shards}`, {
-      setsUpJava: true,
-      env: storySpecElsewhere,
-      runsBeforeTheGate: [installEngines, chain.build],
-      matrixProblems: shardProblems,
-    }),
+    ...piece(
+      "test",
+      `${chain.vitest} --project '!stories*' --shard=\${{ matrix.shard }}/${shards}`,
+      {
+        setsUpJava: true,
+        env: storySpecElsewhere,
+        runsBeforeTheGate: [installEngines, chain.build],
+        matrixProblems: shardProblems,
+      },
+    ),
     ...piece("stories", `${chain.vitest} --project 'stories*' --project 'story spec'`, {
       setsUpJava: true,
       env: { ...privateTermsEnv, ...browserSessionDiagnostics },
       runsBeforeTheGate: [installEngines, chain.build],
       skippedBy: storySpecDecision,
     }),
-    ...piece("e2e", "vp run ${{ matrix.script }} ${{ matrix.arguments }}", {
-      setsUpJava: true,
-      env: e2eEnv,
-      runsBeforeTheGate: [installEnginesOfTheEntry, chain.build],
-      matrixProblems: matrixOfE2eProblems(e2eScripts),
-      onlyIf: notOnAPush,
-    }),
+    ...(["e2e", otherEnginesJob] as const).flatMap((name) =>
+      piece(name, "vp run ${{ matrix.script }} ${{ matrix.arguments }}", {
+        setsUpJava: true,
+        env: e2eEnv,
+        runsBeforeTheGate: [installEnginesOfTheEntry, chain.build],
+        matrixProblems: matrixOfE2eProblems(e2eScripts, enginesOfE2eJob[name]),
+        onlyIf: name === "e2e" ? notOnAPush : notOnAPushOrPullRequest,
+      }),
+    ),
     ...piece("storybook", storybookBuild, {
       runsBeforeTheGate: [chain.build],
       stepsAfterTheGate: 1,
@@ -472,6 +510,36 @@ function runStepsOf(job: Job | undefined): Step[] {
   return (job?.steps ?? []).filter((step) => typeof step.run === "string");
 }
 
+function e2eEngineProblems(
+  jobs: NonNullable<Workflow["jobs"]>,
+  name: keyof typeof enginesOfE2eJob,
+): string[] {
+  const job = jobs[name];
+  const install = runStepsOf(job).find((step) => step.run?.includes("playwright install"));
+  const run = runStepsOf(job).find((step) => step.run?.includes("matrix.script"));
+  const matrix: unknown = (job?.strategy as { matrix?: unknown } | undefined)?.matrix;
+  const include: unknown =
+    typeof matrix === "object" && matrix !== null ? Reflect.get(matrix, "include") : undefined;
+  const entries = Array.isArray(include) ? entriesOf(include) : [];
+  return [
+    ...(install?.run?.trim() === installEnginesOfTheEntry
+      ? []
+      : [
+          `the ${name} job does not install the engines of its entry with ${installEnginesOfTheEntry}.`,
+        ]),
+    ...(run?.env !== undefined &&
+    typeof run.env === "object" &&
+    run.env !== null &&
+    Reflect.get(run.env, "OSECHI_ENGINES") === enginesOfTheEntry
+      ? []
+      : [
+          `the ${name} run does not give enginesToVerify the engines of its entry as OSECHI_ENGINES ${JSON.stringify(enginesOfTheEntry)}.`,
+        ]),
+    ...entries.flatMap((entry) => enginesProblems(entry, enginesOfE2eJob[name])),
+    ...(Array.isArray(include) ? [] : [`the ${name} job has no matrix include list of engines.`]),
+  ];
+}
+
 function engineInstallProblems(workflow: Workflow): string[] {
   const jobs = workflow.jobs ?? {};
   const named = (["test", "stories"] as const).flatMap((name) => {
@@ -480,30 +548,9 @@ function engineInstallProblems(workflow: Workflow): string[] {
       ? []
       : [`the ${name} job does not install every engine with ${installEngines}.`];
   });
-  const e2e = jobs.e2e;
-  const e2eInstall = runStepsOf(e2e).find((step) => step.run?.includes("playwright install"));
-  const e2eRun = runStepsOf(e2e).find((step) => step.run?.includes("matrix.script"));
-  const matrix: unknown = (e2e?.strategy as { matrix?: unknown } | undefined)?.matrix;
-  const include: unknown =
-    typeof matrix === "object" && matrix !== null ? Reflect.get(matrix, "include") : undefined;
-  const entries = Array.isArray(include) ? entriesOf(include) : [];
   return [
     ...named,
-    ...(e2eInstall?.run?.trim() === installEnginesOfTheEntry
-      ? []
-      : [
-          `the e2e job does not install the engines of its entry with ${installEnginesOfTheEntry}.`,
-        ]),
-    ...(e2eRun?.env !== undefined &&
-    typeof e2eRun.env === "object" &&
-    e2eRun.env !== null &&
-    Reflect.get(e2eRun.env, "OSECHI_ENGINES") === enginesOfTheEntry
-      ? []
-      : [
-          `the e2e run does not give enginesToVerify the engines of its entry as OSECHI_ENGINES ${JSON.stringify(enginesOfTheEntry)}.`,
-        ]),
-    ...entries.flatMap(enginesProblems),
-    ...(Array.isArray(include) ? [] : ["the e2e job has no matrix include list of engines."]),
+    ...(["e2e", otherEnginesJob] as const).flatMap((name) => e2eEngineProblems(jobs, name)),
   ].map(prefixed);
 }
 

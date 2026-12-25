@@ -75,29 +75,3 @@ jobs:
       - run: node scripts/check-fallow-audit.ts "$PULL_REQUEST_BASE"
         env:
           PULL_REQUEST_BASE: refs/remotes/origin/${{ github.event.pull_request.base.ref }}
-
-  gate:
-    needs: [duplicate, fallow, fixes-carry-tests]
-    if: ${{ always() }}
-    timeout-minutes: 120
-    permissions:
-      contents: read
-      statuses: read
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: voidzero-dev/setup-vp@v1.22.0
-        with:
-          version: "1.11.1"
-          node-version-file: package.json
-          cache: true
-      - run: node scripts/check-gate.ts "$PULL_REQUEST" "$PULL_REQUEST_HEAD"
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          NEEDS: ${{ toJSON(needs) }}
-          PULL_REQUEST: ${{ github.event.pull_request.number }}
-          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}

@@ -99,6 +99,7 @@ export function createGroupFocus<Command>(
       const command = keys.commandOf(event, direction.dir() === "rtl");
       if (command === undefined) return;
       event.preventDefault();
+      awaited = undefined;
       const move = keys.move({ date: from, column }, command, input.shown());
       if (move === undefined) return;
       if (move.turn === undefined) {

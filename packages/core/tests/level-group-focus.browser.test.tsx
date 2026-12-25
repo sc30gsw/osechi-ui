@@ -158,6 +158,21 @@ test.for([
   expect(shown.focused()).toBe(row.day);
 });
 
+test("a turn that the app refused does not move the focus at a later turn, once another key was pressed", () => {
+  const [month, setMonth] = createSignal("2022-04-01");
+  using shown = mounted(() => <MonthLevelGroup month={month()} onNext={() => {}} />);
+  const day = shown.day("1 May 2022");
+  day.focus();
+  shown.press("ArrowRight");
+  shown.press("End");
+  expect(shown.focused(), "refused").toBe("1 May 2022");
+
+  setMonth("2022-05-01");
+  flush();
+  expect(shown.day("29 May 2022")).toBe(day);
+  expect(shown.focused()).toBe("29 May 2022");
+});
+
 test("the app's onKeyDown of a day runs first, and stopping the event does not stop the arrow", () => {
   const heard: string[] = [];
   using shown = mounted(() => (

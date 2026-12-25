@@ -3,6 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { fieldStoriesOf } from "#/input-plays.ts";
 
 const meta = {
   component: Checkbox.Group,
@@ -22,6 +23,8 @@ const meta = {
 export default meta;
 
 type Story = ComponentStory<typeof meta>;
+
+const fieldStories = fieldStoriesOf("group");
 
 export const Configurator: Story = configuratorOf(meta);
 
@@ -94,5 +97,83 @@ export const InAForm: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByTitle("The hidden input")).toHaveValue("Osaka|Kyoto");
     await expect(canvas.getByTitle("The root")).toBeVisible();
+  },
+};
+
+export const WithAsterisk: Story = {
+  ...fieldStories.WithAsterisk,
+  play: fieldStories.WithAsterisk.play,
+};
+
+export const WithoutAsterisk: Story = {
+  ...fieldStories.WithoutAsterisk,
+  play: fieldStories.WithoutAsterisk.play,
+};
+
+export const LabelElement: Story = {
+  ...fieldStories.LabelElement,
+  play: fieldStories.LabelElement.play,
+};
+
+export const LabelAsDiv: Story = { ...fieldStories.LabelAsDiv, play: fieldStories.LabelAsDiv.play };
+
+export const PropsOfTheLabelAndTheDescription: Story = {
+  ...fieldStories.PropsOfTheLabelAndTheDescription,
+  play: fieldStories.PropsOfTheLabelAndTheDescription.play,
+};
+
+export const PropsOfTheError: Story = {
+  ...fieldStories.PropsOfTheError,
+  play: fieldStories.PropsOfTheError.play,
+};
+
+export const PropsOfTheSuccess: Story = {
+  ...fieldStories.PropsOfTheSuccess,
+  play: fieldStories.PropsOfTheSuccess.play,
+};
+
+export const InWrapperOrder: Story = {
+  ...fieldStories.InWrapperOrder,
+  play: fieldStories.InWrapperOrder.play,
+};
+
+export const Required: Story = {
+  args: { required: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("*")).toBeInTheDocument();
+  },
+};
+
+export const NotRequired: Story = {
+  args: { required: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText("*")).toBeNull();
+  },
+};
+
+export const InAContainer: Story = {
+  args: { inputContainer: (boxes) => <div data-testid="container">{boxes}</div> },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("container")).toContainElement(canvas.getByRole("group"));
+  },
+};
+
+export const NamedByItsId: Story = {
+  args: { id: "cities" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("group", { name: "Cities to visit" })).toHaveAttribute(
+      "id",
+      "cities",
+    );
+  },
+};
+
+export const WithEverySwitchOff: Story = {
+  args: { disabled: false, readOnly: false, onChange: fn() },
+  play: async ({ args, canvas }) => {
+    const tokyo = canvas.getByRole("checkbox", { name: "Tokyo" });
+    await expect(tokyo).toBeEnabled();
+    await userEvent.click(tokyo);
+    await expect(args.onChange).toHaveBeenCalledWith(["Osaka", "Tokyo"]);
   },
 };

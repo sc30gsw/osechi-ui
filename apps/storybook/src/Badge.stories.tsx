@@ -101,6 +101,7 @@ export const AutoContrast: Story = {
   play: async ({ canvas }) => {
     const colorOf = (text: string) => getComputedStyle(canvas.getByText(text)).color;
     await expect(colorOf("Dark text")).not.toBe(colorOf("White text"));
+    await expect(colorOf("White text")).toBe("rgb(255, 255, 255)");
   },
 };
 
@@ -155,5 +156,25 @@ export const RenderedAsALink: Story = {
       "href",
       "#rendered-as-a-link",
     );
+  },
+};
+
+const variants = ["default", "dot", "filled", "light", "outline", "transparent", "white"] as const;
+
+export const EachVariantIsNamedOnTheRoot: Story = {
+  render: () => (
+    <div>
+      {variants.map((variant) => (
+        <Badge variant={variant}>{variant}</Badge>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    for (const variant of variants) {
+      await expect(canvas.getByText(variant).closest("[data-variant]")).toHaveAttribute(
+        "data-variant",
+        variant,
+      );
+    }
   },
 };

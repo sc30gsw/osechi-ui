@@ -42,6 +42,23 @@ export const HeldByTheApp: Story = {
   },
 };
 
+export const HeldUncheckedByTheApp: Story = {
+  args: { checked: false },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("checkbox"));
+    await expect(canvas.getByRole("checkbox")).not.toBeChecked();
+  },
+};
+
+export const WithEverySwitchOff: Story = {
+  args: { defaultChecked: false, indeterminate: false },
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole("checkbox");
+    await expect(card).not.toBePartiallyChecked();
+    await expect(card).not.toBeChecked();
+  },
+};
+
 export const CheckedFirst: Story = {
   args: { defaultChecked: true, radius: "xl" },
   play: async ({ canvas }) => {
@@ -53,6 +70,13 @@ export const PartlyChecked: Story = {
   args: { indeterminate: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("checkbox")).toBePartiallyChecked();
+  },
+};
+
+export const WithBorder: Story = {
+  args: { withBorder: true },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("checkbox")).borderTopStyle).toBe("solid");
   },
 };
 

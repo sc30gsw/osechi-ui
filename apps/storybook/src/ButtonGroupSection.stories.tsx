@@ -101,3 +101,31 @@ export const WhiteText: Story = {
     await expect(getComputedStyle(canvas.getByText("42")).color).toBe(white);
   },
 };
+
+const variants = [
+  "default",
+  "filled",
+  "light",
+  "outline",
+  "subtle",
+  "transparent",
+  "white",
+] as const;
+
+export const EachVariantIsNamedOnTheRoot: Story = {
+  render: () => (
+    <div>
+      {variants.map((variant) => (
+        <ButtonGroupSection variant={variant}>{variant}</ButtonGroupSection>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    for (const variant of variants) {
+      await expect(canvas.getByText(variant).closest("[data-variant]")).toHaveAttribute(
+        "data-variant",
+        variant,
+      );
+    }
+  },
+};

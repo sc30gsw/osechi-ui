@@ -173,3 +173,40 @@ export const GivenLoaderProps: Story = {
     ).toHaveAttribute("data-builtin", "dots");
   },
 };
+
+const variants = [
+  "default",
+  "filled",
+  "light",
+  "outline",
+  "subtle",
+  "transparent",
+  "white",
+] as const;
+
+export const EachVariantIsNamedOnTheRoot: Story = {
+  render: () => (
+    <div>
+      {variants.map((variant) => (
+        <Button variant={variant}>{variant}</Button>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    for (const variant of variants) {
+      await expect(canvas.getByText(variant).closest("[data-variant]")).toHaveAttribute(
+        "data-variant",
+        variant,
+      );
+    }
+  },
+};
+
+export const ContrastingText: Story = {
+  args: { color: "oklch(0.92 0.1 95)", autoContrast: true },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "Save" })).color).not.toBe(
+      "rgb(255, 255, 255)",
+    );
+  },
+};

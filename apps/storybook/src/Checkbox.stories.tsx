@@ -1,4 +1,4 @@
-import { Checkbox, type CheckboxIconProps } from "@osechi/core";
+import { Button, Checkbox, type CheckboxIconProps } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -14,7 +14,22 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
+function looksAs(variant: "filled" | "outline" | "light"): NonNullable<Story["play"]> {
+  return async ({ canvas }) => {
+    await expect(canvas.getByRole("checkbox").closest("[data-variant]")).toHaveAttribute(
+      "data-variant",
+      variant,
+    );
+  };
+}
+
+function colourOfTheIcon(box: HTMLElement): string {
+  return getComputedStyle(box.nextElementSibling as Element).color;
+}
+
 export const Configurator: Story = configuratorOf(meta);
+
+const white = "rgb(255, 255, 255)";
 
 export const Default: Story = {
   args: { onChange: fn(), onClick: fn() },
@@ -44,6 +59,29 @@ export const HeldByTheApp: Story = {
     await userEvent.click(box);
     await expect(args.onChange).toHaveBeenCalledOnce();
     await waitFor(() => expect(box).toBeChecked());
+  },
+};
+
+export const HeldUntickedByTheApp: Story = {
+  args: { checked: false, onChange: fn() },
+  play: async ({ args, canvas }) => {
+    const box = canvas.getByRole("checkbox");
+    await expect(box).not.toBeChecked();
+    await userEvent.click(box);
+    await expect(args.onChange).toHaveBeenCalledOnce();
+    await waitFor(() => expect(box).not.toBeChecked());
+  },
+};
+
+export const WithEverySwitchOff: Story = {
+  args: { defaultChecked: false, indeterminate: false, readOnly: false, disabled: false },
+  play: async ({ canvas }) => {
+    const box = canvas.getByRole("checkbox");
+    await expect(box).toBeEnabled();
+    await expect(box).not.toBePartiallyChecked();
+    await expect(box).not.toBeChecked();
+    await userEvent.click(box);
+    await expect(box).toBeChecked();
   },
 };
 
@@ -80,12 +118,29 @@ export const WithMessages: Story = {
   },
 };
 
+export const WithErrorStyles: Story = {
+  args: { error: true, withErrorStyles: true },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("checkbox")).borderTopWidth).toBe("2px");
+  },
+};
+
 export const WithoutErrorStyles: Story = {
   args: { error: true, withErrorStyles: false },
   play: async ({ canvas }) => {
     const box = canvas.getByRole("checkbox");
     await expect(box).toBeInvalid();
     await expect(getComputedStyle(box).borderTopWidth).toBe("1px");
+  },
+};
+
+export const LabelAtTheRight: Story = {
+  args: { labelPosition: "right" },
+  play: async ({ canvas }) => {
+    const [box, label] = [canvas.getByRole("checkbox"), canvas.getByText("Send me the newsletter")];
+    await expect(label.getBoundingClientRect().left).toBeGreaterThan(
+      box.getBoundingClientRect().left,
+    );
   },
 };
 
@@ -97,9 +152,20 @@ export const LabelAtTheLeft: Story = {
   },
 };
 
-export const Outline: Story = { args: { variant: "outline", defaultChecked: true } };
+export const Filled: Story = {
+  args: { variant: "filled", defaultChecked: true },
+  play: looksAs("filled"),
+};
 
-export const Light: Story = { args: { variant: "light", defaultChecked: true } };
+export const Outline: Story = {
+  args: { variant: "outline", defaultChecked: true },
+  play: looksAs("outline"),
+};
+
+export const Light: Story = {
+  args: { variant: "light", defaultChecked: true },
+  play: looksAs("light"),
+};
 
 export const Large: Story = {
   args: { size: "xl", radius: "xs", defaultChecked: true },
@@ -110,6 +176,16 @@ export const Large: Story = {
 
 export const Colours: Story = {
   args: { color: "yellow", autoContrast: true, defaultChecked: true },
+  play: async ({ canvas }) => {
+    await expect(colourOfTheIcon(canvas.getByRole("checkbox"))).not.toBe(white);
+  },
+};
+
+export const WhiteIcon: Story = {
+  args: { color: "yellow", autoContrast: false, defaultChecked: true },
+  play: async ({ canvas }) => {
+    await expect(colourOfTheIcon(canvas.getByRole("checkbox"))).toBe(white);
+  },
 };
 
 export const ColourOfTheIcon: Story = {
@@ -147,7 +223,7 @@ export const InAForm: Story = {
   render: (args) => (
     <form data-testid="form">
       <Checkbox {...args} />
-      <button type="reset">Reset</button>
+      <Button type="reset">Reset</Button>
     </form>
   ),
   play: async ({ canvas }) => {

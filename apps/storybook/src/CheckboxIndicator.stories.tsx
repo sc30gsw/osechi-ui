@@ -14,6 +14,18 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
+const white = "rgb(255, 255, 255)";
+
+function looksAs(variant: "filled" | "outline" | "light"): NonNullable<Story["play"]> {
+  return async ({ canvas }) => {
+    await expect(canvas.getByTestId("indicator")).toHaveAttribute("data-variant", variant);
+  };
+}
+
+function colourOfTheIcon(indicator: HTMLElement): string {
+  return getComputedStyle(indicator.firstElementChild as Element).color;
+}
+
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
@@ -47,9 +59,40 @@ export const Disabled: Story = {
   },
 };
 
-export const Outline: Story = { args: { variant: "outline", color: "teal", size: "lg" } };
+export const WithEverySwitchOff: Story = {
+  args: { indeterminate: false, disabled: false },
+  play: async ({ canvas }) => {
+    const indicator = canvas.getByTestId("indicator");
+    await expect(indicator).not.toHaveAttribute("data-disabled");
+    await expect(indicator.querySelector("path")).not.toHaveAttribute("d", "M2 5h8");
+  },
+};
 
-export const Light: Story = { args: { variant: "light", radius: "xl", size: "xl" } };
+export const Filled: Story = { args: { variant: "filled" }, play: looksAs("filled") };
+
+export const Outline: Story = {
+  args: { variant: "outline", color: "teal", size: "lg" },
+  play: looksAs("outline"),
+};
+
+export const Light: Story = {
+  args: { variant: "light", radius: "xl", size: "xl" },
+  play: looksAs("light"),
+};
+
+export const ContrastingIcon: Story = {
+  args: { color: "yellow", autoContrast: true },
+  play: async ({ canvas }) => {
+    await expect(colourOfTheIcon(canvas.getByTestId("indicator"))).not.toBe(white);
+  },
+};
+
+export const WhiteIcon: Story = {
+  args: { color: "yellow", autoContrast: false },
+  play: async ({ canvas }) => {
+    await expect(colourOfTheIcon(canvas.getByTestId("indicator"))).toBe(white);
+  },
+};
 
 export const ColourOfTheIcon: Story = {
   args: { color: "yellow", iconColor: "red", autoContrast: false },

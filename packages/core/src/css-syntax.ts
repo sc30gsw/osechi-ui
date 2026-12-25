@@ -193,8 +193,15 @@ function urlKind(bad: boolean): TokenKind {
   return bad ? "bad-url" : "url";
 }
 
-function urlStartsBad(character: string): boolean {
-  return quotes.includes(character) || character === "(" || isNonPrintable(character);
+function urlStartsBad(text: string, at: number): boolean {
+  const character = text[at] ?? "";
+  const escapesALineBreak = character === "\\" && lineBreaks.includes(text[at + 1] ?? "");
+  return (
+    escapesALineBreak ||
+    quotes.includes(character) ||
+    character === "(" ||
+    isNonPrintable(character)
+  );
 }
 
 function urlAfterSpace(
@@ -238,7 +245,7 @@ function scanUrl(text: string, at: number): Token {
       if (spaced.token !== undefined) return spaced.token;
       bad = true;
       end = spaced.end;
-    } else if (!bad && urlStartsBad(character)) {
+    } else if (!bad && urlStartsBad(text, end)) {
       bad = true;
       end += 1;
     } else {
@@ -362,6 +369,24 @@ function tokenIsClosed(each: Token): boolean {
 function isClosed(text: string): boolean {
   const scanned = scan(text);
   return bracketsMatch(scanned.tokens) && scanned.tokens.every(tokenIsClosed);
+}
+
+const wholeUrls = ["url", "ident open string close"];
+
+function isOneUrl(text: string): boolean {
+  const { tokens } = scan(text);
+  const kinds = tokens.filter((each) => each.kind !== "whitespace").map((each) => each.kind);
+  return wholeUrls.includes(kinds.join(" ")) && tokens.every(tokenIsClosed);
+}
+
+export function urlOf(address: string): string {
+  const asGiven = `url(${address})`;
+  if (isOneUrl(asGiven)) return asGiven;
+  const escaped = address.replace(
+    /["\\\n\r\f]/g,
+    (character) => `\\${character.charCodeAt(0).toString(16)} `,
+  );
+  return `url("${escaped}")`;
 }
 
 function trailingBackslash(text: string): boolean {

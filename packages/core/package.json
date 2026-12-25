@@ -69,6 +69,12 @@
       "solid": "./dist/tokens.stylex.js",
       "default": "./dist/tokens.stylex.js"
     },
+    "./authoring/variant-colors.stylex": {
+      "osechi-source": "./src/variant-colors.stylex.ts",
+      "types": "./dist/variant-colors.stylex.d.ts",
+      "solid": "./dist/variant-colors.stylex.js",
+      "default": "./dist/variant-colors.stylex.js"
+    },
     "./authoring/writing-direction.stylex": {
       "osechi-source": "./src/writing-direction.stylex.ts",
       "types": "./dist/writing-direction.stylex.d.ts",

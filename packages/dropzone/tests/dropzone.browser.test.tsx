@@ -1,0 +1,212 @@
+import { OsechiProvider } from "@osechi/core";
+import { render } from "@solidjs/web";
+import { createSignal, flush } from "solid-js";
+import { expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import { Dropzone, type DropzoneProps } from "#/dist/index.js";
+import "#/tests/support/stylesheets.ts";
+import {
+  dataOf,
+  drag,
+  nativeDialogs,
+  pick,
+  png,
+  textData,
+  withBlockedDialogs,
+} from "../../../tests/support/file-events.ts";
+import { onTeardown, settled } from "#/tests/support/harness.tsx";
+
+const pdf = new File(["x"], "a.pdf", { type: "application/pdf" });
+
+function shown(given: Partial<DropzoneProps> = {}) {
+  const dropped: string[] = [];
+  const parent = document.body.appendChild(document.createElement("div"));
+  const dispose = render(
+    () => (
+      <OsechiProvider>
+        <Dropzone
+          onDrop={(files: File[]) => dropped.push(...files.map(({ name }) => name))}
+          accept={["image/png"]}
+          {...given}
+        >
+          <Dropzone.Accept>
+            <b>accept</b>
+          </Dropzone.Accept>
+          <Dropzone.Reject>reject</Dropzone.Reject>
+          <Dropzone.Idle>
+            <i>idle</i>
+          </Dropzone.Idle>
+          {given.children}
+        </Dropzone>
+      </OsechiProvider>
+    ),
+    parent,
+  );
+  onTeardown(() => {
+    dispose();
+    parent.remove();
+  });
+  flush();
+  const root = parent.querySelector<HTMLElement>(".osechi-Dropzone-root");
+  const input = parent.querySelector("input");
+  if (root === null || input === null) throw new Error("The Dropzone rendered no root or input.");
+  return { parent, root, input, dropped };
+}
+
+const states = (root: HTMLElement) =>
+  ["idle", "accept", "reject"].filter((name) => root.hasAttribute(`data-${name}`));
+
+test("a Dropzone shows the part and the mark of what is dragged over it, and gives the drop to onDrop", async () => {
+  const { root, dropped } = shown();
+  expect([states(root), root.textContent]).toEqual([["idle"], "idle"]);
+
+  drag(root, "dragenter");
+  await settled();
+  expect([states(root), root.textContent]).toEqual([["accept"], "accept"]);
+
+  drag(root, "dragleave");
+  drag(root, "dragenter", [pdf]);
+  await settled();
+  expect([states(root), root.textContent]).toEqual([["reject"], "reject"]);
+  expect(root.querySelector(".osechi-Dropzone-inner span")?.textContent).toBe("reject");
+
+  drag(root, "drop", dataOf([png(), pdf]));
+  await settled();
+  expect([states(root), dropped]).toEqual([["idle"], ["a.png"]]);
+});
+
+test("acceptColor and rejectColor paint the state each is for", async () => {
+  const { root } = shown({
+    acceptColor: "#00ff00",
+    rejectColor: "rgb(255 0 0)",
+    variant: "filled",
+  });
+  root.style.transition = "none";
+  const colours: string[] = [];
+  for (const files of [[png()], [pdf]]) {
+    drag(root, "dragenter", files);
+    await settled();
+    colours.push(getComputedStyle(root).backgroundColor);
+    drag(root, "dragleave", files);
+    await settled();
+  }
+  expect(colours).toEqual(["rgb(0, 255, 0)", "rgb(255, 0, 0)"]);
+});
+
+test("the colour of a drag stays under a pointer that rests on the root", async () => {
+  const { root } = shown({ acceptColor: "#00ff00", variant: "filled" });
+  root.style.transition = "none";
+  await userEvent.hover(root);
+  drag(root, "dragenter");
+  await settled();
+  expect(root.matches(":hover")).toBe(true);
+  expect(getComputedStyle(root).backgroundColor).toBe("rgb(0, 255, 0)");
+  await userEvent.unhover(root);
+});
+
+test("a press on the root opens the file dialog after the consumer's own handler, unless that one prevents it", () => {
+  const heard: string[] = [];
+  const { root, input } = shown({
+    onClick: (event) => {
+      heard.push("click");
+      if (heard.length === 2) event.preventDefault();
+    },
+  });
+  const dialogs = nativeDialogs(input);
+  root.click();
+  root.click();
+  expect([heard.length, dialogs.opened]).toEqual([2, 1]);
+});
+
+test("loading covers the Dropzone and takes no files, and the input's attributes are the consumer's", async () => {
+  const [covered, setCovered] = createSignal(false);
+  const { root, input, dropped } = shown({
+    get loading() {
+      return covered();
+    },
+    name: "photos",
+    inputProps: { "aria-label": "Photos", required: true },
+  });
+  expect([input.name, input.ariaLabel, input.required, input.multiple, input.accept]).toEqual([
+    "photos",
+    "Photos",
+    true,
+    true,
+    "image/png",
+  ]);
+  expect(root.tabIndex).toBe(0);
+  setCovered(true);
+  flush();
+  expect(root.querySelector(".osechi-LoadingOverlay-root")).not.toBeNull();
+  expect([input.disabled, root.tabIndex]).toEqual([true, -1]);
+  pick(input, [png()]);
+  await settled();
+  expect(dropped).toEqual([]);
+});
+
+test("openRef gives the function that opens the file dialog, and autoFocus focuses the root", () => {
+  const opened: { open?: () => void } = {};
+  const { root, input } = shown({
+    openRef: (open) => (opened.open = open),
+    autoFocus: true,
+    activateOnClick: false,
+  });
+  const dialogs = nativeDialogs(input);
+  expect(document.activeElement).toBe(root);
+  root.click();
+  expect(dialogs.opened).toBe(0);
+  opened.open?.();
+  expect(dialogs.opened).toBe(1);
+});
+
+test("openRef can keep the function that opens the file dialog in a signal", () => {
+  const [opener, setOpener] = createSignal<() => void>();
+  const { input } = shown({ openRef: (open) => setOpener(() => open) });
+  const dialogs = nativeDialogs(input);
+  opener()?.();
+  expect(dialogs.opened).toBe(1);
+});
+
+test("a file dialog that the browser blocks leaves the picked files and takes drops", async () => {
+  const opened: string[] = [];
+  const { root, input, dropped } = shown({ onFileDialogOpen: () => opened.push("open") });
+  nativeDialogs(input);
+  input.files = dataOf([png()]).files;
+  withBlockedDialogs(() => root.click());
+  expect(input.files).toHaveLength(1);
+  drag(root, "drop", dataOf([png()]));
+  await settled();
+  expect(opened).toEqual([]);
+  expect(dropped).toEqual(["a.png"]);
+});
+
+test("text dropped beside the dropzone goes where the user dropped it, and a file does not open", () => {
+  const { parent } = shown();
+  expect(drag(parent, "drop", textData()).defaultPrevented).toBe(false);
+  expect(drag(parent, "drop", dataOf([png()])).defaultPrevented).toBe(true);
+});
+
+test("the content takes presses only with enablePointerEvents", () => {
+  const inner = (root: HTMLElement) => root.querySelector(".osechi-Dropzone-inner") as HTMLElement;
+  expect(getComputedStyle(inner(shown().root)).pointerEvents).toBe("none");
+  expect(getComputedStyle(inner(shown({ enablePointerEvents: true }).root)).pointerEvents).toBe(
+    "auto",
+  );
+});
+
+test("autoFocus leaves the focus where the user put it when loading ends", () => {
+  const [covered, setCovered] = createSignal(true);
+  const { root } = shown({
+    autoFocus: true,
+    get loading() {
+      return covered();
+    },
+  });
+  const field = document.body.appendChild(document.createElement("textarea"));
+  onTeardown(() => field.remove());
+  field.focus();
+  setCovered(false);
+  flush();
+  expect(root.tabIndex).toBe(0);
+  expect(document.activeElement).toBe(field);
+});

@@ -12,8 +12,8 @@ const lineBreakTheParserDrops = "\n";
 function writtenByTheServer(props: CodeRootGiven): RootGiven {
   return merge(props.root, {
     get children() {
-      const { children } = props.root;
-      return props.block ? [lineBreakTheParserDrops, children].flat() : children;
+      const given = props.root.children;
+      return props.block ? [lineBreakTheParserDrops, given].flat() : given;
     },
   });
 }

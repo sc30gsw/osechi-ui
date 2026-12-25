@@ -1757,12 +1757,10 @@ test(
   },
 );
 
-test("the pull request workflow runs the fixes check on every open, edit, push and reopening, in a step that only calls the script, and only the pull request text workflow runs the text check, while open-pull-request step 7 runs it locally before the pull request opens and again before every later push and every edit of its text", () => {
+test("the pull request workflow runs the fixes check on every open, push and reopening and on no edit of the title or body, in a step that only calls the script, and only the pull request text workflow runs the text check, while open-pull-request step 7 runs it locally before the pull request opens and again before every later push and every edit of its text", () => {
   const workflow = readFileSync(join(repositoryRoot, workflowFile), "utf8");
 
-  expect(workflow).toContain(
-    "  pull_request:\n    types: [opened, edited, synchronize, reopened]\n",
-  );
+  expect(workflow).toContain("  pull_request:\n    types: [opened, synchronize, reopened]\n");
   expect(workflow).toContain(
     '      - run: node scripts/check-fixes-carry-tests.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD" "$DEFAULT_BRANCH"\n        env:\n          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}\n          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}\n          DEFAULT_BRANCH: refs/remotes/origin/${{ github.event.repository.default_branch }}\n',
   );

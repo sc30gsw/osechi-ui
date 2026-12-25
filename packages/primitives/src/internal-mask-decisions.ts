@@ -103,7 +103,7 @@ export function insertedText(
   view: MaskView,
   selection: Selection,
   text: string,
-  { layoutOf }: Pick<MaskRules, "layoutOf">,
+  rules: Pick<MaskRules, "layoutOf">,
 ): MaskChange {
   const replacesAll =
     tokensBefore(view.slots, selection.start) === 0 &&
@@ -112,7 +112,7 @@ export function insertedText(
   const carriesLiterals =
     text.length > 1 && replacesAll && leading !== "" && text.startsWith(leading);
   if (!carriesLiterals) return spliced(view, selection, text);
-  const { slots } = layoutOf(rawReadFrom(text, view.slots));
+  const { slots } = rules.layoutOf(rawReadFrom(text, view.slots));
   return spliced(view, selection, rawReadFrom(text, slots));
 }
 
@@ -176,17 +176,16 @@ export function changedText(
   inputType: string,
   rules: Pick<MaskRules, "layoutOf">,
 ): MaskChange {
-  const { start, end, inserted } = change;
-  if (inserted !== "") return insertedText(view, change, inserted, rules);
-  if (tokensBefore(view.slots, start) !== tokensBefore(view.slots, end)) {
+  if (change.inserted !== "") return insertedText(view, change, change.inserted, rules);
+  if (tokensBefore(view.slots, change.start) !== tokensBefore(view.slots, change.end)) {
     return spliced(view, change);
   }
-  const kept = erasedSelection(view, { start, end: start });
+  const kept = erasedSelection(view, { start: change.start, end: change.start });
   if (inputType === "deleteContentBackward") {
-    return erasedBackward(view, { start: end, end }) ?? kept;
+    return erasedBackward(view, { start: change.end, end: change.end }) ?? kept;
   }
   if (inputType === "deleteContentForward") {
-    return erasedForward(view, { start, end: start }) ?? kept;
+    return erasedForward(view, { start: change.start, end: change.start }) ?? kept;
   }
   return kept;
 }
@@ -207,9 +206,9 @@ function movedTo(entry: MaskEntry, history: History, focused: boolean, rules: Ma
   };
 }
 
-function entryAfter(change: MaskChange, now: MaskView, { layoutOf }: MaskRules): MaskEntry {
+function entryAfter(change: MaskChange, now: MaskView, rules: MaskRules): MaskEntry {
   const raw = change.before + change.after;
-  const { slots } = layoutOf(rawFitting(raw, now.slots));
+  const { slots } = rules.layoutOf(rawFitting(raw, now.slots));
   const sameText = maskedOf(raw, slots) === maskedOf(raw, now.slots);
   return {
     raw: rawFitting(raw, slots),

@@ -154,10 +154,14 @@ export function withSlotsShown(masked: string, layout: MaskLayout): string {
   return shown.slice(0, hidden === -1 ? undefined : hidden).join("");
 }
 
+function isOptionalLiteral(slot: MaskSlot | undefined): boolean {
+  return slot?.kind === "literal" && slot.optional;
+}
+
 export function withSlotsHidden(masked: string, slots: MaskSlots): string {
   if (masked.length === slots.length) return masked;
   const end = slots.findLastIndex(
-    ({ kind, optional }, index) => index < masked.length && !(kind === "literal" && optional),
+    (slot, index) => index < masked.length && !isOptionalLiteral(slot),
   );
   return masked.slice(0, end + 1);
 }
@@ -167,9 +171,7 @@ export function layoutReading(options: MaskFormatOptions, masked: string): MaskL
 }
 
 function opensOptionalPart(slots: MaskSlots, index: number): boolean {
-  const { kind, optional } = slots[index];
-  const before = index > 0 ? slots[index - 1] : undefined;
-  return kind === "literal" && optional && !(before?.kind === "literal" && before.optional);
+  return isOptionalLiteral(slots[index]) && !isOptionalLiteral(slots[index - 1]);
 }
 
 export function patternOf(slots: MaskSlots, grouped: boolean): string {

@@ -12,7 +12,14 @@ import { placeOnPage } from "#/src/section-order.ts";
 const phoneMask = "999-9999-9999";
 const narrowDigits = (char: string) => char.normalize("NFKC");
 
-type CardType = { readonly brand: string; readonly starts: RegExp; readonly mask: string };
+type CardType = {
+  readonly brand: string;
+  readonly starts: RegExp;
+  readonly upTo?: number;
+  readonly mask: string;
+};
+
+const dinersClub = { brand: "Diners Club", starts: /^3(0[0-5]|[689])/ };
 
 const cardTypes: readonly CardType[] = [
   { brand: "Visa", starts: /^4/, mask: "9999 9999 9999 9?999 999" },
@@ -23,13 +30,13 @@ const cardTypes: readonly CardType[] = [
   },
   { brand: "JCB", starts: /^35(2[89]|[3-8])/, mask: "9999 9999 9999 999?9 999" },
   { brand: "American Express", starts: /^3[47]/, mask: "9999 999999 99999" },
-  // Up to 14 digits. The optional 15th moves the number on to the next row.
-  { brand: "Diners Club", starts: /^(?!.{15})3(0[0-5]|[689])/, mask: "9999 999999 9999?9" },
-  { brand: "Diners Club", starts: /^3(0[0-5]|[689])/, mask: "9999 9999 9999 9999" },
+  { ...dinersClub, upTo: 14, mask: "9999 999999 9999?9" },
+  { ...dinersClub, mask: "9999 9999 9999 9999" },
   { brand: "UnionPay", starts: /^62/, mask: "9999 9999 9999 9999? 999" },
 ];
 
-const cardTypeOf = (raw: string) => cardTypes.find(({ starts }) => starts.test(raw));
+const cardTypeOf = (raw: string) =>
+  cardTypes.find(({ starts, upTo = Infinity }) => starts.test(raw) && raw.length <= upTo);
 
 const cardFormat = {
   mask: "9999 9999 9999 9999? 999",

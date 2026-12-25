@@ -3,6 +3,7 @@ import { hookCommand } from "#/scripts/pre-commit.ts";
 import { configuredProjectNames } from "#/vite.config.ts";
 import {
   ciWorkflow,
+  otherEnginesJob,
   pieceNames,
   type PieceName,
   verifyChain,
@@ -51,7 +52,7 @@ test(
 );
 
 test(
-  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify, on every pull request, on every push to main but for e2e, and every day with it, and no other job of any workflow is keyed or named ${verifyJob}`,
+  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify, on every pull request, on every push to main but for e2e, and every day with e2e in every engine, and no other job of any workflow is keyed or named ${verifyJob}`,
   { tags: ["rule:pull-request-push-main"] },
   () => {
     expect(problemsOf(theWorkflows())).toEqual([]);
@@ -78,7 +79,10 @@ test("the commands of vp run verify are the ones this test expects, so a new com
 
 type Change = (workflow: Workflow, job: Job, gate: Step) => void;
 
-function ciWith(change: Change, piece: PieceName = "static"): Record<string, Workflow> {
+function ciWith(
+  change: Change,
+  piece: PieceName | typeof verifyJob = "static",
+): Record<string, Workflow> {
   const workflows = structuredClone(theWorkflows());
   const workflow = workflows[ciWorkflow];
   const job = workflow.jobs?.[piece];
@@ -353,7 +357,7 @@ test.for(gatheredWrongly)("the verify jobs rule refuses %s", ([, change]) => {
   expect(problemsOf(ciWith(change))).not.toEqual([]);
 });
 
-const matrixBroken: [string, PieceName, Change][] = [
+const matrixBroken: [string, PieceName | typeof verifyJob, Change][] = [
   [
     "a test matrix that cancels the other shards when one fails",
     "test",
@@ -375,12 +379,40 @@ const matrixBroken: [string, PieceName, Change][] = [
       }),
   ],
   [
-    "an e2e matrix without the webkit half of the playground",
-    "e2e",
+    "an e2e matrix of the other engines without the webkit half of the playground",
+    otherEnginesJob,
     (_, job) => {
       const matrix = (job.strategy as { matrix: { include: { arguments: string }[] } }).matrix;
       matrix.include = matrix.include.filter(
         ({ arguments: given }) => !given.includes("webkit --shard 2/2"),
+      );
+    },
+  ],
+  [
+    "an e2e matrix of a pull request that also runs firefox",
+    "e2e",
+    (_, job) => {
+      const matrix = (job.strategy as { matrix: { include: object[] } }).matrix;
+      matrix.include.push({
+        script: "e2e:storybook",
+        engines: "firefox",
+        arguments: "--target firefox",
+      });
+    },
+  ],
+  [
+    "a job of the other engines that a pull request starts",
+    otherEnginesJob,
+    (_, job) => Object.assign(job, { if: "${{ github.event_name != 'push' }}" }),
+  ],
+  [
+    "a verify job that passes when the daily run skips the other engines",
+    verifyJob,
+    (_, __, gate) => {
+      const env = Object(gate.env);
+      env.RESULTS = String(env.RESULTS).replace(
+        "(github.event_name == 'push' || github.event_name == 'pull_request') && ",
+        "",
       );
     },
   ],
@@ -581,10 +613,10 @@ test("a job that is not the stories job and decides on its own is refused", () =
   expect(problemsOf(decides)).not.toEqual([]);
 });
 
-test("a test job that leaves the story spec to another job without saying so, or filters by project, is refused", () => {
+test("a test job that does not leave the stories to their job, or filters by project, is refused", () => {
   const unflagged = ciWith((_, job) => {
     const gate = job.steps?.at(-1);
-    if (gate) Reflect.deleteProperty(gate.env ?? {}, "OSECHI_STORY_SPEC_ELSEWHERE");
+    if (gate) Reflect.deleteProperty(gate.env ?? {}, "OSECHI_STORIES_ELSEWHERE");
   }, "test");
   const filtered = ciWith((_, job) => {
     const gate = job.steps?.at(-1);
@@ -723,7 +755,7 @@ test(
   () => {
     const broken = ciWith((workflow) => {
       Object.assign(workflow.jobs?.[verifyJob] ?? {}, {
-        needs: ["static", "test", "stories", "e2e"],
+        needs: pieceNames.filter((name) => name !== "storybook"),
       });
     });
     expect(problemsOfClause(broken, "pull-request-after-vp")).not.toEqual([]);

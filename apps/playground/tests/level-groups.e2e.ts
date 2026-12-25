@@ -83,7 +83,7 @@ describe("the level groups section in a freshly hydrated page", () => {
     const months = inSection(playwrightPage(hydrated), levelGroupsSectionId).getByRole("group", {
       name: levelGroupNames.declines,
     });
-    const last = months.getByRole("button", { name: "30 April 2026", exact: true });
+    const last = months.getByRole("button", { name: "3 May 2026", exact: true });
     await last.focus();
     await hydrated.keyboard.press("ArrowRight");
     expect(await last.evaluate((day) => day.matches(":focus"))).toBe(true);
@@ -91,7 +91,11 @@ describe("the level groups section in a freshly hydrated page", () => {
       "March 2026",
       "April 2026",
     ]);
-    await caption(browser, component, "This app gives no handler, so the focus stays on 30 April.");
+    await caption(
+      browser,
+      component,
+      "This app gives no handler, so the focus stays on 3 May, the last day shown.",
+    );
   });
 
   test("a LevelsGroup lays out the page's own levels, and the app's class and style prop win", async ({

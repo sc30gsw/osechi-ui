@@ -22,7 +22,7 @@ Preconditions:
 
 - **Turning.** Press 20 April in the second month, then the right and the left arrow. `apps/playground/tests/level-groups.e2e.ts` drives "two months stand side by side, one arrow at each end, and turn together".
 - **Keys.** Focus 31 March and press the right arrow, Page Down, the up arrow, End, Home and Page Up. `apps/playground/tests/level-groups.e2e.ts` drives "the arrow keys cross from one month to the next and turn the page past the last one".
-- **No handler.** Focus 30 April in the group that never turns and press the right arrow. `apps/playground/tests/level-groups.e2e.ts` drives "a group whose app turns no page keeps the focus at its last day".
+- **No handler.** Focus 3 May, the last day shown, in the group that never turns and press the right arrow. `apps/playground/tests/level-groups.e2e.ts` drives "a group whose app turns no page keeps the focus at its last day".
 - **The app's own style.** Read the background, the padding and the gap of the `LevelsGroup`. `apps/playground/tests/level-groups.e2e.ts` drives "a LevelsGroup lays out the page's own levels, and the app's class and style prop win".
 - **Settings.** Switch each checkbox on and off. `apps/playground/tests/level-groups.e2e.ts` drives one test for each, such as "size lg changes all four groups when it is switched on, and gives them back when it is switched off".
 

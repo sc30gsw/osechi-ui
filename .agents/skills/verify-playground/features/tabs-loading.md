@@ -1,6 +1,6 @@
 # Tabs that load
 
-A user presses `Add notes and reload`, which adds the tab `Notes` with its panel and, a microtask later, starts an 8 second load in the panel `Members`. The user can change tabs while the load runs.
+A user presses `Add dates and reload`, which adds the tab `Dates` with its panel and, a microtask later, starts an 8 second load in the panel `People`. The user can change tabs while the load runs.
 
 ## Sub-features
 
@@ -10,7 +10,7 @@ A user presses `Add notes and reload`, which adds the tab `Notes` with its panel
 ## How to get to it (user POV)
 
 - Open the playground root page `/` and scroll to the `Tabs that load` section.
-- Press `Add notes and reload`, then press `Plan`, then the right arrow key.
+- Press `Add dates and reload`, then press `Plan`, then the right arrow key.
 
 ## Driving it with the playground's tests
 

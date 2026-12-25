@@ -35,7 +35,7 @@ test.for(
           id="owned"
           keepMounted={keepMounted}
           transitionDuration={0}
-          onChange={setValue}
+          onChange={(next) => setValue(next)}
         >
           <Accordion.Item value="one">
             <Accordion.Control>One</Accordion.Control>

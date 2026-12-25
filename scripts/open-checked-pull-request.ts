@@ -1,17 +1,23 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { git } from "#/scripts/git.ts";
 import { type Forge, github, runOnSource, source } from "#/scripts/pull-request-check/forge.ts";
 import { keptFor } from "#/scripts/pull-request-check/kept.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
+import { summaryProblems, uploadSummary } from "#/scripts/upload-summary.ts";
 
 class Refusal extends Error {}
 
-type Text = { readonly title: string; readonly bodyFile: string };
+type Text = {
+  readonly title: string;
+  readonly bodyFile: string;
+  readonly summary: string | undefined;
+};
 type Asked = { readonly forge: Forge; readonly base: string | undefined; readonly text?: Text };
 
 const usage =
-  "usage: open-checked-pull-request.ts [--title <title> --body-file <file>] [--base <branch>] [--on source|github]";
+  "usage: open-checked-pull-request.ts [--title <title> --body-file <file> --summary <file>] [--base <branch>] [--on source|github]";
 const forges: ReadonlyMap<string, Forge> = new Map([
   ["source", source],
   ["github", github],
@@ -26,6 +32,7 @@ function askedIn(args: string[]): Asked {
   const {
     title,
     "body-file": bodyFile,
+    summary: summaryFile,
     base,
     on,
   } = parseArgs({
@@ -33,6 +40,7 @@ function askedIn(args: string[]): Asked {
     options: {
       title: { type: "string" },
       "body-file": { type: "string" },
+      summary: { type: "string" },
       base: { type: "string" },
       on: { type: "string", default: "source" },
     },
@@ -40,9 +48,12 @@ function askedIn(args: string[]): Asked {
   const forge = forges.get(on);
   if (forge === undefined || (title === undefined) !== (bodyFile === undefined))
     throw new Refusal(usage);
-  return title === undefined || bodyFile === undefined
-    ? { forge, base }
-    : { forge, base, text: { title, bodyFile } };
+  if (title === undefined || bodyFile === undefined) return { forge, base };
+  const summary = summaryFile === undefined ? undefined : readFileSync(summaryFile, "utf8");
+  if (forge === source && summary === undefined) throw new Refusal(usage);
+  const problems = summary === undefined ? [] : summaryProblems(summary);
+  if (problems.length > 0) throw new Refusal(`The summary: ${problems.join("\n")}`);
+  return { forge, base, text: { title, bodyFile, summary } };
 }
 
 function branchHere(): string {
@@ -75,6 +86,14 @@ function passedRecord(base: string, remote: string): PullRequestRecord {
   return record;
 }
 
+function sendSummary(branch: string, summary: string): void {
+  try {
+    process.stdout.write(`Summary: ${uploadSummary(branch, summary)}\n`);
+  } catch (error) {
+    process.stderr.write(`SUMMARY NOT UPLOADED. ${String(error)}\n`);
+  }
+}
+
 function startOnce(record: PullRequestRecord, branch: string): void {
   const before = runOnSource(cwd, record, branch);
   if (before === undefined) {
@@ -99,6 +118,7 @@ function checkAndOpen({ forge, base: wanted, text }: Asked): void {
   const record = passedRecord(base, forge.remote);
   run("The push failed.", "git", ["push", forge.remote, `${record.head}:refs/heads/${branch}`]);
   if (opened === undefined && text !== undefined) {
+    if (text.summary !== undefined) sendSummary(branch, text.summary);
     const [command, ...args] = forge.create(cwd, { branch, base, ...text });
     run("The pull request did not open.", command, args);
   }

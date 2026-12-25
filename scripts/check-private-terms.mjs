@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { gitFailure, gitRun, gitRunBytes } from "#/scripts/git.ts";
+import { privateTermsIn, privateTermsVariable } from "#/scripts/private-text.ts";
 
-const privateTermsVariable = "OSECHI_PRIVATE_TERMS";
-const termSeparator = /[,\n]/;
 const filesWhoseHashesLookLikeWords = ["pnpm-lock.yaml"];
 const verboseCommitScissors = / -{24} >8 -{24}/;
 const nulByte = "\0";
@@ -21,13 +20,6 @@ function gitAllowingNoMatch(args) {
   if (run.status === 1) return "";
   if (run.status !== 0) throw gitFailure(args, run);
   return run.stdout;
-}
-
-function parseTerms(value) {
-  return (value ?? "")
-    .split(termSeparator)
-    .map((term) => term.trim().toLowerCase())
-    .filter((term) => term.length > 0);
 }
 
 function lineNumbersNamingATerm(text, terms) {
@@ -144,7 +136,7 @@ if (
   process.exit(2);
 }
 
-const terms = parseTerms(process.env[privateTermsVariable]);
+const terms = privateTermsIn(process.env[privateTermsVariable]);
 if (terms.length === 0) {
   console.error(`private-term check skipped: ${privateTermsVariable} is not set.`);
   process.exit(0);

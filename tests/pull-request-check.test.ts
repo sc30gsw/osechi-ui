@@ -18,6 +18,7 @@ import type { Execute } from "#/scripts/pull-request-check/execute.ts";
 import { keptFor } from "#/scripts/pull-request-check/kept.ts";
 import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
+import { summaryParts } from "#/scripts/upload-summary.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
@@ -435,8 +436,15 @@ esac
     return { status: run.status, said: `${run.stdout}${run.stderr}` };
   }
 
+  const titled = ["--title", "one", "--body-file", "two.md"];
+  function summaryOf(parts: readonly string[]): string {
+    const file = join(scratch, "summary.md");
+    writeFileSync(file, parts.map((part) => `## ${part}\n\nNone.\n`).join("\n"));
+    return file;
+  }
+
   const open = () =>
-    script("open-checked-pull-request.ts", ["--title", "one", "--body-file", "two.md"]);
+    script("open-checked-pull-request.ts", [...titled, "--summary", summaryOf(summaryParts)]);
 
   test(
     "a failed check pushes and opens nothing",
@@ -458,13 +466,30 @@ esac
     () => {
       commit(changedCard);
       standInForSrc([], "pass");
-      expect(open()).toMatchObject({ status: 0 });
+      const opening = open();
+      expect(opening).toMatchObject({ status: 0 });
+      expect(opening.said).toContain("SUMMARY NOT UPLOADED.");
       expect(log()).toBe(
-        "pr list -R\nci run pull-request\npr create -R\nci runs --workflow\nci start pull-request\n",
+        "pr list -R\nci run pull-request\ntranscripts upload --agent\npr create -R\nci runs --workflow\nci start pull-request\n",
       );
       expect(git("ls-remote", join(scratch, "source"))).toContain(git("rev-parse", "HEAD"));
       open();
       expect(log().match(/ci run /g)).toHaveLength(1);
+    },
+  );
+
+  test(
+    "a missing summary, or one with a part missing, checks and opens nothing",
+    { tags: ["rule:pull-request-opens-checked"] },
+    () => {
+      commit(changedCard);
+      standInForSrc([], "pass");
+      const name = "open-checked-pull-request.ts";
+      expect(script(name, titled)).toMatchObject({ status: 1 });
+      const lacking = script(name, [...titled, "--summary", summaryOf(["Intent"])]);
+      expect(lacking).toMatchObject({ status: 1 });
+      expect(lacking.said).toContain("Reasons");
+      expect(log()).toBe("");
     },
   );
 

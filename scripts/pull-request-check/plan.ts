@@ -64,7 +64,7 @@ export function sharedIn({ changed, readByEveryTest, parts }: Facts): Shared[] {
   });
 }
 
-export function planOf(facts: Facts): readonly Check[] {
+export function checksFor(facts: Facts): readonly Check[] {
   const { changed, readByEveryTest, vitest, e2e, e2eReached } = facts;
   const tests = [...vitest.keys()].sort();
   const isChanged = (file: string) => changed.includes(file);

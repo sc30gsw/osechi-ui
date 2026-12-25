@@ -10,8 +10,8 @@ import {
 import { keep } from "#/scripts/pull-request-check/kept.ts";
 import {
   type Check,
+  checksFor,
   onlyOnSource,
-  planOf,
   repeatedOnSource,
   sharedIn,
 } from "#/scripts/pull-request-check/plan.ts";
@@ -53,7 +53,7 @@ function planAt(cwd: string, { ref }: Base) {
   const facts = factsOf(cwd, branchedAt, changed);
   for (const { file, reached } of sharedIn(facts))
     say(`shared code: ${reached.length} of ${facts.parts.size} public modules read ${file}.`);
-  return { changed, plan: planOf(facts) };
+  return { changed, plan: checksFor(facts) };
 }
 
 async function seenOf(

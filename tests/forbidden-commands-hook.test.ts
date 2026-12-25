@@ -10,10 +10,8 @@ const refusals = {
     "Leave the pull request open and say whether it can merge now and what blocks it.",
   forgeDecision: "Give the owner this command to run, and say what it changes.",
   wholeRerun: "Repeat one job with src ci rerun <run> --job <key>.",
-  sourcePush:
-    "Push with git -C <checkout> push source <branch>, as the first push of the command. Another form can upload no conversation.",
   uncheckedPullRequest:
-    "Open it with node scripts/open-checked-pull-request.ts --title <title> --body-file <file>, which runs the related checks first and opens nothing when one fails.",
+    "Open it with node scripts/open-checked-pull-request.ts --title <title> --body-file <file> --summary <file>, which runs the related checks first and opens nothing when one fails.",
   publicAsset: "Assets of this repository are public. Name a private repository with -R.",
 };
 const refused: [keyof typeof refusals, string][] = [
@@ -113,9 +111,6 @@ const refusedOnTheForge: [keyof typeof refusals, string][] = [
 const refusedOnTheWayToSource: [keyof typeof refusals, string][] = [
   ["wholeRerun", "src ci rerun 12"],
   ["wholeRerun", "src run rerun 12 --failed"],
-  ["sourcePush", "git push source branch"],
-  ["sourcePush", "cd /repo && git push -u source branch"],
-  ["sourcePush", "git push origin branch; git -C /repo push source branch"],
 ];
 const allowed = [
   "git status",
@@ -199,6 +194,7 @@ const allowed = [
   'src ci rerun 12 --job "test (shard: 1)"',
   "src ci run ci static",
   "git -C /repo push source branch",
+  "cd /repo && git push -u source branch",
   "src asset push shot.png -R o/private --to evidence/pr-12",
   "src asset list",
 ];
@@ -247,7 +243,7 @@ describe(`${hook}, ${howTheHookRuns}`, () => {
 
   test.each(refusedOnTheWayToSource)(
     "the forbidden commands hook refuses %s for %j and says what to do instead",
-    { tags: ["rule:source-push-and-rerun"] },
+    { tags: ["rule:source-rerun-names-job"] },
     (kind, command) => {
       expect(hookOn(hook, command)).toEqual({ status: 2, said: `Refused: ${refusals[kind]}\n` });
     },

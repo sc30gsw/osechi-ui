@@ -14,7 +14,8 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { checkRelated, repeatOnSource } from "#/scripts/check-pull-request.ts";
 import { baseNamed } from "#/scripts/pull-request-check/base.ts";
-import type { Execute } from "#/scripts/pull-request-check/execute.ts";
+import type { Execute, FailedOnBase } from "#/scripts/pull-request-check/execute.ts";
+import { storySpec } from "#/scripts/fails-first.ts";
 import { keptFor } from "#/scripts/pull-request-check/kept.ts";
 import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
@@ -54,7 +55,7 @@ const sources: Record<string, string> = {
   "formal/card/Card.tla": "",
   "formal/card/Card.cfg": "one",
   "notes.json": "{}",
-  "tests/names.test.ts": `const named = ["formal/card/Card.tla", "notes.json"];`,
+  "tests/names.test.ts": `const named = ["formal/card/Card.tla", "notes.json", ".vite-hooks/pre-push"];`,
 };
 const changedCard = {
   "packages/core/src/Card.ts": "export const Card = 2;",
@@ -136,6 +137,15 @@ async function relatedFiles(): Promise<readonly string[]> {
   return files;
 }
 
+function redOnBase(red: readonly string[]): FailedOnBase {
+  return ({ id }, files) =>
+    Promise.resolve(
+      files
+        .filter((file) => red.includes(file))
+        .flatMap((file) => [0, 1, 2].map((at) => ({ check: id, file, name: `test ${at}` }))),
+    );
+}
+
 function related(
   base = "main",
   failing: readonly string[] | Execute = [],
@@ -143,12 +153,7 @@ function related(
 ) {
   return checkRelated(cwd, baseNamed(base, "source"), {
     execute: typeof failing === "function" ? failing : executing(failing).execute,
-    failedOnBase: ({ id }, files) =>
-      Promise.resolve(
-        files
-          .filter((file) => red.includes(file))
-          .flatMap((file) => [0, 1, 2].map((at) => ({ check: id, file, name: `test ${at}` }))),
-      ),
+    failedOnBase: redOnBase(red),
   });
 }
 
@@ -158,8 +163,11 @@ function recordHere(base = "main"): PullRequestRecord {
   return record;
 }
 
-function repeated(record: unknown, execute = executing().execute) {
-  return repeatOnSource(cwd, JSON.stringify(record), () => execute);
+function repeated(record: unknown, execute = executing().execute, red: readonly string[] = []) {
+  return repeatOnSource(cwd, JSON.stringify(record), () => ({
+    execute,
+    failedOnBase: redOnBase(red),
+  }));
 }
 
 function withCheck(id: CheckId, change: object): PullRequestRecord {
@@ -251,7 +259,6 @@ describe("the check of a pull request", () => {
       commit({ "packages/core/src/shared.ts": "export const shared = 3;" });
       expect(await related("main", [everyPartTest], [everyPartTest])).toEqual([]);
       expect(recordHere().redOnBase.map(({ file }) => file)).toContain(everyPartTest);
-      expect(await repeated(recordHere(), executing([everyPartTest], 3).execute)).toEqual([]);
       commit(changedCard);
       expect((await related("main", [cardTest], [cardTest])).join()).toContain(
         `${cardTest} failed.`,
@@ -391,6 +398,11 @@ describe("the check of a pull request", () => {
   );
 
   test.for([
+    [
+      "a hook, a file with no ending, that a test names",
+      { ".vite-hooks/pre-push": "set -e" },
+      ["tests/names.test.ts"],
+    ],
     ["a setup that every test runs first", { "tests/support/first.ts": "void 0;" }, [cardTest]],
     [
       "the settings beside a model that a test names",
@@ -428,6 +440,167 @@ describe("the check of a pull request", () => {
       expect((await related("main", inTwoEngines, [everyPartTest])).join()).toContain(
         `${everyPartTest} failed.`,
       );
+    },
+  );
+
+  const running = (failing: readonly string[] = []) => {
+    const files: Partial<Record<CheckId, readonly string[]>> = {};
+    const { execute } = executing(failing);
+    const spied: Execute = (check) => {
+      files[check.id] = check.files;
+      return execute(check);
+    };
+    return { files, execute: spied };
+  };
+
+  test(
+    "after a red run, the next run repeats only the tests that failed or that the fix reaches",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ ...changedCard, "notes.json": "{ }" });
+      expect(await related("main", running(["tests/names.test.ts"]).execute)).not.toEqual([]);
+      commit({ "README.md": "a fix that no test reads" });
+      const again = running();
+      expect(await related("main", again.execute)).toEqual([]);
+      expect(again.files["related tests"]).toEqual(["tests/names.test.ts"]);
+      expect(again.files["changed tests"]).toBeUndefined();
+      expect(await repeated(recordHere())).toEqual([]);
+
+      commit({ "packages/core/src/Card.ts": "export const Card = 4;" });
+      const reached = running();
+      expect(await related("main", reached.execute)).toEqual([]);
+      expect(reached.files["changed tests"]).toEqual([cardTest]);
+      expect(reached.files["related tests"]).toEqual([everyPartTest]);
+    },
+  );
+
+  test(
+    "a listed file that passed beside a red file outside the list is run again",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit(changedCard);
+      const story = { file: "Card.stories.tsx", name: "Dark", state: "failed" as const };
+      const besideARedStory: Execute = async (check) => {
+        const seen = await executing().execute(check);
+        return check.id === "changed tests"
+          ? { ...seen, exit: 1, tests: [...seen.tests, story] }
+          : seen;
+      };
+      expect(await related("main", besideARedStory)).not.toEqual([]);
+      const again = running();
+      expect(await related("main", again.execute)).toEqual([]);
+      expect(again.files["changed tests"]).toEqual([cardTest]);
+    },
+  );
+
+  test(
+    "a file that passed beside an error outside its tests is run again",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ ...changedCard, "notes.json": "{ }" });
+      const besideAnError: Execute = async (check) => {
+        const seen = await executing([everyPartTest]).execute(check);
+        return check.id === "related tests"
+          ? { ...seen, tests: seen.tests.map((each) => ({ ...each, besideAnError: true })) }
+          : seen;
+      };
+      expect(await related("main", besideAnError)).not.toEqual([]);
+      const again = running();
+      expect(await related("main", again.execute)).toEqual([]);
+      expect(again.files["related tests"]).toEqual([everyPartTest, "tests/names.test.ts"]);
+    },
+  );
+
+  test(
+    "a file that passed while the checkout was edited is run again",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit(changedCard);
+      const whileEdited: Execute = (check) => {
+        if (check.id === "changed tests") writeFileSync(join(cwd, "Edited.ts"), "");
+        return executing().execute(check);
+      };
+      expect(await related("main", whileEdited)).not.toEqual([]);
+      rmSync(join(cwd, "Edited.ts"));
+      const again = running();
+      expect(await related("main", again.execute)).toEqual([]);
+      expect(again.files["changed tests"]).toEqual([cardTest]);
+    },
+  );
+
+  test(
+    "a merge of the base runs the tests again that the merged change reaches",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      git("push", "--quiet", "source", "main");
+      const readers = [otherTest, everyPartTest];
+      commit({ "packages/core/src/P1.ts": sources["packages/core/src/P1.ts"] + "\n" });
+      expect(await related()).toEqual([]);
+      commitOnBase("main", "source", { "packages/core/src/shared.ts": "export const shared = 9;" });
+      git("merge", "--quiet", "--no-edit", "main");
+      const merged = running();
+      expect(await related("main", merged.execute)).toEqual([]);
+      expect(merged.files["related tests"]).toEqual(readers);
+    },
+  );
+
+  test.for([
+    ["gains a line", `{ "name": "scratch",\n"private": true,\n"imports": { "#/*": "./*" }\n}`, []],
+    ["changes a line", `{ "name": "scratch",\n"imports": { "#/*": "./x*" }\n}`, [otherTest]],
+  ] as const)(
+    "a package.json that %s runs every test only when a line it had is gone",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async ([, text, expected]) => {
+      const before = `{ "name": "scratch",\n"imports": { "#/*": "./*" }\n}`;
+      git("switch", "--quiet", "main");
+      commit({ "package.json": before });
+      git("push", "--quiet", "origin", "main");
+      git("switch", "--quiet", "work");
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({ "package.json": text, "notes.json": "{ }" });
+      expect((await relatedFiles()).filter((file) => file === otherTest)).toEqual(expected);
+    },
+  );
+
+  test(
+    "a shared-code test is judged by its own result on the base, not by the local run's",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ "packages/core/src/shared.ts": "export const shared = 3;" });
+      expect(await related("main", [everyPartTest], [everyPartTest])).toEqual([]);
+      const { execute } = executing([everyPartTest]);
+      expect(await repeated(recordHere(), execute)).toEqual([
+        `shared code: ${everyPartTest} failed.`,
+      ]);
+      expect(await repeated(recordHere(), execute, [everyPartTest])).toEqual([]);
+    },
+  );
+
+  test(
+    "a story spec that passed is run again when a story reads the change or is deleted",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      git("switch", "--quiet", "main");
+      commit({
+        [storySpec]: "",
+        "packages/core/drawn-until.ts": "export const drawn = 1;",
+        "apps/storybook/src/Card.stories.tsx": `import { drawn } from "../../../packages/core/drawn-until.ts";\nvoid drawn;`,
+      });
+      git("push", "--quiet", "source", "main");
+      git("switch", "--quiet", "work");
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({ "apps/storybook/.storybook/preview.ts": "" });
+      expect(await related()).toEqual([]);
+      commit({ "packages/core/drawn-until.ts": "export const drawn = 2;" });
+      const again = running();
+      expect(await related("main", again.execute)).toEqual([]);
+      expect(again.files["story spec"]).toEqual([storySpec]);
+
+      rmSync(join(cwd, "apps/storybook/src/Card.stories.tsx"));
+      commit({});
+      const deleted = running();
+      expect(await related("main", deleted.execute)).toEqual([]);
+      expect(deleted.files["story spec"]).toEqual([storySpec]);
     },
   );
 

@@ -202,6 +202,24 @@ function failureAtCommit(plan: RunPlan, observed: Observed): string {
     : `${run}, though none of them failed.`;
 }
 
+function redsIn({ tests }: Observed): Map<string, number> {
+  const failed = tests.filter(({ state }) => state === "failed");
+  return new Map(
+    [...Map.groupBy(failed, testNameOf)].map(([name, reds]) => [name, reds.length] as const),
+  );
+}
+
+export function holdsAFailedTest(observed: Observed): boolean {
+  return observed.end.kind === "exited" && redsIn(observed).size > 0;
+}
+
+export function withoutInheritedReds(atCommit: Observed, onUntouchedParent: Observed): Observed {
+  const inherited = redsIn(onUntouchedParent);
+  return [...redsIn(atCommit)].every(([name, count]) => count <= (inherited.get(name) ?? 0))
+    ? { ...atCommit, end: { kind: "exited", code: 0 } }
+    : atCommit;
+}
+
 export function commitFindingOf(
   named: string,
   plan: RunPlan,
@@ -238,7 +256,10 @@ export function parentFindingOf(
 ): Finding {
   const unjudged = unjudgeable(named, plan, "on its parent", onParent);
   if (unjudged !== undefined) return unjudged;
-  const passing = ranIn(plan, atCommit).filter(({ state }) => state === "passed");
+  const redAtCommit = redsIn(atCommit);
+  const passing = ranIn(plan, atCommit).filter(
+    (test) => test.state === "passed" && !redAtCommit.has(testNameOf(test)),
+  );
   const proof = ranIn(plan, onParent).find(
     (test) =>
       test.state === "failed" &&

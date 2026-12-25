@@ -13,7 +13,7 @@ import {
   Show,
 } from "solid-js";
 import { expect } from "vite-plus/test";
-import { placed, shadowIn } from "#/spec/focus-page.ts";
+import { placed, shadowIn, withNoEvent } from "#/spec/focus-page.ts";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
 import { pasteInto } from "#/spec/paste.ts";
 import { lateWindowEventsPass } from "#/spec/scroll.ts";
@@ -495,6 +495,52 @@ export const createMaskSpec: PrimitiveSpec = {
         await lateWindowEventsPass();
         parentNode?.append(input);
         expect([seen(), calls]).toEqual([{ shown: "12-", raw: "12", complete: false }, []]);
+      },
+    },
+    {
+      id: "createMask.focus.removed-with-no-blur",
+      says: "hides the empty slots when the focused field, or the shadow host around it, leaves the page in an engine that sends no blur for it, and shows them on the next focus",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const page = placed("div");
+        const outer = shadowIn(page);
+        const nested = shadowIn(outer.root);
+        for (const [parent, removed] of [
+          [page, undefined],
+          [outer.root, outer.host],
+          [nested.root, outer.host],
+        ] as const) {
+          const { input, focus, seen, calls } = masked(env, { mask: "99-99" }, { parent });
+          await focus();
+          await env.keyboard("12");
+          calls.length = 0;
+          const leaving = removed ?? input;
+          withNoEvent("blur", () => leaving.remove());
+          await lateWindowEventsPass();
+          page.append(leaving);
+          expect([seen(), calls]).toEqual([{ shown: "12-", raw: "12", complete: false }, []]);
+          await focus();
+          expect(seen().shown).toBe("12-__");
+        }
+      },
+    },
+    {
+      id: "createMask.focus.auto-clear-moved",
+      says: "clears an unfinished value with autoClear once when the focused field moves in the page and loses focus with no blur",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, calls } = masked(env, { mask: "99-99", autoClear: true });
+        await focus();
+        await env.keyboard("12");
+        calls.length = 0;
+        withNoEvent("blur", () => {
+          input.remove();
+          placed("div").append(input);
+        });
+        await lateWindowEventsPass();
+        expect([seen(), calls]).toEqual([{ shown: "", raw: "", complete: false }, ["change  | "]]);
       },
     },
     {

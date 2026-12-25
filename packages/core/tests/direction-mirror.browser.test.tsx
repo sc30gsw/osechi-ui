@@ -9,7 +9,7 @@ import { type ComponentName, components, fixtures } from "#/tests/fixtures.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const library = await builtLibraries<LibraryExports>();
-const { Accordion, DirectionProvider, Tabs } = library;
+const { Accordion, DirectionProvider, Popover, Tabs } = library;
 
 await linkLibraryStylesheets();
 
@@ -34,7 +34,7 @@ const centre = (element: Element) => {
 
 type Built = (props: Record<string, unknown>) => JSX.Element;
 
-const built = (name: ComponentName) => library[name] as Built;
+const built = (name: keyof LibraryExports) => library[name] as Built;
 
 const named = components
   .map(([name]) => name)
@@ -46,19 +46,43 @@ function carrierOf(name: ComponentName): ComponentName | undefined {
   );
 }
 
+const propsOf = (member: string | undefined): object =>
+  member !== undefined && Object.hasOwn(fixtures, member)
+    ? fixtures[member as ComponentName].props
+    : {};
+
+function besideItsTarget(member: () => JSX.Element): JSX.Element {
+  return (
+    <>
+      <Popover.Target>
+        <button type="button">Target</button>
+      </Popover.Target>
+      {member()}
+    </>
+  );
+}
+
 function created(name: ComponentName): JSX.Element {
-  const { props, standalone, within } = fixtures[name];
-  const placed = (member: ComponentName | undefined, inside: () => JSX.Element) =>
+  const { props, standalone, within, carrier: given, carrierProps } = fixtures[name];
+  const placed = (
+    member: keyof LibraryExports | undefined,
+    inside: () => JSX.Element,
+    memberProps: object = propsOf(member),
+  ) =>
     member === undefined
       ? inside()
       : createComponent(built(member), {
-          ...fixtures[member].props,
+          ...memberProps,
           get children() {
-            return inside();
+            return member === "Popover" ? besideItsTarget(inside) : inside();
           },
         });
-  const carrier = standalone ? undefined : carrierOf(name);
-  return placed(carrier, () => placed(within, () => createComponent(built(name), props)));
+  const carrier = standalone ? undefined : (given ?? carrierOf(name));
+  return placed(
+    carrier,
+    () => placed(within, () => createComponent(built(name), props)),
+    carrierProps,
+  );
 }
 
 const sectioned = named.filter((name) => {

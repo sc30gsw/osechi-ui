@@ -263,6 +263,37 @@ describe("the masked fields on a freshly hydrated page", () => {
     );
   });
 
+  test("a focused field that leaves the page and comes back shows its text without the empty slots", async ({
+    browser,
+    hydrated,
+  }) => {
+    const name = "createMask";
+    await focusOn(browser, sectionId, name);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, sectionId);
+    const date = section.getByLabel("Date", { exact: true });
+    const row = await date.evaluateHandle((input: HTMLInputElement) => ({
+      row: input.closest("p"),
+      after: input.closest("p")?.nextSibling ?? null,
+      group: input.closest("p")?.parentElement,
+    }));
+
+    await date.click();
+    await page.keyboard.type("202612");
+    await expect.poll(() => date.inputValue()).toBe("2026/12/DD");
+    await caption(browser, name, "Before: 2026/12 is typed, and DD marks the empty slots.");
+    await row.evaluate(({ row }) => row?.remove());
+    await caption(browser, name, "The page takes the row of the focused field out.");
+    await row.evaluate(({ row, after, group }) => {
+      if (row) group?.insertBefore(row, after);
+    });
+    await expect.poll(() => date.inputValue()).toBe("2026/12/");
+    await caption(browser, name, "After it comes back: 2026/12/ with no DD, and no focus.");
+    await date.focus();
+    await expect.poll(() => date.inputValue()).toBe("2026/12/DD");
+    await caption(browser, name, "After a focus: DD marks the empty slots again.");
+  });
+
   test("the functions write, read and check a saved number, and give the pattern the browser checks", async ({
     browser,
     hydrated,

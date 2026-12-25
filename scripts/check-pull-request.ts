@@ -91,10 +91,9 @@ function reusing(execute: Execute, cwd: string): Execute {
     const files = check.files.filter((file) => !kept.includes(file));
     if (kept.length > 0)
       say(`${check.id}: ${kept.length} files passed before and are not reached.`);
-    const ended =
-      kept.length > 0 && files.length === 0
-        ? { check, exit: 0, tests: [] }
-        : await execute({ ...check, files });
+    if (kept.length > 0 && files.length === 0)
+      return { check, exit: 0, tests: [], passedBefore: kept };
+    const ended = await execute({ ...check, files });
     if (narrowed.has(check.id) && isUnchanged()) {
       passed = {
         ...passed,
@@ -102,12 +101,7 @@ function reusing(execute: Execute, cwd: string): Execute {
       };
       keepPassed(cwd, head, passed);
     }
-    const asBefore = kept.map((file) => ({
-      file,
-      name: "passed before",
-      state: "passed" as const,
-    }));
-    return { ...ended, check, tests: [...ended.tests, ...asBefore] };
+    return { ...ended, check, passedBefore: kept };
   };
 }
 

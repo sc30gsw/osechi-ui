@@ -160,7 +160,10 @@ test(
 );
 
 test.for([
-  ["after its tests", `afterAll(() => { throw new Error("late"); });`],
+  [
+    "after its tests",
+    `import { afterAll } from "vite-plus/test";\nafterAll(() => { throw new Error("late"); });`,
+  ],
   ["that nothing handles", `void Promise.reject(new Error("late"));`],
 ])(
   "a passed test is reported beside an error %s",
@@ -168,7 +171,7 @@ test.for([
   async ([, error]) => {
     const files = {
       "package.json": fixturePackage,
-      "tests/b.test.ts": `import { afterAll, test } from "vite-plus/test";\ntest("passes", () => { void afterAll; });\n${error}\n`,
+      "tests/b.test.ts": `import { test } from "vite-plus/test";\ntest("passes", () => {});\n${error}\n`,
     };
     await inTemporaryTree(files, async (directory) => {
       symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));

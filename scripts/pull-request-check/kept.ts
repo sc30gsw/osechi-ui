@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { git, gitRun } from "#/scripts/git.ts";
-import { field } from "#/scripts/github-api.ts";
 import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
 import { type PullRequestRecord, recordIn } from "#/scripts/pull-request-check/record.ts";
 
@@ -38,12 +37,21 @@ export function keepPassed(cwd: string, head: string, passed: PassedFiles): void
   write(placeOfPassed(cwd, head), passed);
 }
 
+function isPassedFiles(value: unknown): value is PassedFiles {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.values(value).every(
+      (files) => Array.isArray(files) && files.every((file) => typeof file === "string"),
+    )
+  );
+}
+
 function passedIn(place: string): PassedFiles | undefined {
   if (!existsSync(place)) return undefined;
   try {
     const value: unknown = JSON.parse(readFileSync(place, "utf8"));
-    const lists = Object.keys(Object(value)).map((id) => field(value, id));
-    return lists.every((files) => Array.isArray(files)) ? (value as PassedFiles) : undefined;
+    return isPassedFiles(value) ? value : undefined;
   } catch {
     return undefined;
   }

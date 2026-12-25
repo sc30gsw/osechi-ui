@@ -15,6 +15,7 @@ export type Seen = {
   readonly check: Check;
   readonly exit: number | undefined;
   readonly tests: readonly SeenTest[];
+  readonly passedBefore?: readonly string[];
 };
 
 type Passed = {
@@ -54,7 +55,7 @@ function timesIn(tests: readonly Pick<SeenTest, "file" | "name">[], test: SeenTe
 }
 
 export function problemsOf(
-  { check, exit, tests }: Seen,
+  { check, exit, tests, passedBefore = [] }: Seen,
   known: readonly KnownRed[] = [],
 ): string[] {
   const allFailed = tests.filter(({ state }) => state === "failed");
@@ -67,7 +68,7 @@ export function problemsOf(
       .filter((test) => timesIn(allFailed, test) > timesIn(knownHere, test))
       .map(({ file }) => file),
   );
-  const ran = new Set(tests.map(({ file }) => file));
+  const ran = new Set([...tests.map(({ file }) => file), ...passedBefore]);
   return [
     ...[...failed].map((file) => `${check.id}: ${file} failed.`),
     ...check.files
@@ -76,7 +77,9 @@ export function problemsOf(
     ...(exit !== 0 && allFailed.length === 0
       ? [`${check.id}: the command ended with ${exit}.`]
       : []),
-    ...(tests.length > 0 && tests.every(({ state }) => state === "skipped")
+    ...(tests.length > 0 &&
+    passedBefore.length === 0 &&
+    tests.every(({ state }) => state === "skipped")
       ? [`${check.id}: every test was skipped.`]
       : []),
   ];

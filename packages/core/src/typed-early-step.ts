@@ -2,6 +2,19 @@ import { type PinCells, type PinRules, type PinStep, typedStep } from "#/src/pin
 
 export type EarlyText = { readonly text: string; readonly given: string };
 
+function typedOneByOne(cells: PinCells, from: number, text: string, rules: PinRules) {
+  let next = cells;
+  let end = from;
+  for (const character of text) {
+    if (end === cells.length) break;
+    const typed = typedStep(next, end, character, rules, false)?.cells;
+    if (typed?.[end] !== character) continue;
+    next = typed;
+    end += 1;
+  }
+  return { cells: next, end };
+}
+
 export function typedEarlyStep(
   cells: PinCells,
   early: readonly EarlyText[],
@@ -13,19 +26,21 @@ export function typedEarlyStep(
   let focus: number | undefined;
   for (const [index, { text, given }] of early.entries()) {
     if (text === given) continue;
-    if (text.length < 2 && index >= free) next = next.with(index, "");
-    const added = text.length < 2 ? text : text.replace(given, "");
-    for (const character of added) {
-      const at = Math.max(free, index);
-      const typed = at < cells.length ? typedStep(next, at, character, rules, false)?.cells : next;
-      if (typed?.[at] !== character) continue;
-      next = typed;
-      free = at + 1;
-      if (index === focused) focus = Math.min(free, cells.length - 1);
-    }
+    const from = Math.max(free, index);
+    const alone = text.length < 2;
+    const typed = typedOneByOne(
+      alone && from === index ? next.with(index, "") : next,
+      from,
+      alone ? text : text.replace(given, ""),
+      rules,
+    );
+    next = typed.cells;
+    free = typed.end;
+    if (index === focused && free > from) focus = Math.min(free, cells.length - 1);
   }
+  const changed = next.some((cell, index) => cell !== cells[index]);
   return {
-    ...(next.some((cell, index) => cell !== cells[index]) ? { cells: next } : {}),
-    ...(focus !== undefined && rules.manageFocus ? { focus } : {}),
+    ...(changed && { cells: next }),
+    ...(focus !== undefined && rules.manageFocus && { focus }),
   };
 }

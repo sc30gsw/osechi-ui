@@ -15,6 +15,34 @@ afterEach(() => {
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
 
+const heldDown = />\}$/;
+
+async function untilHeard(type: "click" | "keyup", times: number, send: () => Promise<void>) {
+  let left = times;
+  let done = () => {};
+  const all = new Promise<void>((resolve) => {
+    done = resolve;
+  });
+  const hear = () => {
+    left -= 1;
+    if (left === 0) done();
+  };
+  window.addEventListener(type, hear, true);
+  await send();
+  await all;
+  window.removeEventListener(type, hear, true);
+}
+
+const click = (element: Element, options?: Parameters<typeof userEvent.click>[1]) =>
+  untilHeard("click", 1, () => userEvent.click(element, options));
+
+const keyboard = (keys: string) =>
+  untilHeard(
+    "keyup",
+    (keys.match(/\{[^}]+\}|./g) ?? []).filter((key) => !heldDown.test(key)).length,
+    () => userEvent.keyboard(keys),
+  );
+
 function mounted(view: () => JSX.Element) {
   const host = document.body.appendChild(document.createElement("div"));
   const dispose = render(view, host);
@@ -43,32 +71,32 @@ test("real keys type a code across the cells, correct it and leave by Tab", asyn
       onComplete={(code) => heard.push(`complete ${code}`)}
     />
   ));
-  await userEvent.click(cells()[0]);
-  await userEvent.keyboard("12a4");
+  await click(cells()[0]);
+  await keyboard("12a4");
   expect([shown(), focused()], "typed").toEqual(["12a4", 3]);
-  await userEvent.keyboard("{ArrowLeft}3");
+  await keyboard("{ArrowLeft}3");
   expect([shown(), focused()], "corrected").toEqual(["1234", 3]);
   expect(heard, "the calls").toEqual(["1", "12", "12a", "12a4", "complete 12a4", "1234"]);
-  await userEvent.keyboard("{Backspace}{Backspace}");
+  await keyboard("{Backspace}{Backspace}");
   expect([shown(), focused()], "deleted").toEqual(["123_", 2]);
-  await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+  await keyboard("{Shift>}{Tab}{/Shift}");
   expect(focused(), "Shift+Tab").toBe(1);
   await userEvent.keyboard("{Tab}{Tab}{Tab}");
-  expect(focused(), "Tab from the last cell").toBe(-1);
+  await expect.poll(focused, { message: "Tab from the last cell" }).toBe(-1);
 });
 
 test("a real key replaces the character of a pressed cell, pressed on either side of it, and shortcuts with the letter a cell shows still work", async () => {
   const { cells, shown } = mounted(() => <PinInput defaultValue="avcd" />);
-  await userEvent.click(cells()[2], { position: { x: 3, y: 10 } });
-  await userEvent.keyboard("x");
+  await click(cells()[2], { position: { x: 3, y: 10 } });
+  await keyboard("x");
   expect(shown(), "typed before it").toBe("avxd");
-  await userEvent.click(cells()[2], { position: { x: 34, y: 10 } });
-  await userEvent.keyboard("y");
+  await click(cells()[2], { position: { x: 34, y: 10 } });
+  await keyboard("y");
   expect(shown(), "typed after it").toBe("avyd");
-  await userEvent.click(cells()[0]);
-  await userEvent.keyboard("{Control>}ac{/Control}");
-  await userEvent.click(cells()[1]);
-  await userEvent.keyboard("{Control>}v{/Control}");
+  await click(cells()[0]);
+  await keyboard("{Control>}ac{/Control}");
+  await click(cells()[1]);
+  await keyboard("{Control>}v{/Control}");
   expect(shown(), "copied and pasted as a code").toBe("a___");
 });
 
@@ -78,8 +106,8 @@ test("a held code that the app refuses is shown again only after every listener 
   host.addEventListener("input", (event) => {
     seen.push((event.target as HTMLInputElement).value);
   });
-  await userEvent.click(cells()[2]);
-  await userEvent.keyboard("3");
+  await click(cells()[2]);
+  await keyboard("3");
   await expect.poll(shown).toBe("12__");
   expect(seen).toEqual(["3"]);
 });
@@ -96,8 +124,8 @@ test("a PinInput takes the props of a form's field, and shows its error", async 
     const field = form.getInputProps("code");
     return <PinInput value={field.value} onChange={field.onChange} error={Boolean(field.error)} />;
   });
-  await userEvent.click(cells()[0]);
-  await userEvent.keyboard("9999");
+  await click(cells()[0]);
+  await keyboard("9999");
   expect(made.form?.getValues().code, "the value").toBe("9999");
   made.form?.validate();
   await expect.poll(() => cells()[0].getAttribute("aria-invalid")).toBe("true");
@@ -147,9 +175,9 @@ test("a character refused while the next code still loads brings back the code o
   });
   await expect.poll(() => cells().length).toBe(4);
   await expect.poll(shown).toBe("11__");
-  await userEvent.click(cells()[2]);
+  await click(cells()[2]);
   setAccount("b");
-  await userEvent.keyboard("3");
+  await keyboard("3");
   await settled();
   expect(shown(), "it loads").toBe("11__");
   await expect.poll(shown).toBe("22__");
@@ -168,7 +196,7 @@ test("a PinInput that goes away in the middle of a change raises nothing", async
     </Show>
   ));
   await expect.poll(() => document.activeElement === cells()[0]).toBe(true);
-  await userEvent.keyboard("1234");
+  await keyboard("1234");
   await settled();
   expect(host.textContent).toBe("Thank you");
   window.removeEventListener("error", hear);
@@ -192,7 +220,7 @@ test("a press on the label of an Input.Wrapper gives the first cell the focus", 
       <PinInput />
     </Input.Wrapper>
   ));
-  await userEvent.click(host.querySelector("label") as HTMLLabelElement);
+  await click(host.querySelector("label") as HTMLLabelElement);
   expect(focused()).toBe(0);
 });
 
@@ -242,19 +270,19 @@ function whileItsUpdateLoads(taken: (code: string) => SignIn | undefined | "refu
 test("characters typed while the app's update loads are kept, reach the form and complete the code, and a refused one takes none away", async () => {
   const page = whileItsUpdateLoads((code) => (code.includes("9") ? "refused" : { code }));
   await page.ready();
-  await userEvent.click(page.cells()[0]);
-  await userEvent.keyboard("123");
+  await click(page.cells()[0]);
+  await keyboard("123");
   await settled();
   expect(page.note(), "it loads").toBe("Checked ");
   expect([page.shown(), page.focused(), page.sent()], "typed").toEqual(["123_", 3, "123"]);
-  await userEvent.keyboard("-");
+  await keyboard("-");
   await settled();
   expect([page.shown(), page.focused()], "a character the type refuses").toEqual(["123_", 3]);
-  await userEvent.keyboard("9");
+  await keyboard("9");
   await settled();
   expect([page.shown(), page.sent()], "a code the app refuses").toEqual(["123_", "123"]);
-  await userEvent.click(page.cells()[3]);
-  await userEvent.keyboard("4{Backspace}");
+  await click(page.cells()[3]);
+  await keyboard("4{Backspace}");
   await settled();
   expect(page.note(), "it still loads").toBe("Checked ");
   expect([page.shown(), page.focused()], "deleted").toEqual(["123_", 3]);
@@ -279,8 +307,8 @@ test("a change that takes the PinInput off the page once the app's update has lo
   window.addEventListener("error", hear);
   const page = whileItsUpdateLoads(() => undefined);
   await page.ready();
-  await userEvent.click(page.cells()[0]);
-  await userEvent.keyboard("12");
+  await click(page.cells()[0]);
+  await keyboard("12");
   await settled();
   expect(page.cells(), "it loads").toHaveLength(4);
   await expect.poll(page.note).toBe("Checked gone");
@@ -302,7 +330,7 @@ function keyInOneTask(characters: string) {
 test("keys that come faster than the page answers change the last cell alone, and the code completes once", async () => {
   const page = whileItsUpdateLoads((code) => ({ code }));
   await page.ready();
-  await userEvent.click(page.cells()[0]);
+  await click(page.cells()[0]);
   keyInOneTask("1234567");
   await settled();
   expect([page.shown(), page.focused(), page.sent()]).toEqual(["1237", 3, "1237"]);
@@ -312,7 +340,7 @@ test("keys that come faster than the page answers change the last cell alone, an
 test("each of several fast characters is asked for alone while the app refuses them, and an accepted one after a refused one is kept", async () => {
   const heard: string[] = [];
   const refusing = mounted(() => <PinInput value="12" onChange={(code) => heard.push(code)} />);
-  await userEvent.click(refusing.cells()[3]);
+  await click(refusing.cells()[3]);
   keyInOneTask("345");
   await settled();
   expect(heard, "refused by the app").toEqual(["123", "124", "125"]);
@@ -321,7 +349,7 @@ test("each of several fast characters is asked for alone while the app refuses t
     const [code, setCode] = createSignal("");
     return <PinInput type="number" value={code()} onChange={setCode} />;
   });
-  await userEvent.click(digits.cells()[0]);
+  await click(digits.cells()[0]);
   keyInOneTask("ab1");
   await settled();
   expect(digits.shown(), "refused by the type").toBe("1___");
@@ -330,8 +358,8 @@ test("each of several fast characters is asked for alone while the app refuses t
 test("while the app's update loads, the cell with the focus hides its placeholder", async () => {
   const page = whileItsUpdateLoads((code) => ({ code }));
   await page.ready();
-  await userEvent.click(page.cells()[0]);
-  await userEvent.keyboard("1");
+  await click(page.cells()[0]);
+  await keyboard("1");
   await settled();
   expect(page.note(), "it loads").toBe("Checked ");
   expect(page.focused()).toBe(1);
@@ -341,8 +369,8 @@ test("while the app's update loads, the cell with the focus hides its placeholde
 test("text that is being composed stays as the app's update lands", async () => {
   const page = whileItsUpdateLoads((code) => ({ code }));
   await page.ready();
-  await userEvent.click(page.cells()[0]);
-  await userEvent.keyboard("1");
+  await click(page.cells()[0]);
+  await keyboard("1");
   const second = page.cells()[1];
   second.value = "´";
   second.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
@@ -360,7 +388,7 @@ test("a composed character the app refuses is asked for once", async () => {
     <PinInput value="1" onChange={(code) => heard.push(code)} />
   ));
   const last = cells()[3];
-  await userEvent.click(last);
+  await click(last);
   last.value = "e";
   last.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
   await settled();

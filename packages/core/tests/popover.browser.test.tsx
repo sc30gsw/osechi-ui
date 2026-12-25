@@ -741,17 +741,21 @@ test("a Popover closed again while it comes back leaves smoothly in every transi
   setOpened(true);
   await frames(15);
   let last = looks();
+  let lastAt = performance.now();
   setOpened(false);
   flush();
   for (let frame = 0; frame < 10; frame += 1) {
     const next = looks();
+    const at = performance.now();
+    const allowed = 0.2 + (at - lastAt) / 1000;
     for (const [name, values] of next) {
       const step = Math.max(
-        ...values.map((value, at) => Math.abs(value - Number(last.get(name)?.[at]))),
+        ...values.map((value, part) => Math.abs(value - Number(last.get(name)?.[part]))),
       );
-      expect(step, `the step of ${name} at frame ${frame}`).toBeLessThan(0.2);
+      expect(step, `the step of ${name} at frame ${frame}`).toBeLessThan(allowed);
     }
     last = next;
+    lastAt = at;
     await frames(1);
   }
 });

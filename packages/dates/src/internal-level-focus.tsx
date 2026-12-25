@@ -61,13 +61,20 @@ function isFocused(control: HTMLElement): boolean {
   return "activeElement" in root && root.activeElement === control;
 }
 
+function hasLostFocus(control: HTMLButtonElement): boolean {
+  const canKeepFocus = !control.disabled && control.checkVisibility({ visibilityProperty: true });
+  if (canKeepFocus) return false;
+  const { activeElement, body } = control.ownerDocument;
+  return activeElement === null || activeElement === body || isFocused(control);
+}
+
 export function createGroupFocus<Command>(
   input: GroupFocusInput<Command>,
 ): (column: number) => LevelFocus {
   const direction = createDirection();
   const tables = new Map<number, DrawnTable>();
   let awaited: { readonly date: DateStringValue; readonly from: HTMLElement } | undefined;
-  let focusedBefore: HTMLElement | undefined;
+  let focusedBefore: HTMLButtonElement | undefined;
 
   function controlOnAnyPage(date: DateStringValue): HTMLElement | undefined {
     const drawn = input.pages().map((page, column) => ({
@@ -83,7 +90,9 @@ export function createGroupFocus<Command>(
   function firstTabStop(): HTMLElement | undefined {
     const stops = input
       .pages()
-      .map((_, column) => tables.get(column)?.body.querySelector<HTMLElement>('[tabindex="0"]'));
+      .map((_, column) =>
+        tables.get(column)?.body.querySelector<HTMLElement>('[tabindex="0"]:enabled'),
+      );
     return stops.find(Boolean) ?? undefined;
   }
 
@@ -96,13 +105,12 @@ export function createGroupFocus<Command>(
   });
   createEffect(firstPage, () => {
     const asked = awaited;
-    const isFocusLost = focusedBefore?.isConnected === false;
+    const held = focusedBefore;
     awaited = undefined;
     focusedBefore = undefined;
     untrack(() => {
-      const target = asked && controlOnAnyPage(asked.date);
-      if (target !== undefined) target.focus();
-      else if (isFocusLost) firstTabStop()?.focus();
+      if (asked !== undefined) controlOnAnyPage(asked.date)?.focus();
+      if (held !== undefined && hasLostFocus(held)) firstTabStop()?.focus();
     });
   });
 

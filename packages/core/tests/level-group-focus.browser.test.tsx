@@ -1,6 +1,14 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { type Accessor, createMemo, createSignal, createStore, flush, Loading } from "solid-js";
+import {
+  type Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+  createStore,
+  flush,
+  Loading,
+} from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
@@ -242,10 +250,18 @@ test("a page that turns after the user pressed an empty place takes no focus, th
   expect(document.activeElement).toBe(document.body);
 });
 
+const nextFrame = () =>
+  new Promise<void>((done) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => done()));
+  });
+
 async function turnedWhileLoading(
   steps: readonly { readonly from?: string; readonly key: string }[],
   shows: string,
-  leave: () => Promise<void> = async () => {},
+  {
+    leave = async () => {},
+    hideOutsideDates = false,
+  }: { leave?: () => Promise<void>; hideOutsideDates?: boolean } = {},
 ) {
   const [month, setMonth] = createSignal("2022-05-01");
   const loads: (() => void)[] = [];
@@ -257,7 +273,11 @@ async function turnedWhileLoading(
   using shown = mounted(() => (
     <Loading>
       <p>{events()}</p>
-      <MonthLevelGroup month={month()} onNext={() => setMonth((date) => monthOn(date, 1))} />
+      <MonthLevelGroup
+        month={month()}
+        onNext={() => setMonth((date) => monthOn(date, 1))}
+        hideOutsideDates={hideOutsideDates}
+      />
     </Loading>
   ));
   await expect.poll(() => shown.host.textContent).toContain("Events of 2022-05-01");
@@ -271,6 +291,7 @@ async function turnedWhileLoading(
   await leave();
   for (const load of loads) load();
   await expect.poll(() => shown.host.textContent).toContain(`Events of ${shows}`);
+  await nextFrame();
   return shown.host.querySelector(":focus")?.ariaLabel;
 }
 
@@ -279,7 +300,7 @@ test("a turn that waits for the app's data takes the focus along only if the use
   const steps = [{ from: "5 June 2022", key: "ArrowDown" }];
   expect(await turnedWhileLoading(steps, "2022-06-01"), "still there").toBe("12 June 2022");
   expect(
-    await turnedWhileLoading(steps, "2022-06-01", () => userEvent.click(empty.host)),
+    await turnedWhileLoading(steps, "2022-06-01", { leave: () => userEvent.click(empty.host) }),
     "gone",
   ).toBeUndefined();
 });
@@ -289,9 +310,74 @@ test("two turns asked for while the app's data loads leave the focus in the mont
   const steps = [{ from: "5 June 2022", key: "ArrowDown" }, { key: "ArrowDown" }];
   expect(await turnedWhileLoading(steps, "2022-07-01"), "still there").toBe("27 June 2022");
   expect(
-    await turnedWhileLoading(steps, "2022-07-01", () => userEvent.click(empty.host)),
+    await turnedWhileLoading(steps, "2022-07-01", { leave: () => userEvent.click(empty.host) }),
     "gone",
   ).toBeUndefined();
+});
+
+test("two turns asked for while the app's data loads focus no day that hideOutsideDates hides", async () => {
+  const steps = [{ from: "30 May 2022", key: "PageDown" }, { key: "PageDown" }];
+  const focused = await turnedWhileLoading(steps, "2022-07-01", { hideOutsideDates: true });
+  expect(focused).toBe("1 July 2022");
+});
+
+test.for([
+  {
+    makes: "disabled",
+    month: "2022-05-01",
+    given: { maxDate: "2022-06-10" },
+    from: "16 May 2022",
+    focused: "30 May 2022",
+  },
+  {
+    makes: "hidden",
+    month: "2022-03-01",
+    given: { hideOutsideDates: true },
+    from: "2 March 2022",
+    focused: "1 April 2022",
+  },
+])("a late turn that leaves the focused day $makes focuses the month's tab stop", async (row) => {
+  const [month, setMonth] = createSignal(row.month);
+  const turns: (() => void)[] = [];
+  using shown = mounted(() => (
+    <MonthLevelGroup
+      month={month()}
+      onNext={() => turns.push(() => setMonth((date) => monthOn(date, 1)))}
+      {...row.given}
+    />
+  ));
+  shown.day(row.from).focus();
+  shown.press("PageDown");
+  shown.press("ArrowRight");
+  const held = document.activeElement;
+
+  turns[0]?.();
+  flush();
+  await nextFrame();
+  expect(held?.isConnected, "the button stands").toBe(true);
+  expect(shown.focused()).toBe(row.focused);
+});
+
+test("a turn from a click leaves the focus where the app puts it", () => {
+  const [month, setMonth] = createSignal("2022-05-01");
+  using note = mounted(() => <button>Note</button>);
+  using shown = mounted(() => {
+    createEffect(month, (page) => {
+      if (page !== "2022-05-01") note.host.querySelector("button")?.focus();
+    });
+    return (
+      <MonthLevelGroup
+        month={month()}
+        getDayProps={() => ({ onClick: () => setMonth("2022-06-01") })}
+      />
+    );
+  });
+  const last = shown.day("5 June 2022");
+  last.focus();
+  last.click();
+  flush();
+  expect(last.isConnected, "the row is gone").toBe(false);
+  expect(shown.focused()).toBe("Note");
 });
 
 test.for(["End", "ArrowLeft"])(

@@ -5,6 +5,7 @@ import {
   fullscreenEvents,
   toggleFullscreen,
 } from "#/src/internal-fullscreen.ts";
+import { observe } from "#/src/internal-dom-observer.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import { isDocument, isShadowRoot } from "#/src/internal-node.ts";
 import type { BrowserValue, RefSetter } from "#/src/types.ts";
@@ -49,8 +50,10 @@ export function createFullscreenElement<E extends Element = Element>(): Fullscre
     isFullscreen,
     (element, deliver) => {
       current.element = element;
+      const read = () => deliver(isFullscreen(element));
       return disposeAll([
-        watchEvents(element.ownerDocument, fullscreenEvents, () => deliver(isFullscreen(element))),
+        watchEvents(element.ownerDocument, fullscreenEvents, read),
+        observe("ResizeObserver", element, undefined, read),
         () => {
           current.element = undefined;
         },

@@ -117,9 +117,12 @@ test("a drag whose pressed child is replaced goes on into a frame and ends at th
   const frame = document.createElement("iframe");
   frame.style.cssText = "position: absolute; left: 100px; width: 200px; height: 200px";
   container.append(frame);
+  const captured: string[] = [];
+  handle().addEventListener("gotpointercapture", () => captured.push("got"));
 
   await userEvent.pointer([{ target: grip, keys: "[MouseLeft>]" }, { target: frame }]);
   await userEvent.pointer([{ target: frame, keys: "[/MouseLeft]" }]);
+  await expect.poll(() => captured).toEqual(["got"]);
   await expect.poll(() => calls.map(([kind]) => kind)).toEqual(["start", "sizes", "end"]);
   flush();
   expect(splitter.activeHandle()).toBe(-1);

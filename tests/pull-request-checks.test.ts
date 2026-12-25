@@ -937,7 +937,7 @@ describe("the video lines of a pull request", () => {
   const core = ["packages/core/src/Tabs.tsx"];
 
   test(
-    "asks for the evidence-video marker line when the body has more recorded Video lines than videos it shows, or holds an attached video block. It does not see whether a shown video is the linked one. It does not see whether the marker sits next to the Video line, whether a URL serves a video, or that a marker or block sits inside fenced code, which it counts. A not recorded line asks for no marker, even when its reason holds a URL. It cannot read the docs repository, so it does not see a video in notes/evidence/pr-<N>/ that the body neither links nor holds",
+    "asks for the evidence-video marker line when the body has more recorded Video lines than distinct lines that are exactly <video src='https://…' controls></video> with double quotes, or holds an attached video block. It does not see whether a shown video is the linked one. It does not see whether the marker sits next to the Video line, whether a URL serves a video, or that a marker or block sits inside fenced code, which it counts. A not recorded line asks for no marker, even when its reason holds a URL. It cannot read the docs repository, so it does not see a video in notes/evidence/pr-<N>/ that the body neither links nor holds",
     { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const recorded = `${videoLine}verify-playground ${reviewed} ${url}`;
@@ -946,7 +946,7 @@ describe("the video lines of a pull request", () => {
       const attached =
         "<!-- evidence-video:sha=0123abc name=tabs -->\n\nhttps://github.com/user-attachments/assets/1\n\n<!-- /evidence-video -->";
       const unshown = (linked: number, videos: number) =>
-        `The body has ${linked} recorded "${videoLine.trim()}" lines, which name a skill, a commit and an https URL, but shows ${videos} videos and has no line "${marker}". Show each video on a line of its own, as <video src="<https URL>" controls></video>, or, when the owner's bot attaches it, put the marker line right after the Video line.`;
+        `Recorded "${videoLine.trim()}" lines, which name a skill, a commit and an https URL: ${linked}. Distinct videos the body shows: ${videos}. It has no line "${marker}". Show each video on a line of its own, as <video src="<https URL>" controls></video>, or, when the owner's bot attaches it, put the marker line right after the Video line.`;
       const unmarked = `The body has an "<!-- evidence-video:sha=… -->" block, but no line "${marker}". Put that line right after the Video line.`;
       const another = `${videoLine}verify-storybook ${reviewed} ${url}`;
       const shown = `<video src="${url}" controls></video>`;

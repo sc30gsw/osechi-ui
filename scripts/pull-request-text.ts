@@ -612,7 +612,7 @@ function videoMarkerProblems(markdown: Markdown): string[] {
   return [
     ...(linked > shown.size
       ? [
-          `The body has ${linked} recorded "${videoLine.trim()}" lines, which name a skill, a commit and an https URL, but shows ${shown.size} videos and has no line "${evidenceMarker}". Show each video on a line of its own, as ${shownVideoForm}, or, when the owner's bot attaches it, put the marker line right after the Video line.`,
+          `Recorded "${videoLine.trim()}" lines, which name a skill, a commit and an https URL: ${linked}. Distinct videos the body shows: ${shown.size}. It has no line "${evidenceMarker}". Show each video on a line of its own, as ${shownVideoForm}, or, when the owner's bot attaches it, put the marker line right after the Video line.`,
         ]
       : []),
     ...(lines.some((line) => line.startsWith(attachedVideo))

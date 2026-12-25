@@ -440,7 +440,7 @@ test(
     const step = partsOf(read(openPullRequest)).get("7. Open it") ?? "";
 
     for (const text of [
-      "`src asset push <files> -R <owner>/<docs repository> --to evidence/pr-<N>`",
+      "`src asset push <files> -R <owner>/<docs repository> --to evidence/pr-<N>/<skill>`",
       '`<video src="<asset address>" controls></video>`',
       "`src pr edit <N> -F <body>`",
     ]) {

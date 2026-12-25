@@ -1101,6 +1101,27 @@ const autoplayEntries: CarouselEntry[] = [
     status: "holds",
   },
   {
+    id: "Carousel.autoplay.jump",
+    says: "with jump autoplay shows each slide at once, without a scroll to it",
+    about: "prop autoplay",
+    fixture: carousel({
+      autoplay: { delay: 200, jump: true },
+      getApi: (api) => {
+        getApi(api);
+        api.on("autoplay:select", () => calls.push(String(api.scrollProgress())));
+      },
+    }),
+    assert: async (rendered) => {
+      calls.length = 0;
+      const aMouseLeaves = new PointerEvent("pointerleave", { pointerType: "mouse" });
+      await vi.waitFor(() => {
+        rendered.root.dispatchEvent(aMouseLeaves);
+        expect(calls.slice(0, 3)).toEqual(["0.5", "1", "0"]);
+      }, 4000);
+    },
+    status: "holds",
+  },
+  {
     id: "Carousel.autoplay.props",
     says: "getPlayControlProps gives props to the play control, and is told whether the slides move",
     about: "prop getPlayControlProps",

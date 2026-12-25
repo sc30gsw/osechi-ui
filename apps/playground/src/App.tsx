@@ -3,7 +3,13 @@ import { createTheme, DirectionProvider, OsechiProvider } from "@osechi/core";
 import { createEffect, For } from "solid-js";
 import { DiagnosticProbe } from "#/src/diagnostic-probe.tsx";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
-import { inPageOrder, type SectionModule } from "#/src/section-order.ts";
+import { pageParameterValues } from "#/src/page-parameter.ts";
+import {
+  inPageOrder,
+  type SectionModule,
+  sectionParameter,
+  sectionsNamed,
+} from "#/src/section-order.ts";
 import { pageColorScheme, pageColorSchemeManager } from "#/src/page-color-scheme.ts";
 import {
   themedByTheProvider,
@@ -17,12 +23,13 @@ import "@osechi/carousel/styles.css";
 import "@osechi/dates/styles.css";
 import "@osechi/dropzone/styles.css";
 
-const sections = inPageOrder(
-  import.meta.glob<SectionModule>("./sections/*Section.tsx", { eager: true }),
-);
+const sectionModules = import.meta.glob<SectionModule>("./sections/*Section.tsx", { eager: true });
 const playgroundTheme = createTheme({ spacing: themedSpacing, fontFamily: themedFontFamily });
 
 export default function App() {
+  const sections = inPageOrder(
+    sectionsNamed(sectionModules, pageParameterValues(sectionParameter)),
+  );
   createEffect(
     () => undefined,
     () => document.documentElement.setAttribute(hydratedMark, ""),

@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import {
   commitFindingOf,
@@ -968,10 +968,7 @@ test(
   "the story spec the check skips is the one file the story spec project of vite.config.ts runs, and the node project leaves out tests/fixtures, as the stand-in for vp does",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
-    vi.stubEnv("OSECHI_STORY_SPEC_ELSEWHERE", "");
-    vi.resetModules();
     const { default: config } = await import("#/vite.config.ts");
-    vi.unstubAllEnvs();
     const projects: unknown[] = config.test?.projects ?? [];
     const settingOf = (name: string, key: string) =>
       projects.flatMap((project) => {

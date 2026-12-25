@@ -15,7 +15,7 @@ import {
   visibilityClasses,
 } from "#/src/style-prop-table.ts";
 import { childRuleLayer } from "#/src/layers.ts";
-import { coreVariableRows, dist, variableNames } from "#/tests/built-library.ts";
+import { coreVariableRows, dist, variableNames, variableRows } from "#/tests/built-library.ts";
 import { inStylePropLayer, nestedLayerOrder } from "#/tests/cascade-layers.ts";
 
 import {
@@ -231,7 +231,7 @@ test("every rule of a shorthand style prop, at every breakpoint and for every CS
 });
 
 test(
-  "the built style-prop table imports only the layer registry, which imports nothing, and each built Component.variables.js imports only defineVariables from the variables module, which imports nothing, so build.mjs can load them in plain Node",
+  "the built style-prop table imports only the layer registry, which imports nothing, and each built Component.variables.js imports only defineVariables, and joinedNeighbours where it joins its children, from the variables module, which imports nothing, so build.mjs can load them in plain Node",
   { tags: ["rule:component-variables-sit-beside"] },
   () => {
     const variablesModules = readdirSync(dist).filter((entry) => VARIABLES_MODULE.test(entry));
@@ -250,8 +250,13 @@ test(
     for (const entry of variablesModules) {
       expect(
         runTimeImportsOf(join(dist, entry)),
-        `packages/core/src/${entry.replace(/\.js$/, ".ts")}: import only defineVariables from the variables module at run time. build.mjs loads this module in plain Node, before the rest of the library is bundled.`,
-      ).toEqual([`import { defineVariables } from "./${builtVariablesModule}";`]);
+        `packages/core/src/${entry.replace(/\.js$/, ".ts")}: import only defineVariables and joinedNeighbours, from the variables module, at run time. build.mjs loads this module in plain Node, before the rest of the library is bundled.`,
+      ).toEqual([
+        expect.toBeOneOf([
+          `import { defineVariables } from "./${builtVariablesModule}";`,
+          `import { defineVariables, joinedNeighbours } from "./${builtVariablesModule}";`,
+        ]),
+      ]);
     }
   },
 );
@@ -342,7 +347,7 @@ test(
   },
 );
 
-test("every variable is named apart from every other variable and every style-prop class, so its class and custom property are its own", () => {
+test("two components that name a variable alike give it the same row, and no variable shares a class with a style prop, so one class and one custom property serve each name", () => {
   const valueClasses = canonicalStylePropNames.flatMap((name) =>
     responsiveKeys.map((key) => stylePropClass(name, key)),
   );
@@ -358,7 +363,10 @@ test("every variable is named apart from every other variable and every style-pr
   );
 
   expect(variableNames.length).toBeGreaterThan(0);
-  expect(new Set(variableNames).size).toBe(variableNames.length);
+  for (const { of, name, row } of variableRows) {
+    const first = variableRows.find((other) => other.name === name);
+    expect(row, `${name} of ${of.component} and of ${first?.of.component}`).toEqual(first?.row);
+  }
   expect(variableClasses.filter((found) => stylePropClasses.includes(found))).toEqual([]);
 });
 

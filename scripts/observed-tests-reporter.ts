@@ -27,23 +27,28 @@ function isThrownError(value: unknown): value is ThrownError {
   );
 }
 
-function deepestCause(error: ThrownError, seen: ReadonlySet<ThrownError>): ThrownError {
-  return isThrownError(error.cause) && !seen.has(error.cause)
-    ? deepestCause(error.cause, new Set([...seen, error]))
-    : error;
+function causesOf(error: ThrownError, seen: readonly ThrownError[] = []): ThrownError[] {
+  const chain = [...seen, error];
+  return isThrownError(error.cause) && !chain.includes(error.cause)
+    ? causesOf(error.cause, chain)
+    : chain;
 }
 
 export function threwOf(errors: readonly ThrownError[]): string | undefined {
   const [first] = errors;
   if (first === undefined) return undefined;
-  const cause = deepestCause(first, new Set());
+  const cause = causesOf(first).at(-1) ?? first;
   if (cause.name === undefined || !errorsTheEngineThrows.has(cause.name)) return undefined;
   const [line = ""] = cause.message.split("\n");
   return `${cause.name}: ${line}`;
 }
 
 function messagesOf(errors: readonly ThrownError[]): string[] {
-  return errors.map((error) => error.stack || error.message);
+  return errors.map((error) =>
+    causesOf(error)
+      .map(({ stack, message }) => stack || message)
+      .join("\nCaused by: "),
+  );
 }
 
 function nameOf(testCase: TestCase): string {

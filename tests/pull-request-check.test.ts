@@ -377,10 +377,12 @@ esac
       commit(changedCard);
       standInForSrc([], "pass");
       expect(open()).toMatchObject({ status: 0 });
-      expect(log()).toBe("pr list -R\nci run pull-request\npr create -R\nci start pull-request\n");
+      expect(log()).toBe(
+        "pr list -R\nci run pull-request\npr create -R\nci runs --workflow\nci start pull-request\n",
+      );
       expect(git("ls-remote", join(scratch, "source"))).toContain(git("rev-parse", "HEAD"));
       open();
-      expect(log().match(/ci run/g)).toHaveLength(1);
+      expect(log().match(/ci run /g)).toHaveLength(1);
     },
   );
 

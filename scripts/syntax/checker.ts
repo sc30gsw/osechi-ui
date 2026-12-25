@@ -275,8 +275,21 @@ export function aliasDeclarationsReturnedBy(program: Program, node: ts.Node): ts
     );
 }
 
+function isNeverAString(expression: ts.Expression): boolean {
+  return (
+    ts.isArrowFunction(expression) ||
+    ts.isFunctionExpression(expression) ||
+    ts.isObjectLiteralExpression(expression) ||
+    ts.isArrayLiteralExpression(expression) ||
+    ts.isNumericLiteral(expression)
+  );
+}
+
 export function stringsIn(program: Program, expression: ts.Expression | undefined): string[] {
-  return expression ? stringLiteralTypesOf(program.checker, expression) : [];
+  if (!expression || isNeverAString(expression)) return [];
+  return ts.isStringLiteral(expression)
+    ? [expression.text]
+    : stringLiteralTypesOf(program.checker, expression);
 }
 
 export function isTypedAny(program: Program, node: ts.Node): boolean {

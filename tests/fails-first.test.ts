@@ -332,6 +332,29 @@ async function inScratchRepository(
 
 const brokenSources = { "src/a.ts": "broken\n", "src/b.ts": "old\n" };
 
+test(
+  "a fix that was proved is not run again in the same repository, and one that was refused is",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
+      commit("fix: a", {
+        "src/a.ts": "fixed\n",
+        "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+      });
+      const head = commit("fix: b", {
+        "src/b.ts": "new\n",
+        "tests/b.test.ts": testOf({ "a is still fixed": "src/a.ts has fixed" }),
+      });
+      const first = check(base, head);
+      const second = check(base, head);
+
+      expect(first.pathFirsts).toHaveLength(4);
+      expect(second).toMatchObject({ status: 1, held: ["fix: a"], flagged: ["fix: b"] });
+      expect(second.pathFirsts).toHaveLength(2);
+    });
+  },
+);
+
 const inheritedRed = {
   ...brokenSources,
   "src/c.ts": "broken\n",

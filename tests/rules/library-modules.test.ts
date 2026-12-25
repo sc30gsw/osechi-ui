@@ -320,6 +320,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },
+  {
+    file: "packages/dates/src/internal-level-focus.tsx",
+    reason:
+      "it reads after each turn of the page whether the date button that had the focus is still shown, so that a hidden one hands the focus on",
+  },
 ];
 
 const layoutReadsOfTheSeam: readonly string[] = ["isRTL"];

@@ -405,6 +405,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/dropzone':
+        specifier: workspace:*
+        version: link:../../packages/dropzone
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.5(solid-js@2.0.5)
@@ -424,6 +427,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/dropzone':
+        specifier: workspace:*
+        version: link:../../packages/dropzone
       '@osechi/form':
         specifier: workspace:*
         version: link:../../packages/form
@@ -470,6 +476,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/dropzone':
+        specifier: workspace:*
+        version: link:../../packages/dropzone
       '@osechi/primitives':
         specifier: workspace:*
         version: link:../../packages/primitives
@@ -614,6 +623,21 @@ importers:
       temporal-polyfill:
         specifier: 'catalog:'
         version: 1.0.9
+
+  packages/dropzone:
+    devDependencies:
+      '@osechi/core':
+        specifier: workspace:*
+        version: link:../core
+      '@solidjs/web':
+        specifier: 'catalog:'
+        version: 2.0.5(solid-js@2.0.5)
+      '@stylexjs/stylex':
+        specifier: 'catalog:'
+        version: 0.19.2
+      solid-js:
+        specifier: 'catalog:'
+        version: 2.0.5
 
   packages/form:
     devDependencies:

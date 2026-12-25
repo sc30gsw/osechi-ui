@@ -65,6 +65,7 @@ const errorBoundaries: { readonly [Folder in LibraryFolder]?: readonly Required<
     { file: "internal-storage.ts", fn: "parsedOrAsWritten" },
     { file: "internal-storage.ts", fn: "unlessRefused" },
   ],
+  "packages/dropzone": [{ file: "internal-dropzone.ts", fn: "outcomeOf" }],
   "packages/form": [
     { file: "internal-validate.ts", fn: "messageOf" },
     { file: "internal-validate.ts", fn: "runRule" },

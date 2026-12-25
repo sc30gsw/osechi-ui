@@ -56,6 +56,7 @@ export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
 export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
   readonly variants: readonly Variant[];
   readonly default: NoInfer<Variant>;
+  readonly color?: () => unknown;
 };
 
 export type FilledColorOption = {
@@ -124,7 +125,13 @@ export function resolveColor(
   theme: OsechiTheme,
 ): Resolved {
   const isPaletteName = isPaletteOf(theme);
-  const resolved = classesOf(parsedOrWarned(props.color, takesTheDefaultPalette, isPaletteName));
+  const resolved = classesOf(
+    parsedOrWarned(
+      option.color === undefined ? props.color : option.color(),
+      takesTheDefaultPalette,
+      isPaletteName,
+    ),
+  );
   return {
     classes: withoutContrast(props.autoContrast, theme)
       ? [...resolved.classes, whiteTextClass]

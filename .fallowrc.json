@@ -13,7 +13,6 @@
     "scripts/check-bot-review-replies.ts",
     "scripts/check-pull-request-status.ts",
     "scripts/check-gate.ts",
-    "scripts/enable-automerge.ts",
     "scripts/check-duplicate-pull-request-title.ts",
     "scripts/notify-evidence-video.ts",
     "scripts/pack-video-evidence.ts",
@@ -67,6 +66,11 @@
     { "package": "vinxi" },
     { "package": "vite-plugin-solid" }
   ],
+  "circularDependencies": {
+    "allow": [
+      ["packages/dropzone/src/Dropzone.tsx", "packages/dropzone/src/DropzoneFullScreen.tsx"]
+    ]
+  },
   "ignoreExports": [
     { "file": "apps/storybook/story-records.ts", "exports": ["instrumented"] },
     { "file": "apps/storybook/every-value.tsx", "exports": ["ClosedPropsOf"] }

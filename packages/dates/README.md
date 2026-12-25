@@ -43,6 +43,12 @@ A string that is not `YYYY-MM-DD`, with or without a time, goes to `new Date(tex
 
 The separators of that form may be missing, so `20210913103055` is read too. A part past its end moves into the next one, so `2021-02-31` is read as `2021-03-03`. A string outside the range of `Date` is written as `Invalid Date`.
 
+## Times
+
+A time is a string such as `18:30` or `18:30:15`, with no date and no time zone. Hours may pass 23, so the same string can hold a duration. A list from `getTimeRange` always has the seconds.
+
+`assignTime` needs the hours and the minutes. The other functions count a missing part as zero. A string with a part that is no number, such as `9:30 AM`, is neither before nor after any time.
+
 ## Format tokens
 
 | Tokens                          | Written                                                                 |

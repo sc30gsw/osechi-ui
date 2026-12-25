@@ -2,6 +2,7 @@ import { expect } from "vite-plus/test";
 import {
   breakpointPixels,
   computed,
+  expectRefusedOutside,
   fixture as fixtureOf,
   hidden,
   testColours,
@@ -342,22 +343,7 @@ export function outsideItsRoot(
     says: `${name}: outside a ${root} it throws an error that names both`,
     about: "every part",
     fixture: fixtureOf("Box", {}),
-    assert: ({ exports, update }) => {
-      let message = "nothing thrown";
-      update({
-        children: () => {
-          try {
-            return Reflect.apply(Object(exports[name]), undefined, [{}]);
-          } catch (error) {
-            message = String(error);
-            return null;
-          }
-        },
-      });
-      expect(message, `outside a ${root}`).toBe(
-        `Error: ${member} must be rendered inside ${root}.`,
-      );
-    },
+    assert: (rendered) => expectRefusedOutside(rendered, name, { member, root }),
     status: "holds",
   };
 }

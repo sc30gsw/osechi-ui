@@ -69,6 +69,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/playground/tests/ui-sdk-strict.test.ts | "the development server's SSR markup carries Tabs and the style nonce before hydration" | stays | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/accessibility-scan.test.ts | all | stays | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/broken-stories.test.ts | all | stays | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
+| apps/storybook/tests/dependency-scan.test.ts | all | stays | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/every-value-judge.test.ts | all | stays | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/every-value-stories.test.ts | all | stays | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/stories-in-verify.test.ts | all | stays | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |

@@ -9,7 +9,8 @@ import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { pillsList, tabsLooksNames } from "#/src/sections/tabs-looks-setups.ts";
 import { computed } from "#/tests/support/playground.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import {
   account,
   controlled,
@@ -30,6 +31,10 @@ import {
   valueOf,
   vertical,
 } from "#/tests/support/tabs.ts";
+
+const test = base.extend(
+  showsOnly("../src/sections/TabsSection.tsx", "../src/sections/TabsLooksSection.tsx"),
+);
 
 const { overview, billing, members, security } = tabNames.account;
 const { one, two } = tabNames.manual;

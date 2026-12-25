@@ -2,6 +2,7 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
 
 describe("Input and its wrapper in a freshly hydrated page", () => {
   test("the wrapper labels and describes its Input, swaps the error for the success as the user types, and shows the asterisk", async ({
@@ -48,7 +49,7 @@ describe("Input and its wrapper in a freshly hydrated page", () => {
     const id = (await nickname.getAttribute("id")) ?? "";
     expect(await nickname.getAttribute("aria-describedby")).toBe(`${id}-description`);
 
-    const search = page.getByRole("textbox", { name: "Search" });
+    const search = inSection(page, "input").getByRole("textbox", { name: "Search" });
     const clear = page.getByRole("button", { name: "Clear search" });
     expect(await search.inputValue()).toBe("tea");
     expect(await clear.getAttribute("data-size")).toBe("md");

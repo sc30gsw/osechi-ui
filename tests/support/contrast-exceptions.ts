@@ -207,13 +207,43 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
+  ...[rootPart, "arrow"].flatMap((part) =>
+    excused(
+      "edge",
+      border,
+      "--osechi-color-overlay",
+      bothSchemes,
+      componentPart("PopoverDropdown", part, "default"),
+    ),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
+  ...["control", "playControl"].flatMap((part) =>
+    excused(
+      "edge",
+      border,
+      "--osechi-color-surface",
+      bothSchemes,
+      componentPart("Carousel", part, "default"),
+    ),
+  ),
   ...excused(
     "edge",
     border,
     "--osechi-color-body",
     bothSchemes,
     componentPart("Input", "input", "default"),
+  ),
+  ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Dropzone")),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-surface-secondary",
+    bothSchemes,
+    componentPart(
+      "Dropzone",
+      rootPart,
+      "[data-activate-on-click]:not([data-loading]):not([data-accept], [data-reject]):hover",
+    ),
   ),
   ...excused(
     "edge",
@@ -231,7 +261,11 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
 ];
 
-const labelClasses = [stableClass("Badge", "label"), stableClass("Button", "label")];
+const labelClasses = [
+  stableClass("Badge", "label"),
+  stableClass("Button", "label"),
+  stableClass("IconButton", "icon"),
+];
 
 const betweenSelectors = /, (?![^(]*\))/;
 

@@ -8,7 +8,7 @@ import {
   recorderDidNotRun,
 } from "../../../../tests/support/console-recorder.ts";
 
-export const interfaceViewport = { width: 1400, height: 900 };
+const interfaceViewport = { width: 1400, height: 900 };
 export const panelTimeout = 60_000;
 export const previewFrame = "#storybook-preview-iframe";
 export const storyRoot = "#storybook-root";

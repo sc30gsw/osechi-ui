@@ -9,9 +9,10 @@ import {
 } from "#/scripts/merged-pull-requests.ts";
 
 const lookupTimeoutMs = 3000;
-const gitHubRemote = /github\.com[:/](?<owner>[^/]+)\/(?<name>[^/]+?)(?:\.git)?\/?$/;
+const checkedRemote =
+  /(?:github\.com[:/]|source\.tanstack\.com\/@?)(?<owner>[^/]+)\/(?<name>[^/]+?)(?:\.git)?\/?$/;
 
-const { owner, name } = gitHubRemote.exec(process.argv[2] ?? "")?.groups ?? {};
+const { owner, name } = checkedRemote.exec(process.argv[2] ?? "")?.groups ?? {};
 
 function mergedFrom(branch: string): Answer {
   const head = encodeURIComponent(`${owner}:${branch}`);

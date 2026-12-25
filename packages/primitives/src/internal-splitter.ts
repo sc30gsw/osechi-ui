@@ -1,4 +1,4 @@
-import { createMemo, createRoot, getOwner, isDisposed, latest, onCleanup, untrack } from "solid-js";
+import { createMemo, latest, onCleanup, untrack } from "solid-js";
 import { createUncontrolled } from "#/src/create-uncontrolled.ts";
 import { access, optionIfLoaded } from "#/src/internal-access.ts";
 import { createElementAttachment, createElementAttachmentWhen } from "#/src/internal-attachment.ts";
@@ -7,6 +7,7 @@ import type { BrowserCallback } from "#/src/internal-browser-value.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
 import { sameItems, sameValue } from "#/src/internal-equal.ts";
 import { disposeAll, handleEvent, watchEvents } from "#/src/internal-listener.ts";
+import { createLeaving } from "#/src/internal-leaving.ts";
 import { isHtmlOrSvgElement, isNode, viewOf } from "#/src/internal-node.ts";
 import {
   collapsedPane,
@@ -75,12 +76,6 @@ function positionOf(event: PointerEvent, orientation: Orientation): number {
 
 function newest<T>(read: () => T): T {
   return untrack(() => latest(read));
-}
-
-function createLeaving(): () => boolean {
-  const owner = getOwner();
-  const child = createRoot(() => getOwner());
-  return () => [owner, child].some((each) => each !== null && isDisposed(each));
 }
 
 function capturePointer(

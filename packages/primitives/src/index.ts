@@ -91,6 +91,7 @@ export {
   type LongPressOptions,
 } from "#/src/create-long-press.ts";
 export { createMap } from "#/src/create-map.ts";
+export { createMask, type MaskReturn } from "#/src/create-mask.ts";
 export { createMediaQuery } from "#/src/create-media-query.ts";
 export { createMousePosition, type MousePosition } from "#/src/create-mouse-position.ts";
 export { createMouse, type MouseOptions, type MouseReturn } from "#/src/create-mouse.ts";
@@ -189,7 +190,10 @@ export {
   type ScrollPosition,
   type WindowScrollReturn,
 } from "#/src/create-window-scroll.ts";
+export { formatMask } from "#/src/format-mask.ts";
+export { generatePattern } from "#/src/generate-pattern.ts";
 export { getHotkeyHandler } from "#/src/get-hotkey-handler.ts";
+export { isMaskComplete } from "#/src/is-mask-complete.ts";
 export { normalizeRadialValue } from "#/src/normalize-radial-value.ts";
 export { readLocalStorageValue } from "#/src/read-local-storage-value.ts";
 export { readSessionStorageValue } from "#/src/read-session-storage-value.ts";
@@ -208,6 +212,11 @@ export type {
   HotkeyItem,
   HotkeyItemOptions,
   ListenerOptions,
+  MaskFormat,
+  MaskFormatOptions,
+  MaskOptions,
+  MaskPattern,
+  MaskTokens,
   MaybeAccessor,
   ObserverRect,
   OperatingSystem,
@@ -228,3 +237,4 @@ export type {
   StorageReadOptions,
   StorageReturn,
 } from "#/src/types.ts";
+export { unformatMask } from "#/src/unformat-mask.ts";

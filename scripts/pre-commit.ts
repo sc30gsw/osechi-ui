@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 
 export const ceilingSeconds = 30;
+export const ceilingSecondsInCi = 60;
 
 export const hookCommand = "node scripts/pre-commit.ts";
 
@@ -37,7 +38,8 @@ export const commitSteps: readonly Step[] = [
 ];
 
 export function ceilingIn(env: NodeJS.ProcessEnv): Ceiling {
-  return { ms: ceilingSeconds * 1000, refuses: env.CI === "true" };
+  const refuses = env.CI === "true";
+  return { ms: (refuses ? ceilingSecondsInCi : ceilingSeconds) * 1000, refuses };
 }
 
 const forwardedSignals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
@@ -120,7 +122,7 @@ export async function runCommitSteps(
   const took = Date.now() - started;
   say(
     took > ceiling.ms
-      ? `pre-commit: passed in ${seconds(took)} s, over the ${limit}. CI runs this hook and refuses it past the ceiling; on a busy machine that is expected.`
+      ? `pre-commit: passed in ${seconds(took)} s, over the ${limit}. CI runs this hook and stops it at ${ceilingSecondsInCi} s; on a busy machine going over is expected.`
       : `pre-commit: passed in ${seconds(took)} s of the ${limit}.`,
   );
   return 0;

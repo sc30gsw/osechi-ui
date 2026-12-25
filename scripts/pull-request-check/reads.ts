@@ -3,6 +3,7 @@ import { basename, dirname, extname, join, posix as posixPath, relative, resolve
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
 import { importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
 import { sectionReachOf } from "#/scripts/section-reach.ts";
+import { gitRun } from "#/scripts/git.ts";
 import { fileNamedBy, posix } from "#/scripts/subpath.ts";
 import type { Facts } from "#/scripts/pull-request-check/plan.ts";
 
@@ -228,6 +229,20 @@ function e2eReachedBy(root: string, base: string, changed: readonly string[], e2
   });
 }
 
+const gainsOnly = new Set(["package.json", "pnpm-lock.yaml"]);
+
+function onlyGainsLines(root: string, base: string, file: string): boolean {
+  const before = gitRun(["show", `${base}:${file}`], { cwd: root });
+  const path = join(root, file);
+  if (before.status !== 0 || !existsSync(path)) return false;
+  const now = readFileSync(path, "utf8").split("\n");
+  let at = -1;
+  return before.stdout.split("\n").every((line) => {
+    at = now.indexOf(line, at + 1);
+    return at !== -1;
+  });
+}
+
 export function factsOf(root: string, base: string, changed: readonly string[]): Facts {
   const graph = importGraphOf(root, changed);
   const files = globSync(testFiles, {
@@ -238,7 +253,10 @@ export function factsOf(root: string, base: string, changed: readonly string[]):
   const others = files.filter((file) => !file.endsWith(".e2e.ts"));
   return {
     changed,
-    readByEveryTest: [...everyRunReads, "vite.config.ts", ...setupsAt(root)],
+    readByEveryTest: [...everyRunReads, "vite.config.ts", ...setupsAt(root)].filter(
+      (file) =>
+        !(gainsOnly.has(file) && changed.includes(file) && onlyGainsLines(root, base, file)),
+    ),
     vitest: new Map(others.map((file) => [file, graph.closureOf(file)])),
     e2e,
     e2eReached: changed.length === 0 ? [] : e2eReachedBy(root, base, changed, e2e),

@@ -93,7 +93,7 @@ const ownerOnlyForgeCommands = [
   "github-sync open",
 ];
 const sourceRemote = "source";
-const startsSourceCi = /^(?:ci start|workflow run) ci(?: |$)/;
+const startsSourceCi = /^(?:ci start|workflow run) /;
 const rerunsSourceCi = /^(?:ci|run) rerun /;
 const thisRepository = "osechi-ui";
 
@@ -105,7 +105,7 @@ const reasons = {
     "Leave the pull request open and say whether it can merge now and what blocks it.",
   forgeDecision: "Give the owner this command to run, and say what it changes.",
   sourceCi:
-    "Run node scripts/start-source-ci.ts <branch> <base branch>, which runs static and fixes here first. Repeat one job with src ci rerun <run> --job <key>.",
+    "Run node scripts/start-source-ci.ts <branch> <base branch>, which runs the checks here first. Repeat one job with src ci rerun <run> --job <key>.",
   sourcePush:
     "Push with git -C <checkout> push source <branch>, as the first push of the command. Another form uploads no conversation.",
   publicAsset: "Assets of this repository are public. Name a private repository with -R.",

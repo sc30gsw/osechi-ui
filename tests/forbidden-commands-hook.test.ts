@@ -10,7 +10,7 @@ const refusals = {
     "Leave the pull request open and say whether it can merge now and what blocks it.",
   forgeDecision: "Give the owner this command to run, and say what it changes.",
   sourceCi:
-    "Run node scripts/start-source-ci.ts <branch> <base branch>, which runs static and fixes here first. Repeat one job with src ci rerun <run> --job <key>.",
+    "Run node scripts/start-source-ci.ts <branch> <base branch>, which runs the checks here first. Repeat one job with src ci rerun <run> --job <key>.",
   sourcePush:
     "Push with git -C <checkout> push source <branch>, as the first push of the command. Another form uploads no conversation.",
   publicAsset: "Assets of this repository are public. Name a private repository with -R.",
@@ -103,7 +103,7 @@ const refusedOnTheForge: [keyof typeof refusals, string][] = [
 ];
 const refusedOnTheWayToSource: [keyof typeof refusals, string][] = [
   ["sourceCi", "src ci start ci --ref branch -f base=parent"],
-  ["sourceCi", "src workflow run ci --ref branch"],
+  ["sourceCi", "src workflow run merge --ref branch"],
   ["sourceCi", "src ci rerun 12"],
   ["sourceCi", "src run rerun 12 --failed"],
   ["sourcePush", "git push source branch"],
@@ -204,7 +204,7 @@ describe(`${hook}, ${howTheHookRuns}`, () => {
 
   test.each(refusedOnTheWayToSource)(
     "the forbidden commands hook refuses %s for %j and says what to do instead",
-    { tags: ["rule:source-ci-starts-after-local-jobs"] },
+    { tags: ["rule:source-ci-starts-after-local-checks"] },
     (kind, command) => {
       expect(hookOn(hook, command)).toEqual({ status: 2, said: `Refused: ${refusals[kind]}\n` });
     },

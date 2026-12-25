@@ -9,9 +9,8 @@ import {
   type TypesOf,
 } from "@ui-sdk/core";
 import { usePrimitive } from "@ui-sdk/solid/primitive";
-import { runBindWrites } from "@ui-sdk/core/renderer";
 import { DelegatedEvents, isServer, type JSX } from "@solidjs/web";
-import { merge, omit, onSettled, runWithOwner, untrack, useContext } from "solid-js";
+import { merge, omit, untrack, useContext } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { keepMeasures, type Measure } from "#/src/measured-style.ts";
@@ -128,8 +127,11 @@ function oursAlone(names: readonly string[], attributes: AnyProps): AnyProps {
   );
 }
 
-function writeWhatTheBindingChanged(): void {
-  runWithOwner(null, () => onSettled(runBindWrites));
+/** `usePrimitive` writes an id of its own over the option `id`, so the primitive is called with ours. */
+export function namedBy<P extends Primitive>(primitive: P, id: string | undefined): P {
+  if (id === undefined) return primitive;
+  const named = (options: Parameters<P>[0]) => primitive({ ...options, id });
+  return Object.assign(named, primitive);
 }
 
 type SlotRules = {
@@ -178,10 +180,7 @@ export function bindSlot(
     return dispatching;
   };
   return merge(behaviour, oursAlone(ours, attributes), handlers, {
-    ref: untrack(() => [
-      ...inOrder.flatMap((props) => props.ref ?? []),
-      writeWhatTheBindingChanged,
-    ]),
+    ref: untrack(() => inOrder.flatMap((props) => props.ref ?? [])),
     get id() {
       return idOnThePart(styled.id, component.id, behaviour.id);
     },

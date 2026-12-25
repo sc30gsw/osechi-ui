@@ -1,8 +1,8 @@
 import { createUncontrolled } from "@osechi/primitives";
-import { createSignal } from "solid-js";
+import { createSignal, createUniqueId, untrack } from "solid-js";
 import * as stylex from "@stylexjs/stylex";
 import type { OsechiColor } from "#/src/colors.ts";
-import { changeDetailsOf, createBehaviour, tabs } from "#/src/headless.ts";
+import { changeDetailsOf, createBehaviour, namedBy, tabs } from "#/src/headless.ts";
 import {
   carrierOf,
   type ControlledProps,
@@ -107,7 +107,10 @@ export function Tabs(rawProps: TabsProps) {
     placement: props.placement,
     inverted: props.inverted,
   });
-  const behaviour = createBehaviour(tabs, () => ({
+  const givenId = () => (typeof props.id === "string" ? props.id : undefined);
+  const firstId = untrack(givenId);
+  const idAfterTheFirst = firstId === undefined ? undefined : `tabs-${createUniqueId()}`;
+  const behaviour = createBehaviour(namedBy(tabs, firstId), () => ({
     value: value(),
     onValueChange: (selected, sdk) => {
       if (!reachesTheApp(selected, props.allowTabDeactivation)) {
@@ -165,7 +168,7 @@ export function Tabs(rawProps: TabsProps) {
         value={{
           behaviour,
           selected: value,
-          baseId: () => (typeof props.id === "string" ? props.id : undefined),
+          baseId: () => givenId() ?? idAfterTheFirst,
           steps,
           allowTabDeactivation: () => props.allowTabDeactivation,
           keepMounted: () => props.keepMounted,

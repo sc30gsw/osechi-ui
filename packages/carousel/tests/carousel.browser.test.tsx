@@ -1,8 +1,9 @@
 import { type JSX, Portal, render } from "@solidjs/web";
-import { createSignal, flush, Repeat } from "solid-js";
+import { createSignal, flush, For, onSettled, Repeat, Show } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
+import { Tabs } from "@osechi/core";
 import type { CarouselProps } from "#/src/Carousel.tsx";
 import type { CarouselApi } from "#/src/types.ts";
 
@@ -317,5 +318,62 @@ test.each([0, -5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 31])(
     region.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
     await settled();
     expect(passed).toEqual([]);
+  },
+);
+
+test.each([
+  { first: ["a"], place: "alone" },
+  { first: ["a", "b"], place: "alone" },
+  { first: ["a"], place: "in the panel of an added tab" },
+  { first: ["a", "b"], place: "in the panel of an added tab" },
+])(
+  "initialSlide holds when onSettled grows the slides from $first, $place",
+  async ({ first, place }) => {
+    const host = document.createElement("div");
+    host.style.width = "400px";
+    document.body.append(host);
+    const [grown, setGrown] = createSignal(false);
+    const Photos = () => {
+      const [items, setItems] = createSignal(first);
+      onSettled(() => {
+        setItems(["a", "b", "c", "d"]);
+      });
+      return (
+        <Carousel aria-label="Photos" height={120} initialSlide={2}>
+          <For each={items()}>{(item) => <Carousel.Slide>{item}</Carousel.Slide>}</For>
+        </Carousel>
+      );
+    };
+    const dispose = render(
+      () => (
+        <Show when={place !== "alone"} fallback={<Photos />}>
+          <Tabs id="album" defaultValue="notes">
+            <Tabs.List aria-label="Album">
+              <Tabs.Tab value="notes">Notes</Tabs.Tab>
+              <Show when={grown()}>
+                <Tabs.Tab value="photos">Photos</Tabs.Tab>
+              </Show>
+            </Tabs.List>
+            <Tabs.Panel value="notes">None yet</Tabs.Panel>
+            <Show when={grown()}>
+              <Tabs.Panel value="photos">
+                <Photos />
+              </Tabs.Panel>
+            </Show>
+          </Tabs>
+        </Show>
+      ),
+      host,
+    );
+    leave = () => {
+      dispose();
+      host.remove();
+    };
+    if (place !== "alone") {
+      setGrown(true);
+      await page.getByRole("tab", { name: "Photos" }).click();
+    }
+    await settled();
+    expect(status()).toBe("Slide 3 of 4");
   },
 );

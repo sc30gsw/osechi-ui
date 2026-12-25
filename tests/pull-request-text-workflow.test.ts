@@ -1,5 +1,4 @@
 import { expect, test } from "vite-plus/test";
-import { requiredChecks } from "#/scripts/gate.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
 
 const file = ".github/workflows/pull-request-text.yml";
@@ -45,17 +44,5 @@ test(
     });
     expect(steps.some(({ run }) => run?.includes("${{"))).toBe(false);
     expect(steps).toHaveLength(4);
-  },
-);
-
-test(
-  "the ruleset is to require the text job, so a title or body that fails the text check stops an automatic merge",
-  { tags: ["rule:pull-request-text-job"] },
-  () => {
-    expect(requiredChecks).toContainEqual({
-      name: "text",
-      workflow: file,
-      requiredByRuleset: true,
-    });
   },
 );

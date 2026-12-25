@@ -1,5 +1,6 @@
-import { Accordion } from "@osechi/core";
+import { Accordion, Button } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
+import { createMemo, createSignal, Loading } from "solid-js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -258,4 +259,44 @@ export const FilledVariant: Story = {
 export const SeparatedVariant: Story = {
   args: { variant: "separated" },
   play: rootCarries("data-variant", "separated"),
+};
+
+const pageLoadTime = 1000;
+
+export const PressedAgainAfterACancel: Story = {
+  render: () => {
+    const [open, setOpen] = createSignal<string | null>(null);
+    const page = createMemo(async () => {
+      const shown = open();
+      await new Promise((resolve) => setTimeout(resolve, pageLoadTime));
+      return shown ?? "home";
+    });
+    return (
+      <>
+        <Accordion
+          value={open()}
+          onChange={(next: string | null) => {
+            setOpen(next);
+          }}
+        >
+          <Accordion.Item value="returns">
+            <Accordion.Control>Returns</Accordion.Control>
+            <Accordion.Panel>Returns panel</Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
+        <Button onClick={() => setOpen(null)}>Cancel</Button>
+        <Loading fallback={<p>Loading the first page</p>}>
+          <p>Page: {page()}</p>
+        </Loading>
+      </>
+    );
+  },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByText("Page: home")).toBeVisible(), { timeout: 4000 });
+    await userEvent.click(control(canvas, "Returns"));
+    await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(control(canvas, "Returns"));
+    await waitFor(() => expect(canvas.getByText("Page: returns")).toBeVisible(), { timeout: 4000 });
+    await openIs(canvas, "Returns", true);
+  },
 };

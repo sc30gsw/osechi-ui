@@ -18,6 +18,7 @@ import {
   type Ceiling,
   ceilingIn,
   ceilingSeconds,
+  ceilingSecondsInCi,
   commitSteps,
   hookCommand,
   runCommitSteps,
@@ -92,7 +93,7 @@ test(
     expect(readFileSync(join(repositoryRoot, ".vite-hooks/pre-commit"), "utf8")).toBe(
       `${hookCommand}\n`,
     );
-    expect(ceilingSeconds).toBe(30);
+    expect([ceilingSeconds, ceilingSecondsInCi]).toEqual([30, 60]);
     expect(
       commitSteps.map(({ name, command, args }) => ({
         name,
@@ -132,7 +133,8 @@ test(
   () => {
     const refusesWith = (env: NodeJS.ProcessEnv) => ceilingIn(env).refuses;
 
-    expect(ceilingIn({ CI: "true" })).toEqual({ ms: ceilingSeconds * 1000, refuses: true });
+    expect(ceilingIn({ CI: "true" })).toEqual({ ms: ceilingSecondsInCi * 1000, refuses: true });
+    expect(ceilingIn({}).ms).toBe(ceilingSeconds * 1000);
     expect([{}, { CI: "" }, { CI: "0" }, { CI: "false" }].map(refusesWith)).toEqual([
       false,
       false,
@@ -154,7 +156,7 @@ test(
     expect(unset.said).toContain(`over the ${ceilingSeconds} s ceiling`);
     expect(inCi.status).toBe(1);
     expect(inCi.said).toContain(
-      `pre-commit: vp check --deny-warnings was still running at the ${ceilingSeconds} s ceiling`,
+      `pre-commit: vp check --deny-warnings was still running at the ${ceilingSecondsInCi} s ceiling`,
     );
   },
 );

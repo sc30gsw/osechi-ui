@@ -1,4 +1,4 @@
-import type { LibraryExports } from "#/spec/library.ts";
+import type { LibraryExports } from "../../../../scripts/library-exports.ts";
 import type { FixtureOf } from "#/tests/fixtures.ts";
 
 export const yearsListFixtures = {

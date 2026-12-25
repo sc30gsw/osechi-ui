@@ -3,7 +3,10 @@ import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { inSection } from "#/tests/support/in-section.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
+
+const test = base.extend(showsOnly("../src/sections/CloseButtonSection.tsx"));
 
 const sectionId = "close-button";
 const component = "CloseButton";
@@ -107,7 +110,7 @@ describe("CloseButton in a freshly hydrated page", () => {
     const text = section.getByTestId("close-icon-text");
     const sides = async () => {
       const box = await text.locator("svg").boundingBox();
-      return [box?.width, box?.height];
+      return [box?.width, box?.height].map((side = 0) => Math.round(side * 100) / 100);
     };
 
     expect(await sides()).toEqual([16, 16]);

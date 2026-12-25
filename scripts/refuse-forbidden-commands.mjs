@@ -102,7 +102,6 @@ const ownerOnlyForgeCommands = [
   "held approve",
   "held reject",
 ];
-const sourceRemote = "source";
 const rerunsSourceCi = /^(?:ci|run) rerun /;
 const thisRepository = "osechi-ui";
 
@@ -114,8 +113,6 @@ const reasons = {
     "Leave the pull request open and say whether it can merge now and what blocks it.",
   forgeDecision: "Give the owner this command to run, and say what it changes.",
   wholeRerun: "Repeat one job with src ci rerun <run> --job <key>.",
-  sourcePush:
-    "Push with git -C <checkout> push source <branch>, as the first push of the command. Another form can upload no conversation.",
   publicAsset: "Assets of this repository are public. Name a private repository with -R.",
 };
 
@@ -266,16 +263,6 @@ function sourceReasonOf({ name, args }) {
   return publishesHere(given) ? reasons.publicAsset : undefined;
 }
 
-function pushesWithoutItsConversation(commands) {
-  const pushes = commands
-    .map((command) => ({ before: command.args, call: gitCallsOf([command])[0] }))
-    .filter(({ call }) => call?.subcommand === "push");
-  return pushes.some(({ before, call }, at) => {
-    if (optionsOf(call.rest, options.push).operands[0] !== sourceRemote) return false;
-    return at > 0 || !before.slice(0, before.indexOf("push")).includes("-C");
-  });
-}
-
 function asksForHelp({ name, args }) {
   return (name === "gh" || name === "src") && ["--help", "-h"].includes(args.at(-1));
 }
@@ -289,7 +276,6 @@ function reasonOf(command) {
   if (git.some(pushesByForce)) return reasons.forcePush;
   if (git.some(rebases)) return reasons.rebase;
   if (commands.some(decidesAPullRequest)) return reasons.pullRequestDecision;
-  if (pushesWithoutItsConversation(commands)) return reasons.sourcePush;
   return commands.map(sourceReasonOf).find((reason) => reason !== undefined);
 }
 

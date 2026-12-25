@@ -4,7 +4,7 @@ import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { tellingCalls } from "#/spec/splitter-calls.ts";
 import { createSplitter, type SplitterPanel, type SplitterPaneSize } from "#/src/index.ts";
-import { flush, mount } from "#/tests/support/browser-harness.ts";
+import { flush, mount, record } from "#/tests/support/browser-harness.ts";
 import { attached, nextTask } from "#/tests/support/dom.ts";
 import { halves, logged, pointerAt, pressed } from "#/tests/support/splitter-panes.tsx";
 
@@ -126,6 +126,27 @@ test("a drag whose pressed child is replaced goes on into a frame and ends at th
   await expect.poll(() => calls.map(([kind]) => kind)).toEqual(["start", "sizes", "end"]);
   flush();
   expect(splitter.activeHandle()).toBe(-1);
+});
+
+test("a pressed child that leaves the page with its handle ends the drag at the next move, with no error", async () => {
+  const { splitter, handle, container, calls } = logged({ panels: halves });
+  const grip = document.createElement("span");
+  grip.style.cssText = "display: block; width: 60px; height: 40px";
+  const pressed = handle();
+  pressed.append(grip);
+  const elsewhere = document.createElement("p");
+  elsewhere.style.cssText = "position: absolute; left: 100px; width: 200px; height: 200px";
+  container.append(elsewhere);
+  const errors = record(window, "error");
+
+  await userEvent.pointer([{ target: grip, keys: "[MouseLeft>]" }]);
+  pressed.remove();
+  await userEvent.pointer([{ target: elsewhere }, { target: elsewhere, coords: { x: 9, y: 9 } }]);
+  await expect.poll(() => calls.map(([kind]) => kind)).toEqual(["start", "end"]);
+  flush();
+  expect(splitter.activeHandle()).toBe(-1);
+  expect(errors).toEqual([]);
+  await userEvent.pointer([{ keys: "[/MouseLeft]" }]);
 });
 
 test("while an answer that the next container waits for loads, the one still on the page drags, in percentages and in pixels", async () => {

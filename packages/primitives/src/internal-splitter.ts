@@ -89,12 +89,14 @@ function capturePointer(handle: Element, pressed: PointerEvent): () => void {
     return () => undefined;
   }
   const isPressed = ({ pointerId }: PointerEvent) => pointerId === pressed.pointerId;
+  const lostItsPressedChild = () => handle.isConnected && isNode(target) && !target.isConnected;
+  const isOutside = ({ target: over }: PointerEvent) => !(isNode(over) && handle.contains(over));
   return disposeAll([
     watchEvents(handle, ["pointerleave"], (event) => {
       if (isPressed(event)) capture();
     }),
     watchEvents(handle.ownerDocument, ["pointerover"], (event) => {
-      if (isPressed(event) && isNode(target) && !target.isConnected) capture();
+      if (isPressed(event) && lostItsPressedChild() && isOutside(event)) capture();
     }),
   ]);
 }

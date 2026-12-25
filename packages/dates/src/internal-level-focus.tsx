@@ -7,7 +7,7 @@ import {
   untrack,
   useContext,
 } from "solid-js";
-import type { FocusMove } from "#/src/internal-arrows.ts";
+import type { FocusMove, Placed } from "#/src/internal-arrows.ts";
 import type { CalendarLevel, ShownPages, Turn } from "#/src/internal-pages.ts";
 import { isSamePeriod, periodStart } from "#/src/internal-periods.ts";
 import type { DateStringValue } from "#/src/types.ts";
@@ -28,11 +28,7 @@ export type TurnablePages = ShownPages & { readonly canTurn: (turn: Turn) => boo
 
 export type KeyMoves<Command> = {
   readonly commandOf: (event: KeyboardEvent, isRtl: boolean) => Command | undefined;
-  readonly move: (
-    from: DateStringValue,
-    command: Command,
-    pages: TurnablePages,
-  ) => FocusMove | undefined;
+  readonly move: (from: Placed, command: Command, pages: TurnablePages) => FocusMove | undefined;
 };
 
 type GroupFocusInput<Command> = {
@@ -100,7 +96,7 @@ export function createGroupFocus<Command>(
       const command = keys.commandOf(event, direction.dir() === "rtl");
       if (command === undefined) return;
       event.preventDefault();
-      const move = keys.move(from, command, input.shown());
+      const move = keys.move({ date: from, column }, command, input.shown());
       if (move === undefined) return;
       if (move.turn === undefined) {
         focus(move.date);

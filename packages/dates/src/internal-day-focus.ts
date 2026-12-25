@@ -1,4 +1,4 @@
-import { directionOf, type FocusMove } from "#/src/internal-arrows.ts";
+import { directionOf, type FocusMove, type Placed } from "#/src/internal-arrows.ts";
 import { comparePeriods, type DateBounds, isOutOfBounds } from "#/src/internal-bounds.ts";
 import {
   pageDates,
@@ -61,6 +61,8 @@ export function dayCommandOf(pressed: DayKey): DayCommand | undefined {
 type Grid = { readonly month?: DateStringValue; readonly dates: readonly DateStringValue[] };
 
 const nowhere = -1;
+
+const monthsPerPeriod = { month: 1, year: 12 } as const;
 
 function gridsAt(date: DateStringValue, view: DayView): readonly Grid[] {
   return pageDates(date, "month", view.numberOfColumns).map((month) => {
@@ -125,12 +127,15 @@ function toWeekEdge(
 }
 
 function pagedDate(
-  from: DateStringValue,
+  { date: from, column }: Placed,
   command: PageCommand,
-  isDisabled: DayView["isDisabled"],
+  view: DayView,
 ): DateStringValue | undefined {
+  const { isDisabled } = view;
   const onward = pagesPerTurn[command.to];
-  const target = addPeriods(from, onward, command.period);
+  const page = addPeriods(view.date, column, "month");
+  const months = comparePeriods(page, from, "month") + onward * monthsPerPeriod[command.period];
+  const target = addPeriods(from, months, "month");
   for (let day = target; isSamePeriod(day, target, "month"); day = addPeriods(day, onward, "day")) {
     if (!isDisabled(day)) return day;
   }
@@ -140,8 +145,8 @@ function pagedDate(
   return undefined;
 }
 
-function toPage(from: DateStringValue, command: PageCommand, view: DayView): FocusMove | undefined {
-  const date = pagedDate(from, command, view.isDisabled);
+function toPage(from: Placed, command: PageCommand, view: DayView): FocusMove | undefined {
+  const date = pagedDate(from, command, view);
   if (date === undefined) return undefined;
   const columnAt = (shown: DateStringValue) =>
     pageDates(shown, "month", view.numberOfColumns).findIndex((month) =>
@@ -160,15 +165,15 @@ function toPage(from: DateStringValue, command: PageCommand, view: DayView): Foc
 }
 
 export function moveFromDay(
-  from: DateStringValue,
+  from: Placed,
   command: DayCommand,
   view: DayView,
 ): FocusMove | undefined {
   switch (command.kind) {
     case "step":
-      return step(from, command, view);
+      return step(from.date, command, view);
     case "week-edge":
-      return toWeekEdge(from, command, view);
+      return toWeekEdge(from.date, command, view);
     case "page":
       return toPage(from, command, view);
   }

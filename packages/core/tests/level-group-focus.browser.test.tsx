@@ -101,6 +101,17 @@ test("focus stays when the app does not turn the page", () => {
   expect(shown.focused()).toBe("Jan");
 });
 
+test.for([
+  { month: "2026-04-01", day: "1 May 2026", key: "PageDown", label: "May 2026" },
+  { month: "2026-03-01", day: "23 February 2026", key: "PageUp", label: "February 2026" },
+])("$key on $day, drawn outside its month, turns one page and keeps the focus", (row) => {
+  using shown = mounted(pagedMonth(row.month));
+  shown.day(row.day).focus();
+  shown.press(row.key);
+  expect(shown.host.querySelector("[data-level-control]")?.textContent).toBe(row.label);
+  expect(shown.focused()).toBe(row.day);
+});
+
 test("the app's onKeyDown of a day runs first, and stopping the event does not stop the arrow", () => {
   const heard: string[] = [];
   using shown = mounted(() => (

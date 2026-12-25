@@ -82,7 +82,7 @@ export function listKeys(list: ListSettings): KeyMoves<Direction> {
   return {
     commandOf: ({ key }, isRtl) => directionOf(key, isRtl),
     move: (from, direction, pages) =>
-      moveInList(from, direction, { ...pages, period: list.period, isDisabled }),
+      moveInList(from.date, direction, { ...pages, period: list.period, isDisabled }),
   };
 }
 

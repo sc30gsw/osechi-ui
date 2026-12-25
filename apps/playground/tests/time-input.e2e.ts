@@ -114,11 +114,11 @@ describe("the time inputs of the playground", () => {
 
     await caption(browser, component, "Reset: before. The visit is at 09:15.");
     expect(await visit.inputValue()).toBe("09:15");
-    await visit.fill("16:45");
-    expect(await visit.inputValue()).toBe("16:45");
+    await visit.fill("13:45");
+    expect(await visit.inputValue()).toBe("13:45");
     await section.getByRole("button", { name: "Bring the first times back", exact: true }).click();
     await expect.poll(() => visit.inputValue()).toBe("09:15");
-    await caption(browser, component, "Reset: after. 16:45 turned back into 09:15.");
+    await caption(browser, component, "Reset: after. 13:45 turned back into 09:15.");
 
     expect(await themed.getAttribute("step")).toBe("1");
     expect(await themed.inputValue()).toBe("09:15:30");

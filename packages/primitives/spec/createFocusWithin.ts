@@ -155,6 +155,21 @@ export const createFocusWithinSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createFocusWithin.removal.outer-shadow-host",
+      says: "turns false and calls onBlur once when the outer of two shadow hosts around its focused element is removed with no focusout",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const outer = shadowIn(shadowIn().root);
+        const { element, first } = region(outer.root);
+        const { settled } = within(env, element);
+        first.focus();
+        await nextTask();
+        withNoFocusout(() => outer.host.remove());
+        expect(await settled()).toEqual({ calls: ["focusin", "no event"], focused: false });
+      },
+    },
+    {
       id: "createFocusWithin.removal.by-its-branch",
       says: "turns false and calls onBlur once when the branch that rendered its element goes with focus inside, while its own owner lives",
       status: "holds",

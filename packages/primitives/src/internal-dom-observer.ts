@@ -1,5 +1,6 @@
 import { lookUp } from "#/src/internal-browser-api.ts";
-import { viewOf } from "#/src/internal-node.ts";
+import { disposeAll } from "#/src/internal-listener.ts";
+import { isShadowRoot, viewOf } from "#/src/internal-node.ts";
 
 export const observerNames = Object.freeze([
   "IntersectionObserver",
@@ -42,4 +43,17 @@ export function observe<N extends ObserverName>(
   const observer = new Observer(onEntries, constructedWith ? init : undefined);
   observer.observe(target, constructedWith ? undefined : init);
   return () => observer.disconnect();
+}
+
+function treesAround(node: Node): Node[] {
+  const root = node.getRootNode();
+  return isShadowRoot(root) ? [root, ...treesAround(root.host)] : [root];
+}
+
+export function watchTreesAround(node: Node, onChange: () => void): () => void {
+  return disposeAll(
+    treesAround(node).map((tree) =>
+      observe("MutationObserver", tree, { childList: true, subtree: true }, onChange),
+    ),
+  );
 }

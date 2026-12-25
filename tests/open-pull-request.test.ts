@@ -394,7 +394,7 @@ test(
 );
 
 test(
-  "open-pull-request says in step 7 that the text check refuses a body that links or holds a video without the marker line",
+  "open-pull-request says in step 7 that the text check refuses a body that links a video it does not show, or holds one, without the marker line",
   { tags: ["rule:pull-request-text-one-minute"] },
   () => {
     expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(

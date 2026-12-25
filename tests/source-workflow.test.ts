@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vite-plus/test";
+import { otherEnginesJob } from "#/tests/support/verify-jobs.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
 
 type SourceJob = {
@@ -37,7 +38,7 @@ async function sourceWorkflow() {
 }
 
 test(
-  "the workflow of TanStack Source requires every job that CI requires, with the same end-to-end cells and as many test shards",
+  "the workflow of TanStack Source requires every job that CI runs on a pull request, with the same end-to-end cells and as many test shards",
   { tags: ["rule:pull-request-push-main"] },
   async () => {
     const { jobs, required } = await sourceWorkflow();
@@ -50,7 +51,10 @@ test(
     expect(cells?.length).toBeGreaterThan(0);
     expect(shards).toBeDefined();
     expect(required.get("verify")?.toSorted()).toEqual(
-      [...(github.verify?.needs ?? []), "fixes"].toSorted(),
+      [
+        ...(github.verify?.needs ?? []).filter((name) => name !== otherEnginesJob),
+        "fixes",
+      ].toSorted(),
     );
     expect(jobs.get("e2e")?.matrixInclude).toEqual(cells);
     expect(jobs.get("test")?.matrix).toEqual(shards);

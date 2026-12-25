@@ -41,8 +41,11 @@ export type OsechiGradient = {
 };
 
 /** @public */
-export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
-  color?: OsechiColor;
+export type ColorProps<
+  Variant extends ColorVariant = ColorVariant,
+  Keyword extends string = never,
+> = {
+  color?: [Keyword] extends [never] ? OsechiColor : Palette | Keyword | (string & {});
   variant?: Variant;
   /** The theme's `autoContrast` unless given. On, the text on a solid colour is the one that meets its contrast: a palette's own text, or black or white for a shade or any other colour. `false` makes it the theme's white. */
   autoContrast?: boolean;
@@ -56,6 +59,7 @@ export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
 export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
   readonly variants: readonly Variant[];
   readonly default: NoInfer<Variant>;
+  readonly painted?: () => Readonly<Record<string, unknown>>;
 };
 
 export type FilledColorOption = {
@@ -181,6 +185,6 @@ export function colorResolver(
   }
   return {
     keys: colorPropKeys,
-    resolved: createMemo(() => resolveColor(option, props, theme())),
+    resolved: createMemo(() => resolveColor(option, option.painted?.() ?? props, theme())),
   };
 }

@@ -1,0 +1,201 @@
+import * as stylex from "@stylexjs/stylex";
+import { type ComponentProps, dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { createMemo, createSignal, onSettled, Show, untrack, useContext } from "solid-js";
+import { type AvatarColorProps, paintedAvatar, variantsOfAvatar } from "#/src/avatar-colors.ts";
+import { AvatarGroupContext } from "#/src/avatar-group-context.ts";
+import { AvatarPlaceholder } from "#/src/avatar-placeholder.tsx";
+import { type AvatarSize, avatarSizeLengths } from "#/src/avatar-size.ts";
+import { avatarVariables } from "#/src/Avatar.variables.ts";
+import { AvatarGroup } from "#/src/AvatarGroup.tsx";
+import { sizeMod } from "#/src/box-mod.ts";
+import { callHandler } from "#/src/call-handler.ts";
+import type { ColorOption, OsechiColor } from "#/src/colors.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
+import {
+  createParts,
+  defaultsOf,
+  extend,
+  type PolymorphicProps,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { stableClass } from "#/src/stable-class.ts";
+import type { VariableProp } from "#/src/style-props.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+import { variantBorder } from "#/src/variant-border.stylex.ts";
+import { variantColors } from "#/src/variant-colors.stylex.ts";
+
+const nativeControl = ":is(:enabled, :disabled)";
+
+const styles = stylex.create({
+  root: {
+    "--avatar-bd": variantBorder.plain,
+    "--avatar-bg": variantColors.background,
+    "--avatar-color": variantColors.color,
+    "--avatar-placeholder-fz": tokens["--osechi-font-size-sm"],
+    "--avatar-radius": "9999px",
+    "--avatar-size": "2.5rem",
+    WebkitTapHighlightColor: "transparent",
+    backgroundColor: {
+      default: null,
+      [nativeControl]: "transparent",
+      "[data-within-group]": tokens["--osechi-color-body"],
+    },
+    borderRadius: "var(--avatar-radius)",
+    borderStyle: { default: null, [nativeControl]: "none" },
+    boxShadow: {
+      default: null,
+      "[data-within-group]": `0 0 0 0.125rem ${tokens["--osechi-color-body"]}`,
+    },
+    boxSizing: "border-box",
+    display: "block",
+    font: { default: null, [nativeControl]: "inherit" },
+    height: "var(--avatar-size)",
+    marginInlineStart: {
+      default: null,
+      "[data-within-group]": "calc(var(--ag-spacing) * -1)",
+    },
+    minWidth: "var(--avatar-size)",
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: {
+      default: "none",
+      ":focus-visible": "solid",
+    },
+    outlineWidth: focusRing.width,
+    overflow: "hidden",
+    padding: 0,
+    position: "relative",
+    textDecoration: "none",
+    userSelect: "none",
+    width: "var(--avatar-size)",
+  },
+  image: {
+    backgroundColor: tokens["--osechi-color-default"],
+    display: "block",
+    height: "100%",
+    objectFit: "cover",
+    width: "100%",
+  },
+  placeholder: {
+    alignItems: "center",
+    backgroundColor: "var(--avatar-bg)",
+    backgroundImage: variantColors.image,
+    "border-block": "var(--avatar-bd)",
+    "border-inline": "var(--avatar-bd)",
+    borderRadius: "var(--avatar-radius)",
+    boxSizing: "border-box",
+    color: "var(--avatar-color)",
+    display: "flex",
+    fontFamily: tokens["--osechi-font-family"],
+    fontSize: "var(--avatar-placeholder-fz)",
+    fontWeight: 500,
+    height: "100%",
+    justifyContent: "center",
+    userSelect: "none",
+    width: "100%",
+  },
+});
+
+export type AvatarProps<T extends ValidComponent = "div"> = PolymorphicProps<
+  T,
+  typeof styles,
+  AvatarColorProps & {
+    /** The width and the height: `xs` to `xl`, `md` when unset, a number of pixels or any CSS length. */
+    size?: VariableProp<typeof avatarVariables, "avatar-size", AvatarSize>;
+    /** Fully round when unset, also under a theme's `defaultRadius`. */
+    radius?: VariableProp<typeof avatarVariables, "avatar-radius">;
+    /** The address of the picture. Without one, and once it fails to load, the placeholder shows. */
+    src?: string | null;
+    /** The `alt` of the picture, and the `title` of the placeholder. */
+    alt?: string;
+    /** The props of the picture's `img`. The `src` of the Avatar wins over its own, and so does an `alt`. */
+    imageProps?: ComponentProps<"img">;
+    /** Whose picture it is. The placeholder shows the initials, and with `color="initials"` its colour comes from the name too. */
+    name?: string;
+    /** The colours `color="initials"` picks from: each palette but `dark`, `gray` and `yellow` when unset. */
+    allowedInitialsColors?: readonly OsechiColor[];
+    /** What the placeholder shows in place of the initials of `name`. With neither, it shows an icon of a person. */
+    children?: JSX.Element;
+  }
+>;
+
+const defaults = defaultsOf<AvatarProps>(avatarVariables)({ component: "div" });
+
+function reloadIfFailedBeforeHydration(image: HTMLImageElement | undefined) {
+  if (image === undefined || !image.complete || image.naturalWidth > 0) return;
+  const src = image.getAttribute("src");
+  if (src !== null) image.setAttribute("src", src);
+}
+
+export function Avatar<T extends ValidComponent = "div">(props: AvatarProps<T>): JSX.Element;
+export function Avatar(props: AvatarProps): JSX.Element;
+export function Avatar(rawProps: AvatarProps) {
+  const props = withDefaults(defaults, rawProps);
+  const withinGroup = useContext(AvatarGroupContext);
+  const src = createMemo(() => props.src);
+  const [failed, setFailed] = createSignal(() => !src());
+  const { root, part } = createParts(avatarVariables, styles, props, {
+    keep: [
+      "allowedInitialsColors",
+      "alt",
+      "children",
+      "imageProps",
+      "name",
+      "radius",
+      "size",
+      "src",
+    ],
+    variables: {
+      "avatar-placeholder-fz": () => avatarSizeLengths(props.size).fontSize,
+      "avatar-radius": "radius",
+      "avatar-size": () => avatarSizeLengths(props.size).size,
+    },
+    mod: () => [sizeMod(props.size), { withinGroup }],
+    color: {
+      variants: variantsOfAvatar,
+      default: "light",
+      painted: () => paintedAvatar(props),
+    } satisfies ColorOption,
+  });
+  let image: HTMLImageElement | undefined;
+  onSettled(() => reloadIfFailedBeforeHydration(image));
+  const Root = dynamic(() => props.renderRoot ?? props.component);
+  return (
+    <Root {...root}>
+      <Show
+        when={!failed()}
+        fallback={
+          <span {...part("placeholder")} title={props.alt}>
+            <AvatarPlaceholder name={props.name}>{props.children}</AvatarPlaceholder>
+          </span>
+        }
+      >
+        <img
+          {...part("image", () => props.imageProps)}
+          ref={[
+            (element: HTMLImageElement) => (image = element),
+            untrack(() => props.imageProps?.ref) ?? [],
+          ]}
+          src={src() ?? undefined}
+          alt={props.alt ?? props.imageProps?.alt}
+          onError={(event: Event) => {
+            setFailed(true);
+            callHandler(props.imageProps?.onError, event);
+          }}
+        />
+      </Show>
+    </Root>
+  );
+}
+
+Avatar.Group = AvatarGroup;
+
+Avatar.classes = {
+  root: stableClass("Avatar", "root"),
+  image: stableClass("Avatar", "image"),
+  placeholder: stableClass("Avatar", "placeholder"),
+};
+Avatar.extend = extend<AvatarProps>;
+const generic: <T extends ValidComponent = "div">(props: AvatarProps<T>) => JSX.Element = Avatar;
+Avatar.withProps = withProps(generic);

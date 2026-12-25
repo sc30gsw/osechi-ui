@@ -27,7 +27,7 @@ async function samePageInAFrame(page: Page) {
   await inSection(page, sectionId).evaluate((section, named) => {
     const frame = document.createElement("iframe");
     frame.title = named;
-    frame.src = window.location.pathname;
+    frame.src = window.location.href;
     frame.width = "900";
     frame.height = "360";
     section.append(frame);

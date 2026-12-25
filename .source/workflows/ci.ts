@@ -110,6 +110,7 @@ export default defineWorkflow("ci", {
     egress: browserHosts,
     steps: [
       vitePlus,
+      java,
       defaultBranchAndBase,
       {
         name: "Stories",
@@ -117,7 +118,6 @@ export default defineWorkflow("ci", {
           const decision =
             await ctx.sh`OSECHI_CHANGED_SINCE=${changedSince(ctx)} node scripts/story-spec-affected.ts`;
           if (decision.stdout.startsWith("story spec: run=false,")) return;
-          await java.do(ctx);
           await ctx.sh(everyBrowser.run);
           await ctx.sh(buildPackages.run);
           await ctx.sh`OSECHI_PACKAGES_BUILT=production DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --project ${"stories*"} --project ${"story spec"}`;

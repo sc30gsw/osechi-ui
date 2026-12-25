@@ -66,8 +66,8 @@ function created(name: ComponentName): JSX.Element {
   const { props, standalone, within, carrier: given, carrierProps } = fixtures[name];
   const placed = (
     member: keyof LibraryExports | undefined,
-    memberProps: object = propsOf(member),
     inside: () => JSX.Element,
+    memberProps: object = propsOf(member),
   ) =>
     member === undefined
       ? inside()
@@ -78,8 +78,10 @@ function created(name: ComponentName): JSX.Element {
           },
         });
   const carrier = standalone ? undefined : (given ?? carrierOf(name));
-  return placed(carrier, carrierProps, () =>
-    placed(within, undefined, () => createComponent(built(name), props)),
+  return placed(
+    carrier,
+    () => placed(within, () => createComponent(built(name), props)),
+    carrierProps,
   );
 }
 

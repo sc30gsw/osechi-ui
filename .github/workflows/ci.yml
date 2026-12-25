@@ -57,10 +57,10 @@ jobs:
           java-version: "25"
       - run: vp exec playwright install --with-deps chromium firefox webkit
       - run: vp run build:packages
-      - run: OSECHI_PACKAGES_BUILT=production vp test --project '!stories*' --shard=${{ matrix.shard }}/5
+      - run: OSECHI_PACKAGES_BUILT=production vp test --shard=${{ matrix.shard }}/5
         env:
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
-          OSECHI_STORY_SPEC_ELSEWHERE: "1"
+          OSECHI_STORIES_ELSEWHERE: "1"
           DEBUG: vitest:browser:pool,vitest:browser:playwright,vitest:browser:api
           VITEST_PW_DEBUG: "1"
   stories:

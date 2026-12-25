@@ -365,7 +365,7 @@ const projects = [
     test: {
       name: "story spec",
       environment: "node",
-      include: process.env.OSECHI_STORY_SPEC_ELSEWHERE === "1" ? [] : [storySpec],
+      include: [storySpec],
       globalSetup: [storyRecordsSetup],
     },
   }),

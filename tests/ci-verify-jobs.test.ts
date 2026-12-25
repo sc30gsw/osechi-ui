@@ -417,20 +417,6 @@ const matrixBroken: [string, PieceName | typeof verifyJob, Change][] = [
     },
   ],
   [
-    "test shards that run the stories projects a second time",
-    "test",
-    (_, __, gate) => {
-      gate.run = gate.run?.replace(" --project '!stories*'", "");
-    },
-  ],
-  [
-    "test shards that leave another project out",
-    "test",
-    (_, __, gate) => {
-      gate.run = gate.run?.replace("'!stories*'", "'!stories*' --project '!configurator*'");
-    },
-  ],
-  [
     "an e2e matrix that runs the playground with one worker",
     "e2e",
     (_, job) => {
@@ -627,10 +613,10 @@ test("a job that is not the stories job and decides on its own is refused", () =
   expect(problemsOf(decides)).not.toEqual([]);
 });
 
-test("a test job that leaves the story spec to another job without saying so, or filters by project, is refused", () => {
+test("a test job that does not leave the stories to their job, or filters by project, is refused", () => {
   const unflagged = ciWith((_, job) => {
     const gate = job.steps?.at(-1);
-    if (gate) Reflect.deleteProperty(gate.env ?? {}, "OSECHI_STORY_SPEC_ELSEWHERE");
+    if (gate) Reflect.deleteProperty(gate.env ?? {}, "OSECHI_STORIES_ELSEWHERE");
   }, "test");
   const filtered = ciWith((_, job) => {
     const gate = job.steps?.at(-1);

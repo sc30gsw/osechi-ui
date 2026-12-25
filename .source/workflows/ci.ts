@@ -100,7 +100,7 @@ export default defineWorkflow("ci", {
       {
         name: "Tests",
         do: (ctx) =>
-          ctx.sh`OSECHI_PACKAGES_BUILT=production OSECHI_STORY_SPEC_ELSEWHERE=1 DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --project ${"!stories*"} --shard=${`${ctx.matrix.shard}/${testShards.length}`}`,
+          ctx.sh`OSECHI_PACKAGES_BUILT=production OSECHI_STORIES_ELSEWHERE=1 DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --shard=${`${ctx.matrix.shard}/${testShards.length}`}`,
       },
     ],
   })

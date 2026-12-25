@@ -80,6 +80,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Dropzone](./dropzone.md)
 - [Fieldset](./fieldset.md)
 - [Form](./form.md)
+- [IconButton](./icon-button.md)
 - [Image](./image.md)
 - [Input](./input.md)
 - [Layout](./layout.md)

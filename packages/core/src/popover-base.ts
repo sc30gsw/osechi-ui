@@ -383,7 +383,10 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     nameDropdown: (id) => {
       if (!isServer) setNamed({ id });
     },
-    nameOf: (label) => () => (label() === undefined ? targetId() : undefined),
+    nameOf: (label) => () => {
+      const given = label();
+      return given === undefined ? targetId() : undefined;
+    },
     look: props,
     dropdownStyle: () => {
       const room = floating.room();

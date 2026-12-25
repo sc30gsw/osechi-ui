@@ -23,6 +23,7 @@ const everyRunReads = [
   "tsconfig.base.json",
   "tsconfig.json",
   ".github/workflows/ci.yml",
+  ".source/workflows/ci.ts",
 ];
 const testsFolder = "tests";
 

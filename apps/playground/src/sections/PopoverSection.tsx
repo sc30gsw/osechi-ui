@@ -47,7 +47,7 @@ function ConfirmPopover() {
     <div data-testid="popover-confirm" style={{ padding: "1rem" }}>
       <Popover
         opened={opened()}
-        onChange={setOpened}
+        onChange={(next) => setOpened(next)}
         position="top"
         withinPortal={false}
         keepMounted

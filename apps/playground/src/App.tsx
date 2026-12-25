@@ -15,6 +15,7 @@ import "#/src/app.css";
 import "@osechi/core/styles.css";
 import "@osechi/carousel/styles.css";
 import "@osechi/dates/styles.css";
+import "@osechi/dropzone/styles.css";
 
 const sections = inPageOrder(
   import.meta.glob<SectionModule>("./sections/*Section.tsx", { eager: true }),

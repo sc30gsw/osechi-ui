@@ -69,6 +69,11 @@
   "workspaces": {
     "settings": { "apps/configurator": { "ignoreDependencies": ["@osechi/dates"] } }
   },
+  "circularDependencies": {
+    "allow": [
+      ["packages/dropzone/src/Dropzone.tsx", "packages/dropzone/src/DropzoneFullScreen.tsx"]
+    ]
+  },
   "ignoreExports": [
     { "file": "apps/storybook/story-records.ts", "exports": ["instrumented"] },
     { "file": "apps/storybook/every-value.tsx", "exports": ["ClosedPropsOf"] }

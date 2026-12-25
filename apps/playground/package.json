@@ -15,6 +15,7 @@
     "@osechi/carousel": "workspace:*",
     "@osechi/core": "workspace:*",
     "@osechi/dates": "workspace:*",
+    "@osechi/dropzone": "workspace:*",
     "@osechi/form": "workspace:*",
     "@osechi/modals": "workspace:*",
     "@osechi/primitives": "workspace:*",

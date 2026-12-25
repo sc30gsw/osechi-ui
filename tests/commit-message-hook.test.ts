@@ -382,7 +382,7 @@ const waysOut =
   "Add a test that fails at run time without the fix, land a new row and its test in an earlier commit that is not a fix, or type this commit feat.";
 
 test(
-  "commit-msg refuses a fix whose test is tagged with a row the same commit adds, as #192 and #243 were, and a fix whose only tests are type tests, as #170's were, and lets each through typed feat",
+  "commit-msg refuses a fix whose test is tagged with a row the same commit adds, as #192 and #243 were, and a fix whose only tests are type tests, as #170's were, and lets each through typed feat or with a test or spec entry that can fail there",
   { tags: ["rule:fix-commit-fails-first-credit"] },
   () => {
     const { repository, git, runHookGit } = scratchHookRepository();
@@ -420,6 +420,11 @@ test(
     );
     write("tests/app.test.ts", 'test("a", () => expect(a).toBe(4));\n');
     expect(runHookGit(["commit", "-q", "-m", "fix(core): a's type and value"]).status).toBe(0);
+
+    write("app.ts", "export const a = 5;\n");
+    write("tests/app-types.test.ts", "expectTypeOf(a).toEqualTypeOf<number>();\n");
+    write("packages/core/spec/Button.ts", "export const buttonSpec = {};\n");
+    expect(runHookGit(["commit", "-q", "-m", "fix(core): a's type and entry"]).status).toBe(0);
   },
 );
 

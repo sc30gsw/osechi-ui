@@ -1,6 +1,6 @@
 import { TextInput } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { fieldStories, inAContainer, inputStories, pointerEventsOf } from "#/input-plays.ts";
+import { fieldStoriesOf, inAContainer, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -19,6 +19,8 @@ export const Configurator: Story = configuratorOf(meta);
 export const Default: Story = {};
 
 const input = inputStories({ error: "Enter an address", success: "Looks good" });
+
+const fieldStories = fieldStoriesOf();
 
 export const Typed: Story = { ...input.Typed, play: input.Typed.play };
 

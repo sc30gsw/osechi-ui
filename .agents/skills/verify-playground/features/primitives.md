@@ -9,14 +9,17 @@ The primitives section shows a value from each primitive of `@osechi/primitives`
 - `primitives-browser-value` reads the browser's value from each `BrowserValue` after hydration.
 - `primitives-commands-once` makes a browser command called while the page hydrates do nothing, but from the first run of an effect created after its primitive.
 - `primitives-scrolled-headroom` calls no headroom callback on a page that hydrates scrolled past `fixedAt`, and calls `onPin` and `onFix` on one that hydrates at the top.
+- `primitives-stored-count` shows one stored count in two components whose effects each add to it as the page hydrates, and both show the sum, also after a reload.
 - `primitives-press-outside` counts a press outside the click-outside region and a click on the listening region, and not a press inside.
 - `primitives-region-deleted` clears the hover and focus values of a region that its own button deletes, calls `onBlur` once, and counts no press outside it until it is back.
+- `primitives-component-leaves` calls no `onBlur` and no `onClose` for a component that has left the page.
 
 ## How to get to it (user POV)
 
 - Read the section under the heading `Primitives`.
 - Press inside and outside the region with the text "A region that counts presses outside it".
 - Press "Delete this region", then "Bring the region back".
+- Press "Remove the note" and "Remove the panel" under the heading `Components that leave the page`.
 - Open the page scrolled down, or at the top.
 
 ## Driving it with the playground's tests
@@ -30,15 +33,22 @@ Preconditions:
 - **Browser value.** `apps/playground/tests/primitives-hydration.e2e.ts` drives "each BrowserValue then reads the browser's value".
 - **Commands.** `apps/playground/tests/primitives-hydration.e2e.ts` drives "while the page hydrates, a browser command called in a component's body or from the first run of an effect created before its primitive does nothing, and called from the first run of an effect created after it acts".
 - **Headroom.** `apps/playground/tests/primitives-hydration.e2e.ts` drives "a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix".
+- **Stored count.** `apps/playground/tests/primitives-hydration.e2e.ts` drives "two components whose effects add to one stored count while the page hydrates both show the sum, over a reload too".
 - **Press outside.** `apps/playground/tests/primitives-hydration.e2e.ts` drives "the primitives attached after hydration: a press inside the click-outside region does nothing and one outside counts, and a click on the listening region counts".
+- **Moves and the mouse.** `apps/playground/tests/move.e2e.ts` drags the pad of `createMove`, with `rtl` on and with the pad deleted during a drag, turns the dial of `createRadialMove` by the mouse and by the keyboard and removes its component during a drag, and moves the mouse over the areas of `createMouse`, `createMousePosition` and `createTilt`, with a caption before and after each change.
 - **Pointer hooks.** `apps/playground/tests/pointer-hooks.e2e.ts` shows `createClickOutside`, with its default press and with `focusin` listed, `createHover`, `createInViewport` and `createIntersection` one at a time, with a caption before and after each change. It also drives "a region deleted with the pointer and focus on it is left by createHover, createFocusWithin and createClickOutside, and is heard again once it is back".
 - **Browser requests.** `apps/playground/tests/browser-requests.e2e.ts` shows `createClipboard` with a copy that lands, one the browser refuses, and one in the browser's own clipboard that a paste gives back, `createEyeDropper`, `createFileDialog` with several files and with one, `createFullscreenElement` and `createFullscreenDocument`, in the section under the heading `Browser requests`.
 - **Event hooks.** `apps/playground/tests/event-hooks.e2e.ts` shows `createActiveElement` as focus enters and leaves a frame, a shadow root and a field that is removed, and `createEventListener` with one ref on two buttons, in the section under the heading `Event hooks`.
+- **Components that leave.** `apps/playground/tests/leaving-components.e2e.ts` shows `createFocusWithin` and `createDisclosure` in components that their own buttons remove: `onBlur` and `onClose` run while the component is on the page, and not as it leaves.
+- **Scroll hooks.** `apps/playground/tests/scroll-hooks.e2e.ts` shows `createScroller` with its buttons, a drag, a click, few cards and right to left, `createScrollIntoView` at each alignment and stopped by a wheel, and `createScrollSpy` as the page scrolls and as a part is added, in the section under the heading `Scroll hooks`.
 - **Splitter.** `apps/playground/tests/splitter.e2e.ts` shows `createSplitter` as a mouse drags its handle, as keys move, collapse and open the sidebar, as a double click resets it, with the handle turned off, and with a sidebar in pixels, in the section under the heading `Splitter`.
+- **Storage hooks.** `apps/playground/tests/storage-hooks.e2e.ts` shows `createLocalStorage` with a note that two components, a reload and the same page in a frame share, `createSessionStorage` with a step that a reload keeps, and `createHash` with the browser's Back, in the section under the heading `Storage hooks`.
 - **Countdown.** `apps/playground/tests/countdown.e2e.ts` shows `createCountdown` from a duration, started, stopped, reset and started again in `onComplete`, and to a date that is set, changed and invalid, in the section under the heading `Countdown`.
 - **Page values.** `apps/playground/tests/page-values.e2e.ts` shows `createBrowserLanguage`, `createPreferredLanguages`, `createNetwork`, `createOrientation` and `createPreferredColorScheme`, each before and after the browser's value changes, and `createOs` in the server's markup and after hydration, in the section under the heading `Page values`.
 - **Page effects.** `apps/playground/tests/page-effects.e2e.ts` shows `createDocumentTitle`, `createFavicon` and `createLogger`: the tab's title and icon as messages arrive and are read, and what the console says as a component comes, changes and goes, in the section under the heading `Page effects`.
+- **Debounced and throttled hooks.** `apps/playground/tests/paced-hooks.e2e.ts` shows `createDebouncedCallback` with its flush, cancel, `leading` and `maxWait`, `createDebouncedValue`, `createDebouncedState`, `createThrottledCallback`, `createThrottledValue` and `createThrottledState` in a small use of each, in the section under the heading `Debounced and throttled hooks`.
 - **Timer hooks.** `apps/playground/tests/timer-hooks.e2e.ts` shows `createTimeout` as a delete that Undo cancels, `createInterval` as a stopwatch whose tick length changes while it runs, and `createIdle` as a status that says Away after two seconds with no input, in the section under the heading `Timer hooks`.
+- **Press and drag.** `apps/playground/tests/press-drag.e2e.ts` shows `createLongPress` for a held press, a short one and one that moves, `createDrag` on a card that moves, follows one axis and tells a tap, and `createFloatingWindow` on notes that move by their bar, stay inside the viewport and move from code, in the section under the heading `Press and drag`.
 - **Development build.** `apps/playground/tests/dev-diagnostics.test.ts` drives the same page under Solid's development build, which reports no diagnostic of our own code.
 
 ## Gotchas

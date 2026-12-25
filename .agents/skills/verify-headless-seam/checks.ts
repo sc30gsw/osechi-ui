@@ -138,8 +138,8 @@ export default skillChecks({
         {
           file: "packages/core/src/headless.ts",
           replace:
-            "slots: Slots & {\n      [Part in keyof Slots]: Part extends typeof rootPart\n        ? Bound<P, RootBehaviourProps<Slots[Part]>>\n        : Part extends Name\n          ? Bound<P>\n          : never;\n    },",
-          with: "slots: { [Part in keyof Slots]: Bound<P> },",
+            "slots: Slots & {\n      [Part in keyof Slots]: Part extends typeof rootPart\n        ? Bound<P, RootBehaviourProps<Slots[Part]>>\n        : Part extends Name\n          ? BoundSlot<P>\n          : never;\n    },",
+          with: "slots: { [Part in keyof Slots]: BoundSlot<P> },",
         },
       ],
       steps: [

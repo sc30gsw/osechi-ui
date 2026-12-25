@@ -43,4 +43,5 @@ node scripts/run-skill-checks.ts verify-formal-focus-within
 ## What this does not check
 
 - Focus that moves into a frame inside the region, which sends the region no `focusin`.
+- The owner of the primitive leaving, by a dispose or by a rerun of the computation it was called in, after which nothing is called. The `createFocusWithin.lifecycle` contracts hold it.
 - An event that a widget inside stops, a move in the page of a frame, a region in a shadow root and a ref that moves, which the contracts and tests of `verify-component-spec` and `verify-primitives` hold.

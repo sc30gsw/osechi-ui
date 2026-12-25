@@ -216,6 +216,8 @@ function spreadsOn(tag: JsxTag): string[] {
 }
 
 const rootComponents: ReadonlyMap<string, string> = new Map([
+  ["Code", "CodeRoot"],
+  ["List", "ListRoot"],
   ["Loader", "LoaderRoot"],
   ["Title", "TitleRoot"],
 ]);
@@ -308,9 +310,11 @@ const libraryFiles = new Set(librarySourceFiles);
 
 type Given = ReadonlyMap<string, { readonly type: ts.TypeNode; readonly given: Given }>;
 
-function aliasedMembers(member: ts.TypeNode, outer: Given): ts.TypeNode[] | undefined {
-  if (!ts.isTypeReferenceNode(member) || isColorProps(member)) return undefined;
-  const declaration = symbolOf(librarySources, member.typeName)?.declarations?.[0]?.resolve();
+type ReadType = { readonly members: readonly ts.TypeElement[]; readonly rest: ts.TypeNode[] };
+
+function readAlias(type: ts.TypeReferenceNode, outer: Given): ReadType | undefined {
+  if (isColorProps(type)) return undefined;
+  const declaration = symbolOf(librarySources, type.typeName)?.declarations?.[0]?.resolve();
   if (
     declaration === undefined ||
     !ts.isTypeAliasDeclaration(declaration) ||
@@ -320,38 +324,59 @@ function aliasedMembers(member: ts.TypeNode, outer: Given): ts.TypeNode[] | unde
   }
   const given = new Map(
     (declaration.typeParameters ?? []).flatMap((parameter, at) => {
-      const argument = member.typeArguments?.[at] ?? parameter.defaultType;
+      const argument = type.typeArguments?.[at] ?? parameter.defaultType;
       return argument ? [[parameter.name.text, { type: argument, given: outer }]] : [];
     }),
   );
-  const aliased = typeMembers(declaration.type, given);
-  return aliased.every(ts.isTypeLiteralNode) ? aliased : undefined;
+  return readType(declaration.type, given);
 }
 
-function typeMembers(type: ts.TypeNode, given: Given = new Map()): ts.TypeNode[] {
-  const parameter =
-    ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName)
-      ? given.get(type.typeName.text)
-      : undefined;
-  if (parameter) return typeMembers(parameter.type, parameter.given);
-  const aliased = aliasedMembers(type, given);
-  if (aliased) return aliased;
-  if (ts.isParenthesizedTypeNode(type)) return typeMembers(type.type, given);
-  if (ts.isIntersectionTypeNode(type) || ts.isUnionTypeNode(type)) {
-    return type.types.flatMap((part) => typeMembers(part, given));
+function readOmit(type: ts.TypeReferenceNode, given: Given): ReadType | undefined {
+  const [from, keys] = type.typeArguments ?? [];
+  if (from === undefined || keys === undefined) return undefined;
+  const names = (ts.isUnionTypeNode(keys) ? keys.types : [keys]).map((key) =>
+    ts.isLiteralTypeNode(key) && ts.isStringLiteral(key.literal) ? key.literal.text : undefined,
+  );
+  if (names.includes(undefined)) return undefined;
+  const { members, rest } = readType(from, given);
+  return {
+    members: members.filter((member) => {
+      const name = staticPropertyName(member);
+      return name === undefined || !names.includes(name);
+    }),
+    rest,
+  };
+}
+
+function readType(type: ts.TypeNode, given: Given = new Map()): ReadType {
+  if (ts.isTypeReferenceNode(type)) {
+    const name = type.typeName.getText();
+    const parameter = given.get(name);
+    if (parameter) return readType(parameter.type, parameter.given);
+    const read = name === "Omit" ? readOmit(type, given) : readAlias(type, given);
+    return read?.rest.length === 0 ? read : { members: [], rest: [type] };
   }
-  return [type];
+  if (ts.isParenthesizedTypeNode(type)) return readType(type.type, given);
+  if (ts.isIntersectionTypeNode(type) || ts.isUnionTypeNode(type)) {
+    const parts = type.types.map((part) => readType(part, given));
+    return {
+      members: parts.flatMap(({ members }) => members),
+      rest: parts.flatMap(({ rest }) => rest),
+    };
+  }
+  return ts.isTypeLiteralNode(type)
+    ? { members: type.members, rest: [] }
+    : { members: [], rest: [type] };
 }
 
 function ownPropNames(ownProps: ts.TypeNode | undefined): OwnPropNames {
-  const members = ownProps ? typeMembers(ownProps) : [];
-  const literalMembers = members.filter(ts.isTypeLiteralNode).flatMap((literal) => literal.members);
+  const { members, rest } = ownProps ? readType(ownProps) : { members: [], rest: [] };
   return {
-    names: [...new Set(literalMembers.flatMap((member) => staticPropertyName(member) ?? []))],
+    names: [...new Set(members.flatMap((member) => staticPropertyName(member) ?? []))],
     unread: [
-      ...members.filter((member) => !ts.isTypeLiteralNode(member) && !isColorProps(member)),
-      ...literalMembers.filter((member) => staticPropertyName(member) === undefined),
-    ].map((member) => member.getText()),
+      ...rest.filter((type) => !isColorProps(type)),
+      ...members.filter((member) => staticPropertyName(member) === undefined),
+    ].map((node) => node.getText()),
   };
 }
 
@@ -417,7 +442,7 @@ function keptOffRootProblems(
   return [
     ...unread.map(
       (member) =>
-        `write ${member} in the own props of ${name}Props as an inline type literal, such as { label: string }, so this check reads each key it declares and requires it off the root. Only ${colorPropsType}, whose members the ${colorOption} option that ${partsHelper} requires for them by type keeps off the root, may stand on its own. A type alias the library declares for a type literal, or for an intersection or union of them, reads as what it aliases.`,
+        `write ${member} in the own props of ${name}Props as an inline type literal, such as { label: string }, so this check reads each key it declares and requires it off the root. Only ${colorPropsType}, whose members the ${colorOption} option that ${partsHelper} requires for them by type keeps off the root, may stand on its own. A type alias the library declares for a type literal, or for an intersection or union of them, reads as what it aliases, and an Omit of named keys from one reads as the rest.`,
     ),
     ...handledByTheComponent
       .filter((prop) => !kept.includes(prop))
@@ -549,15 +574,12 @@ function forwardedPartProblems(fn: ts.FunctionDeclaration, forwards: string): st
 }
 
 function takesSpanShorthand(ownProps: ts.TypeNode | undefined): boolean {
-  return (ownProps ? typeMembers(ownProps) : [])
-    .filter(ts.isTypeLiteralNode)
-    .flatMap((literal) => literal.members)
-    .some(
-      (member) =>
-        staticPropertyName(member) === spanShorthand &&
-        ts.isPropertySignatureDeclaration(member) &&
-        member.type?.kind === ts.SyntaxKind.BooleanKeyword,
-    );
+  return (ownProps ? readType(ownProps).members : []).some(
+    (member) =>
+      staticPropertyName(member) === spanShorthand &&
+      ts.isPropertySignatureDeclaration(member) &&
+      member.type?.kind === ts.SyntaxKind.BooleanKeyword,
+  );
 }
 
 function polymorphicRootProblems(
@@ -617,7 +639,30 @@ function targetProblems(
   return returnedTagProblems(name, shape.element, tag);
 }
 
-function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: string): string[] {
+function partsBoundAtEachCall(binding: ts.CallExpression | undefined): Set<string> {
+  const slots = binding?.arguments[1];
+  if (slots === undefined || !ts.isObjectLiteralExpression(slots)) return new Set();
+  return new Set(
+    slots.properties.flatMap((slot) =>
+      ts.isPropertyAssignment(slot) &&
+      ts.isArrowFunction(slot.initializer) &&
+      slot.initializer.parameters.length > 0
+        ? [slot.name.getText()]
+        : [],
+    ),
+  );
+}
+
+type PartNames = {
+  readonly control: string | undefined;
+  readonly carried: string | undefined;
+  readonly placed: ReadonlySet<string>;
+};
+
+function partProblems(
+  fn: ts.FunctionDeclaration,
+  { control, carried, placed }: PartNames,
+): string[] {
   return callsOf(fn, partBinding).flatMap((call) => {
     const [argument, given, ...others] = call.arguments;
     const name = argument && ts.isStringLiteral(argument) ? argument.text : undefined;
@@ -625,10 +670,10 @@ function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: st
     if (
       name === undefined ||
       (given !== undefined && !ts.isArrowFunction(given)) ||
-      others.length > 0
+      (others.length > 0 && !placed.has(name))
     ) {
       problems.push(
-        `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function.`,
+        `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function. Only a part whose slot is a function of the place takes the place after them.`,
       );
     }
     const holder = call.parent;
@@ -838,7 +883,11 @@ function componentProblems(name: string, source: ts.SourceFile): string[] {
     ),
     ...keptOffRootProblems(name, fn, call, shape),
     ...rootProblems(name, fn, shape, call),
-    ...partProblems(fn, partNamedBy(call, controlOption), partNamedBy(call, "forwards")),
+    ...partProblems(fn, {
+      control: partNamedBy(call, controlOption),
+      carried: partNamedBy(call, "forwards"),
+      placed: partsBoundAtEachCall(binding),
+    }),
     ...handSetProblems(fn),
   ];
 }
@@ -903,6 +952,30 @@ test.for([
       const alias = nodes.find(ts.isTypeAliasDeclaration) ?? unread();
       const fn = nodes.find(ts.isFunctionDeclaration) ?? unread();
       expect(polymorphicRootProblems(fn, alias.type, "Root")).toHaveLength(problems);
+    } finally {
+      program.dispose();
+    }
+  },
+);
+
+test.for([
+  { type: "{ a: 1; b: 2 }", names: ["a", "b"], unread: 0 },
+  { type: 'Omit<{ a: 1; b: 2; c: 3 }, "a" | "c">', names: ["b"], unread: 0 },
+  { type: 'Omit<{ a: 1; b: 2 } & { c: 3 }, "a"> & { d: 4 }', names: ["b", "c", "d"], unread: 0 },
+  { type: "Omit<{ a: 1 }, string>", names: [], unread: 1 },
+  { type: 'Omit<() => void, "a">', names: [], unread: 1 },
+])(
+  "the own props $type read as $names, with $unread unread",
+  { tags: ["rule:component-one-shape-function"] },
+  ({ type, names, unread: count }) => {
+    const file = virtualFile(`type OwnProps = ${type};`, ".ts");
+    const program = openProgram([file]);
+    try {
+      const nodes = descendants(program.sourceFile(file) ?? unread());
+      const alias = nodes.find(ts.isTypeAliasDeclaration) ?? unread();
+      const read = readType(alias.type);
+      expect(read.members.map(staticPropertyName)).toEqual(names);
+      expect(read.rest).toHaveLength(count);
     } finally {
       program.dispose();
     }

@@ -22,6 +22,7 @@
     "scripts/check-pushed-fixes.ts",
     "scripts/check-push-merged-branch.ts",
     "scripts/check-pushed-rows.ts",
+    "scripts/upload-summary.ts",
     "scripts/pre-commit.ts",
     "scripts/require-agent-budget.mjs",
     "scripts/copy-kit-skills.ts",
@@ -55,6 +56,7 @@
   "resolve": { "conditions": ["osechi-source"] },
   "ignoreFindings": ["tests/fixtures/tarball-consumer/**", "apps/configurator/scenes/**"],
   "ignoreUnresolvedImports": ["#/tests/fixtures/primitive-rules/*/tests/support/*"],
+  "ignoreBinaries": ["src"],
   "ignoreDependencies": ["@tanstack-source/ci"],
   "ignoreDependencyOverrides": [
     { "package": "@solidjs/start" },

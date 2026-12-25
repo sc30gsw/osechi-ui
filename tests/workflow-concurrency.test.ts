@@ -27,7 +27,7 @@ function nameOf(file: string, workflow: Workflow): string {
 }
 
 test(
-  "every workflow that checks a pull request's head cancels the run of a head a push replaced, never a run in progress that an edit or a reopening of the current head would cancel, a run of another pull request or a run of a push to main",
+  "every workflow that checks a pull request's head cancels the run of a head a push replaced, never a run in progress that an edit or a reopening of the current head would cancel or a run of another pull request, and a push to main replaces only the waiting run of an earlier push",
   { tags: ["rule:workflow-superseded-run-cancelled"] },
   () => {
     expect(headChecks).not.toEqual([]);
@@ -76,7 +76,8 @@ const alsoOnMain = {
   ...cancelling,
   on: { pull_request: null, push: { branches: ["main"] } },
   concurrency: {
-    group: "${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}",
+    group:
+      "${{ github.workflow }}-${{ github.event.pull_request.number || github.event_name == 'push' && 'main' || github.run_id }}",
     "cancel-in-progress": "${{ github.event.action == 'synchronize' }}",
   },
 };
@@ -133,12 +134,33 @@ const refused: [string, Record<string, unknown>, string][] = [
     "runs on neither a pull request nor a push",
   ],
   [
-    "a group that puts every push to main in one group",
+    "a group that gives each push to main its own",
     {
       ...alsoOnMain,
-      concurrency: { ...alsoOnMain.concurrency, group: "${{ github.workflow }}-${{ github.ref }}" },
+      concurrency: {
+        ...alsoOnMain.concurrency,
+        group: "${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}",
+      },
     },
     "two pushes to main",
+  ],
+  [
+    "a group that the daily run shares with the pushes to main",
+    {
+      ...alsoOnMain,
+      on: { ...alsoOnMain.on, schedule: [{ cron: "0 12 * * *" }] },
+      concurrency: { ...alsoOnMain.concurrency, group: "${{ github.workflow }}-${{ github.ref }}" },
+    },
+    "the schedule run of the Check workflow shares the group",
+  ],
+  [
+    "a group that a run started by hand shares with the pushes to main",
+    {
+      ...alsoOnMain,
+      on: { ...alsoOnMain.on, workflow_dispatch: null },
+      concurrency: { ...alsoOnMain.concurrency, group: "${{ github.workflow }}-${{ github.ref }}" },
+    },
+    "the workflow_dispatch run of the Check workflow shares the group",
   ],
   [
     "a cancel that a push to main sets off",
@@ -150,7 +172,7 @@ const refused: [string, Record<string, unknown>, string][] = [
           "${{ github.event_name == 'push' || github.event.action == 'synchronize' }}",
       },
     },
-    "two pushes to main",
+    "a push to main cancels the run in progress",
   ],
 ];
 
@@ -173,8 +195,9 @@ test.for([
   expect(supersededRunProblems(workflow, "Check")).toEqual([]);
 });
 
-test("a run on a push to main gets a group no other run shares", () => {
+test("two runs on pushes to main share a group that no pull request shares", () => {
+  expect(runGroup(alsoOnMain, "Check", pushRun(1))).toBe(runGroup(alsoOnMain, "Check", pushRun(2)));
   expect(runGroup(alsoOnMain, "Check", pushRun(1))).not.toBe(
-    runGroup(alsoOnMain, "Check", pushRun(2)),
+    runGroup(alsoOnMain, "Check", pullRequestRun(2, 7)),
   );
 });

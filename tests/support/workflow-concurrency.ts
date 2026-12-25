@@ -14,8 +14,6 @@ const literal = /^'([^']*)'$/;
 const equality = /^(.+?)\s*==\s*(.+)$/;
 
 export const notifierWorkflows: Record<string, string> = {
-  ".github/workflows/evidence-video-pr.yml":
-    "it posts to a webhook for each pull request event, and the owner's bot reads the opening and the push as well as the edit, so a later event must not cancel or replace the run that sends an earlier one",
   ".github/workflows/retarget-children.yml":
     "it runs once when a pull request closes and checks no head, so a group would only make a second closing of another pull request wait for the first",
   ".github/workflows/merged-head.yml":

@@ -82,6 +82,15 @@ export function serialized(value: unknown): string {
 
 const emptyRect = { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, bottom: 0, right: 0 };
 
+export function maskedInputIn(region: HTMLElement): HTMLInputElement {
+  const present = region.querySelector("input");
+  if (present) return present;
+  const input = document.createElement("input");
+  input.setAttribute("aria-label", "masked");
+  region.append(input);
+  return input;
+}
+
 const cases = {
   createActiveElement: valueCase({
     create: (createActiveElement) => createActiveElement({ deep: () => false }),
@@ -144,6 +153,38 @@ const cases = {
       after: 9,
     },
   }),
+  createDebouncedCallback: valueCase({
+    create: (createDebouncedCallback, called) =>
+      createDebouncedCallback(called("debounced"), { delay: 10, flushOnUnmount: true }),
+    value: {
+      read: (debounced) => debounced.isPending(),
+      expected: false,
+    },
+    browserCommands: (debounced) => {
+      debounced();
+      debounced.flush();
+      debounced.cancel();
+    },
+  }),
+  createDebouncedState: valueCase({
+    create: (createDebouncedState) => createDebouncedState("first", 10, { leading: true }),
+    value: {
+      read: ([value]) => value(),
+      expected: "first",
+    },
+    browserCommands: ([, setValue]) => setValue("second"),
+  }),
+  createDebouncedValue: valueCase({
+    create: (createDebouncedValue) => createDebouncedValue(() => "first", 10),
+    value: {
+      read: ([value]) => value(),
+      expected: "first",
+    },
+    browserCommands: ([, cancel, { flush }]) => {
+      flush();
+      cancel();
+    },
+  }),
   createDisclosure: valueCase({
     create: (createDisclosure) => createDisclosure(true),
     value: {
@@ -164,6 +205,14 @@ const cases = {
       read: (visibility) => visibility(),
       expected: "visible",
     },
+  }),
+  createDrag: valueCase({
+    create: (createDrag, called) => createDrag(called("drag"), { threshold: 4 }),
+    value: {
+      read: ({ active }) => active(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
   }),
   createElementSize: valueCase({
     create: (createElementSize) => createElementSize({ box: "border-box" }),
@@ -200,6 +249,21 @@ const cases = {
       expected: null,
     },
   }),
+  createFloatingWindow: valueCase({
+    create: (createFloatingWindow, called) =>
+      createFloatingWindow({
+        initialPosition: () => ({ top: 20, left: 20 }),
+        onPositionChange: called("position"),
+        onDragStart: called("start"),
+        onDragEnd: called("end"),
+      }),
+    value: {
+      read: ({ isDragging }) => isDragging(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
+    browserCommands: ({ setPosition }) => setPosition({ top: 0 }),
+  }),
   createFocusReturn: serverCase({
     create: (createFocusReturn) => createFocusReturn({ opened: true, surface: () => undefined }),
     browserCommands: (returnFocus) => returnFocus(),
@@ -230,6 +294,13 @@ const cases = {
       expected: false,
     },
     ref: ({ ref }) => ref,
+  }),
+  createHash: valueCase({
+    create: (createHash) => createHash(),
+    value: {
+      read: ([hash]) => hash(),
+      expected: "",
+    },
   }),
   createHeadroom: valueCase({
     create: (createHeadroom, called) =>
@@ -314,8 +385,26 @@ const cases = {
       after: [1, 2, 3],
     },
   }),
+  createLocalStorage: valueCase({
+    create: (createLocalStorage) =>
+      createLocalStorage({ key: "osechi-local-case", defaultValue: () => "default" }),
+    value: {
+      read: ([value]) => value(),
+      expected: "default",
+    },
+    browserCommands: ([, setValue]) => setValue("called while loading"),
+  }),
   createLogger: serverCase({
     create: (createLogger) => createLogger("Server case", () => ["a value"]),
+  }),
+  createLongPress: serverCase({
+    create: (createLongPress, called) =>
+      createLongPress(called("long press"), {
+        onStart: called("start"),
+        onFinish: called("finish"),
+        onCancel: called("cancel"),
+      }),
+    ref: (ref) => ref,
   }),
   createMap: valueCase({
     create: (createMap) => createMap([["key", 1]]),
@@ -333,6 +422,22 @@ const cases = {
       ]),
     },
   }),
+  createMask: valueCase({
+    create: (createMask, called) =>
+      createMask({ mask: "99/99", alwaysShowMask: true, onChangeRaw: called("change") }),
+    value: {
+      read: ({ value, rawValue, isComplete }) => [value(), rawValue(), isComplete()],
+      expected: ["__/__", "", false],
+    },
+    stateCommands: {
+      run: ({ reset }) => reset(),
+      after: ["__/__", "", false],
+    },
+    ref:
+      ({ ref }) =>
+      (region) =>
+        ref(maskedInputIn(region)),
+  }),
   createMediaQuery: valueCase({
     create: (createMediaQuery) => [
       createMediaQuery("(min-width: 1px)"),
@@ -342,6 +447,29 @@ const cases = {
       read: ([withoutInitial, withInitial]) => [withoutInitial(), withInitial()],
       expected: [false, true],
     },
+  }),
+  createMouse: valueCase({
+    create: (createMouse) => createMouse({ resetOnExit: () => true }),
+    value: {
+      read: ({ x, y }) => [x(), y()],
+      expected: [0, 0],
+    },
+    ref: ({ ref }) => ref,
+  }),
+  createMousePosition: valueCase({
+    create: (createMousePosition) => createMousePosition(),
+    value: {
+      read: ({ x, y }) => [x(), y()],
+      expected: [0, 0],
+    },
+  }),
+  createMove: valueCase({
+    create: (createMove) => createMove(() => undefined, { onScrubEnd: () => undefined }, "rtl"),
+    value: {
+      read: ({ active }) => active(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
   }),
   createMutationObserver: serverCase({
     create: (createMutationObserver) =>
@@ -400,6 +528,17 @@ const cases = {
   createPageLeave: serverCase({
     create: (createPageLeave) => createPageLeave(() => undefined),
   }),
+  createPagination: valueCase({
+    create: (createPagination) => createPagination({ total: 10, initialPage: 5 }),
+    value: {
+      read: ({ range, active }) => [range(), active()],
+      expected: [[1, "dots", 4, 5, 6, "dots", 10], 5],
+    },
+    stateCommands: {
+      run: ({ last }) => last(),
+      after: [[1, "dots", 6, 7, 8, 9, 10], 10],
+    },
+  }),
   createPreferredColorScheme: valueCase({
     create: (createPreferredColorScheme) => [
       createPreferredColorScheme(),
@@ -438,6 +577,14 @@ const cases = {
       ],
     },
   }),
+  createRadialMove: valueCase({
+    create: (createRadialMove) => createRadialMove(() => undefined, { step: () => 5 }),
+    value: {
+      read: ({ active }) => active(),
+      expected: false,
+    },
+    ref: ({ ref }) => ref,
+  }),
   createReducedMotion: valueCase({
     create: (createReducedMotion) => [createReducedMotion(), createReducedMotion(true)],
     value: {
@@ -453,12 +600,69 @@ const cases = {
     },
     ref: ([ref]) => ref,
   }),
+  createRovingIndex: valueCase({
+    create: (createRovingIndex) =>
+      createRovingIndex({ total: 3, isItemDisabled: (index) => index === 0 }),
+    value: {
+      read: ({ focusedIndex, getItemProps }) => [
+        focusedIndex(),
+        [0, 1, 2].map((index) => getItemProps({ index }).tabindex),
+      ],
+      expected: [1, [-1, 0, -1]],
+    },
+    stateCommands: {
+      run: ({ setFocusedIndex }) => setFocusedIndex(2),
+      after: [2, [-1, -1, 0]],
+    },
+  }),
   createScrollDirection: valueCase({
     create: (createScrollDirection) => createScrollDirection(),
     value: {
       read: (direction) => direction(),
       expected: "unknown",
     },
+  }),
+  createScrollIntoView: valueCase({
+    create: (createScrollIntoView) => createScrollIntoView({ axis: "x", duration: 0 }),
+    value: {
+      read: ({ scrolling }) => scrolling(),
+      expected: false,
+    },
+    ref: ({ targetRef }) => targetRef,
+    browserCommands: ({ scrollIntoView, cancel }) => {
+      scrollIntoView();
+      cancel();
+    },
+  }),
+  createScrollSpy: valueCase({
+    create: (createScrollSpy) => createScrollSpy({ selector: () => "main > h1", offset: 10 }),
+    value: {
+      read: ({ active, data, initialized }) => [active(), data().length, initialized()],
+      expected: [-1, 0, false],
+    },
+    browserCommands: ({ reinitialize }) => reinitialize(),
+  }),
+  createScroller: valueCase({
+    create: (createScroller) => createScroller(),
+    value: {
+      read: ({ canScrollStart, canScrollEnd, isDragging }) => [
+        canScrollStart(),
+        canScrollEnd(),
+        isDragging(),
+      ],
+      expected: [false, false, false],
+    },
+    ref: ({ ref }) => ref,
+    browserCommands: ({ scrollEnd }) => scrollEnd(),
+  }),
+  createSessionStorage: valueCase({
+    create: (createSessionStorage) =>
+      createSessionStorage({ key: "osechi-session-case", defaultValue: () => "default" }),
+    value: {
+      read: ([value]) => value(),
+      expected: "default",
+    },
+    browserCommands: ([, setValue]) => setValue("called while loading"),
   }),
   createSet: valueCase({
     create: (createSet) => createSet(["member"]),
@@ -471,6 +675,21 @@ const cases = {
         set().add("other");
       },
       after: new Set(["member", "other"]),
+    },
+  }),
+  createSelection: valueCase({
+    create: (createSelection) => createSelection({ data: ["a", "b"], defaultSelection: ["a"] }),
+    value: {
+      read: ([selection, { isAllSelected, isSomeSelected }]) => [
+        selection(),
+        isAllSelected(),
+        isSomeSelected(),
+      ],
+      expected: [["a"], false, true],
+    },
+    stateCommands: {
+      run: ([, { toggle }]) => toggle("b"),
+      after: [["a", "b"], true, true],
     },
   }),
   createSetState: valueCase({
@@ -520,6 +739,33 @@ const cases = {
       read: (selection) => selection()?.type ?? null,
       expected: null,
     },
+  }),
+  createThrottledCallback: serverCase({
+    create: (createThrottledCallback, called) => createThrottledCallback(called("throttled"), 10),
+    browserCommands: (throttled) => throttled(),
+  }),
+  createThrottledState: valueCase({
+    create: (createThrottledState) => createThrottledState("first", 10),
+    value: {
+      read: ([value]) => value(),
+      expected: "first",
+    },
+    browserCommands: ([, setValue]) => setValue("second"),
+  }),
+  createThrottledValue: valueCase({
+    create: (createThrottledValue) => createThrottledValue(() => "first", 10),
+    value: {
+      read: (value) => value(),
+      expected: "first",
+    },
+  }),
+  createTilt: valueCase({
+    create: (createTilt) => createTilt({ mouseTiltAdjust: (value) => value * 10 }),
+    value: {
+      read: ({ roll, tilt, source }) => [roll(), tilt(), source()],
+      expected: [0, 0, "mouse"],
+    },
+    ref: ({ ref }) => ref,
   }),
   createTimeout: serverCase({
     create: (createTimeout) => createTimeout(() => undefined, 60_000),

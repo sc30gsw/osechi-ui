@@ -1,5 +1,5 @@
 import { createUncontrolled } from "@osechi/primitives";
-import { createEffect, untrack } from "solid-js";
+import { createEffect, createMemo, latest, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -130,6 +130,16 @@ function openListOf(value: OpenValue): string[] {
   return typeof value === "string" ? [value] : [...value];
 }
 
+function pressedInNewest(
+  shown: readonly string[],
+  newest: readonly string[],
+  next: readonly string[],
+): string[] {
+  const kept = newest.filter((item) => next.includes(item) || !shown.includes(item));
+  const opened = next.filter((item) => !shown.includes(item) && !newest.includes(item));
+  return [...kept, ...opened];
+}
+
 function milliseconds(duration: number | undefined): string | undefined {
   return duration !== undefined && Number.isFinite(duration) && duration >= 0
     ? `${duration}ms`
@@ -154,14 +164,19 @@ export function Accordion(rawProps: AccordionProps) {
     multiple: multiple(),
     collapsible: !props.disableCollapse,
     keepMounted: true,
-    onValueChange: (next: string[], sdk: { cancel: () => void }) => {
+    onValueChange: (next: string[], sdk: { reason: string; cancel: () => void }) => {
       if (pushing) return;
       if (!acceptsTheRequest(openListOf(value()), next, multiple(), props.disableCollapse)) {
         sdk.cancel();
         return;
       }
-      setValue(multiple() ? next : (next[0] ?? null));
-      if (props.value !== undefined) sdk.cancel();
+      const controlled = props.value !== undefined;
+      const open =
+        controlled && sdk.reason === "trigger-press"
+          ? pressedInNewest(openListOf(value()), openListOf(latest(value)), next)
+          : next;
+      setValue(multiple() ? open : (next[0] ?? null));
+      if (controlled) sdk.cancel();
     },
   }));
   const steps = stepOverDisabled({
@@ -213,6 +228,7 @@ export function Accordion(rawProps: AccordionProps) {
     }),
     { root: { slot: "root" } },
   );
+  const givenChevron = createMemo(() => props.chevron);
   return (
     <div {...root}>
       <AccordionContext
@@ -225,7 +241,7 @@ export function Accordion(rawProps: AccordionProps) {
           disableChevronRotation: () => props.disableChevronRotation,
           order: () => props.order,
           chevron: () => {
-            const given = props.chevron;
+            const given = givenChevron();
             const made = typeof given === "function" ? given() : given;
             if (made === null) return null;
             return rendersSomething(made) ? (

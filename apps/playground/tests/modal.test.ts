@@ -10,7 +10,7 @@ inEveryEngine((browser) => {
       javaScriptEnabled: false,
     });
 
-    expect(await page.locator("[role=dialog]").count()).toBe(0);
+    expect(await page.locator(".osechi-Modal-content").count()).toBe(0);
 
     await close();
   });

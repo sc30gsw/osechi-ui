@@ -1,4 +1,4 @@
-import type { LibraryExports } from "#/packages/core/spec/library.ts";
+import type { LibraryExports } from "#/scripts/library-exports.ts";
 
 export const monthLevelDefaults = {
   MonthLevel: { monthLabelFormat: '"MMMM YYYY"' },

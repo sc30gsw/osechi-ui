@@ -1,0 +1,29 @@
+import * as fc from "fast-check";
+import { expect, test } from "vite-plus/test";
+import { formatMask, generatePattern, isMaskComplete, unformatMask } from "#/src/index.ts";
+import { assertProperty } from "../../../tests/support/properties.ts";
+
+const masks = fc
+  .array(fc.constantFrom("9", "a", "A", "*", "#", "(", ")", "-", " ", ".", "\\9", "\\a"), {
+    minLength: 1,
+    maxLength: 10,
+  })
+  .map((parts) => parts.join(""));
+const maybeOptional = fc
+  .tuple(masks, masks, fc.boolean())
+  .map(([start, end, optional]) => (optional ? `${start}?${end}` : start));
+const texts = fc.stringMatching(/^[0-9A-Za-z()+ .-]{0,14}$/);
+
+test("for every generated mask and text, what formatMask writes reads back and writes the same again, and is complete exactly when its pattern matches it", async (context) => {
+  await assertProperty(
+    context,
+    fc.property(maybeOptional, texts, (mask, text) => {
+      const written = formatMask(text, { mask });
+      const raw = unformatMask(written, { mask });
+      expect(formatMask(raw, { mask })).toBe(written);
+      expect(unformatMask(formatMask(raw, { mask }), { mask })).toBe(raw);
+      const pattern = new RegExp(`^(?:${generatePattern("full", { mask })})$`);
+      if (raw !== "") expect(isMaskComplete(written, { mask })).toBe(pattern.test(written));
+    }),
+  );
+});

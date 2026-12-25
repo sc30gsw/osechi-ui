@@ -1,4 +1,5 @@
 import type { JSX } from "@solidjs/web";
+import { classNamesIn } from "#/src/class-names.ts";
 
 const sharedPortalNode = "data-osechi-shared-portal-node";
 
@@ -23,8 +24,7 @@ type PortalMount =
 function createPortalNode(given: PortalNodeOptions): HTMLElement {
   const node = document.createElement("div");
   node.setAttribute("data-portal", "true");
-  if (given.class !== undefined)
-    node.classList.add(...given.class.split(/[\t\n\f\r ]+/).filter(Boolean));
+  if (given.class !== undefined) node.classList.add(...classNamesIn(given.class));
   if (typeof given.style === "string") node.style.cssText = given.style;
   else
     for (const [name, value] of Object.entries(given.style ?? {})) {

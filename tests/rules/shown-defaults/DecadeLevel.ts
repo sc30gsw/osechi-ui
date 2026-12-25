@@ -1,4 +1,4 @@
-import type { LibraryExports } from "#/packages/core/spec/library.ts";
+import type { LibraryExports } from "#/scripts/library-exports.ts";
 
 export const decadeLevelDefaults = {
   DecadeLevel: { decadeLabelFormat: '"YYYY"' },

@@ -59,9 +59,14 @@ const errorBoundaries: { readonly [Folder in LibraryFolder]?: readonly Required<
   "packages/dates": [{ file: "internal-labels.ts", fn: "readableLocale" }],
   "packages/primitives": [
     { file: "internal-access.ts", fn: "optionIfLoaded" },
+    { file: "internal-access.ts", fn: "optionOrLast" },
     { file: "internal-attachment.ts", fn: "createAttachments" },
     { file: "internal-browser-value.ts", fn: "whereAllowed" },
+    { file: "internal-scrub.ts", fn: "runEach" },
+    { file: "internal-storage.ts", fn: "parsedOrAsWritten" },
+    { file: "internal-storage.ts", fn: "unlessRefused" },
   ],
+  "packages/dropzone": [{ file: "internal-dropzone.ts", fn: "outcomeOf" }],
   "packages/form": [
     { file: "internal-validate.ts", fn: "messageOf" },
     { file: "internal-validate.ts", fn: "runRule" },

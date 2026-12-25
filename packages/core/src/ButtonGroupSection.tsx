@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { buttonGroupSectionVariables } from "#/src/ButtonGroupSection.variables.ts";
 import { type ButtonSize, buttonSizeLengths } from "#/src/button-size.ts";
+import { variantsOfButton } from "#/src/button-variants.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
@@ -52,21 +53,10 @@ const styles = stylex.create({
   },
 });
 
-const variantsOfButtonGroupSection = [
-  "default",
-  "filled",
-  "light",
-  "outline",
-  "subtle",
-  "transparent",
-  "white",
-  "gradient",
-] as const;
-
 export type ButtonGroupSectionProps = ElementProps<
   "div",
   typeof styles,
-  ColorProps<(typeof variantsOfButtonGroupSection)[number]> & {
+  ColorProps<(typeof variantsOfButton)[number]> & {
     size?: VariableProp<typeof buttonGroupSectionVariables, "section-height", ButtonSize>;
     radius?: VariableProp<typeof buttonGroupSectionVariables, "section-radius">;
   }
@@ -95,7 +85,7 @@ export function ButtonGroupSection(rawProps: ButtonGroupSectionProps) {
       },
     ],
     color: {
-      variants: variantsOfButtonGroupSection,
+      variants: variantsOfButton,
       default: unlistedVariant,
     } satisfies ColorOption,
   });

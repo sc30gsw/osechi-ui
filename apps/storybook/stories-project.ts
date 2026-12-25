@@ -1,3 +1,4 @@
+import { globSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import solid from "@solidjs/vite-plugin";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
@@ -15,12 +16,20 @@ const recordOfEachStory = join(import.meta.dirname, "story-records.setup.ts");
 
 const storyTimeout = 30_000;
 
+function librariesNotBuiltAtStart(): string[] {
+  const manifests = globSync(join(import.meta.dirname, "../../packages/*/package.json"));
+  return manifests.map((manifest) => {
+    const { name }: { name: string } = JSON.parse(readFileSync(manifest, "utf8"));
+    return name;
+  });
+}
+
 export function storiesProject({ project, colorScheme }: StoriesServer, configDir: string) {
   return defineConfig({
     root: dirname(configDir),
     plugins: [solid(), storybookTest({ configDir }), instrumentedLibrary()],
     optimizeDeps: {
-      exclude: allowedRuntimeDependencyNames(),
+      exclude: [...allowedRuntimeDependencyNames(), ...librariesNotBuiltAtStart()],
     },
     test: {
       name: project,

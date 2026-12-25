@@ -30,10 +30,12 @@ const isClose = (element: Element) => valuesOf(element, "data-slot")[0] === "dia
 
 test.each([
   ["ButtonGroup", "role", "group"],
+  ["IconButtonGroup", "role", "group"],
   ["Loader", "role", "status"],
   ["Loader", "aria-label", "Loading"],
   ["InputError", "aria-live", "polite"],
   ["Button", "data-variant", "filled"],
+  ["IconButton", "data-variant", "filled"],
 ])("%s keeps its own %s when the consumer gives it as undefined or null", (name, key, own) => {
   expect(rootAttributes(render(name))[key], "unset").toBe(own);
   for (const value of nullish) {
@@ -43,9 +45,11 @@ test.each([
 
 test.each([
   ["ButtonGroup", "role", "group"],
+  ["IconButtonGroup", "role", "group"],
   ["Loader", "role", "status"],
   ["Loader", "aria-label", "Loading"],
   ["Button", "data-variant", "filled"],
+  ["IconButton", "data-variant", "filled"],
 ])(
   "%s keeps its own %s when the consumer gives it a value that is not a string, a number or a boolean",
   (name, key, own) => {

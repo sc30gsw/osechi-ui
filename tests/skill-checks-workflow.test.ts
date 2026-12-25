@@ -5,7 +5,7 @@ import { legsOf, mergedReceiptLine } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
-import { cronProblems } from "#/tests/support/weekly-workflow.ts";
+import { firesEveryDay } from "#/tests/support/weekly-workflow.ts";
 
 const file = ".github/workflows/skill-checks.yml";
 
@@ -30,11 +30,11 @@ function setUp() {
 const workflow = workflowAt<SkillChecksTrigger>(file);
 
 test(
-  "every check skill's breaks run weekly, on demand for the skills and the branch the dispatch names, and on a push to a branch whose head commit says Skill-Checks: run, for the skills the branch changes",
-  { tags: ["rule:job-weekly-skill-checks"] },
+  "every check skill's breaks run every day, on demand for the skills and the branch the dispatch names, and on a push to a branch whose head commit says Skill-Checks: run, for the skills the branch changes",
+  { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const schedules = workflow.on?.schedule ?? [];
-    expect(schedules.some(({ cron }) => cronProblems(cron).length === 0)).toBe(true);
+    expect(schedules.some(({ cron }) => firesEveryDay(cron))).toBe(true);
     expect(workflow.on?.workflow_dispatch?.inputs).toEqual({
       skills: {
         description:
@@ -64,7 +64,7 @@ test(
 
 test(
   "no job of the skill checks can be cancelled or continue past a failure, and the jobs are the plan, the legs, the receipts and the run again of receipts-fresh",
-  { tags: ["rule:job-weekly-skill-checks"] },
+  { tags: ["rule:job-daily-skill-checks"] },
   () => {
     expect(Object.keys(workflow.jobs ?? {})).toEqual([
       "plan",
@@ -81,7 +81,7 @@ test(
 
 test(
   "the plan job lists the legs from the checked out branch, and a push starts it only when its head commit says Skill-Checks: run",
-  { tags: ["rule:job-weekly-skill-checks"] },
+  { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const plan = workflow.jobs?.plan;
     expect(plan).not.toHaveProperty("needs");
@@ -113,7 +113,7 @@ test(
 
 test(
   "each leg runs one shard of one skill's checks with one worktree and uploads the shard receipt line it printed",
-  { tags: ["rule:job-weekly-skill-checks"] },
+  { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const checks = workflow.jobs?.checks;
     expect(checks?.needs).toBe("plan");
@@ -155,7 +155,7 @@ test(
 
 test(
   "the receipts job runs only after every leg passed and merges their lines",
-  { tags: ["rule:job-weekly-skill-checks"] },
+  { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const receipts = workflow.jobs?.receipts;
     expect(receipts?.needs).toBe("checks");
@@ -182,7 +182,7 @@ function skillsOf(legs: { skill: string }[]): string[] {
 
 test(
   "the plan runs every check skill unless the dispatch names some, each as the shards that cover its tasks",
-  { tags: ["rule:job-weekly-skill-checks"] },
+  { tags: ["rule:job-daily-skill-checks"] },
   async () => {
     const all = checkSkillNames(repositoryRoot);
     expect(all).toContain("verify-formal-tabs");
@@ -209,7 +209,7 @@ test(
 
 test(
   "a push runs the skills whose covered code the branch changes against main, and a named skill wins",
-  { tags: ["rule:job-weekly-skill-checks"] },
+  { tags: ["rule:job-daily-skill-checks"] },
   async () => {
     expect(await legsOf(repositoryRoot, "", "HEAD")).toEqual([]);
     expect(await legsOf(repositoryRoot, "verify-modal-protocol", "HEAD")).toEqual([
@@ -220,7 +220,7 @@ test(
 
 test(
   "the plan refuses a skill that is not a check skill, naming it and the ones that are",
-  { tags: ["rule:job-weekly-skill-checks"] },
+  { tags: ["rule:job-daily-skill-checks"] },
   async () => {
     await expect(
       legsOf(repositoryRoot, "verify-modal-protocol verify-playground nope"),
@@ -232,7 +232,7 @@ test(
 
 test(
   "the receipts job writes one line only when every shard of a skill passed, sorted by skill",
-  { tags: ["rule:job-weekly-skill-checks"] },
+  { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const line = (skill: string, shard: number, shards: number, digest: string) =>
       `- Skill checks shard ${shard}/${shards}: ${skill} ${digest}\n`;
@@ -274,7 +274,7 @@ test(
 
 test(
   "the plan lists the legs that run longest first, so the last to start is not a long one",
-  { tags: ["rule:job-weekly-skill-checks"] },
+  { tags: ["rule:job-daily-skill-checks"] },
   async () => {
     const legs = await legsOf(repositoryRoot, "");
     const seconds = await Promise.all(

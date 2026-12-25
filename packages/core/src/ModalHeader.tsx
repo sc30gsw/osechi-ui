@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { useModal } from "#/src/modal-base.ts";
+import { useModal } from "#/src/modal-context.ts";
 import {
   createParts,
   defaultsOf,

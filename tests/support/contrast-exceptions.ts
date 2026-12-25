@@ -163,6 +163,15 @@ export const contrastExceptions: readonly ContrastException[] = [
       inPalette(palette, rootOf("ProgressSection")),
     ),
   ),
+  ...[rootPart, "arrow"].flatMap((part) =>
+    excused(
+      "edge",
+      border,
+      "--osechi-color-overlay",
+      bothSchemes,
+      componentPart("PopoverDropdown", part, "default"),
+    ),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...["control", "playControl"].flatMap((part) =>
     excused(
@@ -211,6 +220,7 @@ export const contrastExceptions: readonly ContrastException[] = [
 const labelClasses = [
   stableClass("Badge", "label"),
   stableClass("Button", "label"),
+  stableClass("IconButton", "icon"),
   stableClass("ProgressLabel", "root"),
 ];
 

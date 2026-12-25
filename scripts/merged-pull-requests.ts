@@ -78,7 +78,7 @@ export function mergedBranchProblems(
         );
       } else if (!held) {
         refusals.push(
-          `Refused: ${branch} is the head of #${number}, which merged into ${base} at ${merged.at} as ${mergeCommit}, and the pushed commit ${localSha.slice(0, 7)} does not hold that merge. Start ${branch} again from ${base}, or merge ${base} into it, and open a new pull request.`,
+          `Refused: ${branch} is the head of #${number}, which merged into ${base} at ${merged.at} as ${mergeCommit}, and the pushed commit ${localSha.slice(0, 7)} does not hold that merge. Fetch ${base}, then start ${branch} again from ${base}, or merge ${base} into it, and open a new pull request.`,
         );
       }
     }

@@ -32,7 +32,7 @@ const pushedAfterTheMerge = {
 };
 
 function refusalOf239(pushed: string, mergeCommit = mergeOf239): string {
-  return `Refused: ${mergedBranch} is the head of #239, which merged into main at 2026-12-16T21:57:57Z as ${mergeCommit.slice(0, 7)}, and the pushed commit ${pushed.slice(0, 7)} does not hold that merge. Start ${mergedBranch} again from main, or merge main into it, and open a new pull request.`;
+  return `Refused: ${mergedBranch} is the head of #239, which merged into main at 2026-12-16T21:57:57Z as ${mergeCommit.slice(0, 7)}, and the pushed commit ${pushed.slice(0, 7)} does not hold that merge. Fetch main, then start ${mergedBranch} again from main, or merge main into it, and open a new pull request.`;
 }
 
 const thisRepository = { name: "sc30gsw/osechi-ui", defaultBranch: "main" };

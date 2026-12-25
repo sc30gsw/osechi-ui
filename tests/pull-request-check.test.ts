@@ -577,7 +577,7 @@ describe("the check of a pull request", () => {
   );
 
   test(
-    "a story spec that passed is run again when a story reads the change",
+    "a story spec that passed is run again when a story reads the change or is deleted",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       git("switch", "--quiet", "main");
@@ -595,6 +595,12 @@ describe("the check of a pull request", () => {
       const again = running();
       expect(await related("main", again.execute)).toEqual([]);
       expect(again.files["story spec"]).toEqual([storySpec]);
+
+      rmSync(join(cwd, "apps/storybook/src/Card.stories.tsx"));
+      commit({});
+      const deleted = running();
+      expect(await related("main", deleted.execute)).toEqual([]);
+      expect(deleted.files["story spec"]).toEqual([storySpec]);
     },
   );
 

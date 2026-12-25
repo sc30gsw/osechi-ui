@@ -76,9 +76,8 @@ function readsAChangeOf({ changed, readByEveryTest, vitest }: Facts) {
 }
 
 export function filesReached(facts: Facts): ReadonlySet<string> {
-  const reached = [...facts.vitest.keys()].filter(readsAChangeOf(facts));
+  const reached = [...facts.changed, ...[...facts.vitest.keys()].filter(readsAChangeOf(facts))];
   return new Set([
-    ...facts.changed,
     ...reached,
     ...(reached.some(isStory) ? [storySpec] : []),
     ...facts.e2eReached,

@@ -186,7 +186,7 @@ export async function repeatOnSource(
     }))
     .filter(({ id, files }) => id === "static" || files.length > 0);
   const { execute, failedOnBase } = machineAgainst(base);
-  const known = [...record.redOnBase];
+  const known = record.redOnBase.filter(({ check }) => check !== onlyOnSource);
   const seen = await seenOf(again, execute, known, (check, failed) =>
     check.id === onlyOnSource ? failedOnBase(check, failed) : Promise.resolve([]),
   );

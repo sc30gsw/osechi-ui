@@ -20,6 +20,7 @@ import { createFloating, type Floating } from "#/src/create-floating.ts";
 import {
   createLayerMotion,
   createLayerTiming,
+  enterFromWhereItIs,
   layerTransitionWith,
   whenSettled,
 } from "#/src/create-layer-motion.ts";
@@ -281,6 +282,8 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
     positionChanged: (position) => untrack(() => props.onPositionChange)?.(position),
   });
 
+  const reopening = enterFromWhereItIs(shown, floating.dropdown);
+
   const giveFocusBack = createFocusReturn({
     opened: shown,
     shouldReturnFocus: () => props.returnFocus,
@@ -292,7 +295,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   const ask = (what: PopoverAsk): boolean => {
     if (disposed) return false;
     const { asksFor, dismisses, returnsFocus } = untrack(() =>
-      answerTo(what, opened(), {
+      answerTo(what, latest(openedOnceLoaded), {
         controlled: controlled(),
         disabled: props.disabled,
         closeOnEscape: props.closeOnEscape,
@@ -321,6 +324,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   const behaviour = createBehaviour(popover, () => ({
     open: shown(),
     onOpenChangeComplete: (open) => {
+      if (!open) reopening.hasLeft();
       if (!disposed && !endedAtOnce) ended(open);
     },
     onOpenChange: (open, details) => {

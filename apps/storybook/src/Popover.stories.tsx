@@ -1,6 +1,14 @@
-import { Button, type FloatingPosition, Popover, type PopoverProps, TextInput } from "@osechi/core";
+import {
+  Button,
+  type FloatingPosition,
+  Popover,
+  type PopoverProps,
+  Text,
+  TextInput,
+} from "@osechi/core";
+import { createDisclosure } from "@osechi/primitives";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
@@ -100,6 +108,66 @@ export const OpensAndClosesByItsTarget: Story = {
     await isClosed();
     await waitFor(() => expect(args.onExitTransitionEnd).toHaveBeenCalledOnce());
     await expect(args.onChange).toHaveBeenCalledTimes(2);
+    await expect(args.onOpen).toHaveBeenCalledOnce();
+    await expect(args.onClose).toHaveBeenCalledOnce();
+  },
+};
+
+const textLook = {
+  position: "bottom",
+  shadow: "md",
+  width: 200,
+  withArrow: true,
+} as const satisfies Story["args"];
+
+export const WithText: Story = {
+  args: textLook,
+  render: (args) => (
+    <div style={{ padding: "8rem", "text-align": "center" }}>
+      <Popover {...args}>
+        <Popover.Target>
+          <Button>{opener}</Button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="dropdown">
+          <Text size="xs">Your name and picture are shown to everyone in the team</Text>
+        </Popover.Dropdown>
+      </Popover>
+    </div>
+  ),
+  play: async () => {
+    const text = within(await pressesTheTarget()).getByText(/^Your name and picture/);
+    await expect(text).toBeVisible();
+    await expect(getComputedStyle(text).fontSize).toBe("12px");
+  },
+};
+
+function OpensWhileHovered(args: PopoverProps) {
+  const [opened, { open, close }] = createDisclosure(false);
+  return (
+    <div style={{ padding: "8rem", "text-align": "center" }}>
+      <Popover {...args} opened={opened()}>
+        <Popover.Target>
+          <Button onMouseEnter={open} onMouseLeave={close}>
+            {opener}
+          </Button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid="dropdown" style={{ "pointer-events": "none" }}>
+          <Text size="sm">Change your name and picture</Text>
+        </Popover.Dropdown>
+      </Popover>
+    </div>
+  );
+}
+
+export const ShownOnHover: Story = {
+  args: { ...textLook, onClose: fn(), onOpen: fn() },
+  render: (args) => <OpensWhileHovered {...args} />,
+  play: async ({ args }) => {
+    await userEvent.hover(target());
+    const found = await shown();
+    await expect(getComputedStyle(found).pointerEvents).toBe("none");
+    await userEvent.unhover(target());
+    await isClosed();
     await expect(args.onOpen).toHaveBeenCalledOnce();
     await expect(args.onClose).toHaveBeenCalledOnce();
   },

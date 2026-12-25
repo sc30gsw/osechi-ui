@@ -13,7 +13,7 @@ const wholeExpression = /^\s*\$\{\{((?:(?!\}\})[\s\S])*)\}\}\s*$/;
 const literal = /^'([^']*)'$/;
 const equality = /^(.+?)\s*==\s*(.+)$/;
 
-export const notifierWorkflows: Record<string, string> = {
+export const closingWorkflows: Record<string, string> = {
   ".github/workflows/retarget-children.yml":
     "it runs once when a pull request closes and checks no head, so a group would only make a second closing of another pull request wait for the first",
   ".github/workflows/merged-head.yml":

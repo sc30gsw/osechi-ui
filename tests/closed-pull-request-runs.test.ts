@@ -15,8 +15,6 @@ const closedAt = "2026-12-19T10:05:56Z";
 const closed = { headRepository: thisRepository.name, head: branch, closedAt };
 const ownRun = 900;
 
-const checkPath = ".github/workflows/ci.yml";
-
 function run(
   id: number,
   createdAt: string,
@@ -79,7 +77,6 @@ test(
       id: 1,
       head_branch: branch,
       head_repository: { full_name: thisRepository.name },
-      path: checkPath,
       created_at: closedAt,
       name: "CI",
     };
@@ -107,7 +104,6 @@ const page = (...ids: number[]) =>
         id,
         head_branch: branch,
         head_repository: { full_name: thisRepository.name },
-        path: checkPath,
         created_at: "2026-12-19T08:40:00Z",
       })),
     },

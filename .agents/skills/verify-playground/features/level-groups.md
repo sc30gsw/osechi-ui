@@ -29,6 +29,8 @@ Preconditions:
 ## Gotchas
 
 - A group keeps no date. A key past the last page calls `onNext`, and the focus moves once the app has turned the page.
+- Page Up and Page Down count from the page that draws the day: on 1 May drawn at the end of April, Page Down shows May and the focus stays on 1 May.
+- An `onKeyDown` of the app on a day or a control stops the group's key with `preventDefault()`.
 - Two months can both show a day of the week they share, so a test takes the first button of that name.
-- `packages/core/tests/level-group-focus.browser.test.tsx` holds what a slow, absent or changing app does to the focus.
+- `packages/core/tests/level-group-focus.browser.test.tsx` holds the walks that turn pages, and what a slow, absent or changing app does to the focus.
 - `verify-component-spec` and `verify-visual-spec` hold the props, attributes and look of the five components.

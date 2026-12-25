@@ -16,6 +16,7 @@ export {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+export { pickProps } from "#/src/pick-props.ts";
 export { createFocusLeave } from "#/src/focus-leave.ts";
 export type { ThemeComponent } from "#/src/create-theme.ts";
 export { containerKeysOf, createQueryContainer } from "#/src/query-container.ts";

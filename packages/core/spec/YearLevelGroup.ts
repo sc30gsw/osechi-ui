@@ -35,15 +35,6 @@ export const yearLevelGroupSpec = levelGroupSpec({
         ["ArrowLeft", "2022-12-01", 0],
       ],
     },
-    turns: {
-      from: "2022-01-01",
-      steps: [
-        ["ArrowLeft", "2021-12-01"],
-        ["ArrowRight", "2022-01-01"],
-        ["ArrowUp", "2021-10-01"],
-        ["ArrowDown", "2022-01-01"],
-      ],
-    },
     edge: { from: "2022-01-01", keys: ["ArrowLeft", "ArrowUp"] },
     past: {
       disabled: ["2022-06-01", "2022-07-01"],

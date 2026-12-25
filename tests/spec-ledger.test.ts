@@ -53,6 +53,7 @@ test(
     const run = spawnSync(process.execPath, ["scripts/spec-ledger.ts"], {
       cwd: repositoryRoot,
       encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
       env: withoutTestRunnerVariables(),
       timeout: 60_000,
     });

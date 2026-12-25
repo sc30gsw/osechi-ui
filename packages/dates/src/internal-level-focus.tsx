@@ -4,10 +4,11 @@ import {
   createContext,
   createEffect,
   createMemo,
+  createRenderEffect,
   untrack,
   useContext,
 } from "solid-js";
-import type { FocusMove } from "#/src/internal-arrows.ts";
+import type { FocusMove, Placed } from "#/src/internal-arrows.ts";
 import type { ShownPages, Turn } from "#/src/internal-pages.ts";
 import { isSamePeriod, periodStart } from "#/src/internal-periods.ts";
 import type { CalendarLevel, DateStringValue } from "#/src/types.ts";
@@ -28,11 +29,7 @@ export type TurnablePages = ShownPages & { readonly canTurn: (turn: Turn) => boo
 
 export type KeyMoves<Command> = {
   readonly commandOf: (event: KeyboardEvent, isRtl: boolean) => Command | undefined;
-  readonly move: (
-    from: DateStringValue,
-    command: Command,
-    pages: TurnablePages,
-  ) => FocusMove | undefined;
+  readonly move: (from: Placed, command: Command, pages: TurnablePages) => FocusMove | undefined;
   readonly isYearTurn?: (command: Command) => boolean;
 };
 
@@ -60,10 +57,9 @@ function controlIn(table: DrawnTable | undefined, date: DateStringValue): HTMLEl
   return cell?.querySelector("button") ?? undefined;
 }
 
-function isLeft(control: HTMLElement): boolean {
-  if (control.isConnected) return !control.matches(":focus");
-  const { activeElement, body } = control.ownerDocument;
-  return activeElement !== null && activeElement !== body;
+function isFocused(control: HTMLElement): boolean {
+  const root = control.getRootNode();
+  return "activeElement" in root && root.activeElement === control;
 }
 
 export function createGroupFocus<Command>(
@@ -73,7 +69,7 @@ export function createGroupFocus<Command>(
   const tables = new Map<number, DrawnTable>();
   let awaited: { readonly date: DateStringValue; readonly from: HTMLElement } | undefined;
 
-  function focus(date: DateStringValue) {
+  function focusOnAnyPage(date: DateStringValue) {
     const drawn = input.pages().map((page, column) => ({
       isOfPage: isSamePeriod(date, page, input.level()),
       control: controlIn(tables.get(column), date),
@@ -85,10 +81,13 @@ export function createGroupFocus<Command>(
   }
 
   const firstPage = createMemo(() => periodStart(input.shown().date, input.level()));
+  createRenderEffect(firstPage, () => {
+    if (awaited !== undefined && !isFocused(awaited.from)) awaited = undefined;
+  });
   createEffect(firstPage, () => {
     const asked = awaited;
     awaited = undefined;
-    if (asked !== undefined && !isLeft(asked.from)) untrack(() => focus(asked.date));
+    if (asked !== undefined) untrack(() => focusOnAnyPage(asked.date));
   });
 
   return (column) => ({
@@ -96,15 +95,16 @@ export function createGroupFocus<Command>(
       tables.set(column, table);
     },
     press: (event, from) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       const keys = input.keys();
       const command = keys.commandOf(event, direction.dir() === "rtl");
       if (command === undefined) return;
       event.preventDefault();
-      const move = keys.move(from, command, input.shown());
+      awaited = undefined;
+      const move = keys.move({ date: from, column }, command, input.shown());
       if (move === undefined) return;
       if (move.turn === undefined) {
-        focus(move.date);
+        controlIn(tables.get(move.column), move.date)?.focus();
         return;
       }
       awaited = { date: move.date, from: event.currentTarget };

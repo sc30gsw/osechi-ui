@@ -1,9 +1,15 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, For, omit } from "solid-js";
+import { carrierOf, useTheme } from "@osechi/core/authoring";
+import { type Accessor, createMemo, For } from "solid-js";
 import { type Direction, directionOf } from "#/src/internal-arrows.ts";
-import { isOutOfBounds } from "#/src/internal-bounds.ts";
 import { useCalendarLink } from "#/src/internal-calendar-link.tsx";
+import {
+  type LevelPart,
+  LevelCarrierContext,
+  useLevelCarrier,
+} from "#/src/internal-carrier-contexts.tsx";
 import type { DateListLevelSettings, GetDateListControlProps } from "#/src/internal-date-list.tsx";
+import { givenListControl } from "#/src/internal-given-controls.ts";
 import { createGroupFocus, type KeyMoves, LevelFocusContext } from "#/src/internal-level-focus.tsx";
 import {
   isTurnOff,
@@ -38,35 +44,6 @@ export const pagesSettings = [
   "children",
 ] as const satisfies readonly (keyof PagesSettings)[];
 
-export const groupHeaderSettings = [
-  "previousIcon",
-  "nextIcon",
-  "previousLabel",
-  "nextLabel",
-  "onPrevious",
-  "onNext",
-  "previousDisabled",
-  "nextDisabled",
-  "headerControlsOrder",
-  "size",
-  "fullWidth",
-] as const satisfies readonly (keyof LevelGroupSettings)[];
-
-export const groupListSettings = [
-  "minDate",
-  "maxDate",
-  "locale",
-  "withCellSpacing",
-] as const satisfies readonly (keyof DateListLevelSettings)[];
-
-export function settingsOf<Props extends object, const Name extends keyof Props>(
-  props: Props,
-  names: readonly Name[],
-): Pick<Props, Name> {
-  const passed: readonly PropertyKey[] = names;
-  return omit(props, (key) => !passed.includes(key)) as Pick<Props, Name>;
-}
-
 type ListSettings = {
   readonly period: ListedPeriod;
   readonly limits: () => Pick<DateListLevelSettings, "minDate" | "maxDate">;
@@ -77,29 +54,35 @@ export function listKeys(list: ListSettings): KeyMoves<Direction> {
   const isDisabled = (date: DateStringValue) => {
     const { minDate, maxDate } = list.limits();
     const bounds = { minDate: toDateString(minDate), maxDate: toDateString(maxDate) };
-    const given = list.controlProps()?.(date);
-    return Boolean({ disabled: isOutOfBounds(date, list.period, bounds), ...given }.disabled);
+    return Boolean(givenListControl(date, list.period, bounds, list.controlProps()).disabled);
   };
   return {
     commandOf: ({ key }, isRtl) => directionOf(key, isRtl),
     move: (from, direction, pages) =>
-      moveInList(from, direction, { ...pages, period: list.period, isDisabled }),
+      moveInList(from.date, direction, { ...pages, period: list.period, isDisabled }),
   };
 }
 
-type ShownLevel = Required<Pick<LevelHeaderSettings, "withPrevious" | "withNext">> &
-  Pick<LevelHeaderSettings, "levelControlAriaLabel"> & { readonly page: DateStringValue };
+type GroupName = `${"Month" | "Year" | "Quarter" | "Decade"}LevelGroup`;
+
+type ShownLevel = Pick<
+  LevelHeaderSettings,
+  "withPrevious" | "withNext" | "levelControlAriaLabel"
+> & { readonly unstyled?: boolean };
 
 type LevelPagesProps<Command> = {
+  component: GroupName;
   level: CalendarLevel;
   date: DateStringValue;
-  settings: LevelGroupSettings & TurnSettings;
+  settings: LevelGroupSettings & TurnSettings & Parameters<typeof carrierOf>[1];
   keys: KeyMoves<Command>;
-  children: (shown: ShownLevel) => JSX.Element;
+  children: (page: Accessor<DateStringValue>, shown: ShownLevel) => JSX.Element;
 };
 
 export function LevelPages<Command>(props: LevelPagesProps<Command>): JSX.Element {
   const calendar = useCalendarLink();
+  const outer = useLevelCarrier();
+  const theme = useTheme();
   const pages = createMemo(() =>
     pageDates(props.date, props.level, props.settings.numberOfColumns),
   );
@@ -136,25 +119,32 @@ export function LevelPages<Command>(props: LevelPagesProps<Command>): JSX.Elemen
     return page === invalidDate ? undefined : given(page);
   };
   return (
-    <For each={pages()} keyed={false}>
-      {(page, column) => (
-        <LevelFocusContext value={focusOf(column)}>
-          {props.children({
-            get page() {
-              return page();
-            },
-            get withPrevious() {
-              return column === 0;
-            },
-            get withNext() {
-              return column === pages().length - 1;
-            },
-            get levelControlAriaLabel() {
-              return nameOf(page());
-            },
-          })}
-        </LevelFocusContext>
-      )}
-    </For>
+    <LevelCarrierContext
+      value={carrierOf<LevelPart>(props.component, props.settings, theme, {
+        passesUnstyled: true,
+        outer,
+      })}
+    >
+      <For each={pages()} keyed={false}>
+        {(page, column) => (
+          <LevelFocusContext value={focusOf(column)}>
+            {props.children(page, {
+              get withPrevious() {
+                return column === 0;
+              },
+              get withNext() {
+                return column === pages().length - 1;
+              },
+              get levelControlAriaLabel() {
+                return nameOf(page());
+              },
+              get unstyled() {
+                return props.settings.unstyled;
+              },
+            })}
+          </LevelFocusContext>
+        )}
+      </For>
+    </LevelCarrierContext>
   );
 }

@@ -35,15 +35,6 @@ export const quarterLevelGroupSpec = levelGroupSpec({
         ["ArrowLeft", "2022-10-01", 0],
       ],
     },
-    turns: {
-      from: "2022-01-01",
-      steps: [
-        ["ArrowLeft", "2021-10-01"],
-        ["ArrowRight", "2022-01-01"],
-        ["ArrowUp", "2021-01-01"],
-        ["ArrowDown", "2022-01-01"],
-      ],
-    },
     edge: { from: "2022-01-01", keys: ["ArrowLeft", "ArrowUp"] },
     past: {
       disabled: ["2022-04-01", "2022-07-01"],

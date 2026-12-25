@@ -7,6 +7,7 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
+  pickProps,
   sizeMod,
   stableClass,
   useTheme,
@@ -43,7 +44,7 @@ import {
   type MonthsListPart,
   type YearsListPart,
 } from "#/src/internal-carrier-contexts.tsx";
-import { type LevelGroupSettings, settingsOf } from "#/src/internal-level-group.tsx";
+import type { LevelGroupSettings } from "#/src/internal-level-group.tsx";
 import { clampLevel } from "#/src/internal-pages.ts";
 import {
   type MonthSettings,
@@ -387,7 +388,7 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
           <Switch>
             <Match when={level() === "month"}>
               <MonthLevelGroup
-                {...settingsOf(props, daysSettings)}
+                {...pickProps(props, daysSettings)}
                 month={date()}
                 hasNextLevel={hasLevelAbove("month", props.maxLevel)}
                 levelControlAriaLabel={props.ariaLabels?.monthLevelControl}
@@ -401,7 +402,7 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
             </Match>
             <Match when={level() === "year"}>
               <YearLevelGroup
-                {...settingsOf(props, monthsSettings)}
+                {...pickProps(props, monthsSettings)}
                 year={date()}
                 hasNextLevel={hasLevelAbove("year", props.maxLevel)}
                 levelControlAriaLabel={props.ariaLabels?.yearLevelControl}
@@ -415,7 +416,7 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
             </Match>
             <Match when={level() === "decade"}>
               <DecadeLevelGroup
-                {...settingsOf(props, yearsSettings)}
+                {...pickProps(props, yearsSettings)}
                 decade={date()}
                 previousLabel={props.ariaLabels?.previousDecade ?? props.previousLabel}
                 nextLabel={props.ariaLabels?.nextDecade ?? props.nextLabel}

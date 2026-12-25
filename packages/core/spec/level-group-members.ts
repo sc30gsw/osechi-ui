@@ -5,7 +5,6 @@ import {
   type GroupName,
   headerNames,
   type LevelPage,
-  levelPage,
   type MemberNode,
   readsOf,
   specOf,
@@ -25,17 +24,20 @@ type Group = LevelPage & {
     readonly inside: Walk;
     readonly mirrored: Walk;
     readonly columns: Walk;
-    readonly turns: Walk;
     readonly edge: { readonly from: string; readonly keys: readonly string[] };
     readonly past: Walk & { readonly disabled: readonly string[] };
   };
   readonly entries?: readonly FunctionEntry[];
 };
 
-const monthsPerTurn = { month: 1, year: 12, decade: 120 } as const;
+const asked: string[] = [];
+const askedFor = {
+  onPrevious: () => asked.push("onPrevious"),
+  onNext: () => asked.push("onNext"),
+};
 
-export function walkedOn(group: Pick<Group, "component" | "page" | "table">) {
-  const { component, page, table } = group;
+export function walkedOn(group: Pick<Group, "component" | "table">) {
+  const { component, table } = group;
   const { controlsOf } = readsOf(component, table.control);
   const controlAt = (rendered: Rendered, date: string) =>
     controlsOf(rendered).findLast(
@@ -71,24 +73,13 @@ export function walkedOn(group: Pick<Group, "component" | "page" | "table">) {
         expect(reachedIn(rendered), `${key} to ${date}`).toEqual({ date, column });
       }
     },
-    turnsPages: (rendered: Rendered, place = 0) => {
-      const shown = { date: Temporal.PlainDate.from(levelPage) };
-      const turnBy = (months: number) => () => {
-        shown.date = shown.date.add({ months });
-        rendered.update({ [page]: shown.date.toString() }, place);
-      };
-      rendered.update(
-        { onPrevious: turnBy(-monthsPerTurn[page]), onNext: turnBy(monthsPerTurn[page]) },
-        place,
-      );
-    },
   };
 }
 
 function entriesOf(group: Group, node: MemberNode): readonly FunctionEntry[] {
   const { component, page, table, pages, keys, dates } = group;
-  const { labelOf, disabledTurns } = readsOf(component, table.control);
-  const { dated, start, press, reachedIn, walk, turnsPages } = walkedOn(group);
+  const { disabledTurns } = readsOf(component, table.control);
+  const { dated, start, press, reachedIn, walk } = walkedOn(group);
   const levelRoot = component === "MonthLevelGroup" ? "MonthLevel" : component.slice(0, -5);
   const headersOf = ({ all }: Rendered) => all({ of: component, part: "calendarHeader" });
   const labelsOf = ({ all }: Rendered) => all({ of: component, part: "calendarHeaderLevel" });
@@ -197,23 +188,30 @@ function entriesOf(group: Group, node: MemberNode): readonly FunctionEntry[] {
     },
     {
       id: `${component}.keys.turn`,
-      says: "an arrow key at the edge calls onPrevious or onNext, and focus goes on in the page the app then shows",
+      says: "an arrow key at the edge calls onPrevious, and the focus stays while the app shows the same page",
       about: "prop onPrevious",
-      fixture: node(dated()),
+      fixture: node({ ...dated(), ...askedFor }),
       assert: (rendered) => {
-        turnsPages(rendered);
-        walk(rendered, keys.turns);
+        const { from } = keys.edge;
+        start(rendered, from);
+        for (const key of keys.edge.keys) {
+          asked.length = 0;
+          expect(press(key), `${key} is taken`).toBe(true);
+          expect(asked, key).toEqual(["onPrevious"]);
+          expect(reachedIn(rendered).date, key).toBe(from);
+        }
       },
       status: "holds",
     },
     {
       id: `${component}.keys.edge`,
-      says: "with no onPrevious, or with the previous button disabled, an arrow key at the edge is taken and moves nothing",
+      says: "with no onPrevious, or with the previous button disabled, an arrow key at the edge is taken, moves nothing and calls nothing",
       about: "prop previousDisabled",
       fixture: node(dated()),
       assert: (rendered) => {
         const { from } = keys.edge;
         start(rendered, from);
+        asked.length = 0;
         const stays = (when: string) => {
           for (const key of keys.edge.keys) {
             expect(press(key), `${key} is taken, ${when}`).toBe(true);
@@ -221,11 +219,9 @@ function entriesOf(group: Group, node: MemberNode): readonly FunctionEntry[] {
           }
         };
         stays("no onPrevious");
-        const before = labelOf(rendered);
-        turnsPages(rendered);
-        rendered.update({ previousDisabled: true });
+        rendered.update({ ...askedFor, previousDisabled: true });
         stays("disabled");
-        expect(labelOf(rendered), "the page").toBe(before);
+        expect(asked).toEqual([]);
       },
       status: "holds",
     },

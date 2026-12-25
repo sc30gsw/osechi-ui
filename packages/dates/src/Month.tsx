@@ -20,6 +20,7 @@ import { createMemo, For, Show } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { Day } from "#/src/Day.tsx";
 import { isDayDisabled } from "#/src/internal-bounds.ts";
+import { givenDay } from "#/src/internal-given-controls.ts";
 import { dateLabel, defaultLabelFormats } from "#/src/internal-labels.ts";
 import {
   type MonthCarriedPart,
@@ -160,7 +161,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
       new Map(
         [...limited()].map(([date, disabled]) => [
           date,
-          { disabled, ...props.getDayProps?.(date) },
+          givenDay(date, disabled, props.getDayProps),
         ]),
       ),
   );

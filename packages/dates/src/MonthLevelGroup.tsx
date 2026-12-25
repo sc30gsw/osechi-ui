@@ -1,35 +1,28 @@
 import type { JSX } from "@solidjs/web";
 import {
-  carrierOf,
   createParts,
   defaultsOf,
   type ElementProps,
   extend,
+  pickProps,
   stableClass,
-  useTheme,
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
 import * as stylex from "@stylexjs/stylex";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { isDayDisabled } from "#/src/internal-bounds.ts";
+import { useCalendarLink } from "#/src/internal-calendar-link.tsx";
 import {
   type HeaderPart,
-  LevelCarrierContext,
   type MonthPart,
   useLevelCarrier,
 } from "#/src/internal-carrier-contexts.tsx";
-import { useCalendarLink } from "#/src/internal-calendar-link.tsx";
 import { type DayCommand, dayCommandOf, moveFromDay } from "#/src/internal-day-focus.ts";
+import { givenDay } from "#/src/internal-given-controls.ts";
 import type { KeyMoves } from "#/src/internal-level-focus.tsx";
-import {
-  groupHeaderSettings,
-  type LevelGroupSettings,
-  LevelPages,
-  pagesSettings,
-  settingsOf,
-} from "#/src/internal-level-group.tsx";
-import { levelUpSettings } from "#/src/internal-level-header.tsx";
+import { type LevelGroupSettings, LevelPages, pagesSettings } from "#/src/internal-level-group.tsx";
+import { groupHeaderSettings, levelUpSettings } from "#/src/internal-level-header.tsx";
 import {
   type CalendarHeaderLevelSettings,
   type MonthSettings,
@@ -67,7 +60,6 @@ const defaults = defaultsOf<MonthLevelGroupProps>("MonthLevelGroup")({ numberOfC
 
 export function MonthLevelGroup(rawProps: MonthLevelGroupProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  const theme = useTheme();
   const carried = useLevelCarrier();
   const calendar = useCalendarLink();
   const dates = useDatesContext();
@@ -89,7 +81,7 @@ export function MonthLevelGroup(rawProps: MonthLevelGroupProps): JSX.Element {
         consistentWeeks: dates.consistentWeeks,
         hideOutsideDates: props.hideOutsideDates,
         isDisabled: (date) => {
-          const day = { disabled: isDayDisabled(date, limits), ...props.getDayProps?.(date) };
+          const day = givenDay(date, isDayDisabled(date, limits), props.getDayProps);
           return Boolean(day.disabled || day.hidden);
         },
       });
@@ -100,25 +92,18 @@ export function MonthLevelGroup(rawProps: MonthLevelGroupProps): JSX.Element {
     wraps: [],
     carried: carried?.({ root: "levelsGroup" }),
   });
-  const settings = settingsOf(props, levelSettings);
+  const settings = pickProps(props, levelSettings);
   return (
     <LevelsGroup {...root} size={props.size} fullWidth={props.fullWidth} unstyled={props.unstyled}>
-      <LevelCarrierContext
-        value={carrierOf("MonthLevelGroup", props, theme, { passesUnstyled: true, outer: carried })}
+      <LevelPages
+        component="MonthLevelGroup"
+        level="month"
+        date={props.month}
+        settings={props}
+        keys={keys}
       >
-        <LevelPages level="month" date={props.month} settings={props} keys={keys}>
-          {(shown) => (
-            <MonthLevel
-              {...settings}
-              month={shown.page}
-              withPrevious={shown.withPrevious}
-              withNext={shown.withNext}
-              levelControlAriaLabel={shown.levelControlAriaLabel}
-              unstyled={props.unstyled}
-            />
-          )}
-        </LevelPages>
-      </LevelCarrierContext>
+        {(page, shown) => <MonthLevel {...settings} {...shown} month={page()} />}
+      </LevelPages>
     </LevelsGroup>
   );
 }

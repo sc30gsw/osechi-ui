@@ -35,15 +35,6 @@ export const decadeLevelGroupSpec = levelGroupSpec({
         ["ArrowDown", "2031-01-01", 1],
       ],
     },
-    turns: {
-      from: "2020-01-01",
-      steps: [
-        ["ArrowLeft", "2019-01-01"],
-        ["ArrowRight", "2020-01-01"],
-        ["ArrowUp", "2019-01-01"],
-        ["ArrowDown", "2020-01-01"],
-      ],
-    },
     edge: { from: "2020-01-01", keys: ["ArrowLeft", "ArrowUp"] },
     past: {
       disabled: ["2025-01-01", "2026-01-01"],

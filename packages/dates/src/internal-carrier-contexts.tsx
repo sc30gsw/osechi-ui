@@ -24,7 +24,7 @@ export type MonthsListPart = ListPart<"monthsList">;
 export type QuartersListPart = ListPart<"quartersList">;
 export type YearsListPart = ListPart<"yearsList">;
 
-type LevelPart =
+export type LevelPart =
   | "levelsGroup"
   | "calendarHeaderSelect"
   | HeaderPart

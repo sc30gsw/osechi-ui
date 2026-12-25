@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { untrack } from "solid-js";
+import { createEffect, untrack } from "solid-js";
 import { isGiven } from "#/src/is-given.ts";
 import { layerMotion } from "#/src/layer-motion.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -65,4 +65,33 @@ export function createLayerMotion(
       exitDelay: timing.delayOf(false),
       timingFunction: transition().timingFunction ?? tokens["--osechi-ease-smooth"],
     });
+}
+
+const startOf = {
+  opacity: "--layer-start-opacity",
+  transform: "--layer-start-transform",
+} as const;
+
+export function enterFromWhereItIs(
+  shown: () => boolean,
+  layer: () => HTMLElement | undefined,
+): { readonly hasLeft: () => void } {
+  let leaving: HTMLElement | undefined;
+  createEffect(shown, (isShown) => {
+    const element = untrack(layer);
+    if (!isShown) {
+      for (const start of Object.values(startOf)) element?.style.removeProperty(start);
+      leaving = element;
+      return;
+    }
+    if (element === undefined || element !== leaving) return;
+    const { opacity, transform } = getComputedStyle(element);
+    element.style.setProperty(startOf.opacity, opacity);
+    element.style.setProperty(startOf.transform, transform);
+  });
+  return {
+    hasLeft: () => {
+      leaving = undefined;
+    },
+  };
 }

@@ -615,6 +615,74 @@ test("a closing that cuts the enter transition short calls nothing for it, in a 
   }
 });
 
+const scaledDown = {
+  in: { opacity: "1", transform: "scale(1)" },
+  out: { opacity: "0", transform: "scale(0)" },
+  transitionProperty: "opacity, transform",
+} as const;
+
+for (const layer of ["Popover", "kept Popover", "Modal"] as const) {
+  test(`a ${layer} opened again while it leaves goes on from where it is, and the next opening starts from the beginning`, async () => {
+    const [opened, setOpened] = createSignal(false);
+    const transitionProps = {
+      transition: scaledDown,
+      duration: 1000,
+      timingFunction: "linear",
+    } as const;
+    using page = shown(() =>
+      layer === "Modal" ? (
+        <Modal.Root
+          opened={opened()}
+          onClose={() => undefined}
+          transitionProps={transitionProps}
+          withinPortal={false}
+        >
+          <Modal.Content aria-label="Modal" data-testid="layer">
+            Content
+          </Modal.Content>
+        </Modal.Root>
+      ) : (
+        <Popover
+          keepMounted={layer === "kept Popover"}
+          opened={opened()}
+          transitionProps={transitionProps}
+        >
+          <Popover.Target>
+            <button type="button">Target</button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="layer">Content</Popover.Dropdown>
+        </Popover>
+      ),
+    );
+    const now = () => {
+      const { opacity, transform } = getComputedStyle(page.get("layer"));
+      return [Number(opacity), new DOMMatrix(transform).a] as const;
+    };
+    const isShown = () => page.find("layer")?.checkVisibility() === true;
+    for (const round of [1, 2]) {
+      setOpened(true);
+      await expect.poll(isShown).toBe(true);
+      expect(now()[0], `the start of opening ${round}`).toBeLessThan(0.4);
+      await expect.poll(() => now()[0], { timeout: 5000 }).toBe(1);
+      setOpened(false);
+      await expect.poll(() => now()[0]).toBeLessThan(0.7);
+      const before = now();
+      setOpened(true);
+      flush();
+      let last = before;
+      do {
+        const next = now();
+        expect(next[0], "the opacity falls no further").toBeGreaterThan(last[0] - 0.2);
+        expect(next[1], "the scale falls no further").toBeGreaterThan(last[1] - 0.2);
+        last = next;
+        await frames(1);
+      } while (last[0] < 1);
+      setOpened(false);
+      await expect.poll(isShown, { timeout: 5000 }).toBe(false);
+    }
+  });
+}
+
 test("with a duration of 0 each transition end is told before onOpen and onClose", async () => {
   const log = logged();
   using page = basic({

@@ -9,6 +9,12 @@ import {
 
 type ModelGraph = Awaited<ReturnType<typeof modelGraph>>;
 
+function known<Key, Value>(map: ReadonlyMap<Key, Value>, key: Key): Value {
+  const value = map.get(key);
+  if (value === undefined) throw new Error("the replay left the steps it merged.");
+  return value;
+}
+
 export async function takeEveryStepAfterReset(
   graph: ModelGraph,
   start: GraphState,
@@ -36,11 +42,11 @@ export async function takeEveryStepAfterReset(
     [...firstAt.values()].map((id) => [
       id,
       stepsOf(id).map((edge) => {
-        const step = { ...edge, to: firstAt.get(keptOf(edge.to)) ?? edge.to };
+        const step = { ...edge, to: known(firstAt, keptOf(edge.to)) };
         modelled.set(step, edge);
         return step;
       }),
     ]),
   );
-  await takeEveryStep({ ...graph, out }, start, (step) => take(modelled.get(step) ?? step));
+  await takeEveryStep({ ...graph, out }, start, (step) => take(known(modelled, step)));
 }

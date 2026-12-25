@@ -254,12 +254,19 @@ const stepsAsThePageMoves = [
     .map(([position, move]) => new ClickTabAsThePageMoves(position, move)),
 ];
 
+async function giveRoomToScroll(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    document.documentElement.style.paddingBlock = "100vh";
+  });
+}
+
 function everyClickReachesItsTabOrSaysSoOn(page: Page, url: string) {
   return fc.property(
     fc.constantFrom(...namedLists),
     fc.commands(stepsAsThePageMoves, { maxCommands: longestSequenceAsThePageMoves }),
     async (list, sequence) => {
       await opened(page, url, "hydrated");
+      await giveRoomToScroll(page);
       const real = { page, readyAt: performance.now(), url };
       await fc.asyncModelRun(() => ({ model: atTheStartOf(list), real }), sequence);
     },
@@ -487,6 +494,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
     async ({ app, browser, pagePath }) => {
       const page = await livePage(app, browser, pagePath);
       await opened(page, playgroundUrl(app, pagePath), "hydrated");
+      await giveRoomToScroll(page);
       const [optionalList, verticalList] = [theList(optional), theList(vertical)];
 
       await assertPropertyWithin(
@@ -723,6 +731,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
   }) => {
     const page = await livePage(app, browser, pagePath);
     await opened(page, playgroundUrl(app, pagePath), "hydrated");
+    await giveRoomToScroll(page);
     const list = theList(optional);
     const model = atTheStartOf(list);
     const real = { page, readyAt: performance.now(), url: playgroundUrl(app, pagePath) };

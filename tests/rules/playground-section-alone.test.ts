@@ -12,7 +12,7 @@ const noPathGiven =
 
 function reopensForEachRun(text: string): boolean {
   return (
-    /\bfc\.(?:property|commands)\(/.test(text) &&
+    /\bfc\.(?:property|asyncProperty|commands)\(/.test(text) &&
     /\bplaygroundUrl\(|\bopen(?:ed)?Hydrated\(/.test(text)
   );
 }

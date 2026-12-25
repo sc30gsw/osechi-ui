@@ -23,6 +23,7 @@
     "scripts/check-pushed-fixes.ts",
     "scripts/check-push-merged-branch.ts",
     "scripts/check-pushed-rows.ts",
+    "scripts/upload-conversation.ts",
     "scripts/pre-commit.ts",
     "scripts/require-agent-budget.mjs",
     "scripts/copy-kit-skills.ts",

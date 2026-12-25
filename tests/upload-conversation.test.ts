@@ -1,0 +1,169 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "vite-plus/test";
+import { gitInScratchRepository } from "#/tests/support/git.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { repositoryRoot } from "#/tests/support/workspace.ts";
+
+const uploader = join(repositoryRoot, "scripts/upload-conversation.ts");
+const hookFile = join(repositoryRoot, ".vite-hooks/pre-push");
+const session = "0f0e0d0c-session";
+const sha = "7c4066bf3d0e5a1c4a0f4d2a7e3b0c5d6e7f8a9b";
+const unset = "0".repeat(40);
+const onSource = "https://source.tanstack.com/@sc30gsw/osechi-ui.git";
+const onGitHub = "https://github.com/sc30gsw/osechi-ui";
+const uploaded = `uploaded: ${onSource}: 218 messages, 11 secrets removed.`;
+
+function withStandInSrc(
+  logged: string,
+  use: (upload: typeof run, received: () => unknown[], root: string) => void,
+) {
+  return inTemporaryTree(
+    {
+      "bin/.keep": "",
+      [`claude/projects/-home/${session}.jsonl`]: "{}\n",
+      "work/.keep": "",
+      gitconfig: "",
+      "gitconfig-off": "[osechi]\n\tuploadConversation = false\n",
+    },
+    (root) => {
+      const calls = join(root, "calls");
+      writeFileSync(
+        join(root, "bin/src"),
+        [
+          "#!/bin/sh",
+          `cat >> ${calls}`,
+          `echo >> ${calls}`,
+          `echo '2026-12-25T00:00:00.000Z claude-code: ${logged}' >> "$XDG_CONFIG_HOME/src/upload.log"`,
+          "",
+        ].join("\n"),
+        { mode: 0o755 },
+      );
+      gitInScratchRepository(join(root, "work"), ["init", "--quiet"]);
+      const env = {
+        ...process.env,
+        PATH: `${join(root, "bin")}:${process.env.PATH}`,
+        CLAUDE_CONFIG_DIR: join(root, "claude"),
+        CLAUDE_CODE_REMOTE: "true",
+        CLAUDE_CODE_SESSION_ID: session,
+        GIT_DIR: join(root, "work/.git"),
+        GIT_CONFIG_GLOBAL: join(root, "gitconfig"),
+      };
+      use(
+        (options) => run({ ...options, cwd: join(root, "work"), env: { ...env, ...options.env } }),
+        () =>
+          existsSync(calls)
+            ? readFileSync(calls, "utf8")
+                .split("\n")
+                .filter(Boolean)
+                .map((line) => JSON.parse(line))
+            : [],
+        root,
+      );
+    },
+  );
+}
+
+function run({
+  url = onSource,
+  refs = ["refs/heads/claude/work"],
+  localSha = sha,
+  args = [url],
+  env,
+  cwd,
+}: {
+  url?: string;
+  refs?: string[];
+  localSha?: string;
+  args?: string[];
+  env?: NodeJS.ProcessEnv;
+  cwd?: string;
+}) {
+  const input = refs.map((ref) => `HEAD ${localSha} ${ref} ${unset}\n`).join("");
+  const { status, stderr } = spawnSync(process.execPath, [uploader, ...args], {
+    cwd,
+    env,
+    input,
+    encoding: "utf8",
+  });
+  return { status, stderr };
+}
+
+test(
+  "a push of a branch to Source or GitHub in a cloud session uploads the session's conversation for that branch and prints the upload. It does not see whether Source later writes an Intent, and what is said after the last push is not in it",
+  { tags: ["rule:push-uploads-conversation"] },
+  async () => {
+    await withStandInSrc(uploaded, (upload, received) => {
+      for (const url of [onSource, onGitHub]) {
+        expect(upload({ url })).toEqual({
+          status: 0,
+          stderr: expect.stringMatching(/^Conversation of claude\/work: .*218 messages/),
+        });
+      }
+      expect(received()).toEqual(
+        [1, 2].map(() =>
+          expect.objectContaining({
+            session_id: session,
+            transcript_path: expect.stringContaining(`${session}.jsonl`),
+            tool_input: { command: `git push ${onSource} claude/work` },
+          }),
+        ),
+      );
+      expect(upload({ args: ["--branch", "claude/older"] }).stderr).toContain("claude/older");
+      expect(received()).toHaveLength(3);
+    });
+  },
+);
+
+test(
+  "a push whose conversation does not reach Source says so in capitals with the reason and goes ahead, and so does one with no src or no transcript",
+  { tags: ["rule:push-uploads-conversation"] },
+  async () => {
+    await withStandInSrc("failed: fetch failed", (upload) => {
+      expect(upload({})).toEqual({
+        status: 0,
+        stderr: expect.stringMatching(
+          /^CONVERSATION NOT UPLOADED for claude\/work: .*fetch failed/,
+        ),
+      });
+      expect(upload({ env: { PATH: "/usr/bin:/bin" } })).toEqual({
+        status: 0,
+        stderr: expect.stringMatching(/^CONVERSATION NOT UPLOADED .*src did not run/),
+      });
+      expect(upload({ env: { CLAUDE_CODE_SESSION_ID: "unknown" } })).toEqual({
+        status: 0,
+        stderr: expect.stringMatching(/^CONVERSATION NOT UPLOADED .*no transcript/),
+      });
+    });
+  },
+);
+
+test(
+  "a push uploads nothing outside a cloud session, to another repository, to main, or when it deletes a branch or uploads are turned off",
+  { tags: ["rule:push-uploads-conversation"] },
+  async () => {
+    await withStandInSrc(uploaded, (upload, received, root) => {
+      const quiet = { status: 0, stderr: "" };
+      expect(upload({ env: { CLAUDE_CODE_REMOTE: "" } })).toEqual(quiet);
+      expect(upload({ url: "https://github.com/sc30gsw/osechi-ui-docs" })).toEqual(quiet);
+      expect(upload({ refs: ["refs/heads/main", "refs/tags/v1"] })).toEqual(quiet);
+      expect(upload({ localSha: unset })).toEqual(quiet);
+      expect(upload({ env: { SRC_TRANSCRIPTS: "0" } }).stderr).toContain("turned off");
+      expect(upload({ env: { GIT_CONFIG_GLOBAL: join(root, "gitconfig-off") } }).stderr).toContain(
+        "turned off",
+      );
+      expect(received()).toEqual([]);
+    });
+  },
+);
+
+test(
+  "pre-push uploads the conversation after its checks, and a failure of the upload does not stop the push",
+  { tags: ["rule:push-uploads-conversation"] },
+  () => {
+    expect(readFileSync(hookFile, "utf8").trimEnd().split("\n").at(-1)).toBe(
+      `printf '%s\\n' "$pushed" | node scripts/upload-conversation.ts "$2" || true`,
+    );
+  },
+);

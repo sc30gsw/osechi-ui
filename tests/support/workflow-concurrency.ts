@@ -1,8 +1,11 @@
 import { events, pullRequestEvent, pushEvent } from "#/tests/support/triggers.ts";
 
+const ownRunEvents = ["schedule", "workflow_dispatch"] as const;
+type OwnRunEvent = (typeof ownRunEvents)[number];
+
 export type Run =
   | { event: "pull_request"; action: string; id: number; number: number }
-  | { event: "push"; id: number };
+  | { event: "push" | OwnRunEvent; id: number };
 
 type Value = string | number | boolean | undefined;
 
@@ -16,8 +19,6 @@ const equality = /^(.+?)\s*==\s*(.+)$/;
 export const closingWorkflows: Record<string, string> = {
   ".github/workflows/retarget-children.yml":
     "it runs once when a pull request closes and checks no head, so a group would only make a second closing of another pull request wait for the first",
-  ".github/workflows/merged-head.yml":
-    "it runs once when a pull request merges and reads the branch tip then, so a group would only make a second merge of another pull request wait for the first",
   ".github/workflows/cancel-closed-runs.yml":
     "it runs once when a pull request closes and checks no head, and a group that cancelled it would stop the job that cancels the runs",
 };
@@ -135,15 +136,33 @@ function pullRequestProblems(concurrency: Resolve, workflowName: string): string
   return problems;
 }
 
-function pushProblems(concurrency: Resolve, workflowName: string): string[] {
+function pushProblems(
+  concurrency: Resolve,
+  workflowName: string,
+  triggers: readonly string[],
+): string[] {
   const first = concurrency({ event: "push", id: 5 });
+  if (first === undefined) return [];
   const second = concurrency({ event: "push", id: 6 });
-  if (first !== undefined && (first.group === second?.group || first.cancel || second?.cancel)) {
-    return [
-      `two pushes to main in the ${workflowName} workflow share a group or cancel in progress, so a later push cancels or replaces the run that checks the merge before it.`,
-    ];
-  }
-  return [];
+  const replaceable = ownRunEvents.filter(
+    (event) => triggers.includes(event) && concurrency({ event, id: 7 })?.group === first.group,
+  );
+  return [
+    ...(first.group === second?.group
+      ? []
+      : [
+          `two pushes to main in the ${workflowName} workflow do not share a group, so the runs of older commits wait beside the run of the newest.`,
+        ]),
+    ...(first.cancel
+      ? [
+          `a push to main cancels the run in progress of the ${workflowName} workflow, so frequent merges leave no run of main finished.`,
+        ]
+      : []),
+    ...replaceable.map(
+      (event) =>
+        `the ${event} run of the ${workflowName} workflow shares the group of the pushes to main, so a merge can replace it while it waits.`,
+    ),
+  ];
 }
 
 export function supersededRunProblems(
@@ -160,5 +179,7 @@ export function supersededRunProblems(
   }
   const concurrency: Resolve = (run) => concurrencyOf(workflow, workflowName, run);
   const pullRequest = onPullRequest ? pullRequestProblems(concurrency, workflowName) : [];
-  return onPush ? [...pullRequest, ...pushProblems(concurrency, workflowName)] : pullRequest;
+  return onPush
+    ? [...pullRequest, ...pushProblems(concurrency, workflowName, triggers)]
+    : pullRequest;
 }

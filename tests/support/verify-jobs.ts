@@ -17,7 +17,7 @@ import {
   type Step,
   type Workflow,
 } from "#/tests/support/workflows.ts";
-import { cronProblems } from "#/tests/support/weekly-workflow.ts";
+import { firesEveryDay } from "#/tests/support/weekly-workflow.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 export const ciWorkflow = ".github/workflows/ci.yml";
@@ -34,8 +34,6 @@ export const pieceNames = [
 export type PieceName = (typeof pieceNames)[number];
 
 const uploadAction = "actions/upload-artifact";
-const pullRequestOnly = "github.event_name == 'pull_request'";
-const runsDespiteAFailure = /\b(?:always|failure|cancelled)\s*\(/;
 const privateTermsEnv = { OSECHI_PRIVATE_TERMS: "${{ secrets.OSECHI_PRIVATE_TERMS }}" };
 const browserSessionDiagnostics = {
   DEBUG: "vitest:browser:pool,vitest:browser:playwright,vitest:browser:api",
@@ -62,33 +60,27 @@ const storySpecDecision = {
 const installEngines = `vp exec playwright install --with-deps ${engineNames.join(" ")}`;
 const installEnginesOfTheEntry = `vp exec playwright install --with-deps ${enginesOfTheEntry}`;
 const storybookBuild = "vp run -F @osechi/storybook build-storybook";
-const pullRequestEngines = ["chromium"];
+const enginesOfTheE2eJob = ["chromium"];
 const e2eJobs = [
-  { name: "e2e", engines: pullRequestEngines, skippedOn: ["push"] },
+  { name: "e2e", engines: enginesOfTheE2eJob },
   {
     name: otherEnginesJob,
-    engines: engineNames.filter((engine) => !pullRequestEngines.includes(engine)),
-    skippedOn: ["push", "pull_request"],
+    engines: engineNames.filter((engine) => !enginesOfTheE2eJob.includes(engine)),
   },
 ] as const;
 type E2eJob = (typeof e2eJobs)[number];
 
-const eventsOtherThan = (events: readonly string[]): string =>
-  `\${{ ${events.map((event) => `github.event_name != '${event}'`).join(" && ")} }}`;
-
-function anyOf(events: readonly string[]): string {
-  const condition = events.map((event) => `github.event_name == '${event}'`).join(" || ");
-  return events.length > 1 ? `(${condition})` : condition;
-}
+const jobOfEveryRun = "static";
+const onPushOrPullRequest = "(github.event_name == 'push' || github.event_name == 'pull_request')";
+const onlyDailyOrByHand =
+  "${{ github.event_name != 'push' && github.event_name != 'pull_request' }}";
 const stateOfAFinishedJob = "success";
 const gateScript = `for result in $RESULTS; do\n  test "$result" = ${stateOfAFinishedJob} || exit 1\ndone\n`;
 
-const resultOf = (name: PieceName): string => {
-  const e2eJob = e2eJobs.find((job) => job.name === name);
-  return e2eJob === undefined
+const resultOf = (name: PieceName): string =>
+  name === jobOfEveryRun
     ? `\${{ needs.${name}.result }}`
-    : `\${{ ${anyOf(e2eJob.skippedOn)} && needs.${name}.result == 'skipped' && 'success' || needs.${name}.result }}`;
-};
+    : `\${{ ${onPushOrPullRequest} && needs.${name}.result == 'skipped' && 'success' || needs.${name}.result }}`;
 
 export function verifyChain(): string[] {
   return (rootManifest().scripts?.verify ?? "").split(" && ");
@@ -297,8 +289,7 @@ function uploadProblems(job: Job | undefined): string[] {
     keptForDays: Number.isInteger(upload.with?.["retention-days"])
       ? Number(upload.with?.["retention-days"]) > 0
       : false,
-    onlyOnAPullRequest: upload.if === pullRequestOnly,
-    runsOnlyAfterSuccess: !runsDespiteAFailure.test(JSON.stringify(upload.if ?? "")),
+    condition: upload.if,
     continuesOnError: (upload["continue-on-error"] ?? false) !== false,
     isTheLastStep: job?.steps?.at(-1) === upload,
   };
@@ -306,15 +297,14 @@ function uploadProblems(job: Job | undefined): string[] {
     path: staticStorybookDirectory,
     ifNoFilesFound: "error",
     keptForDays: true,
-    onlyOnAPullRequest: true,
-    runsOnlyAfterSuccess: true,
+    condition: undefined,
     continuesOnError: false,
     isTheLastStep: true,
   };
   return isDeepStrictEqual(found, wanted)
     ? []
     : [
-        `the storybook job must upload the static build in its last step, on a pull request only, once the build passed, with if-no-files-found: error and a whole number of retention-days, and no continue-on-error; it has ${JSON.stringify(found)}.`,
+        `the storybook job must upload the static build in its last step, with no if, with if-no-files-found: error and a whole number of retention-days, and no continue-on-error; it has ${JSON.stringify(found)}.`,
       ];
 }
 
@@ -372,20 +362,20 @@ function gateProblems(workflow: Workflow): string[] {
     ...(results && run === gateScript
       ? []
       : [
-          `the ${verifyJob} job's step must fail unless the result of every job is ${stateOfAFinishedJob}, but for an e2e job on an event that skips it.`,
+          `the ${verifyJob} job's step must fail unless the result of every job is ${stateOfAFinishedJob}, but for a job other than ${jobOfEveryRun} that a push or a pull request skips.`,
         ]),
   ];
 }
 
 function dailyRunProblems(on: unknown): string[] {
   const { schedule = [] } = Object(on) as { schedule?: { cron?: string }[] };
-  const fires = schedule.some(
-    ({ cron = "" }) => /^\d+ \d+ .* \*$/.test(cron) && cronProblems(cron).length === 0,
-  );
+  const fires = schedule.some(({ cron }) => firesEveryDay(cron));
   return [
     ...(fires
       ? []
-      : ["no schedule entry fires every day, so nothing runs e2e on main, whose pushes skip it."]),
+      : [
+          "no schedule entry fires every day, so nothing runs the tests on main, whose pushes and pull requests skip them.",
+        ]),
     ...(events(on).includes("workflow_dispatch")
       ? []
       : ["the workflow cannot be started by hand."]),
@@ -473,25 +463,28 @@ export function verifyJobsProblems(
       env: storiesElsewhere,
       runsBeforeTheGate: [installEngines, chain.build],
       matrixProblems: shardProblems,
+      onlyIf: onlyDailyOrByHand,
     }),
     ...piece("stories", `${chain.vitest} --project 'stories*' --project 'story spec'`, {
       setsUpJava: true,
       env: { ...privateTermsEnv, ...browserSessionDiagnostics },
       runsBeforeTheGate: [installEngines, chain.build],
       skippedBy: storySpecDecision,
+      onlyIf: onlyDailyOrByHand,
     }),
-    ...e2eJobs.flatMap(({ name, engines, skippedOn }) =>
+    ...e2eJobs.flatMap(({ name, engines }) =>
       piece(name, "vp run ${{ matrix.script }} ${{ matrix.arguments }}", {
         setsUpJava: true,
         env: e2eEnv,
         runsBeforeTheGate: [installEnginesOfTheEntry, chain.build],
         matrixProblems: matrixOfE2eProblems(name, e2eScripts, engines),
-        onlyIf: eventsOtherThan(skippedOn),
+        onlyIf: onlyDailyOrByHand,
       }),
     ),
     ...piece("storybook", storybookBuild, {
       runsBeforeTheGate: [chain.build],
       stepsAfterTheGate: 1,
+      onlyIf: onlyDailyOrByHand,
     }),
     ...uploadProblems(ci.jobs?.storybook),
     ...gateProblems(ci),

@@ -30,8 +30,14 @@ function mergedFrom(branch: string): Answer {
   }
 }
 
+function holdsWholeHistory(): boolean {
+  return gitRun(["rev-parse", "--is-shallow-repository"]).stdout.trim() === "false";
+}
+
 const contains: Contains = (commit, pushed) => {
-  if (gitRun(["cat-file", "-e", `${commit}^{commit}`]).status !== 0) return undefined;
+  if (gitRun(["cat-file", "-e", `${commit}^{commit}`]).status !== 0) {
+    return holdsWholeHistory() ? false : undefined;
+  }
   const { status } = gitRun(["merge-base", "--is-ancestor", commit, pushed]);
   return status === 0 ? true : status === 1 ? false : undefined;
 };

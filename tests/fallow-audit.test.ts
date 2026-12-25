@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import { emptyChangesetProblems, unusedFilesIn } from "#/scripts/fallow-audit.ts";
@@ -77,6 +77,29 @@ describe("the fallow audit check", () => {
       expect(run.stdout).toContain("unused");
     });
   });
+
+  test(
+    "fails on an unresolved import, which fallow warns about unless the rules of .fallowrc.json make it an error",
+    { tags: ["rule:pull-request-brings-error"] },
+    async () => {
+      const { rules }: { rules: object } = JSON.parse(
+        readFileSync(join(repositoryRoot, ".fallowrc.json"), "utf8"),
+      );
+      const auditedUnder = (config: object) =>
+        inTemporaryTree({ ...project, ".fallowrc.json": JSON.stringify(config) }, (root) => {
+          onABranch(root, (at) =>
+            writeFileSync(
+              join(at, "src/used.ts"),
+              'import "./gone.ts";\n\nexport const used = 1;\n',
+            ),
+          );
+          return audited(root, "main").status;
+        });
+
+      expect(await auditedUnder({})).toBe(0);
+      expect(await auditedUnder({ rules })).toBe(1);
+    },
+  );
 
   test("passes a branch that brings in no error, a change to prose included", async () => {
     await inTemporaryTree(project, (root) => {

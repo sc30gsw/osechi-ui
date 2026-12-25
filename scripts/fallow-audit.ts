@@ -81,13 +81,11 @@ export function unusedFilesIn(cwd: string): string[] {
     throw new Error("fallow dead-code --format json returned no findings array.");
   }
   return items.flatMap((entry: unknown) => {
-    const rule = isRecord(entry) ? entry.rule : undefined;
-    if (typeof rule !== "string") {
+    if (!isRecord(entry) || typeof entry.rule !== "string") {
       throw new Error("fallow dead-code --format json returned a finding without rule.");
     }
-    if (rule !== "unused-file") return [];
-    const location = isRecord(entry) ? entry.location : undefined;
-    const path = isRecord(location) ? location.path : undefined;
+    if (entry.rule !== "unused-file") return [];
+    const path = isRecord(entry.location) ? entry.location.path : undefined;
     if (typeof path !== "string") {
       throw new Error("fallow dead-code --format json returned an unused file without path.");
     }

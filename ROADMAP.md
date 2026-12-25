@@ -121,7 +121,7 @@ These will follow v1.0. A library named as a candidate is not chosen yet: the ch
 
 ## Revisits
 
-A revisit is a choice deferred on purpose. Each one says why not now and gives a condition. The weekly `Newest releases` workflow evaluates every condition against the npm registry and fails, naming the revisit, once one is met.
+A revisit is a choice deferred on purpose. Each one says why not now and gives a condition. The daily `Newest releases` workflow evaluates every condition against the npm registry and fails, naming the revisit, once one is met.
 
 ### ReactiveScript
 

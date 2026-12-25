@@ -6,19 +6,14 @@ const file = ".github/workflows/pull-request-text.yml";
 type PullRequestTrigger = { pull_request?: { types?: string[] } };
 
 test(
-  "the text job runs on every opening, edit, push and reopening, reads the title and body from the environment and never from the script text",
+  "the text job runs when a pull request opens and at no later event, reads the title and body from the environment and never from the script text",
   { tags: ["rule:pull-request-text-job"] },
   () => {
     const workflow = workflowAt<PullRequestTrigger>(file);
     const steps = workflow.jobs?.text?.steps ?? [];
 
     expect(Object.keys(workflow.jobs ?? {})).toEqual(["text"]);
-    expect(workflow.on?.pull_request?.types).toEqual([
-      "opened",
-      "edited",
-      "synchronize",
-      "reopened",
-    ]);
+    expect(workflow.on?.pull_request?.types).toEqual(["opened"]);
     expect(workflow.permissions).toEqual({ contents: "read" });
     expect(steps[0]).toEqual({
       uses: "actions/checkout@v7",

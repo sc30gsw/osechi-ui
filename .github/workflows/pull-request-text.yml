@@ -2,7 +2,7 @@ name: Pull request text
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened]
 
 permissions:
   contents: read

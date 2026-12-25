@@ -13,7 +13,7 @@ import {
 } from "#/scripts/revisits.ts";
 import { roadmapFile } from "#/scripts/roadmap.ts";
 import { revisitsCheck } from "#/tests/support/release-checks.ts";
-import { weeklyWorkflow } from "#/tests/support/weekly-workflow.ts";
+import { newestReleasesWorkflow } from "#/tests/support/daily-workflow.ts";
 import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
 
 const fixtureFile = "tests/fixtures/registry/2026-11-16.json";
@@ -110,7 +110,9 @@ test(
   `the ${revisitJob} job is a gate job that runs the revisit check: its steps are exactly the checkout, the setup and the check, it sets only runs-on, timeout-minutes, steps and permissions, which only read, its workflow sets only name, on, permissions and jobs, and it reads no secret`,
   { tags: ["rule:pull-request-opening-push"] },
   () => {
-    expect(gateJobProblems(workflowAt(weeklyWorkflow), revisitJob, revisitsCheck)).toEqual([]);
+    expect(gateJobProblems(workflowAt(newestReleasesWorkflow), revisitJob, revisitsCheck)).toEqual(
+      [],
+    );
   },
 );
 
@@ -154,7 +156,7 @@ test("a revisit with no condition line or no reason is reported", () => {
 
   expect(revisits).toEqual([{ name: "Thing", reason: "", condition: [] }]);
   expect(revisitsWithoutReasonOrCondition(revisits)).toEqual([
-    `${roadmapFile}: give the revisit Thing a "- Why not now:" reason and a "- Condition:" the weekly check can evaluate.`,
+    `${roadmapFile}: give the revisit Thing a "- Why not now:" reason and a "- Condition:" the daily check can evaluate.`,
   ]);
 });
 
@@ -214,7 +216,7 @@ test(
 
     expect(evaluated(registryFixture, [unexplained]).evaluations[0].met).toBe(false);
     expect(evaluated(registryFixture, [unexplained]).problems).toEqual([
-      `${roadmapFile}: give the revisit Unexplained a "- Why not now:" reason and a "- Condition:" the weekly check can evaluate.`,
+      `${roadmapFile}: give the revisit Unexplained a "- Why not now:" reason and a "- Condition:" the daily check can evaluate.`,
     ]);
     expect(evaluated(registryFixture, [elsewhere]).problems).toEqual([
       "Elsewhere: the registry answer holds no document for not-in-the-fixture.",

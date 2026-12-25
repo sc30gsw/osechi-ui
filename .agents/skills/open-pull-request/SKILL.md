@@ -28,7 +28,7 @@ vp run fallow:audit origin/<base branch>
 
 Push each green commit so the work is safe. A push runs only the light pre-push checks, and opens nothing.
 
-Then open the pull request as step 7 says, with a body as far as you know it, while steps 2 to 6 go on. Its command runs every check the change reaches on this machine, which takes from some minutes to about an hour, and opens nothing when one fails. Run it in the background. After each push to an open pull request, read each CI job at its head and fix from its log. The `text` job stays red until step 7 fills in the body.
+Then open the pull request as step 7 says, with a body as far as you know it, while steps 2 to 6 go on. Its command runs every check the change reaches on this machine, which takes from some minutes to about an hour, and opens nothing when one fails. Run it in the background. After each push to an open pull request, read each CI job at its head and fix from its log. The `text` job runs once, when the pull request opens, so it stays red when the body was not final then; the command of step 7 judges the final body.
 
 CI's `fallow` job warns with `weakened-tests` on each entry the branch adds to `.fallowrc.json`: a file that runs in the product belongs in `entry`, and a script, setup file or other tooling in `supportEntry`. Judge each fallow warning as step 5 judges a finding below Medium. Give the measurement beside every option you offer the owner.
 
@@ -100,7 +100,7 @@ Once every rule holds, show that the check can still fail: break the code a rule
   - Such a body needs no `<!-- evidence-video -->` marker.
 - For a pull request opened on GitHub, upload the video and the images the same way and put their addresses in the body. In a body that already holds the `<!-- evidence-video -->` marker, keep it and every `<!-- evidence-video:… -->` block after it as they are. GitHub shows no player for the tag, so its reader opens the link in the Video line. The text check below refuses a body that shows fewer videos than its Video lines link, unless it holds such a block and the marker line. It also refuses a body that holds such a block without the marker line.
 - A pull request that changes a file under `packages/*/src` shows still images at the end of its body, between the lines `imagesStart` and `imagesEnd` of `scripts/pull-request-text.ts`. Show each case before and after the change, and each setting that changes what is seen with its values side by side in one image file, and label each image with its kind. Put each image on a line of its own, not in a table. When no image can show a difference, write the reason in `## Verification` on the line that `noImagesLine` begins. The text check below refuses a body with neither.
-- Write the title and the body to a file, check them with the command below, and fix what it reports. CI's `text` job runs it too, on the text GitHub holds. Run it again, on the text the pull request will carry, before every later push to it, a review round's fixes and a merge of `main` among them, and before every edit of its title or body.
+- Write the title and the body to a file, check them with the command below, and fix what it reports. CI's `text` job runs it too, once, on the text the pull request opens with. Run it again yourself, on the text the pull request will carry, before every later push to it, a review round's fixes and a merge of `main` among them, and before every edit of its title or body.
 
   ```bash
   node scripts/check-pull-request-text.ts --file <file> --base <base branch>

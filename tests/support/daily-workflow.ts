@@ -1,12 +1,12 @@
 import { expect } from "vite-plus/test";
 import { workflowAt } from "#/tests/support/workflows.ts";
 
-export const weeklyWorkflow = ".github/workflows/newest-releases.yml";
+export const newestReleasesWorkflow = ".github/workflows/newest-releases.yml";
 
-type WeeklyTrigger = { schedule?: { cron?: string }[] };
+type ScheduleTrigger = { schedule?: { cron?: string }[] };
 
 function workflow() {
-  return workflowAt<WeeklyTrigger>(weeklyWorkflow);
+  return workflowAt<ScheduleTrigger>(newestReleasesWorkflow);
 }
 
 const dayNames = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
@@ -64,26 +64,26 @@ const refusedBecause: Record<string, string> = {
   "continue-on-error": "so its failure does not fail the run.",
 };
 
-export function expectEveryJobToRunWeeklyAndFailTheRun(): void {
+export function expectEveryJobToRunDailyAndFailTheRun(): void {
   const { on, jobs = {} } = workflow();
   const held = Object.entries(jobs).flatMap(([name, job]) => [
     ...Object.entries(refusedBecause)
       .filter(([key]) => key in job)
-      .map(([key, reason]) => `${weeklyWorkflow}: the ${name} job sets ${key}, ${reason}`),
+      .map(([key, reason]) => `${newestReleasesWorkflow}: the ${name} job sets ${key}, ${reason}`),
     ...(typeof job["timeout-minutes"] === "number"
       ? []
-      : [`${weeklyWorkflow}: give the ${name} job timeout-minutes, so a hung step ends.`]),
+      : [`${newestReleasesWorkflow}: give the ${name} job timeout-minutes, so a hung step ends.`]),
   ]);
 
   expect(Object.keys(jobs).length).toBeGreaterThan(0);
   const schedules = on?.schedule ?? [];
-  const weekly = schedules.some(({ cron }) => cronProblems(cron).length === 0);
+  const daily = schedules.some(({ cron }) => firesEveryDay(cron));
 
   expect(
-    weekly
+    daily
       ? []
       : [
-          `${weeklyWorkflow}: no schedule entry fires weekly.`,
+          `${newestReleasesWorkflow}: no schedule entry fires every day.`,
           ...schedules.flatMap(({ cron }) => cronProblems(cron)),
         ],
   ).toEqual([]);

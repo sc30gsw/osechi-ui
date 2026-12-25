@@ -5,7 +5,7 @@ import { legsOf, mergedReceiptLine } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
-import { firesEveryDay } from "#/tests/support/weekly-workflow.ts";
+import { firesEveryDay } from "#/tests/support/daily-workflow.ts";
 
 const file = ".github/workflows/skill-checks.yml";
 

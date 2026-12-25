@@ -17,7 +17,7 @@ import {
   type Step,
   type Workflow,
 } from "#/tests/support/workflows.ts";
-import { firesEveryDay } from "#/tests/support/weekly-workflow.ts";
+import { firesEveryDay } from "#/tests/support/daily-workflow.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 export const ciWorkflow = ".github/workflows/ci.yml";

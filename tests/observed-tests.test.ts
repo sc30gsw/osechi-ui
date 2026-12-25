@@ -160,6 +160,49 @@ test(
 );
 
 test(
+  "an e2e test is reported beside an error that its run had outside every test",
+  { tags: ["rule:pull-request-record-repeated"] },
+  () => {
+    const report = {
+      run: {
+        results: [result(["the modal"], "passed")],
+        errors: [{ code: "HOOK_FAILED", message: "late" }],
+      },
+    };
+    expect(observedTestsOfE2eReport(JSON.stringify(report), "apps/playground")).toMatchObject([
+      { state: "passed", besideAnError: true },
+    ]);
+  },
+);
+
+test.for([
+  [
+    "after its tests",
+    `import { afterAll } from "vite-plus/test";\nafterAll(() => { throw new Error("late"); });`,
+  ],
+  ["that nothing handles", `void Promise.reject(new Error("late"));`],
+])(
+  "a passed test is reported beside an error %s",
+  { tags: ["rule:pull-request-record-repeated"] },
+  async ([, error]) => {
+    const files = {
+      "package.json": fixturePackage,
+      "tests/b.test.ts": `import { test } from "vite-plus/test";\ntest("passes", () => {});\n${error}\n`,
+    };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const { end, tests } = await defaultExecute(
+        { tool: "vitest", files: ["tests/b.test.ts"] },
+        directory,
+        withoutTestRunnerVariables(),
+      );
+      expect(end).toEqual({ kind: "exited", code: 1 });
+      expect(tests).toMatchObject([{ name: "passes", state: "passed", besideAnError: true }]);
+    });
+  },
+);
+
+test(
   "an error counts as thrown when its first error, followed through every cause it has not seen, is named as one the engine throws",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {

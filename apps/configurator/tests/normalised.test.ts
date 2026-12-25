@@ -22,3 +22,10 @@ test("normalised keeps the variable and the slot of a container class, and tells
     normalised(`${rule("310", 2)}${rule("310", 2)}`),
   );
 });
+
+test("normalised names an anchor by where it first appears, and tells two anchors apart", () => {
+  const pair = (target: number, panel: number) =>
+    `<button style="anchor-name: --ui-anchor-${target}"></button><div style="position-anchor: --ui-anchor-${panel}"></div>`;
+  expect(normalised(pair(72, 72))).toBe(normalised(pair(71, 71)));
+  expect(normalised(pair(72, 72))).not.toBe(normalised(pair(72, 73)));
+});

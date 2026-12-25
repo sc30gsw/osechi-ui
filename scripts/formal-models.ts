@@ -12,6 +12,7 @@ export const formalModels = {
   modalsManager: "formal/modals-manager/ModalsManager.tla",
   modalStack: "formal/modal-stack/ModalStack.tla",
   nativeSelect: "formal/native-select/NativeSelect.tla",
+  popover: "formal/popover/Popover.tla",
   transition: "formal/transition/Transition.tla",
   transitionStop: "formal/transition-stop/TransitionStop.tla",
   validationTiming: "formal/validation-timing/ValidationTiming.tla",

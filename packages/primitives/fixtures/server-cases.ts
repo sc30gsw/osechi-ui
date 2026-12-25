@@ -503,6 +503,17 @@ const cases = {
   createPageLeave: serverCase({
     create: (createPageLeave) => createPageLeave(() => undefined),
   }),
+  createPagination: valueCase({
+    create: (createPagination) => createPagination({ total: 10, initialPage: 5 }),
+    value: {
+      read: ({ range, active }) => [range(), active()],
+      expected: [[1, "dots", 4, 5, 6, "dots", 10], 5],
+    },
+    stateCommands: {
+      run: ({ last }) => last(),
+      after: [[1, "dots", 6, 7, 8, 9, 10], 10],
+    },
+  }),
   createPreferredColorScheme: valueCase({
     create: (createPreferredColorScheme) => [
       createPreferredColorScheme(),
@@ -564,6 +575,21 @@ const cases = {
     },
     ref: ([ref]) => ref,
   }),
+  createRovingIndex: valueCase({
+    create: (createRovingIndex) =>
+      createRovingIndex({ total: 3, isItemDisabled: (index) => index === 0 }),
+    value: {
+      read: ({ focusedIndex, getItemProps }) => [
+        focusedIndex(),
+        [0, 1, 2].map((index) => getItemProps({ index }).tabindex),
+      ],
+      expected: [1, [-1, 0, -1]],
+    },
+    stateCommands: {
+      run: ({ setFocusedIndex }) => setFocusedIndex(2),
+      after: [2, [-1, -1, 0]],
+    },
+  }),
   createScrollDirection: valueCase({
     create: (createScrollDirection) => createScrollDirection(),
     value: {
@@ -624,6 +650,21 @@ const cases = {
         set().add("other");
       },
       after: new Set(["member", "other"]),
+    },
+  }),
+  createSelection: valueCase({
+    create: (createSelection) => createSelection({ data: ["a", "b"], defaultSelection: ["a"] }),
+    value: {
+      read: ([selection, { isAllSelected, isSomeSelected }]) => [
+        selection(),
+        isAllSelected(),
+        isSomeSelected(),
+      ],
+      expected: [["a"], false, true],
+    },
+    stateCommands: {
+      run: ([, { toggle }]) => toggle("b"),
+      after: [["a", "b"], true, true],
     },
   }),
   createSetState: valueCase({

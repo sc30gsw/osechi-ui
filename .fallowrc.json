@@ -57,6 +57,7 @@
   "resolve": { "conditions": ["osechi-source"] },
   "ignoreFindings": ["tests/fixtures/tarball-consumer/**", "apps/configurator/scenes/**"],
   "ignoreUnresolvedImports": ["#/tests/fixtures/primitive-rules/*/tests/support/*"],
+  "ignoreDependencies": ["@tanstack-source/ci"],
   "ignoreDependencyOverrides": [
     { "package": "@solidjs/start" },
     { "package": "eslint-plugin-solid" },
@@ -66,6 +67,11 @@
     { "package": "vinxi" },
     { "package": "vite-plugin-solid" }
   ],
+  "circularDependencies": {
+    "allow": [
+      ["packages/dropzone/src/Dropzone.tsx", "packages/dropzone/src/DropzoneFullScreen.tsx"]
+    ]
+  },
   "ignoreExports": [
     { "file": "apps/storybook/story-records.ts", "exports": ["instrumented"] },
     { "file": "apps/storybook/every-value.tsx", "exports": ["ClosedPropsOf"] }

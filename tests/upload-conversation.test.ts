@@ -270,6 +270,7 @@ test(
       ["ask jo@contoso.com", "ask █████"],
       ["foo bar-secret-1", "█████"],
       ["postgres://user:hunter2hunter2@db/x", "postgres://█████@db/x"],
+      ["https://jo@corp.example:hunter2x@db/x", "https://█████@db/x"],
     ]) {
       expect(withoutPrivateText(text, privateText)).toBe(kept);
       expect(jsonLineWithoutPrivateText(JSON.stringify({ text }), privateText)).toBe(

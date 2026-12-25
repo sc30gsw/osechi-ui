@@ -1,5 +1,5 @@
 const emailAddress = /(?<![\w.+-])[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi;
-const addressLogin = /(?<=:\/\/)[^\s:@/"\\]+:[^\s@/"\\]+(?=@)/g;
+const addressLogin = /(?<=:\/\/)[^\s:/"\\]+:[^\s@/"\\]+(?=@)/g;
 const secretName = /token|key|secret|pass|private|credential/i;
 const removed = "█████";
 const nothing = "(?!)";

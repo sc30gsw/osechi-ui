@@ -1,7 +1,7 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
-import { basename, extname, join, posix as posixPath, relative } from "node:path";
+import { basename, dirname, extname, join, posix as posixPath, relative, resolve } from "node:path";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
-import { filesNamedBy, importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
+import { importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
 import { sectionReachOf } from "#/scripts/section-reach.ts";
 import { fileNamedBy, posix } from "#/scripts/subpath.ts";
 import type { Facts } from "#/scripts/pull-request-check/plan.ts";
@@ -16,6 +16,7 @@ const everyBuild = /["'`][^"'`\s]*(?:packages\/\*\/dist\/|\/dist(?:["'`]|\/\$\{)
 const builtModule = /^(packages\/[^/]+)\/dist\/(.+?)\.jsx?$/;
 const librarySource = /^(packages\/[^/]+)\/src\//;
 const libraryEntry = /^packages\/[^/]+\/src\/index\.ts$/;
+const namedFile = /["'`]([^"'`\s${}\\]+\.[A-Za-z][A-Za-z0-9]*)["'`]/g;
 const setupLists = /\b(?:globalSetup|setupFiles):\s*\[([^\]]*)\]/g;
 const sharedSetups = "tests/support/project-setups.ts";
 const readable = new Set([".ts", ".tsx", ".mjs", ".js"]);
@@ -51,6 +52,17 @@ function memoized<T>(compute: (file: string) => T): (file: string) => T {
     known.set(file, value);
     return value;
   };
+}
+
+function filesNamedIn(text: string, file: string, root: string): string[] {
+  return [...text.matchAll(namedFile)].flatMap(([, name = ""]) => {
+    const target = [join(root, name), resolve(dirname(file), name)].find((it) => existsSync(it));
+    if (target === undefined) return [];
+    const folder = dirname(target);
+    return extname(target) === ".tla"
+      ? globSync("*.{tla,cfg}", { cwd: folder }).map((beside) => join(folder, beside))
+      : [target];
+  });
 }
 
 function importGraphOf(root: string, changed: readonly string[]) {
@@ -121,7 +133,7 @@ function importGraphOf(root: string, changed: readonly string[]) {
   };
 
   const namedBy = (file: string): string[] => [
-    ...filesNamedBy(join(root, file), textOf(file), root)
+    ...filesNamedIn(textOf(file), join(root, file), root)
       .map((path) => posix(relative(root, path)))
       .filter(
         (path) =>
@@ -176,9 +188,9 @@ function setupsAt(root: string): string[] {
     return existsSync(path) ? readFileSync(path, "utf8") : "";
   };
   const lists = [...read("vite.config.ts").matchAll(setupLists)].map(([list]) => list);
-  const named = filesNamedBy(
-    join(root, "vite.config.ts"),
+  const named = filesNamedIn(
     [read(sharedSetups), ...lists].join("\n"),
+    join(root, "vite.config.ts"),
     root,
   );
   const setups = [join(root, sharedSetups), join(root, "scripts/browser-instances.ts"), ...named];

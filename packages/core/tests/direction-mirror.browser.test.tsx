@@ -73,29 +73,32 @@ function sectionsOf(within: ParentNode) {
   };
 }
 
-function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
-  using page = mounted(() => created(name), dir);
-  const { start, end } = sectionsOf(page.host);
-  let around = start;
-  while (!around.contains(end) && around.parentElement !== null) around = around.parentElement;
-  const box = around.getBoundingClientRect();
-  const span = (element: Element) => {
-    const sides = element.getBoundingClientRect();
-    const [from, to] =
-      dir === "ltr"
-        ? [sides.left - box.left, sides.right - box.left]
-        : [box.right - sides.right, box.right - sides.left];
-    return [unsignedZero(Math.round(from)), unsignedZero(Math.round(to))];
-  };
-  return { start: span(start), end: span(end) };
-}
-
 afterEach(() => document.documentElement.removeAttribute("dir"));
 
-for (const name of sectioned) {
-  test(`${name} lays out its sections under dir="rtl" as the mirror image of dir="ltr"`, () => {
-    expect(sectionsFromTheInlineStart("rtl", name)).toEqual(
-      sectionsFromTheInlineStart("ltr", name),
+function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
+  const page = document.documentElement;
+  page.dir = dir;
+  using _ = mounted(() => created(name));
+  const around = page.getBoundingClientRect();
+  return [...document.querySelectorAll('[class*="osechi-"]')]
+    .filter((part) => part.getClientRects().length > 0)
+    .map((part) => {
+      const box = part.getBoundingClientRect();
+      const inline =
+        dir === "ltr"
+          ? { start: box.left - around.left, end: box.right - around.left }
+          : { start: around.right - box.right, end: around.right - box.left };
+      const rounded = [inline.start, inline.end, box.top - around.top, box.height].map((side) =>
+        unsignedZero(Math.round(side)),
+      );
+      return { part: [...part.classList].find((name) => name.startsWith("osechi-")), box: rounded };
+    });
+}
+
+for (const name of named) {
+  test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page`, () => {
+    expect(shownPartsFromTheInlineStart("rtl", name)).toEqual(
+      shownPartsFromTheInlineStart("ltr", name),
     );
   });
 }

@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event_name == 'push' && 'main' || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event_name == 'none' && 'main' || github.run_id }}
   cancel-in-progress: ${{ github.event.action == 'synchronize' }}
 
 jobs:

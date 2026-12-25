@@ -66,7 +66,9 @@ function filesNamedIn(text: string, file: string, root: string): string[] {
 }
 
 function importGraphOf(root: string, changed: readonly string[]) {
-  const deleted = changed.filter((file) => !existsSync(join(root, file)));
+  const foundByWholeName = changed.filter(
+    (file) => extname(file) === "" || !existsSync(join(root, file)),
+  );
   const library = new Set(globSync("packages/*/src/**/*.{ts,tsx}", { cwd: root }).map(posix));
   const packages = [...workspaceAt(root)].flatMap(([directory, { name }]) =>
     name === undefined ? [] : [{ name, directory: posix(directory) }],
@@ -139,7 +141,7 @@ function importGraphOf(root: string, changed: readonly string[]) {
         (path) =>
           extname(path) !== ".css" && !path.startsWith("..") && !path.includes("node_modules/"),
       ),
-    ...deleted.filter((path) => textOf(file).includes(path)),
+    ...foundByWholeName.filter((path) => textOf(file).includes(path)),
   ];
 
   const readBy = memoized((file): readonly string[] => {

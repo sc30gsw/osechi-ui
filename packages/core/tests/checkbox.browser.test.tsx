@@ -38,6 +38,24 @@ function mounted(view: () => JSX.Element) {
 
 const inTheNextTask = () => new Promise((resolve) => setTimeout(resolve));
 
+function heardBy(element: Element, type: "click" | "keyup") {
+  return new Promise((resolve) => {
+    element.addEventListener(type, () => setTimeout(resolve), { capture: true, once: true });
+  });
+}
+
+async function press(element: Element) {
+  const clicked = heardBy(element, "click");
+  await userEvent.click(element);
+  await clicked;
+}
+
+async function type(key: string) {
+  const typed = heardBy(document.body, "keyup");
+  await userEvent.keyboard(key);
+  await typed;
+}
+
 const boxesIn = (host: Element) => [
   ...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'),
 ];
@@ -49,7 +67,7 @@ test("an element around a Checkbox hears the state a real press asks for, and a 
       <Checkbox label="Agree" checked={false} />
     </form>
   ));
-  await userEvent.click(box);
+  await press(box);
   await inTheNextTask();
   expect(heard).toEqual([true]);
   expect(box.checked).toBe(false);
@@ -69,10 +87,10 @@ test("an app that takes the state on change shows it, from its own handler or fr
     </div>
   ));
   for (const box of boxesIn(host)) {
-    await userEvent.click(box);
+    await press(box);
     await inTheNextTask();
     expect(box.checked, "ticked").toBe(true);
-    await userEvent.click(box);
+    await press(box);
     await inTheNextTask();
     expect(box.checked, "taken away").toBe(false);
   }
@@ -86,7 +104,7 @@ test.for([undefined, null])(
     setChecked(none);
     flush();
     expect(box.checked, "dropped").toBe(true);
-    await userEvent.click(box);
+    await press(box);
     await inTheNextTask();
     expect(box.checked, "pressed").toBe(false);
   },
@@ -127,7 +145,7 @@ test("a press that takes the box off the page reads the state of its app no more
       )}
     </Show>
   ));
-  await userEvent.click(box);
+  await press(box);
   await inTheNextTask();
   expect(host.querySelector("input"), "it left").toBeNull();
   expect(errors).not.toHaveBeenCalled();
@@ -150,7 +168,7 @@ test("a reset of the form brings defaultChecked back, and leaves what an app or 
     </form>
   ));
   for (const box of boxesIn(host)) {
-    await userEvent.click(box);
+    await press(box);
     await inTheNextTask();
   }
   const ticked = () => boxesIn(host).map((box) => box.checked);
@@ -165,10 +183,10 @@ test("a readOnly box keeps its state for a press on it, on its label and with Sp
   const { host, box } = mounted(() => (
     <Checkbox label="Agree" readOnly defaultChecked onChange={changed} />
   ));
-  await userEvent.click(box);
-  await userEvent.click(host.querySelector("label") as HTMLElement);
+  await press(box);
+  await press(host.querySelector("label") as HTMLElement);
   box.focus();
-  await userEvent.keyboard(" ");
+  await type(" ");
   expect([document.activeElement === box, box.checked, box.indeterminate]).toEqual([
     true,
     true,
@@ -187,8 +205,8 @@ test("Space and Enter each toggle a Checkbox.Card once, and neither submits the 
   ));
   const card = host.querySelector("button") as HTMLButtonElement;
   card.focus();
-  await userEvent.keyboard(" ");
-  await userEvent.keyboard("{Enter}");
+  await type(" ");
+  await type("{Enter}");
   expect(heard).toEqual([true, false]);
   expect(submitted).not.toHaveBeenCalled();
 });
@@ -197,7 +215,7 @@ test("a partly checked box stays as the press left it while the app changes anot
   const [props, setProps] = createSignal({ indeterminate: true, title: "before" });
   const { box } = mounted(() => <Checkbox label="All" {...props()} />);
   expect(box.indeterminate, "at first").toBe(true);
-  await userEvent.click(box);
+  await press(box);
   setProps({ indeterminate: true, title: "after" });
   flush();
   expect([box.title, box.checked, box.indeterminate]).toEqual(["after", true, false]);
@@ -240,8 +258,8 @@ test("a required box takes the error's border once the user has ticked it and ta
   const borders = () => boxes.map((box) => getComputedStyle(box).borderTopWidth);
   expect(borders(), "at first").toEqual(["2px", "1px", "1px"]);
   for (const box of boxes.slice(1)) {
-    await userEvent.click(box);
-    await userEvent.click(box);
+    await press(box);
+    await press(box);
     box.blur();
   }
   expect(borders(), "taken away").toEqual(["2px", "2px", "1px"]);
@@ -255,7 +273,7 @@ test("a required box nobody touched takes the error's border once the form is su
     </form>
   ));
   expect(getComputedStyle(box).borderTopWidth, "at first").toBe("1px");
-  await userEvent.click(host.querySelector("button") as HTMLElement);
+  await press(host.querySelector("button") as HTMLElement);
   expect(getComputedStyle(box).borderTopWidth, "submitted").toBe("2px");
 });
 
@@ -296,8 +314,8 @@ test("a Checkbox and a Checkbox.Group take the props of a form's field", async (
   flush();
   await expect.poll(() => host.textContent).toContain("Agree first");
   const [agree, , b] = boxesIn(host);
-  await userEvent.click(agree);
-  await userEvent.click(b);
+  await press(agree);
+  await press(b);
   await inTheNextTask();
   expect(made.form?.getValues()).toEqual({ agrees: true, cities: ["a", "b"] });
   expect(boxesIn(host).map((box) => box.checked)).toEqual([true, true, true]);
@@ -387,7 +405,7 @@ test.for(groupsOfTwo)(
     await settledAt(host, "");
     const answer = hold();
     for (const control of host.querySelectorAll<HTMLElement>('input[type="checkbox"], button')) {
-      await userEvent.click(control);
+      await press(control);
       await inTheNextTask();
     }
     expect(heard).toEqual([["a"], ["a", "b"]]);
@@ -416,9 +434,9 @@ test("a Checkbox.Card of its own takes a second press back while the first still
   await settledAt(host, "false");
   hold();
   const card = host.querySelector("button") as HTMLButtonElement;
-  await userEvent.click(card);
+  await press(card);
   await inTheNextTask();
-  await userEvent.click(card);
+  await press(card);
   expect(heard).toEqual([true, false]);
 });
 
@@ -444,7 +462,7 @@ test("a Checkbox.Card whose app refuses it asks for the same state at each press
   const answer = hold();
   const card = host.querySelector("button") as HTMLButtonElement;
   for (const _ of [1, 2, 3]) {
-    await userEvent.click(card);
+    await press(card);
     await inTheNextTask();
   }
   expect(heard).toEqual([true, true, true]);
@@ -475,7 +493,7 @@ test("a box and a box of a group stay ticked while the update of the app that to
   const answer = hold();
   const ticked = () => boxesIn(host).map((box) => box.checked);
   for (const box of boxesIn(host)) {
-    await userEvent.click(box);
+    await press(box);
     await inTheNextTask();
   }
   expect(ticked(), "while it loads").toEqual([true, true, false]);
@@ -534,7 +552,7 @@ test.for(removable)(
     const answer = hold();
     const pressed = host.querySelector('input[type="checkbox"], button') as HTMLElement;
     for (const times of [1, 2]) {
-      await userEvent.click(pressed);
+      await press(pressed);
       await inTheNextTask();
       expect(leave).toHaveBeenCalledTimes(times);
       expect(pressed.isConnected, "while it loads").toBe(true);
@@ -621,7 +639,7 @@ test("a value of no characters stays the value of its box, in a group and in a f
     </form>
   ));
   const [inTheGroup] = boxesIn(host);
-  await userEvent.click(inTheGroup);
+  await press(inTheGroup);
   await inTheNextTask();
   expect(heard).toEqual([[]]);
   expect(inTheGroup.checked).toBe(false);
@@ -652,7 +670,7 @@ test("a box whose app throws on change is then as the app has it", async () => {
       }}
     />
   ));
-  await userEvent.click(box);
+  await press(box);
   await inTheNextTask();
   expect(errors).toHaveBeenCalledOnce();
   expect(box.checked).toBe(false);
@@ -689,11 +707,11 @@ test("a handler that takes a box or a card off the page at once still lets the g
     </>
   ));
   start();
-  await userEvent.click(boxesIn(host)[0]);
+  await press(boxesIn(host)[0]);
   expect(heard, "the box").toHaveBeenCalledOnce();
   start();
   heard.mockClear();
-  await userEvent.click(host.querySelector("button") as HTMLElement);
+  await press(host.querySelector("button") as HTMLElement);
   expect(heard.mock.calls, "the card").toEqual([[["a"]]]);
   await inTheNextTask();
   expect(errors).not.toHaveBeenCalled();
@@ -721,7 +739,7 @@ test("a group whose app refuses a press asks for the same values again while som
   await settledAt(host, "0");
   hold();
   for (const box of boxesIn(host)) {
-    await userEvent.click(box);
+    await press(box);
     await inTheNextTask();
   }
   expect(heard).toEqual([["a"], ["b"]]);

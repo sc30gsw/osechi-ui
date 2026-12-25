@@ -16,6 +16,7 @@ export function isFormalVerificationFile(path: string): boolean {
 }
 
 export const kernelModules = [
+  "packages/carousel/src/internal-carousel-states.ts",
   "packages/core/src/accordion-request.ts",
   "packages/core/src/button-states.ts",
   "packages/core/src/collapse-states.ts",
@@ -25,11 +26,15 @@ export const kernelModules = [
   "packages/core/src/input-states.ts",
   "packages/core/src/modal-stack.ts",
   "packages/core/src/modal-states.ts",
+  "packages/core/src/native-select-states.ts",
   "packages/core/src/roving-step.ts",
   "packages/core/src/seam-states.ts",
   "packages/core/src/tabs-request.ts",
   "packages/core/src/transition-states.ts",
   "packages/core/src/transition-stop.ts",
+  "packages/dates/src/internal-selection.ts",
+  "packages/dropzone/src/internal-drag-targets.ts",
+  "packages/dropzone/src/internal-dropzone-states.ts",
   "packages/form/src/internal-lists.ts",
   "packages/form/src/internal-timing.ts",
   "packages/modals/src/internal-order.ts",
@@ -53,6 +58,7 @@ export const kernelModules = [
 ] as const;
 
 export const kernelReplays = [
+  "tests/support/formal-carousel-successors.ts",
   "tests/support/formal-successors.ts",
   "tests/support/formal-clipboard-successors.ts",
   "tests/support/formal-moves-successors.ts",
@@ -60,8 +66,12 @@ export const kernelReplays = [
   "tests/support/formal-delayed-hover-successors.ts",
   "tests/support/formal-direction-successors.ts",
   "tests/support/formal-mask-successors.ts",
+  "tests/support/formal-dates-selection-successors.ts",
+  "tests/support/formal-dropzone-full-screen-successors.ts",
+  "tests/support/formal-dropzone-successors.ts",
   "tests/support/formal-scroll-to-successors.ts",
   "tests/support/formal-modals-manager-successors.ts",
+  "tests/support/formal-native-select-successors.ts",
   "tests/support/formal-press-drag-successors.ts",
   "tests/support/formal-pace-successors.ts",
   "tests/support/formal-scrub-successors.ts",

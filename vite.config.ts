@@ -38,7 +38,8 @@ const productSources = ["packages/*/src/**", "apps/*/src/**"];
 const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**"];
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
-const browserTests = "packages/{primitives,form,modals}/tests/**/*.browser.test.{ts,tsx}";
+const browserTests =
+  "packages/{carousel,dropzone,form,modals,primitives}/tests/**/*.browser.test.{ts,tsx}";
 const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
 const specTestsInTheirRoot = "tests/**/*.browser.test.{ts,tsx}";
@@ -82,6 +83,8 @@ const specNodeModules = [
   "field-members",
   "button-members",
   "modal-*",
+  "carousel-slide",
+  "dropzone-*",
   "fixtures",
   "commands",
   "look/reference",
@@ -122,6 +125,8 @@ const functionSpecDocumentImports = [
     "button-members",
   ].map((module) => `\\#/spec/${module}.ts`),
   "\\#/spec/modal-*.ts",
+  "\\#/spec/carousel-slide.ts",
+  "\\#/spec/dropzone-*.ts",
 ];
 const lookSpecDocumentImports = [...functionSpecDocumentImports, "\\#/spec/look/reference.ts"];
 const specBrowserModules = [

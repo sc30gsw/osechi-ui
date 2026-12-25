@@ -399,9 +399,15 @@ importers:
 
   apps/configurator:
     dependencies:
+      '@osechi/carousel':
+        specifier: workspace:*
+        version: link:../../packages/carousel
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/dropzone':
+        specifier: workspace:*
+        version: link:../../packages/dropzone
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.5(solid-js@2.0.5)
@@ -415,9 +421,15 @@ importers:
 
   apps/playground:
     dependencies:
+      '@osechi/carousel':
+        specifier: workspace:*
+        version: link:../../packages/carousel
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/dropzone':
+        specifier: workspace:*
+        version: link:../../packages/dropzone
       '@osechi/form':
         specifier: workspace:*
         version: link:../../packages/form
@@ -455,12 +467,18 @@ importers:
 
   apps/storybook:
     dependencies:
+      '@osechi/carousel':
+        specifier: workspace:*
+        version: link:../../packages/carousel
       '@osechi/configurator':
         specifier: workspace:*
         version: link:../configurator
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/dropzone':
+        specifier: workspace:*
+        version: link:../../packages/dropzone
       '@osechi/primitives':
         specifier: workspace:*
         version: link:../../packages/primitives
@@ -536,6 +554,21 @@ importers:
         specifier: 'catalog:'
         version: 1.11.1(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.3.0)(playwright@1.65.2)(typescript@7.1.2)(yaml@2.9.1)
 
+  packages/carousel:
+    devDependencies:
+      '@osechi/core':
+        specifier: workspace:*
+        version: link:../core
+      '@solidjs/web':
+        specifier: 'catalog:'
+        version: 2.0.5(solid-js@2.0.5)
+      '@stylexjs/stylex':
+        specifier: 'catalog:'
+        version: 0.19.2
+      solid-js:
+        specifier: 'catalog:'
+        version: 2.0.5
+
   packages/core:
     dependencies:
       '@ui-sdk/core':
@@ -590,6 +623,21 @@ importers:
       temporal-polyfill:
         specifier: 'catalog:'
         version: 1.0.9
+
+  packages/dropzone:
+    devDependencies:
+      '@osechi/core':
+        specifier: workspace:*
+        version: link:../core
+      '@solidjs/web':
+        specifier: 'catalog:'
+        version: 2.0.5(solid-js@2.0.5)
+      '@stylexjs/stylex':
+        specifier: 'catalog:'
+        version: 0.19.2
+      solid-js:
+        specifier: 'catalog:'
+        version: 2.0.5
 
   packages/form:
     devDependencies:

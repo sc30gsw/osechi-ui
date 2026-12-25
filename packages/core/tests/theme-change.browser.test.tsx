@@ -12,7 +12,7 @@ import {
 } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import type { LibraryExports } from "#/spec/library.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { fixtures } from "#/tests/fixtures.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
@@ -44,7 +44,9 @@ const showsContent = (name: string): Record<string, unknown> => {
     ? fixtures[name as keyof typeof fixtures].props
     : {};
   return Object.fromEntries(
-    ["opened", "visible"].flatMap((key) => (Object.hasOwn(props, key) ? [[key, props[key]]] : [])),
+    ["opened", "visible", "onDrop"].flatMap((key) =>
+      Object.hasOwn(props, key) ? [[key, props[key]]] : [],
+    ),
   );
 };
 

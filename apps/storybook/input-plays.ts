@@ -9,16 +9,14 @@ type ElementContext = { readonly canvasElement: HTMLElement };
 
 type PointerEvents = NonNullable<InputProps["leftSectionPointerEvents"]>;
 
-type FieldRole = "textbox" | "combobox" | "none";
+type FieldRole = "textbox" | "combobox" | null;
 
 type FieldWords = { readonly label: string; readonly error: string };
 
 const emailWords: FieldWords = { label: "Email address", error: "Enter an address" };
 
 const fieldNamed = (role: FieldRole, label: string, name?: string) => (canvas: Canvas) =>
-  role === "none"
-    ? canvas.getByLabelText(label, { exact: false })
-    : canvas.getByRole(role, { name });
+  role === null ? canvas.getByLabelText(label, { exact: false }) : canvas.getByRole(role, { name });
 
 export function inputStories<const Mark extends true | string>({
   error,

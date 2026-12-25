@@ -23,9 +23,14 @@ export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {};
 
-const input = inputStories({ error: "Too early", success: "Looks good", role: "none", name });
+const input = inputStories({
+  error: "Too early",
+  success: "Looks good",
+  role: null,
+  name,
+});
 
-const fieldStories = fieldStoriesOf("none", { label: "Start time", error: "Too early" });
+const fieldStories = fieldStoriesOf(null, { label: "Start time", error: "Too early" });
 
 const timed = (canvas: Canvas) => canvas.getByLabelText(name);
 

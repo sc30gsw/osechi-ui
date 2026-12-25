@@ -219,6 +219,86 @@ export const createSplitterSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createSplitter.sizes.held-pane-count",
+      says: "while the page keeps the old panes because the new ones load, a request resizes the panes that the consumer last gave, two requests add up, one for a pane that is going does nothing, and a drag begun before the change asks for nothing more",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const quarters = Array.from({ length: 4 }, () => ({ defaultSize: 25, collapsible: true }));
+        const collapsibleHalves = halves.map((panel) => ({ ...panel, collapsible: true }));
+        for (const controlled of [true, false]) {
+          for (const [first, second] of [
+            [quarters, collapsibleHalves],
+            [collapsibleHalves, quarters],
+          ]) {
+            const sizesOf = (panels: readonly SplitterPanel[]) =>
+              panels.map(({ defaultSize }) => Number(defaultSize));
+            const [panels, setPanels] = env.createSignal<readonly SplitterPanel[]>(first);
+            const [given, setGiven] = env.createSignal<readonly SplitterPaneSize[]>(sizesOf(first));
+            const asked: (readonly SplitterPaneSize[])[] = [];
+            const { splitter, key, pointer } = splitterOn(env, {
+              panels,
+              sizes: () => (controlled ? given() : undefined),
+              onSizeChange: (next) => {
+                asked.push(next);
+                setGiven(next);
+              },
+            });
+            const { waiting, load } = heldUpdates(env);
+            const shown = pageThatWaits(env, () => {
+              const preview = waiting(panels);
+              return () => `${preview().length} panes`;
+            });
+            pointer("down", 0);
+            setPanels(second);
+            setGiven(sizesOf(second));
+            env.flush();
+            expect(shown.text()).toBe(`${first.length} panes`);
+
+            if (first.length === 4) {
+              key("ArrowRight", { index: 2 });
+              key("Enter", { index: 2 });
+              splitter.collapse(3);
+              splitter.reset(2);
+              env.flush();
+              expect(asked).toEqual([]);
+            }
+            const [before, after, ...others] = sizesOf(second);
+            key("ArrowRight");
+            key("ArrowRight");
+            splitter.reset(0);
+            env.flush();
+            splitter.collapse(0);
+            env.flush();
+            splitter.expand(0);
+            env.flush();
+            key("ArrowRight");
+            expect(asked).toEqual([
+              [before + 1, after - 1, ...others],
+              [before + 2, after - 2, ...others],
+              [before, after, ...others],
+              [0, before + after, ...others],
+              [before, after, ...others],
+              [before + 1, after - 1, ...others],
+            ]);
+            pointer("move", 10);
+            pointer("up", 10);
+            if (first.length === 4) {
+              pointer("down", 0, { index: 2 });
+              pointer("move", 10);
+              pointer("up", 10);
+            }
+            expect(asked).toHaveLength(6);
+            await load();
+            expect([shown.text(), splitter.sizes()]).toEqual([
+              `${second.length} panes`,
+              [before + 1, after - 1, ...others],
+            ]);
+          }
+        }
+      },
+    },
+    {
       id: "createSplitter.sizes.pane-count",
       says: "another number of panes gives every pane its defaultSize",
       status: "holds",

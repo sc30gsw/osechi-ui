@@ -73,6 +73,10 @@ function positionOf(event: PointerEvent, orientation: Orientation): number {
   return orientation === "horizontal" ? event.clientX : event.clientY;
 }
 
+function newest<T>(read: () => T): T {
+  return untrack(() => latest(read));
+}
+
 function createLeaving(): () => boolean {
   const owner = getOwner();
   const child = createRoot(() => getOwner());
@@ -150,20 +154,20 @@ export function createSplitterPanes<E extends Element>(
   );
 
   const rulerFor = (used: readonly (SplitterPaneSize | undefined)[]): Ruler | undefined => {
-    if (!usesPixels(untrack(panels), [stepNow(), shiftStepNow(), ...used])) return undefined;
+    if (!usesPixels(newest(panels), [stepNow(), shiftStepNow(), ...used])) return undefined;
     const { element } = container;
     return element ? rulerOn(element, orientationNow()) : untrack(measured.get);
   };
 
   const laid = (next: SplitterSizes): LaidSizes => {
-    const { id, defaults } = untrack(layout);
+    const { id, defaults } = newest(layout);
     return { sizes: next, layout: next.length === defaults.length ? id : id + 1 };
   };
 
   const latestSizes = (): SplitterSizes => {
     const { value } = requested.update((staged) => staged);
-    const isStaged = value !== undefined && value !== untrack(() => latest(requested.get));
-    return isStaged ? value.sizes : untrack(() => latest(sizes));
+    const isStaged = value !== undefined && value !== newest(requested.get);
+    return isStaged ? value.sizes : newest(sizes);
   };
 
   const request = (
@@ -190,7 +194,7 @@ export function createSplitterPanes<E extends Element>(
   const collapse = (index: number) => {
     if (leaving()) return;
     const from = latestSizes();
-    const next = collapsedPane(from, untrack(panels), index, rulerFor(from));
+    const next = collapsedPane(from, newest(panels), index, rulerFor(from));
     if (next !== undefined) state.beforeCollapse = laid(from);
     request(next, { after: [{ index, collapsed: true }] });
   };
@@ -198,8 +202,8 @@ export function createSplitterPanes<E extends Element>(
   const expand = (index: number) => {
     if (leaving()) return;
     const from = latestSizes();
-    const before = untrack(() => sizesOf(state.beforeCollapse))[index];
-    const next = expandedPane(from, untrack(panels), index, rulerFor([...from, before]), before);
+    const before = newest(() => sizesOf(state.beforeCollapse))[index];
+    const next = expandedPane(from, newest(panels), index, rulerFor([...from, before]), before);
     request(next, { after: [{ index, collapsed: false }] });
   };
 
@@ -214,7 +218,7 @@ export function createSplitterPanes<E extends Element>(
     if (leaving()) return undefined;
     const current = latestSizes();
     const ruler = rulerFor(current);
-    const declared = untrack(panels);
+    const declared = newest(panels);
     const between = declared[handle] !== undefined && declared[handle + 1] !== undefined;
     if (!between || ruler?.container === 0) return undefined;
     return { from: current, current, panels: declared, handle, ruler };
@@ -235,12 +239,14 @@ export function createSplitterPanes<E extends Element>(
 
   const resizeTo = (drag: Drag, event: PointerEvent) => {
     const axis = orientationNow();
-    const declared = untrack(panels);
+    const declared = newest(panels);
     if (drag.container === 0 || drag.layout !== untrack(layout).id) return;
     const moved = (positionOf(event, axis) - drag.start) * (isMirroredNow() ? -1 : 1);
     const delta = drag.ruler === undefined ? (moved / drag.container) * 100 : moved;
     const { from, handle, ruler } = drag;
-    const resize = { from, current: latestSizes(), panels: declared, handle, ruler };
+    const current = latestSizes();
+    if (current.length !== from.length || declared[handle + 1] === undefined) return;
+    const resize = { from, current, panels: declared, handle, ruler };
     requestResize(redistributed(resize, delta), from);
   };
 

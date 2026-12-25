@@ -8,6 +8,7 @@ export const calendarHeaderFixtures = {
     takesDisplay: true,
     polymorphic: false,
     elementProps: { label: true, nextIcon: true, previousIcon: true },
+    partsMissingFromServerMarkup: ["calendarHeaderSelect"],
     props: {
       label: "March 2026",
       nextIcon: "x",

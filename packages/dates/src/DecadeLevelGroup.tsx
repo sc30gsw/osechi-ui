@@ -16,6 +16,7 @@ import {
   type HeaderPart,
   LevelCarrierContext,
   type YearsListPart,
+  useLevelCarrier,
 } from "#/src/internal-carrier-contexts.tsx";
 import {
   groupHeaderSettings,
@@ -60,6 +61,7 @@ const defaults = defaultsOf<DecadeLevelGroupProps>("DecadeLevelGroup")({ numberO
 export function DecadeLevelGroup(rawProps: DecadeLevelGroupProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
+  const calendar = useLevelCarrier();
   const keys = listKeys({
     period: "year",
     limits: () => ({ minDate: props.minDate, maxDate: props.maxDate }),
@@ -68,12 +70,16 @@ export function DecadeLevelGroup(rawProps: DecadeLevelGroupProps): JSX.Element {
   const { root } = createParts("DecadeLevelGroup", styles, props, {
     keep: [...levelSettings, ...pagesSettings, "decade"],
     wraps: [],
+    carried: calendar?.({ root: "levelsGroup" }),
   });
   const settings = settingsOf(props, levelSettings);
   return (
     <LevelsGroup {...root} size={props.size} fullWidth={props.fullWidth} unstyled={props.unstyled}>
       <LevelCarrierContext
-        value={carrierOf("DecadeLevelGroup", props, theme, { passesUnstyled: true })}
+        value={carrierOf("DecadeLevelGroup", props, theme, {
+          passesUnstyled: true,
+          outer: calendar,
+        })}
       >
         <LevelPages level="decade" date={props.decade} settings={props} keys={keys}>
           {(shown) => (

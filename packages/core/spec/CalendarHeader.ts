@@ -31,7 +31,13 @@ const reference = {
     "size",
     "fullWidth",
   ],
-  parts: ["root", "calendarHeaderControl", "calendarHeaderControlIcon", "calendarHeaderLevel"],
+  parts: [
+    "root",
+    "calendarHeaderControl",
+    "calendarHeaderControlIcon",
+    "calendarHeaderLevel",
+    "calendarHeaderSelect",
+  ],
   variables: ["--dch-control-size", "--dch-fz"],
   exports: [],
   polymorphic: false,
@@ -118,6 +124,7 @@ export const calendarHeaderSpec: FunctionSpec<typeof reference> = {
       component: "CalendarHeader",
       reference,
       fixture: untypedHeader,
+      hidden: ["calendarHeaderSelect"],
       statuses: {
         parts: "holds",
         mod: "holds",
@@ -528,7 +535,7 @@ export const calendarHeaderSpec: FunctionSpec<typeof reference> = {
         const { at, classOf, update } = rendered;
         const control = turnOf(rendered, "previous");
         expect(computed(control, "height"), "height").not.toBe("36px");
-        for (const part of reference.parts) {
+        for (const part of rendered.parts()) {
           expect(at({ part }).classList.contains(classOf({ part })), part).toBe(true);
         }
         expect(control.getAttribute("aria-label"), "name").toBe("Previous");

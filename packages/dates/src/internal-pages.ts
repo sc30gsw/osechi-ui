@@ -1,10 +1,8 @@
 import { comparePeriods, type DateBounds } from "#/src/internal-bounds.ts";
 import { addPeriods } from "#/src/internal-periods.ts";
-import { type DateStringValue } from "#/src/types.ts";
+import type { CalendarLevel, DateStringValue } from "#/src/types.ts";
 
-const levels = ["month", "year", "decade"] as const;
-
-export type CalendarLevel = (typeof levels)[number];
+const levels = ["month", "year", "decade"] as const satisfies readonly CalendarLevel[];
 
 export const pagesPerTurn = { previous: -1, next: 1 } as const;
 

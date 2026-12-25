@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { createMemo, For, omit } from "solid-js";
 import { type Direction, directionOf } from "#/src/internal-arrows.ts";
 import { isOutOfBounds } from "#/src/internal-bounds.ts";
+import { useCalendarLink } from "#/src/internal-calendar-link.tsx";
 import type { DateListLevelSettings, GetDateListControlProps } from "#/src/internal-date-list.tsx";
 import { createGroupFocus, type KeyMoves, LevelFocusContext } from "#/src/internal-level-focus.tsx";
 import {
@@ -11,12 +12,10 @@ import {
 } from "#/src/internal-level-header.tsx";
 import { moveInList } from "#/src/internal-list-focus.ts";
 import type { ListedPeriod } from "#/src/internal-lists.ts";
-import { type CalendarLevel, pageDates } from "#/src/internal-pages.ts";
+import { pageDates } from "#/src/internal-pages.ts";
 import { invalidDate } from "#/src/internal-values.ts";
 import { toDateString } from "#/src/to-date-string.ts";
-import type { DateStringValue } from "#/src/types.ts";
-
-type OfOneLevel = "withPrevious" | "withNext" | "levelControlAriaLabel";
+import type { CalendarLevel, DateStringValue } from "#/src/types.ts";
 
 type PagesSettings = {
   /** How many pages to show next to each other. The first has the previous button and the last has the next one. */
@@ -27,7 +26,11 @@ type PagesSettings = {
   children?: never;
 };
 
-export type LevelGroupSettings = Omit<LevelHeaderSettings, OfOneLevel> & PagesSettings;
+export type LevelGroupSettings = Omit<
+  LevelHeaderSettings,
+  "withPrevious" | "withNext" | "levelControlAriaLabel"
+> &
+  PagesSettings;
 
 export const pagesSettings = [
   "numberOfColumns",
@@ -96,6 +99,7 @@ type LevelPagesProps<Command> = {
 };
 
 export function LevelPages<Command>(props: LevelPagesProps<Command>): JSX.Element {
+  const calendar = useCalendarLink();
   const pages = createMemo(() =>
     pageDates(props.date, props.level, props.settings.numberOfColumns),
   );
@@ -105,6 +109,7 @@ export function LevelPages<Command>(props: LevelPagesProps<Command>): JSX.Elemen
     shown: () => ({
       date: props.date,
       numberOfColumns: pages().length,
+      columnsToScroll: calendar?.columnsToScroll(),
       canTurn: (turn) =>
         props.settings[handlerOf[turn]] !== undefined &&
         !isTurnOff(
@@ -115,7 +120,14 @@ export function LevelPages<Command>(props: LevelPagesProps<Command>): JSX.Elemen
         ),
     }),
     pages,
-    turn: (to) => props.settings[handlerOf[to]]?.(),
+    turn: ({ to, showing }, command) => {
+      if (calendar === undefined) {
+        props.settings[handlerOf[to]]?.();
+        return;
+      }
+      const period = props.keys.isYearTurn?.(command) ? "year" : props.level;
+      calendar.show({ to, period, date: showing });
+    },
     keys: () => props.keys,
   });
   const nameOf = (page: DateStringValue) => {

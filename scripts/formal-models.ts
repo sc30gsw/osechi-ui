@@ -1,6 +1,7 @@
 export const formalModels = {
   accordion: "formal/accordion/Accordion.tla",
   buttonStates: "formal/button-states/ButtonStates.tla",
+  calendar: "formal/calendar/Calendar.tla",
   carousel: "formal/carousel/Carousel.tla",
   carouselAutoplay: "formal/carousel/Autoplay.tla",
   countdown: "formal/countdown/Countdown.tla",

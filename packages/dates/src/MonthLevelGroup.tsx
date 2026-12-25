@@ -17,7 +17,9 @@ import {
   type HeaderPart,
   LevelCarrierContext,
   type MonthPart,
+  useLevelCarrier,
 } from "#/src/internal-carrier-contexts.tsx";
+import { useCalendarLink } from "#/src/internal-calendar-link.tsx";
 import { type DayCommand, dayCommandOf, moveFromDay } from "#/src/internal-day-focus.ts";
 import type { KeyMoves } from "#/src/internal-level-focus.tsx";
 import {
@@ -66,9 +68,13 @@ const defaults = defaultsOf<MonthLevelGroupProps>("MonthLevelGroup")({ numberOfC
 export function MonthLevelGroup(rawProps: MonthLevelGroupProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
+  const carried = useLevelCarrier();
+  const calendar = useCalendarLink();
   const dates = useDatesContext();
   const keys: KeyMoves<DayCommand> = {
-    commandOf: ({ key }, isRtl) => dayCommandOf({ key, isShift: false, isRtl }),
+    commandOf: ({ key, shiftKey }, isRtl) =>
+      dayCommandOf({ key, isShift: shiftKey && calendar?.hasYearKeys() === true, isRtl }),
+    isYearTurn: (command) => command.kind === "page" && command.period === "year",
     move: (from, command, pages) => {
       const limits = {
         minDate: toDateString(props.minDate),
@@ -92,12 +98,13 @@ export function MonthLevelGroup(rawProps: MonthLevelGroupProps): JSX.Element {
   const { root } = createParts("MonthLevelGroup", styles, props, {
     keep: [...levelSettings, ...pagesSettings, "month"],
     wraps: [],
+    carried: carried?.({ root: "levelsGroup" }),
   });
   const settings = settingsOf(props, levelSettings);
   return (
     <LevelsGroup {...root} size={props.size} fullWidth={props.fullWidth} unstyled={props.unstyled}>
       <LevelCarrierContext
-        value={carrierOf("MonthLevelGroup", props, theme, { passesUnstyled: true })}
+        value={carrierOf("MonthLevelGroup", props, theme, { passesUnstyled: true, outer: carried })}
       >
         <LevelPages level="month" date={props.month} settings={props} keys={keys}>
           {(shown) => (

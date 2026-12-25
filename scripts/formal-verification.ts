@@ -33,6 +33,7 @@ export const kernelModules = [
   "packages/core/src/tabs-request.ts",
   "packages/core/src/transition-states.ts",
   "packages/core/src/transition-stop.ts",
+  "packages/dates/src/internal-calendar.ts",
   "packages/dates/src/internal-selection.ts",
   "packages/dropzone/src/internal-drag-targets.ts",
   "packages/dropzone/src/internal-dropzone-states.ts",
@@ -62,6 +63,7 @@ export const kernelModules = [
 export const kernelReplays = [
   "tests/support/formal-carousel-successors.ts",
   "tests/support/formal-successors.ts",
+  "tests/support/formal-calendar-successors.ts",
   "tests/support/formal-clipboard-successors.ts",
   "tests/support/formal-moves-successors.ts",
   "tests/support/formal-countdown-successors.ts",

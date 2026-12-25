@@ -1,4 +1,5 @@
-import { type Accessor, createEffect, createSignal } from "solid-js";
+import { type Accessor, createEffect, createSignal, untrack } from "solid-js";
+import { useCalendarLink } from "#/src/internal-calendar-link.tsx";
 import { platformTemporal } from "#/src/internal-temporal.ts";
 
 function readClock() {
@@ -10,8 +11,13 @@ function readClock() {
   };
 }
 
+export function readToday(): string {
+  return readClock().today;
+}
+
 export function createToday(date: Accessor<string>): Accessor<string | undefined> {
-  const [today, setToday] = createSignal<string>();
+  const calendar = useCalendarLink();
+  const [today, setToday] = createSignal<string | undefined>(untrack(() => calendar?.today()));
   createEffect(date, () => {
     let timer: ReturnType<typeof setTimeout>;
     const read = () => {

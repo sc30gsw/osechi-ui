@@ -678,7 +678,11 @@ type MonthReads = {
   readonly daysThat: (selector: string) => readonly number[];
 };
 
-function monthReadsOf({ all }: Look, component: "MonthLevel" | "MonthLevelGroup"): MonthReads {
+const pageOfMonths = { MonthLevel: "month", MonthLevelGroup: "month", Calendar: "date" } as const;
+
+type OfMonths = keyof typeof pageOfMonths;
+
+function monthReadsOf({ all }: Look, component: OfMonths): MonthReads {
   const parts = (part: string) => all({ of: component, part });
   return {
     parts,
@@ -772,17 +776,17 @@ const monthSettings = [
   },
 ] satisfies readonly MonthSetting[];
 
-export const monthSettingEntries = (
-  component: "MonthLevel" | "MonthLevelGroup",
-): readonly FunctionEntry[] =>
+export const monthSettingEntries = (component: OfMonths): readonly FunctionEntry[] =>
   monthSettings.map((setting: MonthSetting) => ({
     id: `${component}.${setting.prop.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.reaches`,
     says: setting.says,
     about: `prop ${setting.prop}`,
-    fixture: unbuilt(component, { month: levelPage }),
+    fixture: unbuilt(component, { [pageOfMonths[component]]: levelPage }),
     assert: (rendered) => {
       const read = () => setting.read(monthReadsOf(rendered, component));
-      if (setting.month !== undefined) rendered.update({ month: setting.month() });
+      if (setting.month !== undefined) {
+        rendered.update({ [pageOfMonths[component]]: setting.month() });
+      }
       expect(read(), "unset").toEqual(setting.unset);
       rendered.update({ [setting.prop]: setting.value });
       expect(read(), "given").toEqual(setting.given);

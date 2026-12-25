@@ -6,6 +6,7 @@ export { isTimeBefore } from "#/src/is-time-before.ts";
 export { toDateString } from "#/src/to-date-string.ts";
 export { toDateTimeString } from "#/src/to-date-time-string.ts";
 export {
+  type CalendarLevel,
   type DateFormatter,
   type DateFormatterInput,
   type DateLabelFormat,

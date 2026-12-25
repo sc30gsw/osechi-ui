@@ -1,3 +1,4 @@
+export { Calendar, type CalendarProps } from "#/src/Calendar.tsx";
 export { CalendarHeader, type CalendarHeaderProps } from "#/src/CalendarHeader.tsx";
 export { Day, type DayProps } from "#/src/Day.tsx";
 export { DecadeLevel, type DecadeLevelProps } from "#/src/DecadeLevel.tsx";
@@ -30,6 +31,7 @@ export { isTimeBefore } from "#/src/is-time-before.ts";
 export { toDateString } from "#/src/to-date-string.ts";
 export { toDateTimeString } from "#/src/to-date-time-string.ts";
 export {
+  type CalendarLevel,
   type DateFormatter,
   type DateFormatterInput,
   type DateLabelFormat,

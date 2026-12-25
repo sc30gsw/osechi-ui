@@ -1,17 +1,13 @@
 import type { JSX } from "@solidjs/web";
 import { CalendarHeader, type CalendarHeaderProps } from "#/src/CalendarHeader.tsx";
-import {
-  type CalendarLevel,
-  isTurnDisabled,
-  type ShownPages,
-  type Turn,
-} from "#/src/internal-pages.ts";
+import { SelectPageContext } from "#/src/internal-level-select.ts";
+import { isTurnDisabled, type ShownPages, type Turn } from "#/src/internal-pages.ts";
 import type {
   CalendarHeaderLevelSettings,
   CalendarHeaderSettings,
 } from "#/src/internal-shared-settings.ts";
 import { toDateString } from "#/src/to-date-string.ts";
-import type { DateStringValue, DateValue } from "#/src/types.ts";
+import type { CalendarLevel, DateStringValue, DateValue } from "#/src/types.ts";
 
 export const levelHeaderSettings = [
   "previousIcon",
@@ -58,7 +54,7 @@ type LevelHeaderProps = {
   page: DateStringValue;
   settings: LevelHeaderSettings &
     CalendarHeaderLevelSettings &
-    TurnSettings & { readonly unstyled?: boolean };
+    TurnSettings & { readonly locale?: string; readonly unstyled?: boolean };
 };
 
 export function isTurnOff(
@@ -85,26 +81,37 @@ export function isTurnOff(
 export function LevelHeader(props: LevelHeaderProps): JSX.Element {
   const isDisabled = (turn: Turn) =>
     isTurnOff(turn, props.settings, { date: props.page }, props.level);
+  const page = {
+    level: () => props.level,
+    page: () => props.page,
+    locale: () => props.settings.locale,
+    bounds: () => ({
+      minDate: toDateString(props.settings.minDate),
+      maxDate: toDateString(props.settings.maxDate),
+    }),
+  };
   return (
-    <CalendarHeader
-      label={props.label}
-      previousIcon={props.settings.previousIcon}
-      nextIcon={props.settings.nextIcon}
-      previousLabel={props.settings.previousLabel}
-      nextLabel={props.settings.nextLabel}
-      onPrevious={props.settings.onPrevious}
-      onNext={props.settings.onNext}
-      onLevelClick={props.settings.onLevelClick}
-      hasNextLevel={props.level !== "decade" && props.settings.hasNextLevel}
-      previousDisabled={isDisabled("previous")}
-      nextDisabled={isDisabled("next")}
-      withPrevious={props.settings.withPrevious}
-      withNext={props.settings.withNext}
-      headerControlsOrder={props.settings.headerControlsOrder}
-      levelControlAriaLabel={props.settings.levelControlAriaLabel}
-      size={props.settings.size}
-      fullWidth={props.settings.fullWidth}
-      unstyled={props.settings.unstyled}
-    />
+    <SelectPageContext value={page}>
+      <CalendarHeader
+        label={props.label}
+        previousIcon={props.settings.previousIcon}
+        nextIcon={props.settings.nextIcon}
+        previousLabel={props.settings.previousLabel}
+        nextLabel={props.settings.nextLabel}
+        onPrevious={props.settings.onPrevious}
+        onNext={props.settings.onNext}
+        onLevelClick={props.settings.onLevelClick}
+        hasNextLevel={props.level !== "decade" && props.settings.hasNextLevel}
+        previousDisabled={isDisabled("previous")}
+        nextDisabled={isDisabled("next")}
+        withPrevious={props.settings.withPrevious}
+        withNext={props.settings.withNext}
+        headerControlsOrder={props.settings.headerControlsOrder}
+        levelControlAriaLabel={props.settings.levelControlAriaLabel}
+        size={props.settings.size}
+        fullWidth={props.settings.fullWidth}
+        unstyled={props.settings.unstyled}
+      />
+    </SelectPageContext>
   );
 }

@@ -8,9 +8,9 @@ import {
   useContext,
 } from "solid-js";
 import type { FocusMove } from "#/src/internal-arrows.ts";
-import type { CalendarLevel, ShownPages, Turn } from "#/src/internal-pages.ts";
+import type { ShownPages, Turn } from "#/src/internal-pages.ts";
 import { isSamePeriod, periodStart } from "#/src/internal-periods.ts";
-import type { DateStringValue } from "#/src/types.ts";
+import type { CalendarLevel, DateStringValue } from "#/src/types.ts";
 
 type DrawnTable = {
   readonly body: HTMLTableSectionElement;
@@ -33,13 +33,14 @@ export type KeyMoves<Command> = {
     command: Command,
     pages: TurnablePages,
   ) => FocusMove | undefined;
+  readonly isYearTurn?: (command: Command) => boolean;
 };
 
 type GroupFocusInput<Command> = {
   readonly level: Accessor<CalendarLevel>;
   readonly shown: Accessor<TurnablePages>;
   readonly pages: Accessor<readonly DateStringValue[]>;
-  readonly turn: (to: Turn) => void;
+  readonly turn: (turned: NonNullable<FocusMove["turn"]>, command: Command) => void;
   readonly keys: Accessor<KeyMoves<Command>>;
 };
 
@@ -107,7 +108,7 @@ export function createGroupFocus<Command>(
         return;
       }
       awaited = { date: move.date, from: event.currentTarget };
-      input.turn(move.turn.to);
+      input.turn(move.turn, command);
     },
   });
 }

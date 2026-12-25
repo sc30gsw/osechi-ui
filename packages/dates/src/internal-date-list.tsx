@@ -3,6 +3,7 @@ import { callHandler } from "@osechi/core/authoring";
 import { createMemo, For } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { isOutOfBounds } from "#/src/internal-bounds.ts";
+import { useCalendarLink } from "#/src/internal-calendar-link.tsx";
 import { dateLabel } from "#/src/internal-labels.ts";
 import { useLevelFocus } from "#/src/internal-level-focus.tsx";
 import { type ListedPeriod, listRows } from "#/src/internal-lists.ts";
@@ -65,6 +66,7 @@ type DateListBodyProps = {
 export function DateListBody(props: DateListBodyProps): JSX.Element {
   const context = useDatesContext();
   const focus = useLevelFocus();
+  const calendar = useCalendarLink();
   const rows = createMemo(() => listRows(props.page, props.period));
   const controls = createMemo(() => {
     const bounds = {
@@ -110,6 +112,14 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
                     {...props.part("control")}
                     {...controls().get(date())}
                     tabindex={isInTabOrder(date()) ? 0 : -1}
+                    onClick={(event) => {
+                      callHandler(controls().get(date())?.onClick, event);
+                      calendar?.pick(date());
+                    }}
+                    onMouseEnter={(event) => {
+                      callHandler(controls().get(date())?.onMouseEnter, event);
+                      calendar?.point(event, date());
+                    }}
                     onKeyDown={(event) => {
                       callHandler(controls().get(date())?.onKeyDown, event);
                       focus?.press(event, date());

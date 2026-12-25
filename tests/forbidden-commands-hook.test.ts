@@ -8,6 +8,8 @@ const refusals = {
   rebase: "Merge the base into your branch with git merge -m.",
   pullRequestDecision:
     "Leave the pull request open and say whether it can merge now and what blocks it.",
+  forgeDecision: "Give the owner this command to run, and say what it changes.",
+  publicAsset: "Assets of this repository are public. Name a private repository with -R.",
 };
 const refused: [keyof typeof refusals, string][] = [
   ["noVerify", "git commit --no-verify -m wip"],
@@ -76,6 +78,24 @@ const refused: [keyof typeof refusals, string][] = [
   ["rebase", "git rebase --ex --abort main"],
   ["rebase", "git rebase --exe --continue main"],
   ["rebase", "git rebase --strategy-o --continue main"],
+  ["pullRequestDecision", "src pr merge 12 --merge"],
+  ["pullRequestDecision", "src pr merge 12 --merge --admin"],
+  ["pullRequestDecision", "src pr merge 12 --auto --merge"],
+  ["pullRequestDecision", "~/.source/bin/src pr -R o/r merge 12"],
+  ["pullRequestDecision", "src pr queue add 12"],
+  ["pullRequestDecision", "src pr review 12 --approve"],
+  ["pullRequestDecision", "src api -X PUT repos/o/r/pulls/12/merge"],
+];
+const refusedOnTheForge: [keyof typeof refusals, string][] = [
+  ["forgeDecision", "src github-sync open 12 -R o/r"],
+  ["forgeDecision", "src github-sync -R o/r disable"],
+  ["forgeDecision", "src factory start 12 review"],
+  ["forgeDecision", "echo '{}' | src factory configure --file -"],
+  ["forgeDecision", "src ci rule set main --require-pull"],
+  ["forgeDecision", "src ci approve 12"],
+  ["publicAsset", "src asset push shot.png --to evidence/pr-12"],
+  ["publicAsset", "src asset push shot.png -R o/osechi-ui"],
+  ["publicAsset", "src asset push shot.png --repo=o/osechi-ui"],
 ];
 const allowed = [
   "git status",
@@ -137,12 +157,30 @@ const allowed = [
   "gh pr review 12 --approve=0",
   "git rebase -C2 --continue",
   "git push --push-option -f origin",
+  "src pr view 12",
+  "src pr create --base main --fill",
+  "src pr review 12 --comment -b ok",
+  "src pr queue list",
+  "src github-sync status",
+  "src factory runs",
+  "src ci rule list",
+  "src ci start ci --ref branch -f base=parent",
+  "src asset push shot.png -R o/private --to evidence/pr-12",
+  "src asset list",
 ];
 
 describe(`${hook}, ${howTheHookRuns}`, () => {
   test.each(refused)(
     "the forbidden commands hook refuses %s for %j and says what to do instead",
     { tags: ["rule:agent-runs-no-forbidden-command"] },
+    (kind, command) => {
+      expect(hookOn(hook, command)).toEqual({ status: 2, said: `Refused: ${refusals[kind]}\n` });
+    },
+  );
+
+  test.each(refusedOnTheForge)(
+    "the forbidden commands hook refuses %s for %j and says what to do instead",
+    { tags: ["rule:agent-leaves-forge-decisions"] },
     (kind, command) => {
       expect(hookOn(hook, command)).toEqual({ status: 2, said: `Refused: ${refusals[kind]}\n` });
     },

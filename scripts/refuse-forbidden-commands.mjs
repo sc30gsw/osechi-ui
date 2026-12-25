@@ -32,6 +32,7 @@ const options = {
   },
   other: { nextWord: "", stuck: "", long: [] },
   pullRequest: { nextWord: "bFR", stuck: "", long: ["--body", "--body-file", "--repo"] },
+  asset: { nextWord: "R", stuck: "", long: ["--repo", "--to"] },
   api: {
     nextWord: "XfFHpqt",
     stuck: "",
@@ -76,7 +77,20 @@ const decidingMethods = new Set(["PUT", "POST", "PATCH"]);
 const mergeEndpoint = /\/pulls\/[^/]+\/(?:merge|ccr\/auto_merge)$/;
 const reviewEndpoint = /\/pulls\/[^/]+\/reviews(?:\/[^/]+\/events)?$/;
 const methodOptions = new Set(["X", "--method"]);
+const repositoryOptions = new Set(["R", "--repo"]);
 const fieldOptions = new Set(["f", "F", "--field", "--raw-field"]);
+
+const ownerOnlyForgeCommands = [
+  "ci approve",
+  "ci rule delete",
+  "ci rule set",
+  "factory configure",
+  "factory start",
+  "github-sync disable",
+  "github-sync enable",
+  "github-sync open",
+];
+const thisRepository = "osechi-ui";
 
 const reasons = {
   noVerify: "Fix what the hook reports and run the command without --no-verify.",
@@ -84,6 +98,8 @@ const reasons = {
   rebase: "Merge the base into your branch with git merge -m.",
   pullRequestDecision:
     "Leave the pull request open and say whether it can merge now and what blocks it.",
+  forgeDecision: "Give the owner this command to run, and say what it changes.",
+  publicAsset: "Assets of this repository are public. Name a private repository with -R.",
 };
 
 function abbreviates(arg, name, shortest) {
@@ -202,15 +218,30 @@ function decidesWithPr(args) {
   const given = optionsOf(args.slice(1), options.pullRequest);
   const [subcommand] = given.operands;
   if (subcommand === "merge") return true;
+  if (subcommand === "queue") return given.operands[1] === "add";
   if (subcommand !== "review") return false;
   const approves = ([name, value]) => name === "--approve" && !asksForNo.test(value);
   return given.flags.has("a") || given.flags.has("--approve") || given.values.some(approves);
 }
 
 function decidesAPullRequest({ name, args }) {
-  if (name !== "gh") return false;
+  if (name !== "gh" && name !== "src") return false;
   if (args[0] === "api") return decidesWithApi(args);
   return args[0] === "pr" && decidesWithPr(args);
+}
+
+function decidesOnTheForge({ name, args }) {
+  if (name !== "src") return false;
+  const words = optionsOf(args, options.pullRequest).operands.join(" ");
+  return ownerOnlyForgeCommands.some((each) => `${words} `.startsWith(`${each} `));
+}
+
+function publishesAnAsset({ name, args }) {
+  if (name !== "src") return false;
+  const given = optionsOf(args, options.asset);
+  if (given.operands[0] !== "asset" || given.operands[1] !== "push") return false;
+  const repository = valuesOf(given, repositoryOptions).at(-1) ?? thisRepository;
+  return repository.split("/").at(-1) === thisRepository;
 }
 
 function reasonOf(command) {
@@ -220,6 +251,8 @@ function reasonOf(command) {
   if (git.some(pushesByForce)) return reasons.forcePush;
   if (git.some(rebases)) return reasons.rebase;
   if (commands.some(decidesAPullRequest)) return reasons.pullRequestDecision;
+  if (commands.some(decidesOnTheForge)) return reasons.forgeDecision;
+  if (commands.some(publishesAnAsset)) return reasons.publicAsset;
   return undefined;
 }
 

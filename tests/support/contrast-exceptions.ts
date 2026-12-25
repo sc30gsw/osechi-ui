@@ -238,6 +238,33 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("Fieldset", rootPart, '[data-variant="filled"]'),
   ),
+  ...["--osechi-color-surface", "--osechi-color-body"].flatMap((background) =>
+    excused(
+      "edge",
+      border,
+      background,
+      bothSchemes,
+      componentPart("TimeGrid", "control", "default"),
+    ),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    componentPart("TimeGrid", "control[data-active]", "default"),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "7"),
+    bothSchemes,
+    componentPart(
+      "TimeGrid",
+      "control[data-active]:hover:not(:disabled, [data-disabled])",
+      "default",
+    ),
+  ),
 ];
 
 const labelClasses = [

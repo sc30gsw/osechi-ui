@@ -54,7 +54,7 @@ const sources: Record<string, string> = {
   "formal/card/Card.tla": "",
   "formal/card/Card.cfg": "one",
   "notes.json": "{}",
-  "tests/names.test.ts": `const named = ["formal/card/Card.tla", "notes.json"];`,
+  "tests/names.test.ts": `const named = ["formal/card/Card.tla", "notes.json", ".vite-hooks/pre-push"];`,
 };
 const changedCard = {
   "packages/core/src/Card.ts": "export const Card = 2;",
@@ -391,6 +391,11 @@ describe("the check of a pull request", () => {
   );
 
   test.for([
+    [
+      "a hook, a file with no ending, that a test names",
+      { ".vite-hooks/pre-push": "set -e" },
+      ["tests/names.test.ts"],
+    ],
     ["a setup that every test runs first", { "tests/support/first.ts": "void 0;" }, [cardTest]],
     [
       "the settings beside a model that a test names",

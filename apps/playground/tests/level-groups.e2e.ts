@@ -27,7 +27,7 @@ describe("the level groups section in a freshly hydrated page", () => {
     expect(await labels.allTextContents()).toEqual(["March 2026", "April 2026"]);
     expect(
       await labels.evaluateAll((all) => all.map((label) => label.getAttribute("aria-label"))),
-    ).toEqual(["Month of 2026-03", "Month of 2026-04"]);
+    ).toEqual(["March 2026, the month shown", "April 2026, the month shown"]);
     expect(await months.getByRole("button", { name: "Previous", exact: true }).count()).toBe(1);
     expect(await months.getByRole("button", { name: "Next", exact: true }).count()).toBe(1);
     await caption(browser, component, "Before: March and April, one arrow at each end.");

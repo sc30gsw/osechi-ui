@@ -39,7 +39,7 @@ export function LevelGroupsSection() {
           onPrevious={turnBy(-1)}
           onNext={turnBy(1)}
           levelControlAriaLabel={(page) =>
-            `Month of ${Temporal.PlainDate.from(page).toPlainYearMonth().toString()}`
+            `${Temporal.PlainDate.from(page).toLocaleString("en", { month: "long", year: "numeric" })}, the month shown`
           }
           getDayProps={(day) => ({
             selected: day === chosen(),

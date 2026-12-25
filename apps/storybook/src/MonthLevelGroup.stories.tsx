@@ -204,11 +204,15 @@ export const Today: Story = {
 };
 
 export const TwoColumns: Story = {
-  args: { numberOfColumns: 2, levelControlAriaLabel: (page) => `Choose a level, ${page}` },
+  args: {
+    numberOfColumns: 2,
+    levelControlAriaLabel: (page) =>
+      `${Temporal.PlainDate.from(page).toLocaleString("en", { month: "long", year: "numeric" })}, choose a year`,
+  },
   play: async ({ canvas, userEvent }) => {
     const button = (name: string) => canvas.getByRole("button", { name });
-    await expect(button("Choose a level, 2026-03-14")).toHaveTextContent("March 2026");
-    await expect(button("Choose a level, 2026-04-14")).toHaveTextContent("April 2026");
+    await expect(button("March 2026, choose a year")).toHaveTextContent("March 2026");
+    await expect(button("April 2026, choose a year")).toHaveTextContent("April 2026");
     await expect(canvas.getAllByRole("button", { name: "Next" })).toHaveLength(1);
     canvas.getAllByRole("button", { name: "31 March 2026" })[0].focus();
     await userEvent.keyboard("{ArrowRight}");

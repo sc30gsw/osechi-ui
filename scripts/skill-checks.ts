@@ -103,6 +103,7 @@ export type ObservedTest = {
   readonly messages: readonly string[];
   readonly ms: number;
   readonly collectionError?: true;
+  readonly besideAnError?: true;
   readonly threw?: string;
 };
 

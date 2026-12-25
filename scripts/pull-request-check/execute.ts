@@ -43,7 +43,7 @@ const commandsAgainst = (base: string): Partial<Record<CheckId, readonly Command
 });
 
 const engines: Partial<Record<CheckId, string>> = {
-  "related e2e": "chromium",
+  "related tests": "chromium",
   "story spec": "chromium",
   "shared code": "webkit",
 };
@@ -97,7 +97,14 @@ export function executeIn(root: string, base: string): Execute {
         process.stderr.write(output);
         exit = code;
       }
-      seen.push(...tests.map(({ file, name, state }) => ({ file, name, state })));
+      seen.push(
+        ...tests.map(({ file, name, state, besideAnError }) => ({
+          file,
+          name,
+          state,
+          ...(besideAnError === true ? { besideAnError } : {}),
+        })),
+      );
     }
     return { check, exit, tests: seen };
   };

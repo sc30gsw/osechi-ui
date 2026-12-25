@@ -6,6 +6,7 @@ type SeenTest = {
   readonly file: string;
   readonly name: string;
   readonly state: "passed" | "failed" | "skipped";
+  readonly besideAnError?: true;
 };
 
 export type KnownRed = Pick<SeenTest, "file" | "name"> & { readonly check: CheckId };
@@ -79,6 +80,16 @@ export function problemsOf(
       ? [`${check.id}: every test was skipped.`]
       : []),
   ];
+}
+
+export function filesPassedIn({ check, exit, tests }: Seen): string[] {
+  const failed = new Set(tests.flatMap(({ file, state }) => (state === "failed" ? [file] : [])));
+  const erred = new Set(tests.flatMap(({ file, besideAnError }) => (besideAnError ? [file] : [])));
+  const passed = new Set(tests.flatMap(({ file, state }) => (state === "passed" ? [file] : [])));
+  const everyRedIsListed = [...failed].every((file) => check.files.includes(file));
+  return everyRedIsListed && (exit === 0 || failed.size > 0)
+    ? check.files.filter((file) => passed.has(file) && !failed.has(file) && !erred.has(file))
+    : [];
 }
 
 function passedOf({ id, files }: Check): Passed {

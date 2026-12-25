@@ -159,6 +159,30 @@ test(
   },
 );
 
+test.for([
+  ["after its tests", `afterAll(() => { throw new Error("late"); });`],
+  ["that nothing handles", `void Promise.reject(new Error("late"));`],
+])(
+  "a passed test is reported beside an error %s",
+  { tags: ["rule:pull-request-record-repeated"] },
+  async ([, error]) => {
+    const files = {
+      "package.json": fixturePackage,
+      "tests/b.test.ts": `import { afterAll, test } from "vite-plus/test";\ntest("passes", () => { void afterAll; });\n${error}\n`,
+    };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const { end, tests } = await defaultExecute(
+        { tool: "vitest", files: ["tests/b.test.ts"] },
+        directory,
+        withoutTestRunnerVariables(),
+      );
+      expect(end).toEqual({ kind: "exited", code: 1 });
+      expect(tests).toMatchObject([{ name: "passes", state: "passed", besideAnError: true }]);
+    });
+  },
+);
+
 test(
   "an error counts as thrown when its first error, followed through every cause it has not seen, is named as one the engine throws",
   { tags: ["rule:skill-checks-data-runner"] },

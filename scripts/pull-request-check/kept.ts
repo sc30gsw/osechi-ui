@@ -1,20 +1,61 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { git } from "#/scripts/git.ts";
+import { git, gitRun } from "#/scripts/git.ts";
+import { field } from "#/scripts/github-api.ts";
+import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
 import { type PullRequestRecord, recordIn } from "#/scripts/pull-request-check/record.ts";
 
 type Checked = Pick<PullRequestRecord, "head" | "base">;
 
-function placeOf(cwd: string, { head, base }: Checked): string {
+export type PassedFiles = Partial<Record<CheckId, readonly string[]>>;
+type Earlier = { readonly head: string; readonly passed: PassedFiles };
+
+const commitsLookedBack = 200;
+
+function folderOf(cwd: string): string {
   const shared = git(["rev-parse", "--git-common-dir"], { cwd }).trim();
-  const name = `${encodeURIComponent(base)}.json`;
-  return join(resolve(cwd, shared), "pull-request-check", head, name);
+  return join(resolve(cwd, shared), "pull-request-check");
+}
+
+function placeOf(cwd: string, { head, base }: Checked): string {
+  return join(folderOf(cwd), head, `${encodeURIComponent(base)}.json`);
+}
+
+function placeOfPassed(cwd: string, head: string): string {
+  return join(folderOf(cwd), head, "passed", "files.json");
+}
+
+function write(place: string, value: object): void {
+  mkdirSync(dirname(place), { recursive: true });
+  writeFileSync(place, JSON.stringify(value));
 }
 
 export function keep(cwd: string, record: PullRequestRecord): void {
-  const place = placeOf(cwd, record);
-  mkdirSync(dirname(place), { recursive: true });
-  writeFileSync(place, JSON.stringify(record));
+  write(placeOf(cwd, record), record);
+}
+
+export function keepPassed(cwd: string, head: string, passed: PassedFiles): void {
+  write(placeOfPassed(cwd, head), passed);
+}
+
+function passedIn(place: string): PassedFiles | undefined {
+  if (!existsSync(place)) return undefined;
+  try {
+    const value: unknown = JSON.parse(readFileSync(place, "utf8"));
+    const lists = Object.keys(Object(value)).map((id) => field(value, id));
+    return lists.every((files) => Array.isArray(files)) ? (value as PassedFiles) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function lastPassed(cwd: string): Earlier | undefined {
+  const { stdout } = gitRun(["rev-list", `--max-count=${commitsLookedBack}`, "HEAD"], { cwd });
+  for (const head of stdout.split("\n").filter(Boolean)) {
+    const passed = passedIn(placeOfPassed(cwd, head));
+    if (passed !== undefined) return { head, passed };
+  }
+  return undefined;
 }
 
 export function keptFor(cwd: string, checked: Checked): PullRequestRecord | undefined {

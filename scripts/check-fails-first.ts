@@ -1,6 +1,6 @@
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import {
   commitFindingOf,
   holdsAFailedTest,
@@ -143,12 +143,22 @@ if (base === undefined || head === undefined || leftOut.length > 1) {
   process.exit(2);
 }
 removeTreesOfEndedChecks();
+const proofs = join(resolve(git(["rev-parse", "--git-common-dir"]).trim()), "fix-proofs");
 const tree = realpathSync(mkdtempSync(join(tmpdir(), `${treePrefix}${process.pid}-`)));
 let problems = 0;
 try {
   git(["worktree", "add", "--quiet", "--detach", tree, head]);
   for (const commit of nonMergeFixesBetween(base, head, ...leftOut).reverse()) {
+    const proof = join(proofs, commit.sha);
+    if (existsSync(proof)) {
+      console.log(`${commit.sha.slice(0, 7)} "${commit.subject}": proved here before.`);
+      continue;
+    }
     const { kind, line } = await findingFor(tree, commit);
+    if (kind === "held") {
+      mkdirSync(proofs, { recursive: true });
+      writeFileSync(proof, line);
+    }
     if (kind === "flagged" || kind === "unjudged") {
       problems += 1;
       console.error(line);

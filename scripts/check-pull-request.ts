@@ -9,10 +9,17 @@ import {
   type FailedOnBase,
   failedOnBaseIn,
 } from "#/scripts/pull-request-check/execute.ts";
-import { keep } from "#/scripts/pull-request-check/kept.ts";
+import {
+  keep,
+  keepPassed,
+  lastPassed,
+  type PassedFiles,
+} from "#/scripts/pull-request-check/kept.ts";
 import {
   type Check,
   checksFor,
+  filesReached,
+  narrowed,
   onlyOnSource,
   repeatedOnSource,
   sharedIn,
@@ -21,6 +28,7 @@ import { factsOf } from "#/scripts/pull-request-check/reads.ts";
 import {
   type Checkout,
   dirtyProblems,
+  filesPassedIn,
   isBranchName,
   type KnownRed,
   problemsOf,
@@ -57,6 +65,52 @@ function planFrom(cwd: string, branchedAt: string) {
   return { changed, plan: checksFor(facts) };
 }
 
+function stillPassed(cwd: string): PassedFiles {
+  const earlier = lastPassed(cwd);
+  if (earlier === undefined) return {};
+  const reached = filesReached(factsOf(cwd, earlier.head, changedSince(earlier.head, cwd)));
+  return Object.fromEntries(
+    Object.entries(earlier.passed).map(([id, files]) => [
+      id,
+      narrowed.has(id) ? files.filter((file) => !reached.has(file)) : [],
+    ]),
+  );
+}
+
+function reusing(execute: Execute, cwd: string): Execute {
+  const { head } = checkoutAt(cwd);
+  const isUnchanged = () => {
+    const now = checkoutAt(cwd);
+    return now.head === head && now.dirty.length === 0;
+  };
+  const before = stillPassed(cwd);
+  let passed = before;
+  keepPassed(cwd, head, passed);
+  return async (check) => {
+    const kept = (before[check.id] ?? []).filter((file) => check.files.includes(file));
+    const files = check.files.filter((file) => !kept.includes(file));
+    if (kept.length > 0)
+      say(`${check.id}: ${kept.length} files passed before and are not reached.`);
+    const ended =
+      kept.length > 0 && files.length === 0
+        ? { check, exit: 0, tests: [] }
+        : await execute({ ...check, files });
+    if (narrowed.has(check.id) && isUnchanged()) {
+      passed = {
+        ...passed,
+        [check.id]: [...kept, ...filesPassedIn({ ...ended, check: { ...check, files } })],
+      };
+      keepPassed(cwd, head, passed);
+    }
+    const asBefore = kept.map((file) => ({
+      file,
+      name: "passed before",
+      state: "passed" as const,
+    }));
+    return { ...ended, check, tests: [...ended.tests, ...asBefore] };
+  };
+}
+
 async function seenOf(
   plan: readonly Check[],
   execute: Execute,
@@ -90,7 +144,7 @@ export async function checkRelated(
   const { changed, plan } = planFrom(cwd, branchedAt);
   const known: KnownRed[] = [];
   const here = plan.filter(({ id }) => id !== onlyOnSource);
-  const seen = await seenOf(here, execute, known, async (check, failed) => {
+  const seen = await seenOf(here, reusing(execute, cwd), known, async (check, failed) => {
     if (failed.some((file) => changed.includes(file))) return [];
     say(`running ${failed.length} failed files again on the base`);
     return failedOnBase(check, failed);

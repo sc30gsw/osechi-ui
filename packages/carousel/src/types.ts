@@ -61,4 +61,6 @@ export type CarouselAutoplay =
       stopOnFocusIn?: boolean;
       /** The slides stop when `autoplay` reaches the last one. `false` unless given. */
       stopOnLastSnap?: boolean;
+      /** `autoplay` shows each slide at once, without a scroll to it, unless its `delay` ends while the slides still scroll to one chosen before. It changes no other way to move the slides. `false` unless given. */
+      jump?: boolean;
     };

@@ -22,6 +22,12 @@ export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
+export { IconButton, type IconButtonProps } from "#/src/IconButton.tsx";
+export { IconButtonGroup, type IconButtonGroupProps } from "#/src/IconButtonGroup.tsx";
+export {
+  IconButtonGroupSection,
+  type IconButtonGroupSectionProps,
+} from "#/src/IconButtonGroupSection.tsx";
 export { Image, type ImageProps } from "#/src/Image.tsx";
 export { Input, type InputProps } from "#/src/Input.tsx";
 export { InputBase, type InputBaseProps } from "#/src/InputBase.tsx";

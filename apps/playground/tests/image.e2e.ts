@@ -2,11 +2,12 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { broken, eveningPhoto, failedEarly, photo, spare } from "#/src/sections/image-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
-import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { playgroundUrl, playwrightPage } from "#/tests/support/e2e-page.ts";
 import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { showsOnly, withParameter } from "#/tests/support/shows-only.ts";
 
-const test = base.extend({
+const test = base.extend(showsOnly("../src/sections/ImageSection.tsx")).extend({
   reportsToTheConsole: async ({ platform: _platform }, use) => {
     await use(/^error: <img [^>]*src="data:image\/png;base64,broken"[^>]*> did not load$/);
   },
@@ -96,9 +97,10 @@ describe("Image in a freshly hydrated page", () => {
     app,
     browser,
     hydrated,
+    pagePath,
   }) => {
-    const path = `/?${failedEarly}`;
-    const markup = await (await fetch(new URL(path, app.baseUrl))).text();
+    const path = withParameter(pagePath, failedEarly);
+    const markup = await (await fetch(playgroundUrl(app, path))).text();
     const served = markup
       .match(/<img[^>]*>/g)
       ?.find((tag) => tag.includes(`data-testid="${failedEarly}"`));

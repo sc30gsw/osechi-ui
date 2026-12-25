@@ -109,6 +109,10 @@ export const inputComponents = componentsWhere(
   ({ controlPart }) => controlPart === "input",
 );
 
+export const loadingButtonComponents = components
+  .filter(([, { tag, props }]) => tag === "button" && "loading" in props)
+  .map(([name]) => name);
+
 export const labelledInputComponents = componentsWhere(
   'controlPart "input" and a label',
   ({ controlPart, elementProps }) => controlPart === "input" && "label" in elementProps,

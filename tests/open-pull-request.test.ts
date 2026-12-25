@@ -394,11 +394,11 @@ test(
 );
 
 test(
-  "open-pull-request says in step 7 that the text check refuses a body that links or holds a video without the marker line",
+  "open-pull-request says in step 7 that the text check refuses a body that links a video it does not show, or holds one, without the marker line",
   { tags: ["rule:pull-request-text-one-minute"] },
   () => {
     expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
-      "The text check below refuses a body whose Video line links a video, or that holds such a block, without the marker line.",
+      "The text check below refuses a body whose Video line links a video that the body does not show, or that holds such a block, without the marker line.",
     );
   },
 );
@@ -427,6 +427,22 @@ test(
       "`<!-- evidence-video -->` marker",
       "`<!-- evidence-video:… -->` block",
       "`.github/workflows/evidence-video-pr.yml`",
+    ]) {
+      expect(step).toContain(text);
+    }
+  },
+);
+
+test(
+  "open-pull-request has step 7 upload a video on TanStack Source to the docs repository, show it with a video tag, and change the body with src",
+  { tags: ["rule:pull-request-text-one-minute"] },
+  () => {
+    const step = partsOf(read(openPullRequest)).get("7. Open it") ?? "";
+
+    for (const text of [
+      "`src asset push <files> -R <owner>/<docs repository> --to evidence/pr-<N>/<skill>`",
+      '`<video src="<asset address>" controls></video>`',
+      "`src pr edit <N> -F <body>`",
     ]) {
       expect(step).toContain(text);
     }

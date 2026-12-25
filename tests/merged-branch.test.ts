@@ -331,6 +331,7 @@ test(
         `printf '%s\\n' "$pushed" | node scripts/check-pushed-fixes.ts`,
         `printf '%s\\n' "$pushed" | node scripts/check-push-merged-branch.ts "$2"`,
         `printf '%s\\n' "$pushed" | node scripts/check-pushed-rows.ts`,
+        `printf '%s\\n' "$pushed" | node scripts/check-pushed-records.ts "$1"`,
         "",
       ].join("\n"),
     );

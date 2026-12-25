@@ -659,19 +659,33 @@ type PartNames = {
   readonly placed: ReadonlySet<string>;
 };
 
-function partProblems(
+function namesOnePart(call: ts.CallExpression, placed: PartNames["placed"]): boolean {
+  const [argument, given, ...others] = call.arguments;
+  if (argument === undefined || !ts.isStringLiteral(argument)) return false;
+  return (
+    (given === undefined || ts.isArrowFunction(given)) &&
+    (others.length === 0 || placed.has(argument.text))
+  );
+}
+
+function isControlTag(
   fn: ts.FunctionDeclaration,
-  { control, carried, placed }: PartNames,
-): string[] {
+  call: ts.CallExpression,
+  { control, carried }: PartNames,
+  tag: string,
+): boolean {
+  const [argument] = call.arguments;
+  if (argument === undefined || !ts.isStringLiteral(argument)) return false;
+  return (
+    (argument.text === control && isDynamicRoot(variableNamed(fn, tag)?.initializer)) ||
+    (argument.text === carried && isLibraryComponent(tag))
+  );
+}
+
+function partProblems(fn: ts.FunctionDeclaration, names: PartNames): string[] {
   return callsOf(fn, partBinding).flatMap((call) => {
-    const [argument, given, ...others] = call.arguments;
-    const name = argument && ts.isStringLiteral(argument) ? argument.text : undefined;
     const problems: string[] = [];
-    if (
-      name === undefined ||
-      (given !== undefined && !ts.isArrowFunction(given)) ||
-      (others.length > 0 && !placed.has(name))
-    ) {
+    if (!namesOnePart(call, names.placed)) {
       problems.push(
         `name the part in ${call.getText()} with one string literal, and give the props of that element, if it takes any, as one arrow function. Only a part whose slot is a function of the place takes the place after them.`,
       );
@@ -687,13 +701,8 @@ function partProblems(
     const jsxTag =
       ts.isJsxOpeningElement(element) || ts.isJsxSelfClosingElement(element) ? element : undefined;
     const tag = jsxTag?.tagName.getText() ?? element.getText();
-    const isDynamicControl =
-      control !== undefined &&
-      name === control &&
-      isDynamicRoot(variableNamed(fn, tag)?.initializer);
-    const isCarriedControl = carried !== undefined && name === carried && isLibraryComponent(tag);
     const isDrawn = jsxTag !== undefined && drawsAPart(jsxTag, holder);
-    if (!intrinsicElement.test(tag) && !isDynamicControl && !isCarriedControl && !isDrawn) {
+    if (!intrinsicElement.test(tag) && !isControlTag(fn, call, names, tag) && !isDrawn) {
       problems.push(
         `spread {...${call.getText()}} on an element such as <div>, or as the one spread on a component of the library that draws the part, not on <${tag}>: a part is one element, and a second spread could replace its class. Give the props of that component as the arrow function of ${partBinding}, and name it in drawnBy of the fixture in packages/core/tests/fixtures.`,
       );

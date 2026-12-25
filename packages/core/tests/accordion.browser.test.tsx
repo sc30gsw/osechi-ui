@@ -793,3 +793,54 @@ test("a click that a control's child prevents opens nothing", async () => {
     host.remove();
   }
 });
+
+test("a controlled accordion opens an item pressed again after the app took back the first press while the item's page was loading", async () => {
+  const [open, setOpen] = createSignal<string | null>(null);
+  const calls: unknown[] = [];
+  const host = document.createElement("div");
+  const Fetched = () => {
+    const page = createMemo(async () => {
+      const shown = open();
+      await new Promise((resolve) => setTimeout(resolve, fetchTime));
+      return `Page ${shown}`;
+    });
+    return <output>{page()}</output>;
+  };
+  const page = document.createElement("div");
+  using accordion = threeItems(
+    {
+      get value() {
+        return open();
+      },
+      onChange: (next: string | null) => {
+        calls.push(next);
+        setOpen(next);
+      },
+    },
+    host,
+  );
+  const dispose = render(
+    () => (
+      <Loading fallback="Loading">
+        <Fetched />
+      </Loading>
+    ),
+    page,
+  );
+  try {
+    await expect.poll(() => page.textContent).toBe("Page null");
+    accordion.press("a");
+    flush();
+    expect(page.textContent, "the fetch holds the page").toBe("Page null");
+    setOpen(null);
+    flush();
+    accordion.press("a");
+    await expect.poll(() => page.textContent, { timeout: fetchTime * 4 }).toBe("Page a");
+    expect({ calls, expanded: accordion.expanded() }).toEqual({
+      calls: ["a", "a"],
+      expanded: ["a"],
+    });
+  } finally {
+    dispose();
+  }
+});

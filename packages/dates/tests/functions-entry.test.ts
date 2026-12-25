@@ -38,7 +38,9 @@ test("a plain Node process imports the functions entry and reads a date with it"
       `import * as dates from "@osechi/dates/functions";
 console.log(JSON.stringify([Object.keys(dates).sort(), dates.toDateString(new Date(2021, 8, 13))]));`,
     ),
-  ).toBe('[["getFormattedDate","toDateString","toDateTimeString"],"2021-09-13"]');
+  ).toBe(
+    '[["assignTime","getFormattedDate","getTimeRange","isTimeAfter","isTimeBefore","toDateString","toDateTimeString"],"2021-09-13"]',
+  );
 });
 
 test.for([".js", ".d.ts"] as const)(

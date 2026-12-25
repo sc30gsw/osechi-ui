@@ -47,6 +47,8 @@ export type InputFieldProps = {
     JSX.CSSProperties["pointer-events"]
   >;
   bottomSection?: JSX.Element;
+  /** The props of the bottom section's `<div>`. `attributes.bottomSection` sits over its attributes. Its `class` joins the section's, and its `style` sits over `styles.bottomSection`. */
+  bottomSectionProps?: InputDivProps;
   disabled?: boolean;
   pointer?: boolean;
   withErrorStyles?: boolean;
@@ -58,7 +60,7 @@ export type InputFieldProps = {
   loaderProps?: LoaderProps;
   withAria?: boolean;
   rootRef?: (element: HTMLDivElement) => void;
-  /** The props of the root's `<div>`, over `attributes.root` and what the component writes there. Its `class` joins the root's, and its `style` sits over `style`. On `InputBase` and `TextInput` its `id` names the input, over `id`. */
+  /** The props of the root's `<div>`, over `attributes.root` and what the component writes there. Its `class` joins the root's, and its `style` sits over `style`. On `InputBase`, `TextInput`, `Textarea` and `NativeSelect` its `id` names the input, over `id`. */
   wrapperProps?: InputDivProps;
 };
 
@@ -88,6 +90,7 @@ export type InputWrapperOwnProps = {
 
 export const inputFieldKeys = everyKeyOf<InputFieldProps>()([
   "bottomSection",
+  "bottomSectionProps",
   "disabled",
   "inputSize",
   "leftSection",

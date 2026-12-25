@@ -17,6 +17,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Each prop off, on, then off.** `apps/playground/tests/text.e2e.ts` drives "changes its look with each prop, checked with the prop off, on, and off again": it reads the element, the font size, line height, weight, number of lines, direction, background image and wrapping of the live text on both sides of each switch.
+- **The side of the cut.** `apps/playground/tests/text.e2e.ts` drives "cuts at the start by the dir of the page, whatever its language": it turns `Cut at the start` on, writes `dir` and `lang` on the page, and reads the direction and the alignment of the live text. It reads the production stylesheet, which the app's build has minified.
 
 ## Gotchas
 

@@ -62,6 +62,7 @@ test.for<[what: string, changed: string[]]>([
   ["the lockfile", ["pnpm-lock.yaml"]],
   ["the root manifest", ["package.json"]],
   ["the workflow", [".github/workflows/ci.yml"]],
+  ["the workflow of TanStack Source", [".source/workflows/ci.ts"]],
   ["a file nobody has any more in the app", ["apps/storybook/src/deleted.ts"]],
   ["an unrelated file and a story", ["AGENTS.md", "apps/storybook/src/A.stories.tsx"]],
   ["no file at all", []],

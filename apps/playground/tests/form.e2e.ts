@@ -4,8 +4,11 @@ import type { Locator } from "playwright";
 import { takenName } from "#/src/form-examples/lookups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
+import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+
+const test = base.extend(showsOnly("../src/sections/FormSection.tsx"));
 
 function within(scope: Locator) {
   const field = (name: string) => scope.getByLabel(name, { exact: true });
@@ -470,6 +473,7 @@ describe("the Form section in a freshly hydrated page", () => {
   test("a form loads its values, keeps a draft over a reload and reorders its rows", async ({
     app,
     browser,
+    pagePath,
   }) => {
     await focusOn(browser, "form", "@osechi/form");
     const { choose, form } = driving(browser);
@@ -491,7 +495,7 @@ describe("the Form section in a freshly hydrated page", () => {
       "@osechi/form",
       "Recipes: after. The customer is loaded and Fruit moved up. Now the page reloads.",
     );
-    await openHydrated(app, browser);
+    await openHydrated(app, browser, pagePath);
     await focusOn(browser, "form", "@osechi/form");
     await choose("Recipes");
     await form("Draft").holds("Message", "See you");

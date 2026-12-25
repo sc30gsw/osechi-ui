@@ -4,38 +4,25 @@ import {
   buttonLabel,
   computed,
   computedAs,
-  elementRoot,
   fixture,
-  paletteNames,
-  radiusLengths,
-  testColours,
   unbuiltButton,
 } from "#/spec/fixtures.ts";
-import { type FunctionSpec, linkRoot } from "#/spec/format.ts";
+import { type FunctionSpec } from "#/spec/format.ts";
 import {
-  borderEntry,
-  builtVariants,
   type ButtonEntry,
   buttonReference,
   compactLengths,
   followsTheNamedSizes,
   lengthsOf,
   namedLengths,
-  themeVariantEntries,
   variableOf,
   viewportWidths,
-  groupEntries,
+  groupEntriesOf,
+  leafEntriesOf,
 } from "#/spec/button-members.ts";
 import { sharedSuite, still } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
-const colourVariables = [
-  "--button-bg",
-  "--button-hover",
-  "--button-color",
-  "--button-bd",
-  "--button-hover-color",
-] as const;
 const sizeVariables = ["--button-height", "--button-padding-x", "--button-fz"] as const;
 
 const shared = sharedSuite({
@@ -63,105 +50,6 @@ const shared = sharedSuite({
     "theme styles": "holds",
   },
 });
-
-const paintedButton = { component: "Button", unit: "Button.color", member: unbuiltButton } as const;
-
-const variantEntries: ButtonEntry[] = [
-  ...builtVariants.map((variant): ButtonEntry => ({
-    id: `Button.variant.${variant}`,
-    says: `variant="${variant}" writes data-variant="${variant}" on the root`,
-    about: "prop variant",
-    fixture: button({ variant }),
-    assert: ({ root }) => {
-      expect(root.getAttribute("data-variant"), "data-variant").toBe(variant);
-    },
-    status: "holds",
-  })),
-  ...colourVariables.map((variable): ButtonEntry => ({
-    id: `Button.color.variable-${variable.slice("--button-".length)}`,
-    says: `variant="filled" color="red" sets ${variable}, the colour variable of that name`,
-    about: `variable ${variable}`,
-    fixture: button({ variant: "filled", color: "red" }),
-    assert: ({ root }) => {
-      expect(variableOf(root, variable), `${variable} is set`).not.toBe("");
-    },
-    status: "holds",
-  })),
-  {
-    id: "Button.color.unset",
-    says: "with no color and no variant, --button-color is set and --button-bg, --button-hover and --button-bd are unset",
-    about: "prop color",
-    fixture: button(),
-    assert: ({ root }) => {
-      expect(variableOf(root, "--button-color"), "--button-color is set").not.toBe("");
-      for (const variable of ["--button-bg", "--button-hover", "--button-bd"]) {
-        expect(variableOf(root, variable), `${variable} is unset`).toBe("");
-      }
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.color.palettes",
-    says: "every palette name paints a filled root in a colour of its own, and no color paints it in the primary colour, blue",
-    about: "prop color",
-    fixture: button({ variant: "filled", ...still }),
-    assert: ({ root, update }) => {
-      const unset = computed(root, "background-color");
-      const painted = paletteNames.map((color) => {
-        update({ color });
-        return [color, computed(root, "background-color")] as const;
-      });
-      expect(new Set(painted.map(([, colour]) => colour)).size, "colours").toBe(
-        paletteNames.length,
-      );
-      expect(Object.fromEntries(painted)["blue"], "the primary colour").toBe(unset);
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.color.value",
-    says: "color paints a filled root in a CSS colour or a palette's shade",
-    about: "prop color",
-    fixture: button({ variant: "filled", color: testColours.olive, ...still }),
-    assert: ({ root, update }) => {
-      expect(computed(root, "background-color"), "a CSS colour").toBe(testColours.olive);
-      update({ color: "red.8" });
-      const shade = computed(root, "background-color");
-      expect(shade, "a shade").not.toBe(testColours.olive);
-      update({ color: "red" });
-      expect(computed(root, "background-color"), "the palette's own").not.toBe(shade);
-    },
-    status: "holds",
-  },
-  ...themeVariantEntries(paintedButton, "--button-bg", "filled"),
-  borderEntry(paintedButton, "--button-bd"),
-  {
-    id: "Button.gradient.image",
-    says: 'variant="gradient" with gradient draws a linear gradient as its background image',
-    about: "prop gradient",
-    fixture: button({ variant: "gradient", gradient: { from: "red", to: "blue", deg: 90 } }),
-    assert: ({ root }) => {
-      expect(getComputedStyle(root).backgroundImage, "background image").toMatch(
-        /^linear-gradient/,
-      );
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.auto-contrast.default",
-    says: "autoContrast is on unless false is given: a filled yellow Button's text is the one autoContrast picks",
-    about: "prop autoContrast",
-    fixture: button({ color: "yellow" }),
-    assert: ({ root, update }) => {
-      const unset = getComputedStyle(root).color;
-      update({ autoContrast: false });
-      expect(getComputedStyle(root).color, "the text without autoContrast").not.toBe(unset);
-      update({ autoContrast: true });
-      expect(getComputedStyle(root).color, "the text with autoContrast").toBe(unset);
-    },
-    status: "holds",
-  },
-];
 
 const sizeEntries: ButtonEntry[] = [
   ...sizeVariables.map((variable): ButtonEntry => ({
@@ -274,46 +162,6 @@ const sizeEntries: ButtonEntry[] = [
     status: "holds",
   },
   {
-    id: "Button.radius.scale",
-    says: "each radius from xs to xl gives the root that step of the radius scale, and 10 gives it 10 pixels",
-    about: "prop radius",
-    fixture: button(),
-    assert: ({ root, update }) => {
-      for (const [radius, length] of Object.entries(radiusLengths)) {
-        update({ radius });
-        expect(computed(root, "border-top-left-radius"), radius).toBe(length);
-      }
-      update({ radius: 10 });
-      expect(computed(root, "border-top-left-radius"), "10").toBe("10px");
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.radius.variable",
-    says: 'radius="lg" sets --button-radius on the root, to a radius the default does not give it',
-    about: "prop radius",
-    fixture: button({ radius: "lg" }),
-    assert: ({ root, update }) => {
-      const given = variableOf(root, "--button-radius");
-      expect(given, "--button-radius is set").not.toBe("");
-      update({ radius: undefined });
-      expect(variableOf(root, "--button-radius"), "--button-radius follows the radius").not.toBe(
-        given,
-      );
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.radius.unset",
-    says: "with no radius, --button-radius is unset, so the root takes the theme's default radius",
-    about: "variable --button-radius",
-    fixture: button(),
-    assert: ({ root }) => {
-      expect(variableOf(root, "--button-radius"), "--button-radius is unset").toBe("");
-    },
-    status: "holds",
-  },
-  {
     id: "Button.justify.variable",
     says: 'justify="space-between" sets --button-justify on the root',
     about: "prop justify",
@@ -336,125 +184,6 @@ const sizeEntries: ButtonEntry[] = [
 ];
 
 const rootEntries: ButtonEntry[] = [
-  {
-    id: "Button.component.default",
-    says: "with no component the root is a native button",
-    about: "prop component",
-    fixture: button(),
-    assert: ({ root }) => {
-      expect(root.localName, "the root").toBe("button");
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.type.default",
-    says: 'with no component the root has type="button"',
-    about: "prop component",
-    fixture: button(),
-    assert: ({ root }) => {
-      expect(root.getAttribute("type"), "type").toBe("button");
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.type.given",
-    says: 'type="submit" replaces the default type, and a type of undefined leaves it',
-    about: "prop component",
-    fixture: button({ type: "submit" }),
-    assert: ({ root, update }) => {
-      expect(root.getAttribute("type"), "type").toBe("submit");
-      update({ type: undefined });
-      expect(root.getAttribute("type"), "type of undefined").toBe("button");
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.render-root.type",
-    says: 'a button that renderRoot returns with the props it is given has type="button", as with no renderRoot',
-    about: "prop component",
-    fixture: unbuiltButton({ renderRoot: elementRoot("button") }),
-    assert: ({ root }) => {
-      expect(root.getAttribute("type"), "type under renderRoot").toBe("button");
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.component.function",
-    says: "component given a function renders what it returns, given the attributes and class Button puts on its root, and no type",
-    about: "prop component",
-    fixture: unbuiltButton({ component: elementRoot("article"), "data-given": "given" }),
-    assert: ({ root, classOf }) => {
-      expect(root.localName, "the root").toBe("article");
-      expect(root.getAttribute("data-given"), "a given attribute").toBe("given");
-      expect(root.hasAttribute("type"), "type").toBe(false);
-      expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
-    },
-    status: "holds",
-  },
-  (() => {
-    let calls = 0;
-    return {
-      id: "Button.disabled.link",
-      says: "a disabled Button on a link or an element renderRoot returns has data-disabled, calls no onClick and does not follow the link",
-      about: "prop disabled",
-      fixture: unbuiltButton({
-        renderRoot: linkRoot,
-        disabled: true,
-        onClick: () => (calls += 1),
-      }),
-      assert: ({ root }) => {
-        calls = 0;
-        const event = new MouseEvent("click", { bubbles: true, cancelable: true });
-        root.dispatchEvent(event);
-        expect(root.hasAttribute("data-disabled"), "data-disabled").toBe(true);
-        expect(event.defaultPrevented, "the link is not followed").toBe(true);
-        expect(calls, "onClick").toBe(0);
-      },
-      status: "holds",
-    } satisfies ButtonEntry;
-  })(),
-  (() => {
-    const calls: string[] = [];
-    return {
-      id: "Button.events.handlers",
-      says: "onFocus, onClick and onBlur are each called once as the root takes focus, is clicked and loses focus",
-      about: "part root",
-      fixture: button({
-        onFocus: () => calls.push("focus"),
-        onClick: () => calls.push("click"),
-        onBlur: () => calls.push("blur"),
-      }),
-      assert: ({ root }) => {
-        calls.length = 0;
-        root.focus();
-        root.click();
-        root.blur();
-        expect(calls, "calls").toEqual(["focus", "click", "blur"]);
-      },
-      status: "holds",
-    } satisfies ButtonEntry;
-  })(),
-  {
-    id: "Button.component.element",
-    says: 'as component="a" the root is a link and carries no type',
-    about: "prop component",
-    fixture: unbuiltButton({ component: "a" }),
-    assert: ({ root }) => {
-      expect(root.localName, "the root").toBe("a");
-      expect(root.hasAttribute("type"), "type of a link").toBe(false);
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.variant.unset",
-    says: 'with no variant the root has data-variant="filled"',
-    about: "prop variant",
-    fixture: button(),
-    assert: ({ root }) => {
-      expect(root.getAttribute("data-variant"), "data-variant").toBe("filled");
-    },
-    status: "holds",
-  },
   {
     id: "Button.root.children",
     says: "children render inside the label part, inside the inner part, inside the root",
@@ -520,69 +249,6 @@ const rootEntries: ButtonEntry[] = [
     status: "holds",
   },
   {
-    id: "Button.disabled.attribute",
-    says: "disabled sets the disabled attribute, and false removes it",
-    about: "prop disabled",
-    fixture: button({ disabled: true }),
-    assert: ({ root, update }) => {
-      expect(root.hasAttribute("disabled"), "disabled").toBe(true);
-      update({ disabled: false });
-      expect(root.hasAttribute("disabled"), "disabled after false").toBe(false);
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.disabled.data",
-    says: "disabled writes data-disabled, and false removes it",
-    about: "prop disabled",
-    fixture: button({ disabled: true }),
-    assert: ({ root, update }) => {
-      expect(root.hasAttribute("data-disabled"), "data-disabled").toBe(true);
-      update({ disabled: false });
-      expect(root.hasAttribute("data-disabled"), "data-disabled after false").toBe(false);
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.data-disabled.data",
-    says: "data-disabled writes data-disabled and no disabled attribute, and false removes it",
-    about: "prop data-disabled",
-    fixture: button({ "data-disabled": true }),
-    assert: ({ root, update }) => {
-      expect(root.hasAttribute("data-disabled"), "data-disabled").toBe(true);
-      expect(root.hasAttribute("disabled"), "disabled").toBe(false);
-      update({ "data-disabled": false });
-      expect(root.hasAttribute("data-disabled"), "data-disabled after false").toBe(false);
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.data-disabled.value",
-    says: "data-disabled keeps the string it is given, and attributes.root gives it when the prop is left out, a prop of false winning over it",
-    about: "prop data-disabled",
-    fixture: button({ attributes: { root: { "data-disabled": "true" } } }),
-    assert: ({ root, update }) => {
-      expect(root.getAttribute("data-disabled"), "from attributes").toBe("true");
-      expect(root.hasAttribute("disabled"), "disabled").toBe(false);
-      update({ "data-disabled": false });
-      expect(root.hasAttribute("data-disabled"), "false over attributes").toBe(false);
-      update({ "data-disabled": "soon", attributes: undefined });
-      expect(root.getAttribute("data-disabled"), "a string").toBe("soon");
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.data-disabled.beside-disabled",
-    says: "data-disabled={false} leaves the data-disabled that disabled writes",
-    about: "prop data-disabled",
-    fixture: button({ disabled: true, "data-disabled": false }),
-    assert: ({ root }) => {
-      expect(root.hasAttribute("disabled"), "disabled").toBe(true);
-      expect(root.hasAttribute("data-disabled"), "data-disabled").toBe(true);
-    },
-    status: "holds",
-  },
-  {
     id: "Button.section.nothing",
     says: "a section of false, null or an empty string renders no section part, and 0 renders one",
     about: "prop leftSection",
@@ -615,47 +281,6 @@ const rootEntries: ButtonEntry[] = [
     },
     status: "holds",
   },
-  {
-    id: "Button.loading.loader",
-    says: "a loading Button renders the loader part, hidden from assistive technology",
-    about: "part loader",
-    fixture: unbuiltButton({ loading: true }),
-    assert: ({ at }) => {
-      expect(at({ part: "loader" }).getAttribute("aria-hidden"), "aria-hidden").toBe("true");
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.loading.aria",
-    says: 'a loading Button has aria-disabled="true" and aria-busy="true"',
-    about: "prop loading",
-    fixture: unbuiltButton({ loading: true }),
-    assert: ({ root }) => {
-      expect(root.getAttribute("aria-disabled"), "aria-disabled").toBe("true");
-      expect(root.getAttribute("aria-busy"), "aria-busy").toBe("true");
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.loading.loader-props",
-    says: "loaderProps reach the loader",
-    about: "prop loaderProps",
-    fixture: unbuiltButton({ loading: true, loaderProps: { "data-test-loader": "" } }),
-    assert: ({ container }) => {
-      expect(container.querySelector("[data-test-loader]"), "the loader").not.toBeNull();
-    },
-    status: "holds",
-  },
-  {
-    id: "Button.accessibility.axe",
-    says: "axe finds no violation in a Button named by aria-label",
-    about: "export Button",
-    fixture: button({ "aria-label": "test" }, []),
-    assert: async ({ axe }) => {
-      expect(await axe(), "axe").toEqual([]);
-    },
-    status: "holds",
-  },
 ];
 
 export const buttonSpec: FunctionSpec<typeof buttonReference> = {
@@ -682,9 +307,21 @@ export const buttonSpec: FunctionSpec<typeof buttonReference> = {
       },
       status: "holds",
     },
+    ...leafEntriesOf<typeof buttonReference>({
+      family: "Button",
+      about: "export Button",
+      prefix: "--button-",
+      aboutVariable: (name) => `variable --button-${name}`,
+      member: unbuiltButton,
+    }),
     ...rootEntries,
-    ...variantEntries,
     ...sizeEntries,
-    ...groupEntries,
+    ...groupEntriesOf<typeof buttonReference>({
+      family: "Button",
+      about: { group: "export Button.Group", section: "export Button.GroupSection" },
+      borderVariable: "--button-border-width",
+      furtherSizes: compactLengths,
+      furtherSizesAre: "compact size",
+    }),
   ],
 };

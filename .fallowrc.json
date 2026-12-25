@@ -12,10 +12,7 @@
     "scripts/check-pull-request-text.ts",
     "scripts/check-bot-review-replies.ts",
     "scripts/check-pull-request-status.ts",
-    "scripts/check-gate.ts",
-    "scripts/enable-automerge.ts",
     "scripts/check-duplicate-pull-request-title.ts",
-    "scripts/notify-evidence-video.ts",
     "scripts/pack-video-evidence.ts",
     "scripts/refuse-kill-by-name.mjs",
     "scripts/refuse-git-stash.mjs",
@@ -25,6 +22,10 @@
     "scripts/check-pushed-fixes.ts",
     "scripts/check-push-merged-branch.ts",
     "scripts/check-pushed-rows.ts",
+    "scripts/check-pushed-records.ts",
+    "scripts/open-checked-pull-request.ts",
+    "scripts/check-pull-request.ts",
+    "scripts/upload-summary.ts",
     "scripts/pre-commit.ts",
     "scripts/require-agent-budget.mjs",
     "scripts/copy-kit-skills.ts",
@@ -58,6 +59,8 @@
   "resolve": { "conditions": ["osechi-source"] },
   "ignoreFindings": ["tests/fixtures/tarball-consumer/**", "apps/configurator/scenes/**"],
   "ignoreUnresolvedImports": ["#/tests/fixtures/primitive-rules/*/tests/support/*"],
+  "ignoreBinaries": ["src"],
+  "ignoreDependencies": ["@tanstack-source/ci"],
   "ignoreDependencyOverrides": [
     { "package": "@solidjs/start" },
     { "package": "eslint-plugin-solid" },
@@ -69,6 +72,11 @@
   ],
   "workspaces": {
     "settings": { "apps/configurator": { "ignoreDependencies": ["@osechi/dates"] } }
+  },
+  "circularDependencies": {
+    "allow": [
+      ["packages/dropzone/src/Dropzone.tsx", "packages/dropzone/src/DropzoneFullScreen.tsx"]
+    ]
   },
   "ignoreExports": [
     { "file": "apps/storybook/story-records.ts", "exports": ["instrumented"] },

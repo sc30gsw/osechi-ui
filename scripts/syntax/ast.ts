@@ -117,6 +117,7 @@ export {
   type JsxFragment,
   type JsxOpeningElement,
   type JsxSelfClosingElement,
+  type JsxSpreadAttribute,
   type NewExpression,
   type Node,
   type NumericLiteral,
@@ -129,6 +130,8 @@ export {
   type SourceFile,
   type Statement,
   type TypeAliasDeclaration,
+  type TypeElement,
   type TypeNode,
+  type TypeReferenceNode,
   type VariableDeclaration,
 } from "typescript/ast";

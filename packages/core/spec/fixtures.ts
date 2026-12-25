@@ -49,6 +49,25 @@ export function givesBackItsEntry(exports: Rendered["exports"], component: Compo
   expect(Reflect.apply(Object(extend), undefined, [entry]), "extend").toBe(entry);
 }
 
+export function expectRefusedOutside(
+  { exports, update }: Pick<Rendered, "exports" | "update">,
+  name: keyof Rendered["exports"],
+  { member, root }: { readonly member: string; readonly root: string },
+): void {
+  let message = "nothing thrown";
+  update({
+    children: () => {
+      try {
+        return Reflect.apply(Object(exports[name]), undefined, [{}]);
+      } catch (error) {
+        message = String(error);
+        return null;
+      }
+    },
+  });
+  expect(message, `outside a ${root}`).toBe(`Error: ${member} must be rendered inside ${root}.`);
+}
+
 export function functionEntry<R extends Reference>(
   entry: Omit<FunctionEntry<R>, "fixture" | "status">,
 ): FunctionEntry<R> {
@@ -143,6 +162,12 @@ export function button(
 
 export function unbuiltButton(props: Props): Node<"Button"> {
   return unbuilt("Button", props, buttonLabel);
+}
+
+export const iconButtonIcon = "\u2605";
+
+export function iconButton(props: Props): Node<"IconButton"> {
+  return unbuilt("IconButton", props, iconButtonIcon);
 }
 
 export function group(props: Props = {}): Node<"Button.Group"> {

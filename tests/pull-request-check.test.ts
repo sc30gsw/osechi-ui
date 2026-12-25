@@ -14,7 +14,8 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { checkRelated, repeatOnSource } from "#/scripts/check-pull-request.ts";
 import { baseNamed } from "#/scripts/pull-request-check/base.ts";
-import type { Execute } from "#/scripts/pull-request-check/execute.ts";
+import type { Execute, FailedOnBase } from "#/scripts/pull-request-check/execute.ts";
+import { storySpec } from "#/scripts/fails-first.ts";
 import { keptFor } from "#/scripts/pull-request-check/kept.ts";
 import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
@@ -136,6 +137,15 @@ async function relatedFiles(): Promise<readonly string[]> {
   return files;
 }
 
+function redOnBase(red: readonly string[]): FailedOnBase {
+  return ({ id }, files) =>
+    Promise.resolve(
+      files
+        .filter((file) => red.includes(file))
+        .flatMap((file) => [0, 1, 2].map((at) => ({ check: id, file, name: `test ${at}` }))),
+    );
+}
+
 function related(
   base = "main",
   failing: readonly string[] | Execute = [],
@@ -143,12 +153,7 @@ function related(
 ) {
   return checkRelated(cwd, baseNamed(base, "source"), {
     execute: typeof failing === "function" ? failing : executing(failing).execute,
-    failedOnBase: ({ id }, files) =>
-      Promise.resolve(
-        files
-          .filter((file) => red.includes(file))
-          .flatMap((file) => [0, 1, 2].map((at) => ({ check: id, file, name: `test ${at}` }))),
-      ),
+    failedOnBase: redOnBase(red),
   });
 }
 
@@ -158,8 +163,11 @@ function recordHere(base = "main"): PullRequestRecord {
   return record;
 }
 
-function repeated(record: unknown, execute = executing().execute) {
-  return repeatOnSource(cwd, JSON.stringify(record), () => execute);
+function repeated(record: unknown, execute = executing().execute, red: readonly string[] = []) {
+  return repeatOnSource(cwd, JSON.stringify(record), () => ({
+    execute,
+    failedOnBase: redOnBase(red),
+  }));
 }
 
 function withCheck(id: CheckId, change: object): PullRequestRecord {
@@ -251,7 +259,6 @@ describe("the check of a pull request", () => {
       commit({ "packages/core/src/shared.ts": "export const shared = 3;" });
       expect(await related("main", [everyPartTest], [everyPartTest])).toEqual([]);
       expect(recordHere().redOnBase.map(({ file }) => file)).toContain(everyPartTest);
-      expect(await repeated(recordHere(), executing([everyPartTest], 3).execute)).toEqual([]);
       commit(changedCard);
       expect((await related("main", [cardTest], [cardTest])).join()).toContain(
         `${cardTest} failed.`,
@@ -552,6 +559,42 @@ describe("the check of a pull request", () => {
       git("merge", "--quiet", "--no-edit", "main");
       commit({ "package.json": text, "notes.json": "{ }" });
       expect((await relatedFiles()).filter((file) => file === otherTest)).toEqual(expected);
+    },
+  );
+
+  test(
+    "a shared-code test is judged by its own result on the base, not by the local run's",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ "packages/core/src/shared.ts": "export const shared = 3;" });
+      expect(await related("main", [everyPartTest], [everyPartTest])).toEqual([]);
+      const { execute } = executing([everyPartTest]);
+      expect(await repeated(recordHere(), execute)).toEqual([
+        `shared code: ${everyPartTest} failed.`,
+      ]);
+      expect(await repeated(recordHere(), execute, [everyPartTest])).toEqual([]);
+    },
+  );
+
+  test(
+    "a story spec that passed is run again when a story reads the change",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      git("switch", "--quiet", "main");
+      commit({
+        [storySpec]: "",
+        "packages/core/drawn-until.ts": "export const drawn = 1;",
+        "apps/storybook/src/Card.stories.tsx": `import { drawn } from "../../../packages/core/drawn-until.ts";\nvoid drawn;`,
+      });
+      git("push", "--quiet", "source", "main");
+      git("switch", "--quiet", "work");
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({ "apps/storybook/.storybook/preview.ts": "" });
+      expect(await related()).toEqual([]);
+      commit({ "packages/core/drawn-until.ts": "export const drawn = 2;" });
+      const again = running();
+      expect(await related("main", again.execute)).toEqual([]);
+      expect(again.files["story spec"]).toEqual([storySpec]);
     },
   );
 

@@ -159,6 +159,22 @@ test(
   },
 );
 
+test(
+  "an e2e test is reported beside an error that its run had outside every test",
+  { tags: ["rule:pull-request-record-repeated"] },
+  () => {
+    const report = {
+      run: {
+        results: [result(["the modal"], "passed")],
+        errors: [{ code: "HOOK_FAILED", message: "late" }],
+      },
+    };
+    expect(observedTestsOfE2eReport(JSON.stringify(report), "apps/playground")).toMatchObject([
+      { state: "passed", besideAnError: true },
+    ]);
+  },
+);
+
 test.for([
   [
     "after its tests",

@@ -229,19 +229,15 @@ function e2eReachedBy(root: string, base: string, changed: readonly string[], e2
   });
 }
 
-const lockfile = "pnpm-lock.yaml";
-const importersOfTheLockfile = /^importers:\n[\s\S]*?^(?=packages:)/gm;
-const gainsOnly = new Set(["package.json", lockfile]);
+const gainsOnly = new Set(["package.json", "pnpm-lock.yaml"]);
 
 function onlyGainsLines(root: string, base: string, file: string): boolean {
   const before = gitRun(["show", `${base}:${file}`], { cwd: root });
   const path = join(root, file);
   if (before.status !== 0 || !existsSync(path)) return false;
-  const linesOf = (text: string) =>
-    (file === lockfile ? text.replace(importersOfTheLockfile, "") : text).split("\n");
-  const now = linesOf(readFileSync(path, "utf8"));
+  const now = readFileSync(path, "utf8").split("\n");
   let at = -1;
-  return linesOf(before.stdout).every((line) => {
+  return before.stdout.split("\n").every((line) => {
     at = now.indexOf(line, at + 1);
     return at !== -1;
   });

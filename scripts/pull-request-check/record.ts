@@ -59,10 +59,7 @@ export function problemsOf(
   known: readonly KnownRed[] = [],
 ): string[] {
   const allFailed = tests.filter(({ state }) => state === "failed");
-  const knownHere = known.filter(
-    (each) =>
-      each.check === check.id || (check.id === onlyOnSource && each.check === "related tests"),
-  );
+  const knownHere = known.filter((each) => each.check === check.id);
   const failed = new Set(
     allFailed
       .filter((test) => timesIn(allFailed, test) > timesIn(knownHere, test))

@@ -41,6 +41,7 @@ import { changedSince } from "#/scripts/story-spec-affected.ts";
 import { installIfNeeded } from "#/scripts/worktree-run.ts";
 
 type Problems = readonly string[];
+type Machine = { readonly execute: Execute; readonly failedOnBase: FailedOnBase };
 
 const usage =
   "usage: check-pull-request.ts related [--base <branch>] [--remote <remote>] | repeated";
@@ -109,7 +110,7 @@ async function seenOf(
   plan: readonly Check[],
   execute: Execute,
   known: KnownRed[],
-  failedOnBase: FailedOnBase = () => Promise.resolve([]),
+  failedOnBase: FailedOnBase,
 ): Promise<Seen[]> {
   const seen: Seen[] = [];
   for (const check of plan) {
@@ -128,7 +129,7 @@ async function seenOf(
 export async function checkRelated(
   cwd: string,
   base: Base,
-  { execute, failedOnBase }: { readonly execute: Execute; readonly failedOnBase: FailedOnBase },
+  { execute, failedOnBase }: Machine,
 ): Promise<Problems> {
   const before = checkoutAt(cwd);
   const dirty = dirtyProblems(before);
@@ -159,7 +160,7 @@ export async function checkRelated(
 export async function repeatOnSource(
   cwd: string,
   text: string,
-  executeAgainst: (base: Base) => Execute,
+  machineAgainst: (base: Base) => Machine,
 ): Promise<Problems> {
   const record = recordIn(text);
   if (record === undefined)
@@ -184,8 +185,16 @@ export async function repeatOnSource(
       files: files.filter((file) => changed.includes(file) || existsSync(join(cwd, file))),
     }))
     .filter(({ id, files }) => id === "static" || files.length > 0);
-  const seen = await seenOf(again, executeAgainst(base), [...record.redOnBase]);
-  return seen.flatMap((each) => problemsOf(each, record.redOnBase));
+  const { execute, failedOnBase } = machineAgainst(base);
+  const known = [...record.redOnBase];
+  const seen = await seenOf(again, execute, known, (check, failed) =>
+    check.id === onlyOnSource ? failedOnBase(check, failed) : Promise.resolve([]),
+  );
+  return seen.flatMap((each) => problemsOf(each, known));
+}
+
+function machineIn(cwd: string, { ref }: Base): Machine {
+  return { execute: executeIn(cwd, ref), failedOnBase: failedOnBaseIn(cwd, ref) };
 }
 
 async function run(args: string[]): Promise<Problems> {
@@ -201,15 +210,12 @@ async function run(args: string[]): Promise<Problems> {
   if (positionals.join(" ") === "related") {
     if (!isBranchName(values.base)) return [`${values.base} is no branch this can compare with.`];
     const base = baseNamed(values.base, values.remote);
-    return checkRelated(cwd, base, {
-      execute: executeIn(cwd, base.ref),
-      failedOnBase: failedOnBaseIn(cwd, base.ref),
-    });
+    return checkRelated(cwd, base, machineIn(cwd, base));
   }
   if (positionals.join(" ") !== "repeated") return [usage];
-  return repeatOnSource(cwd, process.env.RECORD ?? "", ({ ref }) => {
+  return repeatOnSource(cwd, process.env.RECORD ?? "", (base) => {
     installIfNeeded(cwd);
-    return executeIn(cwd, ref);
+    return machineIn(cwd, base);
   });
 }
 

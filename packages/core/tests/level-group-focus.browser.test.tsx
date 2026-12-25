@@ -131,6 +131,31 @@ test("the app's onKeyDown of a day runs first, and stopping the event does not s
   expect(shown.focused()).toBe("16 April 2022");
 });
 
+test("a key whose default the app's onKeyDown prevents moves no focus and turns no page", () => {
+  const asked: string[] = [];
+  const prevented = { onKeyDown: (event: KeyboardEvent) => event.preventDefault() };
+  using month = mounted(() => (
+    <MonthLevelGroup
+      month="2022-04-01"
+      onNext={() => asked.push("next month")}
+      getDayProps={() => prevented}
+    />
+  ));
+  month.day("15 April 2022").focus();
+  month.press("ArrowRight");
+  expect(month.focused(), "a day").toBe("15 April 2022");
+  month.day("1 May 2022").focus();
+  month.press("ArrowRight");
+
+  using year = mounted(() => (
+    <YearLevelGroup year="2022-01-01" getMonthControlProps={() => prevented} />
+  ));
+  year.host.querySelector<HTMLElement>("td button")?.focus();
+  year.press("ArrowRight");
+  expect(year.focused(), "a month").toBe("Jan");
+  expect(asked).toEqual([]);
+});
+
 test("the keys follow a change of the columns, the week numbers and the provider's first day of the week", () => {
   const [columns, setColumns] = createSignal(1);
   const [firstDayOfWeek, setFirstDayOfWeek] = createSignal<0 | 1>(1);

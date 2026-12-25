@@ -91,7 +91,7 @@ export function createGroupFocus<Command>(
       tables.set(column, table);
     },
     press: (event, from) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       const keys = input.keys();
       const command = keys.commandOf(event, direction.dir() === "rtl");
       if (command === undefined) return;

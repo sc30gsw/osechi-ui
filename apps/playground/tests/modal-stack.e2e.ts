@@ -3,7 +3,8 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { pressOutside } from "#/tests/support/press-outside.ts";
 import {
   closerName,
@@ -13,6 +14,8 @@ import {
   modalStackValues,
   openerName,
 } from "#/src/sections/modal-stack-setups.ts";
+
+const test = base.extend(showsOnly("../src/sections/ModalStackSection.tsx"));
 
 const component = "Modal.Stack";
 const section = `section[aria-label="${modalStackSection}"]`;

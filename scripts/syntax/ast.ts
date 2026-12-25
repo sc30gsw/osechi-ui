@@ -117,6 +117,7 @@ export {
   type JsxFragment,
   type JsxOpeningElement,
   type JsxSelfClosingElement,
+  type JsxSpreadAttribute,
   type NewExpression,
   type Node,
   type NumericLiteral,

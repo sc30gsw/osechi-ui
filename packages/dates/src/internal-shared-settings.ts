@@ -31,7 +31,7 @@ export type CalendarHeaderLevelSettings = {
   hasNextLevel?: boolean;
 };
 
-type GivenToDay = Omit<Partial<DayProps>, "classes" | "styles" | "vars" | "tabindex"> & {
+export type GivenToDay = Omit<Partial<DayProps>, "classes" | "styles" | "vars" | "tabindex"> & {
   readonly [Attribute in `data-${string}`]?: string | number | boolean;
 } & {
   /** Not taken: the month decides which day Tab reaches. */

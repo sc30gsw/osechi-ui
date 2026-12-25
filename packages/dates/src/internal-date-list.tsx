@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { callHandler } from "@osechi/core/authoring";
 import { createMemo, For } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
-import { isOutOfBounds } from "#/src/internal-bounds.ts";
+import { givenListControl } from "#/src/internal-given-controls.ts";
 import { dateLabel } from "#/src/internal-labels.ts";
 import { useLevelFocus } from "#/src/internal-level-focus.tsx";
 import { type ListedPeriod, listRows } from "#/src/internal-lists.ts";
@@ -33,11 +33,15 @@ export type DateListSettings = DateListLevelSettings & {
   children?: never;
 };
 
-export const dateListSettings = [
+export const groupListSettings = [
   "minDate",
   "maxDate",
   "locale",
   "withCellSpacing",
+] as const satisfies readonly (keyof DateListLevelSettings)[];
+
+export const dateListSettings = [
+  ...groupListSettings,
   "fullWidth",
   "size",
   "children",
@@ -74,10 +78,7 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
     return new Map(
       rows()
         .flat()
-        .map((date) => {
-          const given = props.controlProps?.(date);
-          return [date, { disabled: isOutOfBounds(date, props.period, bounds), ...given }];
-        }),
+        .map((date) => [date, givenListControl(date, props.period, bounds, props.controlProps)]),
     );
   });
   const tabStop = createTabStop({

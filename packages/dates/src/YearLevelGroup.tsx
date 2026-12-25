@@ -1,32 +1,24 @@
 import type { JSX } from "@solidjs/web";
 import {
-  carrierOf,
   createParts,
   defaultsOf,
   type ElementProps,
   extend,
+  pickProps,
   stableClass,
-  useTheme,
   withDefaults,
   withProps,
 } from "@osechi/core/authoring";
 import * as stylex from "@stylexjs/stylex";
-import type { DateListLevelSettings } from "#/src/internal-date-list.tsx";
+import { type DateListLevelSettings, groupListSettings } from "#/src/internal-date-list.tsx";
+import { type HeaderPart, type MonthsListPart } from "#/src/internal-carrier-contexts.tsx";
 import {
-  type HeaderPart,
-  LevelCarrierContext,
-  type MonthsListPart,
-} from "#/src/internal-carrier-contexts.tsx";
-import {
-  groupHeaderSettings,
-  groupListSettings,
   type LevelGroupSettings,
   LevelPages,
   listKeys,
   pagesSettings,
-  settingsOf,
 } from "#/src/internal-level-group.tsx";
-import { levelUpSettings } from "#/src/internal-level-header.tsx";
+import { groupHeaderSettings, levelUpSettings } from "#/src/internal-level-header.tsx";
 import type {
   CalendarHeaderLevelSettings,
   MonthsListSettings,
@@ -65,7 +57,6 @@ const defaults = defaultsOf<YearLevelGroupProps>("YearLevelGroup")({ numberOfCol
 
 export function YearLevelGroup(rawProps: YearLevelGroupProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  const theme = useTheme();
   const keys = listKeys({
     period: "month",
     limits: () => ({ minDate: props.minDate, maxDate: props.maxDate }),
@@ -75,25 +66,18 @@ export function YearLevelGroup(rawProps: YearLevelGroupProps): JSX.Element {
     keep: [...levelSettings, ...pagesSettings, "year"],
     wraps: [],
   });
-  const settings = settingsOf(props, levelSettings);
+  const settings = pickProps(props, levelSettings);
   return (
     <LevelsGroup {...root} size={props.size} fullWidth={props.fullWidth} unstyled={props.unstyled}>
-      <LevelCarrierContext
-        value={carrierOf("YearLevelGroup", props, theme, { passesUnstyled: true })}
+      <LevelPages
+        component="YearLevelGroup"
+        level="year"
+        date={props.year}
+        settings={props}
+        keys={keys}
       >
-        <LevelPages level="year" date={props.year} settings={props} keys={keys}>
-          {(shown) => (
-            <YearLevel
-              {...settings}
-              year={shown.page}
-              withPrevious={shown.withPrevious}
-              withNext={shown.withNext}
-              levelControlAriaLabel={shown.levelControlAriaLabel}
-              unstyled={props.unstyled}
-            />
-          )}
-        </LevelPages>
-      </LevelCarrierContext>
+        {(page, shown) => <YearLevel {...settings} {...shown} year={page()} />}
+      </LevelPages>
     </LevelsGroup>
   );
 }

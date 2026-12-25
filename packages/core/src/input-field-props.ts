@@ -1,5 +1,4 @@
 import type { ComponentProps, JSX, ValidComponent } from "@solidjs/web";
-import { omit } from "solid-js";
 import type { Family } from "#/src/defaults.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import type { inputVariables } from "#/src/Input.variables.ts";
@@ -150,7 +149,7 @@ export const inputWrapperDefaults = {
   required: false,
 } as const;
 
-const forwardedFieldKeys = inputFieldKeys.filter(
+export const forwardedFieldKeys = inputFieldKeys.filter(
   (key) => key !== "rootRef" && key !== "wrapperProps",
 );
 
@@ -158,19 +157,5 @@ export const inputFamily: Family = [
   { component: "InputWrapper" },
   { component: "Input", props: [...forwardedFieldKeys, "wrapperProps", ...inputWrapperKeys] },
 ];
-
-export function forwardedFieldProps<Props extends InputFieldProps>(
-  props: Props,
-): Omit<Pick<Props, (typeof inputFieldKeys)[number]>, "rootRef" | "wrapperProps"> {
-  const keys: readonly PropertyKey[] = forwardedFieldKeys;
-  return omit(props, (key) => !keys.includes(key));
-}
-
-export function ownWrapperProps<Props extends InputWrapperOwnProps>(
-  props: Props,
-): Pick<Props, (typeof inputWrapperKeys)[number]> {
-  const keys: readonly PropertyKey[] = inputWrapperKeys;
-  return omit(props, (key) => !keys.includes(key));
-}
 
 export type InputBaseOwnProps = InputFieldProps & InputWrapperOwnProps;

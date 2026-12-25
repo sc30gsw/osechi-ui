@@ -68,7 +68,7 @@ export function createGroupFocus<Command>(
   const tables = new Map<number, DrawnTable>();
   let awaited: { readonly date: DateStringValue; readonly from: HTMLElement } | undefined;
 
-  function focus(date: DateStringValue) {
+  function focusOnAnyPage(date: DateStringValue) {
     const drawn = input.pages().map((page, column) => ({
       isOfPage: isSamePeriod(date, page, input.level()),
       control: controlIn(tables.get(column), date),
@@ -86,7 +86,7 @@ export function createGroupFocus<Command>(
   createEffect(firstPage, () => {
     const asked = awaited;
     awaited = undefined;
-    if (asked !== undefined) untrack(() => focus(asked.date));
+    if (asked !== undefined) untrack(() => focusOnAnyPage(asked.date));
   });
 
   return (column) => ({
@@ -103,7 +103,7 @@ export function createGroupFocus<Command>(
       const move = keys.move({ date: from, column }, command, input.shown());
       if (move === undefined) return;
       if (move.turn === undefined) {
-        focus(move.date);
+        controlIn(tables.get(move.column), move.date)?.focus();
         return;
       }
       awaited = { date: move.date, from: event.currentTarget };

@@ -24,7 +24,7 @@ export type MonthsListPart = ListPart<"monthsList">;
 export type QuartersListPart = ListPart<"quartersList">;
 export type YearsListPart = ListPart<"yearsList">;
 
-type LevelPart = HeaderPart | MonthPart | MonthsListPart | QuartersListPart | YearsListPart;
+export type LevelPart = HeaderPart | MonthPart | MonthsListPart | QuartersListPart | YearsListPart;
 
 export const LevelCarrierContext = createContext<Carrier<LevelPart> | null>(null);
 

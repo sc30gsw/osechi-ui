@@ -6,7 +6,6 @@ import {
   inputWrapperDefaults,
   inputWrapperKeys,
   type InputWrapperOwnProps,
-  ownWrapperProps,
 } from "#/src/input-field-props.ts";
 import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
@@ -19,6 +18,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { pickProps } from "#/src/pick-props.ts";
 import { given } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { ScaleValue } from "#/src/style-props.ts";
@@ -69,7 +69,7 @@ export function InputWrapper(rawProps: InputWrapperProps) {
           messages: carrierOf("InputWrapper", props, theme, { passesUnstyled: true }),
           field: () => undefined,
         }}
-        wrapper={ownWrapperProps(props)}
+        wrapper={pickProps(props, inputWrapperKeys)}
         id={textId(props.id)}
         generatedId={generatedId}
         label={label()}

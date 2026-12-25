@@ -13,7 +13,7 @@ import type {
 import { toDateString } from "#/src/to-date-string.ts";
 import type { DateStringValue, DateValue } from "#/src/types.ts";
 
-export const levelHeaderSettings = [
+export const groupHeaderSettings = [
   "previousIcon",
   "nextIcon",
   "previousLabel",
@@ -22,12 +22,16 @@ export const levelHeaderSettings = [
   "onNext",
   "previousDisabled",
   "nextDisabled",
-  "withPrevious",
-  "withNext",
   "headerControlsOrder",
-  "levelControlAriaLabel",
   "size",
   "fullWidth",
+] as const satisfies readonly (keyof LevelHeaderSettings)[];
+
+export const levelHeaderSettings = [
+  ...groupHeaderSettings,
+  "withPrevious",
+  "withNext",
+  "levelControlAriaLabel",
 ] as const satisfies readonly (keyof LevelHeaderSettings)[];
 
 export const levelUpSettings = [

@@ -4,7 +4,7 @@ import { children, createUniqueId, omit } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { Input } from "#/src/Input.tsx";
 import {
-  forwardedFieldProps,
+  forwardedFieldKeys,
   inputFieldDefaults,
   inputFamily,
   inputFieldKeys,
@@ -12,7 +12,6 @@ import {
   type InputControlChildren,
   inputWrapperDefaults,
   inputWrapperKeys,
-  ownWrapperProps,
 } from "#/src/input-field-props.ts";
 import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
@@ -25,6 +24,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { pickProps } from "#/src/pick-props.ts";
 import { given } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { textId } from "#/src/text-id.ts";
@@ -85,7 +85,7 @@ export function InputBase(rawProps: InputBaseProps) {
     <div {...root} {...wrapped}>
       <InputWrapperContent
         carriers={{ messages: carried, field: carried }}
-        wrapper={ownWrapperProps(props)}
+        wrapper={pickProps(props, inputWrapperKeys)}
         id={textId(props.wrapperProps?.id) ?? textId(props.id)}
         generatedId={generatedId}
         label={label()}
@@ -98,7 +98,7 @@ export function InputBase(rawProps: InputBaseProps) {
       >
         <Input
           {...part("input")}
-          {...forwardedFieldProps(props)}
+          {...pickProps(props, forwardedFieldKeys)}
           component={props.component}
           renderRoot={props.renderRoot}
           error={given(error())}

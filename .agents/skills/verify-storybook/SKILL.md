@@ -5,7 +5,7 @@ description: Drives the static build of the repository's Storybook, the one CI u
 
 # Verify the Storybook interface
 
-`apps/storybook` builds the Storybook that people read on each pull request, from the `storybook` artifact CI uploads. `features/README.md` maps each part of its interface that a reader uses to the test that drives it. Every story also runs as a test under the gates that `verify-story-contract` holds.
+`apps/storybook` builds the Storybook that people read, from the `storybook` artifact CI uploads every day. `features/README.md` maps each part of its interface that a reader uses to the test that drives it. Every story also runs as a test under the gates that `verify-story-contract` holds.
 
 ## Launch
 

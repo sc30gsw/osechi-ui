@@ -9,6 +9,7 @@ import {
 } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveBrowserEnv, PrimitiveSpec } from "#/spec/format.ts";
+import { heldUpdates, pageThatWaits } from "#/spec/loading.ts";
 import { tellingCalls } from "#/spec/splitter-calls.ts";
 import type {
   SplitterHandleProps,
@@ -169,6 +170,132 @@ export const createSplitterSpec: PrimitiveSpec = {
         setSizes([51, 49]);
         env.flush();
         expect(splitter.sizes()).toEqual([51, 49]);
+      },
+    },
+    {
+      id: "createSplitter.sizes.held-update",
+      says: "while the page keeps the old sizes because what the new ones show still loads, a change starts from the sizes that the consumer last wrote",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const [sizes, setSizes] = env.createSignal<readonly SplitterPaneSize[]>([50, 50]);
+        const takes = { requests: true };
+        const asked: (readonly SplitterPaneSize[])[] = [];
+        const { splitter, key } = splitterOn(env, {
+          panels: halves,
+          sizes,
+          onSizeChange: (next) => {
+            asked.push(next);
+            if (takes.requests) setSizes(next);
+          },
+        });
+        const { waiting, load } = heldUpdates(env);
+        const shown = pageThatWaits(env, () => {
+          const preview = waiting(sizes);
+          return () => `preview of ${preview().join("/")}`;
+        });
+        key("ArrowRight");
+        key("ArrowRight");
+        expect([shown.text(), asked]).toEqual([
+          "preview of 50/50",
+          [
+            [51, 49],
+            [52, 48],
+          ],
+        ]);
+        setSizes([50, 50]);
+        env.flush();
+        key("ArrowRight");
+        expect(asked.slice(2)).toEqual([[51, 49]]);
+        takes.requests = false;
+        key("ArrowRight");
+        key("ArrowRight");
+        expect(asked.slice(3)).toEqual([
+          [52, 48],
+          [52, 48],
+        ]);
+        await load();
+        expect([shown.text(), splitter.sizes()]).toEqual(["preview of 51/49", [51, 49]]);
+      },
+    },
+    {
+      id: "createSplitter.sizes.held-pane-count",
+      says: "while the page keeps the old panes because the new ones load, a request resizes the panes that the consumer last gave, two requests add up, one for a pane that is going does nothing, and a drag begun before the change asks for nothing more",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const quarters = Array.from({ length: 4 }, () => ({ defaultSize: 25, collapsible: true }));
+        const collapsibleHalves = halves.map((panel) => ({ ...panel, collapsible: true }));
+        for (const controlled of [true, false]) {
+          for (const [first, second] of [
+            [quarters, collapsibleHalves],
+            [collapsibleHalves, quarters],
+          ]) {
+            const sizesOf = (panels: readonly SplitterPanel[]) =>
+              panels.map(({ defaultSize }) => Number(defaultSize));
+            const [panels, setPanels] = env.createSignal<readonly SplitterPanel[]>(first);
+            const [given, setGiven] = env.createSignal<readonly SplitterPaneSize[]>(sizesOf(first));
+            const asked: (readonly SplitterPaneSize[])[] = [];
+            const { splitter, key, pointer } = splitterOn(env, {
+              panels,
+              sizes: () => (controlled ? given() : undefined),
+              onSizeChange: (next) => {
+                asked.push(next);
+                setGiven(next);
+              },
+            });
+            const { waiting, load } = heldUpdates(env);
+            const shown = pageThatWaits(env, () => {
+              const preview = waiting(panels);
+              return () => `${preview().length} panes`;
+            });
+            pointer("down", 0);
+            setPanels(second);
+            setGiven(sizesOf(second));
+            env.flush();
+            expect(shown.text()).toBe(`${first.length} panes`);
+
+            if (first.length === 4) {
+              key("ArrowRight", { index: 2 });
+              key("Enter", { index: 2 });
+              splitter.collapse(3);
+              splitter.reset(2);
+              env.flush();
+              expect(asked).toEqual([]);
+            }
+            const [before, after, ...others] = sizesOf(second);
+            key("ArrowRight");
+            key("ArrowRight");
+            splitter.reset(0);
+            env.flush();
+            splitter.collapse(0);
+            env.flush();
+            splitter.expand(0);
+            env.flush();
+            key("ArrowRight");
+            expect(asked).toEqual([
+              [before + 1, after - 1, ...others],
+              [before + 2, after - 2, ...others],
+              [before, after, ...others],
+              [0, before + after, ...others],
+              [before, after, ...others],
+              [before + 1, after - 1, ...others],
+            ]);
+            pointer("move", 10);
+            pointer("up", 10);
+            if (first.length === 4) {
+              pointer("down", 0, { index: 2 });
+              pointer("move", 10);
+              pointer("up", 10);
+            }
+            expect(asked).toHaveLength(6);
+            await load();
+            expect([shown.text(), splitter.sizes()]).toEqual([
+              `${second.length} panes`,
+              [before + 1, after - 1, ...others],
+            ]);
+          }
+        }
       },
     },
     {

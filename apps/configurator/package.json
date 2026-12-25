@@ -11,8 +11,10 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@osechi/carousel": "workspace:*",
     "@osechi/core": "workspace:*",
     "@osechi/dates": "workspace:*",
+    "@osechi/dropzone": "workspace:*",
     "@solidjs/web": "catalog:",
     "solid-js": "catalog:"
   },

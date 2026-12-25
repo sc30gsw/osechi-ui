@@ -1,3 +1,4 @@
+import { createEffect, createMemo } from "solid-js";
 import { branch } from "#/spec/branch.ts";
 import { expect } from "vite-plus/test";
 import {
@@ -348,6 +349,44 @@ export const createFocusWithinSpec: PrimitiveSpec = {
         second.focus();
         second.blur();
         expect(await settled()).toEqual({ calls: ["focusin"], focused: false });
+      },
+    },
+    {
+      id: "createFocusWithin.lifecycle.rerun",
+      says: "calls nothing when the computation it was called in runs again, whether focus is inside, has just left for nothing, or was in an element just removed",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { element, first } = region();
+        const leaving = {
+          "focus inside": () => undefined,
+          "focus just left": () => first.blur(),
+          "element just removed": () => withNoFocusout(() => element.remove()),
+        };
+        for (const [name, leave] of Object.entries(leaving)) {
+          document.body.append(element);
+          const calls: string[] = [];
+          const [shown, setShown] = env.createSignal(true);
+          env.mount(() => {
+            const component = createMemo(() => {
+              if (!shown()) return;
+              const { ref } = env.library.createFocusWithin<HTMLElement>({
+                onFocus: () => calls.push("onFocus"),
+                onBlur: () => calls.push("onBlur"),
+              });
+              ref(element);
+            });
+            createEffect(component, () => undefined);
+          });
+          first.focus();
+          await nextTask();
+          leave();
+          setShown(false);
+          env.flush();
+          element.remove();
+          await nextTask();
+          expect([name, ...calls]).toEqual([name, "onFocus"]);
+        }
       },
     },
     {

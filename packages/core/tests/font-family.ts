@@ -6,11 +6,12 @@ import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 export const library = await builtLibraries<LibraryExports>();
 
 export const theToken = "the --osechi-font-family token";
+export const theMonospaceToken = "the --osechi-font-family-monospace token";
 export const theApps = "the app's font";
 
 export type Read = [
   part: string,
-  font: typeof theToken | typeof theApps,
+  font: typeof theToken | typeof theMonospaceToken | typeof theApps,
   of: (host: Element) => Element | null,
 ];
 

@@ -13,6 +13,7 @@
     "@osechi/carousel": "workspace:*",
     "@osechi/configurator": "workspace:*",
     "@osechi/core": "workspace:*",
+    "@osechi/dropzone": "workspace:*",
     "@osechi/primitives": "workspace:*",
     "@solidjs/web": "catalog:",
     "solid-js": "catalog:"

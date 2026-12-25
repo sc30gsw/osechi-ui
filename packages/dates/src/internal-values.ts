@@ -1,9 +1,11 @@
 import {
   dateTimeAt,
   daysOfACycle,
+  epochMillisecondsOf,
   localTimeZone,
   moved,
   platformTemporal,
+  utc,
   yearsOfACycle,
 } from "#/src/internal-temporal.ts";
 import { type DateValue } from "#/src/types.ts";
@@ -13,6 +15,18 @@ export type PresentDate = NonNullable<DateValue> | number;
 export type WrittenAs<Value, Text> = Value extends null | undefined ? Value : Text;
 
 export const invalidDate = "Invalid Date";
+
+const millisecondsOfADay = 86_400_000;
+
+export function atTime(
+  dateTime: Temporal.PlainDateTime,
+  time: { hours: number; minutes: number; seconds: number },
+): Temporal.PlainDateTime | null {
+  const day = Math.floor(epochMillisecondsOf(dateTime, utc) / millisecondsOfADay);
+  const seconds =
+    Math.trunc(time.hours) * 3600 + Math.trunc(time.minutes) * 60 + Math.trunc(time.seconds);
+  return dateTimeAt(day * millisecondsOfADay + seconds * 1000, utc);
+}
 
 function fromText(text: string): Temporal.PlainDateTime | null {
   const matched =

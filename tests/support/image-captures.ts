@@ -45,13 +45,17 @@ function optionName(program: Program, node: ts.Node): string[] {
   return ts.isComputedPropertyName(node) ? stringsIn(program, node.expression) : [];
 }
 
+function namesACapture(program: Program, name: ts.Expression | undefined): boolean {
+  return stringsIn(program, name).some((text) => captures.includes(text));
+}
+
 function readOfAMember(program: Program, node: ts.Node): MemberRead | undefined {
   if (ts.isPropertyAccessExpression(node)) {
     return { owner: node.expression, names: [node.name.text] };
   }
   return ts.isElementAccessExpression(node) ||
     ts.isBindingElement(node) ||
-    (ts.isCallExpression(node) && node.arguments.length > 1)
+    (ts.isCallExpression(node) && namesACapture(program, node.arguments[1]))
     ? memberRead(program, node)
     : undefined;
 }
@@ -177,6 +181,14 @@ export const refusedCaptureSpellings: Record<string, [text: string, extension: s
   ],
   "a screencast through the DevTools protocol, by a constant": [
     'import type { CDPSession } from "playwright";\nconst command = "Page.startScreencast";\nexport const frames = (session: CDPSession) => session.send(command);\n',
+    ".ts",
+  ],
+  "a screenshot read through a function by a literal name": [
+    'import type { Page } from "playwright";\nexport const shot = (page: Page) => Reflect.get(page, "screenshot");\n',
+    ".ts",
+  ],
+  "a screenshot read through a function by a constant": [
+    'import type { Page } from "playwright";\nconst member = "screenshot";\nconst read = <T, K extends keyof T>(owner: T, key: K): T[K] => owner[key];\nexport const shot = (page: Page) => read(page, member);\n',
     ".ts",
   ],
   "a screenshot read from a value typed any": [

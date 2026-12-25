@@ -1,22 +1,22 @@
 ---
 name: verify-formal-button-states
-description: Model-checks the loading, disabled, data-disabled, focus and click states of Button with TLC on a hand-written TLA+ model, and replays every step of the model's state graph against the kernel in packages/core/src/button-states.ts that Button calls. Use when a change edits Button, packages/core/src/button-states.ts, formal/button-states, tests/formal-differential.test.ts or tests/support/formal-successors.ts.
+description: Model-checks the loading, disabled, data-disabled, focus and click states of Button and IconButton with TLC on a hand-written TLA+ model, and replays every step of the model's state graph against the kernel in packages/core/src/button-states.ts that both call. Use when a change edits Button, IconButton, packages/core/src/button-loading.tsx, packages/core/src/button-states.ts, formal/button-states, tests/formal-differential.test.ts or tests/support/formal-successors.ts.
 ---
 
 # Verify formal button states
 
 ## The promise
 
-A Button never calls `onClick` while it is disabled or loading, takes focus unless it is disabled, shows its loading state to assistive technology, and keeps its loader mounted until the leaving transition ends.
+A Button or an IconButton never calls `onClick` while it is disabled or loading, takes focus unless it is disabled, shows its loading state to assistive technology, and keeps its loader mounted until the leaving transition ends.
 
-`formal/button-states/ButtonStates.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `ButtonStates.cfg`. The model restates the kernel in `packages/core/src/button-states.ts`, which `Button` calls, and `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
+`formal/button-states/ButtonStates.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `ButtonStates.cfg`. The model restates the kernel in `packages/core/src/button-states.ts`, which `Button` and `IconButton` call, and `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
 
 ## Covered code
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/core/src/button-states.ts`: `nextLoadingPhase`, `isLoaderMounted`, `buttonFocusAttributes`, `decideButtonClick` | The pure kernel that `Button` calls for its loading phase, its attributes and its click gating. |
-| `packages/core/src/Button.tsx`: `Button`, and `packages/core/src/button-behaviour.ts`: `createButtonBehaviour` | `Button` takes its loading phase, whether its loader is mounted and its focus attributes from the kernel, and `createButtonBehaviour` takes from it whether a click on a `Button` or a `CloseButton` is handled. No check of this skill renders it: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
+| `packages/core/src/button-states.ts`: `nextLoadingPhase`, `isLoaderMounted`, `buttonFocusAttributes`, `decideButtonClick` | The pure kernel that `Button` and `IconButton` call for their loading phase, their attributes and their click gating. |
+| `packages/core/src/Button.tsx`: `Button`, `packages/core/src/IconButton.tsx`: `IconButton`, `packages/core/src/button-loading.tsx`: `ButtonLoading`, and `packages/core/src/button-behaviour.ts`: `createLoadingButtonBehaviour`, `createButtonBehaviour` | `ButtonLoading` takes the loading phase and whether the loader is mounted from the kernel, `createLoadingButtonBehaviour` takes the focus attributes from it, and `createButtonBehaviour` takes from it whether a click on a `Button`, an `IconButton` or a `CloseButton` is handled. No check of this skill renders them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
 | `formal/button-states` | The model `ButtonStates.tla` with its `.cfg`, its chart setup `ButtonStates.chart.ts` and its view `ButtonStates.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned. |
 

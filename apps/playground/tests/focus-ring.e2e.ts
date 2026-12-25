@@ -11,6 +11,7 @@ import { inSection } from "#/tests/support/in-section.ts";
 const rings = [
   { component: "UnstyledButton", part: "root", section: unstyledButtonSectionId, offset: "2px" },
   { component: "Button", part: "root", section: "button-states", offset: "2px" },
+  { component: "IconButton", part: "root", section: "icon-button", offset: "2px" },
   { component: "Toggle", part: "root", section: "toggle", offset: "2px" },
   { component: "CloseButton", part: "root", section: "close-button", offset: "2px" },
   { component: "Input", part: "input", section: "input", offset: "0px" },

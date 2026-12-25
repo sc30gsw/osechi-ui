@@ -3,6 +3,7 @@ import { hookCommand } from "#/scripts/pre-commit.ts";
 import { configuredProjectNames } from "#/vite.config.ts";
 import {
   ciWorkflow,
+  otherEnginesJob,
   pieceNames,
   type PieceName,
   verifyChain,
@@ -35,7 +36,7 @@ test(
 );
 
 test(
-  "CI's e2e job sets OSECHI_E2E_CHANGED_SINCE so a pull request runs only the e2e tests a changed file reaches",
+  "CI's e2e job sets OSECHI_E2E_CHANGED_SINCE so a run for a pull request takes only the e2e tests a changed file reaches",
   { tags: ["rule:e2e-run-affected-tests"] },
   () => {
     expect(problemsOfClause(theWorkflows(), "e2e-run-affected-tests")).toEqual([]);
@@ -43,7 +44,7 @@ test(
 );
 
 test(
-  "the storybook job builds the static Storybook and uploads it on a pull request, and verify needs that job",
+  "the storybook job builds the static Storybook and uploads it, and verify needs that job",
   { tags: ["rule:pull-request-after-vp"] },
   () => {
     expect(problemsOfClause(theWorkflows(), "pull-request-after-vp")).toEqual([]);
@@ -51,7 +52,7 @@ test(
 );
 
 test(
-  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify, on every pull request and on every push to main, and no other job of any workflow is keyed or named ${verifyJob}`,
+  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify every day and by hand, and of which only static runs on a pull request and on a push to main, and no other job of any workflow is keyed or named ${verifyJob}`,
   { tags: ["rule:pull-request-push-main"] },
   () => {
     expect(problemsOf(theWorkflows())).toEqual([]);
@@ -78,7 +79,10 @@ test("the commands of vp run verify are the ones this test expects, so a new com
 
 type Change = (workflow: Workflow, job: Job, gate: Step) => void;
 
-function ciWith(change: Change, piece: PieceName = "static"): Record<string, Workflow> {
+function ciWith(
+  change: Change,
+  piece: PieceName | typeof verifyJob = "static",
+): Record<string, Workflow> {
   const workflows = structuredClone(theWorkflows());
   const workflow = workflows[ciWorkflow];
   const job = workflow.jobs?.[piece];
@@ -212,6 +216,29 @@ const skippedWorkflowWide: [string, Change][] = [
       }),
   ],
   [
+    "no schedule, so nothing runs the tests on main",
+    (workflow) => Reflect.deleteProperty(Object(workflow.on), "schedule"),
+  ],
+  [
+    "a schedule that fires on one day of the week only",
+    (workflow) => Object.assign(Object(workflow.on), { schedule: [{ cron: "17 17 * * 1" }] }),
+  ],
+  [
+    "no start by hand",
+    (workflow) => Reflect.deleteProperty(Object(workflow.on), "workflow_dispatch"),
+  ],
+  ...["test", "stories", "e2e", "storybook"].map((name): [string, (workflow: Workflow) => void] => [
+    `a ${name} job that every pull request and push to main runs`,
+    (workflow) => Reflect.deleteProperty(workflow.jobs?.[name] ?? {}, "if"),
+  ]),
+  [
+    "an e2e job that the daily run skips",
+    (workflow) =>
+      Object.assign(workflow.jobs?.e2e ?? {}, {
+        if: "${{ github.event_name == 'pull_request' }}",
+      }),
+  ],
+  [
     "a workflow default shell that ignores the command",
     (workflow) => Object.assign(workflow, { defaults: { run: { shell: "true {0}" } } }),
   ],
@@ -275,6 +302,17 @@ const gatheredWrongly: [string, Change][] = [
     },
   ],
   [
+    "a verify step that takes a skipped e2e job for success in the daily run",
+    (workflow) => {
+      const step = workflow.jobs?.[verifyJob]?.steps?.[2];
+      const env = Object(step?.env) as { RESULTS: string };
+      env.RESULTS = env.RESULTS.replace(
+        "(github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e.result",
+        "needs.e2e.result",
+      );
+    },
+  ],
+  [
     "a verify step that takes skipped for success",
     (workflow) => {
       Object.assign(workflow.jobs?.[verifyJob]?.steps?.[2] ?? {}, {
@@ -322,7 +360,7 @@ test.for(gatheredWrongly)("the verify jobs rule refuses %s", ([, change]) => {
   expect(problemsOf(ciWith(change))).not.toEqual([]);
 });
 
-const matrixBroken: [string, PieceName, Change][] = [
+const matrixBroken: [string, PieceName | typeof verifyJob, Change][] = [
   [
     "a test matrix that cancels the other shards when one fails",
     "test",
@@ -344,12 +382,40 @@ const matrixBroken: [string, PieceName, Change][] = [
       }),
   ],
   [
-    "an e2e matrix without the webkit half of the playground",
-    "e2e",
+    "an e2e matrix of the other engines without the webkit half of the playground",
+    otherEnginesJob,
     (_, job) => {
       const matrix = (job.strategy as { matrix: { include: { arguments: string }[] } }).matrix;
       matrix.include = matrix.include.filter(
         ({ arguments: given }) => !given.includes("webkit --shard 2/2"),
+      );
+    },
+  ],
+  [
+    "an e2e matrix of the first engine that also runs firefox",
+    "e2e",
+    (_, job) => {
+      const matrix = (job.strategy as { matrix: { include: object[] } }).matrix;
+      matrix.include.push({
+        script: "e2e:storybook",
+        engines: "firefox",
+        arguments: "--target firefox",
+      });
+    },
+  ],
+  [
+    "a job of the other engines that a pull request starts",
+    otherEnginesJob,
+    (_, job) => Object.assign(job, { if: "${{ github.event_name != 'push' }}" }),
+  ],
+  [
+    "a verify job that passes when the daily run skips the other engines",
+    verifyJob,
+    (_, __, gate) => {
+      const env = Object(gate.env);
+      env.RESULTS = String(env.RESULTS).replace(
+        "(github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e-other-engines.result",
+        "needs.e2e-other-engines.result",
       );
     },
   ],
@@ -550,10 +616,10 @@ test("a job that is not the stories job and decides on its own is refused", () =
   expect(problemsOf(decides)).not.toEqual([]);
 });
 
-test("a test job that leaves the story spec to another job without saying so, or filters by project, is refused", () => {
+test("a test job that does not leave the stories to their job, or filters by project, is refused", () => {
   const unflagged = ciWith((_, job) => {
     const gate = job.steps?.at(-1);
-    if (gate) Reflect.deleteProperty(gate.env ?? {}, "OSECHI_STORY_SPEC_ELSEWHERE");
+    if (gate) Reflect.deleteProperty(gate.env ?? {}, "OSECHI_STORIES_ELSEWHERE");
   }, "test");
   const filtered = ciWith((_, job) => {
     const gate = job.steps?.at(-1);
@@ -641,10 +707,10 @@ const uploadBroken: [string, Change][] = [
     },
   ],
   [
-    "an upload that runs on a push as well as a pull request",
+    "an upload that only a pull request makes, which starts no storybook job",
     (_, job) => {
       const upload = job.steps?.find((step) => step.uses?.startsWith("actions/upload-artifact"));
-      if (upload !== undefined) Reflect.deleteProperty(upload, "if");
+      if (upload !== undefined) upload.if = "github.event_name == 'pull_request'";
     },
   ],
   [
@@ -692,7 +758,7 @@ test(
   () => {
     const broken = ciWith((workflow) => {
       Object.assign(workflow.jobs?.[verifyJob] ?? {}, {
-        needs: ["static", "test", "stories", "e2e"],
+        needs: pieceNames.filter((name) => name !== "storybook"),
       });
     });
     expect(problemsOfClause(broken, "pull-request-after-vp")).not.toEqual([]);

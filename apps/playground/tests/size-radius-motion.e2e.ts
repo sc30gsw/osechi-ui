@@ -40,9 +40,10 @@ describe("the Size, radius and motion section in a freshly hydrated page", () =>
   test("where the user asks for reduced motion, the panel goes and comes with no transition, and the Button has none", async ({
     app,
     hydrated,
+    pagePath,
   }) => {
     await hydrated.emulateMedia({ reducedMotion: "reduce" });
-    await openHydrated(app, hydrated);
+    await openHydrated(app, hydrated, pagePath);
     const { toggle, panel } = toggleAndPanel(hydrated);
 
     expect(await computed(toggle, "transition-property")).toBe("none");

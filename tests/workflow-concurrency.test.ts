@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test";
 import { events, pullRequestEvent } from "#/tests/support/triggers.ts";
 import {
-  notifierWorkflows,
+  closingWorkflows,
   type Run,
   runGroup,
   supersededRunProblems,
@@ -20,7 +20,7 @@ const pushRun = (id: number): Run => ({ event: "push", id });
 const workflowsOnAPullRequest = workflowFiles.filter((file) =>
   events(workflowAt(file).on).includes(pullRequestEvent),
 );
-const headChecks = workflowsOnAPullRequest.filter((file) => !(file in notifierWorkflows));
+const headChecks = workflowsOnAPullRequest.filter((file) => !(file in closingWorkflows));
 
 function nameOf(file: string, workflow: Workflow): string {
   return typeof workflow.name === "string" ? workflow.name : file;
@@ -54,7 +54,7 @@ test(
   },
 );
 
-test.for(Object.entries(notifierWorkflows))(
+test.for(Object.entries(closingWorkflows))(
   "%s sets no concurrency, because %s",
   { tags: ["rule:workflow-superseded-run-cancelled"] },
   ([file]) => {

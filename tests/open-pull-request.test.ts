@@ -398,7 +398,7 @@ test(
   { tags: ["rule:pull-request-text-one-minute"] },
   () => {
     expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
-      "The text check below refuses a body whose Video line links a video that the body does not show, or that holds such a block, without the marker line.",
+      "The text check below refuses a body that shows fewer videos than its Video lines link, unless it holds such a block and the marker line. It also refuses a body that holds such a block without the marker line.",
     );
   },
 );
@@ -411,24 +411,6 @@ test(
 
     for (const name of ["imagesStart", "imagesEnd", "noImagesLine"]) {
       expect(step).toContain(`\`${name}\``);
-    }
-  },
-);
-
-test(
-  "open-pull-request asks in step 7 for the body's Video line to be edited in the turn that pushes a video to the docs repository, keeping the marker and the attached blocks, which the workflow that tells the owner's bot of the edit names",
-  { tags: ["rule:evidence-video-pull-request-event"] },
-  () => {
-    const step = partsOf(read(openPullRequest)).get("7. Open it") ?? "";
-
-    for (const text of [
-      "`notes/evidence/pr-<N>/`",
-      "edit the pull request's body",
-      "`<!-- evidence-video -->` marker",
-      "`<!-- evidence-video:… -->` block",
-      "`.github/workflows/evidence-video-pr.yml`",
-    ]) {
-      expect(step).toContain(text);
     }
   },
 );

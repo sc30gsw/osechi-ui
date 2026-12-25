@@ -2,7 +2,11 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { withoutPrivateText } from "#/scripts/private-text.ts";
+import {
+  jsonLineWithoutPrivateText,
+  privateTextIn,
+  withoutPrivateText,
+} from "#/scripts/private-text.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -143,6 +147,9 @@ test(
         status: 0,
         stderr: expect.stringMatching(/^CONVERSATION NOT UPLOADED .*src did not finish/),
       });
+      expect(upload({ env: { CLAUDE_CODE_SESSION_ID: undefined } }).stderr).toMatch(
+        /^CONVERSATION NOT UPLOADED .*CLAUDE_CODE_SESSION_ID/,
+      );
       expect(upload({ env: { CLAUDE_CODE_SESSION_ID: "unknown" } })).toEqual({
         status: 0,
         stderr: expect.stringMatching(/^CONVERSATION NOT UPLOADED .*there is no transcript/),
@@ -152,13 +159,13 @@ test(
 );
 
 test(
-  "a push sends a copy of the conversation, its subagents and its long tool outputs without email addresses and without the values of the environment's secrets, plain or escaped, and leaves the original as it is. It does not see a name, a secret the environment lacks, a value of under eight characters, or one split over two texts",
+  "a push sends a copy of the conversation, its subagents and its long tool outputs without email addresses and without the values of the environment's secrets, plain or escaped, and leaves the original as it is. It does not see a name, a secret the environment lacks, a value of under eight characters, one in base64 or percent-encoded, or one split over two texts",
   { tags: ["rule:push-uploads-conversation"] },
   async () => {
     await withStandInSrc(uploaded, (upload, _received, root) => {
       expect(
         upload({
-          env: { OSECHI_PRIVATE_TERMS: secret, CLAUDE_CODE_USER_EMAIL: "first.last@corp.example" },
+          env: { SOME_API_KEY: secret, CLAUDE_CODE_USER_EMAIL: "first.last@corp.example" },
         }).stderr,
       ).toContain("218 messages");
       expect(readFileSync(join(root, "sent"), "utf8").split("\n")).toEqual([
@@ -197,6 +204,8 @@ test(
         "false",
       ]);
       expect(upload({}).stderr).toContain("turned off");
+      gitInScratchRepository(join(root, "work"), ["checkout", "--quiet", "-b", "claude/work"]);
+      expect(upload({ refs: ["refs/heads/claude/other"] }).stderr).toContain("turned off");
       expect(received()).toEqual([]);
     });
   },
@@ -210,7 +219,7 @@ test(
   },
   () => {
     const run = "a".repeat(2_000_000);
-    expect(withoutPrivateText(run, [])).toBe(run);
+    expect(withoutPrivateText(run, privateTextIn({}))).toBe(run);
   },
 );
 
@@ -233,9 +242,30 @@ test(
         ].join("\n"),
         { mode: 0o755 },
       );
-      expect(upload({}).stderr).toMatch(/^Conversation of claude\/work: uploaded/);
+      expect(upload({}).stderr).toMatch(/^Conversation of claude\/work: uploaded.*without them/);
       expect(received()).toHaveLength(2);
     });
+  },
+);
+
+test(
+  "the copy leaves out each private term of OSECHI_PRIVATE_TERMS in any case and of any length, a secret that holds an address whole, and the login in an address",
+  { tags: ["rule:push-uploads-conversation"] },
+  () => {
+    const privateText = privateTextIn({
+      OSECHI_PRIVATE_TERMS: "Northwind Labs, abc\nContoso",
+      db_password: "Zk9$tr0ng#pass@host.example!tail99",
+    });
+    for (const [text, kept] of [
+      ["at northwind labs, ABC and Contoso", "at [private], [private] and [private]"],
+      ["with Zk9$tr0ng#pass@host.example!tail99.", "with [private]."],
+      ["postgres://user:hunter2hunter2@db/x", "postgres://[private]@db/x"],
+    ]) {
+      expect(withoutPrivateText(text, privateText)).toBe(kept);
+      expect(jsonLineWithoutPrivateText(JSON.stringify({ text }), privateText)).toBe(
+        JSON.stringify({ text: kept }),
+      );
+    }
   },
 );
 

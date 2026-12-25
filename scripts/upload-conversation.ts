@@ -15,7 +15,7 @@ import { parseArgs } from "node:util";
 import { gitRun, pushesIn } from "#/scripts/git.ts";
 import {
   jsonLineWithoutPrivateText,
-  privateValuesIn,
+  privateTextIn,
   withoutPrivateText,
 } from "#/scripts/private-text.ts";
 
@@ -53,10 +53,12 @@ function isOff(key: string): boolean {
 }
 
 function turnedOff(branch: string): boolean {
+  const checkedOut = gitRun(["branch", "--show-current"]).stdout.trim();
   return (
     process.env.SRC_TRANSCRIPTS === "0" ||
     isOff("osechi.uploadConversation") ||
-    isOff(`branch.${branch}.srcTranscripts`)
+    isOff(`branch.${branch}.srcTranscripts`) ||
+    isOff(`branch.${checkedOut}.srcTranscripts`)
   );
 }
 
@@ -73,7 +75,7 @@ function besideOf(transcript: string): string {
 }
 
 function copyWithoutPrivateText(transcript: string, folder: string): string {
-  const values = privateValuesIn(process.env);
+  const privateText = privateTextIn(process.env);
   const source = dirname(transcript);
   const besides = globSync(join(besideOf(transcript), "**", "*"));
   for (const file of [transcript, ...besides]) {
@@ -82,11 +84,11 @@ function copyWithoutPrivateText(transcript: string, folder: string): string {
     const kept = file.endsWith(transcriptEnding)
       ? text
           .split("\n")
-          .map((line) => jsonLineWithoutPrivateText(line, values))
+          .map((line) => jsonLineWithoutPrivateText(line, privateText))
           .join("\n")
-      : withoutPrivateText(text, values);
-    if (values.some((value) => kept.includes(value))) {
-      throw new Error(`a private value is still in the copy of ${relative(source, file)}`);
+      : withoutPrivateText(text, privateText);
+    if (kept.search(privateText) !== -1) {
+      throw new Error(`private text is still in the copy of ${relative(source, file)}`);
     }
     const copy = join(folder, relative(source, file));
     mkdirSync(dirname(copy), { recursive: true });
@@ -154,16 +156,22 @@ function report(branch: string, { uploaded, said }: Upload): void {
   console.error(`${start} ${branch}: ${said}`);
 }
 
-function uploadAll(branches: readonly string[], session: string): void {
+function uploadAll(branches: readonly string[]): void {
   if (branches.length === 0) return;
   const folder = mkdtempSync(join(tmpdir(), "osechi-conversation-"));
   try {
+    const session = process.env.CLAUDE_CODE_SESSION_ID;
+    if (session === undefined) throw new Error("CLAUDE_CODE_SESSION_ID is not set");
     const transcript = copyWithoutPrivateText(transcriptOf(session), join(folder, "conversation"));
     for (const branch of branches) {
       let upload = uploadFor(branch, session, transcript, folder);
       if (tooLarge.test(upload.said)) {
         rmSync(besideOf(transcript), { recursive: true, force: true });
-        upload = uploadFor(branch, session, transcript, folder);
+        const alone = uploadFor(branch, session, transcript, folder);
+        upload = {
+          ...alone,
+          said: `${alone.said} Too large with its subagents and tool outputs, so without them.`,
+        };
       }
       report(branch, upload);
     }
@@ -175,8 +183,8 @@ function uploadAll(branches: readonly string[], session: string): void {
   }
 }
 
-const session = process.env.CLAUDE_CODE_SESSION_ID;
-if (process.env.CLAUDE_CODE_REMOTE === "true" && session !== undefined) {
+function main(): void {
+  if (process.env.CLAUDE_CODE_REMOTE !== "true") return;
   const { values, positionals } = parseArgs({
     options: { branch: { type: "string", multiple: true } },
     allowPositionals: true,
@@ -191,8 +199,13 @@ if (process.env.CLAUDE_CODE_REMOTE === "true" && session !== undefined) {
       "SOURCE'S OWN HOOK CAN SEND THIS CONVERSATION WITH ITS PRIVATE TEXT. Run src transcripts remove, which takes that hook out.",
     );
   }
-  uploadAll(
-    branches.filter((branch) => !off.includes(branch)),
-    session,
+  uploadAll(branches.filter((branch) => !off.includes(branch)));
+}
+
+try {
+  main();
+} catch (error) {
+  console.error(
+    `CONVERSATION NOT UPLOADED: ${error instanceof Error ? error.message : String(error)}`,
   );
 }

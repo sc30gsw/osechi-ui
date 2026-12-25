@@ -12,10 +12,33 @@ import { placeOnPage } from "#/src/section-order.ts";
 const phoneMask = "999-9999-9999";
 const narrowDigits = (char: string) => char.normalize("NFKC");
 
-const cardFormat: Pick<MaskOptions, "mask" | "modify"> = {
+type CardType = { readonly brand: string; readonly starts: RegExp; readonly mask: string };
+
+const cardTypes: readonly CardType[] = [
+  { brand: "Visa", starts: /^4/, mask: "9999 9999 9999 9?999 999" },
+  {
+    brand: "Mastercard",
+    starts: /^(5[1-5]|222[1-9]|22[3-9]|2[3-6]|27[01]|2720)/,
+    mask: "9999 9999 9999 9999",
+  },
+  { brand: "JCB", starts: /^35(2[89]|[3-8])/, mask: "9999 9999 9999 999?9 999" },
+  { brand: "American Express", starts: /^3[47]/, mask: "9999 999999 99999" },
+  // Up to 14 digits. The optional 15th moves the number on to the next row.
+  { brand: "Diners Club", starts: /^(?!.{15})3(0[0-5]|[689])/, mask: "9999 999999 9999?9" },
+  { brand: "Diners Club", starts: /^3(0[0-5]|[689])/, mask: "9999 9999 9999 9999" },
+  { brand: "UnionPay", starts: /^62/, mask: "9999 9999 9999 9999? 999" },
+];
+
+const cardTypeOf = (raw: string) => cardTypes.find(({ starts }) => starts.test(raw));
+
+const cardFormat = {
   mask: "9999 9999 9999 9999",
-  modify: (raw) => (/^3[47]/.test(raw) ? { mask: "9999 999999 99999" } : undefined),
-};
+  slotChar: null,
+  modify: (raw) => {
+    const type = cardTypeOf(raw);
+    return type && { mask: type.mask };
+  },
+} satisfies MaskOptions;
 
 const savedNumbers = ["09012345678", "080123"];
 
@@ -53,7 +76,11 @@ export function MaskSection() {
         <p>
           <label>
             Card number <input ref={card.ref} inputmode="numeric" autocomplete="cc-number" />
-          </label>
+          </label>{" "}
+          <output data-testid="mask-card">
+            {cardTypeOf(card.rawValue())?.brand ?? "Unknown brand"},{" "}
+            {card.isComplete() ? "complete" : "not complete"}
+          </output>
         </p>
         <p>
           <label>

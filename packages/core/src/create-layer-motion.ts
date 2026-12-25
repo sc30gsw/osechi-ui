@@ -72,22 +72,32 @@ const startOf = {
   transform: "--layer-start-transform",
 } as const;
 
+function hasAnInverse(transform: string): boolean {
+  try {
+    return !Number.isNaN(new DOMMatrix(transform.replaceAll("%", "px")).inverse().a);
+  } catch {
+    return false;
+  }
+}
+
 export function enterFromWhereItIs(
   shown: () => boolean,
   layer: () => HTMLElement | undefined,
 ): { readonly hasLeft: () => void } {
   let leaving: HTMLElement | undefined;
-  createEffect(shown, (isShown) => {
+  createEffect(shown, (isShown, wasShown) => {
     const element = untrack(layer);
     if (!isShown) {
       for (const start of Object.values(startOf)) element?.style.removeProperty(start);
-      leaving = element;
+      leaving = wasShown ? element : undefined;
       return;
     }
     if (element === undefined || element !== leaving) return;
-    const { opacity, transform } = getComputedStyle(element);
-    element.style.setProperty(startOf.opacity, opacity);
-    element.style.setProperty(startOf.transform, transform);
+    const now = getComputedStyle(element);
+    element.style.setProperty(startOf.opacity, now.opacity);
+    if (hasAnInverse(now.getPropertyValue("--layer-out-transform"))) {
+      element.style.setProperty(startOf.transform, now.transform);
+    }
   });
   return {
     hasLeft: () => {

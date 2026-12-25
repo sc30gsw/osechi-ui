@@ -1,7 +1,7 @@
 import { createMemo, createSignal, createStore, Errored, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import type { PopoverProps } from "#/src/index.ts";
+import type { PopoverProps, TransitionName } from "#/src/index.ts";
 import { basic, library, listeners, logged, shown } from "#/tests/popover-pages.tsx";
 import {
   openSolidDiagnosticsGate,
@@ -617,11 +617,11 @@ test("a closing that cuts the enter transition short calls nothing for it, in a 
 
 const scaledDown = {
   in: { opacity: "1", transform: "scale(1)" },
-  out: { opacity: "0", transform: "scale(0)" },
+  out: { opacity: "0", transform: "scale(0.1)" },
   transitionProperty: "opacity, transform",
 } as const;
 
-for (const layer of ["Popover", "kept Popover", "Modal"] as const) {
+for (const layer of ["Popover", "kept Popover", "Popover kept in place", "Modal"] as const) {
   test(`a ${layer} opened again while it leaves goes on from where it is, and the next opening starts from the beginning`, async () => {
     const [opened, setOpened] = createSignal(false);
     const transitionProps = {
@@ -643,9 +643,10 @@ for (const layer of ["Popover", "kept Popover", "Modal"] as const) {
         </Modal.Root>
       ) : (
         <Popover
-          keepMounted={layer === "kept Popover"}
+          keepMounted={layer !== "Popover"}
           opened={opened()}
           transitionProps={transitionProps}
+          withinPortal={layer !== "Popover kept in place"}
         >
           <Popover.Target>
             <button type="button">Target</button>
@@ -682,6 +683,74 @@ for (const layer of ["Popover", "kept Popover", "Modal"] as const) {
     }
   });
 }
+
+const transitionNames = Object.keys({
+  fade: true,
+  "fade-up": true,
+  "fade-down": true,
+  "fade-left": true,
+  "fade-right": true,
+  scale: true,
+  "scale-y": true,
+  "scale-x": true,
+  "skew-up": true,
+  "skew-down": true,
+  "rotate-left": true,
+  "rotate-right": true,
+  "slide-down": true,
+  "slide-up": true,
+  "slide-left": true,
+  "slide-right": true,
+  pop: true,
+  "pop-bottom-left": true,
+  "pop-bottom-right": true,
+  "pop-top-left": true,
+  "pop-top-right": true,
+} satisfies Record<TransitionName, true>) as TransitionName[];
+
+test("a Popover closed again while it comes back leaves smoothly in every transition", async () => {
+  const [opened, setOpened] = createSignal(false);
+  using page = shown(() =>
+    transitionNames.map((transition) => (
+      <Popover
+        opened={opened()}
+        transitionProps={{ transition, duration: 1000, timingFunction: "linear" }}
+      >
+        <Popover.Target>
+          <button type="button">{transition}</button>
+        </Popover.Target>
+        <Popover.Dropdown data-testid={transition}>Content</Popover.Dropdown>
+      </Popover>
+    )),
+  );
+  const look = (name: TransitionName) => {
+    const { opacity, transform } = getComputedStyle(page.get(name));
+    const { a, b, c, d, e, f } = new DOMMatrix(transform);
+    return [Number(opacity), a, b, c, d, e / 100, f / 100];
+  };
+  const looks = () => new Map(transitionNames.map((name) => [name, look(name)]));
+  const opacity = () => (page.find("pop") === null ? 0 : (look("pop")[0] ?? 0));
+  setOpened(true);
+  await expect.poll(opacity, { timeout: 5000 }).toBe(1);
+  setOpened(false);
+  await expect.poll(opacity).toBeLessThan(0.8);
+  setOpened(true);
+  await frames(15);
+  let last = looks();
+  setOpened(false);
+  flush();
+  for (let frame = 0; frame < 10; frame += 1) {
+    const next = looks();
+    for (const [name, values] of next) {
+      const step = Math.max(
+        ...values.map((value, at) => Math.abs(value - Number(last.get(name)?.[at]))),
+      );
+      expect(step, `the step of ${name} at frame ${frame}`).toBeLessThan(0.2);
+    }
+    last = next;
+    await frames(1);
+  }
+});
 
 test("with a duration of 0 each transition end is told before onOpen and onClose", async () => {
   const log = logged();

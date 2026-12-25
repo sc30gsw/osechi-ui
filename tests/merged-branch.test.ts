@@ -292,6 +292,14 @@ test(
       expect(readFileSync(calls, "utf8")).toBe(
         "api repos/sc30gsw/osechi-ui/pulls?head=sc30gsw%3Aclaude%2Fp3-14b-validation-timing&state=closed&per_page=100\n",
       );
+      for (const owner of ["@sc30gsw", "sc30gsw"]) {
+        const toSource = pushChecked(
+          env,
+          { cwd: repository, localSha: afterTheMerge },
+          `https://source.tanstack.com/${owner}/osechi-ui.git`,
+        );
+        expect([toSource.status, toSource.stderr]).toEqual([run.status, run.stderr]);
+      }
       for (const localSha of [startedAgain, fromAnOlderBase]) {
         expect(pushChecked(env, { cwd: repository, localSha })).toMatchObject({
           status: 0,

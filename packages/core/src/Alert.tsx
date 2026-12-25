@@ -18,7 +18,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
-import { themeEntryOf } from "#/src/theme-entry.ts";
+import { labelFromTheme } from "#/src/theme-entry.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -141,8 +141,6 @@ export function Alert(rawProps: AlertProps) {
   const hasMessage = () => rendersSomething(message());
   const titleId = () => `${id()}-title`;
   const messageId = () => `${id()}-body`;
-  const themeNamesCloseButton = () =>
-    Boolean(themeEntryOf(theme(), "CloseButton").defaultProps["aria-label"]);
   const { root, part } = createParts(alertVariables, styles, props, {
     keep: ["id", "title", "icon", "children", "withCloseButton", "onClose", "closeButtonLabel"],
     variables: { "alert-radius": "radius" },
@@ -185,7 +183,7 @@ export function Alert(rawProps: AlertProps) {
         </div>
         <Show when={props.withCloseButton}>
           <CloseButton
-            aria-label={themeNamesCloseButton() ? undefined : "Close"}
+            aria-label={labelFromTheme(theme(), "CloseButton") ?? "Close"}
             {...part("closeButton")}
             size="sm"
             variant="transparent"

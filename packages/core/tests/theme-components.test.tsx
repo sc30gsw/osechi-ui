@@ -301,11 +301,20 @@ test("Alert's close button takes closeButtonLabel, then the aria-label the theme
   const named = (label: string) => [
     themeOf("CloseButton", { defaultProps: { "aria-label": label } }),
   ];
+  const namedOnTheRoot = (key: string) => [
+    themeOf("CloseButton", { defaultProps: { attributes: { root: { [key]: "閉じる" } } } }),
+  ];
 
   expect(nameUnder(named("閉じる")), "the theme's").toEqual(["閉じる"]);
   expect(nameUnder(named("閉じる"), ""), "an empty prop").toEqual(["閉じる"]);
   expect(nameUnder(named("閉じる"), "Dismiss"), "the prop").toEqual(["Dismiss"]);
-  expect(nameUnder(named("")), "an empty one in the theme").toEqual(["Close"]);
+  for (const key of ["aria-label", "ARIA-LABEL"]) {
+    expect(nameUnder(namedOnTheRoot(key)), `the theme's ${key} on the root`).toEqual(["閉じる"]);
+    expect(nameUnder(namedOnTheRoot(key), "Dismiss"), `the prop over ${key}`).toEqual(["Dismiss"]);
+  }
+  for (const blank of ["", " "]) {
+    expect(nameUnder(named(blank)), `"${blank}" in the theme`).toEqual(["Close"]);
+  }
   expect(nameUnder([], ""), "an empty prop and no theme").toEqual(["Close"]);
 });
 

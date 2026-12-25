@@ -1,4 +1,4 @@
-import { createMemo, createRoot, getOwner, isDisposed, onCleanup, untrack } from "solid-js";
+import { createMemo, createRoot, getOwner, isDisposed, latest, onCleanup, untrack } from "solid-js";
 import { createUncontrolled } from "#/src/create-uncontrolled.ts";
 import { access, optionIfLoaded } from "#/src/internal-access.ts";
 import { createElementAttachment, createElementAttachmentWhen } from "#/src/internal-attachment.ts";
@@ -162,8 +162,8 @@ export function createSplitterPanes<E extends Element>(
 
   const latestSizes = (): SplitterSizes => {
     const { value } = requested.update((staged) => staged);
-    const isStaged = value !== undefined && value !== untrack(requested.get);
-    return isStaged ? value.sizes : untrack(sizes);
+    const isStaged = value !== undefined && value !== untrack(() => latest(requested.get));
+    return isStaged ? value.sizes : untrack(() => latest(sizes));
   };
 
   const request = (

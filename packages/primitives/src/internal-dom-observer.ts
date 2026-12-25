@@ -45,14 +45,14 @@ export function observe<N extends ObserverName>(
   return () => observer.disconnect();
 }
 
-function treesAround(node: Node): Node[] {
-  const root = node.getRootNode();
-  return isShadowRoot(root) ? [root, ...treesAround(root.host)] : [root];
+function treesAround(element: Element): Node[] {
+  const root = element.getRootNode();
+  return isShadowRoot(root) ? [root, ...treesAround(root.host)] : [element.ownerDocument];
 }
 
-export function watchTreesAround(node: Node, onChange: () => void): () => void {
+export function watchTreesAround(element: Element, onChange: () => void): () => void {
   return disposeAll(
-    treesAround(node).map((tree) =>
+    treesAround(element).map((tree) =>
       observe("MutationObserver", tree, { childList: true, subtree: true }, onChange),
     ),
   );

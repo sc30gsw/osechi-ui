@@ -170,6 +170,25 @@ export const createFocusWithinSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createFocusWithin.removal.as-focus-enters",
+      says: "turns false and calls onBlur once when a listener takes the element out as focus enters it, with no focusout, and the page puts it back",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { element, first } = region();
+        const { settled } = within(env, element);
+        const { parentNode } = element;
+        window.addEventListener("focusin", () => withNoFocusout(() => element.remove()), {
+          capture: true,
+          once: true,
+        });
+        first.focus();
+        await nextTask();
+        parentNode?.append(element);
+        expect(await settled()).toEqual({ calls: ["focusin", "no event"], focused: false });
+      },
+    },
+    {
       id: "createFocusWithin.removal.by-its-branch",
       says: "turns false and calls onBlur once when the branch that rendered its element goes with focus inside, while its own owner lives",
       status: "holds",

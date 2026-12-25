@@ -42,7 +42,7 @@ export default skillChecks({
     {
       name: "a waiting cell is removed early",
       why: "A waiting entry that starts holding must fail until its parity-gap pin is removed with intent.",
-      edits: [{ file: "packages/core/spec/look/Button.ts", replace: '  [{ variant: "default", state: "rest", property: "background-color" }, "Button 22"],\n', with: "" }],
+      edits: [{ file: "packages/core/spec/look/button-family.ts", replace: '  [{ variant: "default", state: "rest", property: "background-color" }, "Button 22"],\n', with: "" }],
       steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "background-color: expected", test: "Button variant=default, rest, light: background-color is" }] } }],
     },
     {

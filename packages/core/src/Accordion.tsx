@@ -1,5 +1,5 @@
 import { createUncontrolled } from "@osechi/primitives";
-import { createEffect, untrack } from "solid-js";
+import { createEffect, createMemo, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -213,6 +213,7 @@ export function Accordion(rawProps: AccordionProps) {
     }),
     { root: { slot: "root" } },
   );
+  const givenChevron = createMemo(() => props.chevron);
   return (
     <div {...root}>
       <AccordionContext
@@ -225,7 +226,7 @@ export function Accordion(rawProps: AccordionProps) {
           disableChevronRotation: () => props.disableChevronRotation,
           order: () => props.order,
           chevron: () => {
-            const given = props.chevron;
+            const given = givenChevron();
             const made = typeof given === "function" ? given() : given;
             if (made === null) return null;
             return rendersSomething(made) ? (

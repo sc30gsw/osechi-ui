@@ -72,7 +72,14 @@ function attributed<Args extends unknown[], R>(
 
 function withFunctionsAttributed<T>(value: T, depth: number): T {
   if (typeof value === "function") {
-    return attributed(value as (...args: unknown[]) => unknown) as T;
+    const members = Object.entries(value).map(([key, member]) => [
+      key,
+      withFunctionsAttributed(member, depth),
+    ]);
+    return Object.assign(
+      attributed(value as (...args: unknown[]) => unknown),
+      Object.fromEntries(members),
+    ) as T;
   }
   if (depth === 0 || typeof value !== "object" || value === null) return value;
   if (Array.isArray(value)) {

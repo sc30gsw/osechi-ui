@@ -187,6 +187,20 @@ const boundaries: readonly Boundary[] = [
     ],
   },
   {
+    boundary: "spec-node-shared-look",
+    file: "packages/core/spec/look/button-family.ts",
+    plants: [
+      ...openProgramPlants(true),
+      { name: "accent", from: "#/spec/look/reference.ts", pins: theReference, refused: false },
+      { name: "looks", from: "#/spec/fixtures.ts", pins: "the fixtures", refused: false },
+      { name: "render", from: "@solidjs/web", pins: aBrowserModule, refused: true },
+      { name: "specCommands", from: "#/spec/commands.ts", pins: aBrowserModule, refused: true },
+      { name: "mount", from: "#/spec/runner.ts", pins: theRunner, refused: true },
+      { name: "mount", from: "../runner.ts", pins: theRunner, refused: true },
+      ...sourcePlants,
+    ],
+  },
+  {
     boundary: "spec-runner-module",
     file: "packages/core/spec/runner.ts",
     plants: [...openProgramPlants(true), ...sourcePlants],
@@ -361,12 +375,18 @@ const functionSuites = [
   "shared",
   "system-props",
   "input-members",
+  "field-members",
   "button-members",
   "modal-reference",
   "modal-members",
   "modal-actions",
   "modal-behaviour",
   "modal-stack-behaviour",
+  "dropzone-reference",
+  "dropzone-members",
+  "dropzone-actions",
+  "dropzone-files",
+  "dropzone-drags",
 ].map((module) => `packages/core/spec/${module}.ts`);
 
 const token = /--osechi-[\w-]+/g;

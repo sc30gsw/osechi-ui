@@ -14,12 +14,15 @@ import {
   unexpectedDiagnostics,
 } from "../../../../tests/support/solid-diagnostics.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
+import { sectionParameter } from "#/src/section-order.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
 import { hydrationTimeout, notReady, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
+import { wholePage } from "#/tests/support/shows-only.ts";
 import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
 
 export type StyleOf = (target: Target, property: string) => Promise<string>;
 
+const streamingSection = "GridSection";
 const commitTarget: Target = { role: "button", name: "Default" };
 
 export function consoleProblems(browser: Browser): Promise<string[]> {
@@ -41,7 +44,7 @@ export function unexpectedConsoleProblems(problems: readonly string[]): string[]
   return problems.flatMap(unexpectedInConsole);
 }
 
-export async function openHydrated(app: App, browser: Browser, path = "/"): Promise<void> {
+export async function openHydrated(app: App, browser: Browser, path = wholePage): Promise<void> {
   const pageUrl = new URL(path, app.baseUrl).toString();
   const documentArrived = browser
     .waitForResponse((response) => response.url === pageUrl, { timeout: hydrationTimeout })
@@ -66,9 +69,11 @@ export async function openHydrated(app: App, browser: Browser, path = "/"): Prom
       })
       .toBe(true);
     await documentArrived;
-    await browser
-      .locator("xpath=//*[normalize-space(text())='Last streamed half']")
-      .waitFor({ state: "attached", timeout: hydrationTimeout });
+    const sections = new URL(pageUrl).searchParams.getAll(sectionParameter);
+    if (sections.length === 0 || sections.includes(streamingSection))
+      await browser
+        .locator("xpath=//*[normalize-space(text())='Last streamed half']")
+        .waitFor({ state: "attached", timeout: hydrationTimeout });
   } catch (cause) {
     throw new Error(
       `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${hydrationTimeout} ms, so a part the server streams late could still move the page. The page said: ${(await consoleProblems(browser)).join(" | ") || "nothing"}`,
@@ -77,9 +82,9 @@ export async function openHydrated(app: App, browser: Browser, path = "/"): Prom
   }
 }
 
-export async function openedHydrated(app: App, browser: Browser): Promise<void> {
+export async function openedHydrated(app: App, browser: Browser, path = wholePage): Promise<void> {
   await browser.addInitScript(recordConsoleProblems, consoleProblemsKey);
-  await openHydrated(app, browser);
+  await openHydrated(app, browser, path);
 }
 
 export function located(screen: Screen, target: Target): Locator {
@@ -94,18 +99,22 @@ export async function committed(screen: Screen, field: Target, value: string): P
 }
 
 export const test = base.extend<{
+  pagePath: string;
   reportsToTheConsole: ExpectedReport | undefined;
   hydrated: Browser;
   expected: Expected;
   expectedLiteral: Expected;
   styleOf: StyleOf;
 }>({
+  pagePath: async ({ platform: _platform }, use) => {
+    await use(wholePage);
+  },
   reportsToTheConsole: async ({ platform: _platform }, use) => {
     await use(undefined);
   },
   hydrated: [
-    async ({ app, browser, reportsToTheConsole }, use) => {
-      await openedHydrated(app, browser);
+    async ({ app, browser, pagePath, reportsToTheConsole }, use) => {
+      await openedHydrated(app, browser, pagePath);
       await use(browser);
       expect(
         (await consoleProblems(browser)).filter(

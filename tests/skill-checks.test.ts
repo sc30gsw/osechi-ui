@@ -36,6 +36,7 @@ import { coveredDigest } from "#/scripts/verification-skills.ts";
 import { defaultExecute, runCommand } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
+import { isRunning } from "#/tests/support/running-process.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
 async function runOneSkill({
@@ -809,18 +810,10 @@ test(
       expect(result.end).toEqual({ kind: "timedOut" });
       expect(Date.now() - started).toBeLessThan(2_000);
       const pid = Number(readFileSync(pidFile, "utf8"));
-      const alive = () => {
-        try {
-          process.kill(pid, 0);
-          return true;
-        } catch {
-          return false;
-        }
-      };
-      for (let attempt = 0; attempt < 20 && alive(); attempt += 1) {
+      for (let attempt = 0; attempt < 20 && isRunning(pid); attempt += 1) {
         await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
       }
-      expect(alive()).toBe(false);
+      expect(isRunning(pid)).toBe(false);
     });
   },
 );
@@ -852,18 +845,10 @@ test(
       await new Promise((resolvePromise) => helper.on("close", resolvePromise));
 
       const pid = Number(readFileSync(pidFile, "utf8"));
-      const alive = () => {
-        try {
-          process.kill(pid, 0);
-          return true;
-        } catch {
-          return false;
-        }
-      };
-      for (let attempt = 0; attempt < 20 && alive(); attempt += 1) {
+      for (let attempt = 0; attempt < 20 && isRunning(pid); attempt += 1) {
         await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
       }
-      expect(alive(), Buffer.concat(errors).toString("utf8")).toBe(false);
+      expect(isRunning(pid), Buffer.concat(errors).toString("utf8")).toBe(false);
     });
   },
 );

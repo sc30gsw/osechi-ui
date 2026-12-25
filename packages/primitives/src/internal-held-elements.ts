@@ -6,7 +6,7 @@ function whenThisRunIsOver(over: () => void): void {
   from(() => over)[Symbol.asyncIterator]();
 }
 
-function whenThePageShowsThis(shown: () => void): void {
+export function whenThePageShowsThis(shown: () => void): void {
   runWithOwner(null, () => onSettled(() => runWithOwner(null, shown)));
 }
 

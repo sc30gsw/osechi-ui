@@ -522,6 +522,8 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
           );
           expect(await attributeOf(hydrated)).toBe(other);
 
+          const before = await hydrated.evaluate(storageEntriesProbe);
+          expect(before[playgroundColorSchemeKey]).toBe(other);
           for (const control of ["forcedLight", "forcedToggle", "forcedClear"] as const) {
             await forced.getByRole("button", schemeButtons[control]).click();
           }
@@ -533,7 +535,7 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
           expect(
             await hydrated.evaluate(storageEntriesProbe),
             "a forced provider stores and clears nothing",
-          ).toEqual({ [playgroundColorSchemeKey]: other });
+          ).toEqual(before);
         },
       );
 

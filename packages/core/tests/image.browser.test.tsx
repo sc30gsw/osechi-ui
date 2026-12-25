@@ -1,0 +1,72 @@
+import { render } from "@solidjs/web";
+import { createSignal, flush } from "solid-js";
+import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import type * as Library from "#/src/index.ts";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
+
+const { Image } = (await import("#/dist/index.js")) as typeof Library;
+
+const drawn = (color: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="${color}"/></svg>`)}`;
+
+const photo = drawn("teal");
+const spare = drawn("gray");
+const broken = "data:image/png;base64,broken";
+
+function mounted(view: () => unknown) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(view as () => never, host);
+  flush();
+  const image = host.querySelector("img");
+  if (image === null) throw new Error("The page holds no image.");
+  return {
+    shown: () => ({
+      src: image.getAttribute("src"),
+      fallback: image.hasAttribute("data-fallback"),
+    }),
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+let gate: SolidDiagnosticsGate;
+
+beforeEach(() => {
+  gate = openSolidDiagnosticsGate({ exclusive: true });
+});
+
+afterEach(() => {
+  expect(gate.finishDescribed()).toEqual([]);
+});
+
+test("a photo given again as a new object with the address that failed keeps the fallback and is not loaded again", async () => {
+  const [given, setGiven] = createSignal({ address: broken });
+  let failures = 0;
+  using page = mounted(() => (
+    <Image
+      alt="A tea house"
+      src={given().address}
+      fallbackSrc={spare}
+      onError={() => (failures += 1)}
+    />
+  ));
+  await expect.poll(page.shown).toEqual({ src: spare, fallback: true });
+  setGiven({ address: broken });
+  flush();
+  expect(page.shown()).toEqual({ src: spare, fallback: true });
+  expect(failures).toBe(1);
+});
+
+test("a src that onError changes is shown in place of the fallback", async () => {
+  const [src, setSrc] = createSignal(broken);
+  using page = mounted(() => (
+    <Image alt="A tea house" src={src()} fallbackSrc={spare} onError={() => setSrc(photo)} />
+  ));
+  await expect.poll(page.shown).toEqual({ src: photo, fallback: false });
+});

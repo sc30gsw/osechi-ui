@@ -36,6 +36,7 @@ type Problems = readonly string[];
 
 const usage =
   "usage: check-pull-request.ts related [--base <branch>] [--remote <remote>] | repeated";
+const renameLine = /^R\d+\t(.+)\t(.+)$/gm;
 const merger = ["-c", "user.name=pull-request-check", "-c", "user.email=ci@example.invalid"];
 
 function say(line: string): void {
@@ -47,6 +48,14 @@ function checkoutAt(cwd: string): Checkout {
     head: git(["rev-parse", "HEAD"], { cwd }).trim(),
     dirty: git(["status", "--porcelain"], { cwd }).split("\n").filter(Boolean),
   };
+}
+
+function renamedSince(cwd: string, head: string): (file: string) => string {
+  const said = git(["diff", "--name-status", "--find-renames", head, "HEAD"], { cwd });
+  const renames = new Map(
+    [...said.matchAll(renameLine)].map(([, before = "", after = ""]) => [before, after]),
+  );
+  return (file) => renames.get(file) ?? file;
 }
 
 function planFrom(cwd: string, branchedAt: string) {
@@ -129,12 +138,17 @@ export async function repeatOnSource(
   const merged = gitRun([...merger, "merge", "--quiet", "--no-edit", base.ref], { cwd });
   if (merged.status !== 0)
     return [`The branch does not merge with ${base.name}:\n${merged.stdout}`];
+  const now = renamedSince(cwd, record.head);
   const again = plan
     .filter(({ id }) => repeatedOnSource.has(id))
-    .map(({ id, files }) => ({ id, files: files.filter((file) => existsSync(join(cwd, file))) }))
+    .map(({ id, files }) => ({
+      id,
+      files: files.map(now).filter((file) => existsSync(join(cwd, file))),
+    }))
     .filter(({ id, files }) => id === "static" || files.length > 0);
-  const seen = await seenOf(again, executeAgainst(base), [...record.redOnBase]);
-  return seen.flatMap((each) => problemsOf(each, record.redOnBase));
+  const redOnBase = record.redOnBase.map((each) => ({ ...each, file: now(each.file) }));
+  const seen = await seenOf(again, executeAgainst(base), [...redOnBase]);
+  return seen.flatMap((each) => problemsOf(each, redOnBase));
 }
 
 async function run(args: string[]): Promise<Problems> {

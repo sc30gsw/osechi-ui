@@ -353,7 +353,35 @@ describe("the check of a pull request", () => {
       git("commit", "--quiet", "--message", "rename");
       git("push", "--quiet", "origin", "main");
       git("switch", "--quiet", "work");
-      expect(await repeated(record)).toEqual([]);
+      const files: string[] = [];
+      const reads: Execute = (check) => {
+        files.push(...check.files);
+        return executing().execute(check);
+      };
+      expect(await repeated(record, reads)).toEqual([]);
+      expect(files).toContain("packages/core/tests/renamed.browser.test.ts");
+    },
+  );
+
+  test(
+    "a changed test that the base renames runs under its new name on Source",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const renamed = "packages/core/tests/renamed.browser.test.tsx";
+      const lines = Array.from({ length: 20 }, (_, at) => `void ${at};`).join("\n");
+      commitOnBase("main", "origin", { [cardTest]: `${sources[cardTest]}\n${lines}\n` });
+      git("merge", "--quiet", "--no-edit", "main");
+      commit({ [cardTest]: `${sources[cardTest]}\n${lines}\nvoid "mine";\n` });
+      expect(await related()).toEqual([]);
+      const record = recordHere();
+      git("switch", "--quiet", "main");
+      git("mv", cardTest, renamed);
+      git("commit", "--quiet", "--message", "rename");
+      git("push", "--quiet", "origin", "main");
+      git("switch", "--quiet", "work");
+      expect(await repeated(record, executing([renamed]).execute)).toEqual([
+        `changed tests: ${renamed} failed.`,
+      ]);
     },
   );
 

@@ -75,7 +75,15 @@ function observedOf(testCase: TestCase, file: string): ObservedTest {
   };
 }
 
-function observedIn(root: string, testModule: TestModule): ObservedTest[] {
+function hasErrorOutsideTests(testModule: TestModule): boolean {
+  return [testModule, ...testModule.children.allSuites()].some((each) => each.errors().length > 0);
+}
+
+function observedIn(
+  root: string,
+  testModule: TestModule,
+  unhandledErrors: readonly unknown[],
+): ObservedTest[] {
   const file = relative(root, testModule.moduleId).replaceAll("\\", "/");
   const tests = [...testModule.children.allTests()];
   const state = testModule.state();
@@ -91,7 +99,11 @@ function observedIn(root: string, testModule: TestModule): ObservedTest[] {
       },
     ];
   }
-  return tests.map((testCase) => observedOf(testCase, file));
+  const besideAnError = unhandledErrors.length > 0 || hasErrorOutsideTests(testModule);
+  return tests.map((testCase) => ({
+    ...observedOf(testCase, file),
+    ...(besideAnError ? { besideAnError } : {}),
+  }));
 }
 
 function isObservedTest(value: unknown): value is ObservedTest {
@@ -100,6 +112,7 @@ function isObservedTest(value: unknown): value is ObservedTest {
   const messages: unknown = Reflect.get(value, "messages");
   const threw: unknown = Reflect.get(value, "threw");
   const collectionError: unknown = Reflect.get(value, "collectionError");
+  const besideAnError: unknown = Reflect.get(value, "besideAnError");
   return (
     typeof Reflect.get(value, "file") === "string" &&
     typeof Reflect.get(value, "name") === "string" &&
@@ -108,7 +121,8 @@ function isObservedTest(value: unknown): value is ObservedTest {
     messages.every((message) => typeof message === "string") &&
     typeof Reflect.get(value, "ms") === "number" &&
     (threw === undefined || typeof threw === "string") &&
-    (collectionError === undefined || collectionError === true)
+    (collectionError === undefined || collectionError === true) &&
+    (besideAnError === undefined || besideAnError === true)
   );
 }
 
@@ -129,12 +143,14 @@ export default class ObservedTestsReporter implements Reporter {
     this.root = vitest.config.root;
   }
 
-  onTestRunEnd(testModules: readonly TestModule[]): void {
+  onTestRunEnd(testModules: readonly TestModule[], unhandledErrors: readonly unknown[]): void {
     const file = process.env[observedTestsVariable];
     if (file === undefined) throw new Error(`Set ${observedTestsVariable} to the report's path.`);
     writeFileSync(
       file,
-      JSON.stringify(testModules.flatMap((testModule) => observedIn(this.root, testModule))),
+      JSON.stringify(
+        testModules.flatMap((testModule) => observedIn(this.root, testModule, unhandledErrors)),
+      ),
     );
   }
 }

@@ -88,7 +88,7 @@ function stylexRuntimeCalls(source: ts.SourceFile): string[] {
 const helperFile =
   /^(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.tsx?|[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.stylex\.ts|index\.ts)$/;
 const tokenName = /^--osechi-[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const exportsOfEveryLibrary = /(?:^|\/)spec\/library\.ts$/;
+const exportsOfEveryLibrary = /(?:^|\/)scripts\/library-exports\.ts$/;
 const libraryEntry = /(?:^|\/)src\/index\.ts$/;
 const builtLibraryFile = "packages/core/tests/built-library.ts";
 const fixturesFile = "packages/core/tests/fixtures.ts";
@@ -282,9 +282,29 @@ test(
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/carousel/src/internal-carousel-jump.ts",
+    reason:
+      "it reads where the next slide rests as autoplay shows it, so that the slides are there before the behaviour would scroll to it",
+  },
+  {
+    file: "packages/carousel/src/internal-carousel-keys.ts",
+    reason:
+      "it reads at each key whether a box in the slide has room to scroll, so that the box keeps the key",
+  },
+  {
     file: "packages/core/src/after-transitions.ts",
     reason:
       "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
+  },
+  {
+    file: "packages/core/src/create-floating.ts",
+    reason:
+      "it reads the target, the panel and the page each time the behaviour places an open panel, which it does again on a scroll, a resize and a change of either box",
+  },
+  {
+    file: "packages/core/src/create-text-fit.ts",
+    reason:
+      "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
   },
   {
     file: "packages/core/src/grow-to-content.ts",
@@ -432,14 +452,15 @@ test(
   () => {
     const generated = generatedFiles();
 
-    expect(generated.map(({ file }) => file)).toEqual(
+    expect(generated.map(({ file }) => file).toSorted()).toEqual(
       libraries
         .flatMap(({ source, directory }) => [
           join(source, "index.ts"),
           ...[join(directory, functionsFile)].filter((file) => existsSync(file)),
           join(directory, "README.md"),
         ])
-        .map(relativePath),
+        .map(relativePath)
+        .toSorted(),
     );
     for (const { file, text } of generated) {
       expect(
@@ -541,7 +562,16 @@ const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
   outlineWidth: ["focusRing.width"],
 };
 
-function otherOutlinesIn(source: ts.SourceFile): string[] {
+const focusedByScriptAlone: readonly { file: string; outline: string; reason: string }[] = [
+  {
+    file: "packages/core/src/PopoverDropdown.tsx",
+    outline: '{default:null,":focus":"none"}',
+    reason:
+      "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press",
+  },
+];
+
+function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] {
   const styles = descendants(source).filter(
     (node) => ts.isCallExpression(node) && node.expression.getText() === "stylex.create",
   );
@@ -556,6 +586,11 @@ function otherOutlinesIn(source: ts.SourceFile): string[] {
       }),
     );
     if (outlines.size === 0) return [];
+    const listed = focusedByScriptAlone.find(({ file }) => file === relativePath(source.fileName));
+    if (listed && outlines.size === 1 && outlines.get("outline") === listed.outline) {
+      taken.push(listed.outline);
+      return [];
+    }
     const wrong = [...new Set([...Object.keys(focusRingDeclarations), ...outlines.keys()])].filter(
       (name) => !focusRingDeclarations[name]?.includes(outlines.get(name) ?? ""),
     );
@@ -590,7 +625,15 @@ test(
     const styled = components.map(({ file }) => parse(file));
 
     expect(styled.some((source) => source.text.includes("focusRing.color"))).toBe(true);
-    expect(styled.flatMap(otherOutlinesIn)).toEqual([]);
+    expect(styled.flatMap((source) => otherOutlinesIn(source))).toEqual([]);
+    for (const { file, outline, reason } of focusedByScriptAlone) {
+      const taken: string[] = [];
+      otherOutlinesIn(parse(join(repositoryRoot, file)), taken);
+      expect(
+        taken,
+        `${file} is listed because ${reason}, so it takes the outline off once`,
+      ).toEqual([outline]);
+    }
   },
 );
 

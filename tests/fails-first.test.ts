@@ -1,7 +1,15 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  globSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import {
   commitFindingOf,
@@ -9,6 +17,7 @@ import {
   storySpec,
   type RunPlan,
 } from "#/scripts/fails-first.ts";
+import { specSuites } from "#/scripts/fixes-carry-tests.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
 import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { defaultExecute } from "#/scripts/worktree-run.ts";
@@ -46,12 +55,16 @@ if (process.env.TMPDIR) {
 const [, , , , ...args] = process.argv;
 let filtered = false;
 let passWithNoTests = false;
+let namePattern = /(?:)/;
 const filters = [];
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index];
   if (arg === "--project") {
     filtered = true;
     index += 1;
+  } else if (arg === "--testNamePattern") {
+    index += 1;
+    namePattern = new RegExp(args[index]);
   } else if (arg === "--passWithNoTests") passWithNoTests = true;
   else if (!arg.startsWith("-")) filters.push(arg.toLowerCase());
 }
@@ -76,7 +89,9 @@ const tests = readdirSync(".", { recursive: true })
       if (loads.some((path) => !existsSync(path))) {
         return [{ file, name: "the file's collection", state: "failed", messages: ["Cannot find module"], ms: 0, collectionError: true }];
       }
-      return Object.entries(tests).map(([name, claim]) => {
+      return Object.entries(tests).map(([titles, claim]) => {
+        const name = titles.replaceAll("::", " ");
+        if (!namePattern.test(titles.replaceAll("::", " > "))) return { file, name, state: "skipped", messages: [], ms: 0 };
         const failure = outcomeOf(claim);
         return {
           file,
@@ -438,6 +453,183 @@ test(
   },
 );
 
+const dragSource = "packages/primitives/src/create-drag.ts";
+const dragSpec = "packages/primitives/spec/createDrag.ts";
+const primitiveSpecRunner = "packages/primitives/tests/primitive-spec.browser.test.ts";
+const dragEntry = "primitive specs > createDrag::createDrag.native-drag";
+const moveEntry = "primitive specs > createMove::createMove.start";
+const brokenDrag = {
+  ...brokenSources,
+  [dragSource]: "broken\n",
+  [dragSpec]: "no entry\n",
+  [primitiveSpecRunner]: testOf({
+    [dragEntry]: `${dragSource} has fixed`,
+    [moveEntry]: `${dragSource} has fixed`,
+  }),
+};
+
+test(
+  "a fix whose changed spec file holds an entry that fails on the parent is held by that entry, run through the unchanged test file that runs the spec, whether its own changed test passes on the parent, as a4ec2c89's did, cannot load there, as ec8dc68a's could not, or is missing",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const fix = { [dragSource]: "fixed\n", [dragSpec]: "an entry for the native drag\n" };
+    const changes: readonly Change[] = [
+      { ...fix, "tests/a.test.ts": testOf({ "a is broken": "src/a.ts has broken" }) },
+      {
+        ...fix,
+        "src/hold.ts": "hold\n",
+        "tests/hold.test.ts": testOf({ "it holds": "src/hold.ts has hold" }, ["src/hold.ts"]),
+      },
+      fix,
+    ];
+    for (const change of changes) {
+      await inScratchRepository(brokenDrag, ({ base, commit, check }) => {
+        const run = check(base, commit("fix: the native drag", change));
+
+        expect(run).toMatchObject({ status: 0, held: ["fix: the native drag"], flagged: [] });
+        expect(run.stdout).toContain(
+          `${primitiveSpecRunner} > ${dragEntry.replace("::", " ")} passes at the commit and fails on its parent.`,
+        );
+      });
+    }
+    await inScratchRepository(
+      {
+        ...brokenSources,
+        "packages/core/tests/component-spec.browser.test.ts": testOf({
+          "function specs::Button::says a": "packages/core/src/button.tsx has fixed",
+        }),
+        "packages/core/src/button.tsx": "broken\n",
+        "packages/core/spec/Button.ts": "no entry\n",
+      },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a button", {
+          "packages/core/src/button.tsx": "fixed\n",
+          "packages/core/spec/Button.ts": "an entry\n",
+        });
+
+        expect(check(base, head)).toMatchObject({ status: 0, held: ["fix: a button"] });
+      },
+    );
+  },
+);
+
+test(
+  "a changed spec file proves nothing when its entries pass on the parent, when only another section's entry fails there, or when the fix's own test fails at the commit",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const vacuousTest = { "tests/a.test.ts": testOf({ "a is broken": "src/a.ts has broken" }) };
+    const entryThatHeldBefore = {
+      ...brokenDrag,
+      [primitiveSpecRunner]: testOf({
+        [dragEntry]: "src/a.ts has broken",
+        [moveEntry]: `${dragSource} has fixed`,
+      }),
+    };
+    const fix = { [dragSource]: "fixed\n", [dragSpec]: "an entry that says nothing new\n" };
+    await inScratchRepository(entryThatHeldBefore, ({ base, commit, check, git }) => {
+      const beside = check(base, commit("fix: a drag, beside a test", { ...fix, ...vacuousTest }));
+      git("reset", "--quiet", "--hard", base);
+      const alone = check(base, commit("fix: a drag", fix));
+
+      expect(beside).toMatchObject({ status: 1, held: [] });
+      expect(beside.stderr).toContain("each of its tests (tests/a.test.ts)");
+      expect(beside.stderr).toContain(
+        "each of its spec entries (primitive specs > createDrag, primitive specs (server) > createDrag in ",
+      );
+      expect(alone).toMatchObject({ status: 1, held: [], skipped: [], flagged: ["fix: a drag"] });
+    });
+    await inScratchRepository(brokenDrag, ({ base, commit, check }) => {
+      const head = commit("fix: a drag, with a red test", {
+        ...fix,
+        "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+      });
+
+      expect(check(base, head)).toMatchObject({
+        status: 1,
+        held: [],
+        flagged: ["fix: a drag, with a red test"],
+      });
+    });
+  },
+);
+
+test(
+  "a fix whose changed spec file names no section, a helper the entries share, is judged by its test files alone and is skipped without one",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenDrag, ({ base, commit, check }) => {
+      const head = commit("fix: a drag, with a helper", {
+        [dragSource]: "fixed\n",
+        "packages/primitives/spec/gestures.ts": "a helper\n",
+      });
+
+      expect(check(base, head)).toMatchObject({
+        status: 0,
+        held: [],
+        skipped: ["fix: a drag, with a helper"],
+      });
+    });
+  },
+);
+
+test(
+  "a fix is judged as without its spec change when it adds the spec file, whose export the parent may lack, changes no library source, or changes a story or an e2e test, which the check does not run",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const reworded = { [dragSpec]: "an entry that says nothing new\n" };
+    const changes: readonly Change[] = [
+      { ...reworded, ".agents/skills/verify-a/SKILL.md": "a\n" },
+      {
+        ...reworded,
+        [dragSource]: "newer\n",
+        "apps/storybook/src/Button.stories.tsx": "a\n",
+      },
+      { ...reworded, [dragSource]: "newer\n", "apps/playground/tests/b.e2e.ts": "b\n" },
+      {
+        [dragSource]: "newer\n",
+        "packages/primitives/src/create-flag.ts": "flag\n",
+        "packages/primitives/spec/createFlag.ts": "an entry\n",
+      },
+    ];
+    const withAFlagEntry = {
+      ...brokenDrag,
+      [primitiveSpecRunner]: testOf({
+        [dragEntry]: "src/a.ts has broken",
+        "primitive specs > createFlag::createFlag.initial":
+          "packages/primitives/src/create-flag.ts has flag",
+      }),
+    };
+    for (const change of changes) {
+      await inScratchRepository(withAFlagEntry, ({ base, commit, check }) => {
+        const run = check(base, commit("fix: a drag", change));
+
+        expect
+          .soft(run, Object.keys(change).join(", "))
+          .toMatchObject({ status: 0, held: [], skipped: ["fix: a drag"], flagged: [] });
+      });
+    }
+  },
+);
+
+test(
+  "every package's spec folder has a suite the check runs, and each suite's test file names its tests as the check looks for them",
+  { tags: ["rule:commit-fix-fails-first"] },
+  () => {
+    const specFolders = globSync("packages/*/spec", { cwd: repositoryRoot });
+    expect(new Set(specSuites.map(({ documents }) => documents.split("/spec/")[0]))).toEqual(
+      new Set(specFolders.map((folder) => dirname(folder))),
+    );
+    expect(specSuites.map(({ test: file }): string => file).toSorted()).toEqual(
+      globSync("packages/*/tests/*-spec{,.browser}.test.ts", { cwd: repositoryRoot }).toSorted(),
+    );
+    for (const { test: file, suite } of specSuites) {
+      expect(readFileSync(join(repositoryRoot, file), "utf8")).toMatch(
+        new RegExp(`describe\\(["\`]${RegExp.escape(suite)}(?:"| \\$\\{section\\}\`)`),
+      );
+    }
+  },
+);
+
 test(
   "the check applies a verification file the fix deletes to its parent, and flags a test that passes there",
   { tags: ["rule:commit-fix-fails-first"] },
@@ -776,10 +968,7 @@ test(
   "the story spec the check skips is the one file the story spec project of vite.config.ts runs, and the node project leaves out tests/fixtures, as the stand-in for vp does",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
-    vi.stubEnv("OSECHI_STORY_SPEC_ELSEWHERE", "");
-    vi.resetModules();
     const { default: config } = await import("#/vite.config.ts");
-    vi.unstubAllEnvs();
     const projects: unknown[] = config.test?.projects ?? [];
     const settingOf = (name: string, key: string) =>
       projects.flatMap((project) => {

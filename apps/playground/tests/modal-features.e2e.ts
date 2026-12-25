@@ -3,10 +3,13 @@ import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { modalValues } from "#/src/sections/modal-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
-import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
+import { openHydrated, test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly, withParameter } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 import { pressOutside } from "#/tests/support/press-outside.ts";
 import { settled } from "#/tests/support/settled.ts";
+
+const test = base.extend(showsOnly("../src/sections/ModalSection.tsx"));
 
 const component = "Modal";
 
@@ -205,8 +208,9 @@ describe("what a Modal shows and where it stands in a freshly hydrated page", ()
     app,
     browser,
     hydrated,
+    pagePath,
   }) => {
-    await openHydrated(app, browser, `/?${modalValues.openParameter}`);
+    await openHydrated(app, browser, withParameter(pagePath, modalValues.openParameter));
     await focusOn(browser, "modal", component, [], "bottom");
     const { page, dialog, isOpen, close } = modalOn(hydrated);
 

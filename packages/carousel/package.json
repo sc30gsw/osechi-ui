@@ -1,0 +1,41 @@
+{
+  "name": "@osechi/carousel",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "imports": {
+    "#/*": "./*"
+  },
+  "exports": {
+    ".": {
+      "osechi-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "solid": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./tailwind.css": "./dist/tailwind.css"
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@osechi/core": "workspace:*",
+    "@solidjs/web": "catalog:",
+    "@stylexjs/stylex": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "peerDependencies": {
+    "@osechi/core": "workspace:*",
+    "@solidjs/web": "^2.0.4",
+    "solid-js": "^2.0.4"
+  }
+}

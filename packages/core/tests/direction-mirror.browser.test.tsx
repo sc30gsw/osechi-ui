@@ -9,7 +9,7 @@ import { type ComponentName, components, fixtures } from "#/tests/fixtures.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const library = await builtLibraries<LibraryExports>();
-const { Accordion, DirectionProvider, Tabs } = library;
+const { Accordion, DirectionProvider, Popover, Tabs } = library;
 
 await linkLibraryStylesheets();
 
@@ -34,7 +34,7 @@ const centre = (element: Element) => {
 
 type Built = (props: Record<string, unknown>) => JSX.Element;
 
-const built = (name: ComponentName) => library[name] as Built;
+const built = (name: keyof LibraryExports) => library[name] as Built;
 
 const named = components
   .map(([name]) => name)
@@ -46,19 +46,43 @@ function carrierOf(name: ComponentName): ComponentName | undefined {
   );
 }
 
+const propsOf = (member: string | undefined): object =>
+  member !== undefined && Object.hasOwn(fixtures, member)
+    ? fixtures[member as ComponentName].props
+    : {};
+
+function besideItsTarget(member: () => JSX.Element): JSX.Element {
+  return (
+    <>
+      <Popover.Target>
+        <button type="button">Target</button>
+      </Popover.Target>
+      {member()}
+    </>
+  );
+}
+
 function created(name: ComponentName): JSX.Element {
-  const { props, standalone, within } = fixtures[name];
-  const placed = (member: ComponentName | undefined, inside: () => JSX.Element) =>
+  const { props, standalone, within, carrier: given, carrierProps } = fixtures[name];
+  const placed = (
+    member: keyof LibraryExports | undefined,
+    inside: () => JSX.Element,
+    memberProps: object = propsOf(member),
+  ) =>
     member === undefined
       ? inside()
       : createComponent(built(member), {
-          ...fixtures[member].props,
+          ...memberProps,
           get children() {
-            return inside();
+            return member === "Popover" ? besideItsTarget(inside) : inside();
           },
         });
-  const carrier = standalone ? undefined : carrierOf(name);
-  return placed(carrier, () => placed(within, () => createComponent(built(name), props)));
+  const carrier = standalone ? undefined : (given ?? carrierOf(name));
+  return placed(
+    carrier,
+    () => placed(within, () => createComponent(built(name), props)),
+    carrierProps,
+  );
 }
 
 const sectioned = named.filter((name) => {
@@ -73,27 +97,55 @@ function sectionsOf(within: ParentNode) {
   };
 }
 
+function fromTheInlineStart(dir: Direction, box: DOMRect, around: DOMRect): number[] {
+  const sides =
+    dir === "ltr"
+      ? [box.left - around.left, box.right - around.left]
+      : [around.right - box.right, around.right - box.left];
+  return sides.map(Math.round).map(unsignedZero);
+}
+
 function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
   using page = mounted(() => created(name), dir);
   const { start, end } = sectionsOf(page.host);
   let around = start;
   while (!around.contains(end) && around.parentElement !== null) around = around.parentElement;
   const box = around.getBoundingClientRect();
-  const span = (element: Element) => {
-    const sides = element.getBoundingClientRect();
-    const [from, to] =
-      dir === "ltr"
-        ? [sides.left - box.left, sides.right - box.left]
-        : [box.right - sides.right, box.right - sides.left];
-    return [unsignedZero(Math.round(from)), unsignedZero(Math.round(to))];
-  };
+  const span = (element: Element) => fromTheInlineStart(dir, element.getBoundingClientRect(), box);
   return { start: span(start), end: span(end) };
 }
 
 afterEach(() => document.documentElement.removeAttribute("dir"));
 
+const partless = "ModalRoot" satisfies ComponentName;
+
+function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
+  const page = document.documentElement;
+  page.dir = dir;
+  using _ = mounted(() => created(name));
+  const around = page.getBoundingClientRect();
+  return [...document.querySelectorAll('[class*="osechi-"]')]
+    .filter((part) => part.getClientRects().length > 0)
+    .map((part) => {
+      const box = part.getBoundingClientRect();
+      const block = [box.top - around.top, box.height].map(Math.round).map(unsignedZero);
+      return {
+        part: [...part.classList].find((name) => name.startsWith("osechi-")),
+        box: [...fromTheInlineStart(dir, box, around), ...block],
+      };
+    });
+}
+
+for (const name of named) {
+  test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page`, () => {
+    const shown = shownPartsFromTheInlineStart("ltr", name);
+    expect(shown.length > 0).toBe(name !== partless);
+    expect(shownPartsFromTheInlineStart("rtl", name)).toEqual(shown);
+  });
+}
+
 for (const name of sectioned) {
-  test(`${name} lays out its sections under dir="rtl" as the mirror image of dir="ltr"`, () => {
+  test(`${name} lays out its sections in a part with dir="rtl" of a page without one as the mirror image of dir="ltr"`, () => {
     expect(sectionsFromTheInlineStart("rtl", name)).toEqual(
       sectionsFromTheInlineStart("ltr", name),
     );

@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { useModal } from "#/src/modal-base.ts";
+import { useModal } from "#/src/modal-context.ts";
 import type { ModalPartTransitionProps } from "#/src/modal-motion.ts";
 import { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 import {
@@ -31,15 +31,15 @@ const styles = stylex.create({
     padding: 0,
     pointerEvents: "auto",
     transitionDelay: {
-      default: "var(--modal-enter-delay, 0ms)",
-      "[data-ending-style]": "var(--modal-exit-delay, 0ms)",
+      default: "var(--layer-enter-delay, 0ms)",
+      "[data-ending-style]": "var(--layer-exit-delay, 0ms)",
     },
     transitionDuration: {
-      default: "var(--modal-enter-duration, 0ms)",
-      "[data-ending-style]": "var(--modal-exit-duration, 0ms)",
+      default: "var(--layer-enter-duration, 0ms)",
+      "[data-ending-style]": "var(--layer-exit-duration, 0ms)",
     },
     transitionProperty: "opacity",
-    transitionTimingFunction: "var(--modal-timing-function, ease)",
+    transitionTimingFunction: "var(--layer-timing-function, ease)",
     visibility: {
       default: null,
       "[data-covered]": "hidden",

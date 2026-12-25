@@ -259,7 +259,7 @@ export function readerRule(className: string, property: string): string {
 type Reader = { name: string; property: string; responsive: boolean };
 
 function rowsOf(variables: readonly Variables[]): [name: string, row: VariableRow][] {
-  return variables.flatMap(({ rows }) => Object.entries(rows));
+  return [...new Map(variables.flatMap(({ rows }) => Object.entries(rows)))];
 }
 
 function variableReaderGroups(variables: readonly Variables[]): Reader[][] {

@@ -52,6 +52,7 @@ import {
 import { carouselVariables } from "#/src/Carousel.variables.ts";
 import { CarouselSlide } from "#/src/CarouselSlide.tsx";
 import { scrollsTheSlides, widgetWithArrowKeys } from "#/src/internal-carousel-keys.ts";
+import { createCarouselJump } from "#/src/internal-carousel-jump.ts";
 import { isElement } from "#/src/internal-element.ts";
 import { slideSizeOf } from "#/src/internal-slide-size.ts";
 
@@ -294,7 +295,9 @@ export function Carousel(rawProps: CarouselProps) {
   const [shownIndex, setShownIndex] = createSignal(untrack(() => props.initialSlide));
   const [isQuiet, setIsQuiet] = createSignal(true);
   const settings = createMemo(() => autoplaySettings(props.autoplay, shownIndex()));
+  const jump = createCarouselJump();
   const behaviour = createBehaviour(carousel, () => ({
+    onPageChangeComplete: jump.stopsMoving,
     defaultPage: untrack(() => props.initialSlide) + 1,
     orientation: props.orientation,
     align: props.options?.align ?? "center",
@@ -309,7 +312,14 @@ export function Carousel(rawProps: CarouselProps) {
     onPageChange: (page, { reason }) => {
       const isByItself = reason === "timeout";
       setIsQuiet(isByItself);
-      if (isByItself) autoplay.shows(page - 1);
+      if (isByItself) {
+        autoplay.shows(page - 1);
+      }
+      if (isByItself && untrack(settings).jump && viewportElement) {
+        jump.jumpsAheadOfTheSpring(viewportElement, props.orientation);
+      } else {
+        jump.startsMoving();
+      }
       props.onSlideChange?.(page - 1);
     },
   }));
@@ -647,9 +657,10 @@ export function Carousel(rawProps: CarouselProps) {
       <Show when={props.withIndicators}>
         <div {...part("indicators")}>
           <Repeat count={position().count}>
-            {(index) => (
-              <button {...part("indicator", () => props.getIndicatorProps?.(index), index)} />
-            )}
+            {(index) => {
+              const indicator = part("indicator", () => props.getIndicatorProps?.(index), index);
+              return <button {...indicator} />;
+            }}
           </Repeat>
         </div>
       </Show>

@@ -397,8 +397,8 @@ function shownIn(
   };
 }
 
-function holdsAModal({ path, children }: Resolved): boolean {
-  return path.startsWith("Modal") || (Array.isArray(children) && children.some(holdsAModal));
+function holdsALayer({ path, children }: Resolved): boolean {
+  return /^(Modal|Popover)/.test(path) || (Array.isArray(children) && children.some(holdsALayer));
 }
 
 function sharedPortalNode(): HTMLElement {
@@ -422,7 +422,8 @@ export function mount(
   if ("pageDir" in fixture && fixture.pageDir !== undefined) writeDir(fixture.pageDir);
   const host = document.createElement("div");
   host.setAttribute(library.colorSchemeAttribute, scheme);
-  if (holdsAModal(resolved)) host.append(sharedPortalNode());
+  const portal = holdsALayer(resolved) ? sharedPortalNode() : undefined;
+  if (portal !== undefined) host.append(portal);
   document.body.append(host);
   scope.defer(() => host.remove());
   const { innermost, update, unmount } = shownIn(
@@ -435,7 +436,9 @@ export function mount(
   const classOf = ({ of, part }: Address) => stableClass(componentOf(of, fixture.component), part);
   const rendered = () =>
     host.querySelector<HTMLElement>(`.${classOf({ part: "root" })}`) ??
-    [...host.querySelectorAll<HTMLElement>("*")].find((element) => element.localName !== "style");
+    [...host.querySelectorAll<HTMLElement>("*")].find(
+      (element) => element !== portal && element.localName !== "style",
+    );
   const root = rendered();
   if (root === undefined) throw new Error(`${fixture.component}: it rendered no element.`);
   const all = (address: Address) => [...host.querySelectorAll<HTMLElement>(`.${classOf(address)}`)];

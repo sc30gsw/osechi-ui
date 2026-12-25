@@ -39,6 +39,11 @@ function carrierOf(name: string, component: unknown): Untyped | undefined {
   return found?.[1] as Untyped | undefined;
 }
 
+function carrierPropsOf(name: string): Readonly<Record<string, unknown>> {
+  if (!Object.hasOwn(fixtures, name)) return {};
+  return fixtures[name as keyof typeof fixtures].carrierProps ?? {};
+}
+
 const showsContent = (name: string): Record<string, unknown> => {
   const props: Record<string, unknown> = Object.hasOwn(fixtures, name)
     ? fixtures[name as keyof typeof fixtures].props
@@ -124,6 +129,7 @@ function mount(
         return carrier === undefined
           ? created()
           : createComponent(carrier, {
+              ...carrierPropsOf(name),
               get children() {
                 return created();
               },
@@ -159,7 +165,7 @@ test.for(themed.flatMap((name) => changes.map(([what, to]) => [name, what, to] a
     let runs = 0;
     const child = () => {
       runs += 1;
-      return document.createElement("i");
+      return Object.assign(document.createElement("i"), { textContent: "Child" });
     };
     const standing = new Set(document.body.querySelectorAll("*"));
     const added = () =>
@@ -195,7 +201,7 @@ type Followed = {
 type WithoutParts = {
   [Name in keyof LibraryExports]: LibraryExports[Name] extends { readonly withProps: unknown }
     ? LibraryExports[Name] extends (props: infer Props) => unknown
-      ? "classes" extends keyof Props
+      ? "classes" | "mod" extends keyof Props
         ? never
         : Name
       : never
@@ -217,6 +223,17 @@ const followed: { readonly [Name in WithoutParts]: Followed } = {
     prop: "withinPortal",
     unset: true,
     shows: (child, host) => !host.contains(child),
+  },
+  Popover: {
+    prop: "withOverlay",
+    unset: false,
+    given: { opened: true, transitionProps: { duration: 0 } },
+    shows: () => document.querySelector(`.${library.Popover.classes.overlay}`) !== null,
+  },
+  PopoverTarget: {
+    prop: "popupType",
+    unset: false,
+    shows: (child) => child?.getAttribute("aria-haspopup") === "true",
   },
   Portal: {
     prop: "reuseTargetNode",
@@ -270,7 +287,8 @@ test.for(Object.entries(followed))(
           return payload?.["data-given"];
         },
       });
-      made.append(document.createElement("button"));
+      made.ariaLabel = "Followed";
+      made.append(Object.assign(document.createElement("button"), { textContent: "Child" }));
       return made;
     };
     using mounted = mount(name, theme, child, given);

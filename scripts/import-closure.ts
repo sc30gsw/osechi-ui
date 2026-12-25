@@ -11,6 +11,13 @@ const modelFiles = new Set([modelExtension, ".cfg"]);
 interface Options {
   readonly onMissing?: (file: string) => void;
   readonly literalsFrom?: string;
+  readonly atRunTime?: boolean;
+}
+
+const typeOnly = /\b(?:import|export)\s+type\s+[\w*{][^"';]*?\sfrom\s*["'][^"']+["']/g;
+
+export function withoutTypeImports(source: string): string {
+  return source.replace(typeOnly, "");
 }
 
 function filesNamedBy(file: string, source: string, root: string): string[] {
@@ -33,7 +40,7 @@ function isFile(file: string): boolean {
 }
 
 export function importClosure(entries: readonly string[], options: Options = {}): string[] {
-  const { onMissing = () => {}, literalsFrom } = options;
+  const { onMissing = () => {}, literalsFrom, atRunTime = false } = options;
   const seen = new Map<string, boolean>();
   const visit = (file: string, byLiteral: boolean): void => {
     const known = seen.get(file);
@@ -44,7 +51,8 @@ export function importClosure(entries: readonly string[], options: Options = {})
     }
     seen.set(file, byLiteral);
     if (!statSync(file).isFile()) return;
-    const source = readFileSync(file, "utf8");
+    const text = readFileSync(file, "utf8");
+    const source = atRunTime ? withoutTypeImports(text) : text;
     for (const [, , specifier] of source.matchAll(moduleSpecifier)) {
       const target = fileNamedBy(file, specifier);
       if (target !== undefined) visit(target, byLiteral);

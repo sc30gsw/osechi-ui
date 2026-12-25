@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
+import { callHandler } from "#/src/call-handler.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { OptionalPortal } from "#/src/optional-portal.tsx";
 import {
@@ -12,6 +13,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { isNoTab } from "#/src/headless.ts";
+import { answerEscape } from "#/src/modal-escape.ts";
 import { usePopover } from "#/src/popover-context.ts";
 import { popoverDropdownVariables } from "#/src/PopoverDropdown.variables.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -144,10 +146,15 @@ export function PopoverDropdown(rawProps: PopoverDropdownProps): JSX.Element {
       return named() ? root["aria-labelledby"] : props["aria-labelledby"];
     },
   };
+  const heard = (event: KeyboardEvent) => {
+    const prevented = event.defaultPrevented;
+    callHandler(root.onKeyDown, event);
+    if (!prevented && event.defaultPrevented) answerEscape(event);
+  };
   return (
     <OptionalPortal {...popover.look.portalProps} withinPortal={popover.look.withinPortal}>
       <Show when={popover.mountsDropdown()}>
-        <div {...root} {...naming}>
+        <div {...root} {...naming} onKeyDown={heard}>
           {props.children}
           <Show when={popover.look.withArrow}>
             <div role="presentation" {...part("arrow", () => ({ style: popover.arrowStyle() }))} />

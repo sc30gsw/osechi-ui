@@ -125,7 +125,7 @@ export type PopoverOwnProps = {
   clickOutsideEvents?: readonly (keyof DocumentEventMap)[];
   /** Hears those events in the capture phase, so an element that stops their propagation does not hide them. */
   clickOutsideCapture?: boolean;
-  /** On unless `false`: Escape pressed in the dropdown closes it and gives focus back. Escape pressed anywhere else, the target included, leaves it open. */
+  /** On unless `false`: Escape pressed in the dropdown closes it and gives focus back. An `onKeyDown` of `Popover.Dropdown` that prevents its default keeps it open, and a handler inside the dropdown does not. Escape pressed anywhere else, the target included, leaves it open. */
   closeOnEscape?: boolean;
   /** Moves focus into the open dropdown, to the element with `data-autofocus` or the first that takes it, and keeps Tab inside. */
   trapFocus?: boolean;

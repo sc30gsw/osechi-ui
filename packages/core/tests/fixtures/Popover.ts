@@ -27,7 +27,7 @@ export const popoverFixtures = {
       width: "max-content",
       "z-index": "300",
     },
-    keptPartStyle: {
+    keptPartStyles: {
       arrow: {
         width: "7px",
         height: "7px",

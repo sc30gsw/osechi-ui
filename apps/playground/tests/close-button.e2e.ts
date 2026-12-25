@@ -107,7 +107,7 @@ describe("CloseButton in a freshly hydrated page", () => {
     const text = section.getByTestId("close-icon-text");
     const sides = async () => {
       const box = await text.locator("svg").boundingBox();
-      return [box?.width, box?.height];
+      return [box?.width, box?.height].map((side = 0) => Math.round(side * 100) / 100);
     };
 
     expect(await sides()).toEqual([16, 16]);

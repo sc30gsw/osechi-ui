@@ -16,6 +16,7 @@ This directory is the maintained source for verifying what a user and a consumer
 - `e2e.agents.config.ts`
 - `e2e.dev.config.ts`
 - `e2e.stylex.config.ts`
+- `packages/carousel/src`
 - `packages/core/build-pipeline.mjs`
 - `packages/core/src`
 - `packages/form/src`
@@ -63,6 +64,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Button in a form and in a group](./button-in-a-form-and-a-group.md)
 - [UnstyledButton and Loader](./buttons-and-loader.md)
 - [Card](./card.md)
+- [Carousel](./carousel.md)
 - [CloseButton](./close-button.md)
 - [Collapse](./collapse.md)
 - [Colour scheme](./color-scheme.md)
@@ -75,6 +77,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Divider](./divider.md)
 - [Fieldset](./fieldset.md)
 - [Form](./form.md)
+- [Image](./image.md)
 - [Input](./input.md)
 - [Layout](./layout.md)
 - [Link](./link.md)
@@ -83,6 +86,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Modal stack](./modal-stack.md)
 - [Modal](./modal.md)
 - [Modals manager](./modals-manager.md)
+- [NativeSelect](./native-select.md)
 - [Overlay](./overlay.md)
 - [Page load](./page-load.md)
 - [Paper](./paper.md)
@@ -97,6 +101,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Tabs](./tabs.md)
 - [Text input](./text-input.md)
 - [Text](./text.md)
+- [Textarea](./textarea.md)
 - [Theme and nonce](./theme-and-nonce.md)
 - [Theme colours](./theme-colours.md)
 - [Theme defaults](./theme-defaults.md)

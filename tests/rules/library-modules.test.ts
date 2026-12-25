@@ -88,7 +88,7 @@ function stylexRuntimeCalls(source: ts.SourceFile): string[] {
 const helperFile =
   /^(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.tsx?|[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.stylex\.ts|index\.ts)$/;
 const tokenName = /^--osechi-[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const exportsOfEveryLibrary = /(?:^|\/)spec\/library\.ts$/;
+const exportsOfEveryLibrary = /(?:^|\/)scripts\/library-exports\.ts$/;
 const libraryEntry = /(?:^|\/)src\/index\.ts$/;
 const builtLibraryFile = "packages/core/tests/built-library.ts";
 const fixturesFile = "packages/core/tests/fixtures.ts";
@@ -282,6 +282,11 @@ test(
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/carousel/src/internal-carousel-keys.ts",
+    reason:
+      "it reads at each key whether a box in the slide has room to scroll, so that the box keeps the key",
+  },
+  {
     file: "packages/core/src/after-transitions.ts",
     reason:
       "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
@@ -290,6 +295,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/create-floating.ts",
     reason:
       "it reads the target, the panel and the page each time the behaviour places an open panel, which it does again on a scroll, a resize and a change of either box",
+  },
+  {
+    file: "packages/core/src/create-text-fit.ts",
+    reason:
+      "it measures the text at each change of the field, its text, its width or the fonts, in an engine whose stylesheet cannot size a field to its text or its placeholder",
   },
   {
     file: "packages/core/src/grow-to-content.ts",

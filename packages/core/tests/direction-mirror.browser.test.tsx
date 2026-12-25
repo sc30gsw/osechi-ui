@@ -73,7 +73,26 @@ function sectionsOf(within: ParentNode) {
   };
 }
 
+function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
+  using page = mounted(() => created(name), dir);
+  const { start, end } = sectionsOf(page.host);
+  let around = start;
+  while (!around.contains(end) && around.parentElement !== null) around = around.parentElement;
+  const box = around.getBoundingClientRect();
+  const span = (element: Element) => {
+    const sides = element.getBoundingClientRect();
+    const [from, to] =
+      dir === "ltr"
+        ? [sides.left - box.left, sides.right - box.left]
+        : [box.right - sides.right, box.right - sides.left];
+    return [unsignedZero(Math.round(from)), unsignedZero(Math.round(to))];
+  };
+  return { start: span(start), end: span(end) };
+}
+
 afterEach(() => document.documentElement.removeAttribute("dir"));
+
+const partless = "ModalRoot" satisfies ComponentName;
 
 function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
   const page = document.documentElement;
@@ -97,8 +116,16 @@ function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
 
 for (const name of named) {
   test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page`, () => {
-    expect(shownPartsFromTheInlineStart("rtl", name)).toEqual(
-      shownPartsFromTheInlineStart("ltr", name),
+    const shown = shownPartsFromTheInlineStart("ltr", name);
+    expect(shown.length > 0).toBe(name !== partless);
+    expect(shownPartsFromTheInlineStart("rtl", name)).toEqual(shown);
+  });
+}
+
+for (const name of sectioned) {
+  test(`${name} lays out its sections in a part with dir="rtl" of a page without one as the mirror image of dir="ltr"`, () => {
+    expect(sectionsFromTheInlineStart("rtl", name)).toEqual(
+      sectionsFromTheInlineStart("ltr", name),
     );
   });
 }

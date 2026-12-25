@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import {
+  callHandler,
   carrierOf,
   createParts,
   defaultsOf,
@@ -25,6 +26,7 @@ import {
   MonthCarrierContext,
   useLevelCarrier,
 } from "#/src/internal-carrier-contexts.tsx";
+import { useLevelFocus } from "#/src/internal-level-focus.tsx";
 import { isSamePeriod } from "#/src/internal-periods.ts";
 import { createTabStop } from "#/src/internal-tab-stop.ts";
 import { createToday } from "#/src/internal-today.ts";
@@ -99,6 +101,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
   const theme = useTheme();
   const dates = useDatesContext();
   const level = useLevelCarrier();
+  const focus = useLevelFocus();
   const { root, part } = createParts(monthVariables, styles, props, {
     keep: [
       "month",
@@ -198,7 +201,7 @@ export function Month(rawProps: MonthProps): JSX.Element {
             />
           </thead>
         </Show>
-        <tbody {...part("monthTbody")}>
+        <tbody {...part("monthTbody")} ref={(body) => focus?.draw({ body, rows: weeks })}>
           <For each={weeks()} keyed={false}>
             {(week) => (
               <tr {...part("monthRow")}>
@@ -224,6 +227,10 @@ export function Month(rawProps: MonthProps): JSX.Element {
                         aria-label={labelOf(date())}
                         {...days().get(date())}
                         tabindex={tabIndexOf(date())}
+                        onKeyDown={(event) => {
+                          callHandler(days().get(date())?.onKeyDown, event);
+                          if (!props.static) focus?.press(event, date());
+                        }}
                       />
                     </td>
                   )}

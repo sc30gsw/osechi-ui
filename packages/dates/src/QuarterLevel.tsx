@@ -18,6 +18,7 @@ import { defaultLabelFormats, dateLabel } from "#/src/internal-labels.ts";
 import {
   type HeaderPart,
   LevelCarrierContext,
+  useLevelCarrier,
   type QuartersListPart,
 } from "#/src/internal-carrier-contexts.tsx";
 import {
@@ -60,6 +61,7 @@ export function QuarterLevel(rawProps: QuarterLevelProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const dates = useDatesContext();
+  const group = useLevelCarrier();
   const { root } = createParts("QuarterLevel", styles, props, {
     keep: [
       ...levelHeaderSettings,
@@ -80,7 +82,7 @@ export function QuarterLevel(rawProps: QuarterLevelProps): JSX.Element {
   return (
     <div {...root}>
       <LevelCarrierContext
-        value={carrierOf("QuarterLevel", props, theme, { passesUnstyled: true })}
+        value={carrierOf("QuarterLevel", props, theme, { passesUnstyled: true, outer: group })}
       >
         <LevelHeader level="year" page={props.year} label={label()} settings={props} />
         <QuartersList

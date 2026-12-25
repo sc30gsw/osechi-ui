@@ -1,0 +1,172 @@
+import type { JSX } from "@solidjs/web";
+import { render } from "@solidjs/web";
+import { createSignal, flush } from "solid-js";
+import { expect, test } from "vite-plus/test";
+import type { LibraryExports } from "#/spec/library.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
+
+const { DatesProvider, MonthLevelGroup, YearLevelGroup } = await builtLibraries<LibraryExports>();
+
+function mounted(view: () => JSX.Element, into: Element | ShadowRoot = document.body) {
+  const host = document.createElement("div");
+  into.append(host);
+  const dispose = render(view, host);
+  flush();
+  const root = () => host.getRootNode() as Document | ShadowRoot;
+  const day = (name: string) => {
+    const found = host.querySelector<HTMLElement>(`button[aria-label="${name}"]`);
+    if (found === null) throw new Error(`No day is named ${name}.`);
+    return found;
+  };
+  return {
+    host,
+    day,
+    focused: () => root().activeElement?.ariaLabel ?? root().activeElement?.textContent,
+    press: (key: string) => {
+      const taken = !root().activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, composed: true, cancelable: true }),
+      );
+      flush();
+      return taken;
+    },
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+const monthOn = (date: string, months: number) =>
+  Temporal.PlainDate.from(date).add({ months }).toString();
+
+function pagedMonth(first: string, later?: (turn: () => void) => void) {
+  const [month, setMonth] = createSignal(first);
+  const turnBy = (months: number) => () => {
+    const turn = () => {
+      setMonth((shown) => monthOn(shown, months));
+    };
+    if (later === undefined) turn();
+    else later(turn);
+  };
+  return () => <MonthLevelGroup month={month()} onPrevious={turnBy(-1)} onNext={turnBy(1)} />;
+}
+
+test("focus waits for an app that turns the page later", () => {
+  const turns: (() => void)[] = [];
+  using shown = mounted(pagedMonth("2022-04-01", (turn) => turns.push(turn)));
+  shown.day("1 May 2022").focus();
+  shown.press("ArrowRight");
+  expect(shown.focused(), "before the turn").toBe("1 May 2022");
+
+  turns[0]?.();
+  flush();
+  expect(shown.focused(), "after it").toBe("2 May 2022");
+});
+
+test("a page that turns after the user has gone elsewhere takes no focus", () => {
+  const turns: (() => void)[] = [];
+  using shown = mounted(pagedMonth("2022-04-01", (turn) => turns.push(turn)));
+  using other = mounted(() => <button>Elsewhere</button>);
+  shown.day("1 May 2022").focus();
+  shown.press("ArrowRight");
+  other.host.querySelector("button")?.focus();
+
+  turns[0]?.();
+  flush();
+  expect(shown.focused()).toBe("Elsewhere");
+});
+
+test("focus goes on when the turn takes the row of the focused day away", () => {
+  using shown = mounted(pagedMonth("2022-05-01"));
+  const last = shown.day("5 June 2022");
+  last.focus();
+  shown.press("ArrowDown");
+  expect(last.isConnected, "the row is gone").toBe(false);
+  expect(shown.focused()).toBe("12 June 2022");
+});
+
+test("focus stays when the app does not turn the page", () => {
+  const asked: string[] = [];
+  using shown = mounted(() => (
+    <YearLevelGroup
+      year="2022-01-01"
+      onNext={() => asked.push("next")}
+      onPrevious={() => asked.push("previous")}
+    />
+  ));
+  const [first] = shown.host.querySelectorAll<HTMLElement>("td button");
+  first?.focus();
+  shown.press("ArrowLeft");
+  expect(asked).toEqual(["previous"]);
+  expect(shown.focused()).toBe("Jan");
+});
+
+test("the app's onKeyDown of a day runs first, and stopping the event does not stop the arrow", () => {
+  const heard: string[] = [];
+  using shown = mounted(() => (
+    <MonthLevelGroup
+      month="2022-04-01"
+      getDayProps={(date) => ({
+        onKeyDown: (event) => {
+          event.stopPropagation();
+          heard.push(`${event.key} on ${date}, ${String(event.defaultPrevented)}`);
+        },
+      })}
+    />
+  ));
+  shown.day("15 April 2022").focus();
+  shown.press("ArrowRight");
+  expect(heard).toEqual(["ArrowRight on 2022-04-15, false"]);
+  expect(shown.focused()).toBe("16 April 2022");
+});
+
+test("the keys follow a change of the columns, the week numbers and the provider's first day of the week", () => {
+  const [columns, setColumns] = createSignal(1);
+  const [firstDayOfWeek, setFirstDayOfWeek] = createSignal<0 | 1>(1);
+  using shown = mounted(() => (
+    <DatesProvider settings={{ firstDayOfWeek: firstDayOfWeek() }}>
+      <MonthLevelGroup month="2022-04-01" numberOfColumns={columns()} withWeekNumbers />
+    </DatesProvider>
+  ));
+  shown.day("15 April 2022").focus();
+  shown.press("Home");
+  expect(shown.focused(), "Monday").toBe("11 April 2022");
+
+  setFirstDayOfWeek(0);
+  setColumns(2);
+  flush();
+  shown.day("15 April 2022").focus();
+  shown.press("Home");
+  expect(shown.focused(), "Sunday").toBe("10 April 2022");
+  shown.press("PageDown");
+  expect(shown.focused(), "the second page").toBe("10 May 2022");
+});
+
+test("a static group leaves the keys to what the app draws in a day", () => {
+  using shown = mounted(() => (
+    <MonthLevelGroup
+      month="2022-04-01"
+      static
+      renderDay={(date) =>
+        date === "2022-04-15" ? <input aria-label="Note" value="abc" /> : undefined
+      }
+    />
+  ));
+  shown.host.querySelector("input")?.focus();
+  expect(shown.press("ArrowLeft")).toBe(false);
+  expect(shown.focused()).toBe("Note");
+});
+
+test("the keys and a turn work in a shadow root", () => {
+  const outer = document.createElement("div");
+  document.body.append(outer);
+  {
+    using shown = mounted(pagedMonth("2022-05-01"), outer.attachShadow({ mode: "open" }));
+    shown.day("4 June 2022").focus();
+    shown.press("ArrowRight");
+    expect(shown.focused(), "on the page").toBe("5 June 2022");
+    shown.press("ArrowDown");
+    expect(shown.focused(), "after a turn").toBe("12 June 2022");
+  }
+  outer.remove();
+});

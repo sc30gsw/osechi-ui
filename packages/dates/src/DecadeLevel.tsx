@@ -19,6 +19,7 @@ import { defaultLabelFormats, dateLabel } from "#/src/internal-labels.ts";
 import {
   type HeaderPart,
   LevelCarrierContext,
+  useLevelCarrier,
   type YearsListPart,
 } from "#/src/internal-carrier-contexts.tsx";
 import { invalidDate } from "#/src/internal-values.ts";
@@ -59,6 +60,7 @@ export function DecadeLevel(rawProps: DecadeLevelProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const dates = useDatesContext();
+  const group = useLevelCarrier();
   const { root } = createParts("DecadeLevel", styles, props, {
     keep: [
       ...levelHeaderSettings,
@@ -80,7 +82,9 @@ export function DecadeLevel(rawProps: DecadeLevelProps): JSX.Element {
   };
   return (
     <div {...root}>
-      <LevelCarrierContext value={carrierOf("DecadeLevel", props, theme, { passesUnstyled: true })}>
+      <LevelCarrierContext
+        value={carrierOf("DecadeLevel", props, theme, { passesUnstyled: true, outer: group })}
+      >
         <LevelHeader level="decade" page={props.decade} label={label()} settings={props} />
         <YearsList
           decade={props.decade}

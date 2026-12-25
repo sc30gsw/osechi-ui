@@ -1,8 +1,10 @@
 import type { JSX } from "@solidjs/web";
+import { callHandler } from "@osechi/core/authoring";
 import { createMemo, For } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { isOutOfBounds } from "#/src/internal-bounds.ts";
 import { dateLabel } from "#/src/internal-labels.ts";
+import { useLevelFocus } from "#/src/internal-level-focus.tsx";
 import { type ListedPeriod, listRows } from "#/src/internal-lists.ts";
 import { isSamePeriod } from "#/src/internal-periods.ts";
 import { createTabStop } from "#/src/internal-tab-stop.ts";
@@ -62,6 +64,7 @@ type DateListBodyProps = {
 
 export function DateListBody(props: DateListBodyProps): JSX.Element {
   const context = useDatesContext();
+  const focus = useLevelFocus();
   const rows = createMemo(() => listRows(props.page, props.period));
   const controls = createMemo(() => {
     const bounds = {
@@ -90,7 +93,7 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
   const label = (date: DateStringValue) =>
     dateLabel(date, { format: props.format, locale: context.getLocale(props.settings.locale) });
   return (
-    <tbody>
+    <tbody ref={(body) => focus?.draw({ body, rows })}>
       <For each={rows()} keyed={false}>
         {(row) => (
           <tr {...props.part("row")}>
@@ -107,6 +110,10 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
                     {...props.part("control")}
                     {...controls().get(date())}
                     tabindex={isInTabOrder(date()) ? 0 : -1}
+                    onKeyDown={(event) => {
+                      callHandler(controls().get(date())?.onKeyDown, event);
+                      focus?.press(event, date());
+                    }}
                   >
                     {controls().get(date())?.children ?? label(date())}
                   </PickerControl>

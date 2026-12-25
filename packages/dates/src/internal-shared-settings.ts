@@ -72,6 +72,25 @@ export type MonthSettings = {
   withWeekNumbers?: boolean;
 };
 
+export const monthSettings = [
+  "locale",
+  "firstDayOfWeek",
+  "weekendDays",
+  "weekdayFormat",
+  "getDayProps",
+  "excludeDate",
+  "minDate",
+  "maxDate",
+  "renderDay",
+  "hideOutsideDates",
+  "hideWeekdays",
+  "getDayAriaLabel",
+  "withCellSpacing",
+  "highlightToday",
+  "withWeekNumbers",
+  "static",
+] as const satisfies readonly (keyof MonthSettings)[];
+
 export type YearsListSettings = {
   /** Writes the label of each year: format tokens, or a function that gets the first day of the year as `YYYY-MM-DD`. */
   yearsListFormat?: DateLabelFormat<JSX.Element>;

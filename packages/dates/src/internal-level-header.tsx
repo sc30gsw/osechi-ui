@@ -1,6 +1,11 @@
 import type { JSX } from "@solidjs/web";
 import { CalendarHeader, type CalendarHeaderProps } from "#/src/CalendarHeader.tsx";
-import { type CalendarLevel, isTurnDisabled, type Turn } from "#/src/internal-pages.ts";
+import {
+  type CalendarLevel,
+  isTurnDisabled,
+  type ShownPages,
+  type Turn,
+} from "#/src/internal-pages.ts";
 import type {
   CalendarHeaderLevelSettings,
   CalendarHeaderSettings,
@@ -39,30 +44,47 @@ export type LevelHeaderSettings = CalendarHeaderSettings & {
   size?: CalendarHeaderProps["size"];
 };
 
+export type TurnSettings = Pick<
+  LevelHeaderSettings,
+  "onPrevious" | "onNext" | "previousDisabled" | "nextDisabled"
+> & {
+  readonly minDate?: DateValue;
+  readonly maxDate?: DateValue;
+};
+
 type LevelHeaderProps = {
   label: JSX.Element;
   level: CalendarLevel;
   page: DateStringValue;
   settings: LevelHeaderSettings &
-    CalendarHeaderLevelSettings & {
-      readonly minDate?: DateValue;
-      readonly maxDate?: DateValue;
-      readonly unstyled?: boolean;
-    };
+    CalendarHeaderLevelSettings &
+    TurnSettings & { readonly unstyled?: boolean };
 };
 
-export function LevelHeader(props: LevelHeaderProps): JSX.Element {
-  const isDisabled = (turn: Turn) =>
-    props.settings[`${turn}Disabled`] ??
+export function isTurnOff(
+  turn: Turn,
+  settings: TurnSettings,
+  shown: ShownPages,
+  level: CalendarLevel,
+): boolean {
+  return (
+    settings[`${turn}Disabled`] ??
     isTurnDisabled(
       turn,
       {
-        date: props.page,
-        minDate: toDateString(props.settings.minDate),
-        maxDate: toDateString(props.settings.maxDate),
+        date: shown.date,
+        numberOfColumns: shown.numberOfColumns,
+        minDate: toDateString(settings.minDate),
+        maxDate: toDateString(settings.maxDate),
       },
-      props.level,
-    );
+      level,
+    )
+  );
+}
+
+export function LevelHeader(props: LevelHeaderProps): JSX.Element {
+  const isDisabled = (turn: Turn) =>
+    isTurnOff(turn, props.settings, { date: props.page }, props.level);
   return (
     <CalendarHeader
       label={props.label}

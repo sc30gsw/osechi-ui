@@ -1,5 +1,6 @@
 export { sizeMod } from "#/src/box-mod.ts";
 export { type Carrier, carrierOf } from "#/src/carried-styling.ts";
+export { callHandler } from "#/src/call-handler.ts";
 export { createBehaviour } from "#/src/headless.ts";
 export { isNamedSize } from "#/src/named-size.ts";
 export {

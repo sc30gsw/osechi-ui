@@ -10,7 +10,7 @@ import {
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
 import { createEnv } from "#/src/env.ts";
-import { acceptsTheRequest, pressedInNewest } from "#/src/accordion-request.ts";
+import { acceptsTheRequest } from "#/src/accordion-request.ts";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
 import { AccordionControl } from "#/src/AccordionControl.tsx";
 import { AccordionItem } from "#/src/AccordionItem.tsx";
@@ -128,6 +128,16 @@ function controlsBeside(current: HTMLElement): HTMLElement[] {
 function openListOf(value: OpenValue): string[] {
   if (value === null) return [];
   return typeof value === "string" ? [value] : [...value];
+}
+
+function pressedInNewest(
+  shown: readonly string[],
+  newest: readonly string[],
+  next: readonly string[],
+): string[] {
+  const kept = newest.filter((item) => next.includes(item) || !shown.includes(item));
+  const opened = next.filter((item) => !shown.includes(item) && !newest.includes(item));
+  return [...kept, ...opened];
 }
 
 function milliseconds(duration: number | undefined): string | undefined {

@@ -332,6 +332,87 @@ async function inScratchRepository(
 
 const brokenSources = { "src/a.ts": "broken\n", "src/b.ts": "old\n" };
 
+const inheritedRed = {
+  ...brokenSources,
+  "src/c.ts": "broken\n",
+  "tests/rules.test.ts": testOf({ "c keeps its rule": "src/c.ts has fixed" }),
+};
+
+test(
+  "a test that is red at the commit and on its untouched parent neither blocks a fix nor proves one",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(inheritedRed, ({ base, commit, git, check }) => {
+      const beside = (...names: readonly string[]) =>
+        testOf({
+          "c keeps its rule": "src/c.ts has fixed",
+          ...Object.fromEntries(names.map((name) => [name, "src/a.ts has fixed"])),
+        });
+      const from = (change: Change) => {
+        git("reset", "--quiet", "--hard", base);
+        return check(base, commit("fix: a", change));
+      };
+
+      expect(
+        from({ "src/a.ts": "fixed\n", "tests/rules.test.ts": beside("a is fixed") }),
+      ).toMatchObject({ status: 0, held: ["fix: a"], flagged: [] });
+      expect(from({ "src/b.ts": "new\n", "tests/rules.test.ts": beside() + "\n" })).toMatchObject({
+        status: 1,
+        held: [],
+        skipped: [],
+        flagged: ["fix: a"],
+      });
+      const newRed = from({ "src/b.ts": "new\n", "tests/rules.test.ts": beside("a is fixed") });
+      expect(newRed).toMatchObject({ status: 1, held: [], flagged: ["fix: a"] });
+      expect(newRed.stderr).toContain("not every one of its tests (tests/rules.test.ts) passes");
+    });
+  },
+);
+
+test(
+  "a test red in more projects at the commit than on its untouched parent blocks the fix",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const rule = { "c keeps its rule": "src/c.ts has fixed" };
+    const inOneProject = testInProjects(rule, { "c keeps its rule": "src/b.ts has old" });
+    await inScratchRepository(
+      { ...inheritedRed, "tests/rules.test.ts": inOneProject },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a", {
+          "src/a.ts": "fixed\n",
+          "src/b.ts": "new\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+          "tests/rules.test.ts": `${inOneProject}\n`,
+        });
+
+        expect(check(base, head)).toMatchObject({ status: 1, held: [], flagged: ["fix: a"] });
+      },
+    );
+  },
+);
+
+test(
+  "a test as red in one project at the commit as on its untouched parent, and green in another, proves no fix",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const redInOneProject = testInProjects(
+      { "c keeps its rule": "src/c.ts has fixed" },
+      { "c keeps its rule": "src/c.ts has broken" },
+    );
+    await inScratchRepository(
+      { ...inheritedRed, "tests/rules.test.ts": redInOneProject },
+      ({ base, commit, check }) => {
+        const head = commit("fix: b", {
+          "src/b.ts": "new\n",
+          "tests/rules.test.ts": `${redInOneProject}\n`,
+        });
+
+        expect(check(base, head)).toMatchObject({ status: 1, held: [], flagged: ["fix: b"] });
+      },
+    );
+  },
+);
+
 test(
   "the check runs a fix's tests in every project and holds a fix only when its parent, with only the commit's verification files applied, fails them",
   { tags: ["rule:commit-fix-fails-first"] },
@@ -701,11 +782,11 @@ test(
 );
 
 test(
-  "a test that fails at the commit in a file Vitest's path filter takes for the fix's test file, in any letter case, flags the fix by its name",
+  "a test that fails only at the commit in a file Vitest's path filter takes for the fix's test file, in any letter case, flags the fix by its name",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(
-      { ...brokenSources, "pkg/tests/A.test.ts": testOf({ "a is never": "src/a.ts has never" }) },
+      { ...brokenSources, "pkg/tests/A.test.ts": testOf({ "a is broken": "src/a.ts has broken" }) },
       ({ base, commit, check }) => {
         const head = commit("fix: a", {
           "src/a.ts": "fixed\n",
@@ -715,7 +796,7 @@ test(
 
         expect(run).toMatchObject({ status: 1, held: [], flagged: ["fix: a"] });
         expect(run.stderr).toContain(
-          '"fix: a": the run of its tests (tests/a.test.ts) exited 1 at the commit, where none of them failed, but these tests did: pkg/tests/A.test.ts > a is never, in a file Vitest\'s path filter took for tests/a.test.ts.',
+          '"fix: a": the run of its tests (tests/a.test.ts) exited 1 at the commit, where none of them failed, but these tests did: pkg/tests/A.test.ts > a is broken, in a file Vitest\'s path filter took for tests/a.test.ts.',
         );
       },
     );
@@ -747,7 +828,7 @@ test(
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(
-      { ...brokenSources, "pkg/tests/A.test.ts": testOf({ "a is never": "src/a.ts has never" }) },
+      { ...brokenSources, "pkg/tests/A.test.ts": testOf({ "a is broken": "src/a.ts has broken" }) },
       ({ base, commit, check }) => {
         const head = commit("fix: a", {
           "src/a.ts": "still broken\n",

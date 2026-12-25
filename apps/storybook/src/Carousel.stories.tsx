@@ -321,3 +321,7 @@ export const Autoplay: Story = {
     await expect(canvas.getByRole("button", { name: "Start automatic slide show" })).toBeVisible();
   },
 };
+
+export const AutoplayWithJump: Story = {
+  args: { autoplay: { delay: 2000, jump: true } },
+};

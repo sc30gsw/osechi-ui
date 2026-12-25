@@ -1,21 +1,16 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { children, createMemo, createSignal, Show } from "solid-js";
+import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import {
   buttonAttributes,
   buttonType,
-  createButtonBehaviour,
+  createLoadingButtonBehaviour,
   disabledMark,
-  givenDataDisabled,
 } from "#/src/button-behaviour.ts";
 import { type ButtonSize, buttonSizeLengths } from "#/src/button-size.ts";
-import {
-  buttonFocusAttributes,
-  type ButtonLoadingPhase,
-  isLoaderMounted,
-  nextLoadingPhase,
-} from "#/src/button-states.ts";
+import { ButtonLoading } from "#/src/button-loading.tsx";
+import { variantsOfButton } from "#/src/button-variants.ts";
 import { buttonVariables } from "#/src/Button.variables.ts";
 import { ButtonGroup } from "#/src/ButtonGroup.tsx";
 import { ButtonGroupSection } from "#/src/ButtonGroupSection.tsx";
@@ -38,7 +33,7 @@ import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-import { TransitionWithoutThemeDefaults, TransitionSpan } from "#/src/transition.tsx";
+import { TransitionSpan } from "#/src/transition.tsx";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
@@ -175,17 +170,6 @@ const styles = stylex.create({
   },
 });
 
-const variantsOfButton = [
-  "default",
-  "filled",
-  "light",
-  "outline",
-  "subtle",
-  "transparent",
-  "white",
-  "gradient",
-] as const;
-
 export type ButtonProps<T extends ValidComponent = "button"> = PolymorphicProps<
   T,
   typeof styles,
@@ -219,23 +203,8 @@ export function Button(rawProps: ButtonProps) {
   const right = children(() => props.rightSection);
   const hasLeftSection = () => rendersSomething(left());
   const hasRightSection = () => rendersSomething(right());
-  const interaction = createMemo(() => ({
-    disabled: Boolean(props.disabled),
-    dataDisabled: givenDataDisabled(props) !== undefined,
-    loading: Boolean(props.loading),
-  }));
-  const focusAttrs = createMemo(() => buttonFocusAttributes(interaction()));
-  const [loadingPhase, setLoadingPhase] = createSignal<ButtonLoadingPhase>((prev) =>
-    prev === undefined
-      ? props.loading
-        ? "loading"
-        : "idle"
-      : nextLoadingPhase(prev, Boolean(props.loading), false),
-  );
-  const isTransitioning = () => loadingPhase() === "entering" || loadingPhase() === "leaving";
-  const loaderVisible = createMemo(() => isLoaderMounted(loadingPhase()));
   const isUnstyled = () => "unstyled" in props && Boolean(props.unstyled);
-  const { behaviour, owns, root: rootSlot } = createButtonBehaviour(props, interaction);
+  const { behaviour, owns, focusAttrs, root: rootSlot } = createLoadingButtonBehaviour(props);
   const { root, part } = behaviour.bind(
     createParts(buttonVariables, styles, props, {
       owns,
@@ -274,29 +243,21 @@ export function Button(rawProps: ButtonProps) {
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
     <Root {...root} {...buttonAttributes(props, buttonType(props), focusAttrs())}>
-      <TransitionWithoutThemeDefaults
-        mounted={Boolean(props.loading)}
-        transition="slide-down"
-        duration={150}
-        onEntered={() => setLoadingPhase((phase) => nextLoadingPhase(phase, true, true))}
-        onExited={() => setLoadingPhase((phase) => nextLoadingPhase(phase, false, true))}
-      >
-        {(transitionStyle) => (
-          <Show when={loaderVisible()}>
-            <span {...part("loader")} aria-hidden="true">
-              <TransitionSpan transitionStyle={isTransitioning() ? transitionStyle() : undefined}>
-                <Loader
-                  aria-hidden="true"
-                  color="var(--button-color)"
-                  size="calc(var(--button-height) / 1.8)"
-                  unstyled={isUnstyled()}
-                  {...(props.loaderProps as Record<string, unknown> | undefined)}
-                />
-              </TransitionSpan>
-            </span>
-          </Show>
+      <ButtonLoading loading={Boolean(props.loading)}>
+        {(motion) => (
+          <span {...part("loader")} aria-hidden="true">
+            <TransitionSpan transitionStyle={motion()}>
+              <Loader
+                aria-hidden="true"
+                color="var(--button-color)"
+                size="calc(var(--button-height) / 1.8)"
+                unstyled={isUnstyled()}
+                {...(props.loaderProps as Record<string, unknown> | undefined)}
+              />
+            </TransitionSpan>
+          </span>
         )}
-      </TransitionWithoutThemeDefaults>
+      </ButtonLoading>
       <span {...part("inner")}>
         <Show when={hasLeftSection()}>
           <span {...part("section")} data-position="left">

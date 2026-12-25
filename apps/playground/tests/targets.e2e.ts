@@ -5,7 +5,11 @@ import { styledItems } from "#/src/sections/accordion-setups.ts";
 import { tabNames, tabsSetups } from "#/src/sections/tabs-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { located, test } from "#/tests/support/e2e-playground.ts";
-import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
+import {
+  stylesThroughTheNumber,
+  styleThroughTheNumber,
+  type Target,
+} from "#/tests/support/targets.ts";
 
 const accountTabs = tabsSetups[0]?.tabs ?? [];
 const sectioned = accountTabs.flatMap(({ name, leftSection, rightSection }) =>
@@ -105,17 +109,15 @@ test(
       const count = await found.count();
       if (count === 1) {
         counts.one += 1;
-        for (const property of properties) {
-          expect(
-            await styleThroughTheNumber(hydrated, found, property),
-            `${role} "${name}" ${property}`,
-          ).toBe(
-            await found.evaluate(
-              (element, wanted) => getComputedStyle(element).getPropertyValue(wanted),
-              property,
-            ),
-          );
-        }
+        expect(
+          await stylesThroughTheNumber(hydrated, found, properties),
+          `${role} "${name}" ${properties.join(", ")}`,
+        ).toEqual(
+          await found.evaluate((element, wanted) => {
+            const style = getComputedStyle(element);
+            return wanted.map((property) => style.getPropertyValue(property));
+          }, properties),
+        );
       } else {
         counts.several += 1;
         expect(

@@ -60,6 +60,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 
 <!-- `node scripts/feature-index.ts` writes the list from here to the end marker, one link for each feature file beside this one, by its title. -->
 - [Accordion](./accordion.md)
+- [BackgroundImage](./background-image.md)
 - [Badge](./badge.md)
 - [Button in a form and in a group](./button-in-a-form-and-a-group.md)
 - [UnstyledButton and Loader](./buttons-and-loader.md)
@@ -76,6 +77,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [CSS variables resolver](./css-variables.md)
 - [Direction](./direction.md)
 - [Divider](./divider.md)
+- [Dropzone](./dropzone.md)
 - [Fieldset](./fieldset.md)
 - [Form](./form.md)
 - [Image](./image.md)
@@ -83,6 +85,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Layout](./layout.md)
 - [Link](./link.md)
 - [List hooks](./list-hooks.md)
+- [List](./list.md)
 - [LoadingOverlay](./loading-overlay.md)
 - [Modal built from parts](./modal-parts.md)
 - [Modal stack](./modal-stack.md)

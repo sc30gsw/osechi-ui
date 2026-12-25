@@ -20,8 +20,9 @@ export const registeredLibraries = {
   "packages/core": "components",
   "packages/carousel": "extension",
   "packages/dates": "logic",
-  "packages/modals": "composed",
+  "packages/dropzone": "extension",
   "packages/form": "logic",
+  "packages/modals": "composed",
 } as const satisfies Readonly<Record<string, LibraryKind>>;
 
 export type LibraryFolder = keyof typeof registeredLibraries;

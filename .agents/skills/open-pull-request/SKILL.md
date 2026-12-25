@@ -19,7 +19,7 @@ Before each commit, follow `/deslop` over the diff of the working tree against `
 
 ## 1. Verify
 
-CI runs on the pull request only (Q407). Run no CI job here beyond the cheap check below: not `vp run verify` (Q268), the rules and component spec projects, the whole core node suite, an e2e file or a check skill's `Run it`. Run the tests the branch adds or changes while you write them, and fallow's audit of the changed files.
+GitHub's CI runs no browser test, story, e2e test or test shard on a pull request, only daily (`pull-request-push-main`). So run the tests the branch adds or changes here, and before you call it ready to merge, the tests of each part it changes with current `main` merged in, its rules files in `slowRuleFiles` of `scripts/commit-rules.ts` among them. Say in the body what you ran and what stays unverified. Do not run `vp run verify` (Q268) or a check skill's `Run it`. Run fallow's audit of the changed files too.
 
 ```bash
 vp check --deny-warnings

@@ -2,7 +2,7 @@
 
 Every row names its level and the check that holds it. CI's `verify` job passes only when the jobs that together run every command of `vp run verify` have all passed.
 
-While you iterate, two Vitest flags run fewer tests. This is advice, not a rule, and no check holds it. Neither flag replaces `vp run verify`, which no agent runs locally. CI runs every e2e test except those that `e2e-run-affected-tests` leaves out of a pull request. Step 1 of open-pull-request runs only the cheap checks.
+While you iterate, two Vitest flags run fewer tests. This is advice, not a rule, and no check holds it. Neither flag replaces `vp run verify`, which no agent runs locally. CI runs it daily and by hand; `pull-request-push-main` says what a pull request runs. Step 1 of open-pull-request runs only the cheap checks.
 
 - `vp test --changed origin/main` runs the tests whose imports reach a file changed since `origin/main`, and `vp test --changed` does the same for uncommitted changes. It misses a test that reaches the change another way. The core, playground and story tests read the packages that the global setup builds, so a change to a component such as `packages/core/src/Button.tsx` runs none of them. A test that reads a changed file from disk, or runs it as a child process, does not run either.
 - `vp test --sinceLastRun` reruns the tests whose recorded dependencies changed since their last run, and the tests that failed. The first run records, so it runs every test. The browser and stories projects record no dependencies, and the global setup rebuilds the packages, so every test that reads them reruns. Add `--project node --project rules` to leave the browser and stories projects out.

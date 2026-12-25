@@ -26,7 +26,7 @@ const steps: Readonly<Record<string, string>> = {
   pressOutside: "you press the page outside",
   escapeInside: "you press Escape in the dropdown",
   escapeElsewhere: "you press Escape on the target",
-  back: "you go back on a phone",
+  back: "you use the return gesture of a phone",
   agentOpens: "an agent opens it",
   agentCloses: "an agent closes it",
   appGrants: "the app does what it was asked",

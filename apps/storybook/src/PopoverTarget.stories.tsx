@@ -38,11 +38,7 @@ export const AnElement: Story = {
 
 export const AFunctionOfItsProps: Story = {
   args: {
-    children: (props) => (
-      <button type="button" {...props}>
-        Show details
-      </button>
-    ),
+    children: (props) => <Button {...props}>Show details</Button>,
   },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show details" }));

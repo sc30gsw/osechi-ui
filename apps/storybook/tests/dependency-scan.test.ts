@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createLogger, createServer, mergeConfig, type Plugin } from "vite-plus";
 import { expect, test } from "vite-plus/test";
@@ -10,9 +10,10 @@ import { inTemporaryTree } from "../../../tests/support/temporary-tree.ts";
 
 const scanTimeout = 120_000;
 
-const libraryNames = readdirSync(join(repositoryRoot, "packages")).map(
-  (folder) => `@osechi/${folder}`,
-);
+const libraryNames = globSync(join(repositoryRoot, "packages/*/package.json")).map((manifest) => {
+  const { name }: { name: string } = JSON.parse(readFileSync(manifest, "utf8"));
+  return name;
+});
 
 function librariesNotBuiltYet(cacheDir: string): Plugin {
   return {
@@ -20,7 +21,8 @@ function librariesNotBuiltYet(cacheDir: string): Plugin {
     enforce: "pre",
     config: { order: "post", handler: () => ({ cacheDir }) },
     resolveId(source) {
-      if (libraryNames.includes(source)) throw new Error(`${source} is not built yet`);
+      if (libraryNames.some((name) => source === name || source.startsWith(`${name}/`)))
+        throw new Error(`${source} is not built yet`);
       return undefined;
     },
   };

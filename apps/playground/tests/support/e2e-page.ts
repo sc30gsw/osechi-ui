@@ -2,6 +2,7 @@ import { surfaceOf, type Browser } from "@e2e-dev/web";
 import type { App } from "e2e";
 import type { Page } from "playwright";
 import { playgroundEngines } from "#/e2e-engines.ts";
+import { wholePage } from "#/tests/support/shows-only.ts";
 
 function liveSurface(browser: Browser) {
   const engine = playgroundEngines[browser.name];
@@ -16,12 +17,12 @@ export function playwrightPage(browser: Browser): Page {
   return page as Page;
 }
 
-export async function livePage(app: App, browser: Browser): Promise<Page> {
-  await app.open("/");
+export async function livePage(app: App, browser: Browser, path = wholePage): Promise<Page> {
+  await app.open(path);
   return playwrightPage(browser);
 }
 
-export function playgroundUrl(app: App): string {
+export function playgroundUrl(app: App, path = wholePage): string {
   if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
-  return `${app.baseUrl}/`;
+  return new URL(path, app.baseUrl).toString();
 }

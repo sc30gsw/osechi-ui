@@ -50,6 +50,10 @@ test("one name", () => {
   expect(step(2)).toBe(3);
 });
 
+test("a law names the assertion it wraps", () => {
+  throw new Error("the property failed", { cause: new Error("focus lands elsewhere") });
+});
+
 test("a law holds", () => {
   expect(step(2)).toBe(2);
 });
@@ -80,6 +84,7 @@ test(
           { name: "a law throws its own error", state: "failed", threw: undefined },
           { name: "one name", state: "failed", threw: typeError },
           { name: "one name", state: "failed", threw: undefined },
+          { name: "a law names the assertion it wraps", state: "failed", threw: undefined },
           { name: "a law holds", state: "passed", threw: undefined },
         ].map((entry) => ({ file: "tests/a.test.ts", ...entry })),
       );
@@ -97,6 +102,11 @@ test(
               },
               { file: "tests/a.test.ts", test: "a law throws its own error" },
               { file: "tests/a.test.ts", test: "one name" },
+              {
+                file: "tests/a.test.ts",
+                test: "a law names the assertion it wraps",
+                saying: "focus lands elsewhere",
+              },
             ],
           },
           observed,

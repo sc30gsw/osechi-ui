@@ -7,7 +7,7 @@ import type { BrowserCallback } from "#/src/internal-browser-value.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
 import { sameItems, sameValue } from "#/src/internal-equal.ts";
 import { disposeAll, handleEvent, watchEvents } from "#/src/internal-listener.ts";
-import { isHtmlOrSvgElement, viewOf } from "#/src/internal-node.ts";
+import { isHtmlOrSvgElement, isNode, viewOf } from "#/src/internal-node.ts";
 import {
   collapsedPane,
   expandedPane,
@@ -85,15 +85,25 @@ function createLeaving(): () => boolean {
 
 function capturePointer(handle: Element, pressed: PointerEvent): () => void {
   const capture = () => {
-    if (pressed.isTrusted) browserMethod(handle, "setPointerCapture")?.(pressed.pointerId);
+    if (!pressed.isTrusted || !handle.isConnected) return;
+    browserMethod(handle, "setPointerCapture")?.(pressed.pointerId);
   };
-  if (pressed.target === handle) {
+  const { target } = pressed;
+  if (target === handle) {
     capture();
     return () => undefined;
   }
-  return watchEvents(handle, ["pointerleave"], (event) => {
-    if (event.pointerId === pressed.pointerId) capture();
-  });
+  const isPressed = ({ pointerId }: PointerEvent) => pointerId === pressed.pointerId;
+  const lostItsPressedChild = () => isNode(target) && !target.isConnected;
+  const isOutside = (event: PointerEvent) => !event.composedPath().includes(handle);
+  return disposeAll([
+    watchEvents(handle, ["pointerleave"], (event) => {
+      if (isPressed(event)) capture();
+    }),
+    watchEvents(handle.ownerDocument, ["pointerover"], (event) => {
+      if (isPressed(event) && lostItsPressedChild() && isOutside(event)) capture();
+    }),
+  ]);
 }
 
 export function createSplitterPanes<E extends Element>(

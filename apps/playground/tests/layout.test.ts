@@ -10,8 +10,14 @@ import {
   scriptModes,
 } from "#/tests/support/playground.ts";
 import { viewportHeight, viewports } from "#/tests/support/box-cascade.ts";
+import { onlySections } from "#/tests/support/shows-only.ts";
 
 const url = inject("playgroundUrl");
+const gridAndTabs = onlySections(
+  url,
+  "../src/sections/GridSection.tsx",
+  "../src/sections/TabsSection.tsx",
+);
 
 type Opened = { page: Page; expected: Expected; fromMd: boolean; javaScriptEnabled: boolean };
 
@@ -487,7 +493,7 @@ inEveryEngine((browser) => {
     async () => {
       const places: GridPlace[] = [];
       for (const javaScriptEnabled of [false, true]) {
-        const { page, close } = await openPage(browser(), url, { javaScriptEnabled });
+        const { page, close } = await openPage(browser(), gridAndTabs, { javaScriptEnabled });
         try {
           places.push(await placeOfTheGrid(page));
         } finally {

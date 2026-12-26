@@ -3,8 +3,9 @@ import { describe, expect, inject, test } from "vite-plus/test";
 import { contrastShade, paletteToken } from "../../../packages/core/src/color-table.ts";
 import { grownList, tabsLooksNames, tabsLooksValues } from "#/src/sections/tabs-looks-setups.ts";
 import { computed, inEveryEngine, openPage, scriptModes } from "#/tests/support/playground.ts";
+import { onlySections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = onlySections(inject("playgroundUrl"), "../src/sections/TabsLooksSection.tsx");
 const white = "rgb(255, 255, 255)";
 
 function list(page: Page, name: string): Locator {

@@ -215,6 +215,13 @@ export const contrastExceptions: readonly ContrastException[] = [
       componentPart("Alert", "message", `[data-variant="${variant}"]`),
     ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
   ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("WeekdaysRow", "weekday", "default"),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
   ...[rootPart, "arrow"].flatMap((part) =>

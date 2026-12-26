@@ -1,4 +1,4 @@
-import { Button, Group, Radio, Stack } from "@osechi/core";
+import { Button, Group, Radio, RadioIcon, Stack } from "@osechi/core";
 import { createSignal, For } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
@@ -53,7 +53,7 @@ export function RadioSection() {
             </Stack>
           </Radio.Group>
           <p>
-            Asked for: <output aria-label="Asked for">{asked()}</output>
+            <RadioIcon size={8} /> Asked for: <output aria-label="Asked for">{asked()}</output>
           </p>
           <fieldset>
             <legend>{radioNames.own}</legend>

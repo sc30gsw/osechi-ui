@@ -1,6 +1,6 @@
 # Radio
 
-A `Radio` is the browser's own radio with a label and messages. `Radio.Group` holds the value of several, `Radio.Card` is a card that takes the press, and `Radio.Indicator` shows a state.
+A `Radio` is the browser's own radio with a label and messages. `Radio.Group` holds the value of several, `Radio.Card` is a card that takes the press, `Radio.Indicator` shows a state, and `RadioIcon` is the dot alone.
 
 ## Sub-features
 

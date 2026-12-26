@@ -385,6 +385,7 @@ const functionSuites = [
   "checkbox-group-members",
   "checkbox-indicator-members",
   "radio-readings",
+  "radio-icon-members",
   "radio-card-members",
   "radio-group-members",
   "radio-indicator-members",

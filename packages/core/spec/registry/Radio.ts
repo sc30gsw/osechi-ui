@@ -3,6 +3,7 @@ import { radioSpec } from "#/spec/Radio.ts";
 import type { RegistryRows } from "#/spec/registry.ts";
 
 export const radioRows = {
+  RadioIcon: { coveredBy: "Radio" },
   Radio: { function: { written: radioSpec }, look: { written: radioLook } },
   RadioCard: { coveredBy: "Radio" },
   RadioGroup: { coveredBy: "Radio" },

@@ -1,5 +1,6 @@
 import { expect } from "vite-plus/test";
 import { circleOf, customIcon, dotIn, inputOf, sizes } from "#/spec/radio-readings.ts";
+import { radioIconEntries } from "#/spec/radio-icon-members.ts";
 import { inTheNextTask, radiusRounds } from "#/spec/inline-control-readings.ts";
 import { inlineFieldEntries } from "#/spec/inline-field-members.ts";
 import { cardEntries } from "#/spec/radio-card-members.ts";
@@ -47,7 +48,7 @@ const reference = {
   ],
   parts: ["radio"],
   variables: ["--radio-size", "--radio-radius", "--radio-icon-color"],
-  exports: [],
+  exports: ["RadioIcon"],
   polymorphic: false,
 } as const satisfies Reference;
 
@@ -607,5 +608,6 @@ export const radioSpec: FunctionSpec<typeof reference> = {
     ...lookEntries,
     ...surroundingEntries,
     ...memberEntries,
+    ...radioIconEntries,
   ],
 };

@@ -195,6 +195,7 @@ export {
   type PopoverTargetProps,
 } from "#/src/popover-target.tsx";
 export { Portal, type PortalProps } from "#/src/portal.tsx";
+export { RadioIcon, type RadioIconProps } from "#/src/radio-icon.tsx";
 export {
   type RadioIconComponent,
   type RadioIconComponentProps,

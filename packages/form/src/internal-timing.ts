@@ -112,7 +112,13 @@ export function timingAfter(timing: Timing, event: TimingEvent): TimingStep {
         : { timing, current: false };
     case "reset":
       return {
-        timing: timingWith(timing, { form: 0, fields: new Map(), waiting: new Set() }),
+        timing: timingWith(timing, {
+          form: 0,
+          fields: new Map(),
+          waiting: new Set(),
+          submits: 0,
+          submitting: timing.submits > 0 ? false : timing.submitting,
+        }),
         current: true,
       };
     case "move":

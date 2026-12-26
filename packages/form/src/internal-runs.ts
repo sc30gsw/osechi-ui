@@ -19,14 +19,16 @@ type Run = {
   inserted: readonly string[];
 };
 
+type Validation<Result, Given> = {
+  readonly scope: Scope;
+  readonly start: (signal: AbortSignal) => Result | PromiseLike<Result>;
+  readonly current: (result: Result, follow: Follow, inserted: readonly string[]) => Given;
+  readonly superseded: (result: Result) => Given;
+};
+
 type Runs = {
   advance: (event: TimingEvent, unseen?: boolean) => boolean;
-  run: <Result, Given>(
-    scope: Scope,
-    start: (signal: AbortSignal) => Result | PromiseLike<Result>,
-    current: (result: Result, follow: Follow, inserted: readonly string[]) => Given,
-    superseded: () => Given,
-  ) => Given | Promise<Given>;
+  run: <Result, Given>(validation: Validation<Result, Given>) => Given | Promise<Given>;
   move: (follow: Follow, inserted: string | undefined) => void;
   stop: () => void;
   disposed: () => boolean;
@@ -96,7 +98,7 @@ export function createRuns(
     });
   }
 
-  const run: Runs["run"] = (scope, start, current, superseded) => {
+  const run: Runs["run"] = ({ scope, start, current, superseded }) => {
     running.get(scope)?.controller.abort();
     const added: Run = {
       controller: new AbortController(),
@@ -119,7 +121,7 @@ export function createRuns(
       if (!returned) dropTicket();
     }
     const settle = (result: Parameters<typeof current>[0]) => {
-      if (!advance({ kind: "settle", path: added.path, ticket })) return superseded();
+      if (!advance({ kind: "settle", path: added.path, ticket })) return superseded(result);
       running.delete(added.path);
       return current(result, added.follow, added.inserted);
     };

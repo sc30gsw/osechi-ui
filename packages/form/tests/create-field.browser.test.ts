@@ -494,6 +494,29 @@ describe("validate", () => {
     expect([field.error, field.isValidating]).toStrictEqual([null, false]);
   });
 
+  test("a new value supersedes a validation in flight, which then writes nothing", async () => {
+    const { promise, resolve } = Promise.withResolvers<string | null>();
+    const signals: AbortSignal[] = [];
+    const field = mountField({
+      initialValue: "a",
+      validate: (_value, signal) => {
+        signals.push(signal);
+        return promise;
+      },
+    });
+    const validating = field.validate();
+    flush();
+    expect(field.isValidating).toBe(true);
+    field.setValue("b");
+    flush();
+    expect(field.isValidating).toBe(false);
+    expect(signals.map(({ aborted }) => aborted)).toStrictEqual([true]);
+    resolve("bad");
+    expect(await validating).toBeNull();
+    flush();
+    expect(field.error).toBeNull();
+  });
+
   test("a validation that settles after the owner is disposed writes nothing", async () => {
     const calls: ((error: string | null) => void)[] = [];
     const field = mountField({

@@ -602,6 +602,51 @@ test("text composed on in the last cell on the page changes that cell alone whil
   ).toBe("abc_");
 });
 
+test("a cell that a new length removes tells the app nothing while that length loads", async () => {
+  for (const controlled of [false, true]) {
+    const heard: string[] = [];
+    const [asked, setAsked] = createSignal(6);
+    const loads: (() => void)[] = [];
+    const page = mounted(() => {
+      const checked = createMemo(async () => {
+        const next = asked();
+        if (next !== 6) await new Promise<void>((resolve) => loads.push(resolve));
+        return next;
+      });
+      return (
+        <Loading fallback="Waiting">
+          <PinInput
+            length={asked()}
+            type="number"
+            {...(controlled ? { value: "1234" } : { defaultValue: "1234" })}
+            onChange={(code) => heard.push(`changed ${code}`)}
+            onComplete={(code) => heard.push(`complete ${code}`)}
+          />
+          <p>{checked()}</p>
+        </Loading>
+      );
+    });
+    await expect.poll(() => page.cells().length).toBe(6);
+    const fifth = page.cells()[4];
+    await click(fifth);
+    setAsked(4);
+    await settled();
+    fifth.value = "12 3";
+    fifth.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+    fifth.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+    await settled();
+    await keyboard("5");
+    await keyboard("{Delete}");
+    await settled();
+    for (const land of loads) land();
+    await expect.poll(() => page.cells().length).toBe(4);
+    expect({ heard, shown: page.shown() }, controlled ? "controlled" : "uncontrolled").toEqual({
+      heard: [],
+      shown: "1234",
+    });
+  }
+});
+
 test("a character stays in the cell it is typed in when the length is no whole number", async () => {
   const { cells, shown } = mounted(() => <PinInput length={4.5} />);
   await click(cells()[2]);

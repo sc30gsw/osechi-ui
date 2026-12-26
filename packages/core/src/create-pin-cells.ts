@@ -68,9 +68,10 @@ export function createPinCells(props: PinCellsProps) {
     onTypedEarly: (early, focused) => take(typedEarlyStep(newest(), early, focused, rules())),
   });
   const take = ({ cells: next, focus }: PinStep) => {
-    if (next !== undefined) setValue(next);
+    const changed = next !== undefined && next !== newest();
+    if (changed) setValue(next);
     if (focus !== undefined) fields.focus(focus);
-    if (next !== undefined) flush();
+    if (changed) flush();
     fields.showSoon();
     const tell = tellComplete;
     tellComplete = undefined;

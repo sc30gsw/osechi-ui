@@ -54,7 +54,7 @@ jobs:
       - id: plan
         run: node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" "$BRANCH" >> "$GITHUB_OUTPUT"
         env:
-          SKILLS: ${{ inputs.skills || 'verify-formal-timers verify-formal-collapse' }}
+          SKILLS: ${{ inputs.skills }}
           BASE: ${{ github.event_name == 'push' && 'origin/main' || '' }}
           BRANCH: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}

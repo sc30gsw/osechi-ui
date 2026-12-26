@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
+import { waitingForTouch } from "#/scripts/lint/waiting-for-touch.ts";
 import config from "#/vite.config.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
@@ -159,6 +160,33 @@ test(
   },
 );
 
+test("a :hover key is found unless its value applies only where a mouse hovers, through a constant, a template and an :is() list, and a selector that is no key and an attribute named hover are not", async () => {
+  const rule = "no-hover-without-mouse";
+  expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
+    9, 10, 13, 14, 15, 17, 18, 19,
+  ]);
+  expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+});
+
+test("a cursor that is a pointer in any condition is found unless the tap highlight beside it is transparent, and another cursor and a property named pointer are not", async () => {
+  const rule = "no-tap-highlight";
+  expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([6, 9, 11]);
+  expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+});
+
+test("each file that waits for its touch look still breaks one of the two touch rules, so a finished file leaves the list", async () => {
+  const lintConfig = {
+    jsPlugins: [{ name: "osechi", specifier: pluginFile }],
+    categories: { correctness: "off" },
+    rules: { "osechi/no-hover-without-mouse": "error", "osechi/no-tap-highlight": "error" },
+  };
+  const found = await inTemporaryTree(
+    { "touch.oxlintrc.json": JSON.stringify(lintConfig) },
+    (root) => report(repositoryRoot, ["-c", join(root, "touch.oxlintrc.json"), ...waitingForTouch]),
+  );
+  expect([...new Set(found.map(({ filename }) => filename))].toSorted()).toEqual(waitingForTouch);
+});
+
 test(
   "Math.random, Date.now, performance.now and crypto.randomUUID are found at module scope and in a component body, and not in a function that is no component, a shadowed name, a new Date, a reference that is not called or a typeof",
   { tags: ["rule:no-nondeterminism-in-render"] },
@@ -182,7 +210,7 @@ test(
 );
 
 test(
-  "the repository's lint configuration runs the nine osechi rules of the product sources over packages/*/src and apps/*/src, and over no test",
+  "the repository's lint configuration runs the nine osechi rules of the product sources over packages/*/src and apps/*/src, the two touch rules over packages/*/src, and none over a test",
   {
     tags: [
       "rule:no-module-scope-state",
@@ -206,6 +234,8 @@ test(
     const clock = fixture("no-nondeterminism-in-render.broken.txt");
     const jsx = fixture("no-module-scope-jsx.broken.txt");
     const dir = fixture("no-dir-pseudo-class.broken.txt");
+    const hover = fixture("no-hover-without-mouse.broken.txt");
+    const tap = fixture("no-tap-highlight.broken.txt");
     const tree = {
       "package.json": JSON.stringify({ name: "osechi-lint-wiring", type: "module" }),
       "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
@@ -230,6 +260,10 @@ test(
       "packages/any/tests/jsx.tsx": jsx,
       "packages/any/src/dir.tsx": dir,
       "packages/any/tests/dir.tsx": dir,
+      "packages/any/src/hover.tsx": hover,
+      "packages/any/src/tap.tsx": tap,
+      "packages/any/tests/hover.tsx": hover,
+      "apps/any/src/tap.tsx": tap,
     };
     const found = await inTemporaryTree(tree, (root) => {
       symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
@@ -249,7 +283,9 @@ test(
       "packages/any/src/augment.ts",
       "packages/any/src/browser.tsx",
       "packages/any/src/dir.tsx",
+      "packages/any/src/hover.tsx",
       "packages/any/src/reactive.tsx",
+      "packages/any/src/tap.tsx",
       "packages/any/src/writing.tsx",
     ]);
   },

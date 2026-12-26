@@ -1,0 +1,12 @@
+import * as stylex from "@stylexjs/stylex";
+
+const pressable = "pointer";
+
+export const styles = stylex.create({
+  root: { cursor: "pointer" },
+  control: {
+    WebkitTapHighlightColor: "grey",
+    cursor: { default: "pointer", ":disabled": "not-allowed" },
+  },
+  nested: { cursor: { default: "default", "[data-link]": { default: null, ":enabled": pressable } } },
+});

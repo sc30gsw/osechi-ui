@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
 import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
+import { waitingForTouch } from "#/scripts/lint/waiting-for-touch.ts";
 import { ruleTag, rulesOf } from "#/scripts/rules-table.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { ShardSequencer } from "#/scripts/shard-sequencer.ts";
@@ -460,6 +461,20 @@ export default defineConfig({
           "osechi/no-signal-write-in-component-body": "error",
           "osechi/no-augment-solid-js": "error",
           "osechi/no-nondeterminism-in-render": "error",
+        },
+      },
+      {
+        files: ["packages/*/src/**"],
+        rules: {
+          "osechi/no-hover-without-mouse": "error",
+          "osechi/no-tap-highlight": "error",
+        },
+      },
+      {
+        files: waitingForTouch,
+        rules: {
+          "osechi/no-hover-without-mouse": "off",
+          "osechi/no-tap-highlight": "off",
         },
       },
       {

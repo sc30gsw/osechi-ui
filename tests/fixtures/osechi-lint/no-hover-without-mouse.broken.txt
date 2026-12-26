@@ -1,0 +1,21 @@
+import * as stylex from "@stylexjs/stylex";
+
+const hover = ":hover:not(:disabled)";
+const mouse = "@media (hover: hover)";
+const active = "[data-active]";
+
+export const styles = stylex.create({
+  root: {
+    color: { default: "black", ":hover": "red" },
+    opacity: { default: 1, [hover]: 0.7 },
+    backgroundColor: {
+      default: "white",
+      [`${active}${hover}`]: "grey",
+      ":is(:hover, :active)": "grey",
+      ":hover": { default: "grey", [mouse]: "black" },
+    },
+    borderColor: { default: "white", ":hover": { default: null, "@media (hover: none)": "red" } },
+    outlineColor: { default: "white", ":hover": { default: null, [mouse]: "red", [active]: "blue" } },
+    fill: { default: "white", ":hover": { default: null } },
+  },
+});

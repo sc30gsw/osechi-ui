@@ -64,11 +64,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "          form: 0,
-          fields: new Map(),
-",
-          with: "          fields: new Map(),
-",
+          replace: "          form: 0,\n          fields: new Map(),\n",
+          with: "          fields: new Map(),\n",
         },
       ],
       steps: [

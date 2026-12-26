@@ -110,6 +110,8 @@ const cases = Object.entries(casesOf).flatMap(([pattern, views]) =>
   Object.entries(views).map(([name, given]) => ({ name, pattern: pattern as Pattern, ...given })),
 );
 
+const back = "{Shift>}{Tab}{/Shift}";
+
 async function openedDialog(opener: HTMLElement): Promise<HTMLElement> {
   await userEvent.click(opener);
   const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
@@ -121,7 +123,7 @@ test.for(cases)("$name keeps the $pattern pattern", async ({ pattern, view, open
   using page = shown(view);
   if (opensFirst) {
     const dialog = await openedDialog(page.get("opener"));
-    for (const key of ["{Tab}", "{Tab}", "{Tab}", "{Shift>}{Tab}{/Shift}"]) {
+    for (const key of ["{Tab}", "{Tab}", "{Tab}", back, back, back]) {
       const before = document.activeElement;
       await userEvent.keyboard(key);
       expect(document.activeElement, `${key} moves the focus`).not.toBe(before);

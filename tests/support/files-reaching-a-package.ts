@@ -1,25 +1,32 @@
 import {
-  descendants,
   declarationsOfSymbol,
+  descendants,
   fileOf,
+  isFileOfPackage,
   isPackageFile,
   moduleSpecifierOf,
   type Program,
   type ts,
 } from "#/scripts/syntax.ts";
 
-const givesEveryFileATypeItDeclares = /\bdeclare\s+global\b/;
+const declaresGlobals = /\bdeclare\s+global\b/;
+
+function sourceOf(program: Program, file: string): ts.SourceFile {
+  const source = program.sourceFile(file);
+  if (!source) throw new Error(`${file}: TypeScript opened no source for this file.`);
+  return source;
+}
 
 function filesImportedBy(program: Program, source: ts.SourceFile): string[] {
   const specifiers = descendants(source)
     .map(moduleSpecifierOf)
     .filter((specifier) => specifier !== undefined);
   if (specifiers.length === 0) return [];
-  return program.checker
-    .getSymbolAtLocation(specifiers)
-    .flatMap(declarationsOfSymbol)
-    .map(fileOf)
-    .filter((file) => !isPackageFile(file));
+  return program.checker.getSymbolAtLocation(specifiers).flatMap(declarationsOfSymbol).map(fileOf);
+}
+
+function givesItsTypesToEveryFile(source: ts.SourceFile): boolean {
+  return source.externalModuleIndicator === undefined || declaresGlobals.test(source.text);
 }
 
 export function filesReachingPackage(
@@ -31,19 +38,22 @@ export function filesReachingPackage(
   const reaching = new Set<string>();
   const read = new Set(files);
   for (const file of read) {
-    const source = program.sourceFile(file);
-    if (!source) throw new Error(`${file}: TypeScript opened no source for this file.`);
+    const source = sourceOf(program, file);
     if (source.text.includes(packageName)) reaching.add(file);
     for (const imported of filesImportedBy(program, source)) {
-      importers.set(imported, [...(importers.get(imported) ?? []), file]);
+      if (isFileOfPackage(imported, [packageName])) reaching.add(file);
+      if (isPackageFile(imported)) continue;
       read.add(imported);
+      const known = importers.get(imported);
+      if (known) known.push(file);
+      else importers.set(imported, [file]);
     }
   }
   for (const file of reaching) {
     for (const importer of importers.get(file) ?? []) reaching.add(importer);
   }
-  const typesReachEveryFile = [...reaching].some((file) =>
-    givesEveryFileATypeItDeclares.test(program.sourceFile(file)?.text ?? ""),
+  const everyFileReaches = [...reaching].some((file) =>
+    givesItsTypesToEveryFile(sourceOf(program, file)),
   );
-  return typesReachEveryFile ? read : reaching;
+  return everyFileReaches ? read : reaching;
 }

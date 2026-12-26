@@ -17,6 +17,7 @@ export {
   isConstructorDeclaration,
   isElementAccessExpression,
   isExportAssignment,
+  isExternalModuleReference,
   isEnumDeclaration,
   isExportDeclaration,
   isExportSpecifier,

@@ -164,6 +164,7 @@ export const checkSeconds: Readonly<Record<string, Readonly<Record<string, numbe
     "break:every pseudo-element is always read": 4,
     "break:every pseudo-element is read for every element": 72,
     "break:generated controls add actions": 18,
+    "break:one story of each kind the story spec demands is missing or checks nothing": 300,
     "break:select controls lose their options": 17,
     "break:stale alike groups are never reported": 5,
     "break:the configurator is not the first story": 11,
@@ -177,7 +178,6 @@ export const checkSeconds: Readonly<Record<string, Readonly<Record<string, numbe
     "run:3": 354,
     "run:4": 526,
     "run:5": 332,
-    "break:one story of each kind the story spec demands is missing or checks nothing": 300,
   },
   "verify-visual-spec": {
     "break:Button's default background matches the visual reference": 53,

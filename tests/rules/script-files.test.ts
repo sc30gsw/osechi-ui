@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, symlinkSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, expect, test } from "vite-plus/test";
@@ -36,6 +36,7 @@ import {
   scriptFilesInDotDirectories,
   trackedFiles,
 } from "#/tests/support/workspace.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import config from "#/vite.config.ts";
 
 const lintRule = "osechi/no-fast-check-runner";
@@ -177,6 +178,7 @@ function waysRoundTheRunner(
   ];
 }
 
+const packageRoot = realpathSync(join(repositoryRoot, "node_modules", runners.name));
 const packageEntry = fileURLToPath(import.meta.resolve(runners.name));
 const reExportingModule = virtualFile(`export * from "${runners.name}";\n`, ".ts");
 const secondReExportingModule = virtualFile(
@@ -282,6 +284,43 @@ test("every file git tracks whose name ends as a script's does, .mts and .jsx in
 
 test.for(refused)("the rule refuses %s", ([, file]) => {
   expect(waysRoundTheRunner(spellings, file, spellingsReachTheRunners)).not.toEqual([]);
+});
+
+test.for<[string, Record<string, string>]>([
+  [
+    "a global that a declaration file with no import or export gives every file",
+    {
+      "global.d.ts": `declare const whole: typeof import("${runners.name}");\n`,
+      "uses.ts": "export const kept = whole.assert;\n",
+    },
+  ],
+  [
+    "an import of a module that imports the package with import and require",
+    {
+      "whole.cts": `import whole = require("${runners.name}");\nexport = whole;\n`,
+      "uses.cts": 'import whole = require("./whole.cts");\nexport const kept = whole.assert;\n',
+    },
+  ],
+  [
+    "an import of the package installed under another name",
+    { "uses.ts": 'import { assert as run } from "other-name";\nexport const kept = run;\n' },
+  ],
+])("the rule refuses %s", async ([, files]) => {
+  await inTemporaryTree(files, async (root) => {
+    mkdirSync(join(root, "node_modules"));
+    for (const name of [runners.name, "other-name"]) {
+      symlinkSync(packageRoot, join(root, "node_modules", name));
+    }
+    const paths = Object.keys(files).map((file) => join(root, file));
+    const tree = openProgram(paths);
+    try {
+      const reaching = filesReachingPackage(tree, paths, runners.name);
+      const used = paths.find((file) => basename(file).startsWith("uses"));
+      expect(waysRoundTheRunner(tree, used ?? "", reaching)).not.toEqual([]);
+    } finally {
+      tree.dispose();
+    }
+  });
 });
 
 test.for(allowed)("the rule passes %s", ([, file]) => {

@@ -99,7 +99,7 @@ const everyAutoWidth = everyValueOf(meta, "autoWidth", {
 });
 export const EveryAutoWidth: Story = { ...everyAutoWidth, play: everyAutoWidth.play };
 
-const everyUnstyled = everyValueOf(meta, "unstyled");
+const everyUnstyled = everyValueOf(meta, "unstyled", { args: { c: "text", bg: "surface" } });
 export const EveryUnstyled: Story = { ...everyUnstyled, play: everyUnstyled.play };
 
 const steps = ["xs", "sm", "md", "lg", "xl"] as const;

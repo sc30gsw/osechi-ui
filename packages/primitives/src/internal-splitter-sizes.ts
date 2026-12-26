@@ -6,7 +6,7 @@ export type Ruler = { readonly container: number; readonly rem: number };
 
 export const sizeTolerance = 1e-6;
 
-function isFixed(size: SplitterPaneSize | undefined): boolean {
+export function isFixed(size: SplitterPaneSize | undefined): boolean {
   return typeof size === "string" && !size.endsWith("%");
 }
 
@@ -50,15 +50,15 @@ export function resolvedPanel(
   };
 }
 
-function totalOf(sizes: SplitterSizes, sizeOf: (size: SplitterPaneSize) => number): number {
-  return sizes.reduce<number>((total, size) => total + sizeOf(size), 0);
+export function totalOf(sizes: readonly number[]): number {
+  return sizes.reduce((total, size) => total + size, 0);
 }
 
 function fixedTotal(sizes: SplitterSizes, ruler: Ruler): number {
-  return totalOf(sizes.filter(isFixed), (size) => resolvedSize(size, ruler));
+  return totalOf(sizes.filter(isFixed).map((size) => resolvedSize(size, ruler)));
 }
 
-function shrinkToFit(sizes: SplitterSizes, ruler: Ruler): number {
+export function shrinkToFit(sizes: SplitterSizes, ruler: Ruler): number {
   const fixed = fixedTotal(sizes, ruler);
   return fixed > ruler.container ? ruler.container / fixed : 1;
 }
@@ -67,32 +67,34 @@ export function shownSizes(sizes: SplitterSizes, ruler: Ruler | undefined): numb
   if (ruler === undefined) return sizes.map(magnitude);
   const shrink = shrinkToFit(sizes, ruler);
   const left = Math.max(0, ruler.container - fixedTotal(sizes, ruler));
-  const weight = totalOf(
-    sizes.filter((size) => !isFixed(size)),
-    magnitude,
-  );
+  const weight = totalOf(sizes.filter((size) => !isFixed(size)).map(magnitude));
   return sizes.map((size) => {
     if (isFixed(size)) return resolvedSize(size, ruler) * shrink;
     return weight > 0 ? (magnitude(size) / weight) * left : 0;
   });
 }
 
-function percentOf(shown: number, ruler: Ruler | undefined): number {
-  return ruler === undefined ? shown : (shown / ruler.container) * 100;
+type Scale = { readonly shrink: number; readonly whole: number };
+
+function wholeOfWeights(flexible: number, container: number): number {
+  return flexible > 0 ? Math.min(container, flexible * 100) : container;
 }
 
-export function inUnitOf(
+function asPercent(declared: SplitterPaneSize, percent: number): SplitterPaneSize {
+  return typeof declared === "number" ? percent : `${percent}%`;
+}
+
+function inUnitOf(
   declared: SplitterPaneSize,
   shown: number,
-  ruler: Ruler | undefined,
-  shrink = 1,
+  ruler: Ruler,
+  scale: Scale,
 ): SplitterPaneSize {
-  if (isFixed(declared) && ruler !== undefined) {
-    const pixels = shown / shrink;
+  if (isFixed(declared)) {
+    const pixels = shown / scale.shrink;
     return String(declared).endsWith("rem") ? `${pixels / ruler.rem}rem` : `${pixels}px`;
   }
-  const percent = percentOf(shown, ruler);
-  return typeof declared === "number" ? percent : `${percent}%`;
+  return asPercent(declared, (shown / scale.whole) * 100);
 }
 
 export function declaredSizes(
@@ -101,14 +103,27 @@ export function declaredSizes(
   sizes: SplitterSizes,
   ruler: Ruler | undefined,
 ): SplitterSizes {
-  const shrink = ruler === undefined ? 1 : shrinkToFit(sizes, ruler);
-  const fixed = next.reduce((total, size, index) => total + (isFixed(sizes[index]) ? size : 0), 0);
-  const fitsNow = ruler !== undefined && shrink < 1 && fixed < ruler.container - sizeTolerance;
-  return next.map((size, index) =>
-    fitsNow || Math.abs(size - shown[index]) > sizeTolerance
-      ? inUnitOf(sizes[index], size, ruler, fitsNow ? 1 : shrink)
-      : sizes[index],
-  );
+  const hasChanged = (size: number, index: number) => Math.abs(size - shown[index]) > sizeTolerance;
+  if (ruler === undefined) {
+    return next.map((size, index) =>
+      hasChanged(size, index) ? asPercent(sizes[index], size) : sizes[index],
+    );
+  }
+  const isFlexible = (index: number) => !isFixed(sizes[index]);
+  const flexible = totalOf(next.filter((size, index) => isFlexible(index) && size > sizeTolerance));
+  const shrink = shrinkToFit(sizes, ruler);
+  const fitsNow = shrink < 1 && totalOf(next) - flexible < ruler.container - sizeTolerance;
+  const weightsChange = next.some((size, index) => isFlexible(index) && hasChanged(size, index));
+  const scale = {
+    shrink: fitsNow ? 1 : shrink,
+    whole: wholeOfWeights(flexible, ruler.container),
+  };
+  return next.map((size, index) => {
+    const isWritten = isFlexible(index) ? weightsChange : hasChanged(size, index);
+    if (!fitsNow && !isWritten) return sizes[index];
+    if (isFlexible(index) && size <= sizeTolerance) return zeroIn(sizes[index]);
+    return inUnitOf(sizes[index], size, ruler, scale);
+  });
 }
 
 export function zeroIn(size: SplitterPaneSize): SplitterPaneSize {

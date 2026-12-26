@@ -28,6 +28,7 @@ type BehaviourGap = {
     | "verify-formal-direction"
     | "verify-formal-modal"
     | "verify-formal-native-select"
+    | "verify-formal-pin-input"
     | "verify-formal-tabs"
     | "verify-formal-transition";
 };

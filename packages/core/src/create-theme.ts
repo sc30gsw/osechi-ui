@@ -139,7 +139,7 @@ type ThemedExports = Factories<
 >;
 
 export type ThemeComponent<Props> = {
-  /** Each fills a prop the component is given `undefined`, `null` or nothing for, over the component's own default and under `withProps`. It gives no `value`, `defaultValue` or `onChange`, so `null` given to one of them keeps its meaning, and no `children`, `leftSection` or `rightSection`: one element would be one node for every instance, so a theme gives text and values, and an element is the component's to render. */
+  /** Each fills a prop the component is given `undefined`, `null` or nothing for, over the component's own default and under `withProps`. It gives no `value`, `defaultValue` or `onChange`, so `null` given to one of them keeps its meaning, and no `children`, `leftSection` or `rightSection`: one element would be one node for every instance, so a theme gives text and values, and an element is the component's to render. A `title` is taken only as text or `false`. */
   defaultProps?: {
     readonly [Key in keyof Fixed<Props>]?: Key extends "component"
       ? ValidComponent

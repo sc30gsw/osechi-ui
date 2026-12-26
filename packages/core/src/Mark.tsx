@@ -1,0 +1,52 @@
+import * as stylex from "@stylexjs/stylex";
+import type { OsechiColor } from "#/src/colors.ts";
+import { defaultMarkColor, markColorIn, markText } from "#/src/mark-colors.ts";
+import { markVariables } from "#/src/Mark.variables.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { stableClass } from "#/src/stable-class.ts";
+import { useTheme } from "#/src/theme-context.ts";
+
+const styles = stylex.create({
+  root: {
+    "--mark-bg":
+      "var(--osechic-in-dark, var(--mark-bg-light)) var(--osechic-in-light, var(--mark-bg-dark))",
+    backgroundColor: "var(--mark-bg)",
+    color: "var(--mark-text)",
+  },
+});
+
+export type MarkProps = ElementProps<
+  "mark",
+  typeof styles,
+  {
+    /** The colour behind the text: a palette, a palette's shade or any CSS colour, `yellow` unless given. A palette gives its shade 2 in the light scheme and its shade 5 in the dark. The text is black or white, by how light the colour is against the theme's `luminanceThreshold`. A translucent colour, such as a palette's shade 2 in the light scheme, counts as lying on the library's default page background, not on what is behind it. */
+    color?: OsechiColor;
+  }
+>;
+
+const defaults = defaultsOf<MarkProps>(markVariables)({ color: defaultMarkColor });
+
+export function Mark(rawProps: MarkProps) {
+  const props = withDefaults(defaults, rawProps);
+  const theme = useTheme();
+  const { root } = createParts(markVariables, styles, props, {
+    keep: ["color"],
+    variables: {
+      "mark-bg-light": () => markColorIn("light", props.color, theme()),
+      "mark-bg-dark": () => markColorIn("dark", props.color, theme()),
+      "mark-text": () => markText,
+    },
+  });
+  return <mark {...root} />;
+}
+
+Mark.classes = { root: stableClass("Mark", "root") };
+Mark.extend = extend<MarkProps>;
+Mark.withProps = withProps(Mark);

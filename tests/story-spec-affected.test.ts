@@ -128,7 +128,7 @@ test.for<[what: string, changed: string, run: boolean]>([
   ["a story", "apps/storybook/src/Button.stories.tsx", true],
   ["the Vitest config", "vite.config.ts", true],
   ["the stories project", "apps/storybook/stories-project.ts", true],
-  ["a rule document", "AGENTS.md", false],
+  ["the instructions of agents", "AGENTS.md", false],
   ["a skill of the agent kit", ".agents/skills/open-pull-request/SKILL.md", false],
   ["the script that decides", "scripts/story-spec-affected.ts", true],
   ["a hook script", "scripts/refuse-git-stash.mjs", false],

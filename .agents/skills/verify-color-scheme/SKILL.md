@@ -47,7 +47,7 @@ A dark value that misses its contrast leaves text unreadable for every user of t
 node scripts/run-skill-checks.ts verify-color-scheme --run
 ```
 
-The first run builds the library and the playground and runs the token, script, stylesheet, expansion, playground and broken-story checks, and the check that each stories project provides its scheme; run it without `--project`, so the listing holds every project. The next three runs execute every story in both schemes against that build, one engine each, so a slow machine keeps each within its limit; the stories projects alone build nothing. The last runs every browser-driven playground color scheme case in e2e. With `CI` set, all three engines must be installed.
+The first run builds the library and the playground and runs the token, script, stylesheet, expansion, playground and broken-story checks, and the check that each stories project provides its scheme; run it without `--project`, so the listing holds every project. The next three runs execute every story in both schemes against that build, one engine each, so a slow machine keeps each within its limit; the stories projects alone build nothing. The last runs every browser-driven playground color scheme case in e2e. All three engines must be installed: a run of a missing one stops.
 
 ## The tool and why
 

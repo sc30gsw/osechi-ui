@@ -33,7 +33,7 @@ import {
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
 import { coveredDigest } from "#/scripts/verification-skills.ts";
-import { defaultExecute, runCommand } from "#/scripts/worktree-run.ts";
+import { defaultExecute, playgroundWorkers, runCommand } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { isRunning } from "#/tests/support/running-process.ts";
@@ -890,6 +890,26 @@ exit "$outcome"
         );
         chmodSync(standIn, 0o644);
         expect(await failureOf("0", "0")).toBe("could not start or failed in its infrastructure");
+      },
+    );
+  },
+);
+
+test(
+  "an e2e run of the playground runs as many files at once as the CI matrix does, since a CI run that names no count runs one, and a run with a config of its own names none",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      { "node_modules/.bin/vp": '#!/bin/sh\necho "$@" >> calls\n' },
+      async (root) => {
+        chmodSync(join(root, "node_modules/.bin/vp"), 0o755);
+        const files = ["apps/playground/tests/a.e2e.ts"];
+        await defaultExecute({ tool: "e2e", files }, root, {});
+        await defaultExecute({ tool: "e2e", files, config: "apps/other/e2e.config.ts" }, root, {});
+        const [, playground, , other] = readFileSync(join(root, "calls"), "utf8").split("\n");
+
+        expect(playground).toContain(`--workers ${playgroundWorkers} `);
+        expect(other).not.toContain("--workers");
       },
     );
   },

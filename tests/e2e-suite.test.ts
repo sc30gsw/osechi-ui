@@ -18,7 +18,6 @@ import {
 } from "#/scripts/syntax/ast.ts";
 import { parseText } from "#/scripts/syntax/program.ts";
 import { e2eFilesOf } from "#/tests/support/e2e-files.ts";
-import { playgroundWorkers } from "#/tests/support/verify-jobs.ts";
 import { repositoryRoot, rootManifest } from "#/tests/support/workspace.ts";
 
 const changedSince = "${OSECHI_E2E_CHANGED_SINCE:+--changed-since $OSECHI_E2E_CHANGED_SINCE}";
@@ -32,11 +31,11 @@ function outside(keys: readonly string[], allowed: readonly string[]): string[] 
 }
 
 test(
-  "the e2e config sets only the tests glob, the retries, the workers, the filters and the targets, and each target only its name, engine and app, so no model, agent or key reaches a run and every step stays deterministic",
+  "the e2e config sets only the tests glob, the retries, the filters and the targets, and each target only its name, engine and app, so no model, agent or key reaches a run and every step stays deterministic",
   { tags: ["rule:e2e-suite-config-ts"] },
   () => {
     expect(
-      outside(Object.keys(e2eConfig), [...configKeys, "workers"]),
+      outside(Object.keys(e2eConfig), configKeys),
       "e2e.config.ts: CI runs only deterministic e2e steps. Run agent.act, explore and bug bashes locally, with a config of their own.",
     ).toEqual([]);
     expect(e2eConfig.targets.flatMap((target) => outside(Object.keys(target), targetKeys))).toEqual(
@@ -44,10 +43,6 @@ test(
     );
   },
 );
-
-test("the e2e config runs as many files at once as the CI matrix gives the playground, since a CI run that names no count, such as a skill check, else runs one", () => {
-  expect(e2eConfig.workers).toBe(playgroundWorkers);
-});
 
 test("the e2e config has a target for each engine the run verifies, so a local run skips a missing engine and downloads none", () => {
   expect(e2eConfig.targets.map(({ name }) => name)).toEqual(enginesToVerify());

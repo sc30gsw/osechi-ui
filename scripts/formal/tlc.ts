@@ -33,8 +33,7 @@ type TlcRun = {
 };
 
 type RunOptions = {
-  keepDumpAs?: string;
-  dump?: boolean;
+  keepDumpAs?: string | undefined;
   config?: string;
   source?: string;
   root?: string;
@@ -43,6 +42,8 @@ type RunOptions = {
 type Collected = { stdout: string; stderr: string; missing: boolean };
 
 const javaOptions = ["-XX:+UseParallelGC"];
+const checkOptions = ["-workers", "1"];
+const dumpOptions = ["-dump", "dot,actionlabels"];
 const configName = "check.cfg";
 const stagedFile = /\.(?:tla|cfg)$/;
 const passed = "Model checking completed. No error has been found.";
@@ -178,11 +179,10 @@ async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
       "-cp",
       jar,
       "tlc2.TLC",
-      "-workers",
-      "1",
+      ...checkOptions,
       "-metadir",
       join(scratch, "states"),
-      ...(options.dump === true ? ["-dump", "dot,actionlabels", graphFile] : []),
+      ...(options.keepDumpAs !== undefined ? [...dumpOptions, graphFile] : []),
       "-config",
       configName,
       basename(spec),
@@ -200,10 +200,14 @@ async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
       throw new Error(`TLC could not check ${spec}: ${message}\n${output}`);
     }
     const graph =
-      options.dump === true && rule === undefined && existsSync(graphFile)
+      options.keepDumpAs !== undefined && rule === undefined && existsSync(graphFile)
         ? parseStateGraph(readFileSync(graphFile, "utf8"))
         : undefined;
-    if (graph !== undefined && graph.states.size > 0 && options.keepDumpAs !== undefined) {
+    if (
+      options.keepDumpAs !== undefined &&
+      graph?.states.size === countsIn(stdout).distinct &&
+      graph.states.size > 0
+    ) {
       mkdirSync(dirname(options.keepDumpAs), { recursive: true });
       renameSync(graphFile, options.keepDumpAs);
     }
@@ -228,7 +232,7 @@ export async function runTlc(spec: string, options: RunOptions = {}): Promise<Tl
   for (const property of rulesOf(config, "PROPERTIES")) {
     const alone = await execute(spec, {
       ...options,
-      dump: false,
+      keepDumpAs: undefined,
       config: withProperty(config, property),
     });
     if (alone.rule === "temporal") {
@@ -252,7 +256,16 @@ function dumpFileOf(spec: string, root: string): string {
     .sort()
     .map((file) => [file, readFileSync(join(folder, file), "utf8")]);
   const key = createHash("sha256")
-    .update(JSON.stringify([tlcRelease.sha256, javaOptions, basename(spec), staged]))
+    .update(
+      JSON.stringify([
+        tlcRelease.sha256,
+        javaOptions,
+        checkOptions,
+        dumpOptions,
+        basename(spec),
+        staged,
+      ]),
+    )
     .digest("hex");
   return join(formalScratchRoot, "graphs", `${key}.dot`);
 }
@@ -263,7 +276,7 @@ export async function checkedGraph(
 ): Promise<StateGraph> {
   const dumpFile = dumpFileOf(spec, root);
   if (existsSync(dumpFile)) return parseStateGraph(readFileSync(dumpFile, "utf8"));
-  const run = await runTlc(spec, { dump: true, keepDumpAs: dumpFile, root });
+  const run = await runTlc(spec, { keepDumpAs: dumpFile, root });
   if (run.rule !== undefined) {
     throw new Error(
       `TLC did not pass ${spec}, so it has no state graph to replay: ${run.rule} broke.`,

@@ -4,6 +4,7 @@ import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-se
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { commitSteps, hookCommand } from "#/scripts/pre-commit.ts";
 import { rootManifest } from "#/scripts/repository.ts";
+import { playgroundWorkers } from "#/scripts/worktree-run.ts";
 import {
   events,
   onEveryPullRequest,
@@ -168,8 +169,6 @@ function shardProblems(matrix: unknown): string[] {
 }
 
 const argumentsOfARun = /^(?:--target (\S+))?(?: ?--shard (\d+)\/(\d+))?(?: ?--workers (\d+))?$/;
-
-export const playgroundWorkers = 2;
 
 type Slice = {
   target: string | undefined;

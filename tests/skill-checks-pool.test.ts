@@ -244,7 +244,7 @@ test.for<[string, Break["steps"][number], Run]>([
     {
       tool: "vitest",
       files: ["tests/a.test.ts"],
-      testNamePattern: `${RegExp.escape("takes (a)")}|${RegExp.escape("takes b")}`,
+      testNamePattern: "\\x74akes(?: > | )\\(a\\)|\\x74akes(?: > | )b",
     },
   ],
   [

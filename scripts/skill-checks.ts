@@ -365,7 +365,8 @@ export function runOfItsLaws({ run, expect }: Step): Run {
     return run;
   }
   const pattern = laws.join("|");
-  return run.tool === "e2e" ? { ...run, grep: pattern } : { ...run, testNamePattern: pattern };
+  if (run.tool === "e2e") return { ...run, grep: pattern };
+  return { ...run, testNamePattern: pattern.replaceAll("\\x20", "(?: > | )") };
 }
 
 function failsAs(test: ObservedTest, failure: Failure): boolean {

@@ -20,7 +20,6 @@ function servedPlayground(engine: string) {
 export default {
   tests: "apps/playground/tests/*.e2e.ts",
   retries: 0,
-  workers: 2,
   filters: [
     affectedSectionTests({ app: "apps/playground", sections: "apps/playground/src/sections" }),
   ],

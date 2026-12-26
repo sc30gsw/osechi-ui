@@ -87,7 +87,7 @@ const styles = stylex.create({
       "[data-scroll-fade]":
         "var(--scrollarea-fade-top), var(--scrollarea-fade-bottom), var(--scrollarea-fade-left), var(--scrollarea-fade-right)",
     },
-    overscrollBehavior: "var(--scrollarea-over-scroll-behavior)",
+    overscrollBehavior: "var(--scrollarea-over-scroll-behavior, auto)",
     paddingBottom: {
       default: null,
       [makesRoomBelow]: room,

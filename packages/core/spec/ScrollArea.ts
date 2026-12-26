@@ -910,8 +910,10 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
         expect(behaviour(), "x").toEqual(["contain", "auto"]);
         update({ scrollbars: "y" });
         expect(behaviour(), "y").toEqual(["auto", "contain"]);
+        update({ overscrollBehavior: "none" });
+        expect(behaviour(), "y, changed").toEqual(["auto", "none"]);
         update({ overscrollBehavior: undefined });
-        expect(behaviour(), "none").toEqual(["auto", "auto"]);
+        expect(behaviour(), "not given").toEqual(["auto", "auto"]);
       },
       status: "holds",
     },

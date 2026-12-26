@@ -6,7 +6,6 @@ export const ErrorCode = {
   TooManyFiles: "too-many-files",
 } as const;
 
-/** One of the values of `ErrorCode`. */
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 
 /** The MIME types of common files, by their usual extension. */

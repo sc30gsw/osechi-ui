@@ -9,6 +9,7 @@ export const pillFixtures = {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Pill", withRemoveButton: true },
+    drawnBy: { remove: "CloseButton" },
   },
   PillGroup: {
     tag: "div",

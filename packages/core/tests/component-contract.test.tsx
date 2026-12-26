@@ -224,7 +224,8 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
   const ofTheDrawer = drawer === undefined ? [] : libraryClassesOf(drawer, builtRootPart);
   const library = [...ofTheDrawer, ...libraryClassesOf(name, part)];
   const classes = classesOf(element).filter(
-    (found) => drawer === undefined || !writesItsVariable(drawer, found),
+    (found) =>
+      drawer === undefined || !(writesItsVariable(drawer, found) || stylePropClasses.has(found)),
   );
   expect(
     classes.slice(0, library.length),

@@ -5,7 +5,7 @@ import { ghApiPages, ghApiText } from "#/scripts/github-api.ts";
 import { type Seconds, renderSeconds } from "#/scripts/measure-skill-checks.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
-const measuredJobs = /^(?:test|stories)(?: \(\d+\))?$/;
+const testShard = /^test \(\d+\)$/;
 const finishedFile =
   /^(?:\d{4}-\d{2}-\d{2}T\S+Z )? *[✓❯] {1,3}(\S.*?) {2}(\S+\.[jt]sx?) \(\d+ tests?[^)]*\) (\d+)ms/;
 const shortFile = 5;
@@ -25,7 +25,7 @@ function measured(runId: string): Seconds {
   const pages = ghApiPages(`repos/{owner}/{repo}/actions/runs/${runId}/jobs?per_page=100`) as {
     jobs: { id: number; name: string }[];
   }[];
-  const jobs = pages.flatMap((page) => page.jobs).filter(({ name }) => measuredJobs.test(name));
+  const jobs = pages.flatMap((page) => page.jobs).filter(({ name }) => testShard.test(name));
   if (jobs.length === 0) throw new Error(`Run ${runId} has no job that runs the tests.`);
   return secondsOfTestLogs(
     jobs.map(({ id }) => ghApiText(`repos/{owner}/{repo}/actions/jobs/${id}/logs`)),

@@ -54,7 +54,7 @@ export default defineWorkflow("pull-request", {
     egress: hosts,
     steps: [
       action("voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76", {
-        with: { version: "1.11.1", "node-version-file": "package.json", cache: false },
+        with: { version: "1.12.0", "node-version-file": "package.json", cache: false },
       }),
       {
         name: "Read main from GitHub, and any other base from here",

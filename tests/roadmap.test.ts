@@ -30,9 +30,7 @@ function composedComponents(): string[] {
   const entries = composedPackages.map(({ entry }) => entry);
   const { program, elementFile } = openLibraryProgram(entries);
   try {
-    return exportsReturningAJsxElement(program, elementFile, entries)
-      .map(({ text }) => text)
-      .filter((name) => name in composedLibrary);
+    return exportsReturningAJsxElement(program, elementFile, entries).map(({ text }) => text);
   } finally {
     program.dispose();
   }
@@ -70,7 +68,9 @@ function stubLibrary(): Record<string, unknown> {
 
 test(`${roadmapFile} places every component of the built library once, in a step, as leaving or with the component that carries it, and every component and hook of a step marked merged is built by a registered library`, () => {
   const roadmap = readRoadmap();
-  const components = [...componentExports(), ...composedComponents()];
+  const composed = composedComponents();
+  expect(Object.keys(composedLibrary)).toEqual(expect.arrayContaining(composed));
+  const components = [...componentExports(), ...composed];
   const built: Built = {
     components,
     carriedBy: carriersIn(builtByName, components),

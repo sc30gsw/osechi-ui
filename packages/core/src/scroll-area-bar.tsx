@@ -3,7 +3,7 @@ import type { Behaviour, scrollArea } from "#/src/headless.ts";
 import type { Look } from "#/src/joined-look.ts";
 import type { GivenToPart } from "#/src/parts.ts";
 import type { ScrollAreaOwnProps } from "#/src/scroll-area-props.ts";
-import { goToThePress } from "#/src/scroll-area-track-press.ts";
+import { goToThePress, wheelAlong } from "#/src/scroll-area-bar-input.ts";
 
 type ScrollAreaBarProps = {
   readonly orientation: "horizontal" | "vertical";
@@ -28,7 +28,10 @@ export function ScrollAreaBar(props: ScrollAreaBarProps) {
         slot: "scrollbar",
         props: alongTheBar,
         own: {
-          ref: (scrollbar: HTMLElement) => scrollbar.addEventListener("pointerdown", goToThePress),
+          ref: (scrollbar: HTMLElement) => {
+            scrollbar.addEventListener("pointerdown", goToThePress);
+            scrollbar.addEventListener("wheel", wheelAlong(props.orientation), { passive: true });
+          },
           onMouseEnter: () => props.onHover(true),
           onMouseLeave: () => props.onHover(false),
         },

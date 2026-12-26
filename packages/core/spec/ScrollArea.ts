@@ -454,6 +454,46 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "ScrollArea.scrollbar.wheel-axis",
+      says: "the wheel over a scrollbar scrolls along that scrollbar only, and what it turns the other way is left to the page",
+      about: "part scrollbar",
+      fixture: area({}, 1000, 1000),
+      assert: async (rendered) => {
+        await hasRoomForTheCorner(rendered);
+        const viewportElement = rendered.at(viewport);
+        const { horizontal, vertical } = barsOf(rendered);
+        const wheel = (scrollbar: Element | null | undefined, deltaX: number, deltaY: number) => {
+          viewportElement.scrollTo(0, 0);
+          const event = new WheelEvent("wheel", {
+            deltaX,
+            deltaY,
+            bubbles: true,
+            cancelable: true,
+          });
+          scrollbar?.dispatchEvent(event);
+          const { scrollLeft, scrollTop } = viewportElement;
+          return [event.defaultPrevented, scrollLeft, scrollTop, event.deltaX, event.deltaY];
+        };
+        expect(wheel(vertical, 40, 0), "across the vertical one").toEqual([false, 0, 0, 40, 0]);
+        expect(wheel(vertical, 40, 30), "both ways over the vertical one").toEqual([
+          true,
+          0,
+          30,
+          40,
+          30,
+        ]);
+        expect(wheel(horizontal, 0, 30), "down the horizontal one").toEqual([false, 0, 0, 0, 30]);
+        expect(wheel(horizontal, 40, 30), "both ways over the horizontal one").toEqual([
+          true,
+          40,
+          0,
+          40,
+          30,
+        ]);
+      },
+      status: "holds",
+    },
+    {
       id: "ScrollArea.corner.hovered",
       says: "the corner carries data-hovered while the pointer is over a scrollbar, and there is no corner with type scroll",
       about: "part corner",

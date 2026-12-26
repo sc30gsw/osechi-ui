@@ -1,5 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import type { Locator } from "playwright";
 import {
   timePickerNames,
   timePickerPortals,
@@ -18,6 +19,11 @@ const test = base.extend(showsOnly("../src/sections/TimePickerSection.tsx"));
 const component = "TimePicker";
 const dropdown = `.${stableClass(component, "dropdown")}`;
 const field = `.${stableClass(component, "field")}`;
+
+async function valuesIn(picker: Locator): Promise<string[]> {
+  const fields = await picker.locator(field).all();
+  return Promise.all(fields.map((each) => each.inputValue()));
+}
 
 describe("the time pickers of the playground", () => {
   test("a time is typed through its fields, stepped and cleared, and the app hears each one", async ({
@@ -76,10 +82,7 @@ describe("the time pickers of the playground", () => {
     const held = section.getByRole("status").first();
     const press = (name: (typeof timePickerToggles)[number]) =>
       section.getByRole("button", { name, exact: true }).click();
-    const fields = () =>
-      picker
-        .locator(field)
-        .evaluateAll((all) => all.map((each) => (each as HTMLInputElement).value));
+    const fields = () => valuesIn(picker);
 
     await caption(browser, component, "12-hour clock: before (off). 12:00 has two fields.");
     expect(await fields()).toEqual(["12", "00"]);
@@ -158,11 +161,7 @@ describe("the time pickers of the playground", () => {
     await lunch.getByRole("spinbutton", { name: timePickerNames.hours, exact: true }).click();
     await offered.getByRole("button", { name: "12:30", exact: true }).click();
     await expect.poll(() => offered.count()).toBe(0);
-    expect(
-      await lunch
-        .locator(field)
-        .evaluateAll((all) => all.map((each) => (each as HTMLInputElement).value)),
-    ).toEqual(["12", "30"]);
+    expect(await valuesIn(lunch)).toEqual(["12", "30"]);
     await caption(browser, component, "After: a preset fills the fields and closes the dropdown.");
   });
 

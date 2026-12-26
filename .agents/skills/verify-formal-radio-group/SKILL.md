@@ -1,6 +1,6 @@
 ---
 name: verify-formal-radio-group
-description: Model-checks with TLC, on two hand-written TLA+ models, the value one Radio.Group holds as its app writes, takes or refuses it, its user presses a Radio or a Radio.Card in it, and its readOnly and disabled change, and which card of a group Tab reaches and an arrow key chooses while cards are disabled and enabled, and replays every step of each model's state graph against the kernels in packages/core/src/radio-group-states.ts and packages/core/src/roving-step.ts and against the built group in the browser. Use when a change edits Radio, Radio.Group, Radio.Card, packages/core/src/Radio.tsx, packages/core/src/RadioGroup.tsx, packages/core/src/RadioCard.tsx, packages/core/src/radio-group.ts, packages/core/src/radio-group-states.ts, packages/core/src/radio-arrows.ts, packages/core/src/radio-shown-again.ts, packages/core/src/radios-named-alike.ts, packages/core/src/radio-context.ts, packages/core/src/held-checked.ts, packages/core/src/group-items.tsx, formal/radio-group, tests/formal-radio-group-differential.test.ts, tests/support/formal-radio-group-successors.ts or packages/core/tests/radio-group-model.browser.test.tsx.
+description: Model-checks with TLC, on two hand-written TLA+ models, the value one Radio.Group holds as its app writes, takes or refuses it, its user presses a Radio or a Radio.Card in it, and its readOnly and disabled change, and which card of a group Tab reaches and an arrow key chooses while cards are disabled and enabled, and replays every step of each model's state graph against the kernels in packages/core/src/radio-group-states.ts and packages/core/src/roving-step.ts and against the built group in the browser. Use when a change edits Radio, Radio.Group, Radio.Card, packages/core/src/Radio.tsx, packages/core/src/RadioGroup.tsx, packages/core/src/RadioCard.tsx, packages/core/src/radio-group.ts, packages/core/src/radio-group-states.ts, packages/core/src/radio-arrows.ts, packages/core/src/step-over-disabled.ts, packages/core/src/radio-shown-again.ts, packages/core/src/radios-named-alike.ts, packages/core/src/radio-context.ts, packages/core/src/held-checked.ts, packages/core/src/group-items.tsx, formal/radio-group, tests/formal-radio-group-differential.test.ts, tests/support/formal-radio-group-successors.ts or packages/core/tests/radio-group-model.browser.test.tsx.
 ---
 
 # Verify formal radio group
@@ -24,6 +24,7 @@ When this breaks, a group shows no choice while its app holds one, a form sends 
 | `packages/core/src/radio-group.ts`: `createRadioGroup` | It calls the kernel, holds the value while the app gives none, and knows the cards of the group. Only the browser replay covers it. |
 | `packages/core/src/RadioGroup.tsx`, `packages/core/src/Radio.tsx`, `packages/core/src/RadioCard.tsx` | What each radio and card shows, and what is disabled. |
 | `packages/core/src/radio-arrows.ts`: `chooseByArrow` | It moves the focus and presses the card. |
+| `packages/core/src/step-over-disabled.ts`: `isShown` | Which cards can take the focus. `packages/core/tests/radio.browser.test.tsx` covers it. |
 | `packages/core/src/radio-shown-again.ts`, `packages/core/src/radios-named-alike.ts`, `packages/core/src/held-checked.ts` | The look that every radio of one name takes after a press on one of them. |
 | `packages/core/src/radio-context.ts`, `packages/core/src/group-items.tsx` | How a radio and a card reach the group, and the element that holds them. |
 | `formal/radio-group` | Each model with its `.cfg`, its chart setup and its view. |
@@ -42,7 +43,7 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
 - Two radios and one card in the first model, three cards in the second, and one rule in force at a time.
-- The tab stop moves in a microtask after the cards change, before the page is drawn again, and the browser replay reads the cards after it.
+- The tab stop moves in a microtask after the cards change, before the page is drawn again, and the browser replay reads the cards after it. After a resize it moves in a later frame.
 - A look is one step. In the code it is a task of its own after a `change` event, so that every listener of the event reads the new state first.
 
 ## What this does not check

@@ -97,21 +97,18 @@ theChosenCardIsTheTabStop == value \in Enabled => Stop = value
 theFocusIsNeverOnADisabledCard == focus # "none" => focus \in Enabled
 
 Taken == take_next \/ take_previous
-Moved == Taken \/ refuse_next \/ refuse_previous
 
 anArrowChoosesTheCardItFocuses == [][Taken => value' = focus' /\ Stop' = focus']_vars
 
 GoesToTheNextEnabled(by) ==
-  \A steps \in 1..3 :
-    Walked(focus, steps * by) \in Enabled =>
-      \E fewer \in 1..steps : Walked(focus, fewer * by) = focus'
+  /\ focus' \in Enabled
+  /\ \A steps \in 1..3 :
+       Walked(focus, steps * by) \in Enabled =>
+         \E fewer \in 1..steps : Walked(focus, fewer * by) = focus'
 
 anArrowGoesToTheNextEnabledCard ==
   [][ /\ take_next \/ refuse_next => GoesToTheNextEnabled(Forward)
       /\ take_previous \/ refuse_previous => GoesToTheNextEnabled(Backward) ]_vars
-
-anArrowLeavesACardWhileAnotherIsEnabled ==
-  [][Moved /\ Enabled # {focus} => focus' # focus]_vars
 
 aPassOfTheFocusChoosesNothing == [][tab \/ leave => value' = value]_vars
 ====

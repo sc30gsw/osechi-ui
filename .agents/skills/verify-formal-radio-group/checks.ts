@@ -211,7 +211,7 @@ export default skillChecks({
       "The model's rule that an arrow key leaves the card must fail when it goes nowhere.",
       "Beside(from, by) == Walked(from, StepsTo(from, by) * by)",
       "Beside(from, by) == from",
-      "Action property anArrowLeavesACardWhileAnotherIsEnabled is violated",
+      "Action property anArrowGoesToTheNextEnabledCard is violated",
     ),
     modelBreak(
       radioCards,

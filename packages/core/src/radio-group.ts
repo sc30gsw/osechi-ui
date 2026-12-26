@@ -20,7 +20,9 @@ type RadioGroupState = {
 
 const whatMovesTheTabStop = ["aria-checked", "class", "disabled", "hidden", "inert", "style"];
 
-const inPageOrder = (one: Element, other: Element) =>
+type PlacedCard = { readonly element: HTMLButtonElement; readonly size: () => unknown };
+
+const inPageOrder = ({ element: one }: PlacedCard, { element: other }: PlacedCard) =>
   one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
 
 export function createRadioGroup(props: RadioGroupState) {
@@ -29,31 +31,28 @@ export function createRadioGroup(props: RadioGroupState) {
     value: () => props.value,
     finalValue: () => (props.defaultValue === undefined ? "" : props.defaultValue),
   });
-  const [cards, setCards] = createSignal<readonly HTMLButtonElement[]>([]);
+  const [cards, setCards] = createSignal<readonly PlacedCard[]>([]);
   const lookAgain = () => setCards((before) => [...before]);
-  const watchPage = createMutationObserver<HTMLDivElement>(lookAgain, {
+  const itemsRef = createMutationObserver<HTMLDivElement>(lookAgain, {
     attributeFilter: whatMovesTheTabStop,
     childList: true,
     subtree: true,
   });
-  const [watchSize, rect] = createResizeObserver<HTMLDivElement>();
   const tabStop = createMemo(() => {
-    rect();
-    return tabStopOf(
-      cards()
-        .toSorted(inPageOrder)
-        .map((element) => ({
+    const placed = cards().toSorted(inPageOrder);
+    for (const { size } of placed) size();
+    const stopAmong = (takes: (card: HTMLButtonElement) => boolean) =>
+      tabStopOf(
+        placed.map(({ element }) => ({
           element,
           checked: element.getAttribute("aria-checked") === "true",
-          disabled: !takesFocus(element),
+          disabled: !takes(element),
         })),
-    );
+      );
+    return stopAmong(takesFocus) ?? stopAmong((card) => !card.disabled);
   });
   return {
-    itemsRef: (element: HTMLDivElement) => {
-      watchPage(element);
-      watchSize(element);
-    },
+    itemsRef,
     has: (item: unknown) => value() === item,
     disabled: () => props.disabled === true,
     name: () => props.name ?? generatedName,
@@ -67,21 +66,30 @@ export function createRadioGroup(props: RadioGroupState) {
       }),
     join: () => {
       let element: HTMLButtonElement | undefined;
+      const watchState = createMutationObserver<HTMLButtonElement>(lookAgain, {
+        attributeFilter: whatMovesTheTabStop,
+      });
+      const [watchSize, size] = createResizeObserver<HTMLButtonElement>({ box: "border-box" });
       onSettled(() => {
         if (element === undefined) return undefined;
-        const joined = element;
+        const joined = { element, size };
         setCards((before) => [...before, joined]);
         return () => setCards((before) => before.filter((each) => each !== joined));
       });
       return {
         ref: (given: HTMLButtonElement) => {
           element = given;
+          watchState(given);
+          watchSize(given);
         },
         tabindex: () => {
           const stop = tabStop();
           return stop === undefined || stop.element === element ? 0 : -1;
         },
-        cards: () => untrack(cards).toSorted(inPageOrder),
+        cards: () =>
+          untrack(cards)
+            .toSorted(inPageOrder)
+            .map((each) => each.element),
       };
     },
   };

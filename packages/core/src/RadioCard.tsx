@@ -72,7 +72,7 @@ export type RadioCardProps = ElementProps<
     radius?: VariableProp<typeof radioCardVariables, "card-radius">;
     /** The value a press gives the `Radio.Group` around it. A press on a card with none leaves the group's. */
     value?: RadioValue;
-    /** The arrow keys move between the cards of one `name` in the same form, and press the one they reach. In a `Radio.Group` they move between the cards of the group instead, whatever the name, which is the group's unless given. */
+    /** The arrow keys move between the cards of one `name` in the same form, and press the one they reach. In a `Radio.Group` they move between its cards instead, whatever the name, which is the group's unless given. */
     name?: string;
     onChange?: never;
     type?: never;

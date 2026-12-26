@@ -5,7 +5,8 @@ import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { createForm } from "../../form/src/index.ts";
 
-const { Card, DirectionProvider, Radio } = (await import("#/dist/index.js")) as typeof Library;
+const { Card, DirectionProvider, Portal, Radio } =
+  (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(async () => {
   const stylesheet = document.createElement("link");
@@ -578,6 +579,63 @@ test("the tab stop passes over a card in a fieldset while that is disabled", asy
     stops.push(tabStopsIn(host));
   }
   expect(stops).toEqual([["b"], ["a"], ["b"]]);
+});
+
+test("the tab stop leaves a card that a rule outside the group hides, though the group keeps its size", async () => {
+  const [narrow, setNarrow] = createSignal(false);
+  const host = mounted(() => (
+    <div class={narrow() ? "narrow" : undefined}>
+      <style>{".narrow .wide-only { display: none }"}</style>
+      <Radio.Group>
+        <div style={{ display: "flex", height: "50px" }}>
+          <Radio.Card value="a" class="wide-only">
+            a
+          </Radio.Card>
+          <Radio.Card value="b">b</Radio.Card>
+        </div>
+      </Radio.Group>
+    </div>
+  ));
+  await vi.waitFor(() => expect(tabStopsIn(host)).toEqual(["a"]));
+  setNarrow(true);
+  await vi.waitFor(() => expect(tabStopsIn(host)).toEqual(["b"]));
+});
+
+test("cards of a group that sit in a portal have one tab stop, which follows them", async () => {
+  const [off, setOff] = createSignal(false);
+  mounted(() => (
+    <Radio.Group>
+      <Portal>
+        <div class="away">
+          <Radio.Card value="a" disabled={off()}>
+            a
+          </Radio.Card>
+          <Radio.Card value="b">b</Radio.Card>
+          <Radio.Card value="c">c</Radio.Card>
+        </div>
+      </Portal>
+    </Radio.Group>
+  ));
+  await vi.waitFor(() => expect(document.querySelector(".away")).not.toBeNull());
+  const away = document.querySelector(".away") as HTMLElement;
+  expect(tabStopsIn(away)).toEqual(["a"]);
+  setOff(true);
+  await inTheNextTask();
+  expect(tabStopsIn(away)).toEqual(["b"]);
+  await press(cardsIn(away)[2]);
+  expect(tabStopsIn(away)).toEqual(["c"]);
+});
+
+test("a group in a fieldset that is enabled later has one tab stop", () => {
+  const [loading, setLoading] = createSignal(true);
+  const host = mounted(() => (
+    <fieldset disabled={loading()}>
+      <Radio.Group>{cards()}</Radio.Group>
+    </fieldset>
+  ));
+  setLoading(false);
+  flush();
+  expect(tabStopsIn(host)).toEqual(["a"]);
 });
 
 test.for([

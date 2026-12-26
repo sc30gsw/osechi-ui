@@ -281,6 +281,19 @@ const settings: readonly MonthEntry[] = [
     status: "holds",
   },
   {
+    id: "Month.month.unreadable",
+    says: "a month that is no date has no days, with consistentWeeks too",
+    about: "prop month",
+    fixture: provided({ consistentWeeks: true }),
+    assert: (rendered) => {
+      rendered.update({ month: "" }, 1);
+      expect(daysOf(rendered), "six weeks").toEqual([]);
+      rendered.update({ settings: {} });
+      expect(daysOf(rendered), "without").toEqual([]);
+    },
+    status: "holds",
+  },
+  {
     id: "Month.weekend-days.data",
     says: "Saturday and Sunday of the month have data-weekend, or the days of weekendDays",
     about: "prop weekendDays",

@@ -68,6 +68,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [CalendarHeader](./calendar-header.md)
 - [Card](./card.md)
 - [Carousel](./carousel.md)
+- [Checkbox](./checkbox.md)
 - [CloseButton](./close-button.md)
 - [Code](./code.md)
 - [Collapse](./collapse.md)

@@ -1,5 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { server } from "vite-plus/test/browser";
+import { libraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const namesTheEngineLacks: readonly string[] =
   server.browser === "webkit" ? ["forced-color-adjust"] : [];
@@ -16,14 +17,16 @@ function namesNoPropertyHas(css: string): string[] {
   );
 }
 
-test("every property the built stylesheet sets has a name the engine knows, but for forced-color-adjust in WebKit", async () => {
-  const response = await fetch(new URL("../dist/styles.css", import.meta.url), {
-    headers: { accept: "text/css" },
-  });
-  const stylesheet = await response.text();
+test("every property without a prefix that a built stylesheet sets has a name the engine knows, but for forced-color-adjust in WebKit", async () => {
+  const stylesheets = await Promise.all(
+    Object.values(libraryStylesheets).map(async (href) => {
+      const response = await fetch(href, { headers: { accept: "text/css" } });
+      return response.text();
+    }),
+  );
 
-  expect(stylesheet).toContain("@layer");
-  expect(namesNoPropertyHas(stylesheet)).toEqual(namesTheEngineLacks);
+  expect(stylesheets.filter((css) => !css.includes("@layer"))).toEqual([]);
+  expect(namesNoPropertyHas(stylesheets.join("\n"))).toEqual(namesTheEngineLacks);
 });
 
 test("a misspelt property is named, beside a custom property, a prefixed one and a selector's pseudo-class", () => {

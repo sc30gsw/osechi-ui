@@ -38,7 +38,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["packages/core/tests/token-contrast.test.ts"], seed: 1 },
+          run: { tool: "vitest", files: ["packages/core/tests/token-contrast.test.ts"] },
           expect: { fail: [{ file: "packages/core/tests/token-contrast.test.ts", test: "text and borders meet their contrast against the background" }] },
         },
         {

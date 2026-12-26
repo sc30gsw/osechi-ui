@@ -52,7 +52,7 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 node scripts/run-skill-checks.ts verify-configurator --run
 ```
 
-It runs the Node tests and the browser tests in every installed engine, about two minutes, most of it the block's tests in three engines. With `CI` set, all three engines must be installed.
+The first run is the Node tests. The next three run the browser tests, one engine each, so a slow machine keeps each within its limit. With `CI` set, all three engines must be installed.
 
 ## The tool and why
 

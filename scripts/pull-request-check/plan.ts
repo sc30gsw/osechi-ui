@@ -104,7 +104,7 @@ export function checksFor(facts: Facts): readonly Check[] {
     { id: "structure", files: tests.filter((file) => structureTest.test(file)) },
     {
       id: "changed tests",
-      files: tests.filter((file) => isChanged(file) && !readsEveryFile(file)),
+      files: tests.filter((file) => isChanged(file) && !readsEveryFile(file) && file !== storySpec),
     },
     { id: "changed e2e", files: e2e.filter(isChanged).toSorted() },
     {

@@ -81,13 +81,15 @@ test.for([
   ]);
 });
 
-test("passes a code block that starts on the line of a list item, and an example address", async () => {
+test("passes a code block that starts on the line of a list item, a code span of three backticks, and an example address", async () => {
   const listed = "- ```sh\n  vp test\n  ```\n\n10. ~~~ts\n    code\n    ~~~\n";
+  const spans = "- ```vp test``` runs the tests.\n1. ```a``` and b\n\n```c``` too.\n";
   const typed = "- Type `aya@example.com` in the field.";
 
-  expect((await composed({ ...needed, "why.md": listed, "scope.md": typed }))?.problems).toEqual(
-    [],
-  );
+  expect(
+    (await composed({ ...needed, "why.md": listed, "tradeoffs.md": spans, "scope.md": typed }))
+      ?.problems,
+  ).toEqual([]);
 });
 
 test(

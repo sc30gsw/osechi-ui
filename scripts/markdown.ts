@@ -24,7 +24,7 @@ export type Markdown = {
   leftOpen: "a code block" | "a comment" | undefined;
 };
 
-const opening = /^((?: {0,3}(?:[-+*]|\d{1,9}[.)]) )*) {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
+const opening = /^((?: {0,3}(?:[-+*]|\d{1,9}[.)]) )*) {0,3}(`{3,}(?!.*`)|~{3,})\s*(\S*)/;
 const heading = /^ {0,3}(#{1,2}) (.*?)\s*$/;
 const underline = /^ {0,3}=+\s*$/;
 const listOrQuote = /^ {0,3}(?:[-+*]|\d{1,9}[.)])(?:\s|$)|^ {0,3}>/;

@@ -169,7 +169,7 @@ function shardProblems(matrix: unknown): string[] {
 
 const argumentsOfARun = /^(?:--target (\S+))?(?: ?--shard (\d+)\/(\d+))?(?: ?--workers (\d+))?$/;
 
-const playgroundWorkers = 2;
+export const playgroundWorkers = 2;
 
 type Slice = {
   target: string | undefined;

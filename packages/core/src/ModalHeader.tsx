@@ -30,9 +30,12 @@ const styles = stylex.create({
     top: 0,
     zIndex: 1000,
     "::before": {
-      borderRadius: "inherit",
+      borderRadius: {
+        default: "inherit",
+        ":not([data-slot=dialog-content] > *)": "var(--modal-corner, 0) var(--modal-corner, 0) 0 0",
+      },
       boxShadow: "var(--modal-edge, none)",
-      content: { default: "none", ":is([data-slot=dialog-content] > *)": '""' },
+      content: "var(--modal-header-edge, none)",
       inset: 0,
       bottom: `-${clippedEdge}`,
       clipPath: `inset(0 0 ${clippedEdge})`,

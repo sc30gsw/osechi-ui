@@ -567,10 +567,32 @@ const structure: readonly ModalEntry[] = [
       expect(edge.borderTopLeftRadius, "the edge's corner").toBe("7px");
       expect(edge.boxShadow, "the edge's shadow").toBe(computed(content, "box-shadow"));
       expect(edge.content, "the edge is drawn").toBe('""');
+      const cover = getComputedStyle(content, "::before");
+      expect(
+        [cover.content, cover.zIndex, cover.backgroundColor],
+        "the one below it is covered",
+      ).toEqual(['""', "-1", computed(content, "background-color")]);
       expect(getComputedStyle(at({ part: "header" }), "::before").content, "the header's").toBe(
         "none",
       );
       expect(computed(at({ part: "header" }), "border-top-left-radius"), "the header").toBe("0px");
+    },
+    status: "holds",
+  },
+  {
+    id: "Modal.header.wrapped-edge",
+    says: "a header inside an element of the app draws the content's edge over its own background, with the content's corners",
+    about: "part header",
+    fixture: unbuilt(
+      "Modal.Root",
+      { opened: true, radius: 20, shadow: `inset 0 0 0 3px ${salmon}` },
+      [unbuilt("Modal.Content", {}, [unbuilt("Box", {}, [unbuilt("Modal.Header", {}, "Title")])])],
+    ),
+    assert: ({ at }) => {
+      const edge = getComputedStyle(at({ of: "Modal.Header", part: "root" }), "::before");
+      expect(edge.content, "the edge is drawn").toBe('""');
+      expect(edge.borderTopLeftRadius, "its corner").toBe("20px");
+      expect(edge.boxShadow, "its shadow").toBe(computed(at(member.content), "box-shadow"));
     },
     status: "holds",
   },

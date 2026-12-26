@@ -455,7 +455,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "ScrollArea.scrollbar.wheel-axis",
-      says: "the wheel over a scrollbar scrolls along that scrollbar only, and what it turns the other way is left to the page, also when the same event comes again",
+      says: "the wheel over a scrollbar scrolls along that scrollbar only, also when the same event comes again, and a turn only across it is left to the page",
       about: "part scrollbar",
       fixture: area({}, 1000, 1000),
       assert: async (rendered) => {

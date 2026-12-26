@@ -23,5 +23,10 @@ export const timePickerLook: LookSpec = [
   looks(timePicker(), "height", "40px", undefined, { at }),
   looks(timePicker(), "height", "36px", undefined, { at, media: { width: "md" } }),
   looks(timePicker({ error: "Too late" }), "border-top-width", "2px", undefined, { at }),
+  looks(timePicker(), "outline-style", "solid", undefined, { at, state: "focus-visible" }),
+  looks(timePicker(), "border-top-color", visualReference.light.accent, undefined, {
+    at,
+    state: "focus-visible",
+  }),
   looks(timePicker({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, { at }),
 ];

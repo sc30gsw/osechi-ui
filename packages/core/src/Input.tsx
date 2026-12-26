@@ -103,6 +103,7 @@ const styles = stylex.create({
       '[data-variant="unstyled"]': "transparent",
       [focusedValidDatetime]: primaryColors["6"],
       ":focus-visible": primaryColors["6"],
+      ":has(:focus)": primaryColors["6"],
       "[data-error]": tokens["--osechi-color-error"],
       "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
       ":user-invalid": tokens["--osechi-color-error"],
@@ -148,6 +149,7 @@ const styles = stylex.create({
       default: "none",
       [focusedDatetime]: "solid",
       ":focus-visible": "solid",
+      ":has(:focus)": "solid",
     },
     outlineWidth: focusRing.width,
     overflow: {

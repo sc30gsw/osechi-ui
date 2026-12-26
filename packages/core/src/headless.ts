@@ -151,6 +151,7 @@ type SlotRules = {
   readonly ours?: readonly string[];
   readonly unheard?: readonly `on${string}`[];
   readonly hears?: (event: Event) => boolean;
+  readonly around?: (theSdkHears: () => void) => void;
   readonly bindsInThePage?: InThePage;
   readonly sdkStyle?: SdkStyle;
 };
@@ -198,6 +199,7 @@ export function bindSlot(
     ours = [],
     unheard = [],
     hears = () => true,
+    around = (theSdkHears) => theSdkHears(),
     bindsInThePage,
     sdkStyle = (written) => written,
   }: SlotRules = {},
@@ -220,7 +222,9 @@ export function bindSlot(
           if (!hearsHandler(props === behaviour, event.defaultPrevented, stopped)) continue;
           if (props === behaviour && !hears(event)) continue;
           const before = event.defaultPrevented;
-          callHandler(props[name], event, delegated);
+          const call = () => callHandler(props[name], event, delegated);
+          if (props === behaviour) around(call);
+          else call();
           stopped = stopsDispatch(before, event.defaultPrevented);
         }
       });

@@ -63,7 +63,6 @@
   "ignoreDependencies": ["@tanstack-source/ci"],
   "ignoreDependencyOverrides": [
     { "package": "@solidjs/start" },
-    { "package": "eslint-plugin-solid" },
     { "package": "next" },
     { "package": "solid-app-router" },
     { "package": "solid-start" },
@@ -79,5 +78,19 @@
     { "file": "apps/storybook/story-records.ts", "exports": ["instrumented"] },
     { "file": "apps/storybook/every-value.tsx", "exports": ["ClosedPropsOf"] }
   ],
+  "rules": {
+    "duplicate-export": "error",
+    "dynamic-segment-name-conflict": "error",
+    "high-cognitive-complexity": "error",
+    "high-crap-score": "error",
+    "high-cyclomatic-complexity": "error",
+    "long-file": "error",
+    "misconfigured-dependency-override": "error",
+    "route-collision": "error",
+    "unresolved-catalog-reference": "error",
+    "unresolved-import": "error",
+    "unused-class-member": "error",
+    "unused-enum-member": "error"
+  },
   "health": { "maxCrap": 0 }
 }

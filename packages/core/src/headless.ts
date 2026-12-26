@@ -54,6 +54,7 @@ export { dialog } from "@ui-sdk/core/dialog";
 export { isRTL } from "@ui-sdk/core";
 export { popover } from "@ui-sdk/core/popover";
 export { separator } from "@ui-sdk/core/separator";
+export { progress } from "@ui-sdk/core/progress";
 export { tabs } from "@ui-sdk/core/tabs";
 export { tabsIndicator } from "@ui-sdk/core/renderer";
 
@@ -240,6 +241,7 @@ export function bindSlot(
       return classOnThePart(styled.class);
     },
     get style() {
+      if (ours.includes("style")) return styled.style;
       const { yielded, kept } = splitSdkStyle(objectStyleOf(behaviour.style));
       return withConsumerStyle(yielded, styled.style as Style | undefined, kept);
     },

@@ -9,8 +9,10 @@ import {
   namedPalettes as palettes,
   type Palette,
   paletteToken,
+  type Shade,
   primaryName,
   primaryPalette,
+  shadeProperty,
   shades,
   variantAttribute,
 } from "#/src/color-table.ts";
@@ -18,6 +20,7 @@ import {
   componentPart,
   type ContrastKind,
   contrastExceptions,
+  inPalette,
   inScheme,
   variantPart,
 } from "../../../tests/support/contrast-exceptions";
@@ -49,6 +52,7 @@ type Side = {
   written: string;
   transparent?: boolean;
   slot?: string;
+  shade?: Shade;
 };
 type Pairing = {
   where: string;
@@ -373,6 +377,16 @@ function slotReferencedBy(value: ts.Expression | undefined): string | undefined 
   return ts.isStringLiteral(value) ? fallbackVariantSlot.exec(value.text)?.[1] : undefined;
 }
 
+const shadeReads: ReadonlyMap<string, Shade> = new Map(
+  [...shades.map((shade) => [shade, shade] as const), ...Object.entries(filledShades)].map(
+    ([name, shade]) => [`var(${shadeProperty(name)})`, shade] as const,
+  ),
+);
+
+function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined {
+  return value && ts.isStringLiteral(value) ? shadeReads.get(value.text) : undefined;
+}
+
 function isInherit(value: ts.Expression | undefined): boolean {
   return value !== undefined && ts.isStringLiteral(value) && value.text === "inherit";
 }
@@ -392,6 +406,7 @@ function side(
   return {
     property,
     slot: slotReferencedBy(resolved),
+    shade: shadeReferencedBy(resolved),
     token: tokenReferencedBy(resolved, property),
     transparent:
       resolved !== undefined && ts.isStringLiteral(resolved) && resolved.text === "transparent",
@@ -424,6 +439,22 @@ function slotToken(
   return isShade(value)
     ? { token: paletteToken(palette, value), fromAShade: true }
     : { token: value, fromAShade: false };
+}
+
+function inEachPalette(pairing: Pairing): Pairing[] {
+  const { foreground, background } = pairing;
+  if (foreground.shade === undefined && background.shade === undefined) return [pairing];
+  return palettes.map((palette) => {
+    const resolve = (given: Side): Side =>
+      given.shade === undefined ? given : { ...given, token: paletteToken(palette, given.shade) };
+    return {
+      ...pairing,
+      where: `${pairing.where} with color="${palette}"`,
+      part: inPalette(palette, pairing.part),
+      foreground: resolve(foreground),
+      background: resolve(background),
+    };
+  });
 }
 
 function inEachPaletteAndVariant(pairing: Pairing): Pairing[] {
@@ -583,6 +614,7 @@ function pairingsIn(
             minimum,
           }))
           .filter(({ foreground }) => !isTransparent(foreground))
+          .flatMap(inEachPalette)
           .flatMap(inEachPaletteAndVariant)
           .map((pairing) =>
             onThePageAtItsEdge(pairing) ? { ...pairing, background: thePage } : pairing,

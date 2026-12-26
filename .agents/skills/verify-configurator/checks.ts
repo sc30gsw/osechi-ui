@@ -5,6 +5,7 @@ const allTests = [
   "apps/configurator/tests/imports.test.ts",
   "apps/configurator/tests/normalised.test.ts",
   "apps/configurator/tests/pending-edits.browser.test.tsx",
+  "apps/configurator/tests/preview-room.browser.test.tsx",
   "apps/configurator/tests/print-element.test.ts",
   "apps/configurator/tests/round-trip.browser.test.tsx",
   "apps/configurator/tests/round-trip.test.tsx",

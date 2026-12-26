@@ -1,7 +1,15 @@
 import { expect } from "vite-plus/test";
-import { breakpointPixels, computed, hidden, testColours } from "#/spec/fixtures.ts";
+import {
+  breakpointPixels,
+  computed,
+  expectRefusedOutside,
+  fixture as fixtureOf,
+  hidden,
+  testColours,
+} from "#/spec/fixtures.ts";
 import type {
   Address,
+  Children,
   ComponentName,
   ComponentPath,
   ContractId,
@@ -295,4 +303,47 @@ export function memberSuite<const R extends Reference>({
     }),
   );
   return [...shared, ...system].map((entry) => named(component, entry));
+}
+
+function fixedOn(name: ComponentName, children: Children, withProps: Props): Children {
+  if (typeof children !== "object") return children;
+  return children.map((child) => ({
+    ...child,
+    ...(child.component === name ? { withProps } : {}),
+    ...(child.children === undefined ? {} : { children: fixedOn(name, child.children, withProps) }),
+  }));
+}
+
+function onTheMember(name: ComponentName, { withProps, ...shown }: Fixture): Fixture {
+  if (withProps === undefined || shown.children === undefined) return shown;
+  return { ...shown, children: fixedOn(name, shown.children, withProps) };
+}
+
+export function onMember(
+  name: ComponentName,
+  membersAsWritten: readonly ComponentName[],
+  entry: MemberEntry,
+): MemberEntry {
+  const placeAfterTheRoot = 1 + membersAsWritten.indexOf(name);
+  return {
+    ...entry,
+    fixture: onTheMember(name, entry.fixture),
+    assert: (rendered) => entry.assert(seenFrom(name, placeAfterTheRoot, rendered)),
+  };
+}
+
+export function outsideItsRoot(
+  name: ComponentName,
+  member: string,
+  root: string,
+  id: ContractId,
+): MemberEntry {
+  return {
+    id,
+    says: `${name}: outside a ${root} it throws an error that names both`,
+    about: "every part",
+    fixture: fixtureOf("Box", {}),
+    assert: (rendered) => expectRefusedOutside(rendered, name, { member, root }),
+    status: "holds",
+  };
 }

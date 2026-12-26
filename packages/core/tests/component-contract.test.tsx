@@ -263,7 +263,7 @@ function controlOf(name: string, html: string): Element {
 }
 
 test.for(components)(
-  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out",
+  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out, and the aria-label of a Progress, which names its section",
   async ([name, component], context) => {
     const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
     await assertProperty(
@@ -291,7 +291,10 @@ test.for(components)(
           expect(classes.includes(token), `class "${token}"`).toBe(applied);
         }
         for (const [attribute, value] of Object.entries(attributes)) {
-          const written = attribute === "id" && component.rootTakesNoId ? [] : [value];
+          const isLeftOut =
+            (attribute === "id" && component.rootTakesNoId) ||
+            (attribute.toLowerCase() === "aria-label" && component.namesAPart);
+          const written = isLeftOut ? [] : [value];
           expect(valuesOf(control, attribute.toLowerCase()), attribute).toEqual(written);
           expect(valuesInAnyCase(control, attribute), `${attribute} in no other case`).toEqual(
             written,

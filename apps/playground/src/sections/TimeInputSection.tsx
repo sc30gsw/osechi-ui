@@ -1,9 +1,10 @@
-import { Button, createTheme, OsechiProvider, Stack } from "@osechi/core";
+import { Button, createTheme, IconButton, OsechiProvider, Stack } from "@osechi/core";
 import { TimeInput } from "@osechi/dates";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
 import {
+  openPicker,
   timeInputLimits,
   timeInputNames,
   timeInputSectionId,
@@ -15,7 +16,26 @@ const theme = createTheme({
   components: { TimeInput: { defaultProps: { size: "lg", withSeconds: true } } },
 });
 
+function ClockIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M8 4.5V8l2.5 1.5" />
+    </svg>
+  );
+}
+
 export function TimeInputSection() {
+  let picked: HTMLInputElement | undefined;
   const { has, flip } = createToggles<(typeof timeInputToggles)[number]>([]);
   const [time, setTime] = createSignal("12:00");
   const [heard, setHeard] = createSignal("");
@@ -45,6 +65,24 @@ export function TimeInputSection() {
             Last heard: <output>{heard()}</output>
           </p>
           <TimeInput label={timeInputNames.form} name="visit" defaultValue="09:15" />
+          <TimeInput
+            ref={(input) => {
+              picked = input;
+            }}
+            label={timeInputNames.picked}
+            defaultValue="18:00"
+            rightSectionPointerEvents="all"
+            rightSection={
+              <IconButton
+                variant="subtle"
+                color="gray"
+                aria-label={openPicker}
+                onClick={() => picked?.showPicker()}
+              >
+                <ClockIcon />
+              </IconButton>
+            }
+          />
           <OsechiProvider theme={theme} withCssVariables={false}>
             <TimeInput label={timeInputNames.themed} defaultValue="09:15:30" />
           </OsechiProvider>

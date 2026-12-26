@@ -1,6 +1,7 @@
+import { IconButton } from "@osechi/core";
 import { TimeInput } from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn, userEvent, waitFor, type within } from "storybook/test";
+import { expect, fn, spyOn, userEvent, waitFor, type within } from "storybook/test";
 import { fieldStoriesOf, inputStories, pointerEventsOf } from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -77,6 +78,53 @@ export const NoLaterThan: Story = {
     await userEvent.tab();
     await waitFor(() => expect(timed(canvas)).toHaveValue("18:00"));
     await expect(args.onChange).toHaveBeenCalledOnce();
+  },
+};
+
+export const BrowserPicker: Story = {
+  args: { defaultValue: "10:30" },
+  render: (args) => {
+    let picked: HTMLInputElement | undefined;
+    return (
+      <TimeInput
+        {...args}
+        ref={(control) => {
+          picked = control;
+        }}
+        rightSectionPointerEvents="all"
+        rightSection={
+          <IconButton
+            variant="subtle"
+            color="gray"
+            aria-label="Choose the start"
+            onClick={() => picked?.showPicker()}
+          >
+            <svg
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="8" cy="8" r="6.25" />
+              <path d="M8 4.5V8l2.5 1.5" />
+            </svg>
+          </IconButton>
+        }
+      />
+    );
+  },
+  play: async ({ canvas }) => {
+    const open = spyOn(HTMLInputElement.prototype, "showPicker").mockReturnValue();
+    try {
+      await userEvent.click(canvas.getByRole("button", { name: "Choose the start" }));
+      await expect(open.mock.contexts).toEqual([timed(canvas)]);
+    } finally {
+      open.mockRestore();
+    }
   },
 };
 

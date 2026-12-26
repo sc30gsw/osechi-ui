@@ -3,8 +3,11 @@ export const timeInputSectionId = "time-inputs";
 export const timeInputNames = {
   live: "Opening time",
   form: "Visit time",
+  picked: "Closing time",
   themed: "Themed time",
 } as const;
+
+export const openPicker = "Choose the closing time";
 
 export const timeInputLimits = { min: "10:00", max: "18:00" } as const;
 

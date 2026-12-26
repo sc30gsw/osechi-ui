@@ -1,6 +1,7 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import {
+  openPicker,
   timeInputNames,
   timeInputSectionId,
   type timeInputToggles,
@@ -127,5 +128,21 @@ describe("the time inputs of the playground", () => {
       component,
       "The theme makes the last input larger and asks for seconds.",
     );
+  });
+
+  test("a clock button in the right section opens the browser's own picker", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, timeInputSectionId, component);
+    const section = inSection(playwrightPage(hydrated), timeInputSectionId);
+    const picked = section.getByLabel(timeInputNames.picked, { exact: true });
+    const isOpen = () => picked.evaluate((input) => input.matches(":open"));
+
+    await caption(browser, component, "Clock button: before. No picker is open.");
+    expect(await isOpen()).toBe(false);
+    await section.getByRole("button", { name: openPicker, exact: true }).click();
+    if (browser.name !== "webkit") await expect.poll(isOpen).toBe(true);
+    await caption(browser, component, "Clock button: after. The browser's own picker is open.");
   });
 });

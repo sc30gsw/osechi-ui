@@ -855,7 +855,7 @@ describe("the motion of one modal taking another's place", () => {
     if (found === null) throw new Error("the dialog has no body");
     return found;
   };
-  const starts = () =>
+  const rewoundStarts = () =>
     body()
       .getAnimations()
       .map((animation) => {
@@ -869,16 +869,16 @@ describe("the motion of one modal taking another's place", () => {
     const context = provide(withMotion);
     context.openModal(opened("First"));
     await settle();
-    expect(starts()).toEqual([]);
+    expect(rewoundStarts()).toEqual([]);
 
     const second = context.openModal(opened("Second"));
     await settle();
-    expect(starts()).toEqual([{ opacity: "0", x: 12 }]);
+    expect(rewoundStarts()).toEqual([{ opacity: "0", x: 12 }]);
     for (const animation of body().getAnimations()) animation.finish();
 
     context.closeModal(second);
     await settle();
-    expect(starts()).toEqual([{ opacity: "0", x: -12 }]);
+    expect(rewoundStarts()).toEqual([{ opacity: "0", x: -12 }]);
   });
 
   test("mirrors the sides where the text runs from right to left", async () => {
@@ -886,10 +886,10 @@ describe("the motion of one modal taking another's place", () => {
     context.openModal(opened("First"));
     context.openModal(opened("Second"));
     await settle();
-    expect(starts()).toEqual([]);
+    expect(rewoundStarts()).toEqual([]);
     context.openModal(opened("Third"));
     await settle();
-    expect(starts()).toEqual([{ opacity: "0", x: -12 }]);
+    expect(rewoundStarts()).toEqual([{ opacity: "0", x: -12 }]);
   });
 
   test("moves nothing for an update, for a modal with no transition, or as the last one closes", async () => {
@@ -898,12 +898,12 @@ describe("the motion of one modal taking another's place", () => {
     await settle();
     context.updateModal({ modalId, label: "Changed" });
     await settle();
-    expect(starts()).toEqual([]);
+    expect(rewoundStarts()).toEqual([]);
     const transitionProps = { duration: 0, exitDuration: 60_000 };
     const second = context.openModal({ ...opened("Second"), transitionProps });
     await settle();
     expect(heading()).toBe("Second");
-    expect(starts()).toEqual([]);
+    expect(rewoundStarts()).toEqual([]);
     await drawnUntil(
       () => getComputedStyle(dialog()).opacity === "1",
       "the open dialog is still transparent",
@@ -911,7 +911,7 @@ describe("the motion of one modal taking another's place", () => {
     context.closeModal(modalId);
     context.closeModal(second);
     await settle();
-    expect(starts()).toEqual([]);
+    expect(rewoundStarts()).toEqual([]);
     for (const animation of document.getAnimations()) animation.finish();
     await closed();
   });
@@ -922,7 +922,7 @@ describe("the motion of one modal taking another's place", () => {
     await settle();
     context.openModal(opened("Second"));
     await settle();
-    expect(starts()).toHaveLength(1);
+    expect(rewoundStarts()).toHaveLength(1);
     const scrollable = () => {
       const found: Element[] = [];
       for (let box = body().parentElement; box !== null; box = box.parentElement) {
@@ -949,7 +949,7 @@ describe("the motion of one modal taking another's place", () => {
     await settle();
     context.openModal(opened("Second"));
     await settle();
-    expect(starts()).toEqual([]);
+    expect(rewoundStarts()).toEqual([]);
   });
 
   test("hands the root to the ref of the modal that is open first", async () => {

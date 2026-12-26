@@ -1,8 +1,6 @@
 import { Modal } from "@osechi/core";
 
-const reducedMotion = "(prefers-reduced-motion: reduce)";
 const distance = 12;
-const defaultDuration = 200;
 
 type Swap = "forward" | "back";
 
@@ -14,13 +12,19 @@ export function swapBetween(before: Shown, after: Shown): Swap | undefined {
   return after.modals.length < before.modals.length ? "back" : "forward";
 }
 
-export function moveContentIn(root: HTMLElement, swap: Swap, duration = defaultDuration): void {
-  if (duration <= 0 || matchMedia(reducedMotion).matches) return;
+function hideSidewaysScroll(content: HTMLElement, duration: number): void {
+  content.animate({ overflowX: ["hidden", "hidden"] }, duration);
+}
+
+export function moveContentIn(root: HTMLElement, swap: Swap): void {
+  const content = root.querySelector<HTMLElement>(`.${Modal.Content.classes.root}`);
   const body = root.querySelector<HTMLElement>(`.${Modal.Body.classes.root}`);
-  if (body === null) return;
+  if (content === null || body === null) return;
+  const duration = Number.parseFloat(getComputedStyle(content).transitionDuration) * 1000;
+  if (duration === 0) return;
   const isRightToLeft = getComputedStyle(body).direction === "rtl";
   const from = (swap === "forward") === isRightToLeft ? -distance : distance;
-  body.parentElement?.animate({ overflowX: ["hidden", "hidden"] }, duration);
+  hideSidewaysScroll(content, duration);
   body.animate([{ opacity: 0, transform: `translateX(${from}px)` }, {}], {
     duration,
     easing: "cubic-bezier(0, 0, 0.2, 1)",

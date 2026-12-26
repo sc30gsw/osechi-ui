@@ -175,8 +175,6 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
       }),
   );
 
-  const transitionProps = () => settings().transitionProps ?? props.modalProps?.transitionProps;
-
   const opening = createMemo(() => state().shown?.opening);
   const settings = createMemo(() => {
     const { shown } = state();
@@ -195,7 +193,7 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
     (after, before) => {
       const swap = before && swapBetween(before, after);
       if (swap === undefined || root === undefined) return;
-      moveContentIn(root, swap, untrack(transitionProps)?.duration);
+      moveContentIn(root, swap);
     },
   );
 

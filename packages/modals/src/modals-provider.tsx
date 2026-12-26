@@ -185,6 +185,11 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
   const providerRef = createMemo(() => props.modalProps?.ref);
   const givenRef = createMemo(() => settings().ref ?? providerRef());
   const refs = createMemo(() => [(element: HTMLDivElement) => (root = element), givenRef() ?? []]);
+  const ownRef: Pick<ModalProps, "ref"> = {
+    get ref() {
+      return refs();
+    },
+  };
   createEffect(
     () => ({ openings: state().modals.map((modal) => modal.opening), shown: opening() }),
     (after, before) => {
@@ -238,7 +243,7 @@ export function ModalsProvider(props: ModalsProviderProps): JSX.Element {
       <Modal
         {...props.modalProps}
         {...settings()}
-        ref={refs()}
+        {...ownRef}
         label={<Rendered content={label()} />}
         opened={state().modals.length > 0}
         onClose={() => {

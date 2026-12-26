@@ -992,6 +992,24 @@ describe("the motion of one modal taking another's place", () => {
     expect(ref).toHaveBeenCalledOnce();
   });
 
+  test("keeps the dialog and moves the content when the modals have refs of their own", async () => {
+    const context = provide(withMotion);
+    const [firstRef, secondRef] = [vi.fn(), vi.fn()];
+    context.openModal({ ...opened("First"), ref: firstRef });
+    await settle();
+    const kept = dialog();
+    const second = context.openModal({ ...opened("Second"), ref: secondRef });
+    await settle();
+    expect(heading()).toBe("Second");
+    expect(dialog()).toBe(kept);
+    expect(rewoundStarts()).toEqual([{ opacity: "0", x: 12 }]);
+    expect(secondRef).toHaveBeenCalledOnce();
+    context.closeModal(second);
+    await settle();
+    expect(heading()).toBe("First");
+    expect(dialog()).toBe(kept);
+  });
+
   test("moves nothing in the test environment", async () => {
     const context = provide(withMotion, "test");
     context.openModal(opened("First"));

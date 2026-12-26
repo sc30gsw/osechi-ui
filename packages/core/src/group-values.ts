@@ -1,5 +1,5 @@
-import { createUncontrolled } from "@osechi/primitives";
 import { untrack } from "solid-js";
+import { createShownValue } from "#/src/shown-value.ts";
 import { createAskedValue } from "#/src/asked-value.ts";
 import { type GroupRules, isLocked, valuesAfter } from "#/src/group-values-states.ts";
 
@@ -13,7 +13,7 @@ type GroupValuesProps<Value> = {
 };
 
 export function createGroupValues<Value>(props: GroupValuesProps<Value>) {
-  const [values, setValues] = createUncontrolled<readonly Value[]>({
+  const [values, setValues] = createShownValue<readonly Value[]>({
     value: () => props.value ?? undefined,
     defaultValue: () => props.defaultValue ?? undefined,
     finalValue: [],

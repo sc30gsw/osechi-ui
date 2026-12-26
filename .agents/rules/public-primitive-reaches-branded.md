@@ -1,1 +1,0 @@
-| public-primitive-reaches-branded | A public primitive that reaches `branded` in `internal-browser-value.ts`, the one place a value becomes a `BrowserValue`, returns a `BrowserValue`, alone or in a tuple or object. | test | `tests/rules/primitive-conventions.test.ts`. |

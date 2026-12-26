@@ -1,1 +1,0 @@
-| playground-reaches-library | The playground reaches the library through a workspace link, so its development server leaves every dependency that `scripts/runtime-dependencies.json` names with a seam out of pre-bundling. | test | `apps/playground/tests/dev/dev-diagnostics.e2e.ts`, which opens that page and drives `Tabs` on it. |

@@ -2,12 +2,10 @@ import "#/scripts/supported-node.ts";
 import solid from "@solidjs/vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { BrowserCommand } from "vite-plus/test/node";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
 import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
-import { ruleTag, rulesOf } from "#/scripts/rules-table.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { ShardSequencer } from "#/scripts/shard-sequencer.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
@@ -19,7 +17,7 @@ import { formalCommands } from "#/tests/support/state-graph-command.ts";
 import { memoryCommands } from "#/tests/support/collect-garbage.ts";
 
 const filesOwnedByOtherTools = [".agents/**", ".claude/**", "skills-lock.json"];
-const tablesKeptCompact = ["AGENTS.md", "MIGRATION.md"];
+const tablesKeptCompact = ["MIGRATION.md"];
 const e2eModules = [
   "**/*.e2e.ts",
   "apps/playground/tests/support/e2e-playground.ts",
@@ -268,10 +266,6 @@ function withUiSdkStrict<P extends { test?: object }>(project: P) {
   return { ...project, test: { ...project.test, setupFiles } };
 }
 
-const ruleTags = rulesOf(readFileSync(join(import.meta.dirname, "AGENTS.md"), "utf8")).rules.map(
-  ({ id }) => ({ name: ruleTag(id) }),
-);
-
 function withoutRefresh<P extends { test: object }>(project: P) {
   return {
     ...project,
@@ -280,7 +274,7 @@ function withoutRefresh<P extends { test: object }>(project: P) {
     test: {
       ...project.test,
       ...timeouts,
-      tags: ruleTags,
+      strictTags: false,
       env: { [seedVariable]: process.env[seedVariable] ?? "" },
     },
   };
@@ -448,6 +442,7 @@ export default defineConfig({
       "import/no-duplicates": "error",
       "unicorn/no-array-for-each": "error",
       "no-restricted-imports": restrictedImports({}),
+      "osechi/no-dropped-component-ref": "error",
       "osechi/no-fast-check-runner": "error",
     },
     overrides: [
@@ -542,6 +537,17 @@ export default defineConfig({
         rules: { "osechi/no-fast-check-runner": "off" },
       },
       {
+        files: ["packages/core/tests/**"],
+        rules: { "osechi/no-timed-wait": "error" },
+      },
+      {
+        files: [
+          "packages/core/tests/aria-attribute-values.test.tsx",
+          "packages/core/tests/streaming.test.tsx",
+        ],
+        rules: { "osechi/no-timed-wait": "off" },
+      },
+      {
         files: ["scripts/**", "packages/*/build.mjs"],
         rules: { "no-console": "off" },
       },
@@ -590,7 +596,7 @@ export default defineConfig({
   },
   test: {
     env: { [seedVariable]: process.env[seedVariable] ?? "" },
-    tags: ruleTags,
+    strictTags: false,
     ...timeouts,
     sequence: { sequencer: ShardSequencer },
     projects,

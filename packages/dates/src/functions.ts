@@ -1,4 +1,11 @@
 export { assignTime } from "#/src/assign-time.ts";
+export { clampDate } from "#/src/clamp-date.ts";
+export { getDefaultClampedDate } from "#/src/get-default-clamped-date.ts";
+export { getQuarterStart } from "#/src/get-quarter-start.ts";
+export { getStartOfWeek } from "#/src/get-start-of-week.ts";
+export { getEndOfWeek } from "#/src/get-end-of-week.ts";
+export { getMonthDays } from "#/src/get-month-days.ts";
+export { isSameMonth } from "#/src/is-same-month.ts";
 export { getFormattedDate } from "#/src/get-formatted-date.ts";
 export { getTimeRange } from "#/src/get-time-range.ts";
 export { isTimeAfter } from "#/src/is-time-after.ts";

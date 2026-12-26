@@ -11,6 +11,7 @@ import {
 import {
   type ClaimingInput,
   type InputCarriers,
+  InputMessagesContext,
   InputWrapperContext,
 } from "#/src/input-wrapper-context.ts";
 import type { InputWrapperOwnProps } from "#/src/input-field-props.ts";
@@ -111,14 +112,16 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     };
   };
   return (
-    <InputWrapperContext value={{ ...props.carriers, claim }}>
-      <InputWrapperLayout
-        content={props}
-        inputId={inputId}
-        ids={ids}
-        asterisk={() => wiring().asterisk}
-        message={message}
-      />
+    <InputWrapperContext value={{ field: props.carriers.field, claim }}>
+      <InputMessagesContext value={props.carriers.messages}>
+        <InputWrapperLayout
+          content={props}
+          inputId={inputId}
+          ids={ids}
+          asterisk={() => wiring().asterisk}
+          message={message}
+        />
+      </InputMessagesContext>
     </InputWrapperContext>
   );
 }

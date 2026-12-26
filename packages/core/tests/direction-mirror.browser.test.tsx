@@ -48,7 +48,10 @@ function carrierOf(name: ComponentName): ComponentName | undefined {
 
 const propsOf = (member: string | undefined): object =>
   member !== undefined && Object.hasOwn(fixtures, member)
-    ? fixtures[member as ComponentName].props
+    ? {
+        ...fixtures[member as ComponentName].props,
+        ...(member === "Carousel" ? { "aria-label": "Slides" } : {}),
+      }
     : {};
 
 type Target = (props: { children: JSX.Element }) => JSX.Element;
@@ -73,7 +76,7 @@ function besideItsTarget(Target: Target | undefined, member: () => JSX.Element):
 }
 
 function givenTo(name: ComponentName): Record<string, unknown> {
-  const props = { ...fixtures[name].props };
+  const props = { ...propsOf(name) };
   if (name !== "ComboboxGroup") return props;
   return {
     ...props,

@@ -20,13 +20,16 @@ type LayerTransition = LayerTiming & {
 const givenOf = (transition: object | undefined) =>
   Object.fromEntries(Object.entries(transition ?? {}).filter(([, value]) => isGiven(value)));
 
+type LayerTransitionOf<Defaults, Given> = Given &
+  Omit<Defaults, "exitDuration"> & { readonly exitDuration?: number };
+
 export function layerTransitionWith<Defaults extends object, Given extends object>(
   defaults: Defaults,
   ...given: readonly (Given | undefined)[]
-): Given & Defaults {
-  const named = Object.assign({}, ...given.map(givenOf));
+): LayerTransitionOf<Defaults, Given> {
+  const named: Given = Object.assign({}, ...given.map(givenOf));
   const exitsWithDuration = "duration" in named ? { exitDuration: undefined } : {};
-  return { ...defaults, ...exitsWithDuration, ...named };
+  return { ...defaults, ...exitsWithDuration, ...named } as LayerTransitionOf<Defaults, Given>;
 }
 
 export function whenSettled(

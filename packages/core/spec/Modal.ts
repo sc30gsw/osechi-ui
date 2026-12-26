@@ -544,7 +544,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Modal.layout.keyboard",
-      says: "at the bottom of a page the content stays above the on-screen keyboard, whose height the UI SDK gives as --keyboard-inset",
+      says: "at the bottom of a page the content rises by --keyboard-inset, the height of an open on-screen keyboard",
       about: "part content",
       fixture: modal({ transitionProps: { duration: 0 } }),
       assert: async ({ at, atWidth }) => {

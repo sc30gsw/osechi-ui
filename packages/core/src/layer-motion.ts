@@ -16,7 +16,9 @@ export type LayerTransitionStyles = {
   readonly transitionProperty: string;
 };
 
-type DefaultLayerTransition = LayerTransitionStyles & { readonly from: Pick<Moved, "transform"> };
+const enterFrom = Symbol("enterFrom");
+
+type DefaultLayerTransition = LayerTransitionStyles & { readonly [enterFrom]: string };
 
 const shrinksAsItLeaves = {
   in: { opacity: "1", transform: "scale(1)" },
@@ -26,7 +28,7 @@ const shrinksAsItLeaves = {
 
 export const settlesInPlace: DefaultLayerTransition = {
   ...shrinksAsItLeaves,
-  from: { transform: "scale(1.05)" },
+  [enterFrom]: "scale(1.05)",
 };
 
 const towardsTheTarget = {
@@ -39,7 +41,7 @@ const towardsTheTarget = {
 export function growsFromTheTarget(side: FloatingSide): DefaultLayerTransition {
   return {
     ...shrinksAsItLeaves,
-    from: { transform: `${towardsTheTarget[side]} scale(0.9)` },
+    [enterFrom]: `${towardsTheTarget[side]} scale(0.9)`,
     common: { "transform-origin": "var(--transform-origin, center)" },
   };
 }
@@ -68,20 +70,20 @@ function written(declarations: Readonly<Record<`--${string}`, unknown>>): JSX.CS
 }
 
 const isDefault = (styles: object | undefined): styles is DefaultLayerTransition =>
-  styles !== undefined && "from" in styles;
+  styles !== undefined && enterFrom in styles;
 
 export function layerMotion(transition: unknown, timing: LayerMotionTiming): JSX.CSSProperties {
   const styles = transitionOf(transition);
   const shown: JSX.CSSProperties = { ...styles?.common, ...styles?.in };
   const hidden: JSX.CSSProperties = { ...styles?.common, ...styles?.out };
   const entersAtOnce = timing.enter === 0 && timing.enterDelay === undefined;
-  const from = entersAtOnce ? shown : isDefault(styles) ? styles.from : hidden;
+  const start = isDefault(styles) ? styles[enterFrom] : hidden.transform;
   return written({
     "--layer-transition-property": styles?.transitionProperty,
     "--layer-in-opacity": shown.opacity,
     "--layer-out-opacity": hidden.opacity,
     "--layer-in-transform": shown.transform,
-    "--layer-from-transform": from.transform,
+    "--layer-from-transform": entersAtOnce ? shown.transform : start,
     "--layer-out-transform": hidden.transform,
     "--layer-in-transform-origin": shown["transform-origin"],
     "--layer-out-transform-origin": hidden["transform-origin"],

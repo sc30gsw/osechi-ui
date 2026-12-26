@@ -11,14 +11,16 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
+const pastTheClippedEdge = "-2rem";
+
 const styles = stylex.create({
   root: {
     alignItems: "center",
     backgroundColor: tokens["--osechi-color-overlay"],
     borderEndEndRadius: 0,
     borderEndStartRadius: 0,
-    borderStartEndRadius: "inherit",
-    borderStartStartRadius: "inherit",
+    borderStartEndRadius: "var(--modal-corner, 0)",
+    borderStartStartRadius: "var(--modal-corner, 0)",
     clipPath: "inset(0)",
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
@@ -33,7 +35,7 @@ const styles = stylex.create({
       boxShadow: "var(--modal-edge, none)",
       content: '""',
       inset: 0,
-      bottom: "-2rem",
+      bottom: pastTheClippedEdge,
       pointerEvents: "none",
       position: "absolute",
     },

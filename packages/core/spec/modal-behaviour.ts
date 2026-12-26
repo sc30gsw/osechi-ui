@@ -551,6 +551,19 @@ const structure: readonly ModalEntry[] = [
     status: "holds",
   },
   {
+    id: "Modal.scroll-area.header-corners",
+    says: "the header keeps the content's round corners inside a scroll area, and square ones on a full screen",
+    about: "prop scrollAreaComponent",
+    fixture: plain({ radius: 20, scrollAreaComponent: scrollArea }, lines),
+    assert: ({ at, update }) => {
+      const corner = () => computed(at({ part: "header" }), "border-top-left-radius");
+      expect(corner(), "in a scroll area").toBe("20px");
+      update({ fullScreen: true });
+      expect(corner(), "on a full screen").toBe("0px");
+    },
+    status: "holds",
+  },
+  {
     id: "Modal.scroll-area.unstyled",
     says: "the scroll area of an unstyled Modal is no taller than the page",
     about: "prop scrollAreaComponent",

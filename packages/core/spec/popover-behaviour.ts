@@ -587,7 +587,7 @@ const transitions: readonly PopoverEntry[] = [
   }),
   held({
     id: "Popover.transition.from-the-target",
-    says: "with no transition given the dropdown grows from 90% of its size, 4 pixels nearer its target, out of the middle of the target's side, and leaves to 95%",
+    says: "with no transition given the dropdown grows from 90% of its size, 4 pixels nearer its target, out of the middle of the target's side, and is given 95% to leave to",
     about: "prop transitionProps",
     fixture: popover({ transitionProps: { duration: 60_000 } }),
     assert: async (rendered) => {

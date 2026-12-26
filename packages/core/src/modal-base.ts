@@ -57,7 +57,7 @@ export type ModalRootOwnProps = OpenedProps & {
   radius?: VariableProp<typeof modalRootVariables, "modal-radius">;
   /** The header's and the body's padding, `--mb-padding`: a key of the `spacing` scale, a number of pixels or any CSS length, 1.5rem unless given. Half of it is between the header and the body. */
   padding?: VariableProp<typeof modalRootVariables, "mb-padding">;
-  /** The content's shadow, `--mb-shadow`: a key of the `shadow` scale or any CSS box-shadow; the `md` shadow unless given. */
+  /** The content's shadow, `--mb-shadow`: a key of the `shadow` scale or any CSS box-shadow; the `md` shadow unless given, or none with `fullScreen`. The header draws its share of the shadow's inner edge, so remove the shadow with `none` here, not with `box-shadow`. */
   shadow?: VariableProp<typeof modalRootVariables, "mb-shadow", ScaleKey<"shadow"> | (string & {})>;
   /** `--mb-z-index` on the root and `--overlay-z-index` on the overlay, 200 unless given. The content and the overlay are in the top layer, which stacks them over the page in the order they opened whatever their z-index, so it changes nothing a user sees. */
   zIndex?: VariableProp<typeof modalRootVariables, "mb-z-index", number | string>;
@@ -65,7 +65,7 @@ export type ModalRootOwnProps = OpenedProps & {
   centered?: boolean;
   /** The content fills the page with square corners, `data-full-screen` on the root and the content; `size`, `yOffset` and `xOffset` then do nothing. */
   fullScreen?: boolean;
-  /** The space above the content and the least below it, `--modal-y-offset`: a number of pixels or any CSS length. Giving it puts the content below the top, unless `centered` is `true`; `5dvh` unless given. */
+  /** The space above the content and the least below it, `--modal-y-offset`: a number of pixels or any CSS length. Giving it puts the content below the top, unless `centered` is `true`. Unless given, it is `5dvh`, which places the content only with `centered={false}` and otherwise only limits its height. */
   yOffset?: VariableProp<typeof modalRootVariables, "modal-y-offset">;
   /** The least space on each side of the content, `--modal-x-offset`: a number of pixels or any CSS length, `5vw` unless given. It is also the space below a content at the bottom of the page. */
   xOffset?: VariableProp<typeof modalRootVariables, "modal-x-offset">;

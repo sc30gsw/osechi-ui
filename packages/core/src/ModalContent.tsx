@@ -21,15 +21,16 @@ const styles = stylex.create({
   root: {
     "--modal-content-radius": "initial",
     "--modal-content-shadow": "initial",
+    "--modal-corner": {
+      default: `var(--modal-content-radius, var(--modal-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))))`,
+      "[data-full-screen]": "0px",
+    },
     "--modal-edge": {
       default: `var(--modal-content-shadow, var(--mb-shadow, ${tokens["--osechi-shadow-md"]}))`,
       "[data-full-screen]": "var(--modal-content-shadow, var(--mb-shadow, none))",
     },
     backgroundColor: tokens["--osechi-color-overlay"],
-    borderRadius: {
-      default: `var(--modal-content-radius, var(--modal-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))))`,
-      "[data-full-screen]": 0,
-    },
+    borderRadius: "var(--modal-corner)",
     boxShadow: "var(--modal-edge)",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],

@@ -112,7 +112,7 @@ export type PopoverOwnProps = {
   withArrow?: boolean;
   /** The arrow's width and height in pixels. */
   arrowSize?: number;
-  /** The pixels between the arrow and the corner of the dropdown it is near, 24 unless given, which clears the default corner. */
+  /** The pixels between the arrow and the corner of the dropdown it is near, 24 unless given. */
   arrowOffset?: number;
   /** The radius of the arrow's tip in pixels. */
   arrowRadius?: number;

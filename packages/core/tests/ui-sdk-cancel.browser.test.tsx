@@ -1,6 +1,6 @@
 import { createComponent, render } from "@solidjs/web";
 import { createSignal } from "solid-js";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import type * as Headless from "#/src/headless.ts";
 
 const headless = (await import("#/dist/headless.js")) as typeof Headless;
@@ -73,6 +73,8 @@ test("cancel refuses an uncontrolled SDK Tabs change before the store moves", ()
 });
 
 test("cancel refuses a controlled request without the controlled-component warning", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
   const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   const held = mount({ value: () => "one" });
   const canceled = mount({ value: () => "one", cancel: true });
@@ -83,7 +85,7 @@ test("cancel refuses a controlled request without the controlled-component warni
     expect(held.api.getValue()).toBe("one");
     expect(canceled.api.getValue()).toBe("one");
 
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    await vi.advanceTimersByTimeAsync(1100);
 
     const warnings = warn.mock.calls.map((args) => args.join(" "));
     expect(warnings).toHaveLength(1);
@@ -98,6 +100,8 @@ test("cancel refuses a controlled request without the controlled-component warni
 });
 
 test("a controlled parent that accepts the request moves the value without a warning", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
   const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   const [value, setValue] = createSignal<string | null>("one");
   const requests: (string | null)[] = [];
@@ -115,7 +119,7 @@ test("a controlled parent that accepts the request moves the value without a war
     expect(value()).toBe("two");
     expect(probe.api.getValue()).toBe("two");
 
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    await vi.advanceTimersByTimeAsync(1100);
 
     expect(warn.mock.calls).toEqual([]);
   } finally {

@@ -586,6 +586,25 @@ const focusedByScriptAlone: readonly { file: string; outline: string; reason: st
   },
 ];
 
+const drawnAroundAnUnseenControl = {
+  file: "packages/core/src/Switch.tsx",
+  outlineStyle: '"var(--switch-outline)"',
+  variable: '"--switch-outline":{default:"none",":has(>*>:focus-visible)":"solid"}',
+  reason:
+    "its input lies unseen over the track, so the track takes the ring while the input has the focus of the keyboard",
+};
+
+function ringOf(source: ts.SourceFile, outlines: ReadonlyMap<string, string>) {
+  const { file, outlineStyle, variable } = drawnAroundAnUnseenControl;
+  const isDrawnForAnother =
+    file === relativePath(source.fileName) &&
+    outlines.get("outlineStyle") === outlineStyle &&
+    source.text.replace(/\s+/g, "").replaceAll(",}", "}").includes(variable);
+  return isDrawnForAnother
+    ? { ...focusRingDeclarations, outlineStyle: [outlineStyle] }
+    : focusRingDeclarations;
+}
+
 function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] {
   const styles = descendants(source).filter(
     (node) => ts.isCallExpression(node) && node.expression.getText() === "stylex.create",
@@ -606,8 +625,9 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
       taken.push(listed.outline);
       return [];
     }
-    const wrong = [...new Set([...Object.keys(focusRingDeclarations), ...outlines.keys()])].filter(
-      (name) => !focusRingDeclarations[name]?.includes(outlines.get(name) ?? ""),
+    const ring: Readonly<Record<string, readonly string[]>> = ringOf(source, outlines);
+    const wrong = [...new Set([...Object.keys(ring), ...outlines.keys()])].filter(
+      (name) => !ring[name]?.includes(outlines.get(name) ?? ""),
     );
     if (wrong.length === 0) return [];
     const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
@@ -641,6 +661,11 @@ test(
 
     expect(styled.some((source) => source.text.includes("focusRing.color"))).toBe(true);
     expect(styled.flatMap((source) => otherOutlinesIn(source))).toEqual([]);
+    const { file: unseen, outlineStyle, reason: why } = drawnAroundAnUnseenControl;
+    expect(
+      readFileSync(join(repositoryRoot, unseen), "utf8"),
+      `${unseen} is listed because ${why}, so it draws that ring`,
+    ).toContain(`outlineStyle: ${outlineStyle}`);
     for (const { file, outline, reason } of focusedByScriptAlone) {
       const taken: string[] = [];
       otherOutlinesIn(parse(join(repositoryRoot, file)), taken);

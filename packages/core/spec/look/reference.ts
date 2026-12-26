@@ -124,6 +124,20 @@ export const weekdaysReference = {
   paddingBottom: "0.5rem",
 } as const;
 
+export const calendarHeaderReference = {
+  controlSide: "2.25rem",
+  controlRadius: "1rem",
+  controlTransition: {
+    property: "transform, background-color",
+    duration: "0.25s, 0.1s",
+  },
+  pressedScale: "scale(0.95)",
+  levelRadius: "0.5rem",
+  fontSize: "0.875rem",
+  fontWeight: "500",
+  paddingBottom: "1rem",
+} as const;
+
 export const monthReference = {
   cellSpacing: "0.5px",
   weekNumberFontSize: "calc(36px / 2.8)",

@@ -42,8 +42,9 @@ The peers are `@osechi/core`, at the same version as this package, `solid-js` an
 
 ## Components
 
-The package exports each component below with its props type, such as `DayProps`.
+The package exports each component below with its props type, such as `CalendarHeaderProps`.
 
+- `CalendarHeader`, with `CalendarHeaderProps`
 - `Day`, with `DayProps`
 - `Month`, with `MonthProps`
 - `MonthsList`, with `MonthsListProps`

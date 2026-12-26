@@ -48,10 +48,7 @@ function carrierOf(name: ComponentName): ComponentName | undefined {
 
 const propsOf = (member: string | undefined): object =>
   member !== undefined && Object.hasOwn(fixtures, member)
-    ? {
-        ...fixtures[member as ComponentName].props,
-        ...(member === "Carousel" ? { "aria-label": "Slides" } : {}),
-      }
+    ? { "aria-label": member, ...fixtures[member as ComponentName].props }
     : {};
 
 type Target = (props: { children: JSX.Element }) => JSX.Element;

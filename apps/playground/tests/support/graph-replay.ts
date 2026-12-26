@@ -126,9 +126,9 @@ export function replayGraph<State extends object>(
     });
 
     for (const { from, label, to, internal, name } of replaysOf(replay)) {
-      test(name, async ({ browser, app }) => {
-        url = playgroundUrl(app);
-        if (!started) await app.open("/");
+      test(name, async ({ browser, app, pagePath }) => {
+        url = playgroundUrl(app, pagePath);
+        if (!started) await app.open(pagePath);
         page = playwrightPage(browser);
         if (!started) {
           await replay.reset(page, url);

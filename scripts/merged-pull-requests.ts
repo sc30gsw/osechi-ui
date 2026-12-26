@@ -74,11 +74,11 @@ export function mergedBranchProblems(
       const held = contains(merged.commit, localSha);
       if (held === undefined) {
         notes.push(
-          `Note: this push goes ahead unchecked, since #${number} from ${branch} merged into ${base} as ${mergeCommit}, a commit this checkout lacks, so it cannot tell whether the push holds that merge. Fetch ${base} to have it checked.`,
+          `Note: this push goes ahead unchecked, since #${number} from ${branch} merged into ${base} as ${mergeCommit}, a commit this shallow checkout lacks, so it cannot tell whether the push holds that merge. Run git fetch --unshallow to have it checked.`,
         );
       } else if (!held) {
         refusals.push(
-          `Refused: ${branch} is the head of #${number}, which merged into ${base} at ${merged.at} as ${mergeCommit}, and the pushed commit ${localSha.slice(0, 7)} does not hold that merge. Start ${branch} again from ${base}, or merge ${base} into it, and open a new pull request.`,
+          `Refused: ${branch} is the head of #${number}, which merged into ${base} at ${merged.at} as ${mergeCommit}, and the pushed commit ${localSha.slice(0, 7)} does not hold that merge. Fetch ${base}, then start ${branch} again from ${base}, or merge ${base} into it, and open a new pull request.`,
         );
       }
     }

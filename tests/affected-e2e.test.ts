@@ -131,6 +131,7 @@ test.for<[what: string, changed: string[], kept: string[]]>([
   ["the lockfile", ["pnpm-lock.yaml"], testFiles],
   ["the root manifest", ["package.json"], testFiles],
   ["the workflow that runs the suite", [".github/workflows/ci.yml"], testFiles],
+  ["the workflow that runs the suite on TanStack Source", [".source/workflows/ci.ts"], testFiles],
   ["a file the app no longer has", ["apps/web/src/deleted.ts"], testFiles],
   [
     "a support file two tests import",

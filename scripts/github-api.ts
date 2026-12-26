@@ -28,10 +28,6 @@ export function field(value: unknown, key: string): unknown {
   return typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
 }
 
-export function textAt(value: unknown, key: string): string {
-  return textOf(field(value, key), `GitHub's answer at ${key}`);
-}
-
 export function numberOf(value: unknown, what: string): number {
   if (typeof value !== "number") throw new Error(`${what} is not a number.`);
   return value;
@@ -59,53 +55,4 @@ export function parseRequiredChecks(rules: unknown): RequiredCheck[] {
         };
       });
     });
-}
-
-export type GitHubRest = {
-  get: (path: string) => Promise<unknown>;
-  bytes: (path: string) => Promise<Buffer | undefined>;
-};
-
-export function githubRest({
-  api = "https://api.github.com",
-  token,
-  repository,
-}: {
-  api?: string | undefined;
-  token: string;
-  repository: string;
-}): GitHubRest {
-  const cache = new Map<string, { etag: string; body: unknown }>();
-  const headers = (accept: string) => ({
-    authorization: `Bearer ${token}`,
-    accept,
-    "x-github-api-version": "2022-11-28",
-  });
-  const urlOf = (path: string) => `${api}/repos/${repository}/${path}`;
-
-  return {
-    get: async (path) => {
-      const url = urlOf(path);
-      const cached = cache.get(url);
-      const response = await fetch(url, {
-        headers: {
-          ...headers("application/vnd.github+json"),
-          ...(cached === undefined ? {} : { "if-none-match": cached.etag }),
-        },
-      });
-      if (response.status === 304 && cached !== undefined) return cached.body;
-      if (!response.ok) throw new Error(`GET ${url} answered ${response.status}`);
-      const body: unknown = await response.json();
-      const etag = response.headers.get("etag");
-      if (etag !== null) cache.set(url, { etag, body });
-      return body;
-    },
-    bytes: async (path) => {
-      const url = urlOf(path);
-      const response = await fetch(url, { headers: headers("application/vnd.github.raw+json") });
-      if (response.status === 404) return undefined;
-      if (!response.ok) throw new Error(`GET ${url} answered ${response.status}`);
-      return Buffer.from(await response.arrayBuffer());
-    },
-  };
 }

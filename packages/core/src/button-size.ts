@@ -1,4 +1,4 @@
-import type { ScaleValue } from "#/src/style-props.ts";
+import type { ScaleKey, ScaleValue } from "#/src/style-props.ts";
 
 type SizeLengths = {
   readonly height: ScaleValue<"control-height">;
@@ -26,4 +26,20 @@ export function buttonSizeLengths(size: ButtonSize | null | undefined): Partial<
   if (size === null || size === undefined) return {};
   if (isCompactSize(size)) return compactSizes[size];
   return { height: size, paddingX: size, fontSize: size === "xs" ? "sm" : size };
+}
+
+const inputPrefix = "input-";
+
+type InputSize = `${typeof inputPrefix}${ScaleKey<"control-height">}`;
+
+export type IconButtonSize = ScaleValue<"control-height"> | InputSize;
+
+export function iconButtonSizeLengths(
+  size: IconButtonSize | null | undefined,
+): Partial<SizeLengths> {
+  return buttonSizeLengths(
+    typeof size === "string" && size.startsWith(inputPrefix)
+      ? size.slice(inputPrefix.length)
+      : size,
+  );
 }

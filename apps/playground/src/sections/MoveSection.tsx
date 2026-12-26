@@ -135,7 +135,12 @@ function RemovableDial() {
         step 15
       </label>
       <Show when={shown()} fallback={<p>The dial is gone.</p>}>
-        <Dial angle={angle()} step={coarse() ? 15 : 1} onAngle={setAngle} onSave={setSaved} />
+        <Dial
+          angle={angle()}
+          step={coarse() ? 15 : 1}
+          onAngle={(next) => setAngle(next)}
+          onSave={(next) => setSaved(next)}
+        />
       </Show>
       <button type="button" onClick={() => setShown((now) => !now)}>
         Show or remove the dial

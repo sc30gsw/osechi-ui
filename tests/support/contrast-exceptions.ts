@@ -150,6 +150,15 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
+  ...[rootPart, "arrow"].flatMap((part) =>
+    excused(
+      "edge",
+      border,
+      "--osechi-color-overlay",
+      bothSchemes,
+      componentPart("PopoverDropdown", part, "default"),
+    ),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...["control", "playControl"].flatMap((part) =>
     excused(
@@ -195,7 +204,11 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
 ];
 
-const labelClasses = [stableClass("Badge", "label"), stableClass("Button", "label")];
+const labelClasses = [
+  stableClass("Badge", "label"),
+  stableClass("Button", "label"),
+  stableClass("IconButton", "icon"),
+];
 
 export const colorContrastRule = {
   id: "color-contrast",

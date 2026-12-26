@@ -38,7 +38,7 @@ export function TimePickerSection() {
             label={timePickerNames.live}
             description="Type the time, or step it with the arrow keys"
             value={time()}
-            onChange={setTime}
+            onChange={(time) => setTime(time)}
             clearable
             clearButtonProps={{ "aria-label": timePickerNames.clear }}
             format={has("Use the 12-hour clock") ? "12h" : "24h"}

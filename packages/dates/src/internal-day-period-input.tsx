@@ -10,7 +10,7 @@ type SelectEvents = Pick<
   "onBlur" | "onChange" | "onClick" | "onFocus" | "onKeyDown" | "onMouseDown" | "onPaste"
 >;
 
-export type DayPeriodRef = ((element: HTMLElement) => void) | undefined | DayPeriodRef[];
+type DayPeriodRef = ((element: HTMLElement) => void) | undefined | DayPeriodRef[];
 
 type DayPeriodInputProps = {
   readonly value: string | null;

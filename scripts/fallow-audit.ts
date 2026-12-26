@@ -76,31 +76,35 @@ export function printFallowAudit(base: string, cwd: string): number {
 
 export function unusedFilesIn(cwd: string): string[] {
   const { data } = fallowJson(["dead-code"], cwd);
-  const items = isRecord(data) ? data.unused_files : undefined;
+  const items = isRecord(data) ? data.findings : undefined;
   if (!Array.isArray(items)) {
-    throw new Error("fallow dead-code --format json returned no unused_files array.");
+    throw new Error("fallow dead-code --format json returned no findings array.");
   }
-  return items.map((entry: unknown) => {
-    const path = isRecord(entry) ? entry.path : undefined;
-    if (typeof path !== "string") {
-      throw new Error(
-        "fallow dead-code --format json returned an unused_files entry without path.",
-      );
+  return items.flatMap((entry: unknown) => {
+    if (!isRecord(entry) || typeof entry.rule !== "string") {
+      throw new Error("fallow dead-code --format json returned a finding without rule.");
     }
-    return relative(cwd, resolve(cwd, path));
+    if (entry.rule !== "unused-file") return [];
+    const path = isRecord(entry.location) ? entry.location.path : undefined;
+    if (typeof path !== "string") {
+      throw new Error("fallow dead-code --format json returned an unused file without path.");
+    }
+    return [relative(cwd, resolve(cwd, path))];
   });
 }
 
 export function manualEntryPointsIn(cwd: string): string[] {
-  const { data } = fallowJson(["list", "--entry-points"], cwd);
+  const { data } = fallowJson(["project", "info", "--entry-points"], cwd);
   const items = isRecord(data) ? data.entry_points : undefined;
   if (!Array.isArray(items)) {
-    throw new Error("fallow list --entry-points --format json returned no entry_points array.");
+    throw new Error(
+      "fallow project info --entry-points --format json returned no entry_points array.",
+    );
   }
   return items.flatMap((entry: unknown) => {
     if (!isRecord(entry) || typeof entry.path !== "string" || typeof entry.source !== "string") {
       throw new Error(
-        "fallow list --entry-points --format json returned an entry point without path or source.",
+        "fallow project info --entry-points --format json returned an entry point without path or source.",
       );
     }
     return entry.source === "manual entry" ? [relative(cwd, resolve(cwd, entry.path))] : [];

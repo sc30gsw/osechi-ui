@@ -1,5 +1,8 @@
+import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import { isTimeDisabled, timeLimitOn } from "#/src/internal-time-limits.ts";
+import { isTimeDisabled, passedTimeLimit, timeLimitOn } from "#/src/internal-time-limits.ts";
+import { assertProperty } from "../../../tests/support/properties.ts";
+import { wholeTimes } from "#/tests/support/times.ts";
 import { onEveryTemporal } from "#/tests/support/temporals.ts";
 
 test.each([
@@ -19,6 +22,46 @@ test.each([
   ["10:30", { disableTime: (time: string) => time === "10:00" }, false],
 ])("the control of %s with %o is disabled: %s", (time, limits, isDisabled) => {
   expect(isTimeDisabled(time, { withSeconds: false, ...limits })).toBe(isDisabled);
+});
+
+test.each([
+  ["09:59", { minTime: "10:00", maxTime: "18:00" }, "10:00"],
+  ["10:00", { minTime: "10:00", maxTime: "18:00" }, undefined],
+  ["18:00", { minTime: "10:00", maxTime: "18:00" }, undefined],
+  ["18:01", { minTime: "10:00", maxTime: "18:00" }, "18:00"],
+  ["", { minTime: "10:00" }, undefined],
+  ["09:00", { minTime: "", maxTime: "" }, undefined],
+  ["18:00:30", { maxTime: "18:00" }, undefined],
+  ["18:00:30", { maxTime: "18:00", withSeconds: true }, "18:00"],
+  ["10:00", { minTime: "10:00:30", withSeconds: true }, "10:00:30"],
+  ["18:00:00.5", { maxTime: "18:00:00", withSeconds: true }, "18:00:00"],
+  ["10:00:00.2", { minTime: "10:00:00.5", withSeconds: true }, "10:00:00.5"],
+  ["18:00:00.5", { maxTime: "18:00:00" }, undefined],
+  ["15:00", { minTime: "20:00", maxTime: "10:00" }, "20:00"],
+  ["09:00", { minTime: "noon" }, undefined],
+])("the limit that %s passes with %o is %s", (time, limits, limit) => {
+  expect(passedTimeLimit(time, limits)).toBe(limit);
+});
+
+test("the limit a time passes is the nearest end of the range it lies outside, to the second only with seconds", async (context) => {
+  await assertProperty(
+    context,
+    fc.property(
+      wholeTimes(23),
+      wholeTimes(23),
+      wholeTimes(23),
+      fc.boolean(),
+      (time, one, other, withSeconds) => {
+        const [min, max] = one.total < other.total ? [one, other] : [other, one];
+        const unit = withSeconds ? 1 : 60;
+        const at = ({ total }: { total: number }) => Math.floor(total / unit);
+        const nearest = at(time) < at(min) ? min.text : at(time) > at(max) ? max.text : undefined;
+        expect(
+          passedTimeLimit(time.text, { minTime: min.text, maxTime: max.text, withSeconds }),
+        ).toBe(nearest);
+      },
+    ),
+  );
 });
 
 onEveryTemporal(() => {

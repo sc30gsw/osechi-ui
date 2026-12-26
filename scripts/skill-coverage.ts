@@ -4,14 +4,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { git, pathsIn } from "#/scripts/git.ts";
-import type { SkillCoverage } from "#/scripts/pull-request-text.ts";
 import {
+  type CoveredDigest,
   coveredDigest,
   coveredPathsForDigest,
   verificationSkillPrefix,
 } from "#/scripts/verification-skills.ts";
 
-export type TreeRead = { directory: string; objectIds: Map<string, string> };
+export type SkillCoverage = { skill: string; base: CoveredDigest; head: CoveredDigest };
+type TreeRead = { directory: string; objectIds: Map<string, string> };
 type CommitTree = { commit: string; tree: TreeRead };
 
 function readTree(commit: string): TreeRead {

@@ -1,5 +1,6 @@
 import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
+import { page as browserPage } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { mounted, reader } from "#/tests/direction-pages.tsx";
 import {
@@ -36,6 +37,64 @@ function viewportIn(host: HTMLElement): HTMLElement {
   if (viewport === null) throw new Error("The area has no viewport.");
   return viewport;
 }
+
+type Point = readonly [x: number, y: number];
+
+async function coloursAt(element: HTMLElement, points: readonly Point[]): Promise<string[]> {
+  const base64 = await browserPage.screenshot({ element, base64: true, save: false });
+  const image = new Image();
+  image.src = `data:image/png;base64,${base64}`;
+  await image.decode();
+  const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
+  if (context === null) throw new Error("The browser gives no canvas to read the picture with.");
+  context.drawImage(image, 0, 0);
+  return points.map(([x, y]) => context.getImageData(x, y, 1, 1).data.join(" "));
+}
+
+const middle: Point = [100, 50];
+const edges: readonly Point[] = [
+  [100, 0],
+  [199, 50],
+  [100, 99],
+  [0, 50],
+];
+const onTheCurveOf24Pixels: Point = [7, 7];
+
+test.for([
+  { props: {}, ring: edges },
+  { props: { scrollFade: true }, ring: edges },
+  { props: { bdrs: "24px" }, ring: [...edges, onTheCurveOf24Pixels] },
+])(
+  "with $props, the ring of a viewport the keyboard focuses shows all the way round, over content that is opaque and raised",
+  async ({ props, ring }) => {
+    using page = mounted(() => (
+      <ScrollArea h={100} w={200} type="never" {...props}>
+        <div
+          style={{
+            width: "500px",
+            height: "500px",
+            position: "relative",
+            "z-index": 50,
+            background: "rgb(255, 0, 0)",
+          }}
+        />
+      </ScrollArea>
+    ));
+    const viewport = viewportIn(page.host);
+    const root = viewport.parentElement ?? viewport;
+    await vi.waitFor(() => expect(viewport.tabIndex).toBe(0));
+    const contentOnly = "255 0 0 255";
+    expect(await coloursAt(root, edges.slice(0, 1))).toEqual([contentOnly]);
+    expect(getComputedStyle(viewport).isolation, "at rest").toBe("auto");
+
+    viewport.focus({ focusVisible: true });
+
+    const [inside, ...drawn] = await coloursAt(root, [middle, ...ring]);
+    expect(inside, "the middle").toBe(contentOnly);
+    expect(new Set(drawn).size, `one colour all the way round: ${drawn.join(", ")}`).toBe(1);
+    expect(drawn[0]).not.toBe(contentOnly);
+  },
+);
 
 test(
   "a change of direction reports no edge, and the scrolls after it report the edges they arrive at",

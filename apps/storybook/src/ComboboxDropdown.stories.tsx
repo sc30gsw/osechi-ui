@@ -41,7 +41,8 @@ export const Shown: Story = {
 export const Hidden: Story = {
   args: { hidden: true },
   play: async () => {
-    await expect(await screen.findByTestId("dropdown")).not.toBeVisible();
+    const dropdown = await screen.findByTestId("dropdown");
+    await expect(getComputedStyle(dropdown).display).toBe("none");
   },
 };
 

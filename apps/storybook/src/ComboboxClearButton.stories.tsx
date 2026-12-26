@@ -39,6 +39,35 @@ export const Subtle: Story = {
   },
 };
 
+const isALink: Story["play"] = async ({ canvas }) => {
+  await expect(canvas.getByRole("link", button)).toHaveAttribute("href", "#clear");
+};
+
+export const AsALink: Story = {
+  render: () => (
+    <Combobox.ClearButton
+      component="a"
+      href="#clear"
+      aria-label="Clear"
+      aria-hidden="false"
+      onClear={() => {}}
+    />
+  ),
+  play: isALink,
+};
+
+export const RenderedAsALink: Story = {
+  render: () => (
+    <Combobox.ClearButton
+      renderRoot={(root) => <a {...root} href="#clear" />}
+      aria-label="Clear"
+      aria-hidden="false"
+      onClear={() => {}}
+    />
+  ),
+  play: isALink,
+};
+
 export const Disabled: Story = {
   args: { disabled: true, size: "lg" },
   play: async ({ canvas }) => {

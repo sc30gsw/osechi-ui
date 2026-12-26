@@ -6,6 +6,7 @@ import {
   modelledAccordion,
 } from "#/apps/playground/src/sections/accordion-setups.ts";
 import { accordionModel, accordionStartOf } from "#/formal/accordion/setups.ts";
+import { nextIndex } from "#/packages/core/src/combobox-states.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { timingAfter } from "#/packages/form/src/internal-timing.ts";
 import { disagreementsOf } from "#/scripts/formal/differential.ts";
@@ -35,6 +36,7 @@ import {
   tabStepSuccessors,
   validationTimingSuccessors,
 } from "#/tests/support/formal-successors.ts";
+import { comboboxSuccessors } from "#/tests/support/formal-combobox-successors.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { formalModels, type FormalModel } from "#/scripts/formal-verification.ts";
 
@@ -58,6 +60,7 @@ const focusReturn = formalModels.focusReturn;
 const focusWithin = formalModels.focusWithin;
 const clickOutside = formalModels.clickOutside;
 const headroom = formalModels.headroom;
+const combobox = formalModels.combobox;
 
 type Model = FormalModel;
 
@@ -539,3 +542,29 @@ test(
     expect(brokenNested.rule).toBe("schemePropsWithoutARootThrow");
   },
 );
+
+test("TLC passes Combobox and reaches 4884 states: a field or a button over no options or three, each enabled or disabled, with and without an active one and a loop, with the open state, the option its store counts, marks and names, and an update of the index that waits", async () => {
+  expect((await graphOf(combobox)).states.size).toBe(4884);
+});
+
+test("the Combobox model takes, from each state it reaches, the steps that the kernel in packages/core/src/combobox-states.ts gives for a key, the app and an update of the index", async () => {
+  expect(disagreementsOf(await graphOf(combobox), combobox, comboboxSuccessors)).toEqual([]);
+});
+
+test("TLC refuses the Combobox model when a disabled option can be selected, and the model disagrees with a kernel that never loops", async () => {
+  const marks = "Marks(place) == Wrapped(place) \\in On";
+  const source = readFileSync(join(repositoryRoot, combobox), "utf8");
+  expect(source).toContain(marks);
+  const broken = await runTlc(combobox, {
+    source: source.replace(marks, "Marks(place) == Wrapped(place) \\in Listed"),
+  });
+
+  expect(broken.rule).toBe("theSelectedOptionIsEnabled");
+  expect(
+    disagreementsOf(await graphOf(combobox), combobox, (vars) =>
+      comboboxSuccessors(vars, {
+        nextIndex: (from, options) => nextIndex(from, options, false),
+      }),
+    ),
+  ).not.toEqual([]);
+});

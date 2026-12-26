@@ -104,6 +104,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Page load](./page-load.md)
 - [Paper](./paper.md)
 - [PickerControl](./picker-control.md)
+- [PinInput](./pin-input.md)
 - [Popover](./popover.md)
 - [Portal](./portal.md)
 - [Primitives](./primitives.md)

@@ -37,6 +37,7 @@ The package exports each component below with its props type, such as `Accordion
 - `NativeSelect`, with `NativeSelectProps`
 - `Overlay`, with `OverlayProps`
 - `Paper`, with `PaperProps`
+- `PinInput`, with `PinInputProps`
 - `PopoverDropdown`, with `PopoverDropdownProps`
 - `ScrollArea`, with `ScrollAreaProps`, carries `ScrollArea.Autosize`
 - `SemiCircleProgress`, with `SemiCircleProgressProps`

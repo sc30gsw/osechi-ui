@@ -378,6 +378,7 @@ const functionSuites = [
   "field-members",
   "button-members",
   "check-icon-members",
+  "inline-control-members",
   "inline-control-readings",
   "inline-field-members",
   "checkbox-readings",

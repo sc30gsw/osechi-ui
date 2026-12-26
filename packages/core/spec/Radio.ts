@@ -1,12 +1,13 @@
 import { expect } from "vite-plus/test";
-import { circleOf, customIcon, dotIn, inputOf, sizes } from "#/spec/radio-readings.ts";
+import { circleOf, customIcon, dotIn, inputOf } from "#/spec/radio-readings.ts";
 import { radioIconEntries } from "#/spec/radio-icon-members.ts";
-import { inTheNextTask, radiusRounds } from "#/spec/inline-control-readings.ts";
+import { inTheNextTask, radiusRounds, sizes } from "#/spec/inline-control-readings.ts";
+import { inlineControlEntries } from "#/spec/inline-control-members.ts";
 import { inlineFieldEntries } from "#/spec/inline-field-members.ts";
 import { cardEntries } from "#/spec/radio-card-members.ts";
 import { groupEntries } from "#/spec/radio-group-members.ts";
 import { indicatorEntries } from "#/spec/radio-indicator-members.ts";
-import { computed, paletteNames, radiusLengths, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, radiusLengths, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses, settled } from "#/spec/shared.ts";
 import { memberSuite } from "#/spec/system-props.ts";
@@ -54,7 +55,7 @@ const reference = {
 
 type Entry = FunctionEntry<typeof reference>;
 
-const { olive, salmon } = testColours;
+const { olive } = testColours;
 
 const radio = (props: Props = {}) => unbuilt("Radio", { "aria-label": "Tokyo", ...props });
 
@@ -168,18 +169,6 @@ const stateEntries: readonly Entry[] = [
     },
   },
   {
-    id: "Radio.disabled.input",
-    says: "disabled disables the input",
-    about: "prop disabled",
-    status: "holds",
-    fixture: radio({ disabled: true }),
-    assert: ({ root, update }) => {
-      expect(inputOf(root).disabled, "true").toBe(true);
-      update({ disabled: false });
-      expect(inputOf(root).disabled, "false").toBe(false);
-    },
-  },
-  {
     id: "Radio.native.attributes",
     says: "the input is the browser's own radio and takes value, name, required and tabindex",
     about: "part radio",
@@ -194,43 +183,6 @@ const stateEntries: readonly Entry[] = [
         required: true,
         tabIndex: -1,
       });
-    },
-  },
-  {
-    id: "Radio.wrapper-props.root",
-    says: "wrapperProps go on the root, over the attributes it has, with their class and style beside its own, and rootRef receives the root",
-    about: "prop wrapperProps",
-    status: "holds",
-    fixture: (() => {
-      const given: { root?: Element } = {};
-      return radio({
-        rootRef: (element: Element) => {
-          given.root = element;
-          element.setAttribute("data-referred", "");
-        },
-        attributes: { root: { title: "under" } },
-        wrapperProps: { title: "over", class: "given", style: { color: salmon } },
-      });
-    })(),
-    assert: ({ root, classOf }) => {
-      expect(root.title, "title").toBe("over");
-      expect(root.classList.contains("given"), "class").toBe(true);
-      expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
-      expect(computed(root, "color"), "style").toBe(salmon);
-      expect(root.hasAttribute("data-referred"), "rootRef").toBe(true);
-    },
-  },
-  {
-    id: "Radio.inert.both",
-    says: "inert goes on the root and on the input",
-    about: "every part",
-    status: "holds",
-    fixture: radio({ inert: true }),
-    assert: ({ root }) => {
-      expect([root.hasAttribute("inert"), inputOf(root).hasAttribute("inert")]).toEqual([
-        true,
-        true,
-      ]);
     },
   },
 ];
@@ -309,32 +261,6 @@ const lookEntries: readonly Entry[] = [
     decision: "Q432",
   },
   {
-    id: "Radio.size.target",
-    says: "the area that takes a press is at least 24 by 24 pixels at every size",
-    about: "prop size",
-    status: "holds",
-    fixture: radio({ m: 40 }),
-    assert: ({ root, update }) => {
-      for (const size of Object.keys(sizes)) {
-        update({ size });
-        const radio = circleOf(root).getBoundingClientRect();
-        const [x, y] = [radio.x + radio.width / 2, radio.y + radio.height / 2];
-        const reach = 11.5;
-        for (const [dx, dy] of [
-          [reach, 0],
-          [-reach, 0],
-          [0, reach],
-          [0, -reach],
-        ]) {
-          expect(document.elementFromPoint(x + dx, y + dy), `${size} at ${dx}, ${dy}`).toBe(
-            inputOf(root),
-          );
-        }
-      }
-    },
-    decision: "Q81",
-  },
-  {
     id: "Radio.radius.scale",
     says: "radius rounds the radio by a step of the scale or by a length",
     about: "prop radius",
@@ -363,26 +289,6 @@ const lookEntries: readonly Entry[] = [
     },
   },
   {
-    id: "Radio.variant.data",
-    says: "variant writes data-variant on the root, filled unless given, and one the component does not list is drawn and written as filled",
-    about: "prop variant",
-    status: "holds",
-    fixture: chosen(),
-    assert: ({ root, update }) => {
-      const marks = () => [
-        root.getAttribute("data-variant"),
-        settled(circleOf(root), "background-color"),
-      ];
-      const filled = marks();
-      expect(filled[0], "unset").toBe("filled");
-      update({ variant: "outline" });
-      expect(root.getAttribute("data-variant"), "outline").toBe("outline");
-      update({ variant: "unknown" });
-      expect(marks(), "not listed").toEqual(filled);
-    },
-    decision: "Q432",
-  },
-  {
     id: "Radio.variant.colors",
     says: "a chosen radio is painted in the color with filled, has a line and an icon of it with outline, and a light ground of it with no line with light",
     about: "variable --radio-icon-color",
@@ -409,87 +315,6 @@ const lookEntries: readonly Entry[] = [
         plain.ground,
       );
     },
-  },
-  {
-    id: "Radio.color.palettes",
-    says: "each palette gives a chosen radio a colour of its own",
-    about: "prop color",
-    status: "holds",
-    fixture: chosen(),
-    assert: ({ root, update }) => {
-      const painted = paletteNames.map((color) => {
-        update({ color });
-        return settled(circleOf(root), "background-color");
-      });
-      expect(new Set(painted).size, "colours").toBe(paletteNames.length);
-    },
-  },
-  {
-    id: "Radio.color.value",
-    says: "color paints a chosen radio in a CSS colour or a palette's shade",
-    about: "prop color",
-    status: "holds",
-    fixture: chosen({ color: olive }),
-    assert: ({ root, update }) => {
-      const ground = () => settled(circleOf(root), "background-color");
-      expect(ground(), "a CSS colour").toBe(olive);
-      update({ color: "red.8" });
-      const shade = ground();
-      expect(shade, "a shade").not.toBe(olive);
-      update({ color: "red" });
-      expect(ground(), "the palette's own").not.toBe(shade);
-    },
-  },
-  {
-    id: "Radio.color.primary",
-    says: "with no color a chosen radio is painted in the theme's primary colour",
-    about: "prop color",
-    status: "holds",
-    fixture: { ...chosen(), provider: { unbuilt: { theme: { primaryColor: "teal" } } } },
-    assert: ({ root, update }) => {
-      const ground = () => settled(circleOf(root), "background-color");
-      const unset = ground();
-      update({ color: "teal" });
-      expect(ground(), "the primary palette").toBe(unset);
-      update({ color: "red" });
-      expect(ground(), "another").not.toBe(unset);
-    },
-  },
-  {
-    id: "Radio.icon-color.given",
-    says: "iconColor paints the icon in a palette, a shade or a CSS colour, over the variant's own, through --radio-icon-color",
-    about: "prop iconColor",
-    status: "holds",
-    fixture: chosen({ iconColor: salmon }),
-    assert: ({ root, at, update }) => {
-      const icon = () => settled(at({ part: "icon" }), "color");
-      for (const variant of ["filled", "light", "outline"]) {
-        update({ variant });
-        expect(icon(), variant).toBe(salmon);
-      }
-      update({ iconColor: "red.8" });
-      const shade = icon();
-      expect(shade, "a shade").not.toBe(salmon);
-      expect(settled(circleOf(root), "background-color"), "the radio").not.toBe(shade);
-      update({ iconColor: "red" });
-      expect([shade, salmon], "a palette").not.toContain(icon());
-    },
-  },
-  {
-    id: "Radio.auto-contrast.given",
-    says: "autoContrast is on unless false is given: the icon on a yellow radio has the colour with contrast, and with false the theme's white",
-    about: "prop autoContrast",
-    status: "holds",
-    fixture: chosen({ color: "yellow" }),
-    assert: ({ at, update }) => {
-      const icon = () => settled(at({ part: "icon" }), "color");
-      const unset = icon();
-      update({ autoContrast: false });
-      expect(icon(), "false").not.toBe(unset);
-      update({ autoContrast: true });
-      expect(icon(), "true").toBe(unset);
-    },
-    decision: "Q79",
   },
 ];
 
@@ -603,6 +428,12 @@ export const radioSpec: FunctionSpec<typeof reference> = {
   entries: [
     ...suite,
     ...inlineFieldEntries({ component: "Radio", control: radio, inputOf }),
+    ...inlineControlEntries({
+      component: "Radio",
+      control: radio,
+      inputOf,
+      markedControl: "a chosen radio",
+    }),
     ...stateEntries,
     ...iconEntries,
     ...lookEntries,

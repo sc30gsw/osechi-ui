@@ -1,12 +1,11 @@
 import { expect } from "vite-plus/test";
-import { customIcon, dotIn, noViolationInAnyState, sizes } from "#/spec/radio-readings.ts";
-import { entryOf, radiusRounds } from "#/spec/inline-control-readings.ts";
-import { computed, paletteNames, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { customIcon, dotIn, noViolationInAnyState } from "#/spec/radio-readings.ts";
+import { inlineIndicatorEntries } from "#/spec/inline-control-members.ts";
+import { entryOf, radiusRounds, sizes } from "#/spec/inline-control-readings.ts";
+import { computed, unbuilt } from "#/spec/fixtures.ts";
 import type { Props, Rendered } from "#/spec/format.ts";
-import { layoutStatuses, settled } from "#/spec/shared.ts";
+import { layoutStatuses } from "#/spec/shared.ts";
 import { type MemberEntry, memberSuite } from "#/spec/system-props.ts";
-
-const { olive, salmon } = testColours;
 
 const indicator = (props: Props = {}) => unbuilt("RadioIndicator", props);
 
@@ -58,16 +57,6 @@ const stateEntries: readonly MemberEntry[] = [
       expect(marks(), "not chosen").toEqual([false, "nothing"]);
     },
   }),
-  entry("disabled-data", {
-    says: "disabled writes data-disabled and fades it as a disabled Radio does",
-    fixture: chosen(),
-    assert: ({ root, update }) => {
-      const marks = () => [root.hasAttribute("data-disabled"), settled(root, "opacity")];
-      expect(marks(), "enabled").toEqual([false, "1"]);
-      update({ disabled: true });
-      expect(marks(), "disabled").toEqual([true, "0.5"]);
-    },
-  }),
   entry("icon-given", {
     says: "icon is a component, and what it returns shows in place of the dot",
     fixture: chosen({ icon: customIcon }),
@@ -78,39 +67,7 @@ const stateEntries: readonly MemberEntry[] = [
   }),
 ];
 
-const coloursOf = ({ root, at }: Pick<Rendered, "root" | "at">, icon = { part: "icon" }) => ({
-  ground: settled(root, "background-color"),
-  line: settled(root, "border-top-color"),
-  icon: settled(at(icon), "color"),
-});
-
 const lookEntries: readonly MemberEntry[] = [
-  entry("variant-data", {
-    says: "variant writes data-variant on the root, filled unless given, and one it does not list is drawn and written as filled",
-    fixture: chosen(),
-    assert: ({ root, update }) => {
-      const marks = () => [root.getAttribute("data-variant"), settled(root, "background-color")];
-      const filled = marks();
-      expect(filled[0], "unset").toBe("filled");
-      update({ variant: "light" });
-      expect(root.getAttribute("data-variant"), "light").toBe("light");
-      update({ variant: "unknown" });
-      expect(marks(), "not listed").toEqual(filled);
-    },
-    decision: "Q432",
-  }),
-  entry("size-scale", {
-    says: "each size from xs to xl makes it a square of 14, 16, 20, 24 or 30 pixels, sm unless given, and a number or a length one of that size",
-    fixture: indicator(),
-    assert: ({ root, update }) => {
-      const sides = () => [computed(root, "width"), computed(root, "height")];
-      expect(sides(), "no size").toEqual([sizes.sm, sizes.sm]);
-      for (const [size, side] of [...Object.entries(sizes), [40, "40px"], ["2.5rem", "40px"]]) {
-        update({ size });
-        expect(sides(), String(size)).toEqual([side, side]);
-      }
-    },
-  }),
   entry("radius-scale", {
     says: "radius rounds it by a step of the scale or a length, and with none it is a full circle, whatever the theme's defaultRadius is",
     fixture: { ...indicator(), provider: { unbuilt: { theme: { defaultRadius: "xs" } } } },
@@ -118,66 +75,6 @@ const lookEntries: readonly MemberEntry[] = [
       const corner = () => computed(root, "border-top-left-radius");
       expect(corner(), "no radius").toBe(sizes.sm);
       radiusRounds(root, update);
-    },
-  }),
-  entry("variant-colors", {
-    says: "checked, it has the ground, the line and the icon of a chosen Radio in each variant",
-    fixture: chosen({ color: "teal" }),
-    assert: (rendered) => {
-      for (const variant of ["filled", "outline", "light"]) {
-        rendered.update({ variant });
-        const shown = rendered.beside(
-          unbuilt("Radio", { "aria-label": "Agree", checked: true, color: "teal", variant }),
-        );
-        const input = document.querySelector('input[type="radio"]') as HTMLElement;
-        const icon = input.parentElement?.querySelector("svg")?.parentElement as HTMLElement;
-        expect(coloursOf(rendered), variant).toEqual({
-          ground: settled(input, "background-color"),
-          line: settled(input, "border-top-color"),
-          icon: settled(icon, "color"),
-        });
-        shown.unmount();
-      }
-    },
-  }),
-  entry("color-given", {
-    says: "color paints it in a palette, a shade or a CSS colour, and with none it takes the primary palette",
-    fixture: chosen(),
-    assert: ({ root, update }) => {
-      const ground = () => settled(root, "background-color");
-      const unset = ground();
-      update({ color: "primary" });
-      expect(ground(), "the primary palette").toBe(unset);
-      const painted = paletteNames.map((color) => {
-        update({ color });
-        return ground();
-      });
-      expect(new Set(painted).size, "palettes").toBe(paletteNames.length);
-      update({ color: "red.8" });
-      expect(painted, "a shade").not.toContain(ground());
-      update({ color: olive });
-      expect(ground(), "a CSS colour").toBe(olive);
-    },
-  }),
-  entry("icon-color-given", {
-    says: "iconColor paints the icon, over the variant's own colour",
-    fixture: chosen({ iconColor: salmon }),
-    assert: (rendered) => {
-      for (const variant of ["filled", "light", "outline"]) {
-        rendered.update({ variant });
-        expect(coloursOf(rendered).icon, variant).toBe(salmon);
-      }
-    },
-  }),
-  entry("auto-contrast-given", {
-    says: "autoContrast is on unless false is given: the icon on yellow has the colour with contrast, and with false the theme's white",
-    fixture: chosen({ color: "yellow" }),
-    assert: (rendered) => {
-      const unset = coloursOf(rendered).icon;
-      rendered.update({ autoContrast: false });
-      expect(coloursOf(rendered).icon, "false").not.toBe(unset);
-      rendered.update({ autoContrast: true });
-      expect(coloursOf(rendered).icon, "true").toBe(unset);
     },
   }),
   entry("accessibility-axe", {
@@ -190,4 +87,9 @@ const lookEntries: readonly MemberEntry[] = [
   }),
 ];
 
-export const indicatorEntries: readonly MemberEntry[] = [...suite, ...stateEntries, ...lookEntries];
+export const indicatorEntries: readonly MemberEntry[] = [
+  ...suite,
+  ...stateEntries,
+  ...lookEntries,
+  ...inlineIndicatorEntries({ component: "Radio", indicator }),
+];

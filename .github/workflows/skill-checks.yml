@@ -31,6 +31,9 @@ jobs:
     if: "${{ github.event_name != 'push' || contains(github.event.head_commit.message, 'Skill-Checks: run') }}"
     timeout-minutes: 10
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       count: ${{ steps.plan.outputs.count }}
@@ -49,10 +52,13 @@ jobs:
       - id: sha
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - id: plan
-        run: node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" >> "$GITHUB_OUTPUT"
+        run: node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" "$BRANCH" >> "$GITHUB_OUTPUT"
         env:
           SKILLS: ${{ inputs.skills }}
           BASE: ${{ github.event_name == 'push' && 'origin/main' || '' }}
+          BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
   checks:
     needs: plan
     if: ${{ needs.plan.outputs.count != '0' }}

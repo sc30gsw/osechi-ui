@@ -161,6 +161,42 @@ const jobsEndpoint = "repos/{owner}/{repo}/actions/runs/7/jobs";
 const logEndpoint = "repos/{owner}/{repo}/actions/jobs/11/logs";
 const head = ["--base", "refs/remotes/origin/main", "--head", "HEAD", "--branch", "topic"];
 
+describe("the skills a push need not plan", () => {
+  const module = JSON.stringify(join(repositoryRoot, "scripts/branch-receipts.ts"));
+  const code = `import { passedOn } from ${module};
+console.log(JSON.stringify(passedOn("topic", "origin/main")));`;
+  const answersWith = (receipts: string) => ({
+    [runs]: { workflow_runs: [{ id: 7, conclusion: "failure" }] },
+    [jobsEndpoint]: jobs("success"),
+    [logEndpoint]: logOf(receipts),
+  });
+  const cases: [string, (digest: string) => Record<string, unknown>, string[]][] = [
+    [
+      "are those whose digest a run of the branch printed",
+      (at) => answersWith(`verify-primitives ${at}`),
+      ["verify-primitives"],
+    ],
+    [
+      "are none when only another digest was printed",
+      () => answersWith("verify-primitives 111111111111"),
+      [],
+    ],
+    ["are none when GitHub does not answer", () => ({}), []],
+  ];
+
+  for (const [title, answers, passed] of cases) {
+    test(title, { tags: ["rule:job-daily-skill-checks"] }, async () => {
+      await inScratchBranch(answers, ({ run }) => {
+        const read = run("--input-type=module", "--eval", code);
+
+        expect(JSON.parse(String(read.stdout)), String(read.stderr)).toEqual(passed);
+        expect(read.calls.length).toBeGreaterThan(0);
+        expect(read.calls.some((call) => call.includes("workflow_dispatch"))).toBe(false);
+      });
+    });
+  }
+});
+
 describe("check-receipts-fresh", () => {
   test(
     "fails for a skill whose covered tree changed when no run of the branch printed its digest, and passes once a run did",

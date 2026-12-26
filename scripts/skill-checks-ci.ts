@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { passedOn } from "#/scripts/branch-receipts.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { affectedSkills } from "#/scripts/run-skill-checks.ts";
 import { shardLoads } from "#/scripts/skill-check-costs.ts";
@@ -13,7 +14,12 @@ function requestedSkills(requested: string): string[] {
   return [...new Set(requested.split(/[\s,]+/).filter(Boolean))];
 }
 
-export async function legsOf(root: string, requested: string, base = ""): Promise<Leg[]> {
+export async function legsOf(
+  root: string,
+  requested: string,
+  base = "",
+  passed: readonly string[] = [],
+): Promise<Leg[]> {
   const known = checkSkillNames(root);
   const wanted = requestedSkills(requested);
   const unknown = wanted.filter((skill) => !known.includes(skill));
@@ -23,7 +29,11 @@ export async function legsOf(root: string, requested: string, base = ""): Promis
     );
   }
   const skills =
-    wanted.length > 0 ? wanted.sort() : base === "" ? known : affectedSkills(root, base);
+    wanted.length > 0
+      ? wanted.sort()
+      : (base === "" ? known : affectedSkills(root, base)).filter(
+          (skill) => !passed.includes(skill),
+        );
   const loaded = await Promise.all(
     skills.map(async (skill) => ({
       skill,
@@ -70,9 +80,11 @@ export function mergedReceipts(texts: readonly string[]): { line: string; leftOu
 }
 
 async function main(argv: readonly string[]): Promise<void> {
-  const [command, value = "", base = ""] = argv;
+  const [command, value = "", base = "", branch = ""] = argv;
   if (command === "plan") {
-    const legs = await legsOf(repositoryRoot, value, base);
+    const passed =
+      value.trim() === "" && base !== "" && branch !== "" ? passedOn(branch, base) : [];
+    const legs = await legsOf(repositoryRoot, value, base, passed);
     console.log(`matrix=${JSON.stringify({ include: legs })}\ncount=${legs.length}`);
     return;
   }
@@ -86,7 +98,7 @@ async function main(argv: readonly string[]): Promise<void> {
     return;
   }
   console.error(
-    "Usage: node scripts/skill-checks-ci.ts plan <skills> [<base ref>] | node scripts/skill-checks-ci.ts merge <receipt directory>",
+    "Usage: node scripts/skill-checks-ci.ts plan <skills> [<base ref> [<branch>]] | node scripts/skill-checks-ci.ts merge <receipt directory>",
   );
   process.exitCode = 1;
 }

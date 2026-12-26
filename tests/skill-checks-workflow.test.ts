@@ -89,6 +89,7 @@ test(
       "${{ github.event_name != 'push' || contains(github.event.head_commit.message, 'Skill-Checks: run') }}",
     );
     expect(plan?.["timeout-minutes"]).toBe(10);
+    expect(plan?.permissions).toEqual({ contents: "read", actions: "read" });
     expect(plan?.outputs).toEqual({
       matrix: "${{ steps.plan.outputs.matrix }}",
       count: "${{ steps.plan.outputs.count }}",
@@ -101,10 +102,13 @@ test(
       { id: "sha", run: 'echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"' },
       {
         id: "plan",
-        run: 'node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" >> "$GITHUB_OUTPUT"',
+        run: 'node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" "$BRANCH" >> "$GITHUB_OUTPUT"',
         env: {
           SKILLS: "${{ inputs.skills }}",
           BASE: "${{ github.event_name == 'push' && 'origin/main' || '' }}",
+          BRANCH: "${{ github.ref_name }}",
+          GH_TOKEN: "${{ github.token }}",
+          GH_REPO: "${{ github.repository }}",
         },
       },
     ]);
@@ -215,6 +219,21 @@ test(
     expect(await legsOf(repositoryRoot, "verify-modal-protocol", "HEAD")).toEqual([
       { skill: "verify-modal-protocol", shard: 1, shards: 1 },
     ]);
+  },
+);
+
+test(
+  "the plan leaves out each skill that passed at its digest already, unless the dispatch names it",
+  { tags: ["rule:job-daily-skill-checks"] },
+  async () => {
+    const passed = ["verify-modal-protocol"];
+    const legs = await legsOf(repositoryRoot, "", "", passed);
+    expect(skillsOf(legs).sort()).toEqual(
+      checkSkillNames(repositoryRoot).filter((skill) => !passed.includes(skill)),
+    );
+    expect(skillsOf(await legsOf(repositoryRoot, "verify-modal-protocol", "", passed))).toEqual(
+      passed,
+    );
   },
 );
 

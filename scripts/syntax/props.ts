@@ -8,13 +8,14 @@ import {
 import * as ts from "#/scripts/syntax/ast.ts";
 import {
   declarationsOfSymbol,
+  isDefaultLibraryFile,
   isFileOfPackage,
   isPackageFile,
   symbolOf,
   unionMembersOf,
 } from "#/scripts/syntax/checker.ts";
 import type { Program } from "#/scripts/syntax/program.ts";
-import { findAncestor } from "#/scripts/syntax/walk.ts";
+import { fileOf, findAncestor } from "#/scripts/syntax/walk.ts";
 
 export type Option = string | number | boolean;
 
@@ -137,11 +138,20 @@ const memberOf = oncePerType((program, type): Member[] => {
   if (isStringLike(part)) return [{ kind: "text" }];
   if ((part.flags & TypeFlags.Number) !== 0) return [{ kind: "number" }];
   if (isCallable(program, part)) return [{ kind: "function", allCallable: true }];
+  if (isRegExp(part)) return [{ kind: "object" }];
   const callables = propertiesCallable(program, part);
   return callables.some(Boolean)
     ? [{ kind: "function", allCallable: callables.every(Boolean) }]
     : [{ kind: "object" }];
 });
+
+function isRegExp(type: Type): boolean {
+  const symbol = type.getSymbol();
+  return (
+    symbol?.name === "RegExp" &&
+    declarationsOfSymbol(symbol).every((declaration) => isDefaultLibraryFile(fileOf(declaration)))
+  );
+}
 
 const propertiesCallable = oncePerType((program, type): boolean[] => {
   const properties = program.checker.getPropertiesOfType(type);

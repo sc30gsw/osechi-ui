@@ -8,6 +8,7 @@ The package exports each component below with its props type, such as `Accordion
 
 - `Accordion`, with `AccordionProps`, carries `Accordion.Item`, `Accordion.Control`, `Accordion.Panel`, `Accordion.Chevron`
 - `Affix`, with `AffixProps`
+- `Alert`, with `AlertProps`
 - `BackgroundImage`, with `BackgroundImageProps`
 - `Badge`, with `BadgeProps`
 - `Box`, with `BoxProps`
@@ -36,7 +37,9 @@ The package exports each component below with its props type, such as `Accordion
 - `NativeSelect`, with `NativeSelectProps`
 - `Overlay`, with `OverlayProps`
 - `Paper`, with `PaperProps`
+- `PinInput`, with `PinInputProps`
 - `PopoverDropdown`, with `PopoverDropdownProps`
+- `ScrollArea`, with `ScrollAreaProps`, carries `ScrollArea.Autosize`
 - `SemiCircleProgress`, with `SemiCircleProgressProps`
 - `SimpleGrid`, with `SimpleGridProps`
 - `Skeleton`, with `SkeletonProps`
@@ -47,6 +50,7 @@ The package exports each component below with its props type, such as `Accordion
 - `TextInput`, with `TextInputProps`
 - `Textarea`, with `TextareaProps`
 - `Title`, with `TitleProps`
+- `Toggle`, with `ToggleProps`
 - `UnstyledButton`, with `UnstyledButtonProps`
 - `VisuallyHidden`, with `VisuallyHiddenProps`
 

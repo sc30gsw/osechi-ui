@@ -20,7 +20,7 @@ Preconditions:
 - **Typing, Backspace and paste.** `apps/playground/tests/pin-input.e2e.ts` drives "typed digits fill the cells one after another, a letter is turned away, Backspace goes back, a paste fills them all, and the app hears each change and one completed code".
 - **Each setting off, then on.** `apps/playground/tests/pin-input.e2e.ts` drives "each setting changes the cells".
 - **In a form.** `apps/playground/tests/pin-input.e2e.ts` drives "the first code comes from the server and is sent with the form, the label focuses the first cell, and a reset leaves the code".
-- **Before the script runs.** `apps/playground/tests/pin-input.e2e.ts` drives "a code typed before the page's script runs is kept, no cell of the server is replaced, and a button after the cells responds", "a code typed in one cell before the page's script runs is told once, leaves a refused character out, and leaves the focus where the user went on" and "a character typed beside one of the server's before the page's script runs replaces that one alone".
+- **Before the script runs.** `apps/playground/tests/pin-input.e2e.ts` drives "a code typed before the page's script runs is kept, no cell of the server is replaced, and a button after the cells responds", "a code typed in one cell before the page's script runs is told once and leaves the focus where the user went on", "a code typed in one cell before the page's script runs leaves a refused character out", and, once for each of the first two cells, "a character typed beside the server's in cell N before the page's script runs replaces that one alone".
 
 ## Gotchas
 

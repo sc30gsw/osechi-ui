@@ -29,20 +29,24 @@ export function isTimeDisabled(time: string, limits: TimeGridLimits): boolean {
 
 type TimeInputLimits = Pick<TimeGridLimits, "minTime" | "maxTime"> & { withSeconds?: boolean };
 
+function hasSeconds(time: string): boolean {
+  return numbersIn(time).length > 2;
+}
+
+function minuteOf(time: string): number {
+  return Math.floor(secondsOfTime(time) / 60);
+}
+
 function isEarlier(time: string, other: string, withSeconds: boolean | undefined): boolean {
-  const seconds = secondsOfTime(time);
-  const otherSeconds = secondsOfTime(other);
-  const toTheSecond = withSeconds && numbersIn(time).length > 2 && numbersIn(other).length > 2;
-  return toTheSecond
-    ? seconds < otherSeconds
-    : Math.floor(seconds / 60) < Math.floor(otherSeconds / 60);
+  return withSeconds && hasSeconds(time) && hasSeconds(other)
+    ? secondsOfTime(time) < secondsOfTime(other)
+    : minuteOf(time) < minuteOf(other);
 }
 
 export function passedTimeLimit(time: string, limits: TimeInputLimits): string | undefined {
-  const { minTime, maxTime, withSeconds } = limits;
   if (time === "") return undefined;
-  if (minTime && isEarlier(time, minTime, withSeconds)) return minTime;
-  if (maxTime && isEarlier(maxTime, time, withSeconds)) return maxTime;
+  if (limits.minTime && isEarlier(time, limits.minTime, limits.withSeconds)) return limits.minTime;
+  if (limits.maxTime && isEarlier(limits.maxTime, time, limits.withSeconds)) return limits.maxTime;
   return undefined;
 }
 

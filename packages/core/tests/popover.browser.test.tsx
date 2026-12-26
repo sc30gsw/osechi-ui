@@ -855,7 +855,7 @@ test.for(Object.entries(escapeHeard))(
   },
 );
 
-test("the overlay of a Popover inside a Modal covers the Modal under the dropdown, and a press on it closes the Popover alone", async () => {
+test("the overlay of a Popover inside a Modal covers the Modal under the dropdown with no border, and a press on it closes the Popover alone", async () => {
   const log = logged();
   using page = shown(() => (
     <Modal label="Modal" opened onClose={log.say("modal")}>
@@ -884,6 +884,7 @@ test("the overlay of a Popover inside a Modal covers the Modal under the dropdow
     document.documentElement.clientWidth,
     window.innerHeight,
   ]);
+  expect(getComputedStyle(overlay).borderWidth).toBe("0px");
   expect(document.elementFromPoint(5, 5)).toBe(overlay);
   const field = page.get("input").getBoundingClientRect();
   expect(document.elementFromPoint(field.x + 5, field.y + 5)).toBe(page.get("input"));

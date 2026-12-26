@@ -110,38 +110,36 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     const rule = options.validate ?? (() => null);
     let asked = 0;
     let started = false;
+    const thrown: { error?: unknown } = {};
     const settled = new Promise<FormError | null>((resolve, reject) => {
-      const resolver = options.resolveValidationError ?? messageOf;
-      const resolved = (error: unknown) => {
-        let returned = false;
-        try {
-          const message = resolver(error);
-          returned = true;
-          return message;
-        } finally {
-          if (!returned) reject(error);
-        }
-      };
-      resolve(
-        runs.run<RuleResult, FormError | null | Promise<FormError | null>>({
-          scope: undefined,
-          start: (signal) => {
-            forget();
-            asked = run.asked;
-            return runRule((_at, value, _path, signal) => rule(value as Value, signal), "", {
-              values: state().value,
-              resolve: resolved,
-              signal,
-            });
-          },
-          current: (result) => {
-            setError(result);
-            return state().error;
-          },
-          superseded: () => run.newest ?? state().error,
-        }),
-      );
-      started = true;
+      try {
+        resolve(
+          runs.run<RuleResult, FormError | null | Promise<FormError | null>>({
+            scope: undefined,
+            start: (signal) => {
+              forget();
+              asked = run.asked;
+              const resolver = options.resolveValidationError ?? messageOf;
+              return runRule((_at, value, _path, signal) => rule(value as Value, signal), "", {
+                values: state().value,
+                resolve: (error) => {
+                  thrown.error = error;
+                  return resolver(error);
+                },
+                signal,
+              });
+            },
+            current: (result) => {
+              setError(result);
+              return state().error;
+            },
+            superseded: () => run.newest ?? state().error,
+          }),
+        );
+        started = true;
+      } finally {
+        if (!started && "error" in thrown) reject(thrown.error);
+      }
     });
     if (started && run.asked === asked) run.newest = settled;
     return settled;

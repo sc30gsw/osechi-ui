@@ -103,6 +103,21 @@ export const dayReference = {
   radius: "1.5rem",
 } as const;
 
+export const pickerControlReference = {
+  height: "2.25rem",
+  fontSize: "0.875rem",
+  fontWeight: "500",
+  radius: "1.5rem",
+  transitionProperty: "color, opacity, background-color",
+} as const;
+
+export const weekdaysReference = {
+  fontSize: "0.75rem",
+  fontWeight: "500",
+  lineHeight: "1rem",
+  paddingBottom: "0.5rem",
+} as const;
+
 export const skeletonReference = {
   surfaceTertiary: { light: "oklch(0.9373 0.0013 286.37)", dark: "oklch(0.2721 0.0024 247.91)" },
   opacity: 70,

@@ -15,7 +15,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 4. **Storybook** (merged).
    - Merged when: `apps/storybook/tests/stories-in-verify.test.ts` exists and `vp run verify` lists it.
 5. **Buttons and basic display** (in progress): Button, UnstyledButton, CloseButton, CloseIcon, IconButton, CopyButton, FileButton, Toggle, Link, Text, Title, Highlight, List, Divider, Paper, VisuallyHidden, Loader, Badge, Avatar, Card, Image, BackgroundImage, Indicator, NumberFormatter, Code, DownloadTrigger, Persona.
-6. **Input basics** (in progress): Input, InputBase, TextInput, Textarea, PasswordInput, NumberInput, PinInput, Fieldset, Checkbox, Radio, Switch, Chip, Slider, RangeSlider, NativeSelect.
+6. **Input basics** (in progress): Input, InputBase, TextInput, Textarea, PasswordInput, NumberInput, PinInput, Fieldset, Checkbox, CheckIcon, Radio, Switch, Chip, Slider, RangeSlider, NativeSelect.
 7. **Overlays** (in progress): Modal, Drawer, Dialog, Overlay, LoadingOverlay, Popover, Tooltip, Menu, Transition, Collapse, Accordion, Spoiler, Portal, OptionalPortal, FocusTrap, RemoveScroll.
    - Hooks: `createCollapse`, `createDrawersStack`, `createHorizontalCollapse` and `createReducedMotion`.
 8. **Combobox and the inputs on it** (not started): Combobox, Select, Autocomplete, MultiSelect, Cascader, ComboboxPopover, Pill, PillsInput, TagsInput, FileInput.
@@ -27,7 +27,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 12. **More display and data** (in progress): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, FlatTreeNode, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress, Stat, QRCode, Tilt, CompareSlider.
     - Hooks: `createTree`.
 13. **More inputs** (not started): SegmentedControl, Rating, ColorInput, ColorPicker, AlphaSlider, HueSlider, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect, ColorWheel.
-14. **More overlays and layers** (not started): HoverCard, Notification, Affix, FloatingWindow, Tour, ActionBar, Menubar, Toolbar.
+14. **More overlays and layers** (in progress): HoverCard, Notification, Affix, FloatingWindow, Tour, ActionBar, Menubar, Toolbar.
 15. **Right-to-left** (merged): DirectionProvider.
     - Hooks: `createDirection`.
 16. **Hooks that need no component** (in progress).
@@ -130,11 +130,3 @@ A revisit is a choice deferred on purpose. Each one says why not now and gives a
 - Why not now: It is experimental: 0.x, first published 2026-11-09, so under semver any release may break it. Compiled `.rx` adds a runtime package that every consumer would install. It does not fit the library's Babel and StyleX build or its TypeScript 7 rules.
 - When it is reconsidered: for the playground first, not the library source.
 - Condition: a stable release old enough to install under the repository's `minimumReleaseAge` exists for `solid-js@^2.0.0` and `@reactivescript/compiler@>=1.0.0`.
-
-### Storybook's idle-callback workaround
-
-`apps/storybook/.storybook/manager.ts` adds `requestIdleCallback` and `cancelIdleCallback` to Storybook's interface where the engine has none.
-
-- Why not now: Storybook's interface calls `requestIdleCallback` with no fallback when a story finishes, and `cancelIdleCallback` when it has `requestIdleCallback` and args change. WebKit has neither, so without the entry the call throws and the accessibility panel stops there. Storybook 11 is still a prerelease, and the prerelease the catalog pins makes the call.
-- When it is reconsidered: on a stable Storybook 11. Remove the manager entry if its interface guards the call, and keep it with a new condition if it does not.
-- Condition: a stable release old enough to install under the repository's `minimumReleaseAge` exists for `storybook@^11.0.0`.

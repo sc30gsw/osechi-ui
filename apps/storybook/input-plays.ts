@@ -9,7 +9,7 @@ type ElementContext = { readonly canvasElement: HTMLElement };
 
 type PointerEvents = NonNullable<InputProps["leftSectionPointerEvents"]>;
 
-type FieldRole = "textbox" | "combobox";
+type FieldRole = "textbox" | "combobox" | "group";
 
 const fieldNamed = (role: FieldRole, name?: string) => (canvas: Canvas) =>
   canvas.getByRole(role, { name });

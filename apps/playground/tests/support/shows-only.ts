@@ -9,8 +9,11 @@ type PagePath = {
 };
 
 export function showsOnly(...files: [SectionFile, ...SectionFile[]]): PagePath {
-  const names = files.map((file) => [sectionParameter, sectionFileName(file)]);
-  const path = `${wholePage}?${new URLSearchParams(names)}`;
+  return showsSections(files.map(sectionFileName));
+}
+
+export function showsSections(names: readonly string[]): PagePath {
+  const path = `${wholePage}?${new URLSearchParams(names.map((name) => [sectionParameter, name]))}`;
   return {
     pagePath: async ({ app: _app }, use) => {
       await use(path);

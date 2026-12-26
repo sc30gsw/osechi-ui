@@ -8,8 +8,9 @@ Another tool runs none of these hooks, so follow them there by yourself. Each is
 
 - Never run `git stash`. Every worktree shares one list of stashes. Commit work in progress to your own branch.
 - Stop only the processes you started, by pid, never by name.
-- Never pass `--no-verify`, force-push, rebase, or merge or approve a pull request.
+- Never pass `--no-verify`, rebase, or merge or approve a pull request. Never force-push, which the `pre-push` hook refuses for every tool.
 - Leave the settings of the forge, its sync, its approvals and its merge queue to the owner.
+- Upload no asset to this repository with `src asset push`, since the repository is public.
 - Open a pull request only with `node scripts/open-checked-pull-request.ts`.
 - Repeat a run on TanStack Source one job at a time, with `--job`.
 - Name the model and the effort in each call that starts an agent.

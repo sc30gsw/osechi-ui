@@ -36,7 +36,7 @@ CI's `fallow` job warns with `weakened-tests` on each entry the branch adds to `
 
 Follow pstack `correct`. It reads the repository's recent commits and reverts, this branch's review findings, the skills in `.agents/skills`, the comments that explain a workaround, and every correction the operator gave. Fix each class it finds at the highest level that works, in a commit of its own, and prove that its check fails on a real past mistake. The failure message of the check says what to do instead. No list of rules repeats it: `AGENTS.md` holds none. Report each class to the person who started you with its evidence, the level you picked, and why a higher level did not work.
 
-Then follow pstack `no-prose` in every pull request, over the project-owned agent-facing text the branch adds or changes. Leave out the skills `outsideSkills` and `kitSkills` name in `scripts/package-skills.ts`, whose files a lock pins by hash and any skill text a test pins, since it states what its check holds. Run its ablation only over that text. When the branch changes no such text, report an empty scope and do nothing more. Commit what it changes in a commit of its own.
+Then follow pstack `no-prose` in every pull request, over the project-owned agent-facing text the branch adds or changes. Leave out the skills `outsideSkills` and `kitSkills` name in `scripts/package-skills.ts`, whose files a lock pins by hash, and any skill text a test pins, since it states what its check holds. Run its ablation only over that text. When the branch changes no such text, report an empty scope and do nothing more. Commit what it changes in a commit of its own.
 
 ## 3. Verification skills
 

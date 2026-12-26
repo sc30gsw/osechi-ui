@@ -119,7 +119,7 @@ export function atomicRules(css: string): ReadonlyMap<string, AtomicRule> {
   return rules;
 }
 
-export const inCascadeOrder = (a: AtomicRule, b: AtomicRule) =>
+const inCascadeOrder = (a: AtomicRule, b: AtomicRule) =>
   a.layer - b.layer || a.specificity - b.specificity || a.position - b.position;
 
 export function overtakenConditions(
@@ -147,7 +147,7 @@ export function overtakenConditions(
 
 type CompiledProperty = { readonly part: string; readonly classes: readonly string[] };
 
-export function compiledProperties(file: string): CompiledProperty[] {
+function compiledProperties(file: string): CompiledProperty[] {
   const source = parse(file);
   return descendants(source)
     .filter(ts.isObjectLiteralExpression)

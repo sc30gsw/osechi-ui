@@ -23,11 +23,11 @@ import {
   refreshedDirty,
   updatedDirty,
 } from "#/src/internal-status.ts";
-import { isThenable, thenOrNow } from "#/src/internal-outcome.ts";
+import { isThenable, surfaceRejection, thenOrNow } from "#/src/internal-outcome.ts";
 import { createRuns } from "#/src/internal-runs.ts";
+import { createAnswers, createSubmissions } from "#/src/internal-submissions.ts";
 import {
   createResumes,
-  createSubmissions,
   focusFirstOf,
   formOf,
   submitterOf,
@@ -213,7 +213,8 @@ export function createForm<Values extends object, TransformedValues>(
   const timers = new Map<string, Timer>();
   const resumes = createResumes();
   type Verdict = { result: FormValidationResult; values: Values };
-  const submissions = createSubmissions<Verdict>(advance);
+  const answers = createAnswers<Verdict>();
+  const submissions = createSubmissions(runs);
 
   const clearTimer = (path: string) => {
     clearTimeout(timers.get(path)?.handle);
@@ -294,52 +295,29 @@ export function createForm<Values extends object, TransformedValues>(
     return true;
   };
 
-  type Asker = PromiseWithResolvers<FormValidationResult>;
-  const newest: { askers: Asker[] } = { askers: [] };
-
   const judge = () => {
-    const { values, timing } = state();
-    const superseded = timing.form === 0 ? [] : newest.askers;
-    const outcome = runs.run(
-      undefined,
-      (signal) =>
-        validateValues(options?.validate, values, options?.resolveValidationError, signal),
-      (result: FormValidationResult, follow, inserted) => {
-        setErrors(landedErrors(state().errors, result.errors, follow, inserted));
-        submissions.decide({ result, values });
-        return result;
-      },
-      (result) => result,
-      submissions.drop,
+    const { values } = state();
+    return answers.ask(() =>
+      runs.run<FormValidationResult, Verdict>({
+        scope: undefined,
+        start: (signal) =>
+          validateValues(options?.validate, values, options?.resolveValidationError, signal),
+        current: (result, follow, inserted) => {
+          setErrors(landedErrors(state().errors, result.errors, follow, inserted));
+          return { result, values };
+        },
+        superseded: (result) => ({ result, values }),
+      }),
     );
-    const askers = superseded.splice(0);
-    newest.askers = askers;
-    const answer = (result: FormValidationResult) => {
-      for (const { resolve } of askers) resolve(result);
-    };
-    if (!isThenable(outcome)) {
-      answer(outcome);
-      return outcome;
-    }
-    void outcome.then(answer, (error: unknown) => {
-      for (const { reject } of askers) reject(error);
-    });
-    return outcome;
   };
 
-  const validate = () => {
-    const outcome = judge();
-    if (!isThenable(outcome)) return outcome;
-    const asker = Promise.withResolvers<FormValidationResult>();
-    newest.askers.push(asker);
-    return asker.promise;
-  };
+  const validate = () => thenOrNow(judge().answer, ({ result }) => result);
 
   const validateField = (path: string) => {
     clearTimer(path);
-    return runs.run(
-      path,
-      (signal) =>
+    return runs.run<FormFieldValidationResult, FormFieldValidationResult>({
+      scope: path,
+      start: (signal) =>
         validateFieldValue(
           path,
           options?.validate,
@@ -347,13 +325,13 @@ export function createForm<Values extends object, TransformedValues>(
           options?.resolveValidationError,
           signal,
         ),
-      (result: FormFieldValidationResult, follow) => {
+      current: (result, follow) => {
         const at = follow(path);
         if (at !== undefined) setFieldError(at, result.error);
         return result;
       },
-      () => ({ ...supersededField }),
-    );
+      superseded: () => ({ ...supersededField }),
+    });
   };
 
   const scheduleField = (path: string) => {
@@ -420,6 +398,7 @@ export function createForm<Values extends object, TransformedValues>(
     const previous = state().values;
     const { snapshot } = state();
     stopAll();
+    answers.forget();
     submissions.clear();
     staged.write({
       values: snapshot,
@@ -503,7 +482,7 @@ export function createForm<Values extends object, TransformedValues>(
     const submits = wouldSubmit(event);
     const submitter = submitterOf(event, root);
     if (prevents === "always") event?.preventDefault();
-    const submission = submissions.begin(({ result, values }, waited) => {
+    const handle = ({ result, values }: Verdict, waited: boolean) => {
       if (result.hasErrors) {
         if (prevents === "validation-failed" && !waited) event?.preventDefault();
         if (options?.focusFirstErrorOnSubmit ?? true) {
@@ -516,14 +495,29 @@ export function createForm<Values extends object, TransformedValues>(
       if (waited && submits && prevents !== "always")
         resumes.later(root, submitter, () => isDeepEqual(values, state().values));
       return handled;
-    });
-    const validation = judge();
-    if (isThenable(validation)) {
-      submission.waits = true;
-      event?.preventDefault();
-      void validation.then(() => undefined);
+    };
+    const submission = submissions.begin();
+    let judged: ReturnType<typeof judge> | undefined;
+    try {
+      judged = judge();
+    } finally {
+      if (judged === undefined) submissions.end(submission);
     }
-    if (state().timing.form === 0) submissions.drop();
+    const { own, answer } = judged;
+    if (!isThenable(answer)) {
+      submissions.decide(submission, () => handle(answer, false));
+      return;
+    }
+    event?.preventDefault();
+    surfaceRejection(own);
+    void answer.then(
+      (verdict) => {
+        submissions.decide(submission, () => handle(verdict, true));
+      },
+      () => {
+        submissions.end(submission);
+      },
+    );
   };
 
   const valueAt = (path: string) => getPath(path, staged.view().values);

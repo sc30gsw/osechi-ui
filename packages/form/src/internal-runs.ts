@@ -19,15 +19,16 @@ type Run = {
   inserted: readonly string[];
 };
 
+type Validation<Result, Given> = {
+  readonly scope: Scope;
+  readonly start: (signal: AbortSignal) => Result | PromiseLike<Result>;
+  readonly current: (result: Result, follow: Follow, inserted: readonly string[]) => Given;
+  readonly superseded: (result: Result) => Given;
+};
+
 type Runs = {
   advance: (event: TimingEvent, unseen?: boolean) => boolean;
-  run: <Result, Given>(
-    scope: Scope,
-    start: (signal: AbortSignal) => Result | PromiseLike<Result>,
-    current: (result: Result, follow: Follow, inserted: readonly string[]) => Given,
-    superseded: (result: Result) => Given,
-    failed?: () => void,
-  ) => Given | Promise<Given>;
+  run: <Result, Given>(validation: Validation<Result, Given>) => Given | Promise<Given>;
   move: (follow: Follow, inserted: string | undefined) => void;
   stop: () => void;
   disposed: () => boolean;
@@ -97,7 +98,7 @@ export function createRuns(
     });
   }
 
-  const run: Runs["run"] = (scope, start, current, superseded, failed) => {
+  const run: Runs["run"] = ({ scope, start, current, superseded }) => {
     running.get(scope)?.controller.abort();
     const added: Run = {
       controller: new AbortController(),
@@ -109,7 +110,7 @@ export function createRuns(
     advance({ kind: "start", path: scope }, true);
     const ticket = cell.read().timing.issued;
     const dropTicket = () => {
-      if (advance({ kind: "settle", path: added.path, ticket })) failed?.();
+      advance({ kind: "settle", path: added.path, ticket });
     };
     let outcome: ReturnType<typeof start>;
     let returned = false;

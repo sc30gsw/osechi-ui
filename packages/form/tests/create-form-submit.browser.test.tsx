@@ -1,8 +1,13 @@
-import { flush } from "solid-js";
+import { createRoot, flush } from "solid-js";
 import { type JSX, render } from "@solidjs/web";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { type CreateFormReturn, schemaResolver, type StandardSchema } from "#/src/index.ts";
+import {
+  createForm,
+  type CreateFormReturn,
+  schemaResolver,
+  type StandardSchema,
+} from "#/src/index.ts";
 import { mountForm, settleMicrotasks } from "#/tests/support/harness.ts";
 
 const hosts: (() => void)[] = [];
@@ -267,30 +272,154 @@ describe("onSubmit", () => {
     },
   );
 
-  test("a submit ends without a handler when the validate() it waits for throws or rejects, and the caller gets the error", async () => {
+  test("a submit ends without a handler when the validate() it waits for rejects, and the caller gets the error", async () => {
     const outcomes = [
-      () => new Promise<{ a: string | null }>(() => undefined),
-      () => {
-        throw new Error("thrown");
-      },
-      () => new Promise<{ a: string | null }>(() => undefined),
-      () => Promise.reject(new Error("rejected")),
+      new Promise<{ a: string | null }>(() => undefined),
+      Promise.reject(new Error("rejected")),
     ];
     const form = mountForm({
       initialValues: { a: "" },
-      validate: (): Promise<{ a: string | null }> =>
-        (outcomes.shift() ?? (() => Promise.resolve({ a: null })))(),
+      validate: (): Promise<{ a: string | null }> => at(outcomes, 0),
     });
     const handler = vi.fn();
 
     form.onSubmit(handler, handler)();
-    expect(() => form.validate()).toThrow("thrown");
-    flush();
-    expect(form.submitting).toBe(false);
-    form.onSubmit(handler, handler)();
+    void outcomes.shift();
     await expect(form.validate()).rejects.toThrow("rejected");
     flush();
     expect(form.submitting).toBe(false);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  test("a validate() that throws at once leaves the waiting submit and the older validate() their own result", async () => {
+    const pending = [deferred(), deferred()];
+    let calls = 0;
+    const form = mountForm({
+      initialValues: { a: "first" },
+      validate: (values: { a: string }): Promise<{ a: string | null }> => {
+        if (values.a === "") throw new Error("thrown");
+        return at(pending, calls++).promise.then((a) => ({ a }));
+      },
+    });
+    const handleSubmit = vi.fn();
+    const handleFailure = vi.fn();
+
+    const older = form.validate();
+    form.setFieldValue("a", "");
+    expect(() => form.validate()).toThrow("thrown");
+    at(pending, 0).resolve("own");
+    expect(await older).toStrictEqual({ hasErrors: true, errors: { a: "own" } });
+
+    form.setFieldValue("a", "sent");
+    form.onSubmit(handleSubmit, handleFailure)();
+    form.setFieldValue("a", "");
+    expect(() => form.validate()).toThrow("thrown");
+    flush();
+    expect([form.submitting, form.validating]).toStrictEqual([true, false]);
+    at(pending, 1).resolve(null);
+    await settleMicrotasks();
+
+    expect(handleSubmit).toHaveBeenCalledExactlyOnceWith({ a: "sent" }, undefined);
+    expect(handleFailure).not.toHaveBeenCalled();
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
+  test("an older validate() gets the result of the submit that supersedes it, also when its handler throws", async () => {
+    const form = mountForm({
+      initialValues: { a: "slow" },
+      validate: {
+        a: (value: string) =>
+          value === "slow" ? new Promise<string | null>(() => undefined) : "bad",
+      },
+    });
+
+    const older = form.validate();
+    form.setFieldValue("a", "");
+    expect(() => {
+      form.onSubmit(
+        () => undefined,
+        () => {
+          throw new Error("broken");
+        },
+      )();
+    }).toThrow("broken");
+
+    expect(await Promise.race([older, settleMicrotasks()])).toStrictEqual({
+      hasErrors: true,
+      errors: { a: "bad" },
+    });
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
+  test("a validate() called in a submit handler is superseded by a later one, whose result it gets", async () => {
+    const pending = [deferred(), deferred()];
+    let calls = 0;
+    const form = mountForm({
+      initialValues: { a: "sent" },
+      validate: {
+        a: (value: string) => (value === "sent" ? null : at(pending, calls++).promise),
+      },
+    });
+    const inner: unknown[] = [];
+
+    form.onSubmit(() => {
+      form.setFieldValue("a", "saved");
+      inner.push(form.validate());
+    })();
+    const later = form.validate();
+    at(pending, 1).resolve("newest");
+
+    const newest = { hasErrors: true, errors: { a: "newest" } };
+    expect(await later).toStrictEqual(newest);
+    expect(await Promise.race([at(inner, 0), settleMicrotasks()])).toStrictEqual(newest);
+  });
+
+  test("validations a rule starts and an older one get the result of the newest", async () => {
+    const pending = [deferred(), deferred(), deferred()];
+    let calls = 0;
+    const inner: unknown[] = [];
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: (): Promise<{ a: string | null }> => {
+        const own = at(pending, calls++);
+        if (calls === 2) inner.push(form.validate());
+        return own.promise.then((a) => ({ a }));
+      },
+    });
+
+    const older = form.validate();
+    const outer = form.validate();
+    at(pending, 2).resolve("newest");
+    await settleMicrotasks();
+
+    const newest = { hasErrors: true, errors: { a: "newest" } };
+    expect(
+      await Promise.race([Promise.all([older, outer, at(inner, 0)]), settleMicrotasks()]),
+    ).toStrictEqual([newest, newest, newest]);
+    flush();
+    expect(form.errors).toStrictEqual({ a: "newest" });
+  });
+
+  test("a submit whose form is disposed calls neither handler", async () => {
+    const pending = deferred();
+    const made = createRoot((dispose) => ({
+      dispose,
+      form: createForm({
+        initialValues: { a: "slow" },
+        validate: { a: (value: string) => (value === "slow" ? pending.promise : null) },
+      }),
+    }));
+    const handler = vi.fn();
+
+    made.form.onSubmit(handler, handler)();
+    made.dispose();
+    pending.resolve(null);
+    await settleMicrotasks();
+    made.form.setFieldValue("a", "fast");
+    made.form.onSubmit(handler, handler)();
+
     expect(handler).not.toHaveBeenCalled();
   });
 

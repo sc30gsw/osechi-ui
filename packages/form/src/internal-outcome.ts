@@ -24,3 +24,7 @@ export function allOrNow<Value, Result>(
   const now = values.filter(isNow);
   return now.length === values.length ? next(now) : Promise.all(values).then(next);
 }
+
+export function surfaceRejection(outcome: unknown): void {
+  void Promise.resolve(outcome).then(() => undefined);
+}

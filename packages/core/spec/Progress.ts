@@ -73,6 +73,24 @@ const sections = (root: Props, ...given: readonly Props[]): Node<"Progress.Root"
 
 const still = { transitionDuration: 0 };
 
+const travel = (lit: HTMLElement, axis: "x" | "y"): number => {
+  const passing = lit.getAnimations().find((moving) => moving instanceof CSSAnimation);
+  if (passing === undefined) throw new Error("the light does not move");
+  passing.pause();
+  const [early = 0, late = 0] = [1, 2199].map((time) => {
+    passing.currentTime = time;
+    return Number.parseFloat(computed(lit, `background-position-${axis}`));
+  });
+  passing.play();
+  return Math.sign(late - early);
+};
+
+const expectAtRest = (lit: HTMLElement, toward: "to right" | "to top"): void => {
+  expect(computed(lit, "background-size"), "the light's room").toBe("auto");
+  expect(computed(lit, "background-image"), "its light").toContain("45%");
+  expect(computed(lit, "background-image"), "its way").toContain(toward);
+};
+
 const valueAttributes = [
   "role",
   "aria-valuemin",
@@ -238,14 +256,19 @@ const entries: readonly ProgressEntry[] = [
     fixture: progress({ shine: true, dir: "rtl" }),
     assert: ({ at, update }) => {
       const light = () => computed(at(section), "background-image");
-      const way = () => computed(at(section), "animation-direction");
       expect(light(), "rtl").toContain("to left");
       update({ animated: true });
-      expect([light().includes("to left"), way()], "rtl, animated").toEqual([true, "reverse"]);
+      expect([light().includes("to left"), travel(at(section), "x")], "rtl, animated").toEqual([
+        true,
+        -1,
+      ]);
       update({ orientation: "vertical", h: 200 });
-      expect([light().includes("to top"), way()], "rtl, vertical").toEqual([true, "normal"]);
+      expect([light().includes("to top"), travel(at(section), "y")], "rtl, vertical").toEqual([
+        true,
+        -1,
+      ]);
       update({ dir: "ltr", orientation: "horizontal" });
-      expect([light().includes("to left"), way()], "ltr").toEqual([false, "normal"]);
+      expect([light().includes("to left"), travel(at(section), "x")], "ltr").toEqual([false, 1]);
     },
     status: "holds",
   },
@@ -253,11 +276,20 @@ const entries: readonly ProgressEntry[] = [
     id: "Progress.shine.under-text",
     says: "the light of a section that holds text is weaker than that of an empty one",
     about: "prop striped",
-    fixture: sections({ size: 20 }, { value: 40, shine: true }),
-    assert: ({ at }) => {
-      expect(computed(at(section), "background-image"), "under text").toContain(
-        "rgba(255, 255, 255, 0.15)",
+    fixture: unbuilt("Progress.Root", { size: 20 }, [
+      unbuilt("Progress.Section", { value: 40, shine: true, "aria-label": "With text" }, [
+        fixture("Progress.Label", {}, "With text"),
+      ]),
+      unbuilt("Progress.Section", { value: 40, shine: true, "aria-label": "Empty" }),
+    ]),
+    assert: ({ all }) => {
+      const lights = all(section).map(
+        (one) => /rgba\([^)]+, 0\.\d+\)/.exec(computed(one, "background-image"))?.[0],
       );
+      expect(lights, "with text, then empty").toEqual([
+        "rgba(255, 255, 255, 0.15)",
+        "rgba(255, 255, 255, 0.5)",
+      ]);
     },
     status: "holds",
   },
@@ -278,6 +310,7 @@ const entries: readonly ProgressEntry[] = [
       expect(at(section).getAnimations().length, "no animation").toBe(0);
     },
     status: "holds",
+    decision: "Q585",
   },
   {
     id: "Progress.animated.reduced-motion",
@@ -286,7 +319,7 @@ const entries: readonly ProgressEntry[] = [
     fixture: progress({ animated: true, transitionDuration: 1000 }),
     media: { reducedMotion: true },
     assert: ({ at, update }) => {
-      expect(computed(at(section), "background-image"), "its light").not.toBe("none");
+      expectAtRest(at(section), "to right");
       update({ value: 80 });
       expect(at(section).getAnimations().length, "animations").toBe(0);
     },
@@ -304,7 +337,7 @@ const entries: readonly ProgressEntry[] = [
     }),
     media: { reducedMotion: true },
     assert: ({ at, update }) => {
-      expect(computed(at(section), "background-image"), "its light").not.toBe("none");
+      expectAtRest(at(section), "to top");
       update({ value: 80 });
       expect(at(section).getAnimations().length, "animations").toBe(0);
       expect(at(section).getBoundingClientRect().height, "its height").toBe(160);

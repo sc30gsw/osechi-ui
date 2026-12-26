@@ -272,8 +272,9 @@ export const copyButtonSpec: FunctionSpec<typeof reference> = {
         const components = { CopyButton: { defaultProps: { timeout: 300 } } };
         beside(loading);
         beside({ ...loading, provider: { props: { theme: { components } } } });
-        for (const button of container.querySelectorAll("button"))
-          await staysCopiedFor(button, 1000);
+        const buttons = container.querySelectorAll("button");
+        expect(buttons).toHaveLength(2);
+        for (const button of buttons) await staysCopiedFor(button, 1000);
       },
       status: "holds",
     },

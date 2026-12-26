@@ -89,7 +89,7 @@ type Part = {
   readonly style: Style | undefined;
 };
 
-type GivenToPart = () => GivenLook | undefined;
+export type GivenToPart = () => GivenLook | undefined;
 
 type Compiled = Record<typeof rootPart, CompiledPart> & Readonly<Record<string, CompiledPart>>;
 

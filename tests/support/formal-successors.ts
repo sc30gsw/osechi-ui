@@ -54,6 +54,7 @@ import {
   holdsTab,
   returnsFocus,
   tabTargets,
+  takesFirstFocus,
 } from "#/packages/primitives/src/internal-focus-decisions.ts";
 import {
   type FocusWithinSignal,
@@ -760,6 +761,12 @@ const trapsAroundPlace: Readonly<Record<string, readonly string[]>> = {
   body: [],
 };
 
+const focusMovesAtTurnOn = [
+  ["outer", "inner"],
+  ["outer", "outside"],
+  ["inner", "outer"],
+] as const;
+
 export function tabHoldSuccessors(vars: Vars): Successor[] {
   const where = "TabHold";
   const focus = stringIn(vars.focus, where);
@@ -767,6 +774,13 @@ export function tabHoldSuccessors(vars: Vars): Successor[] {
   const on = vars.on.map((trap) => stringIn(trap, where));
   const around = (trapsAroundPlace[focus] ?? []).filter((trap) => on.includes(trap));
   const holder = focusTraps.find((trap) => holdsTab(trap, around)) ?? "browser";
+  const turnedOn = (trap: string, place: string) => ({
+    on: focusTraps.filter((each) => each === trap || on.includes(each)),
+    focus: takesFirstFocus(focus, place, (at) => trapsAroundPlace[at].includes(trap))
+      ? trap
+      : place,
+    tabHeldBy: "none",
+  });
   return [
     ...focusTraps.map((trap) =>
       on.includes(trap)
@@ -776,13 +790,12 @@ export function tabHoldSuccessors(vars: Vars): Successor[] {
           }
         : {
             label: `turnOn_${trap}`,
-            to: {
-              on: focusTraps.filter((each) => each === trap || on.includes(each)),
-              focus: trap,
-              tabHeldBy: "none",
-            },
+            to: turnedOn(trap, focus),
           },
     ),
+    ...focusMovesAtTurnOn
+      .filter(([trap, place]) => !on.includes(trap) && place !== focus)
+      .map(([trap, place]) => ({ label: `turnOn_${trap}_${place}`, to: turnedOn(trap, place) })),
     ...Object.keys(trapsAroundPlace)
       .filter((place) => place !== focus)
       .map((place) => ({

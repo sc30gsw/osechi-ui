@@ -2,11 +2,13 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { readdirSync } from "node:fs";
 import type { Page } from "playwright";
-import { sectionFileName, sectionParameter } from "#/src/section-order.ts";
+import { sectionFileName } from "#/src/section-order.ts";
 import { styledItems } from "#/src/sections/accordion-setups.ts";
 import { tabNames, tabsSetups } from "#/src/sections/tabs-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { located, test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
+import { showsSections } from "#/tests/support/shows-only.ts";
 import {
   stylesThroughTheNumber,
   styleThroughTheNumber,
@@ -104,12 +106,7 @@ const pages = Array.from({ length: Math.ceil(sections.length / sectionsOnOnePage
 );
 
 for (const shown of pages) {
-  const path = `/?${new URLSearchParams(shown.map((name) => [sectionParameter, name]))}`;
-  const onThePage = test.extend({
-    pagePath: async ({ platform: _platform }, use) => {
-      await use(path);
-    },
-  });
+  const onThePage = test.extend(showsSections(shown));
 
   onThePage(
     `for every role and name in the accessibility tree of ${shown.join(", ")}, the style read through the element number is the style of the element getByRole finds, and the read fails where a locator finds several`,
@@ -118,12 +115,15 @@ for (const shown of pages) {
       const page = playwrightPage(hydrated);
       const pairs = rolesAndNamesOf(await page.locator("body").ariaSnapshot());
 
+      let read = 0;
+
       for (const [role, name] of pairs) {
         const found = page.getByRole(role as Parameters<Page["getByRole"]>[0], {
           name,
           exact: true,
         });
         if ((await found.count()) === 1) {
+          read += 1;
           expect(
             await stylesThroughTheNumber(hydrated, found, properties),
             `${role} "${name}" ${properties.join(", ")}`,
@@ -139,7 +139,19 @@ for (const shown of pages) {
         }
       }
 
-      expect(pairs.length).toBeGreaterThan(shown.length);
+      expect(read).toBeGreaterThan(shown.length);
     },
   );
 }
+
+test.extend(showsSections(["TabsSection"]))(
+  "the style of a locator that finds several tabs is refused",
+  { tags: ["rule:e2e-suite-config-ts"] },
+  async ({ hydrated }) => {
+    const tabs = inSection(playwrightPage(hydrated), "tabs").getByRole("tab");
+
+    expect(await tabs.count()).toBeGreaterThan(1);
+    const failure = await failureOf(() => styleThroughTheNumber(hydrated, tabs, "display"));
+    expect(failure.failed ? String(failure.error) : "").toContain("strict mode violation");
+  },
+);

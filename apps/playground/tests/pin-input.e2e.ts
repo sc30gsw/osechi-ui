@@ -18,10 +18,9 @@ const clientScript = "**/assets/**/*.js";
 
 function driveOf(page: Page) {
   const section = inSection(page, pinInputSectionId);
-  const cellsOf = (group: ReturnType<typeof section.getByRole>) =>
-    group.locator("input:not([type=hidden])");
-  const live = cellsOf(section.getByRole("group", { name: pinInputNames.live, exact: true }));
-  const voucher = cellsOf(section.locator("form").getByRole("group"));
+  const cellsOf = (group: typeof section) => group.locator("input:not([type=hidden])");
+  const live = cellsOf(section.locator(`[role=group][aria-label="${pinInputNames.live}"]`));
+  const voucher = cellsOf(section.locator("form [role=group]"));
   const shownIn = (cells: typeof live) =>
     cells.evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
   const focusedIn = (cells: typeof live) =>
@@ -65,7 +64,7 @@ async function withTheScriptHeldBack(page: Page) {
     await released;
     await route.continue();
   });
-  await page.reload({ waitUntil: "commit" });
+  await page.goto(page.url(), { waitUntil: "commit" });
   await driveOf(page).voucher.nth(3).waitFor();
   return {
     run: async () => {

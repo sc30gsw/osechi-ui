@@ -68,9 +68,9 @@ export function draggedTo(
   axis: "x" | "y" | undefined,
   room: FloatingWindowRoom,
 ): FloatingWindowPosition {
-  const kept = keptInRoom({ x: pointer.x - grab.hold.x, y: pointer.y - grab.hold.y }, room);
-  return {
-    x: axis === "y" ? grab.position.x : kept.x,
-    y: axis === "x" ? grab.position.y : kept.y,
+  const asked = {
+    x: axis === "y" ? grab.position.x : pointer.x - grab.hold.x,
+    y: axis === "x" ? grab.position.y : pointer.y - grab.hold.y,
   };
+  return keptInRoom(asked, room);
 }

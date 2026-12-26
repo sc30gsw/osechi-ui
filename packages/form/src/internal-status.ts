@@ -60,7 +60,7 @@ export function refreshedDirty(current: DirtyState, values: object, snapshot: ob
     field,
     current.given.has(field) ? dirty : isDirtyAt(field),
   ]);
-  const added = Object.keys({ ...values, ...snapshot })
+  const added = Array.from(new Set([values, snapshot].flatMap(Object.keys)))
     .filter(
       (key) =>
         !Object.hasOwn(current.flags, key) &&

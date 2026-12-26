@@ -219,6 +219,25 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createFloatingWindow.drag.touched-part-removed",
+      says: "ends a drag when the finger lifts or is cancelled after the part it touched left the page, and takes the next press",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { element, calls, isDragging, show } = floating(env, corner);
+        for (const end of ["touchend", "touchcancel"]) {
+          for (const part of [childOf(element, "span"), inShadowOf(childOf(element, "div"))]) {
+            calls.length = 0;
+            touch(part, "touchstart", [[25, 35]]);
+            part.remove();
+            touch(part, end, []);
+            show();
+            expect([isDragging(), calls]).toEqual([false, ["start", "end"]]);
+          }
+        }
+      },
+    },
+    {
       id: "createFloatingWindow.drag.other-button",
       says: "starts for the primary mouse button alone",
       status: "holds",
@@ -1017,6 +1036,41 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         mouse(element, "mousedown", [25, 35]);
         await Promise.resolve();
         expect(calls).toEqual([]);
+      },
+    },
+    {
+      id: "createFloatingWindow.lifecycle.closed-by-the-release",
+      says: "calls onDragEnd once when an effect on isDragging unmounts the element or disposes the owner as the drag ends",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        for (const closes of ["element", "owner"] as const) {
+          const element = placed({ position: "fixed" });
+          const calls: string[] = [];
+          const { ref, isDragging, dispose } = createRoot((dispose) => ({
+            ...env.library.createFloatingWindow({
+              onDragStart: () => calls.push("start"),
+              onDragEnd: () => calls.push("end"),
+            }),
+            dispose,
+          }));
+          const leave = branch(() => ref(element));
+          env.flush();
+          const close = { element: leave, owner: dispose }[closes];
+          env.mount(() =>
+            createEffect(isDragging, (dragging) => {
+              if (!dragging && calls.length > 0) close();
+            }),
+          );
+          env.flush();
+          mouse(element, "mousedown", [25, 35]);
+          mouse(document, "mouseup", [25, 35]);
+          await Promise.resolve();
+          mouse(element, "mousedown", [25, 35]);
+          mouse(document, "mouseup", [25, 35]);
+          expect([closes, calls]).toEqual([closes, ["start", "end"]]);
+          dispose();
+        }
       },
     },
     {

@@ -2,7 +2,12 @@ import type { JSX } from "@solidjs/web";
 import { flush, untrack } from "solid-js";
 import { access, optionIfLoaded, undoneIfItThrows } from "#/src/internal-access.ts";
 import { createAttachment } from "#/src/internal-attachment.ts";
-import { branded, createElementValue, mapBrowserValue } from "#/src/internal-browser-value.ts";
+import {
+  type BrowserCallback,
+  branded,
+  createElementValue,
+  mapBrowserValue,
+} from "#/src/internal-browser-value.ts";
 import { createOwnedRun } from "#/src/internal-command.ts";
 import { observe } from "#/src/internal-dom-observer.ts";
 import {
@@ -206,17 +211,15 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
     const room = () => roomOf(element, placement.bounds);
     const state: {
       position: FloatingWindowPosition;
-      hold: FloatingWindowPosition | undefined;
-      startTold: boolean;
+      drag: { hold: FloatingWindowPosition; startTold: boolean } | undefined;
       stopFollowing: () => void;
     } = {
       position: firstPosition(element, edges, placement.bounds),
-      hold: undefined,
-      startTold: false,
+      drag: undefined,
       stopFollowing: () => undefined,
     };
     const show = () => {
-      deliver({ position: state.position, dragging: state.hold !== undefined });
+      deliver({ position: state.position, dragging: state.drag !== undefined });
     };
     const showThen = (tell: () => void) => {
       show();
@@ -225,52 +228,53 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
     };
     const drag = (event: MouseEvent | TouchEvent) => {
       const point = pointOf(event);
-      const { hold, position } = state;
-      if (!hold || !point) return;
+      const { position } = state;
+      if (!state.drag || !point) return;
       if (event.cancelable) event.preventDefault();
       const axis = optionIfLoaded(() => options?.axis);
-      const next = draggedTo({ position, hold }, point, axis, room());
+      const next = draggedTo({ position, hold: state.drag.hold }, point, axis, room());
       state.position = next;
       showThen(() => options?.onPositionChange?.({ ...next }));
     };
     const tellStart = () => {
-      if (!state.hold) return;
-      state.startTold = true;
+      if (!state.drag) return;
+      state.drag.startTold = true;
       options?.onDragStart?.();
     };
-    const dropThen = (settle: (tellEnd: () => void) => void) => {
-      if (!state.hold) return;
-      const { startTold } = state;
-      state.hold = undefined;
-      state.startTold = false;
+    const drop = (): (() => void) => {
+      const { drag } = state;
+      if (!drag) return () => undefined;
+      state.drag = undefined;
       state.stopFollowing();
-      settle(() => {
-        if (startTold) options?.onDragEnd?.();
-      });
+      show();
+      return () => {
+        if (drag.startTold) untrack(() => options?.onDragEnd?.());
+      };
     };
-    const end = () => dropThen(showThen);
-    const endLater = () =>
-      dropThen((tellEnd) => {
-        show();
-        queueMicrotask(() => untrack(tellEnd));
-      });
+    const end = () => {
+      const tellEnd = drop();
+      flush();
+      tellEnd();
+    };
+    const endLater: BrowserCallback<[], void> = () => queueMicrotask(drop());
     const follow = (press: MouseEvent | TouchEvent) =>
       disposeAll([
         watchEvents(page, ["mousemove", "touchmove"], (event) => whileOwned(() => drag(event)), {
           passive: false,
         }),
         watchEvents(page, ["mouseup", "touchend", "touchcancel"], () => whileOwned(end)),
+        watchEvents(press.composedPath()[0], ["touchend", "touchcancel"], () => whileOwned(end)),
         holdNativeGestures(press),
       ]);
     const start = (event: MouseEvent | TouchEvent) => {
       const point = pointOf(event);
-      if (state.hold || !point || optionIfLoaded(() => options?.enabled) === false) return;
+      if (state.drag || !point || optionIfLoaded(() => options?.enabled) === false) return;
       const handles = optionIfLoaded(() => options?.dragHandleSelector);
       const excluded = optionIfLoaded(() => options?.excludeDragHandleSelector);
       if (!isHandle(element, event.target, handles, excluded)) return;
       const { left, top } = element.getBoundingClientRect();
       state.stopFollowing = follow(event);
-      state.hold = { x: point.x - left, y: point.y - top };
+      state.drag = { hold: { x: point.x - left, y: point.y - top }, startTold: false };
       showThen(tellStart);
     };
     const keep = () => {

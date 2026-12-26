@@ -139,7 +139,7 @@ aConstrainedWindowStaysInTheViewport ==
 
 everyMoveOfItIsToldButOneThatKeepsItInside ==
   [][(x' # x \/ y' # y) =>
-       (called' = "onPositionChange" \/ size' # size \/ constrained' \/ replaceElement)]_vars
+       (called' = "onPositionChange" \/ size' # size \/ constrained' # constrained \/ replaceElement)]_vars
 
 aPointerMovesItOnlyInADrag == [][(~dragging /\ Moved) => (x' = x /\ y' = y)]_vars
 

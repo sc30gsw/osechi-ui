@@ -438,6 +438,7 @@ export default defineConfig({
       "import/no-duplicates": "error",
       "unicorn/no-array-for-each": "error",
       "no-restricted-imports": restrictedImports({}),
+      "osechi/no-dropped-component-ref": "error",
       "osechi/no-fast-check-runner": "error",
     },
     overrides: [

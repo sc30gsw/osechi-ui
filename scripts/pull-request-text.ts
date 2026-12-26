@@ -1,14 +1,6 @@
 import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verification.ts";
-import { type CoveredDigest, coversPath } from "#/scripts/verification-skills.ts";
+import { coversPath } from "#/scripts/verification-skills.ts";
 import { type Commit } from "#/scripts/git.ts";
-import { jargon } from "#/scripts/pull-request-jargon.ts";
-import { entriesOfReceiptLine, receiptLine, validReceipts } from "#/scripts/skill-receipt.ts";
-import {
-  carriesTheSession,
-  claudeCode,
-  missingSessionTrailer,
-  sessionTrailer,
-} from "#/scripts/session-trailer.ts";
 import {
   type FencedBlock,
   type Markdown,
@@ -18,39 +10,13 @@ import {
   type Section,
 } from "#/scripts/markdown.ts";
 
-export type PullRequestText = { title: string; body: string };
-export type SkillCoverage = {
-  skill: string;
-  base: CoveredDigest;
-  head: CoveredDigest;
-};
 export type AppSkill = { skill: string; paths: readonly string[] };
 export type PullRequestChanges = {
   files: readonly string[];
   commits: readonly Commit[];
-  coverage: readonly SkillCoverage[];
   appSkills: readonly AppSkill[];
 };
 
-export const sectionOrder = [
-  "Why",
-  "What changed",
-  "Specification",
-  "Scope",
-  "Tradeoffs",
-  "Blast Radius",
-  "Verification",
-] as const;
-const specificationAsks =
-  "Say in it, in Japanese and in the words of someone who uses the library, what they can now do: one bullet per feature, each with an example call or a sentence about what the screen shows.";
-const requiredSections = [
-  ["Specification", `Every pull request has one, after ## What changed. ${specificationAsks}`],
-  ["Scope", "Every pull request has one."],
-  ["Verification", "Every pull request has one."],
-] as const satisfies readonly (readonly [SectionName, string])[];
-export const lineLimit = 80;
-export const chartLineCap = 60;
-export const chartLinesCap = 120;
 export const reviewLines = {
   "comment-sicko": "- comment-sicko: clean at ",
   Thermos: "- Thermos: no Medium or higher at ",
@@ -61,7 +27,6 @@ export const caseLine = "- Case: ";
 export const noImagesLine = "- No images: ";
 export const imagesStart = "<!-- before-after -->";
 export const imagesEnd = "<!-- /before-after -->";
-export const linesPerImage = 20;
 const caseForm = `"${caseLine}<what a user does, step by step> → <what then happens>"`;
 const caseArrow = " → ";
 
@@ -71,12 +36,6 @@ function statesAResult(rest: string): boolean {
     at > 0 && rest.slice(0, at).trim() !== "" && rest.slice(at + caseArrow.length).trim() !== ""
   );
 }
-export { claudeCode, sessionTrailer };
-
-type SectionName = (typeof sectionOrder)[number];
-
-const conventionalTitle =
-  /^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^()\s][^()]*\))?!?: \S/;
 
 const writtenCommit = /^(`?)([0-9a-fA-F]{7,40})\1(?!\w)/;
 const frontmatterFence = /^\s*---\s*$/;
@@ -89,100 +48,8 @@ const breakMark = /^\s*class \S+ (?:breaks|mayBreak|bugPath|repeats)\s*$/;
 const breakLegend =
   /^\s*lg\d+: (?:Breaks (.+?)(?: in some cases)?|Path to the (.+?) bug|Repeats forever, so (.+?) breaks)\s*$/;
 
-function knownSection(heading: string): heading is SectionName {
-  return sectionOrder.some((section) => section === heading);
-}
-
-function titleProblems(title: string): string[] {
-  return conventionalTitle.test(title)
-    ? []
-    : [
-        `The title "${title}" is not a Conventional Commit. Write it as type(scope): subject, with a type such as feat, fix, docs, test, build, ci or refactor.`,
-      ];
-}
-
-function sectionProblems({ sections }: Markdown): string[] {
-  const headings = sections.filter(({ level }) => level === 2).map(({ heading }) => heading);
-  const unknown = headings
-    .filter((heading) => !knownSection(heading))
-    .map(
-      (heading) =>
-        `The body has the section "## ${heading}", which is none of ${sectionOrder.map((section) => `## ${section}`).join(", ")}.`,
-    );
-  const known = headings.filter(knownSection);
-  const repeated = known
-    .filter((heading, index) => known.indexOf(heading) !== index)
-    .map((heading) => `The body has "## ${heading}" more than once.`);
-  const required = requiredSections.map(([section]) => section);
-  const ranks = known.map((heading) => sectionOrder.indexOf(heading));
-  const outOfOrder = ranks.some((rank, index) => index > 0 && rank < ranks[index - 1])
-    ? [
-        `The body has its sections in the order ${known.join(", ")}. Put them in the order ${sectionOrder.join(", ")}, dropping any but ${required.slice(0, -1).join(", ")} and ${required.at(-1)} that has nothing to say.`,
-      ]
-    : [];
-  const missing = requiredSections
-    .filter(([section]) => !known.includes(section))
-    .map(([section, asks]) => `The body has no "## ${section}" section. ${asks}`);
-  return [...missing, ...unknown, ...repeated, ...outOfOrder];
-}
-
-function hasProse(line: string): boolean {
+export function hasProse(line: string): boolean {
   return /\p{L}/u.test(outsideCodeSpans(line));
-}
-
-function specificationProblems(markdown: Markdown): string[] {
-  const specification = sectionNamed(markdown, "Specification");
-  return specification === undefined || specification.prose.some(hasProse)
-    ? []
-    : [
-        `The "## Specification" section has no line of prose outside code spans. ${specificationAsks}`,
-      ];
-}
-
-const deeperHeading = /^ {0,3}#{3,6}(?:\s|$)/;
-const linkTarget = /\]\([^)]*\)/g;
-const url = /https?:\/\/\S+/g;
-const sentenceEnd = /(?<=[。！？])|(?<=[.!?])\s+/;
-const glossAfter = /^\s*(?:[(（—–―-]|[、,]?\s*(?:つまり|すなわち))/;
-const openedBefore = /[(（]\s*$/;
-const closedAfter = /^\s*[)）]/;
-
-function wordPattern(word: string): RegExp {
-  const forms = [
-    `${RegExp.escape(word)}(?:s|es|d|ed|ing)?`,
-    ...(word.endsWith("e") ? [`${RegExp.escape(word.slice(0, -1))}ing`] : []),
-  ];
-  return new RegExp(`(?<![\\w./-])(?:${forms.join("|")})(?![\\w/-]|\\.[\\w/])`, "i");
-}
-
-function isGlossed(sentence: string, { index, 0: word }: RegExpExecArray): boolean {
-  const before = sentence.slice(0, index);
-  const after = sentence.slice(index + word.length);
-  return glossAfter.test(after) || (openedBefore.test(before) && closedAfter.test(after));
-}
-
-function jargonProblems({ sections }: Markdown): string[] {
-  const sentences = sections.flatMap(({ prose }) =>
-    prose
-      .filter((line) => !deeperHeading.test(line))
-      .flatMap((line) =>
-        outsideCodeSpans(line).replace(linkTarget, "](…)").replace(url, "…").split(sentenceEnd),
-      ),
-  );
-  return jargon.flatMap((word) => {
-    const pattern = wordPattern(word);
-    for (const sentence of sentences) {
-      const found = pattern.exec(sentence);
-      if (found !== null) {
-        return isGlossed(sentence, found)
-          ? []
-          : [
-              `The body uses "${found[0]}" in the sentence "${sentence.trim()}" without saying what it means. Write the plain word, or explain it in the same sentence: in parentheses right after it, after a dash, or with つまり or すなわち, or put it in parentheses right after the plain words. Only the first use of each word that scripts/pull-request-jargon.ts lists needs this.`,
-            ];
-      }
-    }
-    return [];
-  });
 }
 
 function diagramLine(lines: readonly string[]): string {
@@ -202,37 +69,14 @@ function diagramLine(lines: readonly string[]): string {
   return "";
 }
 
-function isChart({ info, lines, closed }: FencedBlock): boolean {
+export function isChart({ info, lines, closed }: FencedBlock): boolean {
   return closed && info === "mermaid" && diagramType.test(diagramLine(lines));
 }
 
-const evidenceMarker = "<!-- evidence-video -->";
-const evidenceBlockStart = /^<!-- evidence-video:sha=[0-9a-f]{7,40} name=[\w.-]+ -->$/;
-const evidenceAsset = /^https:\/\/github\.com\/user-attachments\/assets\/[\w-]+$/;
-const evidenceBlockEnd = "<!-- /evidence-video -->";
-
-function isEvidenceBlock(lines: readonly string[], at: number): boolean {
-  return (
-    evidenceBlockStart.test(lines[at].trim()) &&
-    lines[at + 1]?.trim() === "" &&
-    evidenceAsset.test(lines[at + 2]?.trim() ?? "") &&
-    lines[at + 3]?.trim() === "" &&
-    lines[at + 4]?.trim() === evidenceBlockEnd
-  );
-}
-
-const evidenceBlockLines = 5;
-const evidenceBlocksCap = 4;
-
-function evidenceLines(lines: readonly string[]): number {
-  const markers = lines.filter((line) => line.trim() === evidenceMarker).length;
-  const blocks = lines.filter((_, at) => isEvidenceBlock(lines, at)).length;
-  return markers + Math.min(blocks, evidenceBlocksCap) * evidenceBlockLines;
-}
-
+export const evidenceMarker = "<!-- evidence-video -->";
 const shownImage = /^ {0,3}!\[.*\]\(https:\/\/\S+\)\s*$/;
 
-function imagesBlockOf({ lines, sections }: Markdown): { lines: number; images: number } {
+export function imagesBlockOf({ lines, sections }: Markdown): { lines: number; images: number } {
   const trimmed = lines.map((line) => line.trim());
   const start = trimmed.lastIndexOf(imagesStart);
   const end = trimmed.indexOf(imagesEnd, start + 1);
@@ -243,54 +87,7 @@ function imagesBlockOf({ lines, sections }: Markdown): { lines: number; images: 
   return { lines: block.length, images };
 }
 
-function lengthProblems(markdown: Markdown): string[] {
-  const { blocks, lines } = markdown;
-  const uncounted = Math.min(
-    blocks
-      .filter(isChart)
-      .reduce((sum, block) => sum + Math.min(block.lines.length + 2, chartLineCap), 0),
-    chartLinesCap,
-  );
-  const block = imagesBlockOf(markdown);
-  const imageLines = Math.min(block.lines, block.images * linesPerImage);
-  const counted = lines.length - uncounted - evidenceLines(lines) - imageLines;
-  return counted < lineLimit
-    ? []
-    : [
-        `The body has ${counted} lines, not counting up to ${chartLineCap} lines of each mermaid chart and ${chartLinesCap} of all of them, the evidence-video marker, up to ${evidenceBlocksCap} blocks of ${evidenceBlockLines} lines in the shape the owner's bot writes, or up to ${linesPerImage} lines for each image between ${imagesStart} and ${imagesEnd}. Keep it a one-minute briefing under ${lineLimit} lines, and keep the history of each review round in the coordinator's private notes.`,
-      ];
-}
-
-const boldSection = new RegExp(
-  `^\\s*(?:>\\s*)*(?:(?:[-*+]|\\d{1,9}[.)])\\s+)?(?:\\[[ xX]\\]\\s+)?(\\*{2,3}|__)\\s*(${sectionOrder.map((section) => RegExp.escape(section)).join("|")})\\s*[:：]?\\s*\\1`,
-  "i",
-);
-const numberedItems = /[(（]1[)）].*[(（]2[)）]/;
-const sectionByLowerCase = new Map(sectionOrder.map((section) => [section.toLowerCase(), section]));
-
-function structureProblems({ sections }: Markdown): string[] {
-  return sections.flatMap(({ prose, proseKinds }) =>
-    prose.flatMap((line, at) => {
-      if (proseKinds[at] === "code") return [];
-      const bold = boldSection.exec(line);
-      if (bold !== null) {
-        const section = sectionByLowerCase.get(bold[2].toLowerCase());
-        return [
-          `The body starts a line with the bold word "${bold[2]}". Write it as the heading "## ${section}" so its section can be found, and put what follows in that section.`,
-        ];
-      }
-      const trimmed = line.trim();
-      const shown = trimmed.length > 60 ? `${trimmed.slice(0, 60)}…` : trimmed;
-      return proseKinds[at] === "text" && numberedItems.test(outsideCodeSpans(line))
-        ? [
-            `The line "${shown}" numbers its items in parentheses inside one paragraph. Write each as its own list item, "- **<short name>**: …", so a reader can check one at a time.`,
-          ]
-        : [];
-    }),
-  );
-}
-
-function sectionNamed({ sections }: Markdown, name: SectionName): Section | undefined {
+export function sectionNamed({ sections }: Markdown, name: string): Section | undefined {
   return sections.find(({ level, heading }) => level === 2 && heading === name);
 }
 
@@ -377,49 +174,6 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
 function repeatedSkills(entries: readonly { skill: string }[]): string[] {
   const skills = entries.map(({ skill }) => skill);
   return [...new Set(skills.filter((skill, index) => skills.indexOf(skill) !== index))];
-}
-
-function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
-  if (changes === undefined) return [];
-  const owed = changes.coverage.filter(({ base, head }) => base !== head);
-  const prose = verificationOf(markdown)?.prose ?? [];
-  const entries = prose
-    .filter((each) => each.startsWith(receiptLine))
-    .flatMap(entriesOfReceiptLine);
-  const malformed = entries.flatMap((entry) =>
-    "malformed" in entry
-      ? [
-          `The skill-check receipt entry "${entry.malformed}" is not "<skill> <12 hex digits>". Replace it with the line \`run-skill-checks\` prints.`,
-        ]
-      : [],
-  );
-  const valid = validReceipts(entries);
-  const repeated = repeatedSkills(valid).map(
-    (skill) =>
-      `${skill} has more than one skill-check receipt. Keep only the receipt that run-skill-checks prints for the head.`,
-  );
-  const receipts = new Map(valid.map(({ skill, digest }) => [skill, digest] as const));
-  const missing = owed
-    .filter(({ skill }) => !receipts.has(skill))
-    .map(
-      ({ skill, head }) =>
-        `${skill} owes a skill-check receipt. Take its receipt for ${head} from the CI run of the pushed head, as step 3 of open-pull-request says.`,
-    );
-  const wrong = owed.flatMap(({ skill, head }) => {
-    const digest = receipts.get(skill);
-    return digest !== undefined && digest !== head
-      ? [
-          `${skill} was checked at ${digest}, but its covered tree at the head digests to ${head}. Take its receipt from the CI run of the pushed head and replace the line with it.`,
-        ]
-      : [];
-  });
-  const unneeded = [...receipts.keys()]
-    .filter((skill) => !owed.some((owedSkill) => owedSkill.skill === skill))
-    .map(
-      (skill) =>
-        `${skill} has a skill-check receipt, but its covered tree did not change. Drop it.`,
-    );
-  return [...malformed, ...repeated, ...missing, ...wrong, ...unneeded];
 }
 
 type VideoEntry =
@@ -591,15 +345,6 @@ function imageProblems(markdown: Markdown, changes: PullRequestChanges | undefin
   ];
 }
 
-function trailerProblems(changes: PullRequestChanges | undefined): string[] {
-  return (changes?.commits ?? [])
-    .filter(
-      (commit) =>
-        commit.committerEmail === claudeCode.committerEmail && !carriesTheSession(commit.sessions),
-    )
-    .map(({ sha, subject }) => missingSessionTrailer(sha.slice(0, 8), subject));
-}
-
 function marksABreak({ lines }: FencedBlock): boolean {
   return lines.some((line) => breakMark.test(line));
 }
@@ -651,36 +396,14 @@ function chartProblems(markdown: Markdown, changes: PullRequestChanges | undefin
   ];
 }
 
-const rewrittenTail = ["---", "_Generated by [Claude Code](https://claude.ai/code)_"];
-
-function withoutRewrittenTail(body: string): string {
-  const lines = body.trimEnd().split("\n");
-  const [rule, generated] = rewrittenTail;
-  const tail = lines.slice(-rewrittenTail.length).map((line) => line.trim());
-  return tail[0] === rule && tail[1] === generated
-    ? lines.slice(0, -rewrittenTail.length).join("\n")
-    : body;
-}
-
-export function problemsOf(
-  { title, body }: PullRequestText,
-  changes: PullRequestChanges | undefined,
-): string[] {
-  const markdown = parseMarkdown(withoutRewrittenTail(body).trimEnd());
+export function evidenceProblems(body: string, changes: PullRequestChanges | undefined): string[] {
+  const markdown = parseMarkdown(body.trimEnd());
   return [
-    ...titleProblems(title.trim()),
-    ...sectionProblems(markdown),
-    ...specificationProblems(markdown),
-    ...jargonProblems(markdown),
-    ...lengthProblems(markdown),
-    ...structureProblems(markdown),
     ...reviewProblems(markdown, changes),
-    ...receiptProblems(markdown, changes),
     ...videoProblems(markdown, changes),
     ...videoMarkerProblems(markdown),
     ...caseProblems(markdown, changes),
     ...imageProblems(markdown, changes),
-    ...trailerProblems(changes),
     ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),
   ];

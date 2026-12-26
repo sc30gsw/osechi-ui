@@ -183,3 +183,16 @@ test(
     expect(rebuilt).toEqual(declarationsBuiltIn(packageWith(after)));
   },
 );
+
+test(
+  "a declaration file written by hand in the sources does not stop the build, and is not published",
+  { tags: ["rule:library-dist-needs-no-stylex"] },
+  () => {
+    const packageRoot = packageWith({
+      "assets.d.ts": 'declare module "*.txt" {\n  const text: string;\n  export default text;\n}\n',
+      "size.ts": "export const size = 1;\n",
+    });
+
+    expect(Object.keys(declarationsBuiltIn(packageRoot))).toEqual(["size.d.ts"]);
+  },
+);

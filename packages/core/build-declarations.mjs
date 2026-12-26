@@ -128,7 +128,10 @@ export function emitDeclarations(packageRoot, outputDirectory) {
   if (run.status !== 0) {
     throw new Error(`tsc wrote no declarations:\n${run.stdout}${run.stderr}`);
   }
-  for (const source of compiledSourcesOf(layout)) {
+  const sources = compiledSourcesOf(layout).filter(
+    (source) => !source.endsWith(DECLARATION_SUFFIX),
+  );
+  for (const source of sources) {
     const name = source.replace(/\.tsx?$/, DECLARATION_SUFFIX);
     cpSync(join(kept, name), join(outputDirectory, name));
   }

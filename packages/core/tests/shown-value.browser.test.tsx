@@ -14,6 +14,7 @@ import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
+const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
   Checkbox,
@@ -509,4 +510,37 @@ test("a press that a handler around an Accordion scripts comes after the user's 
   await expect.poll(() => page.get("b").getAttribute("aria-expanded")).toBe("true");
   expect(page.get("a").getAttribute("aria-expanded")).toBe("true");
   expect(heard).toEqual([["a"], ["a", "b"]]);
+});
+
+test("an agent that opens an item inside a click of the user outlives an onChange that throws", async () => {
+  const agent = await createAgent();
+  const failed = (event: ErrorEvent) => event.preventDefault();
+  window.addEventListener("error", failed);
+  using _ = { [Symbol.dispose]: () => window.removeEventListener("error", failed) };
+  const heard: (string | null)[] = [];
+  const open = () => {
+    const ref = agent.snapshot().find((each) => each.component === "accordion")?.ref ?? "";
+    void agent.act({ steps: [{ ref, action: "open", args: ["a"] }] });
+  };
+  using page = shown(() => (
+    <>
+      <button data-testid="ask" onClick={open}>
+        Ask
+      </button>
+      <Accordion
+        transitionDuration={0}
+        onChange={(item) => {
+          heard.push(item);
+          if (item !== null) throw new Error("the app's own mistake");
+        }}
+      >
+        {item()}
+      </Accordion>
+    </>
+  ));
+  await userEvent.click(page.get("ask"));
+  await expect.poll(() => page.get("target").getAttribute("aria-expanded")).toBe("true");
+  await userEvent.click(page.get("target"));
+  await expect.poll(() => page.get("target").getAttribute("aria-expanded")).toBe("false");
+  expect(heard).toEqual(["a", null]);
 });

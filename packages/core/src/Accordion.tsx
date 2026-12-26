@@ -1,3 +1,4 @@
+import { createUncontrolled } from "@osechi/primitives";
 import { createEffect, createMemo, latest, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
@@ -9,7 +10,7 @@ import {
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
 import { callEach } from "#/src/call-each.ts";
-import { createShownValue, isUserPress } from "#/src/shown-value.ts";
+import { isUserPress, landUserPress } from "#/src/shown-value.ts";
 import { createEnv } from "#/src/env.ts";
 import { acceptsTheRequest } from "#/src/accordion-request.ts";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
@@ -151,11 +152,16 @@ export function Accordion(rawProps: AccordionProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const multiple = () => props.multiple === true;
-  const [value, setValue] = createShownValue<OpenValue>({
+  let settled = false;
+  const [value, setValue] = createUncontrolled<OpenValue>({
     value: () => props.value,
     defaultValue: () => props.defaultValue,
     finalValue: () => (multiple() ? [] : null),
-    onChange: (next) => (props.onChange as ((value: OpenValue) => void) | undefined)?.(next),
+    onChange: (next) => {
+      if (settled) landUserPress();
+      settled = false;
+      (props.onChange as ((value: OpenValue) => void) | undefined)?.(next);
+    },
   });
   const controller = createAccordionController();
   let pushing = false;
@@ -190,7 +196,10 @@ export function Accordion(rawProps: AccordionProps) {
           : next;
       const request = () => setValue(multiple() ? open : (next[0] ?? null));
       if (!controlled && onceSettled !== undefined && isUserPress()) {
-        onceSettled.push(request);
+        onceSettled.push(() => {
+          settled = true;
+          request();
+        });
         return;
       }
       request();

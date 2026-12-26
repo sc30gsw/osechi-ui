@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { libraryOutputs } from "#/tests/built-library.ts";
+import { compiledClassesOf, libraryOutputs } from "#/tests/built-library.ts";
 import {
   atomicRules,
   conditionsOutOfOrder,
@@ -20,19 +20,31 @@ test.each(libraryOutputs)(
 const everyRule = atomicRules(libraryOutputs.map(({ stylesheet }) => stylesheet).join("\n"));
 const everyProperty = new Map(libraryOutputs.flatMap((output) => [...propertiesByClass(output)]));
 
+function stylesThatMeet(html: string): string[][] {
+  return elementsOf(html).flatMap((element) => {
+    const styled = classesOf(element).filter((given) => everyProperty.has(given));
+    return [...Map.groupBy(styled, (given) => everyProperty.get(given)).values()];
+  });
+}
+
 test.each(components)(
   "in %s, the style of a component that wraps another wins over the style of the one inside it",
-  (name) => {
-    const problems = elementsOf(render(name)).flatMap((element) => {
-      const styled = classesOf(element).filter((given) => everyProperty.has(given));
-      return [...Map.groupBy(styled, (given) => everyProperty.get(given)).values()].flatMap(
-        (classes) => overtakenConditions(everyRule, classes),
-      );
-    });
+  (name, { drawings = [] }) => {
+    const met = [{}, ...drawings].flatMap((drawing) => stylesThatMeet(render(name, drawing)));
 
-    expect(problems).toEqual([]);
+    expect(met.flatMap((classes) => overtakenConditions(everyRule, classes))).toEqual([]);
   },
 );
+
+test("the colours of CloseButton and of the Alert around it meet on one element", () => {
+  const colours = [compiledClassesOf("CloseButton").root, compiledClassesOf("Alert").closeButton];
+
+  expect(
+    stylesThatMeet(render("Alert")).some((classes) =>
+      colours.every((own) => classes.some((given) => own.includes(given))),
+    ),
+  ).toBe(true);
+});
 
 const layered = (first: string, second = "") => `@layer one{${first}}@layer two{${second}}`;
 

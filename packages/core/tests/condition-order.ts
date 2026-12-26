@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import postcss from "postcss";
 import selectorParser from "postcss-selector-parser";
-import { enclosingAtRules } from "#/tests/cascade-layers.ts";
-import { descendants, parse, staticPropertyName, ts } from "../../../scripts/syntax";
+import { enclosingAtRules, layersAround } from "#/tests/cascade-layers.ts";
+import { descendants, nameOf, parse, staticPropertyName, ts } from "../../../scripts/syntax";
 
 type State = ReadonlyMap<string, string | undefined>;
 type Fact = readonly [subject: string, value?: string];
@@ -102,7 +102,7 @@ export function atomicRules(css: string): ReadonlyMap<string, AtomicRule> {
     const name = selector.nodes.find(selectorParser.isClassName)?.value;
     if (name === undefined || rules.has(name)) return;
     const around = enclosingAtRules(rule);
-    const layer = around.find((atRule) => atRule.name === "layer")?.params ?? "";
+    const layer = layersAround(rule).toReversed().join(".");
     if (!layers.includes(layer)) layers.push(layer);
     const wrapped = around
       .filter((atRule) => atRule.name !== "layer")
@@ -170,7 +170,7 @@ function compiledProperties(file: string): CompiledProperty[] {
                 part: ts.isPropertyAssignment(object.parent)
                   ? object.parent.name.getText(source)
                   : "",
-                property: staticPropertyName(property) ?? "",
+                property: nameOf(property),
                 classes: property.initializer.text.split(" "),
               },
             ]

@@ -111,6 +111,29 @@ test("every pane that a resize shuts or opens is told, in the order of the panes
   ]);
 });
 
+test("a pane that a resize leaves only a rounding error is shut and told, and the panes still fill the container", () => {
+  const thirds = [33.333333333333336, 25, "41.666666666666664%"] as const;
+  const panels = thirds.map((defaultSize) => ({ defaultSize, collapsible: true }));
+  const equal = resized(thirds, panels, -70, { handle: 1, redistribute: "equal" });
+
+  expect(equal).toEqual({
+    sizes: [0, 0, "100%"],
+    toggled: [
+      { index: 0, collapsed: true },
+      { index: 1, collapsed: true },
+    ],
+  });
+  expect(resized([30, 70], [free, free], -30 + 1e-7)).toEqual({
+    sizes: [0, 100],
+    toggled: [{ index: 0, collapsed: true }],
+  });
+  const fixed = ["25rem", "600px"] as const;
+  expect(resized(fixed, [free, free], -400 + 1e-7, { container: 1000 })).toEqual({
+    sizes: ["0rem", "1000px"],
+    toggled: [{ index: 0, collapsed: true }],
+  });
+});
+
 test("a flexible pane that fixed ones leave no room keeps its weight, and is not told as collapsed", () => {
   const panels = [{ defaultSize: "600px" }, { defaultSize: "600px" }, free] as const;
 
@@ -212,6 +235,11 @@ test("a collapse gives the space to the pane before, or to the one after the fir
   expect(collapsedPane([0, 70, 30], panels, 0, undefined)).toBeUndefined();
   expect(expandedPane([30, 40, 30], panels, 0, undefined, undefined)).toBeUndefined();
   expect(expandedPane([0, 70, 30], panels, 0, undefined, undefined)?.sizes).toEqual([30, 40, 30]);
+});
+
+test("a pane with no other pane to take its space does not collapse", () => {
+  expect(collapsedPane([100], [closable(100)], 0, undefined)).toBeUndefined();
+  expect(collapsedPane([100], [closable(100)], 0, { container: 1000, rem: 16 })).toBeUndefined();
 });
 
 test("an expand takes the space first from the pane that got it, and then from both neighbours", () => {

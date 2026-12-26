@@ -5,9 +5,6 @@ import { mix, schemes, visualReference } from "#/spec/look/reference.ts";
 const alert = (props: Props = {}) =>
   unbuilt("Alert", { title: "Title", icon: "!", withCloseButton: true, ...props }, "Message");
 
-const surfaceShadow =
-  "0 2px 4px 0 oklch(0 0 0 / 0.04), 0 1px 2px 0 oklch(0 0 0 / 0.06), 0 0 1px 0 oklch(0 0 0 / 0.06)";
-
 const atPart = (part: string, property: LookProperty, value: string): LookEntry =>
   looks(alert(), property, value, undefined, { at: { part } });
 
@@ -15,8 +12,8 @@ export const alertLook: LookSpec = [
   looks(alert(), "border-top-left-radius", "1.5rem"),
   looks(alert(), "padding-top", "0.75rem"),
   looks(alert(), "padding-inline-start", "1rem"),
-  looks(alert({ variant: "white" }), "box-shadow", surfaceShadow),
-  looks(alert({ variant: "default" }), "box-shadow", surfaceShadow),
+  looks(alert({ variant: "white" }), "box-shadow", visualReference.light.surfaceShadow),
+  looks(alert({ variant: "default" }), "box-shadow", visualReference.light.surfaceShadow),
   looks(alert(), "box-shadow", "none"),
   atPart("wrapper", "column-gap", "1rem"),
   atPart("icon", "width", "24px"),

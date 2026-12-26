@@ -396,6 +396,22 @@ specTest(
   },
 );
 
+specTest(
+  "a shadow holds by the layers it paints, so a transparent layer counts for nothing and any other for something",
+  async ({ scope }) => {
+    const painted = "0 0 0 1px oklch(0 0 0 / 0.04)";
+    const drawn = `${painted}, inset 0 0 1px 0 oklch(1 0 0 / 0)`;
+    const shadow = (value: string) =>
+      looks(fixture("Paper", { shadow: drawn }, "Content"), "box-shadow", value);
+
+    await expect(checkLook(scope, shadow(painted))).resolves.toBeUndefined();
+    await expect(checkLook(scope, shadow("none"))).rejects.toBeInstanceOf(LookDiffers);
+    await expect(
+      checkLook(scope, shadow(`${painted}, inset 0 0 1px 0 oklch(1 0 0 / 0.3)`)),
+    ).rejects.toBeInstanceOf(LookDiffers);
+  },
+);
+
 specTest("a part reads its stable class from the build", ({ scope }) => {
   const { root, parts, classOf } = mount(scope, fixture("Button", {}, "Save"), "light", "look");
 

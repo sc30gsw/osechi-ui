@@ -12,6 +12,8 @@ export const tokens = stylex.defineVars({
   "--osechi-color-muted": "light-dark(oklch(0.5517 0.0138 285.94), oklch(0.705 0.015 286.07))",
   "--osechi-color-border": "light-dark(oklch(0.9 0.004 286.32), oklch(0.28 0.006 286.03))",
   "--osechi-color-default": "light-dark(oklch(0.94 0.001 286.38), oklch(0.274 0.006 286.03))",
+  "--osechi-color-fill":
+    "light-dark(oklch(0.2103 0.0059 285.89 / 0.045), oklch(0.9911 0 0 / 0.09))",
   "--osechi-color-segment": "light-dark(oklch(1 0 0), oklch(0.3964 0.01 285.93))",
   "--osechi-color-segment-foreground": "light-dark(oklch(0.2103 0.0059 285.89), oklch(0.9911 0 0))",
   "--osechi-color-separator": "light-dark(oklch(0.92 0.004 286.32), oklch(0.25 0.006 286.03))",
@@ -237,15 +239,15 @@ export const tokens = stylex.defineVars({
   "--osechi-font-weight-h6": "initial",
   "--osechi-text-wrap-headings": "wrap",
   "--osechi-shadow-xs":
-    "0 0.125rem 0.25rem 0 oklch(0 0 0 / 0.04), 0 0.0625rem 0.125rem 0 oklch(0 0 0 / 0.06), 0 0 0.0625rem 0 oklch(0 0 0 / 0.06)",
+    "0 0 0 0.0625rem light-dark(oklch(0 0 0 / 0.04), oklch(1 0 0 / 0.14)), 0 0.0625rem 0.125rem 0 light-dark(oklch(0 0 0 / 0.04), oklch(0 0 0 / 0.4))",
   "--osechi-shadow-sm":
-    "0 0.125rem 0.25rem 0 oklch(0 0 0 / 0.04), 0 0.0625rem 0.125rem 0 oklch(0 0 0 / 0.06), 0 0 0.0625rem 0 oklch(0 0 0 / 0.06)",
+    "0 0 0 0.0625rem light-dark(oklch(0 0 0 / 0.04), oklch(1 0 0 / 0.14)), 0 0.0625rem 0.125rem 0 light-dark(oklch(0 0 0 / 0.04), oklch(0 0 0 / 0.4))",
   "--osechi-shadow-md":
-    "0 0.125rem 0.5rem 0 oklch(0 0 0 / 0.06), 0 -0.375rem 0.75rem 0 oklch(0 0 0 / 0.03), 0 0.875rem 1.75rem 0 oklch(0 0 0 / 0.08)",
+    "0 0.125rem 0.5rem 0 light-dark(oklch(0 0 0 / 0.06), oklch(0 0 0 / 0)), 0 -0.375rem 0.75rem 0 light-dark(oklch(0 0 0 / 0.03), oklch(0 0 0 / 0)), 0 0.875rem 1.75rem 0 light-dark(oklch(0 0 0 / 0.08), oklch(0 0 0 / 0)), inset 0 0 0.0625rem 0 light-dark(oklch(1 0 0 / 0), oklch(1 0 0 / 0.3))",
   "--osechi-shadow-lg":
-    "0 0.1875rem 0.75rem 0 oklch(0 0 0 / 0.06), 0 -0.5625rem 1.125rem 0 oklch(0 0 0 / 0.03), 0 1.3125rem 2.625rem 0 oklch(0 0 0 / 0.08)",
+    "0 0.1875rem 0.75rem 0 light-dark(oklch(0 0 0 / 0.06), oklch(0 0 0 / 0)), 0 -0.5625rem 1.125rem 0 light-dark(oklch(0 0 0 / 0.03), oklch(0 0 0 / 0)), 0 1.3125rem 2.625rem 0 light-dark(oklch(0 0 0 / 0.08), oklch(0 0 0 / 0)), inset 0 0 0.0625rem 0 light-dark(oklch(1 0 0 / 0), oklch(1 0 0 / 0.3))",
   "--osechi-shadow-xl":
-    "0 0.25rem 1rem 0 oklch(0 0 0 / 0.06), 0 -0.75rem 1.5rem 0 oklch(0 0 0 / 0.03), 0 1.75rem 3.5rem 0 oklch(0 0 0 / 0.08)",
+    "0 0.25rem 1rem 0 light-dark(oklch(0 0 0 / 0.06), oklch(0 0 0 / 0)), 0 -0.75rem 1.5rem 0 light-dark(oklch(0 0 0 / 0.03), oklch(0 0 0 / 0)), 0 1.75rem 3.5rem 0 light-dark(oklch(0 0 0 / 0.08), oklch(0 0 0 / 0)), inset 0 0 0.0625rem 0 light-dark(oklch(1 0 0 / 0), oklch(1 0 0 / 0.3))",
   "--osechi-control-height-xs": { default: "2.25rem", "@media (min-width: 48rem)": "2rem" },
   "--osechi-control-height-sm": { default: "2.5rem", "@media (min-width: 48rem)": "2.25rem" },
   "--osechi-control-height-md": { default: "2.75rem", "@media (min-width: 48rem)": "2.5rem" },

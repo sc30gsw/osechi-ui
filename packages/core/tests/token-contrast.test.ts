@@ -103,7 +103,7 @@ const shadowTokens = Object.keys(tokens).filter((name) => tokenKind(name) === "s
 const variants = Object.entries(colorVariantTable);
 const lengthTokens = Object.keys(tokens).filter(isLengthToken);
 const shadowLength = String.raw`(?:0|-?${cssNumber}rem)`;
-const oneShadow = new RegExp(`^(?:${shadowLength} ){2,4}${oklchText}$`);
+const oneShadow = new RegExp(`^(?:inset )?(?:${shadowLength} ){2,4}${oklchText}$`);
 const commaOutsideBrackets = /,\s*(?![^(]*\))/;
 
 function valueIn(name: string, scheme: Scheme): string | undefined {
@@ -638,14 +638,19 @@ test("the line height of each heading is a length in rem over the heading's own 
   expect(violations).toEqual([]);
 });
 
-test("every shadow token is a list of shadows, each two to four lengths in rem or 0 and then an OKLCH colour", () => {
+test("every shadow token is, in each scheme, a list of shadows, each two to four lengths in rem or 0, after inset or not, and then an OKLCH colour", () => {
   const violations = shadowTokens
-    .filter(
-      (name) => !tokens[name].split(commaOutsideBrackets).every((shadow) => oneShadow.test(shadow)),
+    .filter((name) =>
+      schemes.some(
+        (scheme) =>
+          !valueIn(name, scheme)
+            ?.split(commaOutsideBrackets)
+            .every((shadow) => oneShadow.test(shadow)),
+      ),
     )
     .map(
       (name) =>
-        `${name} is "${tokens[name]}" in ${tokensFile}. Write each shadow as its offsets, blur and spread in rem or 0, then oklch(L C H / A), and separate the shadows with commas.`,
+        `${name} is "${tokens[name]}" in ${tokensFile}. Write each shadow as inset or nothing, its offsets, blur and spread in rem or 0, then light-dark(oklch(L C H / A), oklch(L C H / A)), and separate the shadows with commas.`,
     );
 
   expect(shadowTokens.length).toBeGreaterThan(0);

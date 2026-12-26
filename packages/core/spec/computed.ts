@@ -19,6 +19,16 @@ function painted(colour: string, ground: string): readonly number[] {
   return [...context.getImageData(0, 0, 1, 1).data];
 }
 
+const betweenLayers = /,\s*(?![^(]*\))/;
+const unpainted = /[/,]\s*0\)/;
+
+export function sameShadow(actual: string, expected: string): boolean {
+  const [one, other] = [actual, expected].map((shadow) =>
+    shadow.split(betweenLayers).filter((layer) => !unpainted.test(layer)),
+  );
+  return one.join(", ") === other.join(", ");
+}
+
 export function sameColour(actual: string, expected: string): boolean {
   return grounds.every((ground) => {
     const [one, other] = [painted(actual, ground), painted(expected, ground)];

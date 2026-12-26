@@ -118,7 +118,7 @@ export type ToggleProps<T extends ValidComponent = "button"> = PolymorphicProps<
   T,
   typeof styles,
   ColorProps<(typeof variantsOfToggle)[number]> & {
-    /** Whether it is on. Giving it makes the Toggle controlled: it changes only when `active` does. Giving `undefined` again makes it uncontrolled, with the state it last had while uncontrolled, or `defaultActive`. The state is in `aria-pressed`, which only a button may carry, so give a root that is a link `role="button"`. */
+    /** Whether it is on. Giving it makes the Toggle controlled: it changes only when `active` does. Giving `undefined` again makes it uncontrolled, with the state it last had while uncontrolled, or `defaultActive`. The state is in `aria-pressed`, which only a button may carry, so give a root that is a link `role="button"`, and turn it over on Space yourself. */
     active?: boolean;
     defaultActive?: boolean;
     /** Called with the state a press or an agent asks for; on a press, before `onClick`. */
@@ -152,9 +152,10 @@ const stateKeys: ReadonlySet<PropertyKey> = new Set([
   "tabindex",
 ]);
 
-function tabIndexOf({ attributes, disabled, tabindex }: ToggleProps): unknown {
-  if (disabled) return -1;
-  return isGiven(tabindex) ? tabindex : givenUnder(attributes?.root, "tabindex");
+function tabIndexOf({ attributes, disabled, tabindex }: ToggleProps): { tabindex?: unknown } {
+  if (disabled) return { tabindex: -1 };
+  const given = isGiven(tabindex) ? tabindex : givenUnder(attributes?.root, "tabindex");
+  return given === undefined ? {} : { tabindex: given };
 }
 
 function suspendUntilLoaded(read: () => unknown): void {
@@ -259,7 +260,7 @@ export function Toggle(rawProps: ToggleProps) {
         disabled: props.disabled && isNativeButton(props),
         ariaDisabled: props.disabled,
       })}
-      tabindex={tabIndexOf(props)}
+      {...tabIndexOf(props)}
       aria-pressed={active() ? "true" : "false"}
     >
       {props.children}

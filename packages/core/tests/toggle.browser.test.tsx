@@ -89,6 +89,25 @@ test("a press keeps the root and the children the elements they were", () => {
   expect([root() === before, root().firstElementChild === icon, created]).toEqual([true, true, 1]);
 });
 
+test.for(["component", "renderRoot"] as const)(
+  "a root that %s returns keeps the tabindex it sets for itself, and has it back once the Toggle is enabled again",
+  (prop) => {
+    const [disabled, setDisabled] = createSignal(false);
+    const own = { [prop]: (props: object) => <div role="button" tabindex={0} {...props} /> };
+    const { host } = mounted(() => (
+      <Toggle {...own} disabled={disabled()}>
+        Bold
+      </Toggle>
+    ));
+    const tabIndex = () => host.querySelector("[aria-pressed]")?.getAttribute("tabindex");
+    expect(tabIndex(), "enabled").toBe("0");
+    flush(() => setDisabled(true));
+    expect(tabIndex(), "disabled").toBe("-1");
+    flush(() => setDisabled(false));
+    expect(tabIndex(), "enabled again").toBe("0");
+  },
+);
+
 test("a press does not throw while a handler is still loading, and calls it once it has loaded", async () => {
   const asked: boolean[] = [];
   const loading = Promise.withResolvers<(active: boolean) => void>();

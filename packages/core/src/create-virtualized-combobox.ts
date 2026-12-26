@@ -28,7 +28,7 @@ export type VirtualizedComboboxStoreOptions = ComboboxDropdownOptions & {
   selectedOptionIndex: MaybeAccessor<number>;
   /** Called with the index to hold. Scroll to it here. */
   setSelectedOptionIndex: (index: number) => void;
-  /** The index of the option of the current value, where the arrow keys start when they open the dropdown. They start at the first when it is `-1` or not given. */
+  /** The index of the option of the current value, where the arrow keys start when they open the dropdown. They start at index 0 when it is `-1` or not given, and select nothing when the option there is disabled. */
   activeOptionIndex?: MaybeAccessor<number | undefined>;
   /** Called with the selected index when Enter or `clickSelectedOption` submits it. A press on an option calls `onOptionSubmit` of `Combobox` instead. */
   onSelectedOptionSubmit: (index: number) => void;

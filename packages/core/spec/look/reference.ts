@@ -111,6 +111,12 @@ export const pickerControlReference = {
   transitionProperty: "color, opacity, background-color",
 } as const;
 
+export const dateListReference = {
+  cellPadding: "0.5px",
+  width: "5.34375rem",
+  quarterWidth: "4.0078125rem",
+} as const;
+
 export const weekdaysReference = {
   fontSize: "0.75rem",
   fontWeight: "500",

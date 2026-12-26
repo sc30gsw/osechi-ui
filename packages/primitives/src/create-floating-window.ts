@@ -211,12 +211,12 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
     const room = () => roomOf(element, placement.bounds);
     const state: {
       position: FloatingWindowPosition;
-      drag: { hold: FloatingWindowPosition; startTold: boolean } | undefined;
-      stopFollowing: () => void;
+      drag:
+        | { hold: FloatingWindowPosition; startTold: boolean; stopFollowing: () => void }
+        | undefined;
     } = {
       position: firstPosition(element, edges, placement.bounds),
       drag: undefined,
-      stopFollowing: () => undefined,
     };
     const show = () => {
       deliver({ position: state.position, dragging: state.drag !== undefined });
@@ -228,11 +228,15 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
     };
     const drag = (event: MouseEvent | TouchEvent) => {
       const point = pointOf(event);
-      const { position } = state;
       if (!state.drag || !point) return;
       if (event.cancelable) event.preventDefault();
       const axis = optionIfLoaded(() => options?.axis);
-      const next = draggedTo({ position, hold: state.drag.hold }, point, axis, room());
+      const next = draggedTo(
+        { position: state.position, hold: state.drag.hold },
+        point,
+        axis,
+        room(),
+      );
       state.position = next;
       showThen(() => options?.onPositionChange?.({ ...next }));
     };
@@ -245,7 +249,7 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       const { drag } = state;
       if (!drag) return () => undefined;
       state.drag = undefined;
-      state.stopFollowing();
+      drag.stopFollowing();
       show();
       return () => {
         if (drag.startTold) untrack(() => options?.onDragEnd?.());
@@ -257,15 +261,17 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       tellEnd();
     };
     const endLater: BrowserCallback<[], void> = () => queueMicrotask(drop());
-    const follow = (press: MouseEvent | TouchEvent) =>
-      disposeAll([
+    const follow = (press: MouseEvent | TouchEvent) => {
+      const [touched] = press.composedPath();
+      return disposeAll([
         watchEvents(page, ["mousemove", "touchmove"], (event) => whileOwned(() => drag(event)), {
           passive: false,
         }),
         watchEvents(page, ["mouseup", "touchend", "touchcancel"], () => whileOwned(end)),
-        watchEvents(press.composedPath()[0], ["touchend", "touchcancel"], () => whileOwned(end)),
+        watchEvents(touched, ["touchend", "touchcancel"], () => whileOwned(end)),
         holdNativeGestures(press),
       ]);
+    };
     const start = (event: MouseEvent | TouchEvent) => {
       const point = pointOf(event);
       if (state.drag || !point || optionIfLoaded(() => options?.enabled) === false) return;
@@ -273,8 +279,11 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       const excluded = optionIfLoaded(() => options?.excludeDragHandleSelector);
       if (!isHandle(element, event.target, handles, excluded)) return;
       const { left, top } = element.getBoundingClientRect();
-      state.stopFollowing = follow(event);
-      state.drag = { hold: { x: point.x - left, y: point.y - top }, startTold: false };
+      state.drag = {
+        hold: { x: point.x - left, y: point.y - top },
+        startTold: false,
+        stopFollowing: follow(event),
+      };
       showThen(tellStart);
     };
     const keep = () => {

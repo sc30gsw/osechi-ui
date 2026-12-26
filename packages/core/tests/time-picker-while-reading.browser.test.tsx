@@ -1,3 +1,4 @@
+import type { TimePickerProps } from "../../dates/src/index.ts";
 import { createMemo, createSignal, Loading } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
@@ -51,34 +52,99 @@ test("a time moved to min as the focus leaves shows while the read that onChange
   expect(times()).toEqual(["10", "00"]);
 });
 
-test("an edit keeps the afternoon while a new format waits for a read", async () => {
+type Written = Pick<TimePickerProps, "amPmLabels" | "defaultValue" | "format">;
+
+function whileReading(before: Written, after: Written) {
   let land: (text: string) => void = () => {};
   let change: () => void = () => {};
-  using _ = shown(() => {
+  const page = shown(() => {
     const [asked, ask] = createSignal("nothing");
-    const [format, setFormat] = createSignal<"12h" | "24h">("24h");
+    const [written, setWritten] = createSignal(before);
     const reading = readFrom(asked);
     land = reading.land;
     change = () => {
-      setFormat("12h");
+      setWritten(after);
       ask("the texts");
     };
     return (
       <>
-        <TimePicker label="Start" defaultValue="18:30" format={format()} />
+        <TimePicker
+          label="Start"
+          defaultValue={before.defaultValue}
+          format={written().format}
+          amPmLabels={written().amPmLabels}
+        />
         <p>{reading.read()}</p>
       </>
     );
   });
-  await expect.poll(times).toEqual(["18", "30"]);
-  change();
-  await new Promise((resolve) => setTimeout(resolve));
-  fields()[1].focus();
-  fields()[1].value = "45";
-  fields()[1].dispatchEvent(new InputEvent("input", { bubbles: true }));
+  return {
+    change: async () => {
+      change();
+      await new Promise((resolve) => setTimeout(resolve));
+    },
+    land: async () => {
+      land("landed");
+      await expect.poll(pageText).toBe("landed");
+    },
+    [Symbol.dispose]: () => page[Symbol.dispose](),
+  };
+}
+
+function typeIn(at: number, text: string): void {
+  const field = fields()[at];
+  field.focus();
+  field.value = text;
+  field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+}
+
+function choose(period: string): void {
+  const select = fields().at(-1) as HTMLSelectElement;
+  select.value = period;
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+test("an edit keeps the afternoon while a new format waits for a read", async () => {
+  using page = whileReading({ defaultValue: "18:30", format: "24h" }, { format: "12h" });
+  await page.change();
+  typeIn(1, "45");
   expect(told(), "during the read").toBe("18:45");
-  land("landed");
-  await expect.poll(pageText).toBe("landed");
+  await page.land();
   await expect.poll(times).toEqual(["06", "45", "PM"]);
+  expect(told(), "after it").toBe("18:45");
+});
+
+test("a time without a day period gets none while a new format waits for a read", async () => {
+  using page = whileReading({ format: "12h" }, { format: "24h" });
+  typeIn(0, "6");
+  typeIn(1, "30");
+  await page.change();
+  expect([...times(), told()], "during the read").toEqual(["06", "30", "", ""]);
+  await page.land();
+  await expect.poll(times).toEqual(["06", "30"]);
+});
+
+test("a day period chosen before the hours stays while a new format waits for a read", async () => {
+  using page = whileReading({ format: "12h" }, { format: "24h" });
+  typeIn(1, "30");
+  choose("PM");
+  await page.change();
+  expect(times(), "during the read").toEqual(["", "30", "PM"]);
+  typeIn(0, "6");
+  await page.land();
+  await expect.poll(times).toEqual(["18", "30"]);
+});
+
+test("a day period keeps its choice while new labels wait for a read", async () => {
+  const amPmLabels = { am: "before noon", pm: "after noon" };
+  using page = whileReading(
+    { defaultValue: "18:30", format: "12h" },
+    { format: "12h", amPmLabels },
+  );
+  await page.change();
+  typeIn(1, "45");
+  expect([...times(), told()], "during the read").toEqual(["06", "45", "PM", "18:45"]);
+  await page.land();
+  await expect.poll(times).toEqual(["06", "45", "after noon"]);
   expect(told(), "after it").toBe("18:45");
 });

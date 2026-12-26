@@ -36,14 +36,14 @@ export function createTimeFields(props: TimeFieldsProps, options: () => TimeOpti
   const [held, setHeld] = createSignal<ShownTime>((shown) => {
     const given = props.value;
     const now = options();
-    const from = { given, notation: { format: now.format, amPmLabels: now.amPmLabels } };
-    if (shown === undefined) {
-      return { ...heldTime(given || untrack(() => props.defaultValue) || "", now), ...from };
+    const isAsked = given !== undefined && given !== shown?.given && given !== shown?.text;
+    if (shown !== undefined && !isAsked) {
+      const written = { ...shown.notation, withSeconds: now.withSeconds };
+      return { ...shown, given, text: writeTimeFields(shown.fields, written) };
     }
-    const isAsked = given !== undefined && given !== shown.given && given !== shown.text;
-    if (isAsked) return { ...heldTime(given, now), ...from };
-    const fields = { ...shown.fields, ...hoursInNotation(shown.fields, shown.notation, now) };
-    return { fields, text: writeTimeFields(fields, now), ...from };
+    const asked = shown === undefined ? given || untrack(() => props.defaultValue) || "" : given;
+    const notation = { format: now.format, amPmLabels: now.amPmLabels };
+    return { ...heldTime(asked ?? "", now), given, notation };
   });
   const focus = (field: TimeField) => elements[field]?.focus();
   const onThePage = (): ShownTime => {

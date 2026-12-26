@@ -30,6 +30,10 @@ function drawnIn(filled: HTMLElement | SVGElement) {
   };
 }
 
+function transitionsOf(filled: HTMLElement | SVGElement): number {
+  return filled.getAnimations().filter((animation) => animation instanceof CSSTransition).length;
+}
+
 type Drawn = ReturnType<typeof drawnIn>;
 
 const changes = [
@@ -75,7 +79,10 @@ describe("Progress in a freshly hydrated page", () => {
     await focusOn(browser, sectionId, component);
     const section = inSection(playwrightPage(hydrated), sectionId);
     const upload = section.getByRole("progressbar", { name: "Upload", exact: true });
-    const drawn = () => upload.evaluate(drawnIn);
+    const drawn = async () => {
+      await expect.poll(() => upload.evaluate(transitionsOf)).toBe(0);
+      return upload.evaluate(drawnIn);
+    };
     const flip = (name: string) => section.getByRole("button", { name, exact: true }).click();
 
     for (const [name, check, before, after] of changes) {

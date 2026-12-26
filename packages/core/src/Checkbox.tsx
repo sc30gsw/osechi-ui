@@ -8,7 +8,7 @@ import { useCheckboxGroup } from "#/src/checkbox-context.ts";
 import { CheckboxIcon } from "#/src/checkbox-icon.tsx";
 import { checkboxLengths, checkboxSizes } from "#/src/checkbox-shape.stylex.ts";
 import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
-import { lengthUnlessNamed } from "#/src/length-unless-named.ts";
+import { isNamedSize } from "#/src/named-size.ts";
 import {
   type CheckboxIconComponent,
   type CheckboxSize,
@@ -318,7 +318,7 @@ export function Checkbox(rawProps: CheckboxProps) {
       "checkbox-icon-color": "iconColor",
       "checkbox-label-size": size,
       "checkbox-radius": "radius",
-      "checkbox-size": () => lengthUnlessNamed(size()),
+      "checkbox-size": () => (isNamedSize(size()) ? undefined : size()),
     },
     mod: () => [
       sizeMod(size()),

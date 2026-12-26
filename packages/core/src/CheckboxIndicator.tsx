@@ -4,7 +4,7 @@ import { useCheckboxCard } from "#/src/checkbox-context.ts";
 import { CheckboxIcon } from "#/src/checkbox-icon.tsx";
 import { checkboxLengths, checkboxSizes } from "#/src/checkbox-shape.stylex.ts";
 import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
-import { lengthUnlessNamed } from "#/src/length-unless-named.ts";
+import { isNamedSize } from "#/src/named-size.ts";
 import {
   type CheckboxIconComponent,
   type CheckboxSize,
@@ -140,7 +140,7 @@ export function CheckboxIndicator(rawProps: CheckboxIndicatorProps) {
     variables: {
       "checkbox-indicator-icon-color": "iconColor",
       "checkbox-indicator-radius": "radius",
-      "checkbox-indicator-size": () => lengthUnlessNamed(props.size),
+      "checkbox-indicator-size": () => (isNamedSize(props.size) ? undefined : props.size),
     },
     mod: () => [sizeMod(props.size), { checked: isChecked(), disabled: props.disabled }],
     color: { variants: checkboxVariants, default: unlistedVariant } satisfies ColorOption,

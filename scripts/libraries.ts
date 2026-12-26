@@ -19,7 +19,7 @@ export const registeredLibraries = {
   "packages/primitives": "primitives",
   "packages/core": "components",
   "packages/carousel": "extension",
-  "packages/dates": "logic",
+  "packages/dates": "extension",
   "packages/dropzone": "extension",
   "packages/form": "logic",
   "packages/modals": "composed",

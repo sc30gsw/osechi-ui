@@ -9,6 +9,7 @@ export const loadingOverlayFixtures = {
     polymorphic: false,
     elementProps: {},
     props: { visible: true },
+    rendersWith: ["visible"],
     drawnBy: { loader: "Loader", overlay: "Overlay" },
     drawings: [{ visible: true }],
   },

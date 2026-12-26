@@ -12,8 +12,8 @@ import {
 import { CloseGlyph } from "#/src/close-icon.tsx";
 import { closeButtonVariables } from "#/src/CloseButton.variables.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
+import { isNamedSize } from "#/src/named-size.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import { lengthUnlessNamed } from "#/src/length-unless-named.ts";
 import {
   createParts,
   defaultsOf,
@@ -155,7 +155,7 @@ export function CloseButton(rawProps: CloseButtonProps) {
       variables: {
         "cb-icon-size": () => sharesOfTheButton(props.iconSize),
         "cb-radius": "radius",
-        "cb-size": () => lengthUnlessNamed(props.size),
+        "cb-size": () => (isNamedSize(props.size) ? undefined : props.size),
       },
       mod: () => [
         sizeMod(props.size),

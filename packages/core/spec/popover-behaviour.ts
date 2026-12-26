@@ -610,6 +610,18 @@ const transitions: readonly PopoverEntry[] = [
     },
   }),
   held({
+    id: "Popover.transition.rests-untransformed",
+    says: "once it is in, the dropdown has no transform, so a fixed element inside it stands where the page puts it",
+    about: "prop transitionProps",
+    fixture: opened(),
+    assert: async (rendered) => {
+      await shows(rendered);
+      await soon(() =>
+        expect(getComputedStyle(dropdownOf(rendered)).transform, "at rest").toBe("none"),
+      );
+    },
+  }),
+  held({
     id: "Popover.transition.given",
     says: "transitionProps gives the dropdown its transition, durations and timing function",
     about: "prop transitionProps",

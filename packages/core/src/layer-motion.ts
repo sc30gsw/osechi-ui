@@ -21,7 +21,7 @@ const enterFrom = Symbol("enterFrom");
 type DefaultLayerTransition = LayerTransitionStyles & { readonly [enterFrom]: string };
 
 const shrinksAsItLeaves = {
-  in: { opacity: "1", transform: "scale(1)" },
+  in: { opacity: "1", transform: "none" },
   out: { opacity: "0", transform: "scale(0.95)" },
   transitionProperty: "opacity, transform",
 } as const satisfies LayerTransitionStyles;

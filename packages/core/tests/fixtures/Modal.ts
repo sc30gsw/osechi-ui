@@ -7,7 +7,7 @@ const modalMotionStyle = {
   "--layer-exit-delay": "initial",
   "--layer-exit-duration": "100ms",
   "--layer-in-opacity": "1",
-  "--layer-in-transform": "scale(1)",
+  "--layer-in-transform": "none",
   "--layer-out-opacity": "0",
   "--layer-from-transform": "scale(1.05)",
   "--layer-out-transform": "scale(0.95)",

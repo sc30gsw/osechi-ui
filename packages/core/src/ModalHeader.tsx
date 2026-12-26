@@ -11,7 +11,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
-const pastTheClippedEdge = "-2rem";
+const clippedEdge = "2rem";
 
 const styles = stylex.create({
   root: {
@@ -21,7 +21,6 @@ const styles = stylex.create({
     borderEndStartRadius: 0,
     borderStartEndRadius: "var(--modal-corner, 0)",
     borderStartStartRadius: "var(--modal-corner, 0)",
-    clipPath: "inset(0)",
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     justifyContent: "space-between",
@@ -35,7 +34,8 @@ const styles = stylex.create({
       boxShadow: "var(--modal-edge, none)",
       content: '""',
       inset: 0,
-      bottom: pastTheClippedEdge,
+      bottom: `-${clippedEdge}`,
+      clipPath: `inset(0 0 ${clippedEdge})`,
       pointerEvents: "none",
       position: "absolute",
     },

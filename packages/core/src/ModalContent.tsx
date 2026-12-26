@@ -29,6 +29,12 @@ const styles = stylex.create({
       default: `var(--modal-content-shadow, var(--mb-shadow, ${tokens["--osechi-shadow-md"]}))`,
       "[data-full-screen]": "var(--modal-content-shadow, var(--mb-shadow, none))",
     },
+    "--modal-space-below": {
+      default:
+        "var(--modal-y-offset, max(5dvh, var(--modal-x-offset), env(safe-area-inset-bottom)))",
+      "@media (min-width: 40rem)": "var(--modal-y-offset, 5dvh)",
+      "[data-centered]": "var(--modal-y-offset, 5dvh)",
+    },
     backgroundColor: tokens["--osechi-color-overlay"],
     borderRadius: "var(--modal-corner)",
     boxShadow: "var(--modal-edge)",
@@ -38,10 +44,13 @@ const styles = stylex.create({
       default: "fit-content",
       "[data-full-screen]": "100%",
     },
+    bottom: {
+      default: "var(--keyboard-inset, 0px)",
+      "[data-full-screen]": 0,
+    },
     inset: 0,
     marginBlockEnd: {
-      default:
-        "calc(max(var(--modal-x-offset), env(safe-area-inset-bottom)) + var(--keyboard-inset, 0px))",
+      default: "max(var(--modal-x-offset), env(safe-area-inset-bottom))",
       "@media (min-width: 40rem)": "auto",
       "[data-centered]": "auto",
       "[data-full-screen]": 0,
@@ -56,7 +65,8 @@ const styles = stylex.create({
       "[data-full-screen]": 0,
     },
     maxHeight: {
-      default: "calc(100% - 2 * var(--modal-y-offset, 5dvh) - var(--keyboard-inset, 0px))",
+      default:
+        "calc(100% - var(--modal-y-offset, 5dvh) - var(--modal-space-below) - var(--keyboard-inset, 0px))",
       "[data-full-screen]": "none",
     },
     maxWidth: {

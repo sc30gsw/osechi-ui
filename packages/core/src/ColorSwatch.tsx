@@ -82,7 +82,7 @@ export type ColorSwatchProps<T extends ValidComponent = "div"> = PolymorphicProp
   T,
   typeof styles,
   {
-    /** Any CSS colour. A translucent one shows a checkerboard through it. It gives the swatch no accessible name: name a button or a link with `aria-label` or text children, and a swatch whose colour tells something with `role="img"` and `aria-label`. */
+    /** Any CSS colour, written with no comment and no backslash. A translucent one shows a checkerboard through it. It gives the swatch no accessible name: name a button or a link with `aria-label` or text children, and a swatch whose colour tells something with `role="img"` and `aria-label`. */
     color: string;
     /** The width and the height: a number of pixels or any CSS length. */
     size?: VariableProp<typeof colorSwatchVariables, "cs-size">;

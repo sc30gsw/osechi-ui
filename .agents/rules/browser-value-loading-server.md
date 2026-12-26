@@ -1,1 +1,0 @@
-| browser-value-loading-server | A browser value is its loading value on the server and where its subscription throws a `SecurityError`. Any other error reaches the caller, with what the subscription registered removed. | test | `packages/primitives/tests/internal-browser-value.browser.test.ts`. |

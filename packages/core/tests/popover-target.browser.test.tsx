@@ -1,6 +1,7 @@
 import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
+import { atRest } from "#/tests/moments.ts";
 import { library, logged, shown } from "#/tests/popover-pages.tsx";
 import {
   openSolidDiagnosticsGate,
@@ -18,8 +19,6 @@ beforeEach(() => {
 afterEach(() => {
   expect(gate.finishDescribed()).toEqual([]);
 });
-
-const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 test("a field keeps its type and takes text as a target, given as an element and by a function", async () => {
   using page = shown(() => (
@@ -40,7 +39,7 @@ test("a field keeps its type and takes text as a target, given as an element and
       </Popover>
     </>
   ));
-  await settled();
+  await atRest();
   for (const name of ["element", "function"]) {
     const field = page.get(name) as HTMLInputElement;
     expect(field.getAttribute("type")).toBe("search");
@@ -68,7 +67,7 @@ test("a submit button still submits its form as a target", async () => {
       </Popover>
     </form>
   ));
-  await settled();
+  await atRest();
   await userEvent.click(page.get("target"));
   expect(log.said).toEqual(["submit"]);
 });
@@ -101,7 +100,7 @@ for (const controlled of [true, false]) {
         </Popover>
       </>
     ));
-    await settled();
+    await atRest();
     const written = (name: string) =>
       ["role", "tabindex"].map((attribute) => page.get(name).getAttribute(attribute));
     expect(written("element")).toEqual([null, null]);
@@ -153,7 +152,7 @@ test("a disabled Popover that is opened says that it is expanded", async () => {
       <Popover.Dropdown>Content</Popover.Dropdown>
     </Popover>
   ));
-  await settled();
+  await atRest();
   expect(page.get("target").getAttribute("aria-expanded")).toBe("true");
   expect(page.get("target").getAttribute("aria-controls")).toBe("menu-dropdown");
 });
@@ -219,7 +218,7 @@ test.for(givenAs)(
         <Popover.Dropdown>Content</Popover.Dropdown>
       </Popover>
     ));
-    await settled();
+    await atRest();
     const field = page.get("target") as HTMLInputElement;
     expect(field.hasAttribute("type")).toBe(false);
     await userEvent.type(field, "a b");
@@ -244,7 +243,7 @@ test.for(givenAs)(
         </Popover>
       </form>
     ));
-    await settled();
+    await atRest();
     await userEvent.click(page.get("target"));
     expect(log.said).toEqual(["submit"]);
   },
@@ -253,10 +252,9 @@ test.for(givenAs)(
 test.for(givenAs)(
   "a wrapper beside content that is loading is given no role and no tab stop, given by %s",
   async (kind) => {
+    const load = Promise.withResolvers<string>();
     const Page = () => {
-      const late = createMemo(
-        () => new Promise<string>((resolve) => setTimeout(resolve, 150, "Late")),
-      );
+      const late = createMemo(() => load.promise);
       return (
         <>
           <Popover>
@@ -272,8 +270,9 @@ test.for(givenAs)(
         <Page />
       </Loading>
     ));
+    load.resolve("Late");
     await expect.poll(() => page.find("target")).not.toBeNull();
-    await settled();
+    await atRest();
     const wrapper = page.get("target");
     expect([wrapper.getAttribute("role"), wrapper.getAttribute("tabindex")]).toEqual([null, null]);
   },

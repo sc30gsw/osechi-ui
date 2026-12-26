@@ -1,1 +1,0 @@
-| hydrated-engine-playground | Hydrated, in every engine, the playground's provider keeps its default while nothing is stored, reads a stored scheme, and sets, stores, toggles and clears it from its buttons, and `auto` follows a change of the system's scheme. | test | `apps/playground/tests/color-scheme.e2e.ts`. |

@@ -105,7 +105,7 @@ async function judge(tree: string, sha: string, named: string, plan: RunPlan): P
   return { finding, settled: finding.kind === "held" };
 }
 
-function pathsOf(sha: string, filter: "D" | "M"): string[] {
+function pathsOf(sha: string, filter: "A" | "D" | "M"): string[] {
   return pathsIn(
     git([
       "diff-tree",
@@ -134,7 +134,8 @@ async function findingFor(tree: string, commit: Commit): Promise<Finding> {
       : await judge(tree, sha, named, plan);
   if (settled || (plan.kind === "skip" && holdsATestOutOfReach(commit, deleted))) return finding;
   checkOut(tree, sha);
-  const specPlan = specPlanOf(commit, specsReading(tree, pathsOf(sha, "M")));
+  const readers = specsReading(tree, { modified: pathsOf(sha, "M"), added: pathsOf(sha, "A") });
+  const specPlan = specPlanOf(commit, readers);
   if (specPlan === undefined) return finding;
   return withSpecFinding(finding, (await judge(tree, sha, named, specPlan)).finding);
 }

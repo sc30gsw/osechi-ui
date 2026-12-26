@@ -73,13 +73,20 @@ export function holdsATestOutOfReach({ files }: Commit, deleted: readonly string
   );
 }
 
-export function specsReading(tree: string, modified: readonly string[]): string[] {
+type SpecChange = { readonly modified: readonly string[]; readonly added: readonly string[] };
+
+export function specsReading(tree: string, { modified, added }: SpecChange): string[] {
   const root = resolve(tree);
-  const changed = new Set(modified.map((path) => join(root, path)));
-  const documents = new Set(specSuites.map((each) => each.documents));
-  return [...documents]
-    .filter((pattern) => modified.some((path) => matchesGlob(path, pattern)))
+  const specs = [...new Set(specSuites.map(({ documents }) => documents))];
+  const changed = new Set(
+    modified
+      .filter((path) => specs.some((pattern) => matchesGlob(path, pattern)))
+      .map((path) => join(root, path)),
+  );
+  if (changed.size === 0) return [];
+  return specs
     .flatMap((pattern) => globSync(pattern, { cwd: root }))
+    .filter((path) => !added.includes(path))
     .filter((path) =>
       importClosure([join(root, path)], { atRunTime: true }).some((read) => changed.has(read)),
     )

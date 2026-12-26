@@ -618,7 +618,7 @@ test(
 );
 
 test(
-  "a fix that changes only a module its spec files share is held by an entry of a spec file that reads it, as d9b6fc9e's shared entries of three lists were not",
+  "a fix that changes only a module its spec files share is held by an entry of a spec file that reads it, in any folder, as d9b6fc9e's shared entries of three lists were not",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     const shared = "packages/primitives/spec/gestures.ts";
@@ -641,6 +641,25 @@ test(
           held: ["fix: the native drag"],
           flagged: [],
         });
+      },
+    );
+    await inScratchRepository(
+      {
+        ...brokenSources,
+        "packages/core/tests/visual-spec.browser.test.ts": testOf({
+          "look specs::Button::is a": "packages/core/src/button.tsx has fixed",
+        }),
+        "packages/core/src/button.tsx": "broken\n",
+        "packages/core/spec/look/Button.ts": 'import { fixtures } from "../fixtures.ts";\n',
+        "packages/core/spec/fixtures.ts": "export const fixtures = [];\n",
+      },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a button", {
+          "packages/core/src/button.tsx": "fixed\n",
+          "packages/core/spec/fixtures.ts": "export const fixtures = [1];\n",
+        });
+
+        expect(check(base, head)).toMatchObject({ status: 0, held: ["fix: a button"] });
       },
     );
   },
@@ -723,9 +742,16 @@ test(
         "packages/primitives/src/create-flag.ts": "flag\n",
         "packages/primitives/spec/createFlag.ts": "an entry\n",
       },
+      {
+        [dragSource]: "newer\n",
+        "packages/primitives/src/create-flag.ts": "flag\n",
+        "packages/primitives/spec/createFlag.ts": 'import { moves } from "./gestures.ts";\n',
+        "packages/primitives/spec/gestures.ts": "export const moves = [1];\n",
+      },
     ];
     const withAFlagEntry = {
       ...brokenDrag,
+      "packages/primitives/spec/gestures.ts": "export const moves = [];\n",
       [primitiveSpecRunner]: testOf({
         [dragEntry]: "src/a.ts has broken",
         "primitive specs > createFlag::createFlag.initial":

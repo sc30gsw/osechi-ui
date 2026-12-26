@@ -18,5 +18,10 @@ export const timeInputLook: LookSpec = [
   looks(timeInput(), "height", "40px", undefined, { at }),
   looks(timeInput(), "height", "36px", undefined, { at, media: { width: "md" } }),
   looks(timeInput({ error: "Too late" }), "border-top-width", "2px", undefined, { at }),
+  looks(timeInput(), "outline-style", "solid", undefined, { at, state: "focus-visible" }),
+  looks(timeInput(), "border-top-color", visualReference.light.accent, undefined, {
+    at,
+    state: "focus-visible",
+  }),
   looks(timeInput({ disabled: true }), "opacity", statuses.disabledOpacity, undefined, { at }),
 ];

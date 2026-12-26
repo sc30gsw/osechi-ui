@@ -14,6 +14,7 @@ const notices = {
   "a test page moves under its own address":
     '"“127.0.0.1” has been classified as a bounce tracker. If it does not receive user activation within the next 3,600 seconds it will have its state purged."',
   "a page listens to the device's orientation": `"Use of the orientation sensor is deprecated." {file: "${origin}/assets/entry.js" line: 1}`,
+  "a short part above the view changes its height in a transition": `"Scroll anchoring was disabled in a scroll container because of too many consecutive adjustments (10) with too little total distance (-1.78500003814697 px average, -17.85 px total)." {file: "${origin}/" line: 0}`,
 };
 
 async function problemsOfAPageThatReports(

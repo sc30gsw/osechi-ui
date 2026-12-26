@@ -6,7 +6,7 @@ import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { builtLibraries, linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 import { createForm } from "../../form/src/index.ts";
 
-const { TimeInput } = await builtLibraries<LibraryExports>();
+const { TextInput, TimeInput } = await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
 
@@ -126,3 +126,17 @@ test.for(["hour", "minute", "second", "ampm"])(
     );
   },
 );
+
+test("a required time that a submit found missing keeps the border of an error while it has the focus, as a text does", async () => {
+  const borderOf = async (view: () => JSX.Element) => {
+    const { host, input } = mounted(() => <form>{view()}</form>);
+    host.querySelector("form")?.requestSubmit();
+    await userEvent.click(document.body);
+    await userEvent.click(input);
+    expect(input.matches(":user-invalid:focus"), "the submit found it missing").toBe(true);
+    return getComputedStyle(input).borderTopColor;
+  };
+
+  const text = await borderOf(() => <TextInput label="Name" required />);
+  expect(await borderOf(() => <TimeInput label="Visit" required />)).toBe(text);
+});

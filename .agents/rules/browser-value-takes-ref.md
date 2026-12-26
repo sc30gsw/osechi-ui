@@ -1,1 +1,0 @@
-| browser-value-takes-ref | Each browser value that takes no ref gives its loading value where its browser API is missing, keeps its subscription when an option recomputes to an equal value, and subscribes again when one changes to a different value. | test | `packages/primitives/tests/browser-value-contract.browser.test.ts`, type-checked by `vp check --deny-warnings`. |

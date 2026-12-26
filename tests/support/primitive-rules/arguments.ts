@@ -132,7 +132,7 @@ const argumentReads: Rule = (library) =>
 
 export const readOnceArgumentsRule: PrimitiveRule = {
   description:
-    "a function reads once, when it is created, only an argument named and typed as read once",
+    "a function reads once, when it is created, only an argument named and typed as read once. It does not see a closure that reads such an argument again later",
   rule: readOnceArguments,
 };
 

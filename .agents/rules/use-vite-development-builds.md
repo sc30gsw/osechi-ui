@@ -1,1 +1,0 @@
-| use-vite-development-builds | Use Vite+ for development, builds, tests, linting and formatting. | test | The pnpm override that resolves `vite` to Vite+, the `vite-plus/prefer-vite-plus-imports` lint rule, and `tests/rules/workspace-rules.test.ts`. |

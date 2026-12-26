@@ -1,1 +1,0 @@
-| generated-check-tabs-click | In the generated check of `Tabs`, a click that does not reach its tab fails with `the click did not reach the tab` and the events the page saw, not as a disagreement with the model. | test | `apps/playground/tests/tabs-protocol.e2e.ts`, on a page that scrolls away under the pointer. |

@@ -1,1 +1,0 @@
-| samevalue-internal-equal-ts | `sameValue` in `internal-equal.ts` compares plain objects and arrays by value, symbol keys included, and anything else by identity. | test | `packages/primitives/tests/internal-equal.test.ts`. |

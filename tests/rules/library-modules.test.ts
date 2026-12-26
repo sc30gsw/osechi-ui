@@ -624,7 +624,7 @@ test.each([
 });
 
 test(
-  "every outline of a component is the one focus ring",
+  "every outline of a component is the one focus ring. It does not see a component that takes focus and sets no outline",
   { tags: ["rule:focus-ring-values-once"] },
   () => {
     const styled = components.map(({ file }) => parse(file));

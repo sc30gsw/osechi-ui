@@ -1,1 +1,0 @@
-| grid-puts-classes-col | `Grid` puts its `classes.col`, `styles.col`, `vars.col` and `attributes.col` on the root of each `Grid.Col`, before the column's own `classes.root`, `styles.root`, `vars.root` and `attributes.root`, so a column's own value wins, and its type takes them. | test | `packages/core/tests/layout.test.tsx`. |

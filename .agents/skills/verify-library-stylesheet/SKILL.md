@@ -90,8 +90,8 @@ No verifier runs on a JavaScript build script, so this is not a proof. `styleshe
 ## When the change is intended
 
 - Renaming a layer or the prefix: change the layer's constant in `packages/core/src/layers.ts`, or `stylePropClassPrefix` in `packages/core/src/style-prop-table.ts`. The build and the tests import it, so they follow.
-- Adding a second top-level layer, or emitting rules outside the layer on purpose: this changes the contract in `AGENTS.md`. Change that rule first, then the assertion on the stylesheet's top-level nodes.
-- Styling `<body>`, `<html>`, `:root` or every element on purpose, with more than custom properties and `color-scheme`, its font family included: the owner decided the library paints no page (Q246) and sets no page font (Q335). This changes the contract in `AGENTS.md`. Change that rule first.
+- Adding a second top-level layer, or emitting rules outside the layer on purpose: this changes the contract with consumers, so ask the owner first. Then change the assertion on the stylesheet's top-level nodes.
+- Styling `<body>`, `<html>`, `:root` or every element on purpose, with more than custom properties and `color-scheme`, its font family included: the owner decided the library paints no page (Q246) and sets no page font (Q335). Ask the owner before you change it.
 - Changing a breakpoint: the owner fixed them. Change the table in `packages/core/src/style-prop-table.ts` and `ownerBreakpoints` in `built-stylesheet.ts` together. `apps/playground/tests/support/box-cascade.ts` and `apps/playground/tests/layout.test.ts` read the widths from the table.
 - A new shorthand style prop: give each of its longhand rows `within` naming it. If its CSS property is not one `longhandsSetBy` knows, add the longhands it sets there, from the CSS specification.
 - Upgrading StyleX: change the version in the catalog in `pnpm-workspace.yaml`, then run the check.

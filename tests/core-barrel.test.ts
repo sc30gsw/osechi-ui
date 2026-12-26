@@ -35,7 +35,7 @@ afterAll(() => {
 });
 
 test(
-  "a component exports itself and its props type, a kebab-case module what its doc comments tag @public, and a StyleX or variables module nothing",
+  "a component exports itself and its props type, a kebab-case module what its doc comments tag @public, and a StyleX or variables module nothing. It does not pin the public names, so a renamed export passes",
   { tags: ["rule:component-barrel-generated"] },
   () => {
     expect(

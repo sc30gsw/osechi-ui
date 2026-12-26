@@ -62,7 +62,7 @@ test("an extension reads the core's tokens by their public names, and its consta
 });
 
 test(
-  "an extension's rules sit in a layer of its own between the core's components and the style props, its classes carry its own prefix, and the variables its props set outrank its styles",
+  "an extension's rules sit in a layer of its own between the core's components and the style props, its classes carry its own prefix, and the variables its props set outrank its styles. It does not compare a variable's name with the variables and style props of the core or of another extension, which must differ",
   { tags: ["rule:stylesheet-starts-one-order"] },
   async () => {
     const css = await builtFrom("", '"--tile-size": "1rem", color: "red"');

@@ -1,1 +1,0 @@
-| library-peer-range-accepts | A library's peer range accepts the version the catalog pins. Where the catalog pins a stable release, no comparator of the range carries a prerelease tag, but the `-0` that semver writes on an upper bound, and the lowest version the range accepts is on the pinned major. | test | `tests/rules/workspace-rules.test.ts`. |

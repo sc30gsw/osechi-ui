@@ -21,6 +21,7 @@ export { CheckboxIndicator, type CheckboxIndicatorProps } from "#/src/CheckboxIn
 export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Code, type CodeProps } from "#/src/Code.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
+export { ColorSwatch, type ColorSwatchProps } from "#/src/ColorSwatch.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";

@@ -193,7 +193,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
     },
     {
       id: "createFloatingWindow.drag.second-finger",
-      says: "takes a second finger as a new start, and ends the drag when any finger lifts",
+      says: "ignores a second press during a drag, which goes on from the first, and ends it when any finger lifts",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -209,7 +209,13 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         show();
         touch(element, "touchmove", [[90, 90]]);
         expect(isDragging()).toBe(false);
-        expect(calls).toEqual(["start", "start", "20,30", "end"]);
+        expect(calls).toEqual(["start", "20,30", "end"]);
+        calls.length = 0;
+        mouse(element, "mousedown", [25, 35]);
+        mouse(element, "mousedown", [60, 40]);
+        mouse(document, "mousemove", [70, 40]);
+        mouse(document, "mouseup");
+        expect(calls).toEqual(["start", "65,35", "end"]);
       },
     },
     {
@@ -237,6 +243,22 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         mouse(document, "mouseup");
         const after = mouse(document, "mousemove").defaultPrevented;
         expect([before, press, during, after]).toEqual([false, false, true, false]);
+      },
+    },
+    {
+      id: "createFloatingWindow.drag.not-cancelable",
+      says: "follows a move that is not cancelable, and does not ask to prevent its default",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { element, calls } = floating(env, corner);
+        const asked: string[] = [];
+        mouse(element, "mousedown", [25, 35]);
+        const move = new MouseEvent("mousemove", { clientX: 35, clientY: 35 });
+        move.preventDefault = () => asked.push("preventDefault");
+        document.dispatchEvent(move);
+        mouse(document, "mouseup");
+        expect([calls, asked]).toEqual([["start", "30,30", "end"], []]);
       },
     },
     {
@@ -495,6 +517,26 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createFloatingWindow.axis.viewport-shrinks",
+      says: "brings the axis a drag holds inside too, after the viewport shrank",
+      status: "holds",
+      env: "browser",
+      check: (env) => {
+        const { calls, drag } = floating(env, {
+          ...corner,
+          axis: "x",
+          constrainToViewport: true,
+        });
+        const restore = env.replaced(window, "innerHeight", 70);
+        try {
+          drag([25, 35], [35, 35]);
+        } finally {
+          restore();
+        }
+        expect(calls).toEqual(["start", "30,20", "end"]);
+      },
+    },
+    {
       id: "createFloatingWindow.handle.selector",
       says: "starts a drag on an element that dragHandleSelector names or inside it, and nowhere else",
       status: "holds",
@@ -556,12 +598,15 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
     },
     {
       id: "createFloatingWindow.enabled.off",
-      says: "starts no drag while enabled is false, lets one go on, and still takes setPosition",
+      says: "starts no drag while enabled is false, ends one when it turns false, with onDragEnd a microtask later, and still takes setPosition",
       status: "holds",
       env: "browser",
-      check: (env) => {
+      check: async (env) => {
         const [enabled, setEnabled] = env.createSignal(false);
-        const { element, calls, drag, setPosition, show } = floating(env, { ...corner, enabled });
+        const { element, calls, drag, setPosition, isDragging, show } = floating(env, {
+          ...corner,
+          enabled,
+        });
         drag([25, 35], [35, 35]);
         expect(calls).toEqual([]);
         setPosition({ left: 25 });
@@ -570,9 +615,32 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         mouse(element, "mousedown", [30, 35]);
         setEnabled(false);
         show();
+        expect([isDragging(), selectionStarts(element)]).toEqual([false, true]);
+        await Promise.resolve();
+        expect(calls).toEqual(["25,30", "start", "end"]);
         mouse(document, "mousemove", [40, 35]);
         mouse(document, "mouseup");
-        expect(calls).toEqual(["25,30", "start", "35,30", "end"]);
+        expect(calls).toEqual(["25,30", "start", "end"]);
+      },
+    },
+    {
+      id: "createFloatingWindow.enabled.off-as-it-starts",
+      says: "calls neither onDragStart nor onDragEnd when an effect on isDragging turns enabled off",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const [enabled, setEnabled] = env.createSignal(true);
+        const { element, calls, isDragging } = floating(env, { ...corner, enabled });
+        env.mount(() =>
+          createEffect(isDragging, (dragging) => {
+            if (dragging) setEnabled(false);
+          }),
+        );
+        env.flush();
+        mouse(element, "mousedown", [25, 35]);
+        env.flush();
+        await Promise.resolve();
+        expect([isDragging(), calls]).toEqual([false, []]);
       },
     },
     {
@@ -856,37 +924,40 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
     },
     {
       id: "createFloatingWindow.ref.element-removed",
-      says: "drops a drag when the branch that rendered its element is gone, and calls nothing",
+      says: "ends a drag when the branch that rendered its element is gone, and calls onDragEnd once, a microtask later",
       status: "holds",
       env: "browser",
-      check: (env) => {
+      check: async (env) => {
         const { element, calls, isDragging, style, leave } = floating(env, corner);
         mouse(element, "mousedown", [25, 35]);
         env.flush();
         expect(isDragging()).toBe(true);
         leave();
         env.flush();
+        await Promise.resolve();
         mouse(document, "mousemove", [35, 35]);
         mouse(document, "mouseup");
-        expect([isDragging(), style(), calls]).toEqual([false, {}, ["start"]]);
+        expect([isDragging(), style(), calls]).toEqual([false, {}, ["start", "end"]]);
         expect(selectionStarts(element)).toBe(true);
       },
     },
     {
       id: "createFloatingWindow.lifecycle.dispose",
-      says: "calls nothing after its owner is disposed",
+      says: "ends a drag when its owner is disposed, calls onDragEnd a microtask later, and nothing after",
       status: "holds",
       env: "browser",
-      check: (env) => {
+      check: async (env) => {
         const { element, calls, isDragging, setPosition } = floating(env, corner);
         mouse(element, "mousedown", [25, 35]);
         env.unmount();
         env.flush();
+        expect(calls).toEqual(["start"]);
+        await Promise.resolve();
         mouse(document, "mousemove", [35, 35]);
         mouse(document, "mouseup");
         mouse(element, "mousedown", [25, 35]);
         setPosition({ left: 0 });
-        expect([isDragging(), calls]).toEqual([false, ["start"]]);
+        expect([isDragging(), calls]).toEqual([false, ["start", "end"]]);
         expect(selectionStarts(element)).toBe(true);
       },
     },
@@ -915,6 +986,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         });
         ref(element);
         env.flush();
+        heard.length = 0;
         env.unmount();
         expect(heard).toEqual([]);
       },
@@ -924,11 +996,14 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
       says: "calls nothing more when an effect on isDragging disposes its owner",
       status: "holds",
       env: "browser",
-      check: (env) => {
+      check: async (env) => {
         const element = placed({ position: "fixed" });
         const calls: string[] = [];
         const { ref, isDragging, dispose } = createRoot((dispose) => ({
-          ...env.library.createFloatingWindow({ onDragStart: () => calls.push("start") }),
+          ...env.library.createFloatingWindow({
+            onDragStart: () => calls.push("start"),
+            onDragEnd: () => calls.push("end"),
+          }),
           dispose,
         }));
         ref(element);
@@ -940,6 +1015,7 @@ export const createFloatingWindowSpec: PrimitiveSpec = {
         );
         env.flush();
         mouse(element, "mousedown", [25, 35]);
+        await Promise.resolve();
         expect(calls).toEqual([]);
       },
     },

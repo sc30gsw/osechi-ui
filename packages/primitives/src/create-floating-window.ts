@@ -39,7 +39,7 @@ export type FloatingWindowOptions = {
    * an axis when its styles put it at no distance from either edge. Default `0`.
    */
   constrainOffset?: MaybeAccessor<number | undefined>;
-  /** Whether a press can start a drag. One that is going on goes on. Default `true`. */
+  /** Whether a press can start a drag. One that is going on ends when it turns `false`. Default `true`. */
   enabled?: MaybeAccessor<boolean | undefined>;
   /** A selector of the parts inside the window that drag it. The whole window when left out. */
   dragHandleSelector?: MaybeAccessor<string | undefined>;
@@ -153,8 +153,9 @@ function styleOf(placed: Placed): JSX.CSSProperties {
  * `excludeDragHandleSelector`.
  *
  * Nothing is placed on the server, while the page hydrates or while `initialPosition` loads, so
- * give the element styles that hold until then. When the element leaves the page with its branch,
- * or the owner is disposed, a drag is dropped and nothing is called.
+ * give the element styles that hold until then. A press during a drag is ignored. A drag also ends
+ * when `enabled` turns `false`, when the element leaves the page with its branch and when the owner
+ * is disposed, and each of these calls `onDragEnd` a microtask later.
  *
  * ```tsx
  * const { ref, style, isDragging } = createFloatingWindow({ initialPosition: { top: 20, left: 20 } });
@@ -170,7 +171,12 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
     given?: E;
     asked: FloatingWindowEdges[];
     borrowsPlace: boolean;
-    window?: { element: E; keep: () => void; move: (edges: FloatingWindowEdges) => void };
+    window?: {
+      element: E;
+      keep: () => void;
+      move: (edges: FloatingWindowEdges) => void;
+      endLater: () => void;
+    };
   } = { bounds: { constrained: false, offset: 0 }, asked: [], borrowsPlace: false };
   const whileOwned = createOwnedRun();
   createAttachment<Bounds>(
@@ -184,6 +190,13 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       offset: access(options?.constrainOffset) ?? 0,
     }),
   );
+  createAttachment<boolean>(
+    (enabled) => {
+      if (!enabled) placement.window?.endLater();
+      return () => undefined;
+    },
+    () => access(options?.enabled) !== false,
+  );
   const place = (
     element: E,
     deliver: (placed: Placed) => void,
@@ -194,10 +207,12 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
     const state: {
       position: FloatingWindowPosition;
       hold: FloatingWindowPosition | undefined;
+      startTold: boolean;
       stopFollowing: () => void;
     } = {
       position: firstPosition(element, edges, placement.bounds),
       hold: undefined,
+      startTold: false,
       stopFollowing: () => undefined,
     };
     const show = () => {
@@ -212,20 +227,33 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       const point = pointOf(event);
       const { hold, position } = state;
       if (!hold || !point) return;
-      event.preventDefault();
+      if (event.cancelable) event.preventDefault();
       const axis = optionIfLoaded(() => options?.axis);
       const next = draggedTo({ position, hold }, point, axis, room());
       state.position = next;
       showThen(() => options?.onPositionChange?.({ ...next }));
     };
-    const drop = () => {
+    const tellStart = () => {
+      if (!state.hold) return;
+      state.startTold = true;
+      options?.onDragStart?.();
+    };
+    const dropThen = (settle: (tellEnd: () => void) => void) => {
+      if (!state.hold) return;
+      const { startTold } = state;
       state.hold = undefined;
+      state.startTold = false;
       state.stopFollowing();
+      settle(() => {
+        if (startTold) options?.onDragEnd?.();
+      });
     };
-    const end = () => {
-      drop();
-      showThen(() => options?.onDragEnd?.());
-    };
+    const end = () => dropThen(showThen);
+    const endLater = () =>
+      dropThen((tellEnd) => {
+        show();
+        queueMicrotask(() => untrack(tellEnd));
+      });
     const follow = (press: MouseEvent | TouchEvent) =>
       disposeAll([
         watchEvents(page, ["mousemove", "touchmove"], (event) => whileOwned(() => drag(event)), {
@@ -236,14 +264,14 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       ]);
     const start = (event: MouseEvent | TouchEvent) => {
       const point = pointOf(event);
-      if (!point || optionIfLoaded(() => options?.enabled) === false) return;
+      if (state.hold || !point || optionIfLoaded(() => options?.enabled) === false) return;
       const handles = optionIfLoaded(() => options?.dragHandleSelector);
       const excluded = optionIfLoaded(() => options?.excludeDragHandleSelector);
       if (!isHandle(element, event.target, handles, excluded)) return;
       const { left, top } = element.getBoundingClientRect();
-      if (!state.hold) state.stopFollowing = follow(event);
+      state.stopFollowing = follow(event);
       state.hold = { x: point.x - left, y: point.y - top };
-      showThen(() => options?.onDragStart?.());
+      showThen(tellStart);
     };
     const keep = () => {
       state.position = keptInRoom(state.position, room());
@@ -255,7 +283,7 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       show();
       untrack(() => options?.onPositionChange?.({ ...next }));
     };
-    placement.window = { element, keep, move };
+    placement.window = { element, keep, move, endLater };
     show();
     return disposeAll([
       watchEvents<Element, "mousedown">(element, ["mousedown"], (event) => {
@@ -271,7 +299,7 @@ export function createFloatingWindow<E extends HTMLElement = HTMLElement>(
       () => {
         placement.window = undefined;
         if (placement.given === element) placement.given = undefined;
-        drop();
+        endLater();
       },
     ]);
   };

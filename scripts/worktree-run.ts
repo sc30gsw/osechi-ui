@@ -365,6 +365,7 @@ export async function defaultExecute(
     for (const project of run.projects ?? []) args.push("--project", project);
     if (run.testNamePattern !== undefined) args.push("--testNamePattern", run.testNamePattern);
     if (run.passWithNoTests) args.push("--passWithNoTests");
+    if (run.stopsAtTheFirstFailure) args.push("--bail=1");
     args.push(...run.files);
     const { end, output } = await runCommand(
       vp,

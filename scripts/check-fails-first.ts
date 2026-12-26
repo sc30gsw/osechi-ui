@@ -51,20 +51,25 @@ function removeTreesOfEndedChecks(): void {
   }
 }
 
-async function runIn(tree: string, plan: RunPlan): Promise<Observed> {
+type Reach = "every engine" | "the first failure in Chromium";
+
+async function runIn(tree: string, plan: RunPlan, reach: Reach): Promise<Observed> {
   const testNamePattern = testNamePatternOf(plan);
   try {
     installIfNeeded(tree);
     installBrowsersIn(tree);
+    const env = withTheTreesOwnBin(cleanEnvironment(), tree);
+    const searching = reach === "the first failure in Chromium";
     return defaultExecute(
       {
         tool: "vitest",
         files: plan.tests,
         passWithNoTests: true,
         ...(testNamePattern === undefined ? {} : { testNamePattern }),
+        ...(searching ? { stopsAtTheFirstFailure: true } : {}),
       },
       tree,
-      withTheTreesOwnBin(cleanEnvironment(), tree),
+      searching ? { ...env, OSECHI_ENGINES: "chromium" } : env,
     );
   } catch (error) {
     return { end: { kind: "infrastructureFailed" }, output: String(error), tests: [] };
@@ -80,10 +85,10 @@ type Judged = { readonly finding: Finding; readonly settled: boolean };
 
 async function runAtCommit(tree: string, sha: string, plan: RunPlan): Promise<Observed> {
   checkOut(tree, sha);
-  const atCommit = await runIn(tree, plan);
+  const atCommit = await runIn(tree, plan, "every engine");
   if (!holdsAFailedTest(atCommit)) return atCommit;
   checkOut(tree, `${sha}^`);
-  return withoutInheritedReds(atCommit, await runIn(tree, plan));
+  return withoutInheritedReds(atCommit, await runIn(tree, plan, "every engine"));
 }
 
 async function judge(tree: string, sha: string, named: string, plan: RunPlan): Promise<Judged> {
@@ -101,7 +106,10 @@ async function judge(tree: string, sha: string, named: string, plan: RunPlan): P
     "--",
     ...plan.verification,
   ]);
-  const finding = parentFindingOf(named, plan, atCommit, await runIn(tree, plan));
+  const findingWithin = async (reach: Reach) =>
+    parentFindingOf(named, plan, atCommit, await runIn(tree, plan, reach));
+  const quick = await findingWithin("the first failure in Chromium");
+  const finding = quick.kind === "held" ? quick : await findingWithin("every engine");
   return { finding, settled: finding.kind === "held" };
 }
 

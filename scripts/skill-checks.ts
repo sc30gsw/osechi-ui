@@ -21,6 +21,7 @@ type VitestRun = {
   readonly projects?: readonly string[];
   readonly testNamePattern?: string;
   readonly passWithNoTests?: true;
+  readonly stopsAtTheFirstFailure?: true;
   readonly seed?: number;
   readonly timeoutMs?: number;
 };

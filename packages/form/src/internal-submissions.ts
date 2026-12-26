@@ -51,13 +51,22 @@ export function createSubmissions(runs: SubmissionRuns) {
     if (inFlight.delete(submission)) runs.advance({ kind: "submitted" });
   };
   return {
-    begin: () => {
+    begin: <Judged>(judge: () => Judged) => {
       const submission = Symbol("submission");
+      const replaced = cell.undecided;
       inFlight.add(submission);
       runs.advance({ kind: "submit" });
-      if (cell.undecided !== undefined) end(cell.undecided);
       cell.undecided = submission;
-      return submission;
+      let returned = false;
+      try {
+        const judged = judge();
+        returned = true;
+        return { submission, judged };
+      } finally {
+        if (!returned && cell.undecided === submission) cell.undecided = replaced;
+        else if (replaced !== undefined) end(replaced);
+        if (!returned) end(submission);
+      }
     },
     surfaceWhileUndecided: (submission: symbol, own: unknown) => {
       void Promise.resolve(own).catch((error: unknown) => {

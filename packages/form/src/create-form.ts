@@ -148,18 +148,19 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * writes nothing. An older `validate()` resolves with the newest result, and an older
  * `validateField()` with `superseded: true`. A `validate()` from before a reset first waits for its
  * own rule, and resolves with its own result when no validation started since. When `validate()`
- * supersedes the validation of a submit, the submit waits for the newest result, and a newer submit
- * or a reset drops it, so it calls neither handler. `onSubmit` hands `handleSubmit` the transformed
- * values that were validated. When validation is asynchronous, it prevents the event's default at
- * once. On success it then resumes the submit with the form's `requestSubmit` and the submit button
- * that was pressed, so the browser checks its constraints and the button's `formaction` and value
- * reach the submit. It resumes only when the event would have submitted the form,
- * `onSubmitPreventDefault` is not `"always"`, its default, and the values are still the ones it
- * validated. It resumes in a task of its own once the event's dispatch has ended, and a reset, a
- * newer submit or disposal drops it. The resumed `submit` event skips this form's `onSubmit` once,
- * and a browser without `requestSubmit` gets `submit()`. On failure, `onSubmit` focuses the first
- * element under the event's form whose `data-path` has an error, unless `focusFirstErrorOnSubmit`
- * is `false`. Disposing the form's owner clears its debounce timers and aborts its validations.
+ * supersedes the validation of a submit, the submit waits for the newest result. A reset or a newer
+ * submit, unless its validation throws at once, drops it, so it calls neither handler. `onSubmit`
+ * hands `handleSubmit` the transformed values that were validated. When validation is asynchronous,
+ * it prevents the event's default at once. On success it then resumes the submit with the form's
+ * `requestSubmit` and the submit button that was pressed, so the browser checks its constraints and
+ * the button's `formaction` and value reach the submit. It resumes only when the event would have
+ * submitted the form, `onSubmitPreventDefault` is not `"always"`, its default, and the values are
+ * still the ones it validated. It resumes in a task of its own once the event's dispatch has ended,
+ * and a reset, a newer submit or disposal drops it. The resumed `submit` event skips this form's
+ * `onSubmit` once, and a browser without `requestSubmit` gets `submit()`. On failure, `onSubmit`
+ * focuses the first element under the event's form whose `data-path` has an error, unless
+ * `focusFirstErrorOnSubmit` is `false`. Disposing the form's owner clears its debounce timers and
+ * aborts its validations.
  *
  * ```tsx
  * const form = createForm({ initialValues: { email: "" }, validate: { email: isEmail("Invalid email") } });
@@ -496,13 +497,7 @@ export function createForm<Values extends object, TransformedValues>(
         resumes.later(root, submitter, () => isDeepEqual(values, state().values));
       return handled;
     };
-    const submission = submissions.begin();
-    let judged: ReturnType<typeof judge> | undefined;
-    try {
-      judged = judge();
-    } finally {
-      if (judged === undefined) submissions.end(submission);
-    }
+    const { submission, judged } = submissions.begin(judge);
     const { own, answer } = judged;
     if (!isThenable(answer)) {
       submissions.decide(submission, () => handle(answer, false));

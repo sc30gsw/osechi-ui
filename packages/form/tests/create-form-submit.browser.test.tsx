@@ -362,6 +362,59 @@ describe("onSubmit", () => {
     expect(form.submitting).toBe(false);
   });
 
+  test("a second submit whose rule throws at once leaves the first to its own result", async () => {
+    const own = Promise.withResolvers<Checked>();
+    const form = checkedForm((values) => {
+      if (values.a === "") throw new Error("thrown");
+      return own.promise;
+    });
+    const first = vi.fn();
+    const second = vi.fn();
+
+    form.onSubmit(first)();
+    form.setFieldValue("a", "");
+    expect(() => form.onSubmit(second)()).toThrow("thrown");
+    flush();
+    expect(form.submitting).toBe(true);
+    own.resolve({ a: null });
+    await settleMicrotasks();
+
+    expect(first).toHaveBeenCalledExactlyOnceWith({ a: "sent" }, undefined);
+    expect(second).not.toHaveBeenCalled();
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
+  test.each([
+    ["resets the form", (form: CheckedForm) => form.reset(), 0],
+    ["submits again", (form: CheckedForm, handle: () => void) => form.onSubmit(handle)(), 1],
+  ] as const)(
+    "a second submit whose rule %s and then throws leaves the first dropped",
+    async (_name, act, calls) => {
+      const own = Promise.withResolvers<Checked>();
+      const nested = vi.fn();
+      const steps = [
+        () => own.promise,
+        () => {
+          act(form, nested);
+          throw new Error("thrown");
+        },
+      ];
+      const form: CheckedForm = checkedForm(() => steps.shift()?.() ?? { a: null });
+      const first = vi.fn();
+
+      form.onSubmit(first)();
+      expect(() => form.onSubmit(first)()).toThrow("thrown");
+      flush();
+      expect(form.submitting).toBe(false);
+      own.resolve({ a: null });
+      await settleMicrotasks();
+
+      expect(first).not.toHaveBeenCalled();
+      expect(nested).toHaveBeenCalledTimes(calls);
+    },
+  );
+
   test("a validate() that throws at once leaves the waiting submit and the older validate() their own result", async () => {
     const pending = [deferred(), deferred()];
     let calls = 0;

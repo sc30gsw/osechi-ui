@@ -94,10 +94,10 @@ export function createPinCells(props: PinCellsProps) {
       },
       onComposed: (text: string) => {
         const last = lastComposed(text);
-        if (last === fields.endsComposing(index, text)) fields.showSoon();
-        else if (last !== newest()[index]) {
-          typed(last === text ? text : `${newest()[index]}${last}`, false);
-        }
+        const asked = fields.endsComposing(index, text);
+        const shown = newest()[index];
+        if (last === asked || last === shown) fields.showSoon();
+        else typed(last === text ? text : `${shown}${last}`, false);
       },
       onKey: (event: KeyboardEvent) => {
         if (event.isComposing) return;

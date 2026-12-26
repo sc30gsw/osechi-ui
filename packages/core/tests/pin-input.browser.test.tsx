@@ -461,6 +461,21 @@ test("a refused character at the end of a composition leaves the last cell as it
   ).toEqual({ heard: [], shown: "1234" });
 });
 
+test("the last cell shows its character alone once a composition gives back a refused one", async () => {
+  const { cells, shown } = mounted(() => <PinInput defaultValue="abc" />);
+  const last = cells()[3];
+  await click(last);
+  for (const text of ["d", "de", "def", "def "]) {
+    last.value = text;
+    last.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+    await settled();
+  }
+  last.value = "def";
+  last.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+  await settled();
+  expect(shown()).toBe("abcf");
+});
+
 test("a character composed right after the composition of the cell before it ended is taken", async () => {
   const heard: string[] = [];
   const { cells, shown } = mounted(() => <PinInput onChange={(code) => heard.push(code)} />);

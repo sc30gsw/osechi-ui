@@ -904,6 +904,7 @@ const formEntries: readonly Entry[] = [
         ["01", "18:00"],
       ]) {
         typeIn(root, 1, minutes);
+        expect(shown(root), "before it leaves").toEqual(["18", minutes]);
         fieldsIn(root)[1].blur();
         await settled();
         expect(hiddenIn(root).value, minutes).toBe(left);
@@ -969,23 +970,26 @@ const formEntries: readonly Entry[] = [
   },
 ];
 
-const shownWithLists = [
-  "fieldsRoot",
-  "fieldsGroup",
-  "field",
-  "dropdown",
-  "controlsListGroup",
-  "scrollarea",
-  "controlsList",
-  "control",
-] as const;
+const shownWithLists = {
+  fieldsRoot: 1,
+  fieldsGroup: 1,
+  field: 4,
+  dropdown: 1,
+  controlsListGroup: 1,
+  scrollarea: 3,
+  controlsList: 4,
+  control: 12 + 60 + 60 + 2,
+} as const;
 
-const shownWithPresets = [
-  "presetsRoot",
-  "presetsGroup",
-  "presetsGroupLabel",
-  "presetControl",
-] as const;
+const shownWithPresets = {
+  scrollarea: 1,
+  presetsRoot: 1,
+  presetsGroup: 1,
+  presetsGroupLabel: 1,
+  presetControl: 1,
+} as const;
+
+const morning = { presets: [{ label: "Morning", values: ["09:00"] }] };
 
 const ownClasses = Object.fromEntries(reference.parts.map((part) => [part, `own-${part}`]));
 
@@ -993,18 +997,21 @@ const openedEntries: readonly Entry[] = [
   {
     ...holds,
     id: "TimePicker.parts.classes",
-    says: "each part has its stable class and takes the class that classes gives it",
+    says: "every element of each part has its stable class and the class that classes gives the part",
     about: "every part",
-    fixture: picker({ ...inlineDropdown, classes: ownClasses }),
+    fixture: picker({ ...inlineDropdown, ...everyField, classes: ownClasses }),
     assert: async ({ root, container, update }) => {
-      const lacking = (parts: readonly string[]) =>
-        parts.filter(
-          (part) => container.querySelector(`.osechi-TimePicker-${part}.own-${part}`) === null,
+      const counted = (parts: object) =>
+        Object.fromEntries(
+          Object.keys(parts).map((part) => [
+            part,
+            partsOf(container, part).filter((each) => each.matches(`.own-${part}`)).length,
+          ]),
         );
       fieldsIn(root)[0].focus();
-      await expect.poll(() => lacking(shownWithLists)).toEqual([]);
-      update({ presets: [{ label: "Morning", values: ["09:00"] }] });
-      expect(lacking(shownWithPresets), "with presets").toEqual([]);
+      await expect.poll(() => counted(shownWithLists)).toEqual(shownWithLists);
+      update(morning);
+      expect(counted(shownWithPresets), "with presets").toEqual(shownWithPresets);
     },
   },
   {
@@ -1027,27 +1034,34 @@ const openedEntries: readonly Entry[] = [
   {
     ...holds,
     id: "TimePicker.max-dropdown-content-height.lists",
-    says: "maxDropdownContentHeight is the height of each list",
+    says: "maxDropdownContentHeight is the height of each list and the most that the presets take",
     about: "prop maxDropdownContentHeight",
     fixture: picker({ ...inlineDropdown, maxDropdownContentHeight: 90 }),
-    assert: async ({ root, container }) => {
+    assert: async ({ root, container, update }) => {
       fieldsIn(root)[0].focus();
       await expect
         .poll(() => partsOf(container, "scrollarea").map(({ offsetHeight }) => offsetHeight))
         .toEqual([90, 90]);
+      update({ presets: Array.from({ length: 40 }, (_, minutes) => `10:${10 + minutes}`) });
+      expect(partsOf(container, "scrollarea")[0].offsetHeight, "presets").toBe(90);
     },
   },
   {
     ...holds,
     id: "TimePicker.scroll-area-props.lists",
-    says: "scrollAreaProps go on the scroll area of each list",
+    says: "scrollAreaProps go on the scroll area of each list and of the presets",
     about: "prop scrollAreaProps",
     fixture: picker({ ...inlineDropdown, scrollAreaProps: { id: "times" } }),
-    assert: async ({ root, container }) => {
+    assert: async ({ root, container, update }) => {
       fieldsIn(root)[0].focus();
       await expect
         .poll(() => partsOf(container, "scrollarea").map(({ id }) => id))
         .toEqual(["times", "times"]);
+      update(morning);
+      expect(
+        partsOf(container, "scrollarea").map(({ id }) => id),
+        "presets",
+      ).toEqual(["times"]);
     },
   },
   {

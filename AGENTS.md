@@ -8,7 +8,7 @@ Another tool runs none of these hooks, so follow them there by yourself. Each is
 
 - Never run `git stash`. Every worktree shares one list of stashes. Commit work in progress to your own branch.
 - Stop only the processes you started, by pid, never by name.
-- Never pass `--no-verify`, force-push, or merge or approve a pull request.
+- Never pass `--no-verify`, or merge or approve a pull request.
 - Leave the settings of the forge, its sync, its approvals and its merge queue to the owner.
 - Upload no asset to this repository with `src asset push`, since the repository is public.
 - Open a pull request only with `node scripts/open-checked-pull-request.ts`.

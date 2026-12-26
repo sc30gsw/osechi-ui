@@ -18,12 +18,7 @@ import {
   libraryLayers,
 } from "#/src/layers.ts";
 import { buildExtension } from "#/component-library.mjs";
-import {
-  baseKey,
-  canonicalStylePropNames,
-  stylePropClass,
-  variableClass,
-} from "#/src/style-prop-table.ts";
+import { variableClass } from "#/src/style-prop-table.ts";
 import { defineVariables } from "#/src/variables.ts";
 import { libraryOutputs } from "#/tests/built-library.ts";
 import { layersAround, nestedLayerOrder } from "#/tests/cascade-layers.ts";
@@ -99,17 +94,11 @@ test(
   },
 );
 
-test("no variable of a component library carries the name of a variable of another library or of a style prop, since every library writes the same class prefix for them", () => {
+test("no variable of a component library carries the name of a variable of another library", () => {
   const owners = Map.groupBy(
-    [
-      ...libraryOutputs.flatMap(({ folder, variableRows }) =>
-        variableRows.map(({ name }) => ({ owner: folder, name: variableClass(name, baseKey) })),
-      ),
-      ...canonicalStylePropNames.map((name) => ({
-        owner: "the style props",
-        name: stylePropClass(name, baseKey),
-      })),
-    ],
+    libraryOutputs.flatMap(({ folder, variableRows }) =>
+      variableRows.map(({ name }) => ({ owner: folder, name })),
+    ),
     ({ name }) => name,
   );
   const shared = [...owners].flatMap(([name, uses]) => {

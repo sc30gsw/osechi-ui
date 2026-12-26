@@ -37,7 +37,6 @@ export const checkSeconds: Readonly<Record<string, Readonly<Record<string, numbe
     "break:text printing accepts collapsible JSX text": 29,
     "break:the printed element drops its last prop": 22,
     "break:the slider announces its position": 161,
-    "run:1": 215,
   },
   "verify-formal-tabs": {
     "break:End goes one past the last tab": 12,

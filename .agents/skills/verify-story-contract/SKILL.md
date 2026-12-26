@@ -85,7 +85,7 @@ A component ships with no story, so no one sees its states and no gate runs on i
 node scripts/run-skill-checks.ts verify-story-contract --run
 ```
 
-Its first run builds the library and runs the listing, coverage, broken-story, interface and interface-library checks, without `--project`. Its second run runs every story in Chromium in the light scheme, where each value that a story file gives is swapped, refuses a stale build, and then runs the story spec. Its third run runs every story in the other engines and schemes. The first run leaves the story spec out. With `CI` set, all three engines must be installed.
+Its first run builds the library and runs the listing, coverage, broken-story, interface and interface-library checks, without `--project`. Its second run runs every story in Chromium in the light scheme, where each value that a story file gives is swapped, refuses a stale build, and then runs the story spec. Its third run runs every story in Chromium in the dark scheme and in Firefox, and its fourth in WebKit. The first run leaves the story spec out. All three engines must be installed: a run of a missing one stops.
 
 To iterate on stories and the story spec without running the full skill check, run `vp run stories-loop`.
 

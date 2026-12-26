@@ -413,7 +413,10 @@ export type SplitterOptions = {
   onResizeStart?: (handleIndex: number) => void;
   /** Called when the drag ends, with the sizes it leaves. */
   onResizeEnd?: (handleIndex: number, sizes: readonly SplitterPaneSize[]) => void;
-  /** Called for each pane that a resize collapses or expands, and for the one asked for. */
+  /**
+   * Called for each pane that a resize or an `expand` collapses or expands. `collapse` tells only
+   * the pane asked for.
+   */
   onCollapseChange?: (panelIndex: number, collapsed: boolean) => void;
   /**
    * Where a growing pane takes space from. Only its neighbour gives by default. `nearest` goes on
@@ -491,7 +494,8 @@ export type SplitterReturn<E extends Element> = {
   /**
    * Gives a collapsed pane the size it had, or its `defaultSize`, within its `min` and `max`. The
    * space comes from the pane that got it and then from the panes on both sides, each down to its
-   * `min`. Nothing changes when they cannot give the pane its own `min`.
+   * `min`. In pixels a flexible pane first takes the room that no pane uses. Nothing changes when
+   * all of that is less than the `min` of the pane.
    */
   expand: (panelIndex: number) => void;
   toggleCollapse: (panelIndex: number) => void;

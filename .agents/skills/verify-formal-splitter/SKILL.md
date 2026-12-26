@@ -7,7 +7,7 @@ description: Model-checks with TLC, on hand-written TLA+ models, the sizes of th
 
 ## The promise
 
-However handles move and panes collapse and expand, the panes of `createSplitter` fill the container, none is under its `min` unless it can collapse, and each collapse is told. A drag belongs to the pointer that pressed the handle: another one neither moves nor ends it, and each drag that starts ends once. Once the owner is gone, a handle still on the page starts none.
+However handles move and panes collapse and expand, the panes of `createSplitter` fill the container, none is under its `min` unless it can collapse, and in percentages each collapse is told. A drag belongs to the pointer that pressed the handle: another one neither moves nor ends it, and each drag that starts ends once. Once the owner is gone, a handle still on the page starts none.
 
 `formal/splitter/SplitterPanes.tla` and `formal/splitter/SplitterDrag.tla` are the hand-written TLA+ specifications of that behaviour. TLC checks every rule of their `.cfg`. They restate the kernel in `packages/primitives/src/internal-splitter-decisions.ts`, through which `createSplitter` decides each resize and each step of a drag. `tests/formal-splitter-differential.test.ts` ties the two: from every state TLC reaches, the state the kernel gives for each step is the one the model takes. `packages/primitives/tests/create-splitter.browser.test.tsx` ties the drag model to the primitive: it takes every step from every state with dispatched pointer events, and compares the callbacks, the active handle, the waiting frame and the size.
 
@@ -34,7 +34,7 @@ node scripts/run-skill-checks.ts verify-formal-splitter
 - The sizes keep their sum, and none is negative.
 - Only a collapsible pane is ever under its `min`, and only while it is shut.
 - A collapsible pane that a handle asks for all its space shuts, where the pane that grows may hold both sizes.
-- `onCollapseChange` is told what the sizes say, and no pane shuts untold. One that opens is told too, unless `collapse` of the pane beside it gave it the space.
+- `onCollapseChange` is told what the sizes say, and in percentages, the unit of the model, no pane shuts untold. In pixels a `collapse` can leave another flexible pane with no space, and it tells only the pane asked for. One that opens is told too, unless `collapse` of the pane beside it gave it the space.
 - A collapsed pane opens only by taking space, never while another pane grows, and never under its `min`.
 - A pane that a collapse or a handle shut gets its size back from an expand, from the pane that got it, when both were within their limits.
 - A drag starts only with none going on, and each that ends is told.

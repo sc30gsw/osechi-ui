@@ -1118,7 +1118,7 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.pixels.collapse",
-      says: "a fixed pane collapses to 0 of its own unit, by a call or a drag, and expands to the size it had, and the other panes get back what they declared",
+      says: "a fixed pane collapses to 0 of its own unit, by a call or a drag, and expands to the size it had, and the other panes get back the space they had, if each flexible pane had some",
       status: "holds",
       env: "browser",
       check: (env) => {

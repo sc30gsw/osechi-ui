@@ -42,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,7 +58,7 @@ jobs:
           java-version: "25"
       - run: vp exec playwright install --with-deps chromium firefox webkit
       - run: vp run build:packages
-      - run: OSECHI_PACKAGES_BUILT=production vp test --shard=${{ matrix.shard }}/5
+      - run: OSECHI_PACKAGES_BUILT=production vp test --shard=${{ matrix.shard }}/6
         env:
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
           OSECHI_STORIES_ELSEWHERE: "1"
@@ -87,13 +87,64 @@ jobs:
           distribution: temurin
           java-version: "25"
       - if: ${{ steps.affected.outputs.run == 'true' }}
-        run: vp exec playwright install --with-deps chromium firefox webkit
+        run: vp exec playwright install --with-deps chromium
       - if: ${{ steps.affected.outputs.run == 'true' }}
         run: vp run build:packages
       - if: ${{ steps.affected.outputs.run == 'true' }}
         run: OSECHI_PACKAGES_BUILT=production vp test --project 'stories*' --project 'story spec'
         env:
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          OSECHI_ENGINES: chromium
+          DEBUG: vitest:browser:pool,vitest:browser:playwright,vitest:browser:api
+          VITEST_PW_DEBUG: "1"
+  stories-firefox:
+    if: ${{ github.event_name != 'push' && github.event_name != 'pull_request' }}
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.1"
+          node-version-file: package.json
+          cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: vp exec playwright install --with-deps firefox
+      - run: vp run build:packages
+      - run: OSECHI_PACKAGES_BUILT=production vp test --project 'stories*'
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          OSECHI_ENGINES: firefox
+          DEBUG: vitest:browser:pool,vitest:browser:playwright,vitest:browser:api
+          VITEST_PW_DEBUG: "1"
+  stories-webkit:
+    if: ${{ github.event_name != 'push' && github.event_name != 'pull_request' }}
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.1"
+          node-version-file: package.json
+          cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: vp exec playwright install --with-deps webkit
+      - run: vp run build:packages
+      - run: OSECHI_PACKAGES_BUILT=production vp test --project 'stories*'
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          OSECHI_ENGINES: webkit
           DEBUG: vitest:browser:pool,vitest:browser:playwright,vitest:browser:api
           VITEST_PW_DEBUG: "1"
   e2e:
@@ -106,10 +157,13 @@ jobs:
         include:
           - script: e2e:run
             engines: chromium
-            arguments: --target chromium --shard 1/2 --workers 2
+            arguments: --target chromium --shard 1/3 --workers 2
           - script: e2e:run
             engines: chromium
-            arguments: --target chromium --shard 2/2 --workers 2
+            arguments: --target chromium --shard 2/3 --workers 2
+          - script: e2e:run
+            engines: chromium
+            arguments: --target chromium --shard 3/3 --workers 2
           - script: e2e:dev
             engines: chromium
             arguments: ""
@@ -152,16 +206,22 @@ jobs:
         include:
           - script: e2e:run
             engines: firefox
-            arguments: --target firefox --shard 1/2 --workers 2
+            arguments: --target firefox --shard 1/3 --workers 2
           - script: e2e:run
             engines: firefox
-            arguments: --target firefox --shard 2/2 --workers 2
+            arguments: --target firefox --shard 2/3 --workers 2
+          - script: e2e:run
+            engines: firefox
+            arguments: --target firefox --shard 3/3 --workers 2
           - script: e2e:run
             engines: webkit
-            arguments: --target webkit --shard 1/2 --workers 2
+            arguments: --target webkit --shard 1/3 --workers 2
           - script: e2e:run
             engines: webkit
-            arguments: --target webkit --shard 2/2 --workers 2
+            arguments: --target webkit --shard 2/3 --workers 2
+          - script: e2e:run
+            engines: webkit
+            arguments: --target webkit --shard 3/3 --workers 2
           - script: e2e:dev
             engines: firefox webkit
             arguments: ""
@@ -220,7 +280,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   verify:
-    needs: [static, test, stories, e2e, e2e-other-engines, storybook]
+    needs:
+      [static, test, stories, stories-firefox, stories-webkit, e2e, e2e-other-engines, storybook]
     if: ${{ always() }}
     timeout-minutes: 5
     runs-on: ubuntu-latest
@@ -236,4 +297,4 @@ jobs:
             test "$result" = success || exit 1
           done
         env:
-          RESULTS: ${{ needs.static.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.test.result == 'skipped' && 'success' || needs.test.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.stories.result == 'skipped' && 'success' || needs.stories.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e.result == 'skipped' && 'success' || needs.e2e.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e-other-engines.result == 'skipped' && 'success' || needs.e2e-other-engines.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.storybook.result == 'skipped' && 'success' || needs.storybook.result }}
+          RESULTS: ${{ needs.static.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.test.result == 'skipped' && 'success' || needs.test.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.stories.result == 'skipped' && 'success' || needs.stories.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.stories-firefox.result == 'skipped' && 'success' || needs.stories-firefox.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.stories-webkit.result == 'skipped' && 'success' || needs.stories-webkit.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e.result == 'skipped' && 'success' || needs.e2e.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e-other-engines.result == 'skipped' && 'success' || needs.e2e-other-engines.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.storybook.result == 'skipped' && 'success' || needs.storybook.result }}

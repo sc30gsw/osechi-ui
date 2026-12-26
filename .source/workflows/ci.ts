@@ -21,7 +21,7 @@ const browserHosts = [
   "deb.debian.org",
 ];
 
-const testShards = [1, 2, 3, 4, 5];
+const testShards = [1, 2, 3, 4, 5, 6];
 
 const vitePlus = action("voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76", {
   with: { version: "1.11.1", "node-version-file": "package.json", cache: true },
@@ -69,6 +69,18 @@ const defaultBranchAndBase = {
 
 const wordsOf = (value: string | number) => String(value).split(" ").filter(Boolean);
 
+const storiesIn = (engines: string, projects: readonly string[]) => ({
+  name: "Stories",
+  do: async (ctx: StepContext) => {
+    const decision =
+      await ctx.sh`OSECHI_CHANGED_SINCE=${changedSince(ctx)} node scripts/story-spec-affected.ts`;
+    if (decision.stdout.startsWith("story spec: run=false,")) return;
+    await ctx.sh`vp exec playwright install --with-deps ${wordsOf(engines)}`;
+    await ctx.sh(buildPackages.run);
+    await ctx.sh`OSECHI_PACKAGES_BUILT=production OSECHI_ENGINES=${engines} DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test ${projects.flatMap((project) => ["--project", project])}`;
+  },
+});
+
 export default defineWorkflow("ci", {
   on: [manual({ inputs: { base: { type: "string", default: mainBranch } } })],
 })
@@ -114,18 +126,24 @@ export default defineWorkflow("ci", {
       vitePlus,
       java,
       defaultBranchAndBase,
-      {
-        name: "Stories",
-        do: async (ctx) => {
-          const decision =
-            await ctx.sh`OSECHI_CHANGED_SINCE=${changedSince(ctx)} node scripts/story-spec-affected.ts`;
-          if (decision.stdout.startsWith("story spec: run=false,")) return;
-          await ctx.sh(everyBrowser.run);
-          await ctx.sh(buildPackages.run);
-          await ctx.sh`OSECHI_PACKAGES_BUILT=production DEBUG=${vitestLogs} VITEST_PW_DEBUG=1 vp test --project ${"stories*"} --project ${"story spec"}`;
-        },
-      },
+      storiesIn("chromium", ["stories*", "story spec"]),
     ],
+  })
+  .job("stories-firefox", {
+    image: "browser",
+    size: "small",
+    timeoutMinutes: 90,
+    checkout: { depth: 0 },
+    egress: browserHosts,
+    steps: [vitePlus, java, defaultBranchAndBase, storiesIn("firefox", ["stories*"])],
+  })
+  .job("stories-webkit", {
+    image: "browser",
+    size: "small",
+    timeoutMinutes: 90,
+    checkout: { depth: 0 },
+    egress: browserHosts,
+    steps: [vitePlus, java, defaultBranchAndBase, storiesIn("webkit", ["stories*"])],
   })
   .job("e2e", {
     image: "browser",
@@ -136,12 +154,17 @@ export default defineWorkflow("ci", {
       {
         script: "e2e:run",
         engines: "chromium",
-        arguments: "--target chromium --shard 1/2 --workers 2",
+        arguments: "--target chromium --shard 1/3 --workers 2",
       },
       {
         script: "e2e:run",
         engines: "chromium",
-        arguments: "--target chromium --shard 2/2 --workers 2",
+        arguments: "--target chromium --shard 2/3 --workers 2",
+      },
+      {
+        script: "e2e:run",
+        engines: "chromium",
+        arguments: "--target chromium --shard 3/3 --workers 2",
       },
       { script: "e2e:dev", engines: "chromium", arguments: "" },
       { script: "e2e:agents", engines: "chromium", arguments: "" },
@@ -209,4 +232,15 @@ export default defineWorkflow("ci", {
       },
     ],
   })
-  .requireAll("verify", { needs: ["static", "test", "stories", "e2e", "storybook", "fixes"] });
+  .requireAll("verify", {
+    needs: [
+      "static",
+      "test",
+      "stories",
+      "stories-firefox",
+      "stories-webkit",
+      "e2e",
+      "storybook",
+      "fixes",
+    ],
+  });

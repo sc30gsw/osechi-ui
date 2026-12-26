@@ -19,14 +19,8 @@ const styles = stylex.create({
     backgroundColor: tokens["--osechi-color-overlay"],
     borderEndEndRadius: 0,
     borderEndStartRadius: 0,
-    borderStartEndRadius: {
-      default: "inherit",
-      ":not([data-slot=dialog-content] > *)": "var(--modal-corner, 0)",
-    },
-    borderStartStartRadius: {
-      default: "inherit",
-      ":not([data-slot=dialog-content] > *)": "var(--modal-corner, 0)",
-    },
+    borderStartEndRadius: "inherit",
+    borderStartStartRadius: "inherit",
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     justifyContent: "space-between",
@@ -38,7 +32,7 @@ const styles = stylex.create({
     "::before": {
       borderRadius: "inherit",
       boxShadow: "var(--modal-edge, none)",
-      content: '""',
+      content: { default: "none", ":is([data-slot=dialog-content] > *)": '""' },
       inset: 0,
       bottom: `-${clippedEdge}`,
       clipPath: `inset(0 0 ${clippedEdge})`,

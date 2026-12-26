@@ -551,15 +551,26 @@ const structure: readonly ModalEntry[] = [
     status: "holds",
   },
   {
-    id: "Modal.scroll-area.header-corners",
-    says: "the header keeps the content's round corners inside a scroll area, and square ones on a full screen",
+    id: "Modal.scroll-area.edge",
+    says: "over a scroll area the content draws its edge itself, with the corners and the shadow that a style of the app gives it, and the header draws neither",
     about: "prop scrollAreaComponent",
-    fixture: plain({ radius: 20, scrollAreaComponent: scrollArea }, lines),
-    assert: ({ at, update }) => {
-      const corner = () => computed(at({ part: "header" }), "border-top-left-radius");
-      expect(corner(), "in a scroll area").toBe("20px");
-      update({ fullScreen: true });
-      expect(corner(), "on a full screen").toBe("0px");
+    fixture: plain(
+      {
+        scrollAreaComponent: scrollArea,
+        styles: { content: { "border-radius": "7px", "box-shadow": `inset 0 0 0 3px ${salmon}` } },
+      },
+      lines,
+    ),
+    assert: ({ at }) => {
+      const content = at({ part: "content" });
+      const edge = getComputedStyle(content, "::after");
+      expect(edge.borderTopLeftRadius, "the edge's corner").toBe("7px");
+      expect(edge.boxShadow, "the edge's shadow").toBe(computed(content, "box-shadow"));
+      expect(edge.content, "the edge is drawn").toBe('""');
+      expect(getComputedStyle(at({ part: "header" }), "::before").content, "the header's").toBe(
+        "none",
+      );
+      expect(computed(at({ part: "header" }), "border-top-left-radius"), "the header").toBe("0px");
     },
     status: "holds",
   },

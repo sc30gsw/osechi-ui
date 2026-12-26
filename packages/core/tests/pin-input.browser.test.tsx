@@ -347,7 +347,7 @@ test("each of several fast characters is asked for alone while the app refuses t
   expect(refusing.shown()).toBe("12__");
   const digits = mounted(() => {
     const [code, setCode] = createSignal("");
-    return <PinInput type="number" value={code()} onChange={setCode} />;
+    return <PinInput type="number" value={code()} onChange={(value) => setCode(value)} />;
   });
   await click(digits.cells()[0]);
   keyInOneTask("ab1");
@@ -417,7 +417,7 @@ test("the input event that follows the end of a composition in some browsers ask
   const { cells, shown } = mounted(() => (
     <PinInput
       value={code()}
-      onChange={setCode}
+      onChange={(value) => setCode(value)}
       onComplete={(whole) => {
         heard.push(whole);
         setCode("");

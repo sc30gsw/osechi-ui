@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "@solidjs/web";
-import { createUniqueId, For } from "solid-js";
+import { createUniqueId, Repeat } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { createPinCells } from "#/src/create-pin-cells.ts";
 import { giveRef } from "#/src/give-ref.ts";
@@ -197,7 +197,7 @@ export function PinInput(rawProps: PinInputProps) {
       id={id()}
       dir="ltr"
     >
-      <For each={cells().map((_, index) => index)}>
+      <Repeat count={cells().length}>
         {(index) => (
           <PinInputCell
             id={cellId(index)}
@@ -222,7 +222,7 @@ export function PinInput(rawProps: PinInputProps) {
             onElement={(element) => adopt(element, index)}
           />
         )}
-      </For>
+      </Repeat>
       <input
         type="hidden"
         name={props.name}

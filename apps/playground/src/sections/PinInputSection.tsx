@@ -34,7 +34,7 @@ export function PinInputSection() {
             setAsked(value);
             if (!has("Refuse every change")) setCode(value);
           }}
-          onComplete={setCompleted}
+          onComplete={(value) => setCompleted(value)}
           disabled={has("Turn the code off")}
           readOnly={has("Only show the code")}
           error={has("Show the error")}

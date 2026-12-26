@@ -568,7 +568,10 @@ const focusRingOffsets = ["outside", "flush", "inside"].map((offset) => `focusRi
 const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
   outlineColor: ["focusRing.color"],
   outlineOffset: focusRingOffsets,
-  outlineStyle: ['{default:"none",":focus-visible":"solid"}'],
+  outlineStyle: [
+    '{default:"none",":focus-visible":"solid"}',
+    '{default:"none",":focus":{default:null,[datetime]:"solid"},":focus-visible":"solid"}',
+  ],
   outlineWidth: ["focusRing.width"],
 };
 
@@ -622,6 +625,11 @@ test.each([
   ["no offset", theRing.replace("outlineOffset: focusRing.outside,", ""), 1],
   ["a ring on every focus", theRing.replace(":focus-visible", ":focus"), 1],
   ["the outline shorthand", 'outline: "none"', 1],
+  [
+    "a ring on every focus of a date or time input too",
+    theRing.replace('"none",', '"none", ":focus": { default: null, [datetime]: "solid" },'),
+    0,
+  ],
 ])("a style with %s is judged as the focus ring rule says", (_, declarations, problems) => {
   const source = parseText(`stylex.create({ root: { ${declarations} } });`, ".tsx");
 

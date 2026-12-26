@@ -53,7 +53,7 @@ export type ModalRootOwnProps = OpenedProps & {
   keepMountedMode?: KeepMountedMode;
   /** The content's width, `--modal-size`: a key of the `modal-size` scale (`md` unless given), `auto` to fit what it holds, a number of pixels or any CSS length. */
   size?: VariableProp<typeof modalRootVariables, "modal-size", ScaleValue<"modal-size"> | "auto">;
-  /** The content's corners, `--modal-radius`: a key of the `radius` scale, a number of pixels or any CSS length; unless given, the theme's default radius, or with none the `3xl` radius up to 2rem, so a theme whose `3xl` is larger does not round the dialog further. */
+  /** The content's corners, `--modal-radius`: a key of the `radius` scale, a number of pixels or any CSS length; unless given, the theme's default radius, or with none the `3xl` radius up to 2rem, so a theme whose `3xl` is larger does not round the dialog further. With `scrollAreaComponent` the header takes its corners from here, so set them with this prop, not with `border-radius`. */
   radius?: VariableProp<typeof modalRootVariables, "modal-radius">;
   /** The header's and the body's padding, `--mb-padding`: a key of the `spacing` scale, a number of pixels or any CSS length, 1.5rem unless given. Half of it is between the header and the body. */
   padding?: VariableProp<typeof modalRootVariables, "mb-padding">;

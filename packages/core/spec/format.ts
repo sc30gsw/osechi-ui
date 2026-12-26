@@ -20,7 +20,13 @@ export const linkRoot = Symbol("osechi.spec.linkRoot");
 
 export const styledChild = Symbol("osechi.spec.styledChild");
 
+export const copyControl = Symbol("osechi.spec.copyControl");
+
+export const copyInEffect = Symbol("osechi.spec.copyInEffect");
+
 export const directionReader = Symbol("osechi.spec.directionReader");
+
+export const stillLoading = Symbol("osechi.spec.stillLoading");
 
 /** A prop whose expression gives `value` again at every update of its component, as one does that also reads a signal another prop reads. */
 export class Reread {
@@ -59,7 +65,13 @@ export type Node<C extends ComponentPath> = Given<PropsOf<C>> & {
 
 export type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
 
-export type Children = string | readonly AnyNode[] | typeof styledChild | typeof directionReader;
+export type Children =
+  | string
+  | readonly AnyNode[]
+  | typeof styledChild
+  | typeof copyControl
+  | typeof copyInEffect
+  | typeof directionReader;
 
 type ProviderProps = Omit<PropsOf<"OsechiProvider">, "getRootElement">;
 
@@ -70,6 +82,7 @@ type SchemeFree<P> = P & { readonly [K in SchemeKey]?: never };
 export type Fixture<C extends ComponentPath = ComponentPath> = AnyNode<C> & {
   readonly provider?: Given<ProviderProps>;
   readonly withProps?: Props;
+  readonly givenThroughShow?: string;
   readonly pageDir?: string;
 };
 

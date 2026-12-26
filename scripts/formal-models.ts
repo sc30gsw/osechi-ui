@@ -36,6 +36,7 @@ export const formalModels = {
   pace: "formal/pace/Pace.tla",
   storage: "formal/storage/Storage.tla",
   headroom: "formal/scroll/Headroom.tla",
+  scrollArea: "formal/scroll-area/ScrollArea.tla",
   drag: "formal/press-drag/Drag.tla",
   floatingWindow: "formal/press-drag/FloatingWindow.tla",
   longPress: "formal/press-drag/LongPress.tla",

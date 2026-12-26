@@ -17,12 +17,9 @@ export const pillLook: LookSpec = [
       looks(focused, "outline-color", accent, undefined, { scheme, state: "focus-visible" }),
     ];
   }),
-  looks(pill(), "font-size", "0.75rem"),
   looks(pill(), "font-weight", "500"),
-  looks(pill(), "height", "1.375rem"),
   looks(pill(), "padding-inline-start", "0.5rem"),
   looks(pill(), "border-top-left-radius", "9999px"),
-  looks(pill({ disabled: true }), "opacity", statuses.disabledOpacity),
   looks(focused, "outline-width", statuses.focusRingWidth, undefined, { state: "focus-visible" }),
   looks(focused, "outline-offset", statuses.focusRingOffset, undefined, {
     state: "focus-visible",

@@ -101,7 +101,7 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
   },
   remove: {
-    display: { default: null, ":disabled": "none" },
+    display: { default: null, ":is(:disabled, [data-disabled])": "none" },
   },
 });
 
@@ -111,19 +111,19 @@ export type PillProps = ElementProps<
   "span",
   typeof styles,
   {
-    /** The height and the text size of the pill, those of its `Pill.Group` unless given, and `sm` with neither. A length is both. */
+    /** The height and the text size: a named size, or one length for both. The size of the `Pill.Group` unless given, and `sm` with neither. */
     size?: PillSize;
     /** `contrast` paints the pill with the surface colour, for a pill on a filled background. */
     variant?: PillVariant;
     /** Round unless given. */
     radius?: VariableProp<typeof pillVariables, "pill-radius">;
-    /** Dims the pill and takes its remove button away. In a disabled `Pill.Group` every pill is disabled. */
+    /** Dims the pill and hides its remove button, which stays in view, disabled, when the pill is `unstyled`. In a disabled `Pill.Group` every pill is disabled. */
     disabled?: boolean;
-    /** Shows a button that removes the pill after its text. */
+    /** Shows a remove button after the text. A click calls `onRemove`, and the app removes the pill. */
     withRemoveButton?: boolean;
     /** Called when the remove button is clicked. No `onClick` of a parent component hears that click. */
     onRemove?: () => void;
-    /** The props of the remove button, a `CloseButton` as wide as the text is high. It is out of the tab order and hidden from assistive technology: give it a `tabindex`, an `aria-label` and `aria-hidden="false"` where nothing else on the page removes the pill. */
+    /** The props of the remove button, a `CloseButton`. It is hidden from assistive technology and out of the tab order. Where it is the only way to remove the pill, give it `tabindex={0}`, an `aria-label` and `aria-hidden="false"`. */
     removeButtonProps?: Omit<CloseButtonProps, "size">;
   }
 >;

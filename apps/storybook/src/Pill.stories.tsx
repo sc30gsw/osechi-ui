@@ -12,7 +12,6 @@ const reachable = {
   tabindex: 0,
 } as const;
 
-/** The remove button is out of the tab order and hidden from assistive technology. Where nothing else on the page removes the pill, give it a name and a tab stop in `removeButtonProps`, as the stories do. */
 const meta = {
   component: Pill,
   argTypes: argTypesOf(Pill),

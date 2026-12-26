@@ -29,9 +29,9 @@ export type PillGroupProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The space between pills: the space a group of that size has, a number of pixels or any CSS length. The one of `size` unless given. */
+    /** The space between pills: `xs` to `xl` for the space that goes with that size, a number of pixels or any CSS length. The space of `size` unless given. */
     gap?: VariableProp<typeof pillGroupVariables, "pg-gap", PillSize>;
-    /** The size of each `Pill` in the group that has none of its own, and of the space between them, `sm` unless given. */
+    /** The size of the pills that give none, and of the space between them. `sm` unless given. */
     size?: PillSize;
     /** Disables every `Pill` in the group. */
     disabled?: boolean;

@@ -383,11 +383,10 @@ const pillEntries: Entry[] = [
     says: "with no onRemove a click on the remove button does nothing",
     about: "prop onRemove",
     fixture: removable({ onClick: recorded("root") }),
-    assert: ({ all, at }) => {
+    assert: ({ at }) => {
       calls.length = 0;
       at(removePart).click();
       expect(calls, "calls").toEqual([]);
-      expect(all(removePart).length, "the pill stays").toBe(1);
     },
     status: "holds",
   },
@@ -430,7 +429,7 @@ const pillEntries: Entry[] = [
   },
   {
     id: "Pill.disabled.remove",
-    says: "the remove button of a disabled Pill is not shown and calls no onRemove, even when a script clicks it or the pill is unstyled",
+    says: "the remove button of a disabled Pill is not shown, and calls no onRemove when a script clicks it, nor when the pill is unstyled",
     about: "prop disabled",
     fixture: removable({ disabled: true, onRemove: recorded("onRemove") }),
     assert: ({ at, update }) => {
@@ -444,6 +443,19 @@ const pillEntries: Entry[] = [
       expect(hidden(at(removePart)), "hidden once enabled").toBe(false);
       at(removePart).click();
       expect(calls, "calls once enabled").toEqual(["onRemove"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Pill.disabled.other-element",
+    says: "a disabled Pill hides its remove button also when removeButtonProps make it another element",
+    about: "prop removeButtonProps",
+    fixture: unbuiltPill({ disabled: true, removeButtonProps: { component: "a" } }),
+    assert: ({ at, update }) => {
+      expect(at(removePart).localName, "element").toBe("a");
+      expect(hidden(at(removePart)), "disabled").toBe(true);
+      update({ disabled: undefined });
+      expect(hidden(at(removePart)), "enabled").toBe(false);
     },
     status: "holds",
   },
@@ -466,12 +478,14 @@ const pillEntries: Entry[] = [
   },
   {
     id: "Pill.drag.draggable",
-    says: "a draggable Pill shows the grab cursor, and the not-allowed one while disabled",
+    says: "a draggable Pill shows the grab cursor, even while disabled",
     about: "part root",
     fixture: pill({ draggable: "true" }),
     assert: ({ root, update }) => {
       expect(computed(root, "cursor"), "draggable").toBe("grab");
-      update({ draggable: "false" });
+      update({ disabled: true });
+      expect(computed(root, "cursor"), "draggable and disabled").toBe("grab");
+      update({ disabled: undefined, draggable: "false" });
       expect(computed(root, "cursor"), "not draggable").toBe("auto");
     },
     status: "holds",

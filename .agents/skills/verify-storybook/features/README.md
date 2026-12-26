@@ -11,6 +11,7 @@ This directory is the maintained source for verifying the Storybook interface th
 
 - `apps/storybook`
 - `packages/core/src`
+- `packages/dates/src`
 - `packages/primitives/src`
 - `scripts/app-server.ts`
 - `scripts/story-controls.ts`

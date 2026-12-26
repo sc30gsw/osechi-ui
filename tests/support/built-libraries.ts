@@ -1,3 +1,4 @@
+import "temporal-polyfill/global";
 import { SpecError } from "#/packages/core/spec/format.ts";
 
 export const libraryStylesheets: Readonly<Record<string, string>> = Object.fromEntries(

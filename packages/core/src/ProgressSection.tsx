@@ -63,7 +63,7 @@ const styles = stylex.create({
         [reducedMotion]: "none",
       },
     },
-    animationTimingFunction: "ease-in-out",
+    animationTimingFunction: "linear",
     backgroundColor: "var(--progress-section-color)",
     backgroundImage: {
       default: "none",

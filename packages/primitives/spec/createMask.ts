@@ -1149,6 +1149,22 @@ export const createMaskSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMask.history.undo-before-the-value",
+      says: "puts the caret back among the characters before the first slot when Ctrl and Z undoes text an input method put there in a field that holds a value",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret } = masked(env, { mask: phone });
+        await focus();
+        await env.keyboard("123");
+        const { shown } = seen();
+        browserWrites(input, `9${shown}`, 1, { inputType: "insertCompositionText" });
+        const typed = seen().raw;
+        await env.keyboard("{Control>}z{/Control}");
+        expect([typed, seen().raw, caret()]).toEqual(["9123", "123", [0, 0]]);
+      },
+    },
+    {
       id: "createMask.history.redo",
       says: "redoes with Ctrl or Cmd, Shift and Z, and with Ctrl or Cmd and Y, until a new change",
       status: "holds",

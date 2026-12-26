@@ -44,15 +44,11 @@ function carrierPropsOf(name: string): Readonly<Record<string, unknown>> {
   return fixtures[name as keyof typeof fixtures].carrierProps ?? {};
 }
 
-const showsContent = (name: string): Record<string, unknown> => {
-  const props: Record<string, unknown> = Object.hasOwn(fixtures, name)
-    ? fixtures[name as keyof typeof fixtures].props
-    : {};
-  return Object.fromEntries(
-    ["opened", "visible", "onDrop"].flatMap((key) =>
-      Object.hasOwn(props, key) ? [[key, props[key]]] : [],
-    ),
-  );
+const neededToRender = (name: string): Record<string, unknown> => {
+  if (!Object.hasOwn(fixtures, name)) return {};
+  const { props, rendersWith = [] }: { props: object; rendersWith?: readonly PropertyKey[] } =
+    fixtures[name as keyof typeof fixtures];
+  return Object.fromEntries(rendersWith.map((prop) => [prop, Reflect.get(props, prop)]));
 };
 
 const takesAFunction = (name: string) => name === "CopyButton" || name === "Transition";
@@ -62,7 +58,7 @@ const required = (name: string) => ({
   label: "Label",
   ...(name === "Transition" ? { mounted: true } : {}),
   ...(takesAFunction(name) ? { children: () => null } : {}),
-  ...showsContent(name),
+  ...neededToRender(name),
 });
 
 const accordionItem = library.AccordionItem as unknown as Untyped;

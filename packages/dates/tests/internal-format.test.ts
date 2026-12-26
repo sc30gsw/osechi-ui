@@ -160,7 +160,7 @@ onEveryTemporal(() => {
 
 test("a language Intl does not know is written in English, whatever language the machine has", () => {
   const script = `
-    const { getFormattedDate } = await import("#/src/index.ts");
+    const { getFormattedDate } = await import("#/src/get-formatted-date.ts");
     const input = { type: "default", date: "2021-09-13", format: "dddd MMMM", labelSeparator: "–" };
     process.stdout.write([undefined, "tlh"].map((locale) => getFormattedDate({ ...input, locale: locale ?? Intl.DateTimeFormat().resolvedOptions().locale })).join(", "));
   `;

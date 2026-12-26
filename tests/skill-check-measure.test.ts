@@ -28,7 +28,7 @@ test(
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     const seconds = { "verify-b": { "run:1": 5 }, "verify-a": { "run:2": 1, "break:x": 9 } };
-    const source = renderSeconds(seconds);
+    const source = renderSeconds("checkSeconds", seconds);
     expect(source.indexOf("verify-a")).toBeLessThan(source.indexOf("verify-b"));
     expect(source.indexOf("break:x")).toBeLessThan(source.indexOf("run:2"));
     await inTemporaryTree({ "table.ts": source }, async (directory) => {

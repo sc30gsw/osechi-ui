@@ -7,6 +7,7 @@ import {
   weekdaysSectionId,
 } from "#/src/sections/weekdays-setups.ts";
 import { placeOnPage } from "#/src/section-order.ts";
+import { refOf } from "#/src/ref-of.ts";
 
 type Setting = { readonly name: string; readonly given: object };
 
@@ -51,7 +52,7 @@ export function WeekdaysSection() {
       <DatesProvider settings={givenBy(providerSettings)}>
         <table>
           <thead>
-            <WeekdaysRow {...givenBy(rowSettings)} />
+            <WeekdaysRow ref={refOf("WeekdaysRow")} {...givenBy(rowSettings)} />
           </thead>
         </table>
       </DatesProvider>

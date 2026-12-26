@@ -62,6 +62,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 <!-- `node scripts/feature-index.ts` writes the list from here to the end marker, one link for each feature file beside this one, by its title. -->
 - [Accordion](./accordion.md)
 - [Affix](./affix.md)
+- [Alert](./alert.md)
 - [BackgroundImage](./background-image.md)
 - [Badge](./badge.md)
 - [Button in a form and in a group](./button-in-a-form-and-a-group.md)
@@ -108,6 +109,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Primitives](./primitives.md)
 - [Theme from the defaults](./provider-inherit.md)
 - [Scheme change fade](./scheme-fade.md)
+- [ScrollArea](./scroll-area.md)
 - [SemiCircleProgress](./semi-circle-progress.md)
 - [Size, radius and motion](./size-radius-motion.md)
 - [Skeleton](./skeleton.md)

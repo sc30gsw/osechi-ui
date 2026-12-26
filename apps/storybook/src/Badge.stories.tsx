@@ -110,6 +110,7 @@ export const GivenGradient: Story = {
   args: { variant: "gradient", gradient: { from: "grape", to: "violet", deg: 135 } },
   play: async ({ canvas }) => {
     const badge = canvas.getByText("New").parentElement;
+    await expect(badge).toHaveAttribute("data-variant", "gradient");
     await expect(badge && getComputedStyle(badge).backgroundImage).toMatch(
       /^linear-gradient\(135deg, /,
     );

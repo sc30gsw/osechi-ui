@@ -193,6 +193,21 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
+function behaviourWrites(name: string, element: Element, unstyled: boolean): readonly string[] {
+  const fixture = fixtures[name as keyof typeof fixtures];
+  const written: Readonly<Record<string, readonly string[]>> = fixture?.behaviourWrites ?? {};
+  const alsoWritten: Readonly<Record<string, readonly string[]>> =
+    (unstyled ? fixture?.behaviourWritesUnstyled : undefined) ?? {};
+  const wrapped = wrappedBy(name);
+  return [
+    ...partsOn(name, element).flatMap((part) => [
+      ...(written[part] ?? []),
+      ...(alsoWritten[part] ?? []),
+    ]),
+    ...(wrapped === undefined ? [] : behaviourWrites(wrapped, element, unstyled)),
+  ];
+}
+
 function keepsMotionUnstyled(name: string): name is MovingPanel {
   return fixtures[name as keyof typeof fixtures]?.keepsMotionUnstyled === true;
 }
@@ -263,7 +278,7 @@ function controlOf(name: string, html: string): Element {
 }
 
 test.for(components)(
-  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out",
+  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out, and one the component takes as an element, such as the title of an Alert",
   async ([name, component], context) => {
     const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
     await assertProperty(
@@ -291,7 +306,9 @@ test.for(components)(
           expect(classes.includes(token), `class "${token}"`).toBe(applied);
         }
         for (const [attribute, value] of Object.entries(attributes)) {
-          const written = attribute === "id" && component.rootTakesNoId ? [] : [value];
+          const isLeftOut =
+            (attribute === "id" && component.rootTakesNoId) || attribute in component.elementProps;
+          const written = isLeftOut ? [] : [value];
           expect(valuesOf(control, attribute.toLowerCase()), attribute).toEqual(written);
           expect(valuesInAnyCase(control, attribute), `${attribute} in no other case`).toEqual(
             written,
@@ -529,11 +546,16 @@ test.for(builtComponents)(
               .filter((found) => found.startsWith(`${LIBRARY_CLASS_PREFIX}-`))
               .filter((found) => !stylePropClasses.has(found))
               .map((found) => `--${found}`);
+            const named = wanted.map(([property]) => property);
+            const ofTheBehaviour = behaviourWrites(name, element, unstyled).filter(
+              (property) => !named.includes(property),
+            );
             expect(valuesOf(element, "style").length).toBeLessThanOrEqual(1);
             expect(
               Object.fromEntries(
                 declarationsIn(valuesOf(element, "style")[0]).filter(
-                  ([property]) => !ownVariables.includes(property),
+                  ([property]) =>
+                    !ownVariables.includes(property) && !ofTheBehaviour.includes(property),
                 ),
               ),
               part === undefined
@@ -681,6 +703,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
     ...keptStyleOf(name).map(([property]) => property),
     ...consumerNames,
     ...stylesRootGave.map(([property]) => property),
+    ...behaviourWrites(name, root, generated.unstyled),
   ];
   const keptPairs = new Map(
     styleProps

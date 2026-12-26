@@ -22,12 +22,21 @@ const rings = [
     offset: "-2px",
   },
   { component: "Tabs", part: "tab", section: tabsLooksValues.href.slice(1), offset: "2px" },
+  { component: "TabsPanel", part: "root", section: tabsLooksValues.href.slice(1), offset: "2px" },
+  {
+    component: "ScrollArea",
+    part: "root",
+    section: "scroll-area",
+    offset: "-2px",
+    focused: "viewport",
+  },
 ] as const;
 
 const mostStops = 5;
 
 describe("the focus ring", () => {
-  for (const { component, part, section, offset } of rings) {
+  for (const { component, part, section, offset, ...drawn } of rings) {
+    const focused = "focused" in drawn ? drawn.focused : part;
     test(`Tab moves focus into ${component} and draws the 2px ring of the primary colour at ${offset}`, async ({
       browser,
       hydrated,
@@ -35,7 +44,11 @@ describe("the focus ring", () => {
       await focusOn(browser, section, component);
       const page = playwrightPage(hydrated);
       const first = inSection(page, section).locator(`.osechi-${component}-${part}`).first();
-      const isFocused = () => first.evaluate((element) => element === document.activeElement);
+      const isFocused = () =>
+        inSection(page, section)
+          .locator(`.osechi-${component}-${focused}`)
+          .first()
+          .evaluate((element) => element === document.activeElement);
       const ring = () =>
         first.evaluate((element) => {
           const probe = document.createElement("i");

@@ -60,6 +60,10 @@ onEveryTemporal(() => {
     expect(written({ locale: "en_US", format: "Do" })).toBe("13th");
   });
 
+  test.for(["pt-", "e", "not a tag", "", "xx"])("writes English for the locale %o", (locale) => {
+    expect(written({ locale, format: "D MMMM" })).toBe("13 September");
+  });
+
   test.each([
     ["America/New_York", "1980-02-18", "319698000 319698000000"],
     ["America/New_York", "2026-03-08 02:30:00", "1772955000 1772955000000"],

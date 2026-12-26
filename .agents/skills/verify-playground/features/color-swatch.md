@@ -6,6 +6,7 @@ A `ColorSwatch` shows one colour, and a user can press it when it is a button.
 
 - `color-swatch-choice`: a swatch that is a button chooses its colour, by pointer and by keyboard.
 - `color-swatch-see-through`: a translucent colour shows a checkerboard behind it.
+- `color-swatch-forced-colours`: under forced colours the checkerboard stays, in the palette's own colours.
 
 ## How to get to it (user POV)
 
@@ -18,6 +19,7 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Choosing a colour.** Press `Blue`, then press Enter on `Green`, then check `See-through`, and read the name and the colour of the large swatch. `apps/playground/tests/color-swatch.e2e.ts` drives "a pressed swatch gives its colour to the large one, and See-through makes each colour translucent".
+- **Forced colours.** Check `See-through`, force the system's colours in a light and in a dark palette, and read the squares of the large swatch. The same file drives "with forced colours and a dark palette the checkerboard stays, in squares that the text of the swatch stands out from", and the same for a light one.
 
 ## Gotchas
 

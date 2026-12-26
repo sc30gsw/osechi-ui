@@ -90,7 +90,7 @@ describe("ColorSwatches that choose a colour", () => {
           .map((square) => (Math.max(square, text) + 0.05) / (Math.min(square, text) + 0.05));
       });
 
-      expect(contrasts.length, "the squares' colours").toBeGreaterThan(1);
+      expect(new Set(contrasts).size, "the squares' colours").toBeGreaterThan(1);
       expect(Math.min(...contrasts), "text against a square").toBeGreaterThan(7);
     });
   }

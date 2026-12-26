@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, createSignal, omit, onSettled, Show, untrack } from "solid-js";
 import { createDirection } from "#/src/direction.tsx";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { createBehaviour, scrollArea } from "#/src/headless.ts";
 import {
   createParts,
@@ -58,6 +59,20 @@ const styles = stylex.create({
     boxSizing: "border-box",
     overflow: "hidden",
     position: "relative",
+    "::after": {
+      borderRadius: "inherit",
+      content: '""',
+      inset: 0,
+      outlineColor: focusRing.color,
+      outlineOffset: focusRing.inside,
+      outlineStyle: {
+        default: "none",
+        ":has(> :focus-visible)": "solid",
+      },
+      outlineWidth: focusRing.width,
+      pointerEvents: "none",
+      position: "absolute",
+    },
   },
   viewport: {
     "--scrollarea-fade-bottom": {
@@ -78,6 +93,10 @@ const styles = stylex.create({
     },
     boxSizing: "border-box",
     height: "100%",
+    isolation: {
+      default: null,
+      ":focus-visible": "isolate",
+    },
     maskComposite: {
       default: null,
       "[data-scroll-fade]": "intersect",
@@ -87,6 +106,7 @@ const styles = stylex.create({
       "[data-scroll-fade]":
         "var(--scrollarea-fade-top), var(--scrollarea-fade-bottom), var(--scrollarea-fade-left), var(--scrollarea-fade-right)",
     },
+    outlineStyle: "none",
     overscrollBehavior: "var(--scrollarea-over-scroll-behavior, auto)",
     paddingBottom: {
       default: null,

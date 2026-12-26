@@ -70,7 +70,7 @@ function tabPressIn(container: HTMLElement, event: KeyboardEvent): TabPress | un
   return { active, targets: tabTargetsFrom(container, active, event.shiftKey) };
 }
 
-function trap(container: HTMLElement): () => void {
+function trap(container: HTMLElement, focusedBefore: Element | null): () => void {
   const view = viewOf(container) ?? window;
   const correction: { pending: ReturnType<typeof setTimeout> | undefined } = {
     pending: undefined,
@@ -83,11 +83,10 @@ function trap(container: HTMLElement): () => void {
       focusByTab([...targets, active]);
     }, 0);
   };
-  const activeAtTurnOn = deepActiveElement(container.ownerDocument);
   const initial = setTimeout(() => {
     const active = deepActiveElement(container.ownerDocument);
     const isInside = (at: Element | null) => at !== null && containsComposed(container, at);
-    if (takesFirstFocus(activeAtTurnOn, active, isInside)) focusInitially(container);
+    if (takesFirstFocus(focusedBefore, active, isInside)) focusInitially(container);
   }, 0);
   return disposeAll([
     () => clearTimeout(initial),
@@ -124,7 +123,8 @@ function trap(container: HTMLElement): () => void {
  * `data-autofocus` and can take focus, else the first element inside it marked `data-autofocus`,
  * else the first tab stop, else the first focusable element, else the container, without
  * scrolling, and the element is then scrolled into view only if it lies outside the viewport
- * (WCAG 2.4.11). Focus that moves to another element inside before that task stays there.
+ * (WCAG 2.4.11). Focus that moves to another element inside before that task stays there, also when
+ * an effect of the update that turned the trap on moves it.
  *
  * The trap holds the Tab key and nothing else. While focus is inside, Tab moves it to the next tab
  * stop of the container and Shift+Tab to the one before, both wrap at the ends, and the text of an
@@ -154,7 +154,21 @@ function trap(container: HTMLElement): () => void {
  * ```
  */
 export function createFocusTrap(active?: MaybeAccessor<boolean>): RefSetter<HTMLElement> {
-  return createElementAttachmentWhen<HTMLElement, true>(trap, () =>
-    access(active ?? true) ? true : undefined,
+  const before: { page?: Document; focused: Element | null } = { focused: null };
+  const noteFocus = () => {
+    if (before.page) before.focused = deepActiveElement(before.page);
+  };
+  const attach = createElementAttachmentWhen<HTMLElement, true>(
+    (container) => trap(container, before.focused),
+    () => {
+      if (!access(active ?? true)) return undefined;
+      noteFocus();
+      return true;
+    },
   );
+  return (container) => {
+    before.page = container.ownerDocument;
+    noteFocus();
+    attach(container);
+  };
 }

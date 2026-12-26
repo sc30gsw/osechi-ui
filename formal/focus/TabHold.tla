@@ -95,5 +95,6 @@ aTrapThatTurnsOnEndsWithFocusInside ==
   [][\A trap \in on' \ on : trap \in Around(focus')]_vars
 
 focusThatMovedInsideATrapAsItTurnsOnStays ==
-  [][turnOn_outer_inner => focus' = "inner"]_vars
+  [][\A trap \in Traps, place \in Places :
+       (TurnOnAsFocusMoves(trap, place) /\ trap \in Around(place)) => focus' = place]_vars
 ====

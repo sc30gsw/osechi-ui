@@ -193,6 +193,28 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a test that lists the source folders of the packages, a glob or the built stylesheets reads the files it finds there",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      const lists = {
+        "packages/core/tests/folders.test.ts": `readdirSync(join(directory, "src"));`,
+        "packages/core/tests/sheets.test.ts": `exports?.["./styles.css"];`,
+        "tests/glob.test.ts": `globSync(["packages/*/src/C*.ts"], { cwd: root });`,
+        "tests/other-glob.test.ts": `globSync("apps/*/src/**/*.css", { cwd: root });`,
+      };
+      commitOnBase("main", "origin", lists);
+      git("merge", "--quiet", "main");
+      commit({ "packages/core/src/Card.ts": "export const Card = 2;" });
+      const read = await relatedFiles();
+      expect(Object.keys(lists).filter((file) => read.includes(file))).toEqual([
+        "packages/core/tests/folders.test.ts",
+        "packages/core/tests/sheets.test.ts",
+        "tests/glob.test.ts",
+      ]);
+    },
+  );
+
+  test(
     "Source also runs the tests that read every module a shared file is in",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {

@@ -14,6 +14,10 @@ const bareOrCalled =
   /(?:const\s+(\{[^}]*\})\s*=\s*\(?\s*await\s+)?\bimport\s*\(?\s*["']([^"']+)["']/g;
 const reexport = /\bexport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
 const everyBuild = /["'`][^"'`\s]*(?:packages\/\*\/dist\/|\/dist(?:["'`]|\/\$\{))/;
+const everySheet = /["'`]\.\/styles\.css["'`]\]/;
+const listsFiles = /\b(?:readdirSync|globSync)\(/;
+const sourceFolder = /["'`](?:packages\/[^"'`\s]*\/)?src["'`/]/;
+const listedFiles = /["'`]((?:apps|packages)\/[^"'`\s]*\*[^"'`\s]*)["'`]/g;
 const builtModule = /^(packages\/[^/]+)\/dist\/(.+?)\.jsx?$/;
 const librarySource = /^(packages\/[^/]+)\/src\//;
 const libraryEntry = /^packages\/[^/]+\/src\/index\.ts$/;
@@ -64,6 +68,18 @@ function filesNamedIn(text: string, file: string, root: string): string[] {
       ? globSync("*.{tla,cfg}", { cwd: folder }).map((beside) => join(folder, beside))
       : [target];
   });
+}
+
+function filesListedIn(text: string, root: string): string[] {
+  if (!listsFiles.test(text)) return [];
+  const patterns = [...text.matchAll(listedFiles)].flatMap(([, pattern = ""]) => pattern);
+  return globSync(patterns, { cwd: root, exclude: (entry) => notTests.has(basename(entry)) }).map(
+    posix,
+  );
+}
+
+function listsEverySource(text: string): boolean {
+  return everySheet.test(text) || (listsFiles.test(text) && sourceFolder.test(text));
 }
 
 function importGraphOf(root: string, changed: readonly string[]) {
@@ -162,7 +178,12 @@ function importGraphOf(root: string, changed: readonly string[]) {
 
   return {
     closureOf(entry: string): ReadonlySet<string> {
-      const reached = new Set([entry]);
+      const text = textOf(entry);
+      const reached = new Set([
+        entry,
+        ...filesListedIn(text, root),
+        ...(listsEverySource(text) ? library : []),
+      ]);
       for (const file of reached) for (const next of readBy(file)) reached.add(next);
       return reached;
     },

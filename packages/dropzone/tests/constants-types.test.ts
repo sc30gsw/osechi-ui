@@ -1,5 +1,5 @@
 import { expectTypeOf, test } from "vite-plus/test";
-import { ErrorCode } from "#/src/index.ts";
+import { ErrorCode } from "#/dist/index.js";
 
 test("ErrorCode is also the type of its values", () => {
   expectTypeOf(ErrorCode.FileTooLarge).toExtend<ErrorCode>();

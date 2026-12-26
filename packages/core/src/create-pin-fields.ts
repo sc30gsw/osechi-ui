@@ -45,7 +45,10 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
     for (const [index, element] of inputs.entries()) {
       const cell = cells[index];
       if (cell === undefined || index === composed?.index) continue;
-      if (element.value !== cell) element.value = cell;
+      if (element.value !== cell) {
+        element.value = cell;
+        if (index === justEnded?.index) justEnded = { index, text: cell };
+      }
       if (element.defaultValue !== cell) element.defaultValue = cell;
     }
   };

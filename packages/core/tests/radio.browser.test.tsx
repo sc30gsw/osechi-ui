@@ -87,6 +87,35 @@ const threeRadios = () => (
   </>
 );
 
+test("a required radio nobody chose has one line in the error's colour once the form is submitted, thicker with the keyboard's focus, and its own look once chosen", async () => {
+  const host = mounted(() => (
+    <form>
+      <Radio label="Tokyo" name="city" required />
+      <button type="submit">Send</button>
+    </form>
+  ));
+  const [radio] = radiosIn(host);
+  radio.addEventListener("invalid", (event) => event.preventDefault());
+  const lines = () => {
+    const { borderTopColor, outlineColor, outlineWidth } = getComputedStyle(radio);
+    return { border: borderTopColor, colour: outlineColor, width: outlineWidth };
+  };
+  const line = (width: string) => ({
+    border: "rgba(0, 0, 0, 0)",
+    colour: "oklch(0.6532 0.2328 25.74)",
+    width,
+  });
+  expect(lines().width, "at first").toBe("0px");
+  await userEvent.click(host.querySelector("button") as HTMLElement);
+  await expect.poll(lines, { message: "submitted" }).toEqual(line("1px"));
+  await userEvent.tab({ shift: true });
+  expect(document.activeElement).toBe(radio);
+  await expect.poll(lines, { message: "with the focus" }).toEqual(line("2px"));
+  await userEvent.keyboard(" ");
+  await expect.poll(() => lines().colour, { message: "chosen" }).not.toBe(line("2px").colour);
+  expect(lines().width, "chosen").toBe("2px");
+});
+
 test("a group chooses the radio that is pressed, tells its value once, and lets go of the one before", async () => {
   const heard = vi.fn();
   const host = mounted(() => <Radio.Group onChange={heard}>{threeRadios()}</Radio.Group>);

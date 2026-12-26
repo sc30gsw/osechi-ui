@@ -111,7 +111,7 @@ export const WithMessages: Story = {
 export const WithErrorStyles: Story = {
   args: { error: true, withErrorStyles: true },
   play: async ({ canvas }) => {
-    await expect(getComputedStyle(canvas.getByRole("radio")).borderTopWidth).toBe("2px");
+    await expect(getComputedStyle(canvas.getByRole("radio")).outlineWidth).toBe("1px");
   },
 };
 
@@ -120,7 +120,7 @@ export const WithoutErrorStyles: Story = {
   play: async ({ canvas }) => {
     const radio = canvas.getByRole("radio");
     await expect(radio).toBeInvalid();
-    await expect(getComputedStyle(radio).borderTopWidth).toBe("1px");
+    await expect(getComputedStyle(radio).outlineWidth).toBe("0px");
   },
 };
 

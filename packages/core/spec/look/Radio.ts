@@ -17,6 +17,15 @@ export const radioLook: LookSpec = [
       looks(radio(), "color", tokens.foreground, undefined, { at: label, scheme }),
       looks(radio(checked), "background-color", tokens.accent, undefined, { at, scheme }),
       looks(radio(checked), "color", tokens.accentForeground, undefined, { at: icon, scheme }),
+      ...[{}, checked].flatMap((props) =>
+        (["rest", "focus-visible"] as const).map((state) =>
+          looks(radio({ ...props, error: true }), "outline-color", tokens.danger, undefined, {
+            at,
+            scheme,
+            state,
+          }),
+        ),
+      ),
       looks(
         radio({ ...checked, variant: "light" }),
         "background-color",
@@ -47,6 +56,19 @@ export const radioLook: LookSpec = [
     state: "focus-visible",
   }),
   looks(radio(), "outline-offset", statuses.focusRingOffset, undefined, {
+    at,
+    state: "focus-visible",
+  }),
+  looks(radio({ error: true }), "outline-width", "1px", undefined, { at }),
+  looks(radio({ error: true }), "outline-width", statuses.focusRingWidth, undefined, {
+    at,
+    state: "focus-visible",
+  }),
+  looks(radio({ error: true }), "outline-offset", "0px", undefined, {
+    at,
+    state: "focus-visible",
+  }),
+  looks(radio({ error: true }), "border-top-color", "transparent", undefined, {
     at,
     state: "focus-visible",
   }),

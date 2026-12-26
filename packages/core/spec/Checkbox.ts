@@ -3,7 +3,7 @@ import { boxOf, checkedIcon, dashOrTick, inputOf } from "#/spec/checkbox-reading
 import { inlineIconEntries } from "#/spec/inline-icon-members.ts";
 import { inTheNextTask, radiusRounds, sizes } from "#/spec/inline-control-readings.ts";
 import { inlineControlEntries } from "#/spec/inline-control-members.ts";
-import { inlineFieldEntries } from "#/spec/inline-field-members.ts";
+import { inlineFieldEntries, thickBorderInError } from "#/spec/inline-field-members.ts";
 import { cardEntries } from "#/spec/checkbox-card-members.ts";
 import { groupEntries } from "#/spec/checkbox-group-members.ts";
 import { indicatorEntries } from "#/spec/checkbox-indicator-members.ts";
@@ -465,7 +465,12 @@ export const checkboxSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
     ...suite,
-    ...inlineFieldEntries({ component: "Checkbox", control: checkbox, inputOf }),
+    ...inlineFieldEntries({
+      component: "Checkbox",
+      control: checkbox,
+      inputOf,
+      errorStyles: thickBorderInError({ component: "Checkbox", control: checkbox, inputOf }),
+    }),
     ...inlineControlEntries({
       component: "Checkbox",
       control: checkbox,

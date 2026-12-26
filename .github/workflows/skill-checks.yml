@@ -82,7 +82,22 @@ jobs:
           distribution: temurin
           java-version: "25"
       - run: vp install
+      - id: packages
+        if: ${{ !(github.ref_name == 'main' && strategy.job-index == 0) }}
+        uses: actions/cache/restore@v6
+        with:
+          path: /tmp/browser-packages/*.deb
+          key: browser-packages-${{ runner.arch }}-${{ github.run_id }}
+          restore-keys: browser-packages-${{ runner.arch }}-
+      - run: |
+          mkdir -p /tmp/browser-packages
+          echo 'Dir::Cache::Archives "/tmp/browser-packages";' | sudo tee /etc/apt/apt.conf.d/99-browser-packages
       - run: vp exec playwright install --with-deps chromium firefox webkit
+      - if: ${{ strategy.job-index == 0 && !steps.packages.outputs.cache-matched-key }}
+        uses: actions/cache/save@v6
+        with:
+          path: /tmp/browser-packages/*.deb
+          key: browser-packages-${{ runner.arch }}-${{ github.run_id }}
       - shell: bash
         run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 | tee skill-checks.log
       - run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt"

@@ -127,8 +127,20 @@ test(
       "fail-fast": false,
       matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}",
     });
-    const [firstCheckout, firstSetUp, java, install, browsers, run, receipt, upload, ...rest] =
-      checks?.steps ?? [];
+    const [
+      firstCheckout,
+      firstSetUp,
+      java,
+      install,
+      keptPackages,
+      aptReadsThem,
+      browsers,
+      packagesKept,
+      run,
+      receipt,
+      upload,
+      ...rest
+    ] = checks?.steps ?? [];
     expect(firstCheckout).toEqual({
       uses: "actions/checkout@v7",
       with: { "fetch-depth": 0, ref: "${{ needs.plan.outputs.sha }}" },
@@ -136,7 +148,23 @@ test(
     expect(firstSetUp).toEqual(setUp());
     expect(java?.uses).toMatch(/^actions\/setup-java@/);
     expect(install?.run).toBe("vp install");
+    const packages = {
+      path: "/tmp/browser-packages/*.deb",
+      key: "browser-packages-${{ runner.arch }}-${{ github.run_id }}",
+    };
+    expect(keptPackages).toEqual({
+      id: "packages",
+      if: "${{ !(github.ref_name == 'main' && strategy.job-index == 0) }}",
+      uses: "actions/cache/restore@v6",
+      with: { ...packages, "restore-keys": "browser-packages-${{ runner.arch }}-" },
+    });
+    expect(aptReadsThem?.run).toContain('Dir::Cache::Archives "/tmp/browser-packages"');
     expect(browsers?.run).toBe("vp exec playwright install --with-deps chromium firefox webkit");
+    expect(packagesKept).toEqual({
+      if: "${{ strategy.job-index == 0 && !steps.packages.outputs.cache-matched-key }}",
+      uses: "actions/cache/save@v6",
+      with: packages,
+    });
     expect(run).toEqual({
       shell: "bash",
       run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 | tee skill-checks.log",

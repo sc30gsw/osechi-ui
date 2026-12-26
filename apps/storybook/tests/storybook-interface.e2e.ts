@@ -174,10 +174,12 @@ async function openPlayStory(
   await openInterface(app, browser, { withoutIdleCallbacks });
   const component = `[data-item-id="${componentIdOf(story)}"]`;
   const item = browser.locator(`[data-item-id="${story.id}"]`);
-  const selected = async () => new URL(await browser.url()).searchParams.get("path");
-  await expect.poll(selected, { timeout: panelTimeout }).not.toBeNull();
-  const selectedId = (await selected())?.split("/").pop();
-  await browser.locator(`[data-item-id="${selectedId}"]`).waitFor({ timeout: panelTimeout });
+  const selectedId = async () =>
+    new URL(await browser.url()).searchParams.get("path")?.split("/").pop() ?? "";
+  await expect.poll(selectedId, { timeout: panelTimeout }).not.toBe("");
+  await browser
+    .locator(`[data-item-id="${await selectedId()}"]`)
+    .waitFor({ timeout: panelTimeout });
   const expanded = await browser.evaluate(
     (selector) => document.querySelector(selector)?.getAttribute("aria-expanded") === "true",
     component,

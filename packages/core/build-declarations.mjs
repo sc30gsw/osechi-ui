@@ -9,7 +9,6 @@ const PARTS_MODULE = "parts";
 const PARTS_DECLARATION = `${PARTS_MODULE}.d.ts`;
 const PART_TYPE = "CompiledPart";
 const DECLARATION_SUFFIX = ".d.ts";
-const DECLARATIONS_WRITTEN_WITH_TYPE_ERRORS = 2;
 const LOCAL_SPECIFIER = /(\bfrom\s+|\bimport\()"(#\/[^"]+)"/g;
 const EXTENSIONLESS_RELATIVE_SPECIFIER = /(\bfrom\s+|\bimport\()"(\.{1,2}\/[^"]+?)(?<!\.js)"/g;
 const JAVASCRIPT_SUFFIX = ".js";
@@ -126,7 +125,7 @@ export function emitDeclarations(packageRoot, outputDirectory) {
     ],
     { cwd: packageRoot, encoding: "utf8" },
   );
-  if (run.status !== 0 && run.status !== DECLARATIONS_WRITTEN_WITH_TYPE_ERRORS) {
+  if (run.status !== 0) {
     throw new Error(`tsc wrote no declarations:\n${run.stdout}${run.stderr}`);
   }
   for (const source of compiledSourcesOf(layout)) {

@@ -78,6 +78,7 @@ const styles = stylex.create({
     fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-md"],
     height: "var(--cb-size)",
+    flexShrink: { default: null, [subtleWithText]: 0 },
     justifyContent: "center",
     lineHeight: 1,
     minHeight: "var(--cb-size)",

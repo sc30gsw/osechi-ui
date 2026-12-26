@@ -5,7 +5,7 @@ import { commands } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
-const { Button, IconButton, LoadingOverlay, Skeleton } =
+const { Button, CloseButton, IconButton, LoadingOverlay, Skeleton } =
   (await import("#/dist/index.js")) as typeof Library;
 
 beforeAll(linkLibraryStylesheets);
@@ -79,6 +79,41 @@ test("a LoadingOverlay in a group covers it, and a Skeleton in a group hides the
   expect(lookOf(host, ".osechi-LoadingOverlay-root").position).toBe("absolute");
   expect(host.querySelector(".osechi-LoadingOverlay-root")?.clientHeight).toBe(group.clientHeight);
   expect([cover.opacity, cover.width]).toEqual(["1", lookOf(host, ".osechi-Skeleton-root").width]);
+});
+
+test("an unstyled Button in a group holds its own separator, and a position its app gives it stays", () => {
+  const host = mounted(() => (
+    <div style={{ position: "relative", height: "400px" }}>
+      <Button.Group>
+        <Button>One</Button>
+        <Button id="bare" unstyled>
+          Two
+        </Button>
+        <Button id="placed" pos="sticky">
+          Three
+        </Button>
+      </Button.Group>
+    </div>
+  ));
+  const bare = host.querySelector("#bare") as HTMLElement;
+
+  expect(parseFloat(getComputedStyle(bare, "::before").height)).toBeCloseTo(
+    bare.clientHeight / 2,
+    0,
+  );
+  expect(lookOf(host, "#placed").position).toBe("sticky");
+});
+
+test("a CloseButton with text stays as wide as its text in a row that is short of space", () => {
+  const host = mounted(() => (
+    <div style={{ display: "flex", width: "100px" }}>
+      <span style={{ "flex-shrink": 0, width: "90px" }}>Title</span>
+      <CloseButton>Dismiss</CloseButton>
+    </div>
+  ));
+  const button = host.querySelector(".osechi-CloseButton-root") as HTMLElement;
+
+  expect(button.scrollWidth).toBe(button.clientWidth);
 });
 
 const loadingButtons: readonly (readonly [

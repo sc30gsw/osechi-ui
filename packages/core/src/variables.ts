@@ -20,7 +20,7 @@ const separator = {
 export const joinedNeighbours: readonly ChildRule[] = [
   {
     path: [joinedParts],
-    set: () => ({ transform: "none" }),
+    set: () => ({ position: "relative", transform: "none" }),
   },
   {
     when: '[data-orientation="horizontal"]',

@@ -30,10 +30,6 @@ function drawnIn(filled: HTMLElement | SVGElement) {
   };
 }
 
-function transitionsOf(filled: HTMLElement | SVGElement): number {
-  return filled.getAnimations().filter((animation) => animation instanceof CSSTransition).length;
-}
-
 type Drawn = ReturnType<typeof drawnIn>;
 
 const changes = [
@@ -79,18 +75,15 @@ describe("Progress in a freshly hydrated page", () => {
     await focusOn(browser, sectionId, component);
     const section = inSection(playwrightPage(hydrated), sectionId);
     const upload = section.getByRole("progressbar", { name: "Upload", exact: true });
-    const drawn = async () => {
-      await expect.poll(() => upload.evaluate(transitionsOf)).toBe(0);
-      return upload.evaluate(drawnIn);
-    };
+    const drawn = () => upload.evaluate(drawnIn);
     const flip = (name: string) => section.getByRole("button", { name, exact: true }).click();
 
     for (const [name, check, before, after] of changes) {
       await caption(browser, component, `${name}: before (off). ${check}`);
-      expect(await drawn()).toMatchObject(before);
+      await expect.poll(drawn).toMatchObject(before);
       await flip(name);
       await caption(browser, component, `${name}: after (on). ${check}`);
-      expect(await drawn()).toMatchObject(after);
+      await expect.poll(drawn).toMatchObject(after);
       await flip(name);
     }
 
@@ -98,12 +91,12 @@ describe("Progress in a freshly hydrated page", () => {
     const { background } = await drawn();
     await flip("Green");
     await caption(browser, component, "Green: after (on). The bar is green.");
-    expect((await drawn()).background).not.toBe(background);
+    await expect.poll(async () => (await drawn()).background).not.toBe(background);
     await flip("Green");
 
     await flip("Slow");
     await caption(browser, component, "Fill 80%: before (off, at 40%).");
-    expect((await drawn()).across).toBe(40);
+    await expect.poll(async () => (await drawn()).across).toBe(40);
     await upload.evaluate((filled) => {
       filled.addEventListener("transitionend", (event) => {
         const { propertyName, elapsedTime } = event as TransitionEvent;
@@ -117,7 +110,7 @@ describe("Progress in a freshly hydrated page", () => {
       "Fill 80%: after (on). The bar moved to 80% over 800 ms, and its value reads 80%.",
     );
     await expect.poll(() => upload.getAttribute("data-moved")).toBe("width 0.8s");
-    expect((await drawn()).across).toBe(80);
+    await expect.poll(async () => (await drawn()).across).toBe(80);
     expect(await upload.getAttribute("aria-valuetext")).toBe("80%");
   });
 

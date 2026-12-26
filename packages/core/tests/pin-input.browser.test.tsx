@@ -523,6 +523,37 @@ test("the input event that follows the end of a composition in some browsers ask
   expect({ heard, shown: shown() }).toEqual({ heard: ["abcd"], shown: "____" });
 });
 
+test("the input event after a composition of several characters asks for the code once", async () => {
+  const heard: string[] = [];
+  const { cells, shown } = mounted(() => (
+    <PinInput defaultValue="abc" onChange={(code) => heard.push(code)} />
+  ));
+  const last = cells()[3];
+  await click(last);
+  last.value = "de ";
+  last.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+  last.value = "def";
+  last.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+  last.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  last.value = "g";
+  last.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  await settled();
+  expect({ heard, shown: shown() }).toEqual({ heard: ["abcf", "abcg"], shown: "abcg" });
+});
+
+test("text composed on in the last cell of a length that is no whole number changes that cell alone", async () => {
+  const { cells, shown } = mounted(() => <PinInput length={4.5} defaultValue="abc" />);
+  const last = cells()[3];
+  await click(last);
+  for (const text of ["d", "de", "def"]) {
+    last.value = text;
+    last.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+  }
+  last.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+  await settled();
+  expect(shown()).toBe("abcf");
+});
+
 test("onComplete finds the whole code in the form, and may move the focus on", async () => {
   const sent: unknown[] = [];
   const { host, cells } = mounted(() => (

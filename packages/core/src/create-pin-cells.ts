@@ -77,7 +77,7 @@ export function createPinCells(props: PinCellsProps) {
   };
   const eventsOf = (index: number) => {
     const lastComposed = (text: string) => {
-      const keepsTheFocus = !props.manageFocus || index === props.length - 1;
+      const keepsTheFocus = !props.manageFocus || index === newest().length - 1;
       return keepsTheFocus && text.length > 2 ? text.slice(-1) : text;
     };
     const typed = (text: string, composing: boolean) => {

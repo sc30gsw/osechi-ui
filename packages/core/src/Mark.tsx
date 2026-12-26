@@ -24,7 +24,7 @@ export type MarkProps = ElementProps<
   "mark",
   typeof styles,
   {
-    /** The colour behind the text: a palette, a palette's shade or any CSS colour, `yellow` unless given. A palette gives its shade 2 in the light scheme and its shade 5 in the dark. The text is black or white, by how light the colour is against the theme's `luminanceThreshold`. A translucent colour, such as a palette's shade 2 in the light scheme, counts as lying on the page's own background, not on what is behind it. */
+    /** The colour behind the text: a palette, a palette's shade or any CSS colour, `yellow` unless given. A palette gives its shade 2 in the light scheme and its shade 5 in the dark. The text is black or white, by how light the colour is against the theme's `luminanceThreshold`. A translucent colour, such as a palette's shade 2 in the light scheme, counts as lying on the library's default page background, not on what is behind it. */
     color?: OsechiColor;
   }
 >;

@@ -29,8 +29,14 @@ const colors = [...paletteNames, "primary" as const].flatMap((palette) => [
   ...shades.map((shade) => `${palette}.${shade}` as const),
 ]);
 
-const translucentColors = ["0 0 0", "255 255 255", "0 0 128", "255 90 90", "0 200 83"].flatMap(
-  (channels) => [20, 30, 50, 75, 90].map((alpha) => `rgb(${channels} / ${alpha}%)` as const),
+const channels = [0, 60, 120, 180, 255];
+
+const translucentColors = channels.flatMap((red) =>
+  channels.flatMap((green) =>
+    channels.flatMap((blue) =>
+      [20, 40, 50, 60, 80].map((alpha) => `rgb(${red} ${green} ${blue} / ${alpha}%)` as const),
+    ),
+  ),
 );
 
 function luminanceDrawer(): (layers: readonly string[]) => number {

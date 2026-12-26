@@ -35,9 +35,10 @@ const theColor = `var(${colorProperty})`;
 const schemeRoots = `:root,[${colorSchemeAttribute}]`;
 
 const encodingPower = 2.4;
+const encodedBlack = 0.052;
 
 function drawnOver(page: string, channel: string): string {
-  const encoded = `pow(max(${channel}, 0), ${1 / encodingPower})`;
+  const encoded = `max(pow(max(${channel}, 0), ${1 / encodingPower}), ${encodedBlack})`;
   return `pow(alpha * ${encoded} + (1 - alpha) * (${page}), ${encodingPower})`;
 }
 

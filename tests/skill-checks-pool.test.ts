@@ -3,21 +3,21 @@ import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { defaultJobs, runSkillsInWorktrees } from "#/scripts/run-skill-checks.ts";
-import { skillChecks, type Observed } from "#/scripts/skill-checks.ts";
+import { skillChecks, type Break, type Observed, type Run } from "#/scripts/skill-checks.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
 const passed: Observed = { end: { kind: "exited", code: 0 }, output: "", tests: [] };
 const failed: Observed = { end: { kind: "exited", code: 1 }, output: "", tests: [] };
 
-function breakOf(name: string) {
+function breakOf(name: string): Break {
   return {
     name,
     why: "A pool test.",
     edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 2" }],
     steps: [
       {
-        run: { tool: "vitest" as const, files: [`tests/${name}.test.ts`] },
+        run: { tool: "vitest", files: [`tests/${name}.test.ts`] },
         expect: { fail: [{ file: `tests/${name}.test.ts`, test: "checks value" }] },
       },
     ],
@@ -225,6 +225,88 @@ test(
       });
       await expect(crashing).rejects.toThrow("browser install failed");
       expect(started).toBe(2);
+    });
+  },
+);
+
+test.for<[string, Break["steps"][number], Run]>([
+  [
+    "a Vitest run of the laws' own files runs only the laws, their special characters read as text",
+    {
+      run: { tool: "vitest", files: ["tests/a.test.ts"] },
+      expect: {
+        fail: [
+          { file: "tests/a.test.ts", test: "takes (a)" },
+          { file: "tests/a.test.ts", test: "takes b" },
+        ],
+      },
+    },
+    {
+      tool: "vitest",
+      files: ["tests/a.test.ts"],
+      testNamePattern: `${RegExp.escape("takes (a)")}|${RegExp.escape("takes b")}`,
+    },
+  ],
+  [
+    "an e2e run of the law's own file runs only the law",
+    {
+      run: { tool: "e2e", files: ["tests/a.e2e.ts"], seed: 7 },
+      expect: { fail: [{ file: "tests/a.e2e.ts", test: "opens" }] },
+    },
+    { tool: "e2e", files: ["tests/a.e2e.ts"], seed: 7, grep: RegExp.escape("opens") },
+  ],
+  [
+    "a run that must show every other test passing stays whole",
+    {
+      run: { tool: "vitest", files: ["tests/a.test.ts"] },
+      expect: { fail: [{ file: "tests/a.test.ts", test: "opens" }], othersPass: true },
+    },
+    { tool: "vitest", files: ["tests/a.test.ts"] },
+  ],
+  [
+    "a run with a file no law names stays whole, since a failure there refuses the break",
+    {
+      run: { tool: "vitest", files: ["tests/a.test.ts", "tests/b.test.ts"] },
+      expect: { fail: [{ file: "tests/a.test.ts", test: "opens" }] },
+    },
+    { tool: "vitest", files: ["tests/a.test.ts", "tests/b.test.ts"] },
+  ],
+  [
+    "a run that names its own tests keeps them",
+    {
+      run: { tool: "e2e", files: ["tests/a.e2e.ts"], grep: "cold" },
+      expect: { fail: [{ file: "tests/a.e2e.ts", test: "opens" }] },
+    },
+    { tool: "e2e", files: ["tests/a.e2e.ts"], grep: "cold" },
+  ],
+])(
+  "of a break's step, %s",
+  { tags: ["rule:skill-break-runs-its-laws"] },
+  async ([, step, expected]) => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+      const ran: Run[] = [];
+
+      await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [
+          {
+            skill: "verify-scratch",
+            checks: skillChecks({ run: [], breaks: [{ ...breakOf("a"), steps: [step] }] }),
+          },
+        ],
+        mode: "breaks",
+        jobs: 1,
+        execute: (run) => {
+          ran.push(run);
+          return failed;
+        },
+      });
+
+      expect(ran).toEqual([expected]);
     });
   },
 );

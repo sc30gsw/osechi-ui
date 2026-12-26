@@ -30,13 +30,13 @@ The work comes in this order. Each step has a status: not started, in progress o
 14. **More overlays and layers** (in progress): HoverCard, Notification, Affix, FloatingWindow, Tour, ActionBar, Menubar, Toolbar.
 15. **Right-to-left** (merged): DirectionProvider.
     - Hooks: `createDirection`.
-16. **Hooks that need no component** (in progress).
+16. **Hooks that need no component** (merged).
     - Hooks: `createBrowserLanguage`, `createClipboard`, `createCountdown`, `createDebouncedCallback`, `createDebouncedState`, `createDebouncedValue`, `createDelayedHover`, `createDocumentTitle`, `createDrag`, `createEyeDropper`, `createFavicon`, `createFileDialog`, `createFloatingWindow`, `createFullscreenDocument`, `createFullscreenElement`, `createHash`, `createHovered`, `createIdle`, `createInterval`, `createLocalStorage`, `createLogger`, `createLongPress`, `createMask`, `createMatches`, `createMouse`, `createMousePosition`, `createMove`, `createNetwork`, `createOrientation`, `createOs`, `createPagination`, `createPreferredColorScheme`, `createPreferredLanguages`, `createRadialMove`, `createRovingIndex`, `createScroller`, `createScrollIntoView`, `createScrollSpy`, `createSelection`, `createSessionStorage`, `createSplitter`, `createThrottledCallback`, `createThrottledState`, `createThrottledValue`, `createTilt` and `createTimeout`.
 17. **Dates** (in progress): DatesProvider, Day, WeekdaysRow, Month, PickerControl, YearsList, MonthsList, QuartersList, CalendarHeader, DecadeLevel, YearLevel, QuarterLevel, MonthLevel, LevelsGroup, DecadeLevelGroup, YearLevelGroup, QuarterLevelGroup, MonthLevelGroup, Calendar, DatePicker, WeekPicker, MonthPicker, QuarterPicker, YearPicker, MiniCalendar, HiddenDatesInput, TimeValue, TimeGrid, TimeInput, TimePicker, PickerInputBase, DateInput, MaskedDateInput, DatePickerInput, WeekPickerInput, MonthPickerInput, QuarterPickerInput, YearPickerInput, DateTimePicker, InlineDateTimePicker.
-18. **Modals manager** (in progress): ModalsProvider.
+18. **Modals manager** (merged): ModalsProvider.
     - Hooks: `createModals`.
-19. **Carousel** (in progress): Carousel.
-20. **Dropzone** (in progress): Dropzone.
+19. **Carousel** (merged): Carousel.
+20. **Dropzone** (merged): Dropzone.
 21. **The remaining functions** (not started).
 22. **Agent skills and text files for agents** (not started).
 23. **Reference coverage and look match** (not started).
@@ -100,7 +100,7 @@ These packages will ship with v1.0:
   - DateInput waits for Popover.
   - DateTimePicker and InlineDateTimePicker wait for TimePicker, IconButton and Text.
 - `@osechi/modals`, which opens a modal from a function call, such as a confirmation or a modal that the app registered. It waits for no other component.
-- `@osechi/carousel`, on UI SDK's carousel. It waits for VisuallyHidden.
+- `@osechi/carousel`, on UI SDK's carousel.
 - `@osechi/dropzone`, an area that takes dropped files, with a full-screen form and lists of file types. It waits for no other component.
 
 The packages that add components build them on `@osechi/core/authoring`, an entry that gives a component its default props from the theme and its styles API. The first of these packages to land adds that entry, and an app can build its own components with it.

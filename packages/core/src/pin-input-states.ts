@@ -39,7 +39,7 @@ export function isFilled(cells: PinCells): boolean {
 }
 
 const putIn = (cells: PinCells, index: number, character: string): PinCells =>
-  cells.map((cell, at) => (at === index ? character : cell));
+  index < cells.length ? cells.map((cell, at) => (at === index ? character : cell)) : cells;
 
 const movedTo = (cells: PinCells, index: number, { manageFocus }: PinRules): PinStep =>
   manageFocus && index >= 0 && index < cells.length ? { focus: index } : {};

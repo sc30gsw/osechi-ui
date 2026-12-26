@@ -59,7 +59,11 @@ const styles = stylex.create({
     alignItems: "center",
     backgroundColor: {
       default: "var(--ai-bg, var(--osechic-variant-background))",
-      ":hover:not([data-disabled])": "var(--ai-hover, var(--osechic-variant-hover))",
+      ":hover:not([data-disabled])": {
+        default: null,
+        "@media (hover: hover)": "var(--ai-hover, var(--osechic-variant-hover))",
+      },
+      ":active:not([data-disabled])": "var(--ai-hover, var(--osechic-variant-hover))",
     },
     backgroundImage: variantColors.image,
     "border-block": `var(--ai-bd, ${variantBorder.inIconGroup})`,
@@ -68,7 +72,12 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: "var(--ai-color, var(--osechic-variant-color))",
-      ":hover:not([data-disabled])":
+      ":hover:not([data-disabled])": {
+        default: null,
+        "@media (hover: hover)":
+          "var(--ai-hover-color, var(--ai-color, var(--osechic-variant-color)))",
+      },
+      ":active:not([data-disabled])":
         "var(--ai-hover-color, var(--ai-color, var(--osechic-variant-color)))",
     },
     cursor: {
@@ -89,7 +98,11 @@ const styles = stylex.create({
       default: null,
       ":disabled": statuses.disabledOpacity,
       "[data-disabled]": statuses.disabledOpacity,
-      '[data-variant="transparent"]:hover:not([data-disabled])': "0.7",
+      '[data-variant="transparent"]:hover:not([data-disabled])': {
+        default: null,
+        "@media (hover: hover)": "0.7",
+      },
+      '[data-variant="transparent"]:active:not([data-disabled])': "0.7",
     },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,

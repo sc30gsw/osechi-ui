@@ -162,7 +162,21 @@ function isNull(value: ts.Expression): boolean {
   return value.kind === ts.SyntaxKind.NullKeyword;
 }
 
-function conditional(value: ts.Expression, nested = false): Conditional {
+function withoutTheMouseQuery(value: ts.Expression): ts.Expression {
+  if (!ts.isObjectLiteralExpression(value)) return value;
+  const [byDefault, forAMouse, ...others] = value.properties.filter(ts.isPropertyAssignment);
+  return byDefault !== undefined &&
+    forAMouse !== undefined &&
+    others.length === 0 &&
+    keyText(byDefault.name) === "default" &&
+    isNull(byDefault.initializer) &&
+    keyText(forAMouse.name) === "@media (hover: hover)"
+    ? forAMouse.initializer
+    : value;
+}
+
+function conditional(given: ts.Expression, nested = false): Conditional {
+  const value = withoutTheMouseQuery(given);
   if (!ts.isObjectLiteralExpression(value)) return new Map([["default", value]]);
   return new Map(
     writtenOut(value)
@@ -767,6 +781,11 @@ test.for([
     "a border colour is null under a media query inside a selector",
     `borderColor: { default: null, ":hover": { default: ${text}, "@media (hover: hover)": null } }`,
     "styles.root (:hover@media (hover: hover)): borderColor is null, which is not a token",
+  ],
+  [
+    "a colour that a selector gives only to a mouse is measured on that selector",
+    `color: { default: ${text}, ":hover": { default: null, "@media (hover: hover)": ${body} } }, backgroundColor: ${body}`,
+    "styles.root (:hover): color --osechi-color-body on backgroundColor --osechi-color-body",
   ],
   [
     "a colour is read through a variable that reads another, each set under its own condition",

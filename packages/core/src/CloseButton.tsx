@@ -50,7 +50,11 @@ const styles = stylex.create({
     appearance: "none",
     backgroundColor: {
       default: "transparent",
-      '[data-variant="subtle"]:hover': tokens["--osechi-color-surface"],
+      '[data-variant="subtle"]:hover': {
+        default: null,
+        "@media (hover: hover)": tokens["--osechi-color-surface"],
+      },
+      '[data-variant="subtle"]:active': tokens["--osechi-color-surface"],
     },
     borderStyle: "none",
     borderWidth: 0,

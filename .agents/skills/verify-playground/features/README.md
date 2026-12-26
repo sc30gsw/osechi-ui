@@ -122,6 +122,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Theme colours](./theme-colours.md)
 - [Theme defaults](./theme-defaults.md)
 - [Title](./title.md)
+- [Toggle](./toggle.md)
 - [VisuallyHidden](./visually-hidden.md)
 - [Weekdays](./weekdays.md)
 <!-- End of the written list. -->

@@ -34,7 +34,7 @@ const storybook = /^apps\/storybook\/(?!tests\/)/;
 const isStory = (file: string) => file.endsWith(".stories.tsx");
 const libraryBrowserTest = /^packages\/.*\.browser\.test\.tsx?$/;
 
-export const repeatedOnSource: ReadonlySet<CheckId> = new Set([
+const repeatedOnSource: ReadonlySet<CheckId> = new Set([
   "static",
   "structure",
   "changed tests",
@@ -43,6 +43,13 @@ export const repeatedOnSource: ReadonlySet<CheckId> = new Set([
 ]);
 
 export const onlyOnSource: CheckId = "shared code";
+
+export function repeatsOnSource({ id, files }: Check, changed: readonly string[]): boolean {
+  return (
+    repeatedOnSource.has(id) ||
+    (id === "story spec" && files.some((file) => changed.includes(file)))
+  );
+}
 
 export const narrowed: ReadonlySet<string> = new Set<CheckId>([
   "changed tests",
@@ -104,7 +111,7 @@ export function checksFor(facts: Facts): readonly Check[] {
     { id: "structure", files: tests.filter((file) => structureTest.test(file)) },
     {
       id: "changed tests",
-      files: tests.filter((file) => isChanged(file) && !readsEveryFile(file)),
+      files: tests.filter((file) => isChanged(file) && !readsEveryFile(file) && file !== storySpec),
     },
     { id: "changed e2e", files: e2e.filter(isChanged).toSorted() },
     {

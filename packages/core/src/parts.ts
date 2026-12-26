@@ -18,7 +18,7 @@ import {
   carriedAttributes,
   dataOf,
   givenAttributes,
-  isWritten,
+  givenUnder,
   nothingRefused,
 } from "#/src/part-attributes.ts";
 import { ownershipOf } from "#/src/part-ownership.ts";
@@ -235,10 +235,7 @@ function withFallback(given: Part, fallback: readonly [string, () => unknown][])
           {
             enumerable: true,
             configurable: true,
-            get: () => {
-              const value: unknown = Reflect.get(given, key);
-              return isWritten(value) ? value : make();
-            },
+            get: () => givenUnder(given, key) ?? make(),
           },
         ]),
       ),

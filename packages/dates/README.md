@@ -48,6 +48,7 @@ The package exports each component below with its props type, such as `DayProps`
 - `PickerControl`, with `PickerControlProps`
 - `TimeGrid`, with `TimeGridProps`
 - `TimeInput`, with `TimeInputProps`
+- `TimePicker`, with `TimePickerProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
 
 ## Settings

@@ -56,6 +56,9 @@ export type TimePickerFormat = "12h" | "24h";
 /** What stands for the hours before noon and for those from noon on. */
 export type TimePickerAmPmLabels = { am: string; pm: string };
 
+/** Whether a `TimePicker` holds a time of the day, or a length of time that can pass 24 hours. */
+export type TimePickerType = "time" | "duration";
+
 /** Reads pasted text as the fields of a time, each `null` when the text does not hold it. For `12h`, `hours` counts to 12 and `amPm` is one of `amPmLabels`. For `24h`, `hours` is the hour of the day and `amPm` is not read. */
 export type TimePickerPasteSplit = (input: {
   time: string;

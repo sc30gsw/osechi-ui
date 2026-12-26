@@ -17,7 +17,7 @@ type TimeNotation = { format: TimePickerFormat; amPmLabels: TimePickerAmPmLabels
 
 type WrittenTime = TimeNotation & { withSeconds: boolean };
 
-type PasteOptions = WrittenTime & {
+export type PasteOptions = WrittenTime & {
   isDuration: boolean;
   min: string | undefined;
   max: string | undefined;
@@ -32,7 +32,7 @@ function dayPeriodOf(hour: number, labels: TimePickerAmPmLabels): string {
 
 const noFields = { hours: null, minutes: null, seconds: null, amPm: null } as const;
 
-export function readTimeFields(time: string, notation: TimeNotation): TimeFields {
+export function readTimeFields(time: string, notation: TimeNotation): Readonly<TimeFields> {
   if (time === "") return noFields;
   const parts = timeParts(time);
   if (notation.format === "24h") return { ...parts, amPm: null };
@@ -52,7 +52,7 @@ function hourOfTheDay(
   return amPm === notation.amPmLabels.am && hours === 12 ? 0 : hours;
 }
 
-export function writeTimeFields(fields: TimeFields, written: WrittenTime): string {
+export function writeTimeFields(fields: Readonly<TimeFields>, written: WrittenTime): string {
   if (fields.hours === null || fields.minutes === null) return "";
   const hour = hourOfTheDay(fields.hours, fields.amPm, written);
   if (hour === undefined) return "";
@@ -60,7 +60,7 @@ export function writeTimeFields(fields: TimeFields, written: WrittenTime): strin
   return fields.seconds === null ? "" : clockText([hour, fields.minutes, fields.seconds]);
 }
 
-function splitPaste(text: string, options: PasteOptions): TimeFields {
+function splitPaste(text: string, options: PasteOptions): Readonly<TimeFields> {
   if (options.pasteSplit === undefined) return readTimeFields(text, options);
   return options.pasteSplit({
     time: text,

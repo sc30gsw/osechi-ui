@@ -209,6 +209,29 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("WeekdaysRow", "weekday", "default"),
   ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("TimePicker", "presetsGroupLabel", "default"),
+  ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
+  ...["control", "presetControl"].flatMap((part) =>
+    (
+      [
+        ["6", "[data-active]"],
+        ["7", "[data-active]:hover"],
+      ] as const
+    ).flatMap(([shade, condition]) =>
+      excused(
+        "text",
+        paletteToken("primary", contrastShade),
+        paletteToken("primary", shade),
+        bothSchemes,
+        componentPart("TimePicker", part, condition),
+      ),
+    ),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
   ...[rootPart, "arrow"].flatMap((part) =>

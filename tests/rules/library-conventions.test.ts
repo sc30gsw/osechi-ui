@@ -186,8 +186,24 @@ function hasFallback({ attributes }: JsxTag): boolean {
   );
 }
 
+const anchoredLayer = "Popover";
+
+function drawnInTheTarget(children: readonly ts.JsxChild[]): ts.Node | undefined {
+  const [target] = rendered(children)
+    .filter(ts.isJsxElement)
+    .filter((child) => child.openingElement.tagName.getText() === `${anchoredLayer}.Target`);
+  const [draws, ...others] = target === undefined ? [] : rendered(target.children);
+  if (draws === undefined || others.length > 0 || !ts.isJsxExpression(draws)) return undefined;
+  const drawn = draws.expression;
+  if (drawn === undefined || !ts.isArrowFunction(drawn)) return undefined;
+  return ts.isParenthesizedExpression(drawn.body) ? unwrapped(drawn.body) : drawn.body;
+}
+
 function inItsPlacement(returned: ts.Node): ts.Node {
   if (!ts.isJsxElement(returned)) return returned;
+  if (returned.openingElement.tagName.getText() === anchoredLayer) {
+    return drawnInTheTarget(returned.children) ?? returned;
+  }
   if (!placements.includes(returned.openingElement.tagName.getText())) return returned;
   if (hasFallback(returned.openingElement)) return returned;
   const [only, ...others] = rendered(returned.children);

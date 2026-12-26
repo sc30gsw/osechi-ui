@@ -3,6 +3,12 @@ import { defaultsOf, withDefaults } from "@osechi/core/authoring";
 import { defaultAmPmLabels, timeLabel } from "#/src/internal-time-fields.ts";
 import type { TimePickerAmPmLabels, TimePickerFormat } from "#/src/types.ts";
 
+/** A name over some of the times that a `TimePicker` offers. */
+export type TimePickerPresetGroup = { label: JSX.Element; values: readonly string[] };
+
+/** The times that a `TimePicker` offers: a list of them, or groups with a name each. */
+export type TimePickerPresets = readonly string[] | readonly TimePickerPresetGroup[];
+
 export type TimeValueProps = {
   /** The time to write: `HH:mm` or `HH:mm:ss`, or a `Date`, read in the time zone of the machine. A value with no hour or no minute writes nothing. */
   value: string | Date;

@@ -330,6 +330,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },
+  {
+    file: "packages/dates/src/internal-time-picker-dropdown.tsx",
+    reason:
+      "it reads whether the chosen time shows in its list as the list opens or the time changes, so that only a hidden one scrolls",
+  },
 ];
 
 const layoutReadsOfTheSeam: readonly string[] = ["isRTL"];
@@ -572,12 +577,18 @@ const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
   outlineWidth: ["focusRing.width"],
 };
 
-const focusedByScriptAlone: readonly { file: string; outline: string; reason: string }[] = [
+const withNoRing: readonly { file: string; outline: string; reason: string }[] = [
   {
     file: "packages/core/src/PopoverDropdown.tsx",
     outline: '{default:null,":focus":"none"}',
     reason:
       "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press",
+  },
+  {
+    file: "packages/dates/src/TimePicker.tsx",
+    outline: '"none"',
+    reason:
+      "a field of the time shows its focus by the colours of its text and background, and a ring around each two digits would cover the separators",
   },
 ];
 
@@ -596,7 +607,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
       }),
     );
     if (outlines.size === 0) return [];
-    const listed = focusedByScriptAlone.find(({ file }) => file === relativePath(source.fileName));
+    const listed = withNoRing.find(({ file }) => file === relativePath(source.fileName));
     if (listed && outlines.size === 1 && outlines.get("outline") === listed.outline) {
       taken.push(listed.outline);
       return [];
@@ -636,7 +647,7 @@ test(
 
     expect(styled.some((source) => source.text.includes("focusRing.color"))).toBe(true);
     expect(styled.flatMap((source) => otherOutlinesIn(source))).toEqual([]);
-    for (const { file, outline, reason } of focusedByScriptAlone) {
+    for (const { file, outline, reason } of withNoRing) {
       const taken: string[] = [];
       otherOutlinesIn(parse(join(repositoryRoot, file)), taken);
       expect(

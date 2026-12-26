@@ -20,4 +20,5 @@ export {
   type TimePickerAmPmLabels,
   type TimePickerFormat,
   type TimePickerPasteSplit,
+  type TimePickerType,
 } from "#/src/types.ts";

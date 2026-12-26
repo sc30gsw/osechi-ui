@@ -1,0 +1,114 @@
+import type { ComponentProps, JSX } from "@solidjs/web";
+import { callHandler } from "@osechi/core/authoring";
+import { Show } from "solid-js";
+import { dayPeriodKeyStep } from "#/src/internal-spin-value.ts";
+import type { FieldPart } from "#/src/internal-spin-input.tsx";
+import type { TimePickerAmPmLabels } from "#/src/types.ts";
+
+type SelectEvents = Pick<
+  ComponentProps<"select">,
+  "onBlur" | "onChange" | "onClick" | "onFocus" | "onKeyDown" | "onMouseDown" | "onPaste"
+>;
+
+export type DayPeriodRef = ((element: HTMLElement) => void) | undefined | DayPeriodRef[];
+
+export type DayPeriodInputProps = {
+  readonly value: string | null;
+  readonly labels: TimePickerAmPmLabels;
+  readonly isTyped: boolean;
+  readonly label: string | undefined;
+  readonly readOnly: boolean | undefined;
+  readonly disabled: boolean | undefined;
+  readonly part: FieldPart;
+  readonly given:
+    | (SelectEvents & Pick<ComponentProps<"select">, "aria-label" | "class" | "style">)
+    | undefined;
+  readonly ref: DayPeriodRef;
+  readonly onValue: (value: string | null) => void;
+  readonly onPrevious: () => void;
+  readonly onPasted: (text: string) => void;
+};
+
+const emptyLabel = "--";
+
+export function DayPeriodInput(props: DayPeriodInputProps): JSX.Element {
+  const hear = (name: keyof SelectEvents, event: Event): boolean => {
+    callHandler(props.given?.[name], event);
+    return !event.defaultPrevented;
+  };
+  const events = {
+    onKeyDown: (event: KeyboardEvent) => {
+      if (!hear("onKeyDown", event) || props.readOnly) return;
+      const step = dayPeriodKeyStep(event, props.value, props.labels);
+      if (step === undefined) return;
+      event.preventDefault();
+      if (step.value !== undefined) props.onValue(step.value);
+      if (step.moves === "previous") props.onPrevious();
+    },
+    onClick: (event: MouseEvent) => {
+      if (hear("onClick", event)) event.stopPropagation();
+    },
+    onMouseDown: (event: MouseEvent) => {
+      if (hear("onMouseDown", event)) event.stopPropagation();
+    },
+    onPaste: (event: ClipboardEvent) => {
+      if (!hear("onPaste", event)) return;
+      event.preventDefault();
+      if (!props.readOnly) props.onPasted(event.clipboardData?.getData("text") ?? "");
+    },
+    onFocus: (event: FocusEvent) => void hear("onFocus", event),
+    onBlur: (event: FocusEvent) => void hear("onBlur", event),
+  };
+  const own = {
+    "data-am-pm": "",
+    tabindex: -1,
+    get "aria-label"() {
+      return props.label ?? props.given?.["aria-label"];
+    },
+    get disabled() {
+      return props.disabled;
+    },
+    get ref() {
+      return props.ref;
+    },
+  };
+  const field = props.part("field", () => props.given);
+  const shown = () => props.value ?? emptyLabel;
+  return (
+    <Show
+      when={props.isTyped}
+      fallback={
+        <select
+          {...field}
+          {...events}
+          {...own}
+          value={props.value ?? ""}
+          onChange={(event) => {
+            if (hear("onChange", event) && !props.readOnly) {
+              props.onValue(event.currentTarget.value || null);
+            }
+            event.currentTarget.value = props.value ?? "";
+          }}
+        >
+          <option value="">{emptyLabel}</option>
+          <option value={props.labels.am}>{props.labels.am}</option>
+          <option value={props.labels.pm}>{props.labels.pm}</option>
+        </select>
+      }
+    >
+      <input
+        type="text"
+        {...field}
+        {...events}
+        {...own}
+        autocomplete="off"
+        readonly={props.readOnly}
+        size={shown().length + 1}
+        value={shown()}
+        onInput={(event) => {
+          event.currentTarget.value = shown();
+        }}
+      />
+    </Show>
+  );
+}

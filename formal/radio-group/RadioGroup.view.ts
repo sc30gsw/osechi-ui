@@ -7,28 +7,28 @@ export const title =
 
 type Vars = { own: TlaValue; app: TlaValue; rule: TlaValue; ticked: TlaValue; owed: TlaValue };
 
-const nameOf = (value: string) => (value === "none" ? "nothing" : value);
+const states = {
+  owed: "A radio was just pressed, and will check the group's value again",
+  disabled: "The radios are disabled by their group",
+  radio: "A radio is chosen",
+  card: "The card is chosen",
+  none: "Nothing is chosen",
+} as const;
 
-export function state({ own, app, rule, ticked, owed }: Vars): string {
-  const held = stringIn(app, where) === "unset" ? own : app;
-  const shown = nameOf(stringIn(ticked, where));
-  const value = nameOf(stringIn(held, where));
-  if (owed === true) return `Just pressed: the radios show ${shown}, the group has ${value}`;
-  return rule === "disabled" ? `Radios disabled, on ${value}` : `On ${value}`;
+export function state({ own, app, rule, owed }: Vars): string {
+  if (owed === true) return states.owed;
+  if (rule === "disabled") return states.disabled;
+  const value = stringIn(stringIn(app, where) === "unset" ? own : app, where);
+  if (value === "none") return states.none;
+  return value === "c" ? states.card : states.radio;
 }
-
-const steps: Readonly<Record<string, string>> = {
-  write: "the app gives another value",
-  follow: "the app changes the group's rules",
-  press: "is pressed",
-  take: "is pressed, and the app takes it",
-  refuse: "is pressed, and the app refuses it",
-};
 
 export function step(action: string): string {
   if (action === "look") return "the radios check the value";
   const [name, item] = action.split("_");
-  const told = steps[name];
-  if (told === undefined) throw new Error(`${action} is no action of the radio group model.`);
-  return name === "write" || name === "follow" ? told : `${item} ${told}`;
+  if (name === "write") return "the app gives another value";
+  if (name === "follow") return "the app changes the group's rules";
+  if (!["press", "take", "refuse"].includes(name))
+    throw new Error(`${action} is no action of the radio group model.`);
+  return item === "c" ? "the card is pressed" : "a radio is pressed";
 }

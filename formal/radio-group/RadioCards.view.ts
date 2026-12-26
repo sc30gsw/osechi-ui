@@ -6,20 +6,27 @@ export const title = "Tab and the arrow keys in a group of three cards, any of t
 
 type Vars = { value: TlaValue; off: TlaValue; focus: TlaValue };
 
+const states = {
+  outsideNone: "The focus is outside, and no card is chosen",
+  outside: "The focus is outside, and a card is chosen",
+  chosen: "The focus is on the chosen card",
+  other: "The focus is on a card that is not chosen",
+} as const;
+
 export function state({ value, focus }: Vars): string {
   const chosen = stringIn(value, where);
   const at = stringIn(focus, where);
-  const choice = chosen === "none" ? "nothing chosen" : `${chosen} chosen`;
-  return at === "none" ? `Focus outside, ${choice}` : `Focus on ${at}, ${choice}`;
+  if (at === "none") return chosen === "none" ? states.outsideNone : states.outside;
+  return at === chosen ? states.chosen : states.other;
 }
 
 const steps: Readonly<Record<string, string>> = {
   tab: "Tab",
   leave: "the focus leaves",
-  take_next: "Down or Right, and the app takes it",
-  take_previous: "Up or Left, and the app takes it",
-  refuse_next: "Down or Right, and the app refuses it",
-  refuse_previous: "Up or Left, and the app refuses it",
+  take_next: "an arrow key, and the app takes it",
+  take_previous: "an arrow key, and the app takes it",
+  refuse_next: "an arrow key, and the app refuses it",
+  refuse_previous: "an arrow key, and the app refuses it",
 };
 
 export function step(action: string): string {

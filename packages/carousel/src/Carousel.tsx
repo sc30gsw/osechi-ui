@@ -81,6 +81,7 @@ const shownDotSize = "1.375rem";
 const shownDotGrowth = `calc(${shownDotSize} - ${dotSize})`;
 const indicatorCount = "var(--carousel-indicator-count)";
 const dotGap = `calc(${targetSize.minimum} - ${dotSize})`;
+const reachPastDot = `calc(${dotGap} / 2)`;
 const gapThatFits = `calc((100% - ${shownDotGrowth}) / ${indicatorCount} - ${dotSize})`;
 const leastGap = `calc(40% / ${indicatorCount})`;
 
@@ -197,6 +198,8 @@ const styles = stylex.create({
     insetInlineStart: { default: 0, [vertical]: "auto" },
     isolation: "isolate",
     justifyContent: "center",
+    paddingBlock: { default: 0, [vertical]: reachPastDot },
+    paddingInline: { default: reachPastDot, [vertical]: 0 },
     pointerEvents: "none",
     position: "absolute",
   },
@@ -231,7 +234,7 @@ const styles = stylex.create({
     width: { default: dotSize, [`[data-active]:not(${vertical})`]: shownDotSize },
     "::after": {
       content: '""',
-      inset: `calc(${dotGap} / -2)`,
+      inset: `calc(-1 * ${reachPastDot})`,
       position: "absolute",
       zIndex: -1,
     },

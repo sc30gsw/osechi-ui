@@ -1,5 +1,5 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { children, createEffect, createMemo, untrack } from "solid-js";
+import { children, createEffect, createMemo, createRenderEffect, untrack } from "solid-js";
 import { createFocusTrap } from "@osechi/primitives";
 import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
 import type { Styling } from "#/src/part-props.ts";
@@ -29,10 +29,11 @@ export function FocusTrap(rawProps: FocusTrapProps): JSX.Element {
     return isElement(first) && rest.length === 0 ? first : undefined;
   });
   const trap = createFocusTrap(() => props.active && Boolean(only()));
+  createRenderEffect(only, (element) => {
+    if (element !== undefined) trap(element);
+  });
   createEffect(only, (element) => {
-    if (element === undefined) return;
-    trap(element);
-    untrack(() => props.innerRef)?.(element);
+    if (element !== undefined) untrack(() => props.innerRef)?.(element);
   });
   return <>{resolved()}</>;
 }

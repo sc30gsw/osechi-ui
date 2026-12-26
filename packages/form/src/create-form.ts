@@ -141,7 +141,8 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * `validateField` resolves with `superseded: true`. A replaced row is the same row, so its
  * validation still lands on it, and a row inserted after `validate()` started keeps its errors. The
  * errors `validate()` resolves with and `onSubmit` hands `handleFailure` keep the paths they were
- * judged at. `setValues` and `setFieldValue` move nothing.
+ * judged at. `setValues` and `setFieldValue` move nothing. The index of an insert and the `to` of a
+ * reorder count as `splice` counts its start, so a negative one counts from the end.
  *
  * A validation that a newer one of the same scope (the form, or one path) or a reset supersedes
  * writes nothing. An older `validate()` resolves with the newest result, or with its own after a

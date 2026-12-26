@@ -436,6 +436,31 @@ test("text a composition ends with in the last cell, unlike what it showed, chan
   expect(shown()).toBe("abcf");
 });
 
+test("a refused character at the end of a composition leaves the last cell as it is", async () => {
+  const composedInTheLast = async (props: Library.PinInputProps, texts: string[], end: string) => {
+    const heard: string[] = [];
+    const page = mounted(() => <PinInput {...props} onChange={(code) => heard.push(code)} />);
+    const last = page.cells()[3];
+    await click(last);
+    for (const text of texts) {
+      last.value = text;
+      last.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+    }
+    last.value = end;
+    last.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+    await settled();
+    return { heard, shown: page.shown() };
+  };
+  expect(
+    await composedInTheLast({ defaultValue: "abc" }, ["d", "de", "def"], "def "),
+    "a space after a word",
+  ).toEqual({ heard: ["abcd", "abce", "abcf"], shown: "abcf" });
+  expect(
+    await composedInTheLast({ type: "number", defaultValue: "1234" }, ["n", "ni", "nih"], "你好吗"),
+    "a word in a code of digits",
+  ).toEqual({ heard: [], shown: "1234" });
+});
+
 test("a character composed right after the composition of the cell before it ended is taken", async () => {
   const heard: string[] = [];
   const { cells, shown } = mounted(() => <PinInput onChange={(code) => heard.push(code)} />);

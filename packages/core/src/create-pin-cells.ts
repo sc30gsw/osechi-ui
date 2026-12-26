@@ -95,7 +95,9 @@ export function createPinCells(props: PinCellsProps) {
       onComposed: (text: string) => {
         const last = lastComposed(text);
         if (last === fields.endsComposing(index, text)) fields.showSoon();
-        else if (last !== newest()[index]) typed(last, false);
+        else if (last !== newest()[index]) {
+          typed(last === text ? text : `${newest()[index]}${last}`, false);
+        }
       },
       onKey: (event: KeyboardEvent) => {
         if (event.isComposing) return;

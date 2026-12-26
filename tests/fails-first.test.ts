@@ -618,6 +618,54 @@ test(
 );
 
 test(
+  "a fix that changes only a module its spec files share is held by an entry of a spec file that reads it, in any folder, as d9b6fc9e's shared entries of three lists were not",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const shared = "packages/primitives/spec/gestures.ts";
+    await inScratchRepository(
+      {
+        ...brokenDrag,
+        [dragSpec]: 'import { moves } from "./moves.ts";\n',
+        "packages/primitives/spec/moves.ts": 'export { moves } from "./gestures.ts";\n',
+        [shared]: "export const moves = [];\n",
+      },
+      ({ base, commit, check }) => {
+        const head = commit("fix: the native drag", {
+          [dragSource]: "fixed\n",
+          [shared]: "export const moves = [1];\n",
+          "tests/a.test.ts": testOf({ "a is broken": "src/a.ts has broken" }),
+        });
+
+        expect(check(base, head)).toMatchObject({
+          status: 0,
+          held: ["fix: the native drag"],
+          flagged: [],
+        });
+      },
+    );
+    await inScratchRepository(
+      {
+        ...brokenSources,
+        "packages/core/tests/visual-spec.browser.test.ts": testOf({
+          "look specs::Button::is a": "packages/core/src/button.tsx has fixed",
+        }),
+        "packages/core/src/button.tsx": "broken\n",
+        "packages/core/spec/look/Button.ts": 'import { fixtures } from "../fixtures.ts";\n',
+        "packages/core/spec/fixtures.ts": "export const fixtures = [];\n",
+      },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a button", {
+          "packages/core/src/button.tsx": "fixed\n",
+          "packages/core/spec/fixtures.ts": "export const fixtures = [1];\n",
+        });
+
+        expect(check(base, head)).toMatchObject({ status: 0, held: ["fix: a button"] });
+      },
+    );
+  },
+);
+
+test(
   "a changed spec file proves nothing when its entries pass on the parent, when only another section's entry fails there, or when the fix's own test fails at the commit",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
@@ -658,7 +706,7 @@ test(
 );
 
 test(
-  "a fix whose changed spec file names no section, a helper the entries share, is judged by its test files alone and is skipped without one",
+  "a fix that adds a spec module no entry reads is judged by its test files alone and is skipped without one",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(brokenDrag, ({ base, commit, check }) => {
@@ -694,9 +742,16 @@ test(
         "packages/primitives/src/create-flag.ts": "flag\n",
         "packages/primitives/spec/createFlag.ts": "an entry\n",
       },
+      {
+        [dragSource]: "newer\n",
+        "packages/primitives/src/create-flag.ts": "flag\n",
+        "packages/primitives/spec/createFlag.ts": 'import { moves } from "./gestures.ts";\n',
+        "packages/primitives/spec/gestures.ts": "export const moves = [1];\n",
+      },
     ];
     const withAFlagEntry = {
       ...brokenDrag,
+      "packages/primitives/spec/gestures.ts": "export const moves = [];\n",
       [primitiveSpecRunner]: testOf({
         [dragEntry]: "src/a.ts has broken",
         "primitive specs > createFlag::createFlag.initial":

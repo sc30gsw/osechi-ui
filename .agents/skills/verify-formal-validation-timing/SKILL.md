@@ -7,7 +7,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, a form's valid
 
 ## The promise
 
-A form or a field holds only its newest validation. A result that a newer run or a reset superseded writes nothing. A submit decides on the newest validation of the form: its handler runs only when that one is valid and still current. `submitting` stays true while any submit is in flight. A list change moves what is in flight with its rows, so a result writes only on a row it judged.
+A form or a field holds only its newest validation. A result that a newer run or a reset superseded writes nothing. A submit decides on the newest validation of the form: its handler runs only when that one is valid and still current. The model has no step in which a validation throws or rejects, and there the code does otherwise: after a direct `validate()` that throws at once, the waiting submit decides on its own result, and `form.errors` stays as it is. `submitting` stays true while any submit is in flight. A list change moves what is in flight with its rows, so a result writes only on a row it judged.
 
 `formal/validation-timing/ValidationTiming.tla` is the hand-written TLA+ specification of that timing for a form validation, a field validation and a submit, started up to three times, with and without a debounce. TLC checks every rule of `ValidationTiming.cfg` over 5835 states, among them that a stale result never writes. The model restates the kernel in `packages/form/src/internal-timing.ts`, which `createForm` and `createField` call for each start, settle, debounce, reset and submit. `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
 
@@ -34,10 +34,10 @@ node scripts/run-skill-checks.ts verify-formal-validation-timing
 ## What holds
 
 - Only the newest run of the form or of a field writes.
-- An older `validate()` is answered by the newest form validation. One from before a reset waits for its own rule, and is then answered by the newest form validation since the reset, or by its own result when there is none.
+- An older `validate()` is answered by the newest form validation. One from before a reset waits for its own rule, and is then answered by the newest form validation since the reset, or by its own result when there is none. `anAnswerFromBeforeAResetWaitsForItsOwnRun` holds that nothing answers it earlier.
 - A reset supersedes every validation in flight and drops every submit in flight, so `submitting` is false at once and the end of a dropped submit changes nothing.
 - A submit's handler runs only when its validation is valid and current.
-- A submit whose validation a direct `validate()` supersedes waits for the newer one. It ends only once a current result decides it, a newer submit takes its place, or a reset drops it.
+- A submit whose validation a direct `validate()` supersedes waits for the newer one. In the model it ends only once a current result decides it, a newer submit takes its place, or a reset drops it. When the newer validation throws at once, which the model leaves out, the submit goes on with its own result, though that one is no longer current.
 - `submitting` holds while any submit is in flight, and returns to false.
 - After a list change, a result writes only on a row it judged, and nothing for a removed row. A replaced row is the same row.
 - A form result keeps the errors of a row inserted while it ran.
@@ -50,6 +50,7 @@ node scripts/run-skill-checks.ts verify-formal-validation-timing
 
 ## What this does not check
 
+- A validation that throws at once or rejects: the model has no such step. `packages/form/tests/create-form-submit.browser.test.tsx` checks what the waiting submit, a second submit and the older validations then do.
 - Generated sequences of edits, blurs and flushes, which `verify-form` checks.
 - The values a submit hands over, which the submit browser test checks.
 - Which callers `createAnswers` in `packages/form/src/internal-submissions.ts` moves to a newer validation. The replay restates that step, and the kernel holds no callers. `packages/form/tests/create-form-async.browser.test.ts` checks it for older validations and across a reset, and `packages/form/tests/create-form-submit.browser.test.tsx` for a submit, a handler that throws or validates again, a rule that validates and a rule that throws at once.

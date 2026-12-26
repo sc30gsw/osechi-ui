@@ -193,6 +193,12 @@ anAnswerIsTheNewestResultElseItsOwn ==
          => /\ given'[t] = IF newest = 0 THEN answers[t] ELSE newest
             /\ runs'[given'[t]].phase \in {"done", "handling"}]_vars
 
+anAnswerFromBeforeAResetWaitsForItsOwnRun ==
+  [][\A t \in Tickets :
+       (answers[t] # 0 /\ answers'[t] = 0)
+         => \/ answers[t] = form
+            \/ runs'[answers[t]].phase \in {"done", "handling"}]_vars
+
 everyValidationIsAnswered == \A t \in Tickets : answers[t] # 0 ~> answers[t] = 0
 
 aStaleResultNeverWrites ==

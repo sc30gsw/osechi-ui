@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { relative } from "node:path";
+import { inspect } from "node:util";
 import type { Reporter, TestCase, TestModule, Vitest } from "vite-plus/test/node";
 import type { ObservedTest } from "#/scripts/skill-checks.ts";
 
@@ -43,11 +44,14 @@ export function threwOf(errors: readonly ThrownError[]): string | undefined {
   return `${cause.name}: ${line}`;
 }
 
-function messagesOf(errors: readonly ThrownError[]): string[] {
+function described({ name = "Error", message, stack }: ThrownError): string {
+  if (!stack) return message;
+  return stack.includes(`${name}: ${message}`) ? stack : `${name}: ${message}\n${stack}`;
+}
+
+export function messagesOf(errors: readonly unknown[]): string[] {
   return errors.map((error) =>
-    causesOf(error)
-      .map(({ stack, message }) => stack || message)
-      .join("\nCaused by: "),
+    isThrownError(error) ? causesOf(error).map(described).join("\nCaused by: ") : inspect(error),
   );
 }
 
@@ -152,10 +156,7 @@ export default class ObservedTestsReporter implements Reporter {
         testModules.flatMap((testModule) => observedIn(this.root, testModule, unhandledErrors)),
       ),
     );
-    const outsideTests = [
-      ...unhandledErrors.filter(isThrownError),
-      ...testModules.flatMap(errorsOutsideTests),
-    ];
+    const outsideTests = [...unhandledErrors, ...testModules.flatMap(errorsOutsideTests)];
     for (const message of messagesOf(outsideTests)) {
       process.stderr.write(`An error outside every test: ${message}\n`);
     }

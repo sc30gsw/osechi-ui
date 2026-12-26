@@ -2,7 +2,7 @@ import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
-import { parseObservedTests, threwOf } from "#/scripts/observed-tests-reporter.ts";
+import { messagesOf, parseObservedTests, threwOf } from "#/scripts/observed-tests-reporter.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { runOfItsLaws, verdictOf, type ObservedTest } from "#/scripts/skill-checks.ts";
 import { defaultExecute } from "#/scripts/worktree-run.ts";
@@ -233,6 +233,22 @@ test.for([
       expect(tests).toMatchObject([{ name: "passes", state: "passed", besideAnError: true }]);
       expect(output).toContain("An error outside every test: Error: late");
     });
+  },
+);
+
+test(
+  "an error is named by its message where the engine leaves that out of the stack, and a thrown value that is no error is shown as it is",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    const inFirefox = {
+      name: "TypeError",
+      message: "x is undefined",
+      stack: "at@http://a.ts:1:29",
+    };
+    expect(messagesOf([inFirefox])).toEqual(["TypeError: x is undefined\nat@http://a.ts:1:29"]);
+    const inChromium = { ...inFirefox, stack: "TypeError: x is undefined\n    at a.ts:1:29" };
+    expect(messagesOf([inChromium])).toEqual([inChromium.stack]);
+    expect(messagesOf([{ code: 1 }])).toEqual(["{ code: 1 }"]);
   },
 );
 

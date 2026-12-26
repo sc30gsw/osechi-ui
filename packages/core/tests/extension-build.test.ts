@@ -18,7 +18,12 @@ import {
   libraryLayers,
 } from "#/src/layers.ts";
 import { buildExtension } from "#/component-library.mjs";
-import { variableClass } from "#/src/style-prop-table.ts";
+import {
+  baseKey,
+  canonicalStylePropNames,
+  stylePropClass,
+  variableClass,
+} from "#/src/style-prop-table.ts";
 import { defineVariables } from "#/src/variables.ts";
 import { libraryOutputs } from "#/tests/built-library.ts";
 import { layersAround, nestedLayerOrder } from "#/tests/cascade-layers.ts";
@@ -62,7 +67,7 @@ test("an extension reads the core's tokens by their public names, and its consta
 });
 
 test(
-  "an extension's rules sit in a layer of its own between the core's components and the style props, its classes carry its own prefix, and the variables its props set outrank its styles. It does not compare a variable's name with the variables and style props of the core or of another extension, which must differ",
+  "an extension's rules sit in a layer of its own between the core's components and the style props, its classes carry its own prefix, and the variables its props set outrank its styles",
   { tags: ["rule:stylesheet-starts-one-order"] },
   async () => {
     const css = await builtFrom("", '"--tile-size": "1rem", color: "red"');
@@ -93,6 +98,28 @@ test(
     ).toEqual([".sx-tile-size"]);
   },
 );
+
+test("no variable of a component library carries the name of a variable of another library or of a style prop, since every library writes the same class prefix for them", () => {
+  const owners = Map.groupBy(
+    [
+      ...libraryOutputs.flatMap(({ folder, variableRows }) =>
+        variableRows.map(({ name }) => ({ owner: folder, name: variableClass(name, baseKey) })),
+      ),
+      ...canonicalStylePropNames.map((name) => ({
+        owner: "the style props",
+        name: stylePropClass(name, baseKey),
+      })),
+    ],
+    ({ name }) => name,
+  );
+  const shared = [...owners].flatMap(([name, uses]) => {
+    const names = [...new Set(uses.map(({ owner }) => owner))];
+    return names.length > 1 ? [`${name}: ${names.join(" and ")} both write it. Rename one.`] : [];
+  });
+
+  expect(libraryOutputs.length).toBeGreaterThan(1);
+  expect(shared).toEqual([]);
+});
 
 const tile = `import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";

@@ -226,7 +226,7 @@ test.each(measuredRoots)(
 );
 
 test.each(measuredRoots)(
-  "%s keeps its measured size when its style goes from a string to an object, to none and back. It does not cover a part that is first measured after its first render",
+  "%s keeps its measured size when its style goes from a string to an object, to none and back",
   { tags: ["rule:measured-size-survives-style"] },
   async (_, measure, view) => {
     const [style, setStyle] = createSignal<Given>("color: rgb(1, 2, 3)");

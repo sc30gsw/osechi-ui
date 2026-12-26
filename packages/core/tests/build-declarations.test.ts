@@ -41,7 +41,7 @@ test(
 );
 
 test(
-  "the file that declares the part type imports nothing for it. It does not read the declarations of the form, primitives and modals packages",
+  "the file that declares the part type imports nothing for it",
   { tags: ["rule:library-dist-needs-no-stylex"] },
   () => {
     const written = withoutStylexTypes(stylesDeclaration, { partTypeFrom: undefined });

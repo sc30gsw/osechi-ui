@@ -11,8 +11,9 @@ import {
   untrack,
   useContext,
 } from "solid-js";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
+import { Modal } from "@osechi/core";
 import { drawnUntil } from "../../core/drawn-until.ts";
 import {
   openSolidDiagnosticsGate,
@@ -545,6 +546,10 @@ describe("a confirm modal", () => {
       0,
     );
     expect(getComputedStyle(row).marginTop).toBe("0px");
+    expect(getComputedStyle(row).columnGap).toBe("8px");
+    expect(
+      row.previousElementSibling && getComputedStyle(row.previousElementSibling).marginBottom,
+    ).toBe("20px");
     expect([...row.children].map((button) => button.textContent)).toEqual(["No", "Yes"]);
     expect(buttonNamed("Yes").classList).toContain("danger");
     expect(buttonNamed("Yes").disabled).toBe(true);
@@ -839,6 +844,121 @@ describe("the functions outside components", () => {
     await settle();
     expect(dialog().textContent).toContain("Ren");
     expect(context.modals.map((modal) => modal.id)).toEqual([modalId]);
+  });
+});
+
+describe("the motion of one modal taking another's place", () => {
+  const withMotion = { modalProps: { transitionProps: { duration: 200 } } };
+  const opened = (label: string) => ({ label, children: () => <p>{label}</p> });
+  const body = () => {
+    const found = dialog().querySelector<HTMLElement>(`.${Modal.Body.classes.root}`);
+    if (found === null) throw new Error("the dialog has no body");
+    return found;
+  };
+  const starts = () =>
+    body()
+      .getAnimations()
+      .map((animation) => {
+        animation.pause();
+        animation.currentTime = 0;
+        const { opacity, transform } = getComputedStyle(body());
+        return { opacity, x: new DOMMatrix(transform).e };
+      });
+
+  test("brings the new modal in from the end side and the one under it back from the start side", async () => {
+    const context = provide(withMotion);
+    context.openModal(opened("First"));
+    await settle();
+    expect(starts()).toEqual([]);
+
+    const second = context.openModal(opened("Second"));
+    await settle();
+    expect(starts()).toEqual([{ opacity: "0", x: 12 }]);
+    for (const animation of body().getAnimations()) animation.finish();
+
+    context.closeModal(second);
+    await settle();
+    expect(starts()).toEqual([{ opacity: "0", x: -12 }]);
+  });
+
+  test("mirrors the sides where the text runs from right to left", async () => {
+    const context = provide({ modalProps: { ...withMotion.modalProps, dir: "rtl" } });
+    context.openModal(opened("First"));
+    context.openModal(opened("Second"));
+    await settle();
+    expect(starts()).toEqual([]);
+    context.openModal(opened("Third"));
+    await settle();
+    expect(starts()).toEqual([{ opacity: "0", x: -12 }]);
+  });
+
+  test("moves nothing for an update, for a modal with no transition, or as the last one closes", async () => {
+    const context = provide(withMotion);
+    const modalId = context.openModal(opened("First"));
+    await settle();
+    context.updateModal({ modalId, label: "Changed" });
+    await settle();
+    expect(starts()).toEqual([]);
+    const transitionProps = { duration: 0, exitDuration: 60_000 };
+    const second = context.openModal({ ...opened("Second"), transitionProps });
+    await settle();
+    expect(heading()).toBe("Second");
+    expect(starts()).toEqual([]);
+    await drawnUntil(
+      () => getComputedStyle(dialog()).opacity === "1",
+      "the open dialog is still transparent",
+    );
+    context.closeModal(modalId);
+    context.closeModal(second);
+    await settle();
+    expect(starts()).toEqual([]);
+    for (const animation of document.getAnimations()) animation.finish();
+    await closed();
+  });
+
+  test("shows no horizontal scroll bar while the content moves", async () => {
+    const context = provide(withMotion);
+    context.openModal(opened("First"));
+    await settle();
+    context.openModal(opened("Second"));
+    await settle();
+    expect(starts()).toHaveLength(1);
+    const scrollable = () => {
+      const found: Element[] = [];
+      for (let box = body().parentElement; box !== null; box = box.parentElement) {
+        const shows = ["auto", "scroll"].includes(getComputedStyle(box).overflowX);
+        if (shows && box.scrollWidth > box.clientWidth) found.push(box);
+      }
+      return found;
+    };
+    expect(scrollable()).toEqual([]);
+    for (const animation of document.getAnimations()) animation.finish();
+    expect(scrollable()).toEqual([]);
+    expect(getComputedStyle(dialog()).overflowX).toBe("auto");
+  });
+
+  test("moves nothing under reduced motion", async () => {
+    const asked = vi.spyOn(window, "matchMedia");
+    onTestFinished(() => asked.mockRestore());
+    asked.mockImplementation((query) => {
+      const list = new EventTarget() as MediaQueryList;
+      return Object.assign(list, { matches: query === "(prefers-reduced-motion: reduce)" });
+    });
+    const context = provide(withMotion);
+    context.openModal(opened("First"));
+    await settle();
+    context.openModal(opened("Second"));
+    await settle();
+    expect(starts()).toEqual([]);
+  });
+
+  test("hands the root to the ref of the modal that is open first", async () => {
+    const context = provide({ modalProps: { keepMounted: false } });
+    const ref = vi.fn();
+    context.openModal({ ...opened("First"), ref });
+    await settle();
+    expect(ref).toHaveBeenCalledOnce();
+    expect(ref.mock.calls[0]?.[0].contains(dialog())).toBe(true);
   });
 });
 

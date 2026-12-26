@@ -16,12 +16,15 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 
+const shownColor = "--osechic-swatch-color";
+
 const styles = stylex.create({
   root: {
     "--cs-radius": "9999px",
     "--cs-size": "1.75rem",
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
+    backgroundColor: "transparent",
     borderRadius: "var(--cs-radius)",
     borderStyle: "none",
     borderWidth: 0,
@@ -40,6 +43,7 @@ const styles = stylex.create({
       ":focus-visible": "solid",
     },
     outlineWidth: focusRing.width,
+    padding: 0,
     position: "relative",
     textDecoration: "none",
     width: "var(--cs-size)",
@@ -57,7 +61,6 @@ const styles = stylex.create({
     boxShadow: "inset 0 0 0 1px rgba(0, 0, 0, 0.1)",
     inset: 0,
     position: "absolute",
-    zIndex: 1,
   },
   colorOverlay: {
     borderRadius: "var(--cs-radius)",
@@ -72,7 +75,6 @@ const styles = stylex.create({
     inset: 0,
     justifyContent: "center",
     position: "absolute",
-    zIndex: 2,
   },
 });
 
@@ -86,7 +88,7 @@ export type ColorSwatchProps<T extends ValidComponent = "div"> = PolymorphicProp
     size?: VariableProp<typeof colorSwatchVariables, "cs-size">;
     /** A key of the `radius` scale, a number of pixels or any CSS length. The swatch is a circle without it. */
     radius?: VariableProp<typeof colorSwatchVariables, "cs-radius">;
-    /** Draws a thin line inside the edge, which tells the swatch from a background of the same colour. */
+    /** Draws a thin dark line inside the edge, so that a light swatch shows on a background of the same colour. */
     withShadow?: boolean;
     children?: JSX.Element;
   }
@@ -111,16 +113,22 @@ export function ColorSwatch<T extends ValidComponent = "div">(rawProps: ColorSwa
   const Root = dynamic(() => props.renderRoot ?? props.component);
   const alphaOverlay = part("alphaOverlay");
   const shadowOverlay = part("shadowOverlay");
-  const colorOverlay = part("colorOverlay", () => ({
-    style: { "background-color": declarable(props.color) },
-  }));
+  const colorOverlay = part("colorOverlay", () => {
+    const color = declarable(props.color);
+    return {
+      style: {
+        [shownColor]: color,
+        "background-color": color === undefined ? undefined : `var(${shownColor})`,
+      },
+    };
+  });
   return (
     <Root {...root}>
       <span {...alphaOverlay} />
+      <span {...colorOverlay} />
       <Show when={props.withShadow}>
         <span {...shadowOverlay} />
       </Show>
-      <span {...colorOverlay} />
       <span {...part("childrenOverlay")}>{props.children}</span>
     </Root>
   );

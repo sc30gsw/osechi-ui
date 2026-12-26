@@ -15,8 +15,6 @@ const onPart = (part: string, property: LookProperty, value: string) =>
 export const colorSwatchLook: LookSpec = [
   looks(swatch(), "width", "1.75rem"),
   looks(swatch(), "height", "1.75rem"),
-  looks(swatch({ size: 40 }), "width", "2.5rem"),
-  looks(swatch({ radius: "md" }), "border-top-left-radius", "0.375rem"),
   ...onPart("alphaOverlay", "background-image", checkerboard),
   ...onPart("alphaOverlay", "background-size", "16px 16px"),
   ...onPart("shadowOverlay", "box-shadow", "inset 0 0 0 1px rgba(0, 0, 0, 0.1)"),

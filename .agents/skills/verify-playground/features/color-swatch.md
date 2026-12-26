@@ -17,7 +17,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Choosing a colour.** Press `Blue`, then press Enter on `Green`, then check `See-through`, and read the name and the colour of the large swatch. `apps/playground/tests/color-swatch.e2e.ts` drives "a pressed swatch gives its colour to the large one, and a see-through colour shows the squares behind".
+- **Choosing a colour.** Press `Blue`, then press Enter on `Green`, then check `See-through`, and read the name and the colour of the large swatch. `apps/playground/tests/color-swatch.e2e.ts` drives "a pressed swatch gives its colour to the large one, and See-through makes each colour translucent".
 
 ## Gotchas
 

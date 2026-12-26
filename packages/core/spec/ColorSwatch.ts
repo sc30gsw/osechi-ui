@@ -23,8 +23,9 @@ const content = "$$";
 
 const { salmon, olive } = testColours;
 
-const swatch = (props: Props = {}, children: string | undefined = content) =>
-  unbuilt("ColorSwatch", { color: salmon, ...props }, children);
+const emptySwatch = (props: Props = {}) => unbuilt("ColorSwatch", { color: salmon, ...props });
+
+const swatch = (props: Props = {}) => emptySwatch({ children: content, ...props });
 
 const boxOf = (element: Element) => {
   const { width, height } = element.getBoundingClientRect();
@@ -72,26 +73,15 @@ export const colorSwatchSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "ColorSwatch.layout.order",
-      says: "the colour paints over the checkerboard, the inner line over the colour, and the children over the line",
+      says: "the colour paints over the checkerboard, the inner line over the colour and the children over the line, by their order alone, so nothing later on the page lies between them",
       about: "every part",
       fixture: swatch(),
-      assert: ({ at }) => {
-        const layer = (overlay: (typeof overlays)[number]) => {
-          const depth = Number.parseInt(computed(at(overlay), "z-index"), 10);
-          return Number.isNaN(depth) ? 0 : depth;
-        };
-        const after = Node.DOCUMENT_POSITION_FOLLOWING;
-        expect(layer(colorPart), "the checkerboard and the colour share a layer").toBe(
-          layer(alphaPart),
+      assert: ({ root, at }) => {
+        const inOrder = [alphaPart, colorPart, shadowPart, childrenPart].map((overlay) =>
+          at(overlay),
         );
-        expect(
-          at(alphaPart).compareDocumentPosition(at(colorPart)) & after,
-          "the colour after the checkerboard",
-        ).toBe(after);
-        expect(layer(shadowPart), "the line over the colour").toBeGreaterThan(layer(colorPart));
-        expect(layer(childrenPart), "the children over the line").toBeGreaterThan(
-          layer(shadowPart),
-        );
+        expect([...root.children], "document order").toEqual(inOrder);
+        for (const element of inOrder) expect(computed(element, "z-index"), "z-index").toBe("auto");
       },
       status: "holds",
     },
@@ -120,6 +110,21 @@ export const colorSwatchSpec: FunctionSpec<typeof reference> = {
         }
         update({ color: "var(--spec-colour)" });
         expect(paintOf(at(colorPart)), "a custom property").toBe(olive);
+      },
+      status: "holds",
+    },
+    {
+      id: "ColorSwatch.color.invalid",
+      says: "a color that is no CSS colour, or blank, takes the colour before it away and shows the checkerboard",
+      about: "prop color",
+      fixture: swatch(),
+      assert: ({ at, update }) => {
+        for (const color of ["nope", "blue.6", "#12", " "]) {
+          update({ color: olive });
+          expect(paintOf(at(colorPart)), `before ${color}`).toBe(olive);
+          update({ color });
+          expect(paintOf(at(colorPart)), color).toBe("rgba(0, 0, 0, 0)");
+        }
       },
       status: "holds",
     },
@@ -233,6 +238,8 @@ export const colorSwatchSpec: FunctionSpec<typeof reference> = {
         expect(all(shadowPart), "withShadow={false}").toHaveLength(0);
         update({ withShadow: true });
         expect(computed(at(shadowPart), "box-shadow"), "withShadow").toContain("inset");
+        update({ withShadow: false });
+        expect(all(shadowPart), "withShadow={false} again").toHaveLength(0);
         update({ withShadow: undefined });
         expect(all(shadowPart), "no withShadow").toHaveLength(1);
       },
@@ -258,7 +265,7 @@ export const colorSwatchSpec: FunctionSpec<typeof reference> = {
       id: "ColorSwatch.component.default",
       says: "with no component the root is a div with no role and no name",
       about: "prop component",
-      fixture: swatch({}, undefined),
+      fixture: emptySwatch(),
       assert: ({ root }) => {
         expect(root.localName, "component").toBe("div");
         expect(root.hasAttribute("role"), "role").toBe(false);
@@ -271,19 +278,21 @@ export const colorSwatchSpec: FunctionSpec<typeof reference> = {
       says: 'component="button" renders the root as a button of the same size with no border, that keeps the type it is given and takes the font around it',
       about: "prop component",
       fixture: swatch({ component: "button", type: "button" }),
-      assert: ({ root, container }) => {
+      assert: ({ root, container, update }) => {
         container.style.fontFamily = "Georgia";
         expect(root.localName, "component").toBe("button");
         expect(root.getAttribute("type"), "type").toBe("button");
         expect(boxOf(root), "size").toEqual(square(28));
         expect(computed(root, "border-top-width"), "border").toBe("0px");
         expect(computed(root, "font-family"), "font").toBe("Georgia");
+        update({ size: 4 });
+        expect(boxOf(root), "a small size").toEqual(square(4));
       },
       status: "holds",
     },
     {
       id: "ColorSwatch.component.function",
-      says: "component given a function renders what it returns, given the attributes and class ColorSwatch puts on its root, and the overlays",
+      says: "component given a function renders what it returns, given the attributes and class ColorSwatch puts on its root",
       about: "prop component",
       fixture: swatch({ component: elementRoot("article"), "data-given": "given" }),
       assert: ({ root, classOf }) => {
@@ -309,7 +318,7 @@ export const colorSwatchSpec: FunctionSpec<typeof reference> = {
       id: "ColorSwatch.accessibility.button",
       says: "a swatch that is a button, named by aria-label or by its children, has no accessibility violation",
       about: "every part",
-      fixture: swatch({ component: "button", type: "button", "aria-label": "Red" }, undefined),
+      fixture: emptySwatch({ component: "button", type: "button", "aria-label": "Red" }),
       assert: async ({ update, axe }) => {
         expect(await axe(), "named by aria-label").toEqual([]);
         update({ "aria-label": undefined, color: "#ffffff", children: "White" });
@@ -321,7 +330,7 @@ export const colorSwatchSpec: FunctionSpec<typeof reference> = {
       id: "ColorSwatch.accessibility.image",
       says: "a swatch that is an image named by aria-label has no accessibility violation",
       about: "every part",
-      fixture: swatch({ role: "img", "aria-label": "Salmon" }, undefined),
+      fixture: emptySwatch({ role: "img", "aria-label": "Salmon" }),
       assert: async ({ axe }) => {
         expect(await axe(), "an image").toEqual([]);
       },

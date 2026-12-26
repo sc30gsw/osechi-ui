@@ -8,7 +8,7 @@ import { inSection } from "#/tests/support/in-section.ts";
 const component = "ColorSwatch";
 
 describe("ColorSwatches that choose a colour", () => {
-  test("a pressed swatch gives its colour to the large one, and a see-through colour shows the squares behind", async ({
+  test("a pressed swatch gives its colour to the large one, and See-through makes each colour translucent", async ({
     browser,
     hydrated,
   }) => {

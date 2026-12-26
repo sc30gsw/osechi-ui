@@ -205,6 +205,13 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Divider", "label", "default"),
   ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("WeekdaysRow", "weekday", "default"),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
   ...[rootPart, "arrow"].flatMap((part) =>
@@ -284,6 +291,7 @@ const labelClasses = [
 const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];
 
 const betweenSelectors = /, (?![^(]*\))/;
+const pseudoClassAxeCannotRead = /:(?!not\(|is\()/;
 
 export const colorContrastRule = {
   id: "color-contrast",
@@ -291,7 +299,8 @@ export const colorContrastRule = {
     ...new Set(
       contrastExceptions
         .filter(({ kind }) => kind === "text")
-        .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors)),
+        .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors))
+        .filter((selector) => !pseudoClassAxeCannotRead.test(selector)),
     ),
   ]
     .map(

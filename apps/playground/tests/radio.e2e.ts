@@ -25,6 +25,7 @@ function partsOf(page: Page) {
     },
     asked: () => section.getByRole("status", { name: "Asked for", exact: true }).textContent(),
     message: (text: string) => section.getByText(text, { exact: true }),
+    label: (text: string) => section.locator("label").getByText(text, { exact: true }),
     group: section.getByRole("radiogroup", { name: radioNames.group, exact: true }),
     chosen: async (names: readonly string[]) => {
       const states = await Promise.all(names.map((name) => radio(name).isChecked()));
@@ -43,12 +44,12 @@ describe("the radios of the playground", () => {
   }) => {
     await focusOn(browser, radioSectionId, component);
     const page = playwrightPage(hydrated);
-    const { radio, pressAndShowTheGroup, asked, message, group, chosen } = partsOf(page);
+    const { radio, pressAndShowTheGroup, asked, message, label, group, chosen } = partsOf(page);
     const bus = radio("By bus");
     const read = (property: string) =>
       bus.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
     const place = async () =>
-      ((await bus.boundingBox())?.x ?? 0) - ((await message("By bus").boundingBox())?.x ?? 0);
+      ((await bus.boundingBox())?.x ?? 0) - ((await label("By bus").boundingBox())?.x ?? 0);
 
     expect(await chosen(ways)).toEqual([]);
     await caption(browser, component, "Choice: before. Nothing is chosen.");

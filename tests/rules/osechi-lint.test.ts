@@ -8,6 +8,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
@@ -82,6 +83,42 @@ test(
     expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
   },
 );
+
+type CompileDom = (
+  source: string,
+  options: { readonly filename: string; readonly generate: "dom" },
+) => { readonly code: string };
+
+function installedCompiler(): CompileDom {
+  const plugin = realpathSync(
+    join(repositoryRoot, "node_modules/@solidjs/vite-plugin/package.json"),
+  );
+  const compiler: { transform: CompileDom } = createRequire(plugin)("@solidjs/compiler");
+  return compiler.transform;
+}
+
+const droppedRef = "no-dropped-component-ref";
+
+test("a ref that the compiler drops from a component is found, and one that it passes on, one of an element and one in an array are not", async () => {
+  expect(await linesFoundIn(droppedRef, fixture(`${droppedRef}.broken.txt`))).toEqual([
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15,
+  ]);
+  expect(await linesFoundIn(droppedRef, fixture(`${droppedRef}.clean.txt`))).toEqual([]);
+});
+
+test("the installed compiler still drops each ref that the rule finds, or the rule and its fixtures go away", () => {
+  const compile = installedCompiler();
+  const losesTheRef = (source: string) =>
+    !/\bref\b/.test(compile(source, { filename: "Component.tsx", generate: "dom" }).code);
+  const examples = (kind: string) =>
+    fixture(`${droppedRef}.${kind}.txt`)
+      .split(/^(?=export )/m)
+      .filter((example) => example.includes(" ref="));
+  expect(examples("broken").filter((example) => !losesTheRef(example))).toEqual([]);
+  expect(
+    examples("clean").filter((example) => losesTheRef(example) && !example.includes("<div")),
+  ).toEqual([]);
+});
 
 test(
   "a JSX element or fragment at module scope, inside an object literal or in a static class field is found, and JSX inside a function or instance field is not",
@@ -206,6 +243,7 @@ test(
     const clock = fixture("no-nondeterminism-in-render.broken.txt");
     const jsx = fixture("no-module-scope-jsx.broken.txt");
     const dir = fixture("no-dir-pseudo-class.broken.txt");
+    const lostRef = fixture(`${droppedRef}.broken.txt`);
     const tree = {
       "package.json": JSON.stringify({ name: "osechi-lint-wiring", type: "module" }),
       "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
@@ -230,6 +268,9 @@ test(
       "packages/any/tests/jsx.tsx": jsx,
       "packages/any/src/dir.tsx": dir,
       "packages/any/tests/dir.tsx": dir,
+      "packages/any/src/lost-ref.tsx": lostRef,
+      "packages/any/tests/lost-ref.tsx": lostRef,
+      "apps/any/src/lost-ref.tsx": lostRef,
     };
     const found = await inTemporaryTree(tree, (root) => {
       symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
@@ -244,13 +285,16 @@ test(
       "apps/any/src/browser.tsx",
       "apps/any/src/clock.tsx",
       "apps/any/src/jsx.tsx",
+      "apps/any/src/lost-ref.tsx",
       "apps/any/src/nested/writable.ts",
       "apps/any/src/seeded.tsx",
       "packages/any/src/augment.ts",
       "packages/any/src/browser.tsx",
       "packages/any/src/dir.tsx",
+      "packages/any/src/lost-ref.tsx",
       "packages/any/src/reactive.tsx",
       "packages/any/src/writing.tsx",
+      "packages/any/tests/lost-ref.tsx",
     ]);
   },
 );

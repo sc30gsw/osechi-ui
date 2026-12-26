@@ -1,0 +1,20 @@
+export const named = () => <Part ref={first} />;
+export const typed = () => <Part ref={first as Give} />;
+export const certain = () => <Part ref={first!} />;
+export const checked = () => <Part ref={first satisfies Give} />;
+export const member = () => <Part.Root ref={refs.root} />;
+export const computed = () => <Part ref={refs[name]} />;
+export const optional = () => <Part ref={refs?.root} />;
+export const called = () => <Part ref={refOf("Part")} />;
+export const given = () => <Part ref={(element) => note(element)} />;
+export const older = () => (
+  <Part
+    ref={function (element) {
+      note(element);
+    }}
+  />
+);
+export const several = () => <Part ref={[shown ? first : second, third]} />;
+export const element = () => <div ref={shown ? first : undefined} />;
+export const otherProp = () => <Part rootRef={shown ? first : second} />;
+export const spread = () => <Part {...{ ref: shown ? first : second }} />;

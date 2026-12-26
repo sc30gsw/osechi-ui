@@ -369,7 +369,7 @@ type TimingModel = {
   submits: number;
   succeeded: { name: string }[];
   failed: { name: string }[];
-  handlers: number;
+  handlers: { inFlight: boolean }[];
 };
 
 function observeTiming(model: TimingModel, { form, succeeded, failed }: TimingReal): void {
@@ -484,7 +484,7 @@ const timingCommands = [
         if (!run.submit) return;
         if (current && error === "") {
           model.succeeded.push(run.values);
-          model.handlers += 1;
+          model.handlers.push({ inFlight: true });
           return;
         }
         if (current) model.failed.push(run.values);
@@ -495,12 +495,11 @@ const timingCommands = [
   fc.constant(
     timingCommand(
       "handleSubmit settles",
-      (model) => model.handlers > 0,
+      (model) => model.handlers.length > 0,
       async (model, real) => {
         real.handlers.shift()?.();
         await settleMicrotasks();
-        model.handlers -= 1;
-        model.submits -= 1;
+        if (model.handlers.shift()?.inFlight === true) model.submits -= 1;
       },
     ),
   ),
@@ -511,6 +510,9 @@ const timingCommands = [
       model.current = { form: undefined, name: undefined };
       model.waiting = false;
       model.error = undefined;
+      model.submits = 0;
+      model.runs = model.runs.map((run) => ({ ...run, submit: false }));
+      model.handlers = model.handlers.map(() => ({ inFlight: false }));
     }),
   ),
 ];
@@ -561,7 +563,7 @@ test(
               submits: 0,
               succeeded: [],
               failed: [],
-              handlers: 0,
+              handlers: [],
             };
             observeTiming(model, real);
             await fc.asyncModelRun(() => ({ model, real }), sequence);

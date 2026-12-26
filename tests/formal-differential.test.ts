@@ -282,10 +282,10 @@ test(
 );
 
 test(
-  "TLC passes ValidationTiming and reaches 3027 states: a form validation, a field validation and a submit started up to three times in all, or twice after one spent ticket, with and without a debounce, each result arriving in any order, current or superseded, and each submit's handler settling",
+  "TLC passes ValidationTiming and reaches 2349 states: a form validation, a field validation and a submit started up to three times in all, or twice after one spent ticket, with and without a debounce, each result arriving in any order, current or superseded, and each submit's handler settling",
   { tags: ["rule:restated-model-validation-timing-tied"] },
   async () => {
-    expect((await graphOf(validationTiming)).states.size).toBe(3027);
+    expect((await graphOf(validationTiming)).states.size).toBe(2349);
   },
 );
 

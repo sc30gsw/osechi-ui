@@ -3,7 +3,7 @@ import { type JSX, render } from "@solidjs/web";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { type CreateFormReturn, schemaResolver, type StandardSchema } from "#/src/index.ts";
-import { mountForm } from "#/tests/support/harness.ts";
+import { mountForm, settleMicrotasks } from "#/tests/support/harness.ts";
 
 const hosts: (() => void)[] = [];
 
@@ -234,7 +234,7 @@ describe("onSubmit", () => {
     expect(form.submitting).toBe(false);
   });
 
-  test("a reset during validation drops the submit and submitting returns to false", async () => {
+  test("a reset during validation drops the submit and submitting is false at once", async () => {
     const pending = deferred();
     const form = mountForm({ initialValues: { a: "" }, validate: { a: () => pending.promise } });
     const handleSubmit = vi.fn();
@@ -243,12 +243,10 @@ describe("onSubmit", () => {
     flush();
     expect(form.submitting).toBe(true);
     form.reset();
+    flush();
+    expect(form.submitting).toBe(false);
     pending.resolve(null);
-
-    await vi.waitFor(() => {
-      flush();
-      expect(form.submitting).toBe(false);
-    });
+    await settleMicrotasks();
     expect(handleSubmit).not.toHaveBeenCalled();
   });
 });
@@ -709,6 +707,28 @@ describe("submitting", () => {
       flush();
       expect(form.submitting).toBe(false);
     });
+  });
+
+  test("is false at once after a reset, and the end of a submit from before it leaves a later one in flight", async () => {
+    const form = mountForm({ initialValues: { a: 1 } });
+    const first = Promise.withResolvers<void>();
+    const second = Promise.withResolvers<void>();
+    const handlers = [first.promise, second.promise];
+    const submit = form.onSubmit(() => handlers.shift());
+
+    submit();
+    form.reset();
+    flush();
+    expect(form.submitting).toBe(false);
+    submit();
+    first.resolve();
+    await settleMicrotasks();
+    flush();
+    expect(form.submitting).toBe(true);
+    second.resolve();
+    await settleMicrotasks();
+    flush();
+    expect(form.submitting).toBe(false);
   });
 
   test("returns to false when handleSubmit throws, and the error reaches the caller", () => {

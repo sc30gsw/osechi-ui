@@ -16,6 +16,10 @@ Ticket == issued + 1
 Supersede(run, scope) ==
   IF run.phase = "current" /\ run.scope = scope THEN [run EXCEPT !.phase = "stale"] ELSE run
 
+Dropped(run) ==
+  LET stale == Supersede(Supersede(run, "form"), "field") IN
+  IF run.submit THEN [stale EXCEPT !.submit = FALSE, !.valid = FALSE] ELSE stale
+
 Begin(scope, isSubmit, isValid) ==
   [t \in Tickets |->
      IF t = Ticket
@@ -79,7 +83,7 @@ Settle(t) ==
 Handled(t) ==
   /\ runs[t].phase = "handling"
   /\ runs' = [runs EXCEPT ![t] = Done]
-  /\ Submitted
+  /\ IF runs[t].submit THEN Submitted ELSE UNCHANGED <<submits, submitting>>
   /\ UNCHANGED <<debounce, issued, form, field, waiting, shown>>
 
 validate == StartForm(FALSE) /\ Quiet
@@ -110,9 +114,11 @@ reset ==
   /\ form' = 0
   /\ field' = 0
   /\ waiting' = FALSE
-  /\ runs' = [t \in Tickets |-> Supersede(Supersede(runs[t], "form"), "field")]
+  /\ submits' = 0
+  /\ submitting' = FALSE
+  /\ runs' = [t \in Tickets |-> Dropped(runs[t])]
   /\ shown' = [scope \in Scopes |-> 0]
-  /\ UNCHANGED <<debounce, issued, submits, submitting>>
+  /\ UNCHANGED <<debounce, issued>>
 
 arrive == arrive_1 \/ arrive_2 \/ arrive_3
 

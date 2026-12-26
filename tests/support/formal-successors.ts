@@ -636,6 +636,12 @@ function superseded(runs: readonly TimingRun[], scopes: readonly string[]): Timi
   );
 }
 
+function dropped(runs: readonly TimingRun[]): TimingRun[] {
+  return superseded(runs, ["form", "field"]).map((run) =>
+    run.submit ? { ...run, submit: false, valid: false } : run,
+  );
+}
+
 function begun(runs: readonly TimingRun[], ticket: number, run: TimingRun): TimingRun[] {
   return superseded(runs, [run.scope]).with(ticket - 1, run);
 }
@@ -690,7 +696,9 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
       ? [
           {
             label: `handled_${at}`,
-            to: after([{ kind: "submitted" }], { runs: runs.with(at - 1, doneRun) }),
+            to: after(runs[at - 1]?.submit ? [{ kind: "submitted" }] : [], {
+              runs: runs.with(at - 1, doneRun),
+            }),
           },
         ]
       : [],
@@ -744,7 +752,7 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
     {
       label: "reset",
       to: after([{ kind: "reset" }], {
-        runs: superseded(runs, ["form", "field"]),
+        runs: dropped(runs),
         shown: { form: 0, field: 0 },
       }),
     },

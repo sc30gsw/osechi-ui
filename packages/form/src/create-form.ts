@@ -213,6 +213,7 @@ export function createForm<Values extends object, TransformedValues>(
   type Timer = { path: string; handle: ReturnType<typeof setTimeout> };
   const timers = new Map<string, Timer>();
   const resumes = createResumes();
+  const submissions = new Set<symbol>();
 
   const clearTimer = (path: string) => {
     clearTimeout(timers.get(path)?.handle);
@@ -390,6 +391,7 @@ export function createForm<Values extends object, TransformedValues>(
     const previous = state().values;
     const { snapshot } = state();
     stopAll();
+    submissions.clear();
     staged.write({
       values: snapshot,
       errors: {},
@@ -464,10 +466,6 @@ export function createForm<Values extends object, TransformedValues>(
     return name === undefined || name === "" ? path : `${name}-${path}`;
   };
 
-  const submittedOnce = () => {
-    advance({ kind: "submitted" });
-  };
-
   const onSubmit: FormReturn["onSubmit"] = (handleSubmit, handleFailure) => (event) => {
     const root = formOf(event);
     if (event?.type === "submit" && resumes.skips(root)) return;
@@ -476,7 +474,12 @@ export function createForm<Values extends object, TransformedValues>(
     const submits = wouldSubmit(event);
     const submitter = submitterOf(event, root);
     if (prevents === "always") event?.preventDefault();
+    const submission = Symbol("submission");
+    submissions.add(submission);
     advance({ kind: "submit" });
+    const submittedOnce = () => {
+      if (submissions.delete(submission)) advance({ kind: "submitted" });
+    };
     const values = state().values;
     const decide = (result: FormValidationResult, waited: boolean): unknown => {
       if (result.superseded === true) return undefined;

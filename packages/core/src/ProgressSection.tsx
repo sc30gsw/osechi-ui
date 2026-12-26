@@ -136,7 +136,7 @@ export function ProgressSection(rawProps: ProgressSectionProps) {
       }),
       carried: context.carried({ root: "section" }),
     }),
-    { root: { slot: "root", ours: ["aria-labelledby", "style"] } },
+    { root: { slot: "root", ours: ["aria-labelledby"], sdkStyle: () => ({}) } },
   );
   return <div {...root}>{props.children}</div>;
 }

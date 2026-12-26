@@ -25,7 +25,7 @@ import {
 import { callHandler } from "#/src/call-handler.ts";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { keepMeasures, type Measure } from "#/src/measured-style.ts";
-import { rootPart } from "#/src/parts.ts";
+import { type GivenToPart, rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
 import {
   classOnThePart,
@@ -53,6 +53,7 @@ export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsib
 export { dialog } from "@ui-sdk/core/dialog";
 export { isRTL } from "@ui-sdk/core";
 export { popover } from "@ui-sdk/core/popover";
+export { scrollArea } from "@ui-sdk/core/scroll-area";
 export { separator } from "@ui-sdk/core/separator";
 export { progress } from "@ui-sdk/core/progress";
 export { tabs } from "@ui-sdk/core/tabs";
@@ -81,6 +82,8 @@ type RefGiven = ((element: never) => void) | readonly ((element: never) => void)
 type HandlerGiven =
   | ((event: never) => unknown)
   | readonly [(data: never, event: never) => unknown, unknown];
+
+type SdkStyle = (written: JSX.CSSProperties) => JSX.CSSProperties;
 
 type OwnGiven<Slot> = Slot extends { readonly own?: infer Own } ? Own : never;
 
@@ -148,6 +151,7 @@ type SlotRules = {
   readonly unheard?: readonly `on${string}`[];
   readonly hears?: (event: Event) => boolean;
   readonly bindsInThePage?: InThePage;
+  readonly sdkStyle?: SdkStyle;
 };
 
 export const isNoTab = (event: Event): boolean =>
@@ -189,7 +193,13 @@ export function bindSlot(
   styled: AnyProps,
   component: ComponentProps,
   slot: (attributes: AnyProps) => AnyProps,
-  { ours = [], unheard = [], hears = () => true, bindsInThePage }: SlotRules = {},
+  {
+    ours = [],
+    unheard = [],
+    hears = () => true,
+    bindsInThePage,
+    sdkStyle = (written) => written,
+  }: SlotRules = {},
 ): AnyProps {
   const attributes = merge(omit(component, isOursAlone), omit(styled, isOursAlone), {
     get id() {
@@ -241,8 +251,7 @@ export function bindSlot(
       return classOnThePart(styled.class);
     },
     get style() {
-      if (ours.includes("style")) return styled.style;
-      const { yielded, kept } = splitSdkStyle(objectStyleOf(behaviour.style));
+      const { yielded, kept } = splitSdkStyle(sdkStyle(objectStyleOf(behaviour.style)));
       return withConsumerStyle(yielded, styled.style as Style | undefined, kept);
     },
   });
@@ -257,6 +266,7 @@ type Bound<P extends Primitive, Own = ComponentProps> = {
   [Slot in SlotName<P>]: {
     slot: Slot;
     own?: Own;
+    given?: GivenToPart;
     measures?: readonly Measure[];
     block?: () => boolean;
   } & SlotRules &
@@ -363,7 +373,12 @@ export function createBehaviour<P extends Primitive>(
       Object.entries(slots).flatMap(([name, slot]) =>
         typeof slot === "function"
           ? []
-          : [[name, bindTo(name === rootPart ? parts.root : parts.part(name), slot)] as const],
+          : [
+              [
+                name,
+                bindTo(name === rootPart ? parts.root : parts.part(name, slot.given), slot),
+              ] as const,
+            ],
       ),
     );
     return {

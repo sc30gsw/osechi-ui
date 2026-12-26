@@ -193,6 +193,21 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
+function behaviourWrites(name: string, element: Element, unstyled: boolean): readonly string[] {
+  const fixture = fixtures[name as keyof typeof fixtures];
+  const written: Readonly<Record<string, readonly string[]>> = fixture?.behaviourWrites ?? {};
+  const alsoWritten: Readonly<Record<string, readonly string[]>> =
+    (unstyled ? fixture?.behaviourWritesUnstyled : undefined) ?? {};
+  const wrapped = wrappedBy(name);
+  return [
+    ...partsOn(name, element).flatMap((part) => [
+      ...(written[part] ?? []),
+      ...(alsoWritten[part] ?? []),
+    ]),
+    ...(wrapped === undefined ? [] : behaviourWrites(wrapped, element, unstyled)),
+  ];
+}
+
 function keepsMotionUnstyled(name: string): name is MovingPanel {
   return fixtures[name as keyof typeof fixtures]?.keepsMotionUnstyled === true;
 }
@@ -532,11 +547,16 @@ test.for(builtComponents)(
               .filter((found) => found.startsWith(`${LIBRARY_CLASS_PREFIX}-`))
               .filter((found) => !stylePropClasses.has(found))
               .map((found) => `--${found}`);
+            const named = wanted.map(([property]) => property);
+            const ofTheBehaviour = behaviourWrites(name, element, unstyled).filter(
+              (property) => !named.includes(property),
+            );
             expect(valuesOf(element, "style").length).toBeLessThanOrEqual(1);
             expect(
               Object.fromEntries(
                 declarationsIn(valuesOf(element, "style")[0]).filter(
-                  ([property]) => !ownVariables.includes(property),
+                  ([property]) =>
+                    !ownVariables.includes(property) && !ofTheBehaviour.includes(property),
                 ),
               ),
               part === undefined
@@ -684,6 +704,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
     ...keptStyleOf(name).map(([property]) => property),
     ...consumerNames,
     ...stylesRootGave.map(([property]) => property),
+    ...behaviourWrites(name, root, generated.unstyled),
   ];
   const keptPairs = new Map(
     styleProps

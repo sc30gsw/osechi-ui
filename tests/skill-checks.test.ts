@@ -270,7 +270,9 @@ test(
           tests: [failed("packages/core/tests/a.test.ts", "checks a"), collection],
         },
       ),
-    ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
+    ).toEqual([
+      "The run failed in its collection, which never counts as a holding result.\nWhat its files threw:\n  packages/core/tests/b.test.ts: Counterexample: [1]",
+    ]);
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/tests/a.test.ts", test: "checks a" }], othersPass: true },

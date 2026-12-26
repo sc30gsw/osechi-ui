@@ -154,7 +154,9 @@ test(
       ]);
       expect(
         verdictOf({ fail: [{ file: "tests/b.test.ts", test: "anything" }] }, observed),
-      ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
+      ).toEqual([
+        "The run failed in its collection, which never counts as a holding result.\nWhat its files threw:\n  tests/b.test.ts: Error: the file cannot load",
+      ]);
     });
   },
 );

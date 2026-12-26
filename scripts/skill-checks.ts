@@ -513,8 +513,19 @@ function neverHolds(failure: string): string[] {
 export function verdictOf(expectation: Expect, observed: Observed): string[] {
   const { end } = observed;
   if (end.kind !== "exited") return neverHolds(runFailures[end.kind]);
-  if (observed.tests.some((test) => test.collectionError)) {
-    return neverHolds("failed in its collection");
+  const unloaded = observed.tests.filter((test) => test.collectionError);
+  if (unloaded.length > 0) {
+    const causes = unloaded.flatMap(({ file, messages }) =>
+      messages.flatMap((message) =>
+        `${file}: ${message}`
+          .split("\n")
+          .filter((line) => !/^\s+at /.test(line))
+          .slice(0, outputLinesShown),
+      ),
+    );
+    return neverHolds("failed in its collection").map((line) =>
+      withSection(line, "What its files threw:", causes),
+    );
   }
   return "fail" in expectation
     ? judgeFailureExpect(expectation, observed, end.code)

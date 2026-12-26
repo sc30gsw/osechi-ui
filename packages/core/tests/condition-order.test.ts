@@ -1,11 +1,36 @@
 import { expect, test } from "vite-plus/test";
 import { libraryOutputs } from "#/tests/built-library.ts";
-import { atomicRules, conditionsOutOfOrder, overtakenConditions } from "#/tests/condition-order.ts";
+import {
+  atomicRules,
+  conditionsOutOfOrder,
+  overtakenConditions,
+  propertiesByClass,
+} from "#/tests/condition-order.ts";
+import { render } from "#/tests/fixture-markup.ts";
+import { components } from "#/tests/fixtures.ts";
+import { classesOf, elementsOf } from "#/tests/markup.ts";
 
 test.each(libraryOutputs)(
   "in $folder, of the conditions of one property that hold together, the one written last wins",
   (output) => {
     expect(conditionsOutOfOrder(output)).toEqual([]);
+  },
+);
+
+const everyRule = atomicRules(libraryOutputs.map(({ stylesheet }) => stylesheet).join("\n"));
+const everyProperty = new Map(libraryOutputs.flatMap((output) => [...propertiesByClass(output)]));
+
+test.each(components)(
+  "in %s, the style of a component that wraps another wins over the style of the one inside it",
+  (name) => {
+    const problems = elementsOf(render(name)).flatMap((element) => {
+      const styled = classesOf(element).filter((given) => everyProperty.has(given));
+      return [...Map.groupBy(styled, (given) => everyProperty.get(given)).values()].flatMap(
+        (classes) => overtakenConditions(everyRule, classes),
+      );
+    });
+
+    expect(problems).toEqual([]);
   },
 );
 

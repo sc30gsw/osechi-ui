@@ -93,7 +93,7 @@ const styles = stylex.create({
   },
   closeButton: {
     color: {
-      default: "inherit",
+      default: null,
       [overCloseButtonColor]: "inherit",
     },
     flexShrink: 0,

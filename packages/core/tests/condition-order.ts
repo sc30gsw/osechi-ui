@@ -145,7 +145,11 @@ export function overtakenConditions(
   ];
 }
 
-type CompiledProperty = { readonly part: string; readonly classes: readonly string[] };
+type CompiledProperty = {
+  readonly part: string;
+  readonly property: string;
+  readonly classes: readonly string[];
+};
 
 function compiledProperties(file: string): CompiledProperty[] {
   const source = parse(file);
@@ -166,6 +170,7 @@ function compiledProperties(file: string): CompiledProperty[] {
                 part: ts.isPropertyAssignment(object.parent)
                   ? object.parent.name.getText(source)
                   : "",
+                property: staticPropertyName(property) ?? "",
                 classes: property.initializer.text.split(" "),
               },
             ]
@@ -176,17 +181,27 @@ function compiledProperties(file: string): CompiledProperty[] {
 
 type BuiltOutput = { readonly dist: string; readonly stylesheet: string };
 
-export function conditionsOutOfOrder({ dist, stylesheet }: BuiltOutput): string[] {
-  const rules = atomicRules(stylesheet);
-  return readdirSync(dist)
+const filesWithStyles = (dist: string) =>
+  readdirSync(dist)
     .filter((entry) => /\.jsx?$/.test(entry))
     .map((entry) => join(dist, entry))
-    .filter((file) => readFileSync(file, "utf8").includes(compiledStylesMarker))
-    .flatMap((file) =>
-      compiledProperties(file).flatMap(({ part, classes }) =>
-        overtakenConditions(rules, classes).map(
-          (problem) => `${basename(file)} ${part}: ${problem}`,
-        ),
+    .filter((file) => readFileSync(file, "utf8").includes(compiledStylesMarker));
+
+export function propertiesByClass({ dist }: BuiltOutput): ReadonlyMap<string, string> {
+  return new Map(
+    filesWithStyles(dist)
+      .flatMap(compiledProperties)
+      .flatMap(({ property, classes }) =>
+        classes.map((name): [string, string] => [name, property]),
       ),
-    );
+  );
+}
+
+export function conditionsOutOfOrder({ dist, stylesheet }: BuiltOutput): string[] {
+  const rules = atomicRules(stylesheet);
+  return filesWithStyles(dist).flatMap((file) =>
+    compiledProperties(file).flatMap(({ part, classes }) =>
+      overtakenConditions(rules, classes).map((problem) => `${basename(file)} ${part}: ${problem}`),
+    ),
+  );
 }

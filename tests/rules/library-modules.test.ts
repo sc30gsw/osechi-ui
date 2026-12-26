@@ -568,16 +568,32 @@ const focusRingOffsets = ["outside", "flush", "inside"].map((offset) => `focusRi
 const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
   outlineColor: ["focusRing.color"],
   outlineOffset: focusRingOffsets,
-  outlineStyle: ['{default:"none",":focus-visible":"solid"}'],
+  outlineStyle: [
+    '{default:"none",":focus-visible":"solid"}',
+    '{default:"none",":has(>:focus-visible)":"solid"}',
+  ],
   outlineWidth: ["focusRing.width"],
 };
 
-const focusedByScriptAlone: readonly { file: string; outline: string; reason: string }[] = [
+const outlinesTakenOff: readonly {
+  file: string;
+  property: string;
+  value: string;
+  reason: string;
+}[] = [
   {
     file: "packages/core/src/PopoverDropdown.tsx",
-    outline: '{default:null,":focus":"none"}',
+    property: "outline",
+    value: '{default:null,":focus":"none"}',
     reason:
       "a dropdown is no control and no tab stop: a script moves focus to it when nothing inside takes it, and a ring around the whole surface would point at nothing a user can press",
+  },
+  {
+    file: "packages/core/src/ScrollArea.tsx",
+    property: "outlineStyle",
+    value: '"none"',
+    reason:
+      "its content and scrollFade would hide a ring on the viewport, so the root draws the ring while the viewport holds the keyboard's focus",
   },
 ];
 
@@ -596,9 +612,9 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
       }),
     );
     if (outlines.size === 0) return [];
-    const listed = focusedByScriptAlone.find(({ file }) => file === relativePath(source.fileName));
-    if (listed && outlines.size === 1 && outlines.get("outline") === listed.outline) {
-      taken.push(listed.outline);
+    const listed = outlinesTakenOff.find(({ file }) => file === relativePath(source.fileName));
+    if (listed && outlines.size === 1 && outlines.get(listed.property) === listed.value) {
+      taken.push(listed.value);
       return [];
     }
     const wrong = [...new Set([...Object.keys(focusRingDeclarations), ...outlines.keys()])].filter(
@@ -607,7 +623,7 @@ function otherOutlinesIn(source: ts.SourceFile, taken: string[] = []): string[] 
     if (wrong.length === 0) return [];
     const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
     return [
-      `${relativePath(source.fileName)}:${line}: ${wrong.join(", ")} is not the focus ring's. Write outlineColor: focusRing.color, outlineOffset: ${focusRingOffsets.join(" or ")}, outlineStyle: { default: "none", ":focus-visible": "solid" } and outlineWidth: focusRing.width, from packages/core/src/focus-ring.stylex.ts.`,
+      `${relativePath(source.fileName)}:${line}: ${wrong.join(", ")} is not the focus ring's. Write outlineColor: focusRing.color, outlineOffset: ${focusRingOffsets.join(" or ")}, outlineStyle: { default: "none", ":focus-visible": "solid" }, or ":has(> :focus-visible)" where the part around the focused one draws it, and outlineWidth: focusRing.width, from packages/core/src/focus-ring.stylex.ts.`,
     ];
   });
 }
@@ -617,6 +633,16 @@ const theRing = `outlineColor: focusRing.color, outlineOffset: focusRing.outside
 
 test.each([
   ["the whole ring", theRing, 0],
+  [
+    "the ring around a focused child",
+    theRing.replace(":focus-visible", ":has(> :focus-visible)"),
+    0,
+  ],
+  [
+    "the ring around any focused descendant",
+    theRing.replace(":focus-visible", ":has(:focus-visible)"),
+    1,
+  ],
   ["a width of its own", theRing.replace("focusRing.width", '"0.125rem"'), 1],
   ["a colour of its own", theRing.replace("focusRing.color", 'primaryColors["6"]'), 1],
   ["no offset", theRing.replace("outlineOffset: focusRing.outside,", ""), 1],
@@ -636,13 +662,13 @@ test(
 
     expect(styled.some((source) => source.text.includes("focusRing.color"))).toBe(true);
     expect(styled.flatMap((source) => otherOutlinesIn(source))).toEqual([]);
-    for (const { file, outline, reason } of focusedByScriptAlone) {
+    for (const { file, value, reason } of outlinesTakenOff) {
       const taken: string[] = [];
       otherOutlinesIn(parse(join(repositoryRoot, file)), taken);
       expect(
         taken,
         `${file} is listed because ${reason}, so it takes the outline off once`,
-      ).toEqual([outline]);
+      ).toEqual([value]);
     }
   },
 );

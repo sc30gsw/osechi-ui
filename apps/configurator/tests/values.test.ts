@@ -7,7 +7,7 @@ import { controlValue, plainKey, readsItsValueAsAFunction } from "#/tests/suppor
 import { specsOfEachComponent } from "../../../scripts/story-controls.ts";
 
 test(
-  "generated keys never name a key Solid reads as a function",
+  "generated keys never name a key Solid or JavaScript reads as a function",
   { tags: ["rule:code-configurator-prints-renders"] },
   async (context) => {
     await assertProperty(
@@ -16,6 +16,23 @@ test(
         expect(key).not.toMatch(readsItsValueAsAFunction);
       }),
       { numRuns: 300_000, seed: 1 },
+    );
+    expect("toString").toMatch(readsItsValueAsAFunction);
+  },
+);
+
+test(
+  "every object generated for a prop that takes any JSON can be turned into text",
+  { tags: ["rule:code-configurator-prints-renders"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.property(controlValue({ kind: "json", entries: undefined }), (value) => {
+        for (const given of value === undefined ? [] : [value, ...Object.values(value)]) {
+          expect(() => String(given), fc.stringify(given)).not.toThrow();
+        }
+      }),
+      { numRuns: 10_000, seed: 1 },
     );
   },
 );

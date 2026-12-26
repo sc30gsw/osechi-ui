@@ -443,6 +443,31 @@ const indicatorEntries: CarouselEntry[] = [
     },
     status: "holds",
   },
+  ...(["horizontal", "vertical"] as const).map((orientation): CarouselEntry => ({
+    id: `Carousel.indicators.many.${orientation}`,
+    says: `20 indicators of a ${orientation} carousel that is 320px long keep their size, stay inside the carousel and can each be pressed`,
+    about: "part indicators",
+    fixture: carousel(
+      { withIndicators: true, orientation, height: 320, style: { width: "320px" } },
+      20,
+    ),
+    media: instant,
+    assert: async ({ root, all }) => {
+      await vi.waitFor(() => expect(all({ part: "indicator" })).toHaveLength(20));
+      const carouselBox = root.getBoundingClientRect();
+      const [, ...dots] = all({ part: "indicator" });
+      for (const dot of dots) {
+        const { left, top, right, bottom, width, height } = dot.getBoundingClientRect();
+        expect([width, height]).toEqual([8, 8]);
+        expect(left).toBeGreaterThanOrEqual(carouselBox.left);
+        expect(top).toBeGreaterThanOrEqual(carouselBox.top);
+        expect(right).toBeLessThanOrEqual(carouselBox.right);
+        expect(bottom).toBeLessThanOrEqual(carouselBox.bottom);
+        expect(document.elementFromPoint(left + width / 2, top + height / 2)).toBe(dot);
+      }
+    },
+    status: "holds",
+  })),
   {
     id: "Carousel.indicators.count",
     says: "slidesToScroll in options gives one indicator to each step, and the count follows it",

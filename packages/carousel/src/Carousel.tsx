@@ -84,7 +84,7 @@ const controlLook = {
   appearance: "none",
   backgroundColor: {
     default: tokens["--osechi-color-surface"],
-    [`:hover:not(${inactive})`]: {
+    [`:hover:not(${inactive}, :active)`]: {
       default: tokens["--osechi-color-surface"],
       [mouse]: tokens["--osechi-color-surface-tertiary"],
     },
@@ -183,6 +183,7 @@ const styles = stylex.create({
   indicators: {
     display: "flex",
     flexDirection: { default: "row", [vertical]: "column" },
+    flexWrap: { default: "wrap", [vertical]: "wrap-reverse" },
     gap: targetAroundDot,
     insetBlockEnd: { default: tokens["--osechi-spacing-md"], [vertical]: 0 },
     insetBlockStart: { default: null, [vertical]: 0 },
@@ -202,6 +203,7 @@ const styles = stylex.create({
     boxShadow: tokens["--osechi-shadow-sm"],
     boxSizing: "border-box",
     cursor: "pointer",
+    flexShrink: 0,
     height: { default: dotSize, [`${vertical}[data-active]`]: shownDotSize },
     opacity: {
       default: 0.6,

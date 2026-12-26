@@ -1,0 +1,209 @@
+import * as stylex from "@stylexjs/stylex";
+import { Show } from "solid-js";
+import { sizeMod } from "#/src/box-mod.ts";
+import { callHandler } from "#/src/call-handler.ts";
+import { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { usePillGroup } from "#/src/pill-context.ts";
+import { pillLength, type PillSize } from "#/src/pill-sizes.ts";
+import { pillVariables } from "#/src/Pill.variables.ts";
+import { PillGroup } from "#/src/PillGroup.tsx";
+import { stableClass } from "#/src/stable-class.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
+import type { VariableProp } from "#/src/style-props.ts";
+import { targetSize } from "#/src/target-size.stylex.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+
+const disabled = ":is([data-disabled], :has(button:disabled)):not([data-dragging])";
+const removeGap = "0.25rem";
+const targetOverhang = `(${targetSize.minimum} - 1em)`;
+const overhangOnTheText = `min(${targetOverhang} / 2, ${removeGap})`;
+const dropBefore = '[data-drag-over="before"]';
+const dropAfter = '[data-drag-over="after"]';
+
+const styles = stylex.create({
+  root: {
+    "--pill-fz": "0.75rem",
+    "--pill-height": "1.375rem",
+    alignItems: "center",
+    backgroundColor: {
+      default: tokens["--osechi-color-default"],
+      '[data-variant="contrast"]': tokens["--osechi-color-surface"],
+    },
+    borderRadius: "var(--pill-radius, 9999px)",
+    boxSizing: "border-box",
+    color: tokens["--osechi-color-text"],
+    cursor: {
+      default: null,
+      '[draggable="true"]:not([data-dragging])': "grab",
+      "[data-dragging]": "grabbing",
+      [`${disabled}:not([draggable="true"])`]: "not-allowed",
+    },
+    display: "inline-flex",
+    fontFamily: tokens["--osechi-font-family"],
+    fontSize: "var(--pill-fz)",
+    fontWeight: 500,
+    gap: removeGap,
+    height: "var(--pill-height)",
+    lineHeight: 1,
+    maxWidth: "100%",
+    opacity: {
+      default: null,
+      [disabled]: statuses.disabledOpacity,
+      "[data-dragging]": 0.4,
+    },
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: {
+      default: "none",
+      ":focus-visible": "solid",
+    },
+    outlineWidth: focusRing.width,
+    paddingInline: "calc(2em / 3)",
+    position: "relative",
+    transitionDuration: tokens["--osechi-duration-fast"],
+    transitionProperty: {
+      default: "background-color, color, opacity",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    transitionTimingFunction: tokens["--osechi-ease-smooth"],
+    userSelect: "none",
+    whiteSpace: "nowrap",
+    "::before": {
+      backgroundColor: focusRing.color,
+      content: { default: null, [dropBefore]: '""' },
+      insetBlock: 0,
+      insetInlineStart: "-0.25rem",
+      pointerEvents: "none",
+      position: "absolute",
+      width: "0.125rem",
+    },
+    "::after": {
+      backgroundColor: focusRing.color,
+      content: { default: null, [dropAfter]: '""' },
+      insetBlock: 0,
+      insetInlineEnd: "-0.25rem",
+      pointerEvents: "none",
+      position: "absolute",
+      width: "0.125rem",
+    },
+  },
+  label: {
+    cursor: "inherit",
+    display: "block",
+    height: "100%",
+    lineHeight: "var(--pill-height)",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  remove: {
+    display: { default: null, ":is(:disabled, [data-disabled])": "none" },
+    "::after": {
+      insetInlineStart: `calc(-1 * ${overhangOnTheText})`,
+      insetInlineEnd: `calc(${overhangOnTheText} - ${targetOverhang})`,
+    },
+  },
+});
+
+type PillVariant = "default" | "contrast";
+
+export type PillProps = ElementProps<
+  "span",
+  typeof styles,
+  {
+    /** The height and the text size: a named size, or one length for both. Give the length in a unit other than `em`, which the text size counts from the parent's text and the height from the pill's own. The size of the `Pill.Group` unless given, and `sm` with neither. */
+    size?: PillSize;
+    /** `contrast` paints the pill with the surface colour, for a pill on a filled background. */
+    variant?: PillVariant;
+    /** Round unless given. */
+    radius?: VariableProp<typeof pillVariables, "pill-radius">;
+    /** Dims the pill and hides its remove button, which stays in view, disabled, when the pill is `unstyled`. In a disabled `Pill.Group` every pill is disabled. */
+    disabled?: boolean;
+    /** Shows a remove button after the text. A click calls `onRemove`, and the app removes the pill. */
+    withRemoveButton?: boolean;
+    /** Called when the remove button is clicked. No `onClick` of a parent component hears that click. */
+    onRemove?: () => void;
+    /** The props of the remove button, a `CloseButton`. It is hidden from assistive technology and out of the tab order. Where it is the only way to remove the pill, give it `tabindex={0}`, an `aria-label` and `aria-hidden="false"`. */
+    removeButtonProps?: Omit<CloseButtonProps, "size">;
+  }
+>;
+
+const defaults = defaultsOf<PillProps>(pillVariables)({ variant: "default" });
+
+export function Pill(rawProps: PillProps) {
+  const props = withDefaults(defaults, rawProps);
+  const group = usePillGroup();
+  const size = () => props.size ?? group?.size();
+  const isDisabled = () => props.disabled === true || group?.disabled() === true;
+  const { root, part } = createParts(pillVariables, styles, props, {
+    keep: [
+      "children",
+      "disabled",
+      "onRemove",
+      "removeButtonProps",
+      "size",
+      "variant",
+      "withRemoveButton",
+    ],
+    variables: {
+      "pill-fz": () => pillLength(size(), "fontSize"),
+      "pill-height": () => pillLength(size(), "height"),
+      "pill-radius": "radius",
+    },
+    mod: () => [
+      sizeMod(size()),
+      {
+        variant: props.variant,
+        "with-remove": props.withRemoveButton === true && props.disabled !== true,
+        disabled: isDisabled(),
+      },
+    ],
+  });
+  return (
+    <span {...root}>
+      <span {...part("label")}>{props.children}</span>
+      <Show when={props.withRemoveButton}>
+        <CloseButton
+          variant="transparent"
+          radius={props.radius}
+          iconSize="100%"
+          c="inherit"
+          fz="inherit"
+          tabindex={-1}
+          aria-hidden="true"
+          unstyled={props.unstyled}
+          {...part("remove", () => props.removeButtonProps)}
+          size="1em"
+          disabled={isDisabled() || props.removeButtonProps?.disabled}
+          onMouseDown={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            callHandler(props.removeButtonProps?.onMouseDown, event);
+          }}
+          onClick={(event) => {
+            event.stopPropagation();
+            props.onRemove?.();
+            callHandler(props.removeButtonProps?.onClick, event);
+          }}
+        />
+      </Show>
+    </span>
+  );
+}
+
+Pill.classes = {
+  root: stableClass("Pill", "root"),
+  label: stableClass("Pill", "label"),
+  remove: stableClass("Pill", "remove"),
+};
+Pill.Group = PillGroup;
+Pill.extend = extend<PillProps>;
+Pill.withProps = withProps(Pill);

@@ -48,6 +48,7 @@ The package exports each component below with its props type, such as `DayProps`
 - `MonthsList`, with `MonthsListProps`
 - `PickerControl`, with `PickerControlProps`
 - `QuartersList`, with `QuartersListProps`
+- `TimeInput`, with `TimeInputProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
 - `YearsList`, with `YearsListProps`
 

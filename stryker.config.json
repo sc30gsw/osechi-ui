@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": ["packages/form/src/**/*.{ts,tsx}"],
+  "ignorePatterns": [
+    ".agents",
+    ".claude",
+    ".source",
+    "packages/*/tests/**/*.test.{ts,tsx}",
+    "!packages/form/tests/**"
+  ],
+  "reporters": ["clear-text", "html", "json", "progress"],
+  "clearTextReporter": { "logTests": false, "reportTests": false }
+}

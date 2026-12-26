@@ -107,9 +107,9 @@ export function validateValues<Values>(
   if (typeof validate === "function") {
     return thenOrNow(validate(values), resultOf);
   }
-  const entries = outcomesOf(validate, undefined, { values, resolve, signal }).map(
-    ([path, outcome]) => thenOrNow(outcome, (result): [string, RuleResult] => [path, result]),
-  );
+  const entries = outcomesOf(validate, undefined, { values, resolve, signal })
+    .toSorted(([, left], [, right]) => Number(isThenable(left)) - Number(isThenable(right)))
+    .map(([path, outcome]) => thenOrNow(outcome, (result): [string, RuleResult] => [path, result]));
   return allOrNow(entries, (settled) => resultOf(Object.fromEntries(settled)));
 }
 

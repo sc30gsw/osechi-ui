@@ -9,6 +9,9 @@ const testShard = /^test \(\d+\)$/;
 const finishedFile =
   /^(?:\d{4}-\d{2}-\d{2}T\S+Z )? *[✓❯] {1,3}(\S.*?) {2}(\S+\.[jt]sx?) \(\d+ tests?[^)]*\) (\d+)ms/;
 const shortFile = 5;
+const conclusionsOfAWholeLog: readonly (string | null)[] = ["success", "failure"];
+
+type Job = { id: number; name: string; conclusion: string | null };
 
 export function secondsOfTestLogs(logs: readonly string[]): Seconds {
   const found: Seconds = {};
@@ -21,14 +24,25 @@ export function secondsOfTestLogs(logs: readonly string[]): Seconds {
   return found;
 }
 
+export function testShardsOf(jobs: readonly Job[]): Job[] {
+  const shards = jobs.filter(({ name }) => testShard.test(name));
+  if (shards.length === 0) throw new Error("The run has no job that runs the tests.");
+  const cut = shards.filter(({ conclusion }) => !conclusionsOfAWholeLog.includes(conclusion));
+  if (cut.length > 0)
+    throw new Error(
+      `The log of ${cut.map(({ name }) => name).join(", ")} may lack test files, because the job did not run to its end.`,
+    );
+  return shards;
+}
+
 function measured(runId: string): Seconds {
   const pages = ghApiPages(`repos/{owner}/{repo}/actions/runs/${runId}/jobs?per_page=100`) as {
-    jobs: { id: number; name: string }[];
+    jobs: Job[];
   }[];
-  const jobs = pages.flatMap((page) => page.jobs).filter(({ name }) => testShard.test(name));
-  if (jobs.length === 0) throw new Error(`Run ${runId} has no job that runs the tests.`);
   return secondsOfTestLogs(
-    jobs.map(({ id }) => ghApiText(`repos/{owner}/{repo}/actions/jobs/${id}/logs`)),
+    testShardsOf(pages.flatMap((page) => page.jobs)).map(({ id }) =>
+      ghApiText(`repos/{owner}/{repo}/actions/jobs/${id}/logs`),
+    ),
   );
 }
 

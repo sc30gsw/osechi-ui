@@ -50,19 +50,17 @@ test(
   { tags: ["rule:pull-request-push-main"] },
   async () => {
     if (Sequencer === undefined) throw new Error("the root configuration sets no sequencer");
-    const measured = Object.entries(testSeconds)
-      .filter(([name]) => !name.startsWith("stor"))
-      .flatMap(([name, seconds]) =>
-        Object.entries(seconds).map(([file, cost]) => ({
-          spec: {
-            moduleId: `${root}/${file}`,
-            project: { name, config: { root } },
-          } as TestSpecification,
-          cost,
-        })),
-      );
+    const measured = Object.entries(testSeconds).flatMap(([name, seconds]) =>
+      Object.entries(seconds).map(([file, cost]) => ({
+        spec: {
+          moduleId: `${root}/${file}`,
+          project: { name, config: { root } },
+        } as TestSpecification,
+        cost,
+      })),
+    );
     const costOf = new Map(measured.map(({ spec, cost }) => [spec, cost]));
-    const count = 5;
+    const count = 6;
 
     const loads = await Promise.all(
       Array.from({ length: count }, async (_, at) => {

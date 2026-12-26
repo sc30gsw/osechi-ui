@@ -74,12 +74,18 @@ const e2eJobs = [
 ] as const;
 const storySpec = "story spec";
 const enginesOfTheStoriesJob = ["chromium"];
-const storiesJobs = [
-  { name: "stories", engines: enginesOfTheStoriesJob, projects: ["stories*", storySpec] },
+export const storiesJobs = [
+  {
+    name: "stories",
+    engines: enginesOfTheStoriesJob,
+    projects: ["stories*", storySpec],
+    skippedBy: storySpecDecision,
+  },
   {
     name: storiesOtherEnginesJob,
     engines: engineNames.filter((engine) => !enginesOfTheStoriesJob.includes(engine)),
     projects: ["stories*"],
+    skippedBy: undefined,
   },
 ] as const;
 type E2eJob = (typeof e2eJobs)[number];
@@ -484,7 +490,7 @@ export function verifyJobsProblems(
       matrixProblems: shardProblems,
       onlyIf: onlyDailyOrByHand,
     }),
-    ...storiesJobs.flatMap(({ name, engines, projects }) =>
+    ...storiesJobs.flatMap(({ name, engines, projects, skippedBy }) =>
       piece(
         name,
         [chain.vitest, ...projects.map((project) => `--project '${project}'`)].join(" "),
@@ -497,7 +503,7 @@ export function verifyJobsProblems(
           },
           runsBeforeTheGate: [installOf(engines), chain.build],
           onlyIf: onlyDailyOrByHand,
-          ...(name === "stories" ? { skippedBy: storySpecDecision } : {}),
+          ...(skippedBy === undefined ? {} : { skippedBy }),
         },
       ),
     ),

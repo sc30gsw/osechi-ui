@@ -545,7 +545,11 @@ test("a job of the other engines' stories that runs the story spec, or names no 
   expect(
     problemsOf(spec).filter((problem) => problem.includes("stories-other-engines job runs")),
   ).not.toEqual([]);
-  expect(problemsOf(everyEngine)).not.toEqual([]);
+  expect(problemsOf(everyEngine)).toEqual([
+    expect.stringMatching(
+      /stories-other-engines job has env .*, not .*"OSECHI_ENGINES":"firefox webkit"/,
+    ),
+  ]);
 });
 
 const decisionBroken: [string, Change][] = [

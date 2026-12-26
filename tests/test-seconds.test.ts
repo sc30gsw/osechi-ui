@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { secondsOfTestLogs } from "#/scripts/measure-tests.ts";
+import { secondsOfTestLogs, testShardsOf } from "#/scripts/measure-tests.ts";
 
 test(
   "the seconds of each test file are read from the logs of CI by project, whatever its colours, its result or the lines beside it",
@@ -18,5 +18,22 @@ test(
       rules: { "tests/rules/a.test.ts": 92 },
       "browser (webkit)": { "packages/a/tests/a.browser.test.tsx": 21 },
     });
+  },
+);
+
+test.for(["cancelled", "timed_out", null])(
+  "a run with a test job whose conclusion is %j is refused, because its log may lack files",
+  { tags: ["rule:pull-request-push-main"] },
+  (conclusion) => {
+    const whole = [
+      { id: 1, name: "test (1)", conclusion: "success" },
+      { id: 2, name: "test (2)", conclusion: "failure" },
+    ];
+    const other = { id: 3, name: "stories", conclusion: "cancelled" };
+
+    expect(testShardsOf([...whole, other])).toEqual(whole);
+    expect(() => testShardsOf([...whole, { id: 4, name: "test (3)", conclusion }])).toThrow(
+      "The log of test (3) may lack test files",
+    );
   },
 );

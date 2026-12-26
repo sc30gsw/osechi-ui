@@ -14,7 +14,6 @@ function withoutTypes(value: ESTree.Node): ESTree.Node {
     case "TSAsExpression":
     case "TSNonNullExpression":
     case "TSSatisfiesExpression":
-    case "ParenthesizedExpression":
       return withoutTypes(value.expression);
     default:
       return value;
@@ -38,7 +37,7 @@ function isPassedOn(value: ESTree.Node): boolean {
         expression.optional &&
         !expression.computed &&
         expression.property.type !== "PrivateIdentifier" &&
-        expression.object.type === "Identifier"
+        (expression.object.type === "Identifier" || expression.object.type === "ThisExpression")
       );
     }
     default:
@@ -47,7 +46,7 @@ function isPassedOn(value: ESTree.Node): boolean {
 }
 
 const message =
-  "Put this `ref` in an array, as in `ref={[shown ? first : second]}`. Solid's compiler passes on only a name, a member, a call, a function or an array as the `ref` of a component. It drops any other expression without a warning, so the component never gets the `ref`.";
+  "Solid's compiler drops this `ref` without a warning, so the component never gets it. It passes on only a name, a member, a call, a function or an array as the `ref` of a component. Put callbacks in an array, as in `ref={[shown ? first : undefined]}`. For a variable or a property, give a function that assigns it, as in `ref={(element) => { held.root = element; }}`.";
 
 export const noDroppedComponentRef = defineRule({
   create(context) {

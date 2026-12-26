@@ -106,7 +106,7 @@ test("a ref that the compiler drops from a component is found, and one that it p
   expect(await linesFoundIn(droppedRef, fixture(`${droppedRef}.clean.txt`))).toEqual([]);
 });
 
-test("the installed compiler still drops each ref that the rule finds, or the rule and its fixtures go away", () => {
+test("the installed compiler still drops each ref that the rule finds and passes on each one it allows, or the rule and its fixtures change", () => {
   const compile = installedCompiler();
   const losesTheRef = (source: string) =>
     !/\bref\b/.test(compile(source, { filename: "Component.tsx", generate: "dom" }).code);

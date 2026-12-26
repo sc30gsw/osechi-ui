@@ -18,3 +18,7 @@ export const several = () => <Part ref={[shown ? first : second, third]} />;
 export const element = () => <div ref={shown ? first : undefined} />;
 export const otherProp = () => <Part rootRef={shown ? first : second} />;
 export const spread = () => <Part {...{ ref: shown ? first : second }} />;
+export class Holder {
+  root = first;
+  shown = () => <Part ref={this?.root} />;
+}

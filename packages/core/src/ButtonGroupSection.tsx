@@ -49,6 +49,7 @@ const styles = stylex.create({
     height: "var(--section-height)",
     justifyContent: "center",
     paddingInline: "var(--section-padding-x)",
+    position: "relative",
     verticalAlign: "middle",
   },
 });

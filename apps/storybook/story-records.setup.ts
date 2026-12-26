@@ -117,11 +117,11 @@ async function substituted(
   let ranBefore = false;
   for (const mount of mounts) {
     for (const substitution of substitutionsOf(mount)) {
-      if (playedInThisFile.has(keyOf(substitution))) continue;
       if (!ranBefore) {
         passedAgain(await ranAgain(story, timeout), "when it ran again before any substitution");
         ranBefore = true;
       }
+      if (playedInThisFile.has(keyOf(substitution))) continue;
       const record = await playedBy(story, timeout, substitution);
       if (record === undefined) continue;
       playedInThisFile.add(keyOf(substitution));

@@ -6,10 +6,10 @@ import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import { booleanIn, keyOf, numberIn, stringIn } from "../../../scripts/formal/tla-value.ts";
 import { childOf, mouse, placed } from "#/spec/gestures.ts";
 import { createFloatingWindow } from "#/src/index.ts";
-import { flush, mount, unmount, watch } from "#/tests/support/browser-harness.ts";
+import { flush, mount, watch } from "#/tests/support/browser-harness.ts";
 import { box, engineWait } from "#/tests/support/dom.ts";
 import { fakeObserver } from "#/tests/support/fake-observer.ts";
-import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
+import { modelGraph, takeEveryStep, varsOf } from "#/tests/support/model-graph.ts";
 import { replaced } from "#/tests/support/replace.ts";
 
 test("a real mouse that drags the window moves it by as much as the mouse moved, from where it was pressed", async () => {
@@ -158,19 +158,14 @@ for (const start of windows.initial) {
       const side = 5 * unit;
       const restores = ["innerWidth", "innerHeight"].map((name) => replaced(window, name, side));
       try {
-        for (const from of reachedFrom(windows, start.id)) {
-          const path = pathBetween(windows, start.id, from);
-          for (const edge of windows.out.get(from) ?? []) {
-            const page = modelledWindow(start.id, () => observer.deliver([]));
-            for (const step of [...path, edge]) await page.take(step);
-            const got = JSON.stringify(page.got());
-            if (got !== JSON.stringify(expectedIn(edge.to))) {
-              wrong.push(`from ${keyOf(varsOf(windows, from))}, ${edge.label}: ${got}`);
-            }
-            unmount();
-            document.body.replaceChildren();
+        const page = modelledWindow(start.id, () => observer.deliver([]));
+        await takeEveryStep(windows, start, async (edge) => {
+          await page.take(edge);
+          const got = JSON.stringify(page.got());
+          if (got !== JSON.stringify(expectedIn(edge.to))) {
+            wrong.push(`from ${keyOf(varsOf(windows, edge.from))}, ${edge.label}: ${got}`);
           }
-        }
+        });
       } finally {
         for (const restore of [observer.restore, ...restores]) restore();
       }

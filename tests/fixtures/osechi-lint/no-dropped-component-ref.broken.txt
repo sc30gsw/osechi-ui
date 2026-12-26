@@ -1,0 +1,16 @@
+export const conditional = () => <Part ref={shown ? first : second} />;
+export const typed = () => <Part ref={(shown ? first : second) as Give} />;
+export const both = () => <Part ref={shown && first} />;
+export const either = () => <Part ref={first ?? second} />;
+export const ofAnObject = () => <Part.Root ref={shown ? first : undefined} />;
+export const underscored = () => <_Part ref={shown ? first : second} />;
+export const assigned = () => <Part ref={(kept = first)} />;
+export const inTurn = () => <Part ref={(note(), first)} />;
+export const deepOptional = () => <Part ref={refs.of?.root} />;
+export const computedOptional = () => <Part ref={refs?.[name]} />;
+export const optionalCall = () => <Part ref={refs?.of()} />;
+export const text = () => <Part ref="root" />;
+export class Held {
+  #root = first;
+  shown = () => <Part ref={this.#root} />;
+}

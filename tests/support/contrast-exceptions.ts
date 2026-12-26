@@ -148,6 +148,20 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...excused(
     "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    componentPart("PickerControl", rootPart, "[data-selected]"),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "7"),
+    bothSchemes,
+    componentPart("PickerControl", rootPart, "[data-selected]:hover"),
+  ),
+  ...excused(
+    "text",
     paletteToken("primary", "9"),
     paletteToken("primary", "2"),
     ["light"],

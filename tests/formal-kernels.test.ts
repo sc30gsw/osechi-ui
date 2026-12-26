@@ -1,12 +1,13 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { formalModels, kernelModules, kernelReplays } from "#/scripts/formal-verification.ts";
+import { formalModels, kernelModules } from "#/scripts/formal-verification.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { exportsOf, moduleSpecifierOf, parse, ts } from "#/scripts/syntax.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
+const kernelReplays = globSync("tests/support/formal-*successors.ts", { cwd: repositoryRoot });
 const uncalledKernel = "tests/fixtures/formal-kernels/never-called.ts";
 const constKernel = "tests/fixtures/formal-kernels/exports-a-const.ts";
 const takesTheBarrel = "tests/fixtures/formal-kernels/takes-the-barrel.ts";
@@ -97,6 +98,7 @@ test(
   "every value a kernel module exports is called by a differential replay, and an export no replay calls fails, a constant among them",
   { tags: ["rule:tla-model-specification"] },
   () => {
+    expect(kernelReplays.length).toBeGreaterThan(0);
     expect(kernelModules.flatMap((kernel) => unreplayedExportsOf(kernel, kernelReplays))).toEqual(
       [],
     );
@@ -168,5 +170,15 @@ test(
       .filter((file) => /^formal\/.+\.tla$/.test(file))
       .toSorted();
     expect(listed).toEqual(tracked);
+  },
+);
+
+test.each<readonly [name: string, names: readonly string[]]>([
+  ["formalModels", Object.keys(formalModels)],
+  ["kernelModules", kernelModules],
+])(
+  "%s is in alphabetical order, so that two pull requests that each add an entry seldom change the same lines",
+  (_, names) => {
+    expect(names).toEqual(names.toSorted());
   },
 );

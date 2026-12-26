@@ -14,6 +14,7 @@ import {
   shades,
   variantAttribute,
 } from "#/src/color-table.ts";
+import { stableClassPrefix } from "#/src/stable-class.ts";
 import {
   componentPart,
   type ContrastKind,
@@ -797,6 +798,15 @@ test("each graphic the contrast check compares with the part under it names that
 
 test("the contrast check leaves out a border colour null by default, which is the browser's", () => {
   expect(violationsOf(`borderColor: { default: null, "[data-x]": ${text} }`)).toEqual([]);
+});
+
+test("contrastExceptions lists the pairs of a palette first, then those of each component in alphabetical order, so that two pull requests that each add a component seldom change the same lines", () => {
+  const drawnBy = contrastExceptions.map(
+    ({ drawnIn }) => new RegExp(`\\.${stableClassPrefix}([A-Z]\\w*)-`).exec(drawnIn)?.[1] ?? "",
+  );
+
+  expect(drawnBy).toContain("Dropzone");
+  expect(drawnBy).toEqual(drawnBy.toSorted());
 });
 
 test(

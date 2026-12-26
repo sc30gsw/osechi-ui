@@ -488,7 +488,11 @@ export type SplitterReturn<E extends Element> = {
   setSizes: (sizes: readonly SplitterPaneSize[]) => void;
   /** Collapses a `collapsible` pane and gives its space to the pane before it, or after the first. */
   collapse: (panelIndex: number) => void;
-  /** Gives a collapsed pane the size it had, as far as that neighbour can shrink. */
+  /**
+   * Gives a collapsed pane the size it had, or its `defaultSize`, within its `min` and `max`. The
+   * space comes from the pane that got it and then from the panes on both sides, each down to its
+   * `min`. Nothing changes when they cannot give the pane its own `min`.
+   */
   expand: (panelIndex: number) => void;
   toggleCollapse: (panelIndex: number) => void;
   /** Gives the two panes of a handle their default ratio, within the space they have together. */

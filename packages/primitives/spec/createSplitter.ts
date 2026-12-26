@@ -566,7 +566,7 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.collapse.and-expand",
-      says: "collapse gives a collapsible pane's space to its neighbour, expand gives it back the size it had, or its defaultSize when another pane collapsed since, toggleCollapse does the one or the other, and a pane that is not collapsible stays",
+      says: "collapse gives a collapsible pane's space to its neighbour, expand gives it back the size it had, whichever pane collapsed since, taking first from the pane that got it, toggleCollapse does the one or the other, and a pane that is not collapsible stays",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -602,11 +602,35 @@ export const createSplitterSpec: PrimitiveSpec = {
         three.expand(2);
         env.flush();
         expect(three.sizes()).toEqual([0, 50, 50]);
+        const kept = splitterOn(env, {
+          panels: [closable(30), { defaultSize: 40, min: 10 }, closable(30)],
+        }).splitter;
+        kept.setSizes([20, 50, 30]);
+        kept.collapse(0);
+        kept.collapse(2);
+        kept.expand(0);
+        env.flush();
+        expect(kept.sizes()).toEqual([20, 80, 0]);
+        const side = { defaultSize: 30, min: 10 };
+        const middle = splitterOn(env, {
+          panels: [side, { ...closable(40), min: 20 }, side],
+          step: 30,
+        });
+        middle.key("ArrowLeft", { index: 1 });
+        expect(middle.splitter.sizes()).toEqual([30, 0, 70]);
+        middle.splitter.expand(1);
+        env.flush();
+        expect(middle.splitter.sizes()).toEqual([30, 40, 30]);
+        const half = { defaultSize: 50 };
+        const shut = splitterOn(env, { panels: [half, { ...closable(0), min: 20 }, half] });
+        shut.splitter.expand(1);
+        env.flush();
+        expect(shut.splitter.sizes()).toEqual([30, 20, 50]);
       },
     },
     {
       id: "createSplitter.collapse.no-room",
-      says: "expand does nothing and calls nothing while the neighbour has no space to give",
+      says: "expand does nothing and calls nothing while the panes beside it cannot give its min",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -1094,7 +1118,7 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.pixels.collapse",
-      says: "a fixed pane collapses to 0 of its own unit, by a call or a drag, and expands to the size it had",
+      says: "a fixed pane collapses to 0 of its own unit, by a call or a drag, and expands to the size it had, and the other panes get back what they declared",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -1118,6 +1142,19 @@ export const createSplitterSpec: PrimitiveSpec = {
         pointer("up", 100);
         expect(splitter.sizes()[0]).toBe("0px");
         expect(expanded()).toBe("240px");
+        const after = (panels: readonly SplitterPanel[], pane: number) => {
+          const { splitter: other } = splitterOn(env, { panels });
+          other.collapse(pane);
+          other.expand(pane);
+          env.flush();
+          return rounded(other.sizes());
+        };
+        const wide = { defaultSize: "800px", collapsible: true } as const;
+        expect(after([wide, wide], 0)).toEqual(["800px", "800px"]);
+        const quarter = { defaultSize: 25 };
+        const fixed = { defaultSize: "200px" } as const;
+        const half = { defaultSize: 50, collapsible: true };
+        expect(after([fixed, half, quarter, quarter], 1)).toEqual(["200px", 40, 20, 20]);
       },
     },
     {

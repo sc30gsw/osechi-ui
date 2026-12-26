@@ -19,7 +19,7 @@ However handles move and panes collapse and expand, the panes of `createSplitter
 | `packages/primitives/src/internal-splitter-sizes.ts` | The units and the limits the kernel reads, in percentages. |
 | `packages/primitives/src/internal-splitter.ts`: `createSplitterPanes` | The listeners, the frames and the callbacks, which the browser replay drives. |
 | `formal/splitter` | The two models with their `.cfg`, their chart setups and their views. |
-| `tests/formal-splitter-differential.test.ts`, `tests/support/formal-splitter-successors.ts` | The kernel replays, and the number of states pinned, 4080 and 84. |
+| `tests/formal-splitter-differential.test.ts`, `tests/support/formal-splitter-successors.ts` | The kernel replays, and the number of states pinned, 1530 and 84. |
 | `packages/primitives/spec/createSplitter.ts` | Its entries for a disposed owner, which the drag model does not go past. |
 | `packages/primitives/tests/create-splitter.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the drag's graph. |
 
@@ -32,10 +32,11 @@ node scripts/run-skill-checks.ts verify-formal-splitter
 ## What holds
 
 - The sizes keep their sum, and none is negative.
-- Only a collapsible pane is ever under its `min`.
+- Only a collapsible pane is ever under its `min`, and only while it is shut.
 - A collapsible pane that a handle asks for all its space shuts, where the pane that grows may hold both sizes.
 - `onCollapseChange` is told what the sizes say, and no pane shuts untold. One that opens is told too, unless `collapse` of the pane beside it gave it the space.
-- A collapsed pane opens only by taking space, never while another pane grows.
+- A collapsed pane opens only by taking space, never while another pane grows, and never under its `min`.
+- A pane that a collapse or a handle shut gets its size back from an expand, from the pane that got it, when both were within their limits.
 - A drag starts only with none going on, and each that ends is told.
 - Only the pointer that holds the handle resizes, and a stray pointer changes nothing.
 
@@ -43,6 +44,7 @@ node scripts/run-skill-checks.ts verify-formal-splitter
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
 - The panes model holds three lists of three panes in whole sizes, whose sum is 6, one of them too small for all of its mins, and moves of 1, 2 and 6.
+- The panes model keeps the size and the neighbour an expand restores only while a pane is shut. The kernel reads them only then, and writes both again at each shut.
 - A handle that is turned off, a handle that leaves the page and a disposed owner are one step of the drag model. The browser replay takes it by turning the handle off. The model does not go on after the owner is gone: `createSplitter.dispose.idle` and `createSplitter.dispose.in-a-callback` in the function spec hold that a disposed splitter ends its drag once and starts none.
 
 ## What this does not check

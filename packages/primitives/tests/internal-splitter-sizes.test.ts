@@ -2,7 +2,6 @@ import { expect, test } from "vite-plus/test";
 import {
   declaredSizes,
   deltaToDefault,
-  inUnitOf,
   isCollapsed,
   type KeySettings,
   keyOnHandle,
@@ -58,8 +57,7 @@ test("a changed size goes back to the unit its pane was declared in, and an unch
     1,
   ]);
   expect(declaredSizes([40, 60], [30, 70], ["30%", 70], undefined)).toEqual(["40%", 60]);
-  expect(inUnitOf(1, 250, ruler)).toBe(25);
-  expect(inUnitOf("1%", 250, ruler)).toBe("25%");
+  expect(declaredSizes([250, 750], [500, 500], [1, "1%"], ruler)).toEqual([25, "75%"]);
 });
 
 test("in pixels a changed flexible pane has all flexible ones written together, so each is shown at the size the resize gave", () => {
@@ -70,6 +68,11 @@ test("in pixels a changed flexible pane has all flexible ones written together, 
   expect(shownSizes(written, ruler)).toEqual(next);
   const narrow = declaredSizes([995, 2, 3], [990, 5, 5], ["990px", 1, 1], ruler);
   expect(narrow).toEqual(["995px", 0.4, 0.6]);
+  expect(declaredSizes([1000, 1e-14, 0], [600, 200, 200], ["600px", 1, 1], ruler)).toEqual([
+    "1000px",
+    0,
+    0,
+  ]);
 });
 
 test("panes shrunk to fit keep their full size when a handle moves, until the resize makes them fit", () => {

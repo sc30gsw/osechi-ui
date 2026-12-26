@@ -6,7 +6,7 @@ export type Ruler = { readonly container: number; readonly rem: number };
 
 export const sizeTolerance = 1e-6;
 
-function isFixed(size: SplitterPaneSize | undefined): boolean {
+export function isFixed(size: SplitterPaneSize | undefined): boolean {
   return typeof size === "string" && !size.endsWith("%");
 }
 
@@ -58,7 +58,7 @@ function fixedTotal(sizes: SplitterSizes, ruler: Ruler): number {
   return totalOf(sizes.filter(isFixed), (size) => resolvedSize(size, ruler));
 }
 
-function shrinkToFit(sizes: SplitterSizes, ruler: Ruler): number {
+export function shrinkToFit(sizes: SplitterSizes, ruler: Ruler): number {
   const fixed = fixedTotal(sizes, ruler);
   return fixed > ruler.container ? ruler.container / fixed : 1;
 }
@@ -83,7 +83,7 @@ function wholeOfWeights(flexible: number, container: number): number {
   return flexible > 0 ? Math.min(container, flexible * 100) : container;
 }
 
-export function inUnitOf(
+function inUnitOf(
   declared: SplitterPaneSize,
   shown: number,
   ruler: Ruler | undefined,
@@ -111,7 +111,7 @@ export function declaredSizes(
   }
   const isFlexible = (index: number) => !isFixed(sizes[index]);
   const total = (kept: readonly number[]) => kept.reduce((sum, size) => sum + size, 0);
-  const flexible = total(next.filter((_size, index) => isFlexible(index)));
+  const flexible = total(next.filter((size, index) => isFlexible(index) && size > sizeTolerance));
   const shrink = shrinkToFit(sizes, ruler);
   const fitsNow = shrink < 1 && total(next) - flexible < ruler.container - sizeTolerance;
   const weightsChange = next.some((size, index) => isFlexible(index) && hasChanged(size, index));
@@ -121,7 +121,9 @@ export function declaredSizes(
   };
   return next.map((size, index) => {
     const isWritten = isFlexible(index) ? weightsChange : hasChanged(size, index);
-    return fitsNow || isWritten ? inUnitOf(sizes[index], size, ruler, scale) : sizes[index];
+    if (!fitsNow && !isWritten) return sizes[index];
+    if (isFlexible(index) && size <= sizeTolerance) return zeroIn(sizes[index]);
+    return inUnitOf(sizes[index], size, ruler, scale);
   });
 }
 

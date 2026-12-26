@@ -3,6 +3,7 @@ import {
   expandedPane,
   gripAfter,
   type GripSignal,
+  type PaneMemory,
   type PanesChange,
   resizedPanes,
 } from "#/packages/primitives/src/internal-splitter-decisions.ts";
@@ -23,6 +24,8 @@ const pointers = [1, 2] as const;
 const handles = [0, 1] as const;
 const deltas = [-6, -2, -1, 1, 2, 6] as const;
 const noPointer = 0;
+
+const firstTaker = [2, 1, 2] as const;
 
 const modelledPanes: readonly (readonly SplitterPanel[])[] = [
   [
@@ -46,18 +49,30 @@ export function splitterPanesSuccessors(vars: Vars): Successor[] {
   const panels = modelledPanes[numberIn(vars.list, inPanes) - 1];
   const sizes = numbersIn(vars.sizes, inPanes);
   const before = numbersIn(vars.before, inPanes);
+  const taker = numbersIn(vars.taker, inPanes);
   const redistribute = stringIn(vars.sharing, inPanes) === "nearest" ? "nearest" : undefined;
   const taken = (label: string, change: PanesChange | undefined): Successor => {
     if (change === undefined) return { label, to: { ...vars, told: [] } };
     const told = change.toggled.map(({ index, collapsed }): TlaValue => [index + 1, collapsed]);
-    const collapses = change.toggled.some(({ collapsed }) => collapsed);
-    return {
-      label,
-      to: { ...vars, sizes: [...change.sizes], before: collapses ? sizes : before, told },
+    const isOpen = (pane: number) => change.sizes[pane] !== 0;
+    const to = {
+      sizes: [...change.sizes],
+      before: before.map((size, pane) => (isOpen(pane) ? Number(panels[pane].defaultSize) : size)),
+      taker: taker.map((held, pane) => (isOpen(pane) ? firstTaker[pane] : held)),
+      told,
     };
+    for (const memory of change.remembered) {
+      to.before[memory.pane] = Number(memory.from[memory.pane]);
+      to.taker[memory.pane] = memory.taker + 1;
+    }
+    return { label, to: { ...vars, ...to } };
   };
-  const toggled = (next: PanesChange["sizes"] | undefined, index: number, collapsed: boolean) =>
-    next && { sizes: next, toggled: [{ index, collapsed }] };
+  const memoryOf = (pane: number): PaneMemory => ({
+    pane,
+    from: sizes.with(pane, before[pane]),
+    pixels: undefined,
+    taker: taker[pane] - 1,
+  });
 
   return [
     ...handles.flatMap((handle) =>
@@ -73,11 +88,8 @@ export function splitterPanesSuccessors(vars: Vars): Successor[] {
       ),
     ),
     ...panels.flatMap((_panel, index) => [
-      taken("collapse", toggled(collapsedPane(sizes, panels, index, undefined), index, true)),
-      taken(
-        "expand",
-        toggled(expandedPane(sizes, panels, index, undefined, before[index]), index, false),
-      ),
+      taken("collapse", collapsedPane(sizes, panels, index, undefined)),
+      taken("expand", expandedPane(sizes, panels, index, undefined, memoryOf(index))),
     ]),
   ];
 }

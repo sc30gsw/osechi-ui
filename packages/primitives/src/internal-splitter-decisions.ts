@@ -1,28 +1,32 @@
 import {
   declaredSizes,
-  inUnitOf,
   isCollapsed,
+  isFixed,
   type PanesResize,
   resolvedPanel,
   resolvedSize,
+  shrinkToFit,
   type Ruler,
   shownSizes,
   sizeTolerance,
   type SplitterSizes,
   zeroIn,
 } from "#/src/internal-splitter-sizes.ts";
-import type {
-  SplitterPanel,
-  SplitterPaneSize,
-  SplitterRedistribute,
-  SplitterResolvedPanel,
-} from "#/src/types.ts";
+import type { SplitterPanel, SplitterRedistribute, SplitterResolvedPanel } from "#/src/types.ts";
 
 export type PaneToggle = { readonly index: number; readonly collapsed: boolean };
+
+export type PaneMemory = {
+  readonly pane: number;
+  readonly from: SplitterSizes;
+  readonly pixels: number | undefined;
+  readonly taker: number;
+};
 
 export type PanesChange = {
   readonly sizes: SplitterSizes;
   readonly toggled: readonly PaneToggle[];
+  readonly remembered: readonly PaneMemory[];
 };
 
 const shareTolerance = 0.001;
@@ -175,6 +179,37 @@ function togglesBetween(from: SplitterSizes, to: SplitterSizes): readonly PaneTo
     .filter(({ index, collapsed }) => collapsed !== isCollapsed(from[index]));
 }
 
+function neighbourOf(index: number): number {
+  return index === 0 ? 1 : index - 1;
+}
+
+type Laid = {
+  readonly from: SplitterSizes;
+  readonly current: SplitterSizes;
+  readonly shown: readonly number[];
+  readonly ruler: Ruler | undefined;
+};
+
+function changeTo(next: readonly number[], { from, current, shown, ruler }: Laid): PanesChange {
+  const sizes = declaredSizes(next, shown, from, ruler);
+  const toggled = togglesBetween(current, sizes);
+  const takers = next.flatMap((size, index) => (size > shown[index] ? [index] : []));
+  const shut = toggled.filter(({ index, collapsed }) => collapsed && !isCollapsed(from[index]));
+  return {
+    sizes,
+    toggled,
+    remembered:
+      takers.length === 0
+        ? []
+        : shut.map(({ index }) => ({
+            pane: index,
+            from,
+            pixels: ruler && shown[index],
+            taker: takers.length === 1 ? takers[0] : neighbourOf(index),
+          })),
+  };
+}
+
 export function resizedPanes(
   resize: PanesResize,
   delta: number,
@@ -190,12 +225,7 @@ export function resizedPanes(
     },
     redistribute,
   );
-  const sizes = declaredSizes(next, shown, resize.from, resize.ruler);
-  return { sizes, toggled: togglesBetween(resize.current, sizes) };
-}
-
-function neighbourOf(index: number): number {
-  return index === 0 ? 1 : index - 1;
+  return changeTo(next, { ...resize, shown });
 }
 
 export function collapsedPane(
@@ -203,22 +233,33 @@ export function collapsedPane(
   panels: readonly SplitterPanel[],
   index: number,
   ruler: Ruler | undefined,
-): SplitterSizes | undefined {
+): PanesChange | undefined {
   if (!panels[index]?.collapsible || isCollapsed(sizes[index])) return undefined;
-  if (ruler?.container === 0) return sizes.with(index, zeroIn(sizes[index]));
   const shown = shownSizes(sizes, ruler);
-  const neighbour = neighbourOf(index);
-  return shown
-    .with(neighbour, shown[neighbour] + shown[index])
-    .with(index, 0)
-    .map((size, at) => inUnitOf(sizes[at], size, ruler));
+  const taker = neighbourOf(index);
+  const isMeasured = ruler?.container !== 0;
+  const next = shown.with(taker, shown[taker] + shown[index]).with(index, 0);
+  const given = isMeasured ? declaredSizes(next, shown, sizes, ruler) : sizes;
+  const pixels = isMeasured && ruler ? shown[index] : undefined;
+  return {
+    sizes: given.with(index, zeroIn(sizes[index])),
+    toggled: [{ index, collapsed: true }],
+    remembered: [{ pane: index, from: sizes, pixels, taker }],
+  };
 }
 
 function sizeToRestore(
-  declared: SplitterPaneSize,
-  beforeCollapse: SplitterPaneSize | undefined,
-): SplitterPaneSize {
-  return beforeCollapse === undefined || isCollapsed(beforeCollapse) ? declared : beforeCollapse;
+  sizes: SplitterSizes,
+  index: number,
+  ruler: Ruler | undefined,
+  { from, pixels, taker }: PaneMemory,
+  unused: number,
+): number {
+  const share = shownSizes(from, ruler)[index];
+  if (ruler === undefined) return share;
+  if (isFixed(sizes[index])) return resolvedSize(from[index], ruler) * shrinkToFit(sizes, ruler);
+  const isLentByFixed = pixels !== undefined && isFixed(sizes[taker]);
+  return isLentByFixed ? Math.min(share, pixels + unused) : share;
 }
 
 export function expandedPane(
@@ -226,20 +267,32 @@ export function expandedPane(
   panels: readonly SplitterPanel[],
   index: number,
   ruler: Ruler | undefined,
-  beforeCollapse: SplitterPaneSize | undefined,
-): SplitterSizes | undefined {
+  memory: PaneMemory | undefined,
+): PanesChange | undefined {
   if (!panels[index]?.collapsible || !isCollapsed(sizes[index])) return undefined;
-  const wanted = sizeToRestore(panels[index].defaultSize, beforeCollapse);
-  if (ruler?.container === 0) return sizes.with(index, wanted);
+  if (ruler?.container === 0) {
+    const alone = sizes.with(index, memory?.from[index] ?? panels[index].defaultSize);
+    return { sizes: alone, toggled: togglesBetween(sizes, alone), remembered: [] };
+  }
   const shown = shownSizes(sizes, ruler);
-  const neighbour = neighbourOf(index);
-  const spare = shown[neighbour] - resolvedPanel(panels[neighbour], ruler).min;
-  const size = Math.min(resolvedSize(wanted, ruler), spare);
-  if (size <= 0) return undefined;
-  return shown
-    .with(neighbour, shown[neighbour] - size)
-    .with(index, size)
-    .map((next, at) => inUnitOf(sizes[at], next, ruler));
+  const resolved = panels.map((panel) => resolvedPanel(panel, ruler));
+  const { defaultSize, min, max } = resolved[index];
+  const takesUnused = ruler !== undefined && !isFixed(sizes[index]);
+  const unused = takesUnused ? Math.max(0, ruler.container - totalOf(shown)) : 0;
+  const held =
+    memory === undefined || memory.pixels === 0
+      ? defaultSize
+      : sizeToRestore(sizes, index, ruler, memory, unused);
+  const wanted = clamp(held, min, max);
+  const next = shown.with(index, Math.min(unused, wanted));
+  for (const lender of [memory?.taker ?? neighbourOf(index), index - 1, index + 1]) {
+    if (resolved[lender] === undefined) continue;
+    const taken = clamp(wanted - next[index], 0, Math.max(0, next[lender] - resolved[lender].min));
+    next[index] += taken;
+    next[lender] -= taken;
+  }
+  if (next[index] <= 0 || next[index] < min - sizeTolerance) return undefined;
+  return changeTo(next, { from: sizes, current: sizes, shown, ruler });
 }
 
 export type Grip = { readonly pointer: number; readonly moved: boolean };

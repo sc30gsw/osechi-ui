@@ -15,10 +15,10 @@ const { splitterDrag, splitterPanes } = formalModels;
 const graphs = { drag: checkedGraph(splitterDrag), panes: checkedGraph(splitterPanes) };
 
 test(
-  "TLC passes SplitterPanes and SplitterDrag and reaches 4080 and 84 states: three lists of three panes resized, collapsed and expanded in any order, and two pointers that press, move, release and cancel over one handle",
+  "TLC passes SplitterPanes and SplitterDrag and reaches 1530 and 84 states: three lists of three panes resized, collapsed and expanded in any order, and two pointers that press, move, release and cancel over one handle",
   { tags: ["rule:restated-model-splitter-tied"] },
   async () => {
-    expect((await graphs.panes).states.size).toBe(4080);
+    expect((await graphs.panes).states.size).toBe(1530);
     expect((await graphs.drag).states.size).toBe(84);
   },
 );

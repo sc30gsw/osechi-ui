@@ -41,14 +41,14 @@ function drawsUntilTheShareForMoreRuns({ task }: TestContext): fc.Plugin<unknown
   if (endsAt === undefined) return [];
   return [
     () => {
-      let stops = false;
+      let drawnTooLate = false;
       return {
         decorateGenerate: (nestedGenerate) => (mrng, runId) => {
-          stops = Date.now() >= endsAt;
+          drawnTooLate = Date.now() >= endsAt;
           return nestedGenerate(mrng, runId);
         },
         decorateRun: (nestedRun) => (value, executionContext) =>
-          stops ? new fc.PreconditionFailure(true) : nestedRun(value, executionContext),
+          drawnTooLate ? new fc.PreconditionFailure(true) : nestedRun(value, executionContext),
       };
     },
   ];
@@ -221,20 +221,20 @@ export async function assertProperty<Ts>(
   { numRuns, examples, seed, path, endOnFailure, verbose }: PropertyParameters<Ts> = {},
 ): Promise<void> {
   const recorder = replayRecorder();
-  const plugins = [...timeLimit(context), tracksEachRun(context), recorder.plugin];
+  const plugins = () => [...timeLimit(context), tracksEachRun(context), recorder.plugin];
   const moreRuns =
     numRuns === undefined && path === undefined ? runsFrom(runsOfThisRun()) : undefined;
   try {
     await fc.assert(
       property,
-      parametersOf({ numRuns, examples, seed, path, endOnFailure, verbose }, plugins),
+      parametersOf({ numRuns, examples, seed, path, endOnFailure, verbose }, plugins()),
     );
     if (moreRuns === undefined) return;
     await fc.assert(
       property,
       parametersOf({ numRuns: moreRuns, seed, endOnFailure, verbose }, [
         ...drawsUntilTheShareForMoreRuns(context),
-        ...plugins,
+        ...plugins(),
       ]),
     );
   } catch (failure) {

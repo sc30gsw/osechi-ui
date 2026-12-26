@@ -48,6 +48,15 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+async function withMoreRuns(runs: number, body: () => Promise<void>): Promise<void> {
+  vi.stubEnv(runsVariable, String(runs));
+  try {
+    await body();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+}
+
 const leftHanging = Promise.withResolvers<void>();
 const countedInTheFirstAttempt: number[] = [];
 
@@ -91,15 +100,12 @@ export function definePropertyRunnerTests(): void {
       await assertProperty(context, counted, parameters);
       return runs.counted;
     };
-    vi.stubEnv(runsVariable, "250");
-    try {
+    await withMoreRuns(250, async () => {
       expect([await runsOf(), await runsOf({ numRuns: quickRuns })]).toEqual([
         usualRuns + 250,
         quickRuns,
       ]);
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    });
     expect([runsFrom(""), runsFrom(undefined), runsFrom("250")]).toEqual([
       undefined,
       undefined,
@@ -121,12 +127,9 @@ export function definePropertyRunnerTests(): void {
         runs.going -= 1;
         runs.made += 1;
       });
-      vi.stubEnv(runsVariable, "100000");
-      try {
+      await withMoreRuns(100_000, async () => {
         await assertProperty(context, slowish);
-      } finally {
-        vi.unstubAllEnvs();
-      }
+      });
       expect(runs).toEqual({ made: usualRuns, going: 0 });
     },
   );
@@ -143,13 +146,10 @@ export function definePropertyRunnerTests(): void {
         await delay(runs.failed === 1 ? longTimeout / 2 : runTime);
         throw new Error("The value is above 10.");
       });
-      vi.stubEnv(runsVariable, "100000");
-      try {
+      await withMoreRuns(100_000, async () => {
         const message = await messageOfFailure(assertProperty(context, failsLate));
         expect(counterexampleIn(message), message).toBe("[11]");
-      } finally {
-        vi.unstubAllEnvs();
-      }
+      });
     },
   );
 
@@ -161,14 +161,30 @@ export function definePropertyRunnerTests(): void {
         await delay(runTime / 20);
         fc.pre(false);
       });
-      vi.stubEnv(runsVariable, "100000");
-      try {
+      await withMoreRuns(100_000, async () => {
         await expect(assertProperty(context, skips)).rejects.toThrow(
           /too many pre-condition|after 0 tests/,
         );
-      } finally {
-        vi.unstubAllEnvs();
-      }
+      });
+    },
+  );
+
+  test(
+    `a run that never ends among those ${runsVariable} adds fails with its seed before the test's timeout, however long the usual ones took`,
+    { timeout: shortTimeout, retry: attemptsAfterAStall },
+    async (context) => {
+      const hang = Promise.withResolvers<void>();
+      const runs = { made: 0 };
+      const hangsLate = fc.property(fc.nat(), async () => {
+        runs.made += 1;
+        if (runs.made === 1) await delay(shortTimeout * 0.2);
+        if (runs.made > usualRuns) await hang.promise;
+      });
+      await withMoreRuns(1_000, async () => {
+        await expect(assertProperty(context, hangsLate)).rejects.toThrow(stillGoing);
+      });
+      hang.resolve();
+      await hang.promise;
     },
   );
 

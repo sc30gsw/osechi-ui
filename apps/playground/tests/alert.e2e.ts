@@ -1,0 +1,91 @@
+import { describe } from "@e2e-dev/web";
+import { expect } from "e2e";
+import { caption, focusOn } from "#/tests/support/captions.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
+
+const component = "Alert";
+
+function lookOf(root: HTMLElement) {
+  const { backgroundColor, borderTopLeftRadius, color } = getComputedStyle(root);
+  return { background: backgroundColor, corner: Number.parseFloat(borderTopLeftRadius), color };
+}
+
+describe("Alert in a freshly hydrated page", () => {
+  test("each setting changes the message, and its close button takes it off the page", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "alert", component);
+    const page = playwrightPage(hydrated);
+    const section = inSection(page, "alert");
+    const alert = section.getByTestId("alert-live");
+    const named = section.getByRole("alert", { name: "Your order ships today", exact: true });
+    const icon = alert.locator(".osechi-Alert-icon");
+    const close = alert.getByRole("button", { name: "Dismiss the message", exact: true });
+    const toggle = (name: string) => section.getByRole("button", { name, exact: true }).click();
+
+    await caption(browser, component, "Filled: before (off). A soft blue tint with blue text.");
+    const light = await alert.evaluate(lookOf);
+    await toggle("Filled");
+    await caption(browser, component, "Filled: after (on). Solid blue with white text.");
+    const filled = await alert.evaluate(lookOf);
+    expect(filled.background).not.toBe(light.background);
+
+    await caption(browser, component, "Yellow colour: before (off). The message is blue.");
+    await toggle("Yellow colour");
+    await caption(browser, component, "Yellow colour: after (on). It is yellow with dark text.");
+    const yellow = await alert.evaluate(lookOf);
+    expect(yellow.background).not.toBe(filled.background);
+
+    await caption(browser, component, "White text: before (off). The text is dark on yellow.");
+    await toggle("White text");
+    await caption(browser, component, "White text: after (on). The text is white on yellow.");
+    expect((await alert.evaluate(lookOf)).color).not.toBe(yellow.color);
+    for (const name of ["White text", "Yellow colour", "Filled"]) await toggle(name);
+    expect(await alert.evaluate(lookOf)).toEqual(light);
+
+    await caption(browser, component, "Small radius: before (off). The corners are very round.");
+    expect(light.corner).toBe(24);
+    await toggle("Small radius");
+    await caption(browser, component, "Small radius: after (on). The corners are small.");
+    expect((await alert.evaluate(lookOf)).corner).toBe(4);
+    await toggle("Small radius");
+
+    await caption(browser, component, "Title: before (on). The title names the message.");
+    expect(await named.count()).toBe(1);
+    await toggle("Title");
+    await caption(browser, component, "Title: after (off). Only the message is left.");
+    expect(await named.count()).toBe(0);
+    expect(await alert.textContent()).toBe("It arrives in Kyoto tomorrow morning.");
+    await toggle("Title");
+    expect(await named.count()).toBe(1);
+
+    await caption(browser, component, "Icon: before (on). An icon stands beside the title.");
+    expect(await icon.count()).toBe(1);
+    await toggle("Icon");
+    await caption(browser, component, "Icon: after (off). The text moves to the start.");
+    expect(await icon.count()).toBe(0);
+    await toggle("Icon");
+    expect(await icon.count()).toBe(1);
+
+    await caption(browser, component, "Close button: before (on). A cross stands at the end.");
+    expect(await close.count()).toBe(1);
+    await toggle("Close button");
+    await caption(browser, component, "Close button: after (off). The cross is gone.");
+    expect(await close.count()).toBe(0);
+    await toggle("Close button");
+
+    await caption(browser, component, "onClose: before. The message is on the page.");
+    await close.focus();
+    await page.keyboard.press("Enter");
+    await caption(browser, component, "onClose: after Enter on the cross. The app removed it.");
+    expect(await alert.count()).toBe(0);
+    await toggle("Dismissed");
+    await caption(browser, component, "Dismissed off: the app shows the message again.");
+    expect(await named.count()).toBe(1);
+    await close.click();
+    expect(await alert.count()).toBe(0);
+  });
+});

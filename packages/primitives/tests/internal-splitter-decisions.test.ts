@@ -57,6 +57,33 @@ test("nearest takes from the neighbour first and then from the pane behind it, a
   ]);
 });
 
+test("nearest and equal shut a collapsible neighbour asked for space under its threshold, and take the rest from the panes behind it", () => {
+  const [side, middle] = [
+    { defaultSize: 30, min: 10 },
+    { defaultSize: 40, min: 20, collapsible: true },
+  ];
+  const panels = [side, middle, side];
+  const to = (redistribute: SplitterRedistribute, delta: number, panes: SplitterPanel[] = panels) =>
+    resized([30, 40, 30], panes, delta, { redistribute }).sizes;
+
+  expect(resized([30, 40, 30], panels, 25, { redistribute: "nearest" })).toEqual({
+    sizes: [70, 0, 30],
+    toggled: [{ index: 1, collapsed: true }],
+  });
+  expect(to("nearest", 20)).toEqual([50, 20, 30]);
+  expect(to("nearest", 55)).toEqual([85, 0, 15]);
+  expect(to("equal", 50)).toEqual([80, 0, 20]);
+  expect(to("nearest", 25, [{ ...side, max: 60 }, middle, side])).toEqual([55, 20, 25]);
+  expect(to("nearest", 25, [side, { ...middle, collapseThreshold: 10 }, side])).toEqual([
+    55, 20, 25,
+  ]);
+  expect(
+    resized([40, 60], [{ defaultSize: 40, min: 5, collapsible: true }, side], -36, {
+      redistribute: "nearest",
+    }).sizes,
+  ).toEqual([0, 100]);
+});
+
 test.each(["nearest", "equal"] as const)(
   "%s takes nothing from a collapsed pane behind the neighbour, and opens a pane at its min or not at all",
   (redistribute) => {

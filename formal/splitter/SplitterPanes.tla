@@ -53,23 +53,41 @@ BetweenNeighbours(h, delta) ==
        THEN sizes
        ELSE [sizes EXCEPT ![h] = first, ![h + 1] = both - first]
 
-Room(i) == Max(0, sizes[i] - panes[i].min)
+Grower(h, delta) == IF delta > 0 THEN h ELSE h + 1
+Giver(h, delta) == IF delta > 0 THEN h + 1 ELSE h
+Distance(delta) == Max(delta, -delta)
+Mins == [i \in Panes |-> panes[i].min]
 
-FromNearest(h, delta) ==
-  LET grower == IF delta > 0 THEN h ELSE h + 1
+Borrowed(base, mins, h, delta) ==
+  LET grower == Grower(h, delta)
+      room(i) == Max(0, base[i] - mins[i])
       nearer(i) == IF delta > 0 THEN {j \in Panes : h < j /\ j < i}
                                 ELSE {j \in Panes : i < j /\ j <= h}
       gives(i) == IF delta > 0 THEN i > h ELSE i <= h
-      wanted == Min(Max(Max(delta, -delta), panes[grower].min - sizes[grower]),
-                    panes[grower].max - sizes[grower])
+      wanted == Min(Max(Distance(delta), panes[grower].min - base[grower]),
+                    panes[grower].max - base[grower])
       RECURSIVE RoomIn(_)
       RoomIn(S) == IF S = {} THEN 0
-                   ELSE LET j == CHOOSE k \in S : TRUE IN Room(j) + RoomIn(S \ {j})
-      take(i) == IF gives(i) THEN Clamp(wanted - RoomIn(nearer(i)), 0, Room(i)) ELSE 0
+                   ELSE LET j == CHOOSE k \in S : TRUE IN room(j) + RoomIn(S \ {j})
+      take(i) == IF gives(i) THEN Clamp(wanted - RoomIn(nearer(i)), 0, room(i)) ELSE 0
       taken == take(1) + take(2) + take(3)
-      moved == [i \in Panes |-> sizes[i] - take(i) + (IF i = grower THEN taken ELSE 0)]
-      isOpenable == sizes[grower] + RoomIn({i \in Panes : gives(i)}) >= panes[grower].min
-  IN IF isOpenable THEN Collapsed(moved, h, moved[h], moved[h + 1]) ELSE sizes
+      moved == [i \in Panes |-> base[i] - take(i) + (IF i = grower THEN taken ELSE 0)]
+      isOpenable == base[grower] + RoomIn({i \in Panes : gives(i)}) >= panes[grower].min
+  IN IF isOpenable THEN moved ELSE base
+
+HoldsBoth(h, delta) == sizes[h] + sizes[h + 1] <= panes[Grower(h, delta)].max
+
+FromNearest(h, delta) ==
+  LET grower == Grower(h, delta)
+      giver == Giver(h, delta)
+      withoutMin == Borrowed(sizes, [Mins EXCEPT ![giver] = 0], h, delta)
+      shut == [sizes EXCEPT ![grower] = @ + sizes[giver], ![giver] = 0]
+      left == Max(Distance(delta), panes[grower].min - sizes[grower]) - sizes[giver]
+  IN IF ~(HoldsBoth(h, delta) /\ Collapses(giver, withoutMin[giver]))
+       THEN Borrowed(sizes, Mins, h, delta)
+     ELSE IF left > 0
+       THEN Borrowed(shut, Mins, h, IF delta > 0 THEN left ELSE -left)
+       ELSE shut
 
 Told(next, indexes) ==
   SelectSeq([k \in 1..Len(indexes) |-> <<indexes[k], next[indexes[k]] = 0>>],
@@ -119,6 +137,13 @@ toldIsTrue == \A k \in 1..Len(told) : (sizes[told[k][1]] = 0) = told[k][2]
 aPaneThatCollapsesIsTold ==
   [][\A i \in Panes : (sizes[i] # 0 /\ sizes'[i] = 0 /\ panes[i].collapsible)
        => \E k \in 1..Len(told') : told'[k] = <<i, TRUE>>]_vars
+
+aPaneAskedForAllItsSpaceShuts ==
+  [][\A h \in Handles, delta \in Deltas :
+       LET giver == Giver(h, delta)
+       IN (resize(h, delta) /\ panes[giver].collapsible /\ sizes[giver] > 0
+             /\ sizes[giver] <= Distance(delta) /\ HoldsBoth(h, delta))
+            => sizes'[giver] = 0]_vars
 
 onlyAPaneThatGrowsOpens ==
   [][\A i, j \in Panes :

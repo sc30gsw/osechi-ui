@@ -19,7 +19,7 @@ However handles move and panes collapse and expand, the panes of `createSplitter
 | `packages/primitives/src/internal-splitter-sizes.ts` | The units and the limits the kernel reads, in percentages. |
 | `packages/primitives/src/internal-splitter.ts`: `createSplitterPanes` | The listeners, the frames and the callbacks, which the browser replay drives. |
 | `formal/splitter` | The two models with their `.cfg`, their chart setups and their views. |
-| `tests/formal-splitter-differential.test.ts`, `tests/support/formal-splitter-successors.ts` | The kernel replays, and the number of states pinned, 4063 and 84. |
+| `tests/formal-splitter-differential.test.ts`, `tests/support/formal-splitter-successors.ts` | The kernel replays, and the number of states pinned, 3923 and 84. |
 | `packages/primitives/spec/createSplitter.ts` | Its entries for a disposed owner, which the drag model does not go past. |
 | `packages/primitives/tests/create-splitter.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replay of every step of the drag's graph. |
 
@@ -33,6 +33,7 @@ node scripts/run-skill-checks.ts verify-formal-splitter
 
 - The sizes keep their sum, and none is negative.
 - Only a collapsible pane is ever under its `min`.
+- A collapsible pane that a handle asks for all its space shuts, where the pane that grows may hold both sizes.
 - `onCollapseChange` is told what the sizes say, and a collapse is never left untold.
 - A collapsed pane opens only by taking space, never while another pane grows.
 - A drag starts only with none going on, and each that ends is told.

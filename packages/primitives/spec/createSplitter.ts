@@ -848,7 +848,7 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.redistribute.nearest",
-      says: "nearest takes from the neighbour until its min and then from the panes behind it, on either side, up to the max of the pane that grows",
+      says: "nearest takes from the neighbour until its min and then from the panes behind it, on either side, up to the max of the pane that grows, and collapses a collapsible neighbour it would leave under its threshold",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -870,6 +870,21 @@ export const createSplitterSpec: PrimitiveSpec = {
         });
         capped.key("ArrowRight");
         expect(capped.splitter.sizes()).toEqual([30, 20, 50]);
+        const [side, middle] = [
+          { defaultSize: 30, min: 10 },
+          { defaultSize: 40, min: 20, collapsible: true },
+        ];
+        const shuts = splitterOn(env, {
+          panels: [side, middle, side],
+          redistribute: "nearest",
+          step: 25,
+        });
+        shuts.key("ArrowRight");
+        expect(shuts.splitter.sizes()).toEqual([70, 0, 30]);
+        expect(shuts.calls).toEqual([
+          ["collapsed", 1, true],
+          ["sizes", 70, 0, 30],
+        ]);
       },
     },
     {

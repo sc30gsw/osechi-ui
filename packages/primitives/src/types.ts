@@ -418,7 +418,9 @@ export type SplitterOptions = {
   /**
    * Where a growing pane takes space from. Only its neighbour gives by default. `nearest` goes on
    * to the panes behind the neighbour once it is at its `min`, and `equal` takes the same amount
-   * from each pane on that side. A function returns the new sizes itself. It is read at each
+   * from each pane on that side. With either, a `collapsible` neighbour left under its
+   * `collapseThreshold` collapses first, if the `max` of the growing pane leaves room for all of
+   * it. A function returns the new sizes itself. It is read at each
    * resize, so pass a getter, `get redistribute() { return props.redistribute; }`, to change it.
    */
   redistribute?: SplitterRedistribute;

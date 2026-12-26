@@ -84,15 +84,17 @@ function totalOf(sizes: readonly number[]): number {
   return sizes.reduce((total, size) => total + size, 0);
 }
 
-function growthOf(resize: Resize, grower: number): number {
-  return Math.min(
-    Math.max(Math.abs(resize.delta), resize.panels[grower].min - resize.sizes[grower]),
-    resize.panels[grower].max - resize.sizes[grower],
-  );
-}
-
 function growerOf(resize: Resize): number {
   return resize.delta > 0 ? resize.handle : resize.handle + 1;
+}
+
+function giverOf(resize: Resize): number {
+  return resize.delta > 0 ? resize.handle + 1 : resize.handle;
+}
+
+function askedGrowth(resize: Resize): number {
+  const grower = growerOf(resize);
+  return Math.max(Math.abs(resize.delta), resize.panels[grower].min - resize.sizes[grower]);
 }
 
 function borrowed(resize: Resize, take: Take): readonly number[] {
@@ -106,7 +108,8 @@ function borrowed(resize: Resize, take: Take): readonly number[] {
   const room = givers.map((index) => Math.max(0, resize.sizes[index] - resize.panels[index].min));
   const most = totalOf([resize.sizes[grower], ...room]);
   if (most < resize.panels[grower].min - sizeTolerance) return resize.sizes;
-  const taken = take(room, growthOf(resize, grower));
+  const growable = resize.panels[grower].max - resize.sizes[grower];
+  const taken = take(room, Math.min(askedGrowth(resize), growable));
   return resize.sizes.map((size, index) =>
     index === grower ? size + totalOf(taken) : size - (taken[givers.indexOf(index)] ?? 0),
   );
@@ -120,37 +123,33 @@ function collapsesAt(resize: Resize, index: number, to: number): boolean {
   );
 }
 
-function withNeighbourCollapsed(
-  resize: Resize,
-  base: readonly number[],
-  before: number,
-  after: number,
-): readonly number[] | undefined {
-  const total = base[resize.handle] + base[resize.handle + 1];
-  if (collapsesAt(resize, resize.handle, before)) {
-    return base.with(resize.handle, 0).with(resize.handle + 1, total);
+function betweenNeighbours(resize: Resize, before: number, after: number): readonly number[] {
+  const total = before + after;
+  if (collapsesAt(resize, resize.handle, before + resize.delta)) {
+    return resize.sizes.with(resize.handle, 0).with(resize.handle + 1, total);
   }
-  if (collapsesAt(resize, resize.handle + 1, after)) {
-    return base.with(resize.handle, total).with(resize.handle + 1, 0);
+  if (collapsesAt(resize, resize.handle + 1, after - resize.delta)) {
+    return resize.sizes.with(resize.handle, total).with(resize.handle + 1, 0);
   }
-  return undefined;
+  return movedWithin(resize, resize.panels[resize.handle], resize.panels[resize.handle + 1], total);
 }
 
-function betweenNeighbours(resize: Resize, before: number, after: number): readonly number[] {
-  return (
-    withNeighbourCollapsed(resize, resize.sizes, before + resize.delta, after - resize.delta) ??
-    movedWithin(
-      resize,
-      resize.panels[resize.handle],
-      resize.panels[resize.handle + 1],
-      before + after,
-    )
-  );
+function withGiverShut(resize: Resize, take: Take): readonly number[] | undefined {
+  const grower = growerOf(resize);
+  const giver = giverOf(resize);
+  const both = resize.sizes[grower] + resize.sizes[giver];
+  if (both > resize.panels[grower].max + sizeTolerance) return undefined;
+  const panels = resize.panels.with(giver, { ...resize.panels[giver], min: 0 });
+  const withoutMin = borrowed({ ...resize, panels }, take)[giver];
+  if (!collapsesAt(resize, giver, withoutMin + sizeTolerance)) return undefined;
+  const sizes = resize.sizes.with(grower, both).with(giver, 0);
+  const left = askedGrowth(resize) - resize.sizes[giver];
+  if (left <= 0) return sizes;
+  return borrowed({ ...resize, sizes, delta: Math.sign(resize.delta) * left }, take);
 }
 
 function borrowingFrom(resize: Resize, take: Take): readonly number[] {
-  const next = borrowed(resize, take);
-  return withNeighbourCollapsed(resize, next, next[resize.handle], next[resize.handle + 1]) ?? next;
+  return withGiverShut(resize, take) ?? borrowed(resize, take);
 }
 
 function resizedBy(

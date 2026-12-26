@@ -446,7 +446,7 @@ const indicatorEntries: CarouselEntry[] = [
   ...([14, 22, 26, 40] as const).flatMap((count) =>
     (["horizontal", "vertical"] as const).map((orientation): CarouselEntry => ({
       id: `Carousel.indicators.many.${count}.${orientation}`,
-      says: `${count} indicators of a ${orientation} carousel of 320 by 100px stay in one line inside it, in sight, and each is pressed at its centre`,
+      says: `${count} indicators of a ${orientation} carousel of 320 by 100px stay in one line inside it, in sight, and each is pressed at its centre and near both ends`,
       about: "part indicators",
       fixture: carousel(
         {
@@ -471,7 +471,11 @@ const indicatorEntries: CarouselEntry[] = [
           expect(top).toBeGreaterThanOrEqual(outside.top);
           expect(right).toBeLessThanOrEqual(outside.right);
           expect(bottom).toBeLessThanOrEqual(outside.bottom);
-          expect(document.elementFromPoint(left + width / 2, top + height / 2)).toBe(dots[index]);
+          for (const share of [0.15, 0.5, 0.85]) {
+            const [x, y] = orientation === "vertical" ? [0.5, share] : [share, 0.5];
+            const pressed = document.elementFromPoint(left + width * x, top + height * y);
+            expect(pressed).toBe(dots[index]);
+          }
         }
       },
       status: "holds",

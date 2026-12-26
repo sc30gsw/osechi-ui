@@ -75,17 +75,18 @@ const forcedColors = "@media (forced-colors: active)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const fluidEase = "cubic-bezier(0.32, 0.72, 0, 1)";
 const dotSize = "0.5rem";
+const restingDot = "rgb(255 255 255 / 0.6)";
+const shownDot = "#fff";
 const shownDotSize = "1.375rem";
 const shownDotGrowth = `calc(${shownDotSize} - ${dotSize})`;
 const indicatorCount = "var(--carousel-indicator-count)";
 const dotGap = `calc(${targetSize.minimum} - ${dotSize})`;
 const gapThatFits = `calc((100% - ${shownDotGrowth}) / ${indicatorCount} - ${dotSize})`;
 const leastGap = `calc(40% / ${indicatorCount})`;
-const targetAroundDot = `clamp(${dotGap} / -2, ${dotSize} - 200%, 0px)`;
-const targetAroundShownDot = `calc((${targetSize.minimum} - ${shownDotSize}) / -2)`;
 
 const controlLook = {
   WebkitTapHighlightColor: "transparent",
+  WebkitUserSelect: "none",
   alignItems: "center",
   appearance: "none",
   backgroundColor: {
@@ -194,14 +195,21 @@ const styles = stylex.create({
     insetBlockStart: { default: null, [vertical]: 0 },
     insetInlineEnd: { default: 0, [vertical]: tokens["--osechi-spacing-md"] },
     insetInlineStart: { default: 0, [vertical]: "auto" },
+    isolation: "isolate",
     justifyContent: "center",
     pointerEvents: "none",
     position: "absolute",
   },
   indicator: {
+    "--carousel-dot-color": {
+      default: restingDot,
+      ":hover": { default: null, [mouse]: shownDot },
+      ":focus-visible": shownDot,
+      "[data-active]": shownDot,
+    },
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
-    backgroundColor: { default: "#fff", [forcedColors]: "ButtonText" },
+    backgroundColor: { default: "var(--carousel-dot-color)", [forcedColors]: "ButtonText" },
     borderRadius: "9999px",
     borderStyle: "none",
     borderWidth: 0,
@@ -209,12 +217,6 @@ const styles = stylex.create({
     boxSizing: "border-box",
     cursor: "pointer",
     height: { default: dotSize, [`${vertical}[data-active]`]: shownDotSize },
-    opacity: {
-      default: 0.6,
-      ":hover": { default: null, [mouse]: 1 },
-      ":focus-visible": 1,
-      "[data-active]": 1,
-    },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
@@ -224,22 +226,14 @@ const styles = stylex.create({
     position: "relative",
     touchAction: "manipulation",
     transitionDuration: tokens["--osechi-duration-normal"],
-    transitionProperty: { default: "width, height, opacity", [reducedMotion]: "none" },
+    transitionProperty: { default: "width, height, background-color", [reducedMotion]: "none" },
     transitionTimingFunction: fluidEase,
     width: { default: dotSize, [`[data-active]:not(${vertical})`]: shownDotSize },
     "::after": {
       content: '""',
-      insetBlock: {
-        default: `calc(${dotGap} / -2)`,
-        [vertical]: targetAroundDot,
-        [`${vertical}[data-active]`]: targetAroundShownDot,
-      },
-      insetInline: {
-        default: targetAroundDot,
-        "[data-active]": targetAroundShownDot,
-        [vertical]: `calc(${dotGap} / -2)`,
-      },
+      inset: `calc(${dotGap} / -2)`,
       position: "absolute",
+      zIndex: -1,
     },
   },
 });

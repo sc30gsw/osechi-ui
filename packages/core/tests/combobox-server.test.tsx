@@ -65,8 +65,10 @@ test("the server writes them on the field of an input component in Combobox.Targ
 
 test("the server writes them on a field that waits for one of its own props", async () => {
   const fields = {
-    Input: (isDisabled: () => boolean) => <Input disabled={isDisabled()} />,
-    TextInput: (isDisabled: () => boolean) => <TextInput label="Fruit" disabled={isDisabled()} />,
+    "a bare field": (isDisabled: () => boolean) => <Input disabled={isDisabled()} />,
+    "a labelled field": (isDisabled: () => boolean) => (
+      <TextInput label="Fruit" disabled={isDisabled()} />
+    ),
   };
   function Waits(props: { readonly field: (isDisabled: () => boolean) => JSX.Element }) {
     const isDisabled = createMemo(() => Promise.resolve(true));

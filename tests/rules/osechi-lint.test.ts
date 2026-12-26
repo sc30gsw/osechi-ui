@@ -62,6 +62,36 @@ async function linesFoundIn(rule: string, source: string): Promise<number[]> {
   });
 }
 
+const timedWait = "no-timed-wait";
+
+test("a timer with a delay is found, through a variable, a window, a helper or another name, and one with no delay, a timer of the test's own and one moved by hand are not", async () => {
+  expect(await linesFoundIn(timedWait, fixture(`${timedWait}.broken.txt`))).toEqual([
+    1, 2, 3, 4, 5, 6, 7, 8,
+  ]);
+  expect(await linesFoundIn(timedWait, fixture(`${timedWait}.clean.txt`))).toEqual([]);
+});
+
+test("a timer with a delay is refused in core's browser tests and their helpers, and not in its server tests or another package", async () => {
+  const timed = fixture(`${timedWait}.broken.txt`);
+  const files = [
+    "packages/any/tests/timed.browser.test.ts",
+    "packages/core/tests/streaming.test.tsx",
+    "packages/core/tests/timed-helper.ts",
+    "packages/core/tests/timed.browser.test.ts",
+  ];
+  const tree = {
+    "package.json": JSON.stringify({ name: "osechi-timed-wait", type: "module" }),
+    "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
+    ...Object.fromEntries(files.map((file) => [file, timed])),
+  };
+  const found = await inTemporaryTree(tree, (root) => {
+    symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
+    return report(root, files);
+  });
+  const refused = found.filter(({ code }) => code === `osechi(${timedWait})`);
+  expect([...new Set(refused.map(({ filename }) => filename))].toSorted()).toEqual(files.slice(2));
+});
+
 test(
   "a reactive primitive that solid-js exports is found at module scope, through an alias, a namespace, a root or a static field, and not in a function, an instance field or from another module",
   { tags: ["rule:no-module-scope-state"] },

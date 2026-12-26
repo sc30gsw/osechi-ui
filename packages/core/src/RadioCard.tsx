@@ -104,7 +104,7 @@ export function RadioCard(rawProps: RadioCardProps) {
   };
   const handleKeyDown = (event: KeyboardEvent & { currentTarget: HTMLButtonElement }) => {
     callHandler(props.onKeyDown, event);
-    if (!event.defaultPrevented) chooseByArrow(event, place?.cards());
+    if (!event.defaultPrevented) chooseByArrow(event, place);
   };
   return (
     <button

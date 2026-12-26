@@ -1,5 +1,5 @@
 import { createMutationObserver, createResizeObserver } from "@osechi/primitives";
-import { createMemo, createSignal, createUniqueId, onSettled, untrack } from "solid-js";
+import { createMemo, createSignal, createUniqueId, flush, onSettled, untrack } from "solid-js";
 import { takesFocus } from "#/src/radio-arrows.ts";
 import { tabStopOf, valueAsked } from "#/src/radio-group-states.ts";
 import type { RadioSize, RadioValue } from "#/src/radio-types.ts";
@@ -24,7 +24,8 @@ const inPageOrder = ({ element: one }: PlacedCard, { element: other }: PlacedCar
 
 export function createRadioGroup(props: RadioGroupState) {
   const generatedName = createUniqueId();
-  const [value, setValue] = createShownValue<RadioValue | null>({
+  let isUsersKey = false;
+  const [value, setValue, controlled] = createShownValue<RadioValue | null>({
     value: () => props.value,
     finalValue: () => (props.defaultValue === undefined ? "" : props.defaultValue),
   });
@@ -59,6 +60,7 @@ export function createRadioGroup(props: RadioGroupState) {
         const asked = valueAsked(item, { readOnly: props.readOnly === true });
         if (asked === undefined) return;
         setValue(asked);
+        if (isUsersKey && !controlled()) flush();
         props.onChange?.(asked);
       }),
     join: () => {
@@ -82,6 +84,14 @@ export function createRadioGroup(props: RadioGroupState) {
         tabindex: () => {
           const stop = tabStop();
           return stop === undefined || stop.element === element ? 0 : -1;
+        },
+        pressByKey: (card: HTMLButtonElement, byTheUser: boolean) => {
+          isUsersKey = byTheUser;
+          try {
+            card.click();
+          } finally {
+            isUsersKey = false;
+          }
         },
         cards: () =>
           untrack(cards)

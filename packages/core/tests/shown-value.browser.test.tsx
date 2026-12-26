@@ -302,6 +302,19 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       ...chosenOf('[aria-checked="true"]'),
     },
+    "of cards by the arrow keys": {
+      view: holding<string | number | boolean | null>(null, ({ given, changed }) => (
+        <Radio.Group data-testid="target" label="Group" value={given()} onChange={changed}>
+          <Radio.Card value="a">A</Radio.Card>
+          <Radio.Card value="b">B</Radio.Card>
+        </Radio.Group>
+      )),
+      state: chosenOf('[aria-checked="true"]').state,
+      act: (target) => {
+        target.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
+        return userEvent.keyboard("{ArrowDown}");
+      },
+    },
   },
   Tabs: {
     "with every panel kept": tabsOf({}),

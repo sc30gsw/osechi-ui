@@ -215,7 +215,7 @@ test.for([
   ],
   ["that nothing handles", `void Promise.reject(new Error("late"));`],
 ])(
-  "a passed test is reported beside an error %s",
+  "a passed test is reported beside an error %s, and the output names that error",
   { tags: ["rule:pull-request-record-repeated"] },
   async ([, error]) => {
     const files = {
@@ -224,13 +224,14 @@ test.for([
     };
     await inTemporaryTree(files, async (directory) => {
       symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
-      const { end, tests } = await defaultExecute(
+      const { end, output, tests } = await defaultExecute(
         { tool: "vitest", files: ["tests/b.test.ts"] },
         directory,
         withoutTestRunnerVariables(),
       );
       expect(end).toEqual({ kind: "exited", code: 1 });
       expect(tests).toMatchObject([{ name: "passes", state: "passed", besideAnError: true }]);
+      expect(output).toContain("An error outside every test: Error: late");
     });
   },
 );

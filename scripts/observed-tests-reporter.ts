@@ -75,8 +75,8 @@ function observedOf(testCase: TestCase, file: string): ObservedTest {
   };
 }
 
-function hasErrorOutsideTests(testModule: TestModule): boolean {
-  return [testModule, ...testModule.children.allSuites()].some((each) => each.errors().length > 0);
+function errorsOutsideTests(testModule: TestModule): ThrownError[] {
+  return [testModule, ...testModule.children.allSuites()].flatMap((each) => each.errors());
 }
 
 function observedIn(
@@ -99,7 +99,7 @@ function observedIn(
       },
     ];
   }
-  const besideAnError = unhandledErrors.length > 0 || hasErrorOutsideTests(testModule);
+  const besideAnError = unhandledErrors.length > 0 || errorsOutsideTests(testModule).length > 0;
   return tests.map((testCase) => ({
     ...observedOf(testCase, file),
     ...(besideAnError ? { besideAnError } : {}),
@@ -152,5 +152,12 @@ export default class ObservedTestsReporter implements Reporter {
         testModules.flatMap((testModule) => observedIn(this.root, testModule, unhandledErrors)),
       ),
     );
+    const outsideTests = [
+      ...unhandledErrors.filter(isThrownError),
+      ...testModules.flatMap(errorsOutsideTests),
+    ];
+    for (const message of messagesOf(outsideTests)) {
+      process.stderr.write(`An error outside every test: ${message}\n`);
+    }
   }
 }

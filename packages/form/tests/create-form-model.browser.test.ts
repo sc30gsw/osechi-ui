@@ -21,6 +21,7 @@ type Model = {
   tagsTouched: boolean[];
   nameDirty: boolean | undefined;
   tagsDirty: boolean | undefined;
+  nameDirtyGiven: boolean;
   heard: Heard;
 };
 
@@ -47,6 +48,15 @@ function nameChanged(model: Model, previous: Values): void {
 function tagsChanged(model: Model, previous: Values): void {
   if (previous.tags !== model.values.tags)
     model.heard.tags.push([previous.tags, model.values.tags]);
+}
+
+function initialChanged(model: Model): void {
+  const compared = (differs: boolean, flag: boolean | undefined) =>
+    differs || (flag === undefined ? undefined : false);
+  if (!model.nameDirtyGiven) {
+    model.nameDirty = compared(model.values.name !== model.snapshot.name, model.nameDirty);
+  }
+  model.tagsDirty = compared(!sameTags(model.values.tags, model.snapshot.tags), model.tagsDirty);
 }
 
 function observe(model: Model, { form, heard }: Real): void {
@@ -102,6 +112,7 @@ const commands = [
       model.nameError = undefined;
       if (name !== previous.name) model.values = { ...previous, name };
       model.nameDirty = name !== model.snapshot.name;
+      model.nameDirtyGiven = false;
       nameChanged(model, previous);
     }),
   ),
@@ -189,6 +200,7 @@ const commands = [
       const previous = model.values;
       model.values = { ...previous, name };
       model.nameDirty = name !== model.snapshot.name;
+      model.nameDirtyGiven = false;
       model.nameError = undefined;
       model.tagErrors = model.tagErrors.map(() => undefined);
       nameChanged(model, previous);
@@ -237,6 +249,7 @@ const commands = [
       model.tagsTouched = model.values.tags.map(() => false);
       model.nameDirty = undefined;
       model.tagsDirty = undefined;
+      model.nameDirtyGiven = false;
       nameChanged(model, previous);
       tagsChanged(model, previous);
     }),
@@ -250,6 +263,7 @@ const commands = [
         model.initialized = true;
         model.values = { ...previous, ...given };
         model.snapshot = given;
+        initialChanged(model);
         model.tagsTouched = Array.from(
           { length: Math.max(model.tagsTouched.length, model.values.tags.length) },
           (_touched, index) => model.tagsTouched[index] ?? false,
@@ -259,6 +273,22 @@ const commands = [
       model.tagErrors = model.values.tags.map(() => undefined);
       nameChanged(model, previous);
       tagsChanged(model, previous);
+    }),
+  ),
+  fc.tuple(text, tagList).map(([name, tags]) =>
+    command(`setInitialValues ${name} ${tags.join(",")}`, always, (model, { form }) => {
+      const given = { name, tags };
+      form.setInitialValues(given);
+      model.snapshot = given;
+      initialChanged(model);
+    }),
+  ),
+  fc.boolean().map((dirty) =>
+    command(`setDirty name ${dirty}`, always, (model, { form }) => {
+      form.setDirty({ name: dirty });
+      model.nameDirty = dirty;
+      model.tagsDirty = undefined;
+      model.nameDirtyGiven = true;
     }),
   ),
   fc.constant(
@@ -304,6 +334,7 @@ test(
             tagsTouched: tags.map(() => false),
             nameDirty: undefined,
             tagsDirty: undefined,
+            nameDirtyGiven: false,
             heard: { name: [], tags: [] },
           };
           observe(model, real);

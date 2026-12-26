@@ -13,7 +13,16 @@ import {
 } from "#/src/internal-lists.ts";
 import { childOf, getPath, hasPath, setPath, splitPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
-import { filterErrors, getStatus, isError, updatedDirty } from "#/src/internal-status.ts";
+import {
+  changedDirty,
+  type DirtyState,
+  filterErrors,
+  getStatus,
+  givenDirty,
+  isError,
+  refreshedDirty,
+  updatedDirty,
+} from "#/src/internal-status.ts";
 import { isThenable, thenOrNow } from "#/src/internal-outcome.ts";
 import { createRuns } from "#/src/internal-runs.ts";
 import {
@@ -54,7 +63,7 @@ type FormState<Values> = {
   snapshot: Values;
   errors: FormErrors;
   touched: FormStatus;
-  dirty: FormStatus;
+  dirty: DirtyState;
   initialized: boolean;
   formKey: number;
   timing: Timing;
@@ -127,7 +136,9 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  *
  * `isDirty(path)` answers with the flag set for exactly that path, dotted paths included, by a
  * write, `setDirty` or `initialDirty`. With no such flag it compares the value with the initial
- * one. `isDirty()` is true when any flag is, and compares all values when there is none.
+ * one. `setInitialValues` and the first `initialize` set the flags again, but for one the app set
+ * by `setDirty` or `initialDirty`, which stays until its field, a parent or a child is written.
+ * `isDirty()` is true when any flag is, and compares all values when there is none.
  *
  * `insertListItem`, `removeListItem`, `reorderListItem` and `replaceListItem` move a validation in
  * flight, or one waiting on `validateDebounce`, with its rows: each error lands on the row it
@@ -188,7 +199,7 @@ export function createForm<Values extends object, TransformedValues>(
       snapshot: options?.initialValues ?? ({} as Values),
       errors: filterErrors(options?.initialErrors),
       touched: options?.initialTouched ?? {},
-      dirty: options?.initialDirty ?? {},
+      dirty: givenDirty(options?.initialDirty ?? {}),
       initialized: false,
       formKey: 0,
       timing: idleTiming(),
@@ -233,7 +244,8 @@ export function createForm<Values extends object, TransformedValues>(
 
   const isTouched = (path?: string) => getStatus(state().touched, path);
   const isDirty = (path?: string) => {
-    const { values, snapshot, dirty } = state();
+    const { values, snapshot } = state();
+    const dirty = state().dirty.flags;
     if (path === undefined) {
       return Object.keys(dirty).length > 0 ? getStatus(dirty) : !isDeepEqual(values, snapshot);
     }
@@ -361,10 +373,12 @@ export function createForm<Values extends object, TransformedValues>(
   const initialize = (values: Values) => {
     const previous = state().values;
     if (!state().initialized) {
+      const initialized = { ...previous, ...values };
       staged.write({
         initialized: true,
-        values: { ...previous, ...values },
+        values: initialized,
         snapshot: values,
+        dirty: refreshedDirty(state().dirty, initialized, values),
         formKey: state().formKey + 1,
       });
       valuesChanged(previous);
@@ -379,7 +393,7 @@ export function createForm<Values extends object, TransformedValues>(
     staged.write({
       values: snapshot,
       errors: {},
-      dirty: {},
+      dirty: givenDirty({}),
       touched: {},
       formKey: state().formKey + 1,
       timing: timingAfter(state().timing, { kind: "reset" }).timing,
@@ -551,7 +565,11 @@ export function createForm<Values extends object, TransformedValues>(
     getValues: () => state().values,
     getInitialValues: () => state().snapshot,
     setInitialValues: (values) => {
-      staged.write({ snapshot: values });
+      const current = state();
+      staged.write({
+        snapshot: values,
+        dirty: refreshedDirty(current.dirty, current.values, values),
+      });
     },
     setValues,
     setFieldValue: (path, value) => {
@@ -586,17 +604,25 @@ export function createForm<Values extends object, TransformedValues>(
     },
     setDirty: (update) => {
       const current = state().dirty;
-      staged.write({ dirty: typeof update === "function" ? update(current) : update });
+      staged.write({
+        dirty:
+          typeof update === "function"
+            ? changedDirty(current, update(current.flags))
+            : givenDirty(update),
+      });
     },
     resetTouched: () => {
       staged.write({ touched: {} });
     },
     resetDirty: (values) => {
       const current = state().values;
-      staged.write({ snapshot: values ? { ...current, ...values } : current, dirty: {} });
+      staged.write({
+        snapshot: values ? { ...current, ...values } : current,
+        dirty: givenDirty({}),
+      });
     },
     getTouched: () => state().touched,
-    getDirty: () => state().dirty,
+    getDirty: () => state().dirty.flags,
     insertListItem: (path, item, index) => {
       changeList(path, { kind: "insert", item, index });
     },

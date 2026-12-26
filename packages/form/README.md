@@ -45,7 +45,7 @@ A list command also moves a validation in flight with its rows, so each error la
 
 `resetField(path)` returns a field whose initial value is an own `undefined` to `undefined`, and leaves a path the initial values do not hold as it is. The reference leaves both, since it cannot tell them apart.
 
-`isDirty(path)` answers with the dirty flag of exactly that path, so after `setDirty({ "address.city": true })` both `isDirty()` and `isDirty("address.city")` are `true`, while `isDirty("address")` compares the values. The reference reads a flag set under a dotted path only in `isDirty()`. A write sets the flag of its path, and as `setInitialValues` and `initialize` keep the flags, `isDirty(path)` of a written path answers as before until the next write to it or to a path above it, `setDirty()`, `reset()` or `resetDirty()`.
+`isDirty(path)` answers with the dirty flag of exactly that path, so after `setDirty({ "address.city": true })` both `isDirty()` and `isDirty("address.city")` are `true`, while `isDirty("address")` compares the values. The reference reads a flag set under a dotted path only in `isDirty()`. A write sets the flag of its path. `setInitialValues` and the first `initialize` compare the values with the new initial ones and set each flag again. A flag you set through `setDirty` or `initialDirty` stays until that path, or one above or under it, is written.
 
 `isDirty` compares two instances of one class by what their `valueOf` returns, or, without one, their `toString`, as the reference does. So an edited `URL` or `Temporal` value makes the form dirty, and a date object set back to the same moment does not, whatever its public fields cache. A change to a public property that neither method tells is not dirty: give the class a `valueOf` that covers it, or call `setDirty`. An instance whose class has neither method is compared by its own properties. A `valueOf` or `toString` that throws, as one that reads a `#private` field does on a copy, or that returns an object is passed over, where the reference throws.
 
@@ -55,7 +55,7 @@ A list command also moves a validation in flight with its rows, so each error la
 
 With a function as `validate`, let `createForm` infer its types. An explicit type argument, as in `createForm<Values>({ validate: (values) => ... })`, stops TypeScript from inferring what the function returns, so `validate()`, `validateField()` and `isValid()` are typed as a result or a promise. Type `initialValues` instead, or name the result too: `createForm<Values, Values, FormErrors>(...)`.
 
-To check the values as a whole, pass a function as `validate`. `setInitialValues` changes only the initial values and keeps the dirty state; to take the current values as the new start and clear the dirty state, call `resetDirty()`.
+To check the values as a whole, pass a function as `validate`. `setInitialValues` changes only the initial values, and the dirty state follows; to take the current values as the new start and clear the dirty state, call `resetDirty()`.
 
 ## Validation timing and submit
 

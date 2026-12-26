@@ -293,5 +293,5 @@ export function exportsOf(source: ts.SourceFile): Exports {
       found.others.push(firstLine(statement));
     }
   }
-  return { ...found, types: found.types.filter((name) => !found.others.includes(name)) };
+  return found;
 }

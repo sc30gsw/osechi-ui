@@ -22,6 +22,10 @@ function hasADocComment(module: Module, fn: ts.Node): boolean {
   );
 }
 
+export function typesNamedForNoConstant({ types, others }: ReturnType<typeof exportsOf>): string[] {
+  return types.filter((name) => !others.includes(name));
+}
+
 const publicExports: Rule = (library) => [
   ...publicModules(library).flatMap((module) => {
     const { functions, others } = exportsOf(module.source);
@@ -44,8 +48,8 @@ const publicExports: Rule = (library) => [
   ...library.modules
     .filter(({ file }) => file === constantsModule)
     .flatMap((module) => {
-      const { functions, types } = exportsOf(module.source);
-      return [...functions, ...types].map(
+      const exported = exportsOf(module.source);
+      return [...exported.functions, ...typesNamedForNoConstant(exported)].map(
         (name) =>
           `${at(module)}: export only constants from ${constantsModule}, not ${name}. Give a function its own module, and a type a place in ${typesModule}, but for a type that shares the name of a constant here.`,
       );

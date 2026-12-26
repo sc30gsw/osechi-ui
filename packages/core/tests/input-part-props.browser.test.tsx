@@ -3,12 +3,14 @@ import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { inputComponents, labelledInputComponents } from "#/tests/fixtures.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const library = (await import("#/dist/index.js")) as typeof Library;
+const library = await builtLibraries<LibraryExports>();
 
 let gate: SolidDiagnosticsGate;
 

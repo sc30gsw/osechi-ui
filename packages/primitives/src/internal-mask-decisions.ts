@@ -158,20 +158,18 @@ function reversed(text: string): string {
 
 type TextChange = Selection & { readonly inserted: string };
 
-function fillsInAll(before: string, after: string, caret: number, inputType: string): boolean {
-  const byFillIn = inputType === "" || inputType === "insertReplacementText";
-  return byFillIn && caret === after.length && !after.startsWith(before);
-}
-
-export function changeBetween(
-  before: string,
+export function textBefore(
+  view: MaskView,
   after: string,
   caret: number,
   inputType: string,
-): TextChange {
-  if (fillsInAll(before, after, caret, inputType)) {
-    return { start: 0, end: before.length, inserted: after };
-  }
+): string {
+  const byFillIn = inputType === "" || inputType === "insertReplacementText";
+  const fillsIn = byFillIn && caret === after.length && !after.startsWith(view.display);
+  return fillsIn ? view.masked : view.display;
+}
+
+export function changeBetween(before: string, after: string, caret: number): TextChange {
   const kept = commonStart(reversed(before), reversed(after.slice(caret)));
   const start = commonStart(
     before.slice(0, before.length - kept),

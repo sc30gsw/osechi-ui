@@ -23,6 +23,7 @@ import {
   type MaskStep,
   type MaskView,
   redoneField,
+  textBefore,
   type Selection,
   typedKey,
   undoneField,
@@ -148,12 +149,10 @@ function watchField(
       show(page, input, now);
       return;
     }
-    const { inserted, ...range } = changeBetween(
-      current.display,
-      input.value,
-      selectionOf(input).start,
-      inputType,
-    );
+    const { value } = input;
+    const caret = selectionOf(input).start;
+    const before = textBefore(current, value, caret, inputType);
+    const { inserted, ...range } = changeBetween(before, value, caret);
     const text = field.incoming(inserted);
     const next = changedText(current, { ...range, inserted: text }, inputType, field.rules());
     edit(current.display === now.display ? next : { ...next, caret: undefined }, range.end);

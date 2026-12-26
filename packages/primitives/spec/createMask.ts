@@ -907,6 +907,31 @@ export const createMaskSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMask.text.fill-in-over-value",
+      says: "reads the digits that belong to the mask as literals in a fill-in that writes over a field filled up to them or beyond",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const refilled = async (mask: string, typed: string, text: string, inputType?: string) => {
+          const field = masked(env, { mask });
+          await field.focus();
+          await env.keyboard(typed);
+          browserWrites(field.input, text, text.length, { inputType });
+          return field.seen();
+        };
+        const month = { shown: "12/2027", raw: "1227", complete: true };
+        const day = { shown: "01/02/2027", raw: "010227", complete: true };
+        for (const inputType of [undefined, "insertReplacementText"]) {
+          expect([
+            await refilled("99/2099", "12", "12/2027", inputType),
+            await refilled("99/2099", "1225", "12/2027", inputType),
+            await refilled("99/99/2099", "0102", "01/02/2027", inputType),
+            await refilled("99/99/2099", "010226", "01/02/2027", inputType),
+          ]).toEqual([month, month, day, day]);
+        }
+      },
+    },
+    {
       id: "createMask.text.cut",
       says: "puts the caret where a cut took text away, in a full value and in one with empty slots, and at its start when it took literals only",
       status: "holds",

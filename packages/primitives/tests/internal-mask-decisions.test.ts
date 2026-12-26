@@ -21,16 +21,14 @@ const rules: MaskRules = {
 
 test("a change between two texts, put back into the first, gives the second, for every caret after what was written", async (context) => {
   const text = fc.stringMatching(/^[ab]{0,6}$/);
-  const inputType = fc.constantFrom("", "insertText", "insertReplacementText");
   await assertProperty(
     context,
-    fc.property(text, text, text, text, inputType, (head, taken, written, tail, type) => {
+    fc.property(text, text, text, text, (head, taken, written, tail) => {
       const before = head + taken + tail;
       const after = head + written + tail;
-      const caret = head.length + written.length;
-      const { start, end, inserted } = changeBetween(before, after, caret, type);
+      const { start, end, inserted } = changeBetween(before, after, head.length + written.length);
       expect(before.slice(0, start) + inserted + before.slice(end)).toBe(after);
-      expect(start + inserted.length).toBeLessThanOrEqual(caret);
+      expect(start + inserted.length).toBeLessThanOrEqual(head.length + written.length);
     }),
   );
 });

@@ -16,14 +16,17 @@ export function createAnswers<Answer>() {
       const asked: Asked<Answer> = {};
       cell.newest = asked;
       const own = run();
-      const inside = cell.newest === asked ? undefined : cell.newest?.answer;
+      const newer = () => (cell.newest === asked ? undefined : cell.newest?.answer);
       const answer = isThenable(own)
         ? new Promise<Answer>((resolve, reject) => {
             asked.supersede = resolve;
-            void Promise.resolve(own).then(resolve, reject);
+            void Promise.resolve(own).then((result) => {
+              resolve(newer() ?? result);
+            }, reject);
+            const inside = newer();
             if (inside !== undefined) resolve(inside);
           })
-        : (inside ?? own);
+        : (newer() ?? own);
       asked.answer = answer;
       previous?.supersede?.(answer);
       return { own, answer };
@@ -39,23 +42,23 @@ type SubmissionRuns = {
   readonly disposed: () => boolean;
 };
 
-export function createSubmissions({ advance, disposed }: SubmissionRuns) {
+export function createSubmissions(runs: SubmissionRuns) {
   const inFlight = new Set<symbol>();
   const cell: { undecided?: symbol } = {};
   const end = (submission: symbol) => {
-    if (inFlight.delete(submission)) advance({ kind: "submitted" });
+    if (inFlight.delete(submission)) runs.advance({ kind: "submitted" });
   };
   return {
     begin: () => {
       const submission = Symbol("submission");
       inFlight.add(submission);
-      advance({ kind: "submit" });
+      runs.advance({ kind: "submit" });
       if (cell.undecided !== undefined) end(cell.undecided);
       cell.undecided = submission;
       return submission;
     },
     decide: (submission: symbol, handle: () => unknown) => {
-      if (disposed() || cell.undecided !== submission) return;
+      if (runs.disposed() || cell.undecided !== submission) return;
       cell.undecided = undefined;
       const handled: { outcome: unknown } = { outcome: undefined };
       try {

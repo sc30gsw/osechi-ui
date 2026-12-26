@@ -224,15 +224,40 @@ describe("a newer validation supersedes an older one", () => {
     await expect(older).rejects.toThrow("off");
   });
 
-  test("a validation from before a reset resolves with its own result, not a later one's", async () => {
+  test.each([
+    ["settled before it", [1, 0]],
+    ["still runs", [0, 1]],
+  ])(
+    "a validation from before a reset waits for its own rule, then resolves with the newest one's result, which %s",
+    async (_name, order) => {
+      const { calls, rule } = pendingRule();
+      const form = mountForm({ initialValues: { a: "" }, validate: { a: rule } });
+      const heard: unknown[] = [];
+
+      const before = Promise.resolve(form.validate()).then((result) => heard.push(result));
+      form.reset();
+      const after = form.validate();
+      for (const index of order) {
+        expect(heard).toStrictEqual([]);
+        call(calls, index).resolve(index === 0 ? null : "newest");
+        await settleMicrotasks();
+      }
+
+      const newest = { hasErrors: true, errors: { a: "newest" } };
+      expect(await after).toStrictEqual(newest);
+      expect(await before).toBe(1);
+      expect(heard).toStrictEqual([newest]);
+      flush();
+      expect(form.errors).toStrictEqual({ a: "newest" });
+    },
+  );
+
+  test("a validation from before a reset resolves with its own result when no later one started", async () => {
     const { calls, rule } = pendingRule();
     const form = mountForm({ initialValues: { a: "" }, validate: { a: rule } });
 
     const before = form.validate();
     form.reset();
-    const after = form.validate();
-    call(calls, 1).resolve(null);
-    expect(await after).toStrictEqual({ hasErrors: false, errors: {} });
     call(calls, 0).resolve("own");
 
     expect(await before).toStrictEqual({ hasErrors: true, errors: { a: "own" } });

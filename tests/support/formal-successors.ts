@@ -659,6 +659,8 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
   const runs = timingRunsIn(vars.runs, where);
   const shown = vars.shown;
   const answers = answersIn(vars.answers, where);
+  const given = answersIn(vars.given, where);
+  const newest = numberIn(vars.newest, where);
   const waitForTheNewest = answers.map((answer) =>
     timing.form !== 0 && answer === timing.form ? timing.issued + 1 : answer,
   );
@@ -690,6 +692,7 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
     const succeeds = run.submit && settled.current && run.valid;
     const next =
       run.submit && !succeeds ? step(settled.timing, { kind: "submitted" }).timing : settled.timing;
+    const newerRuns = timing.form !== 0 && timing.form !== at;
     const written =
       settled.current && typeof shown === "object" && shown !== null && !Array.isArray(shown)
         ? { ...shown, [run.scope]: at }
@@ -701,7 +704,13 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
           ...vars,
           ...timingVars(next),
           shown: written,
-          answers: answers.map((answer) => (answer === at ? 0 : answer)),
+          answers: answers.map((answer) => {
+            if (answer !== at) return answer;
+            return newerRuns ? timing.form : 0;
+          }),
+          given: given.map((from, asker) =>
+            answers[asker] !== at || newerRuns ? from : newest || at,
+          ),
           runs: runs.with(at - 1, succeeds ? { ...run, phase: "handling" } : doneRun),
         },
       },
@@ -726,6 +735,7 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
             label: "validate",
             to: after([{ kind: "start" }], {
               answers: waitForTheNewest.with(ticket - 1, ticket),
+              newest: ticket,
               runs: begun(runs, ticket, {
                 scope: "form",
                 submit: submitWaits,
@@ -739,6 +749,7 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
             label: "submit",
             to: after(submitEvents, {
               answers: waitForTheNewest,
+              newest: ticket,
               runs: begun(runs, ticket, { scope: "form", submit: true, valid, phase: "current" }),
             }),
           })),
@@ -771,6 +782,7 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
       label: "reset",
       to: after([{ kind: "reset" }], {
         runs: dropped(runs),
+        newest: 0,
         shown: { form: 0, field: 0 },
       }),
     },

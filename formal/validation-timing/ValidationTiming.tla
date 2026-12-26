@@ -5,8 +5,8 @@ MaxRuns == 3
 Tickets == 1..MaxRuns
 Scopes == {"form", "field"}
 
-VARIABLES debounce, issued, form, field, waiting, submits, submitting, runs, shown, answers
-vars == <<debounce, issued, form, field, waiting, submits, submitting, runs, shown, answers>>
+VARIABLES debounce, issued, form, field, waiting, submits, submitting, runs, shown, answers, newest, given
+vars == <<debounce, issued, form, field, waiting, submits, submitting, runs, shown, answers, newest, given>>
 
 Unissued == [scope |-> "none", submit |-> FALSE, valid |-> FALSE, phase |-> "unissued"]
 Done == [scope |-> "none", submit |-> FALSE, valid |-> FALSE, phase |-> "done"]
@@ -38,6 +38,8 @@ Init ==
   /\ submitting = FALSE
   /\ runs = [t \in Tickets |-> Unissued]
   /\ answers = [t \in Tickets |-> 0]
+  /\ newest = 0
+  /\ given = [t \in Tickets |-> 0]
   /\ shown = [scope \in Scopes |-> 0]
 
 ASubmitWaits == form # 0 /\ runs[form].submit
@@ -53,7 +55,8 @@ StartForm(isSubmit) ==
        runs' = Begin("form", decides, isValid)
   /\ answers' =
        [t \in Tickets |-> IF t = Ticket /\ ~isSubmit THEN Ticket ELSE WaitForTheNewest(t)]
-  /\ UNCHANGED <<field, waiting>>
+  /\ newest' = Ticket
+  /\ UNCHANGED <<field, waiting, given>>
 
 StartField ==
   /\ issued < MaxRuns
@@ -61,14 +64,14 @@ StartField ==
   /\ field' = Ticket
   /\ waiting' = FALSE
   /\ runs' = Begin("field", FALSE, FALSE)
-  /\ UNCHANGED <<form, answers>>
+  /\ UNCHANGED <<form, answers, newest, given>>
 
 Quiet == UNCHANGED <<debounce, submits, submitting, shown>>
 
 Change ==
   IF debounce
   THEN /\ waiting' = TRUE
-       /\ UNCHANGED <<issued, form, field, runs, answers>>
+       /\ UNCHANGED <<issued, form, field, runs, answers, newest, given>>
   ELSE StartField
 
 Submitted ==
@@ -76,6 +79,8 @@ Submitted ==
   /\ submitting' = (submits > 1)
 
 IsCurrent(t) == IF runs[t].scope = "form" THEN form = t ELSE field = t
+
+ANewerFormRuns(t) == form \notin {0, t}
 
 Settle(t) ==
   LET run == runs[t] IN
@@ -88,14 +93,20 @@ Settle(t) ==
           /\ UNCHANGED <<submits, submitting>>
      ELSE /\ runs' = [runs EXCEPT ![t] = Done]
           /\ IF run.submit THEN Submitted ELSE UNCHANGED <<submits, submitting>>
-  /\ answers' = [each \in Tickets |-> IF answers[each] = t THEN 0 ELSE answers[each]]
-  /\ UNCHANGED <<debounce, issued, waiting>>
+  /\ answers' =
+       [each \in Tickets |->
+          IF answers[each] # t THEN answers[each] ELSE IF ANewerFormRuns(t) THEN form ELSE 0]
+  /\ given' =
+       [each \in Tickets |->
+          IF answers[each] # t \/ ANewerFormRuns(t) THEN given[each]
+          ELSE IF newest = 0 THEN t ELSE newest]
+  /\ UNCHANGED <<debounce, issued, waiting, newest>>
 
 Handled(t) ==
   /\ runs[t].phase = "handling"
   /\ runs' = [runs EXCEPT ![t] = Done]
   /\ IF runs[t].submit THEN Submitted ELSE UNCHANGED <<submits, submitting>>
-  /\ UNCHANGED <<debounce, issued, form, field, waiting, shown, answers>>
+  /\ UNCHANGED <<debounce, issued, form, field, waiting, shown, answers, newest, given>>
 
 validate == StartForm(FALSE) /\ Quiet
 
@@ -129,7 +140,8 @@ reset ==
   /\ submitting' = FALSE
   /\ runs' = [t \in Tickets |-> Dropped(runs[t])]
   /\ shown' = [scope \in Scopes |-> 0]
-  /\ UNCHANGED <<debounce, issued, answers>>
+  /\ newest' = 0
+  /\ UNCHANGED <<debounce, issued, answers, given>>
 
 arrive == arrive_1 \/ arrive_2 \/ arrive_3
 
@@ -169,7 +181,17 @@ aSupersededValidationIsAnsweredByTheNewest ==
 onlyANewerValidationMovesAnAnswer ==
   [][\A t \in Tickets :
        (answers[t] # 0 /\ answers'[t] \notin {0, answers[t]})
-         => answers[t] = form /\ answers'[t] = form']_vars
+         => /\ answers'[t] = form'
+            /\ answers'[t] > answers[t]
+            /\ answers[t] = form \/ runs'[answers[t]] = Done]_vars
+
+theNewestIsTheFormValidationInFlight == form # 0 => newest = form
+
+anAnswerIsTheNewestResultElseItsOwn ==
+  [][\A t \in Tickets :
+       (answers[t] # 0 /\ answers'[t] = 0)
+         => /\ given'[t] = IF newest = 0 THEN answers[t] ELSE newest
+            /\ runs'[given'[t]].phase \in {"done", "handling"}]_vars
 
 everyValidationIsAnswered == \A t \in Tickets : answers[t] # 0 ~> answers[t] = 0
 

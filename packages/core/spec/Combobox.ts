@@ -3,7 +3,7 @@ import { comboboxKeys } from "#/spec/combobox-keys.ts";
 import { comboboxMembers, everyPart } from "#/spec/combobox-members.ts";
 import { comboboxParts } from "#/spec/combobox-parts.ts";
 import {
-  button,
+  pickButton,
   combobox,
   type ComboboxEntry,
   comboboxReference as reference,
@@ -197,7 +197,10 @@ const itself: readonly ComboboxEntry[] = [
         (store) =>
           combobox(
             { store, onClose: says("close"), onDismiss: says("dismiss"), returnFocus: true },
-            { target: button(), before: [unbuilt("ComboboxSearch", { "aria-label": "Search" })] },
+            {
+              target: pickButton(),
+              before: [unbuilt("ComboboxSearch", { "aria-label": "Search" })],
+            },
           ),
       );
       targetOf(shown).focus();
@@ -459,7 +462,7 @@ const itself: readonly ComboboxEntry[] = [
     says: "its children are where it is written, with no element of its own around them",
     about: "prop children",
     fixture: fixture("Box", {}, [
-      unbuilt("Combobox", {}, [unbuilt("ComboboxTarget", {}, [button()])]),
+      unbuilt("Combobox", {}, [unbuilt("ComboboxTarget", {}, [pickButton()])]),
     ]),
     assert: ({ root }) => {
       expect([...root.children].map(({ localName }) => localName)).toEqual(["button"]);

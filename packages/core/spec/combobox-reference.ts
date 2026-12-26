@@ -117,7 +117,7 @@ const place = {
 export const field = (props: Props = {}): Node<"Box"> =>
   unbuilt("Box", { component: "input", "aria-label": "Fruit", style: place, ...props });
 
-export const button = (props: Props = {}): Node<"Box"> =>
+export const pickButton = (props: Props = {}): Node<"Box"> =>
   unbuilt("Box", { component: "button", type: "button", style: place, ...props }, "Pick");
 
 export const option = (value: string, props: Props = {}): Node<"ComboboxOption"> =>

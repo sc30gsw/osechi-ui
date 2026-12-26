@@ -66,11 +66,11 @@ function SearchableSelect() {
             aria-label={`Fruit: ${value() ?? "Pick a fruit"}`}
             w={260}
             rightSection={
-              <Show when={value() !== null} fallback={<Combobox.Chevron />}>
+              <Show when={value()} fallback={<Combobox.Chevron />}>
                 <Combobox.ClearButton data-testid="combobox-clear" onClear={() => setValue(null)} />
               </Show>
             }
-            rightSectionPointerEvents={value() === null ? "none" : "all"}
+            rightSectionPointerEvents={value() ? "all" : "none"}
             onClick={() => {
               if (!has("Read only")) combobox.toggleDropdown();
             }}

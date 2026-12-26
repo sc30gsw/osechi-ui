@@ -137,7 +137,7 @@ export function createComboboxTargetProps<Target extends HTMLElement = HTMLEleme
     "aria-haspopup": withAria(() => "listbox" as const),
     "aria-expanded": withAria(() => {
       if (!options.withExpandedAttribute) return undefined;
-      return isShown() && store.listId() !== null ? ("true" as const) : ("false" as const);
+      return isShown() && store.listId() ? ("true" as const) : ("false" as const);
     }),
     "aria-controls": withAria(() => (isShown() ? (store.listId() ?? undefined) : undefined)),
     "aria-activedescendant": withAria(namedOption),

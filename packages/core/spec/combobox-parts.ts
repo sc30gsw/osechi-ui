@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import {
-  button,
+  pickButton,
   combobox,
   type ComboboxEntry,
   dropdownOf,
@@ -46,7 +46,7 @@ const fresh = (entry: Omit<ComboboxEntry, "status">): ComboboxEntry =>
 const root = (of: ComponentName): Address => ({ of, part: "root" });
 
 const searched = (props: Props = {}, ofCombobox: Props = {}): Fixture =>
-  combobox({ store: heldOpen, ...ofCombobox }, { target: button(), before: [search(props)] });
+  combobox({ store: heldOpen, ...ofCombobox }, { target: pickButton(), before: [search(props)] });
 
 function pointerDown(on: Element): Event {
   const event = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
@@ -73,7 +73,7 @@ function keepsTheFocus(
 
 const inTheDropdown = (name: "ComboboxHeader" | "ComboboxFooter") => (props: Props) =>
   unbuilt("Combobox", { store: heldOpen, withinPortal: false }, [
-    unbuilt("ComboboxTarget", {}, [button()]),
+    unbuilt("ComboboxTarget", {}, [pickButton()]),
     unbuilt("ComboboxDropdown", {}, [unbuilt(name, props, "Text")]),
   ]);
 
@@ -274,7 +274,7 @@ const inSearch: readonly ComboboxEntry[] = [
         const shown = withStore(rendered, { defaultOpened: true }, (store) =>
           combobox(
             { store, onOptionSubmit: (value: unknown) => void heard.push(value) },
-            { target: button(), before: [search({ withKeyboardNavigation: works })] },
+            { target: pickButton(), before: [search({ withKeyboardNavigation: works })] },
           ),
         );
         const input = shown.at({ of: "ComboboxSearch", part: "input" });
@@ -295,7 +295,10 @@ const inSearch: readonly ComboboxEntry[] = [
     assert: async (rendered) => {
       for (const said of [undefined, false]) {
         const shown = withStore(rendered, { defaultOpened: true }, (store) =>
-          combobox({ store }, { target: button(), before: [search({ withAriaAttributes: said })] }),
+          combobox(
+            { store },
+            { target: pickButton(), before: [search({ withAriaAttributes: said })] },
+          ),
         );
         const input = shown.at({ of: "ComboboxSearch", part: "input" });
         key(input, "ArrowDown");
@@ -317,7 +320,7 @@ const inSearch: readonly ComboboxEntry[] = [
     fixture: page,
     assert: async (rendered) => {
       const shown = withStore(rendered, { defaultOpened: true }, (store) =>
-        combobox({ store }, { target: button(), before: [search()] }),
+        combobox({ store }, { target: pickButton(), before: [search()] }),
       );
       await shows(shown);
       shown.store.focusSearchInput();

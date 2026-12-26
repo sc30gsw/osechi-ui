@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import {
-  button,
+  pickButton,
   type ComboboxEntry,
   dropdownOf,
   field,
@@ -122,7 +122,7 @@ const ofItself = (name: Target): readonly ComboboxEntry[] => [
     id: idOf(name, "statics"),
     says: `${memberOf(name)}.extend gives back the entry it is given, and ${memberOf(name)}.withProps gives a component whose unset props are the ones it fixes`,
     about: `export ${name}`,
-    fixture: around(name, {}, button(), { fixed: { "data-fixed": "yes" } }),
+    fixture: around(name, {}, pickButton(), { fixed: { "data-fixed": "yes" } }),
     assert: ({ container, exports }) => {
       givesBackItsEntry(exports, name);
       expect(container.querySelector("button")?.dataset.fixed).toBe("yes");

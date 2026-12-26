@@ -17,7 +17,7 @@ export function createTargetOffer(given: AnyProps) {
   return {
     given,
     claim: () => claims.claim(Symbol("field")),
-    isTaken: () => claims.holder() !== undefined,
+    isTaken: () => Boolean(claims.holder()),
   };
 }
 

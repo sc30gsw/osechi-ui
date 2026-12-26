@@ -1,6 +1,6 @@
 import type { ContractId, Fixture, Node, Props, Reference } from "#/spec/format.ts";
 import { expectRefusedOutside, fixture, unbuilt } from "#/spec/fixtures.ts";
-import { button, heldOpen } from "#/spec/combobox-reference.ts";
+import { heldOpen, pickButton } from "#/spec/combobox-reference.ts";
 import { onTheMember } from "#/spec/member-fixture.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";
 import { type MemberEntry, memberSuite, seenFrom } from "#/spec/system-props.ts";
@@ -54,7 +54,7 @@ export function everyPart(
       ...props,
     },
     [
-      unbuilt("ComboboxTarget", {}, [button()]),
+      unbuilt("ComboboxTarget", {}, [pickButton()]),
       unbuilt("ComboboxDropdown", of.ComboboxDropdown ?? {}, [
         unbuilt("ComboboxSearch", {
           "aria-label": "Search",

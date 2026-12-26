@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import {
-  button,
+  pickButton,
   combobox,
   type ComboboxEntry,
   field,
@@ -56,7 +56,7 @@ function onATarget(
       { store, onOptionSubmit, ...props },
       {
         ofTarget: { targetType: type, ...ofTarget },
-        target: type === "button" ? button(ofElement) : field(ofElement),
+        target: type === "button" ? pickButton(ofElement) : field(ofElement),
         ofOptions,
         options: [option("Apple"), option("Banana", { active: true }), option("Cherry")],
       },

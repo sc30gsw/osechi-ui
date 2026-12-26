@@ -23,6 +23,7 @@ import {
 } from "@osechi/core/authoring";
 import { focusRing } from "@osechi/core/authoring/focus-ring.stylex";
 import { LibraryStyle } from "@osechi/core/authoring/library-style";
+import { statuses } from "@osechi/core/authoring/statuses.stylex";
 import { targetSize } from "@osechi/core/authoring/target-size.stylex";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import { writingDirection } from "@osechi/core/authoring/writing-direction.stylex";
@@ -68,25 +69,39 @@ const rightToLeft = `:where(${writingDirection.rightToLeft})`;
 const slideGap = "var(--carousel-slide-gap, 0rem)";
 const sizeStep = "var(--carousel-size-step, 0.01px)";
 const controlSize = "var(--carousel-control-size)";
+const inactive = "[data-inactive]";
+const mouse = "@media (hover: hover)";
+const forcedColors = "@media (forced-colors: active)";
+const reducedMotion = "@media (prefers-reduced-motion: reduce)";
+const dotSize = "0.5rem";
+const shownDotSize = "1.375rem";
+const targetAroundDot = `calc(${targetSize.minimum} - ${dotSize})`;
 
 const controlLook = {
   WebkitTapHighlightColor: "transparent",
   alignItems: "center",
   appearance: "none",
-  backgroundColor: tokens["--osechi-color-surface"],
-  borderColor: tokens["--osechi-color-border"],
+  backgroundColor: {
+    default: tokens["--osechi-color-surface"],
+    [`:hover:not(${inactive})`]: {
+      default: tokens["--osechi-color-surface"],
+      [mouse]: tokens["--osechi-color-surface-tertiary"],
+    },
+    [`:active:not(${inactive})`]: tokens["--osechi-color-surface-tertiary"],
+  },
+  borderColor: "transparent",
   borderRadius: controlSize,
   borderStyle: "solid",
   borderWidth: "1px",
-  boxShadow: tokens["--osechi-shadow-md"],
+  boxShadow: tokens["--osechi-shadow-sm"],
   boxSizing: "border-box",
   color: tokens["--osechi-color-text"],
-  cursor: "pointer",
+  cursor: { default: "pointer", [inactive]: "not-allowed" },
   display: "flex",
   justifyContent: "center",
   minHeight: controlSize,
   minWidth: controlSize,
-  opacity: { default: 0.85, ":hover": 1, ":focus-visible": 1, ":active": 1 },
+  opacity: { default: 1, [inactive]: statuses.disabledOpacity },
   outlineColor: focusRing.color,
   outlineOffset: focusRing.outside,
   outlineStyle: { default: "none", ":focus-visible": "solid" },
@@ -94,17 +109,16 @@ const controlLook = {
   padding: 0,
   pointerEvents: "auto",
   touchAction: "manipulation",
-  transitionDuration: tokens["--osechi-duration-fast"],
-  transitionProperty: {
-    default: "opacity",
-    "@media (prefers-reduced-motion: reduce)": "none",
-  },
-  transitionTimingFunction: tokens["--osechi-ease-out"],
+  transform: { default: null, [`:active:not(${inactive})`]: "scale(0.97)" },
+  transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
+  transitionProperty: { default: "transform, background-color, opacity", [reducedMotion]: "none" },
+  transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-out"]}`,
+  userSelect: "none",
 } as const;
 
 const styles = stylex.create({
   root: {
-    "--carousel-control-size": "1.625rem",
+    "--carousel-control-size": "2.25rem",
     "--carousel-controls-offset": tokens["--osechi-spacing-sm"],
     "--carousel-height": "auto",
     boxSizing: "border-box",
@@ -168,7 +182,7 @@ const styles = stylex.create({
   indicators: {
     display: "flex",
     flexDirection: { default: "row", [vertical]: "column" },
-    gap: "0.5rem",
+    gap: targetAroundDot,
     insetBlockEnd: { default: tokens["--osechi-spacing-md"], [vertical]: 0 },
     insetBlockStart: { default: null, [vertical]: 0 },
     insetInlineEnd: { default: 0, [vertical]: tokens["--osechi-spacing-md"] },
@@ -180,15 +194,20 @@ const styles = stylex.create({
   indicator: {
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
-    backgroundColor: tokens["--osechi-color-surface"],
+    backgroundColor: { default: "#fff", [forcedColors]: "ButtonText" },
     borderRadius: "9999px",
     borderStyle: "none",
     borderWidth: 0,
     boxShadow: tokens["--osechi-shadow-sm"],
     boxSizing: "border-box",
     cursor: "pointer",
-    height: { default: "0.3125rem", [vertical]: "1.5625rem" },
-    opacity: { default: 0.6, ":hover": 1, ":focus-visible": 1, "[data-active]": 1 },
+    height: { default: dotSize, [`${vertical}[data-active]`]: shownDotSize },
+    opacity: {
+      default: 0.6,
+      ":hover": { default: null, [mouse]: 1 },
+      ":focus-visible": 1,
+      "[data-active]": 1,
+    },
     outlineColor: focusRing.color,
     outlineOffset: focusRing.outside,
     outlineStyle: { default: "none", ":focus-visible": "solid" },
@@ -197,11 +216,13 @@ const styles = stylex.create({
     pointerEvents: "auto",
     position: "relative",
     touchAction: "manipulation",
-    width: { default: "1.5625rem", [vertical]: "0.3125rem" },
+    transitionDuration: tokens["--osechi-duration-normal"],
+    transitionProperty: { default: "width, height, opacity", [reducedMotion]: "none" },
+    transitionTimingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
+    width: { default: dotSize, [`[data-active]:not(${vertical})`]: shownDotSize },
     "::after": {
       content: '""',
-      insetBlock: { default: `calc((${targetSize.minimum} - 0.3125rem) / -2)`, [vertical]: 0 },
-      insetInline: { default: 0, [vertical]: `calc((${targetSize.minimum} - 0.3125rem) / -2)` },
+      inset: `calc(${targetAroundDot} / -2)`,
       position: "absolute",
     },
   },

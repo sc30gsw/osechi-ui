@@ -234,15 +234,6 @@ export const contrastExceptions: readonly ContrastException[] = [
     ),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
-  ...["control", "playControl"].flatMap((part) =>
-    excused(
-      "edge",
-      border,
-      "--osechi-color-surface",
-      bothSchemes,
-      componentPart("Carousel", part, "default"),
-    ),
-  ),
   ...excused(
     "edge",
     border,

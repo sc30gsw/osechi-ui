@@ -314,7 +314,7 @@ const controlEntries: CarouselEntry[] = [
   },
   {
     id: "Carousel.control-size.value",
-    says: "controlSize sets the width and height of both controls, 26px by default",
+    says: "controlSize sets the width and height of both controls, 36px by default",
     about: "prop controlSize",
     fixture: carousel(),
     assert: (rendered) => {
@@ -322,8 +322,8 @@ const controlEntries: CarouselEntry[] = [
         const { width, height } = controlsOf(rendered).next.getBoundingClientRect();
         return [width, height];
       };
-      expect(computed(rendered.root, "--carousel-control-size")).toBe("1.625rem");
-      expect(sizes()).toEqual([26, 26]);
+      expect(computed(rendered.root, "--carousel-control-size")).toBe("2.25rem");
+      expect(sizes()).toEqual([36, 36]);
       rendered.update({ controlSize: 40 });
       expect(sizes()).toEqual([40, 40]);
     },
@@ -426,19 +426,20 @@ const indicatorEntries: CarouselEntry[] = [
   },
   {
     id: "Carousel.indicators.target",
-    says: "an indicator can be pressed over a height of 24px, though it is drawn lower",
+    says: "an indicator can be pressed over a square of 24px that no other indicator covers, though its dot is smaller",
     about: "part indicators",
-    fixture: carousel({ withIndicators: true }),
+    fixture: carousel({ withIndicators: true, height: 100 }),
+    media: instant,
     assert: async ({ all }) => {
       await vi.waitFor(() => expect(all({ part: "indicator" })).toHaveLength(3));
-      const [first] = all({ part: "indicator" });
-      if (first === undefined) throw new Error("It has no indicator.");
-      const { height } = first.getBoundingClientRect();
-      const { insetBlockStart, insetBlockEnd } = getComputedStyle(first, "::after");
-      expect(height).toBe(5);
-      expect(height - Number.parseFloat(insetBlockStart) - Number.parseFloat(insetBlockEnd)).toBe(
-        24,
-      );
+      const corners = [-11, 11].flatMap((x) => [-11, 11].map((y) => ({ x, y })));
+      for (const indicator of all({ part: "indicator" })) {
+        const { left, top, width, height } = indicator.getBoundingClientRect();
+        const pressed = corners.map(({ x, y }) =>
+          document.elementFromPoint(left + width / 2 + x, top + height / 2 + y),
+        );
+        expect(pressed).toEqual([indicator, indicator, indicator, indicator]);
+      }
     },
     status: "holds",
   },

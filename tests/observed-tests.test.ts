@@ -430,3 +430,33 @@ test(
     expect(observedTestsOfE2eReport(report, "")[0]?.file).toBe("tests/a.e2e.ts");
   },
 );
+
+test(
+  "a file whose tests never ran names the error that the run had outside its files",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const files = {
+      "package.json": fixturePackage,
+      "vite.config.ts": `import { defineConfig } from "vite-plus";
+export default defineConfig({ test: { pool: "forks" } });
+`,
+      "tests/c.test.ts": `process.kill(process.pid, "SIGKILL");
+await new Promise(() => {});
+`,
+    };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const observed = await defaultExecute(
+        { tool: "vitest", files: ["tests/c.test.ts"] },
+        directory,
+        withoutTestRunnerVariables(),
+      );
+
+      expect(
+        verdictOf({ fail: [{ file: "tests/c.test.ts", test: "anything" }] }, observed),
+      ).toEqual([
+        expect.stringMatching(/What its files threw:\n {2}tests\/c\.test\.ts: [^]*SIGKILL/),
+      ]);
+    });
+  },
+);

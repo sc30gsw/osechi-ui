@@ -92,12 +92,13 @@ function observedIn(
   const tests = [...testModule.children.allTests()];
   const state = testModule.state();
   if (tests.length === 0 && state !== "passed" && state !== "skipped") {
+    const own = testModule.errors();
     return [
       {
         file,
         name: "the file's collection",
         state: "failed",
-        messages: messagesOf(testModule.errors()),
+        messages: messagesOf(own.length > 0 ? own : unhandledErrors.filter(isThrownError)),
         ms: 0,
         collectionError: true,
       },

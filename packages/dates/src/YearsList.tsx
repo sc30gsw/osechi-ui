@@ -14,10 +14,11 @@ import {
   DateListBody,
   type DateListSettings,
   dateListSettings,
-  type GetDateListControlProps,
 } from "#/src/internal-date-list.tsx";
 import { defaultLabelFormats } from "#/src/internal-labels.ts";
-import type { DateLabelFormat, DateStringValue } from "#/src/types.ts";
+import { useLevelCarrier } from "#/src/internal-carrier-contexts.tsx";
+import type { YearsListSettings } from "#/src/internal-shared-settings.ts";
+import type { DateStringValue } from "#/src/types.ts";
 
 const styles = stylex.create({
   root: {
@@ -35,14 +36,11 @@ const styles = stylex.create({
 export type YearsListProps = ElementProps<
   "table",
   typeof styles,
-  DateListSettings & {
-    /** A day of the ten years to show, written `YYYY-MM-DD`: `2026-04-11` shows 2020 to 2029. */
-    decade: DateStringValue;
-    /** Writes the label of each year: format tokens, or a function that gets the first day of the year as `YYYY-MM-DD`. */
-    yearsListFormat?: DateLabelFormat<JSX.Element>;
-    /** Gives the `PickerControl` of a year its props, such as `selected`, from the first day of the year as `YYYY-MM-DD`. Its `disabled`, `undefined` too, wins over `minDate` and `maxDate`, and its `class` and `style` replace those the list gives the control. */
-    getYearControlProps?: GetDateListControlProps;
-  }
+  DateListSettings &
+    YearsListSettings & {
+      /** A day of the ten years to show, written `YYYY-MM-DD`: `2026-04-11` shows 2020 to 2029. */
+      decade: DateStringValue;
+    }
 >;
 
 const defaults = defaultsOf<YearsListProps>("YearsList")({
@@ -55,6 +53,12 @@ export function YearsList(rawProps: YearsListProps): JSX.Element {
   const { root, part } = createParts("YearsList", styles, props, {
     keep: [...dateListSettings, "decade", "yearsListFormat", "getYearControlProps"],
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
+    carried: useLevelCarrier()?.({
+      root: "yearsList",
+      row: "yearsListRow",
+      cell: "yearsListCell",
+      control: "yearsListControl",
+    }),
   });
   return (
     <table {...root}>

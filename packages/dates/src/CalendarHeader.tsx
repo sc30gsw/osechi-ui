@@ -22,6 +22,11 @@ import { writingDirection } from "@osechi/core/authoring/writing-direction.style
 import * as stylex from "@stylexjs/stylex";
 import { children, For, Show } from "solid-js";
 import { calendarHeaderVariables } from "#/src/CalendarHeader.variables.ts";
+import { useLevelCarrier } from "#/src/internal-carrier-contexts.tsx";
+import type {
+  CalendarHeaderLevelSettings,
+  CalendarHeaderSettings,
+} from "#/src/internal-shared-settings.ts";
 
 const onRightToLeft = `:where(${writingDirection.rightToLeft})`;
 
@@ -151,42 +156,21 @@ const styles = stylex.create({
 export type CalendarHeaderProps = ElementProps<
   "div",
   typeof styles,
-  {
-    /** Shown between the two arrows, such as the month. A screen reader is told when it changes while `hasNextLevel` stays the same. */
-    label: JSX.Element;
-    /** The accessible name of the label, in place of its text. A screen reader may ignore it while `hasNextLevel` is off. */
-    levelControlAriaLabel?: string;
-    /** Called when the label is pressed, while `hasNextLevel` is on. */
-    onLevelClick?: () => void;
-    /** Off, the label is shown as a `<div>` in place of the `<button>`. */
-    hasNextLevel?: boolean;
-    /** The accessible name of the previous button. */
-    previousLabel?: string;
-    /** The accessible name of the next button. */
-    nextLabel?: string;
-    /** Replaces the arrow of the previous button. It is not mirrored from right to left. */
-    previousIcon?: JSX.Element;
-    /** Replaces the arrow of the next button. It is not mirrored from right to left. */
-    nextIcon?: JSX.Element;
-    onPrevious?: () => void;
-    onNext?: () => void;
-    previousDisabled?: boolean;
-    nextDisabled?: boolean;
-    withPrevious?: boolean;
-    withNext?: boolean;
-    /** The controls to show, in this order. Name each one once. One that is left out is not shown. Without this prop: previous, level, next. */
-    headerControlsOrder?: readonly ("previous" | "level" | "next")[];
-    /** Height of the controls: `xs` to `xl`, a number of pixels or any CSS length. The text and the greatest width of the header grow with it. */
-    size?: VariableProp<
-      typeof calendarHeaderVariables,
-      "dch-control-size",
-      "xs" | "sm" | "md" | "lg" | "xl" | (string & {}) | number
-    >;
-    /** Fills the width of the parent. */
-    fullWidth?: boolean;
-    /** Not taken: `label` and the icons are the content. */
-    children?: never;
-  }
+  CalendarHeaderSettings &
+    CalendarHeaderLevelSettings & {
+      /** Shown between the two arrows, such as the month. A screen reader is told when it changes while `hasNextLevel` stays the same. */
+      label: JSX.Element;
+      previousDisabled?: boolean;
+      nextDisabled?: boolean;
+      /** Height of the controls: `xs` to `xl`, a number of pixels or any CSS length. The text and the greatest width of the header grow with it. */
+      size?: VariableProp<
+        typeof calendarHeaderVariables,
+        "dch-control-size",
+        "xs" | "sm" | "md" | "lg" | "xl" | (string & {}) | number
+      >;
+      /** Not taken: `label` and the icons are the content. */
+      children?: never;
+    }
 >;
 
 const everyControl = ["previous", "level", "next"] as const;
@@ -225,6 +209,12 @@ export function CalendarHeader(rawProps: CalendarHeaderProps): JSX.Element {
     ],
     variables: { "dch-control-size": () => (isNamedSize(props.size) ? undefined : props.size) },
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
+    carried: useLevelCarrier()?.({
+      root: "calendarHeader",
+      calendarHeaderControl: "calendarHeaderControl",
+      calendarHeaderControlIcon: "calendarHeaderControlIcon",
+      calendarHeaderLevel: "calendarHeaderLevel",
+    }),
     attributesOf: { calendarHeaderLevel: () => ({ disabled: !props.hasNextLevel }) },
   });
   const previousIcon = children(() => props.previousIcon);

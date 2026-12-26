@@ -8,7 +8,7 @@ export type InputFieldPart = "wrapper" | "input" | "section" | "bottomSection";
 
 type Carry<OuterPart extends string> = <OwnPart extends string>(
   parts: CarriedStyling<OwnPart, OuterPart>["parts"],
-) => CarriedStyling<OwnPart, OuterPart> | undefined;
+) => CarriedStyling<OwnPart> | undefined;
 
 export type InputCarriers = {
   readonly messages: Carry<InputWrapperPart>;

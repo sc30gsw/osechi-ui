@@ -16,7 +16,7 @@ import * as stylex from "@stylexjs/stylex";
 import { For, Show } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { weekdayLabels } from "#/src/internal-labels.ts";
-import { useMonthCarrier } from "#/src/internal-month-context.tsx";
+import { useMonthCarrier } from "#/src/internal-carrier-contexts.tsx";
 import type { DateLabelFormat, DayOfWeek } from "#/src/types.ts";
 import { weekdaysRowVariables } from "#/src/WeekdaysRow.variables.ts";
 

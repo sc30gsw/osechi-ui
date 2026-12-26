@@ -46,11 +46,15 @@ The package exports each component below with its props type, such as `CalendarH
 
 - `CalendarHeader`, with `CalendarHeaderProps`
 - `Day`, with `DayProps`
+- `DecadeLevel`, with `DecadeLevelProps`
 - `Month`, with `MonthProps`
+- `MonthLevel`, with `MonthLevelProps`
 - `MonthsList`, with `MonthsListProps`
 - `PickerControl`, with `PickerControlProps`
+- `QuarterLevel`, with `QuarterLevelProps`
 - `QuartersList`, with `QuartersListProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
+- `YearLevel`, with `YearLevelProps`
 - `YearsList`, with `YearsListProps`
 
 ## Settings

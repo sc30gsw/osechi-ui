@@ -14,10 +14,11 @@ import {
   DateListBody,
   type DateListSettings,
   dateListSettings,
-  type GetDateListControlProps,
 } from "#/src/internal-date-list.tsx";
 import { defaultLabelFormats } from "#/src/internal-labels.ts";
-import type { DateLabelFormat, DateStringValue } from "#/src/types.ts";
+import { useLevelCarrier } from "#/src/internal-carrier-contexts.tsx";
+import type { MonthsListSettings } from "#/src/internal-shared-settings.ts";
+import type { DateStringValue } from "#/src/types.ts";
 
 const styles = stylex.create({
   root: {
@@ -35,14 +36,11 @@ const styles = stylex.create({
 export type MonthsListProps = ElementProps<
   "table",
   typeof styles,
-  DateListSettings & {
-    /** A day of the year to show, written `YYYY-MM-DD`. */
-    year: DateStringValue;
-    /** Writes the label of each month: format tokens, or a function that gets the first day of the month as `YYYY-MM-DD`. */
-    monthsListFormat?: DateLabelFormat<JSX.Element>;
-    /** Gives the `PickerControl` of a month its props, such as `selected`, from the first day of the month as `YYYY-MM-DD`. Its `disabled`, `undefined` too, wins over `minDate` and `maxDate`, and its `class` and `style` replace those the list gives the control. */
-    getMonthControlProps?: GetDateListControlProps;
-  }
+  DateListSettings &
+    MonthsListSettings & {
+      /** A day of the year to show, written `YYYY-MM-DD`. */
+      year: DateStringValue;
+    }
 >;
 
 const defaults = defaultsOf<MonthsListProps>("MonthsList")({
@@ -55,6 +53,12 @@ export function MonthsList(rawProps: MonthsListProps): JSX.Element {
   const { root, part } = createParts("MonthsList", styles, props, {
     keep: [...dateListSettings, "year", "monthsListFormat", "getMonthControlProps"],
     mod: () => [sizeMod(props.size), { fullWidth: props.fullWidth }],
+    carried: useLevelCarrier()?.({
+      root: "monthsList",
+      row: "monthsListRow",
+      cell: "monthsListCell",
+      control: "monthsListControl",
+    }),
   });
   return (
     <table {...root}>

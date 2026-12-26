@@ -21,6 +21,7 @@ const storyWithATextArg = "button--default";
 const textArg = "children";
 const typedArg = "Saved again";
 const namingArg = "value";
+const componentsThatDrawNoValue = ["CopyButton"];
 const typedNamingArg = "elsewhere";
 const selectedProp = "variant";
 const configuratorStory = "button--configurator";
@@ -295,13 +296,14 @@ for (const mode of interfaceModes) {
     });
 
     test(
-      "a required text arg cleared in the controls panel leaves the story as its first value draws it, and a value typed after that reaches the preview",
+      "a required text arg cleared in the controls panel leaves the story as its first value draws it, and a value typed after that reaches the preview, or changes nothing where the component draws no value",
       { timeout: 180_000 },
       async ({ app, browser, screen, services }) => {
         const stories = storiesNamedByARequiredText(services.staticStorybook.stories);
         expect(stories.length).toBeGreaterThan(0);
 
-        for (const { id } of stories) {
+        for (const { id, title } of stories) {
+          const drawsItsValue = !componentsThatDrawNoValue.includes(title);
           await openInterface(app, browser, {
             path: storybookPath(`/story/${id}`),
             waitUntil: "networkidle",
@@ -318,7 +320,7 @@ for (const mode of interfaceModes) {
             });
           await settled();
           const drawnFirst = await browser.evaluate(previewHtml);
-          expect(drawnFirst, id).toContain(first);
+          expect(drawnFirst.includes(first), `${id} draws its value`).toBe(drawsItsValue);
 
           await control.fill("");
           await settled();
@@ -326,9 +328,14 @@ for (const mode of interfaceModes) {
           expect(await browser.evaluate(previewHtml), `${id}, cleared`).toBe(drawnFirst);
 
           await control.pressSequentially(typedNamingArg);
-          await expect
-            .poll(() => browser.evaluate(previewHtml), { timeout: panelTimeout })
-            .toContain(typedNamingArg);
+          if (drawsItsValue) {
+            await expect
+              .poll(() => browser.evaluate(previewHtml), { timeout: panelTimeout })
+              .toContain(typedNamingArg);
+          } else {
+            await settled();
+            expect(await browser.evaluate(previewHtml), `${id}, typed`).toBe(drawnFirst);
+          }
           expect(await browser.evaluate(previewShows), `${id}, typed`).toBe("the story");
         }
       },

@@ -73,6 +73,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Colour functions](./colour-functions.md)
 - [Colour and variants](./colour-variants.md)
 - [Consumer styling](./consumer-styling.md)
+- [CopyButton](./copy-button.md)
 - [Core hooks](./core-hooks.md)
 - [CSS variables resolver](./css-variables.md)
 - [Direction](./direction.md)

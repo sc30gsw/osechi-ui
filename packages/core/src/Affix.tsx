@@ -36,11 +36,11 @@ export type AffixProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** The distance of the root from each side of the viewport it names: a key of the spacing scale, a number of pixels or any CSS length. `{ bottom: 0, right: 0 }` unless given. A side it leaves out does not hold the root, and two opposite sides stretch it. In a page written right to left `left` is the right edge and `right` the left one. */
+    /** The distance of the root from each side of the viewport: a key of the `spacing` scale, a number of pixels or any CSS length. `{ bottom: 0, right: 0 }` unless given. A side left out is not set, and two opposite sides stretch the root. In a page written right to left, `left` is the right edge and `right` the left one. */
     position?: AffixPosition;
     /** `--affix-z-index` on the root, 200 unless given. */
     zIndex?: VariableProp<typeof affixVariables, "affix-z-index", number | string>;
-    /** `true` renders the root in a `Portal`, so the server writes nothing of it and the browser adds it once the page runs. `false` renders it where it is written, also on the server. */
+    /** Renders the root in a `Portal`, `true` unless given. The server writes nothing of it, and the browser adds it once the page runs. `false` renders it where it is written, also on the server. */
     withinPortal?: boolean;
     /** The props of the `Portal` that the root renders in while `withinPortal` is on. */
     portalProps?: Omit<PortalProps, "children">;
@@ -49,11 +49,11 @@ export type AffixProps = ElementProps<
 >;
 
 const defaults = defaultsOf<AffixProps>(affixVariables)({ withinPortal: true });
-const bottomRight: AffixPosition = { bottom: 0, right: 0 };
+const defaultPosition: AffixPosition = { bottom: 0, right: 0 };
 
 export function Affix(rawProps: AffixProps) {
   const props = withDefaults(defaults, rawProps);
-  const position = () => props.position ?? bottomRight;
+  const position = () => props.position ?? defaultPosition;
   const { root } = createParts(affixVariables, styles, props, {
     keep: ["children", "position", "portalProps", "withinPortal"],
     variables: {

@@ -5,7 +5,7 @@ import { expect, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
-/** `contain: paint` makes the box stand in for the window, so that each story shows its own corners. Without such a box an Affix keeps to the sides of the window. */
+/** The box has `contain: paint`, so an Affix rendered in place keeps to the sides of the box. Without such a box, or in a portal, it keeps to the sides of the window. */
 const meta = {
   component: Affix,
   argTypes: argTypesOf(Affix),
@@ -13,7 +13,7 @@ const meta = {
   render: (args: AffixProps) => (
     <div
       data-testid="window"
-      style={{ contain: "paint", height: "12rem", padding: "1rem", border: "1px solid" }}
+      style={{ contain: "paint", height: "9rem", padding: "1rem", border: "1px solid" }}
     >
       Your orders
       <Affix {...args} data-testid="affix">
@@ -34,10 +34,10 @@ function gapsIn(canvas: Canvas) {
   const box = around.getBoundingClientRect();
   const border = around.clientLeft;
   return {
-    top: Math.round(root.top - box.top - border),
-    left: Math.round(root.left - box.left - border),
-    bottom: Math.round(box.bottom - root.bottom - border),
-    right: Math.round(box.right - root.right - border),
+    top: Math.round(root.top - box.top - border) + 0,
+    left: Math.round(root.left - box.left - border) + 0,
+    bottom: Math.round(box.bottom - root.bottom - border) + 0,
+    right: Math.round(box.right - root.right - border) + 0,
   };
 }
 
@@ -45,9 +45,7 @@ export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    const { bottom, right } = gapsIn(canvas);
-    await expect(bottom).toBeCloseTo(0);
-    await expect(right).toBeCloseTo(0);
+    await expect(gapsIn(canvas)).toMatchObject({ bottom: 0, right: 0 });
     await expect(getComputedStyle(canvas.getByTestId("affix")).zIndex).toBe("200");
   },
 };
@@ -69,9 +67,7 @@ export const PositionFromTheSpacingScale: Story = {
 export const StretchedBetweenTwoSides: Story = {
   args: { position: { bottom: 0, left: 0, right: 0 }, bg: "var(--osechi-color-surface)", p: "xs" },
   play: async ({ canvas }) => {
-    const { left, right } = gapsIn(canvas);
-    await expect(left).toBeCloseTo(0);
-    await expect(right).toBeCloseTo(0);
+    await expect(gapsIn(canvas)).toMatchObject({ left: 0, right: 0 });
   },
 };
 

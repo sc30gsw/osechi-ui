@@ -26,7 +26,7 @@ describe("Affix in a freshly hydrated page", () => {
         const { top, left, bottom, right } = root.getBoundingClientRect();
         const { clientWidth, clientHeight } = document.documentElement;
         return {
-          top: Math.round(top - clientHeight / 2),
+          belowTheMiddle: Math.round(top - clientHeight / 2),
           left: Math.round(left),
           bottom: Math.round(clientHeight - bottom),
           right: Math.round(clientWidth - right),
@@ -80,7 +80,7 @@ describe("Affix in a freshly hydrated page", () => {
       component,
       "Halfway down on the left: after (on). The button lets go of the corner and moves there.",
     );
-    expect(await gaps()).toMatchObject({ top: 0, left: 16 });
+    expect(await gaps()).toMatchObject({ belowTheMiddle: 0, left: 16 });
     expect(await takesThePress()).toBe(true);
   });
 
@@ -97,22 +97,18 @@ describe("Affix in a freshly hydrated page", () => {
         const own = root.getBoundingClientRect();
         const box = card.getBoundingClientRect();
         return {
-          left: Math.round(own.left - box.left - card.clientLeft),
-          bottom: Math.round(box.bottom - own.bottom - card.clientTop),
-          right: Math.round(box.right - own.right - card.clientLeft),
+          left: Math.round(own.left - box.left - card.clientLeft) + 0,
+          bottom: Math.round(box.bottom - own.bottom - card.clientTop) + 0,
+          right: Math.round(box.right - own.right - card.clientLeft) + 0,
         };
       });
 
     await caption(browser, component, "Across the card: before (off). Ask us is in the corner.");
     const before = await gaps();
-    expect(before.bottom).toBeCloseTo(0);
-    expect(before.right).toBeCloseTo(0);
+    expect(before).toMatchObject({ bottom: 0, right: 0 });
     expect(before.left).toBeGreaterThan(100);
     await section.getByRole("button", { name: "Across the card", exact: true }).click();
     await caption(browser, component, "Across the card: after (on). Ask us fills the bottom edge.");
-    const after = await gaps();
-    expect(after.bottom).toBeCloseTo(0);
-    expect(after.right).toBeCloseTo(0);
-    expect(after.left).toBeCloseTo(0);
+    expect(await gaps()).toEqual({ left: 0, bottom: 0, right: 0 });
   });
 });

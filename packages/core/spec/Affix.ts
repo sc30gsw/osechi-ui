@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import { computed, fixture, unbuilt } from "#/spec/fixtures.ts";
-import type { Fixture, FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
+import type { FunctionEntry, FunctionSpec, Props, Reference } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
 import { rootPromises } from "#/spec/system-props.ts";
 
@@ -28,16 +28,16 @@ const sides = ["top", "left", "bottom", "right"] as const;
 
 type Gaps = Record<(typeof sides)[number], number>;
 
-const hundredths = (pixels: number) => Math.round(pixels * 100) / 100 + 0;
+const hundredthsWithoutNegativeZero = (pixels: number) => Math.round(pixels * 100) / 100 + 0;
 
 function gapsOf(root: Element): Gaps {
   const { top, left, bottom, right } = root.getBoundingClientRect();
   const { clientWidth, clientHeight } = document.documentElement;
   return {
-    top: hundredths(top),
-    left: hundredths(left),
-    bottom: hundredths(clientHeight - bottom),
-    right: hundredths(clientWidth - right),
+    top: hundredthsWithoutNegativeZero(top),
+    left: hundredthsWithoutNegativeZero(left),
+    bottom: hundredthsWithoutNegativeZero(clientHeight - bottom),
+    right: hundredthsWithoutNegativeZero(clientWidth - right),
   };
 }
 
@@ -58,10 +58,6 @@ const withoutSharedNodeAfter =
       for (const node of document.querySelectorAll(sharedNode)) node.remove();
     }
   };
-
-const themed = (defaultProps: Props): Pick<Fixture, "provider"> => ({
-  provider: { unbuilt: { theme: { components: { Affix: { defaultProps } } } } },
-});
 
 export const affixSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -144,6 +140,9 @@ export const affixSpec: FunctionSpec<typeof reference> = {
         expect(gapsOf(root), "top and left").toMatchObject({ top: 10, left: 20 });
         expect(gapsOf(root).bottom, "gap below").toBeGreaterThan(0);
         expect(gapsOf(root).right, "gap after").toBeGreaterThan(0);
+        update({ position: { bottom: 15, left: 20 } });
+        expect(gapsOf(root), "bottom in place of top").toMatchObject({ bottom: 15, left: 20 });
+        expect(gapsOf(root).top, "gap above").toBeGreaterThan(10);
         update({ position: undefined });
         expect(gapsOf(root), "no position").toMatchObject({ bottom: 0, right: 0 });
         expect(gapsOf(root).top, "gap above").toBeGreaterThan(10);
@@ -184,13 +183,14 @@ export const affixSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Affix.position.lengths",
-      says: "a side takes a CSS length, a calc(), a custom property and digits in a string, which are pixels",
+      says: "a side takes a CSS length, a CSS function, a custom property and digits in a string, which are pixels",
       about: "prop position",
       fixture: affix({ style: { "--spec-gap": "13px" } }),
       assert: ({ root, update }) => {
         for (const [length, pixels] of [
           ["1.5rem", 24],
           ["calc(1rem + 2px)", 18],
+          ["max(12px, 0.5rem)", 12],
           ["var(--spec-gap)", 13],
           ["17", 17],
           [-5, -5],
@@ -203,26 +203,12 @@ export const affixSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Affix.position.keyword",
-      says: "a side takes auto and any CSS function, such as max()",
+      says: "auto lets go of a side, as leaving it out does",
       about: "prop position",
-      fixture: affix({ position: { top: "max(12px, 0.5rem)", left: "auto", right: 8 } }),
+      fixture: affix({ position: { top: 12, left: "auto", right: 8 } }),
       assert: ({ root }) => {
         expect(gapsOf(root), "gaps").toMatchObject({ top: 12, right: 8 });
         expect(gapsOf(root).left, "left").toBeGreaterThan(8);
-      },
-      status: "holds",
-    },
-    {
-      id: "Affix.position.changes",
-      says: "a position that names another side moves the root there and lets go of the side it was at",
-      about: "prop position",
-      fixture: affix({ position: { top: 15, left: 15 } }),
-      assert: ({ root, update }) => {
-        const before = root.getBoundingClientRect();
-        update({ position: { bottom: 15, left: 15 } });
-        const after = root.getBoundingClientRect();
-        expect(gapsOf(root), "gaps").toMatchObject({ bottom: 15, left: 15 });
-        expect([after.width, after.height], "size").toEqual([before.width, before.height]);
       },
       status: "holds",
     },
@@ -333,12 +319,12 @@ export const affixSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Affix.portal.props",
-      says: "portalProps reach the portal: the id and class of a node of its own, and a target",
+      says: "portalProps reach the portal: the id and class of a node of its own, then a target",
       about: "prop portalProps",
       fixture: stand,
       assert: ({ beside, classOf }) => {
         const rootClass = classOf({ of: "Affix", part: "root" });
-        beside(
+        const { update } = beside(
           portalled({
             portalProps: { id: "spec-portal", class: "spec-portal-class", reuseTargetNode: false },
           }),
@@ -346,8 +332,9 @@ export const affixSpec: FunctionSpec<typeof reference> = {
         expect(onlyIn("#spec-portal.spec-portal-class", rootClass).textContent, "own node").toBe(
           content,
         );
-        beside(portalled({ portalProps: { target: "#stand" } }));
+        update({ portalProps: { target: "#stand" } });
         expect(onlyIn("#stand", rootClass).textContent, "target").toBe(content);
+        expect(document.querySelector("#spec-portal"), "own node after").toBeNull();
       },
       status: "holds",
     },
@@ -383,7 +370,16 @@ export const affixSpec: FunctionSpec<typeof reference> = {
       id: "Affix.theme.position",
       says: "a theme's position and zIndex replace the defaults, and the caller's position replaces the theme's",
       about: "prop position",
-      fixture: { ...affix(), ...themed({ position: { top: 7, left: 9 }, zIndex: 5 }) },
+      fixture: {
+        ...affix(),
+        provider: {
+          unbuilt: {
+            theme: {
+              components: { Affix: { defaultProps: { position: { top: 7, left: 9 }, zIndex: 5 } } },
+            },
+          },
+        },
+      },
       assert: ({ root, update }) => {
         expect(gapsOf(root), "the theme's").toMatchObject({ top: 7, left: 9 });
         expect(gapsOf(root).bottom, "gap below").toBeGreaterThan(0);

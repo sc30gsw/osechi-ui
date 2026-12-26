@@ -125,6 +125,8 @@ export const skeletonReference = {
   duration: "2s",
 } as const;
 
+export const scrollbarReference = { thumb: 15 } as const;
+
 export const functionalReference = {
   defaultGradient: { from: "#228be6", to: "#15aabf", deg: "45deg" },
   transition: { duration: "250ms" },

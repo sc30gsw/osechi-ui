@@ -1,10 +1,12 @@
 import { expect, test } from "vite-plus/test";
+import { engineNames } from "#/scripts/browser-engines.mjs";
 import { hookCommand } from "#/scripts/pre-commit.ts";
 import { configuredProjectNames } from "#/vite.config.ts";
 import {
   ciWorkflow,
   otherEnginesJob,
   pieceNames,
+  storiesJobs,
   type PieceName,
   verifyChain,
   verifyJob,
@@ -227,7 +229,7 @@ const skippedWorkflowWide: [string, Change][] = [
     "no start by hand",
     (workflow) => Reflect.deleteProperty(Object(workflow.on), "workflow_dispatch"),
   ],
-  ...["test", "stories", "stories-other-engines", "e2e", "storybook"].map(
+  ...["test", "stories", "stories-firefox", "stories-webkit", "e2e", "storybook"].map(
     (name): [string, (workflow: Workflow) => void] => [
       `a ${name} job that every pull request and push to main runs`,
       (workflow) => Reflect.deleteProperty(workflow.jobs?.[name] ?? {}, "if"),
@@ -534,21 +536,25 @@ test("a stories job that leaves a stories project out, or takes another project 
   );
 });
 
-test("a job of the other engines' stories that runs the story spec, or names no engines, is refused", () => {
+test("the stories jobs together run every engine once", () => {
+  expect(storiesJobs.flatMap(({ engines }) => engines).toSorted()).toEqual(
+    [...engineNames].toSorted(),
+  );
+});
+
+test("a job of another engine's stories that runs the story spec, or names no engine, is refused", () => {
   const spec = ciWith((_, job) => {
     const gate = job.steps?.at(-1);
     if (gate) gate.run = `${gate.run} --project 'story spec'`;
-  }, "stories-other-engines");
+  }, "stories-webkit");
   const everyEngine = ciWith((_, job) => {
     Reflect.deleteProperty(job.steps?.at(-1)?.env ?? {}, "OSECHI_ENGINES");
-  }, "stories-other-engines");
+  }, "stories-webkit");
   expect(
-    problemsOf(spec).filter((problem) => problem.includes("stories-other-engines job runs")),
+    problemsOf(spec).filter((problem) => problem.includes("stories-webkit job runs")),
   ).not.toEqual([]);
   expect(problemsOf(everyEngine)).toEqual([
-    expect.stringMatching(
-      /stories-other-engines job has env .*, not .*"OSECHI_ENGINES":"firefox webkit"/,
-    ),
+    expect.stringMatching(/stories-webkit job has env .*, not .*"OSECHI_ENGINES":"webkit"/),
   ]);
 });
 

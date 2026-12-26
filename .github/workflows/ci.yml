@@ -97,7 +97,7 @@ jobs:
           OSECHI_ENGINES: chromium
           DEBUG: vitest:browser:pool,vitest:browser:playwright,vitest:browser:api
           VITEST_PW_DEBUG: "1"
-  stories-other-engines:
+  stories-firefox:
     if: ${{ github.event_name != 'push' && github.event_name != 'pull_request' }}
     timeout-minutes: 45
     runs-on: ubuntu-latest
@@ -114,12 +114,37 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - run: vp exec playwright install --with-deps firefox webkit
+      - run: vp exec playwright install --with-deps firefox
       - run: vp run build:packages
       - run: OSECHI_PACKAGES_BUILT=production vp test --project 'stories*'
         env:
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
-          OSECHI_ENGINES: firefox webkit
+          OSECHI_ENGINES: firefox
+          DEBUG: vitest:browser:pool,vitest:browser:playwright,vitest:browser:api
+          VITEST_PW_DEBUG: "1"
+  stories-webkit:
+    if: ${{ github.event_name != 'push' && github.event_name != 'pull_request' }}
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.1"
+          node-version-file: package.json
+          cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: vp exec playwright install --with-deps webkit
+      - run: vp run build:packages
+      - run: OSECHI_PACKAGES_BUILT=production vp test --project 'stories*'
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          OSECHI_ENGINES: webkit
           DEBUG: vitest:browser:pool,vitest:browser:playwright,vitest:browser:api
           VITEST_PW_DEBUG: "1"
   e2e:
@@ -255,7 +280,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   verify:
-    needs: [static, test, stories, stories-other-engines, e2e, e2e-other-engines, storybook]
+    needs:
+      [static, test, stories, stories-firefox, stories-webkit, e2e, e2e-other-engines, storybook]
     if: ${{ always() }}
     timeout-minutes: 5
     runs-on: ubuntu-latest
@@ -271,4 +297,4 @@ jobs:
             test "$result" = success || exit 1
           done
         env:
-          RESULTS: ${{ needs.static.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.test.result == 'skipped' && 'success' || needs.test.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.stories.result == 'skipped' && 'success' || needs.stories.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.stories-other-engines.result == 'skipped' && 'success' || needs.stories-other-engines.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e.result == 'skipped' && 'success' || needs.e2e.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e-other-engines.result == 'skipped' && 'success' || needs.e2e-other-engines.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.storybook.result == 'skipped' && 'success' || needs.storybook.result }}
+          RESULTS: ${{ needs.static.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.test.result == 'skipped' && 'success' || needs.test.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.stories.result == 'skipped' && 'success' || needs.stories.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.stories-firefox.result == 'skipped' && 'success' || needs.stories-firefox.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.stories-webkit.result == 'skipped' && 'success' || needs.stories-webkit.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e.result == 'skipped' && 'success' || needs.e2e.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.e2e-other-engines.result == 'skipped' && 'success' || needs.e2e-other-engines.result }} ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && needs.storybook.result == 'skipped' && 'success' || needs.storybook.result }}

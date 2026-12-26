@@ -129,13 +129,21 @@ export default defineWorkflow("ci", {
       storiesIn("chromium", ["stories*", "story spec"]),
     ],
   })
-  .job("stories-other-engines", {
+  .job("stories-firefox", {
     image: "browser",
     size: "small",
     timeoutMinutes: 90,
     checkout: { depth: 0 },
     egress: browserHosts,
-    steps: [vitePlus, java, defaultBranchAndBase, storiesIn("firefox webkit", ["stories*"])],
+    steps: [vitePlus, java, defaultBranchAndBase, storiesIn("firefox", ["stories*"])],
+  })
+  .job("stories-webkit", {
+    image: "browser",
+    size: "small",
+    timeoutMinutes: 90,
+    checkout: { depth: 0 },
+    egress: browserHosts,
+    steps: [vitePlus, java, defaultBranchAndBase, storiesIn("webkit", ["stories*"])],
   })
   .job("e2e", {
     image: "browser",
@@ -225,5 +233,14 @@ export default defineWorkflow("ci", {
     ],
   })
   .requireAll("verify", {
-    needs: ["static", "test", "stories", "stories-other-engines", "e2e", "storybook", "fixes"],
+    needs: [
+      "static",
+      "test",
+      "stories",
+      "stories-firefox",
+      "stories-webkit",
+      "e2e",
+      "storybook",
+      "fixes",
+    ],
   });

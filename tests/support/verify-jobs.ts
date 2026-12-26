@@ -23,12 +23,12 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 export const ciWorkflow = ".github/workflows/ci.yml";
 export const verifyJob = "verify";
 export const otherEnginesJob = "e2e-other-engines";
-const storiesOtherEnginesJob = "stories-other-engines";
 export const pieceNames = [
   "static",
   "test",
   "stories",
-  storiesOtherEnginesJob,
+  "stories-firefox",
+  "stories-webkit",
   "e2e",
   otherEnginesJob,
   "storybook",
@@ -73,20 +73,19 @@ const e2eJobs = [
   },
 ] as const;
 const storySpec = "story spec";
-const enginesOfTheStoriesJob = ["chromium"];
 export const storiesJobs = [
   {
     name: "stories",
-    engines: enginesOfTheStoriesJob,
+    engines: ["chromium"],
     projects: ["stories*", storySpec],
     skippedBy: storySpecDecision,
   },
-  {
-    name: storiesOtherEnginesJob,
-    engines: engineNames.filter((engine) => !enginesOfTheStoriesJob.includes(engine)),
+  ...(["firefox", "webkit"] as const).map((engine) => ({
+    name: `stories-${engine}` as const,
+    engines: [engine],
     projects: ["stories*"],
     skippedBy: undefined,
-  },
+  })),
 ] as const;
 type E2eJob = (typeof e2eJobs)[number];
 

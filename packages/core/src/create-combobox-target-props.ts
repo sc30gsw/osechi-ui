@@ -12,7 +12,7 @@ import { usePopover } from "#/src/popover-context.ts";
 
 /** @public */
 export type ComboboxTargetOptions<Target extends HTMLElement = HTMLElement> = {
-  /** `input` leaves Enter and Space to the field. A `button` opens on Enter, toggles on Space and takes the focus when it is clicked. `input` unless given. */
+  /** Enter submits the selected option of an open dropdown. Otherwise `input` leaves Enter and Space to the field, and a `button` opens on Enter, toggles on Space and takes the focus when it is clicked. `input` unless given. */
   readonly targetType?: ComboboxTargetType;
   /** Writes `aria-haspopup`, `aria-controls`, `aria-activedescendant`, `autocomplete`, `data-expanded` and `data-osechi-stop-propagation`. The hook writes none of them unless `true`; the parts do unless `false`. */
   readonly withAriaAttributes?: boolean;
@@ -50,8 +50,7 @@ function endsAComposition(event: KeyboardEvent): boolean {
 
 /**
  * The attributes and handlers of an element that opens a `Combobox` and moves through its options.
- * `Combobox.Target`, `Combobox.EventsTarget` and `Combobox.Search` use it. Call it in a component
- * inside `Combobox`, and spread what it gives.
+ * Call it in a component inside `Combobox`, and spread what it gives.
  * @public
  */
 export function createComboboxTargetProps<Target extends HTMLElement = HTMLElement>(

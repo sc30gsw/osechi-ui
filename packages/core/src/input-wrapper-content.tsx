@@ -50,7 +50,8 @@ type InputWrapperContentProps = {
 export function InputWrapperContent(props: InputWrapperContentProps): JSX.Element {
   const claims = createFieldClaims<ClaimingInput>();
   const claimant = claims.holder;
-  const inputId = (nextInputId = props.generatedId) => props.id ?? claimant()?.id() ?? nextInputId;
+  const inputId = (nextInputId = props.generatedId) =>
+    claimant()?.idFromItsTarget?.() ?? props.id ?? claimant()?.id() ?? nextInputId;
   const labelId = (nextInputId?: string) =>
     textId(props.wrapper.labelProps?.id) ?? `${inputId(nextInputId)}-label`;
   const ids: PartIds = {

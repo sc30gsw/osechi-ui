@@ -1,4 +1,4 @@
-import { latest, untrack } from "solid-js";
+import { createEffect, latest, untrack } from "solid-js";
 import { access, type MaybeAccessor } from "#/src/access.ts";
 import {
   firstIndex,
@@ -22,13 +22,13 @@ export type VirtualizedComboboxStoreOptions = ComboboxDropdownOptions & {
   totalOptionsCount: MaybeAccessor<number>;
   /** Whether the option at an index is disabled. None is unless given. */
   isOptionDisabled?: (index: number) => boolean;
-  /** The `id` of the option at an index. */
+  /** The `id` of the option at an index, which the target names as the selected one. */
   getOptionId: (index: number) => string | null;
   /** The index the app holds, `-1` for none. */
   selectedOptionIndex: MaybeAccessor<number>;
   /** Called with the index to hold. Scroll to it here. */
   setSelectedOptionIndex: (index: number) => void;
-  /** The index of the active option. */
+  /** The index of the option of the current value, where the arrow keys start when they open the dropdown. They start at the first when it is `-1` or not given. */
   activeOptionIndex?: MaybeAccessor<number | undefined>;
   /** Called with the selected index when Enter or `clickSelectedOption` submits it. A press on an option calls `onOptionSubmit` of `Combobox` instead. */
   onSelectedOptionSubmit: (index: number) => void;
@@ -58,6 +58,12 @@ export function createVirtualizedCombobox(
   const listed = () => ({ total: now(options.totalOptionsCount), isDisabled });
   const loops = () => now(options.loop) ?? true;
   let asked: { readonly index: number; readonly insteadOf: number } | undefined;
+  createEffect(
+    () => access(options.selectedOptionIndex),
+    () => {
+      asked = undefined;
+    },
+  );
   const getSelectedOptionIndex = () => {
     const held = now(options.selectedOptionIndex);
     return asked?.insteadOf === held ? asked.index : held;
@@ -88,7 +94,7 @@ export function createVirtualizedCombobox(
     selectedOptionIndex: () => access(options.selectedOptionIndex),
     getSelectedOptionIndex,
     selectOption,
-    selectActiveOption: () => selectOption(now(options.activeOptionIndex) ?? 0),
+    selectActiveOption: () => selectOption(Math.max(now(options.activeOptionIndex) ?? 0, 0)),
     selectFirstOption: () => selectOption(firstIndex(listed())),
     selectNextOption: () => selectOption(nextIndex(getSelectedOptionIndex(), listed(), loops())),
     selectPreviousOption: () =>

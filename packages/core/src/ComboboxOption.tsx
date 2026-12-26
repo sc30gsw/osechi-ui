@@ -68,7 +68,7 @@ export type ComboboxOptionProps = ElementProps<
     value: ComboboxOptionValue;
     /** Marks the option of the current value, where the arrow keys start when they open the dropdown. */
     active?: boolean;
-    /** The arrow keys pass over a disabled option, and a press on it does nothing. */
+    /** The arrow keys pass over a disabled option, and a press on it does nothing. With `createVirtualizedCombobox`, also give `isOptionDisabled`. */
     disabled?: boolean;
     /** Marks the option as the one the keys have selected. The store of `createCombobox` moves this mark by itself; give it with `createVirtualizedCombobox`. */
     selected?: boolean;

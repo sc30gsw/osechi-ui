@@ -41,15 +41,14 @@ function Attached<Given extends object>(
   props: SoleTargetProps<Given> & { readonly offer: Offer | undefined },
 ): JSX.Element {
   const offer = untrack(() => props.offer);
-  const child = createMemo(() => {
-    offer?.withhold(false);
-    const made = props.children;
-    offer?.withhold(isRender(made));
-    return made;
-  });
+  const child = createMemo(() => props.children);
   const target = children(() => {
     const made = child();
-    return isRender(made) ? made(props.given) : made;
+    return isRender(made) ? (
+      <TargetOfferContext value={null}>{made(props.given)}</TargetOfferContext>
+    ) : (
+      made
+    );
   });
   const prepared = createMemo(() => {
     const rendered = target();

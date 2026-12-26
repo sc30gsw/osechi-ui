@@ -18,7 +18,7 @@ export function createFieldClaims<Input>() {
     holder,
     claim: (input: Input): (() => boolean) => {
       move({ joins: input });
-      if (!isServer) onCleanup(() => move({ leaves: input }));
+      onCleanup(() => move({ leaves: input }));
       return () => {
         changes();
         return holdsTheField(alive, input);

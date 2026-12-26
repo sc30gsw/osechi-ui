@@ -1,6 +1,7 @@
-import { type JSX, renderToString } from "@solidjs/web";
+import { type JSX, renderToStream, renderToString } from "@solidjs/web";
+import { createMemo, Loading } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { Combobox, createCombobox, OsechiProvider, TextInput } from "#/dist/index.js";
+import { Combobox, createCombobox, Input, OsechiProvider, TextInput } from "#/dist/index.js";
 import { elementsOf } from "#/tests/markup.ts";
 
 const rendered = (view: () => JSX.Element) =>
@@ -60,6 +61,32 @@ test("the server writes them on the field of an input component in Combobox.Targ
   ));
   const withPopup = all(html).filter((element) => "aria-haspopup" in element);
   expect(withPopup.map(({ tag }) => tag)).toEqual(["input"]);
+});
+
+test("the server writes them on a field that waits for one of its own props", async () => {
+  const fields = {
+    Input: (isDisabled: () => boolean) => <Input disabled={isDisabled()} />,
+    TextInput: (isDisabled: () => boolean) => <TextInput label="Fruit" disabled={isDisabled()} />,
+  };
+  function Waits(props: { readonly field: (isDisabled: () => boolean) => JSX.Element }) {
+    const isDisabled = createMemo(() => Promise.resolve(true));
+    return (
+      <Loading fallback="...">
+        <Opened target={<Combobox.Target id="fruit">{props.field(isDisabled)}</Combobox.Target>} />
+      </Loading>
+    );
+  }
+  for (const [name, field] of Object.entries(fields)) {
+    const html = await renderToStream(() => (
+      <OsechiProvider>
+        <Waits field={field} />
+      </OsechiProvider>
+    ));
+    expect(
+      all(html).find(({ tag, type }) => tag === "input" && type !== "hidden"),
+      name,
+    ).toMatchObject({ id: "fruit", "aria-haspopup": "listbox", autocomplete: "off" });
+  }
 });
 
 test("the server writes an open list in place, with its roles, its group's name and its hidden field", () => {

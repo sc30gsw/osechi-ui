@@ -1,13 +1,12 @@
-import type { JSX } from "@solidjs/web";
 import { createSignal, flush, lazy, Loading, Show } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
 import { library, shown } from "#/tests/popover-pages.tsx";
-import type { ComboboxStore, ComboboxTargetProps } from "#/src/index.ts";
+import type { ComboboxStore, ComboboxTargetChildProps, ComboboxTargetProps } from "#/src/index.ts";
 
-const { Combobox, createCombobox, TextInput } = library;
+const { Combobox, createCombobox, createVirtualizedCombobox, TextInput } = library;
 
 function page(
-  child: () => JSX.Element,
+  child: () => ComboboxTargetProps["children"],
   {
     given = {},
     disabled,
@@ -158,6 +157,37 @@ test("the id of a target is that of its field, and the label and the description
   expect(field.getAttribute("aria-describedby")).toBe("fruit-description");
 });
 
+test("the id of a target takes the place of the id its field has", () => {
+  const fields = {
+    component: () => <TextInput data-testid="field" id="own" label="Fruit" />,
+    element: () => <input data-testid="field" id="own" />,
+  };
+  for (const field of Object.values(fields)) {
+    using shows = page(field, { given: { id: "fruit" } });
+    expect(shows.get("field").id).toBe("fruit");
+    expect(shows.host.querySelector('[for="own"]')).toBeNull();
+  }
+});
+
+test("an input component that a function returns has the id and the ref it is given, once", () => {
+  const refs: Element[] = [];
+  using shows = page(
+    () => (given: ComboboxTargetChildProps) => (
+      <TextInput
+        {...given}
+        data-testid="field"
+        ref={[...given.ref, (element: HTMLElement) => void refs.push(element)]}
+      />
+    ),
+    { given: { id: "fruit" } },
+  );
+  const field = shows.get("field");
+  expect([field.id, field.getAttribute("aria-haspopup")]).toEqual(["fruit", "listbox"]);
+  press(field, "ArrowDown");
+  expect(shows.store.getSelectedOptionIndex()).toBe(0);
+  expect(refs).toEqual([field]);
+});
+
 test("a disabled Combobox whose store is open does not say that it shows a list", () => {
   const [disabled, setDisabled] = createSignal(false);
   using shows = page(() => <input data-testid="field" />, {
@@ -174,4 +204,26 @@ test("a disabled Combobox whose store is open does not say that it shows a list"
   expect(says()).toEqual(["false", null]);
   expect(field.hasAttribute("aria-controls")).toBe(false);
   expect(shows.store.listId()).toBeNull();
+});
+
+test("a virtualized store reads the index its app writes, in the turn of the call it answers", () => {
+  const [index, setIndex] = createSignal(0);
+  const held: { store?: ComboboxStore } = {};
+  function Page() {
+    held.store = createVirtualizedCombobox({
+      totalOptionsCount: 4,
+      getOptionId: (at) => `option-${at}`,
+      selectedOptionIndex: index,
+      setSelectedOptionIndex: (at) => void setIndex(at),
+      onSelectedOptionSubmit: () => {},
+    });
+    return null;
+  }
+  using _ = shown(() => <Page />);
+  held.store?.selectNextOption();
+  expect(held.store?.getSelectedOptionIndex()).toBe(1);
+  flush();
+  setIndex(0);
+  flush();
+  expect(held.store?.getSelectedOptionIndex()).toBe(0);
 });

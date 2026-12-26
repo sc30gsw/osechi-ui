@@ -581,15 +581,20 @@ export const comboboxVirtualStore: readonly ComboboxEntry[] = [
   }),
   virtually({
     id: "Combobox.virtual.active",
-    says: "selectActiveOption selects the option at activeOptionIndex, or the first without it",
+    says: "selectActiveOption selects the option at activeOptionIndex, or the first without it and for -1",
     assert: (rendered) => {
       const active = virtual(rendered, { activeOptionIndex: 2 });
       expect(active.heardFrom(() => active.store.selectActiveOption())).toEqual([
         "option-2",
         "set 2",
       ]);
-      const none = virtual(rendered);
-      expect(none.heardFrom(() => none.store.selectActiveOption())).toEqual(["option-0", "set 0"]);
+      for (const given of [{}, { activeOptionIndex: -1 }]) {
+        const none = virtual(rendered, given);
+        expect(none.heardFrom(() => none.store.selectActiveOption())).toEqual([
+          "option-0",
+          "set 0",
+        ]);
+      }
     },
   }),
   virtually({
@@ -606,7 +611,7 @@ export const comboboxVirtualStore: readonly ComboboxEntry[] = [
   }),
   virtually({
     id: "Combobox.virtual.at-once",
-    says: "the calls of one turn on a virtualized store follow each other: each reads the index the one before it asked for, and after the turn the index is the app's again",
+    says: "the calls of one turn on a virtualized store follow each other: each reads the index the one before it asked for, and after the turn it is the app's again",
     assert: async (rendered) => {
       const { store, held, heardFrom } = virtual(rendered, {
         setSelectedOptionIndex: () => {},

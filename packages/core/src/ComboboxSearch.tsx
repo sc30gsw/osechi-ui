@@ -36,7 +36,7 @@ export type ComboboxSearchProps = ElementProps<
       success?: boolean;
       /** On unless `false`: the field says that it has a listbox and names the selected option. */
       withAriaAttributes?: boolean;
-      /** On unless `false`: the arrow keys, Enter and Escape work in the field. */
+      /** On unless `false`: the arrow keys and Enter work in the field. Escape closes the dropdown it is in either way. */
       withKeyboardNavigation?: boolean;
     },
   "input" | "section" | "bottomSection"

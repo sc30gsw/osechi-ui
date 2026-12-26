@@ -14,13 +14,9 @@ export const TargetOfferContext = createContext<TargetOffer | null>(null);
 
 export function createTargetOffer(given: AnyProps) {
   const claims = createFieldClaims<symbol>();
-  let isWithheld = false;
   return {
     given,
-    claim: () => (isWithheld ? () => false : claims.claim(Symbol("field"))),
-    withhold: (withheld: boolean) => {
-      isWithheld = withheld;
-    },
+    claim: () => claims.claim(Symbol("field")),
     isTaken: () => claims.holder() !== undefined,
   };
 }

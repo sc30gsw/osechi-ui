@@ -34,6 +34,7 @@ const styles = stylex.create({
     "--toggle-active-hover": variantColors.hover,
     "--toggle-size": tokens["--osechi-control-height-sm"],
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     backgroundColor: {
       default: tokens["--osechi-color-default"],

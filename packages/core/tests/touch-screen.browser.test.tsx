@@ -2,7 +2,10 @@ import { type JSX, render } from "@solidjs/web";
 import { beforeAll, expect, onTestFinished, test } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
-import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
+import {
+  libraryStylesheets,
+  linkLibraryStylesheets,
+} from "../../../tests/support/built-libraries.ts";
 
 const { Button, CloseButton, IconButton, Toggle } =
   (await import("#/dist/index.js")) as typeof Library;
@@ -58,12 +61,22 @@ test.for(buttons)(
   },
 );
 
-test.for(buttons)("a %s has no tap highlight, and its text is not selected", ([, view]) => {
-  const root = mounted(view).querySelector("button") as HTMLButtonElement;
-  const look = getComputedStyle(root);
+test.for(buttons)(
+  "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
+  async ([, view]) => {
+    const root = mounted(view).querySelector("button") as HTMLButtonElement;
+    const look = getComputedStyle(root);
+    const [core] = Object.entries(libraryStylesheets).flatMap(([dist, url]) =>
+      dist.includes("/core/") ? [url] : [],
+    );
+    const css = await (await fetch(core, { headers: { Accept: "text/css" } })).text();
 
-  if (CSS.supports("-webkit-tap-highlight-color", "transparent")) {
-    expect(look.getPropertyValue("-webkit-tap-highlight-color")).toBe("rgba(0, 0, 0, 0)");
-  }
-  expect(look.userSelect || look.getPropertyValue("-webkit-user-select")).toBe("none");
-});
+    if (CSS.supports("-webkit-tap-highlight-color", "transparent")) {
+      expect(look.getPropertyValue("-webkit-tap-highlight-color")).toBe("rgba(0, 0, 0, 0)");
+    }
+    expect(look.userSelect).toBe("none");
+    expect([...root.classList].map((name) => `.${name}{-webkit-user-select:none}`)).toSatisfy(
+      (rules: string[]) => rules.some((rule) => css.includes(rule)),
+    );
+  },
+);

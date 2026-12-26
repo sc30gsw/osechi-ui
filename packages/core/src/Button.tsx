@@ -60,6 +60,7 @@ const styles = stylex.create({
     },
     "--button-padding-x": tokens["--osechi-control-padding-sm"],
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     backgroundColor: {
       default: "var(--button-bg, var(--osechic-variant-background))",

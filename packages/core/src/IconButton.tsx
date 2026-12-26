@@ -56,6 +56,7 @@ const styles = stylex.create({
     },
     "--ai-size": tokens["--osechi-control-height-sm"],
     WebkitTapHighlightColor: "transparent",
+    WebkitUserSelect: "none",
     alignItems: "center",
     backgroundColor: {
       default: "var(--ai-bg, var(--osechic-variant-background))",

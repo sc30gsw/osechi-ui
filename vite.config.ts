@@ -14,6 +14,7 @@ import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
 import { formalCommands } from "#/tests/support/state-graph-command.ts";
+import { memoryCommands } from "#/tests/support/collect-garbage.ts";
 
 const filesOwnedByOtherTools = [".agents/**", ".claude/**", "skills-lock.json"];
 const tablesKeptCompact = ["MIGRATION.md"];
@@ -361,6 +362,7 @@ const projects = [
       ...inEveryEngine({
         name: "configurator",
         include: configuratorTests,
+        commands: memoryCommands,
         preBundled: preBundledForSpecTests,
         leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
       }),

@@ -30,7 +30,7 @@ Push each green commit so the work is safe. A push runs only the light pre-push 
 
 Then open the pull request as step 7 says, with a body as far as you know it, while steps 2 to 6 go on. Its command runs every check the change reaches on this machine, which takes from some minutes to about an hour, and opens nothing when one fails. Run it in the background. After each push to an open pull request, read each CI job at its head and fix from its log. The `text` job stays red until step 7 fills in the body.
 
-CI's `fallow` job warns with `weakened-tests` on each entry the branch adds to `.fallowrc.json`: a file that runs in the product belongs in `entry`, and a script, setup file or other tooling in `supportEntry`. Judge each fallow warning as step 5 judges a finding below Medium. Give the measurement beside every option you offer the owner.
+CI's `fallow` job warns with `weakened-test` on each entry the branch adds to `.fallowrc.json`: a file that runs in the product belongs in `entry`, and a script, setup file or other tooling in `supportEntry`. Judge each fallow warning as step 5 judges a finding below Medium. Give the measurement beside every option you offer the owner.
 
 ## 2. Correct
 

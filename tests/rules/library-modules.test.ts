@@ -807,6 +807,21 @@ test(
 );
 
 test(
+  "a type that shares the name of the constant beside it is an export of its own, so a Component.variables.ts that holds one exports more than its constant",
+  { tags: ["rule:component-variables-sit-beside"] },
+  () => {
+    const source = parseText(
+      `export const Button = defineVariables("Button", {});\nexport type Button = typeof Button;`,
+      ".ts",
+    );
+    const { types, others } = exportsOf(source);
+
+    expect(types).toContain("Button");
+    expect(others).toContain("Button");
+  },
+);
+
+test(
   "each Component.variables.ts sits beside its Component.tsx, imports at run time only the variables module, and exports one constant, the variables that defineVariables gives for that component",
   { tags: ["rule:component-variables-sit-beside"] },
   () => {

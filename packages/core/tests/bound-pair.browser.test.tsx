@@ -66,11 +66,12 @@ test.each([undefined, "data"])(
 );
 
 test.each([undefined, "data"])(
-  "a bound pair [handler, %s] is called the same way on Button, CloseButton and InputLabel as on Box",
+  "a bound pair [handler, %s] is called the same way on Button, CloseButton, Toggle and InputLabel as on Box",
   async (data) => {
     const box: string[] = [];
     const button: string[] = [];
     const close: string[] = [];
+    const toggle: string[] = [];
     const label: string[] = [];
     const pair = (calls: string[]) => [
       (first: unknown, second: unknown) => calls.push(`${shown(first)}, ${shown(second)}`),
@@ -95,6 +96,11 @@ test.each([undefined, "data"])(
           onClick: pair(close),
           "data-probe": "close",
         }),
+        created(library.Toggle, {
+          onClick: pair(toggle),
+          "data-probe": "toggle",
+          children: "toggle",
+        }),
         created(library.InputLabel, {
           onMouseDown: pair(label),
           "data-probe": "label",
@@ -107,10 +113,12 @@ test.each([undefined, "data"])(
       await userEvent.click(host.querySelector('[data-probe="box"]') as HTMLElement);
       await userEvent.click(host.querySelector('[data-probe="button"]') as HTMLElement);
       await userEvent.click(host.querySelector('[data-probe="close"]') as HTMLElement);
+      await userEvent.click(host.querySelector('[data-probe="toggle"]') as HTMLElement);
       await userEvent.click(host.querySelector('[data-probe="label"]') as HTMLElement);
       expect(box.length).toBeGreaterThan(0);
       expect(button).toEqual(box);
       expect(close).toEqual(box);
+      expect(toggle).toEqual(box);
       expect(label[0]).toEqual(box[0]);
     } finally {
       dispose();

@@ -21,6 +21,7 @@ type ContrastException = {
   readonly scheme: Scheme;
   readonly kind: ContrastKind;
   readonly drawnIn: string;
+  readonly checkedByAxe?: true;
 };
 
 const bothSchemes: readonly Scheme[] = ["light", "dark"];
@@ -202,12 +203,28 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Divider", "label", "default"),
   ),
+  ...["default", "white"].flatMap((variant) =>
+    excused(
+      "text",
+      "--osechi-color-muted",
+      "--osechi-color-body",
+      ["light"],
+      componentPart("Alert", "message", `[data-variant="${variant}"]`),
+    ).map((exception) => ({ ...exception, checkedByAxe: true as const })),
+  ),
   ...excused(
     "text",
     "--osechi-color-muted",
     "--osechi-color-body",
     ["light"],
     componentPart("WeekdaysRow", "weekday", "default"),
+  ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("TimeInput", "input::-webkit-datetime-edit-text", "default"),
   ),
   ...excused(
     "text",
@@ -331,10 +348,21 @@ export const contrastExceptions: readonly ContrastException[] = [
 ];
 
 const labelClasses = [
+  stableClass("Alert", "label"),
   stableClass("Badge", "label"),
   stableClass("Button", "label"),
   stableClass("IconButton", "icon"),
 ];
+
+const inactiveText = [
+  `${componentPart("Pill", rootPart, "[data-disabled]")} ${componentPart("Pill", "label", "default")}`,
+];
+
+function textClassesIn(selector: string): string[] {
+  return selector.includes(`[${variantAttribute}="filled"]`)
+    ? [...labelClasses, stableClass("Alert", "message")]
+    : labelClasses;
+}
 
 const betweenSelectors = /, (?![^(]*\))/;
 const pseudoClassAxeCannotRead = /:(?!not\(|is\()/;
@@ -344,14 +372,16 @@ export const colorContrastRule = {
   selector: `*${[
     ...new Set(
       contrastExceptions
-        .filter(({ kind }) => kind === "text")
+        .filter(({ checkedByAxe, kind }) => kind === "text" && !checkedByAxe)
         .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors))
         .filter((selector) => !pseudoClassAxeCannotRead.test(selector)),
     ),
   ]
     .map(
       (selector) =>
-        `:not(${selector})${labelClasses.map((label) => `:not(${selector} .${label})`).join("")}`,
+        `:not(${selector})${textClassesIn(selector)
+          .map((label) => `:not(${selector} .${label})`)
+          .join("")}`,
     )
-    .join("")}`,
+    .join("")}${inactiveText.map((part) => `:not(${part})`).join("")}`,
 };

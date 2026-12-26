@@ -179,7 +179,7 @@ export function inlineControlEntries({
     },
     {
       id: `${component}.icon-color.given`,
-      says: "iconColor paints the icon in a palette, a shade or a CSS colour, over the variant's own, through --checkbox-icon-color",
+      says: "iconColor paints the icon in a palette, a shade or a CSS colour, over the variant's own, through the variable of the icon's colour",
       about: "prop iconColor",
       status: "holds",
       fixture: marked({ iconColor: salmon }),

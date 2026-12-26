@@ -4,6 +4,7 @@ import {
   colorSchemeAttribute,
   createColorScheme,
   createTheme,
+  Group,
   localStorageColorSchemeManager,
   OptionalPortal,
   type OsechiColorScheme,
@@ -12,6 +13,7 @@ import {
   OsechiProvider,
   type OsechiProviderProps,
   type OsechiTheme,
+  Text,
 } from "@osechi/core";
 import { createEffect, createSignal, Show } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
@@ -258,6 +260,109 @@ export const PrimaryColorFallsBack: Story = {
         expect.stringContaining(`"${primaryColor}"`),
       );
     }
+  },
+};
+
+const textScope = "data-story-theme-text";
+
+const onItsOwnText = (theme: OsechiTheme) =>
+  ({
+    args: { theme, cssVariablesSelector: `[${textScope}]` },
+    render: (args) => (
+      <>
+        <Group>
+          <Button>Button of the page</Button>
+          <Text>Text of the page</Text>
+        </Group>
+        <OnItsOwnElement {...args}>
+          <Group {...{ [textScope]: "" }}>
+            <Button>Themed button</Button>
+            <Text>Themed text</Text>
+          </Group>
+        </OnItsOwnElement>
+      </>
+    ),
+  }) satisfies Story;
+
+export const FontWeights: Story = {
+  ...onItsOwnText(createTheme({ fontWeights: { regular: "300", medium: "800" } })),
+  play: async ({ canvas }) => {
+    const weightOf = (text: string) => getComputedStyle(canvas.getByText(text)).fontWeight;
+    await expect(weightOf("Button of the page")).toBe("500");
+    await expect(weightOf("Text of the page")).toBe("400");
+    await expect(weightOf("Themed button")).toBe("800");
+    await expect(weightOf("Themed text")).toBe("300");
+  },
+};
+
+export const CursorType: Story = {
+  ...onItsOwnText(createTheme({ cursorType: "default" })),
+  play: async ({ canvas }) => {
+    const cursorOf = (name: string) =>
+      getComputedStyle(canvas.getByRole("button", { name })).cursor;
+    await expect(cursorOf("Button of the page")).toBe("pointer");
+    await expect(cursorOf("Themed button")).toBe("default");
+  },
+};
+
+export const FontSmoothing: Story = {
+  ...onItsOwnText(createTheme({ fontSmoothing: true })),
+  play: async ({ canvas }) => {
+    const smoothed = (text: string) =>
+      getComputedStyle(canvas.getByText(text))
+        .getPropertyValue("--osechi-font-smoothing-webkit")
+        .trim();
+    await expect(smoothed("Text of the page")).toBe("");
+    await expect(smoothed("Themed text")).toBe("antialiased");
+  },
+};
+
+declare module "@osechi/core" {
+  interface OsechiThemeOther {
+    heroHeight: string;
+  }
+}
+
+export const OtherValuesOfTheApp: Story = {
+  args: { theme: createTheme({ other: { heroHeight: "8rem" } }) },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <Box data-testid="hero" style={(theme) => ({ "min-height": theme.other?.heroHeight })}>
+        As tall as the theme's other.heroHeight
+      </Box>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    await expect(getComputedStyle(canvas.getByTestId("hero")).minHeight).toBe(`${8 * rem}px`);
+  },
+};
+
+const namesOfTheParts = (args: OsechiProviderProps) =>
+  ({
+    args,
+    render: (given) => (
+      <OnItsOwnElement {...given}>
+        <Button variant="default">Named</Button>
+      </OnItsOwnElement>
+    ),
+  }) satisfies Story;
+
+export const ClassNamesPrefix: Story = {
+  ...namesOfTheParts({ classNamesPrefix: "app" }),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Named" });
+    await expect(button).toHaveClass("app-Button-root");
+    await expect(button).not.toHaveClass("osechi-Button-root");
+  },
+};
+
+export const WithoutStaticClasses: Story = {
+  ...namesOfTheParts({ withStaticClasses: false }),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Named" });
+    await expect(button.outerHTML).not.toMatch(/osechi-[A-Z]/);
+    await expect(getComputedStyle(button).cursor).toBe("pointer");
   },
 };
 

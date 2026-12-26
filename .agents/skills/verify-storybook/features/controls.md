@@ -6,7 +6,7 @@ A reader changes a story's args in the Controls panel and sees the preview follo
 
 - `controls-text` brings `Saved again`, typed into the `children` control of `button--default`, to the preview.
 - `controls-select` brings the last option of the `variant` select to the preview button's `data-variant`.
-- `controls-required` keeps the first value of a required text arg in the preview while its field is empty, and brings a value typed after that to the preview.
+- `controls-required` keeps the first value of a required text arg in the preview while its field is empty, and brings a value typed after that to the preview, where the component draws it.
 
 ## How to get to it (user POV)
 
@@ -21,7 +21,7 @@ Preconditions:
 
 - **Text control.** Type `Saved again` into `children`. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a story's text arg changed through the controls panel reaches the preview".
 - **Select.** Pick the last option of `variant`. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a select the type checker gives a prop of the story's component, in the controls panel, reaches the preview".
-- **Required text control.** Clear `value` in a story that is not a configurator, then type another. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a required text arg cleared in the controls panel leaves the story as its first value draws it, and a value typed after that reaches the preview".
+- **Required text control.** Clear `value` in a story that is not a configurator, then type another. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a required text arg cleared in the controls panel leaves the story as its first value draws it, and a value typed after that reaches the preview, or changes nothing where the component draws no value".
 
 ## Gotchas
 

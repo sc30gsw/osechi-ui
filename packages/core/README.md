@@ -38,6 +38,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Overlay`, with `OverlayProps`
 - `Paper`, with `PaperProps`
 - `Pill`, with `PillProps`, carries `Pill.Group`
+- `PinInput`, with `PinInputProps`
 - `PopoverDropdown`, with `PopoverDropdownProps`
 - `ScrollArea`, with `ScrollAreaProps`, carries `ScrollArea.Autosize`
 - `SemiCircleProgress`, with `SemiCircleProgressProps`
@@ -50,6 +51,7 @@ The package exports each component below with its props type, such as `Accordion
 - `TextInput`, with `TextInputProps`
 - `Textarea`, with `TextareaProps`
 - `Title`, with `TitleProps`
+- `Toggle`, with `ToggleProps`
 - `UnstyledButton`, with `UnstyledButtonProps`
 - `VisuallyHidden`, with `VisuallyHiddenProps`
 

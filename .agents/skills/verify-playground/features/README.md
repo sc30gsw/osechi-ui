@@ -77,6 +77,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Colour functions](./colour-functions.md)
 - [Colour and variants](./colour-variants.md)
 - [Consumer styling](./consumer-styling.md)
+- [CopyButton](./copy-button.md)
 - [Core hooks](./core-hooks.md)
 - [CSS variables resolver](./css-variables.md)
 - [Day](./day.md)
@@ -104,6 +105,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Paper](./paper.md)
 - [PickerControl](./picker-control.md)
 - [Pill](./pill.md)
+- [PinInput](./pin-input.md)
 - [Popover](./popover.md)
 - [Portal](./portal.md)
 - [Primitives](./primitives.md)
@@ -122,6 +124,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Theme colours](./theme-colours.md)
 - [Theme defaults](./theme-defaults.md)
 - [Title](./title.md)
+- [Toggle](./toggle.md)
 - [VisuallyHidden](./visually-hidden.md)
 - [Weekdays](./weekdays.md)
 <!-- End of the written list. -->

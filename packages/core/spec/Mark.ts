@@ -261,6 +261,20 @@ export const markSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Mark.color.over-styles",
+      says: "a background that styles gives the root wins over color",
+      about: "prop color",
+      fixture: unbuilt(
+        "Mark",
+        { color: "teal", styles: { root: { "background-color": "rgb(0, 0, 128)" } } },
+        content,
+      ),
+      assert: ({ root }) => {
+        expect(computed(root, "background-color"), "background").toBe("rgb(0, 0, 128)");
+      },
+      status: "holds",
+    },
+    {
       id: "Mark.root.children",
       says: "children render inside the root",
       about: "every part",

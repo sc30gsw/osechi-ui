@@ -5,7 +5,7 @@ A `Mark` puts a colour behind a piece of text inside a sentence.
 ## Sub-features
 
 - `mark-schemes`: a palette takes one shade in the light scheme and another in the dark.
-- `mark-text`: the text is black or white, whichever reads better on the colour.
+- `mark-text`: the text is black or white, by how light the colour is.
 
 ## How to get to it (user POV)
 
@@ -21,4 +21,4 @@ Preconditions:
 
 ## Gotchas
 
-- `verify-component-spec` holds each prop and the 4.5:1 contrast of every palette and shade. This drive proves the change on the hydrated page.
+- `verify-component-spec` holds each prop. `packages/core/tests/mark.browser.test.tsx` holds the 4.5:1 contrast of every palette, shade and translucent colour. This drive proves the change on the hydrated page.

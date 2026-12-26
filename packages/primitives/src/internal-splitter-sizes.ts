@@ -88,13 +88,13 @@ function inUnitOf(
   declared: SplitterPaneSize,
   shown: number,
   ruler: Ruler,
-  { shrink, whole }: Scale,
+  scale: Scale,
 ): SplitterPaneSize {
   if (isFixed(declared)) {
-    const pixels = shown / shrink;
+    const pixels = shown / scale.shrink;
     return String(declared).endsWith("rem") ? `${pixels / ruler.rem}rem` : `${pixels}px`;
   }
-  return asPercent(declared, (shown / whole) * 100);
+  return asPercent(declared, (shown / scale.whole) * 100);
 }
 
 export function declaredSizes(

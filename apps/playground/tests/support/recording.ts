@@ -1,7 +1,12 @@
 import { parseArgs } from "node:util";
 
 const recordingVariable = "OSECHI_E2E_RECORDS_VIDEO";
-const modesThatRecordTheFirstAttempt: readonly unknown[] = [true, "on", "retain-on-failure"];
+const recordsNoFirstAttempt: readonly unknown[] = [
+  undefined,
+  "off",
+  "on-first-retry",
+  "on-all-retries",
+];
 
 export function recordsVideo(args: readonly string[]): boolean {
   const { values } = parseArgs({
@@ -9,7 +14,7 @@ export function recordsVideo(args: readonly string[]): boolean {
     options: { video: { type: "string" } },
     strict: false,
   });
-  return modesThatRecordTheFirstAttempt.includes(values.video);
+  return !recordsNoFirstAttempt.includes(values.video);
 }
 
 export function tellWorkersOfRecording(): void {

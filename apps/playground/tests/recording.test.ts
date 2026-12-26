@@ -10,6 +10,7 @@ test.for([
   [["run", "--video=on"], true],
   [["run", "--video", "retain-on-failure"], true],
   [["run", "badge.e2e.ts", "--video"], true],
+  [["run", "badge.e2e.ts", "--video", "--output", "proof"], true],
   [["run", "--video", "on-first-retry"], false],
   [["run", "--video", "on-all-retries"], false],
 ] as const)("the arguments %j record the first attempt of a test: %j", ([args, wanted]) => {

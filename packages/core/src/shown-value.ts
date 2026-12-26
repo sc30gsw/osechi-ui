@@ -10,8 +10,10 @@ type ShownValueOptions<T> = UncontrolledOptions<T> & { readonly finalValue: Read
 
 const presses: ReadonlySet<string> = new Set(["click", "keydown", "mousedown", "touchstart"]);
 
+export const isUserPress = () => window.event?.isTrusted === true && presses.has(window.event.type);
+
 export function landUserPress(): void {
-  if (window.event?.isTrusted === true && presses.has(window.event.type)) flush();
+  if (isUserPress()) flush();
 }
 
 export function createShownValue<T>(options: ShownValueOptions<T>): UncontrolledReturn<T> {

@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, flush, Loading, onFlush, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, flush, Loading, onFlush, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -409,4 +409,49 @@ test("a card tells its own onChange though the group's onChange takes the group 
   await userEvent.click(page.get("card"));
   await expect.poll(() => page.find("card")).toBeNull();
   expect(heard).toEqual(["group", "card"]);
+});
+
+test("an effect on what Accordion's onChange tells the app can focus inside the opened panel", async () => {
+  const [open, setOpen] = createSignal<string | null>(null);
+  const Page = () => {
+    createEffect(open, (item) => {
+      if (item !== null) page.get("field").focus();
+    });
+    return (
+      <Accordion transitionDuration={0} onChange={setOpen}>
+        <Accordion.Item value="a">
+          <Accordion.Control data-testid="control">A</Accordion.Control>
+          <Accordion.Panel>
+            <input aria-label="Field" data-testid="field" />
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    );
+  };
+  using page = shown(() => <Page />);
+  await userEvent.click(page.get("control"));
+  await expect.poll(() => document.activeElement).toBe(page.get("field"));
+});
+
+test("an Accordion whose onChange throws still opens and closes with each press", async () => {
+  const heard: (string | null)[] = [];
+  const failed = (event: ErrorEvent) => event.preventDefault();
+  window.addEventListener("error", failed);
+  using _ = { [Symbol.dispose]: () => window.removeEventListener("error", failed) };
+  using page = shown(() => (
+    <Accordion
+      transitionDuration={0}
+      onChange={(item) => {
+        heard.push(item);
+        throw new Error("the app's own mistake");
+      }}
+    >
+      {item()}
+    </Accordion>
+  ));
+  for (const said of ["true", "false", "true"]) {
+    await userEvent.click(page.get("target"));
+    await expect.poll(() => page.get("target").getAttribute("aria-expanded")).toBe(said);
+  }
+  expect(heard).toEqual(["a", null, "a"]);
 });

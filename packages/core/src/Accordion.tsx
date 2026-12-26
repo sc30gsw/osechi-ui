@@ -8,7 +8,7 @@ import {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
-import { createShownValue, landUserPress } from "#/src/shown-value.ts";
+import { createShownValue, isUserPress } from "#/src/shown-value.ts";
 import { createEnv } from "#/src/env.ts";
 import { acceptsTheRequest } from "#/src/accordion-request.ts";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
@@ -175,9 +175,13 @@ export function Accordion(rawProps: AccordionProps) {
         controlled && sdk.reason === "trigger-press"
           ? pressedInNewest(openListOf(value()), openListOf(latest(value)), next)
           : next;
-      setValue(multiple() ? open : (next[0] ?? null));
+      const request = () => setValue(multiple() ? open : (next[0] ?? null));
+      if (!controlled && isUserPress()) {
+        queueMicrotask(request);
+        return;
+      }
+      request();
       if (controlled) sdk.cancel();
-      else landUserPress();
     },
   }));
   const steps = stepOverDisabled({

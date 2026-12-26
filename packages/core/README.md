@@ -35,6 +35,7 @@ The package exports each component below with its props type, such as `Accordion
 - `NativeSelect`, with `NativeSelectProps`
 - `Overlay`, with `OverlayProps`
 - `Paper`, with `PaperProps`
+- `Pill`, with `PillProps`, carries `Pill.Group`
 - `PopoverDropdown`, with `PopoverDropdownProps`
 - `SemiCircleProgress`, with `SemiCircleProgressProps`
 - `SimpleGrid`, with `SimpleGridProps`

@@ -281,6 +281,8 @@ const labelClasses = [
   stableClass("IconButton", "icon"),
 ];
 
+const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];
+
 const betweenSelectors = /, (?![^(]*\))/;
 
 export const colorContrastRule = {
@@ -296,5 +298,5 @@ export const colorContrastRule = {
       (selector) =>
         `:not(${selector})${labelClasses.map((label) => `:not(${selector} .${label})`).join("")}`,
     )
-    .join("")}`,
+    .join("")}${inactiveText.map((part) => `:not(${part})`).join("")}`,
 };

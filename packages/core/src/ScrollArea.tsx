@@ -330,10 +330,10 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
     return props.offsetScrollbars === "present" && !start && !end;
   };
   const notDrawn = (axis: ScrollAreaAxis) => attribute(props.type === "never" || makesNoRoom(axis));
-  const hovers = (axis: ScrollAreaAxis) => (isHovered: boolean) => {
-    setHoveredAxis((hovered) => {
-      if (isHovered) return axis;
-      return hovered === axis ? undefined : hovered;
+  const hovers = (axis: ScrollAreaAxis) => (hovered: boolean) => {
+    setHoveredAxis((current) => {
+      if (hovered) return axis;
+      return current === axis ? undefined : current;
     });
   };
   const fades = (axis: ScrollAreaAxis, edge: keyof ScrollEdges) =>

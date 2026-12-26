@@ -1,10 +1,11 @@
 import { expect, test } from "vite-plus/test";
-import { repositoryRoot } from "#/scripts/repository.ts";
-import { shardLoads } from "#/scripts/skill-check-costs.ts";
+import { repositoryRoot, rootManifest } from "#/scripts/repository.ts";
+import { repeatsATest, shardLoads } from "#/scripts/skill-check-costs.ts";
 import { legsOf, mergedReceipts } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
+import { verifyChain } from "#/tests/support/verify-jobs.ts";
 import { firesEveryDay } from "#/tests/support/weekly-workflow.ts";
 
 const file = ".github/workflows/skill-checks.yml";
@@ -102,9 +103,10 @@ test(
       { id: "sha", run: 'echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"' },
       {
         id: "plan",
-        run: 'node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" "$BRANCH" >> "$GITHUB_OUTPUT"',
+        run: 'node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" "$BRANCH" $BESIDE_TESTS >> "$GITHUB_OUTPUT"',
         env: {
           SKILLS: "${{ inputs.skills }}",
+          BESIDE_TESTS: "${{ github.event_name == 'schedule' && '--beside-tests' || '' }}",
           BASE: "${{ github.event_name == 'push' && 'origin/main' || '' }}",
           BRANCH: "${{ github.ref_name }}",
           GH_TOKEN: "${{ github.token }}",
@@ -167,7 +169,7 @@ test(
     });
     expect(run).toEqual({
       shell: "bash",
-      run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 | tee skill-checks.log",
+      run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 ${{ github.event_name == 'schedule' && '--beside-tests' || '' }} | tee skill-checks.log",
     });
     expect(receipt?.run).toBe(
       "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt",
@@ -333,5 +335,37 @@ test(
       ),
     );
     expect(seconds).toEqual([...seconds].sort((a, b) => (b ?? 0) - (a ?? 0)));
+  },
+);
+
+function e2eConfigsOfTheDailyTests(): string[] {
+  const scripts = rootManifest().scripts ?? {};
+  return verifyChain()
+    .filter((command) => command.startsWith("vp run e2e:"))
+    .map((command) => {
+      const script = scripts[command.slice("vp run ".length)] ?? "";
+      return /--config (\S+)/.exec(script)?.[1] ?? "e2e.config.ts";
+    });
+}
+
+test(
+  "the daily run starts when the daily tests do, and each e2e run it leaves out uses a config of those tests",
+  { tags: ["rule:job-daily-skill-checks"] },
+  async () => {
+    const crons = (path: string) =>
+      workflowAt<SkillChecksTrigger>(path).on?.schedule?.map(({ cron }) => cron);
+    expect(crons(file)).toEqual(crons(".github/workflows/ci.yml"));
+    const daily = e2eConfigsOfTheDailyTests();
+    expect(daily).toContain("e2e.config.ts");
+    expect(daily).toContain("e2e.agents.config.ts");
+    const checks = await Promise.all(
+      checkSkillNames(repositoryRoot).map((skill) => importChecks(repositoryRoot, skill)),
+    );
+    const leftOut = checks.flatMap(({ run }) => run).filter(repeatsATest);
+    const configs = leftOut.flatMap((run) =>
+      run.tool === "e2e" ? [run.config ?? "e2e.config.ts"] : [],
+    );
+    expect(configs.length).toBeGreaterThan(0);
+    expect(configs.filter((config) => !daily.includes(config))).toEqual([]);
   },
 );

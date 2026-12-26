@@ -176,3 +176,52 @@ test(
     });
   },
 );
+
+test(
+  "a run beside the tests leaves out only the unbroken test runs without a pinned seed, and its shards share what is left",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+      const checks = skillChecks({
+        run: [
+          { tool: "vitest", files: ["tests/repeated.test.ts"] },
+          { tool: "check" },
+          { tool: "e2e", files: ["repeated.e2e.ts"] },
+          { tool: "vitest", files: ["tests/seeded.test.ts"], seed: 7 },
+          { tool: "e2e", files: ["seeded.e2e.ts"], seed: 7 },
+          { tool: "tlc", model: "formal/model.tla" },
+        ],
+        breaks: [breakOf("a"), breakOf("b")],
+      });
+      const ran: string[] = [];
+      for (const index of [1, 2, 3]) {
+        await runSkillsInWorktrees({
+          repoRoot: directory,
+          skills: [{ skill: "verify-beside", checks }],
+          mode: "all",
+          jobs: 1,
+          shard: { index, count: 3 },
+          besideTests: true,
+          execute: (run) => {
+            ran.push(run.tool === "vitest" || run.tool === "e2e" ? (run.files[0] ?? "") : run.tool);
+            return passed;
+          },
+        });
+      }
+      expect(ran.sort()).toEqual(
+        [
+          "check",
+          "seeded.e2e.ts",
+          "tests/a.test.ts",
+          "tests/b.test.ts",
+          "tests/seeded.test.ts",
+          "tlc",
+        ].sort(),
+      );
+    });
+  },
+);

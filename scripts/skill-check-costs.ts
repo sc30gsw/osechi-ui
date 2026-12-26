@@ -16,15 +16,21 @@ const quickRunFactor = 3;
 export const secondsPerEstimate = 20;
 export const shardSecondsTarget = 600;
 
+export function repeatsATest(run: Run): boolean {
+  return (run.tool === "vitest" || run.tool === "e2e") && run.seed === undefined;
+}
+
 export function costedTasks(
   skill: string,
   { run, breaks }: SkillChecks,
   measured: Measured = checkSeconds[skill] ?? {},
+  besideTests = false,
 ): CostedTask[] {
-  const quick = run.map((step, order) => {
+  const quick = run.flatMap((step, order) => {
+    if (besideTests && repeatsATest(step)) return [];
     const key = `run:${order + 1}`;
     const estimate = stepCost[step.tool] * quickRunFactor * secondsPerEstimate;
-    return { key, order, cost: measured[key] ?? estimate };
+    return [{ key, order, cost: measured[key] ?? estimate }];
   });
   const broken = breaks.map((entry, index) => {
     const key = `break:${entry.name}`;
@@ -35,8 +41,13 @@ export function costedTasks(
   return [...quick, ...broken];
 }
 
-export function shardsOf(skill: string, checks: SkillChecks, measured?: Measured): number {
-  const tasks = costedTasks(skill, checks, measured);
+export function shardsOf(
+  skill: string,
+  checks: SkillChecks,
+  measured?: Measured,
+  besideTests?: boolean,
+): number {
+  const tasks = costedTasks(skill, checks, measured, besideTests);
   const seconds = tasks.reduce((sum, task) => sum + task.cost, 0);
   return Math.max(1, Math.min(tasks.length, Math.round(seconds / shardSecondsTarget)));
 }
@@ -55,9 +66,14 @@ export function tasksOfShard<T extends { readonly order: number; readonly cost: 
   return tasks.filter((task) => owner.get(task) === index);
 }
 
-export function shardLoads(skill: string, checks: SkillChecks, measured?: Measured): number[] {
-  const tasks = costedTasks(skill, checks, measured);
-  const count = shardsOf(skill, checks, measured);
+export function shardLoads(
+  skill: string,
+  checks: SkillChecks,
+  measured?: Measured,
+  besideTests?: boolean,
+): number[] {
+  const tasks = costedTasks(skill, checks, measured, besideTests);
+  const count = shardsOf(skill, checks, measured, besideTests);
   return Array.from({ length: count }, (_, index) =>
     tasksOfShard(tasks, { index: index + 1, count }).reduce((sum, task) => sum + task.cost, 0),
   );

@@ -19,6 +19,7 @@ export async function legsOf(
   requested: string,
   base = "",
   passed: readonly string[] = [],
+  besideTests = false,
 ): Promise<Leg[]> {
   const known = checkSkillNames(root);
   const wanted = requestedSkills(requested);
@@ -37,7 +38,7 @@ export async function legsOf(
   const loaded = await Promise.all(
     skills.map(async (skill) => ({
       skill,
-      loads: shardLoads(skill, await importChecks(root, skill)),
+      loads: shardLoads(skill, await importChecks(root, skill), undefined, besideTests),
     })),
   );
   return loaded
@@ -80,11 +81,14 @@ export function mergedReceipts(texts: readonly string[]): { line: string; leftOu
 }
 
 async function main(argv: readonly string[]): Promise<void> {
-  const [command, value = "", base = "", branch = ""] = argv;
+  const besideTests = argv.includes("--beside-tests");
+  const [command, value = "", base = "", branch = ""] = argv.filter(
+    (argument) => argument !== "--beside-tests",
+  );
   if (command === "plan") {
     const passed =
       value.trim() === "" && base !== "" && branch !== "" ? passedOn(branch, base) : [];
-    const legs = await legsOf(repositoryRoot, value, base, passed);
+    const legs = await legsOf(repositoryRoot, value, base, passed, besideTests);
     console.log(`matrix=${JSON.stringify({ include: legs })}\ncount=${legs.length}`);
     return;
   }
@@ -98,7 +102,7 @@ async function main(argv: readonly string[]): Promise<void> {
     return;
   }
   console.error(
-    "Usage: node scripts/skill-checks-ci.ts plan <skills> [<base ref> [<branch>]] | node scripts/skill-checks-ci.ts merge <receipt directory>",
+    "Usage: node scripts/skill-checks-ci.ts plan <skills> [<base ref> [<branch>]] [--beside-tests] | node scripts/skill-checks-ci.ts merge <receipt directory>",
   );
   process.exitCode = 1;
 }

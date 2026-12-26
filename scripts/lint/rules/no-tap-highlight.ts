@@ -1,17 +1,14 @@
 import { defineRule, type ESTree } from "vite-plus/lint/plugins";
-import { keyText, writtenText } from "#/scripts/lint/written-text.ts";
+import { keyText, propertiesOf, writtenText } from "#/scripts/lint/written-text.ts";
 
 export const noTapHighlight = defineRule({
   create(context) {
     const isEverAPointer = (value: ESTree.Node): boolean =>
-      value.type === "ObjectExpression"
-        ? value.properties.some(
-            (property) => property.type === "Property" && isEverAPointer(property.value),
-          )
-        : writtenText(context, value) === "pointer";
+      writtenText(context, value) === "pointer" ||
+      propertiesOf(context, value).some((property) => isEverAPointer(property.value));
     return {
       ObjectExpression(node) {
-        const properties = node.properties.filter((property) => property.type === "Property");
+        const properties = propertiesOf(context, node);
         const cursor = properties.find((property) => keyText(context, property) === "cursor");
         if (cursor === undefined || !isEverAPointer(cursor.value)) return;
         const isClean = properties.some(

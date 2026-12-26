@@ -160,17 +160,17 @@ test(
   },
 );
 
-test("a :hover key is found unless its value applies only where a mouse hovers, through a constant, a template and an :is() list, and a selector that is no key and an attribute named hover are not", async () => {
+test("a :hover key is found unless its value applies only where a mouse hovers, through a constant, a member, a template and an :is() list, and a selector that is no key and an attribute named hover are not", async () => {
   const rule = "no-hover-without-mouse";
   expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
-    9, 10, 13, 14, 15, 17, 18, 19,
+    10, 11, 14, 15, 16, 18, 19, 20, 21, 22,
   ]);
   expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
 });
 
-test("a cursor that is a pointer in any condition is found unless the tap highlight beside it is transparent, and another cursor and a property named pointer are not", async () => {
+test("a cursor that is a pointer in any condition is found unless the tap highlight beside it or in an object spread there is transparent, and another cursor and a property named pointer are not", async () => {
   const rule = "no-tap-highlight";
-  expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([6, 9, 11]);
+  expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([6, 9, 11, 12]);
   expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
 });
 

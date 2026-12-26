@@ -8,5 +8,6 @@ export const styles = stylex.create({
     WebkitTapHighlightColor: "grey",
     cursor: { default: "pointer", ":disabled": "not-allowed" },
   },
+  typed: { cursor: "pointer" as const },
   nested: { cursor: { default: "default", "[data-link]": { default: null, ":enabled": pressable } } },
 });

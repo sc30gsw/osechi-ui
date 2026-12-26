@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 
 const hover = ":hover:not(:disabled)";
 const mouse = "@media (hover: hover)";
+const selectors = { hover: ":hover" } as const;
 const active = "[data-active]";
 
 export const styles = stylex.create({
@@ -16,6 +17,8 @@ export const styles = stylex.create({
     },
     borderColor: { default: "white", ":hover": { default: null, "@media (hover: none)": "red" } },
     outlineColor: { default: "white", ":hover": { default: null, [mouse]: "red", [active]: "blue" } },
+    stroke: { default: "white", [selectors.hover]: "red" },
+    caretColor: { default: "white", "@media (hover: hover)": { default: null, ":hover": "red" } },
     fill: { default: "white", ":hover": { default: null } },
   },
 });

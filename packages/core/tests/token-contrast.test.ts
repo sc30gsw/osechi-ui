@@ -163,15 +163,14 @@ function isNull(value: ts.Expression): boolean {
 }
 
 function withoutTheMouseQuery(value: ts.Expression): ts.Expression {
-  if (!ts.isObjectLiteralExpression(value)) return value;
-  const [byDefault, forAMouse, ...others] = value.properties.filter(ts.isPropertyAssignment);
-  return byDefault !== undefined &&
-    forAMouse !== undefined &&
-    others.length === 0 &&
-    keyText(byDefault.name) === "default" &&
-    isNull(byDefault.initializer) &&
-    keyText(forAMouse.name) === "@media (hover: hover)"
-    ? forAMouse.initializer
+  if (!ts.isObjectLiteralExpression(value) || value.properties.length !== 2) return value;
+  const given = (key: string) =>
+    value.properties.filter(ts.isPropertyAssignment).find(({ name }) => keyText(name) === key)
+      ?.initializer;
+  const byDefault = given("default");
+  const forAMouse = given("@media (hover: hover)");
+  return byDefault !== undefined && isNull(byDefault) && forAMouse !== undefined
+    ? forAMouse
     : value;
 }
 

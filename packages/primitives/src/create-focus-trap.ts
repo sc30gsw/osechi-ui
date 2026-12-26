@@ -1,8 +1,8 @@
 import { access } from "#/src/internal-access.ts";
-import { deepActiveElement } from "#/src/internal-active.ts";
+import { containsComposed, deepActiveElement } from "#/src/internal-active.ts";
 import { createElementAttachmentWhen } from "#/src/internal-attachment.ts";
 import { focusFirst, isFocusTarget, moveFocus } from "#/src/internal-focus.ts";
-import { firstTaking, holdsTab } from "#/src/internal-focus-decisions.ts";
+import { firstTaking, holdsTab, takesFirstFocus } from "#/src/internal-focus-decisions.ts";
 import { isComposing } from "#/src/internal-hotkey.ts";
 import { disposeAll, handleEvent, watchEvents } from "#/src/internal-listener.ts";
 import { isHtmlElement, viewOf } from "#/src/internal-node.ts";
@@ -83,7 +83,12 @@ function trap(container: HTMLElement): () => void {
       focusByTab([...targets, active]);
     }, 0);
   };
-  const initial = setTimeout(() => focusInitially(container), 0);
+  const activeAtTurnOn = deepActiveElement(container.ownerDocument);
+  const initial = setTimeout(() => {
+    const active = deepActiveElement(container.ownerDocument);
+    const isInside = (at: Element | null) => at !== null && containsComposed(container, at);
+    if (takesFirstFocus(activeAtTurnOn, active, isInside)) focusInitially(container);
+  }, 0);
   return disposeAll([
     () => clearTimeout(initial),
     () => clearTimeout(correction.pending),
@@ -119,7 +124,7 @@ function trap(container: HTMLElement): () => void {
  * `data-autofocus` and can take focus, else the first element inside it marked `data-autofocus`,
  * else the first tab stop, else the first focusable element, else the container, without
  * scrolling, and the element is then scrolled into view only if it lies outside the viewport
- * (WCAG 2.4.11).
+ * (WCAG 2.4.11). Focus that moves to another element inside before that task stays there.
  *
  * The trap holds the Tab key and nothing else. While focus is inside, Tab moves it to the next tab
  * stop of the container and Shift+Tab to the one before, both wrap at the ends, and the text of an

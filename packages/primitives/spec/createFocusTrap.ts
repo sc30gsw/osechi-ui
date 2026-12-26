@@ -111,6 +111,44 @@ export const createFocusTrapSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createFocusTrap.initial.moved-meanwhile",
+      says: "leaves focus on another element inside that it moved to before the next task, and moves it to the first stop when it stayed or went outside",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush, createSignal }) => {
+        const outside = makeButton("outside");
+        const other = makeButton("other");
+        const container = appendHtml(
+          `<div><button id="a" type="button">A</button><button id="b" type="button">B</button></div>`,
+        );
+        const second = container.querySelector("#b") as HTMLButtonElement;
+        try {
+          const [active, setActive] = createSignal(false);
+          const ref = mount(() => library.createFocusTrap(active));
+          ref(container);
+          flush();
+          const seen: (string | undefined)[] = [];
+          for (const [from, to] of [
+            [outside, second],
+            [second, second],
+            [outside, other],
+          ]) {
+            from.focus();
+            setActive(true);
+            flush();
+            to.focus();
+            await nextTask();
+            seen.push(document.activeElement?.id);
+            setActive(false);
+            flush();
+          }
+          expect(seen).toEqual(["b", "a", "a"]);
+        } finally {
+          document.body.replaceChildren();
+        }
+      },
+    },
+    {
       id: "createFocusTrap.initial.cancels-on-deactivate",
       says: "cancels pending initial focus when active becomes false before the next task",
       status: "holds",

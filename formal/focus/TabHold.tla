@@ -30,6 +30,13 @@ TurnOn(trap) ==
   /\ focus' = trap
   /\ tabHeldBy' = "none"
 
+TurnOnAsFocusMoves(trap, place) ==
+  /\ trap \notin on
+  /\ place # focus
+  /\ on' = on \cup {trap}
+  /\ focus' = IF trap \in Around(place) THEN place ELSE trap
+  /\ tabHeldBy' = "none"
+
 TurnOff(trap) ==
   /\ trap \in on
   /\ on' = on \ {trap}
@@ -45,6 +52,9 @@ MoveTo(place) ==
 turnOn_outer == TurnOn("outer") /\ TRUE
 turnOn_inner == TurnOn("inner") /\ TRUE
 turnOn_beside == TurnOn("beside") /\ TRUE
+turnOn_outer_inner == TurnOnAsFocusMoves("outer", "inner") /\ TRUE
+turnOn_outer_outside == TurnOnAsFocusMoves("outer", "outside") /\ TRUE
+turnOn_inner_outer == TurnOnAsFocusMoves("inner", "outer") /\ TRUE
 turnOff_outer == TurnOff("outer") /\ TRUE
 turnOff_inner == TurnOff("inner") /\ TRUE
 turnOff_beside == TurnOff("beside") /\ TRUE
@@ -61,6 +71,7 @@ pressTab ==
 
 Next ==
   \/ turnOn_outer \/ turnOn_inner \/ turnOn_beside
+  \/ turnOn_outer_inner \/ turnOn_outer_outside \/ turnOn_inner_outer
   \/ turnOff_outer \/ turnOff_inner \/ turnOff_beside
   \/ moveTo_outer \/ moveTo_inner \/ moveTo_beside \/ moveTo_outside
   \/ focusedElementGoes
@@ -79,4 +90,10 @@ theBrowserMovesFocusOnlyWhenNoTrapHoldsIt == tabHeldBy = "browser" => OnAround =
 
 focusMovesFreelyWhateverIsOn ==
   \A place \in Places \ {focus} : ENABLED MoveTo(place)
+
+aTrapThatTurnsOnEndsWithFocusInside ==
+  [][\A trap \in on' \ on : trap \in Around(focus')]_vars
+
+focusThatMovedInsideATrapAsItTurnsOnStays ==
+  [][turnOn_outer_inner => focus' = "inner"]_vars
 ====

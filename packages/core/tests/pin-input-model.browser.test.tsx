@@ -125,6 +125,32 @@ function nextUntaken(graph: Graph, from: string, untaken: ReadonlyMap<string, Gr
   return undefined;
 }
 
+async function takeWhatIsLeft(graph: Graph, start: string, untaken: Map<string, GraphEdge[]>) {
+  const app = mountedIn(varsOf(graph, start));
+  await settled();
+  const trail: string[] = [];
+  let at = start;
+  const take = async (edge: GraphEdge) => {
+    trail.push(edge.label);
+    const { page, shows, focus, completed } = varsOf(graph, edge.to);
+    const seen = await app.take(edge, varsOf(graph, at));
+    const told = { page, shows, focus, completed };
+    if (JSON.stringify(seen) !== JSON.stringify(told)) {
+      expect(seen, `${start}: ${trail.slice(-12).join(", ")}`).toEqual(told);
+    }
+    untaken.set(at, untaken.get(at)?.filter((each) => each !== edge) ?? []);
+    at = edge.to;
+  };
+  for (
+    let path = nextUntaken(graph, at, untaken);
+    path !== undefined;
+    path = nextUntaken(graph, at, untaken)
+  ) {
+    for (const edge of path) await take(edge);
+  }
+  expect(await app.leave(), "after it left").toEqual(varsOf(graph, at).shows);
+}
+
 test(
   "a PinInput takes every step of its model from every state: what the cells show, the one with the focus and whether the code was told complete, and it writes nothing after it left",
   { tags: ["rule:restated-model-pin-input-tied"], timeout: 120_000 },
@@ -135,28 +161,8 @@ test(
     const hear = (event: ErrorEvent) => void errors.push(event.message);
     window.addEventListener("error", hear);
     for (const { id: start } of graph.initial) {
-      for (let first = nextUntaken(graph, start, untaken); first !== undefined;) {
-        const app = mountedIn(varsOf(graph, start));
-        await settled();
-        const trail: string[] = [];
-        let at = start;
-        for (let path: GraphEdge[] | undefined = first; path !== undefined;) {
-          for (const edge of path) {
-            trail.push(edge.label);
-            const { page, shows, focus, completed } = varsOf(graph, edge.to);
-            const seen = await app.take(edge, varsOf(graph, at));
-            const told = { page, shows, focus, completed };
-            if (JSON.stringify(seen) !== JSON.stringify(told)) {
-              expect(seen, `${start}: ${trail.slice(-12).join(", ")}`).toEqual(told);
-            }
-            const left = untaken.get(at)?.filter((each) => each !== edge) ?? [];
-            untaken.set(at, left);
-            at = edge.to;
-          }
-          path = nextUntaken(graph, at, untaken);
-        }
-        expect(await app.leave(), "after it left").toEqual(varsOf(graph, at).shows);
-        first = nextUntaken(graph, start, untaken);
+      while (nextUntaken(graph, start, untaken) !== undefined) {
+        await takeWhatIsLeft(graph, start, untaken);
       }
     }
     window.removeEventListener("error", hear);

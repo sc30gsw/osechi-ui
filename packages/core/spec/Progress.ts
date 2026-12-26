@@ -216,48 +216,77 @@ const entries: readonly ProgressEntry[] = [
     status: "holds",
   },
   {
-    id: "Progress.striped.toggle",
-    says: "striped writes data-striped and draws stripes on the section, and striped={false} neither",
+    id: "Progress.shine.toggle",
+    says: "shine, which the reference calls striped, writes data-shine and lights the leading end of the section, and shine={false} neither",
     about: "prop striped",
-    fixture: progress({ striped: true }),
+    fixture: progress({ shine: true }),
     assert: ({ at, update }) => {
       const drawn = () => computed(at(section), "background-image").startsWith("linear-gradient(");
-      expect(at(section).hasAttribute("data-striped"), "striped").toBe(true);
-      expect(drawn(), "its stripes").toBe(true);
-      update({ striped: false });
-      expect(at(section).hasAttribute("data-striped"), "striped={false}").toBe(false);
-      expect(drawn(), "no stripes").toBe(false);
+      expect(at(section).hasAttribute("data-shine"), "shine").toBe(true);
+      expect(drawn(), "its light").toBe(true);
+      update({ shine: false });
+      expect(at(section).hasAttribute("data-shine"), "shine={false}").toBe(false);
+      expect(drawn(), "no light").toBe(false);
+    },
+    status: "holds",
+    decision: "Q585",
+  },
+  {
+    id: "Progress.shine.right-to-left",
+    says: "under dir rtl the light rests at the left end of a horizontal section and at the top of a vertical one, and an animated light passes from right to left",
+    about: "prop striped",
+    fixture: progress({ shine: true, dir: "rtl" }),
+    assert: ({ at, update }) => {
+      const light = () => computed(at(section), "background-image");
+      const way = () => computed(at(section), "animation-direction");
+      expect(light(), "rtl").toContain("to left");
+      update({ animated: true });
+      expect([light().includes("to left"), way()], "rtl, animated").toEqual([true, "reverse"]);
+      update({ orientation: "vertical", h: 200 });
+      expect([light().includes("to top"), way()], "rtl, vertical").toEqual([true, "normal"]);
+      update({ dir: "ltr", orientation: "horizontal" });
+      expect([light().includes("to left"), way()], "ltr").toEqual([false, "normal"]);
+    },
+    status: "holds",
+  },
+  {
+    id: "Progress.shine.under-text",
+    says: "the light of a section that holds text is weaker than that of an empty one",
+    about: "prop striped",
+    fixture: sections({ size: 20 }, { value: 40, shine: true }),
+    assert: ({ at }) => {
+      expect(computed(at(section), "background-image"), "under text").toContain(
+        "rgba(255, 255, 255, 0.15)",
+      );
     },
     status: "holds",
   },
   {
     id: "Progress.animated.toggle",
-    says: "animated writes data-animated and data-striped on the section, draws the stripes and moves them, and animated={false} does none of it",
+    says: "animated writes data-animated and data-shine on the section, passes a light along it, and animated={false} does none of it",
     about: "prop animated",
-    fixture: progress({ animated: true, striped: false }),
+    fixture: progress({ animated: true, shine: false }),
     assert: ({ at, update }) => {
       const written = () =>
-        ["data-striped", "data-animated"].map((name) => at(section).hasAttribute(name));
+        ["data-shine", "data-animated"].map((name) => at(section).hasAttribute(name));
       expect(written(), "animated").toEqual([true, true]);
-      expect(computed(at(section), "background-image"), "its stripes").toContain(
-        "linear-gradient(",
-      );
+      expect(computed(at(section), "background-image"), "its light").toContain("linear-gradient(");
       expect(at(section).getAnimations().length, "its animation").toBe(1);
       update({ animated: false });
       expect(written(), "animated={false}").toEqual([false, false]);
-      expect(computed(at(section), "background-image"), "no stripes").toBe("none");
+      expect(computed(at(section), "background-image"), "no light").toBe("none");
       expect(at(section).getAnimations().length, "no animation").toBe(0);
     },
     status: "holds",
   },
   {
     id: "Progress.animated.reduced-motion",
-    says: "under prefers-reduced-motion: reduce animated draws still stripes, and a new value shows at once",
+    says: "under prefers-reduced-motion: reduce animated rests its light at the leading end, and a new value shows at once",
     about: "prop animated",
     fixture: progress({ animated: true, transitionDuration: 1000 }),
     media: { reducedMotion: true },
     assert: ({ at, update }) => {
-      expect(computed(at(section), "background-image"), "its stripes").not.toBe("none");
+      expect(computed(at(section), "background-image"), "its light").not.toBe("none");
       update({ value: 80 });
       expect(at(section).getAnimations().length, "animations").toBe(0);
     },
@@ -265,7 +294,7 @@ const entries: readonly ProgressEntry[] = [
   },
   {
     id: "Progress.orientation.vertical-reduced-motion",
-    says: "under prefers-reduced-motion: reduce a vertical animated section draws still stripes, and a new value shows at once",
+    says: "under prefers-reduced-motion: reduce a vertical animated section rests its light at the top, and a new value shows at once",
     about: "prop orientation",
     fixture: progress({
       orientation: "vertical",
@@ -275,7 +304,7 @@ const entries: readonly ProgressEntry[] = [
     }),
     media: { reducedMotion: true },
     assert: ({ at, update }) => {
-      expect(computed(at(section), "background-image"), "its stripes").not.toBe("none");
+      expect(computed(at(section), "background-image"), "its light").not.toBe("none");
       update({ value: 80 });
       expect(at(section).getAnimations().length, "animations").toBe(0);
       expect(at(section).getBoundingClientRect().height, "its height").toBe(160);
@@ -551,8 +580,8 @@ const entries: readonly ProgressEntry[] = [
     status: "holds",
   },
   {
-    id: "Progress.orientation.vertical-stripes",
-    says: "a vertical animated section draws its stripes along the height and moves them",
+    id: "Progress.orientation.vertical-light",
+    says: "a vertical animated section passes its light up the height",
     about: "prop orientation",
     fixture: progress({ orientation: "vertical", h: 200, animated: true }),
     assert: ({ root, at, update }) => {
@@ -560,7 +589,7 @@ const entries: readonly ProgressEntry[] = [
         ["background-image", "animation-name"].map((name) => computed(at(section), name));
       const vertical = look();
       expect(vertical, "drawn and moving").not.toContain("none");
-      expect(vertical[0], "their angle").toContain("135deg");
+      expect(vertical[0], "its way").toContain("to top");
       update({ orientation: "horizontal" });
       expect(root.dataset.orientation, "data-orientation").toBe("horizontal");
       expect(look(), "horizontal").not.toEqual(vertical);

@@ -8,10 +8,12 @@ import {
 import * as ts from "#/scripts/syntax/ast.ts";
 import { type Program, stringLiteralTypesOf } from "#/scripts/syntax/program.ts";
 import {
+  descendants,
   fileOf,
   findAncestor,
   isConstTypeReference,
   isValueReference,
+  nameOf,
 } from "#/scripts/syntax/walk.ts";
 
 export type Alias = { name: string; file: string };
@@ -24,6 +26,7 @@ type Reach = { nodes: ts.Node[]; functions: Set<ts.Node> };
 
 export type MemberRead = { owner: ts.Node; names: string[] };
 
+const typeScriptFile = /\.[cm]?tsx?$/;
 const packageFile = /[\\/]node_modules[\\/]/;
 const libraryDirectory = String.raw`[\\/]node_modules[\\/]@typescript[\\/]typescript-[^\\/]+[\\/]lib[\\/]`;
 const defaultLibraryFile = new RegExp(String.raw`${libraryDirectory}lib\.[^\\/]+\.d\.ts$`);
@@ -164,13 +167,13 @@ function signaturesOf(program: Program, callee: ts.Node): ts.Node[] {
     .flatMap((signature) => signature.declaration?.resolve() ?? []);
 }
 
-function onlyFunctionNamed(
-  program: Program,
-  call: ts.CallExpression | ts.NewExpression,
-): ts.Node | undefined {
-  if (!ts.isCallExpression(call) || !ts.isIdentifier(call.expression)) return undefined;
-  const [declaration, ...others] = declarationsOfSymbol(symbolOf(program, call.expression));
-  return declaration && others.length === 0 && ts.isFunctionDeclaration(declaration)
+function onlyFunctionNamed(program: Program, callee: ts.Expression): ts.Node | undefined {
+  if (!ts.isIdentifier(callee)) return undefined;
+  const [declaration, ...others] = declarationsOfSymbol(symbolOf(program, callee));
+  return declaration &&
+    others.length === 0 &&
+    ts.isFunctionDeclaration(declaration) &&
+    typeScriptFile.test(fileOf(declaration))
     ? declaration
     : undefined;
 }
@@ -180,7 +183,7 @@ export function calledDeclaration(
   call: ts.CallExpression | ts.NewExpression,
 ): ts.Node | undefined {
   return (
-    onlyFunctionNamed(program, call) ??
+    (ts.isCallExpression(call) ? onlyFunctionNamed(program, call.expression) : undefined) ??
     program.checker.getResolvedSignature(call)?.declaration?.resolve()
   );
 }
@@ -209,17 +212,41 @@ export function memberRead(program: Program, node: ts.Node): MemberRead | undefi
   return undefined;
 }
 
+function namesGivenAnewBy(program: Program, node: ts.Node): string[] {
+  if (ts.isExportAssignment(node)) return ["default"];
+  if (ts.isExportSpecifier(node)) {
+    const { text } = node.name;
+    return declarationsOf(program, node.name).some((declaration) => nameOf(declaration) !== text)
+      ? [text]
+      : [];
+  }
+  return ts.isBindingElement(node) &&
+    node.propertyName !== undefined &&
+    node.name !== undefined &&
+    ts.isIdentifier(node.name) &&
+    !findAncestor(node, ts.isSignatureDeclaration)
+    ? [node.name.text]
+    : [];
+}
+
+export function namesGivenAnew(
+  program: Program,
+  sources: readonly ts.SourceFile[],
+): ReadonlySet<string> {
+  return new Set(sources.flatMap(descendants).flatMap((node) => namesGivenAnewBy(program, node)));
+}
+
 export function memberDeclarations(
   program: Program,
   node: ts.Node,
-  isWanted: (name: string) => boolean = () => true,
+  mayBeRead: (name: string) => boolean = () => true,
 ): ts.Node[] {
   if (ts.isPropertyAccessExpression(node)) {
-    return isWanted(node.name.text) ? declarationsOf(program, node.name) : [];
+    return mayBeRead(node.name.text) ? declarationsOf(program, node.name) : [];
   }
   const read = memberRead(program, node);
   if (read) {
-    const names = read.names.filter(isWanted);
+    const names = read.names.filter(mayBeRead);
     return names.length > 0 ? propertyDeclarations(program, read.owner, names) : [];
   }
   return isValueReference(node) ? declarationsOf(program, node) : [];

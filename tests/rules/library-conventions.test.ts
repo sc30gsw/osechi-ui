@@ -49,6 +49,7 @@ import {
   librarySources,
   libraryStyleModule,
   lineOf,
+  mayName,
   partsHelper,
   partsHelperFile,
   partsModule,
@@ -101,7 +102,7 @@ function behaviourBindings(node: ts.Node): ts.CallExpression[] {
 
 function referencesToTheBinder(node: ts.Node): ts.Node[] {
   return descendants(node).filter((found) =>
-    memberDeclarations(librarySources, found, (name) => name === behaviourBinder).some(isTheBinder),
+    memberDeclarations(librarySources, found, mayName([behaviourBinder])).some(isTheBinder),
   );
 }
 

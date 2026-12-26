@@ -53,23 +53,29 @@ function virtualPath(name: string): string {
   return normalised(resolve(import.meta.dirname, `virtual-${virtualCount}-${name}`));
 }
 
+type Method = (...given: unknown[]) => unknown;
+
+function remembering(checker: Checker, method: Method): Method {
+  const known = new WeakMap<object, unknown>();
+  return (...given) => {
+    const [about, ...rest] = given;
+    if (typeof about !== "object" || about === null || Array.isArray(about) || rest.length > 0) {
+      return Reflect.apply(method, checker, given);
+    }
+    if (!known.has(about)) known.set(about, Reflect.apply(method, checker, given));
+    return known.get(about);
+  };
+}
+
 function rememberingAnswers(checker: Checker): Checker {
-  const answers = new Map<PropertyKey, WeakMap<object, unknown>>();
+  const methods = new Map<PropertyKey, Method>();
   return new Proxy(checker, {
     get(target, name) {
       const member: unknown = Reflect.get(target, name, target);
       if (typeof member !== "function") return member;
-      const known = answers.get(name) ?? new WeakMap<object, unknown>();
-      answers.set(name, known);
-      return new Proxy(member, {
-        apply(method, _, given: unknown[]) {
-          const [about, ...rest] = given;
-          if (typeof about !== "object" || about === null || rest.length > 0)
-            return Reflect.apply(method, target, given);
-          if (!known.has(about)) known.set(about, Reflect.apply(method, target, given));
-          return known.get(about);
-        },
-      });
+      const method = methods.get(name) ?? remembering(target, member as Method);
+      methods.set(name, method);
+      return method;
     },
   });
 }

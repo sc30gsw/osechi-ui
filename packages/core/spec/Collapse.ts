@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { atRest, computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
 import type {
   Fixture,
   FunctionEntry,
@@ -250,7 +250,7 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
       fixture: unbuilt("Collapse", handled(), content),
       assert: async () => {
         calls.length = 0;
-        await new Promise((settled) => setTimeout(settled, 100));
+        await atRest();
         expect(calls, "the calls").toEqual([]);
       },
       status: "holds",
@@ -557,7 +557,7 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
       assert: async ({ root, container, update }) => {
         container.style.display = "none";
         update({ expanded: true });
-        await new Promise((settled) => setTimeout(settled, 150));
+        await atRest();
         container.style.display = "";
         await vi.waitFor(() => expect(root.offsetHeight, "the height").toBe(40));
       },

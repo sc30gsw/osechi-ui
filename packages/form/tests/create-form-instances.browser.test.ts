@@ -110,9 +110,11 @@ function filesOf(...names: string[]): FileList {
 }
 
 test("a changed file, list of files, Map or Set makes its field and the form dirty, and an equal one does not", () => {
+  const photo = new File(["a"], "a", { lastModified: 1 });
+  const papers = filesOf("a");
   const start = () => ({
-    photo: new File(["a"], "a", { lastModified: 1 }) as File | null,
-    papers: filesOf("a"),
+    photo: photo as File | null,
+    papers,
     none: filesOf(),
     tags: new Set(["a"]),
     counts: new Map([["a", 1]]),
@@ -123,7 +125,7 @@ test("a changed file, list of files, Map or Set makes its field and the form dir
   expect(form.isDirty()).toBe(false);
 
   const changes = {
-    photo: new File(["b"], "b", { lastModified: 1 }),
+    photo: new File(["a"], "a", { lastModified: 1 }),
     papers: filesOf("a", "b"),
     none: filesOf("b"),
     tags: new Set(["b"]),
@@ -163,15 +165,17 @@ test("a date object set back to the same moment leaves the form clean, whatever 
   expect(form.isDirty()).toBe(false);
 });
 
-test("a Map, a Set or a file of another window is compared by what it holds too", () => {
+test("a Map or a Set of another window is compared by what it holds too, and a file by identity", () => {
   const frame = document.createElement("iframe");
   document.body.append(frame);
   const other = frame.contentWindow as (Window & typeof globalThis) | null;
   if (other === null) throw new Error("the frame has no window");
+  const photoOf = () => new other.File(["a"], "a", { lastModified: 1 });
+  const photo = photoOf();
   const start = (text: string) => ({
     tags: new other.Set([text]),
     counts: new other.Map([[text, 1]]),
-    photo: new other.File([text], text, { lastModified: 1 }),
+    photo: text === "a" ? photo : photoOf(),
   });
   const form = mountForm({ initialValues: start("a") });
 

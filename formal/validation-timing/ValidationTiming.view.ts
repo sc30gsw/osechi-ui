@@ -43,7 +43,7 @@ function arrivalWords(run: Run, to: Run): string {
   if (run.submit === true) {
     return to.phase === "handling"
       ? "the submit's result arrives valid"
-      : "the submit fails: its result arrives invalid or superseded";
+      : "the submit fails: its result arrives invalid";
   }
   return run.phase === "stale"
     ? "a superseded result arrives and is dropped"

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { passedOn } from "#/scripts/branch-receipts.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { affectedSkills } from "#/scripts/run-skill-checks.ts";
 import { shardLoads } from "#/scripts/skill-check-costs.ts";
@@ -13,7 +14,12 @@ function requestedSkills(requested: string): string[] {
   return [...new Set(requested.split(/[\s,]+/).filter(Boolean))];
 }
 
-export async function legsOf(root: string, requested: string, base = ""): Promise<Leg[]> {
+export async function legsOf(
+  root: string,
+  requested: string,
+  base = "",
+  passed: readonly string[] = [],
+): Promise<Leg[]> {
   const known = checkSkillNames(root);
   const wanted = requestedSkills(requested);
   const unknown = wanted.filter((skill) => !known.includes(skill));
@@ -23,7 +29,11 @@ export async function legsOf(root: string, requested: string, base = ""): Promis
     );
   }
   const skills =
-    wanted.length > 0 ? wanted.sort() : base === "" ? known : affectedSkills(root, base);
+    wanted.length > 0
+      ? wanted.sort()
+      : (base === "" ? known : affectedSkills(root, base)).filter(
+          (skill) => !passed.includes(skill),
+        );
   const loaded = await Promise.all(
     skills.map(async (skill) => ({
       skill,
@@ -38,8 +48,10 @@ export async function legsOf(root: string, requested: string, base = ""): Promis
     .map(({ skill, shard, shards }) => ({ skill, shard, shards }));
 }
 
-export function mergedReceiptLine(texts: readonly string[]): string {
-  const found = new Map<string, { shards: number; digest: string; seen: Set<number> }>();
+type Found = [skill: string, { shards: number; digest: string; seen: Set<number> }];
+
+export function mergedReceipts(texts: readonly string[]): { line: string; leftOut: string[] } {
+  const found = new Map<Found[0], Found[1]>();
   for (const text of texts) {
     const line = text.trim();
     const receipt = shardReceiptOf(line);
@@ -54,20 +66,25 @@ export function mergedReceiptLine(texts: readonly string[]): string {
     found.set(skill, entry);
   }
   if (found.size === 0) throw new Error("No receipt to merge.");
-  const incomplete = [...found].filter(([, { shards, seen }]) => seen.size !== shards);
-  if (incomplete.length > 0) {
-    throw new Error(
-      `Shards are missing for ${incomplete.map(([skill, { shards, seen }]) => `${skill} (${seen.size} of ${shards})`).join(", ")}.`,
-    );
-  }
-  const entries = [...found].sort(([left], [right]) => left.localeCompare(right));
-  return receiptLineOf(entries.map(([skill, { digest }]) => ({ skill, digest })));
+  const whole = ([, { shards, seen }]: Found) => seen.size === shards;
+  const leftOut = [...found]
+    .filter((entry) => !whole(entry))
+    .map(([skill, { shards, seen }]) => `${skill} (${seen.size} of ${shards} shards passed)`);
+  const passed = [...found].filter(whole);
+  if (passed.length === 0) throw new Error(`No skill passed whole: ${leftOut.join(", ")}.`);
+  const entries = passed.sort(([left], [right]) => left.localeCompare(right));
+  return {
+    line: receiptLineOf(entries.map(([skill, { digest }]) => ({ skill, digest }))),
+    leftOut,
+  };
 }
 
 async function main(argv: readonly string[]): Promise<void> {
-  const [command, value = "", base = ""] = argv;
+  const [command, value = "", base = "", branch = ""] = argv;
   if (command === "plan") {
-    const legs = await legsOf(repositoryRoot, value, base);
+    const passed =
+      value.trim() === "" && base !== "" && branch !== "" ? passedOn(branch, base) : [];
+    const legs = await legsOf(repositoryRoot, value, base, passed);
     console.log(`matrix=${JSON.stringify({ include: legs })}\ncount=${legs.length}`);
     return;
   }
@@ -75,11 +92,13 @@ async function main(argv: readonly string[]): Promise<void> {
     const texts = readdirSync(value)
       .sort()
       .map((file) => readFileSync(join(value, file), "utf8"));
-    console.log(mergedReceiptLine(texts));
+    const { line, leftOut } = mergedReceipts(texts);
+    for (const skill of leftOut) console.error(`No receipt for ${skill}.`);
+    console.log(line);
     return;
   }
   console.error(
-    "Usage: node scripts/skill-checks-ci.ts plan <skills> [<base ref>] | node scripts/skill-checks-ci.ts merge <receipt directory>",
+    "Usage: node scripts/skill-checks-ci.ts plan <skills> [<base ref> [<branch>]] | node scripts/skill-checks-ci.ts merge <receipt directory>",
   );
   process.exitCode = 1;
 }

@@ -1,9 +1,14 @@
-import { flush } from "solid-js";
+import { createRoot, flush } from "solid-js";
 import { type JSX, render } from "@solidjs/web";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { type CreateFormReturn, schemaResolver, type StandardSchema } from "#/src/index.ts";
-import { mountForm } from "#/tests/support/harness.ts";
+import {
+  createForm,
+  type CreateFormReturn,
+  schemaResolver,
+  type StandardSchema,
+} from "#/src/index.ts";
+import { mountForm, settleMicrotasks, unmount } from "#/tests/support/harness.ts";
 
 const hosts: (() => void)[] = [];
 
@@ -80,6 +85,34 @@ type Deferred = { promise: Promise<string | null>; resolve: (error: string | nul
 function deferred(): Deferred {
   const { promise, resolve } = Promise.withResolvers<string | null>();
   return { promise, resolve };
+}
+
+type Checked = { a: string | null };
+
+function checkedForm(validate: (values: { a: string }) => Checked | Promise<Checked>) {
+  return mountForm({ initialValues: { a: "sent" }, validate });
+}
+
+type CheckedForm = ReturnType<typeof checkedForm>;
+
+function rejections(): unknown[] {
+  const seen: unknown[] = [];
+  const listener = (event: PromiseRejectionEvent) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    seen.push(event.reason);
+  };
+  window.addEventListener("unhandledrejection", listener, { capture: true });
+  hosts.push(() => {
+    window.removeEventListener("unhandledrejection", listener, { capture: true });
+  });
+  return seen;
+}
+
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 20);
+  });
 }
 
 function at<Item>(list: readonly Item[], index: number): Item {
@@ -234,7 +267,359 @@ describe("onSubmit", () => {
     expect(form.submitting).toBe(false);
   });
 
-  test("a reset during validation drops the submit and submitting returns to false", async () => {
+  test.each([
+    ["valid", null, 1, 0],
+    ["invalid", "bad", 0, 1],
+  ] as const)(
+    "a submit that validate() supersedes goes on with the newest result, %s, and the values it judged",
+    async (_name, error, succeeded, failed) => {
+      const pending = [deferred(), deferred()];
+      let calls = 0;
+      const form = mountForm({
+        initialValues: { a: "first" },
+        validate: { a: (): Promise<string | null> => at(pending, calls++).promise },
+      });
+      const handleSubmit = vi.fn();
+      const handleFailure = vi.fn();
+
+      form.onSubmit(handleSubmit, handleFailure)(submitEvent());
+      form.setFieldValue("a", "edited");
+      void form.validate();
+      at(pending, 1).resolve(error);
+      await settleMicrotasks();
+      at(pending, 0).resolve(null);
+      await settleMicrotasks();
+
+      expect(handleSubmit).toHaveBeenCalledTimes(succeeded);
+      expect(handleFailure).toHaveBeenCalledTimes(failed);
+      expect(
+        error === null ? handleSubmit.mock.calls[0]?.[0] : handleFailure.mock.calls[0]?.[1],
+      ).toStrictEqual({ a: "edited" });
+      flush();
+      expect(form.submitting).toBe(false);
+    },
+  );
+
+  test("a submit that two synchronous validate() supersede at once decides on the second, and hands over the values it judged", async () => {
+    const form = checkedForm((values) =>
+      values.a === "sent" ? new Promise(() => undefined) : { a: values.a === "" ? "empty" : null },
+    );
+    const handleSubmit = vi.fn();
+    const handleFailure = vi.fn();
+
+    form.onSubmit(handleSubmit, handleFailure)();
+    form.setFieldValue("a", "passes");
+    void form.validate();
+    form.setFieldValue("a", "");
+    void form.validate();
+    await settleMicrotasks();
+
+    expect(handleSubmit).not.toHaveBeenCalled();
+    expect(handleFailure.mock.calls).toStrictEqual([[{ a: "empty" }, { a: "" }, undefined]]);
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
+  test("a submit decides on a validate() that starts as soon as the one before it has answered", async () => {
+    const form = checkedForm(({ a }) =>
+      a === "sent"
+        ? new Promise(() => undefined)
+        : a === "passes"
+          ? Promise.resolve({ a: null })
+          : { a: "empty" },
+    );
+    const handleSubmit = vi.fn();
+    const handleFailure = vi.fn();
+
+    form.onSubmit(handleSubmit, handleFailure)();
+    form.setFieldValue("a", "passes");
+    await form.validate();
+    form.setFieldValue("a", "");
+    void form.validate();
+    await settleMicrotasks();
+
+    expect(handleSubmit).not.toHaveBeenCalled();
+    expect(handleFailure.mock.calls).toStrictEqual([[{ a: "empty" }, { a: "" }, undefined]]);
+  });
+
+  test("a submit ends without a handler when the validate() it waits for rejects, and the caller gets the error", async () => {
+    const outcomes = [
+      new Promise<{ a: string | null }>(() => undefined),
+      Promise.reject(new Error("rejected")),
+    ];
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: (): Promise<{ a: string | null }> => at(outcomes, 0),
+    });
+    const handler = vi.fn();
+
+    form.onSubmit(handler, handler)();
+    void outcomes.shift();
+    await expect(form.validate()).rejects.toThrow("rejected");
+    flush();
+    expect(form.submitting).toBe(false);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["a second submit", (form: CheckedForm) => form.onSubmit(() => undefined)()],
+    ["a reset", (form: CheckedForm) => form.reset()],
+    ["a validate() that decided it", (form: CheckedForm) => form.validate()],
+    ["the end of its form", unmount],
+  ])("a submit whose rule rejects after %s surfaces no rejection", async (_name, supersede) => {
+    const own = Promise.withResolvers<Checked>();
+    const outcomes = [own.promise, Promise.resolve({ a: null })];
+    const form = checkedForm(() => outcomes.shift() ?? { a: null });
+    const surfaced = rejections();
+
+    form.onSubmit(() => undefined)();
+    supersede(form);
+    await settleMicrotasks();
+    own.reject(new Error("late"));
+    await nextTask();
+
+    expect(surfaced).toStrictEqual([]);
+  });
+
+  test("a submit whose rule rejects while it waits for a validate() surfaces the rejection and goes on with the newer result", async () => {
+    const own = Promise.withResolvers<Checked>();
+    const newer = Promise.withResolvers<Checked>();
+    const outcomes = [own.promise, newer.promise];
+    const form = checkedForm(() => outcomes.shift() ?? { a: null });
+    const handleSubmit = vi.fn();
+    const surfaced = rejections();
+
+    form.onSubmit(handleSubmit)();
+    void form.validate();
+    own.reject(new Error("late"));
+    await nextTask();
+    expect(surfaced).toStrictEqual([new Error("late")]);
+    flush();
+    expect(form.submitting).toBe(true);
+    newer.resolve({ a: null });
+    await settleMicrotasks();
+
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
+  test("a second submit whose rule throws at once leaves the first to its own result", async () => {
+    const own = Promise.withResolvers<Checked>();
+    const form = checkedForm((values) => {
+      if (values.a === "") throw new Error("thrown");
+      return own.promise;
+    });
+    const first = vi.fn();
+    const second = vi.fn();
+
+    form.onSubmit(first)();
+    form.setFieldValue("a", "");
+    expect(() => form.onSubmit(second)()).toThrow("thrown");
+    flush();
+    expect(form.submitting).toBe(true);
+    own.resolve({ a: null });
+    await settleMicrotasks();
+
+    expect(first).toHaveBeenCalledExactlyOnceWith({ a: "sent" }, undefined);
+    expect(second).not.toHaveBeenCalled();
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
+  test.each([
+    ["resets the form", (form: CheckedForm) => form.reset(), 0],
+    ["submits again", (form: CheckedForm, handle: () => void) => form.onSubmit(handle)(), 1],
+  ] as const)(
+    "a second submit whose rule %s and then throws leaves the first dropped",
+    async (_name, act, calls) => {
+      const own = Promise.withResolvers<Checked>();
+      const nested = vi.fn();
+      const steps = [
+        () => own.promise,
+        () => {
+          act(form, nested);
+          throw new Error("thrown");
+        },
+      ];
+      const form: CheckedForm = checkedForm(() => steps.shift()?.() ?? { a: null });
+      const first = vi.fn();
+
+      form.onSubmit(first)();
+      expect(() => form.onSubmit(first)()).toThrow("thrown");
+      flush();
+      expect(form.submitting).toBe(false);
+      own.resolve({ a: null });
+      await settleMicrotasks();
+
+      expect(first).not.toHaveBeenCalled();
+      expect(nested).toHaveBeenCalledTimes(calls);
+    },
+  );
+
+  test("a validate() that throws at once leaves the waiting submit and the older validate() their own result", async () => {
+    const pending = [deferred(), deferred()];
+    let calls = 0;
+    const form = mountForm({
+      initialValues: { a: "first" },
+      validate: (values: { a: string }): Promise<{ a: string | null }> => {
+        if (values.a === "") throw new Error("thrown");
+        return at(pending, calls++).promise.then((a) => ({ a }));
+      },
+    });
+    const handleSubmit = vi.fn();
+    const handleFailure = vi.fn();
+
+    const older = form.validate();
+    form.setFieldValue("a", "");
+    expect(() => form.validate()).toThrow("thrown");
+    at(pending, 0).resolve("own");
+    expect(await older).toStrictEqual({ hasErrors: true, errors: { a: "own" } });
+
+    form.setFieldValue("a", "sent");
+    form.onSubmit(handleSubmit, handleFailure)();
+    form.setFieldValue("a", "");
+    expect(() => form.validate()).toThrow("thrown");
+    flush();
+    expect([form.submitting, form.validating]).toStrictEqual([true, false]);
+    at(pending, 1).resolve(null);
+    await settleMicrotasks();
+
+    expect(handleSubmit).toHaveBeenCalledExactlyOnceWith({ a: "sent" }, undefined);
+    expect(handleFailure).not.toHaveBeenCalled();
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
+  test("an older validate() gets the result of the submit that supersedes it, also when its handler throws", async () => {
+    const form = mountForm({
+      initialValues: { a: "slow" },
+      validate: {
+        a: (value: string) =>
+          value === "slow" ? new Promise<string | null>(() => undefined) : "bad",
+      },
+    });
+
+    const older = form.validate();
+    form.setFieldValue("a", "");
+    expect(() => {
+      form.onSubmit(
+        () => undefined,
+        () => {
+          throw new Error("broken");
+        },
+      )();
+    }).toThrow("broken");
+
+    expect(await Promise.race([older, settleMicrotasks()])).toStrictEqual({
+      hasErrors: true,
+      errors: { a: "bad" },
+    });
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
+  test("a validate() called in a submit handler is superseded by a later one, whose result it gets", async () => {
+    const pending = [deferred(), deferred()];
+    let calls = 0;
+    const form = mountForm({
+      initialValues: { a: "sent" },
+      validate: {
+        a: (value: string) => (value === "sent" ? null : at(pending, calls++).promise),
+      },
+    });
+    const inner: unknown[] = [];
+
+    form.onSubmit(() => {
+      form.setFieldValue("a", "saved");
+      inner.push(form.validate());
+    })();
+    const later = form.validate();
+    at(pending, 1).resolve("newest");
+
+    const newest = { hasErrors: true, errors: { a: "newest" } };
+    expect(await later).toStrictEqual(newest);
+    expect(await Promise.race([at(inner, 0), settleMicrotasks()])).toStrictEqual(newest);
+  });
+
+  test("validations a rule starts and an older one get the result of the newest", async () => {
+    const pending = [deferred(), deferred(), deferred()];
+    let calls = 0;
+    const inner: unknown[] = [];
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: (): Promise<{ a: string | null }> => {
+        const own = at(pending, calls++);
+        if (calls === 2) inner.push(form.validate());
+        return own.promise.then((a) => ({ a }));
+      },
+    });
+
+    const older = form.validate();
+    const outer = form.validate();
+    at(pending, 2).resolve("newest");
+    await settleMicrotasks();
+
+    const newest = { hasErrors: true, errors: { a: "newest" } };
+    expect(
+      await Promise.race([Promise.all([older, outer, at(inner, 0)]), settleMicrotasks()]),
+    ).toStrictEqual([newest, newest, newest]);
+    flush();
+    expect(form.errors).toStrictEqual({ a: "newest" });
+  });
+
+  test("a submit whose form is disposed calls neither handler", async () => {
+    const pending = deferred();
+    const made = createRoot((dispose) => ({
+      dispose,
+      form: createForm({
+        initialValues: { a: "slow" },
+        validate: { a: (value: string) => (value === "slow" ? pending.promise : null) },
+      }),
+    }));
+    const handler = vi.fn();
+
+    made.form.onSubmit(handler, handler)();
+    made.dispose();
+    pending.resolve(null);
+    await settleMicrotasks();
+    made.form.setFieldValue("a", "fast");
+    made.form.onSubmit(handler, handler)();
+
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  test("a handleSubmit that throws once validate() decided its submit leaves that validate() to resolve", async () => {
+    const pending = deferred();
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: { a: () => pending.promise },
+    });
+    const unhandled = new Promise<unknown>((resolve) => {
+      const listener = (event: PromiseRejectionEvent) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        resolve(event.reason);
+      };
+      window.addEventListener("unhandledrejection", listener, { capture: true, once: true });
+      hosts.push(() => {
+        window.removeEventListener("unhandledrejection", listener, { capture: true });
+      });
+    });
+
+    form.onSubmit(() => {
+      throw new Error("broken");
+    })();
+    const validation = form.validate();
+    pending.resolve(null);
+
+    expect(await validation).toStrictEqual({ hasErrors: false, errors: {} });
+    expect(await unhandled).toStrictEqual(new Error("broken"));
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
+  test("a reset during validation drops the submit and submitting is false at once", async () => {
     const pending = deferred();
     const form = mountForm({ initialValues: { a: "" }, validate: { a: () => pending.promise } });
     const handleSubmit = vi.fn();
@@ -243,12 +628,10 @@ describe("onSubmit", () => {
     flush();
     expect(form.submitting).toBe(true);
     form.reset();
+    flush();
+    expect(form.submitting).toBe(false);
     pending.resolve(null);
-
-    await vi.waitFor(() => {
-      flush();
-      expect(form.submitting).toBe(false);
-    });
+    await settleMicrotasks();
     expect(handleSubmit).not.toHaveBeenCalled();
   });
 });
@@ -709,6 +1092,28 @@ describe("submitting", () => {
       flush();
       expect(form.submitting).toBe(false);
     });
+  });
+
+  test("is false at once after a reset, and the end of a submit from before it leaves a later one in flight", async () => {
+    const form = mountForm({ initialValues: { a: 1 } });
+    const first = Promise.withResolvers<void>();
+    const second = Promise.withResolvers<void>();
+    const handlers = [first.promise, second.promise];
+    const submit = form.onSubmit(() => handlers.shift());
+
+    submit();
+    form.reset();
+    flush();
+    expect(form.submitting).toBe(false);
+    submit();
+    first.resolve();
+    await settleMicrotasks();
+    flush();
+    expect(form.submitting).toBe(true);
+    second.resolve();
+    await settleMicrotasks();
+    flush();
+    expect(form.submitting).toBe(false);
   });
 
   test("returns to false when handleSubmit throws, and the error reaches the caller", () => {

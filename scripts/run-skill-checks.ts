@@ -17,6 +17,7 @@ import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   describeEnd,
   importChecks,
+  runOfItsLaws,
   testNameOf,
   validateChecks,
   verdictOf,
@@ -149,7 +150,7 @@ async function runBreak(
         step.run.tool === "vitest" || step.run.tool === "e2e" ? step.run.seed : undefined,
       );
       const stepStarted = performance.now();
-      const observed = await execute(step.run, worktreeDirectory, env);
+      const observed = await execute(runOfItsLaws(step), worktreeDirectory, env);
       console.log(
         `check-step-seconds ${JSON.stringify({ skill, break: entry.name, step: index + 1, end: observed.end.kind, seconds: Math.round((performance.now() - stepStarted) / 1000) })}`,
       );

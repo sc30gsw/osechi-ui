@@ -14,17 +14,17 @@ import { usePopover } from "#/src/popover-context.ts";
 export type ComboboxTargetOptions<Target extends HTMLElement = HTMLElement> = {
   /** `input` leaves Enter and Space to the field. A `button` opens on Enter, toggles on Space and takes the focus when it is clicked. `input` unless given. */
   readonly targetType?: ComboboxTargetType;
-  /** Writes `aria-haspopup`, `aria-controls`, `aria-activedescendant`, `autocomplete` and `data-expanded`. */
+  /** Writes `aria-haspopup`, `aria-controls`, `aria-activedescendant`, `autocomplete`, `data-expanded` and `data-osechi-stop-propagation`. The hook writes none of them unless `true`; the parts do unless `false`. */
   readonly withAriaAttributes?: boolean;
-  /** Answers the arrow keys, Enter, Space and Escape. */
+  /** Answers the arrow keys, Enter, Space and Escape. The hook answers none unless `true`; the parts do unless `false`. */
   readonly withKeyboardNavigation?: boolean;
   /** Also gives it the role `combobox` and `aria-expanded`, with `withAriaAttributes`. Set it for a button: `aria-activedescendant`, which names the selected option, is not valid on the role `button`. */
   readonly withExpandedAttribute?: boolean;
   /** Called before the key is answered. */
   readonly onKeyDown?: JSX.EventHandlerUnion<Target, KeyboardEvent> | undefined;
-  /** Called after the target has taken the focus. */
+  /** Called on a click, after a `button` has taken the focus. */
   readonly onClick?: JSX.EventHandlerUnion<Target, MouseEvent> | undefined;
-  /** The browser's own completion of the field. */
+  /** The `autocomplete` of the field, written with `withAriaAttributes`. */
   readonly autocomplete?: string;
 };
 
@@ -62,6 +62,7 @@ export function createComboboxTargetProps<Target extends HTMLElement = HTMLEleme
   const targetType = (): ComboboxTargetType =>
     options.targetType === "button" ? "button" : "input";
   const opened = () => store.dropdownOpened();
+  const isShown = () => opened() && !popover.look.disabled;
   const closings = createMemo<number>((count = 0) => (opened() ? count : count + 1));
   const [named, setNamed] = createSignal<
     { readonly option: string | null; readonly closings: number } | undefined
@@ -71,7 +72,7 @@ export function createComboboxTargetProps<Target extends HTMLElement = HTMLEleme
     setNamed({ option, closings: untrack(() => latest(closings)) });
   const namedOption = () => {
     const last = latest(named);
-    return opened() && last?.closings === closings() ? (last.option ?? undefined) : undefined;
+    return isShown() && last?.closings === closings() ? (last.option ?? undefined) : undefined;
   };
 
   const act = (action: ComboboxKeyAction, event: KeyboardEvent) => {
@@ -131,15 +132,15 @@ export function createComboboxTargetProps<Target extends HTMLElement = HTMLEleme
     <Value>(value: () => Value | undefined) =>
     () =>
       options.withAriaAttributes === true ? value() : undefined;
-  const whileOpen = withAria(() => (opened() ? ("true" as const) : undefined));
+  const whileOpen = withAria(() => (isShown() ? ("true" as const) : undefined));
   const attributes = {
     role: withAria(() => (options.withExpandedAttribute ? ("combobox" as const) : undefined)),
     "aria-haspopup": withAria(() => "listbox" as const),
     "aria-expanded": withAria(() => {
       if (!options.withExpandedAttribute) return undefined;
-      return opened() && store.listId() !== null ? ("true" as const) : ("false" as const);
+      return isShown() && store.listId() !== null ? ("true" as const) : ("false" as const);
     }),
-    "aria-controls": withAria(() => (opened() ? (store.listId() ?? undefined) : undefined)),
+    "aria-controls": withAria(() => (isShown() ? (store.listId() ?? undefined) : undefined)),
     "aria-activedescendant": withAria(namedOption),
     autocomplete: withAria(() => options.autocomplete),
     "data-expanded": whileOpen,

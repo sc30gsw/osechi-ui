@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { callHandler } from "#/src/call-handler.ts";
+import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { useCombobox } from "#/src/combobox-context.ts";
 import {
   createParts,
@@ -37,13 +37,7 @@ export function ComboboxHeader(rawProps: ComboboxHeaderProps) {
     carried: combobox.carried({ root: "header" }),
   });
   return (
-    <div
-      {...root}
-      onMouseDown={(event) => {
-        event.preventDefault();
-        callHandler(props.onMouseDown, event);
-      }}
-    >
+    <div {...root} onMouseDown={keepsTheFocus(() => props.onMouseDown)}>
       {props.children}
     </div>
   );

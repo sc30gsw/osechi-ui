@@ -71,7 +71,9 @@ function SearchableSelect() {
               </Show>
             }
             rightSectionPointerEvents={value() === null ? "none" : "all"}
-            onClick={() => combobox.toggleDropdown()}
+            onClick={() => {
+              if (!has("Read only")) combobox.toggleDropdown();
+            }}
           >
             {value() ?? "Pick a fruit"}
           </InputBase>

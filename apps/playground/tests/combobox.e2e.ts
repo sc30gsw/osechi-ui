@@ -68,7 +68,7 @@ describe("Combobox in a freshly hydrated page", () => {
     expect(await target.textContent()).toContain("Pick a fruit");
   });
 
-  test("each setting changes the size, the room, what a hover does and whether a choice is taken", async ({
+  test("each setting changes the size, the room, what a hover does and whether the list opens", async ({
     browser,
     hydrated,
   }) => {
@@ -122,11 +122,11 @@ describe("Combobox in a freshly hydrated page", () => {
     await closes();
 
     await toggle("Read only");
-    await opens();
-    await lemon.click();
-    await caption(browser, name, "Read only: after (on). A press on Lemon changes nothing.");
-    expect(await card.locator('input[name="fruit"]').inputValue()).toBe("");
-    expect(await dropdown.isVisible()).toBe(true);
+    await target.click();
+    await target.press("ArrowDown");
+    await caption(browser, name, "Read only: after (on). No press and no key opens the list.");
+    expect(await target.getAttribute("aria-expanded")).toBe("false");
+    expect(await dropdown.isVisible()).toBe(false);
   });
 
   test("a field lists what matches its text, stops at the ends without a loop, and Escape closes it", async ({

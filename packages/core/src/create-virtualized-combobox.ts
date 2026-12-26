@@ -11,7 +11,7 @@ import {
   type ComboboxDropdownOptions,
   type ComboboxStore,
   createStoreAroundTheOptions,
-  createWaits,
+  createWaitsForTheUpdate,
 } from "#/src/combobox-store.ts";
 
 /** @public */
@@ -30,7 +30,7 @@ export type VirtualizedComboboxStoreOptions = ComboboxDropdownOptions & {
   setSelectedOptionIndex: (index: number) => void;
   /** The index of the active option. */
   activeOptionIndex?: MaybeAccessor<number | undefined>;
-  /** Called with the selected index when Enter submits it. */
+  /** Called with the selected index when Enter or `clickSelectedOption` submits it. A press on an option calls `onOptionSubmit` of `Combobox` instead. */
   onSelectedOptionSubmit: (index: number) => void;
 };
 
@@ -52,21 +52,34 @@ const now = <T>(value: MaybeAccessor<T>): T => untrack(() => latest(() => access
 export function createVirtualizedCombobox(
   options: VirtualizedComboboxStoreOptions = nothingListed,
 ): ComboboxStore {
-  const { list: _, ...around } = createStoreAroundTheOptions(options, createWaits());
+  const afterTheUpdate = createWaitsForTheUpdate();
+  const { list: _, ...around } = createStoreAroundTheOptions(options, afterTheUpdate);
   const isDisabled = (index: number) => untrack(() => options.isOptionDisabled?.(index)) ?? false;
   const listed = () => ({ total: now(options.totalOptionsCount), isDisabled });
   const loops = () => now(options.loop) ?? true;
-  const getSelectedOptionIndex = () => now(options.selectedOptionIndex);
+  let asked: { readonly index: number; readonly insteadOf: number } | undefined;
+  const getSelectedOptionIndex = () => {
+    const held = now(options.selectedOptionIndex);
+    return asked?.insteadOf === held ? asked.index : held;
+  };
+  const ask = (index: number) => {
+    const asks = { index, insteadOf: now(options.selectedOptionIndex) };
+    asked = asks;
+    options.setSelectedOptionIndex(index);
+    afterTheUpdate(() => {
+      if (asked === asks) asked = undefined;
+    });
+  };
 
   const selectOption = (index: number): string | null => {
     const { total } = listed();
     if (total === 0) {
-      options.setSelectedOptionIndex(noOption);
+      ask(noOption);
       return null;
     }
     const place = listedIndex(index, total);
     if (isDisabled(place)) return null;
-    options.setSelectedOptionIndex(place);
+    ask(place);
     return options.getOptionId(place);
   };
 
@@ -80,7 +93,7 @@ export function createVirtualizedCombobox(
     selectNextOption: () => selectOption(nextIndex(getSelectedOptionIndex(), listed(), loops())),
     selectPreviousOption: () =>
       selectOption(previousIndex(getSelectedOptionIndex(), listed(), loops())),
-    resetSelectedOption: () => options.setSelectedOptionIndex(noOption),
+    resetSelectedOption: () => ask(noOption),
     clickSelectedOption: () => {
       const index = getSelectedOptionIndex();
       const inRange = index >= 0 && index < listed().total;
@@ -88,7 +101,7 @@ export function createVirtualizedCombobox(
     },
     updateSelectedOptionIndex: (target) => {
       const index = target === "active" ? now(options.activeOptionIndex) : target;
-      if (typeof index === "number") options.setSelectedOptionIndex(index);
+      if (typeof index === "number") ask(index);
     },
   };
 }

@@ -19,9 +19,9 @@ export type ComboboxStore = {
   readonly selectedOptionIndex: Accessor<number>;
   /** The same index as it is at the call, before the page has updated and without being tracked. */
   getSelectedOptionIndex: () => number;
-  /** Selects the option at an index and gives its `id`, or `null` when it is disabled or not there. An index past the end is the first option, one below 0 the last. */
+  /** Selects the option at an index and gives its `id`, or `null` when it is disabled or not there. An index past the end is the first option, one below 0 the last. On a disabled option, the arrow keys of a `createCombobox` store then move from that index; a `createVirtualizedCombobox` store keeps the index it had. */
   selectOption: (index: number) => string | null;
-  /** Selects the option with `active`, or the first when none has it. */
+  /** Selects the option with `active`, or that at index 0 when none has it. */
   selectActiveOption: () => string | null;
   /** Selects the first option that is not disabled. */
   selectFirstOption: () => string | null;
@@ -31,20 +31,20 @@ export type ComboboxStore = {
   selectPreviousOption: () => string | null;
   /** Leaves no option selected. */
   resetSelectedOption: () => void;
-  /** Clicks the selected option, as Enter does. */
+  /** Submits the selected option, as Enter does. A `createCombobox` store clicks its element; a `createVirtualizedCombobox` store calls `onSelectedOptionSubmit`. */
   clickSelectedOption: () => void;
-  /** Sets the index after the options change: to a number at once, or, once the page has updated, to that of the `selected` or the `active` option. `selected` unless given. */
+  /** Sets the index after the options change: to a number at once, or, once the page has updated, to that of the `selected` or the `active` option. `selected` unless given. A `createVirtualizedCombobox` store asks for a number or the `active` index at once, leaves `selected` to the app, and scrolls nothing. */
   updateSelectedOptionIndex: (
     target?: "active" | "selected" | number,
     options?: { readonly scrollIntoView?: boolean },
   ) => void;
-  /** The `id` of `Combobox.Options`, `null` until it is on the page. */
+  /** The `id` of `Combobox.Options`, `null` while it is not on the page. */
   readonly listId: Accessor<string | null>;
-  /** Names the list of options. `Combobox.Options` calls it. */
-  setListId: (id: string) => void;
-  /** The target. `Combobox.Target` gives it. */
+  /** Names the list of options, `null` for none. `Combobox.Options` calls it as it comes and goes. */
+  setListId: (id: string | null) => void;
+  /** The target. `Combobox.Target` and `Combobox.EventsTarget` give it. */
   readonly target: Accessor<HTMLElement | undefined>;
-  /** The `ref` of the target, for an element that no `Combobox.Target` holds. */
+  /** The `ref` of the target, for an element that is in neither of them. */
   targetRef: (element: HTMLElement) => void;
   /** Focuses the target once the page has updated. */
   focusTarget: () => void;
@@ -86,7 +86,7 @@ type AroundTheOptions = Pick<
   | "focusSearchInput"
 >;
 
-export function createWaits(): (run: () => void) => void {
+export function createWaitsForTheUpdate(): (run: () => void) => void {
   const waiting = new Set<ReturnType<typeof setTimeout>>();
   onCleanup(() => {
     for (const timer of waiting) clearTimeout(timer);

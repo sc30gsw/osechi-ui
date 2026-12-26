@@ -2,7 +2,7 @@ import { type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
-import { inputComponents, labelledInputComponents } from "#/tests/fixtures.ts";
+import { fixtures, inputComponents, labelledInputComponents } from "#/tests/fixtures.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -70,6 +70,9 @@ test.each(inputComponents)(
   "%s gives its root to rootRef and to the ref in wrapperProps once each, however often the root's attributes change",
   (name) => {
     const Field: (props: Library.TextInputProps) => JSX.Element = Reflect.get(library, name);
+    const { carrier } = fixtures[name as keyof typeof fixtures];
+    const Around: (props: { readonly children: JSX.Element }) => JSX.Element =
+      carrier === undefined ? (props) => <>{props.children}</> : Reflect.get(library, carrier);
     const [error, setError] = createSignal(false);
     const [title, setTitle] = createSignal("before");
     const given: [string, Element][] = [];
@@ -77,14 +80,16 @@ test.each(inputComponents)(
     document.body.append(host);
     const dispose = render(
       () => (
-        <Field
-          error={error()}
-          rootRef={(element) => given.push(["rootRef", element])}
-          wrapperProps={{
-            title: title(),
-            ref: (element) => given.push(["wrapperProps", element]),
-          }}
-        />
+        <Around>
+          <Field
+            error={error()}
+            rootRef={(element) => given.push(["rootRef", element])}
+            wrapperProps={{
+              title: title(),
+              ref: (element) => given.push(["wrapperProps", element]),
+            }}
+          />
+        </Around>
       ),
       host,
     );

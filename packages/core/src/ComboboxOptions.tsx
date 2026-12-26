@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, createUniqueId } from "solid-js";
-import { callHandler } from "#/src/call-handler.ts";
+import { createEffect, createUniqueId, untrack } from "solid-js";
+import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { useCombobox } from "#/src/combobox-context.ts";
 import { comboboxLength } from "#/src/combobox-sizes.ts";
 import { comboboxOptionsVariables } from "#/src/ComboboxOptions.variables.ts";
@@ -45,7 +45,13 @@ export function ComboboxOptions(rawProps: ComboboxOptionsProps) {
   const combobox = useCombobox("Combobox.Options");
   const generatedId = createUniqueId();
   const id = () => textId(props.id) ?? generatedId;
-  createEffect(id, (listId) => combobox.store.setListId(listId));
+  createEffect(id, (listId) => {
+    const { store } = combobox;
+    store.setListId(listId);
+    return () => {
+      if (untrack(store.listId) === listId) store.setListId(null);
+    };
+  });
   const { root } = createParts(comboboxOptionsVariables, styles, props, {
     keep: ["children", "labelledBy"],
     variables: {
@@ -60,10 +66,7 @@ export function ComboboxOptions(rawProps: ComboboxOptionsProps) {
       id={id()}
       role="listbox"
       aria-labelledby={props.labelledBy ?? root["aria-labelledby"]}
-      onMouseDown={(event) => {
-        event.preventDefault();
-        callHandler(props.onMouseDown, event);
-      }}
+      onMouseDown={keepsTheFocus(() => props.onMouseDown)}
     >
       {props.children}
     </div>

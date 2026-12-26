@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX, ValidComponent } from "@solidjs/web";
 import { callHandler } from "#/src/call-handler.ts";
 import { InputClearButton, type InputClearButtonProps } from "#/src/InputClearButton.tsx";
+import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import {
   createParts,
   defaultsOf,
@@ -50,10 +51,7 @@ export function ComboboxClearButton(rawProps: ComboboxClearButtonProps) {
       size={props.size}
       variant={props.variant}
       disabled={props.disabled}
-      onMouseDown={(event: MouseEvent) => {
-        event.preventDefault();
-        callHandler(props.onMouseDown, event);
-      }}
+      onMouseDown={keepsTheFocus(() => props.onMouseDown)}
       onClick={(event: MouseEvent) => {
         props.onClear();
         callHandler(props.onClick, event);

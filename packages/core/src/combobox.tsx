@@ -43,9 +43,9 @@ type DecidedByTheStore =
 type ComboboxOwnProps = Omit<PopoverOwnProps, DecidedByTheStore | "onClose"> & {
   /** The store of `createCombobox` or `createVirtualizedCombobox`. The Combobox keeps one of its own unless given. */
   store?: ComboboxStore | null;
-  /** Called with the `value` and the props of the option that is pressed or that Enter submits. Close the dropdown here. */
+  /** Called with the `value` and the props of the option that is pressed, or that Enter submits in a `createCombobox` store. Close the dropdown here. */
   onOptionSubmit?: (value: ComboboxOptionValue, optionProps: ComboboxOptionProps) => void;
-  /** Called when a press outside or Escape in the dropdown closes it. The store's `onDropdownClose` hears every close. */
+  /** Called when the dropdown is closed by a press outside, Escape in it, the browser's back or an agent. The store's `onDropdownClose` hears every close. */
   onClose?: () => void;
   /** The text size and the padding of the options: `xs` to `xl`, a number of pixels or any CSS length, `sm` unless given. */
   size?: ComboboxSize;
@@ -53,7 +53,7 @@ type ComboboxOwnProps = Omit<PopoverOwnProps, DecidedByTheStore | "onClose"> & {
   dropdownPadding?: string | number;
   /** Drops the selection of the keys when the pointer comes over an option. */
   resetSelectionOnOptionHover?: boolean;
-  /** The targets answer no key. */
+  /** The targets and `Combobox.Search` answer no key. A press on an option still submits it. */
   readOnly?: boolean;
   /** `viewport` keeps the dropdown on its side and no higher than the room it has there. Give the list `max-height: var(--combobox-floating-options-max-height)` and `overflow: auto`. */
   floatingHeight?: "viewport";

@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createUniqueId } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
+import { keepsTheFocus } from "#/src/keeps-the-focus.ts";
 import { useCombobox } from "#/src/combobox-context.ts";
 import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
 import {
@@ -63,7 +64,7 @@ export type ComboboxOptionProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** Given to `onOptionSubmit` when the option is pressed or Enter submits it. */
+    /** Given to `onOptionSubmit` when the option is pressed, or when Enter submits it in a `createCombobox` store. */
     value: ComboboxOptionValue;
     /** Marks the option of the current value, where the arrow keys start when they open the dropdown. */
     active?: boolean;
@@ -106,10 +107,7 @@ export function ComboboxOption(rawProps: ComboboxOptionProps) {
         combobox.submit(props.value, props);
         callHandler(props.onClick, event);
       }}
-      onMouseDown={(event) => {
-        event.preventDefault();
-        callHandler(props.onMouseDown, event);
-      }}
+      onMouseDown={keepsTheFocus(() => props.onMouseDown)}
       onMouseOver={(event) => {
         if (combobox.resetsOnOptionHover()) combobox.store.resetSelectedOption();
         callHandler(props.onMouseOver, event);

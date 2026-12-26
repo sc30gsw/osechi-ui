@@ -605,6 +605,21 @@ export const comboboxVirtualStore: readonly ComboboxEntry[] = [
     },
   }),
   virtually({
+    id: "Combobox.virtual.at-once",
+    says: "the calls of one turn on a virtualized store follow each other: each reads the index the one before it asked for, and after the turn the index is the app's again",
+    assert: async (rendered) => {
+      const { store, held, heardFrom } = virtual(rendered, {
+        setSelectedOptionIndex: () => {},
+      });
+      held.index = 1;
+      store.selectOption(3);
+      expect(store.getSelectedOptionIndex()).toBe(3);
+      expect(heardFrom(() => store.clickSelectedOption())).toEqual([undefined, "submit 3"]);
+      expect(store.selectNextOption()).toBe("option-0");
+      await soon(() => expect(store.getSelectedOptionIndex()).toBe(1));
+    },
+  }),
+  virtually({
     id: "Combobox.virtual.reset",
     says: "resetSelectedOption of a virtualized store sets -1",
     assert: (rendered) => {

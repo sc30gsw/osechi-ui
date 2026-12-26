@@ -1,5 +1,7 @@
 import { type JSX, isServer } from "@solidjs/web";
-import { children, createMemo, untrack } from "solid-js";
+import { children, createEffect, createMemo, merge, untrack } from "solid-js";
+import { giveRef } from "#/src/give-ref.ts";
+import type { AnyProps } from "#/src/headless.ts";
 import { attachProps, soleOf } from "#/src/sole-element.ts";
 import { createTargetOffer, TargetOfferContext } from "#/src/target-field.ts";
 
@@ -18,13 +20,33 @@ function isRender<Given>(child: TargetChild<Given>): child is (given: Given) => 
   return typeof child === "function" && child.length > 0;
 }
 
+function attachWhatNoFieldTakes(element: Element, offer: Offer): void {
+  const { given } = offer;
+  const besideTheField = {
+    ref: [],
+    get class() {
+      return given.class;
+    },
+  };
+  attachProps(
+    element,
+    merge(() => (offer.isTaken() ? besideTheField : given)),
+  );
+  createEffect(offer.isTaken, (isTaken, wasTaken) => {
+    if (!isTaken && wasTaken === true) giveRef(given.ref, element);
+  });
+}
+
 function Attached<Given extends object>(
   props: SoleTargetProps<Given> & { readonly offer: Offer | undefined },
 ): JSX.Element {
   const offer = untrack(() => props.offer);
-  const child = createMemo(() =>
-    offer === undefined ? props.children : offer.during(() => props.children),
-  );
+  const child = createMemo(() => {
+    offer?.withhold(false);
+    const made = props.children;
+    offer?.withhold(isRender(made));
+    return made;
+  });
   const target = children(() => {
     const made = child();
     return isRender(made) ? made(props.given) : made;
@@ -36,14 +58,10 @@ function Attached<Given extends object>(
       untrack(() => props.refusal),
     );
     if (!isServer && !isRender(child()) && element instanceof Element) {
-      const given = untrack(() => props.given) as Record<string, unknown>;
-      const onItsRoot = {
-        ref: [],
-        get class() {
-          return given.class;
-        },
-      };
-      untrack(() => attachProps(element, offer?.isTaken() === true ? onItsRoot : given));
+      untrack(() => {
+        if (offer === undefined) attachProps(element, props.given as AnyProps);
+        else attachWhatNoFieldTakes(element, offer);
+      });
     }
     return rendered;
   });
@@ -52,9 +70,7 @@ function Attached<Given extends object>(
 
 export function SoleTarget<Given extends object>(props: SoleTargetProps<Given>): JSX.Element {
   const offer = untrack(() =>
-    props.toTheFieldInside === true
-      ? createTargetOffer(props.given as Record<string, unknown>)
-      : undefined,
+    props.toTheFieldInside === true ? createTargetOffer(props.given as AnyProps) : undefined,
   );
   return (
     <TargetOfferContext value={offer ?? null}>

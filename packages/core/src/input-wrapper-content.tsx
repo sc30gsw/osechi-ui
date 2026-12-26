@@ -1,13 +1,7 @@
-import { isServer, type JSX, type ValidComponent } from "@solidjs/web";
-import { children, createSignal, For, onCleanup, Show, untrack } from "solid-js";
-import {
-  type ClaimChange,
-  claimStep,
-  fieldHolderOf,
-  holdsTheField,
-  inputWiring,
-  wrapperMessage,
-} from "#/src/input-states.ts";
+import type { JSX, ValidComponent } from "@solidjs/web";
+import { children, For, Show, untrack } from "solid-js";
+import { createFieldClaims } from "#/src/field-claims.ts";
+import { inputWiring, wrapperMessage } from "#/src/input-states.ts";
 import {
   type ClaimingInput,
   type InputCarriers,
@@ -54,17 +48,8 @@ type InputWrapperContentProps = {
 };
 
 export function InputWrapperContent(props: InputWrapperContentProps): JSX.Element {
-  let alive: readonly ClaimingInput[] = [];
-  const [claims, setClaims] = createSignal(0, { ownedWrite: true });
-  const claimant = (): ClaimingInput | undefined => {
-    claims();
-    return fieldHolderOf(alive);
-  };
-  const move = (change: ClaimChange<ClaimingInput>) => {
-    const step = claimStep(alive, change);
-    alive = step.alive;
-    if (!isServer && step.holderChanged) setClaims((count) => count + 1);
-  };
+  const claims = createFieldClaims<ClaimingInput>();
+  const claimant = claims.holder;
   const inputId = (nextInputId = props.generatedId) => props.id ?? claimant()?.id() ?? nextInputId;
   const labelId = (nextInputId?: string) =>
     textId(props.wrapper.labelProps?.id) ?? `${inputId(nextInputId)}-label`;
@@ -103,17 +88,7 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     },
     labelledBy: () => (wiring().labelledBy ? ids.label() : undefined),
   };
-  const claim = (input: ClaimingInput) => {
-    move({ joins: input });
-    if (!isServer) onCleanup(() => move({ leaves: input }));
-    return {
-      ...field,
-      held: () => {
-        claims();
-        return holdsTheField(alive, input);
-      },
-    };
-  };
+  const claim = (input: ClaimingInput) => ({ ...field, held: claims.claim(input) });
   return (
     <InputWrapperContext
       value={{

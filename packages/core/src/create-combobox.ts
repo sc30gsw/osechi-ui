@@ -14,7 +14,7 @@ import {
   type ComboboxStore,
   createKept,
   createStoreAroundTheOptions,
-  createWaits,
+  createWaitsForTheUpdate,
 } from "#/src/combobox-store.ts";
 
 /** @public */
@@ -38,7 +38,7 @@ export type ComboboxStoreOptions = ComboboxDropdownOptions & {
  * @public
  */
 export function createCombobox(options: ComboboxStoreOptions = {}): ComboboxStore {
-  const afterTheUpdate = createWaits();
+  const afterTheUpdate = createWaitsForTheUpdate();
   const { list, ...around } = createStoreAroundTheOptions(options, afterTheUpdate);
   const index = createKept<number>(noOption);
   let selections = 0;

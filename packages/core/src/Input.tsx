@@ -275,9 +275,10 @@ export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
   const offered = takeOfferedProps(() => props);
+  const ownId = () => textId(offered.id()) ?? textId(props.id);
   const wrapper = useInputWrapper();
   const claim = wrapper?.claim({
-    id: () => textId(props.id),
+    id: ownId,
     required: () => props.required,
     withAria: () => props.withAria,
     labelable: () => isLabelable(componentOf(props)),
@@ -383,7 +384,7 @@ export function Input(rawProps: InputProps) {
         {...offered.onTheField()}
         {...givenDir()}
         onClick={handleClick}
-        id={field()?.id() ?? props.id}
+        id={field()?.id() ?? ownId() ?? props.id}
         size={takes("size") ? props.inputSize : undefined}
         disabled={takes("disabled") ? props.disabled : undefined}
         required={takes("required") ? wiring().required : undefined}

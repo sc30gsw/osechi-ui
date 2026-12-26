@@ -1,0 +1,177 @@
+import type { JSX } from "@solidjs/web";
+import { createSignal, flush, lazy, Loading, Show } from "solid-js";
+import { expect, test, vi } from "vite-plus/test";
+import { library, shown } from "#/tests/popover-pages.tsx";
+import type { ComboboxStore, ComboboxTargetProps } from "#/src/index.ts";
+
+const { Combobox, createCombobox, TextInput } = library;
+
+function page(
+  child: () => JSX.Element,
+  {
+    given = {},
+    disabled,
+  }: {
+    readonly given?: Omit<ComboboxTargetProps, "children">;
+    readonly disabled?: () => boolean;
+  } = {},
+) {
+  const held: { store?: ComboboxStore } = {};
+  function Page() {
+    const store = createCombobox();
+    held.store = store;
+    return (
+      <Combobox store={store} withinPortal={false} disabled={disabled?.()}>
+        <Combobox.Target {...given}>{child()}</Combobox.Target>
+        <Combobox.Dropdown>
+          <Combobox.Options aria-label="Fruit">
+            <Combobox.Option value="Apple">Apple</Combobox.Option>
+            <Combobox.Option value="Banana">Banana</Combobox.Option>
+          </Combobox.Options>
+        </Combobox.Dropdown>
+      </Combobox>
+    );
+  }
+  const made = shown(() => <Page />);
+  const { store } = held;
+  if (store === undefined) throw new Error("The page made no store.");
+  return Object.assign(made, { store });
+}
+
+function press(target: Element, key: string): void {
+  target.dispatchEvent(
+    new KeyboardEvent("keydown", { key, code: key, bubbles: true, cancelable: true }),
+  );
+  flush();
+}
+
+async function isTheOnlyTarget(
+  { host, store }: { readonly host: HTMLElement; readonly store: ComboboxStore },
+  field: HTMLElement,
+): Promise<void> {
+  expect([...host.querySelectorAll('[aria-haspopup="listbox"]')]).toEqual([field]);
+  store.focusTarget();
+  await vi.waitFor(() => expect(document.activeElement).toBe(field));
+  press(field, "ArrowDown");
+  expect(store.dropdownOpened()).toBe(true);
+  expect(store.getSelectedOptionIndex()).toBe(0);
+  store.closeDropdown();
+  store.resetSelectedOption();
+  flush();
+}
+
+const kinds = {
+  component: (name: string) => <TextInput aria-label={name} data-testid={name} />,
+  element: (name: string) => <input aria-label={name} data-testid={name} />,
+};
+
+for (const [first, second] of [
+  ["component", "component"],
+  ["component", "element"],
+  ["element", "component"],
+] as const) {
+  test(`${second === first ? "another" : "an"} ${second} that Show puts in place of an input ${first} becomes the target, and back`, async () => {
+    const [isSecond, setSecond] = createSignal(false);
+    using shows = page(() => (
+      <Show when={isSecond()} fallback={kinds[first]("first")}>
+        {kinds[second]("second")}
+      </Show>
+    ));
+    await isTheOnlyTarget(shows, shows.get("first"));
+    setSecond(true);
+    flush();
+    await isTheOnlyTarget(shows, shows.get("second"));
+    setSecond(false);
+    flush();
+    await isTheOnlyTarget(shows, shows.get("first"));
+  });
+}
+
+test("an element around a field is the target while the field is off the page", async () => {
+  const [hasField, setHasField] = createSignal(false);
+  using shows = page(() => (
+    <div data-testid="around" tabindex="-1">
+      <Show when={hasField()}>{kinds.component("field")}</Show>
+    </div>
+  ));
+  await isTheOnlyTarget(shows, shows.get("around"));
+  setHasField(true);
+  flush();
+  await isTheOnlyTarget(shows, shows.get("field"));
+  setHasField(false);
+  flush();
+  await isTheOnlyTarget(shows, shows.get("around"));
+});
+
+test("an input component that loads later becomes the target", async () => {
+  const Later = lazy(() => Promise.resolve({ default: () => kinds.component("later") }));
+  using shows = page(() => (
+    <Loading fallback={<input data-testid="waiting" />}>
+      <Later />
+    </Loading>
+  ));
+  await vi.waitFor(() => expect(shows.find("later")).not.toBeNull());
+  await isTheOnlyTarget(shows, shows.get("later"));
+});
+
+test("the ref of a field in a target is called once, however often the dropdown opens and closes", () => {
+  const refs: Element[] = [];
+  using shows = page(() => (
+    <TextInput data-testid="field" ref={(element: HTMLInputElement) => void refs.push(element)} />
+  ));
+  const field = shows.get("field");
+  for (const key of ["ArrowDown", "ArrowDown", "Escape", "ArrowDown"]) press(field, key);
+  expect(refs).toEqual([field]);
+});
+
+test("a handler that a target and its field both have runs for both, the field's first", () => {
+  const heard: string[] = [];
+  using shows = page(
+    () => (
+      <TextInput
+        data-testid="field"
+        onBlur={() => void heard.push("field's blur")}
+        onInput={() => void heard.push("field's input")}
+      />
+    ),
+    {
+      given: {
+        onBlur: () => void heard.push("target's blur"),
+        onInput: () => void heard.push("target's input"),
+      },
+    },
+  );
+  const field = shows.get("field");
+  field.focus();
+  field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  field.blur();
+  expect(heard).toEqual(["field's input", "target's input", "field's blur", "target's blur"]);
+});
+
+test("the id of a target is that of its field, and the label and the description follow it", () => {
+  using shows = page(() => <TextInput data-testid="field" label="Fruit" description="Pick one" />, {
+    given: { id: "fruit" },
+  });
+  const field = shows.get("field");
+  expect(field.id).toBe("fruit");
+  expect(shows.host.querySelector("label")?.htmlFor).toBe("fruit");
+  expect(field.getAttribute("aria-describedby")).toBe("fruit-description");
+});
+
+test("a disabled Combobox whose store is open does not say that it shows a list", () => {
+  const [disabled, setDisabled] = createSignal(false);
+  using shows = page(() => <input data-testid="field" />, {
+    given: { withExpandedAttribute: true },
+    disabled,
+  });
+  const field = shows.get("field");
+  const says = () => ["aria-expanded", "data-expanded"].map((name) => field.getAttribute(name));
+  shows.store.openDropdown();
+  flush();
+  expect(says()).toEqual(["true", "true"]);
+  setDisabled(true);
+  flush();
+  expect(says()).toEqual(["false", null]);
+  expect(field.hasAttribute("aria-controls")).toBe(false);
+  expect(shows.store.listId()).toBeNull();
+});

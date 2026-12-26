@@ -32,31 +32,42 @@ function givesTypesPastItsImporters(source: ts.SourceFile): boolean {
   );
 }
 
+function importsOfEach(
+  program: Program,
+  files: readonly string[],
+): ReadonlyMap<string, readonly string[]> {
+  const imports = new Map<string, readonly string[]>();
+  const read = new Set(files);
+  for (const file of read) {
+    const imported = filesImportedBy(program, sourceOf(program, file));
+    imports.set(file, imported);
+    for (const next of imported) if (!isPackageFile(next)) read.add(next);
+  }
+  return imports;
+}
+
 export function filesReachingPackage(
   program: Program,
   files: readonly string[],
   packageName: string,
 ): ReadonlySet<string> {
-  const importers = new Map<string, string[]>();
-  const reaching = new Set<string>();
-  const read = new Set(files);
-  for (const file of read) {
-    const source = sourceOf(program, file);
-    if (source.text.includes(packageName)) reaching.add(file);
-    for (const imported of filesImportedBy(program, source)) {
-      if (isFileOfPackage(imported, [packageName])) reaching.add(file);
-      if (isPackageFile(imported)) continue;
-      read.add(imported);
-      const known = importers.get(imported);
-      if (known) known.push(file);
-      else importers.set(imported, [file]);
-    }
-  }
+  const imports = importsOfEach(program, files);
+  const importers = Map.groupBy(
+    [...imports].flatMap(([file, imported]) => imported.map((to) => ({ file, to }))),
+    ({ to }) => to,
+  );
+  const reaching = new Set(
+    [...imports.keys()].filter(
+      (file) =>
+        sourceOf(program, file).text.includes(packageName) ||
+        imports.get(file)?.some((to) => isFileOfPackage(to, [packageName])),
+    ),
+  );
   for (const file of reaching) {
-    for (const importer of importers.get(file) ?? []) reaching.add(importer);
+    for (const importer of importers.get(file) ?? []) reaching.add(importer.file);
   }
   const everyFileReaches = [...reaching].some((file) =>
     givesTypesPastItsImporters(sourceOf(program, file)),
   );
-  return everyFileReaches ? read : reaching;
+  return everyFileReaches ? new Set(imports.keys()) : reaching;
 }

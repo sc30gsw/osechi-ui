@@ -295,6 +295,20 @@ test.for<[string, Record<string, string>]>([
     },
   ],
   [
+    "a global that a module declares",
+    {
+      "global.ts": `export {};\ndeclare global {\n  const whole: typeof import("${runners.name}");\n}\n`,
+      "uses.ts": "export const kept = whole.assert;\n",
+    },
+  ],
+  [
+    "a name that a declaration file exports as a namespace",
+    {
+      "names.d.ts": `export * from "${runners.name}";\nexport as namespace Whole;\n`,
+      "uses.ts": "export const kept = Whole.assert;\n",
+    },
+  ],
+  [
     "a package that another file gives the runners by adding to its types",
     {
       "node_modules/inner/index.d.ts":

@@ -1,5 +1,4 @@
 export {
-  isNamespaceExportDeclaration,
   getJSDocTags,
   isArrayLiteralExpression,
   isArrowFunction,
@@ -53,6 +52,7 @@ export {
   isMethodDeclaration,
   isNamedExports,
   isNamedImports,
+  isNamespaceExportDeclaration,
   isNamespaceImport,
   isNewExpression,
   isNonNullExpression,

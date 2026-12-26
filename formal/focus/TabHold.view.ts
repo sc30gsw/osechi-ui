@@ -17,6 +17,7 @@ export function state(vars: HoldVars): string {
 
 export function step(action: string): string {
   if (action === "pressTab") return "the user presses Tab";
+  if (/^turnOn_.+_/.test(action)) return "a trap turns on, and focus moves before the next task";
   if (action.startsWith("turnOn_")) return "a trap turns on";
   if (action.startsWith("turnOff_")) return "a trap turns off";
   if (action.startsWith("moveTo_") || action === "focusedElementGoes") {

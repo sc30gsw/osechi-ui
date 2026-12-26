@@ -322,6 +322,11 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads whether the caller hides the part as an expand starts or its style changes, so that a hidden part is not laid out as a block",
   },
   {
+    file: "packages/core/src/scroll-area-extents.ts",
+    reason:
+      "it reads how far the viewport is scrolled at each scroll, each time the behaviour measures it and at each change of the direction of text, to tell which edges it is at",
+  },
+  {
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },
@@ -787,6 +792,21 @@ test(
     expect(names.length).toBeGreaterThan(0);
     expect(testFiles.length).toBeGreaterThan(0);
     expect(violations).toEqual([]);
+  },
+);
+
+test(
+  "a type that shares the name of the constant beside it is an export of its own, so a Component.variables.ts that holds one exports more than its constant",
+  { tags: ["rule:component-variables-sit-beside"] },
+  () => {
+    const source = parseText(
+      `export const Button = defineVariables("Button", {});\nexport type Button = typeof Button;`,
+      ".ts",
+    );
+    const { types, others } = exportsOf(source);
+
+    expect(types).toContain("Button");
+    expect(others).toContain("Button");
   },
 );
 

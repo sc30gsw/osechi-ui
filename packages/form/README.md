@@ -37,15 +37,15 @@ function Profile() {
 
 `isTouched()`, `isDirty()` and `isValid()` run a tracking reader again at Solid's next flush, so `disabled={!form.isValid()}` follows the input; `getValues()` tracks nothing.
 
-A list command moves touched state with the items, as it moves errors: after `removeListItem("items", 0)` the touched state of `items.1` is that of `items.0`. The reference leaves touched state where it was.
+A list command moves touched state with the items, as it moves errors: after `removeListItem("items", 0)` the touched state of `items.1` is that of `items.0`.
 
-A list command also moves a validation in flight with its rows, so each error lands on the row it judged, a removed row gets none, and a replaced row counts as the same row. `validate()` and `handleFailure` get the errors at the paths they were judged at, and `form.errors` holds them at the new paths. The reference writes a late result to the old index.
+A list command also moves a validation in flight with its rows, so each error lands on the row it judged, a removed row gets none, and a replaced row counts as the same row. `validate()` and `handleFailure` get the errors at the paths they were judged at, and `form.errors` holds them at the new paths. The reference writes a late `validate()` result to the old index.
 
 `getInputProps`' handler reads `currentTarget.value` only from an `input`, a `textarea` or a `select`: a custom element that fires `change` does not update the field. From a native radio bound with `getInputProps(path, { type: "radio", value })` the handler stores that `value`, so a number stays a number and its radio stays checked; the reference stores the radio's string `value`, which unchecks a radio whose option is not a string.
 
 `resetField(path)` returns a field whose initial value is an own `undefined` to `undefined`, and leaves a path the initial values do not hold as it is. The reference leaves both, since it cannot tell them apart.
 
-`isDirty(path)` answers with the dirty flag of exactly that path, so after `setDirty({ "address.city": true })` both `isDirty()` and `isDirty("address.city")` are `true`, while `isDirty("address")` compares the values. The reference reads a flag set under a dotted path only in `isDirty()`. A write sets the flag of its path. `setInitialValues` and the first `initialize` compare the values with the new initial ones and set each flag again. A flag you set through `setDirty` or `initialDirty` stays until that path, or one above or under it, is written.
+`isDirty(path)` answers with the dirty flag of exactly that path, so after `setDirty({ "address.city": true })` both `isDirty()` and `isDirty("address.city")` are `true`, while `isDirty("address")` compares the values. A write sets the flag of its path. `setInitialValues` and the first `initialize` compare the values with the new initial ones and set each flag again. A flag you set through `setDirty` or `initialDirty` stays until that path, or one above or under it, is written.
 
 `isDirty` compares two instances of one class by what their `valueOf` returns, or, without one, their `toString`, as the reference does. So an edited `URL` or `Temporal` value makes the form dirty, and a date object set back to the same moment does not, whatever its public fields cache. A change to a public property that neither method tells is not dirty: give the class a `valueOf` that covers it, or call `setDirty`. An instance whose class has neither method is compared by its own properties. A `valueOf` or `toString` that throws, as one that reads a `#private` field does on a copy, or that returns an object is passed over, where the reference throws.
 
@@ -63,7 +63,7 @@ To check the values as a whole, pass a function as `validate`. `setInitialValues
 
 A superseded validation's `AbortSignal` is aborted, and it writes nothing. An older `validate()` resolves with the newest validation's result as soon as there is one, so `if (!(await form.validate()).hasErrors)` never passes on values the newest validation refused. After a `reset()` it resolves with its own result. An older `validateField()` resolves with `superseded: true` beside `hasError: false`.
 
-`validateInputOnChange` and `validateInputOnBlur` take `true` or a list of paths. A path in the list names a list item by its index (`"jobs.0.title"` is the first job only), or by `FORM_INDEX` for any index; the reference matches only `FORM_INDEX`, so its list never names one item. `validateDebounce` waits that many milliseconds after the last change or blur of a path. `reset`, a direct `validateField` of the path and the disposal of the form's owner drop a pending wait; the reference's `reset` keeps it.
+`validateInputOnChange` and `validateInputOnBlur` take `true` or a list of paths. A path in the list names a list item by its index (`"jobs.0.title"` is the first job only), or by `FORM_INDEX` for any index; the reference matches only `FORM_INDEX`, so its list never names one item. `validateDebounce` waits that many milliseconds after the last change or blur of a path. `reset`, a direct `validateField` of the path and the disposal of the form's owner drop a pending wait; the reference keeps it through a direct `validateField`.
 
 ```tsx
 <form onSubmit={form.onSubmit((values) => save(values))} onReset={form.onReset} aria-busy={form.submitting}>

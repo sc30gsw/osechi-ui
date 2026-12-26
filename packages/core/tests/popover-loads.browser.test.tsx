@@ -10,12 +10,11 @@ import {
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { PopoverProps } from "#/src/index.ts";
+import { atRest, framesDrawn } from "#/tests/moments.ts";
 import { library, logged, shown } from "#/tests/popover-pages.tsx";
 
 const { createAgent } = await import("#/dist/headless.js");
 const { Popover } = library;
-
-const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 const starters = ["onOpen", "an effect of the app", "onSettled of the content"] as const;
 
@@ -50,11 +49,11 @@ test.for(starters)(
       );
     };
     using page = shown(() => <Page />);
-    await settled();
+    await atRest();
     const isOpen = () => page.find("dropdown")?.matches(":popover-open") === true;
     setOpened(true);
     await expect.poll(isOpen).toBe(true);
-    await settled();
+    await atRest();
     setOpened(false);
     await expect.poll(isOpen).toBe(false);
   },
@@ -109,7 +108,7 @@ for (const name of Object.keys(givenLate) as (keyof typeof givenLate)[]) {
     answer();
     await expect.poll(() => page.find("target")).not.toBeNull();
     expect(page.find("error")).toBeNull();
-    await settled();
+    await atRest();
     await userEvent.click(page.get("target"));
     const isOpen = () => page.find("dropdown")?.matches(":popover-open") === true;
     await expect.poll(isOpen).toBe(true);
@@ -146,10 +145,9 @@ test.for(loadsOutside)(
       const never = createMemo(() => new Promise<string>(() => undefined));
       return <Loading fallback="...">{never()}</Loading>;
     };
+    const load = Promise.withResolvers<string>();
     const Content = () => {
-      const late = createMemo(
-        () => new Promise<string>((resolve) => setTimeout(resolve, 100, "Late")),
-      );
+      const late = createMemo(() => load.promise);
       return <p>{late()}</p>;
     };
     const Page = () => (
@@ -173,9 +171,11 @@ test.for(loadsOutside)(
         {besideShown() ? <Beside /> : null}
       </>
     ));
-    await settled();
+    await atRest();
     await userEvent.click(page.get("target"));
     if (besideALoad === "from the opening") showBeside(true);
+    await framesDrawn();
+    load.resolve("Late");
     await expect
       .poll(() => page.find("dropdown")?.matches(":popover-open"), { timeout: 3000 })
       .toBe(true);
@@ -287,7 +287,7 @@ for (const controlled of [true, false]) {
         for (let turn = 0; turn < microtasks; turn += 1) await Promise.resolve();
         on.startLoad();
         await expect.poll(on.isOpen).toBe(true);
-        await settled();
+        await atRest();
         await close(on.page);
         await expect.poll(on.isOpen).toBe(false);
         expect(on.page.get("target").getAttribute("aria-expanded")).toBe("false");
@@ -296,7 +296,7 @@ for (const controlled of [true, false]) {
           await expect.poll(() => document.activeElement).toBe(on.page.get("target"));
         const before = on.log.said.length;
         document.documentElement.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-        await settled();
+        await atRest();
         expect(on.log.said).toHaveLength(before);
       });
     }
@@ -348,14 +348,14 @@ for (const presses of [2, 3]) {
     on.startLoad();
     for (let press = 0; press < presses; press += 1) {
       on.open();
-      await settled();
+      await atRest();
       expect(on.isOpen()).toBe(false);
     }
     const asked = ["change:true", "change:false", "change:true"].slice(0, presses);
     expect(on.log.said).toEqual(asked);
     on.endLoad();
     await expect.poll(() => on.page.get("page").textContent).toBe("Bea");
-    await settled();
+    await atRest();
     expect(on.isOpen()).toBe(opens);
     expect(on.log.said).toEqual(opens ? [...asked, "open"] : asked);
   });
@@ -368,16 +368,16 @@ for (const action of ["open", "close"] as const) {
     const agent = await createAgent();
     on.startLoad();
     on.open();
-    await settled();
+    await atRest();
     const entry = agent.snapshot().find(({ component }) => component === "popover");
     if (entry === undefined) throw new Error("the agent's snapshot has no popover.");
     const report = agent.act({ steps: [{ ref: entry.ref, action }] });
-    await settled();
+    await atRest();
     expect(on.log.said).toEqual(["change:true"]);
     on.endLoad();
     await expect.poll(on.isOpen).toBe(true);
     await report;
-    await settled();
+    await atRest();
     expect(on.log.said).toEqual(["change:true", "open"]);
   });
 }

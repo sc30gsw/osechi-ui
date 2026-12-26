@@ -226,7 +226,7 @@ const itself: readonly ComboboxEntry[] = [
         unbuilt(
           "Modal",
           { label: "Dialog", opened: true, withinPortal: false, onClose: says("modal") },
-          [combobox({ store })],
+          [combobox({ store }, { target: field({ style: {} }) })],
         ),
       );
       const target = shown.container.querySelector("input");

@@ -411,6 +411,10 @@ function changed(model: TimingModel, debounce: number): void {
   else started(model, "name", false);
 }
 
+function inFlight({ runs }: TimingModel): { index: number; run: Run }[] {
+  return runs.flatMap((run, index) => (run.settled ? [] : [{ index, run }]));
+}
+
 function timingCommand(
   label: string,
   check: (model: TimingModel) => boolean,
@@ -476,15 +480,17 @@ const timingCommands = [
       started(model, "form", true);
     }),
   ),
-  fc.tuple(fc.nat(9), fc.constantFrom("wrong", "")).map(([index, error]) =>
+  fc.tuple(fc.nat(9), fc.constantFrom("wrong", "")).map(([pick, error]) =>
     timingCommand(
-      `result ${index} ${error}`,
-      (model) => index < model.runs.length,
+      `result ${pick} from the newest in flight ${error}`,
+      (model) => inFlight(model).length > 0,
       async (model, real) => {
-        const run = model.runs[index];
+        const pending = inFlight(model);
+        const picked = pending.at(-1 - (pick % pending.length));
+        if (picked === undefined) return;
+        const { index, run } = picked;
         real.calls[index]?.resolve(error === "" ? null : error);
         await settleMicrotasks();
-        if (run === undefined || run.settled) return;
         model.runs[index] = { ...run, settled: true };
         const current = model.current[run.scope] === index;
         if (current) {

@@ -9,6 +9,7 @@ const disabledFirstTab = tabs({ root: { defaultValue: "b" }, firstTab: { disable
 
 const focused = { state: "focus-visible" } as const;
 const atInput = { at: { part: "input" } } as const;
+const focusedPanel = { at: { of: "TabsPanel", part: "root" }, ...focused } as const;
 const focusedInput = { ...atInput, ...focused } as const;
 export const foundationsLook: LookSpec = [
   looks(field, "outline-style", "solid", undefined, focusedInput),
@@ -20,6 +21,10 @@ export const foundationsLook: LookSpec = [
     ...firstTab,
     ...focused,
   }),
+  looks(tabs(), "outline-style", "solid", undefined, focusedPanel),
+  looks(tabs(), "outline-width", statuses.focusRingWidth, undefined, focusedPanel),
+  looks(tabs(), "outline-offset", statuses.focusRingOffset, undefined, focusedPanel),
+  looks(tabs(), "outline-color", visualReference.light.accent, undefined, focusedPanel),
   looks(disabledField, "opacity", statuses.disabledOpacity, undefined, atInput),
   looks(disabledField, "cursor", "not-allowed", undefined, atInput),
   looks(disabledField, "pointer-events", "none", undefined, atInput),

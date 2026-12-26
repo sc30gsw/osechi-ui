@@ -36,3 +36,22 @@ test.for(["horizontal", "vertical"])(
     expect(bar.height).toBeGreaterThan(0);
   },
 );
+
+test.for(["horizontal", "vertical"])(
+  "the preview of a %s Progress.Root gives each section its share of the track",
+  async (orientation) => {
+    const made = mountConfigurator("ProgressRoot", undefined, undefined, { orientation });
+    mounted.push(made);
+    const sections = page
+      .elementLocator(made.host)
+      .getByRole("group", { name: "Preview", exact: true })
+      .getByRole("progressbar");
+    const along = orientation === "vertical" ? "height" : "width";
+    const shares = () =>
+      sections.elements().map((section) => {
+        const track = section.parentElement?.getBoundingClientRect()[along] ?? 0;
+        return Math.round((section.getBoundingClientRect()[along] / track) * 100);
+      });
+    await expect.poll(shares).toEqual([35, 25]);
+  },
+);

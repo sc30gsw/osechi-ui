@@ -2,7 +2,7 @@ import { Box, Progress, type ProgressRootProps } from "@osechi/core";
 
 export function Demo(props: ProgressRootProps) {
   return (
-    <Box w="100%">
+    <Box display="grid" mih="10rem" w="100%">
       <Progress.Root {...props}>
         <Progress.Section value={35} aria-label="Documents">
           <Progress.Label>Documents</Progress.Label>

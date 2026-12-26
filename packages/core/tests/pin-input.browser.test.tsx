@@ -555,7 +555,12 @@ test("text composed on in the last cell of a length that is no whole number chan
 });
 
 test("text composed on in the last cell on the page changes that cell alone while a new length loads", async () => {
-  const composedAsTheLengthGoes = async (from: number, to: number, index: number) => {
+  const composedAsTheLengthGoes = async (
+    from: number,
+    to: number,
+    index: number,
+    texts: string[],
+  ) => {
     const [asked, setAsked] = createSignal(from);
     const loads: (() => void)[] = [];
     const page = mounted(() => {
@@ -576,18 +581,25 @@ test("text composed on in the last cell on the page changes that cell alone whil
     await click(cell);
     setAsked(to);
     await settled();
-    for (const text of ["d", "de", "def"]) {
+    for (const text of texts) {
       cell.value = text;
       cell.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
     }
+    cell.value = "def";
     cell.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
     await settled();
     for (const land of loads) land();
     await expect.poll(() => page.cells().length).toBe(to);
     return page.shown();
   };
-  expect(await composedAsTheLengthGoes(4, 6, 3), "to more cells").toBe("abcf__");
-  expect(await composedAsTheLengthGoes(6, 4, 5), "to fewer cells").toBe("abc_");
+  expect(await composedAsTheLengthGoes(4, 6, 3, ["d", "de", "def"]), "to more cells").toBe(
+    "abcf__",
+  );
+  expect(await composedAsTheLengthGoes(6, 4, 5, ["d", "de", "def"]), "to fewer cells").toBe("abc_");
+  expect(
+    await composedAsTheLengthGoes(6, 4, 5, ["de "]),
+    "to fewer cells, with a refused text before the end",
+  ).toBe("abc_");
 });
 
 test("a character stays in the cell it is typed in when the length is no whole number", async () => {

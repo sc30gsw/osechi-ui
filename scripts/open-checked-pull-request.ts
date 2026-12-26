@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -53,7 +53,8 @@ async function askedIn(args: string[]): Promise<Asked> {
   if (forge === undefined || (title === undefined) !== (folder === undefined))
     throw new Refusal(usage);
   if (title === undefined || folder === undefined) return { forge, base };
-  if (!existsSync(folder)) throw new Refusal(`${folder} does not exist.`);
+  if (statSync(folder, { throwIfNoEntry: false })?.isDirectory() !== true)
+    throw new Refusal(`${folder} is not a folder. Give --body the folder that holds the parts.`);
   const summary = summaryFile === undefined ? undefined : readFileSync(summaryFile, "utf8");
   if (forge === source && summary === undefined) throw new Refusal(usage);
   const problems = summary === undefined ? [] : summaryProblems(summary);

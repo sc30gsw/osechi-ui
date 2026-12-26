@@ -16,7 +16,7 @@ export const lineLimit = 80;
 export const chartLineCap = 60;
 export const chartLinesCap = 120;
 export const linesPerImage = 20;
-const specificationAsks =
+export const specificationAsks =
   "Say in it, in Japanese and in the words of someone who uses the library, what they can now do: one bullet per feature, each with an example call or a sentence about what the screen shows.";
 const conventionalTitle =
   /^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^()\s][^()]*\))?!?: \S/;

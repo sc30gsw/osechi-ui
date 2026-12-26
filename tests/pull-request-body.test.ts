@@ -68,8 +68,12 @@ ${imagesEnd}
 
 test.for([
   ["a needed part that is empty", { "scope.md": " \n" }, "Every body needs scope.md."],
+  ["a missing Specification, and says what to write", { "specification.md": "" }, "in Japanese"],
   ["a file that is no part", { "notes.md": "Text." }, "notes.md is no part of a body."],
   ["a part with a section heading", { "why.md": "## Scope\n\nText." }, "why.md holds a heading"],
+  ["a part that leaves a code block open", { "why.md": "```ts\ncode" }, "leaves a code block"],
+  ["a part that leaves a comment open", { "why.md": "Text. <!-- todo" }, "or a comment open"],
+  ["a folder among the parts", { "img/tabs.txt": "Text." }, "img is no part of a body."],
 ] as const)("refuses %s", async ([, parts, said]) => {
   expect((await composed({ ...needed, ...parts }))?.problems).toEqual([
     expect.stringContaining(said),
@@ -107,6 +111,7 @@ test("write-pull-request-body.ts writes the body for an edit, and writes nothing
     Object.fromEntries(Object.entries(needed).map(([file, text]) => [`body/${file}`, text])),
     (root) => {
       const to = join(root, "body.md");
+      const madeUpTerm = "zorblatt";
       const write = (subject: string) =>
         spawnSync(
           process.execPath,
@@ -119,12 +124,20 @@ test("write-pull-request-body.ts writes the body for an edit, and writes nothing
             "--to",
             to,
           ],
-          { cwd: repositoryRoot, encoding: "utf8" },
+          {
+            cwd: repositoryRoot,
+            encoding: "utf8",
+            env: { ...process.env, OSECHI_PRIVATE_TERMS: madeUpTerm },
+          },
         );
 
       expect(write("no type")).toMatchObject({
         status: 1,
         stderr: expect.stringContaining("is not a Conventional Commit"),
+      });
+      expect(write(`docs: add ${madeUpTerm}`)).toMatchObject({
+        status: 1,
+        stderr: expect.stringMatching(/^The title or the body holds (?!.*zorblatt)/),
       });
       expect(existsSync(to)).toBe(false);
       expect(write(title)).toMatchObject({ status: 0, stderr: "" });

@@ -1,1 +1,0 @@
-| skills-lock-json-vendors-skill | `skills-lock.json` vendors no skill of a plugin that `.claude/settings.json` enables, so pstack's skills run from the plugin and load once. No entry comes from the repository of an enabled plugin's marketplace, from that plugin's folder or from no plugin's folder. | test | `tests/agent-kit-skill.test.ts`. |

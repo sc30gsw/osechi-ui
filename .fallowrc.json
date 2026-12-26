@@ -21,7 +21,6 @@
     "scripts/check-push-fast-forward.mjs",
     "scripts/check-pushed-fixes.ts",
     "scripts/check-push-merged-branch.ts",
-    "scripts/check-pushed-rows.ts",
     "scripts/check-pushed-records.ts",
     "scripts/open-checked-pull-request.ts",
     "scripts/check-pull-request.ts",

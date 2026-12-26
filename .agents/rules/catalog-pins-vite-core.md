@@ -1,1 +1,0 @@
-| catalog-pins-vite-core | The catalog pins `vite` to the Vite+ core that the `vite-plus` it pins depends on, and `vite-plus` is installed at the catalog's release, since the `vite@*` override hides any other core without a warning. | test | `tests/rules/workspace-rules.test.ts`, which reads the installed `vite-plus` manifest. |

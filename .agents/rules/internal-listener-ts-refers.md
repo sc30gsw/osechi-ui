@@ -1,1 +1,0 @@
-| internal-listener-ts-refers | Only `internal-listener.ts` refers to `listen` or to the DOM's `addEventListener` and `removeEventListener`, by any spelling refersToDomMember resolves, and outside it no call of `listenerSettings` leaves its options out or writes them as a literal. | test | `tests/rules/primitive-conventions.test.ts`. |

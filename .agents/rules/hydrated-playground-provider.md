@@ -1,1 +1,0 @@
-| hydrated-playground-provider | Hydrated, the playground's provider writes the scheme on `<html>` once, after the pre-paint script, and each writes the stored scheme, or with nothing stored the system's, so the default is never written between them. | test | `apps/playground/tests/color-scheme.e2e.ts`, in every engine, which records every write of the attribute. |

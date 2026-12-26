@@ -1,1 +1,0 @@
-| barrel-primitives-package-logic | The barrel of the primitives package and of a logic library re-exports each public module with its types, `constants.ts` and `types.ts`, in file-name order, and no internal module. | test | `tests/rules/primitive-conventions.test.ts`. |

@@ -1,1 +1,0 @@
-| internal-browser-value-ts-refers | Only `internal-browser-value.ts` refers to Solid's `ssrSource` option or its `from`, but `whenThisRunIsOver` in `internal-held-elements.ts`, which takes no value from its `from` and only learns when its owner's run is over. | test | `tests/rules/primitive-conventions.test.ts`. |

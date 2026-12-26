@@ -1,1 +1,0 @@
-| static-build-broken-story-run | The static build and every broken-story run send nothing to a collector that `STORYBOOK_TELEMETRY_URL` names, with `STORYBOOK_DISABLE_TELEMETRY` removed from their environment. | test | `apps/storybook/tests/storybook-interface.test.ts` and `apps/storybook/tests/broken-stories.test.ts`. |

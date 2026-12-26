@@ -1,1 +1,0 @@
-| skill-check-runs-tlc | A skill is formal exactly when a typed run of its `checks.ts` is a `tlc` run, which checks a `.tla` model that `isModelFile` in `scripts/formal-verification.ts` matches; such a skill is named with `formalSkillPrefix` from `scripts/verification-skills.ts`. | test | `tests/repository-conventions.test.ts`, with a fixture for each way to break it. |

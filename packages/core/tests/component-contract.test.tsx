@@ -1531,3 +1531,39 @@ test.for(builtComponents)(
     );
   },
 );
+
+const ringClasses = new Set(
+  libraryOutputs.flatMap(({ stylesheet }) =>
+    [...stylesheet.matchAll(/\.([\w-]+):focus-visible\{outline-style:solid\}/g)].map(
+      ([, className]) => className,
+    ),
+  ),
+);
+
+function tabReaches(element: Element): boolean {
+  const has = (name: string) => valuesOf(element, name).length > 0;
+  const [tabIndex] = valuesOf(element, "tabindex");
+  if (has("disabled") || valuesOf(element, "type").includes("hidden") || tabIndex === "-1") {
+    return false;
+  }
+  return (
+    tabIndex !== undefined ||
+    ["button", "input", "select", "textarea"].includes(element.tag) ||
+    (element.tag === "a" && has("href"))
+  );
+}
+
+test.each(components)(
+  "%s draws the focus ring on each element that Tab reaches in the server's markup",
+  (name) => {
+    const withoutARing = elementsOf(render(name))
+      .filter(tabReaches)
+      .filter((element) => !classesOf(element).some((found) => ringClasses.has(found)))
+      .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
+
+    expect(
+      withoutARing,
+      "Write the four outline lines of packages/core/src/focus-ring.stylex.ts in the part's styles.",
+    ).toEqual([]);
+  },
+);

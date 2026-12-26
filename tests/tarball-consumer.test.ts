@@ -394,14 +394,18 @@ describe("installed into a consumer outside the workspace", () => {
   );
 
   test(
-    "the declarations of the component library pass a strict nodenext check with no library check skipped",
+    "the declarations of every component library pass a strict nodenext check with no library check skipped",
     { tags: ["rule:library-dist-needs-no-stylex"] },
     () => {
       const directory = join(app, "nodenext-check");
       mkdirSync(directory);
       writeFileSync(
         join(directory, "index.ts"),
-        'import type * as Library from "@osechi/core";\nexport type { Library };\n',
+        componentLibraries
+          .map(
+            ({ manifest }, index) => `export type * as Library${index} from "${manifest.name}";\n`,
+          )
+          .join(""),
       );
       writeFileSync(
         join(directory, "tsconfig.json"),

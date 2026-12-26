@@ -1,1 +1,0 @@
-| library-exports-file-packed | A library exports a file, and its packed tarball holds every file its `exports` name and every file in the top folder of each. | test | `tests/tarball-consumer.test.ts`, on the tarballs the consumer installs, packed in a setup of their own, so the check runs when the consumer's install or build fails. |

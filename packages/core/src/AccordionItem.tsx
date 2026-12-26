@@ -84,6 +84,7 @@ export function AccordionItem(rawProps: AccordionItemProps) {
     {
       root: {
         slot: "item",
+        atOnce: true,
         props: () => ({
           value: value(),
           onOpenChangeComplete: (open: boolean) => {

@@ -1,4 +1,4 @@
-import { createUncontrolled } from "@osechi/primitives";
+import { createShownValue } from "#/src/shown-value.ts";
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { flush, NotReadyError, untrack } from "solid-js";
@@ -175,7 +175,7 @@ export function Toggle<T extends ValidComponent = "button">(props: ToggleProps<T
 export function Toggle(props: ToggleProps): JSX.Element;
 export function Toggle(rawProps: ToggleProps) {
   const props = withDefaults(defaults, rawProps);
-  const [active, setActive] = createUncontrolled({
+  const [active, setActive] = createShownValue({
     value: () => props.active,
     defaultValue: () => props.defaultActive,
     finalValue: false,

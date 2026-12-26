@@ -225,6 +225,7 @@ export function TabsTab(rawProps: TabsTabProps) {
     {
       root: {
         slot: "tab",
+        atOnce: true,
         props: () => ({
           value: value(),
           disabled: booleanAttribute(props.disabled),

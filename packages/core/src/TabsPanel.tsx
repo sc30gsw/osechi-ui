@@ -41,7 +41,10 @@ export function TabsPanel(rawProps: TabsPanelProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Panel");
   const value = () => notBlank("Tabs.Panel", props.value);
-  const isShown = () => tabs.behaviour.present("panel", () => ({ value: value() }));
+  const isShown = () =>
+    tabs.selectedOnceLoaded() === tabs.selected()
+      ? tabs.behaviour.present("panel", () => ({ value: value() }))
+      : tabs.selectedOnceLoaded() === value();
   const { root } = tabs.behaviour.bind(
     createParts("TabsPanel", styles, props, {
       keep: ["value", "keepMounted", "children"],

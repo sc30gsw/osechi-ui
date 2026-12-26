@@ -1,5 +1,5 @@
-import { createUncontrolled } from "@osechi/primitives";
-import { createEffect, createMemo, latest, untrack } from "solid-js";
+import { createShownValue } from "#/src/shown-value.ts";
+import { createEffect, createMemo, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -130,16 +130,6 @@ function openListOf(value: OpenValue): string[] {
   return typeof value === "string" ? [value] : [...value];
 }
 
-function pressedInNewest(
-  shown: readonly string[],
-  newest: readonly string[],
-  next: readonly string[],
-): string[] {
-  const kept = newest.filter((item) => next.includes(item) || !shown.includes(item));
-  const opened = next.filter((item) => !shown.includes(item) && !newest.includes(item));
-  return [...kept, ...opened];
-}
-
 function milliseconds(duration: number | undefined): string | undefined {
   return duration !== undefined && Number.isFinite(duration) && duration >= 0
     ? `${duration}ms`
@@ -150,7 +140,7 @@ export function Accordion(rawProps: AccordionProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const multiple = () => props.multiple === true;
-  const [value, setValue] = createUncontrolled<OpenValue>({
+  const [value, setValue] = createShownValue<OpenValue>({
     value: () => props.value,
     defaultValue: () => props.defaultValue,
     finalValue: () => (multiple() ? [] : null),
@@ -164,19 +154,14 @@ export function Accordion(rawProps: AccordionProps) {
     multiple: multiple(),
     collapsible: !props.disableCollapse,
     keepMounted: true,
-    onValueChange: (next: string[], sdk: { reason: string; cancel: () => void }) => {
+    onValueChange: (next: string[], sdk: { cancel: () => void }) => {
       if (pushing) return;
       if (!acceptsTheRequest(openListOf(value()), next, multiple(), props.disableCollapse)) {
         sdk.cancel();
         return;
       }
-      const controlled = props.value !== undefined;
-      const open =
-        controlled && sdk.reason === "trigger-press"
-          ? pressedInNewest(openListOf(value()), openListOf(latest(value)), next)
-          : next;
-      setValue(multiple() ? open : (next[0] ?? null));
-      if (controlled) sdk.cancel();
+      setValue(multiple() ? next : (next[0] ?? null));
+      if (props.value !== undefined) sdk.cancel();
     },
   }));
   const steps = stepOverDisabled({

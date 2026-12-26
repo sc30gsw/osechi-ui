@@ -1,4 +1,4 @@
-import { createUncontrolled } from "@osechi/primitives";
+import { createShownValue } from "#/src/shown-value.ts";
 import { createSignal } from "solid-js";
 import * as stylex from "@stylexjs/stylex";
 import type { OsechiColor } from "#/src/colors.ts";
@@ -91,7 +91,7 @@ const defaults = defaultsOf<TabsProps>(tabsVariables)({
 export function Tabs(rawProps: TabsProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  const [value, setValue] = createUncontrolled<string | null>({
+  const [value, setValue, onceLoaded] = createShownValue<string | null>({
     value: () => props.value,
     defaultValue: () => props.defaultValue,
     finalValue: null,
@@ -165,6 +165,7 @@ export function Tabs(rawProps: TabsProps) {
         value={{
           behaviour,
           selected: value,
+          selectedOnceLoaded: onceLoaded,
           baseId: () => (typeof props.id === "string" ? props.id : undefined),
           steps,
           allowTabDeactivation: () => props.allowTabDeactivation,

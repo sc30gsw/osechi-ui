@@ -1,6 +1,14 @@
 export { Day, type DayProps } from "#/src/Day.tsx";
 export { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx";
+export { WeekdaysRow, type WeekdaysRowProps } from "#/src/WeekdaysRow.tsx";
 export { assignTime } from "#/src/assign-time.ts";
+export {
+  DATES_PROVIDER_DEFAULT_SETTINGS,
+  DatesProvider,
+  type DatesProviderProps,
+  type DatesProviderSettings,
+  useDatesContext,
+} from "#/src/dates-provider.tsx";
 export { getFormattedDate } from "#/src/get-formatted-date.ts";
 export { getTimeRange } from "#/src/get-time-range.ts";
 export { isTimeAfter } from "#/src/is-time-after.ts";

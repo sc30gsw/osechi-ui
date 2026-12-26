@@ -58,6 +58,7 @@ type Fixture<Component> = {
   carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;
   rootTakesNoId?: true;
+  namesAPart?: true;
   controlOwner?: ComponentName;
   wraps?: string;
   containerInsideRoot?: true;

@@ -125,6 +125,16 @@ export const skeletonReference = {
   duration: "2s",
 } as const;
 
+export const progressReference = {
+  sizes: {
+    sm: { height: "0.25rem", radius: "0.125rem" },
+    md: { height: "0.5rem", radius: "0.25rem" },
+    lg: { height: "0.75rem", radius: "0.375rem" },
+  },
+  duration: "300ms",
+  labelWeight: "500",
+} as const;
+
 export const scrollbarReference = { thumb: 15 } as const;
 
 export const functionalReference = {

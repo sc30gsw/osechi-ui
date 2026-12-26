@@ -14,6 +14,7 @@ const browserFile = "apps/configurator/tests/configurator.browser.test.tsx";
 const browserFiles = [
   browserFile,
   "apps/configurator/tests/pending-edits.browser.test.tsx",
+  "apps/configurator/tests/preview-room.browser.test.tsx",
   "apps/configurator/tests/round-trip.browser.test.tsx",
 ];
 

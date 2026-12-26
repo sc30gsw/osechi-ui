@@ -54,7 +54,7 @@ export function commitRulesOptions(): NonNullable<Parameters<typeof startVitest>
     exclude: slowRuleFiles,
     globalSetup: [...globalSetup],
     setupFiles: [...setupFiles],
-    tags: root.test?.tags,
+    strictTags: root.test?.strictTags,
     env: root.test?.env,
     testTimeout: root.test?.testTimeout,
     hookTimeout: root.test?.hookTimeout,

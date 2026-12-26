@@ -33,7 +33,7 @@ getFormattedDate({
 | `getFormattedDate`                 | a date, several or a range as text                              |
 | `assignTime`                       | a date at a time of the day                                     |
 | `clampDate`                        | a date kept between an earliest and a latest one, with its time |
-| `getDefaultClampedDate`            | today, or the bound that today is past                          |
+| `getDefaultClampedDate`            | today, or the bound when today is outside                       |
 | `getQuarterStart`                  | the first day of the date's quarter                             |
 | `getStartOfWeek`, `getEndOfWeek`   | the first and the last day of the date's week                   |
 | `getMonthDays`                     | the weeks of a month, each with seven days                      |

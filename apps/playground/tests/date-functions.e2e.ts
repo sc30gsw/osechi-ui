@@ -74,5 +74,24 @@ describe("the date functions of the playground", () => {
     await section.getByRole("button", { name: "Ask getDefaultClampedDate", exact: true }).click();
     await expect.poll(() => section.getByRole("status").textContent()).toBe("2999-01-01");
     await caption(browser, topic, "After: today is before 2999-01-01, so that day is given.");
+
+    await give("minDate", "");
+    await give("date", "2023-01-04");
+    await expect.poll(answers).toEqual({
+      toDateString: "2023-01-04",
+      toDateTimeString: "2023-01-04 00:00:00",
+      getFormattedDate: "January 4, 2023",
+      assignTime: "2023-01-04 13:00:00",
+      clampDate: "2023-01-04 00:00:00",
+      getQuarterStart: "2023-01-01",
+      getStartOfWeek: "2023-01-01",
+      getEndOfWeek: "2023-01-07",
+      getMonthDays: "5 weeks, 2023-01-01 to 2023-02-04",
+      isSameMonth: "false",
+      isTimeBefore: "false",
+      isTimeAfter: "true",
+      getTimeRange: "",
+    });
+    await caption(browser, topic, "After: the date is 2023-01-04, and every answer follows.");
   });
 });

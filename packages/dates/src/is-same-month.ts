@@ -3,7 +3,7 @@ import { toDateString } from "#/src/to-date-string.ts";
 import { type DateValue } from "#/src/types.ts";
 
 /**
- * Says whether two dates are in the same month of the same year.
+ * Says whether two dates are in the same month of the same year. Two values that are no dates count as the same.
  *
  * @example isSameMonth("2022-05-01", new Date(2022, 4, 31)) // true
  */

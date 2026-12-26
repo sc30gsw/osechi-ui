@@ -10,7 +10,7 @@ type GetDefaultClampedDateInput = {
 };
 
 /**
- * Gives today as `YYYY-MM-DD`, or the bound that today is past. Today is read from the clock and the time zone of the machine that runs it, so a server and a browser can differ.
+ * Gives today as `YYYY-MM-DD`, or `minDate` when today is before it, or `maxDate` when today is after it. Today is read from the clock and the time zone of the machine that runs it, so a server and a browser can differ.
  *
  * @example getDefaultClampedDate({ minDate: "2999-01-01", maxDate: undefined }) // "2999-01-01"
  */

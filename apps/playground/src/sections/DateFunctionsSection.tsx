@@ -45,7 +45,9 @@ export function DateFunctionsSection() {
       firstDayOfWeek: firstDayOfWeek(),
       consistentWeeks: false,
     });
-    return `${days.length} weeks, ${days.at(0)?.at(0)} to ${days.at(-1)?.at(-1)}`;
+    return days.length > 0
+      ? `${days.length} weeks, ${days.at(0)?.at(0)} to ${days.at(-1)?.at(-1)}`
+      : "0 weeks";
   };
   const answers = {
     toDateString: () => toDateString(given.date),
@@ -81,10 +83,11 @@ export function DateFunctionsSection() {
               <label>
                 {dateFunctionsFields[field].label}{" "}
                 <input
-                  type={field === "time" || field === "limit" ? "time" : "date"}
+                  type={dateFunctionsFields[field].type}
                   value={given[field]}
                   onInput={(event) => {
-                    const { value } = event.currentTarget;
+                    const { validity, value } = event.currentTarget;
+                    if (validity.badInput) return;
                     setGiven((draft) => {
                       draft[field] = value;
                     });

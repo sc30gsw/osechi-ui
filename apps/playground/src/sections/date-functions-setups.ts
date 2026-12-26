@@ -1,12 +1,12 @@
 export const dateFunctionsSectionId = "date-functions";
 
 export const dateFunctionsFields = {
-  date: { label: "Date", first: "2022-05-19" },
-  comparison: { label: "Date to compare", first: "2022-05-31" },
-  minDate: { label: "Earliest date", first: "" },
-  maxDate: { label: "Latest date", first: "" },
-  time: { label: "Time", first: "10:30" },
-  limit: { label: "Time to compare", first: "12:00" },
+  date: { label: "Date", type: "date", first: "2022-05-19" },
+  comparison: { label: "Date to compare", type: "date", first: "2022-05-31" },
+  minDate: { label: "Earliest date", type: "date", first: "" },
+  maxDate: { label: "Latest date", type: "date", first: "" },
+  time: { label: "Time", type: "time", first: "10:30" },
+  limit: { label: "Time to compare", type: "time", first: "12:00" },
 } as const;
 
 export type DateFunctionsField = keyof typeof dateFunctionsFields;

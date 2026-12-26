@@ -1,2 +1,2 @@
-echo "Refused: a rebase rewrites commits that a pull request or another session may hold. Merge main into the branch with git merge -m instead." >&2
+echo "Refused: a rebase rewrites commits that a pull request or another session may hold. Merge the base into the branch with git merge -m instead." >&2
 exit 1

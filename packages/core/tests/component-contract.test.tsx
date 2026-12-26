@@ -1550,14 +1550,17 @@ function tabReaches(element: Element): boolean {
   );
 }
 
-test.each(components)("%s draws the focus ring on each element that Tab reaches", (name) => {
-  const withoutARing = elementsOf(render(name))
-    .filter(tabReaches)
-    .filter((element) => !classesOf(element).some((found) => ringClasses.has(found)))
-    .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
+test.each(components)(
+  "%s draws the focus ring on each element that Tab reaches in the server's markup",
+  (name) => {
+    const withoutARing = elementsOf(render(name))
+      .filter(tabReaches)
+      .filter((element) => !classesOf(element).some((found) => ringClasses.has(found)))
+      .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
 
-  expect(
-    withoutARing,
-    "Write the four outline lines of packages/core/src/focus-ring.stylex.ts in the part's styles.",
-  ).toEqual([]);
-});
+    expect(
+      withoutARing,
+      "Write the four outline lines of packages/core/src/focus-ring.stylex.ts in the part's styles.",
+    ).toEqual([]);
+  },
+);

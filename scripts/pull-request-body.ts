@@ -1,18 +1,30 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { chartSyntaxProblems } from "#/scripts/mermaid-syntax.ts";
-import { privateTextKinds } from "#/scripts/private-text.ts";
+import { holdsPrivateTerm, privateTermsVariable } from "#/scripts/private-text.ts";
 import { imagesEnd, imagesStart } from "#/scripts/pull-request-text.ts";
 import { specificationAsks, writingProblems } from "#/scripts/pull-request-writing.ts";
 
 const headed = (heading: string) => (text: string) => `## ${heading}\n\n${text}`;
 
-const bodyParts = [
-  { file: "lead.md", needed: false, laidOut: (text: string) => text },
+type BodyPart = {
+  readonly file: string;
+  readonly needed: boolean;
+  readonly asks?: string;
+  readonly laidOut: (text: string) => string;
+};
+
+const bodyParts: readonly BodyPart[] = [
+  { file: "lead.md", needed: false, laidOut: (text) => text },
   { file: "why.md", needed: false, laidOut: headed("Why") },
   { file: "what-changed.md", needed: false, laidOut: headed("What changed") },
-  { file: "specification.md", needed: true, laidOut: headed("Specification") },
+  {
+    file: "specification.md",
+    needed: true,
+    asks: specificationAsks,
+    laidOut: headed("Specification"),
+  },
   { file: "scope.md", needed: true, laidOut: headed("Scope") },
   { file: "tradeoffs.md", needed: false, laidOut: headed("Tradeoffs") },
   { file: "blast-radius.md", needed: false, laidOut: headed("Blast Radius") },
@@ -20,25 +32,25 @@ const bodyParts = [
   {
     file: "images.md",
     needed: false,
-    laidOut: (text: string) => `${imagesStart}\n\n${text}\n\n${imagesEnd}`,
+    laidOut: (text) => `${imagesStart}\n\n${text}\n\n${imagesEnd}`,
   },
-] as const;
+];
 
 const names = bodyParts.map(({ file }) => file).join(", ");
 
 type Composed = { readonly body: string; readonly problems: readonly string[] };
 
 export async function composeBody(title: string, folder: string): Promise<Composed> {
-  const entries = readdirSync(folder, { withFileTypes: true });
+  const entries = readdirSync(folder);
   const texts = new Map(
     entries
-      .filter((entry) => entry.isFile())
-      .map(({ name }) => [
+      .filter((name) => statSync(join(folder, name)).isFile())
+      .map((name) => [
         name,
         readFileSync(join(folder, name), "utf8").replaceAll("\r\n", "\n").trim(),
       ]),
   );
-  const known = new Set<string>(bodyParts.map(({ file }) => file));
+  const known = new Set(bodyParts.map(({ file }) => file));
   const written = bodyParts.flatMap(({ file, laidOut }) => {
     const text = texts.get(file) ?? "";
     return text === "" ? [] : [laidOut(text)];
@@ -48,26 +60,30 @@ export async function composeBody(title: string, folder: string): Promise<Compos
     body,
     problems: [
       ...entries
-        .filter(({ name }) => !known.has(name))
-        .map(({ name }) => `${name} is no part of a body. The parts are ${names}.`),
+        .filter((name) => !known.has(name) || !texts.has(name))
+        .map(
+          (name) => `${name} is no part of a body. Each part is a file. The parts are ${names}.`,
+        ),
       ...bodyParts
         .filter(({ file, needed }) => needed && (texts.get(file) ?? "") === "")
-        .map(
-          ({ file }) =>
-            `Every body needs ${file}. Write it in ${folder}.${file === "specification.md" ? ` ${specificationAsks}` : ""}`,
+        .map(({ file, asks }) =>
+          [`Every body needs ${file}. Write it in ${folder}.`, asks ?? []].flat().join(" "),
         ),
       ...[...texts]
-        .filter(([, text]) => {
-          const [next, ...others] = parseMarkdown(`${text}\n\n## Next`).sections;
-          return next?.heading !== "Next" || others.length > 0;
-        })
+        .filter(([, text]) => parseMarkdown(text).sections.length > 0)
         .map(
           ([file]) =>
-            `${file} holds a heading of level 1 or 2, or leaves a code block or a comment open, so the next section would not start where it should. Close the block, and use "###" or no heading, since the command writes the "##" ones.`,
+            `${file} holds a heading of level 1 or 2, which would end its section. The command writes the "##" headings, so use "###" or no heading.`,
         ),
-      ...privateTextKinds(`${title}\n${body}`, process.env).map(
-        (kind) => `The title or the body holds ${kind}. Take it out.`,
-      ),
+      ...[...texts].flatMap(([file, text]) => {
+        const { leftOpen } = parseMarkdown(text);
+        return leftOpen === undefined
+          ? []
+          : [`${file} leaves ${leftOpen} open, which would hide every later section. Close it.`];
+      }),
+      ...(holdsPrivateTerm(`${title}\n${body}`, process.env)
+        ? [`The title or the body holds a term of ${privateTermsVariable}. Take it out.`]
+        : []),
       ...writingProblems({ title, body }),
       ...(await chartSyntaxProblems(parseMarkdown(body))),
     ],

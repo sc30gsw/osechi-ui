@@ -71,13 +71,23 @@ test.for([
   ["a missing Specification, and says what to write", { "specification.md": "" }, "in Japanese"],
   ["a file that is no part", { "notes.md": "Text." }, "notes.md is no part of a body."],
   ["a part with a section heading", { "why.md": "## Scope\n\nText." }, "why.md holds a heading"],
-  ["a part that leaves a code block open", { "why.md": "```ts\ncode" }, "leaves a code block"],
-  ["a part that leaves a comment open", { "why.md": "Text. <!-- todo" }, "or a comment open"],
+  ["a part that leaves a code block open", { "why.md": "```ts\ncode" }, "leaves a code block open"],
+  ["a part that leaves a comment open", { "why.md": "Text. <!-- todo" }, "leaves a comment open"],
+  ["a folder with the name of a part", { "why.md/tabs.txt": "Text." }, "why.md is no part"],
   ["a folder among the parts", { "img/tabs.txt": "Text." }, "img is no part of a body."],
 ] as const)("refuses %s", async ([, parts, said]) => {
   expect((await composed({ ...needed, ...parts }))?.problems).toEqual([
     expect.stringContaining(said),
   ]);
+});
+
+test("passes a code block that starts on the line of a list item, and an example address", async () => {
+  const listed = "- ```sh\n  vp test\n  ```\n\n10. ~~~ts\n    code\n    ~~~\n";
+  const typed = "- Type `aya@example.com` in the field.";
+
+  expect((await composed({ ...needed, "why.md": listed, "scope.md": typed }))?.problems).toEqual(
+    [],
+  );
 });
 
 test(
@@ -137,7 +147,7 @@ test("write-pull-request-body.ts writes the body for an edit, and writes nothing
       });
       expect(write(`docs: add ${madeUpTerm}`)).toMatchObject({
         status: 1,
-        stderr: expect.stringMatching(/^The title or the body holds (?!.*zorblatt)/),
+        stderr: expect.stringMatching(/^The title or the body holds a term (?!.*zorblatt)/),
       });
       expect(existsSync(to)).toBe(false);
       expect(write(title)).toMatchObject({ status: 0, stderr: "" });

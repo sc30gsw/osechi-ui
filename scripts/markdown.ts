@@ -1,5 +1,6 @@
 export type FencedBlock = {
   fence: string;
+  indent: number;
   info: string;
   lines: string[];
   closed: boolean;
@@ -16,9 +17,14 @@ export type Section = {
   lastProseLine: number | undefined;
 };
 
-export type Markdown = { sections: Section[]; blocks: FencedBlock[]; lines: string[] };
+export type Markdown = {
+  sections: Section[];
+  blocks: FencedBlock[];
+  lines: string[];
+  leftOpen: "a code block" | "a comment" | undefined;
+};
 
-const opening = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
+const opening = /^((?: {0,3}(?:[-+*]|\d{1,9}[.)]) )*) {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
 const heading = /^ {0,3}(#{1,2}) (.*?)\s*$/;
 const underline = /^ {0,3}=+\s*$/;
 const listOrQuote = /^ {0,3}(?:[-+*]|\d{1,9}[.)])(?:\s|$)|^ {0,3}>/;
@@ -26,8 +32,8 @@ const indentedCode = /^(?: {4}|\t)/;
 const commentStart = "<!--";
 const commentEnd = "-->";
 
-function closes(line: string, { fence }: FencedBlock): boolean {
-  return new RegExp(`^ {0,3}${fence[0]}{${fence.length},}\\s*$`).test(line);
+function closes(line: string, { fence, indent }: FencedBlock): boolean {
+  return new RegExp(`^ {0,${indent + 3}}${fence[0]}{${fence.length},}\\s*$`).test(line);
 }
 
 const codeSpan = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g;
@@ -101,8 +107,8 @@ function readFencedLine(scan: MarkdownScan, open: FencedBlock, line: string): vo
   }
 }
 
-function openFence(scan: MarkdownScan, [, fence, info]: RegExpExecArray): void {
-  scan.open = { fence, info, lines: [], closed: false };
+function openFence(scan: MarkdownScan, [, listMarkers, fence, info]: RegExpExecArray): void {
+  scan.open = { fence, indent: listMarkers.length, info, lines: [], closed: false };
   scan.blocks.push(scan.open);
   scan.sections.at(-1)?.blocks.push(scan.open);
 }
@@ -182,5 +188,7 @@ export function parseMarkdown(text: string): Markdown {
     if (scan.open === undefined) readOutsideFence(scan, line, index);
     else readFencedLine(scan, scan.open, line);
   }
-  return { sections: scan.sections, blocks: scan.blocks, lines };
+  const { sections, blocks, open, inComment } = scan;
+  const leftOpen = open === undefined ? (inComment ? "a comment" : undefined) : "a code block";
+  return { sections, blocks, lines, leftOpen };
 }

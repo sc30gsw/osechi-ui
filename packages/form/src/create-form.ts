@@ -99,12 +99,6 @@ function viewOf<Values>(state: FormState<Values>): FormView<Values> {
   };
 }
 
-const supersededForm: FormValidationResult = Object.freeze({
-  hasErrors: false,
-  errors: {},
-  superseded: true,
-});
-
 const supersededField: FormFieldValidationResult = Object.freeze({
   hasError: false,
   error: null,
@@ -150,7 +144,8 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * judged at. `setValues` and `setFieldValue` move nothing.
  *
  * A validation that a newer one of the same scope (the form, or one path) or a reset supersedes
- * writes nothing and resolves with `superseded: true`. When `validate()` supersedes the validation
+ * writes nothing. An older `validate()` resolves with the newest result, or with its own after a
+ * reset, and an older `validateField()` with `superseded: true`. When `validate()` supersedes the validation
  * of a submit, the submit waits for the newest result, and a newer submit or a reset drops it, so
  * it calls neither handler. `onSubmit` hands `handleSubmit` the transformed values that were
  * validated. When validation is
@@ -298,9 +293,13 @@ export function createForm<Values extends object, TransformedValues>(
     return true;
   };
 
-  const validate = () => {
-    const { values } = state();
-    return runs.run(
+  type Asker = PromiseWithResolvers<FormValidationResult>;
+  const newest: { askers: Asker[] } = { askers: [] };
+
+  const judge = () => {
+    const { values, timing } = state();
+    const superseded = timing.form === 0 ? [] : newest.askers;
+    const outcome = runs.run(
       undefined,
       (signal) =>
         validateValues(options?.validate, values, options?.resolveValidationError, signal),
@@ -309,9 +308,30 @@ export function createForm<Values extends object, TransformedValues>(
         submissions.decide({ result, values });
         return result;
       },
-      () => ({ ...supersededForm }),
+      (result) => result,
       submissions.drop,
     );
+    const askers = superseded.splice(0);
+    newest.askers = askers;
+    const answer = (result: FormValidationResult) => {
+      for (const { resolve } of askers) resolve(result);
+    };
+    if (!isThenable(outcome)) {
+      answer(outcome);
+      return outcome;
+    }
+    void outcome.then(answer, (error: unknown) => {
+      for (const { reject } of askers) reject(error);
+    });
+    return outcome;
+  };
+
+  const validate = () => {
+    const outcome = judge();
+    if (!isThenable(outcome)) return outcome;
+    const asker = Promise.withResolvers<FormValidationResult>();
+    newest.askers.push(asker);
+    return asker.promise;
   };
 
   const validateField = (path: string) => {
@@ -496,8 +516,12 @@ export function createForm<Values extends object, TransformedValues>(
         resumes.later(root, submitter, () => isDeepEqual(values, state().values));
       return handled;
     });
-    submission.waits = isThenable(validate());
-    if (submission.waits) event?.preventDefault();
+    const validation = judge();
+    if (isThenable(validation)) {
+      submission.waits = true;
+      event?.preventDefault();
+      void validation.then(() => undefined);
+    }
     if (state().timing.form === 0) submissions.drop();
   };
 

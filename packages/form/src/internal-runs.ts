@@ -25,7 +25,7 @@ type Runs = {
     scope: Scope,
     start: (signal: AbortSignal) => Result | PromiseLike<Result>,
     current: (result: Result, follow: Follow, inserted: readonly string[]) => Given,
-    superseded: () => Given,
+    superseded: (result: Result) => Given,
     failed?: () => void,
   ) => Given | Promise<Given>;
   move: (follow: Follow, inserted: string | undefined) => void;
@@ -120,7 +120,7 @@ export function createRuns(
       if (!returned) dropTicket();
     }
     const settle = (result: Parameters<typeof current>[0]) => {
-      if (!advance({ kind: "settle", path: added.path, ticket })) return superseded();
+      if (!advance({ kind: "settle", path: added.path, ticket })) return superseded(result);
       running.delete(added.path);
       return current(result, added.follow, added.inserted);
     };

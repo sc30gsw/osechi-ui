@@ -61,7 +61,7 @@ To check the values as a whole, pass a function as `validate`. `setInitialValues
 
 `form.validating` and `isValidating(path?)` are true while a validation of the form or of that path is unsettled.
 
-A superseded validation's `AbortSignal` is aborted, and it resolves with `superseded: true` beside `hasErrors: false` or `hasError: false`. The reference resolves a superseded `validate()` as valid.
+A superseded validation's `AbortSignal` is aborted, and it writes nothing. An older `validate()` resolves with the newest validation's result as soon as there is one, so `if (!(await form.validate()).hasErrors)` never passes on values the newest validation refused. After a `reset()` it resolves with its own result. An older `validateField()` resolves with `superseded: true` beside `hasError: false`.
 
 `validateInputOnChange` and `validateInputOnBlur` take `true` or a list of paths. A path in the list names a list item by its index (`"jobs.0.title"` is the first job only), or by `FORM_INDEX` for any index; the reference matches only `FORM_INDEX`, so its list never names one item. `validateDebounce` waits that many milliseconds after the last change or blur of a path. `reset`, a direct `validateField` of the path and the disposal of the form's owner drop a pending wait; the reference's `reset` keeps it.
 

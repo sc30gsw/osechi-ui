@@ -71,7 +71,7 @@ export default skillChecks({
       edits: [
         {
           file: "packages/form/src/internal-runs.ts",
-          replace: 'if (!advance({ kind: "settle", path: added.path, ticket })) return superseded();',
+          replace: 'if (!advance({ kind: "settle", path: added.path, ticket })) return superseded(result);',
           with: 'advance({ kind: "settle", path: added.path, ticket });',
         },
       ],

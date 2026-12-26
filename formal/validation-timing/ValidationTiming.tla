@@ -5,8 +5,8 @@ MaxRuns == 3
 Tickets == 1..MaxRuns
 Scopes == {"form", "field"}
 
-VARIABLES debounce, issued, form, field, waiting, submits, submitting, runs, shown
-vars == <<debounce, issued, form, field, waiting, submits, submitting, runs, shown>>
+VARIABLES debounce, issued, form, field, waiting, submits, submitting, runs, shown, answers
+vars == <<debounce, issued, form, field, waiting, submits, submitting, runs, shown, answers>>
 
 Unissued == [scope |-> "none", submit |-> FALSE, valid |-> FALSE, phase |-> "unissued"]
 Done == [scope |-> "none", submit |-> FALSE, valid |-> FALSE, phase |-> "done"]
@@ -37,9 +37,12 @@ Init ==
   /\ submits = 0
   /\ submitting = FALSE
   /\ runs = [t \in Tickets |-> Unissued]
+  /\ answers = [t \in Tickets |-> 0]
   /\ shown = [scope \in Scopes |-> 0]
 
 ASubmitWaits == form # 0 /\ runs[form].submit
+
+WaitForTheNewest(t) == IF form # 0 /\ answers[t] = form THEN Ticket ELSE answers[t]
 
 StartForm(isSubmit) ==
   /\ issued < MaxRuns
@@ -48,6 +51,8 @@ StartForm(isSubmit) ==
   /\ LET decides == isSubmit \/ ASubmitWaits IN
      \E isValid \in IF decides THEN BOOLEAN ELSE {FALSE} :
        runs' = Begin("form", decides, isValid)
+  /\ answers' =
+       [t \in Tickets |-> IF t = Ticket /\ ~isSubmit THEN Ticket ELSE WaitForTheNewest(t)]
   /\ UNCHANGED <<field, waiting>>
 
 StartField ==
@@ -56,14 +61,14 @@ StartField ==
   /\ field' = Ticket
   /\ waiting' = FALSE
   /\ runs' = Begin("field", FALSE, FALSE)
-  /\ UNCHANGED form
+  /\ UNCHANGED <<form, answers>>
 
 Quiet == UNCHANGED <<debounce, submits, submitting, shown>>
 
 Change ==
   IF debounce
   THEN /\ waiting' = TRUE
-       /\ UNCHANGED <<issued, form, field, runs>>
+       /\ UNCHANGED <<issued, form, field, runs, answers>>
   ELSE StartField
 
 Submitted ==
@@ -83,13 +88,14 @@ Settle(t) ==
           /\ UNCHANGED <<submits, submitting>>
      ELSE /\ runs' = [runs EXCEPT ![t] = Done]
           /\ IF run.submit THEN Submitted ELSE UNCHANGED <<submits, submitting>>
+  /\ answers' = [each \in Tickets |-> IF answers[each] = t THEN 0 ELSE answers[each]]
   /\ UNCHANGED <<debounce, issued, waiting>>
 
 Handled(t) ==
   /\ runs[t].phase = "handling"
   /\ runs' = [runs EXCEPT ![t] = Done]
   /\ IF runs[t].submit THEN Submitted ELSE UNCHANGED <<submits, submitting>>
-  /\ UNCHANGED <<debounce, issued, form, field, waiting, shown>>
+  /\ UNCHANGED <<debounce, issued, form, field, waiting, shown, answers>>
 
 validate == StartForm(FALSE) /\ Quiet
 
@@ -123,7 +129,7 @@ reset ==
   /\ submitting' = FALSE
   /\ runs' = [t \in Tickets |-> Dropped(runs[t])]
   /\ shown' = [scope \in Scopes |-> 0]
-  /\ UNCHANGED <<debounce, issued>>
+  /\ UNCHANGED <<debounce, issued, answers>>
 
 arrive == arrive_1 \/ arrive_2 \/ arrive_3
 
@@ -148,6 +154,24 @@ theSubmitsInFlightAreCounted ==
   submits = Cardinality({t \in Tickets : runs[t].submit /\ InFlight(t)})
 
 aDebounceWaitsOnlyWhenOneIsSet == waiting => debounce
+
+anAnswerComesFromAFormValidationInFlight ==
+  \A t \in Tickets :
+    answers[t] # 0 =>
+      /\ answers[t] >= t
+      /\ runs[answers[t]].scope = "form"
+      /\ runs[answers[t]].phase \in {"current", "stale"}
+
+aSupersededValidationIsAnsweredByTheNewest ==
+  [][form # 0 /\ form' > form
+       => \A t \in Tickets : answers[t] = form => answers'[t] = form']_vars
+
+onlyANewerValidationMovesAnAnswer ==
+  [][\A t \in Tickets :
+       (answers[t] # 0 /\ answers'[t] \notin {0, answers[t]})
+         => answers[t] = form /\ answers'[t] = form']_vars
+
+everyValidationIsAnswered == \A t \in Tickets : answers[t] # 0 ~> answers[t] = 0
 
 aStaleResultNeverWrites ==
   [][\A scope \in Scopes :

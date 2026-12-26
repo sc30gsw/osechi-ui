@@ -598,6 +598,11 @@ function timingRunsIn(value: TlaValue, where: string): TimingRun[] {
   });
 }
 
+function answersIn(value: TlaValue, where: string): number[] {
+  if (!Array.isArray(value)) throw new Error(`${where}: the model holds no list of answers.`);
+  return value.map((answer) => numberIn(answer, where));
+}
+
 function timingIn(vars: Vars, where: string): Timing {
   const field = numberIn(vars.field, where);
   return {
@@ -653,6 +658,10 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
   const timing = timingIn(vars, where);
   const runs = timingRunsIn(vars.runs, where);
   const shown = vars.shown;
+  const answers = answersIn(vars.answers, where);
+  const waitForTheNewest = answers.map((answer) =>
+    timing.form !== 0 && answer === timing.form ? timing.issued + 1 : answer,
+  );
   const submitWaits = timing.form !== 0 && runs[timing.form - 1]?.submit === true;
   const room = timing.issued < timingTickets.length;
   const ticket = timing.issued + 1;
@@ -692,6 +701,7 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
           ...vars,
           ...timingVars(next),
           shown: written,
+          answers: answers.map((answer) => (answer === at ? 0 : answer)),
           runs: runs.with(at - 1, succeeds ? { ...run, phase: "handling" } : doneRun),
         },
       },
@@ -715,6 +725,7 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
           ...(submitWaits ? [true, false] : [false]).map((valid) => ({
             label: "validate",
             to: after([{ kind: "start" }], {
+              answers: waitForTheNewest.with(ticket - 1, ticket),
               runs: begun(runs, ticket, {
                 scope: "form",
                 submit: submitWaits,
@@ -727,6 +738,7 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
           ...[true, false].map((valid) => ({
             label: "submit",
             to: after(submitEvents, {
+              answers: waitForTheNewest,
               runs: begun(runs, ticket, { scope: "form", submit: true, valid, phase: "current" }),
             }),
           })),

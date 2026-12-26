@@ -136,8 +136,8 @@ const loadingButtons: readonly (readonly [
 test.for(loadingButtons)(
   "the loader of a %s takes the place of its %s by fading where it stands, and gives it back",
   async ([name, content, view]) => {
-    const [loading, setLoading] = createSignal(false);
-    const host = mounted(() => view(loading));
+    const [busy, setBusy] = createSignal(false);
+    const host = mounted(() => view(busy));
     const part = (of: string) => host.querySelector(`.osechi-${name}-${of}`);
     const moving = () => part("loader")?.firstElementChild as HTMLElement | null | undefined;
     const contentLook = getComputedStyle(part(content) as HTMLElement);
@@ -150,7 +150,7 @@ test.for(loadingButtons)(
       [true, "0"],
       [false, "1"],
     ] as const) {
-      setLoading(next);
+      setBusy(next);
       flush();
       await expect.poll(() => moving()?.style.transitionProperty).toBe("opacity");
       expect(moving()?.style.transform).toBe("");

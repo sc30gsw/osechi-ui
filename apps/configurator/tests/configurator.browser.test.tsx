@@ -38,6 +38,12 @@ afterEach(() => {
   expect(gate?.finishDescribed() ?? []).toEqual([]);
 });
 
+async function overflowingRegionsBecomeTabStops(): Promise<void> {
+  const frame = () => new Promise((done) => requestAnimationFrame(done));
+  await frame();
+  await frame();
+}
+
 function mount(
   name: string,
   scheme?: "light" | "dark",
@@ -362,6 +368,7 @@ for (const scheme of ["light", "dark"] as const) {
       try {
         const host = mount(name, scheme);
         openEveryGroup(host);
+        await overflowingRegionsBecomeTabStops();
         const { violations } = await axe.run(host, {
           runOnly: { type: "tag", values: wcag2AAndAATags },
         });

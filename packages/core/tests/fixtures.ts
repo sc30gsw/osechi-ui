@@ -107,8 +107,8 @@ function componentsWhere(
 }
 
 export const inputComponents = componentsWhere(
-  'controlPart "input"',
-  ({ controlPart }) => controlPart === "input",
+  'controlPart "input" and sections',
+  ({ controlPart, elementProps }) => controlPart === "input" && "leftSection" in elementProps,
 );
 
 export const loadingButtonComponents = components
@@ -116,6 +116,7 @@ export const loadingButtonComponents = components
   .map(([name]) => name);
 
 export const labelledInputComponents = componentsWhere(
-  'controlPart "input" and a label',
-  ({ controlPart, elementProps }) => controlPart === "input" && "label" in elementProps,
+  'controlPart "input", sections and a label',
+  ({ controlPart, elementProps }) =>
+    controlPart === "input" && "leftSection" in elementProps && "label" in elementProps,
 );

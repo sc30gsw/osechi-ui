@@ -96,7 +96,7 @@ export default skillChecks({
       "In a group of radios the focus and the choice move together.",
       {
         file: "packages/core/src/radio-arrows.ts",
-        replace: "  cards[step.to]?.click();\n",
+        replace: "  else group.pressByKey(reached, event.isTrusted);\n",
         with: "",
       },
       cardsOnThePage,

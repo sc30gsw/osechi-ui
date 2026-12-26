@@ -22,7 +22,7 @@ export function state({ value, focus }: Vars): string {
 
 const steps: Readonly<Record<string, string>> = {
   tab: "Tab",
-  leave: "the focus leaves",
+  leave: "the focus goes out of the group",
   take_next: "an arrow key, and the app takes it",
   take_previous: "an arrow key, and the app takes it",
   refuse_next: "an arrow key, and the app refuses it",

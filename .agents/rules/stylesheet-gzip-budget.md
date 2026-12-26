@@ -1,1 +1,0 @@
-| stylesheet-gzip-budget | The built stylesheet, `packages/core/dist/styles.css`, is no larger gzipped at level 9 than the budget its test names, which is the measured size at the time plus about a tenth. A change that grows it past the budget raises the budget in the same pull request, with the new size and the reason. | test | `packages/core/tests/build-output.test.ts`. |

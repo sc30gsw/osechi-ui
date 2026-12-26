@@ -13,8 +13,8 @@ type InlineField = {
   readonly component: ComponentName;
   readonly control: (props?: Props) => Fixture;
   readonly inputOf: (root: Element) => HTMLInputElement;
-  readonly errorOn?: string;
-  readonly positionOn?: string;
+  readonly errorOn?: "input" | "track";
+  readonly positionOn?: "inner" | "track";
 };
 
 const labelIn = ({ at }: Pick<Rendered, "at">) => at({ part: "label" });

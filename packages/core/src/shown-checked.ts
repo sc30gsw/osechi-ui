@@ -1,27 +1,28 @@
-import { createSignal, latest, onSettled } from "solid-js";
+import { createEffect, createSignal, latest, onSettled } from "solid-js";
 
 export function createShownChecked(
   held: () => boolean | undefined,
-  defaultChecked: boolean | undefined,
+  defaultChecked: () => boolean | undefined,
 ) {
   let input: HTMLInputElement | undefined;
-  const [own, setOwn] = createSignal(defaultChecked === true);
+  const [seen, setSeen] = createSignal<boolean>();
   const read = () => {
-    if (input !== undefined) setOwn(input.checked);
+    if (input !== undefined) setSeen(input.checked);
   };
+  createEffect(defaultChecked, read);
   onSettled(() => {
-    read();
+    const page = input?.getRootNode();
     const readAfterAReset = ({ target }: Event) => {
       if (target === input?.form) setTimeout(read);
     };
-    document.addEventListener("reset", readAfterAReset);
-    return () => document.removeEventListener("reset", readAfterAReset);
+    page?.addEventListener("reset", readAfterAReset, true);
+    return () => page?.removeEventListener("reset", readAfterAReset, true);
   });
   return {
     ref: (element: HTMLInputElement) => {
       input = element;
     },
-    shown: () => latest(() => held() ?? own()),
+    shown: () => latest(() => seen() ?? held() ?? defaultChecked()) === true,
     read,
   };
 }

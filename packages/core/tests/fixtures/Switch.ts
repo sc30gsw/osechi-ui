@@ -22,9 +22,7 @@ export const switchFixtures = {
       offLabel: "Off",
       onLabel: "On",
       thumbIcon: "Icon",
-      defaultChecked: true,
     },
-    hiddenBy: { offLabel: "defaultChecked" },
     controlPart: "input",
   },
   SwitchGroup: {

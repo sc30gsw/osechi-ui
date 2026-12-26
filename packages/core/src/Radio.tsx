@@ -15,6 +15,7 @@ import {
   clickUnlessReadOnly,
   createInlineField,
   inlineFieldKeys,
+  valueInAForm,
   InlineFieldMessages,
   type InlineMessagePart,
 } from "#/src/inline-field.tsx";
@@ -267,7 +268,6 @@ export type RadioProps = ElementProps<
 >;
 
 const isTheType = (key: PropertyKey) => key === "type";
-const valueInAForm = (value: RadioProps["value"]) => value ?? "on";
 const unlistedVariant = "filled";
 const defaults = defaultsOf<RadioProps>(radioVariables)({
   labelPosition: "right",

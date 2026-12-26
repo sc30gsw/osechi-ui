@@ -30,6 +30,7 @@ import {
   clickUnlessReadOnly,
   createInlineField,
   inlineFieldKeys,
+  valueInAForm,
   InlineFieldMessages,
   type InlineMessagePart,
 } from "#/src/inline-field.tsx";
@@ -270,7 +271,6 @@ export type CheckboxProps = ElementProps<
 >;
 
 const isTheType = (key: PropertyKey) => key === "type";
-const valueInAForm = (value: CheckboxProps["value"]) => value ?? "on";
 const unlistedVariant = "filled";
 const defaults = defaultsOf<CheckboxProps>(checkboxVariables)({
   labelPosition: "right",

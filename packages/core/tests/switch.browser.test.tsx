@@ -92,7 +92,7 @@ test("a readOnly Switch keeps its state for a press on it, on its label and with
   input.focus();
   await userEvent.keyboard(" ");
   expect([document.activeElement === input, input.checked]).toEqual([true, true]);
-  expect(trackIn(host).textContent).toBe("ON");
+  expect(trackIn(host).innerText).toBe("ON");
   expect(changed).not.toHaveBeenCalled();
 });
 
@@ -117,7 +117,9 @@ test("a checked, a defaultChecked and a group's value that arrive later turn the
   saved.resolve(true);
   await expect.poll(() => onIn(host)).toEqual([true, true, true]);
   const labels = () =>
-    [...host.querySelectorAll(".osechi-Switch-track")].map((track) => track.textContent);
+    [...host.querySelectorAll(".osechi-Switch-track")].map(
+      (track) => (track as HTMLElement).innerText,
+    );
   await expect.poll(labels).toEqual(["ON", "ON", "ON"]);
   for (const spy of warned) expect(spy.mock.calls).toEqual([]);
 });
@@ -142,17 +144,14 @@ test("a reset of the form brings defaultChecked and its label in the track back,
     await userEvent.click(input);
     await inTheNextTask();
   }
-  expect([onIn(host), trackIn(host).textContent], "pressed").toEqual([
+  expect([onIn(host), trackIn(host).innerText], "pressed").toEqual([
     [false, true, false, true],
     "OFF",
   ]);
   host.querySelector("form")?.reset();
   await inTheNextTask();
   flush();
-  expect([onIn(host), trackIn(host).textContent], "reset").toEqual([
-    [true, true, false, true],
-    "ON",
-  ]);
+  expect([onIn(host), trackIn(host).innerText], "reset").toEqual([[true, true, false, true], "ON"]);
 });
 
 test("a reset that a handler stops leaves the switch and its label as they are", async () => {
@@ -165,7 +164,7 @@ test("a reset that a handler stops leaves the switch and its label as they are",
   host.querySelector("form")?.reset();
   await inTheNextTask();
   flush();
-  expect([input.checked, trackIn(host).textContent]).toEqual([false, "OFF"]);
+  expect([input.checked, trackIn(host).innerText]).toEqual([false, "OFF"]);
 });
 
 test("a disabled fieldset fades a Switch and its label as its own disabled does", () => {
@@ -359,7 +358,70 @@ test("a Switch of its own shows a press and its label at once while an update of
   const answer = hold();
   await userEvent.click(input);
   await inTheNextTask();
-  expect([input.checked, trackIn(host).textContent]).toEqual([true, "ON"]);
+  expect([input.checked, trackIn(host).innerText]).toEqual([true, "ON"]);
   answer();
   await settledAt(host, "true");
+});
+
+const bothLabels = { onLabel: "ON", offLabel: "OFF" };
+
+const stateAndLabel = (host: Element) => onIn(host).map((on) => [on, trackIn(host).innerText]);
+
+test("the label in the track says what the input shows when defaultChecked changes and when the app stops giving checked", async () => {
+  const [first, setFirst] = createSignal(false);
+  const [held, setHeld] = createSignal<boolean | undefined>(true);
+  const own = mounted(() => <Switch label="Own" defaultChecked={first()} {...bothLabels} />).host;
+  const apps = mounted(() => <Switch label="App" checked={held()} {...bothLabels} />).host;
+  setFirst(true);
+  setHeld(false);
+  flush();
+  setHeld(undefined);
+  flush();
+  await inTheNextTask();
+  expect(stateAndLabel(own), "defaultChecked").toEqual([[true, "ON"]]);
+  expect(stateAndLabel(apps), "no checked").toEqual([[false, "OFF"]]);
+});
+
+test("the label in the track waits with the switch while an update that is no press still loads", async () => {
+  const { Results, hold } = slowAnswers();
+  const [on, setOn] = createSignal(false);
+  const { host } = mounted(() => (
+    <>
+      <Switch label="Wi-Fi" checked={on()} {...bothLabels} />
+      <Results of={on()} />
+    </>
+  ));
+  await settledAt(host, "false");
+  const answer = hold();
+  setOn(true);
+  flush();
+  await inTheNextTask();
+  expect(stateAndLabel(host), "loading").toEqual([[false, "OFF"]]);
+  answer();
+  await settledAt(host, "true");
+  await inTheNextTask();
+  expect(stateAndLabel(host), "loaded").toEqual([[true, "ON"]]);
+});
+
+test("the label in the track follows a reset whose event stops at the form, and one in a shadow root", async () => {
+  const view = () => (
+    <form onReset={(event) => event.stopPropagation()}>
+      <Switch label="Own" defaultChecked {...bothLabels} />
+    </form>
+  );
+  const shadow = mounted(() => <div />).host.attachShadow({ mode: "open" });
+  cleanups.push(render(view, shadow));
+  flush();
+  const inThePage = mounted(view).host.querySelector("form") as HTMLFormElement;
+  const inTheShadow = shadow.querySelector("form") as HTMLFormElement;
+  for (const form of [inThePage, inTheShadow]) {
+    form.querySelector("input")?.click();
+    await inTheNextTask();
+    flush();
+    expect(stateAndLabel(form), "pressed").toEqual([[false, "OFF"]]);
+    form.reset();
+    await inTheNextTask();
+    flush();
+    expect(stateAndLabel(form), "reset").toEqual([[true, "ON"]]);
+  }
 });

@@ -130,7 +130,7 @@ const trackEntries: readonly Entry[] = [
     fixture: isOn({ onLabel: "ON", thumbIcon: "icon" }),
     assert: ({ root }) => {
       expect(trackOf(root).getAttribute("aria-hidden")).toBe("true");
-      expect(trackOf(root).textContent).toContain("ON");
+      expect(trackOf(root).innerText).toContain("ON");
     },
   },
   {
@@ -140,7 +140,7 @@ const trackEntries: readonly Entry[] = [
     status: "holds",
     fixture: control({ onLabel: "ON", offLabel: "OFF" }),
     assert: async ({ root, at, update }) => {
-      const text = () => at({ part: "trackLabel" }).textContent;
+      const text = () => at({ part: "trackLabel" }).innerText;
       expect(text(), "off").toBe("OFF");
       inputOf(root).click();
       await inTheNextTask();

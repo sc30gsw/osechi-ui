@@ -44,8 +44,8 @@ export function SwitchSection() {
             label={switchNames.own}
             name="sky"
             size="lg"
-            onLabel="ON"
-            offLabel="OFF"
+            onLabel={<b>ON</b>}
+            offLabel={<b>OFF</b>}
             defaultChecked
           />
           <Switch label={switchNames.held} checked />

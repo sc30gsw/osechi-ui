@@ -31,13 +31,16 @@ test("the server turns a switch on by checked, defaultChecked or its group's val
   ).toEqual([[], ["checked"], ["checked"], [], ["checked"], ["disabled"]]);
 });
 
-test("the server writes the label of the state inside the track", () => {
-  const labelled = (props: Pick<SwitchProps, "checked" | "defaultChecked">) =>
-    renderToString(() => <Switch onLabel="ON" offLabel="OFF" {...props} />);
-  expect(labelled({})).toContain("OFF");
+test("the server writes both labels of the track and hides the one of the other state", () => {
+  const hiddenIn = (props: Pick<SwitchProps, "checked" | "defaultChecked">) =>
+    [
+      ...renderToString(() => <Switch onLabel="ON" offLabel="OFF" {...props} />).matchAll(
+        /<span[^>]*? hidden[^>]*>(\w+)</g,
+      ),
+    ].map(([, text]) => text);
+  expect(hiddenIn({})).toEqual(["ON"]);
   for (const props of [{ checked: true }, { defaultChecked: true }]) {
-    expect(labelled(props)).toContain("ON");
-    expect(labelled(props)).not.toContain("OFF");
+    expect(hiddenIn(props)).toEqual(["OFF"]);
   }
 });
 

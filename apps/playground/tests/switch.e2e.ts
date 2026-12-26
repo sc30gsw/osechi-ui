@@ -83,7 +83,7 @@ describe("the switches of the playground", () => {
     await pressAndShowTheSwitch("Show its error");
     await expect.poll(() => live.getAttribute("aria-invalid")).toBe("true");
     expect(await message("The network is out of reach").isVisible()).toBe(true);
-    await caption(browser, component, "Error: a red line and a message show.");
+    await caption(browser, component, "Error: a message shows under the description.");
     await pressAndShowTheSwitch("Show its error");
 
     expect(await place()).toBeLessThan(0);
@@ -124,7 +124,7 @@ describe("the switches of the playground", () => {
     const { input, trackOf, reset, pressAndShowTheSwitch, text } = partsOf(
       playwrightPage(hydrated),
     );
-    const ownLabel = () => trackOf(switchNames.own).textContent();
+    const ownLabel = () => trackOf(switchNames.own).innerText();
 
     await caption(browser, component, "Group: before. Orders is on.");
     await input("New dishes").click();
@@ -177,7 +177,7 @@ describe("the switches of the playground", () => {
     scripts.resolve();
     await expect.poll(isHydrated).toBe(true);
     await expect.poll(states).toEqual([false, false, false, true]);
-    await expect.poll(() => trackOf(switchNames.own).textContent()).toBe("OFF");
+    await expect.poll(() => trackOf(switchNames.own).innerText()).toBe("OFF");
     await page.unroute(/\.js(?:\?|$)/);
     await focusOn(browser, switchSectionId, component);
     await caption(browser, component, "Hydrated: the switch of its own kept the early press.");

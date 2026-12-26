@@ -70,6 +70,8 @@ export const inlineFieldKeys = [
   "wrapperProps",
 ] as const;
 
+export const valueInAForm = <Value,>(value: Value) => value ?? "on";
+
 type PressedProps = {
   readonly readOnly?: boolean;
   readonly onClick?: unknown;

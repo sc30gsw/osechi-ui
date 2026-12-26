@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { children, Show, untrack } from "solid-js";
+import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, OsechiColor } from "#/src/colors.ts";
@@ -11,6 +11,7 @@ import {
   clickUnlessReadOnly,
   createInlineField,
   inlineFieldKeys,
+  valueInAForm,
   InlineFieldMessages,
   type InlineMessagePart,
 } from "#/src/inline-field.tsx";
@@ -310,10 +311,10 @@ export type SwitchProps = ElementProps<
   {
     /** What the `Switch.Group` around it adds when it is turned on, and what a form sends as text, `"on"` unless given. */
     value?: SwitchValue;
-    /** The colour of the track while the switch is on, the theme's primary one unless given. The thumb and `onLabel` take the colour that meets its contrast. */
+    /** The colour of the track while the switch is on, the theme's primary one unless given. The thumb and `onLabel` take the colour that meets its contrast, unless the theme's `autoContrast` is `false`. */
     color?: OsechiColor;
     variant?: SwitchVariant;
-    /** The height of the track, from `xs` to `xl`, a number of pixels or any CSS length, `sm` unless given. The track is twice as wide, and the text of the label and of the messages grows with it. In a `Switch.Group`, the group's unless given. */
+    /** The height of the track, from `xs` to `xl`, a number of pixels or any CSS length, `sm` unless given. The track is at least twice as wide, and the text of the label and of the messages grows with it. In a `Switch.Group`, the group's unless given. */
     size?: VariableProp<typeof switchVariables, "switch-height", SwitchSize>;
     /** Rounds the track and the thumb. Both are fully round unless given, whatever the theme's `defaultRadius` is. */
     radius?: VariableProp<typeof switchVariables, "switch-radius">;
@@ -351,7 +352,6 @@ export type SwitchProps = ElementProps<
 >;
 
 const unlistedVariant = "filled";
-const valueInAForm = (value: SwitchProps["value"]) => value ?? "on";
 const isFixed = (key: PropertyKey) => key === "type" || key === "role";
 const defaults = defaultsOf<SwitchProps>(switchVariables)({
   labelPosition: "right",
@@ -368,11 +368,8 @@ export function Switch(rawProps: SwitchProps) {
   const value = () => valueInAForm(props.value);
   const disabled = () => props.disabled === true || group?.locks(value()) === true;
   const held = () => group?.has(value()) ?? props.checked ?? undefined;
-  const { ref, showAfterTheEvent } = createHeldChecked(held);
-  const drawn = createShownChecked(
-    held,
-    untrack(() => props.defaultChecked),
-  );
+  const drawn = createShownChecked(held, () => props.defaultChecked);
+  const { ref, showAfterTheEvent } = createHeldChecked(held, drawn.read);
   const { root, part } = createParts(switchVariables, styles, props, {
     control: "input",
     owns: isFixed,
@@ -448,7 +445,10 @@ export function Switch(rawProps: SwitchProps) {
           >
             {thumbIcon()}
           </span>
-          <span {...part("trackLabel")}>{drawn.shown() ? onLabel() : offLabel()}</span>
+          <span {...part("trackLabel")}>
+            <span hidden={!drawn.shown()}>{onLabel()}</span>
+            <span hidden={drawn.shown()}>{offLabel()}</span>
+          </span>
         </span>
         <div {...part("labelWrapper")} data-disabled={disabled() ? "" : undefined}>
           <Show when={rendersSomething(field.label())}>

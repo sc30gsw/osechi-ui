@@ -55,12 +55,10 @@ const characterAdded = (shown: string, text: string): string =>
 export function typedStep(
   cells: PinCells,
   index: number,
-  written: string,
+  text: string,
   rules: PinRules,
   composing: boolean,
 ): PinStep | undefined {
-  const staysHere = composing && index === cells.length - 1;
-  const text = staysHere && written.length > 2 ? written.slice(-1) : written;
   if (text === "") return { cells: putIn(cells, index, "") };
   if (text.length > 2) {
     if (!accepts(rules.type, text)) return composing ? undefined : {};

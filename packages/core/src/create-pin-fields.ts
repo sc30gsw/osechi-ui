@@ -3,6 +3,12 @@ import { giveRef } from "#/src/give-ref.ts";
 import type { PinCells } from "#/src/pin-input-states.ts";
 import type { EarlyText } from "#/src/typed-early-step.ts";
 
+export type TypedText = {
+  readonly text: string;
+  readonly composing: boolean;
+  readonly at: number;
+};
+
 type PinFieldsProps = {
   readonly autoFocus?: boolean;
   readonly ref?: unknown;
@@ -16,6 +22,8 @@ type PinFieldsCode = {
 
 type Composed = { readonly index: number; readonly asked: string | undefined };
 
+type Ended = { readonly index: number; readonly text: string };
+
 const beforeAnyEvent = -Infinity;
 const untilTheTextIsRead = Infinity;
 
@@ -23,7 +31,7 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
   const inputs: HTMLInputElement[] = [];
   let hearsFrom = beforeAnyEvent;
   let composed: Composed | undefined;
-  let hasJustComposed = false;
+  let justEnded: Ended | undefined;
   let owed: ReturnType<typeof setTimeout> | undefined;
   let left = false;
   onCleanup(() => {
@@ -74,16 +82,17 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
       if (hearsFrom === untilTheTextIsRead) readTypedEarly();
       if (owed !== undefined) show();
     },
-    hears: (at: number) => at >= hearsFrom && !hasJustComposed,
+    hears: (index: number, { text, composing, at }: TypedText) =>
+      at >= hearsFrom && (composing || justEnded?.index !== index || justEnded.text !== text),
     composes: (text: Composed | undefined) => {
       composed = text;
     },
-    endsComposing: () => {
+    endsComposing: (index: number, text: string) => {
       const asked = composed?.asked;
       composed = undefined;
-      hasJustComposed = true;
+      justEnded = { index, text };
       setTimeout(() => {
-        hasJustComposed = false;
+        justEnded = undefined;
       });
       return asked;
     },

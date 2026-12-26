@@ -1,6 +1,6 @@
 import { createUncontrolled } from "@osechi/primitives";
 import { createMemo, flush } from "solid-js";
-import { createPinFields } from "#/src/create-pin-fields.ts";
+import { createPinFields, type TypedText } from "#/src/create-pin-fields.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { newestOf } from "#/src/newest-of.ts";
 import {
@@ -30,12 +30,6 @@ type PinCellsProps = {
   readonly onChange?: (value: string) => void;
   readonly onComplete?: (value: string) => void;
   readonly ref?: unknown;
-};
-
-export type TypedText = {
-  readonly text: string;
-  readonly composing: boolean;
-  readonly at: number;
 };
 
 const ofLength = (length: number, cells: PinCells) =>
@@ -82,6 +76,10 @@ export function createPinCells(props: PinCellsProps) {
     tell?.();
   };
   const eventsOf = (index: number) => {
+    const lastComposed = (text: string) => {
+      const keepsTheFocus = !props.manageFocus || index === props.length - 1;
+      return keepsTheFocus && text.length > 2 ? text.slice(-1) : text;
+    };
     const typed = (text: string, composing: boolean) => {
       const step = typedStep(newest(), index, text, rules(), composing);
       fields.composes(
@@ -90,12 +88,14 @@ export function createPinCells(props: PinCellsProps) {
       if (step !== undefined) take(step);
     };
     return {
-      onText: ({ text, composing, at }: TypedText) => {
-        if (fields.hears(at)) typed(text, composing);
+      onText: (typedText: TypedText) => {
+        const { text, composing } = typedText;
+        if (fields.hears(index, typedText)) typed(composing ? lastComposed(text) : text, composing);
       },
       onComposed: (text: string) => {
-        if (text === fields.endsComposing()) fields.showSoon();
-        else if (text !== newest()[index]) typed(text, false);
+        const last = lastComposed(text);
+        if (last === fields.endsComposing(index, text)) fields.showSoon();
+        else if (last !== newest()[index]) typed(last, false);
       },
       onKey: (event: KeyboardEvent) => {
         if (event.isComposing) return;

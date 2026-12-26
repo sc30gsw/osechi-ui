@@ -1,7 +1,7 @@
 import { type ComponentProps, isServer, type JSX } from "@solidjs/web";
 import { createSignal, latest, omit } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
-import type { TypedText } from "#/src/create-pin-cells.ts";
+import type { TypedText } from "#/src/create-pin-fields.ts";
 import { Input, type InputProps } from "#/src/Input.tsx";
 import {
   type InputStyling,

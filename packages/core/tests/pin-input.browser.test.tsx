@@ -411,6 +411,45 @@ test("text composed on in the last cell changes that cell alone", async () => {
   expect(shown()).toBe("abcf");
 });
 
+test("text composed on in a cell the focus does not leave changes that cell alone", async () => {
+  const { cells, shown } = mounted(() => <PinInput manageFocus={false} defaultValue="12" />);
+  const third = cells()[2];
+  await click(third);
+  for (const text of ["a", "ab", "abc"]) {
+    third.value = text;
+    third.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+  }
+  third.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+  await settled();
+  expect(shown()).toBe("12c_");
+});
+
+test("text a composition ends with in the last cell, unlike what it showed, changes that cell alone", async () => {
+  const { cells, shown } = mounted(() => <PinInput defaultValue="abc" />);
+  const last = cells()[3];
+  await click(last);
+  last.value = "d e f";
+  last.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+  last.value = "def";
+  last.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+  await settled();
+  expect(shown()).toBe("abcf");
+});
+
+test("a character composed right after the composition of the cell before it ended is taken", async () => {
+  const heard: string[] = [];
+  const { cells, shown } = mounted(() => <PinInput onChange={(code) => heard.push(code)} />);
+  const [first, second] = cells();
+  await click(first);
+  first.value = "a";
+  first.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+  first.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+  second.value = "b";
+  second.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+  await settled();
+  expect({ heard, shown: shown() }).toEqual({ heard: ["a", "ab"], shown: "ab__" });
+});
+
 test("the input event that follows the end of a composition in some browsers asks for nothing", async () => {
   const heard: string[] = [];
   const [code, setCode] = createSignal("abc");

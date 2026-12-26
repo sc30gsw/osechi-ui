@@ -49,7 +49,11 @@ const styles = stylex.create({
     width: "var(--cs-size)",
   },
   alphaOverlay: {
-    backgroundImage: "repeating-conic-gradient(#efefef 0% 25%, #f7f7f7 0% 50%)",
+    backgroundImage: {
+      default: "repeating-conic-gradient(#efefef 0% 25%, #f7f7f7 0% 50%)",
+      "@media (forced-colors: active)":
+        "repeating-conic-gradient(color-mix(in srgb, Canvas 85%, CanvasText) 0% 25%, Canvas 0% 50%)",
+    },
     backgroundPosition: "50%",
     backgroundSize: "16px 16px",
     borderRadius: "var(--cs-radius)",

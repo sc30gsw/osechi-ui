@@ -116,7 +116,7 @@ export const LabelsInTheTrack: Story = {
     await expect(canvas.getByText("OFF")).toBeVisible();
     await userEvent.click(control);
     await expect(canvas.getByText("ON")).toBeVisible();
-    await expect(canvas.queryByText("OFF")).toBeNull();
+    await expect(canvas.getByText("OFF")).not.toBeVisible();
   },
 };
 

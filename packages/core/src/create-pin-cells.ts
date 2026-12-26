@@ -33,9 +33,10 @@ type PinCellsProps = {
 };
 
 const ofLength = (length: number, cells: PinCells) =>
-  cells.length === Math.max(0, length) ? cells : pinCells(length, pinText(cells));
+  cells.length === length ? cells : pinCells(length, pinText(cells));
 
 export function createPinCells(props: PinCellsProps) {
+  const wholeLength = () => Math.max(0, Math.trunc(props.length));
   const [value, setValue] = createUncontrolled<PinCells>({
     value: () => (isGiven(props.value) ? pinCells(props.length, props.value) : undefined),
     defaultValue: () => pinCells(props.length, props.defaultValue),
@@ -50,7 +51,7 @@ export function createPinCells(props: PinCellsProps) {
       if (completed) tellComplete = () => onComplete?.(asked);
     },
   });
-  const cells = createMemo(() => ofLength(props.length, value()));
+  const cells = createMemo(() => ofLength(wholeLength(), value()));
   const newest = (): PinCells => newestOf(cells, cells) ?? cells();
   const code = createMemo(() => pinText(newest()));
   const rules = (): PinRules => ({
@@ -67,17 +68,19 @@ export function createPinCells(props: PinCellsProps) {
     onTypedEarly: (early, focused) => take(typedEarlyStep(newest(), early, focused, rules())),
   });
   const take = ({ cells: next, focus }: PinStep) => {
-    if (next !== undefined) setValue(next);
+    const changed = next !== undefined && next !== newest();
+    if (changed) setValue(next);
     if (focus !== undefined) fields.focus(focus);
-    if (next !== undefined) flush();
+    if (changed) flush();
     fields.showSoon();
     const tell = tellComplete;
     tellComplete = undefined;
     tell?.();
   };
+  const isLast = (index: number) => index >= Math.min(cells().length, newest().length) - 1;
   const eventsOf = (index: number) => {
     const lastComposed = (text: string) => {
-      const keepsTheFocus = !props.manageFocus || index === props.length - 1;
+      const keepsTheFocus = !props.manageFocus || isLast(index);
       return keepsTheFocus && text.length > 2 ? text.slice(-1) : text;
     };
     const typed = (text: string, composing: boolean) => {
@@ -95,7 +98,7 @@ export function createPinCells(props: PinCellsProps) {
       onComposed: (text: string) => {
         const last = lastComposed(text);
         const asked = fields.endsComposing(index, text);
-        const shown = newest()[index];
+        const shown = newest()[index] ?? "";
         if (last === asked || last === shown) fields.showSoon();
         else typed(last === text ? text : `${shown}${last}`, false);
       },

@@ -30,8 +30,6 @@ export type PanesChange = {
   readonly remembered: readonly PaneMemory[];
 };
 
-const shareTolerance = 0.001;
-
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
@@ -73,14 +71,14 @@ const takenEqually: Take = (room, wanted) => {
   const taken = room.map(() => 0);
   let given = 0;
   let givers = room.flatMap((most, at) => (most > 0 ? [at] : []));
-  while (wanted - given > shareTolerance && givers.length > 0) {
+  while (wanted - given > sizeTolerance && givers.length > 0) {
     const share = (wanted - given) / givers.length;
     for (const at of givers) {
       const take = Math.min(room[at] - taken[at], share);
       taken[at] += take;
       given += take;
     }
-    givers = givers.filter((at) => room[at] - taken[at] > shareTolerance);
+    givers = givers.filter((at) => room[at] - taken[at] > sizeTolerance);
   }
   return taken;
 };

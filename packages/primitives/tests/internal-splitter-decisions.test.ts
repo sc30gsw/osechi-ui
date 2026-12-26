@@ -123,6 +123,14 @@ test("a pane that a resize leaves only a rounding error is shut and told, and th
       { index: 1, collapsed: true },
     ],
   });
+  const nearlyEqual = [33.333, 33.333, 33.334];
+  expect(resized(nearlyEqual, panels, 100, { redistribute: "equal" })).toEqual({
+    sizes: [100, 0, 0],
+    toggled: [
+      { index: 1, collapsed: true },
+      { index: 2, collapsed: true },
+    ],
+  });
   expect(resized([30, 70], [free, free], -30 + 1e-7)).toEqual({
     sizes: [0, 100],
     toggled: [{ index: 0, collapsed: true }],

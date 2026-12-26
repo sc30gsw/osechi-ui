@@ -865,7 +865,7 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.text.fill-in-over-slots",
-      says: "reads every character of a fill-in that writes over a focused field, the first ones too when they are equal to its empty slots, and no empty slot when text goes in without a key or an event comes with no change",
+      says: "reads every character of a fill-in that writes over a focused field, the first ones too when they are equal to its empty slots, and no empty slot when an input method or an `insertText` event writes, when text comes after the slots, or when an event comes with no change",
       status: "holds",
       env: "browser",
       check: async (env) => {

@@ -161,10 +161,14 @@ test("a character refused while the next code still loads brings back the code o
   const errors: string[] = [];
   const hear = (event: ErrorEvent) => void errors.push(event.message);
   window.addEventListener("error", hear);
+  const loads: (() => void)[] = [];
+  const land = () => {
+    for (const each of loads.splice(0)) each();
+  };
   const { cells, shown } = mounted(() => {
     const code = createMemo(async () => {
       const asked = account();
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      await new Promise<void>((resolve) => loads.push(resolve));
       return codes[asked];
     });
     return (
@@ -173,6 +177,7 @@ test("a character refused while the next code still loads brings back the code o
       </Loading>
     );
   });
+  land();
   await expect.poll(() => cells().length).toBe(4);
   await expect.poll(shown).toBe("11__");
   await click(cells()[2]);
@@ -180,6 +185,7 @@ test("a character refused while the next code still loads brings back the code o
   await keyboard("3");
   await settled();
   expect(shown(), "it loads").toBe("11__");
+  land();
   await expect.poll(shown).toBe("22__");
   window.removeEventListener("error", hear);
   expect(errors).toEqual([]);
@@ -229,10 +235,11 @@ type SignIn = { readonly code: string };
 function whileItsUpdateLoads(taken: (code: string) => SignIn | undefined | "refused") {
   const [signIn, setSignIn] = createSignal<SignIn | undefined>({ code: "" });
   const heard: string[] = [];
+  const loads: (() => void)[] = [];
   const page = mounted(() => {
     const checked = createMemo(async () => {
       const code = signIn()?.code ?? "gone";
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      await new Promise<void>((resolve) => loads.push(resolve));
       return `Checked ${code}`;
     });
     return (
@@ -263,13 +270,16 @@ function whileItsUpdateLoads(taken: (code: string) => SignIn | undefined | "refu
     heard,
     note,
     sent: () => new FormData(page.host.querySelector("form") as HTMLFormElement).get("code"),
-    ready: () => expect.poll(note).toBe("Checked "),
+    lands: async (told: string) => {
+      for (const each of loads.splice(0)) each();
+      await expect.poll(note).toBe(told);
+    },
   };
 }
 
 test("characters typed while the app's update loads are kept, reach the form and complete the code, and a refused one takes none away", async () => {
   const page = whileItsUpdateLoads((code) => (code.includes("9") ? "refused" : { code }));
-  await page.ready();
+  await page.lands("Checked ");
   await click(page.cells()[0]);
   await keyboard("123");
   await settled();
@@ -286,7 +296,7 @@ test("characters typed while the app's update loads are kept, reach the form and
   await settled();
   expect(page.note(), "it still loads").toBe("Checked ");
   expect([page.shown(), page.focused()], "deleted").toEqual(["123_", 3]);
-  await expect.poll(page.note).toBe("Checked 123");
+  await page.lands("Checked 123");
   expect([page.shown(), page.sent()], "loaded").toEqual(["123_", "123"]);
   expect(page.heard).toEqual([
     "1",
@@ -306,12 +316,12 @@ test("a change that takes the PinInput off the page once the app's update has lo
   const hear = (event: ErrorEvent) => void errors.push(event.message);
   window.addEventListener("error", hear);
   const page = whileItsUpdateLoads(() => undefined);
-  await page.ready();
+  await page.lands("Checked ");
   await click(page.cells()[0]);
   await keyboard("12");
   await settled();
   expect(page.cells(), "it loads").toHaveLength(4);
-  await expect.poll(page.note).toBe("Checked gone");
+  await page.lands("Checked gone");
   expect(page.cells(), "loaded").toHaveLength(0);
   window.removeEventListener("error", hear);
   expect(errors).toEqual([]);
@@ -329,7 +339,7 @@ function keyInOneTask(characters: string) {
 
 test("keys that come faster than the page answers change the last cell alone, and the code completes once", async () => {
   const page = whileItsUpdateLoads((code) => ({ code }));
-  await page.ready();
+  await page.lands("Checked ");
   await click(page.cells()[0]);
   keyInOneTask("1234567");
   await settled();
@@ -357,7 +367,7 @@ test("each of several fast characters is asked for alone while the app refuses t
 
 test("while the app's update loads, the cell with the focus hides its placeholder", async () => {
   const page = whileItsUpdateLoads((code) => ({ code }));
-  await page.ready();
+  await page.lands("Checked ");
   await click(page.cells()[0]);
   await keyboard("1");
   await settled();
@@ -368,13 +378,13 @@ test("while the app's update loads, the cell with the focus hides its placeholde
 
 test("text that is being composed stays as the app's update lands", async () => {
   const page = whileItsUpdateLoads((code) => ({ code }));
-  await page.ready();
+  await page.lands("Checked ");
   await click(page.cells()[0]);
   await keyboard("1");
   const second = page.cells()[1];
   second.value = "´";
   second.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
-  await expect.poll(page.note).toBe("Checked 1");
+  await page.lands("Checked 1");
   expect(page.shown(), "it landed").toBe("1´__");
   second.value = "e";
   second.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));

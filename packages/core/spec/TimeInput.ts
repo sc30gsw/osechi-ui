@@ -35,6 +35,16 @@ function leftWith(root: Element, value: string): string {
   return input.value;
 }
 
+function leftAlone(value: string): string {
+  const host = document.body.appendChild(document.createElement("div"));
+  const input = host.appendChild(document.createElement("input"));
+  input.type = "time";
+  input.step = "1";
+  const kept = leftWith(host, value);
+  host.remove();
+  return kept;
+}
+
 const heard: string[] = [];
 
 const hears = (name: string) => (event: { readonly currentTarget: HTMLInputElement }) =>
@@ -188,11 +198,15 @@ const entries: readonly Entry[] = [
   },
   {
     id: "TimeInput.limits.seconds-left-out",
-    says: "with withSeconds a time written without seconds, or held to a limit written without them, is compared by its minute alone",
+    says: "with withSeconds a time that the browser keeps without seconds, or held to a limit written without them, is compared by its minute alone",
     about: "prop withSeconds",
     fixture: field({ withSeconds: true, minTime: "10:00:30", maxTime: "18:00" }),
     assert: ({ root }) => {
-      expect(leftWith(root, "10:00"), "a time without seconds").toBe("10:00");
+      const kept = leftAlone("10:00");
+      expect(["10:00", "10:00:00"], "what the browser keeps").toContain(kept);
+      expect(leftWith(root, "10:00"), "a time without seconds").toBe(
+        kept === "10:00" ? "10:00" : "10:00:30",
+      );
       expect(leftWith(root, "09:59"), "the minute before").toBe("10:00:30");
       expect(leftWith(root, "18:00:59"), "a limit without seconds").toBe("18:00:59");
       expect(leftWith(root, "18:01:00"), "the minute after").toBe("18:00");

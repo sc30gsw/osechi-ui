@@ -12,6 +12,7 @@ const heardOnEachPage = new Map<Page, Heard>();
 
 const firefoxNotices = [
   /^warning: \[JavaScript Warning: "“127\.0\.0\.1” has been classified as a bounce tracker\. If it does not receive user activation within the next 3,600 seconds it will have its state purged\."\]$/,
+  /^warning: \[JavaScript Warning: "Scroll anchoring was disabled in a scroll container because of too many consecutive adjustments \(\d+\) with too little total distance \([^)]*\)\." \{file: "[^"]*" line: \d+\}\]$/,
   /^warning: \[JavaScript Warning: "Use of the orientation sensor is deprecated\." \{file: "[^"]*" line: \d+\}\]$/,
 ];
 

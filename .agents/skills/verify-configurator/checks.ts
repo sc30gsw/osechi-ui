@@ -1,12 +1,9 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const allTests = [
-  "apps/configurator/tests/configurator.browser.test.tsx",
+const nodeFiles = [
   "apps/configurator/tests/imports.test.ts",
   "apps/configurator/tests/normalised.test.ts",
-  "apps/configurator/tests/pending-edits.browser.test.tsx",
   "apps/configurator/tests/print-element.test.ts",
-  "apps/configurator/tests/round-trip.browser.test.tsx",
   "apps/configurator/tests/round-trip.test.tsx",
   "apps/configurator/tests/scenes.test.ts",
   "apps/configurator/tests/server-render.test.tsx",
@@ -14,9 +11,19 @@ const allTests = [
 ];
 const printFiles = ["apps/configurator/tests/round-trip.test.tsx", "apps/configurator/tests/print-element.test.ts"];
 const browserFile = "apps/configurator/tests/configurator.browser.test.tsx";
+const browserFiles = [
+  browserFile,
+  "apps/configurator/tests/pending-edits.browser.test.tsx",
+  "apps/configurator/tests/round-trip.browser.test.tsx",
+];
 
 export default skillChecks({
-  run: [{ tool: "vitest", files: allTests, seed: 1, timeoutMs: 600_000 }],
+  run: [
+    { tool: "vitest", files: nodeFiles, seed: 1, timeoutMs: 600_000 },
+    { tool: "vitest", files: browserFiles, projects: ["configurator (chromium)"], seed: 1, timeoutMs: 600_000 },
+    { tool: "vitest", files: browserFiles, projects: ["configurator (firefox)"], seed: 1, timeoutMs: 600_000 },
+    { tool: "vitest", files: browserFiles, projects: ["configurator (webkit)"], seed: 1, timeoutMs: 600_000 },
+  ],
   breaks: [
     {
       name: "text printing accepts collapsible JSX text",

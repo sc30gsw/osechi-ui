@@ -12,6 +12,8 @@ import {
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { createAgent } = await import("#/dist/headless.js");
@@ -28,6 +30,7 @@ const {
   TextInput,
   Toggle,
 } = library;
+const { TimeGrid } = await builtLibraries<LibraryExports>();
 
 type DefaultsOf<Props> = Props extends unknown ? Extract<keyof Props, `default${string}`> : never;
 
@@ -40,7 +43,7 @@ type ExportWithADefault = {
 }[keyof typeof Library];
 
 type NotPressed = "ColorSchemeScript" | "OsechiProvider" | "createTheme";
-type ValueHolder = Exclude<ExportWithADefault, NotPressed>;
+type ValueHolder = Exclude<ExportWithADefault, NotPressed> | "TimeGrid";
 
 type Held<Value> = {
   readonly given: () => Value | undefined;
@@ -282,6 +285,21 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         onInput={(event) => changed(event.currentTarget.value)}
       />
     )),
+  },
+  TimeGrid: {
+    alone: {
+      view: holding<string | null>(null, ({ given, changed }) => (
+        <TimeGrid
+          data={["10:00", "11:00"]}
+          data-testid="target"
+          value={given()}
+          onChange={changed}
+        />
+      )),
+      act: (target, round) => userEvent.click(target.querySelectorAll("button")[round % 2]),
+      state: (target) => target.querySelector('[aria-pressed="true"]')?.textContent,
+      last: "10:00",
+    },
   },
   Toggle: {
     alone: {

@@ -204,12 +204,11 @@ test("a resize keeps the container full, takes no pane under its min unless it c
           else expect(panels[index].collapsible || panels[index].min < 0.01).toBe(true);
         }
         const grower = delta > 0 ? handle : handle + 1;
-        const kept = after.filter((_size, index) =>
-          delta > 0 ? index < handle : index > handle + 1,
-        );
-        expect(kept).toEqual(
-          sizes.filter((_size, index) => (delta > 0 ? index < handle : index > handle + 1)),
-        );
+        const kept = (all: readonly number[]) =>
+          all
+            .filter((_size, index) => (delta > 0 ? index < handle : index > handle + 1))
+            .map((size) => (container === undefined ? size : Number(size.toFixed(6))));
+        expect(kept(after)).toEqual(kept(sizes));
         expect(after[grower]).toBeGreaterThan(sizes[grower] - 0.01);
       },
     ),

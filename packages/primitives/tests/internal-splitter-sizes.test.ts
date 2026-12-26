@@ -62,6 +62,16 @@ test("a changed size goes back to the unit its pane was declared in, and an unch
   expect(inUnitOf("1%", 250, ruler)).toBe("25%");
 });
 
+test("in pixels a changed flexible pane has all flexible ones written together, so each is shown at the size the resize gave", () => {
+  const next = [200, 500, 100, 200];
+  const written = declaredSizes(next, [200, 400, 200, 200], ["200px", 50, 25, "25%"], ruler);
+
+  expect(written).toEqual(["200px", 50, 10, "20%"]);
+  expect(shownSizes(written, ruler)).toEqual(next);
+  const narrow = declaredSizes([995, 2, 3], [990, 5, 5], ["990px", 1, 1], ruler);
+  expect(narrow).toEqual(["995px", 0.4, 0.6]);
+});
+
 test("panes shrunk to fit keep their full size when a handle moves, until the resize makes them fit", () => {
   const sizes = ["1500px", "500px", 1] as const;
 

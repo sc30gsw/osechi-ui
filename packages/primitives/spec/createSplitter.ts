@@ -1007,7 +1007,7 @@ export const createSplitterSpec: PrimitiveSpec = {
     },
     {
       id: "createSplitter.pixels.drag",
-      says: "in pixels a drag writes a fixed pane in its own unit and a flexible one as its share of the container, and leaves the other panes alone",
+      says: "in pixels a drag writes a fixed pane in its own unit and every flexible one as its share, so the handle stays under the pointer, and leaves the other fixed panes alone",
       status: "holds",
       env: "browser",
       check: (env) => {
@@ -1026,6 +1026,13 @@ export const createSplitterSpec: PrimitiveSpec = {
           { defaultSize: "50%" },
         ];
         expect(dragged({ panels: three }, 200, 1)).toEqual(["240px", 48, "28%"]);
+        const four = ["200px", 50, 25, 25] as const;
+        expect(dragged({ panels: four.map((defaultSize) => ({ defaultSize })) }, 200, 1)).toEqual([
+          "200px",
+          50,
+          10,
+          20,
+        ]);
       },
     },
     {

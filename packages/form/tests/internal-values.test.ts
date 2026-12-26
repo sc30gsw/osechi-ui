@@ -150,32 +150,42 @@ test("isDeepEqual compares a plain object by its fields, also one named valueOf 
   expect(isDeepEqual(Object.create(null), Object.create(null))).toBe(true);
 });
 
-const jpeg = { type: "image/jpeg", lastModified: 1 };
-
 test.for([
   ["Map", () => new Map([["a", { n: 1 }]]), () => new Map([["a", { n: 2 }]])],
   ["Map by its keys", () => new Map([["a", 1]]), () => new Map([["b", 1]])],
   ["Map by its size", () => new Map([["a", 1]]), () => new Map()],
   ["Set", () => new Set(["a", "b"]), () => new Set(["a", "c"])],
   ["Set of objects", () => new Set([{ n: 1 }, { n: 2 }]), () => new Set([{ n: 1 }, { n: 1 }])],
-  ["File by its name", () => new File(["a"], "a", jpeg), () => new File(["a"], "b", jpeg)],
-  ["File by its size", () => new File(["a"], "a", jpeg), () => new File(["ab"], "a", jpeg)],
-  [
-    "File by its type",
-    () => new File(["a"], "a", jpeg),
-    () => new File(["a"], "a", { ...jpeg, type: "image/png" }),
-  ],
-  [
-    "File by its date",
-    () => new File(["a"], "a", jpeg),
-    () => new File(["a"], "a", { ...jpeg, lastModified: 2 }),
-  ],
 ] as const)(
   "isDeepEqual compares %s, and takes two that hold the same as equal",
   ([_name, first, second]) => {
     expect(isDeepEqual(first(), first())).toBe(true);
     expect(isDeepEqual(first(), second())).toBe(false);
     expect(isDeepEqual(second(), first())).toBe(false);
+  },
+);
+
+test("isDeepEqual takes a File as equal to itself alone, also inside a list", () => {
+  const make = () => new File(["a"], "a", { type: "image/jpeg", lastModified: 1 });
+  const file = make();
+
+  expect(isDeepEqual(file, file)).toBe(true);
+  expect(isDeepEqual([file], [file])).toBe(true);
+  expect(isDeepEqual(file, make())).toBe(false);
+  expect(isDeepEqual([file], [make()])).toBe(false);
+});
+
+test.for([
+  ["File", () => new File(["a"], "a.txt", { lastModified: 1 })],
+  ["Blob", () => new Blob(["a"])],
+] as const)(
+  "isDeepEqual takes a %s with a path of its own, as a dropped one has, as equal to itself alone",
+  ([_name, make]) => {
+    const dropped = () => Object.assign(make(), { path: "./a.txt", relativePath: "./a.txt" });
+    const first = dropped();
+
+    expect(isDeepEqual(first, first)).toBe(true);
+    expect(isDeepEqual(first, dropped())).toBe(false);
   },
 );
 

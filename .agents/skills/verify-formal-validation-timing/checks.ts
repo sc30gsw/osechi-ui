@@ -64,9 +64,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace:
-            "        timing: timingWith(timing, { form: 0, fields: new Map(), waiting: new Set() }),",
-          with: "        timing: timingWith(timing, { fields: new Map(), waiting: new Set() }),",
+          replace: "          form: 0,\n          fields: new Map(),\n",
+          with: "          fields: new Map(),\n",
         },
       ],
       steps: [

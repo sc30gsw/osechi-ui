@@ -59,6 +59,7 @@ function command(
 function changed(model: Model, value: string): void {
   if (value === model.value) return;
   model.value = value;
+  model.current = undefined;
   model.heard.push(value);
   if (model.settings.clearErrorOnChange) model.error = undefined;
   if (model.settings.validateOnChange) started(model);

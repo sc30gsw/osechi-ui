@@ -18,7 +18,7 @@ test("a settle is current only for the newest run of its scope, and a stale sett
   expect(timingAfter(started, { kind: "settle", path: "a", ticket: 3 }).timing.fields.size).toBe(0);
 });
 
-test("reset makes every run stale and drops every debounce, and keeps the submits in flight", () => {
+test("reset makes every run stale and drops every debounce and every submit in flight, but not a submitting set by hand", () => {
   const reset = through([
     { kind: "submit" },
     { kind: "start" },
@@ -29,11 +29,12 @@ test("reset makes every run stale and drops every debounce, and keeps the submit
   expect(reset).toStrictEqual({
     ...idleTiming(),
     issued: 1,
-    submits: 1,
-    submitting: true,
   });
   expect(timingAfter(reset, { kind: "settle", ticket: 1 }).current).toBe(false);
   expect(timingAfter(reset, { kind: "fire", path: "b" }).current).toBe(false);
+  expect(
+    through([{ kind: "set-submitting", submitting: true }, { kind: "reset" }]).submitting,
+  ).toBe(true);
 });
 
 test("a start of a path drops its debounce, and a fire is current only while the path waits", () => {

@@ -156,6 +156,77 @@ describe("values", () => {
   });
 });
 
+describe("dirty state after the initial values change", () => {
+  test("setInitialValues compares a written field with its new initial value", () => {
+    const form = mountForm({ initialValues: { a: 1, b: 1 } });
+
+    form.setFieldValue("a", 2);
+    form.setInitialValues({ a: 2, b: 1 });
+
+    expect(form.isDirty()).toBe(false);
+    expect(form.getDirty()).toStrictEqual({ a: false });
+    form.setInitialValues({ a: 2, b: 5 });
+    expect(form.isDirty("b")).toBe(true);
+    expect(form.getDirty()).toStrictEqual({ a: false, b: true });
+  });
+
+  test("setInitialValues compares a nested field and a list again", () => {
+    const form = mountForm({ initialValues: { user: { name: "a" }, tags: ["x"] } });
+
+    form.setFieldValue("user.name", "b");
+    form.insertListItem("tags", "y");
+    form.setInitialValues({ user: { name: "b" }, tags: ["x", "y"] });
+
+    expect(form.isDirty()).toBe(false);
+    expect(form.getDirty()).toStrictEqual({ "user.name": false, tags: false });
+  });
+
+  test("the first initialize compares every field with the values it gives", () => {
+    const form = mountForm<{ a: number; b?: number }>({ initialValues: { a: 1, b: 1 } });
+    const partly = mountForm<{ a: number; b?: number }>({ initialValues: { a: 1, b: 1 } });
+
+    form.setFieldValue("a", 2);
+    form.initialize({ a: 3, b: 4 });
+    partly.initialize({ a: 3 });
+
+    expect(form.isDirty()).toBe(false);
+    expect(partly.isDirty()).toBe(true);
+    expect(partly.getDirty()).toStrictEqual({ b: true });
+  });
+
+  test("a flag the app set stays until its field, a parent or a child is written", () => {
+    const form = mountForm({
+      initialValues: { a: 1, b: 1, user: { name: "a" } },
+      initialDirty: { a: true, "user.name": true },
+    });
+    const again = () => {
+      form.setInitialValues({ ...form.getValues() });
+      return form.getDirty();
+    };
+
+    expect(again()).toStrictEqual({ a: true, "user.name": true });
+    form.setFieldValue("a", 1);
+    form.setFieldValue("user", { name: "a" });
+    expect(again()).toStrictEqual({ a: false, user: false });
+    form.setDirty({ a: true });
+    expect(again()).toStrictEqual({ a: true });
+    form.setDirty((flags) => ({ ...flags, b: true }));
+    expect(again()).toStrictEqual({ a: true, b: true });
+    form.resetDirty();
+    expect(again()).toStrictEqual({});
+  });
+
+  test("setDirty with a function keeps the flag of a write it leaves as it was", () => {
+    const form = mountForm({ initialValues: { a: 1, b: 1 } });
+
+    form.setFieldValue("a", 2);
+    form.setDirty((flags) => ({ ...flags, b: true }));
+    form.setInitialValues({ a: 2, b: 1 });
+
+    expect(form.getDirty()).toStrictEqual({ a: false, b: true });
+  });
+});
+
 describe("initialize", () => {
   test("sets values and the snapshot once, then only clears errors", () => {
     const form = mountForm({ initialValues: { a: 1, b: 2 } });

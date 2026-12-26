@@ -34,15 +34,12 @@ beforeEach(() => {
   gate = openSolidDiagnosticsGate({ exclusive: true });
 });
 
-afterEach(() => {
-  for (const { dispose } of mounted.splice(0)) dispose();
-  expect(gate?.finishDescribed() ?? []).toEqual([]);
-});
-
 const testsBetweenCollections = 10;
 let testsRun = 0;
 
 afterEach(async () => {
+  for (const { dispose } of mounted.splice(0)) dispose();
+  expect(gate?.finishDescribed() ?? []).toEqual([]);
   testsRun += 1;
   if (testsRun % testsBetweenCollections === 0) await commands.collectGarbage();
 });

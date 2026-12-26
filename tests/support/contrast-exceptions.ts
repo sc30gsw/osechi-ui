@@ -331,7 +331,9 @@ const labelClasses = [
   stableClass("IconButton", "icon"),
 ];
 
-const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];
+const inactiveText = [
+  `${componentPart("Pill", rootPart, "[data-disabled]")} ${componentPart("Pill", "label", "default")}`,
+];
 
 function textClassesIn(selector: string): string[] {
   return selector.includes(`[${variantAttribute}="filled"]`)

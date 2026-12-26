@@ -63,6 +63,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Accordion](./accordion.md)
 - [Affix](./affix.md)
 - [Alert](./alert.md)
+- [autofocus](./autofocus.md)
 - [BackgroundImage](./background-image.md)
 - [Badge](./badge.md)
 - [Button in a form and in a group](./button-in-a-form-and-a-group.md)

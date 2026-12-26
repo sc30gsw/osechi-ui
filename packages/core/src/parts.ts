@@ -21,6 +21,7 @@ import {
   isWritten,
   nothingRefused,
 } from "#/src/part-attributes.ts";
+import { focusOnceAdded } from "#/src/focus-once-added.ts";
 import { ownershipOf } from "#/src/part-ownership.ts";
 import { type MovingPanel, panelMotionClass } from "#/src/panel-motion.ts";
 import {
@@ -434,11 +435,13 @@ export function createParts(
     );
     return fallenBackOn(name, given);
   };
-  const controlPart = control === undefined ? undefined : partOf(control);
+  const heldPart = (held: Part): Part => (wraps === undefined ? focusOnceAdded(rest, held) : held);
+  const controlPart = control === undefined ? undefined : heldPart(partOf(control));
   const forwardedPart = forwardedPartOf(component, options, () => ownership.over(ownership.own));
   const part = (name: string, given?: GivenToPart): Part => {
     if (forwardedPart !== undefined && name === forwards) return forwardedPart;
     return controlPart !== undefined && name === control ? controlPart : partOf(name, given);
   };
-  return { root: fallenBackOn(rootPart, root), part };
+  const rootPartGiven = fallenBackOn(rootPart, root);
+  return { root: control === undefined ? heldPart(rootPartGiven) : rootPartGiven, part };
 }

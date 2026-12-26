@@ -1,0 +1,131 @@
+import { type JSX, render } from "@solidjs/web";
+import { createSignal, flush, Show } from "solid-js";
+import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
+
+const {
+  Button,
+  Checkbox,
+  CloseButton,
+  Day,
+  IconButton,
+  Input,
+  NativeSelect,
+  PickerControl,
+  PinInput,
+  Textarea,
+  TextInput,
+  UnstyledButton,
+} = await builtLibraries<LibraryExports>();
+
+let gate: SolidDiagnosticsGate;
+
+beforeEach(() => {
+  gate = openSolidDiagnosticsGate({ exclusive: true });
+});
+
+afterEach(() => {
+  expect(gate.finishDescribed()).toEqual([]);
+});
+
+function opened(form: () => JSX.Element) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const [open, setOpen] = createSignal(false);
+  const dispose = render(
+    () => (
+      <>
+        <button>Open</button>
+        <Show when={open()}>
+          <div>{form()}</div>
+        </Show>
+      </>
+    ),
+    host,
+  );
+  flush();
+  const opener = host.querySelector("button") as HTMLButtonElement;
+  opener.focus();
+  setOpen(true);
+  flush();
+  return {
+    opener,
+    inForm: (selector: string) => host.querySelector(`:scope > div ${selector}`),
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+const controls: Record<string, readonly [() => JSX.Element, string]> = {
+  Button: [() => <Button autofocus>Save</Button>, "button"],
+  "Button as a link": [
+    () => (
+      <Button component="a" href="#save" autofocus>
+        Save
+      </Button>
+    ),
+    "a",
+  ],
+  "Button given a component": [
+    () => (
+      <Button
+        component={(props: JSX.IntrinsicElements["button"]) => <button {...props} />}
+        autofocus
+      >
+        Save
+      </Button>
+    ),
+    "button",
+  ],
+  Checkbox: [() => <Checkbox label="Agree" autofocus />, "input"],
+  CloseButton: [() => <CloseButton aria-label="Close" autofocus />, "button"],
+  Day: [() => <Day date="2026-12-24" autofocus />, "button"],
+  IconButton: [
+    () => (
+      <IconButton aria-label="Like" autofocus>
+        +
+      </IconButton>
+    ),
+    "button",
+  ],
+  Input: [() => <Input aria-label="Name" autofocus />, "input"],
+  NativeSelect: [() => <NativeSelect label="Size" data={["s", "m"]} autofocus />, "select"],
+  PickerControl: [() => <PickerControl autofocus>May</PickerControl>, "button"],
+  PinInput: [() => <PinInput autoFocus />, "input"],
+  Textarea: [() => <Textarea label="Note" autosize autofocus />, "textarea"],
+  TextInput: [() => <TextInput label="Name" autofocus />, "input"],
+  UnstyledButton: [() => <UnstyledButton autofocus>Save</UnstyledButton>, "button"],
+};
+
+test.for(Object.entries(controls))(
+  "%s with autofocus takes the focus when it comes on a page that has focus elsewhere",
+  async ([, [control, selector]]) => {
+    using page = opened(control);
+    await expect.poll(() => document.activeElement === page.inForm(selector)).toBe(true);
+  },
+);
+
+test("a control leaves the focus where it is with autofocus false, and when autofocus comes later", async () => {
+  const [asks, setAsks] = createSignal(false);
+  using page = opened(() => <TextInput label="Name" autofocus={asks()} />);
+  expect(document.activeElement).toBe(page.opener);
+  setAsks(true);
+  flush();
+  await new Promise(requestAnimationFrame);
+  expect(document.activeElement).toBe(page.opener);
+});
+
+test("the ref given to a control still receives it once beside autofocus", () => {
+  const given: Element[] = [];
+  using page = opened(() => (
+    <TextInput label="Name" autofocus ref={(element: Element) => given.push(element)} />
+  ));
+  expect(given).toEqual([page.inForm("input")]);
+});

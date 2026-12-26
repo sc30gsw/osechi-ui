@@ -77,7 +77,7 @@ A superseded validation's `AbortSignal` is aborted, and it resolves with `supers
 
 An object or list value reaches an input as a plain copy, so a `<select multiple>` bound to a list reads it without a Solid diagnostic. A `<select multiple>` writes its chosen values, as a new list, on its `change` event alone, so one choice, which a browser reports with an `input` and a `change` event, writes the value once; a direct `setValue` or `setFieldValue` still writes every new list it is given. The reference reads a select's `value`, its first chosen option, on its `onChange` alone.
 
-`createField`'s `reset()` does not validate. The reference writes each validation result as it arrives, the stale one included, resolves an asynchronous success with nothing, and gives a rejected rule's raw error when no `resolveValidationError` is set; here it gives the error's message, as `createForm` does.
+`createField`'s `reset()` does not validate. A new value supersedes a validation in flight, whose result is then dropped. The reference resolves an asynchronous success with nothing, and gives a rejected rule's raw error when no `resolveValidationError` is set; here it gives the error's message, as `createForm` does.
 
 To provide a form with asynchronous rules through `createFormContext`, name its rules in the third type parameter, as in `createFormContext<Values, Values, FormValidateInput<Values>>()`. By default the reference's provider takes a form with any rules and types the `validate()` a child reads as a result or a promise, so a synchronous form's child must handle a promise it never gets.
 

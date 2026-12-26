@@ -52,7 +52,7 @@ function errorOf(result: RuleResult): FormError | null {
  * a tracking scope after the next flush; `field.error`, `field.isValidating`, `field.key` and what
  * `getInputProps()` returns update at the next flush. `isDirty()` compares the value with
  * `initialValue` by identity. `validate()` always returns a promise of the error it leaves: a
- * validation that a newer one or `reset()` supersedes writes nothing, its signal aborts, and its
+ * validation that a newer one, a new value or `reset()` supersedes writes nothing, its signal aborts, and its
  * promise gives the error the newest validation leaves. `reset()` restores the initial value,
  * clears the error and touched state, and changes `key`. Each option but the `initial*` ones is
  * read when it is used; `mode` changes nothing. Disposing the field's owner aborts its validation.
@@ -128,7 +128,8 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
 
   const setValue = (value: Value) => {
     if (Object.is(state().value, value)) return;
-    staged.write({ value });
+    stop();
+    staged.write({ value, timing: timingAfter(state().timing, { kind: "reset" }).timing });
     options.onValueChange?.(value);
     if ((options.clearErrorOnChange ?? true) && state().error !== null) setError(null);
     if (options.validateOnChange === true) void validate();

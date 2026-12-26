@@ -2,8 +2,8 @@ import { expect } from "vite-plus/test";
 import { circleOf, customIcon, dotIn, inputOf } from "#/spec/radio-readings.ts";
 import { inlineIconEntries } from "#/spec/inline-icon-members.ts";
 import { inTheNextTask, radiusRounds, sizes } from "#/spec/inline-control-readings.ts";
-import { inlineControlEntries } from "#/spec/inline-control-members.ts";
-import { inlineFieldEntries } from "#/spec/inline-field-members.ts";
+import { inlineControlEntries, inlineVariantEntries } from "#/spec/inline-control-members.ts";
+import { errorStylesEntry, inlineFieldEntries } from "#/spec/inline-field-members.ts";
 import { cardEntries } from "#/spec/radio-card-members.ts";
 import { groupEntries } from "#/spec/radio-group-members.ts";
 import { indicatorEntries } from "#/spec/radio-indicator-members.ts";
@@ -428,6 +428,8 @@ export const radioSpec: FunctionSpec<typeof reference> = {
   entries: [
     ...suite,
     ...inlineFieldEntries({ component: "Radio", control: radio, inputOf }),
+    errorStylesEntry({ component: "Radio", control: radio, inputOf }),
+    ...inlineVariantEntries({ component: "Radio", control: radio, inputOf }),
     ...inlineControlEntries({
       component: "Radio",
       control: radio,

@@ -12,7 +12,9 @@ import {
   inlineControlSizes,
 } from "#/src/inline-control.stylex.ts";
 import {
+  clickUnlessReadOnly,
   createInlineField,
+  inlineFieldKeys,
   InlineFieldMessages,
   type InlineMessagePart,
 } from "#/src/inline-field.tsx";
@@ -289,25 +291,7 @@ export function Radio(rawProps: RadioProps) {
     fallback: {
       "aria-invalid": () => (field.isInvalid() ? ("true" as const) : undefined),
     },
-    keep: [
-      "checked",
-      "children",
-      "defaultChecked",
-      "description",
-      "disabled",
-      "error",
-      "icon",
-      "label",
-      "labelPosition",
-      "readOnly",
-      "readonly",
-      "rootRef",
-      "size",
-      "type",
-      "value",
-      "withErrorStyles",
-      "wrapperProps",
-    ],
+    keep: [...inlineFieldKeys, "icon", "value", "withErrorStyles"],
     variables: {
       "radio-icon-color": "iconColor",
       "radio-label-size": size,
@@ -319,10 +303,6 @@ export function Radio(rawProps: RadioProps) {
   });
   const radio = part("radio");
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
-  const handleClick = (event: MouseEvent) => {
-    if (props.readOnly) event.preventDefault();
-    callHandler(props.onClick, event);
-  };
   const handleChange = (event: Event & { currentTarget: HTMLInputElement }) => {
     const onChange = props.onChange;
     showEveryRadioAgain(event.currentTarget);
@@ -348,7 +328,7 @@ export function Radio(rawProps: RadioProps) {
             disabled={disabled()}
             name={props.name ?? group?.name()}
             onChange={handleChange}
-            onClick={handleClick}
+            onClick={clickUnlessReadOnly(props)}
             readonly={props.readOnly}
             value={
               props.value === undefined || props.value === null ? undefined : String(props.value)

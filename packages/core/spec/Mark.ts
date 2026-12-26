@@ -1,38 +1,28 @@
 import { expect } from "vite-plus/test";
 import {
   brandShades,
-  breakpointPixels,
   computed,
   fixture,
-  hidden,
   painted,
   paletteNames,
-  testColours,
+  pickedText,
   textOf,
   unbuilt,
 } from "#/spec/fixtures.ts";
 import {
   type FunctionEntry,
   type FunctionSpec,
+  type PropsOf,
   type Props,
   type Reference,
   type Rendered,
   type Scheme,
 } from "#/spec/format.ts";
-import { layoutStatuses, sharedSuite, stylePropEntries } from "#/spec/shared.ts";
+import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
-  props: [
-    "color",
-    "mod",
-    "class",
-    "style",
-    "ref",
-    "hiddenFrom",
-    "visibleFrom",
-    "lightHidden",
-    "darkHidden",
-  ],
+  props: ["color"],
   parts: ["root"],
   variables: ["--mark-bg-light", "--mark-bg-dark"],
   exports: [],
@@ -43,20 +33,16 @@ type MarkEntry = FunctionEntry<typeof reference>;
 
 const content = "Content";
 
-const { salmon, olive } = testColours;
-
 const schemeAttribute = "data-osechi-color-scheme";
 
 const shadeIn = { light: "2", dark: "5" } as const;
 
-const pickedText = {
-  black: "color(srgb-linear 0 0 0)",
-  white: "color(srgb-linear 1 1 1)",
-} as const;
+const mark = (props: PropsOf<"Mark"> = {}) => fixture("Mark", props, content);
 
-const mark = (props: Parameters<typeof fixture<"Mark">>[1] = {}) => fixture("Mark", props, content);
-
-function perScheme<T>(container: HTMLElement, read: (scheme: Scheme) => T): Record<Scheme, T> {
+function readInEachScheme<T>(
+  container: HTMLElement,
+  read: (scheme: Scheme) => T,
+): Record<Scheme, T> {
   const readIn = (scheme: Scheme) => {
     container.setAttribute(schemeAttribute, scheme);
     return read(scheme);
@@ -67,7 +53,7 @@ function perScheme<T>(container: HTMLElement, read: (scheme: Scheme) => T): Reco
 type Given = Pick<Rendered, "root" | "container" | "update">;
 
 function backgroundsOf({ root, container }: Pick<Rendered, "root" | "container">) {
-  return perScheme(container, () => computed(root, "background-color"));
+  return readInEachScheme(container, () => computed(root, "background-color"));
 }
 
 function backgroundsWith(rendered: Given, props: Props): Record<Scheme, string> {
@@ -91,6 +77,7 @@ export const markSpec: FunctionSpec<typeof reference> = {
       fixture: (props) => unbuilt("Mark", props, content),
       statuses: { ...layoutStatuses, "static classes": "holds" },
     }),
+    ...rootPromises<typeof reference>("Mark", (props) => unbuilt("Mark", props, content)),
     {
       id: "Mark.color.default",
       says: "a Mark with no color is a mark element over shade 2 of yellow in the light scheme and shade 5 in the dark",
@@ -274,231 +261,12 @@ export const markSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      id: "Mark.root.class",
-      says: "class lands on the root beside the class of its part",
-      about: "prop class",
-      fixture: fixture("Mark", { class: "spec-consumer" }, content),
-      assert: ({ root, classOf }) => {
-        expect(root.classList.contains("spec-consumer"), "the given class").toBe(true);
-        expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
-      },
-      status: "holds",
-    },
-    {
-      id: "Mark.root.others",
-      says: "an attribute Mark does not read, such as data-given or aria-label, lands on the root",
-      about: "every part",
-      fixture: unbuilt("Mark", { "data-given": "given", "aria-label": "label" }, content),
-      assert: ({ root }) => {
-        expect(root.getAttribute("data-given"), "data-given").toBe("given");
-        expect(root.getAttribute("aria-label"), "aria-label").toBe("label");
-      },
-      status: "holds",
-    },
-    {
-      id: "Mark.root.id",
-      says: 'id="spec-mark" lands on the root',
-      about: "every part",
-      fixture: fixture("Mark", { id: "spec-mark" }, content),
-      assert: ({ root }) => {
-        expect(root.id, "id").toBe("spec-mark");
-      },
-      status: "holds",
-    },
-    (() => {
-      let given: unknown;
-      return {
-        id: "Mark.root.ref",
-        says: "ref receives the root element",
-        about: "prop ref",
-        fixture: unbuilt("Mark", { ref: (element: unknown) => (given = element) }, content),
-        assert: ({ root }) => {
-          expect(given, "the element ref receives").toBe(root);
-        },
-        status: "holds",
-      } satisfies MarkEntry;
-    })(),
-    {
       id: "Mark.root.children",
       says: "children render inside the root",
       about: "every part",
       fixture: fixture("Mark", {}, content),
       assert: ({ root }) => {
         expect(root.textContent, "children").toBe(content);
-      },
-      status: "holds",
-    },
-    {
-      id: "Mark.style.object",
-      says: "style given an object puts its declarations on the root",
-      about: "prop style",
-      fixture: fixture("Mark", { style: { color: salmon } }, content),
-      assert: ({ root }) => {
-        expect(getComputedStyle(root).color, "style").toBe(salmon);
-      },
-      status: "holds",
-    },
-    {
-      id: "Mark.style.list-of-functions",
-      says: "style given a list of functions calls each with the theme, a later result winning",
-      about: "prop style",
-      fixture: unbuilt(
-        "Mark",
-        {
-          style: [
-            (theme: unknown) => ({
-              color: olive,
-              "border-top-color": theme === undefined ? "" : olive,
-            }),
-            () => ({ color: salmon }),
-          ],
-        },
-        content,
-      ),
-      assert: ({ root }) => {
-        const style = getComputedStyle(root);
-        expect(style.borderTopColor, "the first function, given the theme").toBe(olive);
-        expect(style.color, "the later function").toBe(salmon);
-      },
-      status: "holds",
-    },
-    {
-      id: "Mark.visibility.hidden-from",
-      says: "hiddenFrom hides the root at and above its breakpoint and shows it below, for each of xs to xl",
-      about: "prop hiddenFrom",
-      fixture: fixture("Mark", {}, content),
-      assert: async ({ root, update, atWidth }) => {
-        for (const [name, width] of Object.entries(breakpointPixels)) {
-          update({ hiddenFrom: name });
-          await atWidth(width, () => expect(hidden(root), `${name} at ${width}px`).toBe(true));
-          await atWidth(width - 1, () =>
-            expect(computed(root, "display"), `${name} below ${width}px`).toBe("inline"),
-          );
-        }
-      },
-      status: "holds",
-    },
-    {
-      id: "Mark.visibility.visible-from",
-      says: "visibleFrom shows the root at and above its breakpoint and hides it below, for each of xs to xl",
-      about: "prop visibleFrom",
-      fixture: fixture("Mark", {}, content),
-      assert: async ({ root, update, atWidth }) => {
-        for (const [name, width] of Object.entries(breakpointPixels)) {
-          update({ visibleFrom: name });
-          await atWidth(width, () =>
-            expect(computed(root, "display"), `${name} at ${width}px`).toBe("inline"),
-          );
-          await atWidth(width - 1, () =>
-            expect(hidden(root), `${name} below ${width}px`).toBe(true),
-          );
-        }
-      },
-      status: "holds",
-    },
-    {
-      id: "Mark.visibility.light-hidden",
-      says: "in the light scheme lightHidden hides the root, and lightHidden={false} and darkHidden show it",
-      about: "prop lightHidden",
-      fixture: {
-        ...fixture("Mark", { lightHidden: true }, content),
-        provider: { props: { defaultColorScheme: "light" } },
-      },
-      assert: ({ root, update }) => {
-        expect(hidden(root), "lightHidden").toBe(true);
-        update({ lightHidden: false });
-        expect(computed(root, "display"), "lightHidden={false}").toBe("inline");
-        update({ lightHidden: undefined, darkHidden: true });
-        expect(computed(root, "display"), "darkHidden").toBe("inline");
-      },
-      status: "holds",
-    },
-    {
-      id: "Mark.visibility.dark-hidden",
-      says: "in the dark scheme darkHidden hides the root, and darkHidden={false} and lightHidden show it",
-      about: "prop darkHidden",
-      fixture: {
-        ...fixture("Mark", { darkHidden: true }, content),
-        provider: { props: { defaultColorScheme: "dark" } },
-      },
-      assert: ({ root, update }) => {
-        expect(hidden(root), "darkHidden").toBe(true);
-        update({ darkHidden: false });
-        expect(computed(root, "display"), "darkHidden={false}").toBe("inline");
-        update({ darkHidden: undefined, lightHidden: true });
-        expect(computed(root, "display"), "lightHidden").toBe("inline");
-      },
-      status: "holds",
-    },
-    ...stylePropEntries<typeof reference>("Mark", fixture("Mark", {}, content)),
-    {
-      id: "Mark.mod.record",
-      says: "mod given { test: true, test2: false } writes data-test and no data-test2",
-      about: "prop mod",
-      fixture: fixture("Mark", { mod: { test: true, test2: false } }, content),
-      assert: ({ root }) => {
-        expect(root.hasAttribute("data-test"), "data-test").toBe(true);
-        expect(root.hasAttribute("data-test2"), "data-test2").toBe(false);
-      },
-      status: "holds",
-    },
-    {
-      id: "Mark.classes.object",
-      says: "classes given { root } puts that class on the root",
-      about: "every part",
-      fixture: unbuilt("Mark", { classes: { root: "test-root" } }, content),
-      assert: ({ root }) => {
-        expect(root.classList.contains("test-root"), "classes.root").toBe(true);
-      },
-      status: "holds",
-    },
-    {
-      id: "Mark.styles.object",
-      says: "styles given { root } puts its declarations on the root, over the root's own",
-      about: "every part",
-      fixture: unbuilt(
-        "Mark",
-        { styles: { root: { "font-size": "17px", "background-color": olive } } },
-        content,
-      ),
-      assert: ({ root }) => {
-        expect(computed(root, "font-size"), "styles.root").toBe("17px");
-        expect(computed(root, "background-color"), "styles.root over the root's own").toBe(olive);
-      },
-      status: "holds",
-    },
-    {
-      id: "Mark.vars.function",
-      says: "vars given a function puts the custom properties it returns for the root on the root",
-      about: "every part",
-      fixture: unbuilt("Mark", { vars: () => ({ root: { "--spec-mark": "3px" } }) }, content),
-      assert: ({ root }) => {
-        expect(computed(root, "--spec-mark"), "vars").toBe("3px");
-      },
-      status: "holds",
-    },
-    {
-      id: "Mark.theme.styles-function",
-      says: "a theme's components styles given a function of the theme and the props puts its declarations on the root",
-      about: "every part",
-      fixture: {
-        ...unbuilt("Mark", { "data-test": salmon }, content),
-        provider: {
-          unbuilt: {
-            theme: {
-              components: {
-                Mark: {
-                  styles: (_theme: unknown, props: Record<string, unknown>) => ({
-                    root: { "outline-color": String(props["data-test"]) },
-                  }),
-                },
-              },
-            },
-          },
-        },
-      },
-      assert: ({ root }) => {
-        expect(getComputedStyle(root).outlineColor, "theme styles").toBe(salmon);
       },
       status: "holds",
     },

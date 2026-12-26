@@ -1,7 +1,7 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
-import type { LookSpec } from "#/spec/format.ts";
+import type { LookSpec, PropsOf } from "#/spec/format.ts";
 
-const mark = (props: Parameters<typeof fixture<"Mark">>[1] = {}) => fixture("Mark", props, "Text");
+const mark = (props: PropsOf<"Mark"> = {}) => fixture("Mark", props, "Text");
 
 export const markLook: LookSpec = [
   looks(mark(), "background-color", "oklch(0.7819 0.1585 72.33 / 0.2)", undefined, {

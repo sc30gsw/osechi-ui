@@ -23,4 +23,6 @@ export function markColorIn(
 
 export const markBackground = perScheme("var(--mark-bg-light)", "var(--mark-bg-dark)");
 
-export const markText = contrastingText("var(--mark-bg)", perScheme("1", "0"));
+const page = perScheme("1", "0.05");
+
+export const markText = contrastingText("var(--mark-bg)", page);

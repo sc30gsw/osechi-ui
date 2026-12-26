@@ -175,6 +175,20 @@ test("isDeepEqual takes a File as equal to itself alone, also inside a list", ()
   expect(isDeepEqual([file], [make()])).toBe(false);
 });
 
+test.for([
+  ["File", () => new File(["a"], "a.txt", { lastModified: 1 })],
+  ["Blob", () => new Blob(["a"])],
+] as const)(
+  "isDeepEqual takes a %s with a path of its own, as a dropped one has, as equal to itself alone",
+  ([_name, make]) => {
+    const dropped = () => Object.assign(make(), { path: "./a.txt", relativePath: "./a.txt" });
+    const first = dropped();
+
+    expect(isDeepEqual(first, first)).toBe(true);
+    expect(isDeepEqual(first, dropped())).toBe(false);
+  },
+);
+
 test("isDeepEqual takes a Map or a Set that holds the same in another order as equal", () => {
   const [one, two] = [{ n: 1 }, { n: 2 }];
 

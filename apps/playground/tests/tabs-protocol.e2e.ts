@@ -7,10 +7,11 @@ import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { livePage, playgroundUrl } from "#/tests/support/e2e-page.ts";
-import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
+import { manuallyOpenedTest as base } from "#/tests/support/e2e-playground.ts";
 import { type Key, keys } from "#/tests/support/formal.ts";
 import { pressKey } from "#/tests/support/press-key.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { lateReadWait, snapshotAfterThePoll } from "#/tests/support/late-read.ts";
 import { hydrationTimeout, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 import {
@@ -33,6 +34,8 @@ import {
   tabNames,
   vertical,
 } from "#/tests/support/tabs.ts";
+
+const test = base.extend(showsOnly("../src/sections/TabsSection.tsx"));
 
 const generatedRuns = 15;
 const longestSequence = 12;
@@ -251,12 +254,19 @@ const stepsAsThePageMoves = [
     .map(([position, move]) => new ClickTabAsThePageMoves(position, move)),
 ];
 
+async function giveRoomToScroll(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    document.documentElement.style.paddingBlock = "100vh";
+  });
+}
+
 function everyClickReachesItsTabOrSaysSoOn(page: Page, url: string) {
   return fc.property(
     fc.constantFrom(...namedLists),
     fc.commands(stepsAsThePageMoves, { maxCommands: longestSequenceAsThePageMoves }),
     async (list, sequence) => {
       await opened(page, url, "hydrated");
+      await giveRoomToScroll(page);
       const real = { page, readyAt: performance.now(), url };
       await fc.asyncModelRun(() => ({ model: atTheStartOf(list), real }), sequence);
     },
@@ -484,6 +494,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
     async ({ app, browser, pagePath }) => {
       const page = await livePage(app, browser, pagePath);
       await opened(page, playgroundUrl(app, pagePath), "hydrated");
+      await giveRoomToScroll(page);
       const [optionalList, verticalList] = [theList(optional), theList(vertical)];
 
       await assertPropertyWithin(
@@ -720,6 +731,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
   }) => {
     const page = await livePage(app, browser, pagePath);
     await opened(page, playgroundUrl(app, pagePath), "hydrated");
+    await giveRoomToScroll(page);
     const list = theList(optional);
     const model = atTheStartOf(list);
     const real = { page, readyAt: performance.now(), url: playgroundUrl(app, pagePath) };

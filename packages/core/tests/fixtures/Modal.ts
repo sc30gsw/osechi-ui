@@ -2,18 +2,18 @@ import type * as Library from "#/src/index.ts";
 import type { FixtureOf } from "#/tests/fixtures.ts";
 
 const modalMotionStyle = {
-  "--modal-enter-delay": "initial",
-  "--modal-enter-duration": "200ms",
-  "--modal-exit-delay": "initial",
-  "--modal-exit-duration": "200ms",
-  "--modal-in-opacity": "1",
-  "--modal-in-transform": "translateY(0)",
-  "--modal-out-opacity": "0",
-  "--modal-out-transform": "translateY(-30px)",
-  "--modal-timing-function": "var(--osechi-ease-smooth)",
-  "--modal-in-transform-origin": "initial",
-  "--modal-out-transform-origin": "initial",
-  "--modal-transition-property": "opacity, transform",
+  "--layer-enter-delay": "initial",
+  "--layer-enter-duration": "200ms",
+  "--layer-exit-delay": "initial",
+  "--layer-exit-duration": "200ms",
+  "--layer-in-opacity": "1",
+  "--layer-in-transform": "translateY(0)",
+  "--layer-out-opacity": "0",
+  "--layer-out-transform": "translateY(-30px)",
+  "--layer-timing-function": "var(--osechi-ease-smooth)",
+  "--layer-in-transform-origin": "initial",
+  "--layer-out-transform-origin": "initial",
+  "--layer-transition-property": "opacity, transform",
 };
 
 export const modalFixtures = {

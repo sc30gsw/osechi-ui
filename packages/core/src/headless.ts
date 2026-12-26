@@ -10,7 +10,18 @@ import {
 } from "@ui-sdk/core";
 import { usePrimitive } from "@ui-sdk/solid/primitive";
 import { DelegatedEvents, isServer, type JSX } from "@solidjs/web";
-import { merge, omit, untrack, useContext } from "solid-js";
+import {
+  createRoot,
+  getOwner,
+  isHydrating,
+  merge,
+  omit,
+  onCleanup,
+  onSettled,
+  runWithOwner,
+  untrack,
+  useContext,
+} from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { keepMeasures, type Measure } from "#/src/measured-style.ts";
@@ -24,6 +35,7 @@ import {
   stopsDispatch,
 } from "#/src/seam-states.ts";
 import { objectStyleOf, type Style, withConsumerStyle } from "#/src/styles-api.ts";
+import { writeAttribute } from "#/src/write-attribute.ts";
 
 import type { createAgent as createSdkAgent } from "@ui-sdk/core/agent";
 
@@ -40,6 +52,7 @@ export { carousel } from "@ui-sdk/core/carousel";
 export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsible";
 export { dialog } from "@ui-sdk/core/dialog";
 export { isRTL } from "@ui-sdk/core";
+export { popover } from "@ui-sdk/core/popover";
 export { scrollArea } from "@ui-sdk/core/scroll-area";
 export { separator } from "@ui-sdk/core/separator";
 export { tabs } from "@ui-sdk/core/tabs";
@@ -130,17 +143,62 @@ function oursAlone(names: readonly string[], attributes: AnyProps): AnyProps {
   );
 }
 
+type InThePage = { readonly leaving?: readonly string[] };
+
 type SlotRules = {
   readonly ours?: readonly string[];
   readonly unheard?: readonly `on${string}`[];
+  readonly hears?: (event: Event) => boolean;
+  readonly bindsInThePage?: InThePage;
   readonly sdkStyle?: SdkStyle;
 };
+
+export const isNoTab = (event: Event): boolean =>
+  !(event instanceof KeyboardEvent && event.key === "Tab");
+
+const isInThePage = (element: Element): boolean => element.isConnected && !isHydrating();
+
+function boundInThePage(
+  given: unknown,
+  { leaving = [] }: InThePage,
+): ((element: Element) => void)[] {
+  const refs = [given].flat(Number.POSITIVE_INFINITY).filter((ref) => typeof ref === "function");
+  const scope = createRoot(() => getOwner());
+  let waiting: Element | undefined;
+  if (!isServer) {
+    onCleanup(() => {
+      waiting = undefined;
+    });
+  }
+  const bindIfInThePage = (element: Element) => {
+    if (waiting !== element || !isInThePage(element)) return;
+    waiting = undefined;
+    const held = leaving.map((name) => [name, element.getAttribute(name)] as const);
+    for (const ref of refs) ref(element);
+    for (const [name, value] of held) writeAttribute(element, name, value);
+  };
+  return [
+    (element) => {
+      waiting = element;
+      bindIfInThePage(element);
+      if (waiting === undefined) return;
+      queueMicrotask(() => bindIfInThePage(element));
+      runWithOwner(scope, () => onSettled(() => bindIfInThePage(element)));
+    },
+  ];
+}
 
 export function bindSlot(
   styled: AnyProps,
   component: ComponentProps,
   slot: (attributes: AnyProps) => AnyProps,
-  { ours = [], unheard = [], sdkStyle = (written) => written }: SlotRules = {},
+  {
+    ours = [],
+    unheard = [],
+    hears = () => true,
+    bindsInThePage,
+    sdkStyle = (written) => written,
+  }: SlotRules = {},
 ): AnyProps {
   const attributes = merge(omit(component, isOursAlone), omit(styled, isOursAlone), {
     get id() {
@@ -158,6 +216,7 @@ export function bindSlot(
         let stopped = false;
         for (const props of inOrder) {
           if (!hearsHandler(props === behaviour, event.defaultPrevented, stopped)) continue;
+          if (props === behaviour && !hears(event)) continue;
           const before = event.defaultPrevented;
           callHandler(props[name], event, delegated);
           stopped = stopsDispatch(before, event.defaultPrevented);
@@ -177,7 +236,13 @@ export function bindSlot(
     return dispatching;
   };
   return merge(behaviour, oursAlone(ours, attributes), handlers, {
-    ref: untrack(() => inOrder.flatMap((props) => props.ref ?? [])),
+    ref: untrack(() =>
+      inOrder.flatMap((props) =>
+        props === behaviour && bindsInThePage !== undefined
+          ? boundInThePage(props.ref, bindsInThePage)
+          : (props.ref ?? []),
+      ),
+    ),
     get id() {
       return idOnThePart(styled.id, component.id, behaviour.id);
     },
@@ -207,9 +272,9 @@ type Bound<P extends Primitive, Own = ComponentProps> = {
     SlotPropsGetter<P, Slot>;
 }[SlotName<P>];
 
-type StyledParts<Root, Name extends string, Styled> = {
+type StyledParts<Root, Name extends string, Styled, Given extends readonly unknown[] = []> = {
   root: Root;
-  part: (name: Name, given?: GivenToPart) => Styled;
+  part: (name: Name, ...given: Given) => Styled;
 };
 
 type BoundAtEachCall<P extends Primitive> = (...places: never[]) => Bound<P>;
@@ -220,9 +285,10 @@ type NamesBoundAtEachCall<Slots> = {
 
 type PlacesOf<Slot> = Slot extends (...places: infer Places) => unknown ? Places : never;
 
-type BoundParts<Root, Name extends string, Styled, Slots> = {
+type BoundParts<Root, Name extends string, Styled, Slots, Given extends readonly unknown[] = []> = {
   root: Root;
-  part: ((name: Exclude<Name, NamesBoundAtEachCall<Slots>>, given?: GivenToPart) => Styled) &
+  part: ((name: Exclude<Name, NamesBoundAtEachCall<Slots>>) => Styled) &
+    ((name: Exclude<Name, keyof Slots>, ...given: Given) => Styled) &
     (<At extends NamesBoundAtEachCall<Slots>>(
       name: At,
       given: () => object | undefined,
@@ -255,8 +321,8 @@ export type Behaviour<P extends Primitive> = {
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
   use: (feature: Feature<TypesOf<P>["api"]>) => void;
   subscribe: (listener: () => void) => () => void;
-  bind: <Root, Name extends string, Styled, Slots>(
-    parts: StyledParts<Root, Name, Styled> & RendersItsChildrenItself<Root>,
+  bind: <Root, Name extends string, Styled, Given extends readonly unknown[], Slots>(
+    parts: StyledParts<Root, Name, Styled, Given> & RendersItsChildrenItself<Root>,
     slots: Slots & {
       [Part in keyof Slots]: Part extends typeof rootPart
         ? Bound<P, RootBehaviourProps<Slots[Part]>>
@@ -264,7 +330,7 @@ export type Behaviour<P extends Primitive> = {
           ? BoundSlot<P>
           : never;
     },
-  ) => BoundParts<Root, Name, Styled, Slots>;
+  ) => BoundParts<Root, Name, Styled, Slots, Given>;
 };
 
 const nothingOfItsOwn: ComponentProps = {};

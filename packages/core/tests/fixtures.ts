@@ -53,7 +53,8 @@ type Fixture<Component> = {
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
   standalone?: true;
   within?: ComponentName;
-  carrier?: ComponentName;
+  carrier?: keyof LibraryExports;
+  carrierProps?: Readonly<Record<string, unknown>>;
   controlPart?: string;
   rootTakesNoId?: true;
   controlOwner?: ComponentName;
@@ -112,6 +113,10 @@ export const inputComponents = componentsWhere(
   'controlPart "input"',
   ({ controlPart }) => controlPart === "input",
 );
+
+export const loadingButtonComponents = components
+  .filter(([, { tag, props }]) => tag === "button" && "loading" in props)
+  .map(([name]) => name);
 
 export const labelledInputComponents = componentsWhere(
   'controlPart "input" and a label',

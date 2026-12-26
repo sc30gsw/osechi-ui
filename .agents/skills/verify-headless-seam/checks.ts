@@ -107,7 +107,7 @@ export default skillChecks({
         {
           run: { tool: "vitest", files: ["packages/core/tests/button-parity.browser.test.tsx"], seed: 2129404205 },
           expect: {
-            fail: [{ file: "packages/core/tests/button-parity.browser.test.tsx", saying: "Counterexample", test: "for generated props, the root's attributes, focus and activation are what the reference gives for them" }],
+            fail: ["Button", "IconButton"].map((name) => ({ file: "packages/core/tests/button-parity.browser.test.tsx", saying: "Counterexample", test: `for generated props, the root of ${name} has the attributes` })),
           },
         },
       ],

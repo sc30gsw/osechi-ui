@@ -1,7 +1,8 @@
-import { createMemo, createRoot, getOwner, isDisposed, onCleanup, untrack } from "solid-js";
+import { createMemo, onCleanup, untrack } from "solid-js";
 import { access, accessUntracked, optionIfLoaded, optionOrLast } from "#/src/internal-access.ts";
 import type { BrowserCallback } from "#/src/internal-browser-value.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
+import { createLeaving } from "#/src/internal-leaving.ts";
 import {
   type Pace,
   paceAfter,
@@ -57,12 +58,6 @@ function timer(): Timer {
     stop,
     running: () => held.id !== undefined,
   };
-}
-
-function createLeaving(): () => boolean {
-  const owner = getOwner();
-  const child = createRoot(() => getOwner());
-  return () => [owner, child].some((each) => each !== null && isDisposed(each));
 }
 
 export function createPace(pacing: Pacing, options: PaceOptions): PacedCalls {

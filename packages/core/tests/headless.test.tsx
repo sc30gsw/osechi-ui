@@ -223,6 +223,22 @@ test(
 );
 
 test(
+  "bindSlot passes an event that the slot's hears refuses to the consumer's and the component's handlers, and not to the behaviour's",
+  { tags: ["rule:part-bound-behaviour-slot"] },
+  () => {
+    for (const heard of [true, false]) {
+      const calls: string[] = [];
+      const says = (name: string) => ({ onKeyDown: () => void calls.push(name) });
+      const bound = bindSlot(says("consumer"), says("component"), () => says("behaviour"), {
+        hears: () => heard,
+      });
+      (bound["onKeyDown"] as (given: Handled) => void)(event());
+      expect(calls).toEqual(["consumer", "component", ...(heard ? ["behaviour"] : [])]);
+    }
+  },
+);
+
+test(
   "bindSlot keeps the behaviour's value of each placement property and of any custom property it returns over the consumer's, as an object or as a string, and the consumer's value of every other property",
   { tags: ["rule:part-bound-behaviour-slot"] },
   () => {

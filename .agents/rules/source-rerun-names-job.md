@@ -1,0 +1,1 @@
+| source-rerun-names-job | An agent repeats a run on TanStack Source one job at a time, with `--job`. The hook of `agent-runs-no-forbidden-command` refuses another form and says what to do instead. | test | `tests/forbidden-commands-hook.test.ts`. The hook does not see what a script calls or a rerun in the browser. Only Claude Code runs it. |

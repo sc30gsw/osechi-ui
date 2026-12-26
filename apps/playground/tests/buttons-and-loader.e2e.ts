@@ -25,6 +25,7 @@ describe("UnstyledButton and Loader in a freshly hydrated page", () => {
     app,
     hydrated,
     screen,
+    pagePath,
   }) => {
     const oval = screen.getByTestId("loader-oval");
     const bars = screen.getByTestId("loader-bars");
@@ -39,7 +40,7 @@ describe("UnstyledButton and Loader in a freshly hydrated page", () => {
     expect(await dots.getAttribute("data-type")).toBe("dots");
 
     await hydrated.emulateMedia({ reducedMotion: "reduce" });
-    await openHydrated(app, hydrated);
+    await openHydrated(app, hydrated, pagePath);
     const page = playwrightPage(hydrated);
     const reducedOval = page.getByTestId("loader-oval");
     const reducedBars = page.getByTestId("loader-bars");

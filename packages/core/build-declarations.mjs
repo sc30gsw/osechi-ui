@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, relative } from "node:path";
 import { distSpecifier, libraryLayout } from "../../scripts/dist-specifiers.ts";
@@ -13,6 +13,7 @@ const DECLARATIONS_WRITTEN_WITH_TYPE_ERRORS = 2;
 const LOCAL_SPECIFIER = /(\bfrom\s+|\bimport\()"(#\/[^"]+)"/g;
 const EXTENSIONLESS_RELATIVE_SPECIFIER = /(\bfrom\s+|\bimport\()"(\.{1,2}\/[^"]+?)(?<!\.js)"/g;
 const JAVASCRIPT_SUFFIX = ".js";
+const KEPT_BETWEEN_BUILDS = join("node_modules", ".cache", "declarations");
 const STYLES_DECLARATION = /^declare const (\w+): Readonly<\{$/;
 const PART_KEY = /^ {4}readonly ("[^"]+"|[A-Za-z_$][\w$]*):/;
 
@@ -94,7 +95,15 @@ function declarationFiles(directory) {
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
+function hasASource(sourceDirectory, declaration) {
+  const source = join(sourceDirectory, declaration.slice(0, -DECLARATION_SUFFIX.length));
+  return existsSync(`${source}.ts`) || existsSync(`${source}.tsx`);
+}
+
 export function emitDeclarations(packageRoot, outputDirectory) {
+  const sourceDirectory = join(packageRoot, "src");
+  const kept = join(packageRoot, KEPT_BETWEEN_BUILDS);
+  const emitted = join(kept, "emitted");
   const require = createRequire(import.meta.url);
   const tsc = join(require.resolve("typescript/package.json"), "..", "bin", "tsc");
   const run = spawnSync(
@@ -107,10 +116,14 @@ export function emitDeclarations(packageRoot, outputDirectory) {
       "false",
       "--declaration",
       "--emitDeclarationOnly",
+      "--noCheck",
+      "--incremental",
+      "--tsBuildInfoFile",
+      join(kept, "state.tsbuildinfo"),
       "--outDir",
-      outputDirectory,
+      emitted,
       "--rootDir",
-      join(packageRoot, "src"),
+      sourceDirectory,
       "--customConditions",
       "null",
     ],
@@ -118,6 +131,10 @@ export function emitDeclarations(packageRoot, outputDirectory) {
   );
   if (run.status !== 0 && run.status !== DECLARATIONS_WRITTEN_WITH_TYPE_ERRORS) {
     throw new Error(`tsc wrote no declarations:\n${run.stdout}${run.stderr}`);
+  }
+  for (const file of declarationFiles(emitted)) {
+    const name = relative(emitted, file);
+    if (hasASource(sourceDirectory, name)) cpSync(file, join(outputDirectory, name));
   }
   return declarationFiles(outputDirectory);
 }

@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot, rootManifest } from "#/scripts/repository.ts";
-import { repeatsATest, shardLoads } from "#/scripts/skill-check-costs.ts";
+import { costedTasks, repeatsATest, shardLoads } from "#/scripts/skill-check-costs.ts";
 import { legsOf, mergedReceipts } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
@@ -60,6 +60,9 @@ test(
       "cancel-in-progress": "${{ github.event_name == 'push' }}",
     });
     expect(workflow.permissions).toEqual({ contents: "read" });
+    expect(workflow.env).toEqual({
+      BESIDE_TESTS: "${{ github.event_name == 'schedule' && '--beside-tests' || '' }}",
+    });
   },
 );
 
@@ -106,7 +109,6 @@ test(
         run: 'node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" "$BRANCH" $BESIDE_TESTS >> "$GITHUB_OUTPUT"',
         env: {
           SKILLS: "${{ inputs.skills }}",
-          BESIDE_TESTS: "${{ github.event_name == 'schedule' && '--beside-tests' || '' }}",
           BASE: "${{ github.event_name == 'push' && 'origin/main' || '' }}",
           BRANCH: "${{ github.ref_name }}",
           GH_TOKEN: "${{ github.token }}",
@@ -169,7 +171,7 @@ test(
     });
     expect(run).toEqual({
       shell: "bash",
-      run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 ${{ github.event_name == 'schedule' && '--beside-tests' || '' }} | tee skill-checks.log",
+      run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 $BESIDE_TESTS | tee skill-checks.log",
     });
     expect(receipt?.run).toBe(
       "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt",
@@ -225,8 +227,7 @@ test(
     expect(skillsOf(await legsOf(repositoryRoot, " , "))).toEqual(skillsOf(legs));
     const tabs = legs.filter(({ skill }) => skill === "verify-formal-tabs");
     const loads = shardLoads(
-      "verify-formal-tabs",
-      await importChecks(repositoryRoot, "verify-formal-tabs"),
+      costedTasks("verify-formal-tabs", await importChecks(repositoryRoot, "verify-formal-tabs")),
     );
     expect(tabs.map(({ shard }) => shard).sort((a, b) => a - b)).toEqual(
       loads.map((_, index) => index + 1),
@@ -331,7 +332,7 @@ test(
     const seconds = await Promise.all(
       legs.map(
         async ({ skill, shard }) =>
-          shardLoads(skill, await importChecks(repositoryRoot, skill))[shard - 1],
+          shardLoads(costedTasks(skill, await importChecks(repositoryRoot, skill)))[shard - 1],
       ),
     );
     expect(seconds).toEqual([...seconds].sort((a, b) => (b ?? 0) - (a ?? 0)));

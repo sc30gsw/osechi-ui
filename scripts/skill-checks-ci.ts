@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { passedOn } from "#/scripts/branch-receipts.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { affectedSkills } from "#/scripts/run-skill-checks.ts";
-import { shardLoads } from "#/scripts/skill-check-costs.ts";
+import { costedTasks, shardLoads, tasksBesideTests } from "#/scripts/skill-check-costs.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { receiptLineOf, shardReceiptOf } from "#/scripts/skill-receipt.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
@@ -36,10 +36,11 @@ export async function legsOf(
           (skill) => !passed.includes(skill),
         );
   const loaded = await Promise.all(
-    skills.map(async (skill) => ({
-      skill,
-      loads: shardLoads(skill, await importChecks(root, skill), undefined, besideTests),
-    })),
+    skills.map(async (skill) => {
+      const checks = await importChecks(root, skill);
+      const tasks = costedTasks(skill, checks);
+      return { skill, loads: shardLoads(besideTests ? tasksBesideTests(tasks, checks) : tasks) };
+    }),
   );
   return loaded
     .flatMap(({ skill, loads }) =>

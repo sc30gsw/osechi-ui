@@ -61,7 +61,7 @@ test(
   "a skill is split into one shard per target seconds of its checks, at least one and never more than its tasks",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
-    expect(shardsOf("verify-cost", skillChecks({ run: [], breaks: [] }))).toBe(1);
+    expect(shardsOf(costedTasks("verify-cost", skillChecks({ run: [], breaks: [] })))).toBe(1);
     const checks = skillChecks({
       run: [{ tool: "check" }],
       breaks: Array.from({ length: 5 }, (_, index) => breakOf(`b${index}`)),
@@ -73,10 +73,10 @@ test(
           each,
         ]),
       );
-    expect(shardsOf("verify-cost", checks, seconds(shardSecondsTarget / 6))).toBe(1);
-    expect(shardsOf("verify-cost", checks, seconds(shardSecondsTarget / 2))).toBe(3);
-    expect(shardsOf("verify-cost", checks, seconds(shardSecondsTarget))).toBe(6);
-    expect(shardsOf("verify-cost", checks, seconds(shardSecondsTarget * 50))).toBe(6);
+    expect(shardsOf(costedTasks("verify-cost", checks, seconds(shardSecondsTarget / 6)))).toBe(1);
+    expect(shardsOf(costedTasks("verify-cost", checks, seconds(shardSecondsTarget / 2)))).toBe(3);
+    expect(shardsOf(costedTasks("verify-cost", checks, seconds(shardSecondsTarget)))).toBe(6);
+    expect(shardsOf(costedTasks("verify-cost", checks, seconds(shardSecondsTarget * 50)))).toBe(6);
   },
 );
 

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, relative } from "node:path";
-import { distSpecifier, libraryLayout } from "../../scripts/dist-specifiers.ts";
+import { compiledSourcesOf, distSpecifier, libraryLayout } from "../../scripts/dist-specifiers.ts";
 import { STYLEX_MODULE } from "#/stylex-module.mjs";
 
 const PARTS_MODULE = "parts";
@@ -95,13 +95,11 @@ function declarationFiles(directory) {
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
-function hasASource(sourceDirectory, declaration) {
-  const source = join(sourceDirectory, declaration.slice(0, -DECLARATION_SUFFIX.length));
-  return existsSync(`${source}.ts`) || existsSync(`${source}.tsx`);
-}
-
 export function emitDeclarations(packageRoot, outputDirectory) {
-  const sourceDirectory = join(packageRoot, "src");
+  const layout = libraryLayout(packageRoot, {
+    ".ts": DECLARATION_SUFFIX,
+    ".tsx": DECLARATION_SUFFIX,
+  });
   const kept = join(packageRoot, KEPT_BETWEEN_BUILDS);
   const emitted = join(kept, "emitted");
   const require = createRequire(import.meta.url);
@@ -123,7 +121,7 @@ export function emitDeclarations(packageRoot, outputDirectory) {
       "--outDir",
       emitted,
       "--rootDir",
-      sourceDirectory,
+      layout.sourceDirectory,
       "--customConditions",
       "null",
     ],
@@ -132,9 +130,9 @@ export function emitDeclarations(packageRoot, outputDirectory) {
   if (run.status !== 0 && run.status !== DECLARATIONS_WRITTEN_WITH_TYPE_ERRORS) {
     throw new Error(`tsc wrote no declarations:\n${run.stdout}${run.stderr}`);
   }
-  for (const file of declarationFiles(emitted)) {
-    const name = relative(emitted, file);
-    if (hasASource(sourceDirectory, name)) cpSync(file, join(outputDirectory, name));
+  for (const source of compiledSourcesOf(layout)) {
+    const name = source.replace(/\.tsx?$/, DECLARATION_SUFFIX);
+    cpSync(join(emitted, name), join(outputDirectory, name));
   }
   return declarationFiles(outputDirectory);
 }

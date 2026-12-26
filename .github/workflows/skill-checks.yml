@@ -22,6 +22,9 @@ on:
 permissions:
   contents: read
 
+env:
+  BESIDE_TESTS: ${{ github.event_name == 'schedule' && '--beside-tests' || '' }}
+
 concurrency:
   group: "skill-checks-${{ github.event_name == 'push' && contains(github.event.head_commit.message, 'Skill-Checks: run') && github.ref || github.run_id }}"
   cancel-in-progress: ${{ github.event_name == 'push' }}
@@ -55,7 +58,6 @@ jobs:
         run: node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" "$BRANCH" $BESIDE_TESTS >> "$GITHUB_OUTPUT"
         env:
           SKILLS: ${{ inputs.skills }}
-          BESIDE_TESTS: ${{ github.event_name == 'schedule' && '--beside-tests' || '' }}
           BASE: ${{ github.event_name == 'push' && 'origin/main' || '' }}
           BRANCH: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
@@ -100,7 +102,7 @@ jobs:
           path: /tmp/browser-packages/*.deb
           key: browser-packages-${{ runner.arch }}-${{ github.run_id }}
       - shell: bash
-        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 ${{ github.event_name == 'schedule' && '--beside-tests' || '' }} | tee skill-checks.log
+        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 $BESIDE_TESTS | tee skill-checks.log
       - run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt"
       - uses: actions/upload-artifact@v7
         with:

@@ -30,7 +30,12 @@ import {
   type Run,
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
-import { costedTasks, tasksOfShard, type Shard } from "#/scripts/skill-check-costs.ts";
+import {
+  costedTasks,
+  tasksBesideTests,
+  tasksOfShard,
+  type Shard,
+} from "#/scripts/skill-check-costs.ts";
 import { type Receipt, receiptLineOf, shardReceiptLineOf } from "#/scripts/skill-receipt.ts";
 import {
   checkSkillNames,
@@ -190,14 +195,9 @@ type Task = {
   readonly run: (worktreeDirectory: string) => Promise<string[]>;
 };
 
-function tasksOf(
-  { skill, checks }: SkillJob,
-  job: number,
-  execute: ExecuteCommand,
-  besideTests: boolean,
-): Task[] {
+function tasksOf({ skill, checks }: SkillJob, job: number, execute: ExecuteCommand): Task[] {
   const quickCount = checks.run.length;
-  return costedTasks(skill, checks, undefined, besideTests).map(({ key, order, cost }) => ({
+  return costedTasks(skill, checks).map(({ key, order, cost }) => ({
     job,
     skill,
     key,
@@ -225,7 +225,10 @@ export async function runSkillsInWorktrees({
     throw new Error(`jobs must be a positive integer, not ${jobs}.`);
   }
   const queue = skills
-    .flatMap((job, index) => tasksOfShard(tasksOf(job, index, execute, besideTests), shard))
+    .flatMap((job, index) => {
+      const tasks = tasksOf(job, index, execute);
+      return tasksOfShard(besideTests ? tasksBesideTests(tasks, job.checks) : tasks, shard);
+    })
     .filter(({ quick }) => mode === "all" || (mode === "run") === quick)
     .sort((left, right) => right.cost - left.cost);
   const found = skills.map((): string[][] => []);

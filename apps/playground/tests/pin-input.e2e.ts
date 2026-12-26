@@ -46,9 +46,9 @@ function driveOf(page: Page) {
       page.evaluate((pasted) => {
         const clipboardData = new DataTransfer();
         clipboardData.setData("text/plain", pasted);
-        document.activeElement?.dispatchEvent(
-          new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
-        );
+        const event = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+        Object.defineProperty(event, "clipboardData", { value: clipboardData });
+        document.activeElement?.dispatchEvent(event);
       }, text),
   };
 }

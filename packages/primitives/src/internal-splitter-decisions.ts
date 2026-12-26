@@ -169,6 +169,12 @@ function resizedBy(
   });
 }
 
+function togglesBetween(from: SplitterSizes, to: SplitterSizes): readonly PaneToggle[] {
+  return to
+    .map((size, index) => ({ index, collapsed: isCollapsed(size) }))
+    .filter(({ index, collapsed }) => collapsed !== isCollapsed(from[index]));
+}
+
 export function resizedPanes(
   resize: PanesResize,
   delta: number,
@@ -184,12 +190,8 @@ export function resizedPanes(
     },
     redistribute,
   );
-  return {
-    sizes: declaredSizes(next, shown, resize.from, resize.ruler),
-    toggled: [resize.handle, resize.handle + 1]
-      .map((index) => ({ index, collapsed: next[index] === 0 }))
-      .filter(({ index, collapsed }) => collapsed !== isCollapsed(resize.current[index])),
-  };
+  const sizes = declaredSizes(next, shown, resize.from, resize.ruler);
+  return { sizes, toggled: togglesBetween(resize.current, sizes) };
 }
 
 function neighbourOf(index: number): number {

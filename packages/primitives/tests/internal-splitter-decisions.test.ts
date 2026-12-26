@@ -84,6 +84,32 @@ test("nearest and equal shut a collapsible neighbour asked for space under its t
   ).toEqual([0, 100]);
 });
 
+test("every pane that a resize shuts or opens is told, in the order of the panes", () => {
+  const panels = [free, free, free];
+  const told = (redistribute: SplitterRedistribute) =>
+    resized([30, 30, 40], panels, 70, { redistribute });
+  const expected = {
+    sizes: [100, 0, 0],
+    toggled: [
+      { index: 1, collapsed: true },
+      { index: 2, collapsed: true },
+    ],
+  };
+
+  expect(told("nearest")).toEqual(expected);
+  expect(told(() => [100, 0, 0])).toEqual(expected);
+  expect(resized([50, 0, 50], panels, 1, { redistribute: () => [0, 40, 60] }).toggled).toEqual([
+    { index: 0, collapsed: true },
+    { index: 1, collapsed: false },
+  ]);
+});
+
+test("a flexible pane that fixed ones leave no room keeps its weight, and is not told as collapsed", () => {
+  const panels = [{ defaultSize: "600px" }, { defaultSize: "600px" }, free] as const;
+
+  expect(resized(["600px", "600px", 25], panels, 50, { container: 1000 }).toggled).toEqual([]);
+});
+
 test.each(["nearest", "equal"] as const)(
   "%s takes nothing from a collapsed pane behind the neighbour, and opens a pane at its min or not at all",
   (redistribute) => {

@@ -31,7 +31,7 @@ const modelledPanes: readonly (readonly SplitterPanel[])[] = [
     { defaultSize: 2, min: 1, max: 6, collapsible: true },
   ],
   [
-    { defaultSize: 2, min: 1, max: 4, collapsible: true, collapseThreshold: 2 },
+    { defaultSize: 2, min: 1, max: 6, collapsible: true, collapseThreshold: 2 },
     { defaultSize: 3, min: 1, max: 6, collapsible: true, collapseThreshold: 2 },
     { defaultSize: 1, min: 0, max: 3 },
   ],

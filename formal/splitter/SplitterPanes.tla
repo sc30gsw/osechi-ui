@@ -11,7 +11,7 @@ Pane(size, min, max, collapsible, threshold) ==
 
 Lists == <<
   <<Pane(2, 1, 6, TRUE, 1), Pane(2, 1, 6, FALSE, 1), Pane(2, 1, 6, TRUE, 1)>>,
-  <<Pane(2, 1, 4, TRUE, 2), Pane(3, 1, 6, TRUE, 2), Pane(1, 0, 3, FALSE, 0)>>,
+  <<Pane(2, 1, 6, TRUE, 2), Pane(3, 1, 6, TRUE, 2), Pane(1, 0, 3, FALSE, 0)>>,
   <<Pane(0, 2, 6, TRUE, 2), Pane(4, 3, 6, FALSE, 3), Pane(2, 2, 6, TRUE, 2)>>
 >>
 
@@ -101,7 +101,7 @@ Take(next, indexes) ==
 
 resize(h, delta) ==
   h \in Handles /\ Take(IF sharing = "nearest" THEN FromNearest(h, delta) ELSE BetweenNeighbours(h, delta),
-       <<h, h + 1>>)
+       <<1, 2, 3>>)
 
 Neighbour(i) == IF i = 1 THEN 2 ELSE i - 1
 
@@ -135,8 +135,13 @@ onlyACollapsiblePaneIsUnderItsMin ==
 toldIsTrue == \A k \in 1..Len(told) : (sizes[told[k][1]] = 0) = told[k][2]
 
 aPaneThatCollapsesIsTold ==
-  [][\A i \in Panes : (sizes[i] # 0 /\ sizes'[i] = 0 /\ panes[i].collapsible)
+  [][\A i \in Panes : (sizes[i] # 0 /\ sizes'[i] = 0)
        => \E k \in 1..Len(told') : told'[k] = <<i, TRUE>>]_vars
+
+aPaneThatOpensIsToldUnlessItsNeighbourWasCollapsed ==
+  [][\A i \in Panes : (sizes[i] = 0 /\ sizes'[i] # 0)
+       => \/ \E k \in 1..Len(told') : told'[k] = <<i, FALSE>>
+          \/ \E j \in Panes : Neighbour(j) = i /\ collapse(j)]_vars
 
 aPaneAskedForAllItsSpaceShuts ==
   [][\A h \in Handles, delta \in Deltas :

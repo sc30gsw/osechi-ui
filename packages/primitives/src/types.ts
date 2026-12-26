@@ -413,7 +413,7 @@ export type SplitterOptions = {
   onResizeStart?: (handleIndex: number) => void;
   /** Called when the drag ends, with the sizes it leaves. */
   onResizeEnd?: (handleIndex: number, sizes: readonly SplitterPaneSize[]) => void;
-  /** Called when a pane beside the handle that moved, or the one asked for, collapses or expands. */
+  /** Called for each pane that a resize collapses or expands, and for the one asked for. */
   onCollapseChange?: (panelIndex: number, collapsed: boolean) => void;
   /**
    * Where a growing pane takes space from. Only its neighbour gives by default. `nearest` goes on

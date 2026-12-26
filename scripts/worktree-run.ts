@@ -6,7 +6,7 @@ import { engineNames } from "#/scripts/browser-engines.mjs";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
 import { git, gitRun } from "#/scripts/git.ts";
 import { pinnedPnpmOf } from "#/scripts/package-manager.ts";
-import { cachedBuildVariable } from "#/scripts/repository.ts";
+import { cachedBuildArguments, prepareCachedBuild } from "#/scripts/cached-build.ts";
 import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
 import type { Observed, Run, RunEnd } from "#/scripts/skill-checks.ts";
 import { narrowedProjects, testFilesOf, type ProjectScope } from "#/scripts/vitest-projects.ts";
@@ -27,7 +27,7 @@ export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
     ([key]) =>
       !key.startsWith("GIT_") && key !== "OSECHI_PACKAGES_BUILT" && key !== "OSECHI_PROPERTY_SEED",
   );
-  const env: NodeJS.ProcessEnv = { ...Object.fromEntries(entries), [cachedBuildVariable]: "1" };
+  const env: NodeJS.ProcessEnv = Object.fromEntries(entries);
   if (seed !== undefined) {
     env.OSECHI_PROPERTY_SEED = String(seed);
   }
@@ -264,9 +264,9 @@ async function runE2eWithBuild(
 ): Promise<Observed> {
   const build = await runCommand(
     vp,
-    ["run", "--cache", "-r", "build"],
+    cachedBuildArguments,
     worktreeDirectory,
-    { ...env, NODE_ENV: "production" },
+    prepareCachedBuild(worktreeDirectory, env),
     timeoutMs,
   );
   if (build.end.kind !== "exited" || build.end.code !== 0) {

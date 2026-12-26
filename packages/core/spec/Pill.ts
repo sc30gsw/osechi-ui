@@ -330,6 +330,33 @@ const pillEntries: Entry[] = [
     status: "holds",
   },
   {
+    id: "Pill.remove.press-area",
+    says: "at each size a press on the end of the text reaches the text, and the remove button takes presses over 24 by 24 pixels",
+    about: "part remove",
+    fixture: removable(),
+    assert: ({ root, at, update }) => {
+      for (const direction of ["ltr", "rtl"]) {
+        root.dir = direction;
+        for (const size of Object.keys(lengthsBySize)) {
+          update({ size });
+          root.scrollIntoView({ block: "center", inline: "center" });
+          const [label, remove] = [at(labelPart), at(removePart)];
+          const text = label.getBoundingClientRect();
+          const button = remove.getBoundingClientRect();
+          const middle = button.top + button.height / 2;
+          const end = direction === "ltr" ? text.right - 1 : text.left + 1;
+          expect(document.elementFromPoint(end, middle), `${size} ${direction} text`).toBe(label);
+          const area = getComputedStyle(remove, "::after");
+          expect(
+            [area.width, area.height].map((length) => Math.round(parseFloat(length))),
+            `${size} ${direction} press area`,
+          ).toEqual([24, 24]);
+        }
+      }
+    },
+    status: "holds",
+  },
+  {
     id: "Pill.remove.props",
     says: "removeButtonProps reach the remove button over what the pill gives it, their class and style join its own, and its icon replaces the default one",
     about: "prop removeButtonProps",

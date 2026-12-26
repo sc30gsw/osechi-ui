@@ -19,9 +19,13 @@ import { PillGroup } from "#/src/PillGroup.tsx";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
+import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const disabled = ":is([data-disabled], :has(button:disabled)):not([data-dragging])";
+const removeGap = "0.25rem";
+const targetOverhang = `(${targetSize.minimum} - 1em)`;
+const overhangOnTheText = `min(${targetOverhang} / 2, ${removeGap})`;
 const dropBefore = '[data-drag-over="before"]';
 const dropAfter = '[data-drag-over="after"]';
 
@@ -47,7 +51,7 @@ const styles = stylex.create({
     fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--pill-fz)",
     fontWeight: 500,
-    gap: "0.25rem",
+    gap: removeGap,
     height: "var(--pill-height)",
     lineHeight: 1,
     maxWidth: "100%",
@@ -102,6 +106,10 @@ const styles = stylex.create({
   },
   remove: {
     display: { default: null, ":is(:disabled, [data-disabled])": "none" },
+    "::after": {
+      insetInlineStart: `calc(-1 * ${overhangOnTheText})`,
+      insetInlineEnd: `calc(${overhangOnTheText} - ${targetOverhang})`,
+    },
   },
 });
 
@@ -111,7 +119,7 @@ export type PillProps = ElementProps<
   "span",
   typeof styles,
   {
-    /** The height and the text size: a named size, or one length for both. The size of the `Pill.Group` unless given, and `sm` with neither. */
+    /** The height and the text size: a named size, or one length for both. Give the length in a unit other than `em`, which the text size counts from the parent's text and the height from the pill's own. The size of the `Pill.Group` unless given, and `sm` with neither. */
     size?: PillSize;
     /** `contrast` paints the pill with the surface colour, for a pill on a filled background. */
     variant?: PillVariant;

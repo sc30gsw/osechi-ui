@@ -13,6 +13,7 @@ test("a Box with both lightHidden and darkHidden stays hidden as the page switch
 }) => {
   await focusOn(browser, colorSchemeId, component);
   const section = inSection(playwrightPage(hydrated), colorSchemeId);
+  const hiddenInBoth = section.getByText(schemeTexts.hiddenInBoth, { exact: true });
   const shows = async (scheme: "light" | "dark") => {
     await expect
       .poll(() => section.getByText(schemeTexts.shownInLight, { exact: true }).isVisible())
@@ -20,9 +21,8 @@ test("a Box with both lightHidden and darkHidden stays hidden as the page switch
     expect(await section.getByText(schemeTexts.shownInDark, { exact: true }).isVisible()).toBe(
       scheme === "dark",
     );
-    expect(await section.getByText(schemeTexts.hiddenInBoth, { exact: true }).isVisible()).toBe(
-      false,
-    );
+    expect(await hiddenInBoth.count(), "the Box with both props is on the page").toBe(1);
+    expect(await hiddenInBoth.isVisible()).toBe(false);
   };
 
   await section.getByRole("button", { name: schemeButtons.light, exact: true }).click();

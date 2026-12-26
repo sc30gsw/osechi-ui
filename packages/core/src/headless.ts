@@ -55,6 +55,7 @@ export { isRTL } from "@ui-sdk/core";
 export { popover } from "@ui-sdk/core/popover";
 export { scrollArea } from "@ui-sdk/core/scroll-area";
 export { separator } from "@ui-sdk/core/separator";
+export { progress } from "@ui-sdk/core/progress";
 export { tabs } from "@ui-sdk/core/tabs";
 export { tabsIndicator } from "@ui-sdk/core/renderer";
 export { toggle } from "@ui-sdk/core/toggle";

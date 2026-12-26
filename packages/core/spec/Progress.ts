@@ -302,7 +302,7 @@ const entries: readonly ProgressEntry[] = [
   },
   {
     id: "Progress.animated.toggle",
-    says: "animated writes data-animated and data-shine on the section, passes a light along it, and animated={false} does none of it",
+    says: "animated writes data-animated and data-shine on the section, passes a light along it at a steady speed, and animated={false} does none of it",
     about: "prop animated",
     fixture: progress({ animated: true, shine: false }),
     assert: ({ at, update }) => {
@@ -311,6 +311,7 @@ const entries: readonly ProgressEntry[] = [
       expect(written(), "animated").toEqual([true, true]);
       expect(computed(at(section), "background-image"), "its light").toContain("linear-gradient(");
       expect(at(section).getAnimations().length, "its animation").toBe(1);
+      expect(computed(at(section), "animation-timing-function"), "its speed").toBe("linear");
       update({ animated: false });
       expect(written(), "animated={false}").toEqual([false, false]);
       expect(computed(at(section), "background-image"), "no light").toBe("none");

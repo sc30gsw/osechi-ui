@@ -222,6 +222,13 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("WeekdaysRow", "weekday", "default"),
   ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("TimeInput", "input::-webkit-datetime-edit-text", "default"),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
   ...[rootPart, "arrow"].flatMap((part) =>

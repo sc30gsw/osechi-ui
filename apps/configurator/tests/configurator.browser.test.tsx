@@ -169,6 +169,34 @@ test.for(configuredComponents)(
   },
 );
 
+const outlineOf = (element: Element, pseudo?: string) => {
+  const { content, outlineStyle, outlineWidth } = getComputedStyle(element, pseudo);
+  if (pseudo !== undefined && content === "none") return "none";
+  return `${outlineStyle} ${outlineWidth}`;
+};
+
+test.for(configuredComponents)(
+  "for %s, every part of the library that the preview makes a tab stop shows the library's focus ring when the keyboard focuses it",
+  async (name) => {
+    const shown = preview(mount(name));
+    await overflowingRegionsBecomeTabStops();
+    const problems = [...shown.querySelectorAll<HTMLElement>('[class*="osechi-"]')]
+      .filter((element) => element.tabIndex >= 0 && element.checkVisibility())
+      .flatMap((element) => {
+        element.focus({ focusVisible: true });
+        if (document.activeElement !== element) return [];
+        const around = element.parentElement ?? element;
+        return [outlineOf(element), outlineOf(around, "::after")].includes("solid 2px")
+          ? []
+          : [
+              `${name}: ${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, or the ::after of the part around it, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
+            ];
+      });
+
+    expect(problems).toEqual([]);
+  },
+);
+
 test("a scale's slider says the step it is on, not its position, moves the code to that step, and shows its free field only on its custom step", async () => {
   const host = mount("Button");
   const slider = page.elementLocator(host).getByRole("slider", { name: "size", exact: true });

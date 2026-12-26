@@ -1,1 +1,0 @@
-| public-primitive-calls-helper | A public primitive that calls a helper taking a `LiveConfig` reads a live option with `access` only inside an argument typed `LiveConfig` or `BrowserCompute`, or inside a function nested in a browser-only function, such as an event listener. | test | `tests/rules/primitive-conventions.test.ts`. |

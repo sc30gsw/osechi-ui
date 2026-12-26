@@ -10,7 +10,7 @@ const page = "packages/core/tests/pin-input-model.browser.test.tsx";
 const replay =
   "the pin input model takes, from each state it reaches, the steps that the kernel in packages/core/src/pin-input-states.ts gives for typing, keys, pastes, writes, a reset, a restore and leaving";
 const pageReplay =
-  "a PinInput takes every step of its model from every state: what the cells show, the one with the focus and whether the code was told complete, and it writes nothing after it left";
+  "a PinInput whose app holds the code takes every step of its model from every state: what the cells show, the one with the focus and whether the code was told complete, and it writes nothing after it left";
 
 const modelBreak = (name: string, why: string, replace: string, by: string, rule: string) => ({
   name,

@@ -398,6 +398,66 @@ test("a composed character the app refuses is asked for once", async () => {
   expect(shown()).toBe("1___");
 });
 
+test("text composed on in the last cell changes that cell alone", async () => {
+  const { cells, shown } = mounted(() => <PinInput defaultValue="abc" />);
+  const last = cells()[3];
+  await click(last);
+  for (const text of ["d", "de", "def"]) {
+    last.value = text;
+    last.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+  }
+  last.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+  await settled();
+  expect(shown()).toBe("abcf");
+});
+
+test("the input event that follows the end of a composition in some browsers asks for nothing", async () => {
+  const heard: string[] = [];
+  const [code, setCode] = createSignal("abc");
+  const { cells, shown } = mounted(() => (
+    <PinInput
+      value={code()}
+      onChange={setCode}
+      onComplete={(whole) => {
+        heard.push(whole);
+        setCode("");
+      }}
+    />
+  ));
+  const last = cells()[3];
+  await click(last);
+  last.value = "d";
+  last.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+  last.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+  last.dispatchEvent(new InputEvent("input", { bubbles: true }));
+  await settled();
+  expect({ heard, shown: shown() }).toEqual({ heard: ["abcd"], shown: "____" });
+});
+
+test("onComplete finds the whole code in the form, and may move the focus on", async () => {
+  const sent: unknown[] = [];
+  const { host, cells } = mounted(() => (
+    <form>
+      <PinInput
+        name="code"
+        onComplete={() => {
+          sent.push(new FormData(host.querySelector("form") as HTMLFormElement).get("code"));
+          host.querySelector("button")?.focus();
+        }}
+      />
+      <button type="button">Next</button>
+    </form>
+  ));
+  await click(cells()[1]);
+  await keyboard("234");
+  await click(cells()[0]);
+  await keyboard("1");
+  expect({ sent, focused: document.activeElement?.textContent }).toEqual({
+    sent: ["1234"],
+    focused: "Next",
+  });
+});
+
 test("an app's own data-cell on an Input, or on what its section holds, leaves the look of the Input", async () => {
   const stylesheet = document.head.appendChild(document.createElement("link"));
   stylesheet.rel = "stylesheet";

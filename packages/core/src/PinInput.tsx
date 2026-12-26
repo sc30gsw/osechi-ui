@@ -58,13 +58,13 @@ export type PinInputProps = ElementProps<
   typeof styles,
   {
     children?: never;
-    /** The code. The cells show its characters in order, so a cell emptied between two others is closed up once the app gives the value back. A change the app does not take is undone. A space is an empty cell, characters past `length` are left out, and `type` does not test it. A reset of the form keeps the current code. */
+    /** The code. The cells show its characters in order, so a cell emptied between two others is closed up once the app gives the value back. A change the app does not take is undone. White space around it is dropped, a space between two characters is an empty cell, characters past `length` are left out, and `type` does not test it. A reset of the form keeps the current code. */
     value?: string;
     /** The code at the start when no `value` is given, read as `value` is: `type` does not test it, and a reset of the form does not bring it back. */
     defaultValue?: string;
     /** Called with the characters of all the cells, joined, each time the user changes a cell. Delete in an empty cell, a refused character typed there and a paste of the same code call it too, with the same text. */
     onChange?: (value: string) => void;
-    /** Called after `onChange` with the code once every cell is filled, and again only after a cell was empty in between. A code that `defaultValue` or `value` fills does not call it, so the first character then typed over one of its own does. */
+    /** Called after `onChange` with the code once every cell is filled, when the form has the code and the focus has moved, and again only after a cell was empty in between. A code that `defaultValue` or `value` fills does not call it, so the first character then typed over one of its own does. */
     onComplete?: (value: string) => void;
     /** The number of cells. */
     length?: number;

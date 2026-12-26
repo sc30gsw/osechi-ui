@@ -47,12 +47,13 @@ export function createPinCells(props: PinCellsProps) {
     defaultValue: () => pinCells(props.length, props.defaultValue),
     finalValue: [],
     onChange: (next) => {
+      const onComplete = props.onComplete;
       const shown = newest();
       const asked = pinText(next);
       props.onChange?.(asked);
       const completed = completes(announced, shown, next);
       announced = isFilled(next);
-      if (completed) props.onComplete?.(asked);
+      if (completed) tellComplete = () => onComplete?.(asked);
     },
   });
   const cells = createMemo(() => ofLength(props.length, value()));
@@ -65,6 +66,7 @@ export function createPinCells(props: PinCellsProps) {
     digitKeysOnly: props.inputMode === "numeric",
   });
   let announced = false;
+  let tellComplete: (() => void) | undefined;
   const fields = createPinFields(props, {
     onPage: cells,
     newest,
@@ -75,6 +77,9 @@ export function createPinCells(props: PinCellsProps) {
     if (focus !== undefined) fields.focus(focus);
     if (next !== undefined) flush();
     fields.showSoon();
+    const tell = tellComplete;
+    tellComplete = undefined;
+    tell?.();
   };
   const eventsOf = (index: number) => {
     const typed = (text: string, composing: boolean) => {

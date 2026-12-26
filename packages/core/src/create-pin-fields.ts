@@ -23,6 +23,7 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
   const inputs: HTMLInputElement[] = [];
   let hearsFrom = beforeAnyEvent;
   let composed: Composed | undefined;
+  let hasJustComposed = false;
   let owed: ReturnType<typeof setTimeout> | undefined;
   let left = false;
   onCleanup(() => {
@@ -73,13 +74,17 @@ export function createPinFields(props: PinFieldsProps, code: PinFieldsCode) {
       if (hearsFrom === untilTheTextIsRead) readTypedEarly();
       if (owed !== undefined) show();
     },
-    hears: (at: number) => at >= hearsFrom,
+    hears: (at: number) => at >= hearsFrom && !hasJustComposed,
     composes: (text: Composed | undefined) => {
       composed = text;
     },
     endsComposing: () => {
       const asked = composed?.asked;
       composed = undefined;
+      hasJustComposed = true;
+      setTimeout(() => {
+        hasJustComposed = false;
+      });
       return asked;
     },
   };

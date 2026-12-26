@@ -27,7 +27,11 @@ const tabs = (orientation: "horizontal" | "vertical") => () => (
 );
 
 const accordion = (multiple: boolean) => () => (
-  <Accordion multiple={multiple} order={3} transitionDuration={0}>
+  <Accordion
+    {...(multiple ? { multiple, defaultValue: ["one"] } : { defaultValue: "one" })}
+    order={3}
+    transitionDuration={0}
+  >
     <For each={names}>
       {(name) => (
         <Accordion.Item value={name}>
@@ -105,11 +109,24 @@ const cases = Object.entries(casesOf).flatMap(([pattern, views]) =>
   Object.entries(views).map(([name, given]) => ({ name, pattern: pattern as Pattern, ...given })),
 );
 
+async function openedDialog(opener: HTMLElement): Promise<HTMLElement> {
+  await userEvent.click(opener);
+  const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+  await expect.poll(() => dialog()?.contains(document.activeElement)).toBe(true);
+  return dialog() as HTMLElement;
+}
+
 test.for(cases)("$name keeps the $pattern pattern", async ({ pattern, view, opensFirst }) => {
   using page = shown(view);
   if (opensFirst) {
-    await userEvent.click(page.get("opener"));
-    await expect.element(document.querySelector<HTMLElement>('[role="dialog"]')).toBeVisible();
+    const dialog = await openedDialog(page.get("opener"));
+    for (const key of ["{Tab}", "{Tab}", "{Tab}", "{Shift>}{Tab}{/Shift}"]) {
+      await userEvent.keyboard(key);
+      expect(dialog.contains(document.activeElement), `${key} stays in the dialog`).toBe(true);
+    }
   }
+  await expect
+    .poll(() => document.querySelector('[aria-expanded="true"]:not([aria-controls])'))
+    .toBeNull();
   await checkPattern(document.body, pattern);
 });

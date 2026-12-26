@@ -29,7 +29,7 @@ test("a Box with both lightHidden and darkHidden stays hidden as the page switch
   await caption(
     browser,
     component,
-    "Step 1. Before, in light: only the Box with darkHidden shows. The Box with both props is hidden.",
+    "Step 1. Before, in light: of the three Boxes above the input, only the one with darkHidden shows. The Box with both props is hidden.",
   );
   await shows("light");
 
@@ -37,7 +37,7 @@ test("a Box with both lightHidden and darkHidden stays hidden as the page switch
   await caption(
     browser,
     component,
-    "Step 2. After pressing Dark: only the Box with lightHidden shows. The Box with both props is still hidden.",
+    "Step 2. After pressing Dark: of the three, only the Box with lightHidden shows. The Box with both props is still hidden.",
   );
   await shows("dark");
 });

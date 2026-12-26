@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { createUncontrolled } from "@osechi/primitives";
+import { createShownValue } from "#/src/shown-value.ts";
 import { createAskedValue } from "#/src/asked-value.ts";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
@@ -89,7 +89,7 @@ const defaults = defaultsOf<CheckboxCardProps>(checkboxCardVariables)({
 export function CheckboxCard(rawProps: CheckboxCardProps) {
   const props = withDefaults(defaults, rawProps);
   const group = useCheckboxGroup();
-  const [checked, setChecked] = createUncontrolled<boolean>({
+  const [checked, setChecked] = createShownValue<boolean>({
     value: () => props.checked ?? group?.has(props.value),
     defaultValue: () => props.defaultChecked ?? undefined,
     finalValue: false,

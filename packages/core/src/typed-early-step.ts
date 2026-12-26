@@ -1,10 +1,4 @@
-import {
-  type PinCells,
-  type PinRules,
-  type PinStep,
-  putIn,
-  typedStep,
-} from "#/src/pin-input-states.ts";
+import { type PinCells, type PinRules, type PinStep, typedStep } from "#/src/pin-input-states.ts";
 
 export type EarlyText = { readonly text: string; readonly given: string };
 
@@ -27,6 +21,8 @@ export function typedEarlyStep(
   focused: number,
   rules: PinRules,
 ): PinStep {
+  const emptied = (row: PinCells, index: number) =>
+    typedStep(row, index, "", rules, false)?.cells ?? row;
   let next = cells;
   let free = 0;
   let focus: number | undefined;
@@ -35,7 +31,7 @@ export function typedEarlyStep(
     const from = Math.max(free, index);
     const alone = text.length < 2;
     const typed = typedOneByOne(
-      alone && from === index ? putIn(next, index, "") : next,
+      alone && from === index ? emptied(next, index) : next,
       from,
       alone ? text : text.replace(given, ""),
       rules,

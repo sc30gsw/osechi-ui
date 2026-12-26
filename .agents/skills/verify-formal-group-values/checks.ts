@@ -63,7 +63,7 @@ export default skillChecks({
       "A box that can take no tick is disabled, so nobody presses it for nothing.",
       {
         file: box,
-        replace: "props.disabled === true || group?.locks(props.value) === true",
+        replace: "props.disabled === true || group?.locks(groupValue()) === true",
         with: "props.disabled === true",
       },
       browserReplay,

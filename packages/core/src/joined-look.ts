@@ -4,7 +4,11 @@ import { mergedStyle, type Style, styleOf } from "#/src/styles-api.ts";
 
 export type Look = { readonly class: JSX.ClassValue; readonly style: Style | undefined };
 
-export type GivenLook = { readonly class?: JSX.ClassValue; readonly style?: unknown };
+export type GivenLook = {
+  readonly [data: `data-${string}`]: string | number | boolean | undefined;
+  readonly class?: JSX.ClassValue;
+  readonly style?: unknown;
+};
 
 export function joinedLook(
   own: Look,

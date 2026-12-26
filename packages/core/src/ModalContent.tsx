@@ -112,14 +112,6 @@ const styles = stylex.create({
       "[data-full-screen]": "100%",
     },
     zIndex: "var(--mb-z-index)",
-    "::before": {
-      backgroundColor: "inherit",
-      borderRadius: "inherit",
-      content: { default: "none", "[data-scroll-area]": '""' },
-      inset: 0,
-      position: "absolute",
-      zIndex: -1,
-    },
     "::after": {
       borderRadius: "inherit",
       boxShadow: "inherit",

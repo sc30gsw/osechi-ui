@@ -567,11 +567,6 @@ const structure: readonly ModalEntry[] = [
       expect(edge.borderTopLeftRadius, "the edge's corner").toBe("7px");
       expect(edge.boxShadow, "the edge's shadow").toBe(computed(content, "box-shadow"));
       expect(edge.content, "the edge is drawn").toBe('""');
-      const cover = getComputedStyle(content, "::before");
-      expect(
-        [cover.content, cover.zIndex, cover.backgroundColor],
-        "the one below it is covered",
-      ).toEqual(['""', "-1", computed(content, "background-color")]);
       expect(getComputedStyle(at({ part: "header" }), "::before").content, "the header's").toBe(
         "none",
       );

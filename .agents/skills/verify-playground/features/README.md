@@ -72,6 +72,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Code](./code.md)
 - [Collapse](./collapse.md)
 - [Colour scheme](./color-scheme.md)
+- [ColorSwatch](./color-swatch.md)
 - [Colour functions](./colour-functions.md)
 - [Colour and variants](./colour-variants.md)
 - [Consumer styling](./consumer-styling.md)

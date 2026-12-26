@@ -154,6 +154,7 @@ export const lookProperties = {
   "animation-timing-function": "text",
   "background-color": "colour",
   "background-image": "text",
+  "background-size": "text",
   "border-bottom-color": "colour",
   "border-bottom-width": "text",
   "border-end-end-radius": "text",

@@ -17,6 +17,7 @@ The package exports each component below with its props type, such as `Accordion
 - `CloseButton`, with `CloseButtonProps`
 - `Code`, with `CodeProps`
 - `Collapse`, with `CollapseProps`
+- `ColorSwatch`, with `ColorSwatchProps`
 - `Container`, with `ContainerProps`
 - `Divider`, with `DividerProps`
 - `Fieldset`, with `FieldsetProps`

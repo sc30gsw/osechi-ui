@@ -295,6 +295,16 @@ test.for<[string, Record<string, string>]>([
     },
   ],
   [
+    "a package that another file gives the runners by adding to its types",
+    {
+      "node_modules/inner/index.d.ts":
+        "export interface Held {}\nexport declare const held: Held;\n",
+      "node_modules/outer/index.d.ts": 'export { held } from "inner";\n',
+      "adds.ts": `export {};\ndeclare module "inner" {\n  interface Held {\n    whole: typeof import("${runners.name}");\n  }\n}\n`,
+      "uses.ts": 'import { held } from "outer";\nexport const kept = held.whole.assert;\n',
+    },
+  ],
+  [
     "an import of a module that imports the package with import and require",
     {
       "whole.cts": `import whole = require("${runners.name}");\nexport = whole;\n`,
@@ -307,16 +317,19 @@ test.for<[string, Record<string, string>]>([
   ],
 ])("the rule refuses %s", async ([, files]) => {
   await inTemporaryTree(files, async (root) => {
-    mkdirSync(join(root, "node_modules"));
+    mkdirSync(join(root, "node_modules"), { recursive: true });
     for (const name of [runners.name, "other-name"]) {
       symlinkSync(packageRoot, join(root, "node_modules", name));
     }
-    const paths = Object.keys(files).map((file) => join(root, file));
+    const paths = Object.keys(files)
+      .filter((file) => !file.startsWith("node_modules/"))
+      .map((file) => join(root, file));
     const tree = openProgram(paths);
     try {
       const reaching = filesReachingPackage(tree, paths, runners.name);
-      const used = paths.find((file) => basename(file).startsWith("uses"));
-      expect(waysRoundTheRunner(tree, used ?? "", reaching)).not.toEqual([]);
+      const uses = paths.filter((file) => basename(file).startsWith("uses."));
+      expect(uses).toHaveLength(1);
+      expect(uses.flatMap((file) => waysRoundTheRunner(tree, file, reaching))).not.toEqual([]);
     } finally {
       tree.dispose();
     }

@@ -1,4 +1,5 @@
 export {
+  isNamespaceExportDeclaration,
   getJSDocTags,
   isArrayLiteralExpression,
   isArrowFunction,

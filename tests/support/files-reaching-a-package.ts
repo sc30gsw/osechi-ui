@@ -6,10 +6,8 @@ import {
   isPackageFile,
   moduleSpecifierOf,
   type Program,
-  type ts,
+  ts,
 } from "#/scripts/syntax.ts";
-
-const declaresGlobals = /\bdeclare\s+global\b/;
 
 function sourceOf(program: Program, file: string): ts.SourceFile {
   const source = program.sourceFile(file);
@@ -25,8 +23,13 @@ function filesImportedBy(program: Program, source: ts.SourceFile): string[] {
   return program.checker.getSymbolAtLocation(specifiers).flatMap(declarationsOfSymbol).map(fileOf);
 }
 
-function givesItsTypesToEveryFile(source: ts.SourceFile): boolean {
-  return source.externalModuleIndicator === undefined || declaresGlobals.test(source.text);
+function givesTypesPastItsImporters(source: ts.SourceFile): boolean {
+  return (
+    source.externalModuleIndicator === undefined ||
+    descendants(source).some(
+      (node) => ts.isModuleDeclaration(node) || ts.isNamespaceExportDeclaration(node),
+    )
+  );
 }
 
 export function filesReachingPackage(
@@ -53,7 +56,7 @@ export function filesReachingPackage(
     for (const importer of importers.get(file) ?? []) reaching.add(importer);
   }
   const everyFileReaches = [...reaching].some((file) =>
-    givesItsTypesToEveryFile(sourceOf(program, file)),
+    givesTypesPastItsImporters(sourceOf(program, file)),
   );
   return everyFileReaches ? read : reaching;
 }

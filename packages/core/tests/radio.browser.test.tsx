@@ -627,13 +627,13 @@ test("cards of a group that sit in a portal have one tab stop, which follows the
 });
 
 test("a group in a fieldset that is enabled later has one tab stop", () => {
-  const [loading, setLoading] = createSignal(true);
+  const [locked, setLocked] = createSignal(true);
   const host = mounted(() => (
-    <fieldset disabled={loading()}>
+    <fieldset disabled={locked()}>
       <Radio.Group>{cards()}</Radio.Group>
     </fieldset>
   ));
-  setLoading(false);
+  setLocked(false);
   flush();
   expect(tabStopsIn(host)).toEqual(["a"]);
 });

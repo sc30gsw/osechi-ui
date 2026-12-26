@@ -2,6 +2,7 @@ import { render } from "@solidjs/web";
 import { type Accessor, createMemo, createSignal, flush, Loading, onCleanup } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { framesDrawn } from "#/tests/moments.ts";
 
 const { LoadingOverlay } = (await import("#/dist/index.js")) as typeof Library;
 
@@ -190,7 +191,7 @@ test.each(["loaderProps", "overlayProps"] as const)(
     expect(count, "hidden with the data on its way").toEqual({ created: 1, cleaned: 1 });
     resolve("second");
     await promise;
-    await new Promise((settled) => setTimeout(settled, 20));
+    await framesDrawn();
     flush();
     expect(count, "the data is here").toEqual({ created: 1, cleaned: 1 });
   },

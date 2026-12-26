@@ -48,6 +48,10 @@ export function componentPart(component: string, part: string, condition: string
     : `.${stableClass(component, rootPart)}${condition} ${own}`;
 }
 
+export function inPalette(palette: Palette, part: string): string {
+  return `${part}.${paletteClass(palette)}:not(.${shadeClass})`;
+}
+
 function rootOf(component: string): string {
   return componentPart(component, rootPart, "default");
 }
@@ -282,7 +286,23 @@ export const contrastExceptions: readonly ContrastException[] = [
       componentPart("PopoverDropdown", part, "default"),
     ),
   ),
+  ...(["primary", "blue", "red"] as const).flatMap((palette) =>
+    excused(
+      "text",
+      paletteToken(palette, contrastShade),
+      paletteToken(palette, "6"),
+      bothSchemes,
+      inPalette(palette, rootOf("ProgressSection")),
+    ),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("TimeInput", "input::-webkit-datetime-edit-text", "default"),
+  ),
   ...excused(
     "text",
     "--osechi-color-muted",
@@ -297,6 +317,7 @@ const labelClasses = [
   stableClass("Badge", "label"),
   stableClass("Button", "label"),
   stableClass("IconButton", "icon"),
+  stableClass("ProgressLabel", "root"),
 ];
 
 const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];

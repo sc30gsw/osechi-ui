@@ -1,9 +1,4 @@
-import {
-  createClickOutside,
-  createFocusReturn,
-  createFocusTrap,
-  createUncontrolled,
-} from "@osechi/primitives";
+import { createClickOutside, createFocusReturn, createFocusTrap } from "@osechi/primitives";
 import { type JSX, isServer } from "@solidjs/web";
 import {
   createEffect,
@@ -15,6 +10,7 @@ import {
   onCleanup,
   untrack,
 } from "solid-js";
+import { createShownValue } from "#/src/shown-value.ts";
 import { callEach } from "#/src/call-each.ts";
 import { createFloating, type Floating } from "#/src/create-floating.ts";
 import {
@@ -233,7 +229,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   );
   const dropdownId = () => named().id() ?? `${targetId()}-dropdown`;
   const direction = createDirection().dir;
-  const [openedOnceLoaded, setOpened, controlled] = createUncontrolled({
+  const [openedOnceLoaded, setOpened, controlled] = createShownValue({
     value: () => props.opened,
     defaultValue: () => props.defaultOpened,
     finalValue: false,
@@ -252,20 +248,22 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       : [props.transitionProps?.onExited, props.onExitTransitionEnd];
   let endedAtOnce = false;
 
+  let toldAfterTheRequest: (() => void)[] | undefined;
   let wasOpen: boolean | undefined;
   createEffect(opened, (isOpen) => {
     const changes = wasOpen !== undefined && wasOpen !== isOpen;
     wasOpen = isOpen;
     if (!changes) return;
-    callEach(
-      untrack(() => {
-        endedAtOnce = !props.disabled && movesAtOnce(isOpen);
-        return [
-          ...(endedAtOnce ? transitionEnds(isOpen) : []),
-          isOpen ? props.onOpen : props.onClose,
-        ];
-      }),
-    );
+    const told = untrack(() => {
+      endedAtOnce = !props.disabled && movesAtOnce(isOpen);
+      return [
+        ...(endedAtOnce ? transitionEnds(isOpen) : []),
+        isOpen ? props.onOpen : props.onClose,
+      ];
+    });
+    const tell = () => callEach(told);
+    if (toldAfterTheRequest === undefined) tell();
+    else toldAfterTheRequest.push(tell);
   });
 
   const floating = createFloating({
@@ -303,10 +301,17 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       }),
     );
     if (asksFor === undefined) return false;
+    const outer = toldAfterTheRequest;
+    const later = outer ?? [];
+    toldAfterTheRequest = later;
     callEach([
       () => setOpened(asksFor),
       dismisses ? untrack(() => props.onDismiss) : undefined,
       returnsFocus ? giveFocusBack : undefined,
+      () => {
+        toldAfterTheRequest = outer;
+        if (outer === undefined) callEach(later);
+      },
     ]);
     return true;
   };

@@ -144,7 +144,7 @@ export function definePropertyRunnerTests(): void {
     expect(counterexampleIn(replayed)).toBe(counterexampleIn(first));
   });
 
-  test(
+  test.concurrent(
     "a property that fails and is still shrinking when its time runs out reports its seed, its path and its counterexample before the test's timeout",
     { timeout: shortTimeout, retry: attemptsAfterAStall },
     async (context) => {
@@ -161,7 +161,7 @@ export function definePropertyRunnerTests(): void {
     },
   );
 
-  test(
+  test.concurrent(
     "a property that passes but runs out of time fails, with its seed, before the test's timeout",
     { timeout: shortTimeout, retry: attemptsAfterAStall },
     async (context) => {
@@ -171,7 +171,7 @@ export function definePropertyRunnerTests(): void {
     },
   );
 
-  test(
+  test.concurrent(
     "a run still going when the time runs out ends before the property fails, so it cannot reach the next test",
     { timeout: shortTimeout, retry: attemptsAfterAStall },
     async (context) => {
@@ -189,7 +189,7 @@ export function definePropertyRunnerTests(): void {
     },
   );
 
-  test(
+  test.concurrent(
     "a run still going when the time runs out ends with the hooks around it, the one that runs after it included, before the property fails",
     { timeout: shortTimeout, retry: attemptsAfterAStall },
     async (context) => {
@@ -216,7 +216,7 @@ export function definePropertyRunnerTests(): void {
     },
   );
 
-  test(
+  test.concurrent(
     "a run that never ends fails the property with its seed and the count of runs still going, before the test's timeout",
     { timeout: shortTimeout, retry: attemptsAfterAStall },
     async (context) => {
@@ -231,7 +231,7 @@ export function definePropertyRunnerTests(): void {
     },
   );
 
-  test(
+  test.concurrent(
     "an attempt counts the run it leaves going, and a retry counts only its own runs, so that run is not counted again",
     { timeout: shortTimeout, retry: { count: 1 } },
     async (context) => {
@@ -250,7 +250,7 @@ export function definePropertyRunnerTests(): void {
     },
   );
 
-  test(
+  test.concurrent(
     "a second property in the same test gets only the time the test has left",
     { timeout: shortTimeout, retry: attemptsAfterAStall },
     async (context) => {
@@ -261,7 +261,7 @@ export function definePropertyRunnerTests(): void {
     },
   );
 
-  test(
+  test.concurrent(
     "a retry gets the whole time limit again, counted from the end of the wait before it, and so does a repetition, which waits for nothing",
     { timeout: shortTimeout, retry: { count: 1, delay: waitBeforeTheRetry }, repeats: 1 },
     async (context) => {
@@ -298,7 +298,7 @@ export function definePropertyRunnerTests(): void {
     );
   });
 
-  test(
+  test.concurrent(
     "a test without a timeout gives its property no time limit",
     { timeout: 0 },
     async (context) => {

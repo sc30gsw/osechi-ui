@@ -908,7 +908,7 @@ export const createMaskSpec: PrimitiveSpec = {
     },
     {
       id: "createMask.text.fill-in-over-value",
-      says: "reads the digits that belong to the mask as literals in a fill-in that writes over a field filled up to them or beyond",
+      says: "reads the digits that belong to the mask as literals in a fill-in that keeps the text a field holds before them",
       status: "holds",
       env: "browser",
       check: async (env) => {
@@ -1130,6 +1130,22 @@ export const createMaskSpec: PrimitiveSpec = {
         input.setSelectionRange(2, 7);
         await env.keyboard("{Control>}z{/Control}");
         expect([erased, back, undone, caret()]).toEqual(["13", ["123", [3, 3]], "", [2, 7]]);
+      },
+    },
+    {
+      id: "createMask.history.undo-fill-in",
+      says: "puts the caret back in the first slot when Ctrl and Z undoes a fill-in over an empty field",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const { input, focus, seen, caret } = masked(env, { mask: "+1 (999) 999-9999" });
+        await focus();
+        const empty = caret();
+        const text = "+1 (555) 123-4567";
+        browserWrites(input, text, text.length);
+        const filled = seen().raw;
+        await env.keyboard("{Control>}z{/Control}");
+        expect([empty, filled, seen().raw, caret()]).toEqual([[4, 4], "5551234567", "", [4, 4]]);
       },
     },
     {

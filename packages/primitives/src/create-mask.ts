@@ -155,7 +155,10 @@ function watchField(
     const { inserted, ...range } = changeBetween(before, value, caret);
     const text = field.incoming(inserted);
     const next = changedText(current, { ...range, inserted: text }, inputType, field.rules());
-    edit(current.display === now.display ? next : { ...next, caret: undefined }, range.end);
+    edit(
+      current.display === now.display ? next : { ...next, caret: undefined },
+      clampedCaret(range.end, current),
+    );
   };
   const editOf = (event: KeyboardEvent, selection: Selection) => {
     const { key } = event;

@@ -32,6 +32,11 @@ function scrollbarOf(root: HTMLElement, orientation: "vertical" | "horizontal"):
   return scrollbar;
 }
 
+export async function previewTakesTheKeyboard({ canvas }: Pick<Playing, "canvas">): Promise<void> {
+  const preview = canvas.getByRole("group", { name: "Preview" });
+  await waitFor(() => expect(viewportOf(preview).tabIndex).toBe(0));
+}
+
 const sizeOf = (element: HTMLElement) => [element.offsetWidth, element.offsetHeight];
 
 export const hover = {

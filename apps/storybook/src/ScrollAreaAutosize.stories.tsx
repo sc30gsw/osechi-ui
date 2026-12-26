@@ -41,7 +41,10 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-export const Configurator: Story = configuratorOf(meta);
+export const Configurator: Story = {
+  ...configuratorOf(meta),
+  play: shared.previewTakesTheKeyboard,
+};
 
 export const GrowsThenScrolls: Story = {
   args: { onOverflowChange: fn(), type: "auto" },

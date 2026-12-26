@@ -25,7 +25,10 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-export const Configurator: Story = configuratorOf(meta);
+export const Configurator: Story = {
+  ...configuratorOf(meta),
+  play: shared.previewTakesTheKeyboard,
+};
 
 export const Hover: Story = { ...shared.hover, play: shared.hover.play };
 

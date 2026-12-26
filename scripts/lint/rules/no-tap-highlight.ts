@@ -1,5 +1,5 @@
 import { defineRule, type ESTree } from "vite-plus/lint/plugins";
-import { keyText, propertiesOf, writtenText } from "#/scripts/lint/written-text.ts";
+import { propertiesOf, propertyNamed, writtenText } from "#/scripts/lint/written-text.ts";
 
 export const noTapHighlight = defineRule({
   create(context) {
@@ -8,15 +8,12 @@ export const noTapHighlight = defineRule({
       propertiesOf(context, value).some((property) => isEverAPointer(property.value));
     return {
       ObjectExpression(node) {
-        const properties = propertiesOf(context, node);
-        const cursor = properties.find((property) => keyText(context, property) === "cursor");
+        const cursor = propertyNamed(context, node, "cursor");
         if (cursor === undefined || !isEverAPointer(cursor.value)) return;
-        const isClean = properties.some(
-          (property) =>
-            keyText(context, property) === "WebkitTapHighlightColor" &&
-            writtenText(context, property.value) === "transparent",
-        );
-        if (isClean) return;
+        const highlight = propertyNamed(context, node, "WebkitTapHighlightColor");
+        if (highlight !== undefined && writtenText(context, highlight.value) === "transparent") {
+          return;
+        }
         context.report({
           node: cursor.key,
           message:

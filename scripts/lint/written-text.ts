@@ -9,10 +9,8 @@ function written(context: Context, node: ESTree.Node): ESTree.Node {
     return written(context, node.expression);
   }
   if (node.type === "MemberExpression") {
-    const member = propertiesOf(context, node.object).find(
-      (property) =>
-        keyText(context, property) === keyText(context, { ...node, key: node.property }),
-    );
+    const name = keyText(context, { ...node, key: node.property });
+    const member = name === "" ? undefined : propertyNamed(context, node.object, name);
     return member === undefined ? node : written(context, member.value);
   }
   if (node.type !== "Identifier") return node;
@@ -30,6 +28,14 @@ export function propertiesOf(context: Context, node: ESTree.Node): Property[] {
   return object.properties.flatMap((property) =>
     property.type === "SpreadElement" ? propertiesOf(context, property.argument) : [property],
   );
+}
+
+export function propertyNamed(
+  context: Context,
+  node: ESTree.Node,
+  name: string,
+): Property | undefined {
+  return propertiesOf(context, node).findLast((property) => keyText(context, property) === name);
 }
 
 export function writtenText(context: Context, given: ESTree.Node): string {

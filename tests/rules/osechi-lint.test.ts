@@ -170,7 +170,7 @@ test("a :hover key is found unless its value applies only where a mouse hovers, 
 
 test("a cursor that is a pointer in any condition is found unless the tap highlight beside it or in an object spread there is transparent, and another cursor and a property named pointer are not", async () => {
   const rule = "no-tap-highlight";
-  expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([6, 9, 11, 12]);
+  expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([8, 11, 13, 14, 15, 16]);
   expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
 });
 

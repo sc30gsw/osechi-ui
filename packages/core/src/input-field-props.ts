@@ -20,6 +20,8 @@ type NoContent = {
 
 export type InputDivProps = ComponentProps<"div"> & NoContent;
 
+export type HiddenInputProps = Omit<ComponentProps<"input">, `prop:${string}`>;
+
 type PartProps<Props> = Omit<Props, "component" | keyof NoContent> &
   NoContent & { component?: ValidComponent };
 

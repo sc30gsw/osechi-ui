@@ -188,6 +188,24 @@ export function definePropertyRunnerTests(): void {
     },
   );
 
+  test(`a failure among the runs ${runsVariable} adds to a property with examples replays from the seed and path it names`, async (context) => {
+    const runs = { made: 0 };
+    const examples: [number][] = [[0], [1], [2]];
+    const failsLate = fc.property(fc.nat({ max: 1_000_000 }), (value) => {
+      runs.made += 1;
+      return runs.made <= usualRuns || value % 50 !== 7;
+    });
+    await withMoreRuns(10_000, async () => {
+      const first = await messageOfFailure(assertProperty(context, failsLate, { examples }));
+      const [, seed, path] = replayHint.exec(first) ?? [];
+      expect(path, first).toBeDefined();
+      const again = await messageOfFailure(
+        assertProperty(context, failsLate, { examples, seed: Number(seed), path }),
+      );
+      expect(counterexampleIn(again), again).toBe(counterexampleIn(first));
+    });
+  });
+
   test("a property that fails says how to replay it, and the seed and path it names give the same counterexample", async (context) => {
     const aboveTen = fc.property(fc.nat({ max: 1_000 }), (value) => value <= 10);
     const first = await messageOfFailure(assertProperty(context, aboveTen));

@@ -232,7 +232,7 @@ export async function assertProperty<Ts>(
     if (moreRuns === undefined) return;
     await fc.assert(
       property,
-      parametersOf({ numRuns: moreRuns, seed, endOnFailure, verbose }, [
+      parametersOf({ numRuns: moreRuns, examples, seed, endOnFailure, verbose }, [
         ...drawsUntilTheShareForMoreRuns(context),
         ...plugins(),
       ]),

@@ -56,6 +56,7 @@ const takesAFunction = (name: string) => name === "CopyButton" || name === "Tran
 const required = (name: string) => ({
   value: "first",
   label: "Label",
+  ...(name === "CheckboxGroup" ? { value: ["first"] } : {}),
   ...(name === "Transition" ? { mounted: true } : {}),
   ...(takesAFunction(name) ? { children: () => null } : {}),
   ...neededToRender(name),

@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, Loading, onFlush } from "solid-js";
+import { createMemo, createSignal, flush, Loading, onFlush, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -359,4 +359,54 @@ test("a press that a handler makes inside onChange adds to the user's own press"
     "true",
     "true",
   ]);
+});
+
+test("onChange can focus what the press brought to the page, and hears of it before onOpen", async () => {
+  const said: string[] = [];
+  using page = shown(() => (
+    <Popover
+      transitionProps={{ duration: 0 }}
+      onChange={(opened) => {
+        said.push(`change:${opened}`);
+        flush();
+        page.find("field")?.focus();
+      }}
+      onOpen={() => said.push("open")}
+    >
+      <Popover.Target>
+        <button data-testid="target" type="button">
+          Target
+        </button>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <input aria-label="Field" data-testid="field" />
+      </Popover.Dropdown>
+    </Popover>
+  ));
+  await userEvent.click(page.get("target"));
+  await frames(3);
+  expect(document.activeElement).toBe(page.get("field"));
+  expect(said).toEqual(["change:true", "open"]);
+});
+
+test("a card tells its own onChange though the group's onChange takes the group off the page", async () => {
+  const [onPage, setOnPage] = createSignal(true);
+  const heard: string[] = [];
+  using page = shown(() => (
+    <Show when={onPage()}>
+      <Checkbox.Group
+        onChange={() => {
+          heard.push("group");
+          setOnPage(false);
+        }}
+      >
+        <Checkbox.Card data-testid="card" value="a" onChange={() => heard.push("card")}>
+          A
+        </Checkbox.Card>
+      </Checkbox.Group>
+    </Show>
+  ));
+  await userEvent.click(page.get("card"));
+  await expect.poll(() => page.find("card")).toBeNull();
+  expect(heard).toEqual(["group", "card"]);
 });

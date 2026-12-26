@@ -8,7 +8,7 @@ import {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
-import { createShownValue } from "#/src/shown-value.ts";
+import { createShownValue, landUserPress } from "#/src/shown-value.ts";
 import { createEnv } from "#/src/env.ts";
 import { acceptsTheRequest } from "#/src/accordion-request.ts";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
@@ -177,6 +177,7 @@ export function Accordion(rawProps: AccordionProps) {
           : next;
       setValue(multiple() ? open : (next[0] ?? null));
       if (controlled) sdk.cancel();
+      else landUserPress();
     },
   }));
   const steps = stepOverDisabled({

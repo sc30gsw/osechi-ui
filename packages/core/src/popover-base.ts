@@ -248,20 +248,22 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       : [props.transitionProps?.onExited, props.onExitTransitionEnd];
   let endedAtOnce = false;
 
+  let toldAfterTheRequest: (() => void)[] | undefined;
   let wasOpen: boolean | undefined;
   createEffect(opened, (isOpen) => {
     const changes = wasOpen !== undefined && wasOpen !== isOpen;
     wasOpen = isOpen;
     if (!changes) return;
-    callEach(
-      untrack(() => {
-        endedAtOnce = !props.disabled && movesAtOnce(isOpen);
-        return [
-          ...(endedAtOnce ? transitionEnds(isOpen) : []),
-          isOpen ? props.onOpen : props.onClose,
-        ];
-      }),
-    );
+    const told = untrack(() => {
+      endedAtOnce = !props.disabled && movesAtOnce(isOpen);
+      return [
+        ...(endedAtOnce ? transitionEnds(isOpen) : []),
+        isOpen ? props.onOpen : props.onClose,
+      ];
+    });
+    const tell = () => callEach(told);
+    if (toldAfterTheRequest === undefined) tell();
+    else toldAfterTheRequest.push(tell);
   });
 
   const floating = createFloating({
@@ -299,10 +301,17 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       }),
     );
     if (asksFor === undefined) return false;
+    const outer = toldAfterTheRequest;
+    const later = outer ?? [];
+    toldAfterTheRequest = later;
     callEach([
       () => setOpened(asksFor),
       dismisses ? untrack(() => props.onDismiss) : undefined,
       returnsFocus ? giveFocusBack : undefined,
+      () => {
+        toldAfterTheRequest = outer;
+        if (outer === undefined) callEach(later);
+      },
     ]);
     return true;
   };

@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
 import * as stylex from "@stylexjs/stylex";
-import { createShownValue } from "#/src/shown-value.ts";
+import { createShownValue, landUserPress } from "#/src/shown-value.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import { changeDetailsOf, createBehaviour, tabs } from "#/src/headless.ts";
 import {
@@ -116,6 +116,7 @@ export function Tabs(rawProps: TabsProps) {
       }
       const request = ++requests;
       props.onChange?.(selected, changeDetailsOf(sdk));
+      if (props.value === undefined) landUserPress();
       if (!sdk.canceled && request === requests) setValue(selected);
     },
     orientation: props.orientation,

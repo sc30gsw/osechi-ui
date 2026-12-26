@@ -65,7 +65,7 @@ test(
     await inTemporaryTree({ [model]: before, "formal/Counter.cfg": config }, async (root) => {
       const asked = checkedGraph(model, { root });
       writeFileSync(join(root, model), counterTo(5, 5));
-      await asked;
+      expect((await asked).states.size).toBe(5);
 
       writeFileSync(join(root, model), before);
       expect((await checkedGraph(model, { root })).states.size).toBe(3);

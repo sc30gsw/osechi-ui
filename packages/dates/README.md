@@ -46,6 +46,7 @@ The package exports each component below with its props type, such as `DayProps`
 
 - `Day`, with `DayProps`
 - `PickerControl`, with `PickerControlProps`
+- `TimeGrid`, with `TimeGridProps`
 - `TimeInput`, with `TimeInputProps`
 - `WeekdaysRow`, with `WeekdaysRowProps`
 
@@ -88,6 +89,8 @@ The separators of that form may be missing, so `20210913103055` is read too. A p
 ## Times
 
 A time is a string such as `18:30` or `18:30:15`, with no date and no time zone. Hours may pass 23, so the same string can hold a duration. A list from `getTimeRange` always has the seconds.
+
+`TimeValue`, with `TimeValueProps`, writes one time as text, on the 24-hour or the 12-hour clock, and renders no element of its own.
 
 `assignTime` needs the hours and the minutes. The other functions count a missing part as zero. A string with a part that is no number, such as `9:30 AM`, is neither before nor after any time.
 

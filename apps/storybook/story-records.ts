@@ -203,10 +203,17 @@ function inAPortal(node: Node): boolean {
   return Boolean(element?.closest("[data-portal]"));
 }
 
+function writes(canvas: Element, text: string): boolean {
+  const walker = document.createTreeWalker(canvas, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) if (walker.currentNode.nodeValue === text) return true;
+  return false;
+}
+
 function shownIn(canvas: Element, { returned }: Live): boolean {
-  return nodesOf(returned).some(
-    (node) =>
-      node instanceof Node && node.isConnected && (canvas.contains(node) || inAPortal(node)),
+  return nodesOf(returned).some((node) =>
+    typeof node === "string"
+      ? node !== "" && writes(canvas, node)
+      : node instanceof Node && node.isConnected && (canvas.contains(node) || inAPortal(node)),
   );
 }
 

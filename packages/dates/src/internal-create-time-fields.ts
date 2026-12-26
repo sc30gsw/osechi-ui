@@ -32,19 +32,17 @@ type ShownTime = HeldTime & {
   readonly notation: TimeNotation;
 };
 
-function shownIn(shown: ShownTime, notation: TimeOptions): ShownTime {
-  const hours = hoursInNotation(shown.fields, shown.notation, notation);
-  const fields = { ...shown.fields, ...hours };
-  return { ...shown, fields, text: writeTimeFields(fields, notation), notation };
-}
-
-function isEcho(given: string | undefined, shown: ShownTime, now: TimeOptions): boolean {
-  if (given === undefined || given === shown.given) return true;
-  return given === shown.told && given === shownIn(shown, now).text;
-}
-
 export function createTimeFields(props: TimeFieldsProps, options: () => TimeOptions) {
   const elements: Partial<Record<TimeField, HTMLElement>> = {};
+  const shownIn = (shown: ShownTime, notation: TimeOptions): ShownTime => {
+    const hours = hoursInNotation(shown.fields, shown.notation, notation);
+    const fields = { ...shown.fields, ...hours };
+    return { ...shown, fields, text: writeTimeFields(fields, notation), notation };
+  };
+  const isEcho = (given: string | undefined, shown: ShownTime, now: TimeOptions) =>
+    given === undefined ||
+    given === shown.given ||
+    (given === shown.told && given === shownIn(shown, now).text);
   const [held, setHeld] = createSignal<ShownTime>((shown) => {
     const given = props.value;
     const now = options();

@@ -155,6 +155,25 @@ test("a day period keeps its choice while new labels wait for a read", async () 
   expect(told(), "after it").toBe("18:45");
 });
 
+test("every edit shows while the reads that onChange starts go on", async () => {
+  using _ = shown(() => {
+    const [asked, ask] = createSignal("nothing");
+    const reading = readFrom(asked);
+    return (
+      <>
+        <TimePicker label="Start" defaultValue="09:30" onChange={ask} />
+        <Loading fallback="Reading">
+          <p>{reading.read()}</p>
+        </Loading>
+      </>
+    );
+  });
+  for (const minutes of ["41", "42", "43", "44", "45"]) {
+    typeIn(1, minutes);
+    expect([...times(), told()], minutes).toEqual(["09", minutes, `09:${minutes}`]);
+  }
+});
+
 test("an app empties a time that a new format completed", async () => {
   const [value, setValue] = createSignal<string>();
   const [format, setFormat] = createSignal<"12h" | "24h">("12h");

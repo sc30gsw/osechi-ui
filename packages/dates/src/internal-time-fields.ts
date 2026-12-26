@@ -59,16 +59,19 @@ function relabelled(amPm: string | null, from: TimePickerAmPmLabels, to: TimePic
 }
 
 export function hoursInNotation(
-  { hours, amPm }: Readonly<TimeFields>,
+  fields: Readonly<TimeFields>,
   from: TimeNotation,
   to: TimeNotation,
 ): Pick<TimeFields, "hours" | "amPm"> {
   if (from.format === to.format) {
-    return { hours, amPm: relabelled(amPm, from.amPmLabels, to.amPmLabels) };
+    const amPm = relabelled(fields.amPm, from.amPmLabels, to.amPmLabels);
+    return { hours: fields.hours, amPm };
   }
-  if (hours === null) return { hours, amPm: null };
-  if (to.format === "24h") return { hours: hourOfTheDay(hours, amPm, from) ?? hours, amPm: null };
-  return { hours: onTwelveHours(hours), amPm: dayPeriodOf(hours, to.amPmLabels) };
+  if (fields.hours === null) return { hours: null, amPm: null };
+  if (to.format === "24h") {
+    return { hours: hourOfTheDay(fields.hours, fields.amPm, from) ?? fields.hours, amPm: null };
+  }
+  return { hours: onTwelveHours(fields.hours), amPm: dayPeriodOf(fields.hours, to.amPmLabels) };
 }
 
 export function writeTimeFields(fields: Readonly<TimeFields>, written: WrittenTime): string {

@@ -76,10 +76,15 @@ const still = { transitionDuration: 0 };
 const travel = (lit: HTMLElement, axis: "x" | "y"): number => {
   const passing = lit.getAnimations().find((moving) => moving instanceof CSSAnimation);
   if (passing === undefined) throw new Error("the light does not move");
+  const duration = Number(passing.effect?.getComputedTiming().duration);
+  const [across = Number.NaN, up = Number.NaN] = computed(lit, "background-size")
+    .split(" ")
+    .map(Number.parseFloat);
+  const room = 100 - (axis === "x" ? across : up);
   passing.pause();
-  const [early = 0, late = 0] = [1, 2199].map((time) => {
+  const [early = 0, late = 0] = [1, duration - 1].map((time) => {
     passing.currentTime = time;
-    return Number.parseFloat(computed(lit, `background-position-${axis}`));
+    return room * Number.parseFloat(computed(lit, `background-position-${axis}`));
   });
   passing.play();
   return Math.sign(late - early);
@@ -87,7 +92,9 @@ const travel = (lit: HTMLElement, axis: "x" | "y"): number => {
 
 const expectAtRest = (lit: HTMLElement, toward: "to right" | "to top"): void => {
   expect(computed(lit, "background-size"), "the light's room").toBe("auto");
-  expect(computed(lit, "background-image"), "its light").toContain("45%");
+  expect(computed(lit, "background-image"), "its light").toMatch(
+    / 45%, rgba\(255, 255, 255, 0\.\d+\)\)$/,
+  );
   expect(computed(lit, "background-image"), "its way").toContain(toward);
 };
 

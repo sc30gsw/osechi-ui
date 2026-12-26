@@ -605,7 +605,7 @@ describe("the check of a pull request", () => {
   );
 
   test(
-    "a changed story spec runs only with the stories whose records it reads",
+    "a changed story spec runs only with the stories whose records it reads, here and again on Source",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {
       commit({ [storySpec]: "" });
@@ -613,6 +613,10 @@ describe("the check of a pull request", () => {
       expect(await related("main", execute)).toEqual([]);
       expect(files["changed tests"]).toBeUndefined();
       expect(files["story spec"]).toEqual([storySpec]);
+
+      const onSource = running();
+      expect(await repeated(recordHere(), onSource.execute)).toEqual([]);
+      expect(onSource.files["story spec"]).toEqual([storySpec]);
     },
   );
 

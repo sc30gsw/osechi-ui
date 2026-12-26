@@ -618,6 +618,35 @@ test(
 );
 
 test(
+  "a fix that changes only a module its spec files share is held by an entry of a spec file that reads it, as d9b6fc9e's shared entries of three lists were not",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const shared = "packages/primitives/spec/gestures.ts";
+    await inScratchRepository(
+      {
+        ...brokenDrag,
+        [dragSpec]: 'import { moves } from "./moves.ts";\n',
+        "packages/primitives/spec/moves.ts": 'export { moves } from "./gestures.ts";\n',
+        [shared]: "export const moves = [];\n",
+      },
+      ({ base, commit, check }) => {
+        const head = commit("fix: the native drag", {
+          [dragSource]: "fixed\n",
+          [shared]: "export const moves = [1];\n",
+          "tests/a.test.ts": testOf({ "a is broken": "src/a.ts has broken" }),
+        });
+
+        expect(check(base, head)).toMatchObject({
+          status: 0,
+          held: ["fix: the native drag"],
+          flagged: [],
+        });
+      },
+    );
+  },
+);
+
+test(
   "a changed spec file proves nothing when its entries pass on the parent, when only another section's entry fails there, or when the fix's own test fails at the commit",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
@@ -658,7 +687,7 @@ test(
 );
 
 test(
-  "a fix whose changed spec file names no section, a helper the entries share, is judged by its test files alone and is skipped without one",
+  "a fix that adds a spec module no entry reads is judged by its test files alone and is skipped without one",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(brokenDrag, ({ base, commit, check }) => {

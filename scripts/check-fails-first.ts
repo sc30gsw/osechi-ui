@@ -8,6 +8,7 @@ import {
   parentFindingOf,
   planOf,
   specPlanOf,
+  specsReading,
   testNamePatternOf,
   withSpecFinding,
   withoutInheritedReds,
@@ -132,7 +133,8 @@ async function findingFor(tree: string, commit: Commit): Promise<Finding> {
         }
       : await judge(tree, sha, named, plan);
   if (settled || (plan.kind === "skip" && holdsATestOutOfReach(commit, deleted))) return finding;
-  const specPlan = specPlanOf(commit, pathsOf(sha, "M"));
+  checkOut(tree, sha);
+  const specPlan = specPlanOf(commit, specsReading(tree, pathsOf(sha, "M")));
   if (specPlan === undefined) return finding;
   return withSpecFinding(finding, (await judge(tree, sha, named, specPlan)).finding);
 }

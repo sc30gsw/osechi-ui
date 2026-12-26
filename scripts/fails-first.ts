@@ -1,6 +1,8 @@
-import { basename, matchesGlob } from "node:path";
+import { globSync } from "node:fs";
+import { basename, join, matchesGlob, resolve } from "node:path";
 import { isVerificationFile, specSuites, testFiles } from "#/scripts/fixes-carry-tests.ts";
 import type { Commit } from "#/scripts/git.ts";
+import { importClosure } from "#/scripts/import-closure.ts";
 import {
   describeEnd,
   testNameOf,
@@ -69,6 +71,19 @@ export function holdsATestOutOfReach({ files }: Commit, deleted: readonly string
     (path) =>
       !deleted.includes(path) && testsOutOfReach.some((pattern) => matchesGlob(path, pattern)),
   );
+}
+
+export function specsReading(tree: string, modified: readonly string[]): string[] {
+  const root = resolve(tree);
+  const changed = new Set(modified.map((path) => join(root, path)));
+  const documents = new Set(specSuites.map((each) => each.documents));
+  return [...documents]
+    .filter((pattern) => modified.some((path) => matchesGlob(path, pattern)))
+    .flatMap((pattern) => globSync(pattern, { cwd: root }))
+    .filter((path) =>
+      importClosure([join(root, path)], { atRunTime: true }).some((read) => changed.has(read)),
+    )
+    .sort();
 }
 
 export function specPlanOf({ files }: Commit, modified: readonly string[]): RunPlan | undefined {

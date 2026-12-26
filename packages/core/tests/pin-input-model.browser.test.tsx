@@ -6,7 +6,7 @@ import { pasteInto } from "../../primitives/spec/paste.ts";
 import { modelGraph, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
-import type { TlaValue, Vars } from "../../../scripts/formal/tla-value.ts";
+import { keyOf, type TlaValue, type Vars } from "../../../scripts/formal/tla-value.ts";
 
 const { PinInput } = (await import("#/dist/index.js")) as typeof Library;
 
@@ -107,7 +107,7 @@ function mountedIn(vars: Vars) {
   };
 }
 
-function nextUntaken(graph: Graph, from: string, untaken: ReadonlyMap<string, GraphEdge[]>) {
+function nextUntaken(graph: Graph, from: string, untaken: StepsLeft["untaken"]) {
   const before = new Map<string, GraphEdge | undefined>([[from, undefined]]);
   for (const id of before.keys()) {
     const [fresh] = untaken.get(id) ?? [];
@@ -125,7 +125,26 @@ function nextUntaken(graph: Graph, from: string, untaken: ReadonlyMap<string, Gr
   return undefined;
 }
 
-async function takeWhatIsLeft(graph: Graph, start: string, untaken: Map<string, GraphEdge[]>) {
+const withoutCompleted = (graph: Graph, id: string) =>
+  keyOf({ ...varsOf(graph, id), completed: false });
+
+function statesAlike(graph: Graph, ids: readonly string[]) {
+  const stepsOf = (id: string) => (graph.out.get(id) ?? []).map(({ label, to }) => [label, to]);
+  const alike = Map.groupBy(ids, (id) => withoutCompleted(graph, id));
+  for (const [first, ...others] of alike.values()) {
+    for (const other of others) {
+      expect(stepsOf(other), `${other} steps as ${first}`).toEqual(stepsOf(first));
+    }
+  }
+  return (id: string) => alike.get(withoutCompleted(graph, id)) ?? [];
+}
+
+type StepsLeft = {
+  readonly untaken: Map<string, readonly GraphEdge[]>;
+  readonly alike: (id: string) => readonly string[];
+};
+
+async function takeWhatIsLeft(graph: Graph, start: string, { untaken, alike }: StepsLeft) {
   const app = mountedIn(varsOf(graph, start));
   await settled();
   const trail: string[] = [];
@@ -138,7 +157,9 @@ async function takeWhatIsLeft(graph: Graph, start: string, untaken: Map<string, 
     if (JSON.stringify(seen) !== JSON.stringify(told)) {
       expect(seen, `${start}: ${trail.slice(-12).join(", ")}`).toEqual(told);
     }
-    untaken.set(at, untaken.get(at)?.filter((each) => each !== edge) ?? []);
+    for (const id of alike(at)) {
+      untaken.set(id, untaken.get(id)?.filter(({ label }) => label !== edge.label) ?? []);
+    }
     at = edge.to;
   };
   for (
@@ -151,18 +172,23 @@ async function takeWhatIsLeft(graph: Graph, start: string, untaken: Map<string, 
   expect(await app.leave(), "after it left").toEqual(varsOf(graph, at).shows);
 }
 
-test(
-  "a PinInput takes every step of its model from every state: what the cells show, the one with the focus and whether the code was told complete, and it writes nothing after it left",
+test.each([
+  { app: "free", whose: "that holds its own code" },
+  { app: "holds", whose: "whose app holds the code" },
+])(
+  "a PinInput $whose takes every step of its model from every state: what the cells show, the one with the focus and whether the code was told complete, and it writes nothing after it left",
   { tags: ["rule:restated-model-pin-input-tied"], timeout: 120_000 },
-  async () => {
+  async ({ app }) => {
     const graph = await modelGraph(model);
-    const untaken = new Map([...graph.out].map(([id, edges]) => [id, [...edges]]));
+    const ids = [...graph.states.keys()].filter((id) => varsOf(graph, id).app === app);
+    const untaken = new Map(ids.map((id) => [id, graph.out.get(id) ?? []]));
+    const alike = statesAlike(graph, ids);
     const errors: string[] = [];
     const hear = (event: ErrorEvent) => void errors.push(event.message);
     window.addEventListener("error", hear);
-    for (const { id: start } of graph.initial) {
+    for (const { id: start } of graph.initial.filter(({ vars }) => vars.app === app)) {
       while (nextUntaken(graph, start, untaken) !== undefined) {
-        await takeWhatIsLeft(graph, start, untaken);
+        await takeWhatIsLeft(graph, start, { untaken, alike });
       }
     }
     window.removeEventListener("error", hear);

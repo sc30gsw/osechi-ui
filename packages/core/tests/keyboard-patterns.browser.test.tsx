@@ -52,6 +52,7 @@ const popover = (trapFocus: boolean) => () => (
     </Popover.Target>
     <Popover.Dropdown>
       <input aria-label="Name" />
+      <input aria-label="Role" />
     </Popover.Dropdown>
   </Popover>
 );
@@ -121,7 +122,9 @@ test.for(cases)("$name keeps the $pattern pattern", async ({ pattern, view, open
   if (opensFirst) {
     const dialog = await openedDialog(page.get("opener"));
     for (const key of ["{Tab}", "{Tab}", "{Tab}", "{Shift>}{Tab}{/Shift}"]) {
+      const before = document.activeElement;
       await userEvent.keyboard(key);
+      expect(document.activeElement, `${key} moves the focus`).not.toBe(before);
       expect(dialog.contains(document.activeElement), `${key} stays in the dialog`).toBe(true);
     }
   }

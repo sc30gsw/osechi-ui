@@ -22,7 +22,13 @@ import {
   edgesStillHeld,
   type ScrollEdges,
 } from "#/src/scroll-area-states.ts";
-import { edgesHiding, extentsOf, positionOf, unscrolled } from "#/src/scroll-area-extents.ts";
+import {
+  atRest,
+  edgesHiding,
+  extentsOf,
+  positionOf,
+  unscrolled,
+} from "#/src/scroll-area-extents.ts";
 import { ScrollAreaBar } from "#/src/scroll-area-bar.tsx";
 import { ScrollAreaAutosize } from "#/src/ScrollAreaAutosize.tsx";
 import { scrollAreaVariables } from "#/src/ScrollArea.variables.ts";
@@ -190,10 +196,10 @@ const defaults = defaultsOf<ScrollAreaProps>(scrollAreaVariables)({
 
 type Given = Pick<ScrollAreaProps, "overscrollBehavior" | "scrollbars" | "scrollFade">;
 
-function overscrollOf({ overscrollBehavior, scrollbars }: Given): string | undefined {
-  if (!overscrollBehavior) return undefined;
-  if (scrollbars === "x") return `${overscrollBehavior} auto`;
-  return scrollbars === "y" ? `auto ${overscrollBehavior}` : overscrollBehavior;
+function overscrollOf(props: Given): string | undefined {
+  if (!props.overscrollBehavior) return undefined;
+  if (props.scrollbars === "x") return `${props.overscrollBehavior} auto`;
+  return props.scrollbars === "y" ? `auto ${props.overscrollBehavior}` : props.overscrollBehavior;
 }
 
 function fadedAxes({ scrollFade, scrollbars }: Given): ScrollAreaAxis | "xy" | undefined {
@@ -233,11 +239,12 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
   const [hoveredAxis, setHoveredAxis] = createSignal<ScrollAreaAxis | undefined>(undefined, {
     ownedWrite: true,
   });
+  const isHovered = () => Boolean(hoveredAxis());
   const extentsAfterATurn = (viewport: HTMLElement) => {
     const extents = extentsOf(viewport);
     if (extents.x.beginsAtEnd !== rightToLeft) {
       rightToLeft = extents.x.beginsAtEnd;
-      lastEdges = { ...lastEdges, x: edgesAt(extents.x) };
+      lastEdges = { ...lastEdges, x: edgesAt(atRest(extents.x)) };
     }
     return extents;
   };
@@ -377,7 +384,7 @@ export function ScrollArea(rawProps: ScrollAreaProps) {
         <div
           {...corner}
           data-vertical-scrollbar-position={props.verticalScrollbarPosition}
-          data-hovered={attribute(hoveredAxis() !== undefined)}
+          data-hovered={attribute(isHovered())}
           data-hidden={attribute(props.type === "never")}
         />
       </Show>

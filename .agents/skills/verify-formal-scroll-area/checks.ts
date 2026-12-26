@@ -70,7 +70,7 @@ export default skillChecks({
       edits: [
         {
           file: component,
-          replace: "      lastEdges = { ...lastEdges, x: edgesAt(extents.x) };\n",
+          replace: "      lastEdges = { ...lastEdges, x: edgesAt(atRest(extents.x)) };\n",
           with: "",
         },
       ],

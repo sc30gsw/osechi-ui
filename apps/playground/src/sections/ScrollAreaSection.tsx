@@ -65,7 +65,7 @@ export function ScrollAreaSection() {
         bdrs="xl"
         type="auto"
         viewportProps={{ role: "region", "aria-label": "Messages" }}
-        onOverflowChange={setOverflows}
+        onOverflowChange={(overflows) => setOverflows(overflows)}
       >
         <For each={Array.from({ length: messages() }, (_, index) => `Message ${index + 1}`)}>
           {(message) => <Text>{message}</Text>}

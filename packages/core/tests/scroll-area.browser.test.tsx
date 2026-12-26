@@ -76,6 +76,59 @@ test(
   },
 );
 
+test.for([
+  { from: "ltr", to: "rtl", left: -300, edge: "left" },
+  { from: "rtl", to: "ltr", left: 300, edge: "right" },
+] as const)(
+  "one scroll to the far edge reports it after an ancestor turns the text from $from to $to",
+  { tags: ["rule:restated-model-scroll-area-tied"] },
+  async ({ from, to, left, edge }) => {
+    const told: string[] = [];
+    const [turned, setTurned] = createSignal(false);
+    using page = mounted(() => (
+      <div dir={turned() ? to : from}>
+        <ScrollArea
+          h={100}
+          w={200}
+          type="always"
+          onScrollPositionChange={({ x, y }) => told.push(`${x} ${y}`)}
+          onLeftReached={() => told.push("left")}
+          onRightReached={() => told.push("right")}
+        >
+          {content()}
+        </ScrollArea>
+      </div>
+    ));
+    const viewport = viewportIn(page.host);
+    viewport.scrollTo({ behavior: "instant", top: 10 });
+    await vi.waitFor(() => expect(told).toEqual(["0 10"]));
+    setTurned(true);
+    flush();
+    told.length = 0;
+    viewport.scrollTo({ behavior: "instant", left });
+    await vi.waitFor(() => expect(told).toEqual([`${left} 10`, edge]));
+  },
+);
+
+test("scrollbars that is still loading waits for its value and draws the scrollbars it names", async () => {
+  const { promise, resolve } = Promise.withResolvers<"y">();
+  const Area = () => {
+    const loaded = createMemo(() => promise);
+    return (
+      <ScrollArea h={100} w={200} type="always" scrollbars={loaded()}>
+        {content()}
+      </ScrollArea>
+    );
+  };
+  using page = mounted(() => (
+    <Loading fallback="loading">
+      <Area />
+    </Loading>
+  ));
+  resolve("y");
+  await vi.waitFor(() => expect(getComputedStyle(viewportIn(page.host)).overflowX).toBe("hidden"));
+});
+
 test("startScrollPosition that is still loading scrolls the area once when it lands, and no later value scrolls it again", async () => {
   const { promise, resolve } = Promise.withResolvers<number>();
   const [added, setAdded] = createSignal(0);

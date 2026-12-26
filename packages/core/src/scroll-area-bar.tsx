@@ -17,7 +17,7 @@ type ScrollAreaBarProps = {
 
 export function ScrollAreaBar(props: ScrollAreaBarProps) {
   const alongTheBar = () => ({ id: props.orientation, orientation: props.orientation });
-  const { part } = props.behaviour.bind(
+  const bound = props.behaviour.bind(
     {
       root: {},
       part: (name: "scrollbar" | "thumb") =>
@@ -38,11 +38,11 @@ export function ScrollAreaBar(props: ScrollAreaBarProps) {
       thumb: { slot: "thumb", props: alongTheBar },
     },
   );
-  const thumb = part("thumb");
+  const thumb = bound.part("thumb");
   onSettled(() => () => props.onHover(false));
   return (
     <div
-      {...part("scrollbar")}
+      {...bound.part("scrollbar")}
       data-vertical-scrollbar-position={props.position}
       data-hidden={props.hidden}
     >

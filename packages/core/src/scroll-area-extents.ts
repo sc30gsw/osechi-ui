@@ -30,6 +30,13 @@ export function extentsOf(viewport: HTMLElement): AxisPair<Extent> {
   };
 }
 
+export function atRest({ before, after, beginsAtEnd }: Extent): Extent {
+  const across = before + after;
+  return beginsAtEnd
+    ? { before: across, after: 0, beginsAtEnd }
+    : { before: 0, after: across, beginsAtEnd };
+}
+
 export function positionOf(viewport: HTMLElement): ScrollAreaPosition {
   return { x: viewport.scrollLeft, y: viewport.scrollTop };
 }

@@ -1,3 +1,4 @@
+export { Day, type DayProps } from "#/src/Day.tsx";
 export { assignTime } from "#/src/assign-time.ts";
 export { getFormattedDate } from "#/src/get-formatted-date.ts";
 export { getTimeRange } from "#/src/get-time-range.ts";
@@ -11,10 +12,10 @@ export {
   type DateLabelFormat,
   type DatePickerType,
   type DatePickerValue,
+  type DatesRangeValue,
   type DateStringValue,
   type DateTimeStringValue,
   type DateValue,
-  type DatesRangeValue,
   type DayOfWeek,
   type PlainDateValue,
   type TimePickerAmPmLabels,

@@ -13,6 +13,7 @@
     "@osechi/carousel": "workspace:*",
     "@osechi/configurator": "workspace:*",
     "@osechi/core": "workspace:*",
+    "@osechi/dates": "workspace:*",
     "@osechi/dropzone": "workspace:*",
     "@osechi/primitives": "workspace:*",
     "@solidjs/web": "catalog:",
@@ -27,6 +28,7 @@
     "playwright": "catalog:",
     "storybook": "catalog:",
     "storybook-solidjs-vite": "catalog:",
+    "temporal-polyfill": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"

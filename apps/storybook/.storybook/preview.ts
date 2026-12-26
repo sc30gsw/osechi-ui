@@ -13,6 +13,7 @@ import {
 import { playReturned, storyMounted, storyStarted } from "#/story-run.ts";
 import { keepRequiredArgs } from "#/required-args.ts";
 import { docsOfEachComponent } from "#/.storybook/docs-page.ts";
+import "temporal-polyfill/global";
 import "#/.storybook/preview.css";
 
 import.meta.glob("../../../packages/*/dist/styles.css", { eager: true });

@@ -1,4 +1,4 @@
-import type { ComponentProps, JSX } from "@solidjs/web";
+import { type ComponentProps, isServer, type JSX } from "@solidjs/web";
 import { children, createEffect, createMemo, createRenderEffect, untrack } from "solid-js";
 import { createFocusTrap } from "@osechi/primitives";
 import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
@@ -29,7 +29,8 @@ export function FocusTrap(rawProps: FocusTrapProps): JSX.Element {
     return isElement(first) && rest.length === 0 ? first : undefined;
   });
   const trap = createFocusTrap(() => props.active && Boolean(only()));
-  createRenderEffect(only, (element) => {
+  const onlyInTheBrowser = () => (isServer ? undefined : only());
+  createRenderEffect(onlyInTheBrowser, (element) => {
     if (element !== undefined) trap(element);
   });
   createEffect(only, (element) => {

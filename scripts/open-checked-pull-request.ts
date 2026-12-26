@@ -1,8 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { git } from "#/scripts/git.ts";
 import { type Forge, github, runOnSource, source } from "#/scripts/pull-request-check/forge.ts";
+import { composeBody } from "#/scripts/pull-request-body.ts";
 import { keptFor } from "#/scripts/pull-request-check/kept.ts";
 import type { PullRequestRecord } from "#/scripts/pull-request-check/record.ts";
 import { summaryProblems, uploadSummary } from "#/scripts/upload-summary.ts";
@@ -11,13 +14,14 @@ class Refusal extends Error {}
 
 type Text = {
   readonly title: string;
-  readonly bodyFile: string;
+  readonly body: string;
   readonly summary: string | undefined;
 };
+type Opening = Text & { readonly branch: string; readonly base: string };
 type Asked = { readonly forge: Forge; readonly base: string | undefined; readonly text?: Text };
 
 const usage =
-  "usage: open-checked-pull-request.ts [--title <title> --body-file <file> --summary <file>] [--base <branch>] [--on source|github]";
+  "usage: open-checked-pull-request.ts [--title <title> --body <folder> --summary <file>] [--base <branch>] [--on source|github]";
 const forges: ReadonlyMap<string, Forge> = new Map([
   ["source", source],
   ["github", github],
@@ -28,10 +32,10 @@ function run(refusal: string, command: string, args: readonly string[]): void {
   if (spawnSync(command, args, { cwd, stdio: "inherit" }).status !== 0) throw new Refusal(refusal);
 }
 
-function askedIn(args: string[]): Asked {
+async function askedIn(args: string[]): Promise<Asked> {
   const {
     title,
-    "body-file": bodyFile,
+    body: folder,
     summary: summaryFile,
     base,
     on,
@@ -39,22 +43,24 @@ function askedIn(args: string[]): Asked {
     args,
     options: {
       title: { type: "string" },
-      "body-file": { type: "string" },
+      body: { type: "string" },
       summary: { type: "string" },
       base: { type: "string" },
       on: { type: "string", default: "source" },
     },
   }).values;
   const forge = forges.get(on);
-  if (forge === undefined || (title === undefined) !== (bodyFile === undefined))
+  if (forge === undefined || (title === undefined) !== (folder === undefined))
     throw new Refusal(usage);
-  if (title === undefined || bodyFile === undefined) return { forge, base };
-  if (!existsSync(bodyFile)) throw new Refusal(`${bodyFile} does not exist.`);
+  if (title === undefined || folder === undefined) return { forge, base };
+  if (!existsSync(folder)) throw new Refusal(`${folder} does not exist.`);
   const summary = summaryFile === undefined ? undefined : readFileSync(summaryFile, "utf8");
   if (forge === source && summary === undefined) throw new Refusal(usage);
   const problems = summary === undefined ? [] : summaryProblems(summary);
   if (problems.length > 0) throw new Refusal(`The summary: ${problems.join("\n")}`);
-  return { forge, base, text: { title, bodyFile, summary } };
+  const { body, problems: writing } = await composeBody(title, folder);
+  if (writing.length > 0) throw new Refusal(writing.join("\n"));
+  return { forge, base, text: { title, body, summary } };
 }
 
 function branchHere(): string {
@@ -108,6 +114,18 @@ function startOnce(record: PullRequestRecord, branch: string): void {
   );
 }
 
+function open(forge: Forge, { body, ...opening }: Opening): void {
+  const folder = mkdtempSync(join(tmpdir(), "osechi-body-"));
+  try {
+    const bodyFile = join(folder, "body.md");
+    writeFileSync(bodyFile, body);
+    const [command, ...args] = forge.create(cwd, { ...opening, bodyFile });
+    run("The pull request did not open.", command, args);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
 function checkAndOpen({ forge, base: wanted, text }: Asked): void {
   const branch = branchHere();
   const opened = forge.openOn(cwd, branch);
@@ -120,14 +138,13 @@ function checkAndOpen({ forge, base: wanted, text }: Asked): void {
   run("The push failed.", "git", ["push", forge.remote, `${record.head}:refs/heads/${branch}`]);
   if (opened === undefined && text !== undefined) {
     if (text.summary !== undefined) sendSummary(branch, text.summary);
-    const [command, ...args] = forge.create(cwd, { branch, base, ...text });
-    run("The pull request did not open.", command, args);
+    open(forge, { branch, base, ...text });
   }
   if (forge === source) startOnce(record, branch);
 }
 
 try {
-  checkAndOpen(askedIn(process.argv.slice(2)));
+  checkAndOpen(await askedIn(process.argv.slice(2)));
 } catch (error) {
   if (!(error instanceof Refusal)) throw error;
   process.stderr.write(`${error.message}\n`);

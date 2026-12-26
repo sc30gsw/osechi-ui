@@ -6,7 +6,7 @@ import { modelFilePatterns } from "#/scripts/formal-verification.ts";
 import { formalSkillPrefix, skillDocuments } from "#/scripts/verification-skills.ts";
 import { failureLines } from "#/scripts/newest-releases.ts";
 import { kitSkills, outsideSkills } from "#/scripts/package-skills.ts";
-import { lineLimit } from "#/scripts/pull-request-text.ts";
+import { lineLimit } from "#/scripts/pull-request-writing.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const openPullRequest = ".agents/skills/open-pull-request/SKILL.md";
@@ -124,7 +124,7 @@ test("open-pull-request commits skill corrections before it asks for their recei
     text.indexOf("## 4. No comments"),
   );
   const corrections = step.indexOf("Commit each skill's corrections");
-  const receipt = step.indexOf("Put it in `## Verification`");
+  const receipt = step.indexOf("Put its line in");
 
   expect(corrections).not.toBe(-1);
   expect(receipt).not.toBe(-1);
@@ -179,11 +179,7 @@ const ownersRules = [
   },
   {
     part: "3. Verification skills",
-    names: [
-      "Before you run a skill's check, run the text check of step 7 on a stub body",
-      "Keep an earlier receipt whose digest equals the owed one, and run the check only for the others",
-      "Take each receipt from CI, never from your own machine",
-    ],
+    names: ["Take each receipt from CI, never from your own machine"],
   },
   {
     part: "5. Review",
@@ -370,26 +366,6 @@ test(
 );
 
 test(
-  "open-pull-request asks in step 7 for the Specification section after What changed, which pstack's playbook does not name",
-  { tags: ["rule:pull-request-text-one-minute"] },
-  () => {
-    expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
-      "The body also has a `## Specification` section after `## What changed`, which the playbook does not name.",
-    );
-  },
-);
-
-test(
-  "open-pull-request names in step 7 the list of hard words the text check asks the body to explain",
-  { tags: ["rule:pull-request-jargon-glossed"] },
-  () => {
-    expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
-      "names each word of `jargon` in `scripts/pull-request-jargon.ts` that the body uses with no plain explanation",
-    );
-  },
-);
-
-test(
   "open-pull-request says in step 7 that the text check refuses a body that links a video it does not show, or holds one, without the marker line",
   { tags: ["rule:pull-request-text-one-minute"] },
   () => {
@@ -400,12 +376,12 @@ test(
 );
 
 test(
-  "open-pull-request names in step 7 the markers and the line the text check takes for the images of a changed part",
+  "open-pull-request names in step 7 the part and the line the text check takes for the images of a changed part",
   { tags: ["rule:pull-request-body-shows-images"] },
   () => {
     const step = partsOf(read(openPullRequest)).get("7. Open it");
 
-    for (const name of ["imagesStart", "imagesEnd", "noImagesLine"]) {
+    for (const name of ["images.md", "noImagesLine"]) {
       expect(step).toContain(`\`${name}\``);
     }
   },

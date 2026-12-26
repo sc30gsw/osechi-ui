@@ -1,0 +1,136 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "vite-plus/test";
+import { composeBody } from "#/scripts/pull-request-body.ts";
+import { imagesEnd, imagesStart } from "#/scripts/pull-request-text.ts";
+import { title } from "#/tests/pull-request-text-cases.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { repositoryRoot } from "#/tests/support/workspace.ts";
+
+const needed = { "specification.md": "Spec.", "scope.md": "Scope.\n", "verification.md": "Ran." };
+
+async function composed(parts: Readonly<Record<string, string>>) {
+  let result: Awaited<ReturnType<typeof composeBody>> | undefined;
+  await inTemporaryTree(parts, async (root) => {
+    result = await composeBody(title, root);
+  });
+  return result;
+}
+
+test("the command writes the headings, their order and the image markers, and leaves out an empty part", async () => {
+  expect(
+    await composed({
+      ...needed,
+      "images.md": "![Tabs](https://example.com/tabs.png)",
+      "blast-radius.md": "\n",
+      "why.md": "Because.",
+      "lead.md": "_Requested by someone_",
+      "tradeoffs.md": "None.",
+      "what-changed.md": "This.",
+    }),
+  ).toEqual({
+    problems: [],
+    body: `_Requested by someone_
+
+## Why
+
+Because.
+
+## What changed
+
+This.
+
+## Specification
+
+Spec.
+
+## Scope
+
+Scope.
+
+## Tradeoffs
+
+None.
+
+## Verification
+
+Ran.
+
+${imagesStart}
+
+![Tabs](https://example.com/tabs.png)
+
+${imagesEnd}
+`,
+  });
+});
+
+test.for([
+  ["a needed part that is empty", { "scope.md": " \n" }, "Every body needs scope.md."],
+  ["a file that is no part", { "notes.md": "Text." }, "notes.md is no part of a body."],
+  ["a part with a section heading", { "why.md": "## Scope\n\nText." }, "why.md holds a heading"],
+] as const)("refuses %s", async ([, parts, said]) => {
+  expect((await composed({ ...needed, ...parts }))?.problems).toEqual([
+    expect.stringContaining(said),
+  ]);
+});
+
+test(
+  "refuses a mermaid chart that GitHub cannot render, naming the line the parser stops on, and passes the same regions inside their state",
+  { tags: ["rule:pull-request-text-one-minute"] },
+  async () => {
+    const chartNamed = (name: string) =>
+      readFileSync(join(repositoryRoot, "tests/fixtures/region-charts", `${name}.mmd`), "utf8");
+    const problemsWith = async (chart: string) =>
+      (
+        await composed({
+          ...needed,
+          "verification.md": `\`\`\`mermaid\n${chart.trimEnd()}\n\`\`\``,
+        })
+      )?.problems.join("\n");
+    const outside = await problemsWith(chartNamed("regions-outside-a-state"));
+    const brokenFlowchart = await problemsWith("flowchart LR\n  A --> B -->");
+
+    expect(outside).toContain("mermaid chart number 1 of the body does not parse");
+    expect(outside).toContain("Error at line 11, column 3");
+    expect(outside).toContain("pstack statechart");
+    expect(await problemsWith(chartNamed("regions-inside-a-state"))).toBe("");
+    expect(await problemsWith("not a diagram")).toContain("does not parse");
+    expect(brokenFlowchart).toContain("does not parse");
+    expect(brokenFlowchart).not.toContain("pstack statechart");
+  },
+);
+
+test("write-pull-request-body.ts writes the body for an edit, and writes nothing when a part is wrong", async () => {
+  await inTemporaryTree(
+    Object.fromEntries(Object.entries(needed).map(([file, text]) => [`body/${file}`, text])),
+    (root) => {
+      const to = join(root, "body.md");
+      const write = (subject: string) =>
+        spawnSync(
+          process.execPath,
+          [
+            join(repositoryRoot, "scripts/write-pull-request-body.ts"),
+            "--title",
+            subject,
+            "--body",
+            join(root, "body"),
+            "--to",
+            to,
+          ],
+          { cwd: repositoryRoot, encoding: "utf8" },
+        );
+
+      expect(write("no type")).toMatchObject({
+        status: 1,
+        stderr: expect.stringContaining("is not a Conventional Commit"),
+      });
+      expect(existsSync(to)).toBe(false);
+      expect(write(title)).toMatchObject({ status: 0, stderr: "" });
+      expect(readFileSync(to, "utf8")).toBe(
+        "## Specification\n\nSpec.\n\n## Scope\n\nScope.\n\n## Verification\n\nRan.\n",
+      );
+    },
+  );
+});

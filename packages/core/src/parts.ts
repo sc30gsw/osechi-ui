@@ -25,9 +25,11 @@ import { ownershipOf } from "#/src/part-ownership.ts";
 import { type MovingPanel, panelMotionClass } from "#/src/panel-motion.ts";
 import {
   type CompiledPart,
+  carriedStableClass,
   consumerClasses,
   consumerStyle,
   givenPartStyles,
+  isUnstyled,
   partClass,
   partStyle,
   type PartStyling,
@@ -311,7 +313,11 @@ export function createParts(
             return Object.fromEntries(
               wrappedParts().map((name) => [
                 name,
-                [stableClass(component, name), consumerClasses(styling, name)],
+                [
+                  stableClass(component, name),
+                  carriedStableClass(options?.carried, name),
+                  consumerClasses(styling, name),
+                ],
               ]),
             );
           },
@@ -332,8 +338,16 @@ export function createParts(
           },
           get attributes() {
             const given = isRecord(props.attributes) ? props.attributes : {};
+            const carried = wrappedParts().flatMap((name) => {
+              const attributes = carriedAttributes(options?.carried, name, nothingRefused);
+              const own = isRecord(given[name]) ? given[name] : {};
+              return Object.keys(attributes).length === 0
+                ? []
+                : [[name, { ...attributes, ...own }] as const];
+            });
             return {
               ...given,
+              ...Object.fromEntries(carried),
               root: {
                 ...dataOf(carriedAttributes(options?.carried, rootPart, ownership.owned)),
                 ...(isRecord(given.root) ? given.root : {}),
@@ -342,6 +356,9 @@ export function createParts(
           },
           get mod() {
             return mods();
+          },
+          get unstyled() {
+            return isUnstyled(props, options?.carried);
           },
         },
   );

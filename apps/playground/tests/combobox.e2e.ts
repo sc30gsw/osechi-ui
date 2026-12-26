@@ -1,0 +1,215 @@
+import { describe } from "@e2e-dev/web";
+import { expect } from "e2e";
+import { caption, focusOn } from "#/tests/support/captions.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
+
+const name = "Combobox";
+const portals = ["[data-osechi-shared-portal-node]"];
+const chosen = "[data-combobox-selected]";
+
+describe("Combobox in a freshly hydrated page", () => {
+  test("a button opens its list, the search narrows it, the keys pass over a sold-out fruit, and the choice reaches the form and can be cleared", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "combobox", name, portals);
+    const page = playwrightPage(hydrated);
+    const card = inSection(page, "combobox").getByTestId("combobox-select");
+    const target = card.getByRole("combobox", { name: /^Fruit/ });
+    const dropdown = inSection(page, "combobox-portal").getByTestId("combobox-select-dropdown");
+    const search = dropdown.getByRole("textbox", { name: "Search fruits", exact: true });
+    const selected = dropdown.locator(chosen);
+    const submitted = () => card.locator('input[name="fruit"]').inputValue();
+    const holdsFocus = (field: typeof target) =>
+      field.evaluate((element) => element === document.activeElement);
+
+    await caption(browser, name, "Before: closed. The button says it opens a list.");
+    expect(await target.getAttribute("aria-haspopup")).toBe("listbox");
+    expect(await target.getAttribute("aria-expanded")).toBe("false");
+    expect(await submitted()).toBe("");
+
+    await target.click();
+    await dropdown.waitFor();
+    await expect.poll(() => holdsFocus(search)).toBe(true);
+    await caption(browser, name, "After a press: the list is open and focus is in its search.");
+    expect(await target.getAttribute("aria-expanded")).toBe("true");
+    expect(await dropdown.getByRole("group").count()).toBe(2);
+
+    await search.press("ArrowDown");
+    await expect.poll(() => selected.textContent()).toBe("Lemon");
+    expect(await search.getAttribute("aria-activedescendant")).toBe(
+      await selected.getAttribute("id"),
+    );
+    await search.press("ArrowDown");
+    await expect.poll(() => selected.textContent()).toBe("Yuzu");
+    await caption(browser, name, "Arrow down twice: it passes over Orange, which is sold out.");
+    await search.press("ArrowUp");
+    await search.press("ArrowUp");
+    await expect.poll(() => selected.textContent()).toBe("Pear");
+
+    await search.fill("zzz");
+    await dropdown.getByText("No fruit has that name", { exact: true }).waitFor();
+    await caption(browser, name, "A search with no match says so.");
+    await search.fill("yu");
+    await expect.poll(() => dropdown.getByRole("option").count()).toBe(1);
+    await search.press("ArrowDown");
+    await search.press("Enter");
+    await dropdown.waitFor({ state: "hidden" });
+    await expect.poll(() => holdsFocus(target)).toBe(true);
+    await caption(browser, name, "After Enter: Yuzu is chosen, and focus is back on the button.");
+    expect(await target.textContent()).toContain("Yuzu");
+    expect(await submitted()).toBe("Yuzu");
+
+    await card.getByTestId("combobox-clear").click();
+    await expect.poll(submitted).toBe("");
+    await caption(browser, name, "After a press on the clear button: nothing is chosen.");
+    expect(await target.textContent()).toContain("Pick a fruit");
+  });
+
+  test("each setting changes the size, the room, what a hover does and whether a choice is taken", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "combobox", name, portals);
+    const page = playwrightPage(hydrated);
+    const card = inSection(page, "combobox").getByTestId("combobox-select");
+    const target = card.getByRole("combobox", { name: /^Fruit/ });
+    const dropdown = inSection(page, "combobox-portal").getByTestId("combobox-select-dropdown");
+    const search = dropdown.getByRole("textbox", { name: "Search fruits", exact: true });
+    const lemon = dropdown.getByRole("option", { name: "Lemon", exact: true });
+    const toggle = (setting: string) =>
+      card.getByRole("button", { name: setting, exact: true }).click();
+    const styleOf = (option: typeof lemon, property: "fontSize" | "paddingTop") =>
+      option.evaluate(
+        (element, read) => Number.parseFloat(getComputedStyle(element)[read]),
+        property,
+      );
+    const opens = async () => {
+      await target.click();
+      await dropdown.waitFor();
+    };
+    const closes = async () => {
+      await search.press("Escape");
+      await dropdown.waitFor({ state: "hidden" });
+    };
+
+    await opens();
+    await search.press("ArrowDown");
+    await dropdown.getByRole("option", { name: "Cherry", exact: true }).hover();
+    await caption(browser, name, "Before: every setting is off. A hover keeps Lemon selected.");
+    expect(await dropdown.locator(chosen).textContent()).toBe("Lemon");
+    const small = await styleOf(lemon, "fontSize");
+    const tight = await styleOf(dropdown, "paddingTop");
+    await closes();
+
+    await toggle("Large");
+    await toggle("Room for more");
+    await toggle("Reset on hover");
+    await opens();
+    await search.press("ArrowDown");
+    await expect.poll(() => dropdown.locator(chosen).count()).toBe(1);
+    await dropdown.getByRole("option", { name: "Pear", exact: true }).hover();
+    await expect.poll(() => dropdown.locator(chosen).count()).toBe(0);
+    await caption(
+      browser,
+      name,
+      "Large, Room for more, Reset on hover: after (on). A hover takes the selection away.",
+    );
+    expect(await styleOf(lemon, "fontSize")).toBeGreaterThan(small);
+    expect(await styleOf(dropdown, "paddingTop")).toBeGreaterThan(tight);
+    await closes();
+
+    await toggle("Read only");
+    await opens();
+    await lemon.click();
+    await caption(browser, name, "Read only: after (on). A press on Lemon changes nothing.");
+    expect(await card.locator('input[name="fruit"]').inputValue()).toBe("");
+    expect(await dropdown.isVisible()).toBe(true);
+  });
+
+  test("a field lists what matches its text, stops at the ends without a loop, and Escape closes it", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "combobox", name, portals);
+    const card = inSection(playwrightPage(hydrated), "combobox").getByTestId("combobox-field");
+    const field = card.getByRole("textbox", { name: "Any fruit", exact: true });
+    const dropdown = card.getByTestId("combobox-field-dropdown");
+    const selected = dropdown.locator(chosen);
+
+    await field.click();
+    await dropdown.waitFor();
+    await field.pressSequentially("e");
+    await expect.poll(() => dropdown.getByRole("option").count()).toBe(5);
+    await field.press("ArrowDown");
+    await field.press("ArrowUp");
+    await expect.poll(() => selected.textContent()).toBe("Lemon");
+    await caption(browser, name, "Without a loop, arrow up on the first match stays there.");
+    await field.press("Enter");
+    await dropdown.waitFor({ state: "hidden" });
+    expect(await field.inputValue()).toBe("Lemon");
+
+    await field.fill("zzz");
+    expect(await dropdown.isVisible()).toBe(false);
+    await field.fill("p");
+    await dropdown.waitFor();
+    await field.press("Escape");
+    await dropdown.waitFor({ state: "hidden" });
+    await caption(browser, name, "After Escape: closed, and the field keeps its text.");
+    expect(await field.inputValue()).toBe("p");
+  });
+
+  test("the dropdown takes the place and the width of the row, and the field in it has the keys", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "combobox", name, portals);
+    const card = inSection(playwrightPage(hydrated), "combobox").getByTestId("combobox-basket");
+    const field = card.getByRole("textbox", { name: "Basket", exact: true });
+    const row = card.locator("div").first();
+    const dropdown = card.getByTestId("combobox-basket-dropdown");
+
+    await field.pressSequentially("Picnic");
+    await dropdown.waitFor();
+    await expect
+      .poll(async () => {
+        const [place, panel] = await Promise.all([row.boundingBox(), dropdown.boundingBox()]);
+        if (place === null || panel === null) return "no box";
+        return Math.abs(place.width - panel.width) < 1.5 && Math.abs(place.x - panel.x) < 1.5;
+      })
+      .toBe(true);
+    await caption(browser, name, "The dropdown is as wide as the row, not as the field.");
+    await field.press("ArrowDown");
+    await field.press("Enter");
+    await expect.poll(() => card.getByTestId("combobox-basket-made").textContent()).toBe("Picnic");
+    await card.getByRole("button", { name: "Clear the basket", exact: true }).click();
+    await expect.poll(() => field.inputValue()).toBe("");
+  });
+
+  test("a list of 10,000 numbers renders the rows in view and the keys reach the last one", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "combobox", name, portals);
+    const card = inSection(playwrightPage(hydrated), "combobox").getByTestId("combobox-long");
+    const target = card.getByRole("combobox", { name: /^Number/ });
+    const dropdown = card.getByTestId("combobox-long-dropdown");
+    const selected = dropdown.locator(chosen);
+
+    await target.click();
+    await dropdown.waitFor();
+    expect(await dropdown.getByRole("option").count()).toBeLessThan(20);
+    await target.press("ArrowDown");
+    await expect.poll(() => selected.textContent()).toBe("Number 1");
+    await target.press("ArrowUp");
+    await expect.poll(() => selected.textContent()).toBe("Number 10000");
+    await caption(browser, name, "Arrow up from the first of 10,000 goes round to the last.");
+    expect(await selected.getAttribute("aria-posinset")).toBe("10000");
+    expect(await dropdown.getByRole("option").count()).toBeLessThan(20);
+    await target.press("Enter");
+    await dropdown.waitFor({ state: "hidden" });
+    expect(await target.textContent()).toContain("Number 10000");
+  });
+});

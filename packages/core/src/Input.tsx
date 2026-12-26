@@ -42,6 +42,7 @@ import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { given, rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
+import { takeOfferedProps } from "#/src/target-field.ts";
 import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
@@ -273,6 +274,7 @@ export function Input<T extends ValidComponent = "input">(props: InputProps<T>):
 export function Input(props: InputProps): JSX.Element;
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
+  const offered = takeOfferedProps(() => props);
   const wrapper = useInputWrapper();
   const claim = wrapper?.claim({
     id: () => textId(props.id),
@@ -363,6 +365,7 @@ export function Input(rawProps: InputProps) {
       return;
     }
     callHandler(props.onClick, event);
+    offered.clicked(event);
   };
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
   const Control = dynamic(() => props.renderRoot ?? props.component);
@@ -377,6 +380,7 @@ export function Input(rawProps: InputProps) {
       </Show>
       <Control
         {...part("input")}
+        {...offered.onTheField()}
         {...givenDir()}
         onClick={handleClick}
         id={field()?.id() ?? props.id}

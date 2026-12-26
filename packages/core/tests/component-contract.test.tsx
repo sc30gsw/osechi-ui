@@ -234,13 +234,24 @@ function writesItsVariable(component: string, className: string): boolean {
   );
 }
 
+function writtenByItsCarrier(component: string, className: string): boolean {
+  const carrier = fixtureOf(component)?.carrier;
+  const carried: unknown =
+    carrier === undefined ? undefined : Reflect.get(Object(library[carrier]), "classes");
+  return Object.values(Object(carried)).includes(className);
+}
+
 function expectCompiledClassesFirst(name: string, part: string, element: Element): void {
   const drawer = drawerOf(name, part);
   const ofTheDrawer = drawer === undefined ? [] : libraryClassesOf(drawer, builtRootPart);
   const library = [...ofTheDrawer, ...libraryClassesOf(name, part)];
+  const wrapped = wrappedBy(name);
   const classes = classesOf(element).filter(
     (found) =>
-      drawer === undefined || !(writesItsVariable(drawer, found) || stylePropClasses.has(found)),
+      (drawer === undefined ||
+        !(writesItsVariable(drawer, found) || stylePropClasses.has(found))) &&
+      (wrapped === undefined ||
+        !(writesItsVariable(wrapped, found) || writtenByItsCarrier(wrapped, found))),
   );
   expect(
     classes.slice(0, library.length),

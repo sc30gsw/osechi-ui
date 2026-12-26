@@ -1,0 +1,164 @@
+import { createUncontrolled } from "@osechi/primitives";
+import { type Accessor, createSignal, latest, onCleanup, untrack } from "solid-js";
+import { access, type MaybeAccessor } from "#/src/access.ts";
+import { listBeside } from "#/src/combobox-listed.ts";
+
+/** @public */
+export type ComboboxDropdownEventSource = "keyboard" | "mouse" | "unknown";
+
+/** @public */
+export type ComboboxStore = {
+  /** Whether the dropdown is open. */
+  readonly dropdownOpened: Accessor<boolean>;
+  /** Opens the dropdown. Does nothing while it is open. */
+  openDropdown: (eventSource?: ComboboxDropdownEventSource) => void;
+  /** Closes the dropdown. Does nothing while it is closed. */
+  closeDropdown: (eventSource?: ComboboxDropdownEventSource) => void;
+  toggleDropdown: (eventSource?: ComboboxDropdownEventSource) => void;
+  /** The index the arrow keys move from, `-1` for none. */
+  readonly selectedOptionIndex: Accessor<number>;
+  /** The same index as it is at the call, before the page has updated and without being tracked. */
+  getSelectedOptionIndex: () => number;
+  /** Selects the option at an index and gives its `id`, or `null` when it is disabled or not there. An index past the end is the first option, one below 0 the last. */
+  selectOption: (index: number) => string | null;
+  /** Selects the option with `active`, or the first when none has it. */
+  selectActiveOption: () => string | null;
+  /** Selects the first option that is not disabled. */
+  selectFirstOption: () => string | null;
+  /** Selects the next option that is not disabled. */
+  selectNextOption: () => string | null;
+  /** Selects the previous option that is not disabled. */
+  selectPreviousOption: () => string | null;
+  /** Leaves no option selected. */
+  resetSelectedOption: () => void;
+  /** Clicks the selected option, as Enter does. */
+  clickSelectedOption: () => void;
+  /** Sets the index after the options change: to a number at once, or, once the page has updated, to that of the `selected` or the `active` option. `selected` unless given. */
+  updateSelectedOptionIndex: (
+    target?: "active" | "selected" | number,
+    options?: { readonly scrollIntoView?: boolean },
+  ) => void;
+  /** The `id` of `Combobox.Options`, `null` until it is on the page. */
+  readonly listId: Accessor<string | null>;
+  /** Names the list of options. `Combobox.Options` calls it. */
+  setListId: (id: string) => void;
+  /** The target. `Combobox.Target` gives it. */
+  readonly target: Accessor<HTMLElement | undefined>;
+  /** The `ref` of the target, for an element that no `Combobox.Target` holds. */
+  targetRef: (element: HTMLElement) => void;
+  /** Focuses the target once the page has updated. */
+  focusTarget: () => void;
+  /** The search field. `Combobox.Search` gives it. */
+  readonly searchInput: Accessor<HTMLInputElement | undefined>;
+  /** The `ref` of a search field that is no `Combobox.Search`. */
+  searchRef: (element: HTMLInputElement) => void;
+  /** Focuses the search field once the page has updated. */
+  focusSearchInput: () => void;
+};
+
+/** @public */
+export type ComboboxDropdownOptions = {
+  /** Whether the dropdown starts open while `opened` is not given. */
+  defaultOpened?: boolean;
+  /** Whether the dropdown is open. Giving it makes the store controlled. */
+  opened?: MaybeAccessor<boolean | undefined>;
+  /** Called with the state each open or close asks for. */
+  onOpenedChange?: (opened: boolean) => void;
+  /** Called when the dropdown opens, with what opened it. */
+  onDropdownOpen?: (eventSource: ComboboxDropdownEventSource) => void;
+  /** Called when the dropdown closes, with what closed it. */
+  onDropdownClose?: (eventSource: ComboboxDropdownEventSource) => void;
+};
+
+type AroundTheOptions = Pick<
+  ComboboxStore,
+  | "dropdownOpened"
+  | "openDropdown"
+  | "closeDropdown"
+  | "toggleDropdown"
+  | "listId"
+  | "setListId"
+  | "target"
+  | "targetRef"
+  | "focusTarget"
+  | "searchInput"
+  | "searchRef"
+  | "focusSearchInput"
+>;
+
+export function createWaits(): (run: () => void) => void {
+  const waiting = new Set<ReturnType<typeof setTimeout>>();
+  onCleanup(() => {
+    for (const timer of waiting) clearTimeout(timer);
+    waiting.clear();
+  });
+  return (run) => {
+    const timer = setTimeout(() => {
+      waiting.delete(timer);
+      run();
+    });
+    waiting.add(timer);
+  };
+}
+
+type Kept<T> = {
+  readonly shown: Accessor<T>;
+  readonly now: () => T;
+  readonly keep: (value: T) => void;
+};
+
+export function createKept<T extends string | number | object | null | undefined>(
+  first: T,
+): Kept<T> {
+  const [shown, show] = createSignal<{ readonly value: T }>({ value: first }, { ownedWrite: true });
+  let now = first;
+  return {
+    shown: () => latest(shown).value,
+    now: () => now,
+    keep: (value) => {
+      if (Object.is(value, now)) return;
+      now = value;
+      show({ value });
+    },
+  };
+}
+
+export function createStoreAroundTheOptions(
+  options: ComboboxDropdownOptions,
+  afterTheUpdate: (run: () => void) => void,
+): AroundTheOptions & { readonly list: () => HTMLElement | undefined } {
+  const [onceLoaded, setOpened, controlled] = createUncontrolled({
+    value: () => access(options.opened),
+    defaultValue: () => options.defaultOpened,
+    finalValue: false,
+    onChange: (opened: boolean, eventSource: ComboboxDropdownEventSource) => {
+      options.onOpenedChange?.(opened);
+      if (opened) options.onDropdownOpen?.(eventSource);
+      else options.onDropdownClose?.(eventSource);
+    },
+  });
+  const listId = createKept<string | null>(null);
+  const target = createKept<HTMLElement | undefined>(undefined);
+  const searchInput = createKept<HTMLInputElement | undefined>(undefined);
+  const dropdownOpened = () => latest(onceLoaded);
+  const openedNow = () => untrack(dropdownOpened);
+  const ask = (opened: boolean, eventSource: ComboboxDropdownEventSource) => {
+    const isHeldThere = untrack(controlled) && openedNow() === opened;
+    if (!isHeldThere) setOpened(opened, eventSource);
+  };
+  return {
+    dropdownOpened,
+    openDropdown: (eventSource = "unknown") => ask(true, eventSource),
+    closeDropdown: (eventSource = "unknown") => ask(false, eventSource),
+    toggleDropdown: (eventSource = "unknown") => ask(!openedNow(), eventSource),
+    listId: listId.shown,
+    setListId: listId.keep,
+    target: target.shown,
+    targetRef: target.keep,
+    focusTarget: () => afterTheUpdate(() => target.now()?.focus()),
+    searchInput: searchInput.shown,
+    searchRef: searchInput.keep,
+    focusSearchInput: () => afterTheUpdate(() => searchInput.now()?.focus()),
+    list: () => listBeside(target.now(), listId.now()),
+  };
+}

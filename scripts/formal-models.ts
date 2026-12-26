@@ -4,6 +4,7 @@ export const formalModels = {
   carousel: "formal/carousel/Carousel.tla",
   carouselAutoplay: "formal/carousel/Autoplay.tla",
   countdown: "formal/countdown/Countdown.tla",
+  combobox: "formal/combobox/Combobox.tla",
   collapse: "formal/collapse/Collapse.tla",
   groupValues: "formal/group-values/GroupValues.tla",
   inputStates: "formal/input-states/InputStates.tla",

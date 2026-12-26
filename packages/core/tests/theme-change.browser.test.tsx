@@ -13,6 +13,7 @@ import {
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { heldOpen } from "#/spec/combobox-reference.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { fixtures } from "#/tests/fixtures.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
@@ -206,6 +207,27 @@ type WithoutParts = {
 }[keyof LibraryExports];
 
 const followed: { readonly [Name in WithoutParts]: Followed } = {
+  Combobox: {
+    prop: "withOverlay",
+    unset: false,
+    given: { store: heldOpen },
+    shows: () => document.querySelector(`.${library.Popover.classes.overlay}`) !== null,
+  },
+  ComboboxDropdownTarget: {
+    prop: "data-given",
+    unset: false,
+    shows: (child) => child?.hasAttribute("data-given") === true,
+  },
+  ComboboxEventsTarget: {
+    prop: "withExpandedAttribute",
+    unset: false,
+    shows: (child) => child?.hasAttribute("aria-expanded") === true,
+  },
+  ComboboxTarget: {
+    prop: "withExpandedAttribute",
+    unset: false,
+    shows: (child) => child?.hasAttribute("aria-expanded") === true,
+  },
   CopyButton: {
     prop: "data-given",
     unset: false,

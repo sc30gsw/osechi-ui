@@ -77,6 +77,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [ColorSwatch](./color-swatch.md)
 - [Colour functions](./colour-functions.md)
 - [Colour and variants](./colour-variants.md)
+- [Combobox](./combobox.md)
 - [Consumer styling](./consumer-styling.md)
 - [CopyButton](./copy-button.md)
 - [Core hooks](./core-hooks.md)

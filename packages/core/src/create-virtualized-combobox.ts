@@ -1,0 +1,94 @@
+import { latest, untrack } from "solid-js";
+import { access, type MaybeAccessor } from "#/src/access.ts";
+import {
+  firstIndex,
+  listedIndex,
+  nextIndex,
+  noOption,
+  previousIndex,
+} from "#/src/combobox-states.ts";
+import {
+  type ComboboxDropdownOptions,
+  type ComboboxStore,
+  createStoreAroundTheOptions,
+  createWaits,
+} from "#/src/combobox-store.ts";
+
+/** @public */
+export type VirtualizedComboboxStoreOptions = ComboboxDropdownOptions & {
+  /** On unless `false`: the arrow keys go from the last option to the first and back. */
+  loop?: MaybeAccessor<boolean | undefined>;
+  /** How many options there are, on the page or not. */
+  totalOptionsCount: MaybeAccessor<number>;
+  /** Whether the option at an index is disabled. None is unless given. */
+  isOptionDisabled?: (index: number) => boolean;
+  /** The `id` of the option at an index. */
+  getOptionId: (index: number) => string | null;
+  /** The index the app holds, `-1` for none. */
+  selectedOptionIndex: MaybeAccessor<number>;
+  /** Called with the index to hold. Scroll to it here. */
+  setSelectedOptionIndex: (index: number) => void;
+  /** The index of the active option. */
+  activeOptionIndex?: MaybeAccessor<number | undefined>;
+  /** Called with the selected index when Enter submits it. */
+  onSelectedOptionSubmit: (index: number) => void;
+};
+
+const nothingListed: VirtualizedComboboxStoreOptions = {
+  totalOptionsCount: 0,
+  getOptionId: () => null,
+  selectedOptionIndex: noOption,
+  setSelectedOptionIndex: () => {},
+  onSelectedOptionSubmit: () => {},
+};
+
+const now = <T>(value: MaybeAccessor<T>): T => untrack(() => latest(() => access(value)));
+
+/**
+ * The store of a `Combobox` whose options are not all on the page, such as a long list that renders
+ * the rows in view. The app holds the selected index and marks the option with `selected`.
+ * @public
+ */
+export function createVirtualizedCombobox(
+  options: VirtualizedComboboxStoreOptions = nothingListed,
+): ComboboxStore {
+  const { list: _, ...around } = createStoreAroundTheOptions(options, createWaits());
+  const isDisabled = (index: number) => untrack(() => options.isOptionDisabled?.(index)) ?? false;
+  const listed = () => ({ total: now(options.totalOptionsCount), isDisabled });
+  const loops = () => now(options.loop) ?? true;
+  const getSelectedOptionIndex = () => now(options.selectedOptionIndex);
+
+  const selectOption = (index: number): string | null => {
+    const { total } = listed();
+    if (total === 0) {
+      options.setSelectedOptionIndex(noOption);
+      return null;
+    }
+    const place = listedIndex(index, total);
+    if (isDisabled(place)) return null;
+    options.setSelectedOptionIndex(place);
+    return options.getOptionId(place);
+  };
+
+  return {
+    ...around,
+    selectedOptionIndex: () => access(options.selectedOptionIndex),
+    getSelectedOptionIndex,
+    selectOption,
+    selectActiveOption: () => selectOption(now(options.activeOptionIndex) ?? 0),
+    selectFirstOption: () => selectOption(firstIndex(listed())),
+    selectNextOption: () => selectOption(nextIndex(getSelectedOptionIndex(), listed(), loops())),
+    selectPreviousOption: () =>
+      selectOption(previousIndex(getSelectedOptionIndex(), listed(), loops())),
+    resetSelectedOption: () => options.setSelectedOptionIndex(noOption),
+    clickSelectedOption: () => {
+      const index = getSelectedOptionIndex();
+      const inRange = index >= 0 && index < listed().total;
+      if (inRange && !isDisabled(index)) options.onSelectedOptionSubmit(index);
+    },
+    updateSelectedOptionIndex: (target) => {
+      const index = target === "active" ? now(options.activeOptionIndex) : target;
+      if (typeof index === "number") options.setSelectedOptionIndex(index);
+    },
+  };
+}

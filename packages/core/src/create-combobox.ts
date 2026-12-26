@@ -1,0 +1,103 @@
+import { untrack } from "solid-js";
+import { access, type MaybeAccessor } from "#/src/access.ts";
+import { listedIn, moveMark } from "#/src/combobox-listed.ts";
+import {
+  firstIndex,
+  indexOnceUpdated,
+  listedIndex,
+  nextIndex,
+  noOption,
+  previousIndex,
+} from "#/src/combobox-states.ts";
+import {
+  type ComboboxDropdownOptions,
+  type ComboboxStore,
+  createKept,
+  createStoreAroundTheOptions,
+  createWaits,
+} from "#/src/combobox-store.ts";
+
+/** @public */
+export type ComboboxStoreOptions = ComboboxDropdownOptions & {
+  /** On unless `false`: the arrow keys go from the last option to the first and back. */
+  loop?: MaybeAccessor<boolean | undefined>;
+  /** How a selected option is scrolled into view, `instant` unless given. */
+  scrollBehavior?: MaybeAccessor<ScrollBehavior | undefined>;
+};
+
+/**
+ * The state of a `Combobox`: whether its dropdown is open and which option the keys have selected.
+ * Give it to `Combobox` as `store`. The selected option is the one with the attribute
+ * `data-combobox-selected`, which the store moves over the elements of the list, so an option can
+ * be any element with `data-combobox-option`.
+ *
+ * ```tsx
+ * const combobox = createCombobox({ onDropdownClose: () => combobox.resetSelectedOption() });
+ * <Combobox store={combobox} onOptionSubmit={(value) => { setValue(value); combobox.closeDropdown(); }}>
+ * ```
+ * @public
+ */
+export function createCombobox(options: ComboboxStoreOptions = {}): ComboboxStore {
+  const afterTheUpdate = createWaits();
+  const { list, ...around } = createStoreAroundTheOptions(options, afterTheUpdate);
+  const index = createKept<number>(noOption);
+  let selections = 0;
+
+  const loops = () => untrack(() => access(options.loop)) ?? true;
+  const scrollTo = (element: HTMLElement | undefined) =>
+    element?.scrollIntoView({
+      block: "nearest",
+      behavior: untrack(() => access(options.scrollBehavior)) ?? "instant",
+    });
+
+  const selectOption = (wanted: number): string | null => {
+    const found = list();
+    if (found === undefined) return null;
+    const listed = listedIn(found);
+    const place = listedIndex(wanted, listed.total);
+    index.keep(place);
+    const option = listed.elements[place];
+    if (option === undefined || listed.isDisabled(place)) return null;
+    selections += 1;
+    moveMark(listed, option);
+    scrollTo(option);
+    return option.id;
+  };
+
+  return {
+    ...around,
+    selectedOptionIndex: index.shown,
+    getSelectedOptionIndex: index.now,
+    selectOption,
+    selectActiveOption: () => {
+      const active = listedIn(list()).indexOf("active");
+      return selectOption(active === noOption ? 0 : active);
+    },
+    selectFirstOption: () => selectOption(firstIndex(listedIn(list()))),
+    selectNextOption: () => selectOption(nextIndex(index.now(), listedIn(list()), loops())),
+    selectPreviousOption: () => selectOption(previousIndex(index.now(), listedIn(list()), loops())),
+    resetSelectedOption: () => {
+      index.keep(noOption);
+      moveMark(listedIn(list()), undefined);
+    },
+    clickSelectedOption: () => listedIn(list()).elements[index.now()]?.click(),
+    updateSelectedOptionIndex: (target = "selected", { scrollIntoView = false } = {}) => {
+      if (typeof target === "number") {
+        index.keep(target);
+        if (scrollIntoView) scrollTo(listedIn(list()).elements[target]);
+        return;
+      }
+      const before = selections;
+      afterTheUpdate(() => {
+        const listed = listedIn(list());
+        const updated = indexOnceUpdated(
+          target,
+          { active: listed.indexOf("active"), selected: listed.indexOf("selected") },
+          selections !== before,
+        );
+        index.keep(updated);
+        if (scrollIntoView) scrollTo(listed.elements[updated]);
+      });
+    },
+  };
+}

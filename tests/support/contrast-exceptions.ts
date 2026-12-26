@@ -234,6 +234,14 @@ export const contrastExceptions: readonly ContrastException[] = [
     ),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
+  ...[rootOf("ComboboxHeader"), rootOf("ComboboxFooter")].flatMap((part) =>
+    excused("edge", "--osechi-color-separator", "--osechi-color-body", bothSchemes, part),
+  ),
+  ...[rootOf("ComboboxEmpty"), componentPart("ComboboxGroup", "label", "default")].flatMap((part) =>
+    excused("text", "--osechi-color-muted", "--osechi-color-body", ["light"], part).map(
+      (exception) => ({ ...exception, checkedByAxe: true as const }),
+    ),
+  ),
   ...["control", "playControl"].flatMap((part) =>
     excused(
       "edge",

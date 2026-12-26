@@ -1,13 +1,7 @@
 import { expect } from "vite-plus/test";
 import { expectRefusedOutside, fixture, unbuilt } from "#/spec/fixtures.ts";
-import type {
-  Children,
-  ComponentName,
-  ContractId,
-  Fixture,
-  Props,
-  Reference,
-} from "#/spec/format.ts";
+import type { ComponentName, ContractId, Fixture, Props, Reference } from "#/spec/format.ts";
+import { onTheMember } from "#/spec/member-fixture.ts";
 import { modalReference } from "#/spec/modal-reference.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";
 import { type MemberEntry, memberSuite, seenFrom } from "#/spec/system-props.ts";
@@ -80,20 +74,6 @@ function parted(name: Member, props: Props): Fixture {
       unbuilt("ModalBody", of("ModalBody"), "Body"),
     ]),
   ]);
-}
-
-function fixedOn(name: Member, children: Children, withProps: Props): Children {
-  if (typeof children !== "object") return children;
-  return children.map((child) => ({
-    ...child,
-    ...(child.component === name ? { withProps } : {}),
-    ...(child.children === undefined ? {} : { children: fixedOn(name, child.children, withProps) }),
-  }));
-}
-
-function onTheMember(name: Member, { withProps, ...shown }: Fixture): Fixture {
-  if (withProps === undefined || shown.children === undefined) return shown;
-  return { ...shown, children: fixedOn(name, shown.children, withProps) };
 }
 
 const ownStyleProps: Readonly<

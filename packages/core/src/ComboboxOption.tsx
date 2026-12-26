@@ -1,0 +1,125 @@
+import * as stylex from "@stylexjs/stylex";
+import { createUniqueId } from "solid-js";
+import { callHandler } from "#/src/call-handler.ts";
+import { useCombobox } from "#/src/combobox-context.ts";
+import type { ComboboxOptionValue } from "#/src/combobox-option-value.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { stableClass } from "#/src/stable-class.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
+import { textId } from "#/src/text-id.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+
+const fontSize = `var(--combobox-option-fz, ${tokens["--osechi-font-size-sm"]})`;
+const enabled = ":not([data-combobox-disabled])";
+
+const styles = stylex.create({
+  root: {
+    alignItems: "center",
+    backgroundColor: {
+      default: "transparent",
+      "[data-combobox-selected]": tokens["--osechi-color-default"],
+      [`${enabled}:hover`]: tokens["--osechi-color-default"],
+    },
+    borderRadius: tokens["--osechi-radius-2xl"],
+    boxSizing: "border-box",
+    color: tokens["--osechi-color-text"],
+    cursor: {
+      default: "pointer",
+      "[data-combobox-disabled]": "not-allowed",
+    },
+    display: "flex",
+    fontSize,
+    gap: "0.75rem",
+    lineHeight: 1.43,
+    minHeight: `calc(${fontSize} * 18 / 7)`,
+    opacity: {
+      default: null,
+      "[data-combobox-disabled]": statuses.disabledOpacity,
+    },
+    overflowWrap: "break-word",
+    padding: "var(--combobox-option-padding, 0.375rem 0.625rem)",
+    transform: {
+      default: null,
+      [`${enabled}:active`]: "scale(0.98)",
+    },
+    transitionDuration: "250ms",
+    transitionProperty: {
+      default: "transform",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
+    userSelect: "none",
+  },
+});
+
+export type ComboboxOptionProps = ElementProps<
+  "div",
+  typeof styles,
+  {
+    /** Given to `onOptionSubmit` when the option is pressed or Enter submits it. */
+    value: ComboboxOptionValue;
+    /** Marks the option of the current value, where the arrow keys start when they open the dropdown. */
+    active?: boolean;
+    /** The arrow keys pass over a disabled option, and a press on it does nothing. */
+    disabled?: boolean;
+    /** Marks the option as the one the keys have selected. The store of `createCombobox` moves this mark by itself; give it with `createVirtualizedCombobox`. */
+    selected?: boolean;
+  }
+>;
+
+const defaults = defaultsOf<ComboboxOptionProps>("ComboboxOption")({});
+
+export function ComboboxOption(rawProps: ComboboxOptionProps) {
+  const props = withDefaults(defaults, rawProps);
+  const combobox = useCombobox("Combobox.Option");
+  const generatedId = createUniqueId();
+  const { root } = createParts("ComboboxOption", styles, props, {
+    keep: ["active", "children", "disabled", "selected", "value"],
+    mod: () => [
+      "combobox-option",
+      {
+        "combobox-active": props.active,
+        "combobox-disabled": props.disabled,
+        "combobox-selected": props.selected,
+      },
+    ],
+    fallback: { "aria-disabled": () => (props.disabled ? "true" : undefined) },
+    carried: combobox.carried({ root: "option" }),
+  });
+  return (
+    <div
+      {...root}
+      id={textId(props.id) ?? generatedId}
+      role="option"
+      onClick={(event) => {
+        if (props.disabled) {
+          event.preventDefault();
+          return;
+        }
+        combobox.submit(props.value, props);
+        callHandler(props.onClick, event);
+      }}
+      onMouseDown={(event) => {
+        event.preventDefault();
+        callHandler(props.onMouseDown, event);
+      }}
+      onMouseOver={(event) => {
+        if (combobox.resetsOnOptionHover()) combobox.store.resetSelectedOption();
+        callHandler(props.onMouseOver, event);
+      }}
+    >
+      {props.children}
+    </div>
+  );
+}
+
+ComboboxOption.classes = { root: stableClass("ComboboxOption", "root") };
+ComboboxOption.extend = extend<ComboboxOptionProps>;
+ComboboxOption.withProps = withProps(ComboboxOption);

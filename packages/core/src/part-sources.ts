@@ -71,9 +71,9 @@ function wrappedThemeSource(
   given: object,
   part: string,
   theme: () => OsechiTheme,
-): Source | undefined {
+): readonly Source[] {
   const wrapped = wrappedThemeOf(given);
-  return wrapped === undefined ? undefined : givenSource(wrapped, part, theme);
+  return wrapped === undefined ? [] : [givenSource(wrapped, part, theme)];
 }
 
 function themeSourcesOf(
@@ -81,20 +81,16 @@ function themeSourcesOf(
   name: string,
 ): readonly Source[] {
   const as = carriedAs(carried(), name);
-  const wrappedFrom = as === undefined ? undefined : wrappedThemeOf(as.from);
-  const wrapped =
-    as === undefined
-      ? wrappedThemeSource(props, name, theme)
-      : wrappedFrom === undefined
-        ? undefined
-        : givenSource(wrappedFrom, as.as, as.theme);
-  const own = themeSource(component, name, props, theme);
+  const own = [
+    themeSource(component, name, props, theme),
+    ...wrappedThemeSource(props, name, theme),
+  ];
   return as === undefined
-    ? [own, ...(wrapped === undefined ? [] : [wrapped])]
+    ? own
     : [
         themeSource(as.component, as.as, as.from, as.theme),
-        ...(wrapped === undefined ? [] : [wrapped]),
-        own,
+        ...wrappedThemeSource(as.from, as.as, as.theme),
+        ...own,
       ];
 }
 
@@ -144,14 +140,21 @@ export function isUnstyled(
   return props.unstyled || (carrier?.passesUnstyled && carrier.from.unstyled);
 }
 
+export function carriedStableClass(
+  carried: CarriedStyling | undefined,
+  name: string,
+): string | undefined {
+  const as = carriedAs(carried, name);
+  return as === undefined ? undefined : stableClass(as.component, as.as);
+}
+
 export function partClass(styling: PartStyling, name: string): JSX.ClassValue {
   const { component, compiled, props, carried } = styling;
   const carrier = carried();
-  const as = carriedAs(carrier, name);
   return [
     isUnstyled(props, carrier) ? undefined : compiledClass(compiled[name]),
     stableClass(component, name),
-    as === undefined ? undefined : stableClass(as.component, as.as),
+    carriedStableClass(carrier, name),
     sourceClasses(styling, name),
   ];
 }

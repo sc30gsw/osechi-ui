@@ -66,13 +66,13 @@ Step 23 comes after the steps before it are merged. Each component's own pull re
 
 Step 24 comes last, and v1.0 is published only after it. It audits every component, hook, function and package again, including those already audited, because the code and the libraries it stands on will have moved. Step 23 gives it the numbers to start from. It asks:
 
-- Does each part match the newest release of the reference in API and behaviour, and of the visual reference in look?
+- Does each part match the newest release of the reference in API and behaviour, except for the differences its pull request records, and of the visual reference in look?
 - Does each part follow current guidance for the web platform, WCAG 2.2 AA and the APG pattern in Chromium, Firefox and WebKit?
 - Is every behaviour that UI SDK offers built on it, with no second copy?
 - Does every behaviour that changes over time have a TLA+ model that a test holds the code to, and does each check fail when the code is broken on purpose?
 - Is each library used as its own source and documentation intend, with its strengths and not against them: UI SDK, Solid 2.0, StyleX, fast-check, fallow, Vite+ and every other dependency?
 
-A finding is fixed so that the mistake cannot come back: by design first, then by types, lint, a structure check, a model or a test. Prose and human review are the last resort. The audit ends when, on one commit of `main`, every name that the packages export has an audit record, every finding is fixed or accepted with its reason, no contract is pending, and every test, model and check passes. A check fails on an exported name that has no record.
+A finding is fixed so that the mistake cannot come back: by design first, then by types, lint, a structure check, a model or a test. Prose and human review are the last resort. The audit ends when, on one commit of `main`, every name that the packages export has an audit record, every finding is fixed or accepted with its reason, no contract still waits for a missing feature, and every test, model and check passes. Step 24 adds a check that fails on an exported name that has no record.
 
 ### How a step is built
 

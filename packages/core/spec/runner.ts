@@ -86,7 +86,7 @@ type Resolved = {
   readonly component: Component;
   readonly props: Props;
   readonly children?: string | readonly Resolved[] | ChildFunction;
-  readonly shownWhile?: string;
+  readonly givenThroughShow?: string;
 };
 
 type Kind = "function" | "look";
@@ -257,7 +257,7 @@ function resolve(node: Node<ComponentPath> | Fixture | LookFixture): Resolved {
     component: fixed === undefined ? exportAt(node.component) : withPropsOf(node.component, fixed),
     props: resolveProps(givenProps(node)),
     ...(children === undefined ? {} : { children: resolvedChildren(children) }),
-    ...("shownWhile" in node ? { shownWhile: node.shownWhile } : {}),
+    ...("givenThroughShow" in node ? { givenThroughShow: node.givenThroughShow } : {}),
   };
 }
 
@@ -278,16 +278,16 @@ function withLoading(props: Props): Props {
 }
 
 function created(resolved: Resolved, within: (owner: Owner | null) => void): JSX.Element {
-  const { children, shownWhile, ...rest } = resolved;
-  if (shownWhile !== undefined) {
+  const { children, givenThroughShow, ...rest } = resolved;
+  if (givenThroughShow !== undefined) {
     const shown = (given: () => unknown) => {
-      const read = Object.defineProperty({}, shownWhile, { enumerable: true, get: given });
+      const read = Object.defineProperty({}, givenThroughShow, { enumerable: true, get: given });
       const props = merge(resolved.props, read);
       return created({ ...rest, props, ...(children === undefined ? {} : { children }) }, within);
     };
     return createComponent(Show, {
       get when() {
-        return resolved.props[shownWhile];
+        return resolved.props[givenThroughShow];
       },
       children: shown as never,
     });

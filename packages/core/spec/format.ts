@@ -82,7 +82,7 @@ type SchemeFree<P> = P & { readonly [K in SchemeKey]?: never };
 export type Fixture<C extends ComponentPath = ComponentPath> = AnyNode<C> & {
   readonly provider?: Given<ProviderProps>;
   readonly withProps?: Props;
-  readonly shownWhile?: string;
+  readonly givenThroughShow?: string;
   readonly pageDir?: string;
 };
 

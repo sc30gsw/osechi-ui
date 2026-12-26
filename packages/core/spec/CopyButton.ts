@@ -231,7 +231,7 @@ export const copyButtonSpec: FunctionSpec<typeof reference> = {
       fixture: fixture("Box", {}),
       assert: ({ beside, container }) =>
         withClipboard(async ({ press, written }) => {
-          const { update } = beside({ ...copyButton(), shownWhile: "value" });
+          const { update } = beside({ ...copyButton(), givenThroughShow: "value" });
           const [control] = container.querySelectorAll("button");
           await press(control);
           update({ value: undefined });

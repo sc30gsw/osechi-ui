@@ -864,6 +864,49 @@ export const createMaskSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createMask.text.fill-in-over-slots",
+      says: "reads every character of a fill-in that writes over a focused field, the first ones too when they are equal to its empty slots, and no empty slot when text goes in without a key or an event comes with no change",
+      status: "holds",
+      env: "browser",
+      check: async (env) => {
+        const zeros = (mask: string) => masked(env, { mask, slotChar: "0" });
+        const filled = async (mask: string, text: string, inputType?: string) => {
+          const field = zeros(mask);
+          await field.focus();
+          browserWrites(field.input, text, text.length, { inputType });
+          return [field.seen().shown, field.seen().raw];
+        };
+        expect([
+          await filled("9999", "0123"),
+          await filled("9999", "0123", "insertReplacementText"),
+          await filled("99/99/9999", "01/02/2026"),
+          await filled("9999", "05"),
+        ]).toEqual([
+          ["0123", "0123"],
+          ["0123", "0123"],
+          ["01/02/2026", "01022026"],
+          ["0500", "05"],
+        ]);
+        const { input, focus, seen, calls } = zeros("9999");
+        await focus();
+        await env.keyboard("12");
+        browserWrites(input, "1203", 4);
+        const refilled = seen().raw;
+        await env.keyboard("{Backspace}{Backspace}");
+        calls.length = 0;
+        browserWrites(input, "1200", 4);
+        browserWrites(input, "12005", 5);
+        expect([refilled, seen().raw, calls]).toEqual(["1203", "125", ["change 125 | 1250"]]);
+        const typed = await filled("9999", "05", "insertText");
+        const composed = zeros("9999");
+        await composed.focus();
+        composed.input.dispatchEvent(new CompositionEvent("compositionstart"));
+        browserWrites(composed.input, "05", 2, { isComposing: true });
+        composed.input.dispatchEvent(new CompositionEvent("compositionend"));
+        expect([typed, composed.seen().raw]).toEqual([["5000", "5"], "5"]);
+      },
+    },
+    {
       id: "createMask.text.cut",
       says: "puts the caret where a cut took text away, in a full value and in one with empty slots, and at its start when it took literals only",
       status: "holds",

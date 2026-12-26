@@ -78,7 +78,7 @@ export function maskEditSuccessors(vars: Vars, kernel = maskEditKernel): Success
   };
   const browserErases = (label: string, from: number, inputType: string): Successor => {
     const text = view.display.slice(0, from) + view.display.slice(end);
-    const change = changeBetween(view.display, text, from);
+    const change = changeBetween(view.display, text, from, inputType);
     return after(label, changedText(view, change, inputType, rules));
   };
   const arrow = (label: string, forward: boolean): Successor => {

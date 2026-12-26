@@ -152,6 +152,7 @@ function watchField(
       current.display,
       input.value,
       selectionOf(input).start,
+      inputType,
     );
     const text = field.incoming(inserted);
     const next = changedText(current, { ...range, inserted: text }, inputType, field.rules());
@@ -247,7 +248,7 @@ function watchField(
     }),
     watchEvents(input, ["compositionend"], () => {
       page.composing = false;
-      readChange("");
+      readChange("insertCompositionText");
     }),
     watchEvents(input, ["focus"], enter),
     watchEvents<HTMLInputElement, "blur">(input, ["blur"], ({ relatedTarget }) => {

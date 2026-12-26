@@ -306,6 +306,7 @@ function textClassesIn(selector: string): string[] {
 }
 
 const betweenSelectors = /, (?![^(]*\))/;
+const pseudoClassAxeCannotRead = /:(?!not\(|is\()/;
 
 export const colorContrastRule = {
   id: "color-contrast",
@@ -313,7 +314,8 @@ export const colorContrastRule = {
     ...new Set(
       contrastExceptions
         .filter(({ checkedByAxe, kind }) => kind === "text" && !checkedByAxe)
-        .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors)),
+        .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors))
+        .filter((selector) => !pseudoClassAxeCannotRead.test(selector)),
     ),
   ]
     .map(

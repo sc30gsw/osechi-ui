@@ -45,7 +45,9 @@ type SubmissionRuns = {
 export function createSubmissions(runs: SubmissionRuns) {
   const inFlight = new Set<symbol>();
   const cell: { undecided?: symbol } = {};
+  const isUndecided = (submission: symbol) => !runs.disposed() && cell.undecided === submission;
   const end = (submission: symbol) => {
+    if (cell.undecided === submission) cell.undecided = undefined;
     if (inFlight.delete(submission)) runs.advance({ kind: "submitted" });
   };
   return {
@@ -57,8 +59,13 @@ export function createSubmissions(runs: SubmissionRuns) {
       cell.undecided = submission;
       return submission;
     },
+    surfaceWhileUndecided: (submission: symbol, own: unknown) => {
+      void Promise.resolve(own).catch((error: unknown) => {
+        if (isUndecided(submission)) throw error;
+      });
+    },
     decide: (submission: symbol, handle: () => unknown) => {
-      if (runs.disposed() || cell.undecided !== submission) return;
+      if (!isUndecided(submission)) return;
       cell.undecided = undefined;
       const handled: { outcome: unknown } = { outcome: undefined };
       try {

@@ -8,7 +8,7 @@ import {
   schemaResolver,
   type StandardSchema,
 } from "#/src/index.ts";
-import { mountForm, settleMicrotasks } from "#/tests/support/harness.ts";
+import { mountForm, settleMicrotasks, unmount } from "#/tests/support/harness.ts";
 
 const hosts: (() => void)[] = [];
 
@@ -85,6 +85,34 @@ type Deferred = { promise: Promise<string | null>; resolve: (error: string | nul
 function deferred(): Deferred {
   const { promise, resolve } = Promise.withResolvers<string | null>();
   return { promise, resolve };
+}
+
+type Checked = { a: string | null };
+
+function checkedForm(validate: (values: { a: string }) => Checked | Promise<Checked>) {
+  return mountForm({ initialValues: { a: "sent" }, validate });
+}
+
+type CheckedForm = ReturnType<typeof checkedForm>;
+
+function rejections(): unknown[] {
+  const seen: unknown[] = [];
+  const listener = (event: PromiseRejectionEvent) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    seen.push(event.reason);
+  };
+  window.addEventListener("unhandledrejection", listener, { capture: true });
+  hosts.push(() => {
+    window.removeEventListener("unhandledrejection", listener, { capture: true });
+  });
+  return seen;
+}
+
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 20);
+  });
 }
 
 function at<Item>(list: readonly Item[], index: number): Item {
@@ -289,6 +317,49 @@ describe("onSubmit", () => {
     flush();
     expect(form.submitting).toBe(false);
     expect(handler).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["a second submit", (form: CheckedForm) => form.onSubmit(() => undefined)()],
+    ["a reset", (form: CheckedForm) => form.reset()],
+    ["a validate() that decided it", (form: CheckedForm) => form.validate()],
+    ["the end of its form", unmount],
+  ])("a submit whose rule rejects after %s surfaces no rejection", async (_name, supersede) => {
+    const own = Promise.withResolvers<Checked>();
+    const outcomes = [own.promise, Promise.resolve({ a: null })];
+    const form = checkedForm(() => outcomes.shift() ?? { a: null });
+    const surfaced = rejections();
+
+    form.onSubmit(() => undefined)();
+    supersede(form);
+    await settleMicrotasks();
+    own.reject(new Error("late"));
+    await nextTask();
+
+    expect(surfaced).toStrictEqual([]);
+  });
+
+  test("a submit whose rule rejects while it waits for a validate() surfaces the rejection and goes on with the newer result", async () => {
+    const own = Promise.withResolvers<Checked>();
+    const newer = Promise.withResolvers<Checked>();
+    const outcomes = [own.promise, newer.promise];
+    const form = checkedForm(() => outcomes.shift() ?? { a: null });
+    const handleSubmit = vi.fn();
+    const surfaced = rejections();
+
+    form.onSubmit(handleSubmit)();
+    void form.validate();
+    own.reject(new Error("late"));
+    await nextTask();
+    expect(surfaced).toStrictEqual([new Error("late")]);
+    flush();
+    expect(form.submitting).toBe(true);
+    newer.resolve({ a: null });
+    await settleMicrotasks();
+
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+    flush();
+    expect(form.submitting).toBe(false);
   });
 
   test("a validate() that throws at once leaves the waiting submit and the older validate() their own result", async () => {

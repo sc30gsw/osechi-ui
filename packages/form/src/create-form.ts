@@ -23,7 +23,7 @@ import {
   refreshedDirty,
   updatedDirty,
 } from "#/src/internal-status.ts";
-import { isThenable, surfaceRejection, thenOrNow } from "#/src/internal-outcome.ts";
+import { isThenable, thenOrNow } from "#/src/internal-outcome.ts";
 import { createRuns } from "#/src/internal-runs.ts";
 import { createAnswers, createSubmissions } from "#/src/internal-submissions.ts";
 import {
@@ -509,7 +509,7 @@ export function createForm<Values extends object, TransformedValues>(
       return;
     }
     event?.preventDefault();
-    surfaceRejection(own);
+    submissions.surfaceWhileUndecided(submission, own);
     void answer.then(
       (verdict) => {
         submissions.decide(submission, () => handle(verdict, true));

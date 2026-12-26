@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { type DateFormatter, type DateFormatterInput, getFormattedDate } from "#/src/index.ts";
+import { getFormattedDate } from "#/src/get-formatted-date.ts";
+import { type DateFormatter, type DateFormatterInput } from "#/src/types.ts";
 import { platformTemporal } from "#/src/internal-temporal.ts";
 import { onEveryTemporal } from "#/tests/support/temporals.ts";
 

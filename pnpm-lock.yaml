@@ -387,6 +387,9 @@ importers:
       solid2-agent-kit:
         specifier: 'catalog:'
         version: 0.30.0
+      temporal-polyfill:
+        specifier: 'catalog:'
+        version: 1.0.9
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -405,6 +408,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/dates':
+        specifier: workspace:*
+        version: link:../../packages/dates
       '@osechi/dropzone':
         specifier: workspace:*
         version: link:../../packages/dropzone
@@ -427,6 +433,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/dates':
+        specifier: workspace:*
+        version: link:../../packages/dates
       '@osechi/dropzone':
         specifier: workspace:*
         version: link:../../packages/dropzone
@@ -445,6 +454,9 @@ importers:
       solid-js:
         specifier: 'catalog:'
         version: 2.0.5
+      temporal-polyfill:
+        specifier: 'catalog:'
+        version: 1.0.9
     devDependencies:
       '@solidjs/vite-plugin':
         specifier: 'catalog:'
@@ -476,6 +488,9 @@ importers:
       '@osechi/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@osechi/dates':
+        specifier: workspace:*
+        version: link:../../packages/dates
       '@osechi/dropzone':
         specifier: workspace:*
         version: link:../../packages/dropzone
@@ -513,6 +528,9 @@ importers:
       storybook-solidjs-vite:
         specifier: 'catalog:'
         version: 11.0.2(@solidjs/vite-plugin@3.0.1(@babel/core@8.1.9)(@solidjs/web@2.0.5(solid-js@2.0.5))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))(solid-js@2.0.5))(@solidjs/web@2.0.5(solid-js@2.0.5))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))(solid-js@2.0.5)(storybook@11.0.7(@types/react@19.3.3)(react@19.3.1))(typescript@7.1.2)
+      temporal-polyfill:
+        specifier: 'catalog:'
+        version: 1.0.9
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -611,15 +629,21 @@ importers:
 
   packages/dates:
     devDependencies:
-      '@babel/core':
-        specifier: 'catalog:'
-        version: 8.1.9
-      '@babel/preset-typescript':
-        specifier: 'catalog:'
-        version: 8.1.8(@babel/core@8.1.9)
       '@js-temporal/polyfill':
         specifier: 'catalog:'
         version: 0.5.1
+      '@osechi/core':
+        specifier: workspace:*
+        version: link:../core
+      '@solidjs/web':
+        specifier: 'catalog:'
+        version: 2.0.5(solid-js@2.0.5)
+      '@stylexjs/stylex':
+        specifier: 'catalog:'
+        version: 0.19.2
+      solid-js:
+        specifier: 'catalog:'
+        version: 2.0.5
       temporal-polyfill:
         specifier: 'catalog:'
         version: 1.0.9

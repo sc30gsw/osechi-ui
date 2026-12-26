@@ -10,7 +10,9 @@ test.for([
   [["run", "--video=on"], true],
   [["run", "--video", "retain-on-failure"], true],
   [["run", "badge.e2e.ts", "--video"], true],
-] as const)("the arguments %j ask for a video: %j", ([args, wanted]) => {
+  [["run", "--video", "on-first-retry"], false],
+  [["run", "--video", "on-all-retries"], false],
+] as const)("the arguments %j record the first attempt of a test: %j", ([args, wanted]) => {
   expect(recordsVideo(args)).toBe(wanted);
 });
 

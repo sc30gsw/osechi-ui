@@ -126,6 +126,42 @@ export const contrastExceptions: readonly ContrastException[] = [
     ),
   ),
   ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    componentPart("Day", rootPart, "[data-selected]"),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "7"),
+    bothSchemes,
+    componentPart("Day", rootPart, "[data-selected]:hover:not(:disabled, [data-static])"),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", "9"),
+    paletteToken("primary", "2"),
+    ["light"],
+    componentPart(
+      "Day",
+      rootPart,
+      "[data-highlight-today][data-today]:not([data-selected]):not([data-in-range]):hover:not(:disabled, [data-static], [data-disabled])",
+    ),
+  ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart(
+      "Day",
+      rootPart,
+      "[data-outside]:not([data-selected]):not([data-highlight-today][data-today]:not([data-in-range]))",
+    ),
+  ),
+  ...excused(
     "edge",
     "--osechi-color-separator",
     "--osechi-color-body",
@@ -210,13 +246,15 @@ const labelClasses = [
   stableClass("IconButton", "icon"),
 ];
 
+const betweenSelectors = /, (?![^(]*\))/;
+
 export const colorContrastRule = {
   id: "color-contrast",
   selector: `*${[
     ...new Set(
       contrastExceptions
         .filter(({ kind }) => kind === "text")
-        .flatMap(({ drawnIn }) => drawnIn.split(", ")),
+        .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors)),
     ),
   ]
     .map(

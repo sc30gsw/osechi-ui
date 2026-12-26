@@ -33,7 +33,7 @@ export function createRadioGroup(props: RadioGroupState) {
   });
   const [cards, setCards] = createSignal<readonly PlacedCard[]>([]);
   const lookAgain = () => setCards((before) => [...before]);
-  const itemsRef = createMutationObserver<HTMLDivElement>(lookAgain, {
+  const itemsRef: (element: HTMLDivElement) => void = createMutationObserver(lookAgain, {
     attributeFilter: whatMovesTheTabStop,
     childList: true,
     subtree: true,

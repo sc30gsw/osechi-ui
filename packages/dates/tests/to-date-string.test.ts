@@ -1,6 +1,8 @@
 import * as fc from "fast-check";
 import { afterEach, expect, expectTypeOf, test, vi } from "vite-plus/test";
-import { type DateValue, toDateString, toDateTimeString } from "#/src/index.ts";
+import { toDateString } from "#/src/to-date-string.ts";
+import { toDateTimeString } from "#/src/to-date-time-string.ts";
+import { type DateValue } from "#/src/types.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { onEveryTemporal, temporals } from "#/tests/support/temporals.ts";
 

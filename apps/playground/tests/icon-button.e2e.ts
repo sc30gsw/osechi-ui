@@ -3,6 +3,7 @@ import { expect } from "e2e";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 
 const sectionId = "icon-button";
@@ -39,7 +40,7 @@ describe("IconButton in a freshly hydrated page", () => {
     const like = section.getByRole("button", { name: "Like", exact: true });
     const likes = section.getByRole("status", { name: "Likes", exact: true });
     const toggle = section.getByRole("button", { name: "Toggle loading", exact: true });
-    const before = await like.boundingBox();
+    const before = await sizeOf(like);
 
     await caption(browser, component, "Before: the first button shows its icon.");
     await toggle.click();
@@ -48,8 +49,7 @@ describe("IconButton in a freshly hydrated page", () => {
 
     expect(await like.getAttribute("aria-busy")).toBe("true");
     expect(await like.getAttribute("aria-disabled")).toBe("true");
-    const after = await like.boundingBox();
-    expect([after?.width, after?.height]).toEqual([before?.width, before?.height]);
+    expect(await sizeOf(like)).toEqual(before);
     await like.focus();
     await like.press("Enter");
     expect(await like.evaluate((button) => button === document.activeElement)).toBe(true);
@@ -73,12 +73,12 @@ describe("IconButton in a freshly hydrated page", () => {
 
     for (const [size, height] of Object.entries(expected)) {
       const row = section.getByRole("group", { name: `Size ${size}`, exact: true });
-      const input = await row.getByRole("textbox").boundingBox();
-      const button = await row.getByRole("button", { name: size, exact: true }).boundingBox();
-      expect([input?.height, button?.height], size).toEqual([height, height]);
+      const input = await sizeOf(row.getByRole("textbox"));
+      const button = await sizeOf(row.getByRole("button", { name: size, exact: true }));
+      expect([input.height, button.height], size).toEqual([height, height]);
       for (const name of [`Like in input-${size}`, `Like in ${size}`]) {
-        const box = await row.getByRole("button", { name, exact: true }).boundingBox();
-        expect([box?.width, box?.height], name).toEqual([height, height]);
+        const square = await sizeOf(row.getByRole("button", { name, exact: true }));
+        expect(square, name).toEqual({ width: height, height });
       }
     }
     await caption(

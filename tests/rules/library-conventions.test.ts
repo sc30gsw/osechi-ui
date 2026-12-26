@@ -30,6 +30,7 @@ import {
   memberDeclarations,
   memberRead,
   openProgram,
+  parseText,
   staticPropertyName,
   type Program,
   symbolOf,
@@ -236,16 +237,85 @@ function rootWithSpanShorthand(element: string): string {
   return `${dynamicRootSource} ?? (props.${spanShorthand} ? "${spanShorthand}" : "${element}")`;
 }
 
+function dynamicChoice(initializer: ts.Expression | undefined): ts.Node | undefined {
+  if (!initializer || !ts.isCallExpression(initializer)) return undefined;
+  const [factory, ...others] = initializer.arguments;
+  if (initializer.expression.getText() !== "dynamic" || !factory || others.length > 0) {
+    return undefined;
+  }
+  return ts.isArrowFunction(factory) && factory.parameters.length === 0 ? factory.body : undefined;
+}
+
 function isDynamicRoot(
   initializer: ts.Expression | undefined,
   source: string = dynamicRootSource,
 ): boolean {
-  if (!initializer || !ts.isCallExpression(initializer)) return false;
-  const [factory, ...others] = initializer.arguments;
-  if (initializer.expression.getText() !== "dynamic" || !factory || others.length > 0) return false;
-  if (!ts.isArrowFunction(factory) || factory.parameters.length > 0) return false;
-  return factory.body.getText() === source;
+  return dynamicChoice(initializer)?.getText() === source;
 }
+
+function rendersByAFlag(
+  initializer: ts.Expression | undefined,
+  element: string | undefined,
+): boolean {
+  const body = dynamicChoice(initializer);
+  if (body === undefined || !ts.isExpression(body)) return false;
+  const chosen = unwrapped(body);
+  return (
+    ts.isConditionalExpression(chosen) &&
+    /^props\.\w+$/.test(chosen.condition.getText()) &&
+    ts.isStringLiteral(chosen.whenTrue) &&
+    ts.isStringLiteral(chosen.whenFalse) &&
+    chosen.whenFalse.text === element
+  );
+}
+
+const flaggedRoot = 'dynamic(() => (props.static ? "div" : "button"))';
+const componentRoot = `dynamic(() => ${dynamicRootSource})`;
+
+test.each([
+  ["another element behind a flag", flaggedRoot, true, false],
+  ["the element the consumer names", componentRoot, false, true],
+  [
+    "the named element behind the flag",
+    'dynamic(() => (props.static ? "button" : "div"))',
+    false,
+    false,
+  ],
+  ["a flag that is no prop", flaggedRoot.replace("props.static", "isStatic()"), false, false],
+  ["a component behind a flag", flaggedRoot.replace('"div"', "Box"), false, false],
+  ["a block body", 'dynamic(() => { return props.static ? "div" : "button"; })', false, false],
+  ["a flagged choice from a parameter", flaggedRoot.replace("()", "(props)"), false, false],
+  ["a consumer's element from a parameter", componentRoot.replace("()", "(props)"), false, false],
+  ["a flagged choice with a second argument", flaggedRoot.replace(/\)$/, ", 1)"), false, false],
+  [
+    "a consumer's element with a second argument",
+    componentRoot.replace(/\)$/, ", 1)"),
+    false,
+    false,
+  ],
+  [
+    "a flagged choice through another function",
+    flaggedRoot.replace("dynamic", "lazy"),
+    false,
+    false,
+  ],
+  [
+    "a consumer's element through another function",
+    componentRoot.replace("dynamic", "lazy"),
+    false,
+    false,
+  ],
+  ["no call", '"button"', false, false],
+])(
+  "a root that renders %s is judged as the root rule says",
+  (_, written, byAFlag, byTheConsumer) => {
+    const root = variableNamed(parseText(`const Root = ${written};`, ".tsx"), "Root")?.initializer;
+
+    expect(root).toBeDefined();
+    expect(rendersByAFlag(root, "button")).toBe(byAFlag);
+    expect(isDynamicRoot(root)).toBe(byTheConsumer);
+  },
+);
 
 type PropsShape = {
   kind: string;
@@ -613,14 +683,19 @@ function polymorphicRootProblems(
       ];
 }
 
-function returnedTagProblems(name: string, element: string | undefined, tag: string): string[] {
+function returnedTagProblems(
+  name: string,
+  element: string | undefined,
+  tag: string,
+  chosen?: ts.Expression,
+): string[] {
   const rootComponent = rootComponents.get(name);
   const expected = rootComponent ?? element;
   const reason =
     rootComponent === undefined
       ? `the element ${elementPropsType} names`
       : `the component that draws the root of ${name}`;
-  return tag === expected
+  return tag === expected || rendersByAFlag(chosen, expected)
     ? []
     : [`return <${expected ?? "element"}> as the root, not <${tag}>: ${reason}.`];
 }
@@ -645,7 +720,7 @@ function targetProblems(
         ];
   }
   if (shape.kind === polymorphicPropsType) return polymorphicRootProblems(fn, shape.ownProps, tag);
-  return returnedTagProblems(name, shape.element, tag);
+  return returnedTagProblems(name, shape.element, tag, variableNamed(fn, tag)?.initializer);
 }
 
 type Placement = { readonly spread?: ts.JsxSpreadAttribute; readonly problem?: string };
@@ -1121,6 +1196,17 @@ test.for([
   { tags: ["rule:component-one-shape-function"] },
   ({ name, element, tag, problems }) => {
     expect(returnedTagProblems(name, element, tag)).toEqual(problems);
+  },
+);
+
+test(
+  "a component whose root another component draws may not choose its element behind a flag",
+  { tags: ["rule:component-one-shape-function"] },
+  () => {
+    const chosen = variableNamed(parseText(`const Root = ${flaggedRoot};`, ".tsx"), "Root");
+
+    expect(returnedTagProblems("Center", "button", "Root", chosen?.initializer)).toEqual([]);
+    expect(returnedTagProblems("Title", "button", "Root", chosen?.initializer)).toHaveLength(1);
   },
 );
 

@@ -1,4 +1,4 @@
-import { globSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, globSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.mjs";
@@ -8,7 +8,7 @@ import { themeModule, variableRows } from "#/packages/core/tests/built-library.t
 import { loads } from "#/scripts/runtime-dependencies.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { joinWrappedExports } from "#/scripts/barrel-statements.ts";
-import { generatedFiles, writeCommand } from "#/scripts/core-barrel.ts";
+import { functionsFile, generatedFiles, writeCommand } from "#/scripts/core-barrel.ts";
 import { tokensFile, tokenValues } from "#/scripts/tokens.ts";
 import {
   calledDeclaration,
@@ -462,7 +462,16 @@ test(
   () => {
     const generated = generatedFiles();
 
-    expect(generated.length).toBe(2 * libraries.length);
+    expect(generated.map(({ file }) => file).toSorted()).toEqual(
+      libraries
+        .flatMap(({ source, directory }) => [
+          join(source, "index.ts"),
+          ...[join(directory, functionsFile)].filter((file) => existsSync(file)),
+          join(directory, "README.md"),
+        ])
+        .map(relativePath)
+        .toSorted(),
+    );
     for (const { file, text } of generated) {
       expect(
         readFileSync(join(repositoryRoot, file), "utf8"),

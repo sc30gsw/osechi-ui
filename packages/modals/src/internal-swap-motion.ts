@@ -4,12 +4,12 @@ const distance = 12;
 
 type Swap = "forward" | "back";
 
-type Shown = { readonly modals: readonly unknown[]; readonly shown: symbol | undefined };
+type Shown = { readonly openings: readonly symbol[]; readonly shown: symbol | undefined };
 
 export function swapBetween(before: Shown, after: Shown): Swap | undefined {
-  if (before.modals.length === 0 || after.modals.length === 0) return undefined;
-  if (before.shown === after.shown) return undefined;
-  return after.modals.length < before.modals.length ? "back" : "forward";
+  if (before.openings.length === 0 || after.openings.length === 0) return undefined;
+  if (after.shown === undefined || before.shown === after.shown) return undefined;
+  return before.openings.includes(after.shown) ? "back" : "forward";
 }
 
 function hideSidewaysScroll(content: HTMLElement, duration: number): void {

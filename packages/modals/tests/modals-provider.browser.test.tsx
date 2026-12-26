@@ -13,7 +13,7 @@ import {
 } from "solid-js";
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { Modal } from "@osechi/core";
+import { Modal, OsechiProvider, type OsechiProviderProps } from "@osechi/core";
 import { drawnUntil } from "../../core/drawn-until.ts";
 import {
   openSolidDiagnosticsGate,
@@ -52,7 +52,10 @@ afterEach(() => {
   expect(gate.finishDescribed()).toEqual([]);
 });
 
-function provide(props: ModalsProviderProps = {}): ModalsContextValue {
+function provide(
+  props: ModalsProviderProps = {},
+  env: OsechiProviderProps["env"] = "default",
+): ModalsContextValue {
   const host = document.createElement("div");
   document.body.append(host);
   const held: { context?: ModalsContextValue } = {};
@@ -62,9 +65,11 @@ function provide(props: ModalsProviderProps = {}): ModalsContextValue {
   };
   const dispose = render(
     () => (
-      <ModalsProvider {...props} modalProps={{ ...atOnce, ...props.modalProps }}>
-        <Reader />
-      </ModalsProvider>
+      <OsechiProvider env={env}>
+        <ModalsProvider {...props} modalProps={{ ...atOnce, ...props.modalProps }}>
+          <Reader />
+        </ModalsProvider>
+      </OsechiProvider>
     ),
     host,
   );
@@ -881,6 +886,18 @@ describe("the motion of one modal taking another's place", () => {
     expect(rewoundStarts()).toEqual([{ opacity: "0", x: -12 }]);
   });
 
+  test("brings a new modal in from the end side when it replaces several at once", async () => {
+    const context = provide(withMotion);
+    context.openModal(opened("First"));
+    context.openModal(opened("Second"));
+    await settle();
+    context.closeAll();
+    context.openModal(opened("Third"));
+    await settle();
+    expect(heading()).toBe("Third");
+    expect(rewoundStarts()).toEqual([{ opacity: "0", x: 12 }]);
+  });
+
   test("mirrors the sides where the text runs from right to left", async () => {
     const context = provide({ modalProps: { ...withMotion.modalProps, dir: "rtl" } });
     context.openModal(opened("First"));
@@ -914,6 +931,9 @@ describe("the motion of one modal taking another's place", () => {
     expect(rewoundStarts()).toEqual([]);
     for (const animation of document.getAnimations()) animation.finish();
     await closed();
+    context.openModal(opened("Third"));
+    await settle();
+    expect(rewoundStarts()).toEqual([]);
   });
 
   test("shows no horizontal scroll bar while the content moves", async () => {
@@ -945,6 +965,35 @@ describe("the motion of one modal taking another's place", () => {
       return Object.assign(list, { matches: query === "(prefers-reduced-motion: reduce)" });
     });
     const context = provide(withMotion);
+    context.openModal(opened("First"));
+    await settle();
+    context.openModal(opened("Second"));
+    await settle();
+    expect(rewoundStarts()).toEqual([]);
+  });
+
+  test("calls a ref once while an update or a close leaves it the same", async () => {
+    const providerRef = vi.fn();
+    const context = provide({ modalProps: { ref: providerRef } });
+    await settle();
+    const before = providerRef.mock.calls.length;
+    context.openModal(opened("First"));
+    await settle();
+    context.closeAll();
+    await closed();
+    expect(providerRef).toHaveBeenCalledTimes(before);
+
+    const ref = vi.fn();
+    const modalId = context.openModal({ ...opened("Second"), ref });
+    await settle();
+    context.updateModal({ modalId, label: "Changed" });
+    await settle();
+    expect(heading()).toBe("Changed");
+    expect(ref).toHaveBeenCalledOnce();
+  });
+
+  test("moves nothing in the test environment", async () => {
+    const context = provide(withMotion, "test");
     context.openModal(opened("First"));
     await settle();
     context.openModal(opened("Second"));

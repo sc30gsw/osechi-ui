@@ -173,20 +173,21 @@ async function takeWhatIsLeft(graph: Graph, start: string, { untaken, alike }: S
 }
 
 test.each([
-  { app: "free", whose: "that holds its own code" },
-  { app: "holds", whose: "whose app holds the code" },
+  { holds: false, whose: "that holds its own code" },
+  { holds: true, whose: "whose app holds the code" },
 ])(
   "a PinInput $whose takes every step of its model from every state: what the cells show, the one with the focus and whether the code was told complete, and it writes nothing after it left",
   { tags: ["rule:restated-model-pin-input-tied"], timeout: 120_000 },
-  async ({ app }) => {
+  async ({ holds }) => {
     const graph = await modelGraph(model);
-    const ids = [...graph.states.keys()].filter((id) => varsOf(graph, id).app === app);
+    const isOfThisHalf = ({ vars }: { vars: Vars }) => (vars.app === "holds") === holds;
+    const ids = [...graph.states.values()].filter(isOfThisHalf).map(({ id }) => id);
     const untaken = new Map(ids.map((id) => [id, graph.out.get(id) ?? []]));
     const alike = statesAlike(graph, ids);
     const errors: string[] = [];
     const hear = (event: ErrorEvent) => void errors.push(event.message);
     window.addEventListener("error", hear);
-    for (const { id: start } of graph.initial.filter(({ vars }) => vars.app === app)) {
+    for (const { id: start } of graph.initial.filter(isOfThisHalf)) {
       while (nextUntaken(graph, start, untaken) !== undefined) {
         await takeWhatIsLeft(graph, start, { untaken, alike });
       }

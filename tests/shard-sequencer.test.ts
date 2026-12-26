@@ -1,6 +1,8 @@
 import type { TestSpecification, Vitest } from "vite-plus/test/node";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { testSeconds } from "#/scripts/test-seconds.ts";
+import { shardsOf } from "#/tests/support/verify-jobs.ts";
+import { workflowAt } from "#/tests/support/workflows.ts";
 import config, { configuredProjectNames } from "#/vite.config.ts";
 
 const Sequencer = config.test?.sequence?.sequencer;
@@ -60,7 +62,7 @@ test(
       })),
     );
     const costOf = new Map(measured.map(({ spec, cost }) => [spec, cost]));
-    const count = 6;
+    const count = shardsOf(workflowAt(".github/workflows/ci.yml")).length;
 
     const loads = await Promise.all(
       Array.from({ length: count }, async (_, at) => {

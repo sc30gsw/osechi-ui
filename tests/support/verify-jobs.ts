@@ -144,7 +144,7 @@ function runOf(job: Job | undefined, marker: string): string {
   return (job?.steps ?? []).find((step) => step.run?.includes(marker))?.run?.trim() ?? "";
 }
 
-function shardsOf(workflow: Workflow): number[] {
+export function shardsOf(workflow: Workflow): number[] {
   const matrix: unknown = (workflow.jobs?.test?.strategy as { matrix?: unknown } | undefined)
     ?.matrix;
   const shards: unknown =

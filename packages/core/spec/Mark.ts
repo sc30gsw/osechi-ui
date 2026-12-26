@@ -1,0 +1,288 @@
+import { expect } from "vite-plus/test";
+import {
+  brandShades,
+  computed,
+  fixture,
+  painted,
+  paletteNames,
+  pickedText,
+  textOf,
+  unbuilt,
+} from "#/spec/fixtures.ts";
+import {
+  type FunctionEntry,
+  type FunctionSpec,
+  type PropsOf,
+  type Props,
+  type Reference,
+  type Rendered,
+  type Scheme,
+} from "#/spec/format.ts";
+import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
+import { rootPromises } from "#/spec/system-props.ts";
+
+const reference = {
+  props: ["color"],
+  parts: ["root"],
+  variables: ["--mark-bg-light", "--mark-bg-dark"],
+  exports: [],
+  polymorphic: false,
+} as const satisfies Reference;
+
+type MarkEntry = FunctionEntry<typeof reference>;
+
+const content = "Content";
+
+const schemeAttribute = "data-osechi-color-scheme";
+
+const shadeIn = { light: "2", dark: "5" } as const;
+
+const mark = (props: PropsOf<"Mark"> = {}) => fixture("Mark", props, content);
+
+function readInEachScheme<T>(
+  container: HTMLElement,
+  read: (scheme: Scheme) => T,
+): Record<Scheme, T> {
+  const readIn = (scheme: Scheme) => {
+    container.setAttribute(schemeAttribute, scheme);
+    return read(scheme);
+  };
+  return { light: readIn("light"), dark: readIn("dark") };
+}
+
+type Given = Pick<Rendered, "root" | "container" | "update">;
+
+function backgroundsOf({ root, container }: Pick<Rendered, "root" | "container">) {
+  return readInEachScheme(container, () => computed(root, "background-color"));
+}
+
+function backgroundsWith(rendered: Given, props: Props): Record<Scheme, string> {
+  rendered.update(props);
+  return backgroundsOf(rendered);
+}
+
+function expectPalette(palette: string, rendered: Given, props: Props = { color: palette }): void {
+  const soft = backgroundsWith(rendered, { color: `${palette}.${shadeIn.light}` }).light;
+  const strong = backgroundsWith(rendered, { color: `${palette}.${shadeIn.dark}` }).dark;
+  expect(soft, `${palette}, the two shades`).not.toBe(strong);
+  expect(backgroundsWith(rendered, props), palette).toEqual({ light: soft, dark: strong });
+}
+
+export const markSpec: FunctionSpec<typeof reference> = {
+  reference,
+  entries: [
+    ...sharedSuite({
+      component: "Mark",
+      reference,
+      fixture: (props) => unbuilt("Mark", props, content),
+      statuses: { ...layoutStatuses, "static classes": "holds" },
+    }),
+    ...rootPromises<typeof reference>("Mark", (props) => unbuilt("Mark", props, content)),
+    {
+      id: "Mark.color.default",
+      says: "a Mark with no color is a mark element over shade 2 of yellow in the light scheme and shade 5 in the dark",
+      about: "prop color",
+      fixture: mark(),
+      assert: (rendered) => {
+        expect(rendered.root.localName, "element").toBe("mark");
+        expectPalette("yellow", rendered, { color: undefined });
+      },
+      status: "holds",
+    },
+    {
+      id: "Mark.color.palette",
+      says: "a palette as color gives its shade 2 in the light scheme and its shade 5 in the dark, for every palette and primary",
+      about: "prop color",
+      fixture: mark(),
+      assert: (rendered) => {
+        for (const palette of [...paletteNames, "primary"]) expectPalette(palette, rendered);
+      },
+      status: "holds",
+    },
+    {
+      id: "Mark.color.shade",
+      says: "a palette's shade as color is the background in both schemes",
+      about: "prop color",
+      fixture: unbuilt("Box", {}, [
+        mark({ color: "orange.9" }),
+        unbuilt("Box", { bg: "orange.9", "data-painted": "" }, content),
+      ]),
+      assert: ({ root, container }) => {
+        const [marked, box] = ["mark", "[data-painted]"].map((selector) => {
+          const found = root.querySelector<HTMLElement>(selector);
+          if (found === null) throw new Error(`${selector} is missing`);
+          return backgroundsOf({ root: found, container });
+        });
+        expect(marked).toEqual(box);
+      },
+      status: "holds",
+    },
+    {
+      id: "Mark.color.css",
+      says: "a CSS colour, white or black as color is the background in both schemes",
+      about: "prop color",
+      fixture: mark(),
+      assert: ({ root, container, update }) => {
+        for (const color of [
+          "#fecd78",
+          "rgb(1, 2, 3)",
+          "hsl(200 50% 50% / 0.5)",
+          "white",
+          "black",
+        ]) {
+          update({ color });
+          expect(backgroundsOf({ root, container }), color).toEqual({
+            light: painted(container, color),
+            dark: painted(container, color),
+          });
+        }
+      },
+      status: "holds",
+    },
+    {
+      id: "Mark.color.theme-palette",
+      says: "a palette of the theme's colors as color gives its shades as a palette of the library does",
+      about: "prop color",
+      fixture: {
+        ...unbuilt("Mark", { color: "brand" }, content),
+        provider: { props: { theme: { colors: { brand: brandShades } } } },
+      },
+      assert: ({ root, container, update }) => {
+        expect(backgroundsOf({ root, container })).toEqual({
+          light: painted(container, brandShades[2]),
+          dark: painted(container, brandShades[5]),
+        });
+        update({ color: "brand.9" });
+        expect(computed(root, "background-color"), "brand.9").toBe(
+          painted(container, brandShades[9]),
+        );
+      },
+      status: "holds",
+    },
+    {
+      id: "Mark.color.blank",
+      says: "a color of nothing but spaces counts as not given",
+      about: "prop color",
+      fixture: unbuilt("Mark", { color: " " }, content),
+      assert: (rendered) => expectPalette("yellow", rendered, { color: " " }),
+      status: "holds",
+    },
+    {
+      id: "Mark.text.translucent",
+      says: "the text on a translucent colour is black in the light scheme and white in the dark, where the page behind shows through",
+      about: "prop color",
+      fixture: mark({ color: "rgba(255, 90, 90, 0.2)" }),
+      assert: ({ root, container }) => {
+        expect(textOf(root), "light").toBe(pickedText.black);
+        container.setAttribute(schemeAttribute, "dark");
+        expect(textOf(root), "dark").toBe(pickedText.white);
+      },
+      status: "holds",
+    },
+    {
+      id: "Mark.scheme.nested",
+      says: "a Mark takes the shade of the nearest scheme, a light one inside a dark one included",
+      about: "prop color",
+      fixture: unbuilt("Box", { [schemeAttribute]: "dark" }, [
+        fixture("Mark", { color: "teal" }, "Dark"),
+        unbuilt("Box", { [schemeAttribute]: "light" }, [
+          fixture("Mark", { color: "teal" }, "Light"),
+          fixture("Mark", { color: "teal.2" }, "Shade 2"),
+        ]),
+        fixture("Mark", { color: "teal.5" }, "Shade 5"),
+      ]),
+      assert: ({ root }) => {
+        const [dark, light, shade2, shade5] = [...root.querySelectorAll("mark")].map((each) =>
+          computed(each, "background-color"),
+        );
+        expect(dark, "dark").toBe(shade5);
+        expect(light, "light in dark").toBe(shade2);
+        expect(light, "the two schemes").not.toBe(dark);
+      },
+      status: "holds",
+    },
+    {
+      id: "Mark.nested.color",
+      says: "a Mark inside another draws its own colour and text",
+      about: "prop color",
+      fixture: fixture("Mark", { color: "#000080" }, [
+        mark({ color: "#ffff00" }),
+        mark(),
+        mark({ color: "yellow.2" }),
+      ]),
+      assert: ({ root, container }) => {
+        const [given, unset, soft] = [...root.querySelectorAll("mark")];
+        if (given === undefined || unset === undefined || soft === undefined) {
+          throw new Error("the inner marks are missing");
+        }
+        expect(textOf(root), "outer text").toBe(pickedText.white);
+        expect(computed(given, "background-color"), "inner").toBe(painted(container, "#ffff00"));
+        expect(textOf(given), "inner text").toBe(pickedText.black);
+        expect(computed(unset, "background-color"), "inner with no color").toBe(
+          computed(soft, "background-color"),
+        );
+      },
+      status: "holds",
+    },
+    ...(["light", "dark"] as const).map((scheme): MarkEntry => {
+      const vars = () => ({ root: { [`--mark-bg-${scheme}`]: "rgb(0, 0, 128)" } });
+      return {
+        id: `Mark.variables.${scheme}`,
+        says: `--mark-bg-${scheme} from vars is the background in the ${scheme} scheme alone, and the text follows it`,
+        about: `variable --mark-bg-${scheme}`,
+        fixture: mark({ vars }),
+        assert: (rendered) => {
+          const { root, container, update } = rendered;
+          const given = backgroundsOf(rendered);
+          update({ vars: undefined });
+          expect(given).toEqual({ ...backgroundsOf(rendered), [scheme]: "rgb(0, 0, 128)" });
+          update({ vars });
+          container.setAttribute(schemeAttribute, scheme);
+          expect(textOf(root), "text").toBe(pickedText.white);
+        },
+        status: "holds",
+      };
+    }),
+    {
+      id: "Mark.layout.unstyled",
+      says: "unstyled leaves the browser's own look of a mark, and keeps the stable class",
+      about: "every part",
+      fixture: mark({ unstyled: true, color: "teal" }),
+      assert: ({ root, container, classOf }) => {
+        const plain = document.createElement("mark");
+        container.append(plain);
+        expect(computed(root, "background-color"), "background").toBe(
+          computed(plain, "background-color"),
+        );
+        expect(computed(root, "color"), "text").toBe(computed(plain, "color"));
+        plain.remove();
+        expect(root.classList.contains(classOf({ part: "root" })), "the part's class").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      id: "Mark.color.over-styles",
+      says: "a background that styles gives the root wins over color",
+      about: "prop color",
+      fixture: unbuilt(
+        "Mark",
+        { color: "teal", styles: { root: { "background-color": "rgb(0, 0, 128)" } } },
+        content,
+      ),
+      assert: ({ root }) => {
+        expect(computed(root, "background-color"), "background").toBe("rgb(0, 0, 128)");
+      },
+      status: "holds",
+    },
+    {
+      id: "Mark.root.children",
+      says: "children render inside the root",
+      about: "every part",
+      fixture: fixture("Mark", {}, content),
+      assert: ({ root }) => {
+        expect(root.textContent, "children").toBe(content);
+      },
+      status: "holds",
+    },
+  ],
+};

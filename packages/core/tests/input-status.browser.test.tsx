@@ -96,3 +96,28 @@ test.for(looks)(
     next.remove();
   },
 );
+
+test.for(["default", "filled"] as const)(
+  "a %s Input that the keyboard focuses has the border of the primary colour, and its own border again once the focus leaves",
+  async (variant) => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => createComponent(library.Input, { "aria-label": "Name", variant }),
+      host,
+    );
+    flush();
+    const field = host.querySelector("input") as HTMLInputElement;
+    const border = () => getComputedStyle(field).borderTopColor;
+    const atRest = border();
+
+    field.focus();
+    expect(field.matches(":focus-visible")).toBe(true);
+    expect(border()).toBe(colourOf("--osechi-color-primary-6"));
+    field.blur();
+    expect(border()).toBe(atRest);
+
+    dispose();
+    host.remove();
+  },
+);

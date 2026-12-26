@@ -94,13 +94,16 @@ const styles = stylex.create({
     },
     borderColor: {
       default: tokens["--osechi-color-border"],
-      '[data-variant="filled"]': "transparent",
-      '[data-variant="unstyled"]': "transparent",
       ":focus-visible": primaryColors["6"],
+      ":user-invalid": tokens["--osechi-color-error"],
+      '[data-variant="unstyled"]': "transparent",
+      '[data-variant="filled"]': {
+        default: "transparent",
+        ":focus-visible:not(:user-invalid, [data-error], [data-success])": primaryColors["6"],
+        ":user-invalid": tokens["--osechi-color-error"],
+      },
       "[data-error]": tokens["--osechi-color-error"],
       "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
-      ":user-invalid": tokens["--osechi-color-error"],
-      '[data-variant="filled"]:user-invalid': tokens["--osechi-color-error"],
     },
     borderRadius: {
       default: "var(--input-radius)",
@@ -115,7 +118,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-text"],
     cursor: {
       default: "text",
-      "[data-pointer]": "pointer",
+      "[data-pointer]:not(:disabled, [data-disabled])": "pointer",
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },
@@ -151,13 +154,13 @@ const styles = stylex.create({
     paddingBlockStart: "var(--input-padding-y)",
     paddingInlineEnd: {
       default: "var(--input-padding-x, 0.75rem)",
-      "[data-with-right-section]": "var(--input-right-section-width)",
       '[data-variant="unstyled"]': 0,
+      "[data-with-right-section]": "var(--input-right-section-width)",
     },
     paddingInlineStart: {
       default: "var(--input-padding-x, 0.75rem)",
-      "[data-with-left-section]": "var(--input-left-section-width)",
       '[data-variant="unstyled"]': 0,
+      "[data-with-left-section]": "var(--input-left-section-width)",
     },
     pointerEvents: {
       default: null,

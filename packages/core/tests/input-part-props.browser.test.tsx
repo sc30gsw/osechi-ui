@@ -3,12 +3,14 @@ import { createSignal, flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { fixtures, inputComponents, labelledInputComponents } from "#/tests/fixtures.ts";
+import type { LibraryExports } from "../../../scripts/library-exports.ts";
+import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const library = (await import("#/dist/index.js")) as typeof Library;
+const library = await builtLibraries<LibraryExports>();
 
 let gate: SolidDiagnosticsGate;
 
@@ -72,7 +74,9 @@ test.each(inputComponents)(
     const Field: (props: Library.TextInputProps) => JSX.Element = Reflect.get(library, name);
     const { carrier } = fixtures[name as keyof typeof fixtures];
     const Around: (props: { readonly children: JSX.Element }) => JSX.Element =
-      carrier === undefined ? (props) => <>{props.children}</> : Reflect.get(library, carrier);
+      carrier === undefined
+        ? (props) => <>{props.children}</>
+        : Reflect.get(Object(library), carrier);
     const [error, setError] = createSignal(false);
     const [title, setTitle] = createSignal("before");
     const given: [string, Element][] = [];

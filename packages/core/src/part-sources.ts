@@ -148,11 +148,20 @@ export function carriedStableClass(
   return as === undefined ? undefined : stableClass(as.component, as.as);
 }
 
+export function libraryClass(
+  { compiled, props, carried }: PartStyling,
+  name: string,
+): string | undefined {
+  return isUnstyled(props, carried()) || !Object.hasOwn(compiled, name)
+    ? undefined
+    : compiledClass(compiled[name]);
+}
+
 export function partClass(styling: PartStyling, name: string): JSX.ClassValue {
-  const { component, compiled, props, carried } = styling;
+  const { component, carried } = styling;
   const carrier = carried();
   return [
-    isUnstyled(props, carrier) ? undefined : compiledClass(compiled[name]),
+    libraryClass(styling, name),
     stableClass(component, name),
     carriedStableClass(carrier, name),
     sourceClasses(styling, name),

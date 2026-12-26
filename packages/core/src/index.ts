@@ -4,6 +4,7 @@ export { AccordionControl, type AccordionControlProps } from "#/src/AccordionCon
 export { AccordionItem, type AccordionItemProps } from "#/src/AccordionItem.tsx";
 export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.tsx";
 export { Affix, type AffixProps } from "#/src/Affix.tsx";
+export { Alert, type AlertProps } from "#/src/Alert.tsx";
 export { BackgroundImage, type BackgroundImageProps } from "#/src/BackgroundImage.tsx";
 export { Badge, type BadgeProps } from "#/src/Badge.tsx";
 export { Box, type BoxProps } from "#/src/Box.tsx";

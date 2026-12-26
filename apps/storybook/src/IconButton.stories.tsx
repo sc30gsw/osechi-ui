@@ -69,9 +69,9 @@ export const GivenColors: Story = {
 export const GivenGradient: Story = {
   args: { variant: "gradient", gradient: { from: "grape", to: "orange", deg: 135 } },
   play: async ({ canvas }) => {
-    await expect(
-      getComputedStyle(canvas.getByRole("button", { name: "Favorite" })).backgroundImage,
-    ).toMatch(/^linear-gradient\(135deg, /);
+    const button = canvas.getByRole("button", { name: "Favorite" });
+    await expect(button).toHaveAttribute("data-variant", "gradient");
+    await expect(getComputedStyle(button).backgroundImage).toMatch(/^linear-gradient\(135deg, /);
   },
 };
 

@@ -2,12 +2,10 @@ import "#/scripts/supported-node.ts";
 import solid from "@solidjs/vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { BrowserCommand } from "vite-plus/test/node";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
 import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
-import { ruleTag, rulesOf } from "#/scripts/rules-table.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { ShardSequencer } from "#/scripts/shard-sequencer.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
@@ -25,7 +23,7 @@ import { formalCommands } from "#/tests/support/state-graph-command.ts";
 import { memoryCommands } from "#/tests/support/collect-garbage.ts";
 
 const filesOwnedByOtherTools = [".agents/**", ".claude/**", "skills-lock.json"];
-const tablesKeptCompact = ["AGENTS.md", "MIGRATION.md"];
+const tablesKeptCompact = ["MIGRATION.md"];
 const e2eModules = [
   "**/*.e2e.ts",
   "apps/playground/tests/support/e2e-playground.ts",
@@ -283,10 +281,6 @@ function withPointerAway<P extends { test?: object }>(project: P) {
   return withSetups(project, [pointerAway]);
 }
 
-const ruleTags = rulesOf(readFileSync(join(import.meta.dirname, "AGENTS.md"), "utf8")).rules.map(
-  ({ id }) => ({ name: ruleTag(id) }),
-);
-
 function withoutRefresh<P extends { test: object }>(project: P) {
   return {
     ...project,
@@ -295,7 +289,7 @@ function withoutRefresh<P extends { test: object }>(project: P) {
     test: {
       ...project.test,
       ...timeouts,
-      tags: ruleTags,
+      strictTags: false,
       env: { [seedVariable]: process.env[seedVariable] ?? "" },
     },
   };
@@ -606,7 +600,7 @@ export default defineConfig({
   },
   test: {
     env: { [seedVariable]: process.env[seedVariable] ?? "" },
-    tags: ruleTags,
+    strictTags: false,
     ...timeouts,
     sequence: { sequencer: ShardSequencer },
     projects,

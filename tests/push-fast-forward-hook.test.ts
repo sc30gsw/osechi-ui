@@ -108,6 +108,25 @@ describe("the pre-push hook, run by git itself", () => {
     },
   );
 
+  test(
+    "refuses a forced push over a commit the clone never fetched, and the remote keeps it",
+    { tags: ["rule:push-keeps-remote-history"] },
+    () => {
+      push("-u", "origin", "work");
+      git(scratch, "clone", "-q", "-b", "work", "remote.git", "other");
+      const other = join(scratch, "other");
+      git(other, "commit", "-q", "--allow-empty", "-m", "theirs");
+      git(other, "push", "-q", "origin", "work");
+      const theirs = git(other, "rev-parse", "work").trim();
+      commit("three");
+      const refused = push("--force");
+
+      expect(refused.status).not.toBe(0);
+      expect(refused.said).toContain(`Refused: ${rewrite}`);
+      expect(git(scratch, "--git-dir", "remote.git", "rev-parse", "work").trim()).toBe(theirs);
+    },
+  );
+
   test("lets a deletion of a branch the remote holds through to the remote's own rules", () => {
     push("-u", "origin", "work");
     expect(push("origin", "--delete", "work").status).toBe(0);

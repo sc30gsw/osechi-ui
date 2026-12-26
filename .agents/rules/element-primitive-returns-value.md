@@ -1,1 +1,0 @@
-| element-primitive-returns-value | An element primitive that returns a value gives the initial value its server case names right after its ref moves, and reads an element that is already in the state it reports as soon as the ref receives it. | test | `packages/primitives/tests/element-contract.browser.test.ts`. |

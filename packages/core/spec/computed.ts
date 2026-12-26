@@ -20,7 +20,7 @@ function painted(colour: string, ground: string): readonly number[] {
 }
 
 const betweenLayers = /,\s*(?![^(]*\))/;
-const unpainted = /[/,]\s*0\)/;
+const unpainted = /^none$|\/\s*0\)|rgba\((?:[^,)]*,){3}\s*0\)/;
 
 export function sameShadow(actual: string, expected: string): boolean {
   const [one, other] = [actual, expected].map((shadow) =>

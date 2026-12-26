@@ -12,8 +12,13 @@ export const alertLook: LookSpec = [
   looks(alert(), "border-top-left-radius", "1.5rem"),
   looks(alert(), "padding-top", "0.75rem"),
   looks(alert(), "padding-inline-start", "1rem"),
-  looks(alert({ variant: "white" }), "box-shadow", visualReference.light.surfaceShadow),
-  looks(alert({ variant: "default" }), "box-shadow", visualReference.light.surfaceShadow),
+  ...schemes.flatMap((scheme) =>
+    ["white", "default"].map((variant) =>
+      looks(alert({ variant }), "box-shadow", visualReference[scheme].surfaceShadow, undefined, {
+        scheme,
+      }),
+    ),
+  ),
   looks(alert(), "box-shadow", "none"),
   atPart("wrapper", "column-gap", "1rem"),
   atPart("icon", "width", "24px"),

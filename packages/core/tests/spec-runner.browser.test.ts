@@ -412,6 +412,21 @@ specTest(
   },
 );
 
+specTest(
+  "a shadow of an opaque colour holds only for its own colour, and transparent layers alone are no shadow",
+  async ({ scope }) => {
+    const shadow = (drawn: string, value: string) =>
+      looks(fixture("Paper", { shadow: drawn }, "Content"), "box-shadow", value);
+
+    await expect(
+      checkLook(scope, shadow("0 1px 2px 0 rgb(0, 0, 0)", "0 1px 2px 0 rgb(255, 0, 0)")),
+    ).rejects.toBeInstanceOf(LookDiffers);
+    await expect(
+      checkLook(scope, shadow("0 1px 2px 0 rgba(0, 0, 0, 0)", "none")),
+    ).resolves.toBeUndefined();
+  },
+);
+
 specTest("a part reads its stable class from the build", ({ scope }) => {
   const { root, parts, classOf } = mount(scope, fixture("Button", {}, "Save"), "light", "look");
 

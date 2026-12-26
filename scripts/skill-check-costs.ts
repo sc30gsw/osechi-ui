@@ -49,7 +49,7 @@ export function tasksBesideTests<T extends { readonly order: number }>(
   });
 }
 
-export function shardsOf(tasks: readonly CostedTask[]): number {
+export function shardCountOf(tasks: readonly CostedTask[]): number {
   const seconds = tasks.reduce((sum, task) => sum + task.cost, 0);
   return Math.max(1, Math.min(tasks.length, Math.round(seconds / shardSecondsTarget)));
 }
@@ -69,7 +69,7 @@ export function tasksOfShard<T extends { readonly order: number; readonly cost: 
 }
 
 export function shardLoads(tasks: readonly CostedTask[]): number[] {
-  const count = shardsOf(tasks);
+  const count = shardCountOf(tasks);
   return Array.from({ length: count }, (_, index) =>
     tasksOfShard(tasks, { index: index + 1, count }).reduce((sum, task) => sum + task.cost, 0),
   );

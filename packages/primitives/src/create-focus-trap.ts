@@ -154,9 +154,9 @@ function trap(container: HTMLElement, focusedBefore: Element | null): () => void
  * ```
  */
 export function createFocusTrap(active?: MaybeAccessor<boolean>): RefSetter<HTMLElement> {
-  const before: { page?: Document; focused: Element | null } = { focused: null };
+  const before: { container?: HTMLElement; focused: Element | null } = { focused: null };
   const noteFocus = () => {
-    if (before.page) before.focused = deepActiveElement(before.page);
+    if (before.container) before.focused = deepActiveElement(before.container.ownerDocument);
   };
   const attach = createElementAttachmentWhen<HTMLElement, true>(
     (container) => trap(container, before.focused),
@@ -167,7 +167,7 @@ export function createFocusTrap(active?: MaybeAccessor<boolean>): RefSetter<HTML
     },
   );
   return (container) => {
-    before.page = container.ownerDocument;
+    before.container = container;
     noteFocus();
     attach(container);
   };

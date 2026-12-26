@@ -226,6 +226,31 @@ export const createFocusTrapSpec: PrimitiveSpec = {
       },
     },
     {
+      id: "createFocusTrap.initial.focus-already-in-a-clone",
+      says: "takes focus that is already inside when it turns on, also when its ref got the container as a clone of a template not yet on the page",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush, createSignal }) => {
+        const template = document.createElement("template");
+        template.innerHTML = `<div><button id="a" type="button">A</button><button id="b" type="button">B</button></div>`;
+        const container = template.content.firstElementChild?.cloneNode(true) as HTMLElement;
+        try {
+          expect(container.ownerDocument, "the document of the clone").not.toBe(document);
+          const [active, setActive] = createSignal(false);
+          mount(() => library.createFocusTrap(active))(container);
+          document.body.append(container);
+          flush();
+          document.getElementById("b")?.focus();
+          setActive(true);
+          flush();
+          await nextTask();
+          expect(document.activeElement?.id).toBe("a");
+        } finally {
+          document.body.replaceChildren();
+        }
+      },
+    },
+    {
       id: "createFocusTrap.initial.cancels-on-deactivate",
       says: "cancels pending initial focus when active becomes false before the next task",
       status: "holds",

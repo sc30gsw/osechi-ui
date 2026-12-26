@@ -149,8 +149,7 @@ export const checkSeconds: Readonly<Record<string, Readonly<Record<string, numbe
     "break:the story viewport is never checked": 5,
     "break:values are told apart by attributes": 54,
     "run:1": 96,
-    "run:2": 556,
-    "run:3": 556,
+    "run:2": 453,
   },
   "verify-visual-spec": {
     "break:Button's default background matches the visual reference": 53,

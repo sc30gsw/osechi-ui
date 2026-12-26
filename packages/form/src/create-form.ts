@@ -148,8 +148,9 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * writes nothing. An older `validate()` resolves with the newest result, and an older
  * `validateField()` with `superseded: true`. A `validate()` from before a reset first waits for its
  * own rule, and resolves with its own result when no validation started since. When `validate()`
- * supersedes the validation of a submit, the submit waits for the newest result. A reset or a newer
- * submit, unless its validation throws at once, drops it, so it calls neither handler. `onSubmit`
+ * supersedes the validation of a submit, the submit waits for the newest result. A reset drops the
+ * submit, which then calls neither handler, and so does a newer submit unless that one's validation
+ * throws at once. `onSubmit`
  * hands `handleSubmit` the transformed values that were validated. When validation is asynchronous,
  * it prevents the event's default at once. On success it then resumes the submit with the form's
  * `requestSubmit` and the submit button that was pressed, so the browser checks its constraints and

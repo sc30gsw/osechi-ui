@@ -264,10 +264,17 @@ export const copyButtonSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "CopyButton.timeout.loading",
-      says: "a timeout that is still loading counts as 1000 milliseconds",
+      says: "a timeout that is still loading counts as 1000 milliseconds, also under a theme that gives another",
       about: "prop timeout",
-      fixture: unbuilt("CopyButton", { value: link, timeout: stillLoading }, copyControl),
-      assert: ({ root }) => staysCopiedFor(root, 1000),
+      fixture: fixture("Box", {}),
+      assert: async ({ beside, container }) => {
+        const loading = unbuilt("CopyButton", { value: link, timeout: stillLoading }, copyControl);
+        const components = { CopyButton: { defaultProps: { timeout: 300 } } };
+        beside(loading);
+        beside({ ...loading, provider: { props: { theme: { components } } } });
+        for (const button of container.querySelectorAll("button"))
+          await staysCopiedFor(button, 1000);
+      },
       status: "holds",
     },
   ],

@@ -49,7 +49,9 @@ import { wrappedRoot } from "#/src/wrapped-root.ts";
 const focusedDatetime =
   ':focus:where([type="date"], [type="datetime-local"], [type="month"], [type="time"])';
 
-const focusedValidDatetime = `${focusedDatetime}:not(:user-invalid, [data-error], [data-success])`;
+const withoutStatus = ":not(:user-invalid, [data-error], [data-success])";
+
+const focusedValidDatetime = `${focusedDatetime}${withoutStatus}`;
 
 const styles = stylex.create({
   root: {
@@ -106,7 +108,7 @@ const styles = stylex.create({
       '[data-variant="filled"]': {
         default: "transparent",
         [focusedValidDatetime]: primaryColors["6"],
-        ":focus-visible:not(:user-invalid, [data-error], [data-success])": primaryColors["6"],
+        [`:focus-visible${withoutStatus}`]: primaryColors["6"],
         ":user-invalid": tokens["--osechi-color-error"],
       },
       "[data-error]": tokens["--osechi-color-error"],

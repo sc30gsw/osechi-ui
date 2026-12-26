@@ -7,7 +7,7 @@ import { controlValue, plainKey, readsItsValueAsAFunction } from "#/tests/suppor
 import { specsOfEachComponent } from "../../../scripts/story-controls.ts";
 
 test(
-  "generated keys never name a key Solid or JavaScript reads as a function",
+  "generated keys never name toString or a key Solid reads as a function",
   { tags: ["rule:code-configurator-prints-renders"] },
   async (context) => {
     await assertProperty(

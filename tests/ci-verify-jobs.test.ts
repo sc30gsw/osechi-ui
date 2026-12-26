@@ -227,10 +227,12 @@ const skippedWorkflowWide: [string, Change][] = [
     "no start by hand",
     (workflow) => Reflect.deleteProperty(Object(workflow.on), "workflow_dispatch"),
   ],
-  ...["test", "stories", "e2e", "storybook"].map((name): [string, (workflow: Workflow) => void] => [
-    `a ${name} job that every pull request and push to main runs`,
-    (workflow) => Reflect.deleteProperty(workflow.jobs?.[name] ?? {}, "if"),
-  ]),
+  ...["test", "stories", "stories-other-engines", "e2e", "storybook"].map(
+    (name): [string, (workflow: Workflow) => void] => [
+      `a ${name} job that every pull request and push to main runs`,
+      (workflow) => Reflect.deleteProperty(workflow.jobs?.[name] ?? {}, "if"),
+    ],
+  ),
   [
     "an e2e job that the daily run skips",
     (workflow) =>
@@ -530,6 +532,20 @@ test("a stories job that leaves a stories project out, or takes another project 
   expect(problemsOf(more).filter((problem) => problem.includes("stories job runs"))).not.toEqual(
     [],
   );
+});
+
+test("a job of the other engines' stories that runs the story spec, or names no engines, is refused", () => {
+  const spec = ciWith((_, job) => {
+    const gate = job.steps?.at(-1);
+    if (gate) gate.run = `${gate.run} --project 'story spec'`;
+  }, "stories-other-engines");
+  const everyEngine = ciWith((_, job) => {
+    Reflect.deleteProperty(job.steps?.at(-1)?.env ?? {}, "OSECHI_ENGINES");
+  }, "stories-other-engines");
+  expect(
+    problemsOf(spec).filter((problem) => problem.includes("stories-other-engines job runs")),
+  ).not.toEqual([]);
+  expect(problemsOf(everyEngine)).not.toEqual([]);
 });
 
 const decisionBroken: [string, Change][] = [

@@ -101,7 +101,14 @@ Moved == Taken \/ refuse_next \/ refuse_previous
 
 anArrowChoosesTheCardItFocuses == [][Taken => value' = focus' /\ Stop' = focus']_vars
 
-anArrowPassesOverADisabledCard == [][Moved => focus' \in Enabled]_vars
+GoesToTheNextEnabled(by) ==
+  \A steps \in 1..3 :
+    Walked(focus, steps * by) \in Enabled =>
+      \E fewer \in 1..steps : Walked(focus, fewer * by) = focus'
+
+anArrowGoesToTheNextEnabledCard ==
+  [][ /\ take_next \/ refuse_next => GoesToTheNextEnabled(Forward)
+      /\ take_previous \/ refuse_previous => GoesToTheNextEnabled(Backward) ]_vars
 
 anArrowLeavesACardWhileAnotherIsEnabled ==
   [][Moved /\ Enabled # {focus} => focus' # focus]_vars

@@ -190,7 +190,8 @@ test.for(replays)("%s", { timeout: 120_000 }, async ([, model, appIn, shownIn]) 
       const [name] = parameters.map(String);
       const done = app.steps[action](name);
       flush();
-      if (action === "look") await done;
+      if (action === "look" || model === formalModels.radioCards) await done;
+      flush();
     }
     const shown = app.shown();
     app.leave();

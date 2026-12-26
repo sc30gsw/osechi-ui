@@ -1,12 +1,16 @@
 import * as stylex from "@stylexjs/stylex";
-import { applyRef, type JSX } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { createHeldChecked } from "#/src/held-checked.ts";
-import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
+import {
+  inlineControlLengths,
+  inlineControlMotion,
+  inlineControlSizes,
+} from "#/src/inline-control.stylex.ts";
 import {
   createInlineField,
   InlineFieldMessages,
@@ -25,13 +29,14 @@ import {
 } from "#/src/parts.ts";
 import { useRadioGroup } from "#/src/radio-context.ts";
 import { RadioDot } from "#/src/radio-dot.tsx";
-import { radioIcon, radioSizes } from "#/src/radio-shape.stylex.ts";
+import { radioIcon } from "#/src/radio-shape.stylex.ts";
 import { showEveryRadioAgain, showsItsStateAgain } from "#/src/radio-shown-again.ts";
 import {
   type RadioIconComponent,
   type RadioSize,
   type RadioVariant,
   radioVariants,
+  type RadioValue,
 } from "#/src/radio-types.ts";
 import { radioVariables } from "#/src/Radio.variables.ts";
 import { RadioCard } from "#/src/RadioCard.tsx";
@@ -85,11 +90,11 @@ const styles = stylex.create({
     "--radio-icon-size": `calc(var(--radio-size) * ${radioIcon.share})`,
     "--radio-radius": "var(--radio-size)",
     "--radio-size": {
-      default: radioSizes.sm,
-      '[data-size="xs"]': radioSizes.xs,
-      '[data-size="md"]': radioSizes.md,
-      '[data-size="lg"]': radioSizes.lg,
-      '[data-size="xl"]': radioSizes.xl,
+      default: inlineControlSizes.sm,
+      '[data-size="xs"]': inlineControlSizes.xs,
+      '[data-size="md"]': inlineControlSizes.md,
+      '[data-size="lg"]': inlineControlSizes.lg,
+      '[data-size="xl"]': inlineControlSizes.xl,
     },
     WebkitTapHighlightColor: "transparent",
   },
@@ -223,6 +228,8 @@ export type RadioProps = ElementProps<
   "input",
   typeof styles,
   ColorProps<RadioVariant> & {
+    /** What the `Radio.Group` around it asks for when it is chosen, and what a form sends as text, `"on"` unless given. */
+    value?: RadioValue;
     /** The side of the circle, from `xs` to `xl`, a number of pixels or any CSS length, `sm` unless given; the text of the label and of the messages grows with it. In a `Radio.Group`, the group's unless given. */
     size?: VariableProp<typeof radioVariables, "radio-size", RadioSize>;
     /** A full circle unless given, whatever the theme's `defaultRadius` is. */
@@ -240,7 +247,7 @@ export type RadioProps = ElementProps<
     error?: JSX.Element;
     /** Whether an `error`, or a value the browser finds invalid once the user has changed it or tried to submit the form, draws the radio in the error colour. */
     withErrorStyles?: boolean;
-    /** Whether the radio is chosen. A press the app does not take is undone after the event, and the radio of the same `name` that it took the choice from gets it back. In a `Radio.Group` the group's value decides instead. */
+    /** Whether the radio is chosen. A press the app does not take is undone after the event, and every radio of the same `name` goes back to its own `checked`. In a `Radio.Group` the group's value decides instead. */
     checked?: boolean;
     /** Whether the radio is chosen at the start when no `checked` is given. A reset of the form brings it back; with `checked`, or in a `Radio.Group`, a reset leaves the radio as the app or the group has it. */
     defaultChecked?: boolean;
@@ -297,6 +304,7 @@ export function Radio(rawProps: RadioProps) {
       "rootRef",
       "size",
       "type",
+      "value",
       "withErrorStyles",
       "wrapperProps",
     ],
@@ -318,7 +326,7 @@ export function Radio(rawProps: RadioProps) {
   const handleChange = (event: Event & { currentTarget: HTMLInputElement }) => {
     const onChange = props.onChange;
     showEveryRadioAgain(event.currentTarget);
-    group?.press(typeof props.value === "number" ? props.value : event.currentTarget.value);
+    group?.press(groupValue());
     callHandler(onChange, event);
   };
   return (
@@ -331,7 +339,6 @@ export function Radio(rawProps: RadioProps) {
             ref={(element) => {
               ref(element);
               showsItsStateAgain.set(element, showAfterTheEvent);
-              if (props.ref) applyRef(props.ref as (element: HTMLInputElement) => void, element);
             }}
             id={field.id()}
             aria-describedby={field.describedBy()}
@@ -343,6 +350,9 @@ export function Radio(rawProps: RadioProps) {
             onChange={handleChange}
             onClick={handleClick}
             readonly={props.readOnly}
+            value={
+              props.value === undefined || props.value === null ? undefined : String(props.value)
+            }
           />
           <span {...part("icon")}>
             <RadioDot icon={props.icon} />

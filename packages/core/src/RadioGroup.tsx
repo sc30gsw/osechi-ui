@@ -46,15 +46,15 @@ export type RadioGroupProps<Value extends RadioValue = RadioValue> = ElementProp
     value?: Value | null;
     /** The value chosen at the start when no `value` is given. A reset of the form does not bring it back. */
     defaultValue?: Value | null;
-    /** Called with the value a press or an arrow key asks for. A `Radio` given a number as `value` asks for that number, and any other for its text. A press on the `Radio.Card` that is chosen already calls it again. */
+    /** Called with the value a press or an arrow key asks for. The value comes as the `Radio` or the `Radio.Card` was given it, a number or a boolean included, and a `Radio` with none asks for `"on"`. A press on the `Radio.Card` that is chosen already calls it again. */
     onChange?: (value: Value) => void;
     /** The size of the label, of the messages, and of each `Radio` that has none of its own. */
     size?: RadioSize;
     /** Disables every `Radio` of the group, but no `Radio.Card`: disable each card itself. */
     disabled?: boolean;
-    /** Keeps the value of the group as it is. Each radio still takes focus and calls its own `onChange`. */
+    /** Keeps the value of the group as it is. Each `Radio` still takes focus and calls its own `onChange`. */
     readOnly?: boolean;
-    /** The name of every radio of the group, which a form sends the value of the chosen `Radio` in. Made by the library unless given. */
+    /** The name of every radio of the group that has none of its own, which a form sends the value of the chosen `Radio` in. Made by the library unless given. */
     name?: string;
     /** The props of the root's `<div>`, under the ones given to the group itself. Its `class` joins the root's, and its `style` sits over `style`. */
     wrapperProps?: InputDivProps;
@@ -123,6 +123,8 @@ export function RadioGroup<Value extends RadioValue = string>(rawProps: RadioGro
             role="radiogroup"
             invalid={given(error())}
             required={props.required}
+            readOnly={props.readOnly}
+            ref={group.itemsRef}
           >
             {props.children}
           </GroupItems>

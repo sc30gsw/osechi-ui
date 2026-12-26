@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { applyRef } from "@solidjs/web";
+import { createMemo } from "solid-js";
 import { buttonAttributes } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
@@ -71,8 +71,8 @@ export type RadioCardProps = ElementProps<
     /** The theme's `defaultRadius` unless given, or the `md` radius when the theme has none. */
     radius?: VariableProp<typeof radioCardVariables, "card-radius">;
     /** The value a press gives the `Radio.Group` around it. A press on a card with none leaves the group's. */
-    value?: Exclude<RadioValue, boolean>;
-    /** The arrow keys move between the cards of one `name` in the same form, and choose. In a `Radio.Group`, the group's unless given. */
+    value?: RadioValue;
+    /** The arrow keys move between the cards of one `name` in the same form, and press the one they reach. In a `Radio.Group` they move between the cards of the group instead, whatever the name, which is the group's unless given. */
     name?: string;
     onChange?: never;
     type?: never;
@@ -86,11 +86,11 @@ const defaults = defaultsOf<RadioCardProps>(radioCardVariables)({
 export function RadioCard(rawProps: RadioCardProps) {
   const props = withDefaults(defaults, rawProps);
   const group = useRadioGroup();
-  const checked = () => props.checked ?? group?.has(props.value) ?? false;
+  const checked = createMemo(() => props.checked ?? group?.has(props.value) ?? false);
   const name = () => props.name || group?.name();
-  const tabStop = group?.join({ checked, disabled: () => props.disabled === true });
+  const place = group?.join();
   const { root } = createParts(radioCardVariables, styles, props, {
-    keep: ["checked", "children", "type", "value", "withBorder"],
+    keep: ["checked", "children", "name", "type", "value", "withBorder"],
     variables: { "card-radius": "radius" },
     mod: () => ({
       checked: checked(),
@@ -104,20 +104,17 @@ export function RadioCard(rawProps: RadioCardProps) {
   };
   const handleKeyDown = (event: KeyboardEvent & { currentTarget: HTMLButtonElement }) => {
     callHandler(props.onKeyDown, event);
-    if (!event.defaultPrevented) chooseByArrow(event);
+    if (!event.defaultPrevented) chooseByArrow(event, place?.cards());
   };
   return (
     <button
       {...root}
       {...buttonAttributes({ component: "button" }, undefined)}
-      ref={(element) => {
-        tabStop?.ref(element);
-        if (props.ref) applyRef(props.ref as (element: HTMLButtonElement) => void, element);
-      }}
+      ref={place?.ref}
       role="radio"
       aria-checked={checked() ? "true" : "false"}
       name={name()}
-      tabindex={props.tabindex ?? tabStop?.tabindex()}
+      tabindex={props.tabindex ?? place?.tabindex()}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
     >

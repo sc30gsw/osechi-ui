@@ -42,11 +42,12 @@ A break that TLC reports is a rule of the model: read its path with pstack `/sta
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
 - Two radios and one card in the first model, three cards in the second, and one rule in force at a time.
+- The tab stop moves in a microtask after the cards change, before the page is drawn again, and the browser replay reads the cards after it.
 - A look is one step. In the code it is a task of its own after a `change` event, so that every listener of the event reads the new state first.
 
 ## What this does not check
 
 - A press by a real pointer or key. The replay presses from a script, because a real press returns only after the look, and the model takes steps between the two. `packages/core/tests/radio.browser.test.tsx` presses with both.
-- Left and Right, right to left, a key with a modifier, and cards that come and go, which the same browser test checks.
+- Left and Right, right to left, a key with a modifier, cards that come and go, cards that change places, cards with a name of their own and cards that are hidden, inert or in a disabled `<fieldset>`, which the same browser test checks.
 - The arrow keys between `Radio`s. The browser moves between radios of one name itself.
 - A form reset, radios in no group, values of a number, and values that arrive late, which the `Radio` entries of `verify-component-spec` and the same browser test check.

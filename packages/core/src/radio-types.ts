@@ -8,11 +8,7 @@ export type RadioVariant = (typeof radioVariants)[number];
 /** @public */
 export type RadioSize = "xs" | "sm" | "md" | "lg" | "xl" | number | (string & {});
 
-/**
- * A value of `Radio.Group`.
- *
- * @public
- */
+/** @public */
 export type RadioValue = string | number | boolean;
 
 /**

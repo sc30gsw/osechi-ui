@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import { circleOf, customIcon, dotIn, inputOf } from "#/spec/radio-readings.ts";
-import { radioIconEntries } from "#/spec/radio-icon-members.ts";
+import { inlineIconEntries } from "#/spec/inline-icon-members.ts";
 import { inTheNextTask, radiusRounds, sizes } from "#/spec/inline-control-readings.ts";
 import { inlineControlEntries } from "#/spec/inline-control-members.ts";
 import { inlineFieldEntries } from "#/spec/inline-field-members.ts";
@@ -439,6 +439,14 @@ export const radioSpec: FunctionSpec<typeof reference> = {
     ...lookEntries,
     ...surroundingEntries,
     ...memberEntries,
-    ...radioIconEntries,
+    ...inlineIconEntries({
+      component: "Radio",
+      prefix: "Radio.radio-icon",
+      icon: "RadioIcon",
+      shape: "circle",
+      drawing: "r",
+      paint: "fill",
+      drawnIn: "a chosen Radio",
+    }),
   ],
 };

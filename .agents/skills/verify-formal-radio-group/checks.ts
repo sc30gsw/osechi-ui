@@ -219,7 +219,15 @@ export default skillChecks({
       "The model's rule on disabled cards must fail when an arrow key goes to the card beside it, whatever it is.",
       "Beside(from, by) == Walked(from, StepsTo(from, by) * by)",
       "Beside(from, by) == Walked(from, by)",
-      "is violated",
+      "Invariant theFocusIsNeverOnADisabledCard is violated",
+    ),
+    modelBreak(
+      radioCards,
+      "the model's arrow key goes the other way",
+      "The model's rule on the next card must fail when an arrow key goes to the enabled card before it.",
+      "Beside(from, by) == Walked(from, StepsTo(from, by) * by)",
+      "Beside(from, by) == Walked(from, StepsTo(from, 3 - by) * (3 - by))",
+      "Action property anArrowGoesToTheNextEnabledCard is violated",
     ),
     modelBreak(
       radioCards,

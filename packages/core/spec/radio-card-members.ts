@@ -146,13 +146,15 @@ const ownEntries: readonly MemberEntry[] = [
   entry("tab-stop", {
     says: "in a Radio.Group one card has tabindex 0 and the others -1, a tabindex of its own wins, and with no group a card has none",
     fixture: inGroup({ value: "osa" }, {}),
-    assert: ({ root, update, beside }) => {
+    assert: async ({ root, update, beside }) => {
       const stops = () => cardsIn(root).map((each) => each.getAttribute("tabindex"));
       expect(stops(), "the chosen card").toEqual(["-1", "0"]);
       update({ value: null });
+      await inTheNextTask();
       expect(stops(), "nothing chosen").toEqual(["0", "-1"]);
       update({ tabindex: 0 }, 1);
       update({ value: "osa" });
+      await inTheNextTask();
       expect(stops(), "its own").toEqual(["0", "0"]);
       const alone = beside(card());
       const lone = cardsIn(document.body).find((each) => !root.contains(each));

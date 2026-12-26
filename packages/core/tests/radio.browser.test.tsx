@@ -1,5 +1,5 @@
 import { type JSX, render } from "@solidjs/web";
-import { createMemo, createSignal, flush, Loading, Show } from "solid-js";
+import { createMemo, createSignal, Errored, flush, For, Loading, Show } from "solid-js";
 import { afterEach, beforeAll, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -473,7 +473,7 @@ test("a group of cards has one tab stop: the chosen card, or the first that is n
   ] as const) {
     setValue(nextValue);
     setDisabled(nextDisabled);
-    flush();
+    await inTheNextTask();
     stops.push(tabStopsIn(host));
   }
   expect(stops).toEqual([["a"], ["b"], ["c"], ["a"]]);
@@ -534,6 +534,262 @@ test("the arrow keys go round the cards and pass over the disabled ones", async 
   await pressKey("{ArrowDown}");
   await pressKey("{ArrowUp}");
   expect(heard.mock.calls).toEqual([["c"], ["a"], ["c"]]);
+});
+
+test.for([
+  ["one card has a name of its own", undefined, "own"],
+  ["the group's name is empty", "", undefined],
+] as const)(
+  "the arrow keys reach every card of the group and none outside it when %s",
+  async ([, group, own]) => {
+    const host = mounted(() => (
+      <>
+        <Radio.Group name={group}>
+          <Radio.Card value="a" name={own}>
+            a
+          </Radio.Card>
+          <Radio.Card value="b">b</Radio.Card>
+        </Radio.Group>
+        <Radio.Card name={own}>outside</Radio.Card>
+      </>
+    ));
+    cardsIn(host)[0].focus();
+    await pressKey("{ArrowDown}");
+    expect(chosenCardsIn(host)).toEqual(["b"]);
+    await pressKey("{ArrowDown}");
+    expect(chosenCardsIn(host)).toEqual(["a"]);
+  },
+);
+
+test("the tab stop passes over a card in a fieldset while that is disabled", async () => {
+  const [disabled, setDisabled] = createSignal(true);
+  const host = mounted(() => (
+    <Radio.Group>
+      <fieldset disabled={disabled()}>
+        <Radio.Card value="a">a</Radio.Card>
+      </fieldset>
+      <Radio.Card value="b">b</Radio.Card>
+    </Radio.Group>
+  ));
+  const stops = [tabStopsIn(host)];
+  for (const next of [false, true]) {
+    setDisabled(next);
+    await inTheNextTask();
+    stops.push(tabStopsIn(host));
+  }
+  expect(stops).toEqual([["b"], ["a"], ["b"]]);
+});
+
+test.for([
+  ["hidden", { hidden: true }],
+  ["inert", { inert: true }],
+  ["not displayed", { style: { display: "none" } }],
+  ["not visible", { style: { visibility: "hidden" } }],
+] as const)("the tab stop and the arrow keys pass over a card while it is %s", async ([, away]) => {
+  const [isAway, setIsAway] = createSignal(true);
+  const host = mounted(() => (
+    <Radio.Group>
+      <Radio.Card value="a" {...(isAway() ? away : {})}>
+        a
+      </Radio.Card>
+      {["b", "c"].map((value) => (
+        <Radio.Card value={value}>{value}</Radio.Card>
+      ))}
+    </Radio.Group>
+  ));
+  expect(tabStopsIn(host)).toEqual(["b"]);
+  cardsIn(host)[1].focus();
+  await pressKey("{ArrowUp}");
+  expect(chosenCardsIn(host)).toEqual(["c"]);
+  setIsAway(false);
+  await inTheNextTask();
+  await pressKey("{ArrowDown}");
+  expect(chosenCardsIn(host)).toEqual(["a"]);
+});
+
+test("the tab stop leaves a card that the page's own rule hides when the group gets narrow", async () => {
+  const [width, setWidth] = createSignal("400px");
+  const host = mounted(() => (
+    <div style={{ width: width(), "container-type": "inline-size" }}>
+      <style>{"@container (max-width: 300px) { .wide-only { display: none } }"}</style>
+      <Radio.Group>
+        <Radio.Card value="a" class="wide-only">
+          a
+        </Radio.Card>
+        <Radio.Card value="b">b</Radio.Card>
+      </Radio.Group>
+    </div>
+  ));
+  await vi.waitFor(() => expect(tabStopsIn(host)).toEqual(["a"]));
+  setWidth("200px");
+  await vi.waitFor(() => expect(tabStopsIn(host)).toEqual(["b"]));
+});
+
+test("the tab stop leaves a card that its own Loading takes off the page, and comes back to it", async () => {
+  const [query, setQuery] = createSignal(0);
+  const answers: (() => void)[] = [];
+  const host = mounted(() => {
+    const answer = createMemo(() => {
+      const asked = query();
+      return asked === 0 ? "a" : new Promise<string>((resolve) => answers.push(() => resolve("a")));
+    });
+    return (
+      <Radio.Group>
+        <Loading on={query()} fallback="loading">
+          <Radio.Card value="a">{answer()}</Radio.Card>
+        </Loading>
+        <Radio.Card value="b">b</Radio.Card>
+      </Radio.Group>
+    );
+  });
+  expect(tabStopsIn(host)).toEqual(["a"]);
+  setQuery(1);
+  await inTheNextTask();
+  expect(host.textContent).toContain("loading");
+  expect(tabStopsIn(host)).toEqual(["b"]);
+  for (const answer of answers) answer();
+  await inTheNextTask();
+  expect(tabStopsIn(host)).toEqual(["a"]);
+});
+
+test("a press on a card shows at once while another card's disabled loads again", async () => {
+  const [query, setQuery] = createSignal(0);
+  const host = mounted(() => {
+    const isOff = createMemo(() => (query() === 0 ? false : new Promise<boolean>(() => {})));
+    return (
+      <Radio.Group>
+        <Radio.Card value="a">a</Radio.Card>
+        <Radio.Card value="b">b</Radio.Card>
+        <Loading>
+          <Radio.Card value="c" disabled={isOff()}>
+            c
+          </Radio.Card>
+        </Loading>
+      </Radio.Group>
+    );
+  });
+  setQuery(1);
+  flush();
+  await press(cardsIn(host)[1]);
+  expect(chosenCardsIn(host)).toEqual(["b"]);
+});
+
+test("a card whose disabled throws shows the fallback of its own Errored, and the group goes on", async () => {
+  const [breaks, setBreaks] = createSignal(false);
+  const disabled = () => {
+    if (breaks()) throw new Error("no answer");
+    return false;
+  };
+  const host = mounted(() => (
+    <Radio.Group>
+      <Errored fallback="broken">
+        <Radio.Card value="a" disabled={disabled()}>
+          a
+        </Radio.Card>
+      </Errored>
+      <Radio.Card value="b">b</Radio.Card>
+    </Radio.Group>
+  ));
+  setBreaks(true);
+  await inTheNextTask();
+  expect(host.textContent).toContain("broken");
+  await press(cardsIn(host)[0]);
+  expect(chosenCardsIn(host)).toEqual(["b"]);
+});
+
+test("the tab stop is the first card of the page after the cards change places", async () => {
+  const [names, setNames] = createSignal(["a", "b", "c"]);
+  const host = mounted(() => (
+    <Radio.Group>
+      <For each={names()}>{(name) => <Radio.Card value={name}>{name}</Radio.Card>}</For>
+    </Radio.Group>
+  ));
+  setNames(["c", "b", "a"]);
+  await inTheNextTask();
+  expect(cardsIn(host).map((card) => card.textContent)).toEqual(["c", "b", "a"]);
+  expect(tabStopsIn(host)).toEqual(["c"]);
+});
+
+test("a card whose own data goes away leaves the group beside another, and the group still works", async () => {
+  const errors = errorsOfThePage();
+  const [trip, setTrip] = createSignal<{ city: string; full: boolean } | undefined>({
+    city: "a",
+    full: false,
+  });
+  const host = mounted(() => (
+    <Radio.Group>
+      <Show when={trip()}>
+        {(held) => (
+          <Radio.Card value={held().city} disabled={held().full}>
+            a
+          </Radio.Card>
+        )}
+      </Show>
+      <Radio.Card value="b">b</Radio.Card>
+    </Radio.Group>
+  ));
+  setTrip(undefined);
+  await inTheNextTask();
+  expect(tabStopsIn(host)).toEqual(["b"]);
+  await press(cardsIn(host)[0]);
+  expect(chosenCardsIn(host)).toEqual(["b"]);
+  expect(errors).not.toHaveBeenCalled();
+});
+
+test("a group waits for a readOnly that still loads, and a press after it is heard", async () => {
+  const errors = errorsOfThePage();
+  const heard = vi.fn();
+  let answer: (readOnly: boolean) => void = () => {};
+  const host = mounted(() => {
+    const readOnly = createMemo(() => new Promise<boolean>((resolve) => (answer = resolve)));
+    return (
+      <Loading fallback="loading">
+        <Radio.Group readOnly={readOnly()} onChange={heard}>
+          <Radio label="A" value="a" />
+        </Radio.Group>
+      </Loading>
+    );
+  });
+  expect(host.textContent).toBe("loading");
+  answer(false);
+  await inTheNextTask();
+  await press(radiosIn(host)[0]);
+  expect(heard.mock.calls).toEqual([["a"]]);
+  expect(errors).not.toHaveBeenCalled();
+});
+
+test("ref is called once for a radio and once for a card", () => {
+  const [radio, card] = [vi.fn(), vi.fn()];
+  const host = mounted(() => (
+    <Radio.Group>
+      <Radio label="A" value="a" ref={(element) => radio(element)} />
+      <Radio.Card value="b" ref={(element) => card(element)}>
+        b
+      </Radio.Card>
+    </Radio.Group>
+  ));
+  expect(radio.mock.calls).toEqual([[radiosIn(host)[0]]]);
+  expect(card.mock.calls).toEqual([[cardsIn(host)[0]]]);
+});
+
+test("a group of booleans tells its app a boolean for a radio and for a card, and a form sends the radio's text", async () => {
+  const heard = vi.fn();
+  const host = mounted(() => (
+    <form>
+      <Radio.Group<boolean> name="agreed" defaultValue={true} onChange={heard}>
+        <Radio label="Yes" value={true} />
+        <Radio label="No" value={false} />
+        <Radio.Card value={true}>yes</Radio.Card>
+      </Radio.Group>
+    </form>
+  ));
+  const sent = () => new FormData(host.querySelector("form") as HTMLFormElement).get("agreed");
+  expect(sent()).toBe("true");
+  await press(radiosIn(host)[1]);
+  expect(sent()).toBe("false");
+  await press(cardsIn(host)[0]);
+  expect(heard.mock.calls).toEqual([[false], [true]]);
+  expect(chosenIn(host)).toEqual(["true"]);
 });
 
 test("Home, End, an arrow key with a modifier and one the app prevents move nothing", async () => {

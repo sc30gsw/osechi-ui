@@ -1,7 +1,5 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
-import { omit } from "solid-js";
-import { cssValue } from "#/src/style-props.ts";
-import { mergedStyle } from "#/src/styles-api.ts";
+import { InlineIcon } from "#/src/inline-icon.tsx";
 
 /** @public */
 export type RadioIconProps = ComponentProps<"svg"> & {
@@ -14,20 +12,9 @@ export type RadioIconProps = ComponentProps<"svg"> & {
  * @public
  */
 export function RadioIcon(props: RadioIconProps): JSX.Element {
-  const box = () => {
-    if (props.size === undefined || props.size === null) return undefined;
-    const length = cssValue({ kind: "length" }, props.size);
-    return { width: length, height: length };
-  };
   return (
-    <svg
-      viewBox="0 0 5 5"
-      fill="none"
-      aria-hidden="true"
-      {...omit(props, "size", "style")}
-      style={mergedStyle([box(), props.style || undefined])}
-    >
+    <InlineIcon viewBox="0 0 5 5" {...props}>
       <circle cx="2.5" cy="2.5" r="2.5" fill="currentColor" />
-    </svg>
+    </InlineIcon>
   );
 }

@@ -232,16 +232,20 @@ const elementEntries: readonly MemberEntry[] = [
     },
   }),
   entry("invalid-required", {
-    says: "an error writes aria-invalid on the element with role radiogroup, and required aria-required, while withAsterisk alone writes neither",
+    says: "an error writes aria-invalid on the element with role radiogroup, required aria-required and readOnly aria-readonly, while withAsterisk alone writes none",
     fixture: group({ withAsterisk: true }),
     assert: ({ root, update }) => {
       const marks = () =>
-        ["aria-invalid", "aria-required"].map((name) => itemsIn(root).getAttribute(name));
-      expect(marks(), "withAsterisk").toEqual([null, null]);
+        ["aria-invalid", "aria-required", "aria-readonly"].map((name) =>
+          itemsIn(root).getAttribute(name),
+        );
+      expect(marks(), "withAsterisk").toEqual([null, null, null]);
       update({ error: true });
-      expect(marks(), "an error").toEqual(["true", null]);
+      expect(marks(), "an error").toEqual(["true", null, null]);
       update({ error: false, required: true });
-      expect(marks(), "required").toEqual([null, "true"]);
+      expect(marks(), "required").toEqual([null, "true", null]);
+      update({ required: false, readOnly: true });
+      expect(marks(), "readOnly").toEqual([null, null, "true"]);
     },
   }),
   entry("wrapper-props-root", {

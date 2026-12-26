@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
 import { boxOf, checkedIcon, dashOrTick, inputOf } from "#/spec/checkbox-readings.ts";
-import { checkIconEntries } from "#/spec/check-icon-members.ts";
+import { inlineIconEntries } from "#/spec/inline-icon-members.ts";
 import { inTheNextTask, radiusRounds, sizes } from "#/spec/inline-control-readings.ts";
 import { inlineControlEntries } from "#/spec/inline-control-members.ts";
 import { inlineFieldEntries } from "#/spec/inline-field-members.ts";
@@ -477,6 +477,14 @@ export const checkboxSpec: FunctionSpec<typeof reference> = {
     ...lookEntries,
     ...surroundingEntries,
     ...memberEntries,
-    ...checkIconEntries,
+    ...inlineIconEntries({
+      component: "Checkbox",
+      prefix: "Checkbox.check-icon",
+      icon: "CheckIcon",
+      shape: "path",
+      drawing: "d",
+      paint: "stroke",
+      drawnIn: "a ticked Checkbox",
+    }),
   ],
 };

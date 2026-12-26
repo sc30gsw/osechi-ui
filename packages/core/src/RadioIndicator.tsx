@@ -1,7 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
-import { inlineControlLengths, inlineControlMotion } from "#/src/inline-control.stylex.ts";
+import {
+  inlineControlLengths,
+  inlineControlMotion,
+  inlineControlSizes,
+} from "#/src/inline-control.stylex.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
   createParts,
@@ -13,7 +17,7 @@ import {
 } from "#/src/parts.ts";
 import { useRadioCard } from "#/src/radio-context.ts";
 import { RadioDot } from "#/src/radio-dot.tsx";
-import { radioIcon, radioSizes } from "#/src/radio-shape.stylex.ts";
+import { radioIcon } from "#/src/radio-shape.stylex.ts";
 import {
   type RadioIconComponent,
   type RadioSize,
@@ -39,11 +43,11 @@ const styles = stylex.create({
     "--radio-indicator-icon-size": `calc(var(--radio-indicator-size) * ${radioIcon.share})`,
     "--radio-indicator-radius": "var(--radio-indicator-size)",
     "--radio-indicator-size": {
-      default: radioSizes.sm,
-      '[data-size="xs"]': radioSizes.xs,
-      '[data-size="md"]': radioSizes.md,
-      '[data-size="lg"]': radioSizes.lg,
-      '[data-size="xl"]': radioSizes.xl,
+      default: inlineControlSizes.sm,
+      '[data-size="xs"]': inlineControlSizes.xs,
+      '[data-size="md"]': inlineControlSizes.md,
+      '[data-size="lg"]': inlineControlSizes.lg,
+      '[data-size="xl"]': inlineControlSizes.xl,
     },
     "--radio-indicator-icon-opacity": { default: 0, [checked.any]: 1 },
     "--radio-indicator-icon-transform": { default: radioIcon.hidden, [checked.any]: "none" },

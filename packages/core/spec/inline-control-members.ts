@@ -195,6 +195,11 @@ export function inlineControlEntries({
         expect(settled(inputOf(root), "background-color"), "the control").not.toBe(shade);
         update({ iconColor: "red" });
         expect([shade, salmon], "a palette").not.toContain(icon());
+        update({
+          iconColor: undefined,
+          vars: () => ({ root: { [`--${component.toLowerCase()}-icon-color`]: salmon } }),
+        });
+        expect(icon(), "the variable").toBe(salmon);
       },
     },
     {

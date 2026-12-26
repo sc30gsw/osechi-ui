@@ -1,6 +1,6 @@
-import { createUncontrolled } from "@osechi/primitives";
 import { createSignal } from "solid-js";
 import * as stylex from "@stylexjs/stylex";
+import { createShownValue, landUserPress } from "#/src/shown-value.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import { changeDetailsOf, createBehaviour, tabs } from "#/src/headless.ts";
 import {
@@ -91,7 +91,7 @@ const defaults = defaultsOf<TabsProps>(tabsVariables)({
 export function Tabs(rawProps: TabsProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
-  const [value, setValue] = createUncontrolled<string | null>({
+  const [value, setValue] = createShownValue<string | null>({
     value: () => props.value,
     defaultValue: () => props.defaultValue,
     finalValue: null,
@@ -116,6 +116,7 @@ export function Tabs(rawProps: TabsProps) {
       }
       const request = ++requests;
       props.onChange?.(selected, changeDetailsOf(sdk));
+      if (props.value === undefined) landUserPress();
       if (!sdk.canceled && request === requests) setValue(selected);
     },
     orientation: props.orientation,

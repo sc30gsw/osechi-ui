@@ -61,6 +61,15 @@ async function linesFoundIn(rule: string, source: string): Promise<number[]> {
   });
 }
 
+const timedWait = "no-timed-wait";
+
+test("a timer with a delay is found, through a variable, a window, a helper or another name, and one with no delay, a timer of the test's own and one moved by hand are not", async () => {
+  expect(await linesFoundIn(timedWait, fixture(`${timedWait}.broken.txt`))).toEqual([
+    1, 2, 3, 4, 5, 6, 7, 8,
+  ]);
+  expect(await linesFoundIn(timedWait, fixture(`${timedWait}.clean.txt`))).toEqual([]);
+});
+
 test(
   "a reactive primitive that solid-js exports is found at module scope, through an alias, a namespace, a root or a static field, and not in a function, an instance field or from another module",
   { tags: ["rule:no-module-scope-state"] },
@@ -72,15 +81,6 @@ test(
     expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
   },
 );
-
-const timedWait = "no-timed-wait";
-
-test("a timer with a delay is found, through a variable, a window, a helper or another name, and one with no delay, a timer of the test's own and one moved by hand are not", async () => {
-  expect(await linesFoundIn(timedWait, fixture(`${timedWait}.broken.txt`))).toEqual([
-    1, 2, 3, 4, 5, 6, 7, 8,
-  ]);
-  expect(await linesFoundIn(timedWait, fixture(`${timedWait}.clean.txt`))).toEqual([]);
-});
 
 test(
   "a module-level let that a function or an instance field reassigns is found, and a local, a shadowed name, a module-scope write and a static block are not",

@@ -21,6 +21,7 @@ export { CheckboxIndicator, type CheckboxIndicatorProps } from "#/src/CheckboxIn
 export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Code, type CodeProps } from "#/src/Code.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
+export { ColorSwatch, type ColorSwatchProps } from "#/src/ColorSwatch.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { Divider, type DividerProps } from "#/src/Divider.tsx";
 export { Fieldset, type FieldsetProps } from "#/src/Fieldset.tsx";
@@ -49,6 +50,7 @@ export { List, type ListProps } from "#/src/List.tsx";
 export { ListItem, type ListItemProps } from "#/src/ListItem.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { LoadingOverlay, type LoadingOverlayProps } from "#/src/LoadingOverlay.tsx";
+export { Mark, type MarkProps } from "#/src/Mark.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";
 export { ModalBody, type ModalBodyProps } from "#/src/ModalBody.tsx";
 export { ModalCloseButton, type ModalCloseButtonProps } from "#/src/ModalCloseButton.tsx";

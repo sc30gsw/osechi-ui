@@ -58,7 +58,7 @@ const tied: readonly Tied[] = [
   {
     name: "floating window",
     model: formalModels.floatingWindow,
-    states: 564,
+    states: 2403,
     successors: floatingWindowSuccessors,
     brokenModel: {
       replace: "  /\\ x' = Kept(x, size')",

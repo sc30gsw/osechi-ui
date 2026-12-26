@@ -15,6 +15,7 @@ import {
   type Grip,
   gripAfter,
   type GripSignal,
+  type PaneMemory,
   type PanesChange,
   type PaneToggle,
   resizedPanes,
@@ -39,6 +40,8 @@ type Orientation = "horizontal" | "vertical";
 type Layout = { readonly id: number; readonly defaults: SplitterSizes };
 
 type LaidSizes = { readonly sizes: SplitterSizes; readonly layout: number };
+
+type Remembered = { readonly memory: PaneMemory; readonly layout: number };
 
 type Drag = {
   readonly handle: number;
@@ -139,7 +142,9 @@ export function createSplitterPanes<E extends Element>(
   const requested = createValue<{ sizes: SplitterSizes } | undefined>(undefined);
   const activeHandle = createValue(noHandle);
   const container: { element?: E } = {};
-  const state: { grip?: Grip; drag?: Drag; beforeCollapse?: LaidSizes } = {};
+  const state: { grip?: Grip; drag?: Drag; memories: Map<number, Remembered> } = {
+    memories: new Map(),
+  };
   const leaving = createLeaving();
 
   const pixelMode = createMemo(() => usesPixels(panels(), [step(), shiftStep(), ...sizes()]));
@@ -179,10 +184,10 @@ export function createSplitterPanes<E extends Element>(
   };
 
   const request = (
-    next: SplitterSizes | undefined,
+    next: SplitterSizes,
     toggles: { before?: readonly PaneToggle[]; after?: readonly PaneToggle[] } = {},
   ) => {
-    if (leaving() || next === undefined || sameItems(next, latestSizes())) return;
+    if (leaving() || sameItems(next, latestSizes())) return;
     if (!requested.update(() => ({ sizes: next })).changed) return;
     const report = (toggled: readonly PaneToggle[] = []) => {
       for (const { index, collapsed } of toggled) {
@@ -194,25 +199,40 @@ export function createSplitterPanes<E extends Element>(
     report(toggles.after);
   };
 
-  const requestResize = ({ sizes: next, toggled }: PanesChange, from: SplitterSizes) => {
-    if (toggled.some(({ collapsed }) => collapsed)) state.beforeCollapse = laid(from);
+  const remember = (memories: readonly PaneMemory[]) => {
+    for (const memory of memories) {
+      state.memories.set(memory.pane, { memory, layout: laid(memory.from).layout });
+    }
+  };
+
+  const memoryOf = (index: number): PaneMemory | undefined => {
+    const kept = state.memories.get(index);
+    return kept?.layout === newest(layout).id ? kept.memory : undefined;
+  };
+
+  const requestResize = ({ sizes: next, toggled, remembered }: PanesChange) => {
+    remember(remembered);
     request(next, { before: toggled });
+  };
+
+  const requestToggle = (change: PanesChange | undefined) => {
+    if (change === undefined) return;
+    remember(change.remembered);
+    request(change.sizes, { after: change.toggled });
   };
 
   const collapse = (index: number) => {
     if (leaving()) return;
     const from = latestSizes();
-    const next = collapsedPane(from, newest(panels), index, rulerFor(from));
-    if (next !== undefined) state.beforeCollapse = laid(from);
-    request(next, { after: [{ index, collapsed: true }] });
+    requestToggle(collapsedPane(from, newest(panels), index, rulerFor(from)));
   };
 
   const expand = (index: number) => {
     if (leaving()) return;
     const from = latestSizes();
-    const before = newest(() => sizesOf(state.beforeCollapse))[index];
-    const next = expandedPane(from, newest(panels), index, rulerFor([...from, before]), before);
-    request(next, { after: [{ index, collapsed: false }] });
+    const memory = memoryOf(index);
+    const ruler = rulerFor([...from, ...(memory?.from ?? [])]);
+    requestToggle(expandedPane(from, newest(panels), index, ruler, memory));
   };
 
   const toggleCollapse = (index: number) => {
@@ -241,7 +261,6 @@ export function createSplitterPanes<E extends Element>(
     const withoutCollapsing = resize.panels.map((panel) => ({ ...panel, collapsible: false }));
     requestResize(
       resizedPanes({ ...resize, panels: withoutCollapsing }, deltaToDefault(resize), undefined),
-      resize.from,
     );
   };
 
@@ -255,7 +274,7 @@ export function createSplitterPanes<E extends Element>(
     const current = latestSizes();
     if (current.length !== from.length || declared[handle + 1] === undefined) return;
     const resize = { from, current, panels: declared, handle, ruler };
-    requestResize(redistributed(resize, delta), from);
+    requestResize(redistributed(resize, delta));
   };
 
   const tellEnd = ({ handle }: Drag) => {
@@ -348,7 +367,7 @@ export function createSplitterPanes<E extends Element>(
     if (action === undefined) return;
     event.preventDefault();
     if (action.kind === "toggle") toggleCollapse(action.index);
-    else if (action.delta !== 0) requestResize(redistributed(resize, action.delta), resize.from);
+    else if (action.delta !== 0) requestResize(redistributed(resize, action.delta));
   };
 
   const endWithoutOwner: BrowserCallback<[drag: Drag], void> = (drag) => {

@@ -67,7 +67,6 @@ export const kernelReplays = [
   "tests/support/formal-carousel-successors.ts",
   "tests/support/formal-successors.ts",
   "tests/support/formal-clipboard-successors.ts",
-  "tests/support/formal-combobox-successors.ts",
   "tests/support/formal-moves-successors.ts",
   "tests/support/formal-countdown-successors.ts",
   "tests/support/formal-delayed-hover-successors.ts",

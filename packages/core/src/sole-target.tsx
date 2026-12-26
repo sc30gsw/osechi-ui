@@ -5,7 +5,7 @@ import type { AnyProps } from "#/src/headless.ts";
 import { attachProps, soleOf } from "#/src/sole-element.ts";
 import { createTargetOffer, TargetOfferContext } from "#/src/target-field.ts";
 
-export type TargetChild<Given> = JSX.Element | ((given: Given) => JSX.Element);
+type TargetChild<Given> = JSX.Element | ((given: Given) => JSX.Element);
 
 type SoleTargetProps<Given> = {
   readonly given: Given;

@@ -8,7 +8,7 @@ A row of switches each gives one provider one setting, and the box, button and t
 - `theme-cursor-type` gives the button the default cursor.
 - `theme-font-smoothing` gives the text the theme's font smoothing.
 - `theme-other` makes the hero as tall as the theme's `other.heroHeight`, which its `style` function reads.
-- `theme-part-names` names the parts `app-Button-…` for a `classNamesPrefix`, and leaves the names out with `withStaticClasses={false}`, while the button keeps its look.
+- `theme-part-names` names the parts `menu-of-ours-Button-…` for a `classNamesPrefix`, and leaves the names out with `withStaticClasses={false}`, while the button keeps its look.
 
 ## How to get to it (user POV)
 

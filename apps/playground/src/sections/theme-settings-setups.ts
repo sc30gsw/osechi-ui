@@ -1,22 +1,22 @@
 export const themeSettingsSection = "Theme settings";
 
-export const themeSettingsId = "theme-settings";
+export const themeSettingsId = "settings-of-the-theme";
 
 export const themeSettingsHeading = {
   link: "Theme settings",
-  href: "#theme-settings",
+  href: "#settings-of-the-theme",
 } as const;
 
 export const themeSettingsScope = "theme-settings-scope";
 
-export const themeSettingsPrefix = "app";
+export const themeSettingsPrefix = "menu-of-ours";
 
 export const themeSettingsSwitches = {
   fontWeights: "Heavier medium, lighter regular",
   cursorType: "Default cursor",
   fontSmoothing: "Font smoothing",
   other: "Taller hero, from the theme's other",
-  classNamesPrefix: "Name the parts app-…",
+  classNamesPrefix: "Another prefix for the part names",
   withStaticClasses: "Leave the part names out",
 } as const;
 

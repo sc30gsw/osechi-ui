@@ -5,6 +5,7 @@ import {
   themeSettingsHero,
   themeSettingsId,
   themeSettingsNames,
+  themeSettingsPrefix,
   themeSettingsSwitches,
 } from "#/src/sections/theme-settings-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
@@ -109,11 +110,11 @@ describe("the Theme settings section in a freshly hydrated page", () => {
 
     expect(await partNames(page)).toContain("osechi-Button-root");
     await press(page, "classNamesPrefix", true);
-    expect(await partNames(page)).toContain("app-Button-root");
+    expect(await partNames(page)).toContain(`${themeSettingsPrefix}-Button-root`);
     await caption(
       browser,
       component,
-      "Step 5. After classNamesPrefix: the parts are named app-Button-….",
+      `Step 5. After classNamesPrefix: the parts are named ${themeSettingsPrefix}-Button-….`,
     );
     await press(page, "withStaticClasses", true);
     expect(await partNames(page)).not.toContain("Button");

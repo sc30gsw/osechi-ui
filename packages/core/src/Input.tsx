@@ -46,6 +46,8 @@ import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
 
+const datetime = ':where([type="date"], [type="datetime-local"], [type="month"], [type="time"])';
+
 const styles = stylex.create({
   root: {
     "--input-bottom-section-height": {
@@ -96,6 +98,7 @@ const styles = stylex.create({
       default: tokens["--osechi-color-border"],
       '[data-variant="filled"]': "transparent",
       '[data-variant="unstyled"]': "transparent",
+      ":focus": { default: null, [datetime]: primaryColors["6"] },
       ":focus-visible": primaryColors["6"],
       "[data-error]": tokens["--osechi-color-error"],
       "[data-success]:not(:user-invalid)": tokens["--osechi-color-teal-8"],
@@ -140,6 +143,7 @@ const styles = stylex.create({
     outlineOffset: focusRing.flush,
     outlineStyle: {
       default: "none",
+      ":focus": { default: null, [datetime]: "solid" },
       ":focus-visible": "solid",
     },
     outlineWidth: focusRing.width,

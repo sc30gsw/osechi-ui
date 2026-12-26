@@ -116,6 +116,8 @@ const lineAt = (root: HTMLElement, side: "::before" | "::after") => {
     : [line.width, side === "::before" ? line.insetInlineStart : line.insetInlineEnd];
 };
 
+const onTheGroup = (entry: Entry): Entry => ({ ...entry, says: `Pill.Group: ${entry.says}` });
+
 const pillEntries: Entry[] = [
   {
     id: "Pill.unstyled.keeps",
@@ -683,8 +685,8 @@ export const pillSpec: FunctionSpec<typeof reference> = {
       reference: groupReference,
       fixture: (props) => groupOf(props),
       statuses,
-    }).map((entry): Entry => ({ ...entry, about: "every part" })),
-    ...rootPromises<typeof reference>("Pill.Group", (props) => groupOf(props)),
+    }).map((entry) => onTheGroup({ ...entry, about: "every part" })),
+    ...rootPromises<typeof reference>("Pill.Group", (props) => groupOf(props)).map(onTheGroup),
     ...groupEntries,
   ],
 };

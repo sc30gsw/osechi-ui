@@ -45,6 +45,7 @@ A variant renders like another, a hover or a pressed state draws nothing, the da
 | `packages/core/tests/spec-runner.browser.test.ts` | It holds the runner's rules for a look entry. |
 | `packages/core/tests/spec-registry.test.ts` | The registry rule, read from the build, and the unique test names. |
 | `packages/core/src` | The styles, tokens and colour rules, built to `packages/core/dist/styles.css`. A token may take a `@media` value beside its default, and the motion tokens are probed as `transition-duration` and `transition-timing-function`. |
+| `packages/dates/src` | The styles of the dates components, built to `packages/dates/dist/styles.css`. |
 | `scripts/tokens.ts`, `scripts/expected-values.ts` | The expected value of a token is the one whose condition the page meets. |
 | `vite.config.ts` | It defines the `component spec` project in every engine with `specCommands`. |
 | `tests/support/solid-diagnostics.ts`: `openSolidDiagnosticsGate`, `solidDevelopmentBuildLoaded` | The gate the runner reads Solid's diagnostics through. |

@@ -1,6 +1,7 @@
 export { sizeMod } from "#/src/box-mod.ts";
 export type { CarriedStyling, Carrier } from "#/src/carried-styling.ts";
 export { type Behaviour, bindSlot, carousel, createBehaviour } from "#/src/headless.ts";
+export { isNamedSize } from "#/src/named-size.ts";
 export {
   carrierOf,
   type CompiledPart,

@@ -41,6 +41,7 @@ type Case = {
   readonly view: (controlled: boolean, ask: () => void) => JSX.Element;
   readonly act: (target: HTMLElement, round: number) => Promise<void>;
   readonly state: (target: HTMLElement) => unknown;
+  readonly last?: unknown;
 };
 
 function holding<Value>(first: Value, view: (held: Held<Value>) => JSX.Element): Case["view"] {
@@ -71,6 +72,59 @@ const accordionOf = (view: Case["view"]): Case => ({
   view,
   act: press,
   state: attribute("aria-expanded"),
+});
+
+const tabsOf = (given: Partial<Library.TabsProps>): Case => ({
+  view: holding<string | null>("a", (held) => (
+    <Tabs
+      {...given}
+      data-testid="target"
+      defaultValue="a"
+      value={held.given()}
+      onChange={held.changed}
+    >
+      <Tabs.List aria-label="Tabs">
+        <Tabs.Tab value="a">A</Tabs.Tab>
+        <Tabs.Tab value="b">B</Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="a">Panel a</Tabs.Panel>
+      <Tabs.Panel value="b">Panel b</Tabs.Panel>
+    </Tabs>
+  )),
+  act: (target, round) =>
+    userEvent.click(target.querySelectorAll<HTMLElement>('[role="tab"]')[round % 2]),
+  state: (target) => ({
+    selected: target.querySelector('[aria-selected="true"]')?.textContent,
+    panels: [...target.querySelectorAll('[role="tabpanel"]')]
+      .filter((panel) => panel.checkVisibility())
+      .map(({ textContent }) => textContent),
+  }),
+  last: { selected: "A", panels: ["Panel a"] },
+});
+
+const popoverOf = (act: Case["act"]): Case => ({
+  view: holding(false, ({ given, changed }) => (
+    <Popover opened={given()} transitionProps={{ duration: 0 }} onChange={changed}>
+      <Popover.Target>
+        <button
+          data-testid="target"
+          type="button"
+          onClick={() => {
+            const opened = given();
+            if (opened !== undefined) changed(!opened);
+          }}
+        >
+          Target
+        </button>
+      </Popover.Target>
+      <Popover.Dropdown data-testid="dropdown">Content</Popover.Dropdown>
+    </Popover>
+  )),
+  act,
+  state: (target) => ({
+    said: target.getAttribute("aria-expanded"),
+    open: document.querySelector(":popover-open") !== null,
+  }),
 });
 
 const item = () => (
@@ -187,68 +241,18 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     },
   },
   Popover: {
-    alone: {
-      view: holding(false, ({ given, changed }) => (
-        <Popover opened={given()} transitionProps={{ duration: 0 }} onChange={changed}>
-          <Popover.Target>
-            <button
-              data-testid="target"
-              type="button"
-              onClick={() => {
-                const opened = given();
-                if (opened !== undefined) changed(!opened);
-              }}
-            >
-              Target
-            </button>
-          </Popover.Target>
-          <Popover.Dropdown data-testid="dropdown">Content</Popover.Dropdown>
-        </Popover>
-      )),
-      act: press,
-      state: (target) => ({
-        said: target.getAttribute("aria-expanded"),
-        open: document.querySelector(":popover-open") !== null,
-      }),
-    },
+    "pressed on its target": popoverOf(press),
+    "pressed on its target and outside it": popoverOf((target, round) =>
+      round % 2 === 1
+        ? press(target)
+        : userEvent.click(document.body, { position: { x: 1, y: 300 } }),
+    ),
   },
-  Tabs: Object.fromEntries(
-    (
-      [
-        ["with every panel kept", {}],
-        ["with the panels not shown out of the layout", { keepMountedMode: "display-none" }],
-        ["with only the shown panel on the page", { keepMounted: false }],
-      ] as const
-    ).map(([way, given]) => [
-      way,
-      {
-        view: holding<string | null>("a", (held) => (
-          <Tabs
-            {...given}
-            data-testid="target"
-            defaultValue="a"
-            value={held.given()}
-            onChange={held.changed}
-          >
-            <Tabs.List aria-label="Tabs">
-              <Tabs.Tab value="a">A</Tabs.Tab>
-              <Tabs.Tab value="b">B</Tabs.Tab>
-            </Tabs.List>
-            <Tabs.Panel value="a">Panel a</Tabs.Panel>
-            <Tabs.Panel value="b">Panel b</Tabs.Panel>
-          </Tabs>
-        )),
-        act: (target, round) =>
-          userEvent.click(target.querySelectorAll('[role="tab"]')[round % 2] as HTMLElement),
-        state: (target) => ({
-          selected: target.querySelector('[aria-selected="true"]')?.textContent,
-          panels: [...target.querySelectorAll('[role="tabpanel"]')]
-            .filter((panel) => panel.checkVisibility())
-            .map(({ textContent }) => textContent),
-        }),
-      } satisfies Case,
-    ]),
-  ),
+  Tabs: {
+    "with every panel kept": tabsOf({}),
+    "with the panels not shown out of the layout": tabsOf({ keepMountedMode: "display-none" }),
+    "with only the shown panel on the page": tabsOf({ keepMounted: false }),
+  },
   Textarea: {
     alone: typed(({ given, changed }) => (
       <Textarea
@@ -300,7 +304,7 @@ const rounds = [1, 2, 3, 4];
 
 test.for(everyCase)(
   "$label shows each change of the user at once while the load that onChange started goes on",
-  async ({ view, act, state, controlled }) => {
+  async ({ view, act, state, last, controlled }) => {
     const load = Promise.withResolvers<string>();
     const [asked, setAsked] = createSignal(false);
     const Page = () => {
@@ -324,10 +328,35 @@ test.for(everyCase)(
       expect(state(page.get("target")), `round ${round}`).not.toEqual(seen);
       seen = state(page.get("target"));
     }
-    if (typeof seen === "object" && seen !== null && "panels" in seen)
-      expect(seen).toEqual({ selected: "A", panels: ["Panel a"] });
+    if (last !== undefined) expect(seen).toEqual(last);
     load.resolve("after");
     await expect.poll(() => page.get("data").textContent).toBe("after");
     expect(state(page.get("target"))).toEqual(seen);
   },
 );
+
+test("a press that a handler makes inside onChange adds to the user's own press", async () => {
+  const heard: (readonly string[])[] = [];
+  using page = shown(() => (
+    <Checkbox.Group
+      onChange={(next) => {
+        heard.push(next);
+        if (next.length === 1) page.get("second").click();
+      }}
+    >
+      <Checkbox.Card data-testid="first" value="a">
+        A
+      </Checkbox.Card>
+      <Checkbox.Card data-testid="second" value="b">
+        B
+      </Checkbox.Card>
+    </Checkbox.Group>
+  ));
+  await userEvent.click(page.get("first"));
+  await frames(3);
+  expect(heard).toEqual([["a"], ["a", "b"]]);
+  expect(["first", "second"].map((name) => page.get(name).getAttribute("aria-checked"))).toEqual([
+    "true",
+    "true",
+  ]);
+});

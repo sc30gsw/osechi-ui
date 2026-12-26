@@ -4,7 +4,7 @@ const reducedMotion = "(prefers-reduced-motion: reduce)";
 const distance = 12;
 const defaultDuration = 200;
 
-export type Swap = "forward" | "back";
+type Swap = "forward" | "back";
 
 type Shown = { readonly modals: readonly unknown[]; readonly shown: symbol | undefined };
 

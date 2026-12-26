@@ -1,12 +1,18 @@
-import {
-  createUncontrolled,
-  type ReadOnce,
-  type UncontrolledOptions,
-  type UncontrolledReturn,
-} from "@osechi/primitives";
-import { flush, untrack } from "solid-js";
+import { createUncontrolled } from "@osechi/primitives";
+import { type Accessor, flush, untrack } from "solid-js";
 
-type ShownValueOptions<T> = UncontrolledOptions<T> & { readonly finalValue: ReadOnce<T> };
+type ShownValueOptions<T> = {
+  readonly value?: Accessor<T | undefined>;
+  readonly defaultValue?: T | Accessor<T | undefined>;
+  readonly finalValue: T | Accessor<T>;
+  readonly onChange?: (value: T) => void;
+};
+
+type ShownValue<T> = [
+  value: Accessor<T>,
+  setValue: (value: T) => void,
+  controlled: Accessor<boolean>,
+];
 
 const presses: ReadonlySet<string> = new Set(["click", "keydown", "mousedown", "touchstart"]);
 
@@ -16,7 +22,7 @@ export function landUserPress(): void {
   if (isUserPress()) flush();
 }
 
-export function createShownValue<T>(options: ShownValueOptions<T>): UncontrolledReturn<T> {
+export function createShownValue<T>(options: ShownValueOptions<T>): ShownValue<T> {
   const [value, setValue, controlled] = createUncontrolled<T>({
     ...options,
     onChange: (next) => {

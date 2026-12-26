@@ -179,7 +179,7 @@ const librarySourcesFromAnApp = {
 };
 
 const kernelStaysPure =
-  "A formal kernel answers only from its arguments, as its TLA+ model does. Pass the value in.";
+  "A formal kernel answers only from its arguments, as its TLA+ model does. Pass in what it reads, a time as a number.";
 const globalsNoKernelReads = ["Date", "globalThis"].map((name) => ({
   name,
   message: kernelStaysPure,
@@ -453,6 +453,18 @@ export default defineConfig({
       "no-else-return": "error",
       "func-style": ["error", "declaration", { allowArrowFunctions: true }],
       "typescript/consistent-type-imports": "error",
+      "typescript/no-deprecated": [
+        "error",
+        {
+          allow: [
+            {
+              from: "lib",
+              name: ["addListener", "execCommand", "keyCode", "removeListener", "write"],
+            },
+            { from: "package", package: "@solidjs/signals", name: "createTrackedEffect" },
+          ],
+        },
+      ],
       "typescript/no-explicit-any": "error",
       "typescript/no-non-null-assertion": "error",
       "import/no-default-export": "error",

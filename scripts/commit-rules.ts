@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { startVitest } from "vite-plus/test/node";
+import { type CliOptions, startVitest } from "vite-plus/test/node";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { packagesBuiltFirst } from "#/tests/support/project-setups.ts";
 import root from "#/vite.config.ts";
@@ -42,7 +42,7 @@ function rulesProject(): RulesProject {
   };
 }
 
-export function commitRulesOptions(): NonNullable<Parameters<typeof startVitest>[2]> {
+export function commitRulesOptions(): CliOptions {
   const { include, globalSetup, setupFiles } = rulesProject();
   return {
     config: false,
@@ -62,6 +62,6 @@ export function commitRulesOptions(): NonNullable<Parameters<typeof startVitest>
 }
 
 if (import.meta.main) {
-  const vitest = await startVitest("test", [], commitRulesOptions());
+  const vitest = await startVitest([], commitRulesOptions());
   await vitest.close();
 }

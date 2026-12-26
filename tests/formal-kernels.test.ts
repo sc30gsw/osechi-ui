@@ -3,11 +3,12 @@ import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { formalModels, kernelModules, kernelReplays } from "#/scripts/formal-verification.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
-import { exportsOf, moduleSpecifierOf, parse, ts } from "#/scripts/syntax.ts";
+import { exportsOf, isTypeOnlyImport, moduleSpecifierOf, parse, ts } from "#/scripts/syntax.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
 const uncalledKernel = "tests/fixtures/formal-kernels/never-called.ts";
+const takesAType = "tests/fixtures/formal-kernels/takes-a-type.ts";
 const constKernel = "tests/fixtures/formal-kernels/exports-a-const.ts";
 const takesTheBarrel = "tests/fixtures/formal-kernels/takes-the-barrel.ts";
 const takesARelativeSource =
@@ -45,28 +46,38 @@ type ValueImport = {
 const wholeModule = ["the whole module"];
 const pureImports: ReadonlySet<string> = new Set(["isWrappable of solid-js"]);
 
-function namesTakenBy(statement: ts.Statement): readonly string[] {
-  const bindings = ts.isImportDeclaration(statement)
-    ? statement.importClause?.namedBindings
-    : undefined;
-  if (bindings === undefined || !ts.isNamedImports(bindings)) return wholeModule;
-  return bindings.elements.map((element) => (element.propertyName ?? element.name).text);
+function namesTakenBy(statement: ts.ImportDeclaration | ts.ExportDeclaration): readonly string[] {
+  const clause = ts.isImportDeclaration(statement) ? statement.importClause : undefined;
+  const bindings = clause?.namedBindings;
+  if (bindings === undefined || !ts.isNamedImports(bindings) || clause?.name !== undefined) {
+    return wholeModule;
+  }
+  return bindings.elements
+    .filter((element) => !element.isTypeOnly)
+    .map((element) => (element.propertyName ?? element.name).text);
+}
+
+function sourceNamedBy(file: string, specifier: string): string | undefined {
+  const entry = workspaceEntries.get(specifier);
+  if (entry !== undefined) return entry;
+  const reached = fileNamedBy(join(repositoryRoot, file), specifier);
+  return reached === undefined || !existsSync(reached)
+    ? undefined
+    : relative(repositoryRoot, reached);
 }
 
 function valueImportOf(file: string, statement: ts.Statement): ValueImport | undefined {
-  const typeOnly =
-    (ts.isImportDeclaration(statement) &&
-      statement.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword) ||
-    (ts.isExportDeclaration(statement) && statement.isTypeOnly);
+  if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) return undefined;
+  const typeOnly = ts.isImportDeclaration(statement)
+    ? isTypeOnlyImport(statement.importClause)
+    : statement.isTypeOnly;
   const specifier = moduleSpecifierOf(statement);
   if (typeOnly || specifier === undefined || !ts.isStringLiteral(specifier)) return undefined;
-  const taken = { specifier: specifier.text, names: namesTakenBy(statement) };
-  const entry = workspaceEntries.get(specifier.text);
-  if (entry !== undefined) return { ...taken, source: entry };
-  const reached = fileNamedBy(join(repositoryRoot, file), specifier.text);
-  const source =
-    reached === undefined || !existsSync(reached) ? undefined : relative(repositoryRoot, reached);
-  return { ...taken, source };
+  return {
+    specifier: specifier.text,
+    names: namesTakenBy(statement),
+    source: sourceNamedBy(file, specifier.text),
+  };
 }
 
 function valueImportsOf(file: string): ValueImport[] {
@@ -80,23 +91,20 @@ function importsOfFile(file: string): string[] {
   return valueImportsOf(file).flatMap(({ source }) => (source === undefined ? [] : [source]));
 }
 
-function outsideImportsReachedBy(kernel: string): string[] {
+function filesReachedBy(kernel: string): string[] {
   const reached = new Set([kernel]);
-  const outside: string[] = [];
-  for (const file of reached) {
-    for (const { specifier, names, source } of valueImportsOf(file)) {
-      if (source !== undefined) reached.add(source);
-      else {
-        outside.push(
-          ...names
-            .map((name) => `${name} of ${specifier}`)
-            .filter((taken) => !pureImports.has(taken))
-            .map((taken) => `${kernel} reaches ${taken} through ${file}.`),
-        );
-      }
-    }
-  }
-  return outside;
+  for (const file of reached) for (const source of importsOfFile(file)) reached.add(source);
+  return [...reached];
+}
+
+function outsideImportsReachedBy(kernel: string): string[] {
+  return filesReachedBy(kernel).flatMap((file) =>
+    valueImportsOf(file)
+      .filter(({ source }) => source === undefined)
+      .flatMap(({ specifier, names }) => names.map((name) => `${name} of ${specifier}`))
+      .filter((taken) => !pureImports.has(taken))
+      .map((taken) => `${kernel} reaches ${taken} through ${file}.`),
+  );
 }
 
 function namesImportedFrom(file: string, kernel: string): string[] {
@@ -176,7 +184,7 @@ test(
   "a kernel module takes nothing from a package, itself or through what it imports, but a pure predicate, so it holds no reactive state",
   { tags: ["rule:tla-model-specification"] },
   () => {
-    expect(kernelModules.flatMap(outsideImportsReachedBy)).toEqual([]);
+    expect([...kernelModules, takesAType].flatMap(outsideImportsReachedBy)).toEqual([]);
     expect(outsideImportsReachedBy(takesTheBarrel)).toContain(
       `${takesTheBarrel} reaches createMemo of solid-js through packages/core/src/osechi-provider.tsx.`,
     );

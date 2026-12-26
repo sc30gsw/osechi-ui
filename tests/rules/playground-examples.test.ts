@@ -73,30 +73,30 @@ test(
 
 test("a prop has an example when its component's tag names it, spreads an object while a file it reads sets it, or its owner's props for that part set it, and not when the tag spreads nothing or another section's file or another component does", () => {
   const files = {
-    "sections/CardSection.tsx":
-      'import { setups } from "#/src/sections/card-setups.ts";\nexport const CardSection = () => <><Card padding="md" {...setups.edge} /><Card.Section inheritPadding /></>;',
-    "sections/card-setups.ts": "export const setups = { edge: { withBorder: true } };",
-    "sections/BadgeSection.tsx":
-      'import { setups } from "#/src/sections/badge-setups.ts";\nexport const BadgeSection = () => <><Badge circle shadow={setups.shadow} /><Field labelProps={{ size: "xl" }} /></>;',
-    "sections/badge-setups.ts": "export const setups = { shadow: 1, orientation: 2 };",
+    "sections/EnvelopeSection.tsx":
+      'import { setups } from "#/src/sections/envelope-setups.ts";\nexport const EnvelopeSection = () => <><Envelope padding="md" {...setups.edge} /><Envelope.Flap inheritPadding /></>;',
+    "sections/envelope-setups.ts": "export const setups = { edge: { withBorder: true } };",
+    "sections/LanternSection.tsx":
+      'import { setups } from "#/src/sections/lantern-setups.ts";\nexport const LanternSection = () => <><Lantern circle shadow={setups.shadow} /><Field captionProps={{ size: "xl" }} /></>;',
+    "sections/lantern-setups.ts": "export const setups = { shadow: 1, orientation: 2 };",
   };
 
   expect(
     propsWithoutExample(
       {
-        Badge: ["circle", "orientation"],
-        Card: ["orientation", "padding", "shadow", "withBorder"],
-        CardSection: ["inheritPadding", "bleed"],
-        InputLabel: ["required", "size"],
+        Lantern: ["circle", "orientation"],
+        Envelope: ["orientation", "padding", "shadow", "withBorder"],
+        EnvelopeFlap: ["inheritPadding", "bleed"],
+        NoteCaption: ["required", "size"],
       },
-      { Card: ["Section"], Input: ["Label"] },
+      { Envelope: ["Flap"], Note: ["Caption"] },
       pageOf(files),
     ),
   ).toEqual({
-    Badge: ["orientation"],
-    Card: ["orientation", "shadow"],
-    CardSection: ["bleed"],
-    InputLabel: ["required"],
+    Lantern: ["orientation"],
+    Envelope: ["orientation", "shadow"],
+    EnvelopeFlap: ["bleed"],
+    NoteCaption: ["required"],
   });
 });
 

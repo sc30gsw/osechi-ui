@@ -27,7 +27,7 @@ const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ],
   ["Toggle that is off", () => <Toggle>Bold</Toggle>],
   ["Toggle that is on", () => <Toggle defaultActive>Bold</Toggle>],
-  ["CloseButton", () => <CloseButton aria-label="Close" />],
+  ["subtle CloseButton", () => <CloseButton aria-label="Close" />],
 ];
 
 const stylesOfThePage = () =>

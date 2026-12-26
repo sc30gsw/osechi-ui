@@ -47,6 +47,7 @@ export { List, type ListProps } from "#/src/List.tsx";
 export { ListItem, type ListItemProps } from "#/src/ListItem.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { LoadingOverlay, type LoadingOverlayProps } from "#/src/LoadingOverlay.tsx";
+export { Mark, type MarkProps } from "#/src/Mark.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";
 export { ModalBody, type ModalBodyProps } from "#/src/ModalBody.tsx";
 export { ModalCloseButton, type ModalCloseButtonProps } from "#/src/ModalCloseButton.tsx";

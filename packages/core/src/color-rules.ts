@@ -34,9 +34,12 @@ import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 const theColor = `var(${colorProperty})`;
 const schemeRoots = `:root,[${colorSchemeAttribute}]`;
 
-export function contrastingText(colour: string): string {
+export function contrastingText(colour: string, luminanceBehind?: string): string {
   const { r, g, b } = luminanceWeights;
-  const channel = `clamp(0, (var(${luminanceThresholdProperty}, ${contrastLuminance}) - (${r} * r + ${g} * g + ${b} * b)) * 1000000, 1)`;
+  const own = `(${r} * r + ${g} * g + ${b} * b)`;
+  const seen =
+    luminanceBehind === undefined ? own : `(alpha * ${own} + (1 - alpha) * (${luminanceBehind}))`;
+  const channel = `clamp(0, (var(${luminanceThresholdProperty}, ${contrastLuminance}) - ${seen}) * 1000000, 1)`;
   return `color(from ${colour} srgb-linear ${channel} ${channel} ${channel} / 1)`;
 }
 

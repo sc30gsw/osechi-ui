@@ -536,6 +536,8 @@ function orThePage(background: Side): Side {
   return isTransparent(background) ? thePage : background;
 }
 
+const textPickedInTheBrowser = `"var(--mark-text)"`;
+
 function pairingsIn(
   file: string,
   source: ts.SourceFile = parse(join(repositoryRoot, file)),
@@ -582,7 +584,10 @@ function pairingsIn(
                 : thePage,
             minimum,
           }))
-          .filter(({ foreground }) => !isTransparent(foreground))
+          .filter(
+            ({ foreground }) =>
+              !isTransparent(foreground) && foreground.written !== textPickedInTheBrowser,
+          )
           .flatMap(inEachPaletteAndVariant)
           .map((pairing) =>
             onThePageAtItsEdge(pairing) ? { ...pairing, background: thePage } : pairing,

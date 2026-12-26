@@ -1,4 +1,4 @@
-import { Combobox, InputBase } from "@osechi/core";
+import { Button, Combobox, InputBase } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 import { ComboboxScene, shownDropdown } from "#/combobox-scene.tsx";
@@ -79,11 +79,7 @@ export const AsAnInput: Story = {
 export const AsAButton: Story = {
   args: {
     targetType: "button",
-    children: (props) => (
-      <button {...props} type="button">
-        Fruit
-      </button>
-    ),
+    children: (props) => <Button {...props}>Fruit</Button>,
   },
   play: async () => {
     screen.getByRole("button", { name: "Fruit" }).focus();

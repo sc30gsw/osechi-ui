@@ -1,4 +1,4 @@
-import { Combobox } from "@osechi/core";
+import { Button, Combobox } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, screen, userEvent } from "storybook/test";
 import { ComboboxScene, shownDropdown } from "#/combobox-scene.tsx";
@@ -14,7 +14,7 @@ const meta = {
     <ComboboxScene
       target={
         <Combobox.Target targetType="button">
-          <button type="button">Address</button>
+          <Button>Address</Button>
         </Combobox.Target>
       }
       before={<Combobox.Search {...args} />}

@@ -425,3 +425,30 @@ test("the label in the track follows a reset whose event stops at the form, and 
     expect(stateAndLabel(form), "reset").toEqual([[true, "ON"]]);
   }
 });
+
+test("the label in the track follows a reset of a form that took the switch in after it was made", async () => {
+  const form = document.body.appendChild(document.createElement("form"));
+  const { host } = mounted(() => <Switch label="Own" defaultChecked {...bothLabels} />);
+  form.append(host);
+  host.querySelector("input")?.click();
+  await inTheNextTask();
+  form.reset();
+  await inTheNextTask();
+  flush();
+  expect(stateAndLabel(host)).toEqual([[true, "ON"]]);
+  form.remove();
+});
+
+test("an icon as the label stands in the middle of the track's height", () => {
+  const icon = () => (
+    <svg width="10" height="10" viewBox="0 0 10 10">
+      <circle cx="5" cy="5" r="5" />
+    </svg>
+  );
+  const { host } = mounted(() => <Switch label="Night" size="xl" offLabel={icon()} />);
+  const middle = (element: Element) => {
+    const { y, height } = element.getBoundingClientRect();
+    return y + height / 2;
+  };
+  expect(middle(host.querySelector("svg") as Element)).toBeCloseTo(middle(trackIn(host)), 0);
+});

@@ -139,8 +139,8 @@ const trackEntries: readonly Entry[] = [
     about: "prop onLabel",
     status: "holds",
     fixture: control({ onLabel: "ON", offLabel: "OFF" }),
-    assert: async ({ root, at, update }) => {
-      const text = () => at({ part: "trackLabel" }).innerText;
+    assert: async ({ root, update }) => {
+      const text = () => trackOf(root).innerText;
       expect(text(), "off").toBe("OFF");
       inputOf(root).click();
       await inTheNextTask();
@@ -155,10 +155,10 @@ const trackEntries: readonly Entry[] = [
     about: "prop offLabel",
     status: "holds",
     fixture: control({ offLabel: "Not available" }),
-    assert: ({ root, at, update }) => {
+    assert: ({ root, update }) => {
       const width = () => trackOf(root).getBoundingClientRect().width;
       expect(width(), "a long label").toBeGreaterThan(40);
-      const label = at({ part: "trackLabel" });
+      const label = trackOf(root).lastElementChild as HTMLElement;
       expect(label.scrollWidth, "all of it").toBeLessThanOrEqual(label.clientWidth);
       expect(trackOf(root).hasAttribute("data-without-labels"), "a label").toBe(false);
       update({ offLabel: undefined });

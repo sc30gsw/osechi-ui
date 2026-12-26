@@ -5,7 +5,6 @@ import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, OsechiColor } from "#/src/colors.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
-import { createHeldChecked } from "#/src/held-checked.ts";
 import { inlineControlLengths } from "#/src/inline-control.stylex.ts";
 import {
   clickUnlessReadOnly,
@@ -257,7 +256,7 @@ const styles = stylex.create({
   trackLabel: {
     boxSizing: "border-box",
     color: "var(--switch-track-color)",
-    display: "grid",
+    display: { default: "grid", "[hidden]": "none" },
     flexGrow: 1,
     marginInlineEnd: "var(--switch-track-label-end)",
     marginInlineStart: "var(--switch-track-label-start)",
@@ -368,8 +367,7 @@ export function Switch(rawProps: SwitchProps) {
   const value = () => valueInAForm(props.value);
   const disabled = () => props.disabled === true || group?.locks(value()) === true;
   const held = () => group?.has(value()) ?? props.checked ?? undefined;
-  const drawn = createShownChecked(held, () => props.defaultChecked);
-  const { ref, showAfterTheEvent } = createHeldChecked(held, drawn.read);
+  const { ref, shown, showAfterTheEvent } = createShownChecked(held, () => props.defaultChecked);
   const { root, part } = createParts(switchVariables, styles, props, {
     control: "input",
     owns: isFixed,
@@ -400,7 +398,6 @@ export function Switch(rawProps: SwitchProps) {
   const handleChange = (event: Event & { currentTarget: HTMLInputElement }) => {
     const onChange = props.onChange;
     showAfterTheEvent();
-    drawn.read();
     group?.press(value());
     callHandler(onChange, event);
   };
@@ -415,10 +412,7 @@ export function Switch(rawProps: SwitchProps) {
           type="checkbox"
           role="switch"
           {...input}
-          ref={(element) => {
-            ref(element);
-            drawn.ref(element);
-          }}
+          ref={ref}
           id={field.id()}
           aria-describedby={field.describedBy()}
           defaultChecked={held() ?? props.defaultChecked}
@@ -445,9 +439,11 @@ export function Switch(rawProps: SwitchProps) {
           >
             {thumbIcon()}
           </span>
-          <span {...part("trackLabel")}>
-            <span hidden={!drawn.shown()}>{onLabel()}</span>
-            <span hidden={drawn.shown()}>{offLabel()}</span>
+          <span {...part("trackLabel")} hidden={!shown()}>
+            {onLabel()}
+          </span>
+          <span {...part("trackLabel")} hidden={shown()}>
+            {offLabel()}
           </span>
         </span>
         <div {...part("labelWrapper")} data-disabled={disabled() ? "" : undefined}>

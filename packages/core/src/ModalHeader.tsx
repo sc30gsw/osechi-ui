@@ -19,8 +19,14 @@ const styles = stylex.create({
     backgroundColor: tokens["--osechi-color-overlay"],
     borderEndEndRadius: 0,
     borderEndStartRadius: 0,
-    borderStartEndRadius: "var(--modal-corner, 0)",
-    borderStartStartRadius: "var(--modal-corner, 0)",
+    borderStartEndRadius: {
+      default: "inherit",
+      ":not([data-slot=dialog-content] > *)": "var(--modal-corner, 0)",
+    },
+    borderStartStartRadius: {
+      default: "inherit",
+      ":not([data-slot=dialog-content] > *)": "var(--modal-corner, 0)",
+    },
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     justifyContent: "space-between",

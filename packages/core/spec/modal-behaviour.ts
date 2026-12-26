@@ -564,6 +564,16 @@ const structure: readonly ModalEntry[] = [
     status: "holds",
   },
   {
+    id: "Modal.header.given-corners",
+    says: "the header takes the corners that a style of the app gives the content",
+    about: "part header",
+    fixture: plain({ styles: { content: { "border-radius": "7px" } } }),
+    assert: ({ at }) => {
+      expect(computed(at({ part: "header" }), "border-top-left-radius")).toBe("7px");
+    },
+    status: "holds",
+  },
+  {
     id: "Modal.scroll-area.unstyled",
     says: "the scroll area of an unstyled Modal is no taller than the page",
     about: "prop scrollAreaComponent",

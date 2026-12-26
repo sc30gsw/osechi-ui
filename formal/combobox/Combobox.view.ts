@@ -1,15 +1,11 @@
-import { numberIn, stringIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { numberIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 export const title =
   "One Combobox of three options with the second disabled, on a field that loops";
 
 type ComboboxVars = {
   opened: TlaValue;
-  index: TlaValue;
   mark: TlaValue;
-  named: TlaValue;
-  waiting: TlaValue;
-  clicked: TlaValue;
 };
 
 const where = "the Combobox view";
@@ -19,22 +15,9 @@ const optionOf = (place: TlaValue) => {
   return at === -1 ? "none" : `option ${at + 1}`;
 };
 
-const waits: Readonly<Record<string, string>> = {
-  nothing: "nothing",
-  selected: "a look for the selected option",
-  active: "a look for the active option",
-  activeOutrun: "a look for the active option, older than the selection",
-};
-
-export function state({ opened, index, mark, named, waiting, clicked }: ComboboxVars) {
-  return {
-    Dropdown: opened === true ? "open" : "closed",
-    "Selected option": optionOf(mark),
-    "Option the store counts from": optionOf(index),
-    "Option the field names": optionOf(named),
-    "Still to run": waits[stringIn(waiting, where)],
-    "Option just clicked": optionOf(clicked),
-  };
+export function state({ opened, mark }: ComboboxVars): string {
+  const selected = optionOf(mark);
+  return `${opened === true ? "Open" : "Closed"}, ${selected === "none" ? "no option" : selected} selected`;
 }
 
 const steps: Readonly<Record<string, string>> = {

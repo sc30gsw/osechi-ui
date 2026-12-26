@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { shardLoads } from "#/scripts/skill-check-costs.ts";
-import { legsOf, mergedReceiptLine } from "#/scripts/skill-checks-ci.ts";
+import { legsOf, mergedReceipts } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
@@ -154,12 +154,12 @@ test(
 );
 
 test(
-  "the receipts job runs only after every leg passed and merges their lines",
+  "the receipts job runs once every leg has ended, a failed one among them, and merges the lines of the legs that passed",
   { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const receipts = workflow.jobs?.receipts;
     expect(receipts?.needs).toBe("checks");
-    expect(receipts).not.toHaveProperty("if");
+    expect(receipts?.if).toBe("${{ !cancelled() && needs.checks.result != 'skipped' }}");
     expect(receipts?.["timeout-minutes"]).toBe(5);
     expect(receipts?.steps).toEqual([
       checkout,
@@ -231,40 +231,42 @@ test(
 );
 
 test(
-  "the receipts job writes one line only when every shard of a skill passed, sorted by skill",
+  "the receipts job writes one line of the skills whose every shard passed, sorted by skill, names each skill of which only some shards passed, and fails when no skill passed whole",
   { tags: ["rule:job-daily-skill-checks"] },
   () => {
     const line = (skill: string, shard: number, shards: number, digest: string) =>
       `- Skill checks shard ${shard}/${shards}: ${skill} ${digest}\n`;
     expect(
-      mergedReceiptLine([
+      mergedReceipts([
         line("verify-primitives", 1, 2, "0123456789ab"),
         line("verify-formal-tabs", 2, 2, "fedcba987654"),
         line("verify-primitives", 2, 2, "0123456789ab"),
         line("verify-formal-tabs", 1, 2, "fedcba987654"),
         line("verify-color-scheme", 1, 1, "111111111111"),
+        line("verify-headless-seam", 2, 3, "222222222222"),
       ]),
-    ).toBe(
-      "- Skill checks: verify-color-scheme 111111111111, verify-formal-tabs fedcba987654, verify-primitives 0123456789ab",
-    );
-    expect(() => mergedReceiptLine([])).toThrow("No receipt to merge.");
-    expect(() => mergedReceiptLine(["- Skill checks: verify-primitives 0123456789ab"])).toThrow(
+    ).toEqual({
+      line: "- Skill checks: verify-color-scheme 111111111111, verify-formal-tabs fedcba987654, verify-primitives 0123456789ab",
+      leftOut: ["verify-headless-seam (1 of 3 shards passed)"],
+    });
+    expect(() => mergedReceipts([])).toThrow("No receipt to merge.");
+    expect(() => mergedReceipts(["- Skill checks: verify-primitives 0123456789ab"])).toThrow(
       "Not a shard receipt line",
     );
     expect(() =>
-      mergedReceiptLine([
+      mergedReceipts([
         line("verify-primitives", 1, 3, "0123456789ab"),
         line("verify-primitives", 3, 3, "0123456789ab"),
       ]),
-    ).toThrow("Shards are missing for verify-primitives (2 of 3)");
+    ).toThrow("No skill passed whole: verify-primitives (2 of 3 shards passed).");
     expect(() =>
-      mergedReceiptLine([
+      mergedReceipts([
         line("verify-primitives", 1, 2, "0123456789ab"),
         line("verify-primitives", 2, 2, "0123456789ac"),
       ]),
     ).toThrow("verify-primitives has shard receipts of different runs");
     expect(() =>
-      mergedReceiptLine([
+      mergedReceipts([
         line("verify-primitives", 1, 2, "0123456789ab"),
         line("verify-primitives", 1, 2, "0123456789ab"),
       ]),

@@ -88,6 +88,7 @@ jobs:
           retention-days: 14
   receipts:
     needs: checks
+    if: ${{ !cancelled() && needs.checks.result != 'skipped' }}
     timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:

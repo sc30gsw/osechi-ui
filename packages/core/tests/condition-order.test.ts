@@ -46,6 +46,18 @@ test.each([
     problems: [],
   },
   {
+    given: "two places among siblings",
+    css: layered(".b:nth-child(2){cursor:no-drop}.a:nth-child(1){cursor:pointer}"),
+    problems: [],
+  },
+  {
+    given: "a place among siblings that is even",
+    css: layered(".b:nth-child(2){cursor:no-drop}.a:nth-child(even){cursor:pointer}"),
+    problems: [
+      ":nth-child(even) {cursor:pointer} wins over :nth-child(2) {cursor:no-drop}, which is written after it.",
+    ],
+  },
+  {
     given: "the same value under both conditions",
     css: layered(".b[data-disabled]{cursor:pointer}.a[data-pointer]{cursor:pointer}"),
     problems: [],

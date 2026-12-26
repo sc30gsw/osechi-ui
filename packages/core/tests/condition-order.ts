@@ -5,10 +5,9 @@ import selectorParser from "postcss-selector-parser";
 import { enclosingAtRules } from "#/tests/cascade-layers.ts";
 import { descendants, parse, staticPropertyName, ts } from "../../../scripts/syntax";
 
-type Condition =
-  | { readonly kind: "all" | "any"; readonly of: readonly Condition[] }
-  | { readonly kind: "not"; readonly of: Condition }
-  | { readonly kind: "fact"; readonly subject: string; readonly value: string | undefined };
+type State = ReadonlyMap<string, string | undefined>;
+type Fact = readonly [subject: string, value?: string];
+type Condition = { readonly facts: readonly Fact[]; readonly holds: (state: State) => boolean };
 
 type AtomicRule = {
   readonly selector: string;
@@ -19,8 +18,6 @@ type AtomicRule = {
   readonly position: number;
 };
 
-type State = ReadonlyMap<string, string | undefined>;
-
 const anotherValue = "another value";
 const compiledStylesMarker = "$$css";
 const listPseudoClasses = [":is", ":where", ":not", ":has"];
@@ -28,31 +25,44 @@ const listPseudoClasses = [":is", ":where", ":not", ":has"];
 const holdsACombinator = (selector: selectorParser.Selector) =>
   selector.nodes.some(selectorParser.isCombinator);
 
+const fact = (subject: string, value?: string): Condition => ({
+  facts: [[subject, value]],
+  holds: (state) =>
+    value === undefined ? state.get(subject) !== undefined : state.get(subject) === value,
+});
+
+const all = (of: readonly Condition[]): Condition => ({
+  facts: of.flatMap(({ facts }) => facts),
+  holds: (state) => of.every(({ holds }) => holds(state)),
+});
+
+const not = ({ facts, holds }: Condition): Condition => ({
+  facts,
+  holds: (state) => !holds(state),
+});
+
+const any = (of: readonly Condition[]) => not(all(of.map(not)));
+
 function pseudoClassCondition(node: selectorParser.Pseudo): Condition {
-  const whole: Condition = { kind: "fact", subject: String(node).trim(), value: undefined };
-  if (node.nodes.length === 0) return whole;
-  if (node.value.startsWith(":nth-")) {
-    return { kind: "fact", subject: node.value, value: node.nodes.map(String).join(",") };
-  }
+  const place = node.value.startsWith(":nth-") ? node.nodes.map(String).join(",") : "";
+  if (/^\d+$/.test(place)) return fact(node.value, place);
   if (![":is", ":where", ":not"].includes(node.value) || node.nodes.some(holdsACombinator)) {
-    return whole;
+    return fact(String(node).trim());
   }
-  const listed: Condition = { kind: "any", of: node.nodes.map(conditionOf) };
-  return node.value === ":not" ? { kind: "not", of: listed } : listed;
+  const listed = any(node.nodes.map(conditionOf));
+  return node.value === ":not" ? not(listed) : listed;
 }
 
 function conditionOf(selector: selectorParser.Selector): Condition {
-  return {
-    kind: "all",
-    of: selector.nodes.flatMap((node): Condition[] => {
+  return all(
+    selector.nodes.flatMap((node) => {
       if (selectorParser.isPseudoClass(node)) return [pseudoClassCondition(node)];
       if (!selectorParser.isAttribute(node)) return [];
-      if (node.operator === undefined || node.operator === "=") {
-        return [{ kind: "fact", subject: `[${node.attribute}]`, value: node.value }];
-      }
-      return [{ kind: "fact", subject: String(node).trim(), value: undefined }];
+      return node.operator === undefined || node.operator === "="
+        ? [fact(`[${node.attribute}]`, node.value)]
+        : [fact(String(node).trim())];
     }),
-  };
+  );
 }
 
 function specificityOf(node: selectorParser.Node): number {
@@ -67,29 +77,9 @@ function selectorSpecificity(selector: selectorParser.Selector): number {
   return selector.nodes.reduce((sum, node) => sum + specificityOf(node), 0);
 }
 
-function factsIn(condition: Condition): Extract<Condition, { kind: "fact" }>[] {
-  if (condition.kind === "fact") return [condition];
-  return condition.kind === "not" ? factsIn(condition.of) : condition.of.flatMap(factsIn);
-}
-
-function holds(condition: Condition, state: State): boolean {
-  switch (condition.kind) {
-    case "all":
-      return condition.of.every((part) => holds(part, state));
-    case "any":
-      return condition.of.some((part) => holds(part, state));
-    case "not":
-      return !holds(condition.of, state);
-    case "fact": {
-      const value = state.get(condition.subject);
-      return condition.value === undefined ? value !== undefined : value === condition.value;
-    }
-  }
-}
-
 function statesOf(rules: readonly AtomicRule[]): State[] {
   const values = new Map<string, Set<string | undefined>>();
-  for (const { subject, value } of rules.flatMap(({ condition }) => factsIn(condition))) {
+  for (const [subject, value] of rules.flatMap(({ condition }) => condition.facts)) {
     const known = values.get(subject) ?? new Set([undefined, anotherValue]);
     values.set(subject, value === undefined ? known : known.add(value));
   }
@@ -116,17 +106,11 @@ export function atomicRules(css: string): ReadonlyMap<string, AtomicRule> {
     if (!layers.includes(layer)) layers.push(layer);
     const wrapped = around
       .filter((atRule) => atRule.name !== "layer")
-      .map((atRule): Condition => ({
-        kind: "fact",
-        subject: `@${atRule.name} ${atRule.params}`,
-        value: undefined,
-      }));
+      .map((atRule) => `@${atRule.name} ${atRule.params}`);
     rules.set(name, {
-      selector: [...wrapped.flatMap(factsIn).map(({ subject }) => subject), rule.selector]
-        .join(" ")
-        .replaceAll(`.${name}`, ""),
+      selector: [...wrapped, rule.selector].join(" ").replaceAll(`.${name}`, ""),
       declarations: rule.nodes.map(String).join(";"),
-      condition: { kind: "all", of: [...wrapped, conditionOf(selector)] },
+      condition: all([...wrapped.map((name) => fact(name)), conditionOf(selector)]),
       layer: layers.indexOf(layer),
       specificity: selectorSpecificity(selector),
       position,
@@ -135,7 +119,7 @@ export function atomicRules(css: string): ReadonlyMap<string, AtomicRule> {
   return rules;
 }
 
-const inCascadeOrder = (a: AtomicRule, b: AtomicRule) =>
+export const inCascadeOrder = (a: AtomicRule, b: AtomicRule) =>
   a.layer - b.layer || a.specificity - b.specificity || a.position - b.position;
 
 export function overtakenConditions(
@@ -146,7 +130,7 @@ export function overtakenConditions(
   return [
     ...new Set(
       statesOf(conditions).flatMap((state) => {
-        const matching = conditions.filter(({ condition }) => holds(condition, state));
+        const matching = conditions.filter(({ condition }) => condition.holds(state));
         const winner = matching.toSorted(inCascadeOrder).at(-1);
         const last = matching.at(-1);
         return winner === undefined ||
@@ -163,7 +147,7 @@ export function overtakenConditions(
 
 type CompiledProperty = { readonly part: string; readonly classes: readonly string[] };
 
-function compiledProperties(file: string): CompiledProperty[] {
+export function compiledProperties(file: string): CompiledProperty[] {
   const source = parse(file);
   return descendants(source)
     .filter(ts.isObjectLiteralExpression)

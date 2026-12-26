@@ -192,15 +192,15 @@ export type OsechiTheme = {
 } & {
   fontFamily?: string | null;
   fontFamilyMonospace?: string | null;
-  /** `regular`, 400, is the weight of text, and `medium`, 500, the one of labels, buttons and titles. `bold`, 700, is for an app's own styles, as `var(--osechi-font-weight-bold)`: no component reads it. The headings take theirs from `headings`. */
+  /** `regular`, 400, is the weight of text, and `medium`, 500, the one of labels and buttons. `bold`, 700, is for an app's own styles, as `var(--osechi-font-weight-bold)`: no component reads it. The headings take theirs from `headings`. */
   fontWeights?: {
     regular?: string | null;
     medium?: string | null;
     bold?: string | null;
   };
-  /** Smooths the font of the library's parts, and of the text in them, in grayscale, for the browsers that take it on macOS. `false` gives them the browser's own smoothing. Unless it is given, they take the smoothing of the page around them. The page's own text never takes it. */
+  /** Smooths the font of the library's parts, and of the text in them, in grayscale, for the browsers that take it on macOS. `false` gives them the browser's own smoothing. Unless it is given, they take the smoothing of the page around them. */
   fontSmoothing?: boolean | null;
-  /** The cursor over an element that a press acts on: `pointer` unless given. A disabled one keeps its own. */
+  /** The cursor over an element that a press acts on: `pointer` unless given. A `Dropzone` keeps `pointer`. */
   cursorType?: "default" | "pointer" | null;
   /** The font of the headings: `fontFamily` defaults to the same stack as the theme's `fontFamily` default, and does not follow a theme's `fontFamily`. `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
   headings?: {
@@ -228,7 +228,7 @@ export type OsechiTheme = {
   defaultGradient?: OsechiGradient;
   /** Keyed by the name a component is exported under, as `Button` or `GridCol`. */
   components?: ThemeComponents;
-  /** An app's own values, which the library does not read: the function forms of `classes`, `styles`, `vars` and `style`, and a `cssVariablesResolver`, receive them with the theme. */
+  /** An app's own values, which the library does not read: the function forms of `classes`, `styles`, `vars` and `style`, and a `cssVariablesResolver`, receive them with the theme. A `null` in it stays. */
   other?: Partial<OsechiThemeOther> | null;
 };
 
@@ -556,9 +556,10 @@ export function mergeThemes(outer: OsechiTheme, inner: OsechiTheme | undefined):
   if (!isRecord(inner)) return outer;
   const merged: OsechiTheme = { ...outer };
   for (const [key, value] of Object.entries(inner).filter(([, each]) => isGiven(each))) {
+    const isKept = key === "other" ? (each: unknown) => each !== undefined : isGiven;
     const before = Object.hasOwn(outer, key) ? Reflect.get(outer, key) : undefined;
     const given = isRecord(value)
-      ? Object.fromEntries(Object.entries(value).filter(([, each]) => isGiven(each)))
+      ? Object.fromEntries(Object.entries(value).filter(([, each]) => isKept(each)))
       : value;
     Reflect.defineProperty(merged, key, {
       value: isRecord(before) && isRecord(given) ? { ...before, ...given } : given,

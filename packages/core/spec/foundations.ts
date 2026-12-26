@@ -268,7 +268,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "a theme's other reaches the function forms of style with the theme",
+      says: "a theme's other reaches the function forms of style with the theme, a null in it included",
       about: "prop theme.other",
       fixture: {
         ...fixture(
@@ -276,14 +276,16 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
           {
             style: (theme: { readonly other?: object | null }) => ({
               "--spec-hero": String(Reflect.get(Object(theme.other), "heroHeight")),
+              "--spec-banner": String(Reflect.get(Object(theme.other), "banner")),
             }),
           },
           "Content",
         ),
-        provider: { props: { theme: { other: { heroHeight: "32rem" } } } },
+        provider: { props: { theme: { other: { heroHeight: "32rem", banner: null } } } },
       },
       assert: ({ root }) => {
         expect(computed(root, "--spec-hero"), "other.heroHeight").toBe("32rem");
+        expect(computed(root, "--spec-banner"), "other.banner").toBe("null");
       },
       status: "holds",
     },

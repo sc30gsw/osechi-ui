@@ -40,6 +40,7 @@ The work comes in this order. Each step has a status: not started, in progress o
 21. **The remaining functions** (not started).
 22. **Agent skills and text files for agents** (not started).
 23. **Reference coverage and look match** (not started).
+24. **Final audit** (not started).
 
 The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog.
 
@@ -61,7 +62,17 @@ These are the candidates. The measurement decides which of them ship, and none i
 
 There is no skill for each component. The component specs and types give those facts, as `llms.txt`.
 
-Step 23 comes last, before v1.0 is published. Each component's own pull request already measures how closely its computed look matches the visual reference. Step 23 adds the summary of those measurements across every component, and one new measurement: the share of the reference's behaviours that a contract covers and that holds. Its pull request sets the threshold for each number, and lists each component below a threshold with the reason.
+Step 23 comes after the steps before it are merged. Each component's own pull request already measures how closely its computed look matches the visual reference. Step 23 adds the summary of those measurements across every component, and one new measurement: the share of the reference's behaviours that a contract covers and that holds. Its pull request sets the threshold for each number, and lists each component below a threshold with the reason.
+
+Step 24 comes last, and v1.0 is published only after it. It audits every component, hook, function and package again, including those already audited, because the code and the libraries it stands on will have moved. Step 23 gives it the numbers to start from. It asks:
+
+- Does each part match the newest release of the reference in API and behaviour, and of the visual reference in look?
+- Does each part follow current guidance for the web platform, WCAG 2.2 AA and the APG pattern in Chromium, Firefox and WebKit?
+- Is every behaviour that UI SDK offers built on it, with no second copy?
+- Does every behaviour that changes over time have a TLA+ model that a test holds the code to, and does each check fail when the code is broken on purpose?
+- Is each library used as its own source and documentation intend, with its strengths and not against them: UI SDK, Solid 2.0, StyleX, fast-check, fallow, Vite+ and every other dependency?
+
+A finding is fixed so that the mistake cannot come back: by design first, then by types, lint, a structure check, a model or a test. Prose and human review are the last resort. The audit ends when, on one commit of `main`, every name that the packages export has an audit record, every finding is fixed or accepted with its reason, no contract is pending, and every test, model and check passes. A check fails on an exported name that has no record.
 
 ### How a step is built
 

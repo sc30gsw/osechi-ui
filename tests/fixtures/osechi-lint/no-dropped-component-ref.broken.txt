@@ -14,3 +14,7 @@ export class Held {
   #root = first;
   shown = () => <Part ref={this.#root} />;
 }
+export class Self {
+  shown = () => <this ref={shown ? first : second} />;
+}
+export const typedOwner = () => <Part ref={(refs as Refs)?.root} />;

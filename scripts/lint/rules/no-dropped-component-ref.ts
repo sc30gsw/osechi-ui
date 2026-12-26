@@ -1,6 +1,6 @@
 import { defineRule, type ESTree } from "vite-plus/lint/plugins";
 
-const componentName = /^[A-Z_$]/;
+const componentName = /^(?:this|[A-Z_$][^-]*)$/;
 
 function isComponent({ name }: ESTree.JSXOpeningElement): boolean {
   return (

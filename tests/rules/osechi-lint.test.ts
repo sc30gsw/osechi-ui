@@ -101,7 +101,7 @@ const droppedRef = "no-dropped-component-ref";
 
 test("a ref that the compiler drops from a component is found, and one that it passes on, one of an element and one in an array are not", async () => {
   expect(await linesFoundIn(droppedRef, fixture(`${droppedRef}.broken.txt`))).toEqual([
-    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15,
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 18, 20,
   ]);
   expect(await linesFoundIn(droppedRef, fixture(`${droppedRef}.clean.txt`))).toEqual([]);
 });

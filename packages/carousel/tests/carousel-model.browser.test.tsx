@@ -2,10 +2,11 @@ import { render } from "@solidjs/web";
 import { createSignal, flush, Repeat } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { modelGraph, takeEveryStep, varsOf } from "../../primitives/tests/support/model-graph.ts";
+import { modelGraph, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import { booleanIn, numberIn, type Vars } from "../../../scripts/formal/tla-value.ts";
 import { givenReducedMotion } from "#/tests/support/reduced-motion.ts";
+import { takeEveryStepAfterReset } from "#/tests/support/steps-after-reset.ts";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
 import type { CarouselApi } from "#/src/types.ts";
 
@@ -214,12 +215,15 @@ test.each(everyPairOfSettings)(
     const carousel = mountedCarousel(start.vars);
     leave = carousel.leave;
     await carousel.settled();
-    await takeEveryStep(graph, start, async ({ from, to, label }) => {
-      await carousel.act(label);
-      const vars = varsOf(graph, to);
-      const told = `${JSON.stringify(varsOf(graph, from))} ${label}`;
-      expect(carousel.state(), told).toEqual(stateOf(vars));
-      expect(carousel.page(), told).toEqual(pageOf(vars));
+    await takeEveryStepAfterReset(graph, start, {
+      resets: ["announced", "changed"],
+      take: async ({ from, to, label }) => {
+        await carousel.act(label);
+        const vars = varsOf(graph, to);
+        const told = `${JSON.stringify(varsOf(graph, from))} ${label}`;
+        expect(carousel.state(), told).toEqual(stateOf(vars));
+        expect(carousel.page(), told).toEqual(pageOf(vars));
+      },
     });
   },
 );

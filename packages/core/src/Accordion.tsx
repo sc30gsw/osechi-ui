@@ -158,8 +158,10 @@ export function Accordion(rawProps: AccordionProps) {
     defaultValue: () => props.defaultValue,
     finalValue: () => (multiple() ? [] : null),
     onChange: (next) => {
-      if (settled) landUserPress();
-      settled = false;
+      if (settled) {
+        settled = false;
+        landUserPress();
+      }
       (props.onChange as ((value: OpenValue) => void) | undefined)?.(next);
     },
   });
@@ -198,7 +200,11 @@ export function Accordion(rawProps: AccordionProps) {
       if (!controlled && onceSettled !== undefined && isUserPress()) {
         onceSettled.push(() => {
           settled = true;
-          request();
+          try {
+            request();
+          } finally {
+            settled = false;
+          }
         });
         return;
       }

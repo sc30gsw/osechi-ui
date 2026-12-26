@@ -124,6 +124,12 @@ export const weekdaysReference = {
   paddingBottom: "0.5rem",
 } as const;
 
+export const monthReference = {
+  cellSpacing: "0.5px",
+  weekNumberFontSize: "calc(36px / 2.8)",
+  weekNumberFontWeight: "400",
+} as const;
+
 export const skeletonReference = {
   surfaceTertiary: { light: "oklch(0.9373 0.0013 286.37)", dark: "oklch(0.2721 0.0024 247.91)" },
   opacity: 70,

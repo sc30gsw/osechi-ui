@@ -45,6 +45,7 @@ The peers are `@osechi/core`, at the same version as this package, `solid-js` an
 The package exports each component below with its props type, such as `DayProps`.
 
 - `Day`, with `DayProps`
+- `Month`, with `MonthProps`
 - `MonthsList`, with `MonthsListProps`
 - `PickerControl`, with `PickerControlProps`
 - `QuartersList`, with `QuartersListProps`
@@ -53,7 +54,7 @@ The package exports each component below with its props type, such as `DayProps`
 
 ## Settings
 
-`DatesProvider` gives every component of the package below it one locale and one first day of the week. A prop of a component wins over it.
+`DatesProvider` gives every component of the package below it one locale and one first day of the week. `Month` also takes `weekendDays` and `consistentWeeks` from it. With `consistentWeeks: true` a month always has six weeks. A prop of a component wins over the provider, but `consistentWeeks` has no prop.
 
 ```tsx
 import { DatesProvider, WeekdaysRow } from "@osechi/dates";

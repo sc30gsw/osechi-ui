@@ -16,6 +16,7 @@ import * as stylex from "@stylexjs/stylex";
 import { For, Show } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { weekdayLabels } from "#/src/internal-labels.ts";
+import { useMonthCarrier } from "#/src/internal-month-context.tsx";
 import type { DateLabelFormat, DayOfWeek } from "#/src/types.ts";
 import { weekdaysRowVariables } from "#/src/WeekdaysRow.variables.ts";
 
@@ -103,6 +104,7 @@ export function WeekdaysRow(rawProps: WeekdaysRowProps): JSX.Element {
     ],
     variables: { "wr-fz": length, "wr-spacing": length },
     mod: () => sizeMod(props.size),
+    carried: useMonthCarrier()?.({ root: "weekdaysRow", weekday: "weekday" }),
   });
   const weekdays = () =>
     weekdayLabels({

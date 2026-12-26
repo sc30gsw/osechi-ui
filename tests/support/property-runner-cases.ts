@@ -135,6 +135,23 @@ export function definePropertyRunnerTests(): void {
   );
 
   test(
+    `a property whose examples take most of its time passes with ${runsVariable} set, and runs them once`,
+    { timeout: shortTimeout, retry: attemptsAfterAStall },
+    async (context) => {
+      const runs = { made: 0 };
+      const examples = Array.from({ length: 30 }, (): [number] => [-1]);
+      const slowExamples = fc.property(fc.nat(), async (value) => {
+        runs.made += 1;
+        if (value === -1) await delay(runTime);
+      });
+      await withMoreRuns(100_000, async () => {
+        await assertProperty(context, slowExamples, { examples });
+      });
+      expect(runs.made).toBe(usualRuns);
+    },
+  );
+
+  test(
     `a slow property that fails in the runs ${runsVariable} adds still shrinks to its smallest counterexample`,
     { timeout: longTimeout },
     async (context) => {

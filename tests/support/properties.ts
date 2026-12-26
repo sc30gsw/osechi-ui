@@ -41,7 +41,7 @@ function drawsUntilTheShareForMoreRuns({ task }: TestContext): fc.Plugin<unknown
   if (endsAt === undefined) return [];
   return [
     () => {
-      let drawnTooLate = false;
+      let drawnTooLate = Date.now() >= endsAt;
       return {
         decorateGenerate: (nestedGenerate) => (mrng, runId) => {
           drawnTooLate = Date.now() >= endsAt;

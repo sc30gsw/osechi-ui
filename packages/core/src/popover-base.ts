@@ -1,9 +1,4 @@
-import {
-  createClickOutside,
-  createFocusReturn,
-  createFocusTrap,
-  createUncontrolled,
-} from "@osechi/primitives";
+import { createClickOutside, createFocusReturn, createFocusTrap } from "@osechi/primitives";
 import { type JSX, isServer } from "@solidjs/web";
 import {
   createEffect,
@@ -15,6 +10,7 @@ import {
   onCleanup,
   untrack,
 } from "solid-js";
+import { createShownValue } from "#/src/shown-value.ts";
 import { callEach } from "#/src/call-each.ts";
 import { createFloating, type Floating } from "#/src/create-floating.ts";
 import {
@@ -233,7 +229,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   );
   const dropdownId = () => named().id() ?? `${targetId()}-dropdown`;
   const direction = createDirection().dir;
-  const [openedOnceLoaded, setOpened, controlled] = createUncontrolled({
+  const [openedOnceLoaded, setOpened, controlled] = createShownValue({
     value: () => props.opened,
     defaultValue: () => props.defaultOpened,
     finalValue: false,

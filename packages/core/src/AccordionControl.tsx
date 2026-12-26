@@ -149,7 +149,6 @@ export function AccordionControl(rawProps: AccordionControlProps) {
     {
       root: {
         slot: "trigger",
-        atOnce: true,
         props: () => ({ value: item.value(), disabled: booleanAttribute(props.disabled) }),
         own: { onKeyDown: accordion.onKeyDown },
       },

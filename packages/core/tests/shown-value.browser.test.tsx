@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, Loading } from "solid-js";
+import { createMemo, createSignal, Loading, onFlush } from "solid-js";
 import { expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
@@ -11,6 +12,7 @@ const {
   InputBase,
   NativeSelect,
   PinInput,
+  Popover,
   Tabs,
   Textarea,
   TextInput,
@@ -28,8 +30,7 @@ type ExportWithADefault = {
 }[keyof typeof Library];
 
 type NotPressed = "ColorSchemeScript" | "OsechiProvider" | "createTheme";
-type OpensOnceALoadEnds = "Popover";
-type ValueHolder = Exclude<ExportWithADefault, NotPressed | OpensOnceALoadEnds>;
+type ValueHolder = Exclude<ExportWithADefault, NotPressed>;
 
 type Held<Value> = {
   readonly given: () => Value | undefined;
@@ -38,7 +39,7 @@ type Held<Value> = {
 
 type Case = {
   readonly view: (controlled: boolean, ask: () => void) => JSX.Element;
-  readonly act: (target: HTMLElement) => void;
+  readonly act: (target: HTMLElement, round: number) => Promise<void>;
   readonly state: (target: HTMLElement) => unknown;
 };
 
@@ -49,22 +50,20 @@ function holding<Value>(first: Value, view: (held: Held<Value>) => JSX.Element):
       given: () => (controlled ? value().now : undefined),
       changed: (now) => {
         setValue({ now });
-        ask();
+        if (controlled) onFlush(ask);
+        else ask();
       },
     });
   };
 }
 
-const press = (target: HTMLElement) => target.click();
+const press = (target: HTMLElement) => userEvent.click(target);
 const attribute = (name: string) => (target: HTMLElement) => target.getAttribute(name);
 const valueOf = (target: HTMLElement) => (target as HTMLInputElement).value;
 
 const typed = (view: (held: Held<string>) => JSX.Element): Case => ({
   view: holding<string>("", view),
-  act: (target) => {
-    (target as HTMLInputElement).value = "a";
-    target.dispatchEvent(new InputEvent("input", { bubbles: true }));
-  },
+  act: (target, round) => userEvent.fill(target, "a".repeat(round)),
   state: valueOf,
 });
 
@@ -167,24 +166,17 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
           onChange={(event) => changed(event.currentTarget.value)}
         />
       )),
-      act: (target) => {
-        (target as HTMLSelectElement).value = "b";
-        target.dispatchEvent(new Event("change", { bubbles: true }));
-      },
+      act: (target, round) => userEvent.selectOptions(target, round % 2 === 1 ? "b" : "a"),
       state: valueOf,
     },
   },
   PinInput: {
     alone: {
       view: holding("", ({ given, changed }) => (
-        <PinInput data-testid="target" length={2} value={given()} onChange={changed} />
+        <PinInput data-testid="target" length={4} value={given()} onChange={changed} />
       )),
-      act: (target) => {
-        const [first] = target.querySelectorAll("input");
-        first.focus();
-        first.value = "1";
-        first.dispatchEvent(new InputEvent("input", { bubbles: true }));
-      },
+      act: (target, round) =>
+        userEvent.fill(target.querySelectorAll("input")[round - 1], `${round}`),
       state: (target) => {
         const cells = [...target.querySelectorAll("input")];
         return {
@@ -194,24 +186,69 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       },
     },
   },
-  Tabs: {
+  Popover: {
     alone: {
-      view: holding<string | null>("a", ({ given, changed }) => (
-        <Tabs defaultValue="a" value={given()} onChange={changed}>
-          <Tabs.List aria-label="Tabs">
-            <Tabs.Tab value="a">A</Tabs.Tab>
-            <Tabs.Tab data-testid="target" value="b">
-              B
-            </Tabs.Tab>
-          </Tabs.List>
-          <Tabs.Panel value="a">A</Tabs.Panel>
-          <Tabs.Panel value="b">B</Tabs.Panel>
-        </Tabs>
+      view: holding(false, ({ given, changed }) => (
+        <Popover opened={given()} transitionProps={{ duration: 0 }} onChange={changed}>
+          <Popover.Target>
+            <button
+              data-testid="target"
+              type="button"
+              onClick={() => {
+                const opened = given();
+                if (opened !== undefined) changed(!opened);
+              }}
+            >
+              Target
+            </button>
+          </Popover.Target>
+          <Popover.Dropdown data-testid="dropdown">Content</Popover.Dropdown>
+        </Popover>
       )),
       act: press,
-      state: attribute("aria-selected"),
+      state: (target) => ({
+        said: target.getAttribute("aria-expanded"),
+        open: document.querySelector(":popover-open") !== null,
+      }),
     },
   },
+  Tabs: Object.fromEntries(
+    (
+      [
+        ["with every panel kept", {}],
+        ["with the panels not shown out of the layout", { keepMountedMode: "display-none" }],
+        ["with only the shown panel on the page", { keepMounted: false }],
+      ] as const
+    ).map(([way, given]) => [
+      way,
+      {
+        view: holding<string | null>("a", (held) => (
+          <Tabs
+            {...given}
+            data-testid="target"
+            defaultValue="a"
+            value={held.given()}
+            onChange={held.changed}
+          >
+            <Tabs.List aria-label="Tabs">
+              <Tabs.Tab value="a">A</Tabs.Tab>
+              <Tabs.Tab value="b">B</Tabs.Tab>
+            </Tabs.List>
+            <Tabs.Panel value="a">Panel a</Tabs.Panel>
+            <Tabs.Panel value="b">Panel b</Tabs.Panel>
+          </Tabs>
+        )),
+        act: (target, round) =>
+          userEvent.click(target.querySelectorAll('[role="tab"]')[round % 2] as HTMLElement),
+        state: (target) => ({
+          selected: target.querySelector('[aria-selected="true"]')?.textContent,
+          panels: [...target.querySelectorAll('[role="tabpanel"]')]
+            .filter((panel) => panel.checkVisibility())
+            .map(({ textContent }) => textContent),
+        }),
+      } satisfies Case,
+    ]),
+  ),
   Textarea: {
     alone: typed(({ given, changed }) => (
       <Textarea
@@ -252,15 +289,17 @@ const frames = async (count: number) => {
 const everyCase = Object.entries(cases).flatMap(([name, ways]) =>
   Object.entries(ways).flatMap(([way, held]) =>
     [false, true].map((controlled) => ({
-      label: `${name}, ${way}, ${controlled ? "controlled" : "uncontrolled"}`,
+      label: `${name}, ${way}, ${controlled ? "held by an app that starts the load with onFlush" : "uncontrolled"}`,
       controlled,
       ...held,
     })),
   ),
 );
 
+const rounds = [1, 2, 3, 4];
+
 test.for(everyCase)(
-  "$label shows the user's change at once when onChange starts a load",
+  "$label shows each change of the user at once while the load that onChange started goes on",
   async ({ view, act, state, controlled }) => {
     const load = Promise.withResolvers<string>();
     const [asked, setAsked] = createSignal(false);
@@ -277,51 +316,18 @@ test.for(everyCase)(
     };
     using page = shown(() => <Page />);
     await frames(2);
-    const before = state(page.get("target"));
-    act(page.get("target"));
-    await frames(3);
-    const whileItLoads = state(page.get("target"));
-    expect(page.get("data").textContent).toBe("before");
-    expect(whileItLoads).not.toEqual(before);
+    let seen = state(page.get("target"));
+    for (const round of rounds) {
+      await act(page.get("target"), round);
+      await frames(3);
+      expect(page.get("data").textContent, `round ${round}`).toBe("before");
+      expect(state(page.get("target")), `round ${round}`).not.toEqual(seen);
+      seen = state(page.get("target"));
+    }
+    if (typeof seen === "object" && seen !== null && "panels" in seen)
+      expect(seen).toEqual({ selected: "A", panels: ["Panel a"] });
     load.resolve("after");
     await expect.poll(() => page.get("data").textContent).toBe("after");
-    expect(state(page.get("target"))).toEqual(whileItLoads);
+    expect(state(page.get("target"))).toEqual(seen);
   },
 );
-
-test("Tabs mark the pressed tab at once and keep the panel before it until the next one's content has loaded", async () => {
-  const load = Promise.withResolvers<string>();
-  const Late = () => {
-    const text = createMemo(() => load.promise);
-    return <p>{text()}</p>;
-  };
-  using page = shown(() => (
-    <Loading fallback="...">
-      <Tabs defaultValue="a" keepMounted={false}>
-        <Tabs.List aria-label="Tabs">
-          <Tabs.Tab value="a">A</Tabs.Tab>
-          <Tabs.Tab data-testid="target" value="b">
-            B
-          </Tabs.Tab>
-        </Tabs.List>
-        <Tabs.Panel data-testid="first" value="a">
-          First
-        </Tabs.Panel>
-        <Tabs.Panel data-testid="second" value="b">
-          <Late />
-        </Tabs.Panel>
-      </Tabs>
-    </Loading>
-  ));
-  const look = () => ({
-    selected: page.get("target").getAttribute("aria-selected"),
-    first: page.get("first").checkVisibility() && page.get("first").textContent,
-    second: page.get("second").checkVisibility() && page.get("second").textContent,
-  });
-  await frames(2);
-  page.get("target").click();
-  await frames(3);
-  expect(look()).toEqual({ selected: "true", first: "First", second: false });
-  load.resolve("Second");
-  await expect.poll(look).toEqual({ selected: "true", first: false, second: "Second" });
-});

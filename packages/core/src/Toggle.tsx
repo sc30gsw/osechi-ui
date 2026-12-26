@@ -1,7 +1,7 @@
-import { createShownValue } from "#/src/shown-value.ts";
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { flush, NotReadyError, untrack } from "solid-js";
+import { createShownValue } from "#/src/shown-value.ts";
 import { sizeMod } from "#/src/box-mod.ts";
 import { buttonAttributes, buttonType, isNativeButton } from "#/src/button-behaviour.ts";
 import { callHandler } from "#/src/call-handler.ts";

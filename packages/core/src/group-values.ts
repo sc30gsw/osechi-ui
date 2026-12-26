@@ -1,5 +1,5 @@
-import { createShownValue } from "#/src/shown-value.ts";
 import { untrack } from "solid-js";
+import { createShownValue } from "#/src/shown-value.ts";
 import { createAskedValue } from "#/src/asked-value.ts";
 import { type GroupRules, isLocked, valuesAfter } from "#/src/group-values-states.ts";
 

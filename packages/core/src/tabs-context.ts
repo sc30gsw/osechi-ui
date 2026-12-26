@@ -56,7 +56,6 @@ export function memberLook(look: TabsLook, variant: TabsVariant = look.variant) 
 type TabsContextValue = {
   behaviour: Behaviour<typeof tabs>;
   selected: () => string | null;
-  selectedOnceLoaded: () => string | null;
   baseId: () => string | undefined;
   steps: SteppedList<string>;
   allowTabDeactivation: () => boolean;

@@ -14,7 +14,6 @@ import {
   createRoot,
   getOwner,
   isHydrating,
-  latest,
   merge,
   omit,
   onCleanup,
@@ -270,7 +269,6 @@ type Bound<P extends Primitive, Own = ComponentProps> = {
     given?: GivenToPart;
     measures?: readonly Measure[];
     block?: () => boolean;
-    atOnce?: boolean;
   } & SlotRules &
     SlotPropsGetter<P, Slot>;
 }[SlotName<P>];
@@ -349,13 +347,6 @@ function giveTheSdkThePageNonce(nonce: string | undefined): void {
   document.head.append(meta);
 }
 
-function readAtOnce(props: AnyProps): AnyProps {
-  return new Proxy(props, {
-    get: (target, name) => latest(() => Reflect.get(target, name)),
-    ownKeys: (target) => latest(() => Reflect.ownKeys(target)),
-  });
-}
-
 export function createBehaviour<P extends Primitive>(
   primitive: P,
   options: () => OptionsOf<P>,
@@ -365,15 +356,12 @@ export function createBehaviour<P extends Primitive>(
   const handle = usePrimitive(primitive, options);
   const bindTo = (
     styled: AnyProps,
-    { slot, props, own = nothingOfItsOwn, measures, block, atOnce, ...rules }: Bound<P>,
+    { slot, props, own = nothingOfItsOwn, measures, block, ...rules }: Bound<P>,
   ): AnyProps => {
     const behaved = bindSlot(
       styled,
       own,
-      (attributes) => {
-        const written = handle.slot(slot, props, attributes);
-        return atOnce ? readAtOnce(written) : written;
-      },
+      (attributes) => handle.slot(slot, props, attributes),
       rules,
     );
     const unbehaved = bindSlot(styled, own, (attributes) => attributes);

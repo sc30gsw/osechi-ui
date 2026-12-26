@@ -9,13 +9,14 @@ type GetTimeRangeInput = {
 };
 
 /**
- * Lists the times from `startTime` to `endTime` as `HH:mm:ss`, one `interval` apart. An `interval` that is zero, negative or no time gives `startTime` alone. A `startTime` past `endTime`, or one that is no time, gives an empty list.
+ * Lists the times from `startTime` to `endTime` as `HH:mm:ss`, one `interval` apart. An `interval` that is zero or negative, a `startTime` past `endTime` and a `startTime` that is no time give an empty list. An `interval` that is no time gives `startTime` alone.
  *
  * @example getTimeRange({ startTime: "10:00", endTime: "11:15", interval: "00:30" }) // ["10:00:00", "10:30:00", "11:00:00"]
  */
 export function getTimeRange(input: GetTimeRangeInput): string[] {
   const end = secondsOfTime(input.endTime);
   const interval = secondsOfTime(input.interval);
+  if (interval <= 0) return [];
   const times: string[] = [];
   let current = secondsOfTime(input.startTime);
   let previous = -Infinity;

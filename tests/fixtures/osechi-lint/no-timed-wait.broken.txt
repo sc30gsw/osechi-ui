@@ -1,0 +1,8 @@
+await new Promise((resolve) => setTimeout(resolve, 150));
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const load = () => new Promise<string>((resolve) => window.setTimeout(resolve, 100, "Late"));
+const later = globalThis["setTimeout"];
+const soon = setTimeout;
+const given = (...args: [() => void, number]) => setTimeout(...args);
+const again = setInterval(check, 20);
+await promisify(self.setTimeout)(50);

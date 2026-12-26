@@ -264,7 +264,7 @@ test.for<[string, Break["steps"][number], Run]>([
     { tool: "vitest", files: ["tests/a.test.ts"] },
   ],
   [
-    "a run with a file no law names stays whole, since a failure there refuses the break",
+    "a run with a file no law names stays whole, since the law can read what that file leaves",
     {
       run: { tool: "vitest", files: ["tests/a.test.ts", "tests/b.test.ts"] },
       expect: { fail: [{ file: "tests/a.test.ts", test: "opens" }] },

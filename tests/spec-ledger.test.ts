@@ -54,8 +54,8 @@ test(
       cwd: repositoryRoot,
       encoding: "utf8",
       env: withoutTestRunnerVariables(),
-      timeout: 60_000,
       maxBuffer: 64 * 1024 * 1024,
+      timeout: 60_000,
     });
     const lines = run.stdout.split("\n").filter((line) => line !== "");
     const expected = expectedLedger();

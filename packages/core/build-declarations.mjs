@@ -101,7 +101,6 @@ export function emitDeclarations(packageRoot, outputDirectory) {
     ".tsx": DECLARATION_SUFFIX,
   });
   const kept = join(packageRoot, KEPT_BETWEEN_BUILDS);
-  const emitted = join(kept, "emitted");
   const require = createRequire(import.meta.url);
   const tsc = join(require.resolve("typescript/package.json"), "..", "bin", "tsc");
   const run = spawnSync(
@@ -119,7 +118,7 @@ export function emitDeclarations(packageRoot, outputDirectory) {
       "--tsBuildInfoFile",
       join(kept, "state.tsbuildinfo"),
       "--outDir",
-      emitted,
+      kept,
       "--rootDir",
       layout.sourceDirectory,
       "--customConditions",
@@ -132,7 +131,7 @@ export function emitDeclarations(packageRoot, outputDirectory) {
   }
   for (const source of compiledSourcesOf(layout)) {
     const name = source.replace(/\.tsx?$/, DECLARATION_SUFFIX);
-    cpSync(join(emitted, name), join(outputDirectory, name));
+    cpSync(join(kept, name), join(outputDirectory, name));
   }
   return declarationFiles(outputDirectory);
 }

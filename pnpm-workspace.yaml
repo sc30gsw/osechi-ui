@@ -41,7 +41,7 @@ catalog:
   postcss-value-parser: 4.2.0
   semver: 7.8.6
   solid-js: 2.0.6
-  solid2-agent-kit: 0.30.0
+  solid2-agent-kit: 0.31.0
   storybook: 11.1.0
   storybook-solidjs-vite: 11.0.3
   tailwindcss: 4.3.5
@@ -55,7 +55,6 @@ overrides:
   "@solidjs/signals": "catalog:"
   vite@*: "catalog:"
   "@solidjs/start": "-"
-  eslint-plugin-solid: "-"
   next: "-"
   solid-app-router: "-"
   solid-start: "-"

@@ -455,7 +455,7 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "ScrollArea.scrollbar.wheel-axis",
-      says: "the wheel over a scrollbar scrolls along that scrollbar only, and what it turns the other way is left to the page",
+      says: "the wheel over a scrollbar scrolls along that scrollbar only, and what it turns the other way is left to the page, also when the same event comes again",
       about: "part scrollbar",
       fixture: area({}, 1000, 1000),
       assert: async (rendered) => {
@@ -490,6 +490,10 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
           40,
           30,
         ]);
+        const again = new WheelEvent("wheel", { deltaX: 40, deltaY: 30, cancelable: true });
+        viewportElement.scrollTo(0, 0);
+        for (const bar of [vertical, vertical, horizontal]) bar?.dispatchEvent(again);
+        expect([viewportElement.scrollLeft, viewportElement.scrollTop], "again").toEqual([40, 60]);
       },
       status: "holds",
     },

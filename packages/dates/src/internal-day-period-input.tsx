@@ -1,6 +1,6 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { callHandler } from "@osechi/core/authoring";
-import { Show } from "solid-js";
+import { createEffect, Show } from "solid-js";
 import { dayPeriodKeyStep } from "#/src/internal-spin-value.ts";
 import type { FieldPart } from "#/src/internal-spin-input.tsx";
 import type { TimePickerAmPmLabels } from "#/src/types.ts";
@@ -32,6 +32,7 @@ type DayPeriodInputProps = {
 const emptyLabel = "--";
 
 export function DayPeriodInput(props: DayPeriodInputProps): JSX.Element {
+  let select: HTMLSelectElement | undefined;
   const hear = (name: keyof SelectEvents, event: Event): boolean => {
     callHandler(props.given?.[name], event);
     return !event.defaultPrevented;
@@ -68,12 +69,15 @@ export function DayPeriodInput(props: DayPeriodInputProps): JSX.Element {
     get disabled() {
       return props.disabled;
     },
-    get ref() {
-      return props.ref;
-    },
   };
   const field = props.part("field", () => props.given);
   const shown = () => props.value ?? emptyLabel;
+  createEffect(
+    () => ({ value: props.value ?? "", am: props.labels.am, pm: props.labels.pm }),
+    ({ value }) => {
+      if (select) select.value = value;
+    },
+  );
   return (
     <Show
       when={props.isTyped}
@@ -83,6 +87,12 @@ export function DayPeriodInput(props: DayPeriodInputProps): JSX.Element {
           {...events}
           {...own}
           value={props.value ?? ""}
+          ref={[
+            (element: HTMLSelectElement) => {
+              select = element;
+            },
+            props.ref,
+          ]}
           onChange={(event) => {
             if (hear("onChange", event) && !props.readOnly) {
               props.onValue(event.currentTarget.value || null);
@@ -101,6 +111,7 @@ export function DayPeriodInput(props: DayPeriodInputProps): JSX.Element {
         {...field}
         {...events}
         {...own}
+        ref={props.ref}
         autocomplete="off"
         readonly={props.readOnly}
         size={shown().length + 1}

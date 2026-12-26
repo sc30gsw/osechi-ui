@@ -32,7 +32,7 @@ import * as stylex from "@stylexjs/stylex";
 import { children, createSignal, createUniqueId, Show } from "solid-js";
 import { ClearSection, type ClearSectionMode } from "#/src/internal-clear-section.tsx";
 import { createTimeFields } from "#/src/internal-create-time-fields.ts";
-import { DayPeriodInput, type DayPeriodRef } from "#/src/internal-day-period-input.tsx";
+import { DayPeriodInput } from "#/src/internal-day-period-input.tsx";
 import { defaultAmPmLabels, type TimeOptions } from "#/src/internal-time-fields.ts";
 import { digitsOfHours } from "#/src/internal-time.ts";
 import { SpinInput } from "#/src/internal-spin-input.tsx";
@@ -337,19 +337,20 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   });
   const time = createTimeFields(props, options);
   const isFixed = () => Boolean(props.disabled || props.readOnly);
+  const lastHour = () => (isTwelveHours() ? 12 : 23);
   const ranges = (): TimeRanges => ({
     hours: {
       min: isTwelveHours() ? 1 : 0,
-      max: isDuration() ? Infinity : isTwelveHours() ? 12 : 23,
+      max: isDuration() ? Infinity : lastHour(),
       step: props.hoursStep,
     },
     minutes: { min: 0, max: 59, step: props.minutesStep },
     seconds: { min: 0, max: 59, step: props.secondsStep },
   });
-  const listedRanges = (): TimeRanges => ({
-    ...ranges(),
-    hours: { ...ranges().hours, max: isTwelveHours() ? 12 : 23 },
-  });
+  const listedRanges = (): TimeRanges => {
+    const { hours, ...others } = ranges();
+    return { ...others, hours: { ...hours, max: lastHour() } };
+  };
   const hoursPlaceholder = () =>
     isDuration() && props.hoursPlaceholder === "--"
       ? "-".repeat(props.minHoursDigits)
@@ -524,11 +525,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
                     isTyped={Boolean(props.withDropdown)}
                     readOnly={props.readOnly}
                     disabled={props.disabled}
-                    ref={[
-                      time.adopt("amPm"),
-                      props.amPmRef,
-                      props.amPmSelectProps?.ref as DayPeriodRef,
-                    ]}
+                    ref={[time.adopt("amPm"), props.amPmRef]}
                     onValue={(value) => time.set("amPm", value)}
                     onPrevious={() => time.focus(props.withSeconds ? "seconds" : "minutes")}
                     onPasted={time.paste}

@@ -46,32 +46,42 @@ export function createTimeFields(props: TimeFieldsProps, options: () => TimeOpti
     return { fields, text: writeTimeFields(fields, now), ...from };
   });
   const focus = (field: TimeField) => elements[field]?.focus();
-  const take = (step: TimeStep | undefined, shows: () => void = () => {}) => {
-    if (step === undefined) return;
-    setHeld((shown) => ({ ...shown, ...step.held }));
-    shows();
-    if (step.tells !== undefined) untrack(() => props.onChange)?.(step.tells);
-    shows();
+  const onThePage = (): ShownTime => {
+    const newest = latest(held);
+    const notation = options();
+    const fields = {
+      ...newest.fields,
+      ...hoursInNotation(newest.fields, newest.notation, notation),
+    };
+    return { ...newest, fields, text: writeTimeFields(fields, notation), notation };
   };
-  const show = (step: TimeStep | undefined) => take(step, flush);
+  const take = (step: TimeStep | undefined, settle?: () => void) => {
+    if (step === undefined) return;
+    const { given, notation } = shown();
+    setHeld({ ...step.held, given, notation });
+    settle?.();
+    if (step.tells !== undefined) untrack(() => props.onChange)?.(step.tells);
+    settle?.();
+  };
+  const takeNow = (step: TimeStep | undefined) => take(step, flush);
   const now = () => untrack(options);
-  const shown = () => untrack(() => latest(held));
+  const shown = () => untrack(onThePage);
   return {
-    fields: () => latest(held).fields,
-    text: () => latest(held).text,
-    isHoldingAny: () => isHoldingAny(latest(held)),
+    fields: () => onThePage().fields,
+    text: () => onThePage().text,
+    isHoldingAny: () => isHoldingAny(onThePage()),
     focus,
     adopt: (field: TimeField) => (element: HTMLElement) => {
       elements[field] = element;
     },
     set: <Field extends TimeField>(field: Field, value: TimeFields[Field]) =>
-      show(fieldsStep(shown(), { ...shown().fields, [field]: value }, now())),
-    choose: (time: string) => show(presetStep(time, now())),
+      takeNow(fieldsStep(shown(), { ...shown().fields, [field]: value }, now())),
+    choose: (time: string) => takeNow(presetStep(time, now())),
     clear: () => {
-      show(clearStep());
+      takeNow(clearStep());
       focus("hours");
     },
-    paste: (text: string) => show(pasteStep(text, now())),
+    paste: (text: string) => takeNow(pasteStep(text, now())),
     leaveTheHours: () => take(hoursLeftStep(shown(), now())),
     leave: () => take(leftStep(shown(), now())),
   };

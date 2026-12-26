@@ -91,12 +91,6 @@ function collectionsEqual(left: Collection, right: Collection, verdicts: Verdict
   });
 }
 
-const fileParts = ["name", "size", "type", "lastModified"] as const;
-
-function isFile(value: object): value is File {
-  return tagOf(value) === "[object File]";
-}
-
 const fileListTag = "[object FileList]";
 
 function ownKeysEqual(left: object, right: object, verdicts: Verdicts): boolean {
@@ -113,9 +107,6 @@ function ownKeysEqual(left: object, right: object, verdicts: Verdicts): boolean 
 
 function instancesEqual(left: object, right: object, verdicts: Verdicts): boolean {
   if (isCollection(left) && isCollection(right)) return collectionsEqual(left, right, verdicts);
-  if (isFile(left) && isFile(right)) {
-    return fileParts.every((part) => left[part] === right[part]);
-  }
   const reading = readings.find((each) => [left, right].every((side) => isReadableBy(each, side)));
   if (reading !== undefined) return valuesEqual(reading(left), reading(right), verdicts);
   const isOpaque = Object.keys(left).length === 0 && tagOf(left) !== fileListTag;

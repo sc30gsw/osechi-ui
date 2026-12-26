@@ -6,7 +6,9 @@ import { afterAll, expect, test } from "vite-plus/test";
 import { PreviewOf } from "#/src/Configurator.tsx";
 import { elementOf } from "#/src/element.ts";
 import { codeOf, snippetTokens } from "#/src/print-element.ts";
+import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
+import type { ConfiguratorInput, Element } from "#/src/spec.ts";
 import { configuredComponents, inputOf } from "#/tests/support/inputs.ts";
 import {
   elementsOf,
@@ -36,6 +38,11 @@ const propValueErrorCodes = {
 } as const;
 const refusedByPropType = new Set<number>(Object.values(propValueErrorCodes));
 const typeCheckTimeout = 120_000;
+const generatedIdPrefix = "generatedOnTheServer";
+
+function serverMarkup(code: () => JSX.Element): string {
+  return normalised(renderToString(code, { renderId: generatedIdPrefix }));
+}
 
 mkdirSync(directory, { recursive: true });
 
@@ -57,6 +64,30 @@ async function compiled(name: string, code: string): Promise<Component> {
   return module.Demo;
 }
 
+async function expectSameServerMarkup(
+  name: string,
+  input: ConfiguratorInput,
+  element: Element,
+): Promise<void> {
+  const code = codeOf(snippetTokens(input, element));
+  const Demo = await compiled(name, code);
+  const printed = serverMarkup(() => <Demo />);
+  const previewed = serverMarkup(() => <PreviewOf input={input} element={element} />);
+  expect(printed, code).toBe(previewed);
+}
+
+test("a value that looks like an id the server generates is told apart from it", async () => {
+  const input = inputOf("Textarea");
+  for (const id of ["1", "5", "315"]) {
+    const element = elementOf(input, {
+      ...input.initial,
+      rightSection: "a",
+      rightSectionProps: { "aria-labelledby": id },
+    });
+    await expectSameServerMarkup("Textarea", input, element);
+  }
+});
+
 test(
   "for generated values of every component, the printed code, compiled as a module of its own, renders on the server exactly the markup the configurator's preview renders, hydration keys aside",
   { tags: ["rule:code-configurator-prints-renders"], timeout: 600_000 },
@@ -66,13 +97,7 @@ test(
       await assertProperty(
         context,
         fc.property(elementsOf(input), async (element) => {
-          const code = codeOf(snippetTokens(input, element));
-          const Demo = await compiled(name, code);
-          const printed = normalised(renderToString(() => <Demo />));
-          const previewed = normalised(
-            renderToString(() => <PreviewOf input={input} element={element} />),
-          );
-          expect(printed, code).toBe(previewed);
+          await expectSameServerMarkup(name, input, element);
         }),
         { numRuns: runsPerComponent },
       );

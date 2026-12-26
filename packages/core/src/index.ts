@@ -62,6 +62,8 @@ export { ModalTitle, type ModalTitleProps } from "#/src/ModalTitle.tsx";
 export { NativeSelect, type NativeSelectProps } from "#/src/NativeSelect.tsx";
 export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { Paper, type PaperProps } from "#/src/Paper.tsx";
+export { Pill, type PillProps } from "#/src/Pill.tsx";
+export { PillGroup, type PillGroupProps } from "#/src/PillGroup.tsx";
 export { PinInput, type PinInputProps } from "#/src/PinInput.tsx";
 export { PopoverDropdown, type PopoverDropdownProps } from "#/src/PopoverDropdown.tsx";
 export { ScrollArea, type ScrollAreaProps } from "#/src/ScrollArea.tsx";
@@ -180,6 +182,7 @@ export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 export { ModalStack, type ModalStackProps } from "#/src/modal-stack-provider.tsx";
 export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.tsx";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
+export { type PillSize } from "#/src/pill-sizes.ts";
 export { Popover, type PopoverProps } from "#/src/popover.tsx";
 export { type PopoverTransitionProps } from "#/src/popover-base.ts";
 export {

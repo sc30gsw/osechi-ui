@@ -52,4 +52,6 @@ function librariesOfKind(wanted: LibraryKind): NamedLibrary[] {
 
 export const componentPackages: readonly NamedLibrary[] = componentKinds.flatMap(librariesOfKind);
 
+export const composedPackages: readonly NamedLibrary[] = librariesOfKind("composed");
+
 export const primitivePackages: readonly NamedLibrary[] = librariesOfKind("primitives");

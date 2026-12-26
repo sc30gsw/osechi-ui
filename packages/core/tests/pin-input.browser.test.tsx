@@ -554,6 +554,50 @@ test("text composed on in the last cell of a length that is no whole number chan
   expect(shown()).toBe("abcf");
 });
 
+test("text composed on in the last cell on the page changes that cell alone while a new length loads", async () => {
+  const composedAsTheLengthGoes = async (from: number, to: number, index: number) => {
+    const [asked, setAsked] = createSignal(from);
+    const loads: (() => void)[] = [];
+    const page = mounted(() => {
+      const checked = createMemo(async () => {
+        const next = asked();
+        if (next !== from) await new Promise<void>((resolve) => loads.push(resolve));
+        return next;
+      });
+      return (
+        <Loading fallback="Waiting">
+          <PinInput length={asked()} defaultValue="abc" />
+          <p>{checked()}</p>
+        </Loading>
+      );
+    });
+    await expect.poll(() => page.cells().length).toBe(from);
+    const cell = page.cells()[index];
+    await click(cell);
+    setAsked(to);
+    await settled();
+    for (const text of ["d", "de", "def"]) {
+      cell.value = text;
+      cell.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+    }
+    cell.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+    await settled();
+    for (const land of loads) land();
+    await expect.poll(() => page.cells().length).toBe(to);
+    return page.shown();
+  };
+  expect(await composedAsTheLengthGoes(4, 6, 3), "to more cells").toBe("abcf__");
+  expect(await composedAsTheLengthGoes(6, 4, 5), "to fewer cells").toBe("abc_");
+});
+
+test("a character stays in the cell it is typed in when the length is no whole number", async () => {
+  const { cells, shown } = mounted(() => <PinInput length={4.5} />);
+  await click(cells()[2]);
+  await keyboard("x");
+  await settled();
+  expect(shown()).toBe("__x_");
+});
+
 test("onComplete finds the whole code in the form, and may move the focus on", async () => {
   const sent: unknown[] = [];
   const { host, cells } = mounted(() => (

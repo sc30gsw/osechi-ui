@@ -4,7 +4,7 @@ import { expect, test } from "vite-plus/test";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
 import { parseObservedTests, threwOf } from "#/scripts/observed-tests-reporter.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
-import { verdictOf, type ObservedTest } from "#/scripts/skill-checks.ts";
+import { runOfItsLaws, verdictOf, type ObservedTest } from "#/scripts/skill-checks.ts";
 import { defaultExecute } from "#/scripts/worktree-run.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
@@ -127,6 +127,37 @@ test(
 );
 
 test(
+  "a break whose law begins in the title of a describe and ends in the title of a test runs that test and no other",
+  { tags: ["rule:skill-break-runs-its-laws"] },
+  async () => {
+    const files = {
+      "package.json": fixturePackage,
+      "tests/a.test.ts": `import { describe, expect, test } from "vite-plus/test";
+describe("one run of every story (all)", () => {
+  test("fails Broken for its own reason", () => expect(1).toBe(2));
+  test("fails Other for its own reason", () => expect(1).toBe(2));
+});
+`,
+    };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const law = "one run of every story (all) fails Broken for its own reason";
+      const expectation = { fail: [{ file: "tests/a.test.ts", test: law }] };
+      const observed = await defaultExecute(
+        runOfItsLaws({ run: { tool: "vitest", files: ["tests/a.test.ts"] }, expect: expectation }),
+        directory,
+        withoutTestRunnerVariables(),
+      );
+
+      expect(verdictOf(expectation, observed)).toEqual([]);
+      expect(
+        observed.tests.filter(({ state }) => state !== "skipped").map(({ name }) => name),
+      ).toEqual([law]);
+    });
+  },
+);
+
+test(
   "a Vitest file that fails before its tests run is reported as its collection, which never holds",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
@@ -154,7 +185,9 @@ test(
       ]);
       expect(
         verdictOf({ fail: [{ file: "tests/b.test.ts", test: "anything" }] }, observed),
-      ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
+      ).toEqual([
+        "The run failed in its collection, which never counts as a holding result.\nWhat its files threw:\n  tests/b.test.ts: Error: the file cannot load",
+      ]);
     });
   },
 );

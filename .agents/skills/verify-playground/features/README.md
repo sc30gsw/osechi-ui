@@ -67,6 +67,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [UnstyledButton and Loader](./buttons-and-loader.md)
 - [Card](./card.md)
 - [Carousel](./carousel.md)
+- [Checkbox](./checkbox.md)
 - [CloseButton](./close-button.md)
 - [Code](./code.md)
 - [Collapse](./collapse.md)
@@ -99,6 +100,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Overlay](./overlay.md)
 - [Page load](./page-load.md)
 - [Paper](./paper.md)
+- [PickerControl](./picker-control.md)
 - [Popover](./popover.md)
 - [Portal](./portal.md)
 - [Primitives](./primitives.md)
@@ -117,4 +119,5 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Theme defaults](./theme-defaults.md)
 - [Title](./title.md)
 - [VisuallyHidden](./visually-hidden.md)
+- [Weekdays](./weekdays.md)
 <!-- End of the written list. -->

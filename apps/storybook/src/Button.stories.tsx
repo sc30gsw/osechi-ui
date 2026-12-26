@@ -2,6 +2,7 @@ import { Button, type ButtonProps } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, spyOn, userEvent } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
+import { eachVariantNamed, plainVariants } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -171,5 +172,19 @@ export const GivenLoaderProps: Story = {
     await expect(
       canvas.getByRole("button", { name: "Save" }).querySelector("[data-builtin]"),
     ).toHaveAttribute("data-builtin", "dots");
+  },
+};
+
+const namedVariants = eachVariantNamed(plainVariants, (variant) => (
+  <Button variant={variant}>{variant}</Button>
+));
+export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };
+
+export const ContrastingText: Story = {
+  args: { color: "oklch(0.92 0.1 95)", autoContrast: true },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "Save" })).color).not.toBe(
+      "rgb(255, 255, 255)",
+    );
   },
 };

@@ -1,1 +1,0 @@
-| osechiprovider-writes-nothing | `OsechiProvider` writes nothing of the colour scheme on the server. Its markup is the same whatever scheme it is given. | test | `packages/core/tests/color-scheme.test.tsx`. |

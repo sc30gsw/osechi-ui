@@ -73,6 +73,7 @@ const inactive = "[data-inactive]";
 const mouse = "@media (hover: hover)";
 const forcedColors = "@media (forced-colors: active)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
+const fluidEase = "cubic-bezier(0.32, 0.72, 0, 1)";
 const dotSize = "0.5rem";
 const shownDotSize = "1.375rem";
 const targetAroundDot = `calc(${targetSize.minimum} - ${dotSize})`;
@@ -218,7 +219,7 @@ const styles = stylex.create({
     touchAction: "manipulation",
     transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: { default: "width, height, opacity", [reducedMotion]: "none" },
-    transitionTimingFunction: "cubic-bezier(0.32, 0.72, 0, 1)",
+    transitionTimingFunction: fluidEase,
     width: { default: dotSize, [`[data-active]:not(${vertical})`]: shownDotSize },
     "::after": {
       content: '""',

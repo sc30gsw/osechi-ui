@@ -48,14 +48,15 @@ function errorOf(result: RuleResult): FormError | null {
  * One field with no form: its value, error, touched and dirty state, validation, synchronous or
  * asynchronous, on change and on blur, and the props an input binds to.
  *
- * `getValue()`, `isTouched()` and `isDirty()` are exact right after a write and rerun a reader in
- * a tracking scope after the next flush; `field.error`, `field.isValidating`, `field.key` and what
+ * `getValue()`, `isTouched()` and `isDirty()` are exact right after a write and rerun a reader in a
+ * tracking scope after the next flush; `field.error`, `field.isValidating`, `field.key` and what
  * `getInputProps()` returns update at the next flush. `isDirty()` compares the value with
  * `initialValue` by identity. `validate()` always returns a promise of the error it leaves: a
- * validation that a newer one, a new value or `reset()` supersedes writes nothing, its signal aborts, and its
- * promise gives the error the newest validation leaves. `reset()` restores the initial value,
- * clears the error and touched state, and changes `key`. Each option but the `initial*` ones is
- * read when it is used; `mode` changes nothing. Disposing the field's owner aborts its validation.
+ * validation that a newer one, a new value or `reset()` supersedes writes nothing, its signal
+ * aborts, and its promise gives the error the newest validation leaves. `reset()` restores the
+ * initial value, clears the error and touched state, and changes `key`. Each option but the
+ * `initial*` ones is read when it is used; `mode` changes nothing. Disposing the field's owner
+ * aborts its validation.
  *
  * ```tsx
  * const field = createField({ initialValue: "", validate: isNotEmpty("Required") });
@@ -85,9 +86,13 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     run.asked += 1;
   };
 
-  const stop = () => {
+  const supersede = (patch: Partial<FieldState<Value>>) => {
     runs.stop();
     forget();
+    staged.write({
+      ...patch,
+      timing: timingAfter(state().timing, { kind: "reset" }).timing,
+    });
   };
 
   const owner = getOwner();
@@ -128,8 +133,7 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
 
   const setValue = (value: Value) => {
     if (Object.is(state().value, value)) return;
-    stop();
-    staged.write({ value, timing: timingAfter(state().timing, { kind: "reset" }).timing });
+    supersede({ value });
     options.onValueChange?.(value);
     if ((options.clearErrorOnChange ?? true) && state().error !== null) setError(null);
     if (options.validateOnChange === true) void validate();
@@ -141,14 +145,7 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
 
   const reset = () => {
     const { value: previous, snapshot } = state();
-    stop();
-    staged.write({
-      value: snapshot,
-      error: null,
-      touched: false,
-      key: state().key + 1,
-      timing: timingAfter(state().timing, { kind: "reset" }).timing,
-    });
+    supersede({ value: snapshot, error: null, touched: false, key: state().key + 1 });
     if (!Object.is(previous, snapshot)) options.onValueChange?.(snapshot);
   };
 

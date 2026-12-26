@@ -4,7 +4,7 @@ import { readdirSync } from "node:fs";
 import type { Page } from "playwright";
 import { sectionFileName } from "#/src/section-order.ts";
 import { styledItems } from "#/src/sections/accordion-setups.ts";
-import { tabNames, tabsSetups } from "#/src/sections/tabs-setups.ts";
+import { tabNames, tabsSectionId, tabsSetups } from "#/src/sections/tabs-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { located, test } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
@@ -148,7 +148,7 @@ test.extend(showsSections(["TabsSection"]))(
   "the style of a locator that finds several tabs is refused",
   { tags: ["rule:e2e-suite-config-ts"] },
   async ({ hydrated }) => {
-    const tabs = inSection(playwrightPage(hydrated), "tabs").getByRole("tab");
+    const tabs = inSection(playwrightPage(hydrated), tabsSectionId).getByRole("tab");
 
     expect(await tabs.count()).toBeGreaterThan(1);
     const failure = await failureOf(() => styleThroughTheNumber(hydrated, tabs, "display"));

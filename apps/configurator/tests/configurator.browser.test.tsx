@@ -73,6 +73,11 @@ function preview(host: HTMLElement): Element {
   return found.element();
 }
 
+test("the preview of Progress has room for the bar it draws", () => {
+  const bar = preview(mount("Progress")).querySelector('[role="progressbar"]');
+  expect(bar?.getBoundingClientRect().width).toBeGreaterThan(0);
+});
+
 test("the configurator is given components to check", () => {
   expect(configuredComponents.length).toBeGreaterThan(0);
 });

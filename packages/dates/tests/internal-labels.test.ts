@@ -8,6 +8,14 @@ onEveryTemporal(() => {
     expect(weekdayLabels({ locale: "ru" })).toEqual(["пн", "вт", "ср", "чт", "пт", "сб", "вс"]);
   });
 
+  test.each(["", " ", "e", "en--US", "日本語"])(
+    "a locale that is no language tag, %j, writes English names",
+    (locale) => {
+      expect(dateLabel("2021-09-03", { format: "MMMM", locale })).toBe("September");
+      expect(weekdayLabels({ locale })[0]).toBe("Mo");
+    },
+  );
+
   test("starts at the first day of the week it is given", () => {
     expect(weekdayLabels({ locale: "en", firstDayOfWeek: 0 })[0]).toBe("Su");
     expect(weekdayLabels({ locale: "en", firstDayOfWeek: 6 })).toEqual([

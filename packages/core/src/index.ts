@@ -3,6 +3,7 @@ export { AccordionChevron, type AccordionChevronProps } from "#/src/AccordionChe
 export { AccordionControl, type AccordionControlProps } from "#/src/AccordionControl.tsx";
 export { AccordionItem, type AccordionItemProps } from "#/src/AccordionItem.tsx";
 export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.tsx";
+export { Affix, type AffixProps } from "#/src/Affix.tsx";
 export { BackgroundImage, type BackgroundImageProps } from "#/src/BackgroundImage.tsx";
 export { Badge, type BadgeProps } from "#/src/Badge.tsx";
 export { Box, type BoxProps } from "#/src/Box.tsx";
@@ -12,6 +13,10 @@ export { ButtonGroupSection, type ButtonGroupSectionProps } from "#/src/ButtonGr
 export { Card, type CardProps } from "#/src/Card.tsx";
 export { CardSection, type CardSectionProps } from "#/src/CardSection.tsx";
 export { Center, type CenterProps } from "#/src/Center.tsx";
+export { Checkbox, type CheckboxProps } from "#/src/Checkbox.tsx";
+export { CheckboxCard, type CheckboxCardProps } from "#/src/CheckboxCard.tsx";
+export { CheckboxGroup, type CheckboxGroupProps } from "#/src/CheckboxGroup.tsx";
+export { CheckboxIndicator, type CheckboxIndicatorProps } from "#/src/CheckboxIndicator.tsx";
 export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Code, type CodeProps } from "#/src/Code.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
@@ -76,6 +81,14 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+export { CheckIcon, type CheckIconProps } from "#/src/check-icon.tsx";
+export {
+  type CheckboxIconComponent,
+  type CheckboxIconProps,
+  type CheckboxSize,
+  type CheckboxValue,
+  type CheckboxVariant,
+} from "#/src/checkbox-types.ts";
 export { CloseIcon, type CloseIconProps } from "#/src/close-icon.tsx";
 export {
   alpha,

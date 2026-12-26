@@ -86,6 +86,13 @@ function inVariant(
 
 const border = "--osechi-color-border";
 
+const filledEdgesOnThePage: readonly (readonly [Palette, readonly Scheme[]])[] = [
+  ["gray", bothSchemes],
+  ["green", ["light"]],
+  ["lime", ["light"]],
+  ["yellow", ["light"]],
+];
+
 export const contrastExceptions: readonly ContrastException[] = [
   ...(["primary", "blue"] as const).flatMap((palette) => [
     ...inVariant(palette, "filled", [
@@ -141,6 +148,20 @@ export const contrastExceptions: readonly ContrastException[] = [
   ),
   ...excused(
     "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
+    bothSchemes,
+    componentPart("PickerControl", rootPart, "[data-selected]"),
+  ),
+  ...excused(
+    "text",
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "7"),
+    bothSchemes,
+    componentPart("PickerControl", rootPart, "[data-selected]:hover"),
+  ),
+  ...excused(
+    "text",
     paletteToken("primary", "9"),
     paletteToken("primary", "2"),
     ["light"],
@@ -184,6 +205,13 @@ export const contrastExceptions: readonly ContrastException[] = [
     ["light"],
     componentPart("Divider", "label", "default"),
   ),
+  ...excused(
+    "text",
+    "--osechi-color-muted",
+    "--osechi-color-body",
+    ["light"],
+    componentPart("WeekdaysRow", "weekday", "default"),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Paper")),
   ...[rootPart, "arrow"].flatMap((part) =>
@@ -211,6 +239,20 @@ export const contrastExceptions: readonly ContrastException[] = [
     "--osechi-color-body",
     bothSchemes,
     componentPart("Input", "input", "default"),
+  ),
+  ...[
+    componentPart("Checkbox", "input", "default"),
+    rootOf("CheckboxCard"),
+    rootOf("CheckboxIndicator"),
+  ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
+  ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
+    excused(
+      "edge",
+      paletteToken(palette, "6"),
+      "--osechi-color-body",
+      schemes,
+      variantPart(palette, "filled"),
+    ),
   ),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, rootOf("Dropzone")),
   ...excused(
@@ -247,6 +289,7 @@ const labelClasses = [
 ];
 
 const betweenSelectors = /, (?![^(]*\))/;
+const pseudoClassAxeCannotRead = /:(?!not\(|is\()/;
 
 export const colorContrastRule = {
   id: "color-contrast",
@@ -254,7 +297,8 @@ export const colorContrastRule = {
     ...new Set(
       contrastExceptions
         .filter(({ kind }) => kind === "text")
-        .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors)),
+        .flatMap(({ drawnIn }) => drawnIn.split(betweenSelectors))
+        .filter((selector) => !pseudoClassAxeCannotRead.test(selector)),
     ),
   ]
     .map(

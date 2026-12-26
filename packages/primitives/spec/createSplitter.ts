@@ -967,9 +967,11 @@ export const createSplitterSpec: PrimitiveSpec = {
           const rest = { defaultSize: 70 };
           const { container, value } = splitterOn(env, { panels: [panel, rest] });
           await expect.poll(() => (env.flush(), value()), env.engineWait).toBe(pixels);
-          if (panel.defaultSize !== 30) continue;
-          container.style.width = "500px";
-          await expect.poll(() => (env.flush(), value()), env.engineWait).toBe(150);
+          if (panel.defaultSize === 30) {
+            container.style.width = "500px";
+            await expect.poll(() => (env.flush(), value()), env.engineWait).toBe(150);
+          }
+          container.remove();
         }
         const empty = splitterOn(env, {
           panels: [{ defaultSize: "200px" }, { defaultSize: 0 }, { defaultSize: 0 }],

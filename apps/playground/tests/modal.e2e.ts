@@ -61,6 +61,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       component,
       "Press inside: after. The dialog stays open and the app still records opened.",
     );
+    await page.waitForTimeout(500);
     expect(await isOpen()).toBe(true);
     await expect.poll(() => readout.textContent()).toBe("The app records the modal as opened.");
 
@@ -144,6 +145,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       component,
       "Escape closes: before (off). Escape leaves the dialog open.",
     );
+    await page.waitForTimeout(500);
     expect(await isOpen()).toBe(true);
     await clickButton("Close");
     await expect.poll(isOpen).toBe(false);
@@ -172,6 +174,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       component,
       "Press outside closes: before (off). A press outside leaves the dialog open.",
     );
+    await page.waitForTimeout(500);
     expect(await isOpen()).toBe(true);
     await page.keyboard.press("Escape");
     await expect.poll(isOpen).toBe(false);
@@ -315,6 +318,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       component,
       "Return focus: before (off). After closing, focus is not on Open modal.",
     );
+    await page.waitForTimeout(500);
     expect(await focusedName()).not.toBe("Open modal");
 
     await clickButton("Return focus");

@@ -27,6 +27,8 @@ export const pieceNames = [
   "static",
   "test",
   "stories",
+  "stories-firefox",
+  "stories-webkit",
   "e2e",
   otherEnginesJob,
   "storybook",
@@ -57,7 +59,9 @@ const storySpecDecision = {
   command: "node scripts/story-spec-affected.ts",
   env: { OSECHI_CHANGED_SINCE: changedSince },
 };
-const installEngines = `vp exec playwright install --with-deps ${engineNames.join(" ")}`;
+const installOf = (engines: readonly string[]): string =>
+  `vp exec playwright install --with-deps ${engines.join(" ")}`;
+const installEngines = installOf(engineNames);
 const installEnginesOfTheEntry = `vp exec playwright install --with-deps ${enginesOfTheEntry}`;
 const storybookBuild = "vp run -F @osechi/storybook build-storybook";
 const enginesOfTheE2eJob = ["chromium"];
@@ -67,6 +71,21 @@ const e2eJobs = [
     name: otherEnginesJob,
     engines: engineNames.filter((engine) => !enginesOfTheE2eJob.includes(engine)),
   },
+] as const;
+const storySpec = "story spec";
+export const storiesJobs = [
+  {
+    name: "stories",
+    engines: ["chromium"],
+    projects: ["stories*", storySpec],
+    skippedBy: storySpecDecision,
+  },
+  ...(["firefox", "webkit"] as const).map((engine) => ({
+    name: `stories-${engine}` as const,
+    engines: [engine],
+    projects: ["stories*"],
+    skippedBy: undefined,
+  })),
 ] as const;
 type E2eJob = (typeof e2eJobs)[number];
 
@@ -124,7 +143,7 @@ function runOf(job: Job | undefined, marker: string): string {
   return (job?.steps ?? []).find((step) => step.run?.includes(marker))?.run?.trim() ?? "";
 }
 
-function shardsOf(workflow: Workflow): number[] {
+export function shardsOf(workflow: Workflow): number[] {
   const matrix: unknown = (workflow.jobs?.test?.strategy as { matrix?: unknown } | undefined)
     ?.matrix;
   const shards: unknown =
@@ -408,14 +427,19 @@ function chainProblems(workflow: Workflow): string[] {
 }
 
 function projectProblems(workflow: Workflow, names: readonly string[]): string[] {
-  const filters = projectFiltersOf(runOf(workflow.jobs?.stories, chainOf().vitest));
-  const storyProjects = names.filter((name) => name.startsWith("stories") || name === "story spec");
-  const selected = names.filter((name) => projectsSelected(filters, name));
-  return isDeepStrictEqual(selected, storyProjects)
-    ? []
-    : [
-        `the stories job runs the projects ${JSON.stringify(selected)}, not every stories project and the story spec, ${JSON.stringify(storyProjects)}, which reads the records of the stories projects of its own run.`,
-      ];
+  return storiesJobs.flatMap(({ name: job, projects }) => {
+    const filters = projectFiltersOf(runOf(workflow.jobs?.[job], chainOf().vitest));
+    const readsRecords = projects.some((project) => project === storySpec);
+    const wanted = names.filter(
+      (name) => name.startsWith("stories") || (readsRecords && name === storySpec),
+    );
+    const selected = names.filter((name) => projectsSelected(filters, name));
+    return isDeepStrictEqual(selected, wanted)
+      ? []
+      : [
+          `the ${job} job runs the projects ${JSON.stringify(selected)}, not ${JSON.stringify(wanted)}. The story spec reads the records of the stories Chromium ran in its own run, so it runs only there.`,
+        ];
+  });
 }
 
 export function verifyJobsProblems(
@@ -465,13 +489,23 @@ export function verifyJobsProblems(
       matrixProblems: shardProblems,
       onlyIf: onlyDailyOrByHand,
     }),
-    ...piece("stories", `${chain.vitest} --project 'stories*' --project 'story spec'`, {
-      setsUpJava: true,
-      env: { ...privateTermsEnv, ...browserSessionDiagnostics },
-      runsBeforeTheGate: [installEngines, chain.build],
-      skippedBy: storySpecDecision,
-      onlyIf: onlyDailyOrByHand,
-    }),
+    ...storiesJobs.flatMap(({ name, engines, projects, skippedBy }) =>
+      piece(
+        name,
+        [chain.vitest, ...projects.map((project) => `--project '${project}'`)].join(" "),
+        {
+          setsUpJava: true,
+          env: {
+            ...privateTermsEnv,
+            OSECHI_ENGINES: engines.join(" "),
+            ...browserSessionDiagnostics,
+          },
+          runsBeforeTheGate: [installOf(engines), chain.build],
+          onlyIf: onlyDailyOrByHand,
+          ...(skippedBy === undefined ? {} : { skippedBy }),
+        },
+      ),
+    ),
     ...e2eJobs.flatMap(({ name, engines }) =>
       piece(name, "vp run ${{ matrix.script }} ${{ matrix.arguments }}", {
         setsUpJava: true,
@@ -544,12 +578,17 @@ function e2eEngineProblems(
 
 function engineInstallProblems(workflow: Workflow): string[] {
   const jobs = workflow.jobs ?? {};
-  const named = (["test", "stories"] as const).flatMap((name) => {
-    const install = runStepsOf(jobs[name]).find((step) => step.run?.includes("playwright install"));
-    return install?.run?.trim() === installEngines
-      ? []
-      : [`the ${name} job does not install every engine with ${installEngines}.`];
-  });
+  const named = [{ name: "test", engines: engineNames }, ...storiesJobs].flatMap(
+    ({ name, engines }) => {
+      const wanted = installOf(engines);
+      const install = runStepsOf(jobs[name]).find((step) =>
+        step.run?.includes("playwright install"),
+      );
+      return install?.run?.trim() === wanted
+        ? []
+        : [`the ${name} job does not install its engines with ${wanted}.`];
+    },
+  );
   return [...named, ...e2eJobs.flatMap((job) => e2eEngineProblems(jobs, job))].map(prefixed);
 }
 

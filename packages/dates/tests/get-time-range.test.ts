@@ -17,8 +17,15 @@ test.each([
   expect(getTimeRange({ startTime, endTime, interval })).toEqual(times);
 });
 
-test.each(["00:00:00", "", "-1:00", "noon"])(
-  "an interval of %o, which goes nowhere, gives the start alone",
+test.each(["00:00:00", "", "-1:00"])(
+  "an interval of %o, which goes nowhere, gives no time",
+  (interval) => {
+    expect(getTimeRange({ startTime: "10:00", endTime: "11:00", interval })).toEqual([]);
+  },
+);
+
+test.each(["noon", "00:00:1e-12"])(
+  "an interval of %o, which is no time or too short to move the start, gives the start alone",
   (interval) => {
     expect(getTimeRange({ startTime: "10:00", endTime: "11:00", interval })).toEqual(["10:00:00"]);
   },

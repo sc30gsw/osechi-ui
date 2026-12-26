@@ -5,6 +5,7 @@ export const formalModels = {
   carouselAutoplay: "formal/carousel/Autoplay.tla",
   countdown: "formal/countdown/Countdown.tla",
   collapse: "formal/collapse/Collapse.tla",
+  groupValues: "formal/group-values/GroupValues.tla",
   inputStates: "formal/input-states/InputStates.tla",
   maskEdit: "formal/mask/MaskEdit.tla",
   maskHistory: "formal/mask/MaskHistory.tla",

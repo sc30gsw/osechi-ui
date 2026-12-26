@@ -1,4 +1,7 @@
 import type { Browser } from "@e2e-dev/web";
+import { isRecording, tellWorkersOfRecording } from "#/tests/support/recording.ts";
+
+tellWorkersOfRecording();
 
 const bannerId = "recording-caption";
 const bannerInset = { top: "0 0 auto 0", bottom: "auto 0 0 0" } as const;
@@ -62,6 +65,6 @@ export async function caption(browser: Browser, component: string, check: string
       }
       return new Promise<null>((done) => setTimeout(() => done(null), ms as number));
     },
-    [component, check, bannerId, pauseMs],
+    [component, check, bannerId, isRecording() ? pauseMs : 0],
   );
 }

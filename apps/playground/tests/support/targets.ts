@@ -96,14 +96,23 @@ export async function evaluateThroughTheNumbers<Result extends Json>(
   }
 }
 
-async function settledStyleOf([element]: Element[], [property]: string[]): Promise<string> {
+async function settledStylesOf([element]: Element[], properties: string[]): Promise<string[]> {
   await Promise.allSettled(
     element
       .getAnimations()
       .filter((animation) => animation instanceof CSSTransition)
       .map((animation) => animation.finished),
   );
-  return getComputedStyle(element).getPropertyValue(property);
+  const style = getComputedStyle(element);
+  return properties.map((property) => style.getPropertyValue(property));
+}
+
+export async function stylesThroughTheNumber(
+  page: Browser,
+  target: NumberedTarget,
+  properties: readonly string[],
+): Promise<string[]> {
+  return await evaluateThroughTheNumbers(page, [target], settledStylesOf, properties);
 }
 
 export async function styleThroughTheNumber(
@@ -111,5 +120,6 @@ export async function styleThroughTheNumber(
   target: NumberedTarget,
   property: string,
 ): Promise<string> {
-  return await evaluateThroughTheNumbers(page, [target], settledStyleOf, [property]);
+  const [value = ""] = await stylesThroughTheNumber(page, target, [property]);
+  return value;
 }

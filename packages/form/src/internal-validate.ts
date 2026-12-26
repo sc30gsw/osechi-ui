@@ -164,7 +164,10 @@ export function validateFieldValue<Values>(
   signal: AbortSignal = new AbortController().signal,
 ): FormFieldValidationResult | Promise<FormFieldValidationResult> {
   if (typeof path !== "string") return { hasError: false, error: null };
-  const rule = typeof validate === "function" ? undefined : ruleForPath(path, validate, values);
+  if (typeof validate === "function") {
+    return thenOrNow(validate(values), (errors) => fieldResultOf(path, resultOf(errors)));
+  }
+  const rule = ruleForPath(path, validate, values);
   if (rule) {
     return thenOrNow(runRule(rule, path, { values, resolve, signal }), fieldOutcomeOf);
   }

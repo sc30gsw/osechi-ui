@@ -271,6 +271,56 @@ describe("a newer validation supersedes an older one", () => {
     },
   );
 
+  test.each([
+    ["the form's validate()", "a field's validation", "validate", ["form", "field"]],
+    ["a submit", "a field's validation", "submit", ["form", "field"]],
+    ["a field's validation", "the form's validate()", "validate", ["field", "form"]],
+    ["a field's validation", "a submit", "submit", ["field", "form"]],
+  ] as const)(
+    "%s, then %s, answered by one asynchronous function in the same tick, are told in that order, and the newer answer stays",
+    async (_first, _second, kind, order) => {
+      const batch = Promise.withResolvers<null>();
+      const calls = { made: 0 };
+      const form = mountForm({
+        initialValues: { a: "", b: "" },
+        validate: async () => {
+          calls.made += 1;
+          const answer = `answer ${calls.made}`;
+          await batch.promise;
+          return { a: answer, b: "both" };
+        },
+      });
+      const heard: unknown[] = [];
+      const start = {
+        form: () => {
+          if (kind === "submit") {
+            form.onSubmit(
+              () => {},
+              ({ a }) => heard.push(["form", a]),
+            )();
+            return;
+          }
+          void Promise.resolve(form.validate()).then(({ errors }) =>
+            heard.push(["form", errors.a]),
+          );
+        },
+        field: () => {
+          void Promise.resolve(form.validateField("a")).then(({ error }) =>
+            heard.push(["field", error]),
+          );
+        },
+      };
+      for (const scope of order) start[scope]();
+      batch.resolve(null);
+      await settleMicrotasks();
+      flush();
+
+      expect(heard).toStrictEqual(order.map((scope, index) => [scope, `answer ${index + 1}`]));
+      expect(form.errors).toStrictEqual({ a: "answer 2", b: "both" });
+      expect(form.validating).toBe(false);
+    },
+  );
+
   test("a validation from before a reset resolves with its own result when no later one started", async () => {
     const { calls, rule } = pendingRule();
     const form = mountForm({ initialValues: { a: "" }, validate: { a: rule } });

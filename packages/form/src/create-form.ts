@@ -333,6 +333,10 @@ export function createForm<Values extends object, TransformedValues>(
         return result;
       },
       superseded: () => ({ ...supersededField }),
+      toldAfter: () =>
+        typeof options?.validate === "function" && state().timing.form === 0
+          ? answers.pending()
+          : undefined,
     });
   };
 

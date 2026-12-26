@@ -24,6 +24,7 @@ type Validation<Result, Given> = {
   readonly start: (signal: AbortSignal) => Result | PromiseLike<Result>;
   readonly current: (result: Result, follow: Follow, inserted: readonly string[]) => Given;
   readonly superseded: (result: Result) => Given;
+  readonly toldAfter?: () => Promise<unknown> | undefined;
 };
 
 type Runs = {
@@ -98,7 +99,7 @@ export function createRuns(
     });
   }
 
-  const run: Runs["run"] = ({ scope, start, current, superseded }) => {
+  const run: Runs["run"] = ({ scope, start, current, superseded, toldAfter }) => {
     running.get(scope)?.controller.abort();
     const added: Run = {
       controller: new AbortController(),
@@ -127,10 +128,17 @@ export function createRuns(
     };
     if (!isThenable(outcome)) return settle(outcome);
     publish();
-    return Promise.resolve(outcome).then(settle, (error: unknown) => {
-      dropTicket();
-      throw error;
-    });
+    return Promise.resolve(outcome).then(
+      (result) => {
+        const given = settle(result);
+        const tell = () => given;
+        return toldAfter?.()?.then(tell, tell) ?? given;
+      },
+      (error: unknown) => {
+        dropTicket();
+        throw error;
+      },
+    );
   };
 
   return { advance, run, move, stop, disposed: () => lifetime.disposed };

@@ -45,6 +45,10 @@ export function createAnswers<Answer>() {
       };
       return { own, answer, onNewest };
     },
+    pending: () => {
+      const answer = cell.newest?.answer;
+      return isThenable(answer) ? answer : undefined;
+    },
     forget: () => {
       cell.newest = undefined;
     },

@@ -1,9 +1,8 @@
-import type { ContractId, Fixture, Node, Props, Reference } from "#/spec/format.ts";
-import { expectRefusedOutside, fixture, unbuilt } from "#/spec/fixtures.ts";
+import type { ComponentName, ContractId, Fixture, Node, Props, Reference } from "#/spec/format.ts";
+import { unbuilt } from "#/spec/fixtures.ts";
 import { heldOpen, pickButton } from "#/spec/combobox-reference.ts";
-import { onTheMember } from "#/spec/member-fixture.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite, seenFrom } from "#/spec/system-props.ts";
+import { type MemberEntry, memberSuite, onMember, outsideItsRoot } from "#/spec/system-props.ts";
 
 const statuses = {
   ...layoutStatuses,
@@ -25,7 +24,9 @@ type Member =
   | "ComboboxFooter"
   | "ComboboxChevron";
 
-const places: readonly Member[] = [
+const membersAsWritten: readonly ComponentName[] = [
+  "ComboboxTarget",
+  "Box",
   "ComboboxDropdown",
   "ComboboxSearch",
   "ComboboxHeader",
@@ -36,8 +37,6 @@ const places: readonly Member[] = [
   "ComboboxFooter",
   "ComboboxChevron",
 ];
-
-const partsBeforeTheDropdown = 3;
 
 export function everyPart(
   of: Partial<Record<Member, Props>> = {},
@@ -91,15 +90,6 @@ type Described = {
   readonly without?: readonly string[];
 };
 
-function inPlace(name: Member, entry: MemberEntry): MemberEntry {
-  const place = partsBeforeTheDropdown + places.indexOf(name);
-  return {
-    ...entry,
-    fixture: onTheMember(name, entry.fixture),
-    assert: (rendered) => entry.assert(seenFrom(name, place, rendered)),
-  };
-}
-
 const idOf = (part: string, area: string) => `Combobox.${part}-${area}` as ContractId;
 
 function suiteOf(
@@ -117,19 +107,12 @@ function suiteOf(
     ...(control === undefined ? {} : { control }),
   })
     .filter(({ id }) => !left.has(id))
-    .map((entry) => inPlace(name, entry));
+    .map((entry) => onMember(name, membersAsWritten, entry));
 }
 
 function outside(name: Member, part: string): MemberEntry {
   const member = `Combobox.${name.slice("Combobox".length)}`;
-  return {
-    id: idOf(part, "context.outside"),
-    says: `${name}: outside a Combobox it throws an error that names both`,
-    about: "every part",
-    fixture: fixture("Box", {}),
-    assert: (rendered) => expectRefusedOutside(rendered, name, { member, root: "Combobox" }),
-    status: "holds",
-  };
+  return outsideItsRoot(name, member, "Combobox", idOf(part, "context.outside"));
 }
 
 function holdsItsChildren(name: Member, part: string, text: string): MemberEntry {
@@ -154,7 +137,7 @@ const simple = [
   ["ComboboxFooter", "footer", "Footer"],
 ] as const;
 
-const dropdownPosition: MemberEntry = inPlace("ComboboxDropdown", {
+const dropdownPosition: MemberEntry = onMember("ComboboxDropdown", membersAsWritten, {
   id: idOf("dropdown", "style-props.position"),
   says: "ComboboxDropdown: the style props flex and display each change their properties on the root, which take back their values when the prop is taken away",
   about: "every part",

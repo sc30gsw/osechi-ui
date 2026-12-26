@@ -1,14 +1,13 @@
 import { expect } from "vite-plus/test";
 import { fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { ComponentName, ContractId, Fixture, Props, Reference } from "#/spec/format.ts";
-import { onTheMember } from "#/spec/member-fixture.ts";
 import { opened, popover, type PopoverEntry, soon } from "#/spec/popover-reference.ts";
 import { refusedChildren } from "#/spec/refused-children.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite, seenFrom } from "#/spec/system-props.ts";
+import { type MemberEntry, memberSuite, onMember } from "#/spec/system-props.ts";
 
 const name = "PopoverDropdown";
-const place = 3;
+const membersAsWritten: readonly ComponentName[] = ["PopoverTarget", "Box", name];
 
 const aPart = {
   props: [],
@@ -232,11 +231,7 @@ const own: readonly PopoverEntry[] = [
 ];
 
 export const popoverMembers: readonly PopoverEntry[] = [
-  ...[...system, position].map((entry): PopoverEntry => ({
-    ...entry,
-    fixture: onTheMember(name, entry.fixture),
-    assert: (rendered) => entry.assert(seenFrom(name, place, rendered)),
-  })),
+  ...[...system, position].map((entry) => onMember(name, membersAsWritten, entry)),
   thrownOutside(
     name,
     "Popover.dropdown-context.outside",

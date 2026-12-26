@@ -62,6 +62,7 @@ export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
 export type FilledColorOption = {
   readonly filled: { readonly color: `--${string}`; readonly text?: `--${string}` };
   readonly autoContrast?: () => boolean | undefined;
+  readonly orPrimary?: true;
   readonly unless?: () => boolean;
 };
 
@@ -81,6 +82,7 @@ function isColorPropKey(name: PropertyKey): name is ColorPropKey {
 export const colorPropKeys = Object.keys(colorProps).filter(isColorPropKey);
 
 const defaultPalette = primaryName satisfies Palette;
+const takesTheDefaultPalette = `The component takes the ${defaultPalette} palette`;
 
 function parsedOrWarned(
   color: unknown,
@@ -126,7 +128,7 @@ export function resolveColor(
   const resolved = classesOf(
     parsedOrWarned(
       option.color === undefined ? props.color : option.color(),
-      `The component takes the ${defaultPalette} palette`,
+      takesTheDefaultPalette,
       isPaletteName,
     ),
   );
@@ -154,16 +156,22 @@ function resolveFilled(
   theme: OsechiTheme,
 ): Resolved {
   if (option.unless?.()) return nothingResolved;
-  const parsed = parsedOrWarned(props.color, "The component writes no colour", isPaletteOf(theme));
-  if (parsed === undefined) return nothingResolved;
+  const parsed = parsedOrWarned(
+    props.color,
+    option.orPrimary ? takesTheDefaultPalette : "The component writes no colour",
+    isPaletteOf(theme),
+  );
+  if (parsed === undefined && !option.orPrimary) return nothingResolved;
   const resolved = classesOf(parsed);
-  const { color, text } = option.filled;
   const autoContrast =
     option.autoContrast === undefined ? props.autoContrast : option.autoContrast();
+  const classes = withoutContrast(autoContrast, theme)
+    ? [...resolved.classes, whiteTextClass]
+    : resolved.classes;
+  if (parsed === undefined) return { classes, properties: {}, mod: {} };
+  const { color, text } = option.filled;
   return {
-    classes: withoutContrast(autoContrast, theme)
-      ? [...resolved.classes, whiteTextClass]
-      : resolved.classes,
+    classes,
     properties: {
       ...resolved.properties,
       [color]: `var(${shadeProperty("filled")})`,

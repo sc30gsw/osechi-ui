@@ -16,7 +16,8 @@ export type Scale =
   | "control-padding"
   | "divider-size"
   | "loader-size"
-  | "modal-size";
+  | "modal-size"
+  | "progress-size";
 
 type Token = Extract<keyof typeof tokens, string>;
 

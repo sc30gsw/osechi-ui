@@ -54,6 +54,7 @@ const neededToRender = (name: string): Record<string, unknown> => {
 const required = (name: string) => ({
   value: "first",
   label: "Label",
+  ...(name === "CheckboxGroup" ? { value: ["first"] } : {}),
   ...(name === "Transition" ? { mounted: true, children: () => null } : {}),
   ...neededToRender(name),
 });

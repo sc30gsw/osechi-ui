@@ -3,7 +3,7 @@ import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
-import { useInputWrapper } from "#/src/input-wrapper-context.ts";
+import { useInputMessages } from "#/src/input-wrapper-context.ts";
 import { inputLabelVariables } from "#/src/InputLabel.variables.ts";
 import {
   componentOf,
@@ -60,7 +60,7 @@ export function InputLabel<T extends ValidComponent = "label">(rawProps: InputLa
     keep: ["children", "required", "size"],
     variables: { "input-label-size": "size" },
     mod: () => [sizeMod(props.size), { required: props.required }],
-    carried: useInputWrapper()?.messages({ root: "label", required: "required" }),
+    carried: useInputMessages()?.({ root: "label", required: "required" }),
   });
   const handleMouseDown = (event: MouseEvent) => {
     callHandler("onMouseDown" in root ? root.onMouseDown : undefined, event);

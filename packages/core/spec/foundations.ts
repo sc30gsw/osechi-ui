@@ -2,6 +2,7 @@ import { expect } from "vite-plus/test";
 import {
   backgroundOf,
   brandShades,
+  computed,
   fixture,
   testColours,
   textOf,
@@ -23,6 +24,10 @@ const reference = {
     "theme.black",
     "theme.autoContrast",
     "theme.luminanceThreshold",
+    "theme.fontWeights",
+    "theme.fontSmoothing",
+    "theme.cursorType",
+    "theme.other",
   ],
   parts: [],
   variables: [],
@@ -231,6 +236,82 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         expect(textOf(root), "below 0.5").toBe(below);
         update({ color: "#ffffff" });
         expect(textOf(root), "above 0.5").toBe(above);
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's fontWeights.medium is the weight of a Button, and fontWeights.regular the one of a Text",
+      about: "prop theme.fontWeights",
+      fixture: {
+        ...fixture("Box", {}, [fixture("Button", {}, "Save"), fixture("Text", {}, "Saved")]),
+        provider: { props: { theme: { fontWeights: { regular: "300", medium: "800" } } } },
+      },
+      assert: ({ root }) => {
+        const [button, text] = [...root.children].map((child) => computed(child, "font-weight"));
+        expect(button, "Button").toBe("800");
+        expect(text, "Text").toBe("300");
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's cursorType of default is the cursor of a Button, and a disabled one keeps not-allowed",
+      about: "prop theme.cursorType",
+      fixture: {
+        ...fixture("Button", {}, "Save"),
+        provider: { props: { theme: { cursorType: "default" } } },
+      },
+      assert: ({ root, update }) => {
+        expect(computed(root, "cursor"), "themed").toBe("default");
+        update({ disabled: true });
+        expect(computed(root, "cursor"), "disabled").toBe("not-allowed");
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's other reaches the function forms of style with the theme",
+      about: "prop theme.other",
+      fixture: {
+        ...fixture(
+          "Box",
+          {
+            style: (theme: { readonly other?: object | null }) => ({
+              "--spec-hero": String(Reflect.get(Object(theme.other), "heroHeight")),
+            }),
+          },
+          "Content",
+        ),
+        provider: { props: { theme: { other: { heroHeight: "32rem" } } } },
+      },
+      assert: ({ root }) => {
+        expect(computed(root, "--spec-hero"), "other.heroHeight").toBe("32rem");
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's fontSmoothing smooths a part of the library and the text in it, false gives it the browser's own, and one not given leaves it the page's",
+      about: "prop theme.fontSmoothing",
+      fixture: fixture("OsechiProvider", { theme: { fontSmoothing: true } }, [
+        fixture("Box", { "data-smoothed": "" }, "Content"),
+      ]),
+      assert: ({ container, update }) => {
+        const part = container.querySelector("[data-smoothed]") ?? container;
+        const smoothing = () =>
+          [
+            ["-webkit-font-smoothing", "antialiased"],
+            ["-moz-osx-font-smoothing", "grayscale"],
+          ]
+            .filter(([property, value]) => CSS.supports(property, value))
+            .map(([property, value]) => [computed(part, property), value]);
+        const page = () => computed(document.body, "-webkit-font-smoothing");
+        const pageBefore = page();
+        for (const [shown, smoothed] of smoothing()) expect(shown, "true").toBe(smoothed);
+        update({ theme: { fontSmoothing: false } });
+        for (const [shown] of smoothing()) expect(shown, "false").toBe("auto");
+        container.style.setProperty("-webkit-font-smoothing", "antialiased");
+        container.style.setProperty("-moz-osx-font-smoothing", "grayscale");
+        update({ theme: {} });
+        for (const [shown, smoothed] of smoothing()) expect(shown, "not given").toBe(smoothed);
+        expect(page(), "the page's own text").toBe(pageBefore);
       },
       status: "holds",
     },

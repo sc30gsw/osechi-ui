@@ -29,6 +29,7 @@ import {
   givenLuminanceThreshold,
 } from "#/src/color-functions.ts";
 import { type HeadingLevel, headingLevels } from "#/src/headings.ts";
+import { fontSmoothing, fontSmoothingOfTheBrowser } from "#/src/font-smoothing.ts";
 import type { TextWrap } from "#/src/text-wrap.ts";
 import { tokenDefaults } from "#/src/token-defaults.ts";
 import type { ElementValued } from "#/src/element-valued.ts";
@@ -79,6 +80,16 @@ export const themeTokens = [
     path: "fontFamilyMonospace",
     token: "--osechi-font-family-monospace",
     of: (theme: OsechiTheme) => theme.fontFamilyMonospace,
+  },
+  ...(["regular", "medium", "bold"] as const).map((weight) => ({
+    path: `fontWeights.${weight}`,
+    token: `--osechi-font-weight-${weight}` as const,
+    of: (theme: OsechiTheme) => theme.fontWeights?.[weight],
+  })),
+  {
+    path: "cursorType",
+    token: "--osechi-cursor-type",
+    of: (theme: OsechiTheme) => theme.cursorType,
   },
   {
     path: "headings.fontFamily",
@@ -160,6 +171,15 @@ export type ThemeComponent<Props> = {
  */
 export interface OsechiThemedComponents {}
 
+/**
+ * The keys an app keeps in a theme's `other`, each with its type: `declare module "@osechi/core" { interface OsechiThemeOther { heroHeight: string } }`. A key that is not declared reads as `unknown`.
+ *
+ * @public
+ */
+export interface OsechiThemeOther {
+  [key: string]: unknown;
+}
+
 type ThemeComponents = {
   readonly [Name in Themed]?: ThemeComponent<PropsOf<ThemedExports[Name]>>;
 } & {
@@ -172,6 +192,16 @@ export type OsechiTheme = {
 } & {
   fontFamily?: string | null;
   fontFamilyMonospace?: string | null;
+  /** `regular`, 400, is the weight of text, and `medium`, 500, the one of labels, buttons and titles. `bold`, 700, is for an app's own styles, as `var(--osechi-font-weight-bold)`: no component reads it. The headings take theirs from `headings`. */
+  fontWeights?: {
+    regular?: string | null;
+    medium?: string | null;
+    bold?: string | null;
+  };
+  /** Smooths the font of the library's parts, and of the text in them, in grayscale, for the browsers that take it on macOS. `false` gives them the browser's own smoothing. Unless it is given, they take the smoothing of the page around them. The page's own text never takes it. */
+  fontSmoothing?: boolean | null;
+  /** The cursor over an element that a press acts on: `pointer` unless given. A disabled one keeps its own. */
+  cursorType?: "default" | "pointer" | null;
   /** The font of the headings: `fontFamily` defaults to the same stack as the theme's `fontFamily` default, and does not follow a theme's `fontFamily`. `fontWeight` is 600 and `textWrap` is `wrap`. `sizes` gives `h1` to `h6` a font size, over the same key of `fontSizes`, a line height, over the one of `lineHeights`, and a weight, over `fontWeight`. */
   headings?: {
     fontFamily?: string | null;
@@ -198,6 +228,8 @@ export type OsechiTheme = {
   defaultGradient?: OsechiGradient;
   /** Keyed by the name a component is exported under, as `Button` or `GridCol`. */
   components?: ThemeComponents;
+  /** An app's own values, which the library does not read: the function forms of `classes`, `styles`, `vars` and `style`, and a `cssVariablesResolver`, receive them with the theme. */
+  other?: Partial<OsechiThemeOther> | null;
 };
 
 function isThemeKey(key: string): key is ThemeKey {
@@ -412,6 +444,13 @@ function defaultRadiusDeclarationsOf(given: unknown): string[] {
   return isWritableValue(written) ? [`${defaultRadius.property}:${written};`] : [];
 }
 
+function fontSmoothingDeclarationsOf(given: unknown): string[] {
+  if (typeof given !== "boolean") return [];
+  return fontSmoothing.map(
+    ({ token, smoothed }) => `${token}:${given ? smoothed : fontSmoothingOfTheBrowser};`,
+  );
+}
+
 function tokenDeclarationsOf(theme: OsechiTheme): string[] {
   return themeTokens.flatMap(({ token, of }) => {
     const value = of(theme);
@@ -474,6 +513,7 @@ export function themeStyleSheet(
         ...defaults.everyScheme,
         ...scaleDeclarationsOf(theme),
         ...tokenDeclarationsOf(theme),
+        ...fontSmoothingDeclarationsOf(theme.fontSmoothing),
         ...defaultRadiusDeclarationsOf(theme.defaultRadius),
         ...luminanceThresholdDeclarationsOf(theme),
       ],

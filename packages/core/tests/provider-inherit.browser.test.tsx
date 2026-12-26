@@ -21,7 +21,8 @@ beforeAll(async () => {
 
 afterAll(() => stylesheet.remove());
 
-const themeSetTokens = /^--osechi-(?:color|spacing|radius|font|line-height|shadow|text-wrap)-/;
+const themeSetTokens =
+  /^--osechi-(?:color|spacing|radius|font|line-height|shadow|text-wrap|cursor)-/;
 
 function tokensIn(rules: CSSRuleList): string[] {
   return [...rules].flatMap((rule) => {
@@ -48,6 +49,9 @@ const outerTheme = {
   shadows: { sm: "0 0 1px red" },
   fontFamily: "serif",
   fontFamilyMonospace: "serif",
+  fontWeights: { regular: "1", medium: "1", bold: "1" },
+  fontSmoothing: true,
+  cursorType: "default",
   headings: {
     fontFamily: "serif",
     fontWeight: "1",
@@ -161,6 +165,9 @@ const lookOfAButton = [
   "color",
   "border-radius",
   "font-family",
+  "font-weight",
+  "-webkit-font-smoothing",
+  "cursor",
   "font-size",
   "padding-left",
   "letter-spacing",

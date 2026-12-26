@@ -51,7 +51,7 @@ const styles = stylex.create({
       "[data-active]:is(:hover, :active):not([data-disabled])": "var(--toggle-active-color)",
     },
     cursor: {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       "[data-disabled]": "not-allowed",
     },
     display: "inline-flex",
@@ -62,7 +62,7 @@ const styles = stylex.create({
       '[data-size="lg"]': tokens["--osechi-font-size-lg"],
       '[data-size="xl"]': tokens["--osechi-font-size-xl"],
     },
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     gap: tokens["--osechi-spacing-xs"],
     height: "var(--toggle-size)",
     justifyContent: "center",

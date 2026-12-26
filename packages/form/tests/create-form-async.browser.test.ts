@@ -210,6 +210,25 @@ describe("a newer validation supersedes an older one", () => {
     expect(await Promise.all(validations)).toStrictEqual([newest, newest, newest]);
   });
 
+  test("an older form validation that two synchronous ones supersede at once resolves with the second result", async () => {
+    const outcomes = [
+      new Promise<{ a: string | null }>(() => undefined),
+      { a: null },
+      { a: "newest" },
+    ];
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: (): { a: string | null } | Promise<{ a: string | null }> =>
+        outcomes.shift() ?? { a: null },
+    });
+
+    const older = form.validate();
+    void form.validate();
+    void form.validate();
+
+    await expect(older).resolves.toStrictEqual({ hasErrors: true, errors: { a: "newest" } });
+  });
+
   test("an older form validation rejects when the newest rejects", async () => {
     const outcomes = [new Promise<{ a: null }>(() => undefined), Promise.reject(new Error("off"))];
     const form = mountForm({

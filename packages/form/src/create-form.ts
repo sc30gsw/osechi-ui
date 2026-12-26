@@ -312,7 +312,7 @@ export function createForm<Values extends object, TransformedValues>(
     );
   };
 
-  const validate = () => thenOrNow(judge().answer, ({ result }) => result);
+  const validate = () => judge().onNewest(({ result }) => result);
 
   const validateField = (path: string) => {
     clearTimer(path);
@@ -498,14 +498,14 @@ export function createForm<Values extends object, TransformedValues>(
       return handled;
     };
     const { submission, judged } = submissions.begin(judge);
-    const { own, answer } = judged;
+    const { own, answer, onNewest } = judged;
     if (!isThenable(answer)) {
       submissions.decide(submission, () => handle(answer, false));
       return;
     }
     event?.preventDefault();
     submissions.surfaceWhileUndecided(submission, own);
-    void answer.then(
+    void onNewest(
       (verdict) => {
         submissions.decide(submission, () => handle(verdict, true));
       },

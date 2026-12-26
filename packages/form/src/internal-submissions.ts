@@ -21,6 +21,7 @@ export function createAnswers<Answer>() {
         ? new Promise<Answer>((resolve, reject) => {
             asked.supersede = resolve;
             void Promise.resolve(own).then((result) => {
+              asked.answer = result;
               resolve(newer() ?? result);
             }, reject);
             const inside = newer();
@@ -29,7 +30,20 @@ export function createAnswers<Answer>() {
         : (newer() ?? own);
       asked.answer = answer;
       previous?.supersede?.(answer);
-      return { own, answer };
+      const onNewest = <Result>(
+        next: (answer: Answer) => Result,
+        fail?: () => Result,
+        from: Outcome<Answer> = answer,
+      ): Result | Promise<Result> => {
+        const decide = (result: Answer) => {
+          const newest = newer();
+          return newest === undefined || newest === from
+            ? next(result)
+            : onNewest(next, fail, newest);
+        };
+        return isThenable(from) ? from.then(decide, fail) : decide(from);
+      };
+      return { own, answer, onNewest };
     },
     forget: () => {
       cell.newest = undefined;

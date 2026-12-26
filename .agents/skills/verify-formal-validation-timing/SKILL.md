@@ -50,6 +50,7 @@ node scripts/run-skill-checks.ts verify-formal-validation-timing
 
 ## What this does not check
 
+- A validation that starts between the moment one settles and the moment an older caller gets its answer: the model answers both in one step. The older caller then gets the newest result, which `packages/form/tests/create-form-async.browser.test.ts` checks for `validate()` and `packages/form/tests/create-form-submit.browser.test.tsx` for a submit.
 - A validation that throws at once or rejects: the model has no such step. `packages/form/tests/create-form-submit.browser.test.tsx` checks what the waiting submit, a second submit and the older validations then do.
 - Generated sequences of edits, blurs and flushes, which `verify-form` checks.
 - The values a submit hands over, which the submit browser test checks.

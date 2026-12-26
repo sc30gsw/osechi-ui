@@ -300,6 +300,48 @@ describe("onSubmit", () => {
     },
   );
 
+  test("a submit that two synchronous validate() supersede at once decides on the second, and hands over the values it judged", async () => {
+    const form = checkedForm((values) =>
+      values.a === "sent" ? new Promise(() => undefined) : { a: values.a === "" ? "empty" : null },
+    );
+    const handleSubmit = vi.fn();
+    const handleFailure = vi.fn();
+
+    form.onSubmit(handleSubmit, handleFailure)();
+    form.setFieldValue("a", "passes");
+    void form.validate();
+    form.setFieldValue("a", "");
+    void form.validate();
+    await settleMicrotasks();
+
+    expect(handleSubmit).not.toHaveBeenCalled();
+    expect(handleFailure.mock.calls).toStrictEqual([[{ a: "empty" }, { a: "" }, undefined]]);
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
+  test("a submit decides on a validate() that starts as soon as the one before it has answered", async () => {
+    const form = checkedForm(({ a }) =>
+      a === "sent"
+        ? new Promise(() => undefined)
+        : a === "passes"
+          ? Promise.resolve({ a: null })
+          : { a: "empty" },
+    );
+    const handleSubmit = vi.fn();
+    const handleFailure = vi.fn();
+
+    form.onSubmit(handleSubmit, handleFailure)();
+    form.setFieldValue("a", "passes");
+    await form.validate();
+    form.setFieldValue("a", "");
+    void form.validate();
+    await settleMicrotasks();
+
+    expect(handleSubmit).not.toHaveBeenCalled();
+    expect(handleFailure.mock.calls).toStrictEqual([[{ a: "empty" }, { a: "" }, undefined]]);
+  });
+
   test("a submit ends without a handler when the validate() it waits for rejects, and the caller gets the error", async () => {
     const outcomes = [
       new Promise<{ a: string | null }>(() => undefined),

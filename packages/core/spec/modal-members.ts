@@ -1,10 +1,9 @@
 import { expect } from "vite-plus/test";
-import { expectRefusedOutside, fixture, unbuilt } from "#/spec/fixtures.ts";
+import { fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { ComponentName, ContractId, Fixture, Props, Reference } from "#/spec/format.ts";
-import { onTheMember } from "#/spec/member-fixture.ts";
 import { modalReference } from "#/spec/modal-reference.ts";
 import { expectStyleProps, layoutStatuses, stylePropCases } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite, seenFrom } from "#/spec/system-props.ts";
+import { type MemberEntry, memberSuite, onMember, outsideItsRoot } from "#/spec/system-props.ts";
 
 const statuses = {
   ...layoutStatuses,
@@ -117,18 +116,6 @@ const aPart = {
   stateFromTheSdk: true,
 } as const satisfies Reference;
 
-function outside(name: Member, id: ContractId): MemberEntry {
-  const member = `Modal.${name.slice("Modal".length)}`;
-  return {
-    id,
-    says: `${name}: outside a Modal.Root it throws an error that names both`,
-    about: "every part",
-    fixture: fixture("Box", {}),
-    assert: (rendered) => expectRefusedOutside(rendered, name, { member, root: "Modal.Root" }),
-    status: "holds",
-  };
-}
-
 function partEntries(name: Member, part: string): MemberEntry[] {
   const suite = memberSuite({
     component: name,
@@ -142,12 +129,15 @@ function partEntries(name: Member, part: string): MemberEntry[] {
   );
   const replaced = new Set(own.map(({ id }) => id));
   return [
-    ...[...suite.filter(({ id }) => !replaced.has(id)), ...own].map((entry): MemberEntry => ({
-      ...entry,
-      fixture: onTheMember(name, entry.fixture),
-      assert: (rendered) => entry.assert(seenFrom(name, 1 + members.indexOf(name), rendered)),
-    })),
-    outside(name, `Modal.${part}-context.outside` as ContractId),
+    ...[...suite.filter(({ id }) => !replaced.has(id)), ...own].map((entry) =>
+      onMember(name, members, entry),
+    ),
+    outsideItsRoot(
+      name,
+      `Modal.${name.slice("Modal".length)}`,
+      "Modal.Root",
+      `Modal.${part}-context.outside` as ContractId,
+    ),
   ];
 }
 

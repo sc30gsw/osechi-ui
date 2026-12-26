@@ -442,6 +442,7 @@ export default defineConfig({
       "import/no-duplicates": "error",
       "unicorn/no-array-for-each": "error",
       "no-restricted-imports": restrictedImports({}),
+      "osechi/no-dropped-component-ref": "error",
       "osechi/no-fast-check-runner": "error",
     },
     overrides: [
@@ -534,6 +535,17 @@ export default defineConfig({
       {
         files: [propertyRunner],
         rules: { "osechi/no-fast-check-runner": "off" },
+      },
+      {
+        files: ["packages/core/tests/**"],
+        rules: { "osechi/no-timed-wait": "error" },
+      },
+      {
+        files: [
+          "packages/core/tests/aria-attribute-values.test.tsx",
+          "packages/core/tests/streaming.test.tsx",
+        ],
+        rules: { "osechi/no-timed-wait": "off" },
       },
       {
         files: ["scripts/**", "packages/*/build.mjs"],

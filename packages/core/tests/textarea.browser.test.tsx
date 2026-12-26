@@ -335,6 +335,8 @@ test("an engine with field-sizing gets no height from a script", async () => {
 });
 
 test("a Textarea keeps what the user types when its app takes the value on change, with no warning", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  cleanups.push(() => void vi.useRealTimers());
   const said = vi.fn();
   vi.spyOn(console, "warn").mockImplementation(said);
   window.addEventListener("error", said);
@@ -348,7 +350,7 @@ test("a Textarea keeps what the user types when its app takes the value on chang
     />
   ));
   await userEvent.type(area, "abc");
-  await new Promise((done) => setTimeout(done, 1500));
+  await vi.advanceTimersByTimeAsync(1500);
   expect(area.value, "typed").toBe("abc");
   area.blur();
   flush();

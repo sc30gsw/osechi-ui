@@ -16,6 +16,7 @@ import type { LibraryExports } from "../../../scripts/library-exports.ts";
 import { heldOpen } from "#/spec/combobox-reference.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { fixtures } from "#/tests/fixtures.ts";
+import { framesDrawn } from "#/tests/moments.ts";
 import { builtLibraries } from "../../../tests/support/built-libraries.ts";
 
 const library = await builtLibraries<LibraryExports>();
@@ -362,11 +363,6 @@ test("a default the theme changes reaches the component and keeps its child", ()
   expect(runs).toBe(1);
 });
 
-const settled = async (ms: number) => {
-  await new Promise((resolve) => setTimeout(resolve, ms));
-  flush();
-};
-
 const { Box, OsechiProvider } = library;
 
 test("a Box keeps an input child's text when the theme adds a default", async () => {
@@ -402,10 +398,11 @@ test("a prop the theme defaults that waits holds back no other prop", async () =
     );
     return <span>{props.label}</span>;
   };
+  const loads: (() => void)[] = [];
   using mounted = rendered(() => {
     const size = createMemo(async () => {
       const at = round();
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await new Promise<void>((resolve) => loads.push(resolve));
       return `size-${at}`;
     });
     return (
@@ -416,9 +413,9 @@ test("a prop the theme defaults that waits holds back no other prop", async () =
       </OsechiProvider>
     );
   });
-  await settled(400);
+  loads.shift()?.();
+  await expect.poll(() => mounted.host.querySelector("span")?.textContent).toBe("first");
   const span = mounted.host.querySelector("span");
-  expect(span?.textContent).toBe("first");
   labelWaited = false;
 
   setRound(2);
@@ -427,8 +424,10 @@ test("a prop the theme defaults that waits holds back no other prop", async () =
   flush();
 
   expect(span?.textContent, "the label renders at once").toBe("second");
+  expect(loads, "the size still loads").toHaveLength(1);
+  loads.shift()?.();
+  await framesDrawn();
   expect(labelWaited, "the label never waited").toBe(false);
-  await settled(400);
 });
 
 const orders = ["the store reads it first", "the theme takes it first"] as const;

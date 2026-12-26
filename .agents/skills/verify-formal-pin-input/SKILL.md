@@ -11,7 +11,7 @@ The cells of a `PinInput` show the code. While the app holds the code, a change 
 
 When this breaks, the form sends a code the cells do not show, an app checks one code twice or never, or the focus is lost in the middle of a code.
 
-`formal/pin-input/PinInput.tla` is the hand-written TLA+ specification of that behaviour: whether the app holds the code, the three cells, what they show, the one with the focus, whether a full code was asked for, and whether the last step told one complete. TLC checks every rule of `PinInput.cfg`. `tests/formal-pin-input-differential.test.ts` ties the model to the kernel: from each of the 897 states TLC reaches, the steps the kernel gives are the ones the model takes. `packages/core/tests/pin-input-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `PinInput`.
+`formal/pin-input/PinInput.tla` is the hand-written TLA+ specification of that behaviour: whether the app holds the code, the three cells, what they show, the one with the focus, whether a full code was asked for, and whether the last step told one complete. TLC checks every rule of `PinInput.cfg`. `tests/formal-pin-input-differential.test.ts` ties the model to the kernel: from each of the 897 states TLC reaches, the steps the kernel gives are the ones the model takes. `packages/core/tests/pin-input-model.browser.test.tsx` ties the model to the page: it takes every step from every state on the built `PinInput`, once for states that differ only in whether the last step told a code complete, and fails when the model gives such states different steps.
 
 ## Covered code
 

@@ -46,6 +46,11 @@ import { textId } from "#/src/text-id.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { wrappedRoot } from "#/src/wrapped-root.ts";
 
+const focusedDatetime =
+  ':focus:where([type="date"], [type="datetime-local"], [type="month"], [type="time"])';
+
+const focusedValidDatetime = `${focusedDatetime}:not(:user-invalid, [data-error], [data-success])`;
+
 const styles = stylex.create({
   root: {
     "--input-bottom-section-height": {
@@ -94,11 +99,13 @@ const styles = stylex.create({
     },
     borderColor: {
       default: tokens["--osechi-color-border"],
+      [focusedValidDatetime]: primaryColors["6"],
       ":focus-visible": primaryColors["6"],
       ":user-invalid": tokens["--osechi-color-error"],
       '[data-variant="unstyled"]': "transparent",
       '[data-variant="filled"]': {
         default: "transparent",
+        [focusedValidDatetime]: primaryColors["6"],
         ":focus-visible:not(:user-invalid, [data-error], [data-success])": primaryColors["6"],
         ":user-invalid": tokens["--osechi-color-error"],
       },
@@ -143,6 +150,7 @@ const styles = stylex.create({
     outlineOffset: focusRing.flush,
     outlineStyle: {
       default: "none",
+      [focusedDatetime]: "solid",
       ":focus-visible": "solid",
     },
     outlineWidth: focusRing.width,

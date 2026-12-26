@@ -1,5 +1,6 @@
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { atRest } from "#/tests/moments.ts";
 import { basic } from "#/tests/popover-pages.tsx";
 import { modelGraph, pathBetween, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
@@ -15,7 +16,6 @@ const { createAgent } = await import("#/dist/headless.js");
 const graph = await modelGraph(formalModels.popover);
 const where = "the popover replay";
 const kernelAlone = "back";
-const agentStepTime = 50;
 
 let gate: SolidDiagnosticsGate;
 
@@ -66,7 +66,7 @@ function modelledPopover(start: Vars) {
     const entry = agent.snapshot().find(({ component }) => component === "popover");
     if (entry === undefined) throw new Error("the agent's snapshot has no popover.");
     const reported = agent.act({ steps: [{ ref: entry.ref, action }] });
-    await Promise.race([reported, new Promise((resolve) => setTimeout(resolve, agentStepTime))]);
+    await Promise.race([reported, atRest()]);
   };
   const steps: Readonly<Record<string, (before: Vars) => void | Promise<void>>> = {
     pressTarget: () => page.get("target").click(),

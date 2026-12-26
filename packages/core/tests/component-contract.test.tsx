@@ -220,7 +220,10 @@ function motionClassesOf(name: string, part: string): string[] {
 
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
+  const owner = controlOwnerOf(name);
+  const ofTheOwner = owner !== name && part === controlPartOf(name);
   return [
+    ...(ofTheOwner ? libraryClassesOf(owner, part) : []),
     ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
     ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),
@@ -279,7 +282,7 @@ function controlOf(name: string, html: string): Element {
 }
 
 test.for(components)(
-  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out, and one the component takes as an element, such as the title of an Alert",
+  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it, but the id of an Input.Wrapper, which its root leaves out, the aria-label of a Progress, which names its section, and one the component takes as an element, such as the title of an Alert",
   async ([name, component], context) => {
     const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
     await assertProperty(
@@ -308,7 +311,9 @@ test.for(components)(
         }
         for (const [attribute, value] of Object.entries(attributes)) {
           const isLeftOut =
-            (attribute === "id" && component.rootTakesNoId) || attribute in component.elementProps;
+            (attribute === "id" && component.rootTakesNoId) ||
+            (attribute.toLowerCase() === "aria-label" && component.namesAPart) ||
+            attribute in component.elementProps;
           const written = isLeftOut ? [] : [value];
           expect(valuesOf(control, attribute.toLowerCase()), attribute).toEqual(written);
           expect(valuesInAnyCase(control, attribute), `${attribute} in no other case`).toEqual(
@@ -1529,5 +1534,41 @@ test.for(builtComponents)(
       ),
       { numRuns: 50 },
     );
+  },
+);
+
+const ringClasses = new Set(
+  libraryOutputs.flatMap(({ stylesheet }) =>
+    [...stylesheet.matchAll(/\.([\w-]+):focus-visible\{outline-style:solid\}/g)].map(
+      ([, className]) => className,
+    ),
+  ),
+);
+
+function tabReaches(element: Element): boolean {
+  const has = (name: string) => valuesOf(element, name).length > 0;
+  const [tabIndex] = valuesOf(element, "tabindex");
+  if (has("disabled") || valuesOf(element, "type").includes("hidden") || tabIndex === "-1") {
+    return false;
+  }
+  return (
+    tabIndex !== undefined ||
+    ["button", "input", "select", "textarea"].includes(element.tag) ||
+    (element.tag === "a" && has("href"))
+  );
+}
+
+test.each(components)(
+  "%s draws the focus ring on each element that Tab reaches in the server's markup",
+  (name) => {
+    const withoutARing = elementsOf(render(name))
+      .filter(tabReaches)
+      .filter((element) => !classesOf(element).some((found) => ringClasses.has(found)))
+      .map((element) => `<${element.tag}> with the classes ${classesOf(element).join(" ")}`);
+
+    expect(
+      withoutARing,
+      "Write the four outline lines of packages/core/src/focus-ring.stylex.ts in the part's styles.",
+    ).toEqual([]);
   },
 );

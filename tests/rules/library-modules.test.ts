@@ -226,13 +226,14 @@ const styleSheetClass = "CSSStyleSheet";
 const adoptedStyleSheets = "adoptedStyleSheets";
 const elementNameAt: Record<string, number> = { createElement: 0, createElementNS: 1 };
 
-function domMembersOf(node: ts.Node): string[] {
-  return memberDeclarations(librarySources, node).flatMap((declaration) =>
-    ts.isBindingElement(declaration)
-      ? domMembersOf(declaration)
-      : isDomLibraryFile(fileOf(declaration))
-        ? [nameOf(declaration)]
-        : [],
+function domMembersOf(node: ts.Node, wanted: readonly string[]): string[] {
+  return memberDeclarations(librarySources, node, (name) => wanted.includes(name)).flatMap(
+    (declaration) =>
+      ts.isBindingElement(declaration)
+        ? domMembersOf(declaration, wanted)
+        : isDomLibraryFile(fileOf(declaration))
+          ? [nameOf(declaration)]
+          : [],
   );
 }
 
@@ -240,7 +241,7 @@ function writesAStyle(node: ts.Node): boolean {
   if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
     return node.tagName.getText() === styleElement;
   }
-  if (domMembersOf(node).includes(adoptedStyleSheets)) return true;
+  if (domMembersOf(node, [adoptedStyleSheets]).includes(adoptedStyleSheets)) return true;
   if (
     constructedClass(librarySources, node).some(
       ({ name, file }) => name === styleSheetClass && isDomLibraryFile(file),
@@ -249,7 +250,7 @@ function writesAStyle(node: ts.Node): boolean {
     return true;
   }
   if (!ts.isCallExpression(node)) return false;
-  return domMembersOf(unwrapped(node.expression)).some((member) =>
+  return domMembersOf(unwrapped(node.expression), Object.keys(elementNameAt)).some((member) =>
     stringsIn(librarySources, node.arguments[elementNameAt[member] ?? -1]).some(
       (name) => name.toLowerCase() === styleElement,
     ),
@@ -347,7 +348,7 @@ function layoutReadsIn(file: string): string[] {
   return descendants(typedSource(file))
     .filter(
       (node) =>
-        domMembersOf(node).some((member) => layoutMembers.includes(member)) ||
+        domMembersOf(node, layoutMembers).some((member) => layoutMembers.includes(member)) ||
         readsLayoutThroughTheSeam(node),
     )
     .map(

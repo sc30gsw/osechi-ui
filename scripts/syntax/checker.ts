@@ -152,17 +152,45 @@ function readsByName(declaration: ts.Node): boolean {
   );
 }
 
+function readsAMember(declaration: ts.Node): boolean {
+  return takesAKeyOfAnother(declaration) || readsByName(declaration);
+}
+
+function signaturesOf(program: Program, callee: ts.Node): ts.Node[] {
+  const type = program.checker.getTypeAtLocation(callee);
+  if (!type) return [];
+  return program.checker
+    .getSignaturesOfType(type, SignatureKind.Call)
+    .flatMap((signature) => signature.declaration?.resolve() ?? []);
+}
+
+function onlyFunctionNamed(
+  program: Program,
+  call: ts.CallExpression | ts.NewExpression,
+): ts.Node | undefined {
+  if (!ts.isCallExpression(call) || !ts.isIdentifier(call.expression)) return undefined;
+  const [declaration, ...others] = declarationsOfSymbol(symbolOf(program, call.expression));
+  return declaration && others.length === 0 && ts.isFunctionDeclaration(declaration)
+    ? declaration
+    : undefined;
+}
+
 export function calledDeclaration(
   program: Program,
   call: ts.CallExpression | ts.NewExpression,
 ): ts.Node | undefined {
-  return program.checker.getResolvedSignature(call)?.declaration?.resolve();
+  return (
+    onlyFunctionNamed(program, call) ??
+    program.checker.getResolvedSignature(call)?.declaration?.resolve()
+  );
 }
 
 function namesAMemberOfItsFirstArgument(program: Program, call: ts.CallExpression): boolean {
-  if (call.arguments.length < 2) return false;
+  if (call.arguments.length < 2 || isNeverAString(call.arguments[1])) return false;
+  const signatures = signaturesOf(program, call.expression);
+  if (signatures.length > 0 && !signatures.some(readsAMember)) return false;
   const called = calledDeclaration(program, call);
-  return called !== undefined && (takesAKeyOfAnother(called) || readsByName(called));
+  return called !== undefined && readsAMember(called);
 }
 
 export function memberRead(program: Program, node: ts.Node): MemberRead | undefined {
@@ -181,10 +209,19 @@ export function memberRead(program: Program, node: ts.Node): MemberRead | undefi
   return undefined;
 }
 
-export function memberDeclarations(program: Program, node: ts.Node): ts.Node[] {
-  if (ts.isPropertyAccessExpression(node)) return declarationsOf(program, node.name);
+export function memberDeclarations(
+  program: Program,
+  node: ts.Node,
+  isWanted: (name: string) => boolean = () => true,
+): ts.Node[] {
+  if (ts.isPropertyAccessExpression(node)) {
+    return isWanted(node.name.text) ? declarationsOf(program, node.name) : [];
+  }
   const read = memberRead(program, node);
-  if (read) return propertyDeclarations(program, read.owner, read.names);
+  if (read) {
+    const names = read.names.filter(isWanted);
+    return names.length > 0 ? propertyDeclarations(program, read.owner, names) : [];
+  }
   return isValueReference(node) ? declarationsOf(program, node) : [];
 }
 

@@ -45,17 +45,17 @@ function optionName(program: Program, node: ts.Node): string[] {
   return ts.isComputedPropertyName(node) ? stringsIn(program, node.expression) : [];
 }
 
-function namesACapture(program: Program, name: ts.Expression | undefined): boolean {
-  return stringsIn(program, name).some((text) => captures.includes(text));
-}
-
 function readOfAMember(program: Program, node: ts.Node): MemberRead | undefined {
   if (ts.isPropertyAccessExpression(node)) {
     return { owner: node.expression, names: [node.name.text] };
   }
-  return ts.isElementAccessExpression(node) ||
-    ts.isBindingElement(node) ||
-    (ts.isCallExpression(node) && namesACapture(program, node.arguments[1]))
+  if (ts.isCallExpression(node)) {
+    const [, name] = node.arguments;
+    return name && ts.isStringLiteral(name) && !captures.includes(name.text)
+      ? undefined
+      : memberRead(program, node);
+  }
+  return ts.isElementAccessExpression(node) || ts.isBindingElement(node)
     ? memberRead(program, node)
     : undefined;
 }
@@ -119,7 +119,7 @@ export function capturesIn(program: Program, file: string): string[] {
     }
     const read = readOfAMember(program, node);
     if (!read?.names.some((name) => captures.includes(name))) return [];
-    if (memberDeclarations(program, node).some(isACapture)) {
+    if (memberDeclarations(program, node, (name) => captures.includes(name)).some(isACapture)) {
       return found(
         `this reaches a Playwright member that captures an image or a recording. ${readValuesInstead}`,
       );

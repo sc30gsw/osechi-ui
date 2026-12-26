@@ -144,6 +144,12 @@ const styles = stylex.create({
       default: 1,
       "[data-loading]": 0,
     },
+    transitionDuration: "150ms",
+    transitionProperty: {
+      default: "opacity",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    transitionTimingFunction: tokens["--osechi-ease-smooth"],
     width: "100%",
   },
   loader: {

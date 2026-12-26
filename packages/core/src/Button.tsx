@@ -169,6 +169,12 @@ const styles = stylex.create({
       "[data-loading]": 0,
     },
     overflow: "hidden",
+    transitionDuration: "150ms",
+    transitionProperty: {
+      default: "opacity",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    transitionTimingFunction: tokens["--osechi-ease-smooth"],
     whiteSpace: "nowrap",
   },
   loader: {

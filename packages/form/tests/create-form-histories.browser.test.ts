@@ -97,6 +97,16 @@ const examples: [number[], Step[]][] = [
       { kind: "settle", which: 0 },
     ],
   ],
+  [
+    [1],
+    [
+      { kind: "submit" },
+      { kind: "edit", group: 0, at: 0 },
+      { kind: "validate" },
+      { kind: "settle", which: 1 },
+      { kind: "settle", which: 0 },
+    ],
+  ],
 ];
 
 function verdict(id: number): string | null {
@@ -165,11 +175,13 @@ function fieldRun(model: Model, group: number, index: number): void {
 }
 
 function formRun(model: Model, submit: boolean): void {
+  const submitWaits = model.runs.some((run) => run.current && run.submitted !== undefined);
   supersede(model, "form", []);
   const judged = model.groups.flat().map(({ key, id }) => ({ key, id }));
-  const submitted = submit
-    ? { ids: idsOf(model.groups), errors: verdictsOf(model.groups) }
-    : undefined;
+  const submitted =
+    submit || submitWaits
+      ? { ids: idsOf(model.groups), errors: verdictsOf(model.groups) }
+      : undefined;
   if (judged.length > 0) model.runs.push({ scope: "form", submitted, judged, current: true });
   else if (submitted) model.handled.push(handledOf(submitted));
 }

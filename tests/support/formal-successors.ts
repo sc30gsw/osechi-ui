@@ -599,6 +599,11 @@ function timingRunsIn(value: TlaValue, where: string): TimingRun[] {
   });
 }
 
+function answersIn(value: TlaValue, where: string): number[] {
+  if (!Array.isArray(value)) throw new Error(`${where}: the model holds no list of answers.`);
+  return value.map((answer) => numberIn(answer, where));
+}
+
 function timingIn(vars: Vars, where: string): Timing {
   const field = numberIn(vars.field, where);
   return {
@@ -633,7 +638,15 @@ function timingThrough(
 
 function superseded(runs: readonly TimingRun[], scopes: readonly string[]): TimingRun[] {
   return runs.map((run) =>
-    run.phase === "current" && scopes.includes(run.scope) ? { ...run, phase: "stale" } : run,
+    run.phase === "current" && scopes.includes(run.scope)
+      ? { ...run, submit: false, valid: false, phase: "stale" }
+      : run,
+  );
+}
+
+function dropped(runs: readonly TimingRun[]): TimingRun[] {
+  return superseded(runs, ["form", "field"]).map((run) =>
+    run.submit ? { ...run, submit: false, valid: false } : run,
   );
 }
 
@@ -646,6 +659,13 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
   const timing = timingIn(vars, where);
   const runs = timingRunsIn(vars.runs, where);
   const shown = vars.shown;
+  const answers = answersIn(vars.answers, where);
+  const given = answersIn(vars.given, where);
+  const newest = numberIn(vars.newest, where);
+  const waitForTheNewest = answers.map((answer) =>
+    timing.form !== 0 && answer === timing.form ? timing.issued + 1 : answer,
+  );
+  const submitWaits = timing.form !== 0 && runs[timing.form - 1]?.submit === true;
   const room = timing.issued < timingTickets.length;
   const ticket = timing.issued + 1;
   const after = (events: readonly TimingEvent[], rest: Vars): Vars => ({
@@ -653,6 +673,9 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
     ...timingVars(timingThrough(timing, events, step)),
     ...rest,
   });
+  const submitEvents: TimingEvent[] = submitWaits
+    ? [{ kind: "submit" }, { kind: "submitted" }, { kind: "start" }]
+    : [{ kind: "submit" }, { kind: "start" }];
   const fieldStart = (): Vars =>
     after([{ kind: "start", path: timingPath }], {
       runs: begun(runs, ticket, { scope: "field", submit: false, valid: false, phase: "current" }),
@@ -670,6 +693,7 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
     const succeeds = run.submit && settled.current && run.valid;
     const next =
       run.submit && !succeeds ? step(settled.timing, { kind: "submitted" }).timing : settled.timing;
+    const newerRuns = timing.form !== 0 && timing.form !== at;
     const written =
       settled.current && typeof shown === "object" && shown !== null && !Array.isArray(shown)
         ? { ...shown, [run.scope]: at }
@@ -681,6 +705,13 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
           ...vars,
           ...timingVars(next),
           shown: written,
+          answers: answers.map((answer) => {
+            if (answer !== at) return answer;
+            return newerRuns ? timing.form : 0;
+          }),
+          given: given.map((from, asker) =>
+            answers[asker] !== at || newerRuns ? from : newest || at,
+          ),
           runs: runs.with(at - 1, succeeds ? { ...run, phase: "handling" } : doneRun),
         },
       },
@@ -691,7 +722,9 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
       ? [
           {
             label: `handled_${at}`,
-            to: after([{ kind: "submitted" }], { runs: runs.with(at - 1, doneRun) }),
+            to: after(runs[at - 1]?.submit ? [{ kind: "submitted" }] : [], {
+              runs: runs.with(at - 1, doneRun),
+            }),
           },
         ]
       : [],
@@ -699,21 +732,25 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
   return [
     ...(room
       ? [
-          {
+          ...(submitWaits ? [true, false] : [false]).map((valid) => ({
             label: "validate",
             to: after([{ kind: "start" }], {
+              answers: waitForTheNewest.with(ticket - 1, ticket),
+              newest: ticket,
               runs: begun(runs, ticket, {
                 scope: "form",
-                submit: false,
-                valid: false,
+                submit: submitWaits,
+                valid,
                 phase: "current",
               }),
             }),
-          },
+          })),
           { label: "validateField", to: fieldStart() },
           ...[true, false].map((valid) => ({
             label: "submit",
-            to: after([{ kind: "submit" }, { kind: "start" }], {
+            to: after(submitEvents, {
+              answers: waitForTheNewest,
+              newest: ticket,
               runs: begun(runs, ticket, { scope: "form", submit: true, valid, phase: "current" }),
             }),
           })),
@@ -745,7 +782,8 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
     {
       label: "reset",
       to: after([{ kind: "reset" }], {
-        runs: superseded(runs, ["form", "field"]),
+        runs: dropped(runs),
+        newest: 0,
         shown: { form: 0, field: 0 },
       }),
     },

@@ -19,3 +19,13 @@ test("isNotEmptyHTML fails a value that is not a string", () => {
   }
   expect(isNotEmptyHTML()("")).toBe(true);
 });
+
+test("isNotEmptyHTML takes a no-break space written as a character reference for a space", () => {
+  for (const space of ["&nbsp;", "&NonBreakingSpace;", "&#160;", "&#0160;", "&#xA0;", "&#Xa0;"]) {
+    expect(isNotEmptyHTML(error)(`<p>${space}</p>`), space).toBe(error);
+    expect(isNotEmptyHTML(error)(`<p>a${space}b</p>`), space).toBeNull();
+  }
+  for (const text of ["&nbsp", "&NBSP;", "&#8203;"]) {
+    expect(isNotEmptyHTML(error)(`<p>${text}</p>`), text).toBeNull();
+  }
+});

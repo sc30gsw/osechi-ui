@@ -35,19 +35,60 @@ function sameStatus(left: Readonly<FormStatus>, right: Readonly<FormStatus>): bo
   );
 }
 
+export type DirtyState = { readonly flags: FormStatus; readonly given: ReadonlySet<string> };
+
+export function givenDirty(flags: FormStatus): DirtyState {
+  return { flags, given: new Set(Object.keys(flags)) };
+}
+
+export function changedDirty(current: DirtyState, flags: FormStatus): DirtyState {
+  if (flags === current.flags) return current;
+  const given = Object.keys(flags).filter(
+    (field) => current.given.has(field) || flags[field] !== current.flags[field],
+  );
+  return { flags, given: new Set(given) };
+}
+
+function differenceOf(values: unknown, snapshot: unknown): (field: string) => boolean {
+  return (field) => !isDeepEqual(getPath(field, values), getPath(field, snapshot));
+}
+
+export function refreshedDirty(current: DirtyState, values: object, snapshot: object): DirtyState {
+  const isDirtyAt = differenceOf(values, snapshot);
+  const given = Array.from(current.given);
+  const kept = Object.entries(current.flags).map(([field, dirty]): [string, boolean] => [
+    field,
+    current.given.has(field) ? dirty : isDirtyAt(field),
+  ]);
+  const added = Array.from(new Set([values, snapshot].flatMap(Object.keys)))
+    .filter(
+      (key) =>
+        !Object.hasOwn(current.flags, key) &&
+        !given.some((field) => isNestedUnder(field, key)) &&
+        isDirtyAt(key),
+    )
+    .map((key): [string, boolean] => [key, true]);
+  const flags = Object.fromEntries([...kept, ...added]);
+  return sameStatus(current.flags, flags) ? current : { flags, given: current.given };
+}
+
 export function updatedDirty(
-  current: FormStatus,
+  current: DirtyState,
   path: string,
   values: unknown,
   snapshot: unknown,
   clear = false,
-): FormStatus {
-  const isDirtyAt = (field: string) =>
-    !isDeepEqual(getPath(field, values), getPath(field, snapshot));
-  const kept = Object.entries(current).flatMap(([field, dirty]): [string, boolean][] => {
+): DirtyState {
+  const isDirtyAt = differenceOf(values, snapshot);
+  const kept = Object.entries(current.flags).flatMap(([field, dirty]): [string, boolean][] => {
     if (isNestedUnder(field, path) || (clear && field === path)) return [];
     return [[field, isNestedUnder(path, field) ? isDirtyAt(field) : dirty]];
   });
-  const next = Object.fromEntries(clear ? kept : [...kept, [path, isDirtyAt(path)]]);
-  return sameStatus(current, next) ? current : next;
+  const flags = Object.fromEntries(clear ? kept : [...kept, [path, isDirtyAt(path)]]);
+  const given = Array.from(current.given).filter(
+    (field) => !isAtOrUnder(field, path) && !isNestedUnder(path, field),
+  );
+  return given.length === current.given.size && sameStatus(current.flags, flags)
+    ? current
+    : { flags, given: new Set(given) };
 }

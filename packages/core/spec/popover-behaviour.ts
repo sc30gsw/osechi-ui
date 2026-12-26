@@ -587,7 +587,7 @@ const transitions: readonly PopoverEntry[] = [
   }),
   held({
     id: "Popover.transition.from-the-target",
-    says: "with no transition given the dropdown grows from 90% of its size, 4 pixels nearer its target, out of the middle of the target's side, and leaves to 95%",
+    says: "with no transition given the dropdown grows from 90% of its size, 4 pixels nearer its target, out of the middle of the target's side, and is given 95% to leave to",
     about: "prop transitionProps",
     fixture: popover({ transitionProps: { duration: 60_000 } }),
     assert: async (rendered) => {
@@ -606,6 +606,18 @@ const transitions: readonly PopoverEntry[] = [
         expect(
           getComputedStyle(dropdownOf(rendered)).getPropertyValue("--layer-out-transform"),
         ).toBe("scale(0.95)"),
+      );
+    },
+  }),
+  held({
+    id: "Popover.transition.rests-untransformed",
+    says: "once it is in, the dropdown has no transform, so a fixed element inside it stands where the page puts it",
+    about: "prop transitionProps",
+    fixture: opened(),
+    assert: async (rendered) => {
+      await shows(rendered);
+      await soon(() =>
+        expect(getComputedStyle(dropdownOf(rendered)).transform, "at rest").toBe("none"),
       );
     },
   }),

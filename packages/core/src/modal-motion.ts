@@ -4,7 +4,7 @@ import type { TransitionName } from "#/src/transitions.ts";
 export type ModalTransitionStyles = LayerTransitionStyles;
 
 export type ModalTransitionProps = {
-  /** A named transition, growing smaller into its place unless given, or the styles of one: the `opacity`, `transform` and `transform-origin` of its `in` and `out` sides, those of both in `common`, and the properties it transitions. */
+  /** A named transition, or the styles of one: the `opacity`, `transform` and `transform-origin` of its `in` and `out` sides, those of both in `common`, and the properties it transitions. Unless given, the content settles from 105% of its size, or fades with `fullScreen`. */
   transition?: TransitionName | ModalTransitionStyles;
   /** The enter transition's length in milliseconds, 250 for the content and 150 for the overlay unless given. */
   duration?: number;

@@ -551,6 +551,40 @@ const structure: readonly ModalEntry[] = [
     status: "holds",
   },
   {
+    id: "Modal.scroll-area.edge",
+    says: "over a scroll area the content draws its edge itself, with the corners and the shadow that a style of the app gives it, and the header draws neither",
+    about: "prop scrollAreaComponent",
+    fixture: plain(
+      {
+        scrollAreaComponent: scrollArea,
+        styles: { content: { "border-radius": "7px", "box-shadow": `inset 0 0 0 3px ${salmon}` } },
+      },
+      lines,
+    ),
+    assert: ({ at }) => {
+      const content = at({ part: "content" });
+      const edge = getComputedStyle(content, "::after");
+      expect(edge.borderTopLeftRadius, "the edge's corner").toBe("7px");
+      expect(edge.boxShadow, "the edge's shadow").toBe(computed(content, "box-shadow"));
+      expect(edge.content, "the edge is drawn").toBe('""');
+      expect(getComputedStyle(at({ part: "header" }), "::before").content, "the header's").toBe(
+        "none",
+      );
+      expect(computed(at({ part: "header" }), "border-top-left-radius"), "the header").toBe("0px");
+    },
+    status: "holds",
+  },
+  {
+    id: "Modal.header.given-corners",
+    says: "the header takes the corners that a style of the app gives the content",
+    about: "part header",
+    fixture: plain({ styles: { content: { "border-radius": "7px" } } }),
+    assert: ({ at }) => {
+      expect(computed(at({ part: "header" }), "border-top-left-radius")).toBe("7px");
+    },
+    status: "holds",
+  },
+  {
     id: "Modal.scroll-area.unstyled",
     says: "the scroll area of an unstyled Modal is no taller than the page",
     about: "prop scrollAreaComponent",

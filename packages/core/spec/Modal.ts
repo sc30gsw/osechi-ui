@@ -544,7 +544,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "Modal.layout.keyboard",
-      says: "at the bottom of a page the content stays above the on-screen keyboard, whose height the UI SDK gives as --keyboard-inset",
+      says: "at the bottom of a page the content rises by --keyboard-inset, the height of an open on-screen keyboard",
       about: "part content",
       fixture: modal({ transitionProps: { duration: 0 } }),
       assert: async ({ at, atWidth }) => {
@@ -553,6 +553,37 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           const before = box(content).bottom;
           content.style.setProperty("--keyboard-inset", "200px");
           expect(before - box(content).bottom, "it rises").toBeCloseTo(200, 0);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.layout.keyboard-in-the-middle",
+      says: "in the middle of a wide page a tall content stays between the top and an open on-screen keyboard",
+      about: "part content",
+      fixture: modal({ transitionProps: { duration: 0 } }),
+      assert: async ({ at, atWidth }) => {
+        await atWidth(1000, () => {
+          const content = at({ part: "content" });
+          content.style.setProperty("height", "200vh");
+          content.style.setProperty("--keyboard-inset", "200px");
+          expect(box(content).top, "its top").toBeGreaterThanOrEqual(0);
+          expect(box(content).bottom, "its bottom").toBeLessThanOrEqual(window.innerHeight - 200);
+        });
+      },
+      status: "holds",
+    },
+    {
+      id: "Modal.layout.tall-at-the-bottom",
+      says: "a content taller than a narrow page stays inside it, however large xOffset is",
+      about: "prop xOffset",
+      fixture: modal({ xOffset: "30vw", transitionProps: { duration: 0 } }),
+      assert: async ({ at, atWidth }) => {
+        await atWidth(500, () => {
+          const content = at({ part: "content" });
+          content.style.setProperty("height", "200vh");
+          expect(box(content).top, "its top").toBeGreaterThanOrEqual(0);
+          expect(window.innerHeight - box(content).bottom, "below it").toBeCloseTo(150, 0);
         });
       },
       status: "holds",
@@ -676,7 +707,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         await vi.waitFor(() =>
           expect(endsOfTheMove(at({ part: "content" })), "entering").toEqual([
             "scale(1.05)",
-            "scale(1)",
+            "none",
           ]),
         );
         update({ opened: false });

@@ -11,6 +11,8 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
+const clippedEdge = "2rem";
+
 const styles = stylex.create({
   root: {
     alignItems: "center",
@@ -19,7 +21,6 @@ const styles = stylex.create({
     borderEndStartRadius: 0,
     borderStartEndRadius: "inherit",
     borderStartStartRadius: "inherit",
-    clipPath: "inset(0)",
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     justifyContent: "space-between",
@@ -31,9 +32,10 @@ const styles = stylex.create({
     "::before": {
       borderRadius: "inherit",
       boxShadow: "var(--modal-edge, none)",
-      content: '""',
+      content: { default: "none", ":is([data-slot=dialog-content] > *)": '""' },
       inset: 0,
-      bottom: "-2rem",
+      bottom: `-${clippedEdge}`,
+      clipPath: `inset(0 0 ${clippedEdge})`,
       pointerEvents: "none",
       position: "absolute",
     },

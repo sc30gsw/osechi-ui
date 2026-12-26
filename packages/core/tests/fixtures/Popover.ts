@@ -18,7 +18,7 @@ export const popoverFixtures = {
       "--layer-exit-duration": "100ms",
       "--layer-in-opacity": "1",
       "--layer-from-transform": "translateY(-4px) scale(0.9)",
-      "--layer-in-transform": "scale(1)",
+      "--layer-in-transform": "none",
       "--layer-in-transform-origin": "var(--transform-origin, center)",
       "--layer-out-opacity": "0",
       "--layer-out-transform": "scale(0.95)",

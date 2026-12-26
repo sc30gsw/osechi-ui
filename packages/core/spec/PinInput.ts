@@ -116,9 +116,9 @@ function paste(root: Element, index: number, text: string) {
   input.focus();
   const clipboardData = new DataTransfer();
   clipboardData.setData("text/plain", text);
-  input.dispatchEvent(
-    new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
-  );
+  const event = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "clipboardData", { value: clipboardData });
+  input.dispatchEvent(event);
 }
 
 const heightOf = (root: Element) => computed(inputsIn(root)[0], "height");

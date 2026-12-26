@@ -2,6 +2,7 @@ import { render } from "@solidjs/web";
 import { createSignal, flush, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { pasteInto } from "../../primitives/spec/paste.ts";
 import { modelGraph, varsOf } from "../../primitives/tests/support/model-graph.ts";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import type { GraphEdge } from "../../../scripts/formal/state-graph.ts";
@@ -59,13 +60,7 @@ function mountedIn(vars: Vars) {
     input.value = beside ? `${input.value}${character}` : character;
     input.dispatchEvent(new InputEvent("input", { bubbles: true }));
   };
-  const paste = (text: string) => {
-    const clipboardData = new DataTransfer();
-    clipboardData.setData("text/plain", text);
-    at().dispatchEvent(
-      new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
-    );
-  };
+  const paste = (text: string) => pasteInto(at(), text);
   const steps: Record<string, (parameter: TlaValue, cell: string) => unknown> = {
     type: (character) => typed(character as string, false),
     add: (character) => typed(character as string, true),

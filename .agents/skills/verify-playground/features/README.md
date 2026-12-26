@@ -112,6 +112,7 @@ Each feature file starts with an H1 title, which the list under Features links i
 - [Portal](./portal.md)
 - [Primitives](./primitives.md)
 - [Theme from the defaults](./provider-inherit.md)
+- [Radio](./radio.md)
 - [Scheme change fade](./scheme-fade.md)
 - [ScrollArea](./scroll-area.md)
 - [SemiCircleProgress](./semi-circle-progress.md)

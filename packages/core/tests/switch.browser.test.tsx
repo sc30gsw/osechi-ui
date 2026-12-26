@@ -452,3 +452,41 @@ test("an icon as the label stands in the middle of the track's height", () => {
   };
   expect(middle(host.querySelector("svg") as Element)).toBeCloseTo(middle(trackIn(host)), 0);
 });
+
+test("the label in the track follows a reset of the form that the form prop names after the last press", async () => {
+  const [form, setForm] = createSignal("first");
+  const { host } = mounted(() => (
+    <>
+      <form id="first" />
+      <form id="second" />
+      <Switch label="Own" form={form()} defaultChecked {...bothLabels} />
+    </>
+  ));
+  host.querySelector("input")?.click();
+  await inTheNextTask();
+  setForm("second");
+  flush();
+  host.querySelector<HTMLFormElement>("#second")?.reset();
+  await inTheNextTask();
+  flush();
+  expect(stateAndLabel(host)).toEqual([[true, "ON"]]);
+});
+
+test("the track shows one label, of one element or several, whatever display its part is given, and the other after each press", async () => {
+  const { host, input } = mounted(() => (
+    <Switch
+      label="Wi-Fi"
+      onLabel={[<b>O</b>, <b>N</b>]}
+      offLabel={<i>OFF</i>}
+      styles={{ trackLabel: { display: "flex" } }}
+    />
+  ));
+  const shown = [trackIn(host).innerText];
+  for (const _ of [1, 2, 3]) {
+    await userEvent.click(input);
+    await inTheNextTask();
+    flush();
+    shown.push(trackIn(host).innerText.replace(/\s/g, ""));
+  }
+  expect(shown).toEqual(["OFF", "ON", "OFF", "ON"]);
+});

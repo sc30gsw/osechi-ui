@@ -8,13 +8,15 @@ export function createShownChecked(
   let input: HTMLInputElement | undefined;
   const gone = new AbortController();
   const [seen, setSeen] = createSignal<boolean>();
-  const readAfterTheReset = () => {
-    setTimeout(read);
+  const readAfterTheReset = ({ target }: Event) => {
+    if (target === input?.form) setTimeout(read);
   };
   const read = () => {
     if (input === undefined) return;
     setSeen(input.checked);
-    input.form?.addEventListener("reset", readAfterTheReset, { signal: gone.signal });
+    input
+      .getRootNode()
+      .addEventListener("reset", readAfterTheReset, { capture: true, signal: gone.signal });
   };
   const { ref, showAfterTheEvent } = createHeldChecked(held, read);
   createEffect(defaultChecked, read);

@@ -256,7 +256,7 @@ const styles = stylex.create({
   trackLabel: {
     boxSizing: "border-box",
     color: "var(--switch-track-color)",
-    display: { default: "grid", "[hidden]": "none" },
+    display: "grid",
     flexGrow: 1,
     marginInlineEnd: "var(--switch-track-label-end)",
     marginInlineStart: "var(--switch-track-label-start)",
@@ -439,12 +439,8 @@ export function Switch(rawProps: SwitchProps) {
           >
             {thumbIcon()}
           </span>
-          <span {...part("trackLabel")} hidden={!shown()}>
-            {onLabel()}
-          </span>
-          <span {...part("trackLabel")} hidden={shown()}>
-            {offLabel()}
-          </span>
+          <span hidden>{shown() ? offLabel() : onLabel()}</span>
+          <span {...part("trackLabel")}>{shown() ? onLabel() : offLabel()}</span>
         </span>
         <div {...part("labelWrapper")} data-disabled={disabled() ? "" : undefined}>
           <Show when={rendersSomething(field.label())}>

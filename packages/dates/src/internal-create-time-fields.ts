@@ -28,6 +28,7 @@ type TimeFieldsProps = {
 
 type ShownTime = HeldTime & {
   readonly given: string | undefined;
+  readonly told: string | undefined;
   readonly notation: TimeNotation;
 };
 
@@ -35,15 +36,12 @@ export function createTimeFields(props: TimeFieldsProps, options: () => TimeOpti
   const elements: Partial<Record<TimeField, HTMLElement>> = {};
   const [held, setHeld] = createSignal<ShownTime>((shown) => {
     const given = props.value;
+    const isAsked = given !== undefined && given !== shown?.given && given !== shown?.told;
+    if (shown !== undefined && !isAsked) return { ...shown, given };
+    const asked = given || (shown === undefined && untrack(() => props.defaultValue)) || "";
     const now = options();
-    const isAsked = given !== undefined && given !== shown?.given && given !== shown?.text;
-    if (shown !== undefined && !isAsked) {
-      const written = { ...shown.notation, withSeconds: now.withSeconds };
-      return { ...shown, given, text: writeTimeFields(shown.fields, written) };
-    }
-    const asked = shown === undefined ? given || untrack(() => props.defaultValue) || "" : given;
     const notation = { format: now.format, amPmLabels: now.amPmLabels };
-    return { ...heldTime(asked ?? "", now), given, notation };
+    return { ...heldTime(asked, now), given, told: given, notation };
   });
   const focus = (field: TimeField) => elements[field]?.focus();
   const onThePage = (): ShownTime => {
@@ -57,8 +55,8 @@ export function createTimeFields(props: TimeFieldsProps, options: () => TimeOpti
   };
   const take = (step: TimeStep | undefined, settle?: () => void) => {
     if (step === undefined) return;
-    const { given, notation } = shown();
-    setHeld({ ...step.held, given, notation });
+    const { given, told, notation } = shown();
+    setHeld({ ...step.held, given, told: step.tells ?? told, notation });
     settle?.();
     if (step.tells !== undefined) untrack(() => props.onChange)?.(step.tells);
     settle?.();

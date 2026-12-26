@@ -148,3 +148,16 @@ test("a day period keeps its choice while new labels wait for a read", async () 
   await expect.poll(times).toEqual(["06", "45", "after noon"]);
   expect(told(), "after it").toBe("18:45");
 });
+
+test("an app empties a time that a new format completed", async () => {
+  const [value, setValue] = createSignal<string>();
+  const [format, setFormat] = createSignal<"12h" | "24h">("12h");
+  using _ = shown(() => <TimePicker label="Start" value={value()} format={format()} />);
+  typeIn(0, "6");
+  typeIn(1, "30");
+  setFormat("24h");
+  await expect.poll(told).toBe("06:30");
+  setValue("");
+  await expect.poll(times).toEqual(["", ""]);
+  expect(told()).toBe("");
+});

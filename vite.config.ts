@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
 import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
+import { kernelModules } from "#/scripts/formal-verification.ts";
 import { ruleTag, rulesOf } from "#/scripts/rules-table.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { ShardSequencer } from "#/scripts/shard-sequencer.ts";
@@ -170,6 +171,20 @@ const runnerOnlyInItsTests = {
   group: specRunnerModuleNames.flatMap(inEverySpelling),
   message: `Only ${specRunnerImporters.join(", ")} import the spec runner and its comparison.`,
 };
+
+const librarySourcesFromAnApp = {
+  regex: "(^|/)packages/[^/]+/(src|dist)/",
+  message:
+    "An app takes a library by its package name, such as @osechi/core, as a user of the library does.",
+};
+
+const kernelStaysPure =
+  "A formal kernel answers only from its arguments, as its TLA+ model does. Pass the value in.";
+const globalsNoKernelReads = ["Date", "globalThis"].map((name) => ({
+  name,
+  message: kernelStaysPure,
+}));
+const randomnessNoKernelReads = { object: "Math", property: "random", message: kernelStaysPure };
 
 const openProgramsOnlyInTheirOwn = {
   group: programModules,
@@ -465,6 +480,20 @@ export default defineConfig({
       {
         files: ["apps/*/src/main.tsx"],
         rules: { "osechi/no-browser-global-in-render": "off" },
+      },
+      {
+        files: ["apps/*/src/**"],
+        rules: {
+          "no-restricted-imports": restrictedImports({ patterns: [librarySourcesFromAnApp] }),
+        },
+      },
+      {
+        files: [...kernelModules],
+        rules: {
+          "no-undef": "error",
+          "no-restricted-globals": ["error", ...globalsNoKernelReads],
+          "no-restricted-properties": ["error", randomnessNoKernelReads],
+        },
       },
       {
         files: ["packages/core/**"],

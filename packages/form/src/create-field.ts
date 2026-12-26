@@ -109,22 +109,28 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     if (runs.disposed()) return Promise.resolve(state().error);
     const rule = options.validate ?? (() => null);
     let asked = 0;
-    const thrown: { error?: unknown } = {};
-    let settled: Promise<FormError | null>;
-    try {
-      settled = Promise.resolve(
+    let started = false;
+    const settled = new Promise<FormError | null>((resolve, reject) => {
+      const resolver = options.resolveValidationError ?? messageOf;
+      const resolved = (error: unknown) => {
+        let returned = false;
+        try {
+          const message = resolver(error);
+          returned = true;
+          return message;
+        } finally {
+          if (!returned) reject(error);
+        }
+      };
+      resolve(
         runs.run<RuleResult, FormError | null | Promise<FormError | null>>({
           scope: undefined,
           start: (signal) => {
             forget();
             asked = run.asked;
-            const resolve = options.resolveValidationError ?? messageOf;
             return runRule((_at, value, _path, signal) => rule(value as Value, signal), "", {
               values: state().value,
-              resolve: (error) => {
-                thrown.error = error;
-                return resolve(error);
-              },
+              resolve: resolved,
               signal,
             });
           },
@@ -135,10 +141,9 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
           superseded: () => run.newest ?? state().error,
         }),
       );
-    } catch (error) {
-      return Promise.reject("error" in thrown ? thrown.error : error);
-    }
-    if (run.asked === asked) run.newest = settled;
+      started = true;
+    });
+    if (started && run.asked === asked) run.newest = settled;
     return settled;
   };
 

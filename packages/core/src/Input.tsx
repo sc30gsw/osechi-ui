@@ -3,6 +3,7 @@ import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
+import { createHeldText } from "#/src/create-held-text.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
   type ControlAttribute,
@@ -371,6 +372,7 @@ export function Input(rawProps: InputProps) {
     }
     callHandler(props.onClick, event);
   };
+  const heldText = createHeldText(props);
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
   const Control = dynamic(() => props.renderRoot ?? props.component);
   return (
@@ -385,6 +387,7 @@ export function Input(rawProps: InputProps) {
       <Control
         {...part("input")}
         {...givenDir()}
+        {...heldText}
         onClick={handleClick}
         id={field()?.id() ?? props.id}
         size={takes("size") ? props.inputSize : undefined}

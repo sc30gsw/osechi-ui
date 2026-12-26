@@ -2,6 +2,7 @@ import { Button, IconButton, type IconButtonProps, Input } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, spyOn, userEvent } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
+import { eachVariantNamed, plainVariants } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -194,5 +195,31 @@ export const AsHighAsInputsAndButtons: Story = {
         await expect(heightOf(canvas.getByRole("button", { name }))).toBe(input);
       }
     }
+  },
+};
+
+const namedVariants = eachVariantNamed(plainVariants, (variant) => (
+  <IconButton variant={variant}>{variant}</IconButton>
+));
+export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };
+
+const lightColour = "oklch(0.92 0.1 95)";
+const white = "rgb(255, 255, 255)";
+
+export const ContrastingText: Story = {
+  args: { color: lightColour, autoContrast: true },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "Favorite" })).color).not.toBe(
+      white,
+    );
+  },
+};
+
+export const WhiteText: Story = {
+  args: { color: givenColour, autoContrast: false },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("button", { name: "Favorite" })).color).toBe(
+      white,
+    );
   },
 };

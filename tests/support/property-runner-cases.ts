@@ -5,7 +5,7 @@ import {
   propertyRunsGoing,
   type PropertyParameters,
 } from "#/tests/support/properties.ts";
-import { runsFrom, runsVariable, usualRuns } from "#/tests/support/property-runs.ts";
+import { runsFrom, runsVariable } from "#/tests/support/property-runs.ts";
 import {
   seedFrom,
   seedNotice,
@@ -17,6 +17,7 @@ const shortTimeout = 4_000;
 const longTimeout = 12_000;
 const runTime = 100;
 const slowRuns = 100;
+const usualRuns = 100;
 const quickRuns = 10;
 const runsPastTheShortLimit = 50;
 const runsForHalfTheShortTimeout = 20;
@@ -80,7 +81,7 @@ export function definePropertyRunnerTests(): void {
     expect(seedNotice("42")).toContain("every generated property of this run draws from seed 42");
   });
 
-  test(`${runsVariable} raises the runs of a property that names none, and leaves one that names its own`, async (context) => {
+  test(`${runsVariable} adds runs to a property that names no number of them, and none to one that names its own`, async (context) => {
     const runs = { counted: 0 };
     const counted = fc.property(fc.nat(), () => {
       runs.counted += 1;
@@ -92,7 +93,10 @@ export function definePropertyRunnerTests(): void {
     };
     vi.stubEnv(runsVariable, "250");
     try {
-      expect([await runsOf(), await runsOf({ numRuns: quickRuns })]).toEqual([250, quickRuns]);
+      expect([await runsOf(), await runsOf({ numRuns: quickRuns })]).toEqual([
+        usualRuns + 250,
+        quickRuns,
+      ]);
     } finally {
       vi.unstubAllEnvs();
     }
@@ -101,13 +105,13 @@ export function definePropertyRunnerTests(): void {
       undefined,
       250,
     ]);
-    for (const wrong of ["99", "-1", "250.5", "many"]) {
+    for (const wrong of ["0", "-1", "2.5", "many"]) {
       expect(() => runsFrom(wrong)).toThrow(`${runsVariable} is "${wrong}"`);
     }
   });
 
   test(
-    `a slow property given more runs by ${runsVariable} passes with fewer, once it has made the usual ${usualRuns}, and leaves none going`,
+    `a slow property that ${runsVariable} gives more runs passes with the usual ${usualRuns}, and leaves none going`,
     { timeout: longTimeout },
     async (context) => {
       const runs = { made: 0, going: 0 };
@@ -124,6 +128,47 @@ export function definePropertyRunnerTests(): void {
         vi.unstubAllEnvs();
       }
       expect(runs).toEqual({ made: usualRuns, going: 0 });
+    },
+  );
+
+  test(
+    `a slow property that fails in the runs ${runsVariable} adds still shrinks to its smallest counterexample`,
+    { timeout: longTimeout },
+    async (context) => {
+      const runs = { made: 0, failed: 0 };
+      const failsLate = fc.property(fc.nat({ max: 1_000 }), async (value) => {
+        runs.made += 1;
+        if (runs.made <= usualRuns || value <= 10) return;
+        runs.failed += 1;
+        await delay(runs.failed === 1 ? longTimeout / 2 : runTime);
+        throw new Error("The value is above 10.");
+      });
+      vi.stubEnv(runsVariable, "100000");
+      try {
+        const message = await messageOfFailure(assertProperty(context, failsLate));
+        expect(counterexampleIn(message), message).toBe("[11]");
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    },
+  );
+
+  test(
+    `a slow property that skips every run fails with ${runsVariable} set, as it does without`,
+    { timeout: longTimeout },
+    async (context) => {
+      const skips = fc.property(fc.nat(), async () => {
+        await delay(runTime / 20);
+        fc.pre(false);
+      });
+      vi.stubEnv(runsVariable, "100000");
+      try {
+        await expect(assertProperty(context, skips)).rejects.toThrow(
+          /too many pre-condition|after 0 tests/,
+        );
+      } finally {
+        vi.unstubAllEnvs();
+      }
     },
   );
 

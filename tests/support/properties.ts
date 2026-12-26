@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import type { TestContext } from "vite-plus/test";
-import { runsFrom, runsOfThisRun, usualRuns } from "#/tests/support/property-runs.ts";
+import { runsFrom, runsOfThisRun } from "#/tests/support/property-runs.ts";
 import { seedFrom, seedOfThisRun } from "#/tests/support/property-seed.ts";
 
 const shareOfTheTestTimeout = 0.9;
@@ -36,27 +36,22 @@ function timeLimit({ task }: TestContext): fc.Plugin<unknown>[] {
   return [fc.interruptAfterTimeLimit(runsOutAt - Date.now(), { failOnInterrupt: true })];
 }
 
-function stopsBetweenRunsAt(endsAt: number): fc.Plugin<unknown> {
-  return () => {
-    let made = 0;
-    return {
-      decorateRun: (nestedRun) => (value, executionContext) => {
-        if (made >= usualRuns && Date.now() >= endsAt) return new fc.PreconditionFailure(true);
-        made += 1;
-        return nestedRun(value, executionContext);
-      },
-    };
-  };
-}
-
-type RunBudget = { numRuns?: number; plugins: fc.Plugin<unknown>[] };
-
-function runBudget({ task }: TestContext, numRuns: number | undefined): RunBudget {
-  if (numRuns !== undefined) return { numRuns, plugins: [] };
-  const more = runsFrom(runsOfThisRun());
-  if (more === undefined) return { plugins: [] };
+function drawsUntilTheShareForMoreRuns({ task }: TestContext): fc.Plugin<unknown>[] {
   const endsAt = limitAt(task, shareForMoreRuns);
-  return { numRuns: more, plugins: endsAt === undefined ? [] : [stopsBetweenRunsAt(endsAt)] };
+  if (endsAt === undefined) return [];
+  return [
+    () => {
+      let stops = false;
+      return {
+        decorateGenerate: (nestedGenerate) => (mrng, runId) => {
+          stops = Date.now() >= endsAt;
+          return nestedGenerate(mrng, runId);
+        },
+        decorateRun: (nestedRun) => (value, executionContext) =>
+          stops ? new fc.PreconditionFailure(true) : nestedRun(value, executionContext),
+      };
+    },
+  ];
 }
 
 type Attempt = { key: string; going: Set<PromiseLike<unknown>> };
@@ -226,15 +221,20 @@ export async function assertProperty<Ts>(
   { numRuns, examples, seed, path, endOnFailure, verbose }: PropertyParameters<Ts> = {},
 ): Promise<void> {
   const recorder = replayRecorder();
-  const budget = runBudget(context, numRuns);
+  const plugins = [...timeLimit(context), tracksEachRun(context), recorder.plugin];
+  const moreRuns =
+    numRuns === undefined && path === undefined ? runsFrom(runsOfThisRun()) : undefined;
   try {
     await fc.assert(
       property,
-      parametersOf({ numRuns: budget.numRuns, examples, seed, path, endOnFailure, verbose }, [
-        ...timeLimit(context),
-        ...budget.plugins,
-        tracksEachRun(context),
-        recorder.plugin,
+      parametersOf({ numRuns, examples, seed, path, endOnFailure, verbose }, plugins),
+    );
+    if (moreRuns === undefined) return;
+    await fc.assert(
+      property,
+      parametersOf({ numRuns: moreRuns, seed, endOnFailure, verbose }, [
+        ...drawsUntilTheShareForMoreRuns(context),
+        ...plugins,
       ]),
     );
   } catch (failure) {

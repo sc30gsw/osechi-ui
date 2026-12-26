@@ -1,6 +1,6 @@
 import { createComponent, render } from "@solidjs/web";
 import { createSignal } from "solid-js";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
@@ -309,6 +309,7 @@ test("a cancel of an arrow key keeps the selection and tells onChange once", asy
 
 test("a controlled Tabs that cancels holds its value and raises no warning of the behaviour layer", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
   const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   const heard: (string | null)[] = [];
   const probe = mount({
@@ -327,7 +328,6 @@ test("a controlled Tabs that cancels holds its value and raises no warning of th
     expect(warn.mock.calls).toEqual([]);
   } finally {
     vi.unstubAllGlobals();
-    vi.useRealTimers();
     warn.mockRestore();
     probe.close();
   }

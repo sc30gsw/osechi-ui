@@ -6,3 +6,4 @@ await vi.advanceTimersByTimeAsync(300);
 await expect.poll(shown, { timeout: 3000 }).toBe(true);
 const byHand = (setTimeout: (run: () => void, delay: number) => void) => setTimeout(check, 50);
 const held = clock.setTimeout(check, 50);
+let timer: ReturnType<typeof setTimeout> | undefined;

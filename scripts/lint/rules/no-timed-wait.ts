@@ -1,5 +1,5 @@
 import { defineRule, type ESTree } from "vite-plus/lint/plugins";
-import { globalReferences } from "#/scripts/lint/solid-syntax.ts";
+import { globalReferences, isTypeQueryOperand } from "#/scripts/lint/solid-syntax.ts";
 
 const timers: ReadonlySet<string> = new Set(["setTimeout", "setInterval"]);
 const pages: ReadonlySet<string> = new Set(["window", "globalThis", "self"]);
@@ -35,6 +35,7 @@ export const noTimedWait = defineRule({
     return {
       "Program:exit"() {
         for (const { identifier } of globalReferences(context, read)) {
+          if (isTypeQueryOperand(identifier)) continue;
           const timer = timerRead(identifier);
           if (timer && !isNextTask(timer)) context.report({ node: timer, message });
         }

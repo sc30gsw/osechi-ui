@@ -35,6 +35,8 @@ export async function atRest(): Promise<void> {
   await framesDrawn();
   const moving = transitionsOf(document);
   if (moving.length === 0) return;
+  if (moving.some(({ playState }) => playState === "paused"))
+    throw new Error("a transition is held partway, so the page never comes to rest: call ended.");
   await Promise.allSettled(moving.map(({ finished }) => finished));
   await atRest();
 }

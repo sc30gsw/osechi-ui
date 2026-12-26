@@ -1,6 +1,9 @@
+import { join } from "node:path";
 import { expect, inject, test } from "vite-plus/test";
 import { componentExports, library } from "#/packages/core/tests/built-library.ts";
 import { primitivesLibrary } from "#/packages/primitives/tests/built-library.ts";
+import { exportsReturningAJsxElement, openLibraryProgram } from "#/scripts/component-props.ts";
+import { composedPackages } from "#/scripts/libraries.ts";
 import {
   type Built,
   carriersIn,
@@ -14,7 +17,26 @@ import {
   roadmapProblems,
 } from "#/scripts/roadmap.ts";
 
-const builtByName: Record<string, unknown> = library;
+const composedLibrary: Record<string, unknown> = Object.assign(
+  {},
+  ...(await Promise.all(
+    composedPackages.map(({ directory }) => import(join(directory, "dist/index.js"))),
+  )),
+);
+
+const builtByName: Record<string, unknown> = { ...library, ...composedLibrary };
+
+function composedComponents(): string[] {
+  const entries = composedPackages.map(({ entry }) => entry);
+  const { program, elementFile } = openLibraryProgram(entries);
+  try {
+    return exportsReturningAJsxElement(program, elementFile, entries)
+      .map(({ text }) => text)
+      .filter((name) => name in composedLibrary);
+  } finally {
+    program.dispose();
+  }
+}
 
 const fixture = [
   "## v1.0",
@@ -48,17 +70,19 @@ function stubLibrary(): Record<string, unknown> {
 
 test(`${roadmapFile} places every component of the built library once, in a step, as leaving or with the component that carries it, and every component and hook of a step marked merged is built by a registered library`, () => {
   const roadmap = readRoadmap();
-  const components = componentExports();
+  const components = [...componentExports(), ...composedComponents()];
   const built: Built = {
     components,
     carriedBy: carriersIn(builtByName, components),
-    hooks: [...Object.keys(library), ...Object.keys(primitivesLibrary)],
+    hooks: [...Object.keys(builtByName), ...Object.keys(primitivesLibrary)],
   };
 
   expect(roadmap.steps.length).toBeGreaterThan(0);
   expect(roadmap.steps.some(({ hooks }) => hooks.length > 0)).toBe(true);
   expect(built.components).toContain("DirectionProvider");
+  expect(built.components).toContain("ModalsProvider");
   expect(built.hooks).toContain("createDirection");
+  expect(built.hooks).toContain("createModals");
   expect(roadmapProblems(roadmap, built)).toEqual([]);
 });
 

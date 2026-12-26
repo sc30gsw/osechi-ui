@@ -48,12 +48,16 @@ const wholeModule = ["the whole module"];
 const pureImports: ReadonlySet<string> = new Set(["isWrappable of solid-js"]);
 
 function namesTakenBy(statement: ts.ImportDeclaration | ts.ExportDeclaration): readonly string[] {
-  const clause = ts.isImportDeclaration(statement) ? statement.importClause : undefined;
-  const bindings = clause?.namedBindings;
-  if (bindings === undefined || !ts.isNamedImports(bindings) || clause?.name !== undefined) {
+  if (ts.isImportDeclaration(statement) && statement.importClause?.name !== undefined) {
     return wholeModule;
   }
-  return bindings.elements
+  const named = ts.isImportDeclaration(statement)
+    ? statement.importClause?.namedBindings
+    : statement.exportClause;
+  if (named === undefined || !(ts.isNamedImports(named) || ts.isNamedExports(named))) {
+    return wholeModule;
+  }
+  return [...named.elements]
     .filter((element) => !element.isTypeOnly)
     .map((element) => (element.propertyName ?? element.name).text);
 }

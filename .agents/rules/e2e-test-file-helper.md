@@ -1,1 +1,0 @@
-| e2e-test-file-helper | An e2e test file, and each helper that `e2eModules` in `vite.config.ts` names, imports each module once, with `type` written inside the braces, and writes a relative specifier with its file extension. | lint | `vp check --deny-warnings`, through the lint override for `e2eModules` in `vite.config.ts` (`import/extensions` and `import/no-duplicates`). |

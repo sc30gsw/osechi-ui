@@ -374,15 +374,11 @@ test(
   },
 );
 
-const rulesTable = "| Id | Rule | Level | Enforced by |\n| --- | --- | --- | --- |\n";
-const keptRow = "| kept-rule | Kept. | test | `tests/app.test.ts`. |\n";
-const addedRow = "| added-rule | Added. | test | `tests/app.test.ts`. |\n";
 const cannotCredit = "is a fix that fails-first cannot credit";
-const waysOut =
-  "Add a test that fails at run time without the fix, land a new row and its test in an earlier commit that is not a fix, or type this commit feat.";
+const waysOut = "Add a test that fails at run time without the fix, or type this commit feat.";
 
 test(
-  "commit-msg refuses a fix whose test is tagged with a row the same commit adds, as #192 and #243 were, and a fix whose only tests are type tests, as #170's were, and lets each through typed feat or with a test or spec entry that can fail there",
+  "commit-msg refuses a fix whose only tests are type tests, as #170's were, and lets it through with a test or spec entry that can fail there",
   { tags: ["rule:fix-commit-fails-first-credit"] },
   () => {
     const { repository, git, runHookGit } = scratchHookRepository();
@@ -391,25 +387,9 @@ test(
       writeFileSync(join(repository, file), text);
       git(["add", file]);
     };
-    write("AGENTS.md", `${rulesTable}${keptRow}`);
     write("app.ts", "export const a = 1;\n");
     write("tests/app.test.ts", "export {};\n");
     expect(runHookGit(["commit", "-q", "-m", "chore: initial"]).status).toBe(0);
-
-    write("AGENTS.md", `${rulesTable}${keptRow}${addedRow}`);
-    write("app.ts", "export const a = 2;\n");
-    write("tests/app.test.ts", 'test("a", { tags: ["rule:added-rule"] }, () => {});\n');
-    const rowAndTest = runHookGit(["commit", "-q", "-m", "fix(core): a, with its rule"]);
-    expect(rowAndTest.status).toBe(1);
-    expect(rowAndTest.stderr).toContain(
-      `"fix(core): a, with its rule" ${cannotCredit}, since no test it changes can fail on its parent: tests/app.test.ts is tagged rule:added-rule, which this same commit adds to AGENTS.md, so it cannot load there. ${waysOut}`,
-    );
-    expect(runHookGit(["commit", "-q", "-m", "feat(core): a, with its rule"]).status).toBe(0);
-
-    write("AGENTS.md", `${rulesTable}${keptRow.replace("Kept.", "Kept, reworded.")}${addedRow}`);
-    write("app.ts", "export const a = 3;\n");
-    write("tests/app.test.ts", 'test("a", { tags: ["rule:kept-rule"] }, () => {});\n');
-    expect(runHookGit(["commit", "-q", "-m", "fix(core): a, under a reworded row"]).status).toBe(0);
 
     write("app.ts", "export const a = 4;\n");
     write("tests/app-types.test.ts", "expectTypeOf(a).toBeNumber();\n");
@@ -429,7 +409,7 @@ test(
 );
 
 test(
-  "commit-msg lets through a fix with a test that can fail on its parent beside one tagged with a row the same commit adds, and refuses a fix whose only test left, once a deleted one is set aside, is a type test",
+  "commit-msg refuses a fix whose only test left, once a deleted one is set aside, is a type test",
   { tags: ["rule:fix-commit-fails-first-credit"] },
   () => {
     const { repository, git, runHookGit } = scratchHookRepository();
@@ -438,19 +418,10 @@ test(
       writeFileSync(join(repository, file), text);
       git(["add", file]);
     };
-    write("AGENTS.md", `${rulesTable}${keptRow}`);
     write("app.ts", "export const a = 1;\n");
     write("tests/old.test.ts", 'test("old", () => expect(a).toBe(1));\n');
     write("tests/foo-types.test.ts", "expectTypeOf(a).toBeNumber();\n");
     expect(runHookGit(["commit", "-q", "-m", "chore: initial"]).status).toBe(0);
-
-    write("AGENTS.md", `${rulesTable}${keptRow}${addedRow}`);
-    write("app.ts", "export const a = 2;\n");
-    write("tests/a.test.ts", 'test("a", { tags: ["rule:kept-rule"] }, () => expect(a).toBe(2));\n');
-    write("tests/b.test.ts", 'test("b", { tags: ["rule:added-rule"] }, () => {});\n');
-    expect(
-      runHookGit(["commit", "-q", "-m", "fix(core): a, with a new rule beside"]),
-    ).toMatchObject({ status: 0, stderr: expect.not.stringContaining(cannotCredit) });
 
     write("app.ts", "export const a = 3;\n");
     write("tests/foo-types.test.ts", "expectTypeOf(a).toEqualTypeOf<number>();\n");

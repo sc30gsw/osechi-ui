@@ -175,6 +175,7 @@ async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
   const scratch = mkdtempSync(join(formalScratchRoot, "tlc-"));
   try {
     const config = stageIn(scratch, spec, options);
+    const dumpFile = dumpFileOf(scratch, basename(spec));
     const graphFile = join(scratch, "graph.dot");
     const args = [
       ...javaOptions,
@@ -207,9 +208,8 @@ async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
         ? parseStateGraph(readFileSync(graphFile, "utf8"))
         : undefined;
     if (graph?.states.size === countsIn(stdout).distinct && graph.states.size > 0) {
-      const kept = dumpFileOf(scratch, basename(spec));
-      mkdirSync(dirname(kept), { recursive: true });
-      renameSync(graphFile, kept);
+      mkdirSync(dirname(dumpFile), { recursive: true });
+      renameSync(graphFile, dumpFile);
     }
     return { spec, rule, ...countsIn(stdout), output, graph };
   } finally {

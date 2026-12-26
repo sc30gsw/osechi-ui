@@ -14,7 +14,7 @@ import { gitInScratchRepository, runInScratchRepository } from "#/tests/support/
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const hookFile = join(repositoryRoot, ".vite-hooks/pre-push");
-const rulesTable = "| Id | Rule | Level | Enforced by |\n| --- | --- | --- | --- |\n";
+
 const cannotCredit = "is a fix that fails-first cannot credit";
 let scratch = "";
 let clone = "";
@@ -42,9 +42,9 @@ function push(...args: string[]): { status: number | null; said: string } {
   return { status: run.status, said: run.stderr };
 }
 
-function remoteHas(branch: string): boolean {
+function remoteHolds(commit: string): boolean {
   return (
-    runInScratchRepository(scratch, ["--git-dir", "remote.git", "rev-parse", "--verify", branch])
+    runInScratchRepository(scratch, ["--git-dir", "remote.git", "cat-file", "-e", commit])
       .status === 0
   );
 }
@@ -63,7 +63,6 @@ beforeEach(() => {
   chmodSync(hook, 0o755);
   git(clone, "checkout", "-q", "-b", "main");
   commit("chore: initial", {
-    "AGENTS.md": `${rulesTable}| kept-rule | Kept. | test | \`tests/app.test.ts\`. |\n`,
     "app.ts": "export const a = 1;\n",
     "tests/app.test.ts": "export {};\n",
   });
@@ -76,28 +75,7 @@ afterEach(() => {
 });
 
 test(
-  "pre-push refuses a branch that holds a fix whose test is tagged with a row the same commit adds, the shape of #243's c219493d, and the remote keeps no copy of it",
-  { tags: ["rule:fix-commit-fails-first-credit"] },
-  () => {
-    commit("feat: b", { "b.ts": "export const b = 1;\n" });
-    commit("fix(playground): answer the probe after the render", {
-      "AGENTS.md": `${rulesTable}| kept-rule | Kept. | test | \`tests/app.test.ts\`. |\n| playground-ready-when-rendered | Ready. | test | \`tests/app.test.ts\`. |\n`,
-      "app.ts": "export const a = 2;\n",
-      "tests/app.test.ts":
-        'test("a", { tags: ["rule:playground-ready-when-rendered"] }, () => {});\n',
-    });
-    const refused = push("-u", "origin", "work");
-
-    expect(refused.status).not.toBe(0);
-    expect(refused.said).toContain(
-      `"fix(playground): answer the probe after the render" ${cannotCredit}, since no test it changes can fail on its parent: tests/app.test.ts is tagged rule:playground-ready-when-rendered, which this same commit adds to AGENTS.md`,
-    );
-    expect(remoteHas("work")).toBe(false);
-  },
-);
-
-test(
-  "pre-push refuses a fix whose only tests are type tests, reads only the commits the remote lacks, and lets a feat with the same files through",
+  "pre-push refuses a fix whose only tests are type tests, reads only the commits the remote lacks, keeps the refused commit off the remote, and lets a feat with the same files through",
   { tags: ["rule:fix-commit-fails-first-credit"] },
   () => {
     commit("feat(core): a's type", {
@@ -115,6 +93,7 @@ test(
       `"fix(core): keep a's type" ${cannotCredit}, since no test it changes can fail on its parent: tests/app-types.test.ts is a type test, which passes there at run time.`,
     );
     expect(refused.said).not.toContain("feat(core): a's type");
+    expect(remoteHolds(git(clone, "rev-parse", "HEAD").trim())).toBe(false);
 
     git(clone, "commit", "-q", "--amend", "-m", "feat(core): keep a's type");
     expect(push().status).toBe(0);

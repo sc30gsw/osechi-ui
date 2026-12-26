@@ -129,7 +129,8 @@ type DataAttributes = {
   readonly [Attribute in `data-${string}`]?: string | number | boolean | undefined;
 };
 
-type FieldProps = Omit<ComponentProps<"input">, "children" | "value"> & DataAttributes;
+type FieldProps = Omit<ComponentProps<"input">, "children" | "value" | `prop:${string}`> &
+  DataAttributes;
 
 type InputPart = Exclude<keyof typeof InputBase.classes, "root">;
 
@@ -155,7 +156,7 @@ export type TimePickerProps = ElementProps<
     name?: string;
     /** The `form` of the hidden input. */
     form?: string;
-    /** The props of the hidden input, over what the component gives it. */
+    /** The props of the hidden input, over what the component gives it, without `prop:` keys. */
     hiddenInputProps?: Omit<FieldProps, "type"> & { value?: string };
     /** The earliest time. An earlier one turns into it when the focus leaves the fields. */
     min?: string;
@@ -189,14 +190,15 @@ export type TimePickerProps = ElementProps<
     onFocus?: (event: FocusEvent) => void;
     /** Called when the focus leaves the fields. */
     onBlur?: (event: FocusEvent) => void;
-    /** The props of the hours field. */
+    /** The props of the hours field, without `prop:` keys. */
     hoursInputProps?: FieldProps;
-    /** The props of the minutes field. */
+    /** The props of the minutes field, without `prop:` keys. */
     minutesInputProps?: FieldProps;
-    /** The props of the seconds field. */
+    /** The props of the seconds field, without `prop:` keys. */
     secondsInputProps?: FieldProps;
-    /** The props of the day period field. */
-    amPmSelectProps?: Omit<ComponentProps<"select">, "children" | "value"> & DataAttributes;
+    /** The props of the day period field, without `prop:` keys. */
+    amPmSelectProps?: Omit<ComponentProps<"select">, "children" | "value" | `prop:${string}`> &
+      DataAttributes;
     /** Keeps the time as it is, and the dropdown closed. */
     readOnly?: boolean;
     /** Reads a pasted text as a time, in place of the reading of `HH:mm` and `HH:mm:ss`. */
@@ -353,7 +355,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   };
   const hoursPlaceholder = () =>
     isDuration() && props.hoursPlaceholder === "--"
-      ? "-".repeat(props.minHoursDigits)
+      ? "-".repeat(Math.max(0, props.minHoursDigits))
       : props.hoursPlaceholder;
   const hoursWidth = () => {
     const digits = digitsOfHours(time.fields().hours, props.minHoursDigits);
@@ -545,6 +547,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
       </Popover.Target>
       <PopoverDropdown
         {...part("dropdown", () => ({
+          class: [...fontSize.resolved().classes],
           style: fontSize.resolved().properties,
           onMouseDown: (event: MouseEvent) => event.preventDefault(),
         }))}

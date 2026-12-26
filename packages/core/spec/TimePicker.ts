@@ -607,36 +607,6 @@ const otherEntries: readonly Entry[] = [
       expect(names()[0], "the label's").toBeNull();
     },
   },
-  {
-    ...holds,
-    id: "TimePicker.refs.fields",
-    says: "the ref of each field receives it once, and so does the ref in the props of each",
-    about: "prop hoursRef",
-    fixture: picker({
-      format: "12h",
-      withSeconds: true,
-      hoursRef: received("hours"),
-      minutesRef: received("minutes"),
-      secondsRef: received("seconds"),
-      amPmRef: received("amPm"),
-      hoursInputProps: { ref: received("hours props") },
-      minutesInputProps: { ref: received("minutes props") },
-      secondsInputProps: { ref: received("seconds props") },
-      amPmSelectProps: { ref: received("amPm props") },
-    }),
-    assert: ({ root }) => {
-      const [hours, minutes, seconds, amPm] = fieldsIn(root);
-      const given = [hours, minutes, seconds, amPm].map((field) => [
-        ...(fieldsReceived.get(field) ?? []),
-      ]);
-      expect(given.map((names) => names.sort())).toEqual([
-        ["hours", "hours props"],
-        ["minutes", "minutes props"],
-        ["seconds", "seconds props"],
-        ["amPm", "amPm props"],
-      ]);
-    },
-  },
 ];
 
 const dropdownEntries: readonly Entry[] = [
@@ -779,6 +749,327 @@ const dropdownEntries: readonly Entry[] = [
   },
 ];
 
+const everyField = { format: "12h", withSeconds: true } as const;
+
+const attributesOf = (root: Element, attribute: string) =>
+  fieldsIn(root).map((field) => field.getAttribute(attribute));
+
+const only = (at: number, value: unknown) =>
+  [0, 1, 2, 3].map((each) => (each === at ? value : null));
+
+const fieldPropsEntries = (
+  ["hoursInputProps", "minutesInputProps", "secondsInputProps", "amPmSelectProps"] as const
+).map((prop, at): Entry => ({
+  ...holds,
+  id: `TimePicker.fields.${prop}`,
+  says: `${prop} reach their field alone, and a key that their handler prevents does nothing else`,
+  about: `prop ${prop}`,
+  fixture: picker({
+    ...everyField,
+    defaultValue: "10:20:30",
+    [prop]: { "data-own": "x", onKeyDown: (event: KeyboardEvent) => event.preventDefault() },
+  }),
+  assert: ({ root }) => {
+    expect(attributesOf(root, "data-own")).toEqual(only(at, "x"));
+    fieldsIn(root)[at].focus();
+    press(root, "ArrowUp");
+    expect(shown(root), "prevented").toEqual(["10", "20", "30", "AM"]);
+  },
+}));
+
+const refEntries = (
+  [
+    ["hoursRef", "hoursInputProps"],
+    ["minutesRef", "minutesInputProps"],
+    ["secondsRef", "secondsInputProps"],
+    ["amPmRef", "amPmSelectProps"],
+  ] as const
+).map(([prop, props], at): Entry => ({
+  ...holds,
+  id: `TimePicker.fields.${prop}`,
+  says: `${prop} receives its field once, and so does the ref in ${props}`,
+  about: `prop ${prop}`,
+  fixture: picker({
+    ...everyField,
+    [prop]: received(prop),
+    [props]: { ref: received(props) },
+  }),
+  assert: ({ root }) => {
+    const given = fieldsIn(root).map((field) => fieldsReceived.get(field)?.toSorted() ?? null);
+    expect(given).toEqual(only(at, [prop, props].toSorted()));
+  },
+}));
+
+const labelEntries = (["minutesInputLabel", "secondsInputLabel", "amPmInputLabel"] as const).map(
+  (prop, before): Entry => ({
+    ...holds,
+    id: `TimePicker.fields.${prop}`,
+    says: `${prop} names its field and its list`,
+    about: `prop ${prop}`,
+    fixture: picker({ ...inlineDropdown, ...everyField, [prop]: "Own name" }),
+    assert: async ({ root, container }) => {
+      expect(attributesOf(root, "aria-label")[before + 1]).toBe("Own name");
+      fieldsIn(root)[0].focus();
+      await expect
+        .poll(() => partsOf(container, "controlsList")[before + 1]?.getAttribute("aria-label"))
+        .toBe("Own name");
+    },
+  }),
+);
+
+const placeholderEntries = (
+  ["hoursPlaceholder", "minutesPlaceholder", "secondsPlaceholder"] as const
+).map((prop, at): Entry => ({
+  ...holds,
+  id: `TimePicker.fields.${prop}`,
+  says: `${prop} shows in its field alone while that is empty, in place of two dashes`,
+  about: `prop ${prop}`,
+  fixture: picker({ withSeconds: true, [prop]: "?" }),
+  assert: ({ root }) => {
+    expect(attributesOf(root, "placeholder")).toEqual(
+      ["--", "--", "--"].map((dashes, each) => (each === at ? "?" : dashes)),
+    );
+  },
+}));
+
+const formEntries: readonly Entry[] = [
+  {
+    ...holds,
+    id: "TimePicker.name.sent",
+    says: "a form sends the time under name, and nothing without a name",
+    about: "prop name",
+    fixture: picker({ defaultValue: "09:05" }),
+    assert: ({ root, update }) => {
+      const form = document.createElement("form");
+      root.before(form);
+      form.append(root);
+      expect([...new FormData(form)], "without a name").toEqual([]);
+      update({ name: "start" });
+      expect([...new FormData(form)]).toEqual([["start", "09:05"]]);
+      form.replaceWith(root);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.form.named",
+    says: "form ties the time to a form elsewhere on the page",
+    about: "prop form",
+    fixture: picker({ defaultValue: "09:05", name: "start", form: "booking" }),
+    assert: ({ root }) => {
+      const form = document.createElement("form");
+      form.id = "booking";
+      root.after(form);
+      expect([...new FormData(form)]).toEqual([["start", "09:05"]]);
+      form.remove();
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.hidden-input-props.over",
+    says: "hiddenInputProps go on the hidden input, over what the picker gives it",
+    about: "prop hiddenInputProps",
+    fixture: picker({ name: "start", hiddenInputProps: { name: "own", id: "sent" } }),
+    assert: ({ root }) => {
+      expect([hiddenIn(root).name, hiddenIn(root).id]).toEqual(["own", "sent"]);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.clear-button-props.press",
+    says: "clearButtonProps go on the clear button, and its onClick runs beside the clearing",
+    about: "prop clearButtonProps",
+    fixture: picker({
+      clearable: true,
+      defaultValue: "10:20",
+      clearButtonProps: { "aria-label": "Empty it", onClick: () => void heard.push("pressed") },
+    }),
+    assert: ({ root }) => {
+      heard.length = 0;
+      const button = root.querySelector("button");
+      expect(button?.getAttribute("aria-label")).toBe("Empty it");
+      button?.click();
+      expect(heard).toEqual(["pressed"]);
+      expect(shown(root)).toEqual(["", ""]);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.max.left",
+    says: "a time after max turns into max when the focus leaves the fields, and max itself stays",
+    about: "prop max",
+    fixture: picker({ max: "18:00", defaultValue: "18:00" }),
+    assert: async ({ root }) => {
+      for (const [minutes, left] of [
+        ["00", "18:00"],
+        ["01", "18:00"],
+      ]) {
+        typeIn(root, 1, minutes);
+        fieldsIn(root)[1].blur();
+        await settled();
+        expect(hiddenIn(root).value, minutes).toBe(left);
+      }
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.seconds-step.steps",
+    says: "secondsStep is what an arrow key adds to the seconds and the gap between the seconds listed",
+    about: "prop secondsStep",
+    fixture: picker({
+      ...inlineDropdown,
+      defaultValue: "10:20:00",
+      withSeconds: true,
+      secondsStep: 20,
+    }),
+    assert: async ({ root, container }) => {
+      fieldsIn(root)[2].focus();
+      press(root, "ArrowUp");
+      expect(shown(root)[2]).toBe("20");
+      await expect.poll(() => partsOf(container, "controlsList")).toHaveLength(3);
+      expect(textsOf([...partsOf(container, "controlsList")[2].children])).toEqual([
+        "00",
+        "20",
+        "40",
+      ]);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.min-hours-digits.width",
+    says: "minHoursDigits is the least number of dashes and of digits a duration has room for, and a negative one gives none",
+    about: "prop minHoursDigits",
+    fixture: picker({ type: "duration", minHoursDigits: 4 }),
+    assert: ({ root, update }) => {
+      const hours = fieldsIn(root)[0];
+      expect([hours.getAttribute("placeholder"), hours.style.width]).toEqual([
+        "----",
+        "calc(4ch + 0.3em)",
+      ]);
+      update({ minHoursDigits: -1 });
+      expect([hours.getAttribute("placeholder"), hours.style.width]).toEqual([
+        "",
+        "calc(2ch + 0.3em)",
+      ]);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.focus.left",
+    says: "onBlur hears the focus leave the fields once, not a move between them",
+    about: "prop onBlur",
+    fixture: picker({ onBlur: () => void heard.push("blur") }),
+    assert: ({ root }) => {
+      heard.length = 0;
+      fieldsIn(root)[0].focus();
+      fieldsIn(root)[1].focus();
+      expect(heard, "inside").toEqual([]);
+      fieldsIn(root)[1].blur();
+      expect(heard, "left").toEqual(["blur"]);
+    },
+  },
+];
+
+const shownWithLists = [
+  "fieldsRoot",
+  "fieldsGroup",
+  "field",
+  "dropdown",
+  "controlsListGroup",
+  "scrollarea",
+  "controlsList",
+  "control",
+] as const;
+
+const shownWithPresets = [
+  "presetsRoot",
+  "presetsGroup",
+  "presetsGroupLabel",
+  "presetControl",
+] as const;
+
+const ownClasses = Object.fromEntries(reference.parts.map((part) => [part, `own-${part}`]));
+
+const openedEntries: readonly Entry[] = [
+  {
+    ...holds,
+    id: "TimePicker.parts.classes",
+    says: "each part has its stable class and takes the class that classes gives it",
+    about: "every part",
+    fixture: picker({ ...inlineDropdown, classes: ownClasses }),
+    assert: async ({ root, container, update }) => {
+      const lacking = (parts: readonly string[]) =>
+        parts.filter(
+          (part) => container.querySelector(`.osechi-TimePicker-${part}.own-${part}`) === null,
+        );
+      fieldsIn(root)[0].focus();
+      await expect.poll(() => lacking(shownWithLists)).toEqual([]);
+      update({ presets: [{ label: "Morning", values: ["09:00"] }] });
+      expect(lacking(shownWithPresets), "with presets").toEqual([]);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.control-font-size.follows",
+    says: "the times in the dropdown take the font size of size",
+    about: "variable --control-font-size",
+    fixture: picker({ ...inlineDropdown, size: "xs" }),
+    assert: async ({ root, container, update }) => {
+      const sizes = () =>
+        [fieldsIn(root)[0], ...partsOf(container, "control").slice(0, 1)].map(
+          (element) => getComputedStyle(element).fontSize,
+        );
+      fieldsIn(root)[0].focus();
+      await expect.poll(sizes).toEqual(["12px", "12px"]);
+      update({ size: "xl" });
+      expect(sizes()).toEqual(["20px", "20px"]);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.max-dropdown-content-height.lists",
+    says: "maxDropdownContentHeight is the height of each list",
+    about: "prop maxDropdownContentHeight",
+    fixture: picker({ ...inlineDropdown, maxDropdownContentHeight: 90 }),
+    assert: async ({ root, container }) => {
+      fieldsIn(root)[0].focus();
+      await expect
+        .poll(() => partsOf(container, "scrollarea").map(({ offsetHeight }) => offsetHeight))
+        .toEqual([90, 90]);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.scroll-area-props.lists",
+    says: "scrollAreaProps go on the scroll area of each list",
+    about: "prop scrollAreaProps",
+    fixture: picker({ ...inlineDropdown, scrollAreaProps: { id: "times" } }),
+    assert: async ({ root, container }) => {
+      fieldsIn(root)[0].focus();
+      await expect
+        .poll(() => partsOf(container, "scrollarea").map(({ id }) => id))
+        .toEqual(["times", "times"]);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.presets.closes",
+    says: "closeDropdownOnPresetSelect closes the dropdown at a preset, and without it the dropdown stays open",
+    about: "prop closeDropdownOnPresetSelect",
+    fixture: picker({ ...inlineDropdown, presets: ["10:00", "11:00"] }),
+    assert: async ({ root, container, update }) => {
+      fieldsIn(root)[0].focus();
+      await expect.poll(() => partsOf(container, "presetControl")).toHaveLength(2);
+      partsOf(container, "presetControl")[0].click();
+      await settled();
+      expect(isOpen(container), "without it").toBe(true);
+      update({ closeDropdownOnPresetSelect: true });
+      partsOf(container, "presetControl")[1].click();
+      await expect.poll(() => isOpen(container)).toBe(false);
+      expect(shown(root)).toEqual(["11", "00"]);
+    },
+  },
+];
+
 export const timePickerSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
@@ -786,6 +1077,12 @@ export const timePickerSpec: FunctionSpec<typeof reference> = {
     ...keyEntries,
     ...otherEntries,
     ...dropdownEntries,
+    ...fieldPropsEntries,
+    ...refEntries,
+    ...labelEntries,
+    ...placeholderEntries,
+    ...formEntries,
+    ...openedEntries,
     ...entriesOverInputBase("TimePicker", (area) => `TimePicker.${area}`),
   ],
 };

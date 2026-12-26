@@ -1,5 +1,5 @@
 export const TimePicker = {
-  label: "Start",
+  "aria-label": "Start",
   hoursInputLabel: "Hours",
   minutesInputLabel: "Minutes",
   secondsInputLabel: "Seconds",

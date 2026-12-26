@@ -629,6 +629,27 @@ test("a value of no characters stays the value of its box, in a group and in a f
   expect(new FormData(host.querySelector("form") as HTMLFormElement).get("alone")).toBe("");
 });
 
+test('a box with no value stands for "on" in its group, and can be taken back at the limit', async () => {
+  const { host, box } = mounted(() => (
+    <form>
+      <Checkbox.Group name="choices" maxSelectedValues={1}>
+        <Checkbox label="Any" />
+      </Checkbox.Group>
+    </form>
+  ));
+  const sent = () => new FormData(host.querySelector("form") as HTMLFormElement).get("choices");
+  await userEvent.click(box);
+  await inTheNextTask();
+  expect({ ticked: box.checked, disabled: box.disabled, sent: sent() }).toEqual({
+    ticked: true,
+    disabled: false,
+    sent: "on",
+  });
+  await userEvent.click(box);
+  await inTheNextTask();
+  expect({ ticked: box.checked, sent: sent() }).toEqual({ ticked: false, sent: "" });
+});
+
 test("a box is a checkbox whatever type attributes gives its input", () => {
   const type: PropertyKey = "type";
   const { box } = mounted(() => <Checkbox label="A" attributes={{ input: { [type]: "radio" } }} />);

@@ -264,6 +264,7 @@ export type CheckboxProps = ElementProps<
 >;
 
 const isTheType = (key: PropertyKey) => key === "type";
+const valueWhenOmitted = "on";
 const unlistedVariant = "filled";
 const defaults = defaultsOf<CheckboxProps>(checkboxVariables)({
   labelPosition: "right",
@@ -277,8 +278,9 @@ export function Checkbox(rawProps: CheckboxProps) {
   const group = useCheckboxGroup();
   const field = createInlineField(props);
   const size = () => props.size ?? group?.size() ?? undefined;
-  const disabled = () => props.disabled === true || group?.locks(props.value) === true;
-  const held = () => group?.has(props.value) ?? props.checked ?? undefined;
+  const groupValue = () => props.value ?? valueWhenOmitted;
+  const disabled = () => props.disabled === true || group?.locks(groupValue()) === true;
+  const held = () => group?.has(groupValue()) ?? props.checked ?? undefined;
   const { ref, showAfterTheEvent } = createHeldChecked(held);
   let control: HTMLInputElement | undefined;
   createEffect(

@@ -23,20 +23,14 @@ const rings = [
   },
   { component: "Tabs", part: "tab", section: tabsLooksValues.href.slice(1), offset: "2px" },
   { component: "TabsPanel", part: "root", section: tabsLooksValues.href.slice(1), offset: "2px" },
-  {
-    component: "ScrollArea",
-    part: "root",
-    section: "scroll-area",
-    offset: "-2px",
-    focused: "viewport",
-  },
+  { component: "ScrollArea", part: "root", section: "scroll-area", offset: "-2px" },
 ] as const;
 
 const mostStops = 5;
 
 describe("the focus ring", () => {
-  for (const { component, part, section, offset, ...drawn } of rings) {
-    const focused = "focused" in drawn ? drawn.focused : part;
+  for (const { component, part, section, offset } of rings) {
+    const drawnBy = component === "ScrollArea" ? "::after" : null;
     test(`Tab moves focus into ${component} and draws the 2px ring of the primary colour at ${offset}`, async ({
       browser,
       hydrated,
@@ -45,21 +39,20 @@ describe("the focus ring", () => {
       const page = playwrightPage(hydrated);
       const first = inSection(page, section).locator(`.osechi-${component}-${part}`).first();
       const isFocused = () =>
-        inSection(page, section)
-          .locator(`.osechi-${component}-${focused}`)
-          .first()
-          .evaluate((element) => element === document.activeElement);
+        first.evaluate((element) => element.matches(":focus, :has(> :focus)"));
       const ring = () =>
-        first.evaluate((element) => {
+        first.evaluate((element, pseudo) => {
           const probe = document.createElement("i");
           probe.style.color = "var(--osechi-color-primary-6)";
           element.parentElement?.append(probe);
           const primary = getComputedStyle(probe).color;
           probe.remove();
-          const { outlineStyle, outlineWidth, outlineOffset, outlineColor } =
-            getComputedStyle(element);
+          const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(
+            element,
+            pseudo,
+          );
           return { outlineStyle, outlineWidth, outlineOffset, primary: outlineColor === primary };
-        });
+        }, drawnBy);
 
       await caption(browser, component, "Before: nothing has focus, and no ring is drawn.");
       expect((await ring()).outlineStyle).toBe("none");

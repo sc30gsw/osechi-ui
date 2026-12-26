@@ -169,9 +169,8 @@ test.for(configuredComponents)(
   },
 );
 
-const outlineOf = (element: Element | null) => {
-  if (element === null) return "none";
-  const { outlineStyle, outlineWidth } = getComputedStyle(element);
+const outlineOf = (element: Element, pseudo?: string) => {
+  const { outlineStyle, outlineWidth } = getComputedStyle(element, pseudo);
   return `${outlineStyle} ${outlineWidth}`;
 };
 
@@ -180,16 +179,16 @@ test.for(configuredComponents)(
   async (name) => {
     const shown = preview(mount(name));
     await overflowingRegionsBecomeTabStops();
-    await userEvent.tab();
     const problems = [...shown.querySelectorAll<HTMLElement>('[class*="osechi-"]')]
       .filter((element) => element.tabIndex >= 0 && element.checkVisibility())
       .flatMap((element) => {
-        element.focus();
-        if (!element.matches(":focus-visible")) return [];
-        return [element, element.parentElement].map(outlineOf).includes("solid 2px")
+        element.focus({ focusVisible: true });
+        if (document.activeElement !== element) return [];
+        const around = element.parentElement ?? element;
+        return [outlineOf(element), outlineOf(around, "::after")].includes("solid 2px")
           ? []
           : [
-              `${name}: ${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, or the part around it, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
+              `${name}: ${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, or the ::after of the part around it, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
             ];
       });
 

@@ -57,15 +57,21 @@ const styles = stylex.create({
     "--scrollarea-over-scroll-behavior": "auto",
     "--scrollarea-scrollbar-size": "0.75rem",
     boxSizing: "border-box",
-    outlineColor: focusRing.color,
-    outlineOffset: focusRing.inside,
-    outlineStyle: {
-      default: "none",
-      ":has(> :focus-visible)": "solid",
-    },
-    outlineWidth: focusRing.width,
     overflow: "hidden",
     position: "relative",
+    "::after": {
+      content: '""',
+      inset: 0,
+      outlineColor: focusRing.color,
+      outlineOffset: focusRing.inside,
+      outlineStyle: {
+        default: "none",
+        ":has(> :focus-visible)": "solid",
+      },
+      outlineWidth: focusRing.width,
+      pointerEvents: "none",
+      position: "absolute",
+    },
   },
   viewport: {
     "--scrollarea-fade-bottom": {
@@ -86,6 +92,7 @@ const styles = stylex.create({
     },
     boxSizing: "border-box",
     height: "100%",
+    isolation: "isolate",
     maskComposite: {
       default: null,
       "[data-scroll-fade]": "intersect",

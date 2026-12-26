@@ -214,29 +214,27 @@ export const scrollAreaSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
-    ...([undefined, true] as const).map((scrollFade) => ({
-      id: scrollFade
-        ? ("ScrollArea.viewport.focus-ring-scroll-fade" as const)
-        : ("ScrollArea.viewport.focus-ring" as const),
-      says: `the focus ring of a viewport the keyboard focuses is drawn on the root, inside its edges${scrollFade ? ", where scrollFade does not fade it" : ""}, and a pointer's focus draws none`,
-      about: "part viewport" as const,
-      fixture: area({ scrollFade }),
-      assert: async ({ root, at }: Rendered) => {
+    {
+      id: "ScrollArea.viewport.focus-ring",
+      says: "the ring of a viewport the keyboard focuses is drawn by the root, inside its edges and above the content, and a pointer's focus draws none",
+      about: "part viewport",
+      fixture: area(),
+      assert: async ({ root, at }) => {
         const element = at(viewport);
         await vi.waitFor(() => expect(element.tabIndex, "tab stop").toBe(0));
-        const ring = () =>
-          ["outline-style", "outline-width", "outline-offset", "mask-image"].map((property) =>
-            computed(root, property),
-          );
+        const ring = () => {
+          const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(root, "::after");
+          return [outlineStyle, outlineWidth, outlineOffset];
+        };
         element.focus({ focusVisible: false });
         expect(ring()[0], "a pointer's focus").toBe("none");
         element.blur();
         element.focus({ focusVisible: true });
-        expect(ring(), "the keyboard's focus").toEqual(["solid", "2px", "-2px", "none"]);
+        expect(ring(), "the keyboard's focus").toEqual(["solid", "2px", "-2px"]);
         expect(computed(element, "outline-style"), "the viewport's own").toBe("none");
       },
-      status: "holds" as const,
-    })),
+      status: "holds",
+    },
     {
       id: "ScrollArea.scrollbar.accessibility",
       says: "the scrollbars and the corner are hidden from assistive technology, and axe finds nothing",

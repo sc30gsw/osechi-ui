@@ -1,5 +1,6 @@
 import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
+import { page as browserPage } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 import { mounted, reader } from "#/tests/direction-pages.tsx";
 import {
@@ -36,6 +37,54 @@ function viewportIn(host: HTMLElement): HTMLElement {
   if (viewport === null) throw new Error("The area has no viewport.");
   return viewport;
 }
+
+async function coloursAtTheEdges(element: HTMLElement): Promise<string[]> {
+  const base64 = await browserPage.screenshot({ element, base64: true, save: false });
+  const image = new Image();
+  image.src = `data:image/png;base64,${base64}`;
+  await image.decode();
+  const { width, height } = image;
+  const context = new OffscreenCanvas(width, height).getContext("2d");
+  if (context === null) throw new Error("The browser gives no canvas to read the picture with.");
+  context.drawImage(image, 0, 0);
+  return (
+    [
+      [width / 2, 0],
+      [width - 1, height / 2],
+      [width / 2, height - 1],
+      [0, height / 2],
+    ] as const
+  ).map(([x, y]) => context.getImageData(x, y, 1, 1).data.join(" "));
+}
+
+test.for([{}, { scrollFade: true }])(
+  "with %o, the ring of a viewport the keyboard focuses shows on every edge, over content that is opaque and raised",
+  async (props) => {
+    using page = mounted(() => (
+      <ScrollArea h={100} w={200} type="never" {...props}>
+        <div
+          style={{
+            width: "500px",
+            height: "500px",
+            position: "relative",
+            "z-index": 50,
+            background: "rgb(255, 0, 0)",
+          }}
+        />
+      </ScrollArea>
+    ));
+    const viewport = viewportIn(page.host);
+    const root = viewport.parentElement ?? viewport;
+    await vi.waitFor(() => expect(viewport.tabIndex).toBe(0));
+    const [atRest] = await coloursAtTheEdges(root);
+
+    viewport.focus({ focusVisible: true });
+
+    const edges = await coloursAtTheEdges(root);
+    expect(new Set(edges).size, `one colour on every edge: ${edges.join(", ")}`).toBe(1);
+    expect(edges[0]).not.toBe(atRest);
+  },
+);
 
 test(
   "a change of direction reports no edge, and the scrolls after it report the edges they arrive at",

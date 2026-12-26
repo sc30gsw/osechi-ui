@@ -427,7 +427,7 @@ test("an effect on what Accordion's onChange tells the app can focus inside the 
       if (item !== null) page.get("field").focus();
     });
     return (
-      <Accordion transitionDuration={0} onChange={setOpen}>
+      <Accordion transitionDuration={0} onChange={(item) => setOpen(item)}>
         <Accordion.Item value="a">
           <Accordion.Control data-testid="control">A</Accordion.Control>
           <Accordion.Panel>

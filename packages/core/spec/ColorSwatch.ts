@@ -346,12 +346,13 @@ export const colorSwatchSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "ColorSwatch.forced-colors.kept",
-      says: "the colour part keeps its colour when the system forces its own, in an engine that has forced-color-adjust",
+      says: "the colour part keeps its colour and the checkerboard its pattern when the system forces its own colours, in an engine that has forced-color-adjust",
       about: "prop color",
       fixture: swatch(),
       assert: ({ at }) => {
         const kept = CSS.supports("forced-color-adjust", "none") ? "none" : "";
-        expect(computed(at(colorPart), "forced-color-adjust"), "adjustment").toBe(kept);
+        expect(computed(at(colorPart), "forced-color-adjust"), "colour").toBe(kept);
+        expect(computed(at(alphaPart), "forced-color-adjust"), "checkerboard").toBe(kept);
       },
       status: "holds",
     },

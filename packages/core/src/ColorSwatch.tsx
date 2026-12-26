@@ -53,6 +53,7 @@ const styles = stylex.create({
     backgroundPosition: "50%",
     backgroundSize: "16px 16px",
     borderRadius: "var(--cs-radius)",
+    forcedColorAdjust: "none",
     inset: 0,
     position: "absolute",
   },

@@ -47,7 +47,7 @@ const publicExports: Rule = (library) => [
       const { functions, types } = exportsOf(module.source);
       return [...functions, ...types].map(
         (name) =>
-          `${at(module)}: export only constants from ${constantsModule}, not ${name}. Give a function its own module, and a type a place in ${typesModule}.`,
+          `${at(module)}: export only constants from ${constantsModule}, not ${name}. Give a function its own module, and a type a place in ${typesModule}, but for a type that shares the name of a constant here.`,
       );
     }),
   ...library.modules
@@ -62,6 +62,6 @@ const publicExports: Rule = (library) => [
 
 export const publicExportsRule: PrimitiveRule = {
   description:
-    "every public module exports one function, named for the file, with a doc comment directly above it, and its types, constants.ts exports only constants, and types.ts exports only types",
+    "every public module exports one function, named for the file, with a doc comment directly above it, and its types, constants.ts exports only constants and types that share the name of one, and types.ts exports only types",
   rule: publicExports,
 };

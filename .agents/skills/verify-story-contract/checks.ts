@@ -279,54 +279,20 @@ export default skillChecks({
       ],
     },
     {
-      name: "a Flex prop coverage story is missing",
-      why: "Every public prop must be received by a component in an indexed story.",
+      name: "one story of each kind the story spec demands is missing or checks nothing",
+      why: "Every public prop, shared prop and closed-union value must be received by a component in an indexed story, a behaviour prop counts as played only when its story fails after its value is substituted, and a story whose exported object literal names no play carries no play-fn tag. The story spec names each gap by itself, so one run of the stories shows all six.",
       edits: [
         {
           file: "apps/storybook/src/Flex.stories.tsx",
           replace: '      rowGap="xs"\n',
           with: "",
         },
-      ],
-      steps: [
-        {
-          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Flex's prop rowGap", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" }] },
-        },
-      ],
-    },
-    {
-      name: "a shared prop coverage story is missing",
-      why: "Every shared public prop must be received by a component in an indexed story.",
-      edits: [
         {
           file: "apps/storybook/src/CommonProps.stories.tsx",
           replace: '      <Box tt="uppercase">tt</Box>\n',
           with: "",
         },
-      ],
-      steps: [
-        {
-          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop tt", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" }] },
-        },
-      ],
-    },
-    {
-      name: "a closed-union value story is missing",
-      why: "Every value of a closed-union prop must be shown or explained.",
-      edits: [{ file: "apps/storybook/every-value.tsx", replace: "<For each={valuesOf(meta, prop)}>", with: '<For each={valuesOf(meta, prop).filter((value) => prop !== "strategy" || value !== "grid")}>' }],
-      steps: [
-        {
-          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Container's prop strategy as grid", test: "every value of every prop whose type is a closed union of literals was received by a component mounted in its story's canvas" }] },
-        },
-      ],
-    },
-    {
-      name: "a behaviour prop play does not check its callback",
-      why: "A behaviour prop counts as played only when the story fails after its value is substituted.",
-      edits: [
+        { file: "apps/storybook/every-value.tsx", replace: "<For each={valuesOf(meta, prop)}>", with: '<For each={valuesOf(meta, prop).filter((value) => prop !== "strategy" || value !== "grid")}>' },
         {
           file: "apps/storybook/src/Tabs.stories.tsx",
           replace: `  play: async ({ args, canvas }) => {
@@ -338,18 +304,6 @@ export default skillChecks({
           with: `  play: async () => {},
 `,
         },
-      ],
-      steps: [
-        {
-          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Tabs's prop onChange", test: "every prop with behaviour, which its type tells, played" }] },
-        },
-      ],
-    },
-    {
-      name: "a callback prop play does not read the nonce style",
-      why: "A callback prop counts as played only when its substituted value makes the story fail.",
-      edits: [
         {
           file: "apps/storybook/src/OsechiProvider.stories.tsx",
           replace: `  play: async ({ canvasElement }) => {
@@ -362,11 +316,21 @@ export default skillChecks({
           with: `  play: async () => {},
 `,
         },
+        { file: "apps/storybook/src/Accordion.stories.tsx", replace: "export const HeadingLevel2: Story = { ...headedAt(2), play: headedAt(2).play };", with: "export const HeadingLevel2: Story = headedAt(2);" },
       ],
       steps: [
         {
           run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "OsechiProvider's prop getStyleNonce", test: "every prop with behaviour, which its type tells, played" }] },
+          expect: {
+            fail: [
+              { file: "apps/storybook/tests/story-spec.test.ts", saying: "Flex's prop rowGap", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" },
+              { file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop tt", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" },
+              { file: "apps/storybook/tests/story-spec.test.ts", saying: "Container's prop strategy as grid", test: "every value of every prop whose type is a closed union of literals was received by a component mounted in its story's canvas" },
+              { file: "apps/storybook/tests/story-spec.test.ts", saying: "Tabs's prop onChange", test: "every prop with behaviour, which its type tells, played" },
+              { file: "apps/storybook/tests/story-spec.test.ts", saying: "OsechiProvider's prop getStyleNonce", test: "every prop with behaviour, which its type tells, played" },
+              { file: "apps/storybook/tests/story-spec.test.ts", saying: "accordion--heading-level-2", test: "every indexed story whose module gives it a play function carries the play-fn tag in Storybook's index" },
+            ],
+          },
         },
       ],
     },
@@ -405,17 +369,6 @@ export const WrapsToTheFirstTab: Story = {`,
             pass: [{ file: "apps/storybook/src/Tabs.stories.tsx", test: "Awaits The Callback" }],
             slowerThanMs: 30_000,
           },
-        },
-      ],
-    },
-    {
-      name: "a helper-built story is exported as a call",
-      why: "Storybook's index gives the play-fn tag only when the exported object literal names play.",
-      edits: [{ file: "apps/storybook/src/Accordion.stories.tsx", replace: "export const HeadingLevel2: Story = { ...headedAt(2), play: headedAt(2).play };", with: "export const HeadingLevel2: Story = headedAt(2);" }],
-      steps: [
-        {
-          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "accordion--heading-level-2", test: "every indexed story whose module gives it a play function carries the play-fn tag in Storybook's index" }] },
         },
       ],
     },

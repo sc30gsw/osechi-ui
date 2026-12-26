@@ -1,1 +1,0 @@
-| consumer-override-colour-token | A consumer's override of a colour token on an element wins in both schemes. Set on `:root`, it is reset inside a nested scheme, and reaches it once the consumer sets it on `[data-osechi-color-scheme]` too. | test | `apps/playground/tests/color-scheme.e2e.ts`, in every engine, in the playground and on a page of the built stylesheet alone. |

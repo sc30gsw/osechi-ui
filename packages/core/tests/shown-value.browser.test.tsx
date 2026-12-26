@@ -1,5 +1,14 @@
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, flush, Loading, onFlush, Show } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  flush,
+  For,
+  Loading,
+  onFlush,
+  Show,
+} from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -454,4 +463,50 @@ test("an Accordion whose onChange throws still opens and closes with each press"
     await expect.poll(() => page.get("target").getAttribute("aria-expanded")).toBe(said);
   }
   expect(heard).toEqual(["a", null, "a"]);
+});
+
+test("an Accordion that its Control's own onClick takes off the page still tells onChange", async () => {
+  const heard: (string | null)[] = [];
+  const [gone, setGone] = createSignal(false);
+  using page = shown(() => (
+    <Show when={!gone()}>
+      <Accordion onChange={(item) => heard.push(item)}>
+        <Accordion.Item value="a">
+          <Accordion.Control data-testid="control" onClick={() => setGone(true)}>
+            A
+          </Accordion.Control>
+          <Accordion.Panel>Body</Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    </Show>
+  ));
+  await userEvent.click(page.get("control"));
+  await expect.poll(() => page.host.querySelector("button")).toBeNull();
+  expect(heard).toEqual(["a"]);
+});
+
+test("a press that a handler around an Accordion scripts comes after the user's own", async () => {
+  const heard: string[][] = [];
+  using page = shown(() => (
+    <div
+      onClick={(event) => {
+        if (event.isTrusted) page.get("b").click();
+      }}
+    >
+      <Accordion multiple transitionDuration={0} onChange={(items) => heard.push(items)}>
+        <For each={["a", "b"]}>
+          {(name) => (
+            <Accordion.Item value={name}>
+              <Accordion.Control data-testid={name}>{name}</Accordion.Control>
+              <Accordion.Panel>Body</Accordion.Panel>
+            </Accordion.Item>
+          )}
+        </For>
+      </Accordion>
+    </div>
+  ));
+  await userEvent.click(page.get("a"));
+  await expect.poll(() => page.get("b").getAttribute("aria-expanded")).toBe("true");
+  expect(page.get("a").getAttribute("aria-expanded")).toBe("true");
+  expect(heard).toEqual([["a"], ["a", "b"]]);
 });

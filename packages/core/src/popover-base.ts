@@ -310,7 +310,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       returnsFocus ? giveFocusBack : undefined,
       () => {
         toldAfterTheRequest = outer;
-        if (outer === undefined && !disposed) callEach(later);
+        if (outer === undefined) callEach(later);
       },
     ]);
     return true;

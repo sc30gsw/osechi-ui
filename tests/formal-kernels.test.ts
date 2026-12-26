@@ -73,11 +73,10 @@ function valueImportOf(file: string, statement: ts.Statement): ValueImport | und
     : statement.isTypeOnly;
   const specifier = moduleSpecifierOf(statement);
   if (typeOnly || specifier === undefined || !ts.isStringLiteral(specifier)) return undefined;
-  return {
-    specifier: specifier.text,
-    names: namesTakenBy(statement),
-    source: sourceNamedBy(file, specifier.text),
-  };
+  const names = namesTakenBy(statement);
+  return names.length === 0
+    ? undefined
+    : { specifier: specifier.text, names, source: sourceNamedBy(file, specifier.text) };
 }
 
 function valueImportsOf(file: string): ValueImport[] {

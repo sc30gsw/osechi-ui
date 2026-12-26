@@ -173,7 +173,7 @@ const runnerOnlyInItsTests = {
 };
 
 const librarySourcesFromAnApp = {
-  regex: "(^|/)packages/[^/]+/(src|dist)/",
+  regex: "(^|/)packages/[^/]+/(src|dist)(/|$)",
   message:
     "An app takes a library by its package name, such as @osechi/core, as a user of the library does.",
 };

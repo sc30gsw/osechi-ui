@@ -107,6 +107,12 @@ const boundaries: readonly Boundary[] = [
       },
       {
         name: "Button",
+        from: "../../../packages/core/src",
+        pins: "a library's source folder",
+        refused: true,
+      },
+      {
+        name: "Button",
         from: "../../../packages/core/dist/index.js",
         pins: "a library's build",
         refused: true,
@@ -364,7 +370,7 @@ test("the lint run read every probe, so a boundary with no diagnostic refused no
 });
 
 test(
-  "a formal kernel reads no clock, chance, page or timer, and keeps the language's own objects",
+  "a formal kernel reads no clock, chance, page or timer in its own text, which leaves out the helpers it calls, and keeps the language's own objects",
   { tags: ["rule:tla-model-specification"] },
   () => {
     expect(

@@ -3,6 +3,7 @@ import { createMemo, createSignal, flush, Loading } from "solid-js";
 import { afterEach, beforeEach, expect, onTestFinished, test } from "vite-plus/test";
 import { page as browserPage } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { ended, endsByHand, framesDrawn, heldPartway } from "#/tests/moments.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -31,7 +32,6 @@ await new Promise((loaded, failed) => {
 
 const duration = 300;
 const contentSize = 120;
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 type Style = Library.CollapseProps["style"];
 
@@ -60,7 +60,7 @@ test.each(styles)(
     using page = mounted(() => (
       <Collapse
         expanded={shown()}
-        transitionDuration={duration}
+        transitionDuration={endsByHand}
         transitionTimingFunction="linear"
         style={style}
       >
@@ -70,7 +70,7 @@ test.each(styles)(
     const root = page.host.firstElementChild as HTMLElement;
     setShown(true);
     flush();
-    await wait(duration / 3);
+    await heldPartway(root, 1 / 3);
     expect({
       measure: root.style.getPropertyValue("--collapsible-panel-height"),
       partway: Number.parseFloat(getComputedStyle(root).height) < contentSize,
@@ -83,7 +83,7 @@ test.each(styles)(
   "an Accordion.Panel whose style is %s is partway open a third into its transition and keeps the measured height",
   async (_, style) => {
     using page = mounted(() => (
-      <Accordion transitionDuration={duration}>
+      <Accordion transitionDuration={endsByHand}>
         <Accordion.Item value="a">
           <Accordion.Control>A</Accordion.Control>
           <Accordion.Panel style={style}>
@@ -94,8 +94,8 @@ test.each(styles)(
     ));
     (page.host.querySelector("button") as HTMLButtonElement).click();
     flush();
-    await wait(duration / 3);
     const panel = page.host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+    await heldPartway(panel, 1 / 3);
     const measure = panel.style.getPropertyValue("--accordion-panel-height");
     expect({
       measured: measure,
@@ -111,7 +111,7 @@ test("a Collapse keeps growing from where it is when its string style changes pa
   using page = mounted(() => (
     <Collapse
       expanded={shown()}
-      transitionDuration={duration * 2}
+      transitionDuration={endsByHand}
       transitionTimingFunction="linear"
       style={`color: ${color()}`}
     >
@@ -121,7 +121,7 @@ test("a Collapse keeps growing from where it is when its string style changes pa
   const root = page.host.firstElementChild as HTMLElement;
   setShown(true);
   flush();
-  await wait(duration / 2);
+  await heldPartway(root);
   setColor("rgb(4, 5, 6)");
   flush();
   await new Promise(requestAnimationFrame);
@@ -331,7 +331,7 @@ test.each(hiddenByTheCaller)(
     setShown(true);
     flush();
     seen.push(content.checkVisibility());
-    await wait(duration / 3);
+    await framesDrawn();
     seen.push(content.checkVisibility());
     await expect.poll(() => ends).toEqual(["end"]);
     seen.push(content.checkVisibility());
@@ -356,7 +356,7 @@ for (const keepMountedMode of ["activity", "display-none"] as const) {
           expanded={shown()}
           orientation="horizontal"
           keepMountedMode={keepMountedMode}
-          transitionDuration={duration}
+          transitionDuration={endsByHand}
           onTransitionEnd={() => ends.push("end")}
           style={style}
         >
@@ -384,11 +384,12 @@ for (const keepMountedMode of ["activity", "display-none"] as const) {
 
       setShown(true);
       flush();
-      await wait(duration / 3);
+      await heldPartway(root, 1 / 3);
       const width = root.getBoundingClientRect().width;
       expect(getComputedStyle(root).display, "while it expands").toBe("block");
       expect(width, "partway").toBeGreaterThan(0);
       expect(width, "partway").toBeLessThan(contentSize);
+      await ended(root);
       await expect.poll(() => ends).toEqual(["end"]);
       expect(getComputedStyle(root).display, "expanded").toBe("flex");
       expect(look(), "expanded").toEqual({ visible: true, clickable: true, focused: true });
@@ -396,6 +397,7 @@ for (const keepMountedMode of ["activity", "display-none"] as const) {
       setShown(false);
       flush();
       expect(getComputedStyle(root).display, "while it collapses").toBe("flex");
+      await ended(root);
       await expect.poll(() => ends).toEqual(["end", "end"]);
       expect(look(), "collapsed").toEqual(hidden);
     },

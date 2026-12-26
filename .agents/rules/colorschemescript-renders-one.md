@@ -1,1 +1,0 @@
-| colorschemescript-renders-one | `ColorSchemeScript` renders one `<script>` that holds only that text, whatever `children` or `textContent` it is given, with its own `nonce` when that is a non-blank string, none when it is `false`, and otherwise the nonce of the provider around it. | test | `packages/core/tests/color-scheme.test.tsx`. |

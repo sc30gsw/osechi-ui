@@ -1,1 +1,0 @@
-| light-dark-reaches-built-stylesheet | No `light-dark()` reaches the built stylesheet: each colour token's default is its light value, and an element whose `data-osechi-color-scheme` is `light` or `dark`, or `auto` under each `prefers-color-scheme`, sets every colour token to that scheme's value. | test | `packages/core/tests/build-output.test.ts`. |

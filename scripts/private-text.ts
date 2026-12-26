@@ -13,9 +13,14 @@ export function privateTermsIn(value: string | undefined): string[] {
     .filter((term) => term.length > 0);
 }
 
-export function privateTextKinds(text: string, environment: NodeJS.ProcessEnv): string[] {
+export function holdsPrivateTerm(text: string, environment: NodeJS.ProcessEnv): boolean {
   const lowerCased = text.toLowerCase();
-  const terms = privateTermsIn(environment[privateTermsVariable]);
+  return privateTermsIn(environment[privateTermsVariable]).some((term) =>
+    lowerCased.includes(term),
+  );
+}
+
+export function privateTextKinds(text: string, environment: NodeJS.ProcessEnv): string[] {
   const secretVariables = Object.entries(environment)
     .filter(([name]) => name !== privateTermsVariable && secretName.test(name))
     .filter(([, value = ""]) =>
@@ -27,7 +32,7 @@ export function privateTextKinds(text: string, environment: NodeJS.ProcessEnv): 
   return [
     ...(emailAddress.test(text) ? ["an email address"] : []),
     ...(addressLogin.test(text) ? ["a login in an address"] : []),
-    ...(terms.some((term) => lowerCased.includes(term)) ? ["a private term"] : []),
+    ...(holdsPrivateTerm(text, environment) ? ["a private term"] : []),
     ...secretVariables,
   ];
 }

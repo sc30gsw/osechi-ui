@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { CodeRoot } from "#/src/code-root.tsx";
 import { codeVariables } from "#/src/Code.variables.ts";
 import type { OsechiColor } from "#/src/colors.ts";
+import { focusRing } from "#/src/focus-ring.stylex.ts";
 import {
   createParts,
   defaultsOf,
@@ -27,6 +28,13 @@ const styles = stylex.create({
     fontSize: tokens["--osechi-font-size-sm"],
     lineHeight: { default: "calc(1.25 / 0.875)", "[data-block]": 1.625 },
     margin: 0,
+    outlineColor: focusRing.color,
+    outlineOffset: focusRing.outside,
+    outlineStyle: {
+      default: "none",
+      ":focus-visible": "solid",
+    },
+    outlineWidth: focusRing.width,
     overflow: "auto",
     paddingBlock: { default: "0.125rem", "[data-block]": tokens["--osechi-spacing-md"] },
     paddingInline: { default: "0.375rem", "[data-block]": tokens["--osechi-spacing-md"] },

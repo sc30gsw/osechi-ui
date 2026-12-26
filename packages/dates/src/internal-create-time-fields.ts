@@ -40,7 +40,7 @@ function shownIn(shown: ShownTime, notation: TimeOptions): ShownTime {
 
 function isEcho(given: string | undefined, shown: ShownTime, now: TimeOptions): boolean {
   if (given === undefined || given === shown.given) return true;
-  return given === shown.told && (given === "") === (shownIn(shown, now).text === "");
+  return given === shown.told && given === shownIn(shown, now).text;
 }
 
 export function createTimeFields(props: TimeFieldsProps, options: () => TimeOptions) {

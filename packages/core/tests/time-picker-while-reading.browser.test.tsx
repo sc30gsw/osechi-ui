@@ -191,3 +191,17 @@ test("an app sets a time that it refused before the seconds came", async () => {
   setValue("10:00");
   await expect.poll(() => times().slice(0, 2)).toEqual(["10", "00"]);
 });
+
+test("an app sets a time that it refused before an edit which only a later setting completes", async () => {
+  const [value, setValue] = createSignal("09:00");
+  const [withSeconds, setWithSeconds] = createSignal(false);
+  using _ = shown(() => <TimePicker label="Start" value={value()} withSeconds={withSeconds()} />);
+  typeIn(0, "10");
+  setWithSeconds(true);
+  await expect.poll(() => times().length).toBe(3);
+  typeIn(1, "45");
+  setWithSeconds(false);
+  await expect.poll(told).toBe("10:45");
+  setValue("10:00");
+  await expect.poll(times).toEqual(["10", "00"]);
+});

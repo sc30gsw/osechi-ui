@@ -27,6 +27,7 @@ import { isThenable, thenOrNow } from "#/src/internal-outcome.ts";
 import { createRuns } from "#/src/internal-runs.ts";
 import {
   createResumes,
+  createSubmissions,
   focusFirstOf,
   formOf,
   submitterOf,
@@ -149,8 +150,10 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * judged at. `setValues` and `setFieldValue` move nothing.
  *
  * A validation that a newer one of the same scope (the form, or one path) or a reset supersedes
- * writes nothing and resolves with `superseded: true`. `onSubmit` then calls neither handler.
- * `onSubmit` hands `handleSubmit` the transformed values it validated. When validation is
+ * writes nothing and resolves with `superseded: true`. When `validate()` supersedes the validation
+ * of a submit, the submit waits for the newest result, and a newer submit or a reset drops it, so
+ * it calls neither handler. `onSubmit` hands `handleSubmit` the transformed values that were
+ * validated. When validation is
  * asynchronous, it prevents the event's default at once. On success it then resumes the submit
  * with the form's `requestSubmit` and the submit button that was pressed, so the browser checks
  * its constraints and the button's `formaction` and value reach the submit. It resumes only when
@@ -213,7 +216,8 @@ export function createForm<Values extends object, TransformedValues>(
   type Timer = { path: string; handle: ReturnType<typeof setTimeout> };
   const timers = new Map<string, Timer>();
   const resumes = createResumes();
-  const submissions = new Set<symbol>();
+  type Verdict = { result: FormValidationResult; values: Values };
+  const submissions = createSubmissions<Verdict>(advance);
 
   const clearTimer = (path: string) => {
     clearTimeout(timers.get(path)?.handle);
@@ -294,17 +298,21 @@ export function createForm<Values extends object, TransformedValues>(
     return true;
   };
 
-  const validate = () =>
-    runs.run(
+  const validate = () => {
+    const { values } = state();
+    return runs.run(
       undefined,
       (signal) =>
-        validateValues(options?.validate, state().values, options?.resolveValidationError, signal),
+        validateValues(options?.validate, values, options?.resolveValidationError, signal),
       (result: FormValidationResult, follow, inserted) => {
         setErrors(landedErrors(state().errors, result.errors, follow, inserted));
+        submissions.decide({ result, values });
         return result;
       },
       () => ({ ...supersededForm }),
+      submissions.drop,
     );
+  };
 
   const validateField = (path: string) => {
     clearTimer(path);
@@ -474,15 +482,7 @@ export function createForm<Values extends object, TransformedValues>(
     const submits = wouldSubmit(event);
     const submitter = submitterOf(event, root);
     if (prevents === "always") event?.preventDefault();
-    const submission = Symbol("submission");
-    submissions.add(submission);
-    advance({ kind: "submit" });
-    const submittedOnce = () => {
-      if (submissions.delete(submission)) advance({ kind: "submitted" });
-    };
-    const values = state().values;
-    const decide = (result: FormValidationResult, waited: boolean): unknown => {
-      if (result.superseded === true) return undefined;
+    const submission = submissions.begin(({ result, values }, waited) => {
       if (result.hasErrors) {
         if (prevents === "validation-failed" && !waited) event?.preventDefault();
         if (options?.focusFirstErrorOnSubmit ?? true) {
@@ -495,17 +495,10 @@ export function createForm<Values extends object, TransformedValues>(
       if (waited && submits && prevents !== "always")
         resumes.later(root, submitter, () => isDeepEqual(values, state().values));
       return handled;
-    };
-    const pending: { outcome: unknown } = { outcome: undefined };
-    try {
-      const validation = validate();
-      const waited = isThenable(validation);
-      if (waited) event?.preventDefault();
-      pending.outcome = thenOrNow(validation, (result) => decide(result, waited));
-    } finally {
-      if (!isThenable(pending.outcome)) submittedOnce();
-    }
-    if (isThenable(pending.outcome)) void Promise.resolve(pending.outcome).finally(submittedOnce);
+    });
+    submission.waits = isThenable(validate());
+    if (submission.waits) event?.preventDefault();
+    if (state().timing.form === 0) submissions.drop();
   };
 
   const valueAt = (path: string) => getPath(path, staged.view().values);

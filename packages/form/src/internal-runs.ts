@@ -26,6 +26,7 @@ type Runs = {
     start: (signal: AbortSignal) => Result | PromiseLike<Result>,
     current: (result: Result, follow: Follow, inserted: readonly string[]) => Given,
     superseded: () => Given,
+    failed?: () => void,
   ) => Given | Promise<Given>;
   move: (follow: Follow, inserted: string | undefined) => void;
   stop: () => void;
@@ -96,7 +97,7 @@ export function createRuns(
     });
   }
 
-  const run: Runs["run"] = (scope, start, current, superseded) => {
+  const run: Runs["run"] = (scope, start, current, superseded, failed) => {
     running.get(scope)?.controller.abort();
     const added: Run = {
       controller: new AbortController(),
@@ -108,7 +109,7 @@ export function createRuns(
     advance({ kind: "start", path: scope }, true);
     const ticket = cell.read().timing.issued;
     const dropTicket = () => {
-      advance({ kind: "settle", path: added.path, ticket });
+      if (advance({ kind: "settle", path: added.path, ticket })) failed?.();
     };
     let outcome: ReturnType<typeof start>;
     let returned = false;

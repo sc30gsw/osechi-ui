@@ -391,9 +391,19 @@ function observeTiming(model: TimingModel, { form, succeeded, failed }: TimingRe
 }
 
 function started(model: TimingModel, scope: Run["scope"], submit: boolean): void {
+  const superseded = model.current[scope];
+  const older = superseded === undefined ? undefined : model.runs[superseded];
+  const submitWaits = older?.submit === true;
+  if (older !== undefined) older.submit = false;
+  if (submit && submitWaits) model.submits -= 1;
   model.current[scope] = model.runs.length;
   if (scope === "name") model.waiting = false;
-  model.runs.push({ scope, submit, values: { name: model.name }, settled: false });
+  model.runs.push({
+    scope,
+    submit: submit || submitWaits,
+    values: { name: model.name },
+    settled: false,
+  });
 }
 
 function changed(model: TimingModel, debounce: number): void {

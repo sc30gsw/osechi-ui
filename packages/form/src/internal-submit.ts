@@ -1,4 +1,6 @@
 import { isElement } from "#/src/internal-input.ts";
+import { isThenable } from "#/src/internal-outcome.ts";
+import { type TimingEvent } from "#/src/internal-timing.ts";
 
 const formName = "form";
 
@@ -78,6 +80,63 @@ function submitNatively(root: Element | undefined, submitter: Element | undefine
   }
   const submit = fromPrototype(root, "submit");
   if (typeof submit === "function") Reflect.apply(submit, root, []);
+}
+
+type Submission<Verdict> = {
+  readonly decide: (verdict: Verdict, waited: boolean) => unknown;
+  waits: boolean;
+};
+
+export function createSubmissions<Verdict>(advance: (event: TimingEvent) => unknown) {
+  const inFlight = new Set<Submission<Verdict>>();
+  const cell: { undecided?: Submission<Verdict> } = {};
+  const end = (submission: Submission<Verdict>) => {
+    if (inFlight.delete(submission)) advance({ kind: "submitted" });
+  };
+  const take = () => {
+    const submission = cell.undecided;
+    cell.undecided = undefined;
+    return submission;
+  };
+  const drop = () => {
+    const submission = take();
+    if (submission !== undefined) end(submission);
+  };
+  return {
+    begin: (decide: Submission<Verdict>["decide"]) => {
+      const submission: Submission<Verdict> = { decide, waits: false };
+      inFlight.add(submission);
+      advance({ kind: "submit" });
+      drop();
+      cell.undecided = submission;
+      return submission;
+    },
+    decide: (verdict: Verdict) => {
+      const submission = take();
+      if (submission === undefined) return;
+      const decided = () => submission.decide(verdict, submission.waits);
+      const pending: { outcome: unknown } = { outcome: undefined };
+      try {
+        pending.outcome = submission.waits
+          ? new Promise<unknown>((resolve) => {
+              resolve(decided());
+            })
+          : decided();
+      } finally {
+        if (!isThenable(pending.outcome)) end(submission);
+      }
+      if (isThenable(pending.outcome)) {
+        void Promise.resolve(pending.outcome).finally(() => {
+          end(submission);
+        });
+      }
+    },
+    drop,
+    clear: () => {
+      inFlight.clear();
+      take();
+    },
+  };
 }
 
 export function createResumes() {

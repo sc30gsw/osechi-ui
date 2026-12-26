@@ -234,6 +234,96 @@ describe("onSubmit", () => {
     expect(form.submitting).toBe(false);
   });
 
+  test.each([
+    ["valid", null, 1, 0],
+    ["invalid", "bad", 0, 1],
+  ] as const)(
+    "a submit that validate() supersedes goes on with the newest result, %s, and the values it judged",
+    async (_name, error, succeeded, failed) => {
+      const pending = [deferred(), deferred()];
+      let calls = 0;
+      const form = mountForm({
+        initialValues: { a: "first" },
+        validate: { a: (): Promise<string | null> => at(pending, calls++).promise },
+      });
+      const handleSubmit = vi.fn();
+      const handleFailure = vi.fn();
+
+      form.onSubmit(handleSubmit, handleFailure)(submitEvent());
+      form.setFieldValue("a", "edited");
+      void form.validate();
+      at(pending, 1).resolve(error);
+      await settleMicrotasks();
+      at(pending, 0).resolve(null);
+      await settleMicrotasks();
+
+      expect(handleSubmit).toHaveBeenCalledTimes(succeeded);
+      expect(handleFailure).toHaveBeenCalledTimes(failed);
+      expect(
+        error === null ? handleSubmit.mock.calls[0]?.[0] : handleFailure.mock.calls[0]?.[1],
+      ).toStrictEqual({ a: "edited" });
+      flush();
+      expect(form.submitting).toBe(false);
+    },
+  );
+
+  test("a submit ends without a handler when the validate() it waits for throws or rejects, and the caller gets the error", async () => {
+    const outcomes = [
+      () => new Promise<{ a: string | null }>(() => undefined),
+      () => {
+        throw new Error("thrown");
+      },
+      () => new Promise<{ a: string | null }>(() => undefined),
+      () => Promise.reject(new Error("rejected")),
+    ];
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: (): Promise<{ a: string | null }> =>
+        (outcomes.shift() ?? (() => Promise.resolve({ a: null })))(),
+    });
+    const handler = vi.fn();
+
+    form.onSubmit(handler, handler)();
+    expect(() => form.validate()).toThrow("thrown");
+    flush();
+    expect(form.submitting).toBe(false);
+    form.onSubmit(handler, handler)();
+    await expect(form.validate()).rejects.toThrow("rejected");
+    flush();
+    expect(form.submitting).toBe(false);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  test("a handleSubmit that throws once validate() decided its submit leaves that validate() to resolve", async () => {
+    const pending = deferred();
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: { a: () => pending.promise },
+    });
+    const unhandled = new Promise<unknown>((resolve) => {
+      const listener = (event: PromiseRejectionEvent) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        resolve(event.reason);
+      };
+      window.addEventListener("unhandledrejection", listener, { capture: true, once: true });
+      hosts.push(() => {
+        window.removeEventListener("unhandledrejection", listener, { capture: true });
+      });
+    });
+
+    form.onSubmit(() => {
+      throw new Error("broken");
+    })();
+    const validation = form.validate();
+    pending.resolve(null);
+
+    expect(await validation).toStrictEqual({ hasErrors: false, errors: {} });
+    expect(await unhandled).toStrictEqual(new Error("broken"));
+    flush();
+    expect(form.submitting).toBe(false);
+  });
+
   test("a reset during validation drops the submit and submitting is false at once", async () => {
     const pending = deferred();
     const form = mountForm({ initialValues: { a: "" }, validate: { a: () => pending.promise } });

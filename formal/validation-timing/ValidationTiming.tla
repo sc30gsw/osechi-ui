@@ -14,7 +14,9 @@ Done == [scope |-> "none", submit |-> FALSE, valid |-> FALSE, phase |-> "done"]
 Ticket == issued + 1
 
 Supersede(run, scope) ==
-  IF run.phase = "current" /\ run.scope = scope THEN [run EXCEPT !.phase = "stale"] ELSE run
+  IF run.phase = "current" /\ run.scope = scope
+  THEN [run EXCEPT !.phase = "stale", !.submit = FALSE, !.valid = FALSE]
+  ELSE run
 
 Dropped(run) ==
   LET stale == Supersede(Supersede(run, "form"), "field") IN
@@ -37,12 +39,15 @@ Init ==
   /\ runs = [t \in Tickets |-> Unissued]
   /\ shown = [scope \in Scopes |-> 0]
 
+ASubmitWaits == form # 0 /\ runs[form].submit
+
 StartForm(isSubmit) ==
   /\ issued < MaxRuns
   /\ issued' = Ticket
   /\ form' = Ticket
-  /\ \E isValid \in IF isSubmit THEN BOOLEAN ELSE {FALSE} :
-       runs' = Begin("form", isSubmit, isValid)
+  /\ LET decides == isSubmit \/ ASubmitWaits IN
+     \E isValid \in IF decides THEN BOOLEAN ELSE {FALSE} :
+       runs' = Begin("form", decides, isValid)
   /\ UNCHANGED <<field, waiting>>
 
 StartField ==
@@ -92,7 +97,7 @@ validateField == StartField /\ Quiet
 
 submit ==
   /\ StartForm(TRUE)
-  /\ submits' = submits + 1
+  /\ submits' = IF ASubmitWaits THEN submits ELSE submits + 1
   /\ submitting' = TRUE
   /\ UNCHANGED <<debounce, shown>>
 
@@ -155,6 +160,15 @@ aSubmitSucceedsOnlyWhenItsValidationIsValidAndCurrent ==
          => /\ runs[t].phase = "current"
             /\ runs[t].submit
             /\ runs[t].valid]_vars
+
+aSubmitEndsOnlyOnceItIsDecidedOrReset ==
+  [][submits' < submits
+       => \/ reset
+          \/ \E t \in Tickets :
+               /\ runs[t].submit
+               /\ runs'[t] = Done
+               /\ \/ runs[t].phase = "handling"
+                  \/ runs[t].phase = "current" /\ ~runs[t].valid]_vars
 
 submittingReturnsToFalse == submitting ~> ~submitting
 ====

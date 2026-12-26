@@ -632,7 +632,9 @@ function timingThrough(
 
 function superseded(runs: readonly TimingRun[], scopes: readonly string[]): TimingRun[] {
   return runs.map((run) =>
-    run.phase === "current" && scopes.includes(run.scope) ? { ...run, phase: "stale" } : run,
+    run.phase === "current" && scopes.includes(run.scope)
+      ? { ...run, submit: false, valid: false, phase: "stale" }
+      : run,
   );
 }
 
@@ -651,6 +653,7 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
   const timing = timingIn(vars, where);
   const runs = timingRunsIn(vars.runs, where);
   const shown = vars.shown;
+  const submitWaits = timing.form !== 0 && runs[timing.form - 1]?.submit === true;
   const room = timing.issued < timingTickets.length;
   const ticket = timing.issued + 1;
   const after = (events: readonly TimingEvent[], rest: Vars): Vars => ({
@@ -658,6 +661,9 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
     ...timingVars(timingThrough(timing, events, step)),
     ...rest,
   });
+  const submitEvents: TimingEvent[] = submitWaits
+    ? [{ kind: "submit" }, { kind: "submitted" }, { kind: "start" }]
+    : [{ kind: "submit" }, { kind: "start" }];
   const fieldStart = (): Vars =>
     after([{ kind: "start", path: timingPath }], {
       runs: begun(runs, ticket, { scope: "field", submit: false, valid: false, phase: "current" }),
@@ -706,21 +712,21 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
   return [
     ...(room
       ? [
-          {
+          ...(submitWaits ? [true, false] : [false]).map((valid) => ({
             label: "validate",
             to: after([{ kind: "start" }], {
               runs: begun(runs, ticket, {
                 scope: "form",
-                submit: false,
-                valid: false,
+                submit: submitWaits,
+                valid,
                 phase: "current",
               }),
             }),
-          },
+          })),
           { label: "validateField", to: fieldStart() },
           ...[true, false].map((valid) => ({
             label: "submit",
-            to: after([{ kind: "submit" }, { kind: "start" }], {
+            to: after(submitEvents, {
               runs: begun(runs, ticket, { scope: "form", submit: true, valid, phase: "current" }),
             }),
           })),

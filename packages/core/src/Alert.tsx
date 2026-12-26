@@ -18,7 +18,7 @@ import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { textId } from "#/src/text-id.ts";
 import { useTheme } from "#/src/theme-context.ts";
-import { labelFromTheme } from "#/src/theme-entry.ts";
+import { isLabel, labelFromTheme } from "#/src/theme-entry.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantBorder } from "#/src/variant-border.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -118,7 +118,7 @@ export type AlertProps = ElementProps<
     withCloseButton?: boolean;
     /** Called when the user presses the close button. */
     onClose?: () => void;
-    /** The accessible name of the close button. Not given or empty, it is the `aria-label` the theme gives `CloseButton`, or `Close`. */
+    /** The accessible name of the close button. Not given or blank, it is the `aria-label` the theme gives `CloseButton`, or `Close`. */
     closeButtonLabel?: string;
   }
 >;
@@ -158,7 +158,9 @@ export function Alert(rawProps: AlertProps) {
       },
     },
     attributesOf: {
-      closeButton: () => ({ "aria-label": props.closeButtonLabel || undefined }),
+      closeButton: () => ({
+        "aria-label": isLabel(props.closeButtonLabel) ? props.closeButtonLabel : undefined,
+      }),
     },
   });
   return (

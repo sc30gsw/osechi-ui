@@ -30,9 +30,13 @@ export function themeEntryOf(theme: OsechiTheme, component: string): ThemeEntry 
   };
 }
 
+export function isLabel(label: unknown): label is string {
+  return typeof label === "string" && label.trim() !== "";
+}
+
 export function labelFromTheme(theme: OsechiTheme, component: string): string | undefined {
   const { defaultProps } = themeEntryOf(theme, component);
   return [defaultProps, givenAttributes(defaultProps, "root", nothingRefused)]
     .map((given) => given["aria-label"])
-    .find((label): label is string => typeof label === "string" && label.trim() !== "");
+    .find(isLabel);
 }

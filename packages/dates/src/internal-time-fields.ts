@@ -1,6 +1,7 @@
 import {
   clampTime,
   clockText,
+  numbersIn,
   onTwelveHours,
   secondsOfTime,
   type TimeFields,
@@ -13,11 +14,11 @@ import {
   type TimePickerPasteSplit,
 } from "#/src/types.ts";
 
-type TimeNotation = { format: TimePickerFormat; amPmLabels: TimePickerAmPmLabels };
+export type TimeNotation = { format: TimePickerFormat; amPmLabels: TimePickerAmPmLabels };
 
 type WrittenTime = TimeNotation & { withSeconds: boolean };
 
-export type PasteOptions = WrittenTime & {
+export type TimeOptions = WrittenTime & {
   isDuration: boolean;
   min: string | undefined;
   max: string | undefined;
@@ -30,7 +31,7 @@ function dayPeriodOf(hour: number, labels: TimePickerAmPmLabels): string {
   return hour >= 12 ? labels.pm : labels.am;
 }
 
-const noFields = { hours: null, minutes: null, seconds: null, amPm: null } as const;
+export const noFields = { hours: null, minutes: null, seconds: null, amPm: null } as const;
 
 export function readTimeFields(time: string, notation: TimeNotation): Readonly<TimeFields> {
   if (time === "") return noFields;
@@ -52,6 +53,24 @@ function hourOfTheDay(
   return amPm === notation.amPmLabels.am && hours === 12 ? 0 : hours;
 }
 
+function relabelled(amPm: string | null, from: TimePickerAmPmLabels, to: TimePickerAmPmLabels) {
+  if (amPm === from.am) return to.am;
+  return amPm === from.pm ? to.pm : amPm;
+}
+
+export function hoursInNotation(
+  { hours, amPm }: Readonly<TimeFields>,
+  from: TimeNotation,
+  to: TimeNotation,
+): Pick<TimeFields, "hours" | "amPm"> {
+  if (from.format === to.format) {
+    return { hours, amPm: relabelled(amPm, from.amPmLabels, to.amPmLabels) };
+  }
+  if (hours === null) return { hours, amPm: null };
+  if (to.format === "24h") return { hours: hourOfTheDay(hours, amPm, from) ?? hours, amPm: null };
+  return { hours: onTwelveHours(hours), amPm: dayPeriodOf(hours, to.amPmLabels) };
+}
+
 export function writeTimeFields(fields: Readonly<TimeFields>, written: WrittenTime): string {
   if (fields.hours === null || fields.minutes === null) return "";
   const hour = hourOfTheDay(fields.hours, fields.amPm, written);
@@ -60,8 +79,10 @@ export function writeTimeFields(fields: Readonly<TimeFields>, written: WrittenTi
   return fields.seconds === null ? "" : clockText([hour, fields.minutes, fields.seconds]);
 }
 
-function splitPaste(text: string, options: PasteOptions): Readonly<TimeFields> {
-  if (options.pasteSplit === undefined) return readTimeFields(text, options);
+function splitPaste(text: string, options: TimeOptions): Readonly<TimeFields> {
+  if (options.pasteSplit === undefined) {
+    return numbersIn(text).some(Number.isNaN) ? noFields : readTimeFields(text, options);
+  }
   return options.pasteSplit({
     time: text,
     format: options.format,
@@ -69,7 +90,7 @@ function splitPaste(text: string, options: PasteOptions): Readonly<TimeFields> {
   });
 }
 
-export function pastedTime(text: string, options: PasteOptions): string | null {
+export function pastedTime(text: string, options: TimeOptions): string | null {
   const pasted = writeTimeFields(splitPaste(text, options), options);
   if (pasted === "") return null;
   const time = clampTime(pasted, {

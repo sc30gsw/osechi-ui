@@ -224,21 +224,28 @@ const valueEntries: readonly Entry[] = [
       expect(hiddenIn(root).value, "hidden").toBe("18:30");
       update({ format: "24h" });
       expect(shown(root), "24h").toEqual(["18", "30"]);
+      fieldsIn(root)[1].focus();
+      press(root, "Backspace");
+      update({ format: "12h" });
+      expect(shown(root), "the hours alone").toEqual(["06", "", "PM"]);
     },
   },
   {
     ...holds,
     id: "TimePicker.am-pm-labels.options",
-    says: "amPmLabels name the two halves of the day",
+    says: "amPmLabels name the two halves of the day, and new labels keep the time",
     about: "prop amPmLabels",
     fixture: picker({
       defaultValue: "18:30",
       format: "12h",
       amPmLabels: { am: "a.m.", pm: "p.m." },
     }),
-    assert: ({ root }) => {
+    assert: ({ root, update }) => {
       expect(textsOf([...root.querySelectorAll("option")])).toEqual(["--", "a.m.", "p.m."]);
       expect(shown(root)[2]).toBe("p.m.");
+      update({ amPmLabels: { am: "before noon", pm: "after noon" } });
+      expect(shown(root), "new labels").toEqual(["06", "30", "after noon"]);
+      expect(hiddenIn(root).value, "the same time").toBe("18:30");
     },
   },
   {
@@ -440,6 +447,20 @@ const keyEntries: readonly Entry[] = [
   },
   {
     ...holds,
+    id: "TimePicker.read-only.left",
+    says: "a readOnly picker keeps a time outside min and max when the focus leaves it",
+    about: "prop readOnly",
+    fixture: picker({ readOnly: true, defaultValue: "08:00", min: "10:00", ...hears }),
+    assert: ({ root }) => {
+      heard.length = 0;
+      fieldsIn(root)[0].focus();
+      fieldsIn(root)[0].blur();
+      expect(shown(root)).toEqual(["08", "00"]);
+      expect(heard).toEqual([]);
+    },
+  },
+  {
+    ...holds,
     id: "TimePicker.disabled.fields",
     says: "disabled disables every field",
     about: "prop disabled",
@@ -457,16 +478,18 @@ const otherEntries: readonly Entry[] = [
     says: "a time before min or after max turns into it when the focus leaves the fields, not when it moves between them",
     about: "prop min",
     fixture: picker({ min: "10:00", max: "18:00", ...hears }),
-    assert: ({ root }) => {
+    assert: async ({ root }) => {
       heard.length = 0;
       typeIn(root, 0, "09");
       typeIn(root, 1, "30");
       fieldsIn(root)[0].focus();
       expect(shown(root), "still inside").toEqual(["09", "30"]);
       fieldsIn(root)[0].blur();
+      await settled();
       expect(shown(root), "left").toEqual(["10", "00"]);
       typeIn(root, 0, "19");
       fieldsIn(root)[1].blur();
+      await settled();
       expect(shown(root), "after max").toEqual(["18", "00"]);
       expect(heard).toEqual(["09:30", "10:00", "19:00", "18:00"]);
     },
@@ -536,14 +559,37 @@ const otherEntries: readonly Entry[] = [
     fixture: picker({ max: "18:00", ...hears }),
     assert: ({ root, update }) => {
       heard.length = 0;
-      paste(root, "words");
-      expect(shown(root), "words").toEqual(["", ""]);
+      for (const text of ["words", "6:30 PM", "6:30:15 PM"]) {
+        paste(root, text);
+        expect(shown(root), text).toEqual(["", ""]);
+      }
       paste(root, "12:34");
       paste(root, "20:00");
       expect(heard, "a time and one past max").toEqual(["12:34", "18:00"]);
       update({ pasteSplit: () => ({ hours: 1, minutes: 2, seconds: 3, amPm: null }) });
       paste(root, "words");
       expect(shown(root), "pasteSplit").toEqual(["01", "02"]);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.label.group",
+    says: "the group of the fields has the name of the label, wherever its id comes from, and none when no label shows",
+    about: "prop hoursInputLabel",
+    fixture: picker(),
+    assert: ({ root, update }) => {
+      const group = root.querySelector('[role="group"]');
+      const named = () => {
+        const id = group?.getAttribute("aria-labelledby");
+        return id ? document.getElementById(id)?.textContent : null;
+      };
+      expect(named(), "its own id").toBe("Start");
+      update({ wrapperProps: { id: "opening" } });
+      expect(named(), "the wrapper's id").toBe("Start");
+      update({ labelProps: { id: "opening-name" } });
+      expect(named(), "the label's id").toBe("Start");
+      update({ inputWrapperOrder: ["input", "error"] });
+      expect(named(), "no label").toBeNull();
     },
   },
   {
@@ -689,6 +735,21 @@ const dropdownEntries: readonly Entry[] = [
       update({ closeDropdownOnPresetSelect: true });
       partsOf(container, "presetControl")[0].click();
       await expect.poll(() => isOpen(container)).toBe(false);
+    },
+  },
+  {
+    ...holds,
+    id: "TimePicker.type.duration-listed",
+    says: "a duration whose dropdown the app turns on lists the hours of one day",
+    about: "prop popoverProps",
+    fixture: picker({
+      type: "duration",
+      withDropdown: true,
+      popoverProps: { withinPortal: false, disabled: false },
+    }),
+    assert: async ({ root, container }) => {
+      fieldsIn(root)[0].focus();
+      await expect.poll(() => partsOf(container, "control")).toHaveLength(24 + 60);
     },
   },
   {

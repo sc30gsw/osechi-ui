@@ -13,7 +13,7 @@ type GivenLook = { readonly class?: JSX.ClassValue; readonly style?: unknown };
 
 export type FieldPart = (name: "field", given: () => GivenLook | undefined) => object;
 
-export type SpinInputProps = {
+type SpinInputProps = {
   readonly part: FieldPart;
   readonly width?: JSX.CSSProperties;
   readonly given:

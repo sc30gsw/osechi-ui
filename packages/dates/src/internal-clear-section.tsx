@@ -12,9 +12,9 @@ type ClearSectionProps = {
   readonly rightSection: JSX.Element;
 };
 
-export type ClearSectionShows = "button" | "section" | "both" | "nothing";
+type ClearSectionShows = "button" | "section" | "both" | "nothing";
 
-export function clearSectionShows(
+function clearSectionShows(
   mode: ClearSectionMode,
   clears: boolean,
   hasSection: boolean,
@@ -26,7 +26,7 @@ export function clearSectionShows(
 }
 
 export function ClearSection(props: ClearSectionProps): JSX.Element {
-  const section = children(() => props.rightSection);
+  const section = children(() => (props.mode === "clear" ? undefined : props.rightSection));
   const shows = () => clearSectionShows(props.mode, props.clears, rendersSomething(section()));
   return (
     <Switch>

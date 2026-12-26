@@ -12,7 +12,7 @@ type SelectEvents = Pick<
 
 export type DayPeriodRef = ((element: HTMLElement) => void) | undefined | DayPeriodRef[];
 
-export type DayPeriodInputProps = {
+type DayPeriodInputProps = {
   readonly value: string | null;
   readonly labels: TimePickerAmPmLabels;
   readonly isTyped: boolean;

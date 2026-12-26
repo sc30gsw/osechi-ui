@@ -19,6 +19,7 @@ import {
   rendersSomething,
   stableClass,
   stableClassesLike,
+  textId,
   useTheme,
   variablesResolver,
   withDefaults,
@@ -32,8 +33,8 @@ import { children, createSignal, createUniqueId, Show } from "solid-js";
 import { ClearSection, type ClearSectionMode } from "#/src/internal-clear-section.tsx";
 import { createTimeFields } from "#/src/internal-create-time-fields.ts";
 import { DayPeriodInput, type DayPeriodRef } from "#/src/internal-day-period-input.tsx";
-import { defaultAmPmLabels, type PasteOptions } from "#/src/internal-time-fields.ts";
-import { clockText } from "#/src/internal-time.ts";
+import { defaultAmPmLabels, type TimeOptions } from "#/src/internal-time-fields.ts";
+import { digitsOfHours } from "#/src/internal-time.ts";
 import { SpinInput } from "#/src/internal-spin-input.tsx";
 import { timePickerVariables } from "#/src/TimePicker.variables.ts";
 import { TimeLists, TimePresets, type TimeRanges } from "#/src/internal-time-picker-dropdown.tsx";
@@ -142,7 +143,7 @@ export type TimePickerProps = ElementProps<
     value?: string;
     /** The time at first while `value` is not given. */
     defaultValue?: string;
-    /** Called with the time once every field has a value, and with `""` when a whole time loses one. */
+    /** Called with the time once every field has a value, and with `""` when a whole time loses one or the clear button is pressed. */
     onChange?: (value: string) => void;
     /** Shows a button that empties every field, while one has a value. */
     clearable?: boolean;
@@ -198,7 +199,7 @@ export type TimePickerProps = ElementProps<
     amPmSelectProps?: Omit<ComponentProps<"select">, "children" | "value"> & DataAttributes;
     /** Keeps the time as it is, and the dropdown closed. */
     readOnly?: boolean;
-    /** Reads a pasted text as a time, in place of the component's own reading, which takes `HH:mm`, `HH:mm:ss` and the same with a day period. */
+    /** Reads a pasted text as a time, in place of the reading of `HH:mm` and `HH:mm:ss`. */
     pasteSplit?: TimePickerPasteSplit;
     /** Receives the input of the hours. */
     hoursRef?: (element: HTMLInputElement) => void;
@@ -311,12 +312,12 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   const theme = useTheme();
   const generatedId = createUniqueId();
   const label = children(() => props.label);
-  const id = () => (typeof props.id === "string" && props.id) || generatedId;
+  const id = () => textId(props.id) ?? generatedId;
   const namedBy = () => {
     const isNamed = props["aria-label"] !== undefined || props.withAria === false;
-    return isNamed || !rendersSomething(label())
-      ? undefined
-      : (props.labelProps?.id ?? `${id()}-label`);
+    const showsLabel = props.inputWrapperOrder?.includes("label") ?? true;
+    if (isNamed || !showsLabel || !rendersSomething(label())) return undefined;
+    return textId(props.labelProps?.id) ?? `${textId(props.wrapperProps?.id) ?? id()}-label`;
   };
   const hoursId = () => props.hoursInputProps?.id || `${id()}-hours`;
   const [isOpen, setIsOpen] = createSignal(false);
@@ -325,7 +326,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   const format = () => (isTwelveHours() ? "12h" : "24h");
   const labels = () => props.amPmLabels ?? defaultAmPmLabels;
   const withSeconds = () => Boolean(props.withSeconds);
-  const options = (): PasteOptions => ({
+  const options = (): TimeOptions => ({
     format: format(),
     amPmLabels: labels(),
     withSeconds: withSeconds(),
@@ -345,12 +346,16 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
     minutes: { min: 0, max: 59, step: props.minutesStep },
     seconds: { min: 0, max: 59, step: props.secondsStep },
   });
+  const listedRanges = (): TimeRanges => ({
+    ...ranges(),
+    hours: { ...ranges().hours, max: isTwelveHours() ? 12 : 23 },
+  });
   const hoursPlaceholder = () =>
     isDuration() && props.hoursPlaceholder === "--"
       ? "-".repeat(props.minHoursDigits)
       : props.hoursPlaceholder;
   const hoursWidth = () => {
-    const digits = Math.max(props.minHoursDigits, clockText([time.fields().hours ?? 0]).length);
+    const digits = digitsOfHours(time.fields().hours, props.minHoursDigits);
     return isDuration() ? { width: `calc(${digits}ch + 0.3em)` } : undefined;
   };
   const enter = (event: FocusEvent & { currentTarget: HTMLElement }) => {
@@ -358,7 +363,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
   };
   const leave = (event: FocusEvent & { currentTarget: HTMLElement }) => {
     if (isInside(event)) return;
-    time.leave();
+    if (!props.readOnly) time.leave();
     callHandler(props.onBlur, event);
   };
   const choosePreset = (preset: string) => {
@@ -553,7 +558,7 @@ export function TimePicker(rawProps: TimePickerProps): JSX.Element {
             <TimeLists
               shared={shared}
               fields={time.fields()}
-              ranges={ranges()}
+              ranges={listedRanges()}
               labels={{
                 hours: props.hoursInputLabel,
                 minutes: props.minutesInputLabel,

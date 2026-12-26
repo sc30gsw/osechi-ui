@@ -118,9 +118,8 @@ export const contrastExceptions: readonly ContrastException[] = [
     border,
     "--osechi-color-surface",
     bothSchemes,
-    variantPart(undefined, "default"),
+    componentPart("Alert", rootPart, '[data-variant="default"]'),
   ),
-  ...excused("edge", border, "--osechi-color-body", bothSchemes, variantPart(undefined, "default")),
   ...excused("edge", border, "--osechi-color-surface", bothSchemes, variantPart(undefined, "dot")),
   ...excused(
     "edge",

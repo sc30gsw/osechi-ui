@@ -76,6 +76,12 @@ const graphicsOverAPart = [
   { component: "CheckboxIndicator", name: "icon", part: "root", shownIn: "[data-checked]" },
 ];
 
+const drawsAnIconAlone = (component: string, name: string, condition: string) =>
+  component === "CloseButton" &&
+  name === "root" &&
+  condition.startsWith('[data-variant="subtle"]') &&
+  !condition.includes(":has(> :nth-child(2))");
+
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const sourceDirectory = dirname(tokensFile);
 const variantColorsFile = join(repositoryRoot, sourceDirectory, "variant-colors.stylex.ts");
@@ -248,7 +254,7 @@ function minimumFor(property: string): Minimum | undefined {
   return minimumContrast.find(([pattern]) => pattern.test(property))?.[1];
 }
 
-const simpleSelector = /\[[^\]]+\]|:not\([^)]*\)|:[\w-]+(?!\()/g;
+const simpleSelector = /\[[^\]]+\]|:not\([^)]*\)|:has\((?:[^()]|\([^)]*\))*\)|:[\w-]+(?!\()/g;
 
 function selectorsOf(condition: string): string[] | undefined {
   const selectors = condition.match(simpleSelector);
@@ -364,9 +370,13 @@ function tokenReferencedBy(
     .map((file) => constantReadBy(value, file))
     .find((name) => name !== undefined);
   if (read !== undefined) return read;
+  const border = tokenOfABorder.exec(constantValue(value, variantBorderFile) ?? "")?.[1];
+  if (border !== undefined) return border;
   const key = ts.isElementAccessExpression(value) ? keyOf(value) : undefined;
   return key !== undefined && key in tokens ? key : undefined;
 }
+
+const tokenOfABorder = / var\((--osechi-color-[\w-]+)\)$/;
 
 const fallbackVariantSlot =
   /^var\(--[\w-]+,\s*(?:var\(--[\w-]+,\s*)?var\((--osechic-variant-[\w-]+)\)\)?\)$/;
@@ -596,7 +606,10 @@ function pairingsIn(
               background && !drawnOutside(property, offset && valueUnder(offset, condition))
                 ? orThePage(side("backgroundColor", background, condition, root))
                 : thePage,
-            minimum,
+            minimum:
+              property === "color" && drawsAnIconAlone(component, name, condition)
+                ? graphicMinimum
+                : minimum,
           }))
           .filter(
             ({ foreground }) => !isTransparent(foreground) && !pickedInTheBrowser(file, foreground),

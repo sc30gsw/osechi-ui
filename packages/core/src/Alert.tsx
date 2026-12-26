@@ -27,8 +27,14 @@ const overCloseButtonColor = '[data-variant="transparent"]';
 
 const styles = stylex.create({
   root: {
-    "--alert-bd": variantBorder.plain,
-    "--alert-bg": variantColors.background,
+    "--alert-bd": {
+      default: variantBorder.plain,
+      '[data-variant="default"]': variantBorder.onASurface,
+    },
+    "--alert-bg": {
+      default: variantColors.background,
+      '[data-variant="default"]': tokens["--osechi-color-surface"],
+    },
     "--alert-color": variantColors.color,
     "--alert-radius": `var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))`,
     backgroundColor: "var(--alert-bg)",

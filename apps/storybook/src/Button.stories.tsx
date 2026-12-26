@@ -2,6 +2,7 @@ import { Button, type ButtonProps } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, spyOn, userEvent } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
+import { eachVariantNamed, plainVariants } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -174,33 +175,10 @@ export const GivenLoaderProps: Story = {
   },
 };
 
-const variants = [
-  "default",
-  "filled",
-  "light",
-  "outline",
-  "subtle",
-  "transparent",
-  "white",
-] as const;
-
-export const EachVariantIsNamedOnTheRoot: Story = {
-  render: () => (
-    <div>
-      {variants.map((variant) => (
-        <Button variant={variant}>{variant}</Button>
-      ))}
-    </div>
-  ),
-  play: async ({ canvas }) => {
-    for (const variant of variants) {
-      await expect(canvas.getByText(variant).closest("[data-variant]")).toHaveAttribute(
-        "data-variant",
-        variant,
-      );
-    }
-  },
-};
+const namedVariants = eachVariantNamed(plainVariants, (variant) => (
+  <Button variant={variant}>{variant}</Button>
+));
+export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };
 
 export const ContrastingText: Story = {
   args: { color: "oklch(0.92 0.1 95)", autoContrast: true },

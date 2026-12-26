@@ -122,7 +122,7 @@ const primitiveTests = [
   "packages/primitives/tests/internal-pages.test.ts",
   "packages/primitives/tests/internal-point.browser.test.ts",
   "packages/primitives/tests/internal-reduced-motion.browser.test.ts",
-  "packages/primitives/tests/internal-request.browser.test.tsx",
+  "packages/primitives/tests/internal-request.browser.test.ts",
   "packages/primitives/tests/internal-roving-decisions.test.ts",
   "packages/primitives/tests/internal-scroll-geometry.test.ts",
   "packages/primitives/tests/internal-scroll-into-view-decisions.test.ts",

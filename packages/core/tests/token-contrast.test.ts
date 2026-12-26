@@ -507,7 +507,8 @@ function variantsUnder(
 ): readonly string[] {
   const named = variantNamed.exec(condition)?.[1];
   if (named !== undefined) return [named];
-  const own = selectorsOf(condition) ?? [];
+  const own = condition === "default" ? [] : selectorsOf(condition);
+  if (own === undefined) return taken;
   const namedBeside = [...conditions].flatMap((each) => {
     const variant = variantNamed.exec(each)?.[1];
     const others = selectorsOf(each)?.filter((selector) => !variantNamed.test(selector)) ?? [];

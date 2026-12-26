@@ -3,6 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
+import { eachVariantNamed } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -159,22 +160,8 @@ export const RenderedAsALink: Story = {
   },
 };
 
-const variants = ["default", "dot", "filled", "light", "outline", "transparent", "white"] as const;
-
-export const EachVariantIsNamedOnTheRoot: Story = {
-  render: () => (
-    <div>
-      {variants.map((variant) => (
-        <Badge variant={variant}>{variant}</Badge>
-      ))}
-    </div>
-  ),
-  play: async ({ canvas }) => {
-    for (const variant of variants) {
-      await expect(canvas.getByText(variant).closest("[data-variant]")).toHaveAttribute(
-        "data-variant",
-        variant,
-      );
-    }
-  },
-};
+const namedVariants = eachVariantNamed(
+  ["default", "dot", "filled", "light", "outline", "transparent", "white"],
+  (variant) => <Badge variant={variant}>{variant}</Badge>,
+);
+export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };

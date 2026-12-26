@@ -2,6 +2,7 @@ import { Button, ButtonGroup, ButtonGroupSection } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
+import { eachVariantNamed, plainVariants } from "#/variant-plays.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -102,30 +103,7 @@ export const WhiteText: Story = {
   },
 };
 
-const variants = [
-  "default",
-  "filled",
-  "light",
-  "outline",
-  "subtle",
-  "transparent",
-  "white",
-] as const;
-
-export const EachVariantIsNamedOnTheRoot: Story = {
-  render: () => (
-    <div>
-      {variants.map((variant) => (
-        <ButtonGroupSection variant={variant}>{variant}</ButtonGroupSection>
-      ))}
-    </div>
-  ),
-  play: async ({ canvas }) => {
-    for (const variant of variants) {
-      await expect(canvas.getByText(variant).closest("[data-variant]")).toHaveAttribute(
-        "data-variant",
-        variant,
-      );
-    }
-  },
-};
+const namedVariants = eachVariantNamed(plainVariants, (variant) => (
+  <ButtonGroupSection variant={variant}>{variant}</ButtonGroupSection>
+));
+export const EachVariantIsNamedOnTheRoot: Story = { ...namedVariants, play: namedVariants.play };

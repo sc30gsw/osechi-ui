@@ -86,11 +86,10 @@ function splitPaste(text: string, options: TimeOptions): Readonly<TimeFields> {
   if (options.pasteSplit === undefined) {
     return numbersIn(text).some(Number.isNaN) ? noFields : readTimeFields(text, options);
   }
-  return options.pasteSplit({
-    time: text,
-    format: options.format,
-    amPmLabels: options.amPmLabels,
-  });
+  return (
+    options.pasteSplit({ time: text, format: options.format, amPmLabels: options.amPmLabels }) ??
+    noFields
+  );
 }
 
 export function pastedTime(text: string, options: TimeOptions): string | null {

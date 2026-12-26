@@ -1,6 +1,6 @@
 import { type TimePickerPasteSplit } from "#/src/types.ts";
 
-export type TimeFields = ReturnType<TimePickerPasteSplit>;
+export type TimeFields = NonNullable<ReturnType<TimePickerPasteSplit>>;
 
 type TimeParts = Omit<TimeFields, "amPm">;
 

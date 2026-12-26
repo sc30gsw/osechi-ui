@@ -113,7 +113,9 @@ export const WithoutSeconds: Story = {
 export const Duration: Story = {
   args: { type: "duration", defaultValue: "125:15", minHoursDigits: 3 },
   play: async ({ canvas }) => {
-    await expect(hours(canvas)).toHaveValue("125");
+    await userEvent.click(hours(canvas));
+    await userEvent.keyboard("{ArrowUp}");
+    await expect(hours(canvas)).toHaveValue("126");
   },
 };
 
@@ -189,6 +191,105 @@ export const PresetGroups: Story = {
     await userEvent.click(hours(canvas));
     await userEvent.click(await screen.findByRole("button", { name: "19:00" }));
     await expect(screen.getByText("Evening")).toBeVisible();
+  },
+};
+
+export const PastedInAnotherNotation: Story = {
+  args: {
+    pasteSplit: ({ time }) => {
+      const [hour, minute] = time.split("h").map(Number);
+      return hour === undefined || minute === undefined
+        ? null
+        : { hours: hour, minutes: minute, seconds: null, amPm: null };
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(hours(canvas));
+    await userEvent.paste("18h45");
+    await expect(hours(canvas)).toHaveValue("18");
+    await expect(minutes(canvas)).toHaveValue("45");
+  },
+};
+
+export const FocusEntersAndLeaves: Story = {
+  args: { onFocus: fn(), onBlur: fn() },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(hours(canvas));
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(minutes(canvas)).toHaveFocus();
+    await expect(args.onFocus).toHaveBeenCalledOnce();
+    await expect(args.onBlur).not.toHaveBeenCalled();
+    await userEvent.tab();
+    await expect(args.onBlur).toHaveBeenCalledOnce();
+  },
+};
+
+export const RefsOfTheFields: Story = {
+  args: {
+    withSeconds: true,
+    format: "12h",
+    hoursRef: fn(),
+    minutesRef: fn(),
+    secondsRef: fn(),
+    amPmRef: fn(),
+  },
+  play: async ({ args, canvas }) => {
+    await expect(args.hoursRef).toHaveBeenCalledExactlyOnceWith(hours(canvas));
+    await expect(args.minutesRef).toHaveBeenCalledExactlyOnceWith(minutes(canvas));
+    await expect(args.secondsRef).toHaveBeenCalledExactlyOnceWith(seconds(canvas));
+    await expect(args.amPmRef).toHaveBeenCalledExactlyOnceWith(canvas.getByLabelText("Day period"));
+  },
+};
+
+export const PropsOfTheFields: Story = {
+  args: {
+    withSeconds: true,
+    format: "12h",
+    inputSize: "20",
+    hoursInputProps: { title: "Hours of the start" },
+    minutesInputProps: { title: "Minutes of the start" },
+    secondsInputProps: { title: "Seconds of the start" },
+    amPmSelectProps: { title: "Half of the day" },
+  },
+  play: async ({ canvas }) => {
+    await expect(hours(canvas)).toHaveAttribute("title", "Hours of the start");
+    await expect(minutes(canvas)).toHaveAttribute("title", "Minutes of the start");
+    await expect(seconds(canvas)).toHaveAttribute("title", "Seconds of the start");
+    await expect(canvas.getByLabelText("Day period")).toHaveAttribute("title", "Half of the day");
+  },
+};
+
+export const InAForm: Story = {
+  args: {
+    name: "start",
+    form: "booking",
+    hiddenInputProps: { id: "start-time" },
+    defaultValue: "09:30",
+  },
+  render: (args) => (
+    <>
+      <form id="booking" aria-label="Booking" />
+      <TimePicker {...args} />
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const form = canvas.getByRole<HTMLFormElement>("form", { name: "Booking" });
+    await expect(new FormData(form).get("start")).toBe("09:30");
+    await expect(form.elements.namedItem("start")).toHaveAttribute("id", "start-time");
+  },
+};
+
+export const EveryThirdHour: Story = {
+  args: {
+    withDropdown: true,
+    hoursStep: 3,
+    popoverProps: { withArrow: true },
+    scrollAreaProps: { type: "always" },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(hours(canvas));
+    const first = await listed("Hours", "00");
+    await expect(first.nextElementSibling).toHaveTextContent("03");
   },
 };
 

@@ -143,6 +143,10 @@ test("a pasteSplit reads the text in place of the usual reader", () => {
   });
 });
 
+test("a pasteSplit that finds no time in the text pastes nothing", () => {
+  expect(pastedTime("tomorrow", { ...pasting, pasteSplit: () => null })).toBeNull();
+});
+
 test("whatever is pasted gives a time inside the limits or nothing", async (context) => {
   const pieces = fc.constantFrom("0", "7", "12", "59", "99", ":", ":", "-", ".", " ", "e", "x");
   const texts = fc.array(pieces, { maxLength: 8 }).map((some) => some.join(""));

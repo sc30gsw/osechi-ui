@@ -17,7 +17,7 @@ import {
 } from "#/src/input-field-props.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
-import { useInputWrapper } from "#/src/input-wrapper-context.ts";
+import { useInputStyling, useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
 import { InputClearButton } from "#/src/InputClearButton.tsx";
 import { madeInInput } from "#/src/input-context.ts";
@@ -64,11 +64,11 @@ const styles = stylex.create({
       ":has([data-resizable])": "16px",
     },
     minWidth: {
-      default: null,
+      default: "var(--input-min-width, auto)",
       "[data-multiline]": 0,
     },
     position: "relative",
-    width: "100%",
+    width: "var(--input-width, 100%)",
   },
   input: {
     "--input-border-width": {
@@ -121,14 +121,16 @@ const styles = stylex.create({
     },
     display: "block",
     fontFamily: tokens["--osechi-font-family"],
-    fontSize: "var(--input-fz)",
+    fontSize: "var(--input-text-size, var(--input-fz))",
+    fontWeight: "var(--input-fw, revert-layer)",
     height: {
-      default: "var(--input-height)",
+      default: "var(--input-box-height, var(--input-height))",
       "[data-multiline]": "auto",
       "[data-multiline]:placeholder-shown": "var(--input-placeholder-height, auto)",
     },
+    letterSpacing: "var(--input-letter-spacing, revert-layer)",
     lineHeight: 1.5,
-    minHeight: "var(--input-height)",
+    minHeight: "var(--input-box-height, var(--input-height))",
     opacity: {
       default: 1,
       ":disabled": statuses.disabledOpacity,
@@ -148,12 +150,12 @@ const styles = stylex.create({
     paddingBlockEnd: "calc(var(--input-padding-y) + var(--input-bottom-section-height))",
     paddingBlockStart: "var(--input-padding-y)",
     paddingInlineEnd: {
-      default: "0.75rem",
+      default: "var(--input-padding-x, 0.75rem)",
       "[data-with-right-section]": "var(--input-right-section-width)",
       '[data-variant="unstyled"]': 0,
     },
     paddingInlineStart: {
-      default: "0.75rem",
+      default: "var(--input-padding-x, 0.75rem)",
       "[data-with-left-section]": "var(--input-left-section-width)",
       '[data-variant="unstyled"]': 0,
     },
@@ -162,7 +164,7 @@ const styles = stylex.create({
       ":disabled": "none",
     },
     resize: "var(--input-resize, none)",
-    textAlign: "start",
+    textAlign: "var(--input-text-align, start)",
     width: "100%",
   },
   section: {
@@ -279,6 +281,7 @@ export function Input(rawProps: InputProps) {
     labelable: () => isLabelable(componentOf(props)),
   });
   const field = () => (claim?.held() ? claim : undefined);
+  const styling = useInputStyling();
   const carried = wrapper?.field({
     root: "wrapper",
     input: "input",
@@ -336,7 +339,7 @@ export function Input(rawProps: InputProps) {
       "input-right-section-width": "rightSectionWidth",
     },
     get carried() {
-      return claim?.held() === true ? carried : undefined;
+      return styling ?? (claim?.held() === true ? carried : undefined);
     },
     mod: () => [
       sizeMod(props.size),

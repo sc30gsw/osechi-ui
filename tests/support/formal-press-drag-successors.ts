@@ -167,16 +167,17 @@ export function dragSuccessors(vars: Vars, after = dragAfter): Successor[] {
 }
 
 const windowMoves = [0, 2, 4].flatMap((x) => [0, 4].map((y) => ({ x, y })));
-const viewportSide = 5;
+const firstPlace = { x: 2, y: 2 };
 
 export function floatingWindowSuccessors(vars: Vars, kept = keptInRoom): Successor[] {
   const where = "FloatingWindow";
   const size = numberIn(vars.size, where);
+  const viewport = numberIn(vars.viewport, where);
   const dragging = booleanIn(vars.dragging, where);
   const position = { x: numberIn(vars.x, where), y: numberIn(vars.y, where) };
   const constrained = booleanIn(vars.constrained, where);
   const roomFor = (side: number, bound = constrained) => ({
-    viewport: { width: viewportSide, height: viewportSide },
+    viewport: { width: viewport, height: viewport },
     size: { width: side, height: side },
     constrained: bound,
     offset: 1,
@@ -186,8 +187,9 @@ export function floatingWindowSuccessors(vars: Vars, kept = keptInRoom): Success
   const asked = (edges: Parameters<typeof positionAsked>[0]) =>
     to({ ...positionAsked(edges, position, roomFor(size)), called: "onPositionChange" });
   const other = size === 1 ? 3 : 1;
+  const ended: Vars = dragging ? { dragging: false, called: "onDragEnd" } : {};
   return [
-    { label: "press", to: to({ dragging: true, called: "onDragStart" }) },
+    { label: "press", to: to(dragging ? {} : { dragging: true, called: "onDragStart" }) },
     ...(dragging
       ? []
       : ["pressDisabled", "pressExcluded", "pressOtherButton"].map((label) => ({
@@ -203,7 +205,9 @@ export function floatingWindowSuccessors(vars: Vars, kept = keptInRoom): Success
           })
         : to({}),
     })),
-    { label: "release", to: to(dragging ? { dragging: false, called: "onDragEnd" } : {}) },
+    ...["release", "disable"].map((label) => ({ label, to: to(ended) })),
+    { label: "replaceElement", to: to({ ...ended, ...kept(firstPlace, roomFor(size)) }) },
+    { label: "resizeViewport", to: to({ viewport: viewport === 5 ? 7 : 5 }) },
     { label: "askLeft", to: asked({ left: 0 }) },
     { label: "askRight", to: asked({ right: 0 }) },
     { label: "askBottom", to: asked({ bottom: 0 }) },

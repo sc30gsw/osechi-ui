@@ -36,10 +36,11 @@ import {
   type FloatingOffsets,
   type FloatingPosition,
   positionIn,
+  sideOf,
 } from "#/src/floating-position.ts";
 import { type Behaviour, createBehaviour, popover } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import type { LayerTransitionStyles } from "#/src/layer-motion.ts";
+import { growsFromTheTarget, type LayerTransitionStyles } from "#/src/layer-motion.ts";
 import { answerEscape, escapeOpenModals, isEscapeAnswered } from "#/src/modal-escape.ts";
 import type { OverlayProps } from "#/src/Overlay.tsx";
 import { answerTo, isShown, type PopoverAsk } from "#/src/popover-states.ts";
@@ -50,11 +51,11 @@ import type { TransitionName } from "#/src/transitions.ts";
 
 /** @public */
 export type PopoverTransitionProps = {
-  /** A named transition, `fade` unless given, or the styles of one: the `opacity`, `transform` and `transform-origin` of its `in` and `out` sides, those of both in `common`, and the properties it transitions. */
+  /** A named transition, growing out of the target unless given, or the styles of one: the `opacity`, `transform` and `transform-origin` of its `in` and `out` sides, those of both in `common`, and the properties it transitions. */
   transition?: TransitionName | LayerTransitionStyles;
   /** The enter transition's length in milliseconds, 150 unless given. */
   duration?: number;
-  /** The exit transition's length in milliseconds; `duration` unless given. */
+  /** The exit transition's length in milliseconds; `duration` unless given, and 100 when neither is. */
   exitDuration?: number;
   /** `--osechi-ease-smooth` unless given. */
   timingFunction?: string;
@@ -97,7 +98,7 @@ export type PopoverOwnProps = {
   hideDetached?: boolean;
   /** The dropdown's width: that of its content unless given, `target` for the width of the target, a number of pixels or any CSS length. */
   width?: number | "target" | (string & {});
-  /** The dropdown's corners, `--popover-radius`: a key of the `radius` scale, a number of pixels or any CSS length; the theme's default radius unless given. */
+  /** The dropdown's corners, `--popover-radius`: a key of the `radius` scale, a number of pixels or any CSS length; unless given, the theme's default radius, or with none the `3xl` radius up to 2rem. */
   radius?: VariableProp<typeof popoverDropdownVariables, "popover-radius">;
   /** The dropdown's shadow, `--popover-shadow`: a key of the `shadow` scale or any CSS box-shadow. */
   shadow?: VariableProp<
@@ -111,7 +112,7 @@ export type PopoverOwnProps = {
   withArrow?: boolean;
   /** The arrow's width and height in pixels. */
   arrowSize?: number;
-  /** The pixels between the arrow and the corner of the dropdown it is near. */
+  /** The pixels between the arrow and the corner of the dropdown it is near, 24 unless given, which clears the default corner. */
   arrowOffset?: number;
   /** The radius of the arrow's tip in pixels. */
   arrowRadius?: number;
@@ -141,7 +142,7 @@ export type PopoverOwnProps = {
   withinPortal?: boolean;
   /** The props of that `Portal`. */
   portalProps?: Omit<PortalProps, "children">;
-  /** How the dropdown enters and leaves, `{ duration: 150, transition: "fade" }` unless given. */
+  /** How the dropdown enters and leaves. Unless given, it grows out of its target from 90% of its size in 150 milliseconds and leaves in 100. */
   transitionProps?: PopoverTransitionProps;
   /** Called once the enter transition has run. A Popover that mounts open runs none. */
   onEnterTransitionEnd?: () => void;
@@ -158,7 +159,7 @@ export const popoverDefaults = {
   offset: 8,
   width: "max-content",
   arrowSize: 7,
-  arrowOffset: 5,
+  arrowOffset: 24,
   arrowRadius: 0,
   arrowPosition: "side",
   closeOnClickOutside: true,
@@ -180,7 +181,7 @@ export const popoverDefaults = {
 
 const outsideEvents = ["mousedown", "touchstart"] as const;
 
-const defaultTransition = { duration: 150, transition: "fade" } as const;
+const defaultTiming = { duration: 150, exitDuration: 100 } as const;
 
 const overlayDuration = 250;
 
@@ -242,7 +243,7 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
   const opened = closesAtOnce(openedOnceLoaded);
   const shown = closesAtOnce(() => isShown(openedOnceLoaded(), props.disabled));
 
-  const transition = () => layerTransitionWith(defaultTransition, props.transitionProps);
+  const transition = () => layerTransitionWith(defaultTiming, props.transitionProps);
   const timing = createLayerTiming(transition);
   const movesAtOnce = (opens: boolean) =>
     timing.durationOf(opens) === 0 && timing.delayOf(opens) === undefined;
@@ -354,7 +355,10 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       finalFocus: "none" as const,
     });
 
-  const motion = createLayerMotion(transition, timing);
+  const motion = createLayerMotion(
+    () => ({ transition: growsFromTheTarget(sideOf(floating.position())), ...transition() }),
+    timing,
+  );
 
   return {
     behaviour,
@@ -421,9 +425,9 @@ export function createPopoverBase(props: PopoverInput): PopoverBase {
       }),
     overlayTiming: () => {
       const given = props.transitionProps;
-      const duration =
-        given === undefined ? defaultTransition.duration : (given.duration ?? overlayDuration);
-      return { duration, exitDuration: given?.exitDuration ?? duration };
+      if (given === undefined) return defaultTiming;
+      const duration = given.duration ?? overlayDuration;
+      return { duration, exitDuration: given.exitDuration ?? duration };
     },
   };
 }

@@ -14,14 +14,29 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const styles = stylex.create({
   root: {
     alignItems: "center",
-    backgroundColor: tokens["--osechi-color-body"],
+    backgroundColor: tokens["--osechi-color-overlay"],
+    borderEndEndRadius: 0,
+    borderEndStartRadius: 0,
+    borderStartEndRadius: "inherit",
+    borderStartStartRadius: "inherit",
+    clipPath: "inset(0)",
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     justifyContent: "space-between",
-    padding: `var(--mb-padding, ${tokens["--osechi-spacing-md"]})`,
+    padding: "var(--mb-padding, 1.5rem)",
+    paddingBlockEnd: "calc(var(--mb-padding, 1.5rem) / 2)",
     position: "sticky",
     top: 0,
     zIndex: 1000,
+    "::before": {
+      borderRadius: "inherit",
+      boxShadow: "var(--modal-edge, none)",
+      content: '""',
+      inset: 0,
+      bottom: "-2rem",
+      pointerEvents: "none",
+      position: "absolute",
+    },
   },
 });
 

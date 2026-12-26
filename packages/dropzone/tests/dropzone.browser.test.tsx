@@ -1,7 +1,7 @@
 import { OsechiProvider } from "@osechi/core";
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { Dropzone, type DropzoneProps } from "#/dist/index.js";
 import "#/tests/support/stylesheets.ts";
@@ -137,7 +137,7 @@ test("loading covers the Dropzone and takes no files, and the input's attributes
   expect(root.tabIndex).toBe(0);
   setCovered(true);
   flush();
-  expect(root.querySelector(".osechi-LoadingOverlay-root")).not.toBeNull();
+  await vi.waitFor(() => expect(root.querySelector(".osechi-LoadingOverlay-root")).not.toBeNull());
   expect([input.disabled, root.tabIndex]).toEqual([true, -1]);
   pick(input, [png()]);
   await settled();

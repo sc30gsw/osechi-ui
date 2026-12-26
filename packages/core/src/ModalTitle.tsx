@@ -12,7 +12,9 @@ import { stableClass } from "#/src/stable-class.ts";
 
 const styles = stylex.create({
   root: {
-    fontSize: "1.125rem",
+    fontSize: "1rem",
+    fontWeight: 500,
+    lineHeight: 1.5,
     margin: 0,
   },
 });

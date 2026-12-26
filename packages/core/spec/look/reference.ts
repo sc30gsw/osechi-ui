@@ -1,5 +1,7 @@
 import type { Scheme } from "#/spec/format.ts";
 
+export const visualReferenceRelease = "3.2.9";
+
 export type Tokens = {
   readonly accent: string;
   readonly background: string;
@@ -12,9 +14,13 @@ export type Tokens = {
   readonly neutral: string;
   readonly neutralForeground: string;
   readonly surface: string;
+  readonly overlay: string;
   readonly soft: number;
   readonly softHover: number;
   readonly softForeground: readonly [accent: number, foreground: number];
+  readonly fill: number;
+  readonly surfaceShadow: string;
+  readonly overlayShadow: string;
 };
 
 const accent = "oklch(0.6204 0.195 253.83)";
@@ -36,9 +42,14 @@ export const visualReference: Record<Scheme, Tokens> = {
     neutral: "oklch(94% 0.001 286.375)",
     neutralForeground: eclipse,
     surface: "oklch(100% 0 0)",
+    overlay: "oklch(100% 0 0)",
     soft: 15,
     softHover: 20,
     softForeground: [70, 30],
+    fill: 4.5,
+    surfaceShadow: "0 0 0 1px oklch(0 0 0 / 0.04), 0 1px 2px 0 oklch(0 0 0 / 0.04)",
+    overlayShadow:
+      "0 2px 8px 0 oklch(0 0 0 / 0.06), 0 -6px 12px 0 oklch(0 0 0 / 0.03), 0 14px 28px 0 oklch(0 0 0 / 0.08)",
   },
   dark: {
     accent,
@@ -52,9 +63,13 @@ export const visualReference: Record<Scheme, Tokens> = {
     neutral: "oklch(27.4% 0.006 286.033)",
     neutralForeground: snow,
     surface: eclipse,
+    overlay: "oklch(0.2103 0.0059 285.89)",
     soft: 12,
     softHover: 16,
     softForeground: [80, 30],
+    fill: 9,
+    surfaceShadow: "0 0 0 1px oklch(1 0 0 / 0.14), 0 1px 2px 0 oklch(0 0 0 / 0.4)",
+    overlayShadow: "inset 0 0 1px 0 oklch(1 0 0 / 0.3)",
   },
 };
 

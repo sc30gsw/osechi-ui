@@ -1,1 +1,0 @@
-| row-table-compact-one | Every row of this table is compact, with one space on each side of each cell border and no padding, so a rule edit changes one line. The formatter leaves this file alone. | test | `tests/repository-conventions.test.ts`, and `fmt.ignorePatterns` in `vite.config.ts`. |

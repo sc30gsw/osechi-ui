@@ -21,15 +21,16 @@ const styles = stylex.create({
   root: {
     "--modal-content-radius": "initial",
     "--modal-content-shadow": "initial",
-    backgroundColor: tokens["--osechi-color-body"],
-    borderColor: tokens["--osechi-color-border"],
+    "--modal-edge": {
+      default: `var(--modal-content-shadow, var(--mb-shadow, ${tokens["--osechi-shadow-md"]}))`,
+      "[data-full-screen]": "var(--modal-content-shadow, var(--mb-shadow, none))",
+    },
+    backgroundColor: tokens["--osechi-color-overlay"],
     borderRadius: {
       default: `var(--modal-content-radius, var(--modal-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]}))))`,
       "[data-full-screen]": 0,
     },
-    borderStyle: "solid",
-    borderWidth: "1px",
-    boxShadow: `var(--modal-content-shadow, var(--mb-shadow, ${tokens["--osechi-shadow-md"]}))`,
+    boxShadow: "var(--modal-edge)",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     height: {
@@ -38,11 +39,14 @@ const styles = stylex.create({
     },
     inset: 0,
     marginBlockEnd: {
-      default: "auto",
+      default:
+        "calc(max(var(--modal-x-offset), env(safe-area-inset-bottom)) + var(--keyboard-inset, 0px))",
+      "@media (min-width: 40rem)": "auto",
+      "[data-centered]": "auto",
       "[data-full-screen]": 0,
     },
     marginBlockStart: {
-      default: "var(--modal-y-offset)",
+      default: "var(--modal-y-offset, auto)",
       "[data-centered]": "auto",
       "[data-full-screen]": 0,
     },
@@ -51,7 +55,7 @@ const styles = stylex.create({
       "[data-full-screen]": 0,
     },
     maxHeight: {
-      default: "calc(100% - 2 * var(--modal-y-offset))",
+      default: "calc(100% - 2 * var(--modal-y-offset, 5dvh) - var(--keyboard-inset, 0px))",
       "[data-full-screen]": "none",
     },
     maxWidth: {
@@ -73,7 +77,7 @@ const styles = stylex.create({
     },
     transform: {
       default: "var(--layer-in-transform, none)",
-      "[data-starting-style]": "var(--layer-out-transform, none)",
+      "[data-starting-style]": "var(--layer-from-transform, none)",
       "[data-ending-style]": "var(--layer-out-transform, none)",
     },
     transformOrigin: {

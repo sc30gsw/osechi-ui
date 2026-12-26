@@ -14,6 +14,7 @@ export type Tokens = {
   readonly neutral: string;
   readonly neutralForeground: string;
   readonly surface: string;
+  readonly overlay: string;
   readonly soft: number;
   readonly softHover: number;
   readonly softForeground: readonly [accent: number, foreground: number];
@@ -41,6 +42,7 @@ export const visualReference: Record<Scheme, Tokens> = {
     neutral: "oklch(94% 0.001 286.375)",
     neutralForeground: eclipse,
     surface: "oklch(100% 0 0)",
+    overlay: "oklch(100% 0 0)",
     soft: 15,
     softHover: 20,
     softForeground: [70, 30],
@@ -61,6 +63,7 @@ export const visualReference: Record<Scheme, Tokens> = {
     neutral: "oklch(27.4% 0.006 286.033)",
     neutralForeground: snow,
     surface: eclipse,
+    overlay: "oklch(0.2103 0.0059 285.89)",
     soft: 12,
     softHover: 16,
     softForeground: [80, 30],

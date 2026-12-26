@@ -337,7 +337,7 @@ const looks: readonly ModalEntry[] = [
         computed(at({ part }), "transition-timing-function"),
       ];
       expect(read("overlay"), "the overlay").toEqual(["0.4s", "linear"]);
-      expect(read("content"), "the content").toEqual(["0.2s", "linear"]);
+      expect(read("content"), "the content").toEqual(["0.25s", "linear"]);
     },
   },
   {
@@ -558,7 +558,7 @@ const structure: readonly ModalEntry[] = [
     assert: ({ at }) => {
       const area = at({ part: "content" }).querySelector("[data-area]") as HTMLElement;
       expect(Number.parseFloat(computed(area, "max-height")), "its greatest height").toBeCloseTo(
-        window.innerHeight * 0.9 - 2,
+        window.innerHeight * 0.9,
         0,
       );
     },

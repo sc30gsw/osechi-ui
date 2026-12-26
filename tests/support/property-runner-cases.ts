@@ -5,6 +5,7 @@ import {
   propertyRunsGoing,
   type PropertyParameters,
 } from "#/tests/support/properties.ts";
+import { runsFrom, runsVariable, usualRuns } from "#/tests/support/property-runs.ts";
 import {
   seedFrom,
   seedNotice,
@@ -78,6 +79,53 @@ export function definePropertyRunnerTests(): void {
     expect([seedNotice(""), seedNotice(undefined)]).toEqual([undefined, undefined]);
     expect(seedNotice("42")).toContain("every generated property of this run draws from seed 42");
   });
+
+  test(`${runsVariable} raises the runs of a property that names none, and leaves one that names its own`, async (context) => {
+    const runs = { counted: 0 };
+    const counted = fc.property(fc.nat(), () => {
+      runs.counted += 1;
+    });
+    const runsOf = async (parameters?: PropertyParameters<[number]>) => {
+      runs.counted = 0;
+      await assertProperty(context, counted, parameters);
+      return runs.counted;
+    };
+    vi.stubEnv(runsVariable, "250");
+    try {
+      expect([await runsOf(), await runsOf({ numRuns: quickRuns })]).toEqual([250, quickRuns]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect([runsFrom(""), runsFrom(undefined), runsFrom("250")]).toEqual([
+      undefined,
+      undefined,
+      250,
+    ]);
+    for (const wrong of ["99", "-1", "250.5", "many"]) {
+      expect(() => runsFrom(wrong)).toThrow(`${runsVariable} is "${wrong}"`);
+    }
+  });
+
+  test(
+    `a slow property given more runs by ${runsVariable} passes with fewer, once it has made the usual ${usualRuns}, and leaves none going`,
+    { timeout: longTimeout },
+    async (context) => {
+      const runs = { made: 0, going: 0 };
+      const slowish = fc.property(fc.nat(), async () => {
+        runs.going += 1;
+        await delay(runTime / 2);
+        runs.going -= 1;
+        runs.made += 1;
+      });
+      vi.stubEnv(runsVariable, "100000");
+      try {
+        await assertProperty(context, slowish);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+      expect(runs).toEqual({ made: usualRuns, going: 0 });
+    },
+  );
 
   test("a property that fails says how to replay it, and the seed and path it names give the same counterexample", async (context) => {
     const aboveTen = fc.property(fc.nat({ max: 1_000 }), (value) => value <= 10);

@@ -12,6 +12,7 @@ import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts
 import { ShardSequencer } from "#/scripts/shard-sequencer.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
 import { nodeTestFiles, packagesBuiltFirst, uiSdkStrict } from "#/tests/support/project-setups.ts";
+import { runsVariable } from "#/tests/support/property-runs.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
@@ -229,6 +230,10 @@ function restrictedImports({
   ];
 }
 
+const propertyVariables = {
+  [seedVariable]: process.env[seedVariable] ?? "",
+  [runsVariable]: process.env[runsVariable] ?? "",
+};
 const seedNoticeShown = `${seedVariable}_NOTICE_SHOWN`;
 const seedNoticeText = seedNotice(process.env[seedVariable]);
 if (seedNoticeText !== undefined && process.env[seedNoticeShown] === undefined) {
@@ -277,7 +282,7 @@ function withoutRefresh<P extends { test: object }>(project: P) {
       ...project.test,
       ...timeouts,
       tags: ruleTags,
-      env: { [seedVariable]: process.env[seedVariable] ?? "" },
+      env: propertyVariables,
     },
   };
 }
@@ -585,7 +590,7 @@ export default defineConfig({
     options: { typeAware: true, typeCheck: true },
   },
   test: {
-    env: { [seedVariable]: process.env[seedVariable] ?? "" },
+    env: propertyVariables,
     tags: ruleTags,
     ...timeouts,
     sequence: { sequencer: ShardSequencer },

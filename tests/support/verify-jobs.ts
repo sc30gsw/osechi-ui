@@ -42,8 +42,9 @@ const browserSessionDiagnostics = {
   DEBUG: "vitest:browser:pool,vitest:browser:playwright,vitest:browser:api",
   VITEST_PW_DEBUG: "1",
 };
-const storiesElsewhere = {
+const testShardEnv = {
   ...privateTermsEnv,
+  OSECHI_PROPERTY_RUNS: "1000",
   OSECHI_STORIES_ELSEWHERE: "1",
   ...browserSessionDiagnostics,
 };
@@ -483,7 +484,7 @@ export function verifyJobsProblems(
     }),
     ...piece("test", `${chain.vitest} --shard=\${{ matrix.shard }}/${shards}`, {
       setsUpJava: true,
-      env: storiesElsewhere,
+      env: testShardEnv,
       runsBeforeTheGate: [installEngines, chain.build],
       matrixProblems: shardProblems,
       onlyIf: onlyDailyOrByHand,

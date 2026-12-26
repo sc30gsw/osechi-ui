@@ -1,9 +1,11 @@
 import * as fc from "fast-check";
 import type { TestContext } from "vite-plus/test";
+import { runsFrom, runsOfThisRun, usualRuns } from "#/tests/support/property-runs.ts";
 import { seedFrom, seedOfThisRun } from "#/tests/support/property-seed.ts";
 
 const shareOfTheTestTimeout = 0.9;
 const shareBeforeTheTestTimesOut = 0.97;
+const shareForMoreRuns = 0.3;
 
 export type PropertyParameters<Ts> = Pick<
   fc.Parameters<Ts>,
@@ -32,6 +34,29 @@ function timeLimit({ task }: TestContext): fc.Plugin<unknown>[] {
   const runsOutAt = limitAt(task, shareOfTheTestTimeout);
   if (runsOutAt === undefined) return [];
   return [fc.interruptAfterTimeLimit(runsOutAt - Date.now(), { failOnInterrupt: true })];
+}
+
+function stopsBetweenRunsAt(endsAt: number): fc.Plugin<unknown> {
+  return () => {
+    let made = 0;
+    return {
+      decorateRun: (nestedRun) => (value, executionContext) => {
+        if (made >= usualRuns && Date.now() >= endsAt) return new fc.PreconditionFailure(true);
+        made += 1;
+        return nestedRun(value, executionContext);
+      },
+    };
+  };
+}
+
+type RunBudget = { numRuns?: number; plugins: fc.Plugin<unknown>[] };
+
+function runBudget({ task }: TestContext, numRuns: number | undefined): RunBudget {
+  if (numRuns !== undefined) return { numRuns, plugins: [] };
+  const more = runsFrom(runsOfThisRun());
+  if (more === undefined) return { plugins: [] };
+  const endsAt = limitAt(task, shareForMoreRuns);
+  return { numRuns: more, plugins: endsAt === undefined ? [] : [stopsBetweenRunsAt(endsAt)] };
 }
 
 type Attempt = { key: string; going: Set<PromiseLike<unknown>> };
@@ -201,11 +226,13 @@ export async function assertProperty<Ts>(
   { numRuns, examples, seed, path, endOnFailure, verbose }: PropertyParameters<Ts> = {},
 ): Promise<void> {
   const recorder = replayRecorder();
+  const budget = runBudget(context, numRuns);
   try {
     await fc.assert(
       property,
-      parametersOf({ numRuns, examples, seed, path, endOnFailure, verbose }, [
+      parametersOf({ numRuns: budget.numRuns, examples, seed, path, endOnFailure, verbose }, [
         ...timeLimit(context),
+        ...budget.plugins,
         tracksEachRun(context),
         recorder.plugin,
       ]),

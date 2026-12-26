@@ -570,7 +570,7 @@ const focusRingDeclarations: Readonly<Record<string, readonly string[]>> = {
   outlineOffset: focusRingOffsets,
   outlineStyle: [
     '{default:"none",":focus-visible":"solid"}',
-    '{default:"none",":focus":{default:null,[datetime]:"solid"},":focus-visible":"solid"}',
+    '{default:"none",[focusedDatetime]:"solid",":focus-visible":"solid"}',
   ],
   outlineWidth: ["focusRing.width"],
 };
@@ -627,7 +627,7 @@ test.each([
   ["the outline shorthand", 'outline: "none"', 1],
   [
     "a ring on every focus of a date or time input too",
-    theRing.replace('"none",', '"none", ":focus": { default: null, [datetime]: "solid" },'),
+    theRing.replace('"none",', '"none", [focusedDatetime]: "solid",'),
     0,
   ],
 ])("a style with %s is judged as the focus ring rule says", (_, declarations, problems) => {

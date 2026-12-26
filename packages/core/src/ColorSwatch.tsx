@@ -3,7 +3,7 @@ import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { colorSwatchVariables } from "#/src/ColorSwatch.variables.ts";
-import { declarable } from "#/src/css-syntax.ts";
+import { isWritableValue } from "#/src/css-syntax.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import {
   createParts,
@@ -114,7 +114,7 @@ export function ColorSwatch<T extends ValidComponent = "div">(rawProps: ColorSwa
   const alphaOverlay = part("alphaOverlay");
   const shadowOverlay = part("shadowOverlay");
   const colorOverlay = part("colorOverlay", () => {
-    const color = declarable(props.color);
+    const color = isWritableValue(props.color) ? props.color : undefined;
     return {
       style: {
         [shownColor]: color,

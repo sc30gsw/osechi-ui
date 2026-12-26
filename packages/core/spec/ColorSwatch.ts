@@ -119,7 +119,15 @@ export const colorSwatchSpec: FunctionSpec<typeof reference> = {
       about: "prop color",
       fixture: swatch(),
       assert: ({ at, update }) => {
-        for (const color of ["nope", "blue.6", "#12", " "]) {
+        for (const color of [
+          "nope",
+          "blue.6",
+          "#12",
+          " ",
+          "#fff)",
+          "red !important",
+          "rgb(1, 2, 3",
+        ]) {
           update({ color: olive });
           expect(paintOf(at(colorPart)), `before ${color}`).toBe(olive);
           update({ color });

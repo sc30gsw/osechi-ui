@@ -315,6 +315,16 @@ export function createForm<Values extends object, TransformedValues>(
 
   const validate = () => judge().onNewest(({ result }) => result);
 
+  const afterForm = (
+    result: FormFieldValidationResult,
+  ): FormFieldValidationResult | Promise<FormFieldValidationResult> => {
+    if (typeof options?.validate !== "function" || runs.disposed() || state().timing.form !== 0) {
+      return result;
+    }
+    const told = () => result;
+    return answers.pending()?.then(told, told) ?? result;
+  };
+
   const validateField = (path: string) => {
     clearTimer(path);
     return runs.run<FormFieldValidationResult, FormFieldValidationResult>({
@@ -330,13 +340,9 @@ export function createForm<Values extends object, TransformedValues>(
       current: (result, follow) => {
         const at = follow(path);
         if (at !== undefined) setFieldError(at, result.error);
-        return result;
+        return afterForm(result);
       },
-      superseded: () => ({ ...supersededField }),
-      toldAfter: () =>
-        typeof options?.validate === "function" && state().timing.form === 0
-          ? answers.pending()
-          : undefined,
+      superseded: () => afterForm({ ...supersededField }),
     });
   };
 

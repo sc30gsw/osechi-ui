@@ -20,10 +20,16 @@ export function createAnswers<Answer>() {
       const answer = isThenable(own)
         ? new Promise<Answer>((resolve, reject) => {
             asked.supersede = resolve;
-            void Promise.resolve(own).then((result) => {
-              asked.answer = result;
-              resolve(newer() ?? result);
-            }, reject);
+            void Promise.resolve(own).then(
+              (result) => {
+                asked.answer = result;
+                resolve(newer() ?? result);
+              },
+              (error: unknown) => {
+                asked.supersede = undefined;
+                reject(error);
+              },
+            );
             const inside = newer();
             if (inside !== undefined) resolve(inside);
           })
@@ -46,8 +52,8 @@ export function createAnswers<Answer>() {
       return { own, answer, onNewest };
     },
     pending: () => {
-      const answer = cell.newest?.answer;
-      return isThenable(answer) ? answer : undefined;
+      const { answer, supersede } = cell.newest ?? {};
+      return supersede && isThenable(answer) ? answer : undefined;
     },
     forget: () => {
       cell.newest = undefined;

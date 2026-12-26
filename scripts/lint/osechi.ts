@@ -10,6 +10,7 @@ import { noModuleScopeReactive } from "#/scripts/lint/rules/no-module-scope-reac
 import { noNondeterminismInRender } from "#/scripts/lint/rules/no-nondeterminism-in-render.ts";
 import { noPropSeededState } from "#/scripts/lint/rules/no-prop-seeded-state.ts";
 import { noSignalWriteInComponentBody } from "#/scripts/lint/rules/no-signal-write-in-component-body.ts";
+import { noTimedWait } from "#/scripts/lint/rules/no-timed-wait.ts";
 
 export default definePlugin({
   meta: { name: "osechi" },
@@ -25,5 +26,6 @@ export default definePlugin({
     "no-nondeterminism-in-render": noNondeterminismInRender,
     "no-prop-seeded-state": noPropSeededState,
     "no-signal-write-in-component-body": noSignalWriteInComponentBody,
+    "no-timed-wait": noTimedWait,
   },
 });

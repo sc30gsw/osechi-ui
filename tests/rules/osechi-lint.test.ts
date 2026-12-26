@@ -73,6 +73,15 @@ test(
   },
 );
 
+const timedWait = "no-timed-wait";
+
+test("a timer with a delay is found, through a variable, a window, a helper or another name, and one with no delay, a timer of the test's own and one moved by hand are not", async () => {
+  expect(await linesFoundIn(timedWait, fixture(`${timedWait}.broken.txt`))).toEqual([
+    1, 2, 3, 4, 5, 6, 7, 8,
+  ]);
+  expect(await linesFoundIn(timedWait, fixture(`${timedWait}.clean.txt`))).toEqual([]);
+});
+
 test(
   "a module-level let that a function or an instance field reassigns is found, and a local, a shadowed name, a module-scope write and a static block are not",
   { tags: ["rule:no-module-scope-state"] },
@@ -206,6 +215,7 @@ test(
     const clock = fixture("no-nondeterminism-in-render.broken.txt");
     const jsx = fixture("no-module-scope-jsx.broken.txt");
     const dir = fixture("no-dir-pseudo-class.broken.txt");
+    const timed = fixture(`${timedWait}.broken.txt`);
     const tree = {
       "package.json": JSON.stringify({ name: "osechi-lint-wiring", type: "module" }),
       "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
@@ -230,6 +240,10 @@ test(
       "packages/any/tests/jsx.tsx": jsx,
       "packages/any/src/dir.tsx": dir,
       "packages/any/tests/dir.tsx": dir,
+      "packages/core/tests/timed.browser.test.ts": timed,
+      "packages/core/tests/timed-helper.ts": timed,
+      "packages/core/tests/streaming.test.tsx": timed,
+      "packages/any/tests/timed.browser.test.ts": timed,
     };
     const found = await inTemporaryTree(tree, (root) => {
       symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
@@ -251,6 +265,8 @@ test(
       "packages/any/src/dir.tsx",
       "packages/any/src/reactive.tsx",
       "packages/any/src/writing.tsx",
+      "packages/core/tests/timed-helper.ts",
+      "packages/core/tests/timed.browser.test.ts",
     ]);
   },
 );

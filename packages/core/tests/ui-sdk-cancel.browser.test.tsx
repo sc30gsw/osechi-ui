@@ -73,6 +73,7 @@ test("cancel refuses an uncontrolled SDK Tabs change before the store moves", ()
 });
 
 test("cancel refuses a controlled request without the controlled-component warning", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   const held = mount({ value: () => "one" });
   const canceled = mount({ value: () => "one", cancel: true });
@@ -83,7 +84,7 @@ test("cancel refuses a controlled request without the controlled-component warni
     expect(held.api.getValue()).toBe("one");
     expect(canceled.api.getValue()).toBe("one");
 
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    await vi.advanceTimersByTimeAsync(1100);
 
     const warnings = warn.mock.calls.map((args) => args.join(" "));
     expect(warnings).toHaveLength(1);
@@ -91,6 +92,7 @@ test("cancel refuses a controlled request without the controlled-component warni
     expect(warnings[0]).toContain("call `details.cancel()`");
   } finally {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
     warn.mockRestore();
     held.close();
     canceled.close();
@@ -98,6 +100,7 @@ test("cancel refuses a controlled request without the controlled-component warni
 });
 
 test("a controlled parent that accepts the request moves the value without a warning", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   const [value, setValue] = createSignal<string | null>("one");
   const requests: (string | null)[] = [];
@@ -115,10 +118,11 @@ test("a controlled parent that accepts the request moves the value without a war
     expect(value()).toBe("two");
     expect(probe.api.getValue()).toBe("two");
 
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    await vi.advanceTimersByTimeAsync(1100);
 
     expect(warn.mock.calls).toEqual([]);
   } finally {
+    vi.useRealTimers();
     warn.mockRestore();
     probe.close();
   }

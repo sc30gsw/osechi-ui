@@ -1,5 +1,5 @@
 import { createMemo, createSignal, createStore, Errored, flush, Loading } from "solid-js";
-import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { PopoverProps, TransitionName } from "#/src/index.ts";
 import { basic, library, listeners, logged, shown } from "#/tests/popover-pages.tsx";
@@ -506,6 +506,8 @@ test("a Popover whose option is loading waits for it under Loading, then works",
 });
 
 test("a Popover that leaves the page while it moves calls nothing and reads no option after", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
   const log = logged();
   let gone = false;
   const readLate: string[] = [];
@@ -528,7 +530,7 @@ test("a Popover that leaves the page while it moves calls nothing and reads no o
   target.click();
   outside();
   await userEvent.keyboard("{Escape}");
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await vi.advanceTimersByTimeAsync(300);
   expect(log.said).toEqual(before);
   expect(readLate).toEqual([]);
 });

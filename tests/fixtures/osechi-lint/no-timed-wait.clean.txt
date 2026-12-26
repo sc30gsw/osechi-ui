@@ -1,0 +1,8 @@
+await new Promise((resolve) => setTimeout(resolve));
+await new Promise((resolve) => setTimeout(resolve, 0));
+await new Promise((resolve) => window.setTimeout(resolve));
+vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+await vi.advanceTimersByTimeAsync(300);
+await expect.poll(shown, { timeout: 3000 }).toBe(true);
+const byHand = (setTimeout: (run: () => void, delay: number) => void) => setTimeout(check, 50);
+const held = clock.setTimeout(check, 50);

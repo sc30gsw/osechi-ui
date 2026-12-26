@@ -389,7 +389,7 @@ const matrixBroken: [string, PieceName | typeof verifyJob, Change][] = [
     (_, job) => {
       const matrix = (job.strategy as { matrix: { include: { arguments: string }[] } }).matrix;
       matrix.include = matrix.include.filter(
-        ({ arguments: given }) => !given.includes("webkit --shard 2/2"),
+        ({ arguments: given }) => !given.includes("webkit --shard 2/3"),
       );
     },
   ],

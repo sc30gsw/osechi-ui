@@ -132,10 +132,13 @@ jobs:
         include:
           - script: e2e:run
             engines: chromium
-            arguments: --target chromium --shard 1/2 --workers 2
+            arguments: --target chromium --shard 1/3 --workers 2
           - script: e2e:run
             engines: chromium
-            arguments: --target chromium --shard 2/2 --workers 2
+            arguments: --target chromium --shard 2/3 --workers 2
+          - script: e2e:run
+            engines: chromium
+            arguments: --target chromium --shard 3/3 --workers 2
           - script: e2e:dev
             engines: chromium
             arguments: ""
@@ -178,16 +181,22 @@ jobs:
         include:
           - script: e2e:run
             engines: firefox
-            arguments: --target firefox --shard 1/2 --workers 2
+            arguments: --target firefox --shard 1/3 --workers 2
           - script: e2e:run
             engines: firefox
-            arguments: --target firefox --shard 2/2 --workers 2
+            arguments: --target firefox --shard 2/3 --workers 2
+          - script: e2e:run
+            engines: firefox
+            arguments: --target firefox --shard 3/3 --workers 2
           - script: e2e:run
             engines: webkit
-            arguments: --target webkit --shard 1/2 --workers 2
+            arguments: --target webkit --shard 1/3 --workers 2
           - script: e2e:run
             engines: webkit
-            arguments: --target webkit --shard 2/2 --workers 2
+            arguments: --target webkit --shard 2/3 --workers 2
+          - script: e2e:run
+            engines: webkit
+            arguments: --target webkit --shard 3/3 --workers 2
           - script: e2e:dev
             engines: firefox webkit
             arguments: ""

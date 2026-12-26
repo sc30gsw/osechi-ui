@@ -146,12 +146,17 @@ export default defineWorkflow("ci", {
       {
         script: "e2e:run",
         engines: "chromium",
-        arguments: "--target chromium --shard 1/2 --workers 2",
+        arguments: "--target chromium --shard 1/3 --workers 2",
       },
       {
         script: "e2e:run",
         engines: "chromium",
-        arguments: "--target chromium --shard 2/2 --workers 2",
+        arguments: "--target chromium --shard 2/3 --workers 2",
+      },
+      {
+        script: "e2e:run",
+        engines: "chromium",
+        arguments: "--target chromium --shard 3/3 --workers 2",
       },
       { script: "e2e:dev", engines: "chromium", arguments: "" },
       { script: "e2e:agents", engines: "chromium", arguments: "" },

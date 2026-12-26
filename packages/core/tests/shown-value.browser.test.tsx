@@ -248,21 +248,24 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
     },
   },
   ComboboxSearch: {
-    alone: typed(({ given, changed }) => (
-      <Combobox store={createCombobox({ opened: true })}>
-        <Combobox.Target>
-          <button type="button">Target</button>
-        </Combobox.Target>
-        <Combobox.Dropdown>
-          <Combobox.Search
-            aria-label="Search"
-            data-testid="target"
-            value={given()}
-            onInput={(event) => changed(event.currentTarget.value)}
-          />
-        </Combobox.Dropdown>
-      </Combobox>
-    )),
+    alone: typed(({ given, changed }) => {
+      const store = createCombobox({ opened: true });
+      return (
+        <Combobox store={store}>
+          <Combobox.Target>
+            <button type="button">Target</button>
+          </Combobox.Target>
+          <Combobox.Dropdown>
+            <Combobox.Search
+              aria-label="Search"
+              data-testid="target"
+              value={given()}
+              onInput={(event) => changed(event.currentTarget.value)}
+            />
+          </Combobox.Dropdown>
+        </Combobox>
+      );
+    }),
   },
   createCombobox: {
     "pressed on its target": comboboxOf(createCombobox, press),

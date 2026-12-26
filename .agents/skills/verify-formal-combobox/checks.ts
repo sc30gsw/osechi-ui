@@ -30,8 +30,8 @@ export default skillChecks({
   ],
   breaks: [
     {
-      name: "the arrows select a disabled option",
-      why: "An arrow key passes over an option that cannot be chosen.",
+      name: "an arrow down stops at a disabled option",
+      why: "An arrow down passes over an option that cannot be chosen.",
       edits: [
         {
           file: kernel,

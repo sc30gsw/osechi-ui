@@ -7,7 +7,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, whether one Co
 
 ## The promise
 
-An arrow key on a closed Combobox opens it and selects the active option, or the first one. On an open one it selects the next or the previous enabled option, and goes round at an end only with a loop. Enter clicks the selected option of an open list. On a button, Enter and Space open it, and on a field both keys stay the field's own. Escape closes it. A disabled option is never selected, and the target names an option only while the list is open.
+An arrow key on a closed Combobox opens it and selects the active option, or the first one. On an open one it selects the next or the previous enabled option, and goes round at an end only with a loop. Enter clicks the selected option of an open list. On a button, Enter opens a closed list and Space opens or closes it, and on a field both keys stay the field's own. Escape closes it. A disabled option is never selected, and the target names an option only while the list is open.
 
 `formal/combobox/Combobox.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `Combobox.cfg`. The model restates the kernel in `packages/core/src/combobox-states.ts`. `tests/formal-combobox-differential.test.ts` ties the two: from every state TLC reaches, the step the kernel gives is the one the model takes. `packages/core/tests/combobox-model.browser.test.tsx` ties the model to the built component: it takes every step from every state on a real page, and compares whether the dropdown shows, the index the store counts from, the option that carries the mark, the one the target names and the one Enter clicks.
 

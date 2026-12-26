@@ -86,7 +86,6 @@ const specNodeModules = [
   "combobox-*",
   "inline-control-readings",
   "inline-field-members",
-  "member-fixture",
   "refused-children",
   "modal-*",
   "carousel-slide",

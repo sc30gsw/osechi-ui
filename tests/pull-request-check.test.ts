@@ -605,6 +605,18 @@ describe("the check of a pull request", () => {
   );
 
   test(
+    "a changed story spec runs only with the stories whose records it reads",
+    { tags: ["rule:pull-request-record-repeated"] },
+    async () => {
+      commit({ [storySpec]: "" });
+      const { files, execute } = running();
+      expect(await related("main", execute)).toEqual([]);
+      expect(files["changed tests"]).toBeUndefined();
+      expect(files["story spec"]).toEqual([storySpec]);
+    },
+  );
+
+  test(
     "a check whose every test is skipped makes no record",
     { tags: ["rule:pull-request-record-repeated"] },
     async () => {

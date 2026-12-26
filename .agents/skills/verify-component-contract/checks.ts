@@ -143,8 +143,8 @@ export default skillChecks({
         {
           file: "packages/core/src/parts.ts",
           replace:
-            "[stableClass(component, name), consumerClasses(styling, name)],",
-          with: "[stableClass(component, name), themeClasses(styling, name), consumerClasses(styling, name)],",
+            "stableClass(component, name),\n                  consumerClasses(styling, name),",
+          with: "stableClass(component, name), themeClasses(styling, name), consumerClasses(styling, name),",
         },
         {
           file: "packages/core/src/parts.ts",

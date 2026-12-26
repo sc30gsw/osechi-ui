@@ -62,7 +62,7 @@ export type InputFieldProps = {
   loaderProps?: LoaderProps;
   withAria?: boolean;
   rootRef?: (element: HTMLDivElement) => void;
-  /** The props of the root's `<div>`, over `attributes.root` and what the component writes there. Its `class` joins the root's, and its `style` sits over `style`. On `InputBase`, `TextInput`, `Textarea` and `NativeSelect` its `id` names the input, over `id`. */
+  /** The props of the root's `<div>`, over `attributes.root` and what the component writes there. Its `class` joins the root's, and its `style` sits over `style`. On `InputBase` and every field made on it, its `id` names the input, over `id`. */
   wrapperProps?: InputDivProps;
 };
 

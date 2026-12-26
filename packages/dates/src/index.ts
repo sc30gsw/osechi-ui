@@ -1,5 +1,6 @@
 export { Day, type DayProps } from "#/src/Day.tsx";
 export { PickerControl, type PickerControlProps } from "#/src/PickerControl.tsx";
+export { TimeInput, type TimeInputProps } from "#/src/TimeInput.tsx";
 export { WeekdaysRow, type WeekdaysRowProps } from "#/src/WeekdaysRow.tsx";
 export { assignTime } from "#/src/assign-time.ts";
 export {

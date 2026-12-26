@@ -98,6 +98,12 @@ function typeIn(at: number, text: string): void {
   field.dispatchEvent(new InputEvent("input", { bubbles: true }));
 }
 
+function emptyOne(at: number): void {
+  const field = fields()[at];
+  field.focus();
+  field.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true }));
+}
+
 function choose(period: string): void {
   const select = fields().at(-1) as HTMLSelectElement;
   select.value = period;
@@ -160,4 +166,28 @@ test("an app empties a time that a new format completed", async () => {
   setValue("");
   await expect.poll(times).toEqual(["", ""]);
   expect(told()).toBe("");
+});
+
+test("an app empties a time that is complete again once the seconds are gone", async () => {
+  const [value, setValue] = createSignal("09:00:30");
+  const [withSeconds, setWithSeconds] = createSignal(true);
+  using _ = shown(() => <TimePicker label="Start" value={value()} withSeconds={withSeconds()} />);
+  emptyOne(2);
+  await expect.poll(told).toBe("");
+  setWithSeconds(false);
+  await expect.poll(told).toBe("09:00");
+  setValue("");
+  await expect.poll(times).toEqual(["", ""]);
+});
+
+test("an app sets a time that it refused before the seconds came", async () => {
+  const [value, setValue] = createSignal("09:00");
+  const [withSeconds, setWithSeconds] = createSignal(false);
+  using _ = shown(() => <TimePicker label="Start" value={value()} withSeconds={withSeconds()} />);
+  typeIn(0, "10");
+  setWithSeconds(true);
+  await expect.poll(() => times().length).toBe(3);
+  emptyOne(1);
+  setValue("10:00");
+  await expect.poll(() => times().slice(0, 2)).toEqual(["10", "00"]);
 });

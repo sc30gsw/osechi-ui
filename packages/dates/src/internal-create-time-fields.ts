@@ -32,27 +32,29 @@ type ShownTime = HeldTime & {
   readonly notation: TimeNotation;
 };
 
+function shownIn(shown: ShownTime, notation: TimeOptions): ShownTime {
+  const hours = hoursInNotation(shown.fields, shown.notation, notation);
+  const fields = { ...shown.fields, ...hours };
+  return { ...shown, fields, text: writeTimeFields(fields, notation), notation };
+}
+
+function isEcho(given: string | undefined, shown: ShownTime, now: TimeOptions): boolean {
+  if (given === undefined || given === shown.given) return true;
+  return given === shown.told && (given === "") === (shownIn(shown, now).text === "");
+}
+
 export function createTimeFields(props: TimeFieldsProps, options: () => TimeOptions) {
   const elements: Partial<Record<TimeField, HTMLElement>> = {};
   const [held, setHeld] = createSignal<ShownTime>((shown) => {
     const given = props.value;
-    const isAsked = given !== undefined && given !== shown?.given && given !== shown?.told;
-    if (shown !== undefined && !isAsked) return { ...shown, given };
-    const asked = given || (shown === undefined && untrack(() => props.defaultValue)) || "";
     const now = options();
+    if (shown !== undefined && isEcho(given, shown, now)) return { ...shown, given };
+    const asked = given || (shown === undefined && untrack(() => props.defaultValue)) || "";
     const notation = { format: now.format, amPmLabels: now.amPmLabels };
     return { ...heldTime(asked, now), given, told: given, notation };
   });
   const focus = (field: TimeField) => elements[field]?.focus();
-  const onThePage = (): ShownTime => {
-    const newest = latest(held);
-    const notation = options();
-    const fields = {
-      ...newest.fields,
-      ...hoursInNotation(newest.fields, newest.notation, notation),
-    };
-    return { ...newest, fields, text: writeTimeFields(fields, notation), notation };
-  };
+  const onThePage = () => shownIn(latest(held), options());
   const take = (step: TimeStep | undefined, settle?: () => void) => {
     if (step === undefined) return;
     const { given, told, notation } = shown();

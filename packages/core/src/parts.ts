@@ -137,7 +137,9 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly control?: OtherPart<Styles>;
   readonly forwards?: CarriedPartOf<Props, Styles>;
   readonly fallback?: {
-    readonly [Name in Extract<OwnKey<Props>, Lowercase<`aria-${string}`>>]?: () => Props[Name];
+    readonly [
+      Name in Extract<OwnKey<Props>, Lowercase<`aria-${string}`> | "type">
+    ]?: () => Props[Name];
   };
   readonly wraps?: readonly string[];
   readonly handsOnStylesApi?: true;

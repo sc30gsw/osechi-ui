@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import { isTimeAfter, isTimeBefore } from "#/src/index.ts";
+import { isTimeAfter, isTimeBefore } from "#/src/functions.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { wholeTimes } from "#/tests/support/times.ts";
 

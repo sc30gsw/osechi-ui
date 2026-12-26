@@ -1,1 +1,1 @@
-export const Mark = { children: "Marked text" };
+export const Mark = { children: "marked text" };

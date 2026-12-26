@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { OsechiColor } from "#/src/colors.ts";
-import { defaultMarkColor, markBackground, markColorIn, markText } from "#/src/mark-colors.ts";
+import { defaultMarkColor, markColorIn, markText } from "#/src/mark-colors.ts";
 import { markVariables } from "#/src/Mark.variables.ts";
 import {
   createParts,
@@ -15,6 +15,8 @@ import { useTheme } from "#/src/theme-context.ts";
 
 const styles = stylex.create({
   root: {
+    "--mark-bg":
+      "var(--osechic-in-dark, var(--mark-bg-light)) var(--osechic-in-light, var(--mark-bg-dark))",
     backgroundColor: "var(--mark-bg)",
     color: "var(--mark-text)",
   },
@@ -39,7 +41,6 @@ export function Mark(rawProps: MarkProps) {
     variables: {
       "mark-bg-light": () => markColorIn("light", props.color, theme()),
       "mark-bg-dark": () => markColorIn("dark", props.color, theme()),
-      "mark-bg": () => markBackground,
       "mark-text": () => markText,
     },
   });

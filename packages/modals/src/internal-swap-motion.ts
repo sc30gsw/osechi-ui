@@ -21,7 +21,7 @@ export function moveContentIn(root: HTMLElement, swap: Swap): void {
   const body = root.querySelector<HTMLElement>(`.${Modal.Body.classes.root}`);
   if (content === null || body === null) return;
   const duration = Number.parseFloat(getComputedStyle(content).transitionDuration) * 1000;
-  if (duration === 0) return;
+  if (!(duration > 0)) return;
   const isRightToLeft = getComputedStyle(body).direction === "rtl";
   const from = (swap === "forward") === isRightToLeft ? -distance : distance;
   hideSidewaysScroll(content, duration);

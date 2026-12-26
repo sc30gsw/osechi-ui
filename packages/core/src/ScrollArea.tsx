@@ -60,6 +60,7 @@ const styles = stylex.create({
     overflow: "hidden",
     position: "relative",
     "::after": {
+      borderRadius: "inherit",
       content: '""',
       inset: 0,
       outlineColor: focusRing.color,
@@ -92,7 +93,10 @@ const styles = stylex.create({
     },
     boxSizing: "border-box",
     height: "100%",
-    isolation: "isolate",
+    isolation: {
+      default: null,
+      ":focus-visible": "isolate",
+    },
     maskComposite: {
       default: null,
       "[data-scroll-fade]": "intersect",

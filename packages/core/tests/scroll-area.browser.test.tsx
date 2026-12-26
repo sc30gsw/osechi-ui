@@ -38,28 +38,35 @@ function viewportIn(host: HTMLElement): HTMLElement {
   return viewport;
 }
 
-async function coloursAtTheEdges(element: HTMLElement): Promise<string[]> {
+type Point = readonly [x: number, y: number];
+
+async function coloursAt(element: HTMLElement, points: readonly Point[]): Promise<string[]> {
   const base64 = await browserPage.screenshot({ element, base64: true, save: false });
   const image = new Image();
   image.src = `data:image/png;base64,${base64}`;
   await image.decode();
-  const { width, height } = image;
-  const context = new OffscreenCanvas(width, height).getContext("2d");
+  const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
   if (context === null) throw new Error("The browser gives no canvas to read the picture with.");
   context.drawImage(image, 0, 0);
-  return (
-    [
-      [width / 2, 0],
-      [width - 1, height / 2],
-      [width / 2, height - 1],
-      [0, height / 2],
-    ] as const
-  ).map(([x, y]) => context.getImageData(x, y, 1, 1).data.join(" "));
+  return points.map(([x, y]) => context.getImageData(x, y, 1, 1).data.join(" "));
 }
 
-test.for([{}, { scrollFade: true }])(
-  "with %o, the ring of a viewport the keyboard focuses shows on every edge, over content that is opaque and raised",
-  async (props) => {
+const middle: Point = [100, 50];
+const edges: readonly Point[] = [
+  [100, 0],
+  [199, 50],
+  [100, 99],
+  [0, 50],
+];
+const onTheCurveOf24Pixels: Point = [7, 7];
+
+test.for([
+  { props: {}, ring: edges },
+  { props: { scrollFade: true }, ring: edges },
+  { props: { bdrs: "24px" }, ring: [...edges, onTheCurveOf24Pixels] },
+])(
+  "with $props, the ring of a viewport the keyboard focuses shows all the way round, over content that is opaque and raised",
+  async ({ props, ring }) => {
     using page = mounted(() => (
       <ScrollArea h={100} w={200} type="never" {...props}>
         <div
@@ -76,13 +83,16 @@ test.for([{}, { scrollFade: true }])(
     const viewport = viewportIn(page.host);
     const root = viewport.parentElement ?? viewport;
     await vi.waitFor(() => expect(viewport.tabIndex).toBe(0));
-    const [atRest] = await coloursAtTheEdges(root);
+    const contentOnly = "255 0 0 255";
+    expect(await coloursAt(root, edges.slice(0, 1))).toEqual([contentOnly]);
+    expect(getComputedStyle(viewport).isolation, "at rest").toBe("auto");
 
     viewport.focus({ focusVisible: true });
 
-    const edges = await coloursAtTheEdges(root);
-    expect(new Set(edges).size, `one colour on every edge: ${edges.join(", ")}`).toBe(1);
-    expect(edges[0]).not.toBe(atRest);
+    const [inside, ...drawn] = await coloursAt(root, [middle, ...ring]);
+    expect(inside, "the middle").toBe(contentOnly);
+    expect(new Set(drawn).size, `one colour all the way round: ${drawn.join(", ")}`).toBe(1);
+    expect(drawn[0]).not.toBe(contentOnly);
   },
 );
 

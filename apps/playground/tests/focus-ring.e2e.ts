@@ -8,7 +8,15 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
 
-const rings = [
+type Ring = {
+  readonly component: string;
+  readonly part: string;
+  readonly section: string;
+  readonly offset: string;
+  readonly aroundItsChild?: true;
+};
+
+const rings: readonly Ring[] = [
   { component: "UnstyledButton", part: "root", section: unstyledButtonSectionId, offset: "2px" },
   { component: "Button", part: "root", section: "button-states", offset: "2px" },
   { component: "IconButton", part: "root", section: "icon-button", offset: "2px" },
@@ -23,14 +31,20 @@ const rings = [
   },
   { component: "Tabs", part: "tab", section: tabsLooksValues.href.slice(1), offset: "2px" },
   { component: "TabsPanel", part: "root", section: tabsLooksValues.href.slice(1), offset: "2px" },
-  { component: "ScrollArea", part: "root", section: "scroll-area", offset: "-2px" },
-] as const;
+  {
+    component: "ScrollArea",
+    part: "root",
+    section: "scroll-area",
+    offset: "-2px",
+    aroundItsChild: true,
+  },
+];
 
 const mostStops = 5;
 
 describe("the focus ring", () => {
-  for (const { component, part, section, offset } of rings) {
-    const drawnBy = component === "ScrollArea" ? "::after" : null;
+  for (const { component, part, section, offset, aroundItsChild } of rings) {
+    const [focus, drawnBy] = aroundItsChild ? [":has(> :focus)", "::after"] : [":focus", null];
     test(`Tab moves focus into ${component} and draws the 2px ring of the primary colour at ${offset}`, async ({
       browser,
       hydrated,
@@ -39,7 +53,7 @@ describe("the focus ring", () => {
       const page = playwrightPage(hydrated);
       const first = inSection(page, section).locator(`.osechi-${component}-${part}`).first();
       const isFocused = () =>
-        first.evaluate((element) => element.matches(":focus, :has(> :focus)"));
+        first.evaluate((element, selector) => element.matches(selector), focus);
       const ring = () =>
         first.evaluate((element, pseudo) => {
           const probe = document.createElement("i");

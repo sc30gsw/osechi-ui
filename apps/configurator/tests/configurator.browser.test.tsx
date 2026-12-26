@@ -170,7 +170,8 @@ test.for(configuredComponents)(
 );
 
 const outlineOf = (element: Element, pseudo?: string) => {
-  const { outlineStyle, outlineWidth } = getComputedStyle(element, pseudo);
+  const { content, outlineStyle, outlineWidth } = getComputedStyle(element, pseudo);
+  if (pseudo !== undefined && content === "none") return "none";
   return `${outlineStyle} ${outlineWidth}`;
 };
 

@@ -64,7 +64,7 @@ async function withTheScriptHeldBack(page: Page) {
     await released;
     await route.continue();
   });
-  await page.goto(page.url(), { waitUntil: "commit" });
+  await page.reload({ waitUntil: "commit" });
   await driveOf(page).voucher.nth(3).waitFor();
   return {
     run: async () => {
@@ -258,52 +258,54 @@ describe("the pin inputs of the playground", () => {
     await caption(browser, component, "56 was typed before the script ran. It is still there.");
   });
 
-  test("a code typed in one cell before the page's script runs is told once, leaves a refused character out, and leaves the focus where the user went on", async ({
+  test("a code typed in one cell before the page's script runs is told once and leaves the focus where the user went on", async ({
     browser,
     hydrated,
   }) => {
     const page = playwrightPage(hydrated);
-    const { live, voucher, shown, shownVoucher, focused, focusedVoucher, told } = driveOf(page);
-    const early = async (steps: () => Promise<void>) => {
-      const { run, stop } = await withTheScriptHeldBack(page);
-      await steps();
-      await run();
-      return stop;
-    };
-
-    const stopElsewhere = await early(async () => {
-      await live.first().click();
-      await page.keyboard.type("12");
-      await voucher.nth(2).click();
-    });
+    const { live, voucher, shown, shownVoucher, focusedVoucher, told } = driveOf(page);
+    const { run, stop } = await withTheScriptHeldBack(page);
+    await live.first().click();
+    await page.keyboard.type("12");
+    await voucher.nth(2).click();
+    await run();
     await expect.poll(shown).toEqual(["1", "2", "", "", "", ""]);
     await expect.poll(() => told("Every change")).toBe("12");
     expect(await focusedVoucher(), "the focus stays in the other field").toBe(2);
     expect(await shownVoucher()).toEqual(["A", "7", "", ""]);
-    await stopElsewhere();
-
-    const stopRefused = await early(async () => {
-      await live.first().click();
-      await page.keyboard.type("123a");
-    });
-    await expect.poll(shown).toEqual(["1", "2", "3", "", "", ""]);
-    await expect.poll(() => told("Every change")).toBe("123");
-    expect(await focused(), "the cell after the last character").toBe(3);
-    await stopRefused();
+    await stop();
     await focusOn(browser, pinInputSectionId, component);
-    await caption(browser, component, "123a was typed in one cell before the script ran.");
+    await caption(browser, component, "12 was typed in one cell before the script ran.");
   });
 
-  test("a character typed beside one of the server's before the page's script runs replaces that one alone", async ({
+  test("a code typed in one cell before the page's script runs leaves a refused character out", async ({
     browser,
     hydrated,
   }) => {
     const page = playwrightPage(hydrated);
-    const { voucher, shownVoucher, told, press } = driveOf(page);
-    for (const [index, cells] of [
-      ["9", "7", "", ""],
-      ["A", "9", "", ""],
-    ].entries()) {
+    const { live, shown, focused, told } = driveOf(page);
+    const { run, stop } = await withTheScriptHeldBack(page);
+    await live.first().click();
+    await page.keyboard.type("123a");
+    await run();
+    await expect.poll(shown).toEqual(["1", "2", "3", "", "", ""]);
+    await expect.poll(() => told("Every change")).toBe("123");
+    expect(await focused(), "the cell after the last character").toBe(3);
+    await stop();
+    await focusOn(browser, pinInputSectionId, component);
+    await caption(browser, component, "123a was typed in one cell before the script ran.");
+  });
+
+  for (const [index, cells] of [
+    ["9", "7", "", ""],
+    ["A", "9", "", ""],
+  ].entries()) {
+    test(`a character typed beside the server's in cell ${index + 1} before the page's script runs replaces that one alone`, async ({
+      browser,
+      hydrated,
+    }) => {
+      const page = playwrightPage(hydrated);
+      const { voucher, shownVoucher, told, press } = driveOf(page);
       const code = cells.join("");
       const { run, stop } = await withTheScriptHeldBack(page);
       await voucher.nth(index).click();
@@ -315,8 +317,12 @@ describe("the pin inputs of the playground", () => {
       await press("Send the voucher");
       await expect.poll(() => told("Sent")).toBe(code);
       await stop();
-    }
-    await focusOn(browser, pinInputSectionId, component);
-    await caption(browser, component, "A 9 was typed beside the 7 before the script ran.");
-  });
+      await focusOn(browser, pinInputSectionId, component);
+      await caption(
+        browser,
+        component,
+        `A 9 was typed in cell ${index + 1} before the script ran.`,
+      );
+    });
+  }
 });

@@ -58,6 +58,22 @@ test(
 );
 
 test(
+  "a model edited after its graph was asked for and before TLC reads it leaves no graph of the edit behind for the model as it was",
+  { tags: ["rule:tlc-graph-kept-by-content"] },
+  async () => {
+    const before = counterTo(3, 3);
+    await inTemporaryTree({ [model]: before, "formal/Counter.cfg": config }, async (root) => {
+      const asked = checkedGraph(model, { root });
+      writeFileSync(join(root, model), counterTo(5, 5));
+      await asked;
+
+      writeFileSync(join(root, model), before);
+      expect((await checkedGraph(model, { root })).states.size).toBe(3);
+    });
+  },
+);
+
+test(
   "the graph of a model that breaks a rule is refused each time it is asked for",
   { tags: ["rule:tlc-graph-kept-by-content"] },
   async () => {

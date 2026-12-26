@@ -1,3 +1,4 @@
+import { createEffect, createRenderEffect } from "solid-js";
 import { expect } from "vite-plus/test";
 import type { PrimitiveSpec } from "#/spec/format.ts";
 
@@ -105,6 +106,145 @@ export const createFocusTrapSpec: PrimitiveSpec = {
           flush();
           await nextTask();
           expect(document.activeElement?.id).toBe("marked-trap");
+        } finally {
+          document.body.replaceChildren();
+        }
+      },
+    },
+    {
+      id: "createFocusTrap.initial.moved-meanwhile",
+      says: "leaves focus on another element inside that it moved to before the next task, and moves it to the first stop when it stayed or went outside",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush, createSignal }) => {
+        const outside = makeButton("outside");
+        const other = makeButton("other");
+        const container = appendHtml(
+          `<div><button id="a" type="button">A</button><button id="b" type="button">B</button></div>`,
+        );
+        const second = container.querySelector("#b") as HTMLButtonElement;
+        try {
+          const [active, setActive] = createSignal(false);
+          const ref = mount(() => library.createFocusTrap(active));
+          ref(container);
+          flush();
+          const seen: (string | undefined)[] = [];
+          for (const [from, to] of [
+            [outside, second],
+            [second, second],
+            [outside, other],
+          ]) {
+            from.focus();
+            setActive(true);
+            flush();
+            to.focus();
+            await nextTask();
+            seen.push(document.activeElement?.id);
+            setActive(false);
+            flush();
+          }
+          expect(seen).toEqual(["b", "a", "a"]);
+        } finally {
+          document.body.replaceChildren();
+        }
+      },
+    },
+    {
+      id: "createFocusTrap.initial.moved-by-the-same-update",
+      says: "leaves focus on the element inside that an effect of the update that turned it on focused, created before the trap or after it",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush, unmount, createSignal }) => {
+        const outside = makeButton("outside");
+        const container = appendHtml(
+          `<div><button id="a" type="button">A</button><button id="b" type="button">B</button></div>`,
+        );
+        const second = container.querySelector("#b") as HTMLButtonElement;
+        try {
+          const seen: (string | undefined)[] = [];
+          for (const effectFirst of [true, false]) {
+            outside.focus();
+            const [active, setActive] = createSignal(false);
+            const focusSecond = () =>
+              createEffect(active, (on) => {
+                if (on) second.focus();
+              });
+            const ref = mount(() => {
+              if (effectFirst) focusSecond();
+              const given = library.createFocusTrap(active);
+              if (!effectFirst) focusSecond();
+              return given;
+            });
+            ref(container);
+            flush();
+            setActive(true);
+            flush();
+            await nextTask();
+            seen.push(document.activeElement?.id);
+            unmount();
+          }
+          expect(seen).toEqual(["b", "b"]);
+        } finally {
+          document.body.replaceChildren();
+        }
+      },
+    },
+    {
+      id: "createFocusTrap.initial.moved-as-it-renders",
+      says: "leaves focus on the element inside that an effect of the update that rendered the container focused",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush, createSignal }) => {
+        const outside = makeButton("outside");
+        const container = appendHtml(
+          `<div><button id="a" type="button">A</button><button id="b" type="button">B</button></div>`,
+        );
+        container.remove();
+        const second = container.querySelector("#b") as HTMLButtonElement;
+        try {
+          outside.focus();
+          const [opened, setOpened] = createSignal(false);
+          mount(() => {
+            const ref = library.createFocusTrap();
+            createRenderEffect(opened, (open) => {
+              if (!open) return;
+              document.body.append(container);
+              ref(container);
+            });
+            createEffect(opened, (open) => {
+              if (open) second.focus();
+            });
+          });
+          flush();
+          setOpened(true);
+          flush();
+          await nextTask();
+          expect(document.activeElement?.id).toBe("b");
+        } finally {
+          document.body.replaceChildren();
+        }
+      },
+    },
+    {
+      id: "createFocusTrap.initial.focus-already-in-a-clone",
+      says: "takes focus that is already inside when it turns on, also when its ref got the container as a clone of a template not yet on the page",
+      status: "holds",
+      env: "browser",
+      check: async ({ library, mount, flush, createSignal }) => {
+        const template = document.createElement("template");
+        template.innerHTML = `<div><button id="a" type="button">A</button><button id="b" type="button">B</button></div>`;
+        const container = template.content.firstElementChild?.cloneNode(true) as HTMLElement;
+        try {
+          expect(container.ownerDocument, "the document of the clone").not.toBe(document);
+          const [active, setActive] = createSignal(false);
+          mount(() => library.createFocusTrap(active))(container);
+          document.body.append(container);
+          flush();
+          document.getElementById("b")?.focus();
+          setActive(true);
+          flush();
+          await nextTask();
+          expect(document.activeElement?.id).toBe("a");
         } finally {
           document.body.replaceChildren();
         }

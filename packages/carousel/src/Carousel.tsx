@@ -76,7 +76,13 @@ const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const fluidEase = "cubic-bezier(0.32, 0.72, 0, 1)";
 const dotSize = "0.5rem";
 const shownDotSize = "1.375rem";
-const targetAroundDot = `calc(${targetSize.minimum} - ${dotSize})`;
+const shownDotGrowth = `calc(${shownDotSize} - ${dotSize})`;
+const indicatorCount = "var(--carousel-indicator-count)";
+const dotGap = `calc(${targetSize.minimum} - ${dotSize})`;
+const gapThatFits = `calc((100% - ${shownDotGrowth}) / ${indicatorCount} - ${dotSize})`;
+const leastGap = `calc(40% / ${indicatorCount})`;
+const targetAroundDot = `clamp(${dotGap} / -2, ${dotSize} - 200%, 0px)`;
+const targetAroundShownDot = `calc((${targetSize.minimum} - ${shownDotSize}) / -2)`;
 
 const controlLook = {
   WebkitTapHighlightColor: "transparent",
@@ -183,8 +189,7 @@ const styles = stylex.create({
   indicators: {
     display: "flex",
     flexDirection: { default: "row", [vertical]: "column" },
-    flexWrap: { default: "wrap", [vertical]: "wrap-reverse" },
-    gap: targetAroundDot,
+    gap: `min(${dotGap}, max(${leastGap}, ${gapThatFits}))`,
     insetBlockEnd: { default: tokens["--osechi-spacing-md"], [vertical]: 0 },
     insetBlockStart: { default: null, [vertical]: 0 },
     insetInlineEnd: { default: 0, [vertical]: tokens["--osechi-spacing-md"] },
@@ -203,7 +208,6 @@ const styles = stylex.create({
     boxShadow: tokens["--osechi-shadow-sm"],
     boxSizing: "border-box",
     cursor: "pointer",
-    flexShrink: 0,
     height: { default: dotSize, [`${vertical}[data-active]`]: shownDotSize },
     opacity: {
       default: 0.6,
@@ -225,7 +229,16 @@ const styles = stylex.create({
     width: { default: dotSize, [`[data-active]:not(${vertical})`]: shownDotSize },
     "::after": {
       content: '""',
-      inset: `calc(${targetAroundDot} / -2)`,
+      insetBlock: {
+        default: `calc(${dotGap} / -2)`,
+        [vertical]: targetAroundDot,
+        [`${vertical}[data-active]`]: targetAroundShownDot,
+      },
+      insetInline: {
+        default: targetAroundDot,
+        "[data-active]": targetAroundShownDot,
+        [vertical]: `calc(${dotGap} / -2)`,
+      },
       position: "absolute",
     },
   },
@@ -583,7 +596,7 @@ export function Carousel(rawProps: CarouselProps) {
           },
         },
       }),
-      indicators: {
+      indicators: () => ({
         slot: "indicator-group",
         unheard: ["onKeyDown"],
         own: {
@@ -595,7 +608,7 @@ export function Carousel(rawProps: CarouselProps) {
             return props.orientation;
           },
         },
-      },
+      }),
       indicator: (index: number) => ({
         slot: "indicator",
         props: () => ({ page: index + 1, id: String(index) }),
@@ -679,7 +692,11 @@ export function Carousel(rawProps: CarouselProps) {
         </CarouselContext>
       </div>
       <Show when={props.withIndicators}>
-        <div {...part("indicators")}>
+        <div
+          {...part("indicators", () => ({
+            style: { "--carousel-indicator-count": String(position().count) },
+          }))}
+        >
           <Repeat count={position().count}>
             {(index) => {
               const indicator = part("indicator", () => props.getIndicatorProps?.(index), index);

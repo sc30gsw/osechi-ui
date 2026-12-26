@@ -443,31 +443,40 @@ const indicatorEntries: CarouselEntry[] = [
     },
     status: "holds",
   },
-  ...(["horizontal", "vertical"] as const).map((orientation): CarouselEntry => ({
-    id: `Carousel.indicators.many.${orientation}`,
-    says: `20 indicators of a ${orientation} carousel that is 320px long keep their size, stay inside the carousel and can each be pressed`,
-    about: "part indicators",
-    fixture: carousel(
-      { withIndicators: true, orientation, height: 320, style: { width: "320px" } },
-      20,
-    ),
-    media: instant,
-    assert: async ({ root, all }) => {
-      await vi.waitFor(() => expect(all({ part: "indicator" })).toHaveLength(20));
-      const carouselBox = root.getBoundingClientRect();
-      const [, ...dots] = all({ part: "indicator" });
-      for (const dot of dots) {
-        const { left, top, right, bottom, width, height } = dot.getBoundingClientRect();
-        expect([width, height]).toEqual([8, 8]);
-        expect(left).toBeGreaterThanOrEqual(carouselBox.left);
-        expect(top).toBeGreaterThanOrEqual(carouselBox.top);
-        expect(right).toBeLessThanOrEqual(carouselBox.right);
-        expect(bottom).toBeLessThanOrEqual(carouselBox.bottom);
-        expect(document.elementFromPoint(left + width / 2, top + height / 2)).toBe(dot);
-      }
-    },
-    status: "holds",
-  })),
+  ...([14, 22, 26, 40] as const).flatMap((count) =>
+    (["horizontal", "vertical"] as const).map((orientation): CarouselEntry => ({
+      id: `Carousel.indicators.many.${count}.${orientation}`,
+      says: `${count} indicators of a ${orientation} carousel of 320 by 100px stay in one line inside it, in sight, and each is pressed at its centre`,
+      about: "part indicators",
+      fixture: carousel(
+        {
+          withIndicators: true,
+          orientation,
+          height: orientation === "vertical" ? 320 : 100,
+          style: { width: orientation === "vertical" ? "100px" : "320px" },
+        },
+        count,
+      ),
+      media: instant,
+      assert: async ({ root, all }) => {
+        await vi.waitFor(() => expect(all({ part: "indicator" })).toHaveLength(count));
+        const outside = root.getBoundingClientRect();
+        const dots = all({ part: "indicator" });
+        const boxes = dots.map((dot) => dot.getBoundingClientRect());
+        const across = orientation === "vertical" ? "left" : "top";
+        expect(new Set(boxes.map((box) => box[across])).size).toBe(1);
+        for (const [index, { left, top, right, bottom, width, height }] of boxes.entries()) {
+          expect(Math.min(width, height)).toBeGreaterThanOrEqual(4);
+          expect(left).toBeGreaterThanOrEqual(outside.left);
+          expect(top).toBeGreaterThanOrEqual(outside.top);
+          expect(right).toBeLessThanOrEqual(outside.right);
+          expect(bottom).toBeLessThanOrEqual(outside.bottom);
+          expect(document.elementFromPoint(left + width / 2, top + height / 2)).toBe(dots[index]);
+        }
+      },
+      status: "holds",
+    })),
+  ),
   {
     id: "Carousel.indicators.count",
     says: "slidesToScroll in options gives one indicator to each step, and the count follows it",

@@ -6,9 +6,6 @@ import { afterAll, expect, test } from "vite-plus/test";
 import { PreviewOf } from "#/src/Configurator.tsx";
 import { elementOf } from "#/src/element.ts";
 import { codeOf, snippetTokens } from "#/src/print-element.ts";
-import type { JSX } from "@solidjs/web";
-import type { Component } from "solid-js";
-import type { ConfiguratorInput, Element } from "#/src/spec.ts";
 import { configuredComponents, inputOf } from "#/tests/support/inputs.ts";
 import {
   elementsOf,
@@ -19,6 +16,9 @@ import {
 import { valuesOf } from "#/tests/support/values.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { compileErrorsOf } from "../../../scripts/syntax.ts";
+import type { JSX } from "@solidjs/web";
+import type { Component } from "solid-js";
+import type { ConfiguratorInput, Element } from "#/src/spec.ts";
 
 const directory = join(import.meta.dirname, "..", snippetDirectory, "server");
 let count = 0;
@@ -76,16 +76,20 @@ async function expectSameServerMarkup(
   expect(printed, code).toBe(previewed);
 }
 
-test("a value that looks like an id the server generates is told apart from it", async () => {
+test("a value equal to an id the server generates is told apart from it", async () => {
   const input = inputOf("Textarea");
-  for (const id of ["1", "5", "315"]) {
-    const element = elementOf(input, {
+  const elementNaming = (id: string) =>
+    elementOf(input, {
       ...input.initial,
       rightSection: "a",
       rightSectionProps: { "aria-labelledby": id },
     });
-    await expectSameServerMarkup("Textarea", input, element);
-  }
+  const preview = renderToString(() => (
+    <PreviewOf input={input} element={elementNaming("no-such-id")} />
+  ));
+  const generatedId = /\bid="([^"]+)"/.exec(preview)?.[1];
+  if (generatedId === undefined) throw new Error(`the preview has no id:\n${preview}`);
+  await expectSameServerMarkup("Textarea", input, elementNaming(generatedId));
 });
 
 test(

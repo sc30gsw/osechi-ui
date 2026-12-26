@@ -37,7 +37,7 @@ export const Default: Story = {
 
 export const CopiesItsValueAndSaysSo: Story = {
   play: async ({ canvas }) => {
-    const writeText = acceptedCopies();
+    using writeText = acceptedCopies();
     const control = canvas.getByRole("button");
     await userEvent.click(control);
     await waitFor(() => expect(control).toHaveTextContent("Copied"));
@@ -50,7 +50,7 @@ export const CopiesItsValueAndSaysSo: Story = {
 export const StaysCopiedForItsTimeout: Story = {
   args: { timeout: 60_000 },
   play: async ({ canvas }) => {
-    acceptedCopies();
+    using _writeText = acceptedCopies();
     const control = canvas.getByRole("button");
     await userEvent.click(control);
     await waitFor(() => expect(control).toHaveTextContent("Copied"));

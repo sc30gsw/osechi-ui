@@ -23,7 +23,7 @@
     "prepare": "vp config --no-agent",
     "stories-loop": "vp test run --project \"stories*\" --project \"story spec\" apps/storybook/src apps/storybook/tests/story-spec.test.ts",
     "test:e2e": "vp run build:packages && vp run e2e:run && vp run e2e:dev && vp run e2e:agents && vp run e2e:storybook && vp run e2e:stylex",
-    "test:mutation": "vp run build:packages && OSECHI_PACKAGES_BUILT=production OSECHI_ENGINES=chromium OSECHI_PROPERTY_SEED=${OSECHI_PROPERTY_SEED:-1406221187} stryker run",
+    "test:mutation": "vp run build:packages && OSECHI_PACKAGES_BUILT=production OSECHI_ENGINES=chromium OSECHI_PROPERTY_SEED=${OSECHI_PROPERTY_SEED:-1} stryker run",
     "verify": "vp run check:lockfile && vp check --deny-warnings && vp run lint:solid && vp run check:private-terms && vp run check:fallow && vp run build:packages && OSECHI_PACKAGES_BUILT=production vp test && vp run e2e:run && vp run e2e:dev && vp run e2e:agents && vp run e2e:storybook && vp run e2e:stylex",
     "web-guidance": "DISABLE_TELEMETRY=1 modern-web-guidance"
   },

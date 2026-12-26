@@ -18,6 +18,7 @@ import { LibraryStyle } from "#/src/library-style.tsx";
 import { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 import { type GetStyleNonce, nonceOf, PageNonceContext } from "#/src/run-time-style.ts";
 import { type DefaultValues, defaultsOf, type WithDefaults, withDefaults } from "#/src/parts.ts";
+import { StaticClassesContext, useStaticClasses } from "#/src/static-classes.ts";
 import { transitionStopRules } from "#/src/style-prop-table.ts";
 import { noTheme, ThemeContext, useTheme } from "#/src/theme-context.ts";
 
@@ -38,6 +39,10 @@ export type OsechiProviderProps = ColorSchemeOptions & {
   colorSchemeManager?: OsechiColorSchemeManager;
   /** `test` turns off what the browser would take time over: a `Transition` shows or hides its child at once, an `OptionalPortal` renders in place, and a `Collapse`, an `Accordion` and a `Modal` open and close with no transition. A provider inside another that is not given it passes on the outer provider's. */
   env?: OsechiEnv;
+  /** What the class that names each part starts with, `osechi` unless given: with `app`, the root of a Button carries `app-Button-root`, not `osechi-Button-root`. The part then also carries `osechi-part`, which the library's stylesheet knows its parts by. `Button.classes` keeps the default names. A provider inside another that is not given it passes on the outer provider's. */
+  classNamesPrefix?: string;
+  /** Given `false`, no part carries the class that names it, as `osechi-Button-root`, and each carries `osechi-part` instead, which the library's stylesheet knows its parts by. The classes of the library's look, and the ones a component or the theme is given, stay. A provider inside another that is not given it passes on the outer provider's. */
+  withStaticClasses?: boolean;
   /** `<html>` unless given. A provider inside another that is not given it passes on the outer provider's scheme, and throws if it is given `colorSchemeManager`, `defaultColorScheme` or `forceColorScheme`. */
   getRootElement?: () => HTMLElement | undefined;
   children?: JSX.Element;
@@ -101,10 +106,15 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
   const colorScheme = colorSchemeOf(rawProps, props, outerScheme);
   const outerTheme = useTheme();
   const outerEnv = createEnv();
+  const outerStaticClasses = useStaticClasses();
   const ownsScheme = outerScheme !== colorScheme;
   const mergedTheme = createMemo(() =>
     mergeThemes(props.inherit ? outerTheme() : noTheme, props.theme),
   );
+  const staticClasses = () => ({
+    prefix: props.classNamesPrefix ?? outerStaticClasses().prefix,
+    shown: props.withStaticClasses ?? outerStaticClasses().shown,
+  });
   const styleSheet = () =>
     props.withCssVariables
       ? themeStyleSheet(props.theme ?? {}, {
@@ -118,13 +128,15 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
     <PageNonceContext value={() => nonceOf(props.getStyleNonce?.()) ?? outerNonce()}>
       <ColorSchemeContext value={colorScheme}>
         <EnvContext value={() => props.env ?? outerEnv()}>
-          <ThemeContext value={mergedTheme}>
-            <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
-            <Show when={ownsScheme && colorScheme.transitionsStopped()}>
-              <LibraryStyle of={transitionStopRules} css={transitionStopRule} />
-            </Show>
-            {props.children}
-          </ThemeContext>
+          <StaticClassesContext value={staticClasses}>
+            <ThemeContext value={mergedTheme}>
+              <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
+              <Show when={ownsScheme && colorScheme.transitionsStopped()}>
+                <LibraryStyle of={transitionStopRules} css={transitionStopRule} />
+              </Show>
+              {props.children}
+            </ThemeContext>
+          </StaticClassesContext>
         </EnvContext>
       </ColorSchemeContext>
     </PageNonceContext>

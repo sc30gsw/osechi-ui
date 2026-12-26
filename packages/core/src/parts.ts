@@ -9,7 +9,7 @@ import {
   type FilledColorOption,
 } from "#/src/colors.ts";
 import type { CarriedStyling } from "#/src/carried-styling.ts";
-import { stableClass } from "#/src/stable-class.ts";
+import { staticClassesOf, useStaticClasses } from "#/src/static-classes.ts";
 import { type Variables } from "#/src/variables.ts";
 import { withoutImportantOn } from "#/src/css-syntax.ts";
 import { isGiven } from "#/src/is-given.ts";
@@ -277,6 +277,7 @@ export function createParts(
     props,
     theme,
     carried: () => options?.carried,
+    staticClasses: useStaticClasses(),
   };
   const own = [
     options?.color === undefined ? undefined : colorResolver(options.color, props, theme),
@@ -311,7 +312,10 @@ export function createParts(
             return Object.fromEntries(
               wrappedParts().map((name) => [
                 name,
-                [stableClass(component, name), consumerClasses(styling, name)],
+                [
+                  staticClassesOf(styling.staticClasses(), [[component, name]]),
+                  consumerClasses(styling, name),
+                ],
               ]),
             );
           },

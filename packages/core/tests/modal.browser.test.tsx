@@ -468,7 +468,7 @@ test.each([{ lockScroll: false }, { trapFocus: false }])(
 test.each([{ lockScroll: false }, { trapFocus: false }])(
   "with %o and no overlay a press on the page behind reaches it, and closes the Modal only while closeOnClickOutside is on",
   async (given) => {
-    using behind = buttonBehind("position:fixed;left:0;bottom:0;width:6rem;height:3rem");
+    using behind = buttonBehind("position:fixed;left:0;top:0;width:6rem;height:3rem");
     {
       using page = mounted(true, { closeOnClickOutside: false, withOverlay: false, ...given });
       await shown(page.host).toBe(true);

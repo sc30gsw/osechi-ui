@@ -6,6 +6,7 @@ import { createPinCells } from "#/src/create-pin-cells.ts";
 import { giveRef } from "#/src/give-ref.ts";
 import type { HiddenInputProps, InputFieldProps } from "#/src/input-field-props.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
+import { isNamedSize } from "#/src/named-size.ts";
 import {
   carrierOf,
   createParts,
@@ -51,8 +52,6 @@ const styles = stylex.create({
 });
 
 type PinInputSize = "xs" | "sm" | "md" | "lg" | "xl";
-
-const namedSizes: ReadonlySet<unknown> = new Set<PinInputSize>(["xs", "sm", "md", "lg", "xl"]);
 
 export type PinInputProps = ElementProps<
   "div",
@@ -183,7 +182,7 @@ export function PinInput(rawProps: PinInputProps) {
     ],
     variables: {
       "pin-input-gap": "gap",
-      "pin-input-size": () => (namedSizes.has(props.size) ? undefined : props.size),
+      "pin-input-size": () => (isNamedSize(props.size) ? undefined : props.size),
     },
     mod: () => [sizeMod(props.size), { variant: props.variant }],
   });

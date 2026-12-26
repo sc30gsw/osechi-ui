@@ -76,6 +76,7 @@ describe("the date functions of the playground", () => {
     await caption(browser, topic, "After: today is before 2999-01-01, so that day is given.");
 
     await give("minDate", "");
+    await give("comparison", "2023-01-31");
     await give("date", "2023-01-04");
     await expect.poll(answers).toEqual({
       toDateString: "2023-01-04",
@@ -87,11 +88,15 @@ describe("the date functions of the playground", () => {
       getStartOfWeek: "2023-01-01",
       getEndOfWeek: "2023-01-07",
       getMonthDays: "5 weeks, 2023-01-01 to 2023-02-04",
-      isSameMonth: "false",
+      isSameMonth: "true",
       isTimeBefore: "false",
       isTimeAfter: "true",
       getTimeRange: "",
     });
-    await caption(browser, topic, "After: the date is 2023-01-04, and every answer follows.");
+    await caption(
+      browser,
+      topic,
+      "After: the date is 2023-01-04, and every answer about the date follows.",
+    );
   });
 });

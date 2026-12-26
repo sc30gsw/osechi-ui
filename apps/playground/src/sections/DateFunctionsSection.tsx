@@ -38,6 +38,12 @@ export function DateFunctionsSection() {
   });
   const [fromSunday, setFromSunday] = createSignal(false);
   const [ofToday, setOfToday] = createSignal("");
+  const take = (field: DateFunctionsField, { validity, value }: HTMLInputElement) => {
+    if (validity.badInput) return;
+    setGiven((draft) => {
+      draft[field] = value;
+    });
+  };
   const firstDayOfWeek = () => (fromSunday() ? 0 : 1);
   const weeks = () => {
     const days = getMonthDays({
@@ -85,13 +91,8 @@ export function DateFunctionsSection() {
                 <input
                   type={dateFunctionsFields[field].type}
                   value={given[field]}
-                  onInput={(event) => {
-                    const { validity, value } = event.currentTarget;
-                    if (validity.badInput) return;
-                    setGiven((draft) => {
-                      draft[field] = value;
-                    });
-                  }}
+                  onInput={(event) => take(field, event.currentTarget)}
+                  onBlur={(event) => take(field, event.currentTarget)}
                 />
               </label>
             )}

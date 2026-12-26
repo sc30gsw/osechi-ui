@@ -313,6 +313,8 @@ const labelClasses = [
   stableClass("ProgressLabel", "root"),
 ];
 
+const inactiveText = [componentPart("Pill", "label", "[data-disabled]")];
+
 function textClassesIn(selector: string): string[] {
   return selector.includes(`[${variantAttribute}="filled"]`)
     ? [...labelClasses, stableClass("Alert", "message")]
@@ -338,5 +340,5 @@ export const colorContrastRule = {
           .map((label) => `:not(${selector} .${label})`)
           .join("")}`,
     )
-    .join("")}`,
+    .join("")}${inactiveText.map((part) => `:not(${part})`).join("")}`,
 };

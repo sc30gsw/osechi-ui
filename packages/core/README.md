@@ -38,6 +38,7 @@ The package exports each component below with its props type, such as `Accordion
 - `Paper`, with `PaperProps`
 - `Pill`, with `PillProps`, carries `Pill.Group`
 - `PopoverDropdown`, with `PopoverDropdownProps`
+- `ScrollArea`, with `ScrollAreaProps`, carries `ScrollArea.Autosize`
 - `SemiCircleProgress`, with `SemiCircleProgressProps`
 - `SimpleGrid`, with `SimpleGridProps`
 - `Skeleton`, with `SkeletonProps`

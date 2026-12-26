@@ -11,10 +11,16 @@ import { ruleTag, rulesOf } from "#/scripts/rules-table.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { ShardSequencer } from "#/scripts/shard-sequencer.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
-import { nodeTestFiles, packagesBuiltFirst, uiSdkStrict } from "#/tests/support/project-setups.ts";
+import {
+  nodeTestFiles,
+  packagesBuiltFirst,
+  pointerAway,
+  uiSdkStrict,
+} from "#/tests/support/project-setups.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
+import { pointerCommands } from "#/tests/support/pointer-command.ts";
 import { formalCommands } from "#/tests/support/state-graph-command.ts";
 import { memoryCommands } from "#/tests/support/collect-garbage.ts";
 
@@ -256,12 +262,25 @@ function withPackagesBuiltFirst<P extends { test?: object }>(project: P) {
   return { ...project, test: { ...project.test, globalSetup } };
 }
 
-function withUiSdkStrict<P extends { test?: object }>(project: P) {
+function withSetups<P extends { test?: object }>(project: P, setups: readonly string[]) {
   const own: unknown =
     project.test !== undefined && "setupFiles" in project.test ? project.test.setupFiles : [];
   const ownSetups = [own].flat().filter((file) => typeof file === "string");
-  const setupFiles = [join(import.meta.dirname, uiSdkStrict), ...ownSetups];
+  const setupFiles = [...setups.map((file) => join(import.meta.dirname, file)), ...ownSetups];
   return { ...project, test: { ...project.test, setupFiles } };
+}
+
+function withUiSdkStrict<P extends { test?: object }>(project: P) {
+  return withSetups(project, [uiSdkStrict]);
+}
+
+function withPointerAway<P extends { test?: object }>(project: P) {
+  const browser: unknown =
+    project.test !== undefined && "browser" in project.test ? project.test.browser : undefined;
+  if (typeof browser !== "object" || browser === null) return withSetups(project, []);
+  const own: unknown = Reflect.get(browser, "commands");
+  Object.assign(browser, { commands: Object.assign({}, own, pointerCommands) });
+  return withSetups(project, [pointerAway]);
 }
 
 const ruleTags = rulesOf(readFileSync(join(import.meta.dirname, "AGENTS.md"), "utf8")).rules.map(
@@ -391,7 +410,8 @@ const projects = [
   }),
 ]
   .map(withPackagesBuiltFirst)
-  .map(withUiSdkStrict);
+  .map(withUiSdkStrict)
+  .map(withPointerAway);
 
 type NamedProject = { test?: { name?: unknown; browser?: unknown } };
 

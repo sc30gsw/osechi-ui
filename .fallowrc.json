@@ -69,9 +69,6 @@
     { "package": "vinxi" },
     { "package": "vite-plugin-solid" }
   ],
-  "workspaces": {
-    "settings": { "apps/configurator": { "ignoreDependencies": ["@osechi/dates"] } }
-  },
   "circularDependencies": {
     "allow": [
       ["packages/dropzone/src/Dropzone.tsx", "packages/dropzone/src/DropzoneFullScreen.tsx"]

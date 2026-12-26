@@ -355,6 +355,20 @@ export function validateChecks(
   return { checks, problems };
 }
 
+export function runOfItsLaws({ run, expect }: Step): Run {
+  if ((run.tool !== "vitest" && run.tool !== "e2e") || !("fail" in expect)) return run;
+  const narrowedAlready = run.tool === "e2e" ? run.grep : run.testNamePattern;
+  const lawFiles = new Set(expect.fail.map(({ file }) => file));
+  const judgesOtherTests = expect.othersPass || run.files.some((file) => !lawFiles.has(file));
+  const laws = expect.fail.flatMap(({ test }) => (test === undefined ? [] : [RegExp.escape(test)]));
+  if (narrowedAlready !== undefined || judgesOtherTests || laws.length < expect.fail.length) {
+    return run;
+  }
+  const pattern = laws.join("|");
+  if (run.tool === "e2e") return { ...run, grep: pattern };
+  return { ...run, testNamePattern: pattern.replaceAll("\\x20", "(?: > | )") };
+}
+
 function failsAs(test: ObservedTest, failure: Failure): boolean {
   if (test.collectionError) return false;
   if (test.state !== "failed") return false;
@@ -500,8 +514,19 @@ function neverHolds(failure: string): string[] {
 export function verdictOf(expectation: Expect, observed: Observed): string[] {
   const { end } = observed;
   if (end.kind !== "exited") return neverHolds(runFailures[end.kind]);
-  if (observed.tests.some((test) => test.collectionError)) {
-    return neverHolds("failed in its collection");
+  const unloaded = observed.tests.filter((test) => test.collectionError);
+  if (unloaded.length > 0) {
+    const causes = unloaded.flatMap(({ file, messages }) =>
+      messages.flatMap((message) =>
+        `${file}: ${message}`
+          .split("\n")
+          .filter((line) => !/^\s+at /.test(line))
+          .slice(0, outputLinesShown),
+      ),
+    );
+    return neverHolds("failed in its collection").map((line) =>
+      withSection(line, "What its files threw:", causes),
+    );
   }
   return "fail" in expectation
     ? judgeFailureExpect(expectation, observed, end.code)

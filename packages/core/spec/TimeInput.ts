@@ -103,6 +103,34 @@ const entries: readonly Entry[] = [
     status: "holds",
   },
   {
+    id: "TimeInput.seconds.held",
+    says: "the browser counts steps from the time the app holds or starts with, so one with seconds is valid without withSeconds, and the time the app holds is the one a form resets to",
+    about: "prop withSeconds",
+    fixture: field({ value: "12:30:15" }),
+    assert: ({ root, update }) => {
+      const input = inputIn(root);
+      expect(input.validity.stepMismatch, "held").toBe(false);
+      update({ value: "09:15:20" });
+      expect(input.value, "held after").toBe("09:15:20");
+      expect(input.validity.stepMismatch, "held after").toBe(false);
+      expect(input.defaultValue, "what a form resets to").toBe("09:15:20");
+    },
+    status: "holds",
+  },
+  {
+    id: "TimeInput.seconds.started",
+    says: "a time an input starts with keeps its seconds and is what a form resets to",
+    about: "prop withSeconds",
+    fixture: field({ defaultValue: "12:30:15" }),
+    assert: ({ root }) => {
+      const input = inputIn(root);
+      expect(input.value, "shown").toBe("12:30:15");
+      expect(input.validity.stepMismatch, "its steps").toBe(false);
+      expect(input.defaultValue, "what a form resets to").toBe("12:30:15");
+    },
+    status: "holds",
+  },
+  {
     id: "TimeInput.limits.min",
     says: "an input left with a time before minTime takes minTime, and one at or after it keeps its time",
     about: "prop minTime",
@@ -160,12 +188,14 @@ const entries: readonly Entry[] = [
   },
   {
     id: "TimeInput.limits.seconds-left-out",
-    says: "with withSeconds a time or a limit written without seconds is read at its full minute",
+    says: "with withSeconds a time written without seconds, or held to a limit written without them, is compared by its minute alone",
     about: "prop withSeconds",
     fixture: field({ withSeconds: true, minTime: "10:00:30", maxTime: "18:00" }),
     assert: ({ root }) => {
-      expect(leftWith(root, "10:00"), "a time without seconds").toBe("10:00:30");
-      expect(leftWith(root, "18:00:01"), "a limit without seconds").toBe("18:00");
+      expect(leftWith(root, "10:00"), "a time without seconds").toBe("10:00");
+      expect(leftWith(root, "09:59"), "the minute before").toBe("10:00:30");
+      expect(leftWith(root, "18:00:59"), "a limit without seconds").toBe("18:00:59");
+      expect(leftWith(root, "18:01:00"), "the minute after").toBe("18:00");
     },
     status: "holds",
   },

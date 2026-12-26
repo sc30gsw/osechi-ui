@@ -83,6 +83,7 @@ export function TimeInput(rawProps: TimeInputProps): JSX.Element {
     <InputBase
       {...root}
       type="time"
+      defaultValue={props.value ?? props.defaultValue}
       step={props.step ?? (props.withSeconds ? 1 : 60)}
       renderRoot={(control) => <input {...control} />}
       size={props.size}

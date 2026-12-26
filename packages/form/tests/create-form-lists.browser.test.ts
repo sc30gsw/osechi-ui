@@ -277,6 +277,25 @@ describe("reorderListItem", () => {
   });
 });
 
+describe("an index that counts from the end", () => {
+  test("inserts and reorders as splice does, and errors and touched state follow the rows", () => {
+    const form = mountForm({
+      initialValues: { a: ["x", "y", "z"] },
+      initialErrors: { "a.2": "z error" },
+      initialTouched: { "a.2": true },
+    });
+
+    form.insertListItem("a", "new", -1);
+    form.reorderListItem("a", { from: 0, to: -1 });
+    flush();
+
+    expect(form.getValues()).toStrictEqual({ a: ["y", "new", "x", "z"] });
+    expect(form.errors).toStrictEqual({ "a.3": "z error" });
+    expect(form.isTouched("a.3")).toBe(true);
+    expect(form.isTouched("a.2")).toBe(false);
+  });
+});
+
 describe("replaceListItem", () => {
   test("replaces the item at an index and leaves errors alone", () => {
     const form = mountForm({

@@ -56,9 +56,8 @@ export type Bounds = { min?: number; max?: number };
 export type UrlOptions = { protocols?: readonly string[]; allowLocalhost?: boolean };
 
 export type FormValidationResult =
-  | { hasErrors: false; errors: Record<string, never>; superseded?: never }
-  | { hasErrors: true; errors: FormErrors; superseded?: never }
-  | { hasErrors: false; errors: Record<string, never>; superseded: true };
+  | { hasErrors: false; errors: Record<string, never> }
+  | { hasErrors: true; errors: FormErrors };
 
 export type FormFieldValidationResult =
   | { hasError: false; error: null; superseded?: never }

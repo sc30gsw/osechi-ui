@@ -37,11 +37,14 @@ test.each(components)(
 );
 
 test("the colours of CloseButton and of the Alert around it meet on one element", () => {
-  const colours = [compiledClassesOf("CloseButton").root, compiledClassesOf("Alert").closeButton];
+  const inside = compiledClassesOf("CloseButton").root;
+  const onlyAround = compiledClassesOf("Alert").closeButton.filter(
+    (given) => !inside.includes(given),
+  );
 
   expect(
     stylesThatMeet(render("Alert")).some((classes) =>
-      colours.every((own) => classes.some((given) => own.includes(given))),
+      [inside, onlyAround].every((own) => classes.some((given) => own.includes(given))),
     ),
   ).toBe(true);
 });

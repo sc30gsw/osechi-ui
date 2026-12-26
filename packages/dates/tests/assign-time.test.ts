@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, onTestFinished, test, vi } from "vite-plus/test";
-import { assignTime } from "#/src/index.ts";
+import { assignTime } from "#/src/functions.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { onEveryTemporal } from "#/tests/support/temporals.ts";
 import { wholeTimes } from "#/tests/support/times.ts";

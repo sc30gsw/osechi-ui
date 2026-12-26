@@ -54,6 +54,7 @@ test(
       cwd: repositoryRoot,
       encoding: "utf8",
       env: withoutTestRunnerVariables(),
+      maxBuffer: 64 * 1024 * 1024,
       timeout: 60_000,
     });
     const lines = run.stdout.split("\n").filter((line) => line !== "");

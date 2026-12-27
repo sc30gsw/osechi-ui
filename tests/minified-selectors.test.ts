@@ -35,7 +35,7 @@ async function builtByAnApp(css: string, minifier: Minifier): Promise<string> {
         load: (id) => (id === entry ? css : undefined),
       },
     ],
-    build: { ...minifier, write: false, minify: true, rollupOptions: { input: entry } },
+    build: { ...minifier, write: false, minify: true, rolldownOptions: { input: entry } },
   });
   const files = [output].flat().flatMap((made) => ("output" in made ? made.output : []));
   const text = files

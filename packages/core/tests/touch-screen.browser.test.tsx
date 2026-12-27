@@ -8,7 +8,7 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CalendarHeader, CloseButton, Day, IconButton, Toggle } =
+const { Button, CalendarHeader, CloseButton, Day, IconButton, PickerControl, Toggle } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
@@ -73,6 +73,7 @@ test.for(buttons)(
 test.for([
   ...buttons,
   ["day of a month", () => <Day date="2026-01-15" />],
+  ["month in a PickerControl", () => <PickerControl>January</PickerControl>],
 ] satisfies typeof buttons)(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",
   async ([, view]) => {

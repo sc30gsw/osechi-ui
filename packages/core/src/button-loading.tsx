@@ -40,7 +40,7 @@ export function ButtonLoading(props: ButtonLoadingGiven): JSX.Element {
                 color={props.color}
                 size={props.size}
                 unstyled={props.unstyled}
-                {...(props.loaderProps as Record<string, unknown> | undefined)}
+                {...props.loaderProps}
               />
             </TransitionSpan>
           ))}

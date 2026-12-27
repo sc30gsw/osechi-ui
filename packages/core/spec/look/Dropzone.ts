@@ -13,6 +13,7 @@ import {
 const resting = dropzone();
 const disabled = dropzone({ disabled: true });
 const loading = dropzone({ loading: true });
+const uploading = dropzone({ progress: 40 });
 const content = { at: { part: "inner" } } as const;
 const focused = { state: "focus-visible" } as const;
 
@@ -24,6 +25,8 @@ export const dropzoneLook: LookSpec = [
   looks(dropzone({ activateOnClick: false }), "cursor", "default"),
   looks(loading, "cursor", "default"),
   looks(loading, "opacity", "0", undefined, content),
+  looks(uploading, "cursor", "default"),
+  looks(uploading, "height", "4px", undefined, { at: { part: "progress" } }),
   looks(disabled, "cursor", "not-allowed"),
   looks(disabled, "box-shadow", "none"),
   looks(resting, "border-top-style", "dashed"),
@@ -46,6 +49,8 @@ export const dropzoneLook: LookSpec = [
     return [
       looks(resting, "background-color", tokens.surface, undefined, { scheme }),
       looks(resting, "border-top-color", tokens.muted, undefined, { scheme }),
+      looks(uploading, "border-top-color", tokens.accent, undefined, { scheme }),
+      looks(uploading, "background-color", tokens.surface, undefined, { scheme, state: "hover" }),
       looks(disabled, "border-top-color", tokens.muted, undefined, { scheme }),
       looks(resting, "box-shadow", tokens.surfaceShadow, undefined, { scheme }),
       looks(disabled, "background-color", tokens.surface, undefined, { scheme, state: "hover" }),

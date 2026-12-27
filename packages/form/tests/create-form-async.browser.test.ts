@@ -271,6 +271,84 @@ describe("a newer validation supersedes an older one", () => {
     },
   );
 
+  test.each([
+    ["the form's validate()", "a field's validation", "validate", ["form", "field"]],
+    ["a submit", "a field's validation", "submit", ["form", "field"]],
+    ["a field's validation", "the form's validate()", "validate", ["field", "form"]],
+    ["a field's validation", "a submit", "submit", ["field", "form"]],
+  ] as const)(
+    "%s, then %s, answered by one asynchronous function in the same tick, are told in that order, and the newer answer stays",
+    async (_first, _second, kind, order) => {
+      const batch = Promise.withResolvers<null>();
+      const calls = { made: 0 };
+      const form = mountForm({
+        initialValues: { a: "", b: "" },
+        validate: async () => {
+          calls.made += 1;
+          const answer = `answer ${calls.made}`;
+          await batch.promise;
+          return { a: answer, b: "both" };
+        },
+      });
+      const heard: unknown[] = [];
+      const start = {
+        form: () => {
+          if (kind === "submit") {
+            form.onSubmit(
+              () => {},
+              ({ a }) => heard.push(["form", a]),
+            )();
+            return;
+          }
+          void Promise.resolve(form.validate()).then(({ errors }) =>
+            heard.push(["form", errors.a]),
+          );
+        },
+        field: () => {
+          void Promise.resolve(form.validateField("a")).then(({ error }) =>
+            heard.push(["field", error]),
+          );
+        },
+      };
+      for (const scope of order) start[scope]();
+      batch.resolve(null);
+      await settleMicrotasks();
+      flush();
+
+      expect(heard).toStrictEqual(order.map((scope, index) => [scope, `answer ${index + 1}`]));
+      expect(form.errors).toStrictEqual({ a: "answer 2", b: "both" });
+      expect(form.validating).toBe(false);
+    },
+  );
+
+  test("a field with no rule, then the form, answered by asynchronous rules in the same tick, are told in that order", async () => {
+    const { calls, rule } = pendingRule();
+    const form = mountForm({
+      initialValues: { a: "", b: "", c: "" },
+      validate: { a: rule, b: rule },
+    });
+    const heard: string[] = [];
+
+    void Promise.resolve(form.validateField("c")).then(() => heard.push("field"));
+    void Promise.resolve(form.validate()).then(() => heard.push("form"));
+    for (const each of calls) each.resolve("no");
+    await settleMicrotasks();
+
+    expect(heard).toStrictEqual(["field", "form"]);
+  });
+
+  test("a field's validation that answers at once stays synchronous after the form's validation was rejected", async () => {
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: ({ a }) => (a === "" ? Promise.reject(new Error("offline")) : { a: "taken" }),
+    });
+
+    await expect(form.validate()).rejects.toThrow("offline");
+    form.setFieldValue("a", "x");
+
+    expect(form.validateField("a")).toStrictEqual({ hasError: true, error: "taken" });
+  });
+
   test("a validation from before a reset resolves with its own result when no later one started", async () => {
     const { calls, rule } = pendingRule();
     const form = mountForm({ initialValues: { a: "" }, validate: { a: rule } });
@@ -356,5 +434,28 @@ describe("a newer validation supersedes an older one", () => {
     expect(call(calls, 0).signal.aborted).toBe(true);
     expect(await validation).toStrictEqual({ hasErrors: true, errors: { a: "late" } });
     expect(made.form.errors).toStrictEqual({});
+  });
+
+  test("a field's validation after the form is disposed does not wait for the form's", async () => {
+    const answers: ((errors: Record<string, string>) => void)[] = [];
+    const made = createRoot((dispose) => ({
+      dispose,
+      form: createForm({
+        initialValues: { a: "" },
+        validate: () =>
+          new Promise<Record<string, string>>((resolve) => {
+            answers.push(resolve);
+          }),
+      }),
+    }));
+    made.dispose();
+    const heard: unknown[] = [];
+
+    void made.form.validate();
+    void Promise.resolve(made.form.validateField("a")).then((result) => heard.push(result));
+    answers[1]?.({ a: "late" });
+    await settleMicrotasks();
+
+    expect(heard).toStrictEqual([{ hasError: false, error: null, superseded: true }]);
   });
 });

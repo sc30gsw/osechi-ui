@@ -176,10 +176,29 @@ describe("error", () => {
 
     const validating = field.validate();
     field.setValue("boom");
-    expect(() => field.validate()).toThrow("broken");
+    await expect(field.validate()).rejects.toThrow("broken");
     for (const open of gates) open();
 
     await expect(validating).resolves.toBeNull();
+  });
+
+  test("rejects with the error of a rule that throws at once when resolveValidationError throws too", async () => {
+    const field = mountField({
+      initialValue: "",
+      validate: () => {
+        throw new Error("rule");
+      },
+      resolveValidationError: () => {
+        throw new Error("resolver");
+      },
+    });
+
+    const validating = field.validate();
+
+    expect(validating).toBeInstanceOf(Promise);
+    await expect(validating).rejects.toThrow("rule");
+    flush();
+    expect([field.error, field.isValidating]).toStrictEqual([null, false]);
   });
 
   test("gives a rejected validation to resolveValidationError", async () => {

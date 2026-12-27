@@ -41,7 +41,12 @@ import {
 } from "#/scripts/syntax.ts";
 import { layoutMembers } from "#/tests/support/primitive-rules/layout-reads.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
-import { componentLibraries, repositoryRoot, scriptFiles } from "#/tests/support/workspace.ts";
+import {
+  componentLibraries,
+  libraryPackages,
+  repositoryRoot,
+  scriptFiles,
+} from "#/tests/support/workspace.ts";
 import {
   authoringEntry,
   componentFile,
@@ -134,8 +139,8 @@ function loadsOutsideTheSeam(file: string, source: ts.SourceFile): string[] {
 }
 
 function packageDirectoryOf(library: string, dependency: string): string {
-  const owner = libraries.find(({ name }) => name === library);
-  if (!owner) throw new Error(`${library}: no component library of this repository has this name.`);
+  const owner = libraryPackages.find(({ manifest }) => manifest.name === library);
+  if (!owner) throw new Error(`${library}: no library of this repository has this name.`);
   return realpathSync(join(owner.directory, "node_modules", dependency));
 }
 

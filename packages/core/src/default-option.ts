@@ -27,8 +27,10 @@ export function createDefaultOption(
     select = element;
     giveRef(props.ref, element);
   };
+  const showsTheDefault = () =>
+    props.defaultValue !== undefined && !(isServer && isGiven(props.value));
   return () => {
-    if (!isSelect()) return isGiven(props.defaultValue) ? { defaultValue: props.defaultValue } : {};
+    if (!isSelect()) return showsTheDefault() ? { defaultValue: props.defaultValue } : {};
     const value = isServer ? first() : undefined;
     return { defaultValue: undefined, ...(value === undefined ? {} : { value }), ref };
   };

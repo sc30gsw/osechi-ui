@@ -16,6 +16,7 @@ const stepCost: Record<Run["tool"], number> = { e2e: 3, vitest: 2, check: 1, tlc
 const quickRunFactor = 3;
 export const secondsPerEstimate = 20;
 export const shardSecondsTarget = 600;
+export const breaksAtOnce = 2;
 
 export function repeatsATest(run: Run): boolean {
   return (run.tool === "vitest" || run.tool === "e2e") && run.seed === undefined;
@@ -35,7 +36,11 @@ export function costedTasks(
     const key = `break:${entry.name}`;
     const estimate =
       entry.steps.reduce((sum, { run: step }) => sum + stepCost[step.tool], 0) * secondsPerEstimate;
-    return { key, order: run.length + index, cost: measured[key] ?? estimate };
+    return {
+      key,
+      order: run.length + index,
+      cost: (measured[key] ?? estimate) / breaksAtOnce,
+    };
   });
   return [...quick, ...broken];
 }

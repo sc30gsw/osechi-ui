@@ -27,7 +27,7 @@ const styles = stylex.create({
     boxSizing: "border-box",
     color: {
       default: "inherit",
-      "[data-empty]": `color-mix(in oklab, ${tokens["--osechi-color-text"]} 75%, transparent)`,
+      "[data-empty]": tokens["--osechi-color-muted"],
     },
     cursor: {
       default: "text",

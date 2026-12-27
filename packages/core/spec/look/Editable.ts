@@ -55,7 +55,7 @@ export const editableLook: LookSpec = [
     looks(
       shown({ defaultValue: "", placeholder: "No name" }),
       "color",
-      `color-mix(in oklab, ${visualReference[scheme].foreground} 75%, transparent)`,
+      visualReference[scheme].muted,
       undefined,
       { at: preview, scheme },
     ),

@@ -14,7 +14,7 @@ export const editableFieldLook = stylex.create({
     boxSizing: "border-box",
     color: {
       default: "inherit",
-      "::placeholder": `color-mix(in oklab, ${tokens["--osechi-color-text"]} 75%, transparent)`,
+      "::placeholder": tokens["--osechi-color-muted"],
     },
     font: "inherit",
     margin: 0,

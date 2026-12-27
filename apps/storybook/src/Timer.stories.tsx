@@ -1,4 +1,4 @@
-import { createTimer, Timer } from "@osechi/core";
+import { Button, createTimer, Timer } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -96,9 +96,9 @@ export const WithController: Story = {
     return (
       <div>
         <Timer {...args} controller={timer} />
-        <button type="button" onClick={() => (timer.running() ? timer.pause() : timer.start())}>
+        <Button onClick={() => (timer.running() ? timer.pause() : timer.start())}>
           {timer.running() ? "Pause" : "Start"}
-        </button>
+        </Button>
       </div>
     );
   },

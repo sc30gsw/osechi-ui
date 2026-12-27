@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { formalModels } from "../../../scripts/formal-models.ts";
 import { booleanIn, keyOf, stringIn, type Vars } from "../../../scripts/formal/tla-value.ts";
-import { createLocalStorage, type StorageReturn } from "#/src/index.ts";
+import {
+  createLocalStorage,
+  removeLocalStorageValue,
+  type StorageReturn,
+  writeLocalStorageValue,
+} from "#/src/index.ts";
 import { flush, mount, unmount, watch } from "#/tests/support/browser-harness.ts";
 import { attached, reported } from "#/tests/support/dom.ts";
 import { modelGraph, varsOf } from "#/tests/support/model-graph.ts";
@@ -93,24 +98,32 @@ function pageOf(start: Vars, theirs: Storage, heard: readonly Event[]) {
   };
   const sent = { count: 0 };
   write(localStorage, stringIn(start.stored, inStorage));
+  const heardAll = () =>
+    reported(() => heard.length === sent.count, "each change the other page made");
+  const elsewhere = (from: Vars, after: Vars) => {
+    if (after.stored === from.stored) return;
+    write(theirs, stringIn(after.stored, inStorage));
+    sent.count += 1;
+  };
+  const withoutHook: Partial<Record<string, () => void>> = {
+    write: () => writeLocalStorageValue({ key, value: "x" }),
+    drop: () => removeLocalStorageValue({ key }),
+  };
+  const byHook = (action: string, name: "first" | "second") => {
+    if (action === "start") hooks[name] = mount(() => createLocalStorage<string>(setups[name]));
+    const [, setValue, removeValue] = hooks[name] ?? [];
+    if (action === "set") setValue?.("x");
+    if (action === "unset") setValue?.(undefined);
+    if (action === "remove") removeValue?.();
+  };
   return {
     take: async (from: Vars, { labels, to }: Move) => {
       const [action, name] = labels[0].split("_");
-      const after = varsOf(model, to);
-      if (name === "here") {
-        await reported(() => heard.length === sent.count, "each change the other page made");
-      } else if (name === "elsewhere") {
-        if (after.stored === from.stored) return;
-        write(theirs, stringIn(after.stored, inStorage));
-        sent.count += 1;
-      } else if (action === "start" && (name === "first" || name === "second")) {
-        hooks[name] = mount(() => createLocalStorage<string>(setups[name]));
-      } else if (name !== "there") {
-        const [, setValue, removeValue] = hooks[name] ?? [];
-        if (action === "set") setValue?.("x");
-        if (action === "unset") setValue?.(undefined);
-        if (action === "remove") removeValue?.();
-      }
+      const plain = withoutHook[action];
+      if (plain) plain();
+      else if (name === "here") await heardAll();
+      else if (name === "elsewhere") elsewhere(from, varsOf(model, to));
+      else if (name === "first" || name === "second") byHook(action, name);
       flush();
     },
     shown: () => [
@@ -124,7 +137,7 @@ function pageOf(start: Vars, theirs: Storage, heard: readonly Event[]) {
         return value === "none" ? undefined : value;
       }),
     ],
-    settled: () => reported(() => heard.length === sent.count, "each change the other page made"),
+    settled: heardAll,
   };
 }
 

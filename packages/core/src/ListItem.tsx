@@ -56,7 +56,7 @@ const defaults = defaultsOf<ListItemProps>("ListItem")({});
 
 export function ListItem(rawProps: ListItemProps) {
   const props = withDefaults(defaults, rawProps);
-  const list = useList();
+  const list = useList("List.Item");
   const own = children(() => props.icon);
   const hasOwn = () => rendersSomething(own());
   const hasIcon = () => hasOwn() || list.hasIcon();
@@ -71,7 +71,7 @@ export function ListItem(rawProps: ListItemProps) {
         <Show when={hasIcon()}>
           <span {...part("itemIcon")}>{hasOwn() ? own() : list.icon()}</span>
         </Show>
-        <span {...part("itemLabel")}>{props.children}</span>
+        <div {...part("itemLabel")}>{props.children}</div>
       </div>
     </li>
   );

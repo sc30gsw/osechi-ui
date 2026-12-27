@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { onSettled, Show } from "solid-js";
-import { onceStill, startPendingTransitions } from "#/src/after-transitions.ts";
+import { onSettled, Show, useContext } from "solid-js";
 import { tabsIndicator } from "#/src/headless.ts";
 import {
   createParts,
@@ -10,11 +9,13 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { tabMeasures } from "#/src/place-over-tab.ts";
 import { tabsColors } from "#/src/tabs-colors.stylex.ts";
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import {
   lookAttributes,
   type TabsLineSelectors,
+  TabsMarkSource,
   type TabsVariantSelectors,
   useTabs,
 } from "#/src/tabs-context.ts";
@@ -94,21 +95,14 @@ const styles = stylex.create({
 
 export type TabsIndicatorProps = ElementProps<"span", typeof styles>;
 
-const indicatorMeasures = [
-  "--active-tab-left",
-  "--active-tab-right",
-  "--active-tab-top",
-  "--active-tab-bottom",
-  "--active-tab-width",
-  "--active-tab-height",
-] as const;
-
 const defaults = defaultsOf<TabsIndicatorProps>("TabsIndicator")({});
 
-function TabsMark(rawProps: TabsIndicatorProps) {
+export function TabsIndicator(rawProps: TabsIndicatorProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Indicator");
+  const drawnBy = useContext(TabsMarkSource);
   tabs.behaviour.use(tabsIndicator);
+  onSettled(() => tabs.drawMark({ drawnBy }));
   const { root } = tabs.behaviour.bind(
     createParts("TabsIndicator", styles, props, {
       keep: ["children"],
@@ -119,61 +113,11 @@ function TabsMark(rawProps: TabsIndicatorProps) {
       ],
       carried: tabs.carried({}),
     }),
-    { root: { slot: "indicator", measures: indicatorMeasures } },
+    { root: { slot: "indicator", measures: tabMeasures } },
   );
-  return <span {...root}>{props.children}</span>;
-}
-
-export function createMarkUnstyled() {
-  const given: TabsIndicatorProps = {};
-  const props = withDefaults(defaults, given);
-  return () => props.unstyled;
-}
-
-function placeOver(mark: HTMLElement, tab: HTMLElement) {
-  const list = mark.offsetParent;
-  const [over] = tab.getClientRects();
-  if (!(list instanceof HTMLElement) || over === undefined) return;
-  const inside = list.getBoundingClientRect();
-  const scaleX = inside.width / list.offsetWidth;
-  const scaleY = inside.height / list.offsetHeight;
-  const place: Partial<Record<(typeof indicatorMeasures)[number], number>> = {
-    "--active-tab-left": (over.left - inside.left) / scaleX - list.clientLeft + list.scrollLeft,
-    "--active-tab-top": (over.top - inside.top) / scaleY - list.clientTop + list.scrollTop,
-    "--active-tab-width": over.width / scaleX,
-    "--active-tab-height": over.height / scaleY,
-  };
-  for (const [name, length] of Object.entries(place)) mark.style.setProperty(name, `${length}px`);
-  startPendingTransitions(mark);
-}
-
-export function TabsListMark(props: { from: HTMLElement | undefined; onRest: () => void }) {
-  const tabs = useTabs("Tabs.List");
-  let mark: HTMLElement | undefined;
-  onSettled(() => {
-    let gone = false;
-    const release = tabs.drawMark({ drawnBy: "list" });
-    if (mark && props.from) placeOver(mark, props.from);
-    const frame = requestAnimationFrame(() =>
-      onceStill(mark, () => {
-        if (!gone) props.onRest();
-      }),
-    );
-    return () => {
-      gone = true;
-      cancelAnimationFrame(frame);
-      release();
-    };
-  });
-  return <TabsMark ref={(element: HTMLElement) => (mark = element)} />;
-}
-
-export function TabsIndicator(props: TabsIndicatorProps) {
-  const tabs = useTabs("Tabs.Indicator");
-  onSettled(() => tabs.drawMark({ drawnBy: "app" }));
   return (
-    <Show when={!tabs.markDrawnBy("list")}>
-      <TabsMark {...props} />
+    <Show when={drawnBy === "list" || !tabs.markDrawnBy("list")}>
+      <span {...root}>{props.children}</span>
     </Show>
   );
 }

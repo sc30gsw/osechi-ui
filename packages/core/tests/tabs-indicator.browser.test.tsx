@@ -9,6 +9,10 @@ beforeAll(linkLibraryStylesheets);
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
+function themeOf(name: string, entry: unknown): Library.OsechiTheme {
+  return library.createTheme(Object({ components: { [name]: entry } }));
+}
+
 function tabs(props: Partial<Library.TabsProps>, indicator: Partial<Library.TabsIndicatorProps>) {
   const given = props as Library.TabsProps;
   Object.defineProperty(given, "children", {
@@ -279,8 +283,8 @@ test("a press during a slide turns the same mark round, and it rests on the last
 });
 
 test("a theme that gives TabsIndicator no duration moves the mark at once", async () => {
-  const theme = library.createTheme({
-    components: { TabsIndicator: { styles: { root: { "transition-duration": "0s" } } } },
+  const theme = themeOf("TabsIndicator", {
+    styles: { root: { "transition-duration": "0s" } },
   });
   const page = plainTabs({}, undefined, (tabs) => (
     <library.OsechiProvider theme={theme}>{tabs()}</library.OsechiProvider>
@@ -520,9 +524,7 @@ const drawnByTheTab = {
   "a theme that unstyles TabsIndicator": () =>
     plainTabs({ variant: "pills" }, undefined, (tabs) => (
       <library.OsechiProvider
-        theme={library.createTheme({
-          components: { TabsIndicator: { defaultProps: { unstyled: true } } },
-        })}
+        theme={themeOf("TabsIndicator", { defaultProps: { unstyled: true } })}
       >
         {tabs()}
       </library.OsechiProvider>

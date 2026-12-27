@@ -22,7 +22,7 @@ import {
   lookAttributes,
   type TabsCarriedPart,
   TabsContext,
-  type TabsMarkSource,
+  type TabsMark,
   type TabsOrientation,
   type TabsPlacement,
   type TabsSelectedTab,
@@ -108,7 +108,7 @@ export function Tabs(rawProps: TabsProps) {
     finalValue: null,
   });
   let requests = 0;
-  const [marks, drawMark] = createMembers<TabsMarkSource>();
+  const [marks, drawMark] = createMembers<TabsMark>();
   const [tabMembers, registerTab] = createMembers<() => TabsSelectedTab | undefined>();
   const loop = () => props.loop;
   const activateTabWithKeyboard = () => props.activateTabWithKeyboard;

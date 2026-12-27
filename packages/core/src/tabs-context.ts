@@ -47,7 +47,11 @@ export function memberLook(look: TabsLook, variant: TabsVariant = look.variant) 
   return lookAttributes({ ...look, variant });
 }
 
-export type TabsMarkSource = { readonly drawnBy: "app" | "list" };
+type MarkSource = "app" | "list";
+
+export type TabsMark = { readonly drawnBy: MarkSource };
+
+export const TabsMarkSource = createContext<MarkSource>("app");
 
 export type TabsSelectedTab = {
   readonly value: string;
@@ -70,8 +74,8 @@ type TabsContextValue = {
   carried: Carrier<TabsCarriedPart>;
   unstyled: () => boolean | undefined;
   indicated: () => boolean;
-  markDrawnBy: (source: TabsMarkSource["drawnBy"]) => boolean;
-  drawMark: (source: TabsMarkSource) => () => void;
+  markDrawnBy: (source: MarkSource) => boolean;
+  drawMark: (mark: TabsMark) => () => void;
   selectedTab: () => TabsSelectedTab | undefined;
   registerTab: (selectedTab: () => TabsSelectedTab | undefined) => () => void;
 };

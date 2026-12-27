@@ -8,7 +8,9 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { createMarkUnstyled, TabsListMark } from "#/src/TabsIndicator.tsx";
+import { TabsListMark } from "#/src/tabs-list-mark.tsx";
+import { useTheme } from "#/src/theme-context.ts";
+import { themeEntryOf } from "#/src/theme-entry.ts";
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tabsListVariables } from "#/src/TabsList.variables.ts";
@@ -96,12 +98,12 @@ const defaults = defaultsOf<TabsListProps>(tabsListVariables)({});
 export function TabsList(rawProps: TabsListProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.List");
-  const theMarkIsUnstyled = createMarkUnstyled();
+  const theme = useTheme();
   const slidesTo = (tab: TabsSelectedTab) =>
     !(
       tabs.unstyled() ||
       props.unstyled ||
-      theMarkIsUnstyled() ||
+      themeEntryOf(theme(), "TabsIndicator").defaultProps["unstyled"] ||
       tabs.markDrawnBy("app") ||
       tab.unstyled ||
       tab.ownVariant

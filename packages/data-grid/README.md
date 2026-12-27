@@ -43,7 +43,7 @@ Key each list you draw by `row.id`, `cell.column.id` or `header.id`, as above. T
 
 ## Options
 
-The options may be getters, and the table follows what they read. When the records change, the expanded rows, the page and the sorting go back to their start only where `autoResetExpanded`, `autoResetPageIndex` or `autoResetSorting` in `tableOptions` is `true`. The selected cells go back unless `autoResetCellSelection` is `false`.
+The options may be getters, and the table follows what they read. When the records change, the expanded rows and the sorting go back to their start, and the page to the first, only where `autoResetExpanded`, `autoResetPageIndex` or `autoResetSorting` in `tableOptions` is `true`. The selected cells go back unless `autoResetCellSelection` is `false`. `autoResetAll` decides for all four.
 
 `tableOptions.state` takes over each part of the state that it holds. Leave a part out to give it back to the table.
 

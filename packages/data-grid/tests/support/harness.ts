@@ -19,7 +19,7 @@ export function mount<T>(create: () => T): T {
 }
 
 export async function settleMicrotasks(): Promise<void> {
-  for (const _round of Array.from({ length: 4 })) await Promise.resolve();
+  await new Promise((settled) => setTimeout(settled));
 }
 
 export function unmount(): void {

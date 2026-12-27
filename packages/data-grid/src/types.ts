@@ -59,7 +59,7 @@ export type DataGridOptions<Data extends RowData> = {
   data: readonly Data[] | Accessor<readonly Data[]>;
   /** The columns, or an accessor of them. */
   columns: readonly DataGridColumnDef<Data>[] | Accessor<readonly DataGridColumnDef<Data>[]>;
-  /** Gives a record the id its row keeps while records move. Default: its index. */
+  /** Gives a record the id its row keeps while records move. Default: its index, after its parent's id. */
   getRowId?: ((record: Data, index: number, parent?: DataGridRow<Data>) => string) | undefined;
   /** More options of the table, such as `initialState` and `getSubRows`. */
   tableOptions?: DataGridTableOptions<Data>;

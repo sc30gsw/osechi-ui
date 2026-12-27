@@ -16,6 +16,7 @@ import {
   createDataGridColumnHelper,
   type DataGridColumnDef,
   type DataGridOptions,
+  type DataGridRow,
   type DataGridStore,
 } from "#/src/index.ts";
 import { mount, settleMicrotasks } from "#/tests/support/harness.ts";
@@ -348,53 +349,80 @@ test("the table starts from the initial state and its options follow the app", (
   expect(row.getCanSelect()).toBe(false);
 });
 
-test("while a change of the records waits, a click selects in the rows on the page and the selection stays", async () => {
-  const [data, setData] = createSignal(people());
-  const loads: (() => void)[] = [];
-  const container = page();
-  const grid = mount(() => {
-    const store = createDataGrid({ data, columns, getRowId: idOf });
-    const total = createMemo(async () => {
-      const count = data().length;
-      if (loads.length > 0 || data()[0]?.name !== "Ada")
-        await new Promise<void>((resolve) => loads.push(resolve));
-      return count;
+test.each([1, 3])(
+  "while %i changes of the records wait, a click finds the rows on the page and its selection stays",
+  async (changes) => {
+    const [data, setData] = createSignal(people());
+    const loads: (() => void)[] = [];
+    const pressed: DataGridRow<Person>[] = [];
+    const container = page();
+    const grid = mount(() => {
+      const store = createDataGrid({ data, columns, getRowId: idOf });
+      const total = createMemo(async () => {
+        const count = data().length;
+        if (loads.length > 0 || data()[0]?.name !== "Ada")
+          await new Promise<void>((resolve) => loads.push(resolve));
+        return count;
+      });
+      render(
+        () => (
+          <Loading fallback="loading">
+            <p>{total()}</p>
+            <For each={store.table.getRowModel().rows} keyed={(row) => row.id}>
+              {(row) => <b onClick={() => pressed.push(row())}>{row().getValue<string>("name")}</b>}
+            </For>
+          </Loading>
+        ),
+        container,
+      );
+      return store;
     });
-    render(
-      () => (
-        <Loading fallback="loading">
-          <p>{total()}</p>
-          <For each={store.table.getRowModel().rows} keyed={(row) => row.id}>
-            {(row) => <b>{row().getValue<string>("name")}</b>}
-          </For>
-        </Loading>
-      ),
-      container,
-    );
-    return store;
+    await settleMicrotasks();
+    flush();
+    const names = () => [...container.querySelectorAll("b")].map((name) => name.textContent);
+    expect(names()).toEqual(["Ada", "Bo", "Cy"]);
+
+    for (const _change of Array.from({ length: changes })) {
+      setData((all) =>
+        all.map((person) => (person.id === "a" ? { ...person, name: "Ann" } : person)),
+      );
+      flush();
+    }
+    expect(names()).toEqual(["Ada", "Bo", "Cy"]);
+    container.querySelector("b")?.click();
+    expect(pressed).toHaveLength(1);
+    expect(pressed[0]).toBe(grid.table.getRow("a"));
+    expect(grid.table.getRow("a").getValue("name")).toBe("Ada");
+    const heldRows = grid.table.getRowModel().rows;
+    expect(heldRows[0]).toBe(grid.table.getRow("a"));
+    grid.table.setCellSelection([
+      { anchorRowId: "b", anchorColumnId: "name", focusRowId: "b", focusColumnId: "name" },
+    ]);
+    await settleMicrotasks();
+    expect(grid.table.atoms.cellSelection.get()).toHaveLength(1);
+
+    for (const load of loads.splice(0)) load();
+    await settleMicrotasks();
+    flush();
+    expect(names()).toEqual(["Ann", "Bo", "Cy"]);
+    expect(grid.table.getRow("a")).toBe(grid.table.getRowModel().rows[0]);
+  },
+);
+
+test("options given as getters that read signals raise no diagnostic when the records change", () => {
+  const [selected, setSelected] = createSignal<Record<string, true>>({ a: true });
+  const { grid, setData } = peopleGrid({
+    get tableOptions() {
+      return { autoResetPageIndex: true, state: { rowSelection: selected() } };
+    },
   });
-  await settleMicrotasks();
-  flush();
-  const names = () => [...container.querySelectorAll("b")].map((name) => name.textContent);
-  expect(names()).toEqual(["Ada", "Bo", "Cy"]);
 
-  setData((all) => all.map((person) => (person.id === "a" ? { ...person, name: "Ann" } : person)));
+  setData((all) => [...all]);
   flush();
-  expect(names()).toEqual(["Ada", "Bo", "Cy"]);
-  expect(grid.table.getRow("a").getValue("name")).toBe("Ada");
-  const heldRows = grid.table.getRowModel().rows;
-  expect(heldRows[0]).toBe(grid.table.getRow("a"));
-  grid.table.setCellSelection([
-    { anchorRowId: "b", anchorColumnId: "name", focusRowId: "b", focusColumnId: "name" },
-  ]);
-  await settleMicrotasks();
-  expect(grid.table.atoms.cellSelection.get()).toHaveLength(1);
+  setSelected({ b: true });
+  flush();
 
-  for (const load of loads.splice(0)) load();
-  await settleMicrotasks();
-  flush();
-  expect(names()).toEqual(["Ann", "Bo", "Cy"]);
-  expect(grid.table.getRow("a")).toBe(grid.table.getRowModel().rows[0]);
+  expect(grid.table.getRow("b").getIsSelected()).toBe(true);
 });
 
 test("a row's table refuses options, which would no longer follow the grid's", () => {

@@ -1,5 +1,5 @@
 import type { RowData } from "#/src/internal-table-core.ts";
-import { createEffect, createMemo } from "solid-js";
+import { createEffect, createMemo, untrack } from "solid-js";
 import { createPlainRecords } from "#/src/internal-records.ts";
 import { createLiveTable } from "#/src/internal-table.ts";
 import type { DataGridOptions, DataGridStore } from "#/src/types.ts";
@@ -10,12 +10,13 @@ function read<Value extends object>(value: Value | (() => Value)): Value {
 
 /**
  * The state of a data grid: a table made from records and column definitions, whose rows and cells
- * an app or a `DataGrid` draws.
+ * an app draws.
  *
- * Reads of the table are tracked, so what draws one cell runs again only when that cell changes.
- * While a record is the same object at the same place, over the same rows and with the same columns,
- * its row is the same object too. A row's id is its index unless `getRowId` gives another, so give
- * one when records can move.
+ * Reads of the table are tracked. Lists keyed by the ids of rows and cells keep their elements while
+ * records change, so an edit writes only the text that differs. While a record is the same object at
+ * the same place, over the same rows and with the same columns, its row is the same object too. A
+ * row's id is its index, after the id of its parent if it has one, unless `getRowId` gives another,
+ * so give one when records can move.
  *
  * `data` can be an array that is replaced on each change, or a Solid store that is written in place.
  * A store of many records takes longer to show at first than an array of them.
@@ -64,18 +65,16 @@ export function createDataGrid<Data extends RowData>(
       return getSubRows();
     },
   };
-  const table = createLiveTable<Data>({
-    given: () => given,
-    passed: () => options.tableOptions,
-  });
+  const table = createLiveTable<Data>(given, () => options.tableOptions);
   createEffect(
     data,
-    () => {
-      table.autoResetExpanded();
-      table.autoResetPageIndex();
-      table.autoResetSorting();
-      table.autoResetCellSelection();
-    },
+    () =>
+      untrack(() => {
+        table.autoResetExpanded();
+        table.autoResetPageIndex();
+        table.autoResetSorting();
+        table.autoResetCellSelection();
+      }),
     { defer: true },
   );
   return { table };

@@ -4,16 +4,13 @@ import { liveOptions } from "#/src/internal-live-options.ts";
 import { constructTable, type RowData, type Table } from "#/src/internal-table-core.ts";
 import type { DataGridFeatures, DataGridTableOptions } from "#/src/types.ts";
 
-type LiveTableOptions<Data extends RowData> = {
-  given: () => object;
-  passed: () => DataGridTableOptions<Data> | undefined;
-};
-
 export function createLiveTable<Data extends RowData>(
-  sources: LiveTableOptions<Data>,
+  given: object,
+  passed: () => DataGridTableOptions<Data> | undefined,
 ): Table<DataGridFeatures, Data> {
-  const table = untrack(() =>
-    constructTable<DataGridFeatures, Data>({
+  const table = untrack(() => {
+    const { debugAll, debugTable, initialState } = passed() ?? {};
+    return constructTable<DataGridFeatures, Data>({
       data: [],
       columns: [],
       manualExpanding: true,
@@ -22,11 +19,13 @@ export function createLiveTable<Data extends RowData>(
       manualPagination: true,
       manualSorting: true,
       features: createDataGridFeatures(),
-      initialState: sources.passed()?.initialState,
-    }),
-  );
+      debugAll,
+      debugTable,
+      initialState,
+    });
+  });
   return Object.assign(table, {
-    options: liveOptions(table.options, [sources.given, sources.passed]),
+    options: liveOptions(table.options, given, passed),
     setOptions: () => {
       throw new Error(
         "A data grid's table follows the options of createDataGrid. Change the value that `tableOptions` reads instead of calling `setOptions`.",

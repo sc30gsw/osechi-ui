@@ -14,14 +14,14 @@ type AnyTable = Table<StockFeatures, RowData>;
 type RowsById = AnyRowModel["rowsById"];
 type Inputs = {
   data: readonly RowData[];
-  columns: unknown;
-  getRowId: unknown;
-  getSubRows: unknown;
+  columns: AnyTable["options"]["columns"];
+  getRowId: AnyTable["options"]["getRowId"];
+  getSubRows: AnyTable["options"]["getSubRows"];
 };
 type Built = { inputs: Inputs; model: AnyRowModel };
 type Place = { index: number; depth: number; parent: AnyRow | undefined };
 
-const buildsKept = 2;
+type Branch = { readonly next: WeakMap<object, Branch>; built?: Built };
 
 function inputsOf(table: AnyTable): Inputs {
   return {
@@ -125,17 +125,33 @@ function modelFrom(table: AnyTable, inputs: Inputs, last: Built | undefined): An
   return replaced ?? walk(table, inputs.data, last.model.rowsById);
 }
 
+function branchOf(root: Branch, keys: readonly object[]): Branch {
+  return keys.reduce<Branch>((branch, key) => {
+    const next = branch.next.get(key) ?? { next: new WeakMap() };
+    branch.next.set(key, next);
+    return next;
+  }, root);
+}
+
+/**
+ * The row model of the records, which reuses the rows of the one before. A model is kept for as long
+ * as the app or a change that waits holds its records and columns, so a handler finds the rows on
+ * the page whatever changes wait.
+ */
 export function createReusingRowModel(table: AnyTable): () => AnyRowModel {
-  const builds: Built[] = [];
+  const none = {};
+  const root: Branch = { next: new WeakMap() };
+  const newest: { built?: Built } = {};
   return () => {
     const inputs = inputsOf(table);
-    const at = builds.findIndex(
-      (built) => built.inputs.data === inputs.data && sameSettings(inputs, built.inputs),
-    );
-    const [found] = at === -1 ? [] : builds.splice(at, 1);
-    const built = found ?? { inputs, model: untrack(() => modelFrom(table, inputs, builds[0])) };
-    builds.unshift(built);
-    builds.length = Math.min(builds.length, buildsKept);
-    return built.model;
+    const branch = branchOf(root, [
+      inputs.getRowId ?? none,
+      inputs.getSubRows ?? none,
+      inputs.columns,
+      inputs.data,
+    ]);
+    branch.built ??= { inputs, model: untrack(() => modelFrom(table, inputs, newest.built)) };
+    newest.built = branch.built;
+    return branch.built.model;
   };
 }

@@ -26,6 +26,7 @@ const {
   NativeSelect,
   PinInput,
   Popover,
+  Radio,
   Tabs,
   Textarea,
   TextInput,
@@ -185,6 +186,13 @@ const arrowThenEscape: Case["act"] = async (target, round) => {
   await userEvent.keyboard(round % 2 === 1 ? "{ArrowDown}" : "{Escape}");
 };
 
+const chosenOf = (selector: string): Pick<Case, "act" | "state"> => ({
+  act: (target, round) =>
+    userEvent.click(target.querySelectorAll<HTMLElement>('[role="radio"], input')[round % 2]),
+  state: (target) =>
+    [...target.querySelectorAll('[role="radio"], input')].map((each) => each.matches(selector)),
+});
+
 const item = () => (
   <Accordion.Item value="a">
     <Accordion.Control data-testid="target">A</Accordion.Control>
@@ -333,6 +341,56 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
         ? press(target)
         : userEvent.click(document.body, { position: { x: 1, y: 300 } }),
     ),
+  },
+  Radio: {
+    "two of one name": {
+      view: holding<string | null>(null, ({ given, changed }) => {
+        const checked = (value: string) => {
+          const held = given();
+          return held === undefined ? undefined : held === value;
+        };
+        return (
+          <div data-testid="target">
+            <Radio checked={checked("a")} label="A" name="two" onChange={() => changed("a")} />
+            <Radio checked={checked("b")} label="B" name="two" onChange={() => changed("b")} />
+          </div>
+        );
+      }),
+      ...chosenOf(":checked"),
+    },
+  },
+  RadioGroup: {
+    "of radios": {
+      view: holding<string | number | boolean | null>(null, ({ given, changed }) => (
+        <Radio.Group data-testid="target" label="Group" value={given()} onChange={changed}>
+          <Radio label="A" value="a" />
+          <Radio label="B" value="b" />
+        </Radio.Group>
+      )),
+      ...chosenOf(":checked"),
+    },
+    "of cards": {
+      view: holding<string | number | boolean | null>(null, ({ given, changed }) => (
+        <Radio.Group data-testid="target" label="Group" value={given()} onChange={changed}>
+          <Radio.Card value="a">A</Radio.Card>
+          <Radio.Card value="b">B</Radio.Card>
+        </Radio.Group>
+      )),
+      ...chosenOf('[aria-checked="true"]'),
+    },
+    "of cards by the arrow keys": {
+      view: holding<string | number | boolean | null>(null, ({ given, changed }) => (
+        <Radio.Group data-testid="target" label="Group" value={given()} onChange={changed}>
+          <Radio.Card value="a">A</Radio.Card>
+          <Radio.Card value="b">B</Radio.Card>
+        </Radio.Group>
+      )),
+      state: chosenOf('[aria-checked="true"]').state,
+      act: (target) => {
+        target.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus();
+        return userEvent.keyboard("{ArrowDown}");
+      },
+    },
   },
   Tabs: {
     "with every panel kept": tabsOf({}),

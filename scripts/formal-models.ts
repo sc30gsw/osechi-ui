@@ -16,6 +16,8 @@ export const formalModels = {
   nativeSelect: "formal/native-select/NativeSelect.tla",
   pinInput: "formal/pin-input/PinInput.tla",
   popover: "formal/popover/Popover.tla",
+  radioGroup: "formal/radio-group/RadioGroup.tla",
+  radioCards: "formal/radio-group/RadioCards.tla",
   transition: "formal/transition/Transition.tla",
   transitionStop: "formal/transition-stop/TransitionStop.tla",
   validationTiming: "formal/validation-timing/ValidationTiming.tla",

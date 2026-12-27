@@ -40,6 +40,7 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       count: ${{ steps.plan.outputs.count }}
+      planned: ${{ steps.plan.outputs.planned }}
       sha: ${{ steps.sha.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
@@ -102,7 +103,9 @@ jobs:
           path: /tmp/browser-packages/*.deb
           key: browser-packages-${{ runner.arch }}-${{ github.run_id }}
       - shell: bash
-        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 $BESIDE_TESTS | tee skill-checks.log
+        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 --planned "$PLANNED" $BESIDE_TESTS | tee skill-checks.log
+        env:
+          PLANNED: ${{ needs.plan.outputs.planned }}
       - run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt"
       - uses: actions/upload-artifact@v7
         with:

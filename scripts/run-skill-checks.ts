@@ -32,9 +32,10 @@ import {
 } from "#/scripts/skill-checks.ts";
 import {
   costedTasks,
-  tasksBesideTests,
+  plansOf,
   tasksOfShard,
   type Shard,
+  type SkillPlan,
 } from "#/scripts/skill-check-costs.ts";
 import { type Receipt, receiptLineOf, shardReceiptLineOf } from "#/scripts/skill-receipt.ts";
 import {
@@ -182,6 +183,7 @@ export type RunSkillsOptions = {
   readonly jobs?: number;
   readonly shard?: Shard;
   readonly besideTests?: boolean;
+  readonly planned?: readonly SkillJob[];
   readonly timed?: (skill: string, key: string, seconds: number) => void;
 };
 
@@ -211,6 +213,16 @@ function tasksOf({ skill, checks }: SkillJob, job: number, execute: ExecuteComma
   }));
 }
 
+function planOfSkill(
+  job: SkillJob,
+  planned: readonly SkillJob[] = [job],
+  besideTests = false,
+): SkillPlan {
+  const plan = plansOf(planned, besideTests).find(({ skill }) => skill === job.skill);
+  if (plan === undefined) throw new Error(`--planned does not name ${job.skill}.`);
+  return plan;
+}
+
 export async function runSkillsInWorktrees({
   repoRoot,
   skills,
@@ -219,6 +231,7 @@ export async function runSkillsInWorktrees({
   jobs = 1,
   shard = { index: 1, count: 1 },
   besideTests = false,
+  planned,
   timed,
 }: RunSkillsOptions): Promise<SkillRunResult[]> {
   if (!Number.isInteger(jobs) || jobs < 1) {
@@ -226,8 +239,11 @@ export async function runSkillsInWorktrees({
   }
   const queue = skills
     .flatMap((job, index) => {
-      const tasks = tasksOf(job, index, execute);
-      return tasksOfShard(besideTests ? tasksBesideTests(tasks, job.checks) : tasks, shard);
+      const kept = planOfSkill(job, planned, besideTests).tasks.map(({ order }) => order);
+      return tasksOfShard(
+        tasksOf(job, index, execute).filter(({ order }) => kept.includes(order)),
+        shard,
+      );
     })
     .filter(({ quick }) => mode === "all" || (mode === "run") === quick)
     .sort((left, right) => right.cost - left.cost);
@@ -395,6 +411,7 @@ function parseCliArguments(argv: readonly string[]): {
   readonly jobs: number;
   readonly shard?: Shard;
   readonly besideTests: boolean;
+  readonly planned?: readonly string[];
 } {
   const skills: string[] = [];
   let mode: RunMode = "all";
@@ -402,6 +419,7 @@ function parseCliArguments(argv: readonly string[]): {
   let jobs = defaultJobs();
   let shard: Shard | undefined;
   let besideTests = false;
+  let planned: readonly string[] | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index] ?? "";
     if (arg === "--run") mode = "run";
@@ -416,10 +434,18 @@ function parseCliArguments(argv: readonly string[]): {
     } else if (arg === "--shard") {
       shard = shardOf(flagValue(argv, index, "--shard"));
       index += 1;
+    } else if (arg === "--planned") {
+      planned = flagValue(argv, index, "--planned").split(",").filter(Boolean);
+      index += 1;
     } else if (arg.startsWith("-")) throw new Error(`Unknown flag: ${arg}`);
     else skills.push(arg);
   }
   refuseShardOfMany(shard, skills, affected);
+  if (planned !== undefined && shard === undefined) {
+    throw new Error(
+      "--planned takes a --shard, whose receipt names the shared runs it leaves out.",
+    );
+  }
   return {
     skills,
     mode,
@@ -427,6 +453,7 @@ function parseCliArguments(argv: readonly string[]): {
     besideTests,
     ...(affected === undefined ? {} : { affected }),
     ...(shard === undefined ? {} : { shard }),
+    ...(planned === undefined ? {} : { planned }),
   };
 }
 
@@ -472,7 +499,7 @@ async function main(): Promise<void> {
       return;
     }
     console.error(
-      "Usage: node scripts/run-skill-checks.ts <skill...> [--run | --breaks] [--beside-tests] [--affected <ref>] [--jobs <n>] [--shard <index>/<count>]",
+      "Usage: node scripts/run-skill-checks.ts <skill...> [--run | --breaks] [--beside-tests] [--affected <ref>] [--jobs <n>] [--shard <index>/<count> [--planned <skill,...>]]",
     );
     process.exit(1);
   }
@@ -480,6 +507,14 @@ async function main(): Promise<void> {
   const loaded = await Promise.all(selected.map((skill) => loadSkillJob(skill, tree)));
   const skills = loaded.filter((job): job is SkillJob => job !== undefined);
   let failed = skills.length !== selected.length;
+  const planned =
+    parsed.planned &&
+    (await Promise.all(
+      parsed.planned.map(async (skill) => ({
+        skill,
+        checks: await importChecks(repositoryRoot, skill),
+      })),
+    ));
   const results = await runSkillsInWorktrees({
     repoRoot: repositoryRoot,
     skills,
@@ -489,6 +524,7 @@ async function main(): Promise<void> {
     timed: (skill, key, seconds) =>
       console.log(`check-seconds ${JSON.stringify({ skill, key, seconds })}`),
     ...(parsed.shard === undefined ? {} : { shard: parsed.shard }),
+    ...(planned === undefined ? {} : { planned }),
   });
   const receipts: Receipt[] = [];
   for (const result of results) {
@@ -500,7 +536,11 @@ async function main(): Promise<void> {
     console.log(
       parsed.shard === undefined
         ? receiptLineOf(receipts)
-        : shardReceiptLineOf(parsed.shard, receipts),
+        : shardReceiptLineOf(
+            parsed.shard,
+            receipts,
+            skills.flatMap((job) => planOfSkill(job, planned, parsed.besideTests).needs),
+          ),
     );
   }
   if (failed) process.exitCode = 1;

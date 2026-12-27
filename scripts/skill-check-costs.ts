@@ -1,5 +1,7 @@
+import { isDeepStrictEqual } from "node:util";
 import { checkSeconds } from "#/scripts/skill-check-seconds.ts";
 import type { Run, SkillChecks } from "#/scripts/skill-checks.ts";
+import type { NeededShard } from "#/scripts/skill-receipt.ts";
 
 export type Shard = { readonly index: number; readonly count: number };
 
@@ -66,6 +68,54 @@ export function tasksOfShard<T extends { readonly order: number; readonly cost: 
     owner.set(task, lightest + 1);
   }
   return tasks.filter((task) => owner.get(task) === index);
+}
+
+export type PlannedCheck = { readonly skill: string; readonly checks: SkillChecks };
+
+export type SkillPlan = {
+  readonly skill: string;
+  readonly tasks: readonly CostedTask[];
+  readonly needs: readonly NeededShard[];
+};
+
+type SharedRun = { readonly run: Run; readonly plan: SkillPlan; readonly order: number };
+
+function shardHolding({ skill, tasks }: SkillPlan, order: number): NeededShard {
+  const shards = shardCountOf(tasks);
+  const shard = Array.from({ length: shards }, (_, index) => index + 1).find((index) =>
+    tasksOfShard(tasks, { index, count: shards }).some((task) => task.order === order),
+  );
+  if (shard === undefined) throw new Error(`${skill} has no shard that holds run ${order + 1}.`);
+  return { skill, shard, shards };
+}
+
+function uniqueShards(needs: readonly NeededShard[]): NeededShard[] {
+  return needs.filter((need, index) => {
+    return needs.findIndex((other) => isDeepStrictEqual(other, need)) === index;
+  });
+}
+
+export function plansOf(skills: readonly PlannedCheck[], besideTests: boolean): SkillPlan[] {
+  const planned: SharedRun[] = [];
+  return [...skills]
+    .sort((left, right) => left.skill.localeCompare(right.skill))
+    .map(({ skill, checks }) => {
+      const all = costedTasks(skill, checks);
+      const asked = besideTests ? tasksBesideTests(all, checks) : all;
+      const sharedBy = ({ order }: CostedTask) =>
+        planned.find(({ run }) => isDeepStrictEqual(run, checks.run[order]));
+      const shared = asked.flatMap((task) => sharedBy(task) ?? []);
+      const plan: SkillPlan = {
+        skill,
+        tasks: asked.filter((task) => sharedBy(task) === undefined),
+        needs: uniqueShards(shared.map(({ plan: holder, order }) => shardHolding(holder, order))),
+      };
+      for (const { order } of plan.tasks) {
+        const run = checks.run[order];
+        if (run !== undefined) planned.push({ run, plan, order });
+      }
+      return plan;
+    });
 }
 
 export function shardLoads(tasks: readonly CostedTask[]): number[] {

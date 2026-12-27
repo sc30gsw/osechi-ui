@@ -3,9 +3,9 @@ import { join, resolve } from "node:path";
 import { passedOn } from "#/scripts/branch-receipts.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { affectedSkills } from "#/scripts/run-skill-checks.ts";
-import { costedTasks, shardLoads, tasksBesideTests } from "#/scripts/skill-check-costs.ts";
+import { plansOf, shardLoads } from "#/scripts/skill-check-costs.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
-import { receiptLineOf, shardReceiptOf } from "#/scripts/skill-receipt.ts";
+import { type NeededShard, receiptLineOf, shardReceiptOf } from "#/scripts/skill-receipt.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 
 export type Leg = { skill: string; shard: number; shards: number };
@@ -37,20 +37,26 @@ export async function legsOf(
         );
   const loaded = await Promise.all(
     skills.map(async (skill) => {
-      const checks = await importChecks(root, skill);
-      const tasks = costedTasks(skill, checks);
-      return { skill, loads: shardLoads(besideTests ? tasksBesideTests(tasks, checks) : tasks) };
+      return { skill, checks: await importChecks(root, skill) };
     }),
   );
-  return loaded
-    .flatMap(({ skill, loads }) =>
-      loads.map((seconds, index) => ({ skill, shard: index + 1, shards: loads.length, seconds })),
+  return plansOf(loaded, besideTests)
+    .flatMap(({ skill, tasks }) =>
+      shardLoads(tasks).map((seconds, index, loads) => ({
+        skill,
+        shard: index + 1,
+        shards: loads.length,
+        seconds,
+      })),
     )
     .sort((a, b) => b.seconds - a.seconds || a.skill.localeCompare(b.skill) || a.shard - b.shard)
     .map(({ skill, shard, shards }) => ({ skill, shard, shards }));
 }
 
-type Found = [skill: string, { shards: number; digest: string; seen: Set<number> }];
+type Found = [
+  skill: string,
+  { shards: number; digest: string; needs: readonly NeededShard[]; seen: Set<number> },
+];
 
 export function mergedReceipts(texts: readonly string[]): { line: string; leftOut: string[] } {
   const found = new Map<Found[0], Found[1]>();
@@ -58,8 +64,8 @@ export function mergedReceipts(texts: readonly string[]): { line: string; leftOu
     const line = text.trim();
     const receipt = shardReceiptOf(line);
     if (receipt === undefined) throw new Error(`Not a shard receipt line: "${line}".`);
-    const { shard, shards, skill, digest } = receipt;
-    const entry = found.get(skill) ?? { shards, digest, seen: new Set<number>() };
+    const { shard, shards, skill, digest, needs } = receipt;
+    const entry = found.get(skill) ?? { shards, digest, needs, seen: new Set<number>() };
     if (entry.shards !== shards || entry.digest !== digest) {
       throw new Error(`${skill} has shard receipts of different runs: "${line}".`);
     }
@@ -68,10 +74,21 @@ export function mergedReceipts(texts: readonly string[]): { line: string; leftOu
     found.set(skill, entry);
   }
   if (found.size === 0) throw new Error("No receipt to merge.");
-  const whole = ([, { shards, seen }]: Found) => seen.size === shards;
+  const missing = ({ needs }: Found[1]) =>
+    needs.filter(({ skill, shard, shards }) => {
+      const holder = found.get(skill);
+      return holder === undefined || holder.shards !== shards || !holder.seen.has(shard);
+    });
+  const whole = ([, entry]: Found) =>
+    entry.seen.size === entry.shards && missing(entry).length === 0;
   const leftOut = [...found]
     .filter((entry) => !whole(entry))
-    .map(([skill, { shards, seen }]) => `${skill} (${seen.size} of ${shards} shards passed)`);
+    .map(([skill, entry]) => {
+      const { shards, seen } = entry;
+      if (seen.size < shards) return `${skill} (${seen.size} of ${shards} shards passed)`;
+      const shared = missing(entry).map((need) => `${need.skill} ${need.shard}/${need.shards}`);
+      return `${skill} (it shares a run with ${shared.join(", ")}, which did not pass)`;
+    });
   const passed = [...found].filter(whole);
   if (passed.length === 0) throw new Error(`No skill passed whole: ${leftOut.join(", ")}.`);
   const entries = passed.sort(([left], [right]) => left.localeCompare(right));
@@ -90,7 +107,10 @@ async function main(argv: readonly string[]): Promise<void> {
     const passed =
       value.trim() === "" && base !== "" && branch !== "" ? passedOn(branch, base) : [];
     const legs = await legsOf(repositoryRoot, value, base, passed, besideTests);
-    console.log(`matrix=${JSON.stringify({ include: legs })}\ncount=${legs.length}`);
+    const planned = [...new Set(legs.map(({ skill }) => skill))].sort().join(",");
+    console.log(
+      `matrix=${JSON.stringify({ include: legs })}\ncount=${legs.length}\nplanned=${planned}`,
+    );
     return;
   }
   if (command === "merge" && value !== "") {

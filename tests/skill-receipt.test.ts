@@ -16,6 +16,12 @@ const receipt = fc.record({
   digest: fc.stringMatching(/^[0-9a-f]{12}$/),
 });
 
+const neededShard = fc.record({
+  skill: fc.stringMatching(/^[a-z][a-z0-9-]{0,20}$/),
+  shard: fc.integer({ min: 1, max: 99 }),
+  shards: fc.integer({ min: 1, max: 99 }),
+});
+
 const receipts = fc.array(receipt, { minLength: 1, maxLength: 6 });
 
 test(
@@ -32,7 +38,7 @@ test(
 );
 
 test(
-  "a shard receipt line reads back as its shard, its count and its receipt",
+  "a shard receipt line reads back as its shard, its count, its receipt and the shards it needs",
   { tags: ["rule:skill-receipt-line-one-module"] },
   async (context) => {
     await assertProperty(
@@ -41,9 +47,10 @@ test(
         receipt,
         fc.integer({ min: 1, max: 9 }),
         fc.integer({ min: 1, max: 9 }),
-        (written, index, count) => {
-          const line = shardReceiptLineOf({ index, count }, [written]);
-          expect(shardReceiptOf(line)).toEqual({ ...written, shard: index, shards: count });
+        fc.array(neededShard, { maxLength: 3 }),
+        (written, index, count, needs) => {
+          const line = shardReceiptLineOf({ index, count }, [written], needs);
+          expect(shardReceiptOf(line)).toEqual({ ...written, shard: index, shards: count, needs });
         },
       ),
     );

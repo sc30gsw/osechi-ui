@@ -40,9 +40,22 @@ export function partsOf(
   return Array.from({ length: count }, (_, part) => files.filter((_, at) => at % count === part));
 }
 
-export const webkitStoryRuns = partsOf(storyFiles).map((files) => ({
-  tool: "vitest" as const,
-  files,
-  projects: ["stories*(webkit)"],
-  timeoutMs: 1_200_000,
-}));
+function storyRunOf(files: readonly string[], projects: readonly string[]) {
+  return { tool: "vitest" as const, files, projects, timeoutMs: 1_200_000 };
+}
+
+export const webkitStoryRuns = partsOf(storyFiles).map((files) =>
+  storyRunOf(files, ["stories*(webkit)"]),
+);
+
+export const specStoryRun = storyRunOf(
+  [...storyFiles, "apps/storybook/tests/story-spec.test.ts"],
+  ["stories (chromium)", "story spec"],
+);
+
+export const everyStoryRuns = [
+  specStoryRun,
+  storyRunOf(storyFiles, ["stories in*(chromium)"]),
+  storyRunOf(storyFiles, ["stories*(firefox)"]),
+  ...webkitStoryRuns,
+];

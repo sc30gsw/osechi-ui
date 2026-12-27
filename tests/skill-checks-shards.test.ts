@@ -1,13 +1,16 @@
+import { spawnSync } from "node:child_process";
 import { expect, test } from "vite-plus/test";
+import { repositoryRoot } from "#/scripts/repository.ts";
 import { runSkillsInWorktrees, shardOf } from "#/scripts/run-skill-checks.ts";
 import {
   costedTasks,
+  plansOf,
   secondsPerEstimate,
   shardSecondsTarget,
   shardCountOf,
   tasksOfShard,
 } from "#/scripts/skill-check-costs.ts";
-import { skillChecks, type Observed } from "#/scripts/skill-checks.ts";
+import { skillChecks, type Observed, type Run } from "#/scripts/skill-checks.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
@@ -229,5 +232,75 @@ test(
         ].sort(),
       );
     });
+  },
+);
+
+test(
+  "of skills planned together, only the first runs a run they share, and a skill planned alone runs it itself",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+      const jobOf = (skill: string, own: string) => ({
+        skill,
+        checks: skillChecks({
+          run: [
+            { tool: "vitest", files: ["tests/shared.test.ts"] },
+            { tool: "vitest", files: ["tests/shared.test.ts"], seed: 7 },
+          ].slice(0, own === "c" ? 1 : 2) as Run[],
+          breaks: [breakOf(own)],
+        }),
+      });
+      const jobs = [jobOf("verify-c", "c"), jobOf("verify-b", "b"), jobOf("verify-a", "a")];
+      async function ranBy(skill: string, planned?: typeof jobs): Promise<string[]> {
+        const ran: string[] = [];
+        await runSkillsInWorktrees({
+          repoRoot: directory,
+          skills: jobs.filter((job) => job.skill === skill),
+          mode: "all",
+          ...(planned === undefined ? {} : { planned }),
+          execute: (run) => {
+            if (run.tool === "vitest") ran.push(`${run.files[0]} ${run.seed ?? "unseeded"}`);
+            return passed;
+          },
+        });
+        return ran.sort();
+      }
+      const shared = ["tests/shared.test.ts 7", "tests/shared.test.ts unseeded"];
+      expect(await ranBy("verify-a", jobs)).toEqual(["tests/a.test.ts unseeded", ...shared]);
+      expect(await ranBy("verify-b", jobs)).toEqual(["tests/b.test.ts unseeded"]);
+      expect(await ranBy("verify-c", jobs)).toEqual(["tests/c.test.ts unseeded"]);
+      expect(await ranBy("verify-b")).toEqual(["tests/b.test.ts unseeded", ...shared]);
+      expect(plansOf(jobs, false).map(({ skill, needs }) => ({ skill, needs }))).toEqual([
+        { skill: "verify-a", needs: [] },
+        { skill: "verify-b", needs: [{ skill: "verify-a", shard: 1, shards: 1 }] },
+        { skill: "verify-c", needs: [{ skill: "verify-a", shard: 1, shards: 1 }] },
+      ]);
+      await expect(
+        ranBy(
+          "verify-a",
+          jobs.filter(({ skill }) => skill !== "verify-a"),
+        ),
+      ).rejects.toThrow("--planned does not name verify-a.");
+    });
+  },
+);
+
+test(
+  "a joint plan is refused without the shard whose receipt names what it leaves out",
+  {
+    tags: ["rule:skill-checks-data-runner"],
+  },
+  () => {
+    const run = spawnSync(
+      process.execPath,
+      ["scripts/run-skill-checks.ts", "verify-story-contract", "--planned", "verify-color-scheme"],
+      { cwd: repositoryRoot, encoding: "utf8" },
+    );
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("--planned takes a --shard");
   },
 );

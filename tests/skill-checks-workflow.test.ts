@@ -1,8 +1,9 @@
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot, rootManifest } from "#/scripts/repository.ts";
-import { costedTasks, repeatsATest, shardLoads } from "#/scripts/skill-check-costs.ts";
+import { costedTasks, plansOf, repeatsATest, shardLoads } from "#/scripts/skill-check-costs.ts";
 import { legsOf, mergedReceipts } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
+import { everyStoryRuns } from "#/scripts/story-files.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 import { catalogVitePlus, workflowAt } from "#/tests/support/workflows.ts";
 import { verifyChain } from "#/tests/support/verify-jobs.ts";
@@ -97,6 +98,7 @@ test(
     expect(plan?.outputs).toEqual({
       matrix: "${{ steps.plan.outputs.matrix }}",
       count: "${{ steps.plan.outputs.count }}",
+      planned: "${{ steps.plan.outputs.planned }}",
       sha: "${{ steps.sha.outputs.sha }}",
     });
     expect(plan?.steps).toEqual([
@@ -171,7 +173,8 @@ test(
     });
     expect(run).toEqual({
       shell: "bash",
-      run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 $BESIDE_TESTS | tee skill-checks.log",
+      run: 'node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 --planned "$PLANNED" $BESIDE_TESTS | tee skill-checks.log',
+      env: { PLANNED: "${{ needs.plan.outputs.planned }}" },
     });
     expect(receipt?.run).toBe(
       "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt",
@@ -211,6 +214,15 @@ test(
     ]);
   },
 );
+
+function everySkill() {
+  return Promise.all(
+    checkSkillNames(repositoryRoot).map(async (skill) => ({
+      skill,
+      checks: await importChecks(repositoryRoot, skill),
+    })),
+  );
+}
 
 function skillsOf(legs: { skill: string }[]): string[] {
   return [...new Set(legs.map(({ skill }) => skill))];
@@ -325,15 +337,59 @@ test(
 );
 
 test(
+  "a skill that shares a run gets no receipt until the shard that holds the run has passed too",
+  { tags: ["rule:job-daily-skill-checks"] },
+  () => {
+    const holder = "- Skill checks shard 2/2: verify-a 0123456789ab\n";
+    const sharing = "- Skill checks shard 1/1: verify-b fedcba987654 + verify-a 2/2\n";
+    const both = "verify-b (it shares a run with verify-a 2/2, which did not pass)";
+    expect(mergedReceipts([holder, sharing]).line).toBe("- Skill checks: verify-b fedcba987654");
+    expect(() => mergedReceipts([sharing])).toThrow(`No skill passed whole: ${both}.`);
+    expect(
+      mergedReceipts([
+        sharing,
+        "- Skill checks shard 1/2: verify-a 0123456789ab\n",
+        "- Skill checks shard 1/1: verify-c 111111111111\n",
+      ]),
+    ).toEqual({
+      line: "- Skill checks: verify-c 111111111111",
+      leftOut: [both, "verify-a (1 of 2 shards passed)"],
+    });
+  },
+);
+
+test(
+  "in this repository the two skills that need every story share those runs, and each check of every skill still runs in one shard",
+  { tags: ["rule:job-daily-skill-checks"] },
+  async () => {
+    const skills = await everySkill();
+    const plans = plansOf(skills, false);
+    const ran = plans.flatMap(({ skill, tasks }) =>
+      tasks.map(({ order }) => skills.find((job) => job.skill === skill)?.checks.run[order]),
+    );
+    for (const { checks } of skills) {
+      for (const run of checks.run) expect(ran).toContainEqual(run);
+    }
+    const story = plans.find(({ skill }) => skill === "verify-story-contract");
+    expect(new Set(story?.needs.map(({ skill }) => skill))).toEqual(
+      new Set(["verify-color-scheme"]),
+    );
+    const own = story?.tasks.map(
+      ({ order }) => skills.find((job) => job.skill === "verify-story-contract")?.checks.run[order],
+    );
+    for (const run of everyStoryRuns) expect(own).not.toContainEqual(run);
+  },
+);
+
+test(
   "the plan lists the legs that run longest first, so the last to start is not a long one",
   { tags: ["rule:job-daily-skill-checks"] },
   async () => {
     const legs = await legsOf(repositoryRoot, "");
-    const seconds = await Promise.all(
-      legs.map(
-        async ({ skill, shard }) =>
-          shardLoads(costedTasks(skill, await importChecks(repositoryRoot, skill)))[shard - 1],
-      ),
+    const plans = plansOf(await everySkill(), false);
+    const seconds = legs.map(
+      ({ skill, shard }) =>
+        shardLoads(plans.find((plan) => plan.skill === skill)?.tasks ?? [])[shard - 1],
     );
     expect(seconds).toEqual([...seconds].sort((a, b) => (b ?? 0) - (a ?? 0)));
   },

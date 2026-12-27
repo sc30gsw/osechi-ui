@@ -33,6 +33,7 @@ export type ControlledKey = keyof ControlledProps<unknown>;
 export type ElementKey =
   | "bottomSection"
   | "children"
+  | "completedIcon"
   | "chevron"
   | "description"
   | "error"
@@ -42,6 +43,7 @@ export type ElementKey =
   | "legend"
   | "offLabel"
   | "onLabel"
+  | "progressIcon"
   | "rightSection"
   | "success"
   | "thumbIcon"
@@ -53,6 +55,7 @@ const unfilled = {
   onChange: true,
   bottomSection: true,
   children: true,
+  completedIcon: true,
   description: true,
   error: true,
   icon: true,
@@ -61,6 +64,7 @@ const unfilled = {
   legend: true,
   offLabel: true,
   onLabel: true,
+  progressIcon: true,
   rightSection: true,
   chevron: true,
   success: true,

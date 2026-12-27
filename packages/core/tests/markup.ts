@@ -107,7 +107,7 @@ export function memberMarkupOf(html: string, carrierPrefix: string, memberPrefix
     const classes = outer === undefined ? [] : classesOf(outer);
     const carriers =
       !classes.some((found) => found.startsWith(memberPrefix)) &&
-      classes.some((found) => found.startsWith(carrierPrefix));
+      (classes.length === 0 || classes.some((found) => found.startsWith(carrierPrefix)));
     if (!carriers || topLevelTags(unwrapped).length !== 1) return rest;
     rest = unwrapped.slice(unwrapped.indexOf(">") + 1, unwrapped.lastIndexOf("</"));
     const holders = topLevelMarkup(rest).filter((each) =>

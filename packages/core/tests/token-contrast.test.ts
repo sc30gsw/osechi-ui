@@ -103,6 +103,7 @@ const variantBorderFile = join(repositoryRoot, sourceDirectory, "variant-border.
 const primaryColorsFile = join(repositoryRoot, sourceDirectory, "primary-colors.stylex.ts");
 const focusRingFile = join(repositoryRoot, sourceDirectory, "focus-ring.stylex.ts");
 const tabsColorsFile = join(repositoryRoot, sourceDirectory, "tabs-colors.stylex.ts");
+const stepperLookFile = join(repositoryRoot, sourceDirectory, "stepper-look.stylex.ts");
 
 const remLength = /^\d+(?:\.\d+)?rem$/;
 const schemes = ["light", "dark"] as const;
@@ -430,8 +431,20 @@ const shadeReads: ReadonlyMap<string, Shade> = new Map(
   ),
 );
 
+const stepperRoot = stylexBlocks(parse(join(repositoryRoot, sourceDirectory, "Stepper.tsx"))).find(
+  ({ name }) => name === "root",
+);
+
+function shadeOfTheStepper(value: ts.Expression): Shade | undefined {
+  const inherited = constantReadBy(value, stepperLookFile);
+  if (inherited === undefined) return undefined;
+  const given = stepperRoot?.properties.get(inherited)?.get("default");
+  return given === undefined ? shadeReads.get(`var(${inherited})`) : shadeReferencedBy(given);
+}
+
 function shadeReferencedBy(value: ts.Expression | undefined): Shade | undefined {
-  return value && ts.isStringLiteral(value) ? shadeReads.get(value.text) : undefined;
+  if (value === undefined) return undefined;
+  return ts.isStringLiteral(value) ? shadeReads.get(value.text) : shadeOfTheStepper(value);
 }
 
 function isInherit(value: ts.Expression | undefined): boolean {
@@ -614,6 +627,18 @@ function orThePage(background: Side): Side {
   return isTransparent(background) ? thePage : background;
 }
 
+const systemColours: ReadonlySet<string> = new Set(["CanvasText", "GrayText", "Highlight"]);
+
+const isTheUsersOwn = (condition: string, values: Conditional): boolean => {
+  const written = values.get(condition);
+  return (
+    condition.startsWith("@media (forced-colors: active)") &&
+    written !== undefined &&
+    ts.isStringLiteral(written) &&
+    systemColours.has(written.text)
+  );
+};
+
 const pickedInTheBrowser = (file: string, { written }: Side) =>
   file === "packages/core/src/Mark.tsx" && written === `"var(--mark-text)"`;
 
@@ -657,7 +682,11 @@ function pairingsIn(
       )
       .flatMap((condition) =>
         foregrounds
-          .filter(({ property, values }) => !isTheBrowsersBorder(property, values, condition))
+          .filter(
+            ({ property, values }) =>
+              !isTheBrowsersBorder(property, values, condition) &&
+              !isTheUsersOwn(condition, values),
+          )
           .map(({ property, values, minimum }) => ({
             where: `${file} styles.${name} (${condition})`,
             part: componentPart(component, name, condition),
@@ -872,6 +901,16 @@ test.for([
     "a border has the colour of its fill, and that colour is too near the page's",
     `borderColor: tokens["--osechi-color-gray-1"], backgroundColor: tokens["--osechi-color-gray-1"]`,
     "styles.root (default): borderColor --osechi-color-gray-1 on the page --osechi-color-body",
+  ],
+  [
+    "a system colour is drawn while the user forces none",
+    `borderColor: "GrayText"`,
+    'styles.root (default): borderColor is "GrayText", which is not a token',
+  ],
+  [
+    "a colour that is no system colour is drawn over the user's own",
+    `borderColor: { default: ${text}, "@media (forced-colors: active)": "red" }`,
+    'styles.root (@media (forced-colors: active)): borderColor is "red", which is not a token',
   ],
 ] as const)("the contrast check fails when %s", ([, styles, message]) => {
   const found = violationsOf(styles);

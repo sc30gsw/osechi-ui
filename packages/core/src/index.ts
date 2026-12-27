@@ -81,6 +81,8 @@ export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Skeleton, type SkeletonProps } from "#/src/Skeleton.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
+export { Stepper, type StepperProps } from "#/src/Stepper.tsx";
+export { StepperStep, type StepperStepProps } from "#/src/StepperStep.tsx";
 export { Switch, type SwitchProps } from "#/src/Switch.tsx";
 export { SwitchGroup, type SwitchGroupProps } from "#/src/SwitchGroup.tsx";
 export { Tabs, type TabsProps } from "#/src/Tabs.tsx";
@@ -153,6 +155,11 @@ export { createHovered, type HoveredHandlers } from "#/src/create-hovered.ts";
 export { createMatches, type MatchesValues } from "#/src/create-matches.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export {
+  createStepper,
+  type StepperController,
+  type StepperControllerOptions,
+} from "#/src/create-stepper.ts";
+export {
   createTheme,
   type OsechiTheme,
   type OsechiThemedComponents,
@@ -215,6 +222,8 @@ export {
   type RadioVariant,
 } from "#/src/radio-types.ts";
 export { type ScrollAreaAxis, type ScrollAreaPosition } from "#/src/scroll-area-props.ts";
+export { StepperCompleted, type StepperCompletedProps } from "#/src/stepper-completed.tsx";
+export { type StepperFragment } from "#/src/stepper-context.ts";
 export { type SwitchSize, type SwitchValue, type SwitchVariant } from "#/src/switch-types.ts";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
 export {

@@ -219,6 +219,10 @@ export function renderBuilt(name: string, props: ConsumerProps): string {
   return renderToString(() => created(name, props, undefined));
 }
 
+export function renderBuiltCarrier(around: Around, name: string, props: ConsumerProps): string {
+  return renderToString(() => created(name, props, around));
+}
+
 export function renderBuiltWithin(around: Around, name: string, props: ConsumerProps): string {
   const member = builtStableClass(name, "");
   const inCarrier = memberMarkupOf(

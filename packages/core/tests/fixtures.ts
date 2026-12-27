@@ -52,6 +52,7 @@ type Fixture<Component> = {
   rendersWith?: readonly (keyof PropsOf<Component>)[];
   drawings?: readonly PropsOf<Component>[];
   hiddenBy?: { readonly [Key in keyof PropsOf<Component>]?: keyof PropsOf<Component> };
+  drawnInTheCarrier?: readonly (keyof PropsOf<Component>)[];
   standalone?: true;
   within?: ComponentName;
   carrier?: keyof LibraryExports;

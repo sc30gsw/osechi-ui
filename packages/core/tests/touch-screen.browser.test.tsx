@@ -8,10 +8,22 @@ import {
   linkLibraryStylesheets,
 } from "../../../tests/support/built-libraries.ts";
 
-const { Button, CloseButton, IconButton, PickerControl, Switch, Toggle } =
+const { Button, CloseButton, IconButton, PickerControl, Stepper, Switch, Toggle } =
   await builtLibraries<LibraryExports>();
 
 beforeAll(linkLibraryStylesheets);
+
+const step = (active: number) => (
+  <Stepper defaultActive={active}>
+    <Stepper.Step label="Account" />
+  </Stepper>
+);
+
+const steps = [
+  ["Stepper.Step that is inactive", () => step(-1)],
+  ["Stepper.Step that is active", () => step(0)],
+  ["Stepper.Step that is completed", () => step(1)],
+] as const;
 
 const buttons: readonly (readonly [name: string, view: () => JSX.Element])[] = [
   ["filled Button", () => <Button>Save</Button>],
@@ -38,6 +50,7 @@ const pressables: readonly (readonly [
   pressable: string,
 ])[] = [
   ...buttons.map(([name, view]) => [name, view, "button", "button"] as const),
+  ...steps.map(([name, view]) => [name, view, ".osechi-StepperStep-stepIcon", "button"] as const),
   ["Switch that is off", () => <Switch label="Wi-Fi" />, ".osechi-Switch-track", "input"],
   [
     "Switch that is on",
@@ -81,6 +94,7 @@ test.for(pressables)(
 
 test.for([
   ...buttons,
+  ...steps,
   ["month in a PickerControl", () => <PickerControl>January</PickerControl>],
 ] satisfies typeof buttons)(
   "a %s has no tap highlight, and its text is not selected, by the prefixed property that Safari reads too",

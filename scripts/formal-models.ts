@@ -46,6 +46,7 @@ export const formalModels = {
   splitterDrag: "formal/splitter/SplitterDrag.tla",
   splitterPanes: "formal/splitter/SplitterPanes.tla",
   stepOver: "formal/tabs/StepOver.tla",
+  stepper: "formal/stepper/Stepper.tla",
   storage: "formal/storage/Storage.tla",
   tabHold: "formal/focus/TabHold.tla",
   tabStep: "formal/focus/TabStep.tla",

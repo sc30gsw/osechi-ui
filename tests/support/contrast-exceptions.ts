@@ -279,6 +279,33 @@ export const contrastExceptions: readonly ContrastException[] = [
     rootOf("RadioCard"),
     rootOf("RadioIndicator"),
   ].flatMap((part) => excused("edge", border, "--osechi-color-body", bothSchemes, part)),
+  ...filledEdgesOnThePage.flatMap(([palette, schemes]) =>
+    ["[data-progress]", "[data-progress][data-allow-click]:active"].flatMap((condition) =>
+      excused(
+        "edge",
+        paletteToken(palette, "6"),
+        "--osechi-color-body",
+        schemes,
+        inPalette(palette, componentPart("StepperStep", "stepIcon", condition)),
+      ),
+    ),
+  ),
+  ...(["primary", "blue", "red"] as const).flatMap((palette) =>
+    (
+      [
+        ["6", "[data-completed]"],
+        ["7", "[data-completed][data-allow-click]:active"],
+      ] as const
+    ).flatMap(([background, condition]) =>
+      excused(
+        "text",
+        paletteToken(palette, contrastShade),
+        paletteToken(palette, background),
+        bothSchemes,
+        inPalette(palette, componentPart("StepperStep", "stepIcon", condition)),
+      ),
+    ),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(
     "text",

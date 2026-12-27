@@ -73,6 +73,7 @@ import {
 import {
   readsInOneRender,
   render,
+  renderCarrier,
   renderTwiceOnOnePage,
   renderUnderTheme,
 } from "#/tests/fixture-markup.ts";
@@ -193,6 +194,17 @@ function keptStyleOf(name: string, part = builtRootPart): [string, string][] {
   return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
 }
 
+function keptByAMember(name: string, element: Element): [string, string][] {
+  const classes = classesOf(element);
+  return Object.entries(carriedComponents)
+    .filter(([, { carrier }]) => carrier === name)
+    .flatMap(([member]) =>
+      Object.keys(compiled[member])
+        .filter((part) => classes.includes(builtStableClass(member, part)))
+        .flatMap((part) => keptStyleOf(member, part)),
+    );
+}
+
 function behaviourWrites(name: string, element: Element, unstyled: boolean): readonly string[] {
   const fixture = fixtures[name as keyof typeof fixtures];
   const written: Readonly<Record<string, readonly string[]>> = fixture?.behaviourWrites ?? {};
@@ -218,13 +230,25 @@ function motionClassesOf(name: string, part: string): string[] {
     : [];
 }
 
+function hasPart(name: string, part: string): boolean {
+  const wrapped = wrappedBy(name);
+  return part in compiled[name] || (wrapped !== undefined && hasPart(wrapped, part));
+}
+
+function drawsForItsOwner(name: string, part: string): boolean {
+  return controlOwnerOf(name) !== name && part === controlPartOf(name);
+}
+
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
   const owner = controlOwnerOf(name);
   const ofTheOwner = owner !== name && part === controlPartOf(name);
   return [
     ...(ofTheOwner ? libraryClassesOf(owner, part) : []),
-    ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
+    ...(wrapped !== undefined && hasPart(wrapped, part) ? libraryClassesOf(wrapped, part) : []),
+    ...(wrapped !== undefined && !hasPart(wrapped, part) && drawsForItsOwner(wrapped, part)
+      ? libraryClassesOf(wrapped, part)
+      : []),
     ...motionClassesOf(name, part),
     ...(compiled[name][part] ?? []),
     builtStableClass(name, part),
@@ -425,13 +449,18 @@ test(
 
 test.each(components)(
   "%s reads each prop of its type that takes an element once in a server render of its fixture, so an element a consumer passes is created once",
-  (name, { elementProps, props }) => {
+  (name, { elementProps, hiddenBy, props }) => {
     const rendered = Object.keys(elementProps);
+    const hides = new Map(Object.entries(hiddenBy ?? {}));
 
     expect(Object.keys(props), "the fixture gives each such prop").toEqual(
       expect.arrayContaining(rendered),
     );
-    for (const prop of rendered) expect(readsInOneRender(name, prop), prop).toBe(1);
+    for (const prop of rendered) {
+      const hiding = hides.get(prop);
+      const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
+      expect(readsInOneRender(name, prop, shown), prop).toBe(1);
+    }
   },
 );
 
@@ -440,15 +469,17 @@ const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []
 test.each(components)(
   "%s renders a 0 given to a prop of its type that takes an element, or, for a prop that only sets a state, what true gives, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop, but for true given to a prop that sets a state",
   { tags: ["rule:exported-component-reads-prop"] },
-  (name, { elementProps, hiddenBy, props }) => {
+  (name, { drawnInTheCarrier = [], elementProps, hiddenBy, props }) => {
     const rendered = Object.keys(elementProps);
     const hides = new Map(Object.entries(hiddenBy ?? {}));
+    const inTheCarrier: readonly string[] = drawnInTheCarrier;
     for (const [prop, kind] of Object.entries(elementProps)) {
       const hiding = hides.get(prop);
       const shown = hiding === undefined ? {} : { [String(hiding)]: undefined };
-      const without = render(name, { ...shown, [prop]: undefined });
+      const drawn = inTheCarrier.includes(prop) ? renderCarrier : render;
+      const without = drawn(name, { ...shown, [prop]: undefined });
 
-      const zero = render(name, { ...shown, [prop]: 0 });
+      const zero = drawn(name, { ...shown, [prop]: 0 });
       if (kind === "state") {
         expect(zero, `${prop}={0} sets the state`).not.toBe(without);
         const set = render(name, { ...shown, [prop]: true });
@@ -461,7 +492,7 @@ test.each(components)(
         (value) => kind === true || value !== true,
       )) {
         expect(
-          render(name, { ...shown, [prop]: nothing }),
+          drawn(name, { ...shown, [prop]: nothing }),
           `${prop}={${JSON.stringify(nothing)}}`,
         ).toBe(without);
       }
@@ -544,7 +575,7 @@ test.for(builtComponents)(
           for (const element of elementsOf(html)) {
             const [part] = partsOn(name, element);
             const wanted = [
-              ...(part === undefined ? [] : keptStyleOf(name, part)),
+              ...(part === undefined ? keptByAMember(name, element) : keptStyleOf(name, part)),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
             ];
@@ -565,7 +596,7 @@ test.for(builtComponents)(
                 ),
               ),
               part === undefined
-                ? `<${element.tag}>, which is no part, has no style`
+                ? `<${element.tag}>, which is no part, has no style but the one a member keeps`
                 : `the ${part} part's style holds styles.${part} without its undefined and null values${part === builtRootPart ? ", and then the consumer's style without its undefined and null values, which wins" : ""}`,
             ).toEqual(Object.fromEntries(wanted));
           }

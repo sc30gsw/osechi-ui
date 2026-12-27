@@ -16,12 +16,14 @@ The `Accordion` section shows five accordions. The modelled one has Shipping, Re
 - `accordion-unstyled-motion` grows and shrinks an unstyled panel over its duration.
 - `accordion-beside-button` leaves an item as it is when the button beside its control is pressed, and moves focus from control to control past the button.
 - `accordion-reduced-motion` opens and closes a panel at once under `prefers-reduced-motion: reduce`.
+- `accordion-details` sizes the chevrons, gives them room, holds them still and squares the items, in a section of its own. One control has an icon, one a chevron of its own, and each closed panel is hidden another way.
 
 ## How to get to it (user POV)
 
 - Follow the `Accordion` link, or scroll to the `Accordion` section below the `Emphasise` button.
 - Press Shipping, then Returns, then press a focused control's arrows, Home and End.
 - Press Colours and Sizes in the styled accordion and read `Open items`.
+- Scroll on to the `Accordion details` section for one button per setting.
 
 ## Driving it with the playground's tests
 
@@ -36,6 +38,7 @@ Preconditions:
 - **Controlled and look.** `apps/playground/tests/accordion.e2e.ts` drives "the styled accordion follows the app's value, opens several items and unmounts a closed panel" and "the styled accordion separates its items and draws each chevron before its label".
 - **No look and no chevrons.** `apps/playground/tests/accordion-contracts.e2e.ts` drives "unstyled takes the look off the items, the controls and the panels, and a null chevron draws none" on the fourth accordion of the section, and "a panel of an unstyled accordion still grows and shrinks over its duration" on the same one.
 - **A button beside a control.** Press `Edit address`, then Address. `apps/playground/tests/accordion.e2e.ts` drives "a button beside a control keeps its whole label and leaves the item as it is, and the arrows go from control to control".
+- **Details.** `apps/playground/tests/accordion-details.e2e.ts` drives "the chevrons take a size, a width and no turn, the items take their corners, an icon stands beside a label, and each closed panel is kept, hidden or gone".
 - **Reduced motion.** `apps/playground/tests/accordion.e2e.ts` drives "where the user asks for reduced motion, a panel opens and closes at once, and reports the end of each change".
 
 ## Gotchas

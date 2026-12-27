@@ -81,3 +81,10 @@ export function writeDate(
   const dateTime = readDateTime(value);
   return dateTime === null ? invalidDate : write(dateTime);
 }
+
+export function compareDates(one: PresentDate, other: PresentDate): number {
+  const first = readDateTime(one);
+  const second = readDateTime(other);
+  if (first === null || second === null) return Number.NaN;
+  return platformTemporal().PlainDateTime.compare(first, second);
+}

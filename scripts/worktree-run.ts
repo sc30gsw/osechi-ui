@@ -444,7 +444,7 @@ export function drawFirstFrameIn(worktreeDirectory: string): void {
       failure: "WebKit drew no frame",
     });
   } catch (error) {
-    console.warn(`${String(error)}\nA test that needs WebKit fails for this reason too.`);
+    console.warn(`${String(error)}\nA test that needs WebKit can fail for the same reason.`);
   }
 }
 

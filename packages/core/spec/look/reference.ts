@@ -1,9 +1,12 @@
 import type { Scheme } from "#/spec/format.ts";
 
+export const visualReferenceRelease = "3.2.9";
+
 export type Tokens = {
   readonly accent: string;
   readonly background: string;
   readonly border: string;
+  readonly danger: string;
   readonly muted: string;
   readonly segment: string;
   readonly segmentForeground: string;
@@ -15,6 +18,9 @@ export type Tokens = {
   readonly soft: number;
   readonly softHover: number;
   readonly softForeground: readonly [accent: number, foreground: number];
+  readonly fill: number;
+  readonly surfaceShadow: string;
+  readonly overlayShadow: string;
 };
 
 const accent = "oklch(0.6204 0.195 253.83)";
@@ -28,6 +34,7 @@ export const visualReference: Record<Scheme, Tokens> = {
     accent,
     background: "oklch(0.9702 0 0)",
     border: "oklch(90% 0.004 286.32)",
+    danger: "oklch(0.6532 0.2328 25.74)",
     muted: "oklch(0.5517 0.0138 285.94)",
     segment: "oklch(100% 0 0)",
     segmentForeground: eclipse,
@@ -39,11 +46,16 @@ export const visualReference: Record<Scheme, Tokens> = {
     soft: 15,
     softHover: 20,
     softForeground: [70, 30],
+    fill: 4.5,
+    surfaceShadow: "0 0 0 1px oklch(0 0 0 / 0.04), 0 1px 2px 0 oklch(0 0 0 / 0.04)",
+    overlayShadow:
+      "0 2px 8px 0 oklch(0 0 0 / 0.06), 0 -6px 12px 0 oklch(0 0 0 / 0.03), 0 14px 28px 0 oklch(0 0 0 / 0.08)",
   },
   dark: {
     accent,
     background: "oklch(12% 0.005 285.823)",
     border: "oklch(28% 0.006 286.033)",
+    danger: "oklch(0.594 0.1967 24.63)",
     muted: "oklch(70.5% 0.015 286.067)",
     segment: "oklch(0.3964 0.01 285.93)",
     segmentForeground: snow,
@@ -55,6 +67,9 @@ export const visualReference: Record<Scheme, Tokens> = {
     soft: 12,
     softHover: 16,
     softForeground: [80, 30],
+    fill: 9,
+    surfaceShadow: "0 0 0 1px oklch(1 0 0 / 0.14), 0 1px 2px 0 oklch(0 0 0 / 0.4)",
+    overlayShadow: "inset 0 0 1px 0 oklch(1 0 0 / 0.3)",
   },
 };
 
@@ -109,6 +124,12 @@ export const pickerControlReference = {
   fontWeight: "500",
   radius: "1.5rem",
   transitionProperty: "color, opacity, background-color",
+} as const;
+
+export const dateListReference = {
+  cellPadding: "0.5px",
+  width: "5.34375rem",
+  quarterWidth: "4.0078125rem",
 } as const;
 
 export const weekdaysReference = {

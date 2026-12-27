@@ -1,6 +1,6 @@
 import { expect } from "vite-plus/test";
-import { inputOf, sizes } from "#/spec/checkbox-readings.ts";
-import { entryOf, press } from "#/spec/inline-control-readings.ts";
+import { inputOf } from "#/spec/checkbox-readings.ts";
+import { entryOf, press, sizes } from "#/spec/inline-control-readings.ts";
 import { computed, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, Props, Rendered } from "#/spec/format.ts";
 import { layoutStatuses } from "#/spec/shared.ts";

@@ -72,8 +72,8 @@ function writeOf(view: Window, value: ClipboardCopyValue): (() => Promise<void>)
 /**
  * Copies text, an image or other data to the clipboard, and tells whether that worked. Text goes
  * through `navigator.clipboard.writeText`, and a `Blob` or a `ClipboardItem` through
- * `navigator.clipboard.write`. `supported` says whether the browser has the second. It is `false` on
- * the server and until the page has hydrated. Every browser that has it takes `image/png`, and each
+ * `navigator.clipboard.write`. `supported` says whether the browser can do the second. It is `false`
+ * on the server and until the page has hydrated. Every browser that can takes `image/png`, and each
  * decides which other types it takes. Turn any other object into text first. For an image that is
  * still loading, give a `ClipboardItem` its promise, since a browser may refuse a copy that starts
  * after the user's click has passed.

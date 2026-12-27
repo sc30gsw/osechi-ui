@@ -182,6 +182,10 @@ const cases = {
       debounced.cancel();
     },
   }),
+  createDebouncedEffect: serverCase({
+    create: (createDebouncedEffect, called) =>
+      createDebouncedEffect(() => "first", called("debounced effect"), 10),
+  }),
   createDebouncedState: valueCase({
     create: (createDebouncedState) => createDebouncedState("first", 10, { leading: true }),
     value: {
@@ -776,6 +780,10 @@ const cases = {
   createThrottledCallback: serverCase({
     create: (createThrottledCallback, called) => createThrottledCallback(called("throttled"), 10),
     browserCommands: (throttled) => throttled(),
+  }),
+  createThrottledEffect: serverCase({
+    create: (createThrottledEffect, called) =>
+      createThrottledEffect(() => "first", called("throttled effect"), 10),
   }),
   createThrottledState: valueCase({
     create: (createThrottledState) => createThrottledState("first", 10),

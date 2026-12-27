@@ -1,0 +1,71 @@
+import { type Accessor, createMemo } from "solid-js";
+import { access } from "#/src/internal-access.ts";
+import { createPace } from "#/src/internal-pace.ts";
+import { createPacedEffect } from "#/src/internal-paced-effect.ts";
+import type { MaybeAccessor, PacedEffect } from "#/src/types.ts";
+
+export type DebouncedEffectOptions = {
+  /** How long, in milliseconds, no change may come before the effect runs. */
+  delay: MaybeAccessor<number>;
+  /**
+   * Run the effect at once for the first change, and drop the changes that follow it until none has
+   * come for `delay`. Default `false`.
+   */
+  leading?: MaybeAccessor<boolean | undefined>;
+  /**
+   * The longest time, in milliseconds, that changes which keep coming can hold back a run. With
+   * `leading`, the latest change that would be dropped runs then. No limit by default.
+   */
+  maxWait?: MaybeAccessor<number | undefined>;
+};
+
+/**
+ * Solid's `createEffect`, whose `effect` runs once `source` has stopped changing for `delay`
+ * milliseconds, with the last value. The first value counts as a change, so the effect first runs
+ * `delay` after the component appears. `options` is that delay, or an object with it, `leading` and
+ * `maxWait`.
+ *
+ * `effect` may return a function that cleans up. It is called before the next run and when the
+ * owner is disposed. A run that waits is dropped when the owner is disposed. A change of an option
+ * starts over: the wait begins again with the new options, or with `leading` the effect runs at
+ * once. While `source` or an option is still loading, the change waits for it. Nothing runs on the
+ * server.
+ *
+ * ```tsx
+ * createDebouncedEffect(
+ *   () => props.query,
+ *   (query) => {
+ *     const search = new AbortController();
+ *     props.onSearch(query, search.signal);
+ *     return () => search.abort();
+ *   },
+ *   300,
+ * );
+ * ```
+ */
+export function createDebouncedEffect<T>(
+  source: Accessor<T>,
+  effect: PacedEffect<T>,
+  options: MaybeAccessor<number> | DebouncedEffectOptions,
+): void {
+  const given = (): DebouncedEffectOptions =>
+    typeof options === "object" ? options : { delay: options };
+  const settings = createMemo(
+    () => {
+      const { delay, leading, maxWait } = given();
+      return { delay: access(delay), leading: access(leading), maxWait: access(maxWait) };
+    },
+    {
+      equals: (left, right) =>
+        left.delay === right.delay &&
+        left.leading === right.leading &&
+        left.maxWait === right.maxWait,
+    },
+  );
+  const pace = createPace("debouncedCall", {
+    wait: () => settings().delay,
+    leading: () => settings().leading,
+    maxWait: () => settings().maxWait,
+  });
+  createPacedEffect(pace, source, effect, settings);
+}

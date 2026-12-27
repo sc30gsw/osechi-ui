@@ -1,0 +1,28 @@
+import { createSignal } from "solid-js";
+import { expect, test } from "vite-plus/test";
+import { createDebouncedEffect } from "#/src/index.ts";
+import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
+import { engineWait } from "#/tests/support/dom.ts";
+
+test("with the browser's own timers, it runs once for changes that come together, and cleans up when the component goes", async () => {
+  const [query, setQuery] = createSignal("t");
+  const seen: string[] = [];
+  mount(() =>
+    createDebouncedEffect(
+      query,
+      (text) => {
+        seen.push(`open ${text}`);
+        return () => void seen.push(`close ${text}`);
+      },
+      20,
+    ),
+  );
+  for (const text of ["te", "tea"]) {
+    setQuery(text);
+    flush();
+  }
+  expect(seen).toEqual([]);
+  await expect.poll(() => seen, engineWait).toEqual(["open tea"]);
+  unmount();
+  expect(seen).toEqual(["open tea", "close tea"]);
+});

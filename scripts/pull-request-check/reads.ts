@@ -1,5 +1,14 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
-import { basename, dirname, extname, join, posix as posixPath, relative, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  extname,
+  join,
+  matchesGlob,
+  posix as posixPath,
+  relative,
+  resolve,
+} from "node:path";
 import { everyRunReads, reachOf, workspaceAt } from "#/scripts/apps-reached.ts";
 import { importClosure, withoutTypeImports } from "#/scripts/import-closure.ts";
 import { sectionReachOf } from "#/scripts/section-reach.ts";
@@ -148,9 +157,13 @@ function importGraphOf(root: string, changed: readonly string[]) {
 
   const listedBy = (file: string): string[] =>
     textOf(file).includes("modulesIn(")
-      ? [...textOf(file).matchAll(folderBeside)].flatMap(([, name = ""]) =>
-          globSync(posixPath.join(posixPath.dirname(file), name, "*.ts"), { cwd: root }).map(posix),
-        )
+      ? [...textOf(file).matchAll(folderBeside)].flatMap(([, name = ""]) => {
+          const listed = posixPath.join(posixPath.dirname(file), name, "*.ts");
+          return [
+            ...globSync(listed, { cwd: root }).map(posix),
+            ...changed.filter((path) => matchesGlob(path, listed)),
+          ];
+        })
       : [];
 
   const readBy = memoized((file): readonly string[] => {

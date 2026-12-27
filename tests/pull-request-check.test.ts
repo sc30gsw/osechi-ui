@@ -436,6 +436,12 @@ describe("the check of a pull request", () => {
     },
   );
 
+  test("a deleted module that another one loaded by listing its folder reaches the test", async () => {
+    git("rm", "--quiet", "tests/support/listed/one.ts");
+    commit({});
+    expect(await relatedFiles()).toEqual(["tests/listed.test.ts"]);
+  });
+
   test(
     "a test that fails in more engines than on the base is not excused",
     { tags: ["rule:pull-request-record-repeated"] },

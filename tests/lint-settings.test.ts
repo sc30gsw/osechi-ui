@@ -28,6 +28,21 @@ test("a rule that two files set is refused, so the names of the files never deci
   ).toThrow("a.ts and b.ts both set no-console");
 });
 
+test("a rule that two files set under two of its names is refused, since oxlint reads both names as one rule", () => {
+  for (const [name, alias] of [
+    ["no-console", "eslint/no-console"],
+    ["typescript/no-explicit-any", "@typescript-eslint/no-explicit-any"],
+    ["import/no-default-export", "import-x/no-default-export"],
+  ] as const) {
+    expect(() =>
+      mergedSettings(
+        { "a.ts": { rules: { [name]: "error" } }, "b.ts": { rules: { [alias]: "off" } } },
+        [],
+      ),
+    ).toThrow(`a.ts and b.ts both set ${alias}`);
+  }
+});
+
 test("a rule of the repository's own that no file sets is refused, so a new rule is never left out of lint", () => {
   expect(() => mergedSettings({ "a.ts": { rules: { eqeqeq: "error" } } }, ["no-x"])).toThrow(
     "No file of scripts/lint/settings sets osechi/no-x",

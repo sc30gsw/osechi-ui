@@ -126,7 +126,7 @@ export default skillChecks({
       name: "the scope discards closing diagnostics",
       why: "Diagnostics raised while a spec closes must still fail the entry.",
       edits: [{ file: "packages/core/spec/runner.ts", replace: "await runCleanups(task.name, cleanups, gate.finishDescribed);", with: "await runCleanups(task.name, cleanups, () => (gate.finishDescribed(), []));" }],
-      steps: [{ run: { tool: "vitest", files: [runnerFile, componentFile] }, expect: { fail: [{ file: runnerFile, test: "an entry that raises a Solid diagnostic it does not allow fails" }] } }],
+      steps: [{ run: { tool: "vitest", files: [runnerFile] }, expect: { fail: [{ file: runnerFile, test: "an entry that raises a Solid diagnostic it does not allow fails" }] } }],
     },
     {
       name: "a waiting entry names the wrong gap item",

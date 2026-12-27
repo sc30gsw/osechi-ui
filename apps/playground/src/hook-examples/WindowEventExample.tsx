@@ -8,7 +8,9 @@ export function WindowEventExample() {
   const [last, setLast] = createSignal("none");
   createWindowEvent(type, (event) =>
     setLast(
-      event instanceof KeyboardEvent ? `key ${event.key}` : `press of a ${event.pointerType}`,
+      event instanceof KeyboardEvent
+        ? `key ${event.key === " " ? "Space" : event.key}`
+        : `press of a ${event.pointerType}`,
     ),
   );
 

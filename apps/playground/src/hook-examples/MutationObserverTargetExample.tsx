@@ -3,6 +3,8 @@ import { createMutationObserverTarget } from "@osechi/primitives";
 import { createSignal } from "solid-js";
 import { Readout } from "#/src/Readout.tsx";
 
+const isOn = (lamp: Node) => lamp instanceof Element && lamp.ariaPressed === "true";
+
 function Lamp(props: { room: string; ref: (lamp: HTMLElement) => void }) {
   const [on, setOn] = createSignal(false);
   return (
@@ -23,7 +25,12 @@ export function MutationObserverTargetExample() {
   const [watchesKitchen, setWatchesKitchen] = createSignal(false);
   const [last, setLast] = createSignal("none");
   createMutationObserverTarget(
-    (records) => setLast(records.map(({ target }) => target.textContent).join(", ")),
+    (records) =>
+      setLast(
+        records
+          .map(({ target }) => `${target.textContent} is ${isOn(target) ? "on" : "off"}`)
+          .join(", "),
+      ),
     { attributeFilter: ["aria-pressed"] },
     () => (watchesKitchen() ? kitchen() : hall()),
   );

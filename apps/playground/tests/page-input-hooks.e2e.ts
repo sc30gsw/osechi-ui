@@ -64,6 +64,8 @@ describe("the page and input hooks on a freshly hydrated page", () => {
     await caption(hydrated, hook, "Before: it listens to keys.");
     await page.keyboard.press("a");
     await reads("Last event", "key a");
+    await page.keyboard.press("Space");
+    await reads("Last event", "key Space");
     await press("Listen to presses");
     await press("Listen to presses");
     await reads("Last event", "press of a mouse");
@@ -139,6 +141,10 @@ describe("the page and input hooks on a freshly hydrated page", () => {
     await field("Watch the names too").check();
     await press("Rename the first guest");
     await reads("Changes seen", "2");
+    await field("Watch the names too").uncheck();
+    await press("Rename the first guest");
+    await expect.poll(() => example.getByText("Ren", { exact: true }).count()).toBe(1);
+    await reads("Changes seen", "2");
     await caption(hydrated, hook, "After a new guest and a watched new name: two changes.");
   });
 
@@ -151,13 +157,15 @@ describe("the page and input hooks on a freshly hydrated page", () => {
 
     await reads("Last change seen", "none");
     await caption(hydrated, hook, "Before: it watches the lamp in the hall.");
-    await press("Lamp in the kitchen");
     await press("Lamp in the hall");
-    await reads("Last change seen", "Lamp in the hall");
+    await reads("Last change seen", "Lamp in the hall is on");
+    await press("Lamp in the kitchen");
+    await reads("Last change seen", "Lamp in the hall is on");
     await field("Watch the kitchen, not the hall").check();
-    await press("Lamp in the hall");
     await press("Lamp in the kitchen");
-    await reads("Last change seen", "Lamp in the kitchen");
+    await reads("Last change seen", "Lamp in the kitchen is off");
+    await press("Lamp in the hall");
+    await reads("Last change seen", "Lamp in the kitchen is off");
     await caption(hydrated, hook, "After the move: it saw the lamp in the kitchen.");
   });
 

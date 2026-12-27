@@ -31,6 +31,7 @@ function square(colour: string): string {
 const pictures: Readonly<Record<string, string>> = { A: square("#f00"), B: square("#00f") };
 const narrow = 200;
 const leastPinch = 0.5;
+const mostFrames = 10;
 
 type Options = Library.ImageCropperControllerOptions;
 
@@ -62,8 +63,11 @@ function placed(options: Options, first?: string) {
     image: find<HTMLImageElement>("img"),
     overlay,
     corner: () => find("[data-corner]"),
-    isWide: (width: number) =>
-      vi.waitFor(() => expect(overlay.getBoundingClientRect().width).toBe(width), { interval: 1 }),
+    isWide: async (width: number) => {
+      const shown = () => overlay.getBoundingClientRect().width;
+      for (let frame = 0; frame < mostFrames && shown() !== width; frame += 1) await nextFrame();
+      expect(shown()).toBe(width);
+    },
     leave: () => {
       dispose();
       host.remove();

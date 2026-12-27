@@ -1,6 +1,7 @@
-import { createContext, useContext } from "solid-js";
+import { createContext } from "solid-js";
 import type { Carrier } from "#/src/carried-styling.ts";
 import type { TimerController } from "#/src/create-timer.ts";
+import { requiredContext } from "#/src/parent-context.ts";
 
 export type TimerPart = "segment" | "separator" | "control";
 
@@ -11,8 +12,4 @@ type TimerContextValue = {
 
 export const TimerContext = createContext<TimerContextValue | null>(null);
 
-export function useTimer(part: string): TimerContextValue {
-  const context = useContext(TimerContext);
-  if (context === null) throw new Error(`${part} must be rendered inside Timer.`);
-  return context;
-}
+export const useTimer = requiredContext(TimerContext, "Timer");

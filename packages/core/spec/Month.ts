@@ -677,6 +677,19 @@ export const monthSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Month.with-week-numbers.weight",
+      says: "a week number takes the regular font weight of the theme",
+      about: "prop withWeekNumbers",
+      fixture: {
+        ...april({ withWeekNumbers: true }),
+        provider: { props: { theme: { fontWeights: { regular: "300" } } } },
+      },
+      assert: (rendered) => {
+        expect(computed(rendered.at({ part: "weekNumber" }), "font-weight")).toBe("300");
+      },
+      status: "holds",
+    },
+    {
       id: "Month.with-week-numbers.cells",
       says: "withWeekNumbers puts # before the weekdays and the ISO number of its Monday before each week",
       about: "prop withWeekNumbers",

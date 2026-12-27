@@ -5,8 +5,23 @@ import { tabsLooksValues } from "#/src/sections/tabs-looks-setups.ts";
 import { unstyledButtonSectionId } from "#/src/sections/unstyled-button-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { test as base } from "#/tests/support/e2e-playground.ts";
+import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+
+const test = base.extend(
+  showsOnly(
+    "../src/sections/UnstyledButtonSection.tsx",
+    "../src/sections/ButtonStatesSection.tsx",
+    "../src/sections/IconButtonSection.tsx",
+    "../src/sections/ToggleSection.tsx",
+    "../src/sections/CloseButtonSection.tsx",
+    "../src/sections/InputSection.tsx",
+    "../src/sections/AccordionSection.tsx",
+    "../src/sections/TabsLooksSection.tsx",
+    "../src/sections/ScrollAreaSection.tsx",
+  ),
+);
 
 type Ring = {
   readonly component: string;

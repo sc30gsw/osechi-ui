@@ -3,8 +3,9 @@ import { monthSectionId, plainMonth } from "#/src/sections/month-setups.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { inEveryEngine } from "#/tests/support/playground.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { urlOfSections } from "#/tests/support/shows-only.ts";
 
-const url = inject("playgroundUrl");
+const url = urlOfSections(inject("playgroundUrl"), "../src/sections/MonthSection.tsx");
 
 inEveryEngine((browser) => {
   test("the server puts the first day of the month's table in the tab order, whatever its clock says", async () => {

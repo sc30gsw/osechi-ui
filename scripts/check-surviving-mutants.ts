@@ -20,7 +20,7 @@ const gone = addedTo(found, known);
 console.log(`${name}: ${found.length} changes survive the tests, ${known.length} are listed.`);
 for (const files of mutationTests.mutate.filter((pattern) => pattern.startsWith("!"))) {
   console.log(
-    `Not measured: ${files.slice(1)}. Only the browser tests of packages/core see these files, and this job does not run them yet.`,
+    `Not measured: ${files.slice(1)}. No test of packages/${name} sees these files, and this job does not run the tests of other packages yet.`,
   );
 }
 if (gone.length > 0) {

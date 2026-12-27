@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 const name = process.env.OSECHI_MUTATED_PACKAGE ?? "form";
 const mutated = `packages/${name}`;
 const testsReadTheBuild = existsSync(`${mutated}/tests/built-dist.d.ts`);
-const seenOnlyByCoreTests = {
+const unseenByTheirOwnTests = {
   dates: ["packages/dates/src/**/*.tsx", "packages/dates/src/**/*.variables.ts"],
 };
 
@@ -16,7 +16,7 @@ export default {
   ignorers: ["stylex"],
   mutate: [
     `${mutated}/src/**/*.{ts,tsx}`,
-    ...(seenOnlyByCoreTests[name] ?? []).map((files) => `!${files}`),
+    ...(unseenByTheirOwnTests[name] ?? []).map((files) => `!${files}`),
   ],
   ignorePatterns: [
     ".agents",

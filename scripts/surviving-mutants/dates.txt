@@ -27,7 +27,7 @@ packages/dates/src/internal-pages.ts: level: CalendarLevel = "month", | "month" 
 packages/dates/src/internal-pages.ts: minLevel: CalendarLevel = "month", | "month" => ""
 packages/dates/src/internal-parse.ts: read: () => ({}), | () => ({}) => () => undefined
 packages/dates/src/internal-parse.ts: read: (index: number) => Fields = () => ({}), | () => ({}) => () => undefined
-packages/dates/src/internal-selected-dates.ts: value: (given.value ?? []).flatMap((date) => writtenDate(date, write) ?? []), | [] => ["Stryker was here"]
+packages/dates/src/internal-selected-dates.ts: value: (given.value ?? []).flatMap((date) => writtenDate(date, write) ?? []), | [] => ["Stryker was here"] (1 of 2)
 packages/dates/src/internal-selection-marks.ts: if (one === null || other === null) return false; | one === null => false
 packages/dates/src/internal-selection-marks.ts: if (one === null || other === null) return false; | one === null || other === null => false
 packages/dates/src/internal-selection-marks.ts: if (one === null || other === null) return false; | one === null || other === null => one === null && other === null
@@ -53,7 +53,7 @@ packages/dates/src/internal-today.ts: return () => clearTimeout(timer); | () => 
 packages/dates/src/internal-today.ts: return { | { … => {}
 packages/dates/src/internal-today.ts: setToday(clock.today); | setToday(clock.today); => ;
 packages/dates/src/internal-today.ts: untilNextDay: nextDay.epochMilliseconds - now.epochMilliseconds, | nextDay.epochMilliseconds - now.epochMilliseconds => nextDay.epochMilliseconds + now.epochMilliseconds
-packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => ""
-packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (2)
-packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (3)
+packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (1 of 3)
+packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (2 of 3)
+packages/dates/src/internal-values.ts: const [, year, month = "1", day = "1", hours = "0", minutes = "0", seconds = "0", rest = ""] = | "0" => "" (3 of 3)
 packages/dates/src/internal-values.ts: const cycles = Math.floor((Number(year) - 2000) / yearsOfACycle); | Number(year) - 2000 => Number(year) + 2000

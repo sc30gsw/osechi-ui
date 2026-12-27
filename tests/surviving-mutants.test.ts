@@ -31,24 +31,49 @@ test("a change no test caught is named by its file and what it changes, not by i
   ]);
 });
 
-test("a change that is no longer caught is new, though one like it on an equal line is now caught", () => {
-  const twice = (first: string, second: string): MutationReport => ({
-    files: {
-      "src/a.ts": {
-        source: "return true;\nreturn true;\n",
-        mutants: [second, first].map((status, at0) => ({
-          status,
-          replacement: "false",
-          location: { start: at(2 - at0, 8), end: at(2 - at0, 12) },
-        })),
-      },
+const onEqualLines = (...statuses: string[]): MutationReport => ({
+  files: {
+    "src/a.ts": {
+      source: "return true;\n".repeat(statuses.length),
+      mutants: statuses.map((status, index) => ({
+        status,
+        replacement: "false",
+        location: { start: at(index + 1, 8), end: at(index + 1, 12) },
+      })),
     },
-  });
-  const known = survivorsIn(twice("Survived", "Killed"));
+  },
+});
 
-  expect(addedTo(known, survivorsIn(twice("Survived", "Killed")))).toEqual([]);
-  expect(addedTo(known, survivorsIn(twice("Killed", "Survived")))).toEqual([
-    "src/a.ts: return true; | true => false (2)",
+test("a change that is no longer caught is new, though one like it on an equal line is now caught", () => {
+  const known = survivorsIn(onEqualLines("Survived", "Killed"));
+
+  expect(addedTo(known, known)).toEqual([]);
+  expect(addedTo(known, survivorsIn(onEqualLines("Killed", "Survived")))).toEqual([
+    "src/a.ts: return true; | true => false (2 of 2)",
+  ]);
+});
+
+test("a caught change on a further equal line makes none of the known ones new", () => {
+  for (const known of [["Survived"], ["Survived", "Killed", "Survived"]]) {
+    expect(
+      addedTo(survivorsIn(onEqualLines(...known)), survivorsIn(onEqualLines("Killed", ...known))),
+    ).toEqual([]);
+  }
+  expect(
+    addedTo(
+      survivorsIn(onEqualLines("Survived")),
+      survivorsIn(onEqualLines("Survived", "Survived")),
+    ),
+  ).toHaveLength(1);
+});
+
+test("equal changes keep their order when the report gives them in another", () => {
+  const [[file, { source, mutants }] = ["", { source: "", mutants: [] }]] = Object.entries(
+    onEqualLines("Survived", "Killed").files,
+  );
+
+  expect(survivorsIn({ files: { [file]: { source, mutants: mutants.toReversed() } } })).toEqual([
+    "src/a.ts: return true; | true => false (1 of 2)",
   ]);
 });
 

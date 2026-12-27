@@ -108,3 +108,53 @@ test("on a touch screen a control takes presses 44 pixels high and up to the nex
   expect(reached()).toEqual({ above: true, below: true, before: true, after: true });
   expect(second.getBoundingClientRect().height).toBe(height);
 });
+
+test("on a touch screen the rows of a wrapped Pagination stand apart, so a press on a page reaches that page and none of the next row", () => {
+  using page = shown(() => (
+    <Pagination
+      data-testid="root"
+      size="xs"
+      withEdges
+      total={20}
+      defaultValue={10}
+      siblings={2}
+      w={288}
+      m={30}
+    />
+  ));
+  const controls = [...page.get("root").querySelectorAll("button")];
+  const tops = () => [...new Set(controls.map((each) => each.getBoundingClientRect().top))];
+  const heightOfARow = 22;
+  const [first = 0, second = 0] = tops();
+  expect(tops()).toHaveLength(2);
+  expect(second - first, "with a mouse, the gap alone").toBeCloseTo(heightOfARow + 4, 1);
+  using _ = asIf("(pointer: coarse)");
+  const missed = controls.flatMap((each) => {
+    const { left, right, top } = each.getBoundingClientRect();
+    return [-10, 1, heightOfARow / 2, heightOfARow - 1, heightOfARow + 10]
+      .filter(
+        (y) => document.elementFromPoint((left + right) / 2, top + y)?.closest("button") !== each,
+      )
+      .map((y) => `${each.getAttribute("aria-label") ?? each.textContent} at ${y}`);
+  });
+  expect(missed).toEqual([]);
+});
+
+test("on a touch screen a gap wider than the room for a finger stays, and so does the height of a single row", () => {
+  using page = shown(() => (
+    <>
+      <Pagination data-testid="wide" size="xs" total={9} siblings={9} gap={60} w={200} />
+      <Pagination data-testid="single" size="xs" total={3} />
+    </>
+  ));
+  const [first, second] = [
+    ...new Set(
+      [...page.get("wide").querySelectorAll("button")].map(
+        (each) => each.getBoundingClientRect().top,
+      ),
+    ),
+  ];
+  using _ = asIf("(pointer: coarse)");
+  expect(second - first).toBeCloseTo(82, 1);
+  expect(page.get("single").getBoundingClientRect().height).toBeCloseTo(22, 1);
+});

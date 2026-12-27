@@ -25,7 +25,6 @@ import { UnstyledButton } from "#/src/UnstyledButton.tsx";
 
 const overUnstyledButton = ":nth-child(n)";
 
-const onATouchScreen = "@media (pointer: coarse)";
 const beyondAControlUnder = (side: string) =>
   `min(0px, calc((${paginationLook.controlSize} - ${side}) / 2))`;
 
@@ -80,11 +79,11 @@ const styles = stylex.create({
       content: '""',
       insetBlock: {
         default: beyondAControlUnder(targetSize.minimum),
-        [onATouchScreen]: beyondAControlUnder("2.75rem"),
+        [paginationLook.onATouchScreen]: beyondAControlUnder(paginationLook.fingerSize),
       },
       insetInline: {
         default: beyondAControlUnder(targetSize.minimum),
-        [onATouchScreen]: `min(-2px, ${beyondAControlUnder(targetSize.minimum)})`,
+        [paginationLook.onATouchScreen]: `min(-2px, ${beyondAControlUnder(targetSize.minimum)})`,
       },
       position: "absolute",
     },

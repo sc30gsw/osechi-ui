@@ -1,8 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import { Group, type GroupProps } from "#/src/Group.tsx";
+import type { GroupProps } from "#/src/Group.tsx";
 import { type PaginationPart, paginationParts } from "#/src/pagination-context.ts";
+import { PaginationGroup } from "#/src/pagination-group.tsx";
 import type {
   PaginationDotsIcon,
   PaginationFormatLabel,
@@ -96,7 +97,7 @@ export function Pagination(rawProps: PaginationProps) {
   return (
     <Show when={hasPages()}>
       <PaginationRoot {...root} size={props.size}>
-        <Group gap={props.gap}>
+        <PaginationGroup gap={props.gap}>
           <Show when={props.withEdges}>
             <PaginationFirst icon={props.firstIcon} {...props.getControlProps?.("first")} />
           </Show>
@@ -118,7 +119,7 @@ export function Pagination(rawProps: PaginationProps) {
           <Show when={props.withEdges}>
             <PaginationLast icon={props.lastIcon} {...props.getControlProps?.("last")} />
           </Show>
-        </Group>
+        </PaginationGroup>
       </PaginationRoot>
     </Show>
   );

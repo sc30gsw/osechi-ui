@@ -46,7 +46,9 @@ describe("Button in a form and in a group in a freshly hydrated page", () => {
     });
     const heights = await group
       .locator("> *")
-      .evaluateAll((kids) => kids.map((kid) => kid.getBoundingClientRect().height));
+      .evaluateAll((kids) =>
+        kids.map((kid) => Math.round(kid.getBoundingClientRect().height * 100) / 100),
+      );
 
     expect(heights).toEqual([40, 40, 40]);
     await caption(

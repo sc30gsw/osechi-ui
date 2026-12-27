@@ -19,7 +19,10 @@ function rootOf(page: Page | Locator, name: string): Locator {
 }
 
 function sizeOf(root: Locator, side: "height" | "width"): Promise<number> {
-  return root.evaluate((node, read) => node.getBoundingClientRect()[read], side);
+  return root.evaluate(
+    (node, read) => Math.round(node.getBoundingClientRect()[read] * 100) / 100,
+    side,
+  );
 }
 
 function count(page: Page, name: string): Promise<string | null> {

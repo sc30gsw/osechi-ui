@@ -6,6 +6,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/UnstyledButtonSection.tsx"));
 
@@ -56,7 +57,7 @@ describe("an UnstyledButton in the UnstyledButton section", () => {
       await paddedLink.evaluate((root) => getComputedStyle(root).backgroundColor),
       "the grey box is painted",
     ).not.toBe("rgba(0, 0, 0, 0)");
-    expect(await paddedLink.evaluate((root) => root.getBoundingClientRect().width)).toBe(200);
+    expect((await sizeOf(paddedLink)).width).toBe(200);
 
     const submits = section.getByTestId("unstyled-button-submits");
     await section.getByRole("button", { name: "Leave the form", exact: true }).click();

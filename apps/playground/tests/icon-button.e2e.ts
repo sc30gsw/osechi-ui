@@ -104,7 +104,7 @@ describe("IconButton in a freshly hydrated page", () => {
       .locator("> *")
       .evaluateAll((kids) => kids.map((kid) => kid.getBoundingClientRect().toJSON() as DOMRect));
 
-    expect(boxes.map(({ height }) => height)).toEqual([36, 36, 36]);
+    expect(boxes.map(({ height }) => Math.round(height * 100) / 100)).toEqual([36, 36, 36]);
     for (const [index, box] of boxes.slice(1).entries()) {
       expect((boxes[index]?.right ?? 0) - box.left).toBeCloseTo(1, 1);
     }

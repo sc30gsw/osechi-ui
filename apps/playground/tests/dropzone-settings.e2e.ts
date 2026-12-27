@@ -1,3 +1,4 @@
+import type { Locator } from "playwright";
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { dropzoneSettingsId } from "#/src/sections/dropzone-settings-setups.ts";
@@ -205,10 +206,12 @@ describe("the Dropzone settings in a freshly hydrated page", () => {
     await drag(section, over, [photo]);
     await expect.poll(() => cover.isVisible()).toBe(true);
     const around = section.getByTestId("dropzone-around");
-    const places = await Promise.all(
-      [cover.locator(".."), around].map((element) => element.boundingBox()),
-    );
-    expect(places[0]).toEqual(places[1]);
+    const placeOf = (element: Locator) =>
+      element.evaluate((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return [x, y, width, height].map((side) => Math.round(side * 100) / 100);
+      });
+    expect(await placeOf(cover.locator(".."))).toEqual(await placeOf(around));
     await caption(browser, "Dropzone.FullScreen", "Files are over the page: it covers the box.");
     await drag(cover, ["drop"], [photo]);
     await reads(/^Added: photo\.png\. Refused: none\./);

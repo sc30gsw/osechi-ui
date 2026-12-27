@@ -7,6 +7,7 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test as base } from "#/tests/support/e2e-playground.ts";
 import { showsOnly } from "#/tests/support/shows-only.ts";
 import { inSection } from "#/tests/support/in-section.ts";
+import { sizeOf } from "#/tests/support/size-of.ts";
 
 const test = base.extend(showsOnly("../src/sections/SpaceSection.tsx"));
 
@@ -18,8 +19,8 @@ function spaceUnder(page: Page, label: string) {
     .locator("xpath=following-sibling::*[1]/*[1]");
 }
 
-function heightOf(page: Page, label: string): Promise<number> {
-  return spaceUnder(page, label).evaluate((node) => node.getBoundingClientRect().height);
+async function heightOf(page: Page, label: string): Promise<number> {
+  return (await sizeOf(spaceUnder(page, label))).height;
 }
 
 describe("a Space in a column too short for it", () => {
@@ -32,8 +33,8 @@ describe("a Space in a column too short for it", () => {
     await inSection(page, spaceSectionId)
       .getByText("A short column holding a space", { exact: true })
       .evaluate((node) => node.scrollIntoView({ block: "center" }));
-    const column = await spaceUnder(page, "A short column holding a space").evaluate(
-      (node) => node.parentElement?.getBoundingClientRect().height ?? 0,
+    const { height: column } = await sizeOf(
+      spaceUnder(page, "A short column holding a space").locator(".."),
     );
 
     await caption(

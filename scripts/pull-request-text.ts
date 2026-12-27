@@ -1,6 +1,7 @@
 import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verification.ts";
 import { coversPath } from "#/scripts/verification-skills.ts";
 import { type Commit } from "#/scripts/git.ts";
+import type { OwnChanges } from "#/scripts/pull-request-check/own-changes.ts";
 import {
   type FencedBlock,
   type Markdown,
@@ -11,16 +12,13 @@ import {
 } from "#/scripts/markdown.ts";
 
 export type AppSkill = { skill: string; paths: readonly string[] };
-export type PullRequestChanges = {
-  files: readonly string[];
-  commits: readonly Commit[];
-  appSkills: readonly AppSkill[];
-};
+export type PullRequestChanges = OwnChanges & { appSkills: readonly AppSkill[] };
 
 export const reviewLines = {
   "comment-sicko": "- comment-sicko: clean at ",
   Thermos: "- Thermos: no Medium or higher at ",
 } as const;
+export type ReviewName = keyof typeof reviewLines;
 export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
 export const caseLine = "- Case: ";
@@ -123,7 +121,7 @@ function commitNamed(subject: string, written: string, commits: readonly Commit[
   return matches.length === 0 ? { kind: "outside" } : { kind: "commit", commit: matches[0] };
 }
 
-function changedAfter(sha: string, { files, commits }: PullRequestChanges): string[] {
+function changedAfter(sha: string, { files, commits }: OwnChanges): string[] {
   const before = reachableFrom(sha, commits);
   return changedBy(
     commits.filter((commit) => !before.has(commit.sha)),
@@ -136,13 +134,45 @@ function changedBy(commits: readonly Commit[], files: readonly string[]): string
   return [...new Set(changed)];
 }
 
+export type RecordedReview = {
+  readonly review: ReviewName;
+  readonly commit: string;
+  readonly line: string;
+};
+
+function unreviewedProblems(
+  review: string,
+  written: string,
+  commit: string,
+  changes: OwnChanges,
+): string[] {
+  const after = changedAfter(commit, changes);
+  return after.length === 0
+    ? []
+    : [
+        `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")}. Those commits were not reviewed, so a newer hash here would be false. Run ${review} again on them, run scripts/record-review.ts in the checkout it read, and write the body again.`,
+      ];
+}
+
+export function staleReviewProblems(
+  records: readonly RecordedReview[],
+  changes: OwnChanges,
+): string[] {
+  const own = new Set(changes.commits.map(({ sha }) => sha));
+  return records
+    .filter(({ commit }) => own.has(commit))
+    .flatMap(({ review, commit }) =>
+      unreviewedProblems(review, commit.slice(0, 9), commit, changes),
+    );
+}
+
 function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
   const prose = verificationOf(markdown)?.prose ?? [];
   return Object.entries(reviewLines).flatMap(([review, prefix]) => {
     const line = prose.find((each) => each.startsWith(prefix));
     if (line === undefined) {
       return [
-        `## Verification has no line that starts "${prefix}". Run ${review} until it passes, then write that line with the commit it reviewed.`,
+        `## Verification has no line that starts "${prefix}". Run ${review} until it passes, run scripts/record-review.ts in the checkout it read, and write the body again.`,
       ];
     }
     const rest = line.slice(prefix.length);
@@ -158,16 +188,10 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
     if (named.kind === "ambiguous") return [named.problem];
     if (named.kind === "outside") {
       return [
-        `The ${review} line names ${written}, which is not a commit of this pull request. Name the commit it reviewed.`,
+        `The ${review} line names ${written}, which is not a commit of this pull request. Once ${review} passes, run scripts/record-review.ts in the checkout it read, and write the body again.`,
       ];
     }
-    const after = changedAfter(named.commit.sha, changes);
-    if (after.length > 0) {
-      return [
-        `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")}. Run ${review} again on those commits and name the last one.`,
-      ];
-    }
-    return [];
+    return unreviewedProblems(review, written, named.commit.sha, changes);
   });
 }
 

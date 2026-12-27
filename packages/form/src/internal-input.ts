@@ -82,19 +82,8 @@ function getterOf(read: () => unknown): PropertyDescriptor {
   return { enumerable: true, configurable: true, get: read };
 }
 
-function heardOnceFrom(run: () => void) {
-  let heard: EventTarget | null | undefined;
-  return {
-    own: (event?: Event) => {
-      heard = event?.target;
-      run();
-    },
-    inside: (event: Event) => {
-      const isHeard = event.target === event.currentTarget || event.target === heard;
-      heard = undefined;
-      if (!isHeard) run();
-    },
-  };
+function fromInside(event: Event) {
+  return event.target !== event.currentTarget;
 }
 
 export function boundInput(binding: Binding, bound: Bound) {
@@ -119,12 +108,19 @@ export function boundInput(binding: Binding, bound: Bound) {
     ),
   );
   if (bound.withFocus) {
-    const focus = heardOnceFrom(binding.focus);
-    const blur = heardOnceFrom(binding.blur);
-    props.onFocus = focus.own;
-    props.onFocusIn = focus.inside;
-    props.onBlur = blur.own;
-    props.onFocusOut = blur.inside;
+    let isBlurHeard = false;
+    props.onFocus = binding.focus;
+    props.onFocusIn = (event: Event) => {
+      if (fromInside(event)) binding.focus();
+    };
+    props.onBlur = () => {
+      isBlurHeard = true;
+      binding.blur();
+    };
+    props.onFocusOut = (event: Event) => {
+      if (fromInside(event) && !isBlurHeard) binding.blur();
+      isBlurHeard = false;
+    };
   }
   return props;
 }

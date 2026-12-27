@@ -566,7 +566,7 @@ describe("one input that loses the focus", () => {
     function Split(props: InputProps<string, "input">) {
       return (
         <div {...omit(props, "onBlur", "onFocus")}>
-          <input onBlur={props.onBlur} onFocus={props.onFocus} />
+          <input onBlur={() => props.onBlur?.()} onFocus={() => props.onFocus?.()} />
         </div>
       );
     }

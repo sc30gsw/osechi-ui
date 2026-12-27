@@ -49,9 +49,12 @@ const labelAtTheLeft = '[data-label-position="left"]';
 const isOn = ":has(> * > :checked)";
 const isDisabled = ":has(> * > :disabled)";
 const isHovered = ":has(> * > :enabled:hover)";
+const isPressed = ":has(> * > :enabled:active)";
 const reducedMotion = "@media (prefers-reduced-motion: reduce)";
 const forcedColors = "@media (forced-colors: active)";
 const slide = { duration: "300ms", easing: "cubic-bezier(0.32, 0.72, 0, 1)" } as const;
+
+const offHover = `color-mix(in oklab, ${tokens["--osechi-color-default"]} 80%, transparent)`;
 
 const styles = stylex.create({
   root: {
@@ -59,14 +62,16 @@ const styles = stylex.create({
       default: tokens["--osechi-color-default"],
       [isHovered]: {
         default: null,
-        "@media (hover: hover)": `color-mix(in oklab, ${tokens["--osechi-color-default"]} 80%, transparent)`,
+        "@media (hover: hover)": offHover,
       },
+      [isPressed]: offHover,
       [isOn]: {
         default: "var(--switch-color)",
         [isHovered]: {
           default: null,
           "@media (hover: hover)": variantColors.hover,
         },
+        [isPressed]: variantColors.hover,
       },
     },
     "--switch-color": variantColors.background,

@@ -23,11 +23,13 @@ export function HorizontalCollapseExample() {
           Side panel
         </Button>
       </Group>
-      <div {...getCollapseProps()}>
-        <Paper p="md" w={240} withBorder>
-          This panel is 240 pixels wide.
-        </Paper>
-      </div>
+      <Group>
+        <div {...getCollapseProps()}>
+          <Paper p="md" w={240} withBorder>
+            This panel is 240 pixels wide.
+          </Paper>
+        </div>
+      </Group>
       <Readout label="State" value={state()} />
     </Stack>
   );

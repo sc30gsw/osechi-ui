@@ -1,0 +1,17 @@
+import * as stylex from "@stylexjs/stylex";
+
+const clear = "transparent";
+const press = { WebkitTapHighlightColor: "transparent" } as const;
+
+export const styles = stylex.create({
+  root: { WebkitTapHighlightColor: "transparent", cursor: "pointer" },
+  control: {
+    WebkitTapHighlightColor: clear,
+    cursor: { default: "pointer", ":disabled": "not-allowed" },
+  },
+  spread: { ...press, cursor: "pointer" },
+  text: { cursor: "text" },
+  off: { cursor: { default: "default", ":disabled": "not-allowed" } },
+});
+
+export const props = { pointer: "pointer" };

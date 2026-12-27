@@ -15,11 +15,11 @@ The models in `formal/tree` are the hand-written TLA+ specification of that beha
 
 | Covered code | What this skill checks |
 | --- | --- |
-| `packages/core/src/tree-key-states.ts`, `formal/tree/TreeKeys.tla` | Where a key moves the focus, and what a press, a key and the app select. |
-| `packages/core/src/tree-load-states.ts`, `formal/tree/TreeLoad.tla` | When a node loads its children, and which change the app is told. |
-| `packages/core/src/tree-drag-states.ts`, `formal/tree/TreeDrag.tla` | Which node the pointer drags, and the place that is marked. |
-| `packages/core/src/tree-move-states.ts`, `formal/tree/TreeMove.tla` | The places that the keyboard reaches with a node, with and without places that `allowDrop` refuses. |
-| `packages/core/src/create-tree.ts`, `create-tree-drag.ts`, `create-tree-move.ts`, `tree-item.ts`, `flat-tree-root.ts` | The code that calls the kernels, which the browser replays drive through `Tree` and `FlatTreeNode`. |
+| `packages/core/src/tree-key-states.ts`, `formal/tree/TreeKeys.*` | Where a key moves the focus, and what a press, a key and the app select. |
+| `packages/core/src/tree-load-states.ts`, `formal/tree/TreeLoad.*` | When a node loads its children, and which change the app is told. |
+| `packages/core/src/tree-drag-states.ts`, `formal/tree/TreeDrag.*` | Which node the pointer drags, and the place that is marked. |
+| `packages/core/src/tree-move-states.ts`, `formal/tree/TreeMove.*` | The places that the keyboard reaches with a node, with and without places that `allowDrop` refuses. |
+| `packages/core/src/create-tree.ts`, `packages/core/src/create-tree-drag.ts`, `packages/core/src/create-tree-move.ts`, `packages/core/src/bind-tree-nodes.ts`, `packages/core/src/tree-item.ts`, `packages/core/src/flat-tree-root.ts` | The code that calls the kernels, which the browser replays drive through `Tree` and `FlatTreeNode`. |
 | `tests/formal-tree-differential.test.ts`, `tests/support/formal-tree-successors.ts` | The kernel replays, and the number of states of each model. |
 | `packages/core/tests/tree-model.browser.test.tsx`, `packages/primitives/tests/support/model-graph.ts`, `tests/support/state-graph-command.ts` | The browser replays. |
 

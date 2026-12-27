@@ -1,6 +1,6 @@
 import { Tree, type TreeNodeData, type TreeProps } from "@osechi/core";
 
-export function Demo(props: Omit<TreeProps, "data">) {
+export function Demo(props: TreeProps) {
   const data: TreeNodeData[] = [
     {
       value: "docs",

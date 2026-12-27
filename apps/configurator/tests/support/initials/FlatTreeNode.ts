@@ -1,7 +1,7 @@
 export const FlatTreeNode = {
-  node: { value: "src", label: "src" },
-  level: 1,
-  parent: null,
+  node: { value: "src/pages", label: "pages" },
+  level: 2,
+  parent: "src",
   hasChildren: true,
   expanded: false,
 };

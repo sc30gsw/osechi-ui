@@ -22,11 +22,11 @@ export function state({ status, stale }: TreeLoadVars) {
 }
 
 const steps: Readonly<Record<string, string>> = {
-  expand: "you expand the node",
-  collapse: "you collapse the node",
+  expand: "you open the node",
+  collapse: "you close the node",
   toggle: "you press the node",
   expandAll: "the app expands every node",
-  load: "the app loads the node",
+  load: "the app asks for the children",
   resolveWithChildren: "the load ends with children",
   resolveWithout: "the load ends without children",
   reject: "the load fails",

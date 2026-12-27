@@ -19,7 +19,7 @@ const steps: Readonly<Record<string, string>> = {
   pickUp: "you press Control and an arrow key",
   press: "you press an arrow key, Home or End",
   escape: "you press Escape",
-  leave: "the focus leaves the node",
+  leave: "the focus goes to another element",
   enter: "you press Enter",
 };
 

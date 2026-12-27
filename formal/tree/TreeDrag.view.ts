@@ -23,7 +23,7 @@ const steps: Readonly<Record<string, string>> = {
   refused: "you drag over a place that allowDrop refuses",
   leave: "you leave a node",
   drop: "you drop",
-  end: "the drag ends",
+  end: "the browser says the drag is over",
 };
 
 export function step(action: string): string {

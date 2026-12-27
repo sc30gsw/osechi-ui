@@ -423,6 +423,22 @@ export function installBrowsersIn(worktreeDirectory: string): void {
   }
 }
 
+export function drawFirstFrameIn(worktreeDirectory: string): void {
+  const result = spawnSync(
+    vpBinaryIn(worktreeDirectory),
+    ["exec", "node", join(import.meta.dirname, "draw-first-frame.mjs")],
+    {
+      cwd: worktreeDirectory,
+      env: withTheTreesOwnBin(cleanEnvironment(), worktreeDirectory),
+      encoding: "utf8",
+      timeout: 60_000,
+    },
+  );
+  if (result.status !== 0) {
+    throw new Error(`WebKit drew no frame in worktree: ${result.stderr || result.stdout}`);
+  }
+}
+
 export function removeWorktree(repoRoot: string, worktreeDirectory: string): void {
   gitRun(["worktree", "remove", "--force", worktreeDirectory], {
     cwd: repoRoot,

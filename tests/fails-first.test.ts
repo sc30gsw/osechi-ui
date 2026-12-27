@@ -26,6 +26,11 @@ import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
+const stepsOfARun = [
+  `exec playwright install ${engineNames.join(" ")}`,
+  `exec node ${join(repositoryRoot, "scripts/draw-first-frame.mjs")}`,
+];
+
 const failsFirstCheck = join(repositoryRoot, "scripts/check-fails-first.ts");
 
 const vitestStandIn = `
@@ -211,7 +216,7 @@ type CheckRun = {
   readonly skipped: readonly string[];
   readonly flagged: readonly string[];
   readonly installs: readonly string[];
-  readonly browserInstalls: readonly string[];
+  readonly browserSteps: readonly string[];
   readonly pathFirsts: readonly string[];
   readonly vpVersions: readonly string[];
   readonly pnpmVersions: readonly string[];
@@ -296,7 +301,7 @@ async function inScratchRepository(
       const installs = existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n") : [];
       rmSync(calls, { force: true });
       const browserCalls = join(bin, "vp.calls");
-      const browserInstalls = existsSync(browserCalls)
+      const browserSteps = existsSync(browserCalls)
         ? readFileSync(browserCalls, "utf8").trim().split("\n")
         : [];
       rmSync(browserCalls, { force: true });
@@ -318,7 +323,7 @@ async function inScratchRepository(
         skipped: subjectsIn(run.stdout, (line) => line.includes(": skipped, because")),
         flagged: subjectsIn(run.stderr, () => true),
         installs,
-        browserInstalls,
+        browserSteps,
         pathFirsts,
         vpVersions: linesOf("vp.version.seen"),
         pnpmVersions: linesOf("pnpm.version.seen"),
@@ -908,7 +913,7 @@ test(
 );
 
 test(
-  "each run of a fix installs the browsers of its own tree, at the commit and on its parent, so a branch behind the browser revisions of its base still finds its own",
+  "each run of a fix installs the browsers of its own tree, then has WebKit draw a frame so that no test waits for its first shaders, at the commit and on its parent",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(brokenSources, ({ base, commit, check }) => {
@@ -920,9 +925,9 @@ test(
 
       expect(run).toMatchObject({ status: 0, held: ["fix: a"] });
       expect(
-        run.browserInstalls.map((call) => call.replace(/^\S+osechi-fails-first-\S+ /, "")),
-      ).toEqual(Array(2).fill(`exec playwright install ${engineNames.join(" ")}`));
-      expect(run.browserInstalls.every((call) => call.includes("osechi-fails-first-"))).toBe(true);
+        run.browserSteps.map((call) => call.replace(/^\S+osechi-fails-first-\S+ /, "")),
+      ).toEqual([...stepsOfARun, ...stepsOfARun]);
+      expect(run.browserSteps.every((call) => call.includes("osechi-fails-first-"))).toBe(true);
     });
   },
 );

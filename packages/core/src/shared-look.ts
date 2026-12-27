@@ -3,7 +3,7 @@ import type { CompiledPart } from "#/src/part-sources.ts";
 type Look = Readonly<Record<string, CompiledPart>>;
 
 type Unshared<Shared extends Look> = {
-  readonly [Part in keyof Shared]: {
+  readonly [Part in keyof Shared]?: {
     readonly [Property in Exclude<keyof Shared[Part], "$$css">]?: never;
   };
 };

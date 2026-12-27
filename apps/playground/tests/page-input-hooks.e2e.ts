@@ -174,10 +174,10 @@ describe("the page and input hooks on a freshly hydrated page", () => {
     await focusOn(hydrated, sectionId, hook);
     const { reads, field } = hookExample(hydrated, sectionId, hook);
 
-    await reads("Environment", "default");
+    await reads("Current environment", "default");
     await caption(hydrated, hook, "Before: the default environment.");
     await field("Run this part as a test does").check();
-    await reads("Environment", "test");
+    await reads("Current environment", "test");
     await caption(hydrated, hook, "After the switch: the test environment.");
   });
 });

@@ -4,7 +4,7 @@ import { Readout } from "#/src/Readout.tsx";
 
 function CurrentEnv() {
   const env = createEnv();
-  return <Readout label="Environment" value={env()} />;
+  return <Readout label="Current environment" value={env()} />;
 }
 
 export function EnvExample() {

@@ -13,7 +13,6 @@ type ShownValue<T> = [
   value: Accessor<T>,
   setValue: (value: T) => void,
   controlled: Accessor<boolean>,
-  setValueInEffect: (value: T) => void,
 ];
 
 const presses: ReadonlySet<string> = new Set(["click", "keydown", "mousedown", "touchstart"]);
@@ -27,21 +26,12 @@ export function landUserPress(): void {
 }
 
 export function createShownValue<T>(options: ShownValueOptions<T>): ShownValue<T> {
-  let inEffect = false;
   const [value, setValue, controlled] = createUncontrolled<T>({
     ...options,
     onChange: (next) => {
-      if (!inEffect && !untrack(controlled)) landUserPress();
+      if (!untrack(controlled)) landUserPress();
       options.onChange?.(next);
     },
   });
-  const setValueInEffect = (next: T) => {
-    inEffect = true;
-    try {
-      setValue(next);
-    } finally {
-      inEffect = false;
-    }
-  };
-  return [value, setValue, controlled, setValueInEffect];
+  return [value, setValue, controlled];
 }

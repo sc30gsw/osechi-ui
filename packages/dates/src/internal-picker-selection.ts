@@ -1,5 +1,5 @@
 import type { CalendarController } from "#/src/create-calendar.ts";
-import { createEffect, createMemo, createSignal, untrack } from "solid-js";
+import { createMemo, createSignal, createTrackedEffect, untrack } from "solid-js";
 import type { Period } from "#/src/internal-periods.ts";
 import type { PickerSettings } from "#/src/internal-picker-settings.ts";
 import { selectedDates, type SelectedDates } from "#/src/internal-selected-dates.ts";
@@ -65,16 +65,15 @@ export function createPickerSelection(
         before.selected === after.selected && before.hovered === after.hovered,
     },
   );
-  const type = createMemo(() => props.type);
-  createEffect(
-    type,
-    () => {
-      untrack(() => {
-        if (!held.controlled()) held.askInEffect(first());
-      });
-    },
-    { defer: true },
-  );
+  let heldType = untrack(() => props.type);
+  createTrackedEffect(() => {
+    const type = props.type;
+    if (type === heldType) return;
+    heldType = type;
+    untrack(() => {
+      if (!held.controlled()) held.ask(first());
+    });
+  });
   const take = (event: SelectionEvent) => {
     const step = untrack(() =>
       selectionAfter({ selected: ofThisType(held.latest()), hovered: selection().hovered }, event, {

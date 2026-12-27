@@ -1,6 +1,6 @@
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createRoot, createSignal, flush } from "solid-js";
 import { expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type { LibraryExports } from "../../../scripts/library-exports.ts";
@@ -254,7 +254,8 @@ test("another prop given together with the same type leaves the dates the picker
 });
 
 test("a press that changes the type starts the dates again, with one call and no complaint of Solid's", async () => {
-  const onChange = vi.fn();
+  const calendar = createRoot(() => createCalendar({ defaultDate: "2022-04-11" }));
+  const onChange = vi.fn(() => calendar.setLevel("year"));
   using warnings = vi.spyOn(console, "warn");
   const [type, setType] = createSignal<"default" | "range">("default");
   using page = mounted(() => (

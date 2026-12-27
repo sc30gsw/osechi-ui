@@ -77,22 +77,14 @@ const styles = stylex.create({
     position: "absolute",
   },
   resizeHandle: {
-    cursor: {
-      default: "nwse-resize",
-      ':is([data-corner="top-right"], [data-corner="bottom-left"])': "nesw-resize",
-    },
+    cursor: "var(--image-cropper-cursor)",
     height: `min(${targetSize.minimum}, 50%)`,
     inset: "var(--image-cropper-place)",
     pointerEvents: "auto",
     position: "absolute",
     width: `min(${targetSize.minimum}, 50%)`,
     "::after": {
-      boxShadow: {
-        default: "inset 0.1875rem 0.1875rem white",
-        '[data-corner="top-right"]': "inset -0.1875rem 0.1875rem white",
-        '[data-corner="bottom-left"]': "inset 0.1875rem -0.1875rem white",
-        '[data-corner="bottom-right"]': "inset -0.1875rem -0.1875rem white",
-      },
+      boxShadow: "var(--image-cropper-mark)",
       content: "''",
       filter: "drop-shadow(0 0 1px black)",
       inset: "0.3125rem",
@@ -122,12 +114,28 @@ const lines = [
   { orientation: "horizontal", position: 2, inset: `${twoThirds} 0 auto` },
 ] as const;
 
-const placeOf: Readonly<Record<(typeof corners)[number], string>> = {
-  "top-left": "0 auto auto 0",
-  "top-right": "0 0 auto auto",
-  "bottom-left": "auto auto 0 0",
-  "bottom-right": "auto 0 0 auto",
-};
+const cornerStyles = {
+  "top-left": {
+    "--image-cropper-place": "0 auto auto 0",
+    "--image-cropper-cursor": "nwse-resize",
+    "--image-cropper-mark": "inset 0.1875rem 0.1875rem white",
+  },
+  "top-right": {
+    "--image-cropper-place": "0 0 auto auto",
+    "--image-cropper-cursor": "nesw-resize",
+    "--image-cropper-mark": "inset -0.1875rem 0.1875rem white",
+  },
+  "bottom-left": {
+    "--image-cropper-place": "auto auto 0 0",
+    "--image-cropper-cursor": "nesw-resize",
+    "--image-cropper-mark": "inset 0.1875rem -0.1875rem white",
+  },
+  "bottom-right": {
+    "--image-cropper-place": "auto 0 0 auto",
+    "--image-cropper-cursor": "nwse-resize",
+    "--image-cropper-mark": "inset -0.1875rem -0.1875rem white",
+  },
+} satisfies Readonly<Record<(typeof corners)[number], JSX.CSSProperties>>;
 
 export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
   const props = withDefaults(defaults, rawProps);
@@ -250,7 +258,7 @@ export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
           <For each={corners}>
             {(corner) => {
               const handle = part("resizeHandle", () => ({
-                style: { "--image-cropper-place": placeOf[corner] },
+                style: cornerStyles[corner],
               }));
               return <span {...handle} data-corner={corner} aria-hidden="true" />;
             }}

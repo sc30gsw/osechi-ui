@@ -43,7 +43,7 @@ export const imageCropperFixtures = {
     keptPartStyles: { overlay: { display: "none" } },
     behaviourWrites: {
       gridLine: ["--image-cropper-place"],
-      resizeHandle: ["--image-cropper-place"],
+      resizeHandle: ["--image-cropper-place", "--image-cropper-cursor", "--image-cropper-mark"],
     },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };

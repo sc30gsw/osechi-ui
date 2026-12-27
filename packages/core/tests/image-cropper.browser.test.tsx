@@ -1062,3 +1062,18 @@ test("what an action saves beside a photo that is still to come lands, and the p
   await vi.waitFor(() => expect(page.image().src).toBe(wide), { interval: 5 });
   await isMeasured(page);
 });
+
+test("each corner has the pointer of its diagonal and a mark turned to the middle", async () => {
+  const page = await cropper({ resizable: true });
+  const looks = [...page.overlay().querySelectorAll<HTMLElement>("[data-corner]")].map((corner) => [
+    corner.dataset.corner,
+    getComputedStyle(corner).cursor,
+    getComputedStyle(corner, "::after").boxShadow.match(/-?\d+px -?\d+px/)?.[0],
+  ]);
+  expect(looks).toEqual([
+    ["top-left", "nwse-resize", "3px 3px"],
+    ["top-right", "nesw-resize", "-3px 3px"],
+    ["bottom-left", "nesw-resize", "3px -3px"],
+    ["bottom-right", "nwse-resize", "-3px -3px"],
+  ]);
+});

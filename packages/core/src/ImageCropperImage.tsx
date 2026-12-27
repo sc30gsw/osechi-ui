@@ -14,7 +14,6 @@ import { stableClass } from "#/src/stable-class.ts";
 
 const styles = stylex.create({
   root: {
-    WebkitUserDrag: "none",
     inset: 0,
     margin: "auto",
     maxHeight: "none",

@@ -5,6 +5,7 @@ import { createDataGridColumnHelper } from "#/src/create-data-grid-column-helper
 import { createDataGrid } from "#/src/create-data-grid.ts";
 import type { DataGridProps } from "#/src/index.ts";
 import { builtStylesheetLoaded } from "#/tests/support/built-stylesheet.ts";
+import { mount } from "#/tests/support/harness.ts";
 
 const { DataGrid } = await import("#/dist/DataGrid.jsx");
 
@@ -27,11 +28,15 @@ const people: readonly Person[] = [
 let leave: (() => void) | undefined;
 afterEach(() => leave?.());
 
-function drawn(props: () => DataGridProps<Person>, width = 600) {
+function drawn(
+  props: () => DataGridProps<Person>,
+  width = 600,
+  draw = (own: () => DataGridProps<Person>) => <DataGrid<Person> {...own()} />,
+) {
   const host = document.createElement("div");
   host.style.width = `${width}px`;
   document.body.append(host);
-  const dispose = render(() => <DataGrid<Person> {...props()} />, host);
+  const dispose = render(() => draw(props), host);
   flush();
   leave = () => {
     dispose();
@@ -96,6 +101,61 @@ test("an edit of one field writes one cell and keeps every element", () => {
   expect(
     new Set(seen.map(({ target }) => target.parentElement?.closest("td") ?? target)).size,
   ).toBe(1);
+});
+
+test("a control in a cell keeps its element and its focus while its record changes", () => {
+  const [data, setData] = createSignal(people);
+  const template = vi.fn((cell: { getValue: () => string }) => <input value={cell.getValue()} />);
+  const withInput = column.columns([
+    column.accessor("name", { header: "Name", cell: template }),
+    column.accessor("age", { header: () => <button>Age</button> }),
+  ]);
+  const { all } = drawn(() => ({ data: data(), columns: withInput }));
+  const [input] = all<HTMLInputElement>("input");
+  const [button] = all("th button");
+  input?.focus();
+  const change = (part: Partial<Person>) => {
+    setData((before) => before.map((each) => (each.id === "a" ? { ...each, ...part } : each)));
+    flush();
+  };
+  change({ age: 37 });
+  expect(texts(all("td"))[1]).toBe("37");
+  change({ name: "Ada L" });
+  expect(all("input")[0]).toBe(input);
+  expect(document.activeElement).toBe(input);
+  expect(input?.value).toBe("Ada L");
+  expect(all("th button")[0]).toBe(button);
+  expect(template).toHaveBeenCalledTimes(3);
+});
+
+test("a control in a header keeps its element while another column is hidden", () => {
+  const store = mount(() =>
+    createDataGrid<Person>({
+      data: people,
+      columns: column.columns([
+        column.accessor("name", { header: () => <input /> }),
+        column.accessor("age", { header: "Age" }),
+      ]),
+    }),
+  );
+  const { all } = drawn(() => ({ store }));
+  const [input] = all("th input");
+  store.table.getColumn("age")?.toggleVisibility(false);
+  flush();
+  expect(all("th")).toHaveLength(1);
+  expect(all("th input")[0]).toBe(input);
+});
+
+test("a column moved to the start takes its own width with it", () => {
+  const { all } = drawn(() => ({
+    store: createDataGrid<Person>({
+      data: people,
+      columns,
+      tableOptions: { initialState: { columnPinning: { start: ["age"], end: [] } } },
+    }),
+  }));
+  expect(texts(all("th"))).toEqual(["Age", "Name"]);
+  expect(all("th")[0]?.getBoundingClientRect().width).toBe(80);
 });
 
 test("fixed columns take their sizes, and the last one the rest", () => {
@@ -174,6 +234,41 @@ test("a grid with no rows shows its empty state in one cell over every column", 
   flush();
   expect(all("tbody tr")).toHaveLength(3);
   expect(emptyState).toHaveBeenCalledOnce();
+});
+
+test("an element given as the empty state is made once", () => {
+  const made = vi.fn();
+  const Nobody = () => {
+    made();
+    return <b>Nobody</b>;
+  };
+  const [data, setData] = createSignal<readonly Person[]>([]);
+  const { all } = drawn(
+    () => ({ columns }),
+    600,
+    (own) => <DataGrid<Person> {...own()} data={data()} emptyState={<Nobody />} />,
+  );
+  expect(texts(all("tbody b"))).toEqual(["Nobody"]);
+  setData([]);
+  flush();
+  expect(made).toHaveBeenCalledOnce();
+});
+
+test("a grid with fixed props still takes typed records and columns", () => {
+  const Striped = DataGrid.withProps({ striped: true });
+  const { all } = drawn(given, 600, (own) => <Striped<Person> {...own()} columns={columns} />);
+  expect(all("[data-striped]")).toHaveLength(2);
+});
+
+test("a wrapping cell breaks a word wider than its column", () => {
+  const long = [{ id: "a", name: "Averyveryveryveryveryverylongword", age: 1 }];
+  const narrow = column.columns([
+    column.accessor("name", { header: "Name", size: 60 }),
+    column.accessor("age", {}),
+  ]);
+  const { all } = drawn(() => ({ data: long, columns: narrow, textOverflow: "wrap" }));
+  const [cell] = all("td");
+  expect(cell?.scrollWidth).toBe(cell?.clientWidth);
 });
 
 test("a grid with a height scrolls inside it, in a ScrollArea or by the browser", () => {

@@ -3,17 +3,15 @@ import type { FixtureOf } from "#/tests/fixtures.ts";
 
 const columns = [{ id: "name", accessorKey: "name", header: "Name" }] as never;
 
-const people = [{ name: "Ada" }, { name: "Bo" }];
-
 export const dataGridFixtures = {
   DataGrid: {
     tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
+    behaviourWrites: { table: ["min-width"] },
     elementProps: { emptyState: true },
-    props: { data: people, columns, striped: true, withColumnBorders: true },
-    drawings: [{ data: [], columns, emptyState: "Nobody" }],
+    props: { data: [], columns, emptyState: "Nobody", withScrollArea: false },
   },
 } satisfies { readonly [Name in keyof LibraryExports]?: FixtureOf<Name> };
 

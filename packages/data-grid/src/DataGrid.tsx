@@ -18,10 +18,11 @@ import * as stylex from "@stylexjs/stylex";
 import { children, createMemo, For, omit, Show } from "solid-js";
 import { createDataGrid } from "#/src/create-data-grid.ts";
 import { dataGridVariables } from "#/src/DataGrid.variables.ts";
-import { cellContent, headerAttributes, headerContent, isGroup } from "#/src/internal-content.ts";
+import { CellContent, HeaderContent } from "#/src/internal-content.tsx";
+import { headerAttributes, isGroup } from "#/src/internal-header.ts";
 import { GridColumns } from "#/src/internal-grid-columns.tsx";
 import { GridScroller } from "#/src/internal-grid-scroller.tsx";
-import { GivenRowProps } from "#/src/internal-row-props.tsx";
+import { RowPropsReadOnce } from "#/src/internal-row-props.tsx";
 import type { RowData } from "#/src/internal-table-core.ts";
 import type {
   DataGridCell,
@@ -53,8 +54,6 @@ const cellLook = {
   overflow: "clip",
   paddingInline: "var(--data-grid-cell-padding-x)",
   textAlign: { default: "start", '[data-align="center"]': "center", '[data-align="end"]': "end" },
-  textOverflow: "var(--data-grid-text-overflow)",
-  whiteSpace: "var(--data-grid-white-space)",
 } as const;
 
 const styles = stylex.create({
@@ -117,8 +116,9 @@ const styles = stylex.create({
     position: "relative",
   },
   scrollContainer: {
-    display: { default: "flex", "[data-native]": "block" },
-    flexDirection: "column",
+    display: { default: "grid", "[data-native]": "block" },
+    gridTemplateColumns: "minmax(0, 1fr)",
+    gridTemplateRows: "minmax(0, 1fr)",
     height: "var(--data-grid-height)",
     minHeight: "var(--data-grid-min-height)",
     overflow: { default: null, "[data-native]": "auto" },
@@ -162,6 +162,8 @@ const styles = stylex.create({
     fontWeight: tokens["--osechi-font-weight-medium"],
     paddingBlock: 0,
     position: "relative",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
     "::after": {
       backgroundColor: "var(--data-grid-border-color)",
       content: { default: null, ":not(:first-child)": '""' },
@@ -179,7 +181,10 @@ const styles = stylex.create({
     borderBlockStartColor: "var(--data-grid-row-border-color)",
     borderBlockStartStyle: "solid",
     borderBlockStartWidth: "var(--data-grid-line-width)",
+    overflowWrap: "anywhere",
     paddingBlock: "var(--data-grid-cell-padding-y)",
+    textOverflow: "var(--data-grid-text-overflow)",
+    whiteSpace: "var(--data-grid-white-space)",
   },
   emptyState: {
     backgroundColor: tokens["--osechi-color-surface"],
@@ -205,13 +210,13 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
     size?: DataGridSize;
     /** Draws a line around the grid, on unless `false`. */
     withTableBorder?: boolean;
-    /** Draws a line between the rows, on unless `false`. `subtle` draws a fainter one, whatever `borderColor` is. */
+    /** Draws a line between the rows, on unless `false`. `subtle` draws a fainter one, which keeps its own colour. */
     withRowBorders?: boolean | "subtle";
     /** Draws a line between the columns. */
     withColumnBorders?: boolean;
     /** The corners of the grid: a key of the `radius` scale, a number of pixels or any CSS length. */
     radius?: VariableProp<typeof dataGridVariables, "data-grid-radius">;
-    /** The colour of every line of the grid: a palette, a palette's shade or any CSS colour. */
+    /** The colour of every line of the grid, but the `subtle` ones between the rows: a palette, a palette's shade or any CSS colour. */
     borderColor?: OsechiColor;
     /** Fills every other row, from the first row with `odd` or `true` and from the second with `even`. */
     striped?: boolean | "odd" | "even";
@@ -225,25 +230,33 @@ export type DataGridProps<Data extends RowData = RowData> = ElementProps<
     tabularNums?: boolean;
     /** With `fixed` the `size` of each column sets its width and the last one takes the rest. With `auto` the content sets them. */
     tableLayout?: "fixed" | "auto";
-    /** What a cell does with text wider than it: ends it with an ellipsis, wraps it or cuts it. */
+    /** What a cell of a row does with text wider than it: ends it with an ellipsis, wraps it or cuts it. A header always ends it with an ellipsis. */
     textOverflow?: "ellipsis" | "wrap" | "clip";
     /** Shown in one cell over all columns while there are no rows. A function receives the number of records and the table. */
     emptyState?: JSX.Element | ((payload: DataGridEmptyStatePayload<Data>) => JSX.Element);
-    /** Gives attributes and handlers to a row. A handler runs before the grid's own. */
+    /** Gives attributes and handlers to a row. Its `onClick` and `onDblClick` run before `onRowClick` and `onRowDoubleClick`. */
     getRowProps?: (row: DataGridRow<Data>) => DataGridRowProps | undefined;
     onRowClick?: (row: DataGridRow<Data>, event: MouseEvent) => void;
     onRowDoubleClick?: (row: DataGridRow<Data>, event: MouseEvent) => void;
     onCellClick?: (cell: DataGridCell<Data>, event: MouseEvent) => void;
-    /** The height of the rows and the header together, which then scroll inside the grid. */
+    /** The height of the rows and the header together, which then scroll inside the grid. `h` and `mah` cut the rows off instead. */
     height?: VariableProp<typeof dataGridVariables, "data-grid-height">;
     /** The least height of the rows and the header together. */
     minHeight?: VariableProp<typeof dataGridVariables, "data-grid-min-height">;
     /** Scrolls in a ScrollArea, on unless `false`, which leaves the scrollbars of the browser. */
     withScrollArea?: boolean;
-    /** The props of the ScrollArea. */
+    /** The props of the ScrollArea, over the ones the grid gives it. */
     scrollAreaProps?: ScrollAreaProps;
   }
 >;
+
+type FixedProps = Parameters<ReturnType<typeof withProps<DataGridProps>>>[0];
+
+type FixedDataGrid = {
+  <Data extends RowData>(props: DataGridProps<Data>): JSX.Element;
+  extend: typeof extend<DataGridProps>;
+  withProps: (fixed: FixedProps) => FixedDataGrid;
+};
 
 const defaults = defaultsOf<DataGridProps>(dataGridVariables)({
   withTableBorder: true,
@@ -272,15 +285,21 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
       createDataGrid<Data>({ data: () => own.data ?? [], columns: () => own.columns ?? [] }),
   );
   const table = () => store().table;
-  const leaves = () => table().getVisibleLeafColumns();
+  const leaves = createMemo(() => [
+    ...table().getStartVisibleLeafColumns(),
+    ...table().getCenterVisibleLeafColumns(),
+    ...table().getEndVisibleLeafColumns(),
+  ]);
   const isFixed = () => props.tableLayout !== "auto";
   const widthOfTheColumns = () =>
     `${leaves().reduce((sum, column) => sum + column.getSize(), 0)}px`;
   const rows = () => table().getRowModel().rows;
+  const hasRows = createMemo(() => rows().length > 0);
   const emptyState = children(() => {
-    if (rows().length > 0) return undefined;
-    if (typeof own.emptyState !== "function") return own.emptyState;
-    return own.emptyState({
+    if (hasRows()) return undefined;
+    const given = own.emptyState;
+    if (typeof given !== "function") return given;
+    return given({
       rowCount: table().options.rowCount ?? table().getCoreRowModel().rows.length,
       table: table(),
     });
@@ -362,7 +381,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                           scope={isGroup(header()) ? "colgroup" : "col"}
                           colspan={header().colSpan}
                         >
-                          {headerContent(header())}
+                          <HeaderContent header={header()} />
                         </th>
                       )}
                     </For>
@@ -385,7 +404,7 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                 }
               >
                 {(row, index) => (
-                  <GivenRowProps from={own.getRowProps?.(row())}>
+                  <RowPropsReadOnce from={own.getRowProps?.(row())}>
                     {(given) => (
                       <tr
                         {...omit(given(), "class", "style")}
@@ -411,13 +430,13 @@ export function DataGrid<Data extends RowData>(rawProps: DataGridProps<Data>) {
                               data-align={cell().column.columnDef.meta?.align}
                               onClick={(event) => own.onCellClick?.(cell(), event)}
                             >
-                              {cellContent(cell)}
+                              <CellContent cell={cell()} />
                             </td>
                           )}
                         </For>
                       </tr>
                     )}
-                  </GivenRowProps>
+                  </RowPropsReadOnce>
                 )}
               </For>
             </tbody>
@@ -440,4 +459,4 @@ DataGrid.classes = {
   emptyState: stableClass("DataGrid", "emptyState"),
 };
 DataGrid.extend = extend<DataGridProps>;
-DataGrid.withProps = withProps(DataGrid);
+DataGrid.withProps = withProps(DataGrid) as (fixed: FixedProps) => FixedDataGrid;

@@ -18,8 +18,6 @@ export function GridScroller(props: GridScrollerProps): JSX.Element {
         unstyled={props.unstyled}
         offsetScrollbars="present"
         scrollbars={props.limitsHeight ? "xy" : "x"}
-        flex="1 1 auto"
-        mih={0}
         {...props.scrollAreaProps}
       >
         {content()}

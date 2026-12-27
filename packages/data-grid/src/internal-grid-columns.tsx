@@ -7,17 +7,13 @@ type GridColumnsProps<Data extends RowData> = {
   readonly columns: ReturnType<DataGridTable<Data>["getVisibleLeafColumns"]>;
 };
 
-/** Gives each column its size, but the last, which takes what is left. */
 export function GridColumns<Data extends RowData>(props: GridColumnsProps<Data>): JSX.Element {
+  const takesTheRest = (index: number) => index === props.columns.length - 1;
   return (
     <colgroup>
       <For each={props.columns} keyed={(column) => column.id}>
         {(column, index) => (
-          <col
-            style={
-              index() < props.columns.length - 1 ? { width: `${column().getSize()}px` } : undefined
-            }
-          />
+          <col style={takesTheRest(index()) ? undefined : { width: `${column().getSize()}px` }} />
         )}
       </For>
     </colgroup>

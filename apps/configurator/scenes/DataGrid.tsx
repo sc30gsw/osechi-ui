@@ -17,6 +17,6 @@ const elements: readonly Element[] = [
   { symbol: "Ba", name: "Barium", mass: 137.33 },
 ];
 
-export function Demo(props: Omit<DataGridProps<Element>, "columns" | "data" | "store">) {
+export function Demo(props: DataGridProps<Element>) {
   return <DataGrid<Element> {...props} data={elements} columns={columns} />;
 }

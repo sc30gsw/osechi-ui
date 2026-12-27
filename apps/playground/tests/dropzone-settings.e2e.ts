@@ -87,12 +87,20 @@ describe("the Dropzone settings in a freshly hydrated page", () => {
     const reads = (text: string | RegExp) => expect.poll(() => told.textContent()).toMatch(text);
     const drop = (...files: GivenFile[]) => drag(zone, [...over, "drop"], files);
     const opensADialog = async (act: () => Promise<void>) => {
-      const dialog = page.waitForEvent("filechooser", { timeout: 1000 }).then(
-        () => true,
-        () => false,
-      );
+      const dialog = page.waitForEvent("filechooser");
       await act();
-      return dialog;
+      await dialog;
+    };
+    const opensNoDialog = async (act: () => Promise<void>) => {
+      let opened = false;
+      const hear = () => {
+        opened = true;
+      };
+      page.on("filechooser", hear);
+      await act();
+      await page.waitForTimeout(500);
+      page.off("filechooser", hear);
+      expect(opened).toBe(false);
     };
 
     await drop(photo, other);
@@ -155,25 +163,24 @@ describe("the Dropzone settings in a freshly hydrated page", () => {
     await toggle("Takes drags");
 
     const forget = zone.getByRole("button", { name: "Forget the files", exact: true });
-    expect(await opensADialog(() => forget.click({ force: true }))).toBe(true);
+    await opensADialog(() => forget.click({ force: true }));
     await toggle("Content takes presses");
-    expect(await opensADialog(() => forget.click())).toBe(false);
+    await opensNoDialog(() => forget.click());
     await reads(/^Added: none\./);
     await caption(browser, "Dropzone", "Content takes presses: the button inside works.");
     await toggle("Content takes presses");
 
-    expect(await opensADialog(() => zone.click())).toBe(true);
+    await opensADialog(() => zone.click());
     await toggle("Press opens the dialog");
-    expect(await opensADialog(() => zone.click())).toBe(false);
+    await opensNoDialog(() => zone.click());
     await toggle("Keys open the dialog");
     expect(await zone.getAttribute("tabindex")).toBeNull();
     await toggle("Keys open the dialog");
     await caption(browser, "Dropzone", "A press opens no dialog, but the Enter key does.");
-    const opened = await opensADialog(async () => {
+    await opensADialog(async () => {
       await zone.focus();
       await page.keyboard.press("Enter");
     });
-    expect(opened).toBe(true);
 
     await toggle("Comes with focus");
     await expect

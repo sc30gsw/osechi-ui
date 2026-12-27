@@ -33,7 +33,7 @@ import { account, optional, panelOf, tabNames } from "#/tests/support/tabs.ts";
 
 const configuredTest = baseTest.extend<{}, {}, typeof config>({});
 const sectionsAtOnce = 28;
-const lateReportWait = 2_500;
+const lateWarningWait = 2_500;
 const everySection = readdirSync(join(repositoryRoot, "apps/playground/src/sections"))
   .filter((file) => file.endsWith("Section.tsx"))
   .map(sectionFileName);
@@ -85,7 +85,7 @@ async function useThePage(browser: Browser): Promise<void> {
   await mouse.move(40, 40);
   await mouse.wheel(0, 400);
   await keyboard.press("Tab");
-  await delay(lateReportWait);
+  await delay(lateWarningWait);
 }
 
 function isTheProbe(diagnostic: SolidDiagnostic): boolean {

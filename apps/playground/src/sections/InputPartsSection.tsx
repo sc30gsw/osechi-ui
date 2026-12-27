@@ -92,6 +92,7 @@ export function InputPartsSection() {
               : undefined
           }
           rightSectionPointerEvents="auto"
+          bottomSection={has("Put a note in the field's foot") ? inputPartsNames.note : undefined}
           loading={has("Load at the left") || has("Load at the right")}
           loadingPosition={has("Load at the left") ? "left" : "right"}
           loaderProps={has("Change the loader") ? { type: "dots", color: "grape" } : undefined}

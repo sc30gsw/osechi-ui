@@ -48,6 +48,20 @@ describe("the input parts of the playground", () => {
     expect(await section.getByTitle("Ask about prices", { exact: true }).isVisible()).toBe(true);
     await caption(browser, component, "Right section, after: red, with a hint of its own.");
 
+    await flip("Put a note in the field's foot");
+    await expect
+      .poll(() => section.getByText(inputPartsNames.note, { exact: true }).isVisible())
+      .toBe(true);
+    const box = async (locator: typeof field) => {
+      const { y, height } = (await locator.boundingBox()) ?? {};
+      return { y, height };
+    };
+    expect(await box(section.getByTitle("Ask about prices", { exact: true }))).toEqual(
+      await box(field),
+    );
+    await caption(browser, component, "Bottom section, after: a note under the field.");
+    await flip("Put a note in the field's foot");
+
     await flip("Load at the left");
     await expect.poll(() => loaders("left")).toBe(1);
     await caption(browser, component, "Loader, after: in place of the left section.");

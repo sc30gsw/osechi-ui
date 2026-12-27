@@ -136,7 +136,7 @@ describe("the settings of a checkbox in the playground", () => {
 
     await flip("Make the group read-only");
     await box("Lunch").click();
-    expect(await box("Lunch").isChecked()).toBe(false);
+    await expect.poll(() => box("Lunch").isChecked()).toBe(false);
     await caption(browser, component, "Read-only, after: a press changes nothing.");
   });
 });

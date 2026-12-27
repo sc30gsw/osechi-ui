@@ -51,9 +51,9 @@ export function passedTimeLimit(time: string, limits: TimeInputLimits): string |
 }
 
 export function nativeTimeLimits(limits: TimeInputLimits): { min?: string; max?: string } {
-  const { minTime, maxTime } = limits;
-  if (minTime && maxTime && isEarlier(maxTime, minTime, limits.withSeconds)) return {};
-  return { min: minTime || undefined, max: maxTime || undefined };
+  const min = limits.minTime || undefined;
+  const max = limits.maxTime || undefined;
+  return min && max && isEarlier(max, min, limits.withSeconds) ? {} : { min, max };
 }
 
 export function timeLimitOn(

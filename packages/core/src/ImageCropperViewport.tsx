@@ -20,13 +20,6 @@ import { stableClass } from "#/src/stable-class.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
-const vertical = '[data-orientation="vertical"]';
-const horizontal = '[data-orientation="horizontal"]';
-const first = '[data-position="1"]';
-const second = '[data-position="2"]';
-const oneThird = "33.333%";
-const twoThirds = "66.666%";
-
 const styles = stylex.create({
   root: {
     aspectRatio: "1",
@@ -78,34 +71,18 @@ const styles = stylex.create({
   },
   gridLine: {
     backgroundColor: "rgba(255, 255, 255, 0.4)",
-    height: { default: null, [vertical]: "100%", [horizontal]: "1px" },
-    left: {
-      default: null,
-      [`${vertical}${first}`]: oneThird,
-      [`${vertical}${second}`]: twoThirds,
-      [horizontal]: 0,
-    },
+    minHeight: "1px",
+    minWidth: "1px",
     position: "absolute",
-    top: {
-      default: null,
-      [`${horizontal}${first}`]: oneThird,
-      [`${horizontal}${second}`]: twoThirds,
-      [vertical]: 0,
-    },
-    width: { default: null, [vertical]: "1px", [horizontal]: "100%" },
   },
   resizeHandle: {
-    bottom: { default: null, '[data-corner^="bottom"]': 0 },
     cursor: {
       default: "nwse-resize",
       ':is([data-corner="top-right"], [data-corner="bottom-left"])': "nesw-resize",
     },
     height: `min(${targetSize.minimum}, 50%)`,
-    left: { default: null, '[data-corner$="left"]': 0 },
     pointerEvents: "auto",
     position: "absolute",
-    right: { default: null, '[data-corner$="right"]': 0 },
-    top: { default: null, '[data-corner^="top"]': 0 },
     width: `min(${targetSize.minimum}, 50%)`,
     "::after": {
       boxShadow: {
@@ -133,12 +110,22 @@ export type ImageCropperViewportProps = ElementProps<
 
 const defaults = defaultsOf<ImageCropperViewportProps>("ImageCropperViewport")({});
 
+const oneThird = "33.333%";
+const twoThirds = "66.666%";
+
 const lines = [
-  { orientation: "vertical", position: 1 },
-  { orientation: "vertical", position: 2 },
-  { orientation: "horizontal", position: 1 },
-  { orientation: "horizontal", position: 2 },
+  { orientation: "vertical", position: 1, inset: `0 auto 0 ${oneThird}` },
+  { orientation: "vertical", position: 2, inset: `0 auto 0 ${twoThirds}` },
+  { orientation: "horizontal", position: 1, inset: `${oneThird} 0 auto` },
+  { orientation: "horizontal", position: 2, inset: `${twoThirds} 0 auto` },
 ] as const;
+
+const placeOf: Readonly<Record<(typeof corners)[number], string>> = {
+  "top-left": "0 auto auto 0",
+  "top-right": "0 0 auto auto",
+  "bottom-left": "auto auto 0 0",
+  "bottom-right": "auto 0 0 auto",
+};
 
 export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
   const props = withDefaults(defaults, rawProps);
@@ -248,8 +235,8 @@ export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
         <Show when={context.withGrid()}>
           <div {...part("grid")} aria-hidden="true">
             <For each={lines}>
-              {({ orientation, position }) => {
-                const line = part("gridLine");
+              {({ orientation, position, inset }) => {
+                const line = part("gridLine", () => ({ style: { inset } }));
                 return <span {...line} data-orientation={orientation} data-position={position} />;
               }}
             </For>
@@ -258,7 +245,7 @@ export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
         <Show when={isResizable()}>
           <For each={corners}>
             {(corner) => {
-              const handle = part("resizeHandle");
+              const handle = part("resizeHandle", () => ({ style: { inset: placeOf[corner] } }));
               return <span {...handle} data-corner={corner} aria-hidden="true" />;
             }}
           </For>

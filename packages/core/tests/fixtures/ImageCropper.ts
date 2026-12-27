@@ -41,6 +41,7 @@ export const imageCropperFixtures = {
     props: { children: "Content" },
     within: "ImageCropper",
     keptPartStyles: { overlay: { display: "none" } },
+    behaviourWrites: { gridLine: ["inset"], resizeHandle: ["inset"] },
   },
 } satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
 

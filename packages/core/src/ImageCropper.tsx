@@ -36,7 +36,6 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    "--image-cropper-overlay-color": "rgba(0, 0, 0, 0.5)",
     boxSizing: "border-box",
     display: "flex",
     flexDirection: "column",

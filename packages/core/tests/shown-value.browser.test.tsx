@@ -12,12 +12,14 @@ import {
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { pullOn } from "#/spec/drawer-actions.ts";
 import { library, shown } from "#/tests/popover-pages.tsx";
 
 const { createAgent } = await import("#/dist/headless.js");
 const {
   Accordion,
   Checkbox,
+  Drawer,
   Input,
   InputBase,
   NativeSelect,
@@ -139,6 +141,18 @@ const popoverOf = (act: Case["act"]): Case => ({
   }),
 });
 
+const snapHeights = [0.5, 1] as const;
+
+const pulledToItsNextSnapPoint: Pick<Case, "act" | "state"> = {
+  act: async (target, round) => {
+    const pull = pullOn(target);
+    pull.to(0, (round % 2 === 1 ? -0.4 : 0.4) * innerHeight);
+    pull.letGo();
+  },
+  state: (target) =>
+    target.closest<HTMLElement>("[role=dialog]")?.style.getPropertyValue("--drawer-rest"),
+};
+
 const chosenOf = (selector: string): Pick<Case, "act" | "state"> => ({
   act: (target, round) =>
     userEvent.click(target.querySelectorAll<HTMLElement>('[role="radio"], input')[round % 2]),
@@ -206,6 +220,45 @@ const cases: Readonly<Record<ValueHolder, Readonly<Record<string, Case>>>> = {
       )),
       act: press,
       state: attribute("aria-checked"),
+    },
+  },
+  Drawer: {
+    "pulled to its next snap point": {
+      view: holding<number | string>(0.5, ({ given, changed }) => (
+        <Drawer
+          opened
+          position="bottom"
+          snapPoints={snapHeights}
+          defaultActiveSnapPoint={0.5}
+          activeSnapPoint={given()}
+          transitionProps={{ duration: 0 }}
+          label={<span data-testid="target">Drawer</span>}
+          onClose={() => undefined}
+          onSnapPointChange={changed}
+        />
+      )),
+      ...pulledToItsNextSnapPoint,
+    },
+  },
+  DrawerRoot: {
+    "pulled to its next snap point": {
+      view: holding<number | string>(0.5, ({ given, changed }) => (
+        <Drawer.Root
+          opened
+          position="bottom"
+          snapPoints={snapHeights}
+          defaultActiveSnapPoint={0.5}
+          activeSnapPoint={given()}
+          transitionProps={{ duration: 0 }}
+          onClose={() => undefined}
+          onSnapPointChange={changed}
+        >
+          <Drawer.Content aria-label="Drawer">
+            <Drawer.Body data-testid="target">Body</Drawer.Body>
+          </Drawer.Content>
+        </Drawer.Root>
+      )),
+      ...pulledToItsNextSnapPoint,
     },
   },
   Input: {

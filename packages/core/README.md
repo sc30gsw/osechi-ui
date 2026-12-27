@@ -22,6 +22,7 @@ The package exports each component below with its props type, such as `Accordion
 - `ColorSwatch`, with `ColorSwatchProps`
 - `Container`, with `ContainerProps`
 - `Divider`, with `DividerProps`
+- `Drawer`, with `DrawerProps`, carries `Drawer.Root`, `Drawer.Overlay`, `Drawer.Content`, `Drawer.Header`, `Drawer.Title`, `Drawer.CloseButton`, `Drawer.Body`, `Drawer.Footer`
 - `Fieldset`, with `FieldsetProps`
 - `Flex`, with `FlexProps`
 - `Grid`, with `GridProps`, carries `Grid.Col`

@@ -180,7 +180,7 @@ export function ModalContent(rawProps: ModalContentProps) {
   untrack(body);
   return (
     <div {...root}>
-      <ModalScrollArea component={modal.scrollArea()} maxHeight={modal.scrollAreaMaxHeight()}>
+      <ModalScrollArea component={modal.scrollArea()} sizing={modal.scrollAreaStyle()}>
         {body()}
       </ModalScrollArea>
     </div>

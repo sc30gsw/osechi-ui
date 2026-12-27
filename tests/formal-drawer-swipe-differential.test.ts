@@ -14,8 +14,8 @@ const model = formalModels.drawerSwipe;
 let checked: Promise<StateGraph> | undefined;
 const graph = () => (checked ??= checkedGraph(model));
 
-test("TLC passes one Drawer that a finger swipes and reaches 80 states: with one place to rest or two, and an app that closes it or keeps it open", async () => {
-  expect((await graph()).states.size).toBe(80);
+test("TLC passes one Drawer that a finger swipes and reaches 87 states: with one place to rest or two, and an app that closes it or keeps it open", async () => {
+  expect((await graph()).states.size).toBe(87);
 });
 
 test("the drawer swipe model takes, from each state it reaches, the steps that the kernel in packages/core/src/drawer-states.ts gives for a press, a move, a release, a pointer the browser takes and a snap point the app asks for", async () => {

@@ -398,7 +398,9 @@ function shownIn(
 }
 
 function holdsALayer({ path, children }: Resolved): boolean {
-  return /^(Modal|Popover)/.test(path) || (Array.isArray(children) && children.some(holdsALayer));
+  return (
+    /^(Modal|Drawer|Popover)/.test(path) || (Array.isArray(children) && children.some(holdsALayer))
+  );
 }
 
 function sharedPortalNode(): HTMLElement {

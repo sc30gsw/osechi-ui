@@ -21,16 +21,28 @@ const speedLastsFor = 100;
 
 const fraction = (value: number) => Math.min(1, Math.max(0, value));
 
-function fractionOf(point: SnapPoint, size: number): number {
-  const length = typeof point === "number" ? point : Number.parseFloat(point);
-  if (Number.isNaN(length)) return 1;
-  if (typeof point === "string" && point.trim().endsWith("%")) return fraction(length / 100);
-  if (typeof point === "number" && point <= 1) return fraction(point);
-  return size > 0 ? fraction(length / size) : 0;
+type SnapLength =
+  | { readonly unit: "part"; readonly value: number }
+  | { readonly unit: "pixels"; readonly value: number };
+
+function lengthOf(point: SnapPoint): SnapLength {
+  const value = typeof point === "number" ? point : Number.parseFloat(point);
+  if (Number.isNaN(value)) return { unit: "part", value: 1 };
+  if (typeof point === "string" && point.trim().endsWith("%")) {
+    return { unit: "part", value: fraction(value / 100) };
+  }
+  if (typeof point === "number" && point <= 1) return { unit: "part", value: fraction(point) };
+  return { unit: "pixels", value: Math.max(0, value) };
 }
 
 export function restOf(point: SnapPoint, size: number): number {
-  return (1 - fractionOf(point, size)) * size;
+  const { unit, value } = lengthOf(point);
+  return unit === "part" ? (1 - value) * size : Math.max(0, size - value);
+}
+
+export function cssRestOf(point: SnapPoint, size: string): string {
+  const { unit, value } = lengthOf(point);
+  return unit === "part" ? `calc(${1 - value} * ${size})` : `max(0px, ${size} - ${value}px)`;
 }
 
 export function largestOf(points: readonly SnapPoint[], size: number): SnapPoint | undefined {
@@ -41,12 +53,12 @@ export function largestOf(points: readonly SnapPoint[], size: number): SnapPoint
   );
 }
 
-export function swipeStart(toward: number, across: number, bothWays: boolean): SwipeStart {
+export function swipeStart(toward: number, across: number, canGrow: boolean): SwipeStart {
   const along = Math.abs(toward);
   const aside = Math.abs(across);
   if (aside > startsAfter && aside > along) return "gives-up";
   if (along <= startsAfter || along <= aside) return "waits";
-  return bothWays || toward > 0 ? "starts" : "waits";
+  return canGrow || toward > 0 ? "starts" : "waits";
 }
 
 export function swipeMoved(last: SwipeMove, rest: number, toward: number, at: number): SwipeMove {

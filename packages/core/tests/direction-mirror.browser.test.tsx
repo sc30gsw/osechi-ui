@@ -122,7 +122,7 @@ function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
 
 afterEach(() => document.documentElement.removeAttribute("dir"));
 
-const partless = "ModalRoot" satisfies ComponentName;
+const drawsNoBox = (name: ComponentName) => /^(?:Modal|Drawer)Root$/.test(name);
 
 function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
   const page = document.documentElement;
@@ -144,7 +144,7 @@ function shownPartsFromTheInlineStart(dir: Direction, name: ComponentName) {
 for (const name of named) {
   test(`every shown part of ${name} lies on a dir="rtl" page at the mirror image of its place on a dir="ltr" page`, () => {
     const shown = shownPartsFromTheInlineStart("ltr", name);
-    expect(shown.length > 0).toBe(name !== partless);
+    expect(shown.length > 0).toBe(!drawsNoBox(name));
     expect(shownPartsFromTheInlineStart("rtl", name)).toEqual(shown);
   });
 }

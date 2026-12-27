@@ -7,38 +7,18 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { tableCellLook } from "#/src/table-cell-look.ts";
 import { useTable } from "#/src/table-context.ts";
-import { tableLines } from "#/src/table-lines.stylex.ts";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     backgroundColor: "var(--table-head-cell-background)",
-    borderEndEndRadius: { default: 0, ":last-child": "var(--table-heading-bottom-radius, 0)" },
-    borderEndStartRadius: { default: 0, ":first-child": "var(--table-heading-bottom-radius, 0)" },
-    borderStartEndRadius: { default: 0, ":last-child": "var(--table-heading-top-radius, 0)" },
-    borderStartStartRadius: { default: 0, ":first-child": "var(--table-heading-top-radius, 0)" },
-    borderTopColor: "var(--table-border-color)",
-    borderTopStyle: "solid",
-    borderTopWidth: "var(--table-row-border-width, 0px)",
-    boxSizing: "border-box",
-    paddingBlock: "var(--table-vertical-spacing, var(--table-section-vertical-spacing, 0.75rem))",
-    paddingInline: "var(--table-horizontal-spacing)",
-    position: "relative",
-    "::before": {
-      borderInlineColor: "var(--table-border-color)",
-      borderInlineEndWidth: { default: 0, [`:is(${tableLines.toTheColumnAfter})`]: "1px" },
-      borderInlineStartWidth: { default: 0, [`:is(${tableLines.fromTheColumnBefore})`]: "1px" },
-      borderInlineStyle: "solid",
-      content: { default: null, [`:is(${tableLines.bordered})`]: '""' },
-      insetBlock: 0,
-      insetInlineEnd: 0,
-      insetInlineStart: "-1px",
-      pointerEvents: "none",
-      position: "absolute",
-    },
   },
 });
+
+const styles = withSharedLook(tableCellLook, own);
 
 export type TableTdProps = ElementProps<"td", typeof styles>;
 

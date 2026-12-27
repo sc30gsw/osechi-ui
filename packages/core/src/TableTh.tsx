@@ -7,44 +7,22 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { tableCellLook } from "#/src/table-cell-look.ts";
 import { useTable } from "#/src/table-context.ts";
-import { tableLines } from "#/src/table-lines.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const inTheHeadOrFoot = ":is(thead > tr > *, tfoot > tr > *)";
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     backgroundColor: "var(--table-heading-background)",
-    borderEndEndRadius: { default: 0, ":last-child": "var(--table-heading-bottom-radius, 0)" },
-    borderEndStartRadius: { default: 0, ":first-child": "var(--table-heading-bottom-radius, 0)" },
-    borderStartEndRadius: { default: 0, ":last-child": "var(--table-heading-top-radius, 0)" },
-    borderStartStartRadius: { default: 0, ":first-child": "var(--table-heading-top-radius, 0)" },
-    borderTopColor: "var(--table-border-color)",
-    borderTopStyle: "solid",
-    borderTopWidth: "var(--table-row-border-width, 0px)",
-    boxSizing: "border-box",
     color: { default: "inherit", [inTheHeadOrFoot]: tokens["--osechi-color-muted"] },
     fontSize: { default: "inherit", [inTheHeadOrFoot]: tokens["--osechi-font-size-xs"] },
     fontWeight: tokens["--osechi-font-weight-medium"],
     lineHeight: { default: "inherit", [inTheHeadOrFoot]: tokens["--osechi-line-height-xs"] },
-    paddingBlock: "var(--table-vertical-spacing, var(--table-section-vertical-spacing, 0.75rem))",
-    paddingInline: "var(--table-horizontal-spacing)",
-    position: "relative",
     textAlign: "start",
-    "::before": {
-      borderInlineColor: "var(--table-border-color)",
-      borderInlineEndWidth: { default: 0, [`:is(${tableLines.toTheColumnAfter})`]: "1px" },
-      borderInlineStartWidth: { default: 0, [`:is(${tableLines.fromTheColumnBefore})`]: "1px" },
-      borderInlineStyle: "solid",
-      content: { default: null, [`:is(${tableLines.bordered})`]: '""' },
-      insetBlock: 0,
-      insetInlineEnd: 0,
-      insetInlineStart: "-1px",
-      pointerEvents: "none",
-      position: "absolute",
-    },
     "::after": {
       backgroundColor: "var(--table-border-color)",
       content: { default: null, ":not([data-with-column-border]):not(:first-child)": '""' },
@@ -58,6 +36,8 @@ const styles = stylex.create({
     },
   },
 });
+
+const styles = withSharedLook(tableCellLook, own);
 
 export type TableThProps = ElementProps<"th", typeof styles>;
 

@@ -617,15 +617,18 @@ function orThePage(background: Side): Side {
 const pickedInTheBrowser = (file: string, { written }: Side) =>
   file === "packages/core/src/Mark.tsx" && written === `"var(--mark-text)"`;
 
-const partsOfAWhole: Readonly<
-  Record<string, { readonly whole: string; readonly over?: Readonly<Record<string, string>> }>
-> = {
-  TableTd: { whole: "Table" },
-  TableTh: {
+const partsOfAWhole: readonly {
+  readonly component: string;
+  readonly whole: string;
+  readonly over?: Readonly<Record<string, string>>;
+}[] = [
+  { component: "TableTd", whole: "Table" },
+  {
+    component: "TableTh",
     whole: "Table",
     over: { ":is(thead > tr > *, tfoot > tr > *)": "--osechi-color-surface-secondary" },
   },
-};
+];
 
 function withVariablesOf(whole: string, own: Block | undefined): Block {
   const root = stylexBlocks(parse(join(repositoryRoot, sourceDirectory, `${whole}.tsx`))).find(
@@ -648,7 +651,7 @@ function pairingsIn(
   const blocks = stylexBlocks(source);
   const taken = variantsTakenIn(source);
   const ownRoot = blocks.find(({ name }) => name === "root");
-  const { whole, over: behind } = partsOfAWhole[component] ?? {};
+  const { whole, over: behind } = partsOfAWhole.find((each) => each.component === component) ?? {};
   const root = whole === undefined ? ownRoot : withVariablesOf(whole, ownRoot);
   return blocks.flatMap(({ name, properties }) => {
     const over = drawnOverAPart.filter(

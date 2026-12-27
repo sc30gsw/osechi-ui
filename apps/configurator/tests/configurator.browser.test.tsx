@@ -189,10 +189,15 @@ test.for(configuredComponents)(
         for (const animation of around.getAnimations({ subtree: true })) {
           if (animation instanceof CSSTransition) animation.finish();
         }
-        return [outlineOf(element), outlineOf(around, "::after")].includes("solid 2px")
+        const drawnFor = element.matches("input") ? element.nextElementSibling : null;
+        return [
+          outlineOf(element),
+          outlineOf(around, "::after"),
+          ...(drawnFor === null ? [] : [outlineOf(drawnFor)]),
+        ].includes("solid 2px")
           ? []
           : [
-              `${name}: ${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, or the ::after of the part around it, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
+              `${name}: ${element.className} takes focus from the keyboard and draws "${outlineOf(element)}", the browser's own outline or none. Give it, the ::after of the part around it, or the part right after an input, the outline of focusRing in packages/core/src/focus-ring.stylex.ts, so that a user sees where the focus is as on every other part.`,
             ];
       });
 

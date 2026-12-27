@@ -283,5 +283,22 @@ export const weekdaysRowSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    {
+      id: "WeekdaysRow.names.side",
+      says: "names in header cells stand in the middle of their column, names in other cells at the start, and both at the side that the row's text takes",
+      about: "part weekday",
+      fixture: inATable(),
+      assert: (rendered) => {
+        const sides = () => cellsOf(rendered).map((cell) => computed(cell, "text-align"));
+        expect(sides(), "at first").toEqual(english.map(() => "center"));
+        rendered.update({ ta: "right" }, 2);
+        expect(sides(), "with ta").toEqual(english.map(() => "right"));
+        rendered.update({ cellComponent: "td" }, 2);
+        expect(sides(), "other cells with ta").toEqual(english.map(() => "right"));
+        rendered.update({ ta: undefined }, 2);
+        expect(sides(), "other cells").toEqual(english.map(() => "start"));
+      },
+      status: "holds",
+    },
   ],
 };

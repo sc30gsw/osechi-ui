@@ -73,7 +73,7 @@ const valuesOf = fc.record(
 test("for generated widths and values the value is the one a reader of the list finds", async (context) => {
   await assertProperty(
     context,
-    fc.asyncProperty(
+    fc.property(
       fc.constantFrom(...widths),
       valuesOf,
       fc.array(fc.record({ width: fc.constantFrom(...widths), values: valuesOf }), {

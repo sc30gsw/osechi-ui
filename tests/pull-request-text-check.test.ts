@@ -179,6 +179,25 @@ describe("the text check", () => {
     });
   });
 
+  test("counts nothing that a merge of main brings into a stacked branch, though the parent lacks that merge", async () => {
+    await inScratchPullRequest(({ git, commit, check, head }) => {
+      git("update-ref", "refs/remotes/origin/parent", head);
+      const own = commit("src/own.ts");
+      git("switch", "--quiet", "main");
+      commit("packages/core/src/a.ts");
+      git("update-ref", "refs/remotes/origin/main", "main");
+      git("switch", "--quiet", "topic");
+      git("merge", "--quiet", "--no-ff", messageWithSession("merge main"), "main");
+      const merged = git("rev-parse", "HEAD");
+      const text = { title, body: bodyWith(minimal, undefined, own), base: "parent" };
+
+      expect(check(text, merged).stderr).toBe("");
+
+      git("update-ref", "-d", "refs/remotes/origin/main");
+      expect(check(text, merged).stderr).toContain("This clone has no refs/remotes/origin/main");
+    });
+  });
+
   test("counts what a merge after the review resolves on its own, and refuses any later edit", async () => {
     await inScratchPullRequest(({ root, git, head, commit, check }) => {
       git("switch", "--quiet", "main");
@@ -359,7 +378,7 @@ describe("the text check", () => {
       const moved = git("rev-parse", "HEAD");
 
       expect(check({ title, body: bodyWith(minimal, undefined, head) }, moved).stderr).toMatch(
-        /own commits after it change \.agents\/skills\/verify-tabs\/SKILL\.md, src\/a\.ts\. Run comment-sicko again/,
+        /own commits after it change \.agents\/skills\/verify-tabs\/SKILL\.md, src\/a\.ts\. Those commits were not reviewed/,
       );
     });
   });

@@ -75,7 +75,7 @@ export type DividerProps = ElementProps<
     size?: VariableProp<typeof dividerVariables, "divider-size">;
     /** How the line is drawn, solid unless given. */
     variant?: "solid" | "dashed" | "dotted";
-    /** Text or an element on the line, which names the separator for assistive technology unless `aria-label` or `aria-labelledby` is given. Made for a horizontal divider: a vertical one draws its label between horizontal lines. */
+    /** Text or an element on the line, which names the separator for assistive technology unless `aria-label` or `aria-labelledby` is given. Made for a horizontal divider: a vertical one draws its label between horizontal lines. Safari hides what is inside a separator from assistive technology, so for a link or a button on the line give the root `role="presentation"`. */
     label?: JSX.Element;
     /** Where the label sits on the line, in the middle unless given. In a right-to-left page `left` is the right end. */
     labelPosition?: "left" | "center" | "right";

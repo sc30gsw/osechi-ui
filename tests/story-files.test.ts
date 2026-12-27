@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {
+  everyStoryRuns,
   mostStoryFilesInOneWebkit,
   partsOf,
   storyFiles,
@@ -100,5 +101,17 @@ test(
     ]);
     expect(partsOf(["a", "b", "c", "d", "e"], 2)).toEqual([["a", "d"], ["b", "e"], ["c"]]);
     expect(partsOf([], 2)).toEqual([]);
+  },
+);
+
+test.each(["stories (chromium)", "stories in*(chromium)", "stories*(firefox)", "stories*(webkit)"])(
+  "the runs that the story skills share open every story file in %s",
+  { tags: ["rule:check-skills-run-every-story"] },
+  (project) => {
+    const opened = everyStoryRuns
+      .filter(({ projects }) => projects.includes(project))
+      .flatMap(({ files }) => files);
+
+    expect(storyFiles.filter((file) => !opened.includes(file))).toEqual([]);
   },
 );

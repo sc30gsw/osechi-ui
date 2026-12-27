@@ -1,9 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
-const grey =
-  "color-mix(in oklab, var(--osechi-color-fill) var(--osechi-field-fill, 0%), transparent)";
-
 export const fieldGround = stylex.defineConsts({
-  grey: `linear-gradient(${grey}, ${grey})`,
+  color:
+    "color-mix(in oklch, var(--osechi-color-default) var(--osechi-field-fill, 0%), var(--osechi-color-surface))",
   shadow: "var(--osechi-field-shadow, var(--osechi-shadow-xs))",
 });

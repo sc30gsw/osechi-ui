@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
 import type { ColorOption, ColorProps, OsechiColor } from "#/src/colors.ts";
+import { indicatorLook } from "#/src/indicator-look.ts";
 import {
   inlineControlLengths,
   inlineControlMotion,
@@ -25,8 +26,8 @@ import {
   radioVariants,
 } from "#/src/radio-types.ts";
 import { radioIndicatorVariables } from "#/src/RadioIndicator.variables.ts";
+import { withSharedLook } from "#/src/shared-look.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { statuses } from "#/src/statuses.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
@@ -37,7 +38,7 @@ const checked = {
   outline: '[data-checked][data-variant="outline"]',
 } as const;
 
-const styles = stylex.create({
+const own = stylex.create({
   root: {
     "--radio-indicator-icon-color": variantColors.color,
     "--radio-indicator-icon-size": `calc(var(--radio-indicator-size) * ${radioIcon.share})`,
@@ -62,42 +63,24 @@ const styles = stylex.create({
       [checked.outline]: variantColors.border,
     },
     borderRadius: "var(--radio-indicator-radius)",
-    borderStyle: "solid",
-    borderWidth: inlineControlLengths.border,
-    boxSizing: "border-box",
-    flexShrink: 0,
     height: "var(--radio-indicator-size)",
-    opacity: {
-      default: null,
-      "[data-disabled]": statuses.disabledOpacity,
-    },
-    position: "relative",
     transitionDuration: inlineControlMotion.duration,
-    transitionProperty: {
-      default: "background-color, border-color",
-      "@media (prefers-reduced-motion: reduce)": "none",
-    },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
     width: "var(--radio-indicator-size)",
   },
   icon: {
-    alignItems: "center",
     color: "var(--radio-indicator-icon-color)",
-    display: "flex",
     inset: `calc((var(--radio-indicator-size) - var(--radio-indicator-icon-size)) / 2 - ${inlineControlLengths.border})`,
-    justifyContent: "center",
     opacity: "var(--radio-indicator-icon-opacity)",
-    pointerEvents: "none",
-    position: "absolute",
     transform: "var(--radio-indicator-icon-transform)",
     transitionDuration: inlineControlMotion.iconDuration,
     transitionProperty: {
       default: "opacity, transform",
       "@media (prefers-reduced-motion: reduce)": "none",
     },
-    transitionTimingFunction: tokens["--osechi-ease-out"],
   },
 });
+
+const styles = withSharedLook(indicatorLook, own);
 
 export type RadioIndicatorProps = ElementProps<
   "div",

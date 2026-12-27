@@ -12,6 +12,7 @@ import {
   inlineControlMotion,
   inlineControlSizes,
 } from "#/src/inline-control.stylex.ts";
+import { inlineControlRings } from "#/src/inline-control-rings.ts";
 import { isGiven } from "#/src/is-given.ts";
 import { isNamedSize } from "#/src/named-size.ts";
 import {
@@ -29,7 +30,10 @@ import { fieldGround } from "#/src/field-ground.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { createHeldChecked } from "#/src/held-checked.ts";
 import {
+  clickUnlessReadOnly,
   createInlineField,
+  inlineFieldKeys,
+  valueInAForm,
   InlineFieldMessages,
   type InlineMessagePart,
 } from "#/src/inline-field.tsx";
@@ -102,7 +106,7 @@ const styles = stylex.create({
   },
   body: {
     "--checkbox-cursor": {
-      default: "pointer",
+      default: tokens["--osechi-cursor-type"],
       [holdsADisabledInput]: "not-allowed",
     },
     "--checkbox-opacity": {
@@ -137,19 +141,24 @@ const styles = stylex.create({
       [labelAtTheLeft]: 1,
     },
     position: "relative",
+    transform: {
+      default: null,
+      ":has(> :enabled:active)": {
+        default: inlineControlMotion.pressedTransform,
+        "@media (prefers-reduced-motion: reduce)": "none",
+      },
+    },
+    transitionDuration: inlineControlMotion.iconDuration,
+    transitionProperty: "transform",
+    transitionTimingFunction: tokens["--osechi-ease-out"],
     width: "var(--checkbox-size)",
   },
   input: {
     appearance: "none",
     backgroundColor: {
-      default: tokens["--osechi-color-surface"],
+      default: fieldGround.color,
       ":checked": "var(--checkbox-fill)",
       "[data-indeterminate]": "var(--checkbox-fill)",
-    },
-    backgroundImage: {
-      default: fieldGround.grey,
-      ":checked": "none",
-      "[data-indeterminate]": "none",
     },
     borderColor: {
       default: "transparent",
@@ -206,9 +215,9 @@ const styles = stylex.create({
     "::before": {
       borderRadius: "inherit",
       boxShadow: {
-        default: `inset 0 0 0 calc(var(--checkbox-size) / 2) ${tokens["--osechi-color-surface"]}`,
-        ":checked": `inset 0 0 0 0 ${tokens["--osechi-color-surface"]}`,
-        "[data-indeterminate]": `inset 0 0 0 0 ${tokens["--osechi-color-surface"]}`,
+        default: `inset 0 0 0 calc(var(--checkbox-size) / 2) ${fieldGround.color}`,
+        ":checked": `inset 0 0 0 0 ${fieldGround.color}`,
+        "[data-indeterminate]": `inset 0 0 0 0 ${fieldGround.color}`,
       },
       content: '""',
       inset: `calc(-1 * ${inlineControlLengths.border})`,
@@ -290,7 +299,7 @@ const styles = stylex.create({
   label: {
     color: tokens["--osechi-color-text"],
     cursor: "var(--checkbox-cursor)",
-    fontWeight: 500,
+    fontWeight: tokens["--osechi-font-weight-medium"],
     marginInlineEnd: "calc(var(--checkbox-gap-end) * -1)",
     marginInlineStart: "calc(var(--checkbox-gap-start) * -1)",
     opacity: "var(--checkbox-opacity)",
@@ -342,7 +351,6 @@ export type CheckboxProps = ElementProps<
 >;
 
 const isTheType = (key: PropertyKey) => key === "type";
-const valueInAForm = (value: CheckboxProps["value"]) => value ?? "on";
 const unlistedVariant = "filled";
 const defaults = defaultsOf<CheckboxProps>(checkboxVariables)({
   labelPosition: "right",
@@ -369,29 +377,12 @@ export function Checkbox(rawProps: CheckboxProps) {
   );
   const { root, part } = createParts(checkboxVariables, styles, props, {
     control: "input",
+    ring: inlineControlRings,
     owns: isTheType,
     fallback: {
       "aria-invalid": () => (field.isInvalid() ? ("true" as const) : undefined),
     },
-    keep: [
-      "checked",
-      "children",
-      "defaultChecked",
-      "description",
-      "disabled",
-      "error",
-      "icon",
-      "indeterminate",
-      "label",
-      "labelPosition",
-      "readOnly",
-      "readonly",
-      "rootRef",
-      "size",
-      "type",
-      "withErrorStyles",
-      "wrapperProps",
-    ],
+    keep: [...inlineFieldKeys, "icon", "indeterminate", "withErrorStyles"],
     variables: {
       "checkbox-icon-color": "iconColor",
       "checkbox-label-size": size,
@@ -406,10 +397,6 @@ export function Checkbox(rawProps: CheckboxProps) {
   });
   const input = part("input");
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
-  const handleClick = (event: MouseEvent) => {
-    if (props.readOnly) event.preventDefault();
-    callHandler(props.onClick, event);
-  };
   const handleChange = (event: Event & { currentTarget: HTMLInputElement }) => {
     const onChange = props.onChange;
     showAfterTheEvent();
@@ -436,7 +423,7 @@ export function Checkbox(rawProps: CheckboxProps) {
             defaultChecked={held() ?? props.defaultChecked}
             disabled={disabled()}
             onChange={handleChange}
-            onClick={handleClick}
+            onClick={clickUnlessReadOnly(props)}
             readonly={props.readOnly}
           />
           <span {...part("icon")} data-drawn={isGiven(props.icon) ? undefined : ""}>

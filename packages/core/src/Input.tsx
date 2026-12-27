@@ -55,8 +55,7 @@ const notInUse = ":hover:not(:focus, :disabled, [data-disabled])";
 const filled = '[data-variant="filled"]';
 const unstyled = '[data-variant="unstyled"]';
 const phoneFontSize = "@media (max-width: 39.99rem)";
-const grey = `color-mix(in oklab, ${tokens["--osechi-color-fill"]} var(--input-grey), transparent)`;
-const greyUnderTheMouse = `color-mix(in oklab, ${tokens["--osechi-color-fill-hover"]} var(--input-grey), transparent)`;
+const greyUnderTheMouse = `color-mix(in oklab, ${tokens["--osechi-color-default"]} 96%, ${tokens["--osechi-color-text"]})`;
 const fontSize = "var(--input-text-size, var(--input-fz))";
 
 const styles = stylex.create({
@@ -106,25 +105,11 @@ const styles = stylex.create({
     WebkitTapHighlightColor: "transparent",
     appearance: "none",
     backgroundColor: {
-      default: tokens["--osechi-color-surface"],
-      [filled]: tokens["--osechi-color-fill"],
+      default: `color-mix(in oklch, ${tokens["--osechi-color-default"]} var(--input-grey, 0%), ${tokens["--osechi-color-surface"]})`,
       [unstyled]: "transparent",
-      [`${notInUse}:not(${filled}, ${unstyled})`]: {
+      [`${notInUse}:not(${unstyled})`]: {
         default: null,
-        [mouse]: `color-mix(in oklab, ${tokens["--osechi-color-surface"]} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})`,
-      },
-      [`${filled}${notInUse}`]: {
-        default: null,
-        [mouse]: tokens["--osechi-color-fill-hover"],
-      },
-    },
-    backgroundImage: {
-      default: `linear-gradient(${grey}, ${grey})`,
-      [filled]: "none",
-      [unstyled]: "none",
-      [`${notInUse}:not(${filled}, ${unstyled})`]: {
-        default: null,
-        [mouse]: `linear-gradient(${greyUnderTheMouse}, ${greyUnderTheMouse})`,
+        [mouse]: `color-mix(in oklab, ${greyUnderTheMouse} var(--input-grey, 0%), ${tokens["--osechi-color-field-hover"]})`,
       },
     },
     borderColor: "transparent",
@@ -146,7 +131,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-text"],
     cursor: {
       default: "text",
-      "[data-pointer]:not(:disabled, [data-disabled])": "pointer",
+      "[data-pointer]:not(:disabled, [data-disabled])": tokens["--osechi-cursor-type"],
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },
@@ -373,6 +358,7 @@ export function Input(rawProps: InputProps) {
   const takes = (attribute: ControlAttribute) => controlTakes(attribute, componentOf(props));
   const { root, part } = createParts(inputVariables, styles, props, {
     control: "input",
+    ring: "kept",
     fallback: {
       "aria-describedby": aria(() => field()?.describedBy()),
       "aria-disabled": aria(() =>

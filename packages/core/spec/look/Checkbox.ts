@@ -1,19 +1,13 @@
 import { fixture, looks } from "#/spec/fixtures.ts";
 import type { LookSpec, PropsOf } from "#/spec/format.ts";
-import {
-  fieldReference,
-  flat,
-  mix,
-  schemes,
-  statuses,
-  visualReference,
-} from "#/spec/look/reference.ts";
+import { fieldReference, mix, schemes, statuses, visualReference } from "#/spec/look/reference.ts";
 
 const checkbox = (props: PropsOf<"Checkbox"> = {}) =>
   fixture("Checkbox", { label: "Agree", ...props });
 
 const at = { part: "input" };
 const icon = { part: "icon" };
+const inner = { part: "inner" };
 const label = { part: "label" };
 const wrong = { error: true } as const;
 
@@ -39,19 +33,16 @@ export const checkboxLook: LookSpec = [
         scheme,
         state: "focus-visible",
       }),
-      looks(
-        inAFieldset,
-        "background-image",
-        flat(mix(tokens.foreground, tokens.fill, "transparent")),
-        undefined,
-        { at: boxInAFieldset, scheme },
-      ),
+      looks(inAFieldset, "background-color", tokens.neutral, undefined, {
+        at: boxInAFieldset,
+        scheme,
+      }),
       looks(indicator(), "background-color", tokens.surface, undefined, { scheme }),
       looks(indicator(), "box-shadow", tokens.surfaceShadow, undefined, { scheme }),
       looks(
         fixture("CheckboxCard", {}, [indicator()]),
-        "background-image",
-        flat(mix(tokens.foreground, tokens.fill, "transparent")),
+        "background-color",
+        tokens.neutral,
         undefined,
         { at: { of: "Checkbox.Indicator", part: "root" }, scheme },
       ),
@@ -117,6 +108,17 @@ export const checkboxLook: LookSpec = [
   looks(inAFieldset, "box-shadow", "none", undefined, { at: boxInAFieldset }),
   looks(card(), "border-top-left-radius", "1.5rem"),
   looks(card(), "transition-property", "none", undefined, { media: { reducedMotion: true } }),
+  looks(checkbox(), "transform", "scale(0.95)", undefined, { at: inner, state: "pressed" }),
+  looks(checkbox({ disabled: true }), "transform", "none", undefined, {
+    at: inner,
+    state: "pressed",
+  }),
+  looks(checkbox(), "transform", "none", undefined, {
+    at: inner,
+    state: "pressed",
+    media: { reducedMotion: true },
+  }),
+  looks(checkbox(), "transition-duration", "100ms", undefined, { at: inner }),
   looks(checkbox(), "width", "1rem", undefined, { at }),
   looks(checkbox(), "height", "1rem", undefined, { at }),
   looks(checkbox(), "border-top-left-radius", "0.375rem", undefined, { at }),

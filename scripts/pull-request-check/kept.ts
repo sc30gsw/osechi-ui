@@ -1,19 +1,27 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { git, gitRun } from "#/scripts/git.ts";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import { gitRun, sharedGitFolder } from "#/scripts/git.ts";
+import { recordsOfStoryFile } from "#/scripts/repository.ts";
 import type { CheckId } from "#/scripts/pull-request-check/plan.ts";
 import { type PullRequestRecord, recordIn } from "#/scripts/pull-request-check/record.ts";
 
 type Checked = Pick<PullRequestRecord, "head" | "base">;
 
 export type PassedFiles = Partial<Record<CheckId, readonly string[]>>;
-type Earlier = { readonly head: string; readonly passed: PassedFiles };
+export type Earlier = { readonly head: string; readonly passed: PassedFiles };
 
 const commitsLookedBack = 200;
 
 function folderOf(cwd: string): string {
-  const shared = git(["rev-parse", "--git-common-dir"], { cwd }).trim();
-  return join(resolve(cwd, shared), "pull-request-check");
+  return join(sharedGitFolder(cwd), "pull-request-check");
 }
 
 function placeOf(cwd: string, { head, base }: Checked): string {
@@ -22,6 +30,29 @@ function placeOf(cwd: string, { head, base }: Checked): string {
 
 function placeOfPassed(cwd: string, head: string): string {
   return join(folderOf(cwd), head, "passed", "files.json");
+}
+
+export function storyRecordsOf(cwd: string, head: string): string {
+  return join(folderOf(cwd), head, "passed", "stories");
+}
+
+export function keepOnlyStoryRecords(
+  cwd: string,
+  { from, to }: { readonly from: string; readonly to: string },
+  stories: readonly string[],
+): string[] {
+  const [before, now] = [storyRecordsOf(cwd, from), storyRecordsOf(cwd, to)];
+  const recorded = stories.filter((file) => existsSync(recordsOfStoryFile(before, file)));
+  if (before === now) {
+    const kept = new Set(recorded.map((file) => recordsOfStoryFile(now, file)));
+    for (const name of existsSync(now) ? readdirSync(now) : [])
+      if (!kept.has(join(now, name))) rmSync(join(now, name), { recursive: true });
+    return recorded;
+  }
+  rmSync(now, { recursive: true, force: true });
+  for (const file of recorded)
+    cpSync(recordsOfStoryFile(before, file), recordsOfStoryFile(now, file), { recursive: true });
+  return recorded;
 }
 
 function write(place: string, value: object): void {

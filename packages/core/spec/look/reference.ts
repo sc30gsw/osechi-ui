@@ -74,8 +74,8 @@ export const visualReference: Record<Scheme, Tokens> = {
 };
 
 export const fieldReference = {
-  light: { danger: "oklch(0.6532 0.2328 25.74)", softDanger: [70, 40], fillHover: 7 },
-  dark: { danger: "oklch(0.594 0.1967 24.63)", softDanger: [80, 30], fillHover: 12 },
+  light: { danger: "oklch(0.6532 0.2328 25.74)", softDanger: [70, 40] },
+  dark: { danger: "oklch(0.594 0.1967 24.63)", softDanger: [80, 30] },
   radius: "12px",
   duration: "150ms",
 } as const;
@@ -181,8 +181,4 @@ export const motion = {
 export function mix(one: string, percent: number, other: string, otherPercent?: number): string {
   const second = otherPercent === undefined ? other : `${other} ${otherPercent}%`;
   return `color-mix(in oklab, ${one} ${percent}%, ${second})`;
-}
-
-export function flat(colour: string): string {
-  return `linear-gradient(${colour}, ${colour})`;
 }

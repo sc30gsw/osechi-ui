@@ -1,7 +1,7 @@
 import { Button, Group, Stack, TextInput } from "@osechi/core";
 import { createForm, hasLength } from "@osechi/form";
 import { For } from "solid-js";
-import { Readout } from "#/src/form-examples/Readout.tsx";
+import { Readout } from "#/src/Readout.tsx";
 
 export function NestedExample() {
   const form = createForm({

@@ -4,6 +4,7 @@ import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { createDefaultOption } from "#/src/default-option.ts";
+import { createHeldText } from "#/src/create-held-text.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
   type ControlAttribute,
@@ -146,7 +147,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-text"],
     cursor: {
       default: "text",
-      "[data-pointer]": "pointer",
+      "[data-pointer]:not(:disabled, [data-disabled])": "pointer",
       ":disabled": "not-allowed",
       "[data-disabled]": "not-allowed",
     },
@@ -203,17 +204,13 @@ const styles = stylex.create({
     paddingBlockStart: "var(--input-padding-y)",
     paddingInlineEnd: {
       default: "var(--input-padding-x, 0.75rem)",
-      "[data-with-right-section]": "var(--input-right-section-width)",
       [unstyled]: 0,
+      "[data-with-right-section]": "var(--input-right-section-width)",
     },
     paddingInlineStart: {
       default: "var(--input-padding-x, 0.75rem)",
-      "[data-with-left-section]": "var(--input-left-section-width)",
       [unstyled]: 0,
-    },
-    pointerEvents: {
-      default: null,
-      ":disabled": "none",
+      "[data-with-left-section]": "var(--input-left-section-width)",
     },
     resize: "var(--input-resize, none)",
     textAlign: "var(--input-text-align, start)",
@@ -423,6 +420,7 @@ export function Input(rawProps: InputProps) {
     }
     callHandler(props.onClick, event);
   };
+  const heldText = createHeldText(props);
   const wrapped = wrappedRoot(root, props, () => props.wrapperProps);
   const defaultOption = createDefaultOption(() => componentOf(props) === "select", props);
   const Control = dynamic(() => props.renderRoot ?? props.component);
@@ -439,6 +437,7 @@ export function Input(rawProps: InputProps) {
         {...part("input")}
         {...givenDir()}
         {...defaultOption()}
+        {...heldText()}
         onClick={handleClick}
         id={field()?.id() ?? props.id}
         size={takes("size") ? props.inputSize : undefined}

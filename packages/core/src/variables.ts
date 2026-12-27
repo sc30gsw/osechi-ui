@@ -8,7 +8,7 @@ type ChildRule = {
 };
 
 const joinedParts = `:is(${["Button", "ButtonGroupSection", "IconButton", "IconButtonGroupSection"]
-  .map((part) => `.osechi-${part}-root`)
+  .map((part) => `[class~="osechi-${part}-root"]`)
   .join(", ")})`;
 const separator = {
   content: '""',

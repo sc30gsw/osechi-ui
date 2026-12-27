@@ -28,7 +28,7 @@ function drawnIn(root: HTMLElement | SVGElement) {
     share:
       Math.round(
         (100 * Number.parseFloat(style.strokeDashoffset)) /
-          Number.parseFloat(style.strokeDasharray),
+          (Math.PI * Number(filled.getAttribute("r"))),
       ) / 100,
     opacity: style.strokeOpacity,
     stroke: style.stroke,
@@ -104,28 +104,29 @@ describe("SemiCircleProgress in a freshly hydrated page", () => {
 
     for (const [name, check, before, after] of changes) {
       await caption(browser, component, `${name}: before (off). ${check}`);
-      expect(await drawn()).toMatchObject(before);
+      await expect.poll(drawn).toMatchObject(before);
       await flip(name);
       await caption(browser, component, `${name}: after (on). ${check}`);
-      expect(await drawn()).toMatchObject(after);
+      await expect.poll(drawn).toMatchObject(after);
       await flip(name);
     }
 
-    await flip("Animate changes");
-    await caption(browser, component, "Animate changes: before (on, at 40%).");
+    await flip("Move for 800 ms");
+    await caption(browser, component, "Move for 800 ms: before (on, at 40%).");
     await progress.evaluate((root) => {
       root.addEventListener("transitionend", (event) => {
         const { propertyName, elapsedTime } = event as TransitionEvent;
-        root.dataset["moved"] = `${propertyName} ${elapsedTime.toFixed(1)}s`;
+        if (propertyName !== "stroke-dashoffset") return;
+        root.dataset["moved"] = `${elapsedTime.toFixed(1)}s`;
       });
     });
     await flip("Fill 80%");
     await caption(
       browser,
       component,
-      "Animate changes: after. The filled part moved to 80% over 800 ms.",
+      "Move for 800 ms: after. The filled part moved to 80% over 800 ms.",
     );
-    await expect.poll(() => progress.getAttribute("data-moved")).toBe("stroke-dashoffset 0.8s");
+    await expect.poll(() => progress.getAttribute("data-moved")).toBe("0.8s");
     expect((await drawn()).share).toBe(0.8);
     expect(await progress.getAttribute("aria-valuenow")).toBe("80");
   });

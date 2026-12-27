@@ -26,6 +26,7 @@ const motions = stylex.create({
     animationIterationCount: "infinite",
     animationName: { default: turn, "@media (prefers-reduced-motion: reduce)": "none" },
     animationTimingFunction: "linear",
+    maskImage: "conic-gradient(from 110deg, transparent 8%, #000 94%)",
   },
   bar: {
     animationDelay: { default: "0s", ":nth-child(1)": "-0.24s", ":nth-child(2)": "-0.12s" },
@@ -50,12 +51,7 @@ const motions = stylex.create({
 const color = "var(--loader-color, currentColor)";
 
 function Oval() {
-  return (
-    <>
-      <circle cx="12" cy="12" r="9" stroke-width="3" stroke-opacity="0.25" />
-      <path d="M12 3a9 9 0 0 1 9 9" stroke-width="3" stroke-linecap="round" />
-    </>
-  );
+  return <path d="M16.5 19.794A9 9 0 1 1 21 12" stroke-width="3" stroke-linecap="round" />;
 }
 
 type PieceProps = { class: string | undefined };

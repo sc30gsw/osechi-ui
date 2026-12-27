@@ -525,15 +525,23 @@ export const listSpec: FunctionSpec<typeof reference> = {
     },
     {
       id: "List.spacing.nested",
-      says: "a list inside another takes the outer one's spacing, and its own over it",
+      says: "a list inside another takes the outer one's spacing, above its first item as well, and its own over it",
       about: "prop spacing",
       fixture: nestedIn({ spacing: 10 }),
-      assert: ({ all, update }) => {
+      assert: (rendered) => {
+        const { all, root, update } = rendered;
+        const lists = () => marginsOf([root, innerList(rendered)]);
         expect(marginsOf(all(item)), "outer").toEqual(["0px", "0px", "10px", "10px"]);
+        expect(lists(), "the lists").toEqual(["0px", "10px"]);
         update({ spacing: 4 }, 2);
         expect(marginsOf(all(item)), "own").toEqual(["0px", "0px", "4px", "10px"]);
+        expect(lists(), "the lists, own").toEqual(["0px", "4px"]);
+        update({ spacing: undefined }, 2);
+        update({ spacing: undefined });
+        expect(lists(), "the lists, none").toEqual(["0px", "0px"]);
       },
       status: "holds",
+      decision: "Q586",
     },
     {
       id: "List.size.scale",

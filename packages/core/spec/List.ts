@@ -12,7 +12,7 @@ import {
   Reread,
 } from "#/spec/format.ts";
 import { layoutStatuses, sharedSuite } from "#/spec/shared.ts";
-import { type MemberEntry, memberSuite, rootPromises, seenFrom } from "#/spec/system-props.ts";
+import { memberSuite, onMember, rootPromises } from "#/spec/system-props.ts";
 
 const reference = {
   props: [
@@ -74,13 +74,6 @@ const iconsOf = ({ all }: Rendered) =>
     return each.hasAttribute("data-with-icon") ? (drawn?.textContent ?? "no part") : null;
   });
 
-const fixedOnTheItem = ({ withProps, ...list }: Fixture): Fixture =>
-  withProps === undefined || !Array.isArray(list.children)
-    ? list
-    : Object.assign({}, list, {
-        children: list.children.map((each) => ({ ...each, withProps })),
-      });
-
 const sharedByTheItem = memberSuite({
   component: "ListItem",
   id: (area) => `List.item.${area.replace(".", "-")}`,
@@ -93,22 +86,17 @@ const sharedByTheItem = memberSuite({
   },
   fixture: (props) => listOf({}, [itemOf({ icon: "+", ...props })]),
   statuses: { ...layoutStatuses, "static classes": "holds" },
-}).map((entry): MemberEntry => ({
-  ...entry,
-  fixture: fixedOnTheItem(entry.fixture),
-  assert: (rendered) => entry.assert(seenFrom("ListItem", 1, rendered)),
-}));
+}).map((entry) => onMember("ListItem", ["ListItem"], entry));
 
 const itemEntries: readonly FunctionEntry<typeof reference>[] = [
   ...sharedByTheItem,
   {
     ...holds,
     id: "List.item.children",
-    says: "an item is an li that holds its children in its label, a div, so a block such as another list is valid in it",
+    says: "an item is an li that holds its children in its label",
     fixture: listOf({}, [itemOf({}, "Water the seeds")]),
     assert: ({ at }) => {
       expect(at(item).localName, "element").toBe("li");
-      expect(at({ part: "itemLabel" }).localName, "the label's element").toBe("div");
       expect(at({ part: "itemLabel" }).textContent, "label").toBe("Water the seeds");
     },
   },

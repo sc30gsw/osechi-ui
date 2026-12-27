@@ -256,19 +256,16 @@ function primaryDeclarationsOf(
   isPaletteName: (name: string) => boolean,
 ): string[] {
   const own = theme.primaryColor;
-  if (own === undefined) {
-    const pointed = primaryPaletteOf(merged.primaryColor, isPaletteName) ?? primaryPalette;
-    return redeclared.has(pointed) ? pointersAt(pointed, merged) : [];
-  }
   const palette = primaryPaletteOf(own, isPaletteName);
-  if (palette === undefined) {
+  if (palette !== undefined) return pointersAt(palette, merged);
+  if (own !== undefined) {
     warnInTheBrowserDuringDevelopment(
       () =>
         `theme.primaryColor=${shown(own)} is not a palette other than the ${primaryName}. The theme leaves the ${primaryName} as it was.`,
     );
-    return [];
   }
-  return pointersAt(palette, merged);
+  const pointed = primaryPaletteOf(merged.primaryColor, isPaletteName) ?? primaryPalette;
+  return redeclared.has(pointed) ? pointersAt(pointed, merged) : [];
 }
 
 function hoverOf(shade: PrimaryShade): number {
@@ -453,16 +450,13 @@ function gradientDeclarationsOf(theme: OsechiTheme, merged: OsechiTheme): string
 }
 
 function defaultRadiusDeclarationsOf(theme: OsechiTheme, merged: OsechiTheme): string[] {
+  if (isGiven(merged.radius?.["default"])) return [];
   const inherited = merged.defaultRadius;
   const resizes = typeof inherited === "string" && isGiven(theme.radius?.[inherited]);
-  const given: unknown = resizes ? inherited : theme.defaultRadius;
-  const written =
-    typeof given === "string" || (typeof given === "number" && Number.isFinite(given))
-      ? cssValue({ kind: "length", scale: scaleOfThemeKey.radius }, given, merged)
-      : undefined;
-  return isWritableValue(written) && written !== `var(${defaultRadius.property})`
-    ? [`${defaultRadius.property}:${written};`]
-    : [];
+  const given = resizes ? inherited : theme.defaultRadius;
+  if (!isGiven(given)) return [];
+  const written = cssValue({ kind: "length", scale: scaleOfThemeKey.radius }, given, merged);
+  return isWritableValue(written) ? [`${defaultRadius.property}:${written};`] : [];
 }
 
 function fontSmoothingDeclarationsOf(given: unknown): string[] {
@@ -529,10 +523,10 @@ export function themeStyleSheet(
       (block) => `:where(${selector})${block}`,
       [
         ...defaults.everyScheme,
-        ...defaultRadiusDeclarationsOf(theme, merged),
         ...scaleDeclarationsOf(theme),
         ...tokenDeclarationsOf(theme),
         ...fontSmoothingDeclarationsOf(theme.fontSmoothing),
+        ...defaultRadiusDeclarationsOf(theme, merged),
         ...luminanceThresholdDeclarationsOf(theme),
       ],
     ],
@@ -571,12 +565,13 @@ export function createTheme(theme: OsechiTheme): OsechiTheme {
 }
 
 function settled(theme: OsechiTheme): OsechiTheme {
-  const { primaryShade, ...rest } = theme;
+  const { primaryShade, defaultRadius: radius, ...rest } = theme;
   const { fontFamily, headings } = theme;
   const ofTheHeadings = isWritableValue(headings?.fontFamily) ? headings.fontFamily : fontFamily;
   return {
     ...rest,
     ...writableScalesOf(theme),
+    ...(isWritableValue(radius) || Number.isFinite(radius) ? { defaultRadius: radius } : {}),
     ...(shadePairOf(primaryShade) === undefined ? {} : { primaryShade }),
     ...(isGiven(ofTheHeadings) ? { headings: { ...headings, fontFamily: ofTheHeadings } } : {}),
   };

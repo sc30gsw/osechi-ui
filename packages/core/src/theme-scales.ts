@@ -27,8 +27,15 @@ function scaleToken(scale: Scale, size: string): `--osechi-${string}` {
 export function writableScalesOf(theme: OsechiTheme): Pick<OsechiTheme, ThemeKey> {
   return Object.fromEntries(
     Object.entries(theme).flatMap(([key, sizes]) =>
-      isThemeKey(key) && isRecord(sizes)
-        ? [[key, Object.fromEntries(Object.entries(sizes).filter(isWritableSize))]]
+      isThemeKey(key)
+        ? [
+            [
+              key,
+              isRecord(sizes)
+                ? Object.fromEntries(Object.entries(sizes).filter(isWritableSize))
+                : undefined,
+            ],
+          ]
         : [],
     ),
   );

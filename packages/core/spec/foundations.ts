@@ -344,20 +344,27 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
             { theme: { radius: { huge: "8px" } }, cssVariablesSelector: "[data-inner]" },
             [fixture("Box", { "data-inner": "" }, [fixture("Button", {}, "Inner")])],
           ),
+          fixture(
+            "OsechiProvider",
+            { theme: { defaultRadius: "0px" }, cssVariablesSelector: "[data-square]" },
+            [fixture("Box", { "data-square": "" }, [fixture("Button", {}, "Square")])],
+          ),
         ],
       ),
       assert: ({ container, update }) => {
         const radii = () => [...container.querySelectorAll("button")].map(radiusOf);
-        expect(radii()).toEqual(["30px", "8px"]);
+        expect(radii()).toEqual(["30px", "8px", "0px"]);
         update({ theme: { radius: { default: "12px" }, defaultRadius: "default" } });
         expect(radii()[0], "a radius named default").toBe("12px");
         update({ theme: { radius: { default: "12px" }, defaultRadius: "md" } });
         expect(radii()[0], "a radius named default beside defaultRadius").toBe("12px");
+        update({ theme: { radius: { default: "12px" } } });
+        expect(radii(), "an outer radius named default").toEqual(["12px", "12px", "12px"]);
       },
       status: "holds",
     },
     {
-      says: "inner sizes that are no lengths and an inner primaryColor that names no palette leave the outer sizes, the outer default radius and the outer primary's shades",
+      says: "inner sizes that are no lengths and an inner primaryColor that names no palette leave the outer sizes, the outer default radius and the outer primary, in the inner theme's own shades of it",
       about: "prop theme",
       fixture: fixture(
         "OsechiProvider",
@@ -374,7 +381,12 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
           unbuilt(
             "OsechiProvider",
             {
-              theme: { radius: { huge: "8px;" }, spacing: { huge: "1px;" }, primaryColor: "nope" },
+              theme: {
+                radius: { huge: "8px;" },
+                spacing: { huge: "1px;" },
+                colors: { grape: [...brandShades, "#010203", "#070809"] },
+                primaryColor: "nope",
+              },
               cssVariablesSelector: "[data-inner]",
             },
             [
@@ -389,7 +401,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         const button = container.querySelector("button") ?? container;
         expect(radiusOf(button)).toBe("30px");
         expect(computed(button, "margin-top")).toBe("50px");
-        expect(computed(button, "background-color")).toBe("rgb(4, 5, 6)");
+        expect(computed(button, "background-color")).toBe("rgb(7, 8, 9)");
       },
       status: "holds",
     },

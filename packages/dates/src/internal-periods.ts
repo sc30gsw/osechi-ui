@@ -1,7 +1,7 @@
 import { dateStringOf, invalidDate, readDateTime } from "#/src/internal-values.ts";
 import { type DateStringValue } from "#/src/types.ts";
 
-const monthsPerPeriod = { month: 1, quarter: 3, year: 12, decade: 120 } as const;
+export const monthsPerPeriod = { month: 1, quarter: 3, year: 12, decade: 120 } as const;
 
 export type Period = "day" | keyof typeof monthsPerPeriod;
 

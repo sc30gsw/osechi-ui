@@ -9,6 +9,12 @@ export async function expectPlainLevel({ canvas }: Played): Promise<void> {
   await expect(canvas.getAllByRole("cell")[0]).toHaveStyle({ padding: "0.5px" });
 }
 
+export function focusedElement(): HTMLElement {
+  const { activeElement } = document;
+  if (!(activeElement instanceof HTMLElement)) throw new Error("Nothing has the focus.");
+  return activeElement;
+}
+
 export const noCellSpacing = {
   args: { withCellSpacing: false },
   play: async ({ canvas }: Played) => {

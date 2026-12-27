@@ -1,0 +1,123 @@
+import type { LevelPage } from "#/spec/level-members.ts";
+
+export const monthPage = {
+  page: "month",
+  format: "monthLabelFormat",
+  labels: {
+    plain: "April 2022",
+    tokens: "22/04",
+    called: "#2022-04-11",
+    japanese: "4月",
+    unreadable: "Invalid Date",
+  },
+  dates: { inside: "2022-04-20", before: "2022-03-31", after: "2022-05-01" },
+  table: {
+    component: "Month",
+    part: "month",
+    cell: "monthCell",
+    control: "day",
+    parts: [
+      "monthThead",
+      "weekdaysRow",
+      "weekday",
+      "monthTbody",
+      "monthRow",
+      "monthCell",
+      "weekNumber",
+      "day",
+    ],
+    props: [
+      "firstDayOfWeek",
+      "weekendDays",
+      "weekdayFormat",
+      "getDayProps",
+      "excludeDate",
+      "renderDay",
+      "hideOutsideDates",
+      "hideWeekdays",
+      "getDayAriaLabel",
+      "highlightToday",
+      "withWeekNumbers",
+      "static",
+    ],
+    controls: 35,
+    name: "weekdayFormat",
+    controlProps: "getDayProps",
+    last: "2022-05-01",
+  },
+} as const satisfies LevelPage;
+
+export const yearPage = {
+  page: "year",
+  format: "yearLabelFormat",
+  labels: {
+    plain: "2022",
+    tokens: "22/04",
+    called: "#2022-04-11",
+    japanese: "4月",
+    unreadable: "Invalid Date",
+  },
+  dates: { inside: "2022-08-20", before: "2021-12-31", after: "2023-01-01" },
+  table: {
+    component: "MonthsList",
+    part: "monthsList",
+    cell: "monthsListCell",
+    control: "monthsListControl",
+    parts: ["monthsListRow", "monthsListCell", "monthsListControl"],
+    props: ["monthsListFormat", "getMonthControlProps"],
+    controls: 12,
+    name: "monthsListFormat",
+    controlProps: "getMonthControlProps",
+    last: "2022-12-01",
+  },
+} as const satisfies LevelPage;
+
+export const quarterPage = {
+  page: "year",
+  format: "yearLabelFormat",
+  labels: {
+    plain: "2022",
+    tokens: "22/04",
+    called: "#2022-04-11",
+    japanese: "4月",
+    unreadable: "Invalid Date",
+  },
+  dates: { inside: "2022-08-20", before: "2021-12-31", after: "2023-01-01" },
+  table: {
+    component: "QuartersList",
+    part: "quartersList",
+    cell: "quartersListCell",
+    control: "quartersListControl",
+    parts: ["quartersListRow", "quartersListCell", "quartersListControl"],
+    props: ["quartersListFormat", "getQuarterControlProps"],
+    controls: 4,
+    name: "quartersListFormat",
+    controlProps: "getQuarterControlProps",
+    last: "2022-10-01",
+  },
+} as const satisfies LevelPage;
+
+export const decadePage = {
+  page: "decade",
+  format: "decadeLabelFormat",
+  labels: {
+    plain: "2020 – 2029",
+    tokens: "20/01 – 29/01",
+    called: "#2020-01-01,2029-01-01",
+    japanese: "1月 – 1月",
+    unreadable: "Invalid Date – Invalid Date",
+  },
+  dates: { inside: "2027-05-20", before: "2019-12-31", after: "2030-01-01" },
+  table: {
+    component: "YearsList",
+    part: "yearsList",
+    cell: "yearsListCell",
+    control: "yearsListControl",
+    parts: ["yearsListRow", "yearsListCell", "yearsListControl"],
+    props: ["yearsListFormat", "getYearControlProps"],
+    controls: 10,
+    name: "yearsListFormat",
+    controlProps: "getYearControlProps",
+    last: "2029-01-01",
+  },
+} as const satisfies LevelPage;

@@ -3,9 +3,9 @@ import { type DateStringValue } from "#/src/types.ts";
 
 export type Direction = "up" | "down" | "left" | "right";
 
-export type FocusMove = {
-  readonly date: DateStringValue;
-  readonly column: number;
+export type Placed = { readonly date: DateStringValue; readonly column: number };
+
+export type FocusMove = Placed & {
   readonly turn?: { readonly to: Turn; readonly showing: DateStringValue };
 };
 

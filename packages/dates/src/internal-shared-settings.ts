@@ -31,7 +31,7 @@ export type CalendarHeaderLevelSettings = {
   hasNextLevel?: boolean;
 };
 
-type GivenToDay = Omit<Partial<DayProps>, "classes" | "styles" | "vars" | "tabindex"> & {
+export type GivenToDay = Omit<Partial<DayProps>, "classes" | "styles" | "vars" | "tabindex"> & {
   readonly [Attribute in `data-${string}`]?: string | number | boolean;
 } & {
   /** Not taken: the month decides which day Tab reaches. */
@@ -71,6 +71,25 @@ export type MonthSettings = {
   /** Puts the ISO week number before each week. */
   withWeekNumbers?: boolean;
 };
+
+export const monthSettings = [
+  "locale",
+  "firstDayOfWeek",
+  "weekendDays",
+  "weekdayFormat",
+  "getDayProps",
+  "excludeDate",
+  "minDate",
+  "maxDate",
+  "renderDay",
+  "hideOutsideDates",
+  "hideWeekdays",
+  "getDayAriaLabel",
+  "withCellSpacing",
+  "highlightToday",
+  "withWeekNumbers",
+  "static",
+] as const satisfies readonly (keyof MonthSettings)[];
 
 export type YearsListSettings = {
   /** Writes the label of each year: format tokens, or a function that gets the first day of the year as `YYYY-MM-DD`. */

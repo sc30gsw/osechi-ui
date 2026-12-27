@@ -18,6 +18,7 @@ import { defaultLabelFormats, dateLabel } from "#/src/internal-labels.ts";
 import {
   type HeaderPart,
   LevelCarrierContext,
+  useLevelCarrier,
   type MonthsListPart,
 } from "#/src/internal-carrier-contexts.tsx";
 import {
@@ -60,6 +61,7 @@ export function YearLevel(rawProps: YearLevelProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const dates = useDatesContext();
+  const group = useLevelCarrier();
   const { root } = createParts("YearLevel", styles, props, {
     keep: [
       ...levelHeaderSettings,
@@ -79,7 +81,9 @@ export function YearLevel(rawProps: YearLevelProps): JSX.Element {
     });
   return (
     <div {...root}>
-      <LevelCarrierContext value={carrierOf("YearLevel", props, theme, { passesUnstyled: true })}>
+      <LevelCarrierContext
+        value={carrierOf("YearLevel", props, theme, { passesUnstyled: true, outer: group })}
+      >
         <LevelHeader level="year" page={props.year} label={label()} settings={props} />
         <MonthsList
           year={props.year}

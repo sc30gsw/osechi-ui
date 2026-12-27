@@ -18,6 +18,7 @@ import { defaultLabelFormats, dateLabel } from "#/src/internal-labels.ts";
 import {
   type HeaderPart,
   LevelCarrierContext,
+  useLevelCarrier,
   type MonthPart,
 } from "#/src/internal-carrier-contexts.tsx";
 import {
@@ -26,30 +27,15 @@ import {
   type LevelHeaderSettings,
   levelUpSettings,
 } from "#/src/internal-level-header.tsx";
-import type { CalendarHeaderLevelSettings, MonthSettings } from "#/src/internal-shared-settings.ts";
+import {
+  type CalendarHeaderLevelSettings,
+  type MonthSettings,
+  monthSettings,
+} from "#/src/internal-shared-settings.ts";
 import { Month } from "#/src/Month.tsx";
 import type { DateLabelFormat, DateStringValue } from "#/src/types.ts";
 
 const styles = stylex.create({ root: {} });
-
-const monthSettings = [
-  "locale",
-  "firstDayOfWeek",
-  "weekendDays",
-  "weekdayFormat",
-  "getDayProps",
-  "excludeDate",
-  "minDate",
-  "maxDate",
-  "renderDay",
-  "hideOutsideDates",
-  "hideWeekdays",
-  "getDayAriaLabel",
-  "withCellSpacing",
-  "highlightToday",
-  "withWeekNumbers",
-  "static",
-] as const satisfies readonly (keyof MonthSettings)[];
 
 export type MonthLevelProps = ElementProps<
   "div",
@@ -75,6 +61,7 @@ export function MonthLevel(rawProps: MonthLevelProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const dates = useDatesContext();
+  const group = useLevelCarrier();
   const { root } = createParts("MonthLevel", styles, props, {
     keep: [
       ...levelHeaderSettings,
@@ -93,7 +80,9 @@ export function MonthLevel(rawProps: MonthLevelProps): JSX.Element {
     });
   return (
     <div {...root}>
-      <LevelCarrierContext value={carrierOf("MonthLevel", props, theme, { passesUnstyled: true })}>
+      <LevelCarrierContext
+        value={carrierOf("MonthLevel", props, theme, { passesUnstyled: true, outer: group })}
+      >
         <LevelHeader level="month" page={props.month} label={label()} settings={props} />
         <Month
           month={props.month}

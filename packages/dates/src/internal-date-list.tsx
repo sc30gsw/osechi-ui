@@ -1,8 +1,11 @@
 import type { JSX } from "@solidjs/web";
+import { callHandler } from "@osechi/core/authoring";
 import { createMemo, For } from "solid-js";
 import { useDatesContext } from "#/src/dates-provider.tsx";
-import { isOutOfBounds } from "#/src/internal-bounds.ts";
+import { useCalendarLink } from "#/src/internal-calendar-link.tsx";
+import { givenListControl } from "#/src/internal-given-controls.ts";
 import { dateLabel } from "#/src/internal-labels.ts";
+import { useLevelFocus } from "#/src/internal-level-focus.tsx";
 import { type ListedPeriod, listRows } from "#/src/internal-lists.ts";
 import { isSamePeriod } from "#/src/internal-periods.ts";
 import { createTabStop } from "#/src/internal-tab-stop.ts";
@@ -31,11 +34,15 @@ export type DateListSettings = DateListLevelSettings & {
   children?: never;
 };
 
-export const dateListSettings = [
+export const groupListSettings = [
   "minDate",
   "maxDate",
   "locale",
   "withCellSpacing",
+] as const satisfies readonly (keyof DateListLevelSettings)[];
+
+export const dateListSettings = [
+  ...groupListSettings,
   "fullWidth",
   "size",
   "children",
@@ -62,6 +69,8 @@ type DateListBodyProps = {
 
 export function DateListBody(props: DateListBodyProps): JSX.Element {
   const context = useDatesContext();
+  const focus = useLevelFocus();
+  const calendar = useCalendarLink();
   const rows = createMemo(() => listRows(props.page, props.period));
   const controls = createMemo(() => {
     const bounds = {
@@ -71,10 +80,7 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
     return new Map(
       rows()
         .flat()
-        .map((date) => {
-          const given = props.controlProps?.(date);
-          return [date, { disabled: isOutOfBounds(date, props.period, bounds), ...given }];
-        }),
+        .map((date) => [date, givenListControl(date, props.period, bounds, props.controlProps)]),
     );
   });
   const tabStop = createTabStop({
@@ -90,7 +96,7 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
   const label = (date: DateStringValue) =>
     dateLabel(date, { format: props.format, locale: context.getLocale(props.settings.locale) });
   return (
-    <tbody>
+    <tbody ref={(body) => focus?.draw({ body, rows })}>
       <For each={rows()} keyed={false}>
         {(row) => (
           <tr {...props.part("row")}>
@@ -107,6 +113,18 @@ export function DateListBody(props: DateListBodyProps): JSX.Element {
                     {...props.part("control")}
                     {...controls().get(date())}
                     tabindex={isInTabOrder(date()) ? 0 : -1}
+                    onClick={(event) => {
+                      callHandler(controls().get(date())?.onClick, event);
+                      calendar?.pick(date());
+                    }}
+                    onMouseEnter={(event) => {
+                      callHandler(controls().get(date())?.onMouseEnter, event);
+                      calendar?.point(event, date());
+                    }}
+                    onKeyDown={(event) => {
+                      callHandler(controls().get(date())?.onKeyDown, event);
+                      focus?.press(event, date());
+                    }}
                   >
                     {controls().get(date())?.children ?? label(date())}
                   </PickerControl>

@@ -3,6 +3,7 @@ import { expect } from "e2e";
 import {
   calendarNames,
   calendarSectionId,
+  outsideButtons,
   periodControls,
 } from "#/src/sections/calendar-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
@@ -187,9 +188,34 @@ describe("the calendar section in a freshly hydrated page", () => {
     await expect.poll(told).toBe("back to 2026-03-12");
   });
 
-  test("a calendar of years and months never shows days, and tells the app each step", async ({
+  test("buttons outside turn a calendar and change its level, and the app reads what it shows", async ({
     browser,
     hydrated: _hydrated,
+  }) => {
+    await focusOn(browser, calendarSectionId, component);
+    const { group, shows, press } = calendarOf(browser, "outside");
+    const told = group.getByLabel(calendarNames.outsideShown);
+    await shows("March 2026");
+    await caption(browser, component, "Before: March 2026, with four buttons of the app above.");
+    await press(outsideButtons.next);
+    await shows("April 2026");
+    await press(outsideButtons.nextYear);
+    await shows("April 2027");
+    await caption(browser, component, "The app's buttons went a month on, then a year on.");
+    await press("April 2027");
+    await press(outsideButtons.previous);
+    await shows("2026");
+    await expect.poll(() => told.textContent()).toBe("year 2026-04-12");
+    await caption(browser, component, "At the months, the same button goes a year back.");
+    await press(outsideButtons.years);
+    await shows("2020 – 2029");
+    await expect.poll(() => told.textContent()).toBe("decade 2026-04-12");
+    await caption(browser, component, "Another button of the app shows the years.");
+  });
+
+  test("a calendar of years and months never shows days, and tells the app each step", async ({
+    browser,
+    hydrated,
   }) => {
     await focusOn(browser, calendarSectionId, component);
     const { group, shows, press } = calendarOf(browser, "periods");
@@ -215,7 +241,9 @@ describe("the calendar section in a freshly hydrated page", () => {
     await tells("ten years back to 2026-05-01");
     await group.getByRole("button", { name: "2024", exact: true }).hover();
     await tells("over the year of 2024-01-01");
-    await press("2024");
+    await group.getByText("2020 to 2029", { exact: true }).hover();
+    await group.getByRole("button", { name: "2024", exact: true }).focus();
+    await hydrated.keyboard.press("Enter");
     await tells("the year of 2024-01-01");
     await shows("Year 2024");
     await caption(browser, component, "2024 was picked, and its months are shown.");

@@ -52,6 +52,33 @@ onEveryTemporal(() => {
     );
   });
 
+  test("a jump goes to the same day a year or ten years away, or to the nearest enabled day of that month", () => {
+    const jump = (date: string, period: "year" | "decade", view: Partial<DayView> = {}) =>
+      moveFromDay({ date, column: 0 }, { kind: "jump", to: "next", period }, viewOf(view));
+    const onward = (showing: string) => ({ to: "next", showing });
+    expect(jump("2022-04-15", "year")).toEqual({
+      date: "2023-04-15",
+      column: 0,
+      turn: onward("2023-04-11"),
+    });
+    expect(jump("2022-04-15", "decade")?.date).toBe("2032-04-15");
+    expect(jump("2022-03-31", "year")?.date, "a day of the month before").toBe("2023-03-31");
+    expect(jump("2022-04-15", "year", { columnsToScroll: 2 })).toEqual({
+      date: "2024-04-15",
+      column: 0,
+      turn: onward("2024-04-11"),
+    });
+    const from = (first: string) => ({ isDisabled: (date: string) => date >= first });
+    expect(jump("2022-04-15", "year", from("2023-04-10"))?.date).toBe("2023-04-09");
+    expect(jump("2022-04-15", "year", { isDisabled: () => true })?.date).toBe("2023-04-15");
+    expect(jump("2022-04-15", "year", { maxDate: "2022-12-24" })).toEqual({
+      date: "2022-12-15",
+      column: 0,
+      turn: onward("2022-12-24"),
+    });
+    expect(jump("2022-04-15", "year", { maxDate: "2022-04-30" })).toBeUndefined();
+  });
+
   test("an arrow goes to a day of another month that the grid shows, and turns the page beyond it", () => {
     expect(press("2022-04-01", "ArrowLeft")).toEqual({ date: "2022-03-31", column: 0 });
     expect(press("2022-03-31", "ArrowUp")).toEqual({

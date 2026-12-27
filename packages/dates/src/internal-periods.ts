@@ -31,3 +31,11 @@ export function addPeriods(date: DateStringValue, count: number, period: Period)
     dateTime.add(period === "day" ? { days: count } : { months: count * monthsPerPeriod[period] }),
   );
 }
+
+export function monthsBetween(from: DateStringValue, to: DateStringValue): number {
+  const months = (date: DateStringValue) => {
+    const { year, month } = readDateTime(date) ?? { year: 0, month: 0 };
+    return year * 12 + month;
+  };
+  return months(to) - months(from);
+}

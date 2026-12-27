@@ -1,16 +1,9 @@
 import { createDirection } from "@osechi/core";
-import {
-  type Accessor,
-  createContext,
-  createEffect,
-  createMemo,
-  createRenderEffect,
-  untrack,
-  useContext,
-} from "solid-js";
+import { type Accessor, createContext, useContext } from "solid-js";
 import type { FocusMove, Placed } from "#/src/internal-arrows.ts";
+import type { AwaitedFocus } from "#/src/internal-calendar-focus.ts";
 import type { ShownPages, Turn } from "#/src/internal-pages.ts";
-import { isSamePeriod, periodStart } from "#/src/internal-periods.ts";
+import { isSamePeriod } from "#/src/internal-periods.ts";
 import type { CalendarLevel, DateStringValue } from "#/src/types.ts";
 
 type DrawnTable = {
@@ -30,13 +23,14 @@ export type TurnablePages = ShownPages & { readonly canTurn: (turn: Turn) => boo
 export type KeyMoves<Command> = {
   readonly commandOf: (event: KeyboardEvent, isRtl: boolean) => Command | undefined;
   readonly move: (from: Placed, command: Command, pages: TurnablePages) => FocusMove | undefined;
-  readonly isYearTurn?: (command: Command) => boolean;
+  readonly turnedPeriod?: (command: Command) => CalendarLevel | undefined;
 };
 
 type GroupFocusInput<Command> = {
   readonly level: Accessor<CalendarLevel>;
   readonly shown: Accessor<TurnablePages>;
   readonly pages: Accessor<readonly DateStringValue[]>;
+  readonly awaitFocus: (awaited: AwaitedFocus | undefined) => void;
   readonly turn: (turned: NonNullable<FocusMove["turn"]>, command: Command) => void;
   readonly keys: Accessor<KeyMoves<Command>>;
 };
@@ -57,19 +51,11 @@ function controlIn(table: DrawnTable | undefined, date: DateStringValue): HTMLEl
   return cell?.querySelector("button") ?? undefined;
 }
 
-function isFocused(control: HTMLElement): boolean {
-  const root = control.getRootNode();
-  return "activeElement" in root && root.activeElement === control;
-}
-
 export function createGroupFocus<Command>(
   input: GroupFocusInput<Command>,
 ): (column: number) => LevelFocus {
   const direction = createDirection();
   const tables = new Map<number, DrawnTable>();
-  let awaited: { readonly date: DateStringValue; readonly from: HTMLElement } | undefined;
-  let focusedBefore: HTMLElement | undefined;
-
   function controlOnAnyPage(date: DateStringValue): HTMLElement | undefined {
     const drawn = input.pages().map((page, column) => ({
       isOfPage: isSamePeriod(date, page, input.level()),
@@ -81,50 +67,27 @@ export function createGroupFocus<Command>(
     return placed?.control;
   }
 
-  function firstTabStop(): HTMLElement | undefined {
-    const stops = input
-      .pages()
-      .map((_, column) => tables.get(column)?.body.querySelector<HTMLElement>('[tabindex="0"]'));
-    return stops.find(Boolean) ?? undefined;
-  }
-
-  const firstPage = createMemo(() => periodStart(input.shown().date, input.level()));
-  createRenderEffect(firstPage, () => {
-    focusedBefore = [...tables.values()]
-      .flatMap(({ body }) => [...body.querySelectorAll("button")])
-      .find(isFocused);
-    if (awaited?.from !== focusedBefore) awaited = undefined;
-  });
-  createEffect(firstPage, () => {
-    const asked = awaited;
-    const isFocusLost = focusedBefore?.isConnected === false;
-    awaited = undefined;
-    focusedBefore = undefined;
-    untrack(() => {
-      const target = asked && controlOnAnyPage(asked.date);
-      if (target !== undefined) target.focus();
-      else if (isFocusLost) firstTabStop()?.focus();
-    });
-  });
-
   return (column) => ({
     draw: (table) => {
       tables.set(column, table);
     },
     press: (event, from) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.defaultPrevented || event.altKey) return;
       const keys = input.keys();
       const command = keys.commandOf(event, direction.dir() === "rtl");
       if (command === undefined) return;
       event.preventDefault();
-      awaited = undefined;
+      input.awaitFocus(undefined);
       const move = keys.move({ date: from, column }, command, input.shown());
       if (move === undefined) return;
       if (move.turn === undefined) {
         controlIn(tables.get(move.column), move.date)?.focus();
         return;
       }
-      awaited = { date: move.date, from: event.currentTarget };
+      input.awaitFocus({
+        from: event.currentTarget,
+        find: () => controlOnAnyPage(move.date),
+      });
       input.turn(move.turn, command);
     },
   });

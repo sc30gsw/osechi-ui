@@ -13,6 +13,8 @@ export const calendarNames = {
   asked: "What the held calendar asked for",
   week: "A calendar that picks a week",
   weekTold: "The week picked",
+  outside: "A calendar that buttons outside turn",
+  outsideShown: "What the calendar outside shows",
   periods: "A calendar of years and months only",
   periodsTold: "What the years and months told the app",
 } as const;
@@ -26,6 +28,13 @@ export const periodControls = {
   previousYear: "Previous year",
   nextDecade: "Next ten years",
   previousDecade: "Previous ten years",
+} as const;
+
+export const outsideButtons = {
+  previous: "Go back",
+  next: "Go on",
+  years: "Show the years",
+  nextYear: "One year on",
 } as const;
 
 export const calendarBounds = { minDate: "2019-12-10", maxDate: "2028-08-20" } as const;

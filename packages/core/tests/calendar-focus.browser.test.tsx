@@ -15,6 +15,7 @@ function mounted(view: () => JSX.Element) {
   return {
     focus: (name: string) =>
       host.querySelector<HTMLElement>(`button[aria-label="${name}"]`)?.focus(),
+    labels: () => [...host.querySelectorAll<HTMLElement>("button[data-level-control]")],
     focused: () => document.activeElement?.ariaLabel,
     press: (key: string, ctrlKey = false) => {
       document.activeElement?.dispatchEvent(
@@ -81,4 +82,35 @@ test("a level that the app gives on its own keeps the focus in the calendar, and
   shown.focus("12 August 2026");
   give("year");
   expect(document.activeElement?.closest("table")).not.toBeNull();
+});
+
+test("a label pressed in the second column keeps the focus on the label of that column, once the app that holds the level gives it", () => {
+  const [level, setLevel] = createSignal<"month" | "year" | "decade">("month");
+  const [date, setDate] = createSignal("2026-03-12");
+  const [isRefusing, setRefusing] = createSignal(true);
+  using shown = mounted(() => (
+    <Calendar
+      date={date()}
+      numberOfColumns={2}
+      level={level()}
+      onLevelChange={(next) => {
+        if (!isRefusing()) setLevel(next);
+      }}
+    />
+  ));
+  const press = (text: string) => {
+    const label = shown.labels().find(({ textContent }) => textContent === text);
+    label?.focus();
+    label?.click();
+    flush();
+  };
+  setDate("2026-04-12");
+  flush();
+  press("May 2026");
+  expect(document.activeElement?.textContent, "refused").toBe("May 2026");
+  setRefusing(false);
+  flush();
+  press("May 2026");
+  expect(shown.labels().map(({ textContent }) => textContent)).toEqual(["2026", "2027"]);
+  expect(document.activeElement?.textContent, "given").toBe("2027");
 });

@@ -3,7 +3,6 @@ import {
   callHandler,
   carrierOf,
   createParts,
-  createShownValue,
   defaultsOf,
   type ElementProps,
   extend,
@@ -15,14 +14,17 @@ import {
 } from "@osechi/core/authoring";
 import { tokens } from "@osechi/core/authoring/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, createMemo, createRenderEffect, Show, untrack } from "solid-js";
+import { createEffect, createMemo, Show, untrack } from "solid-js";
+import { type CalendarController, createCalendar } from "#/src/create-calendar.ts";
 import { defaultShownDate } from "#/src/internal-bounds.ts";
 import {
   calendarAfter,
   type CalendarEvent,
-  focusAfterLevel,
   hasLevelAbove,
+  isHeld,
+  jumpOf,
 } from "#/src/internal-calendar.ts";
+import { createCalendarFocus } from "#/src/internal-calendar-focus.ts";
 import {
   type CalendarLink,
   CalendarLinkContext,
@@ -79,6 +81,8 @@ export type CalendarProps = ElementProps<
   "div",
   typeof styles,
   CalendarPagesSettings & {
+    /** Holds the date and the level outside, made by `createCalendar`. The calendar then ignores `date`, `defaultDate`, `onDateChange`, `level`, `defaultLevel` and `onLevelChange`. */
+    controller?: CalendarController;
     /** What to show: the days of a month, the months of a year or the years of a decade. Giving it makes the level controlled: a press then only calls `onLevelChange`. */
     level?: CalendarLevel;
     /** What to show at first while `level` is not given, `month` unless given. */
@@ -148,30 +152,13 @@ type Asked = {
   readonly picked?: "month" | "year";
 };
 
-type FocusBefore = {
-  readonly control: Element;
-  readonly isInGrid: boolean;
-  readonly column: number | undefined;
-};
-
-const keptFocus = ":focus:not(:disabled, [data-hidden])";
-
-function hasFocusElsewhere(calendar: HTMLElement): boolean {
-  const root = calendar.getRootNode();
-  const focused = "activeElement" in root ? root.activeElement : null;
-  return (
-    focused instanceof Element &&
-    focused !== calendar.ownerDocument.body &&
-    !calendar.contains(focused)
-  );
-}
-
 export function Calendar(rawProps: CalendarProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const { root, part } = createParts("Calendar", styles, props, {
     keep: [
       ...calendarPagesSettings,
+      "controller",
       "level",
       "defaultLevel",
       "onLevelChange",
@@ -207,34 +194,57 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
     const day = today();
     return untrack(() => defaultShownDate(day, bounds()));
   });
-  const [heldLevel, setLevel] = createShownValue<CalendarLevel>({
-    value: () => props.level,
-    defaultValue: () => props.defaultLevel,
-    finalValue: () => "month",
-    onChange: (level) => props.onLevelChange?.(level),
+  const own = createCalendar({
+    date: () => props.date,
+    get defaultDate() {
+      return props.defaultDate;
+    },
+    get onDateChange() {
+      return props.onDateChange;
+    },
+    level: () => props.level,
+    get defaultLevel() {
+      return props.defaultLevel;
+    },
+    get onLevelChange() {
+      return props.onLevelChange;
+    },
   });
-  const [heldDate, setDate] = createShownValue<DateStringValue | null>({
-    value: () => toDateString(props.date),
-    defaultValue: () => toDateString(props.defaultDate),
-    finalValue: () => null,
-    onChange: (date) => date !== null && props.onDateChange?.(date),
-  });
-  const level = createMemo(() => clampLevel(heldLevel(), props.minLevel, props.maxLevel));
-  const date = createMemo(() => heldDate() || firstDate());
+  const controller = () => props.controller ?? own;
+  createEffect(controller, (held) =>
+    held.registerCalendar({
+      get minLevel() {
+        return props.minLevel;
+      },
+      get maxLevel() {
+        return props.maxLevel;
+      },
+      get numberOfColumns() {
+        return props.numberOfColumns;
+      },
+      get columnsToScroll() {
+        return props.columnsToScroll;
+      },
+      get fallbackDate() {
+        return firstDate();
+      },
+    }),
+  );
+  const level = createMemo(() =>
+    clampLevel(controller().getLevel(), props.minLevel, props.maxLevel),
+  );
+  const date = createMemo(() => controller().getDate() || firstDate());
 
-  const drawn: { root?: HTMLElement; focusBefore?: FocusBefore } = {};
-  const labels = () => [
-    ...(drawn.root?.querySelectorAll<HTMLElement>("button[data-level-control]") ?? []),
-  ];
-  const focusGrid = () =>
-    drawn.root?.querySelector<HTMLElement>('table [tabindex="0"]')?.focus({ preventScroll: true });
+  const page = createMemo(() => ({ level: level(), date: date() }));
+  const focus = createCalendarFocus(page, () => props.static);
 
   function ask({ level: nextLevel, date: nextDate, turned, picked }: Asked) {
     if (turned && nextDate !== undefined) {
       props[turnHandlers[turned.to][turned.period]]?.(nextDate);
     }
-    if (nextDate !== undefined) setDate(nextDate);
-    if (nextLevel !== undefined) setLevel(nextLevel);
+    const held = untrack(controller);
+    if (nextDate !== undefined) held.setDate(nextDate);
+    if (nextLevel !== undefined) held.setLevel(nextLevel);
     return picked;
   }
   const take = (event: CalendarEvent) =>
@@ -248,37 +258,11 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
       }),
     );
 
-  const page = createMemo(() => ({ level: level(), date: date() }));
-  createRenderEffect(page, () => {
-    const control = drawn.root?.querySelector(":focus");
-    const column = labels().findIndex((label) => label === control);
-    drawn.focusBefore = control
-      ? {
-          control,
-          isInGrid: control.closest("table") !== null,
-          column: column === -1 ? undefined : column,
-        }
-      : undefined;
-  });
-  createEffect(page, (shown, before) => {
-    const { focusBefore, root: calendar } = drawn;
-    if (focusBefore === undefined || calendar === undefined) return;
-    if (untrack(() => props.static) || hasFocusElsewhere(calendar)) return;
-    if (shown.level === before?.level) {
-      const { control, isInGrid } = focusBefore;
-      const isLost = !control.isConnected || control.matches(":disabled, [data-hidden]");
-      if (isInGrid && isLost && calendar.querySelector(keptFocus) === null) focusGrid();
-      return;
-    }
-    const target = focusAfterLevel(focusBefore.column, labels().length);
-    if (target.on === "grid") focusGrid();
-    else labels()[target.column].focus({ preventScroll: true });
-  });
-
   const link: CalendarLink = {
     today,
     columnsToScroll: () => props.columnsToScroll,
     hasYearKeys: () => props.enableKeyboardNavigation,
+    awaitFocus: focus.wait,
     show: ({ to, period, date: shown }) => {
       ask({ date: shown, turned: { to, period } });
     },
@@ -298,24 +282,20 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
       props.withNativeLevelSelect
         ? {
             yearsSelectRange: props.yearsSelectRange,
-            isDisabled: props.date !== undefined && props.onDateChange === undefined,
+            isDisabled: controller().isDateReadOnly(),
           }
         : undefined,
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (!props.enableKeyboardNavigation || props.static) return;
     if (event.defaultPrevented || event.altKey) return;
-    const isHeld = event.ctrlKey || event.metaKey;
-    if (isHeld && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+    const jump = jumpOf(event);
+    if (jump !== undefined) {
       event.preventDefault();
-      take({
-        kind: "jump",
-        to: event.key === "ArrowUp" ? "previous" : "next",
-        period: event.shiftKey ? "decade" : "year",
-      });
+      take(jump);
       return;
     }
-    const asksForMonths = !isHeld && event.key.toLowerCase() === "y" && level() === "month";
+    const asksForMonths = !isHeld(event) && event.key.toLowerCase() === "y" && level() === "month";
     if (!asksForMonths || !hasLevelAbove(level(), props.maxLevel)) return;
     event.preventDefault();
     take({ kind: "rise" });
@@ -325,12 +305,15 @@ export function Calendar(rawProps: CalendarProps): JSX.Element {
     <div
       {...root}
       data-first-today={mark()}
-      ref={[
-        (element: HTMLElement) => {
-          drawn.root = element;
-        },
-        untrack(() => root.ref) ?? [],
-      ]}
+      ref={[focus.draw, untrack(() => root.ref) ?? []]}
+      onFocusIn={(event) => {
+        callHandler(props.onFocusIn, event);
+        focus.enter();
+      }}
+      onFocusOut={(event) => {
+        callHandler(props.onFocusOut, event);
+        focus.leave();
+      }}
       onKeyDown={(event) => {
         callHandler(props.onKeyDown, event);
         onKeyDown(event);

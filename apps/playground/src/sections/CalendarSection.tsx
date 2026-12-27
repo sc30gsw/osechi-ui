@@ -1,4 +1,4 @@
-import { Calendar } from "@osechi/dates";
+import { Calendar, createCalendar } from "@osechi/dates";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
@@ -9,6 +9,7 @@ import {
   type HeldPage,
   heldFirst,
   modelledPages,
+  outsideButtons,
   periodControls,
 } from "#/src/sections/calendar-setups.ts";
 
@@ -27,6 +28,7 @@ export function CalendarSection() {
   const [asked, setAsked] = createSignal("nothing");
   const [shown, setShown] = createSignal<string>(modelledPages.defaultDate);
   const [isRefusing, setRefusing] = createSignal(false);
+  const outside = createCalendar({ defaultDate: heldFirst.date });
   const ask = (page: Partial<HeldPage>) => {
     setAsked(Object.values(page).join());
     if (!isRefusing()) setHeld((shown) => ({ ...shown, ...page }));
@@ -115,6 +117,24 @@ export function CalendarSection() {
           }}
         />
         <output aria-label={calendarNames.weekTold}>{weekTold()}</output>
+      </div>
+      <div role="group" aria-label={calendarNames.outside}>
+        <button type="button" onClick={outside.previous}>
+          {outsideButtons.previous}
+        </button>
+        <button type="button" onClick={outside.next}>
+          {outsideButtons.next}
+        </button>
+        <button type="button" onClick={outside.nextYear}>
+          {outsideButtons.nextYear}
+        </button>
+        <button type="button" onClick={() => outside.setLevel("decade")}>
+          {outsideButtons.years}
+        </button>
+        <Calendar controller={outside} />
+        <output aria-label={calendarNames.outsideShown}>
+          {`${outside.getDisplayedLevel()} ${outside.getDisplayedDate()}`}
+        </output>
       </div>
       <div role="group" aria-label={calendarNames.periods}>
         <Calendar

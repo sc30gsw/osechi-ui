@@ -1,4 +1,5 @@
-import { Calendar, type CalendarProps } from "@osechi/dates";
+import { Button } from "@osechi/core";
+import { Calendar, type CalendarProps, createCalendar } from "@osechi/dates";
 import { argTypesOf } from "virtual:story-controls";
 import { createSignal, For } from "solid-js";
 import { expect, fn, type within } from "storybook/test";
@@ -249,7 +250,7 @@ export const OneLevel: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Mar" }));
     await userEvent.click(canvas.getByRole("button", { name: "2024" }));
     await expect(canvas.getByRole("button", { name: "2024" })).toBeVisible();
-    await expect(canvas.getAllByRole("table")).toHaveLength(3);
+    await expect(canvas.getAllByRole("grid")).toHaveLength(3);
     await expect(canvas.getByText("2020 – 2029")).toBeVisible();
     await expect(canvas.getByRole("button", { name: "14 March 2026" })).toBeVisible();
   },
@@ -429,6 +430,34 @@ export const NoWeekdays: Story = {
   args: { hideWeekdays: true },
   play: async ({ canvas }) => {
     await expect(canvas.queryAllByRole("columnheader")).toEqual([]);
+  },
+};
+
+export const ControlledFromOutside: Story = {
+  args: { defaultDate: undefined },
+  render: (args) => {
+    const calendar = createCalendar({ defaultDate: "2026-03-14" });
+    return (
+      <>
+        <Button onClick={calendar.previous}>Back</Button>
+        <Button onClick={calendar.next}>Onward</Button>
+        <Button onClick={() => calendar.setLevel("decade")}>Show the years</Button>
+        <Calendar {...args} controller={calendar} />
+        <output>
+          {calendar.getDisplayedLevel()} {calendar.getDisplayedDate()}
+        </output>
+      </>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    const press = (name: string) => userEvent.click(canvas.getByRole("button", { name }));
+    await press("Onward");
+    await expect(canvas.getByRole("button", { name: "April 2026" })).toBeVisible();
+    await press("Show the years");
+    await expect(canvas.getByText("2020 – 2029")).toBeVisible();
+    await press("Back");
+    await expect(canvas.getByText("2010 – 2019")).toBeVisible();
+    await expect(canvas.getByRole("status")).toHaveTextContent("decade 2016-04-14");
   },
 };
 

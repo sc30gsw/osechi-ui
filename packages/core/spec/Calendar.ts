@@ -19,6 +19,7 @@ const listParts = [
 
 const reference = {
   props: [
+    "controller",
     "level",
     "defaultLevel",
     "onLevelChange",
@@ -680,6 +681,34 @@ const keyEntries: readonly CalendarEntry[] = [
     },
     status: "holds",
     decision: "Q117",
+  },
+  {
+    id: "Calendar.enable-keyboard-navigation.jump-from-a-day",
+    says: "with Ctrl or Cmd, ArrowDown and ArrowUp take the focus from a day to the same day a year away, and with Shift ten years, or to the nearest day that is enabled",
+    about: "prop enableKeyboardNavigation",
+    fixture: node(toldOf("onNextYear", "onNextDecade", "onPreviousYear")),
+    assert: (rendered) => {
+      const { update } = rendered;
+      const jump = (key: string, shiftKey = false) => {
+        const { heard, isTaken } = pressKey(rendered, key, { ctrlKey: true, shiftKey });
+        expect(isTaken, key).toBe(true);
+        return [heard.join(), focused()];
+      };
+      controlOf(rendered, "15 April 2022").focus();
+      expect(jump("ArrowDown")).toEqual(["onNextYear 2023-04-11", "15 April 2023"]);
+      expect(jump("ArrowDown", true)).toEqual(["onNextDecade 2033-04-11", "15 April 2033"]);
+      expect(jump("ArrowUp")).toEqual(["onPreviousYear 2032-04-11", "15 April 2032"]);
+      update({ excludeDate: (date: string) => date >= "2033-04-10" });
+      expect(jump("ArrowDown"), "to an enabled day").toEqual([
+        "onNextYear 2033-04-11",
+        "9 April 2033",
+      ]);
+      update({ excludeDate: undefined, maxDate: "2033-04-20" });
+      expect(jump("ArrowDown"), "at the bound").toEqual(["", "9 April 2033"]);
+      update({ maxDate: undefined, numberOfColumns: 2 });
+      expect(jump("ArrowDown"), "two pages").toEqual(["onNextYear 2035-04-11", "9 April 2035"]);
+    },
+    status: "holds",
   },
   {
     id: "Calendar.enable-keyboard-navigation.prevented",

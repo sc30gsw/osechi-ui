@@ -84,6 +84,21 @@ import { DatesProvider, WeekdaysRow } from "@osechi/dates";
 
 A component of your own reads the same settings with `useDatesContext`. Read each one from the object it returns, such as `dates.locale`: a setting taken out of the object misses later changes.
 
+## A calendar turned from outside
+
+`createCalendar` holds the date and the level of a `Calendar` outside it. Give what it returns to `controller`, and call its actions from anywhere.
+
+```tsx
+const calendar = createCalendar({ defaultDate: "2026-06-15" });
+
+<button onClick={calendar.nextYear}>Next year</button>;
+<button onClick={() => calendar.setLevel("decade")}>Years</button>;
+<Calendar controller={calendar} />;
+<p>{calendar.getDisplayedDate()}</p>;
+```
+
+`next` and `previous` turn the pages of the level shown. The actions step past `minDate` and `maxDate`.
+
 ## Temporal
 
 The package calls the global `Temporal` and bundles no polyfill. In a browser or a server without it, load `temporal-polyfill` 0.3.0 or later, or `@js-temporal/polyfill` 0.5.0 or later, as the global before any date is read. Without either, the first call throws an error that names both.

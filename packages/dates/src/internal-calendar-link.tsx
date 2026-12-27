@@ -1,4 +1,5 @@
 import { createContext, useContext } from "solid-js";
+import type { AwaitedFocus } from "#/src/internal-calendar-focus.ts";
 import type { Turn } from "#/src/internal-pages.ts";
 import type { CalendarLevel, DateStringValue } from "#/src/types.ts";
 
@@ -17,6 +18,7 @@ export type CalendarLink = {
   readonly today: () => DateStringValue;
   readonly columnsToScroll: () => number | undefined;
   readonly hasYearKeys: () => boolean;
+  readonly awaitFocus: (awaited: AwaitedFocus | undefined) => void;
   readonly show: (turned: TurnedPage) => void;
   readonly pick: (date: DateStringValue) => void;
   readonly point: (event: MouseEvent, date: DateStringValue) => void;

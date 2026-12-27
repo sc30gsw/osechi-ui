@@ -5,6 +5,7 @@ import { CalendarHeader, type CalendarHeaderProps } from "#/src/CalendarHeader.t
 import { useDatesContext } from "#/src/dates-provider.tsx";
 import { directionOf } from "#/src/internal-arrows.ts";
 import { type DateBounds, isDayDisabled } from "#/src/internal-bounds.ts";
+import { isHeld, jumpOf } from "#/src/internal-calendar.ts";
 import { useCalendarLink } from "#/src/internal-calendar-link.tsx";
 import { DateListBody, type StyledPart } from "#/src/internal-date-list.tsx";
 import { dayCommandOf, moveFromDay } from "#/src/internal-day-focus.ts";
@@ -151,9 +152,17 @@ function createDayKeys(props: CalendarPagesProps): KeyMoves<ReturnType<typeof da
   const calendar = useCalendarLink();
   const dates = useDatesContext();
   return {
-    commandOf: ({ key, shiftKey }, isRtl) =>
-      dayCommandOf({ key, isShift: shiftKey && calendar?.hasYearKeys() === true, isRtl }),
-    isYearTurn: (command) => command.kind === "page" && command.period === "year",
+    commandOf: (event, isRtl) => {
+      const jump = jumpOf(event);
+      if (jump !== undefined) return calendar?.hasYearKeys() ? jump : undefined;
+      if (isHeld(event)) return undefined;
+      return dayCommandOf({
+        key: event.key,
+        isShift: event.shiftKey && calendar?.hasYearKeys() === true,
+        isRtl,
+      });
+    },
+    turnedPeriod: (command) => ("period" in command ? command.period : undefined),
     move: (from, command, pages) => {
       const settings = props.settings;
       const limits = { ...boundsOf(settings), excludeDate: settings.excludeDate };
@@ -178,7 +187,7 @@ function listKeys(
   period: ListedPeriod,
 ): KeyMoves<ReturnType<typeof directionOf> & {}> {
   return {
-    commandOf: ({ key }, isRtl) => directionOf(key, isRtl),
+    commandOf: (event, isRtl) => (isHeld(event) ? undefined : directionOf(event.key, isRtl)),
     move: (from, direction, pages) => {
       const bounds = boundsOf(props.settings);
       const controlProps = controlPropsOf(props.settings, period);
@@ -271,10 +280,11 @@ export function CalendarPages(props: CalendarPagesProps): JSX.Element {
         canTurn: (turn) => !isTurnOff(turn),
       }),
       pages,
+      awaitFocus: (awaited) => calendar?.awaitFocus(awaited),
       turn: ({ to, showing }, command) =>
         calendar?.show({
           to,
-          period: keys.isYearTurn?.(command) ? "year" : props.level,
+          period: keys.turnedPeriod?.(command) ?? props.level,
           date: showing,
         }),
       keys: () => keys,

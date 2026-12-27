@@ -1,5 +1,6 @@
 import { directionOf, type FocusMove, type Placed } from "#/src/internal-arrows.ts";
 import { comparePeriods, type DateBounds, isOutOfBounds } from "#/src/internal-bounds.ts";
+import { jumpedDate } from "#/src/internal-calendar.ts";
 import {
   pageDates,
   pagesPerTurn,
@@ -7,7 +8,12 @@ import {
   type Turn,
   turnedDate,
 } from "#/src/internal-pages.ts";
-import { addPeriods, isSamePeriod, monthsPerPeriod } from "#/src/internal-periods.ts";
+import {
+  addPeriods,
+  isSamePeriod,
+  monthsBetween,
+  monthsPerPeriod,
+} from "#/src/internal-periods.ts";
 import { endOfWeek, monthWeeks, startOfWeek, type WeekOptions } from "#/src/internal-weeks.ts";
 import { type DateStringValue } from "#/src/types.ts";
 
@@ -19,7 +25,13 @@ type PageCommand = {
   readonly period: "month" | "year";
 };
 
-export type DayCommand = StepCommand | WeekEdgeCommand | PageCommand;
+type JumpCommand = {
+  readonly kind: "jump";
+  readonly to: Turn;
+  readonly period: "year" | "decade";
+};
+
+export type DayCommand = StepCommand | WeekEdgeCommand | PageCommand | JumpCommand;
 
 type DayKey = { readonly key: string; readonly isShift: boolean; readonly isRtl: boolean };
 
@@ -158,6 +170,19 @@ function toPage(from: Placed, command: PageCommand, view: DayView): FocusMove | 
   return { date, column: columnAt(showing), turn: { to: command.to, showing } };
 }
 
+function jump(from: Placed, command: JumpCommand, view: DayView): FocusMove | undefined {
+  const showing = jumpedDate(view.date, command.to, command.period, view);
+  if (showing === undefined) return undefined;
+  const target = addPeriods(from.date, monthsBetween(view.date, showing), "month");
+  const enabled = [1, -1].flatMap((days) => {
+    for (let day = target; isSamePeriod(day, target, "month"); day = addPeriods(day, days, "day")) {
+      if (!view.isDisabled(day)) return [day];
+    }
+    return [];
+  });
+  return { date: enabled[0] ?? target, column: from.column, turn: { to: command.to, showing } };
+}
+
 export function moveFromDay(
   from: Placed,
   command: DayCommand,
@@ -170,5 +195,7 @@ export function moveFromDay(
       return toWeekEdge(from.date, command, view);
     case "page":
       return toPage(from, command, view);
+    case "jump":
+      return jump(from, command, view);
   }
 }

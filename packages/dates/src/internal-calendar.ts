@@ -24,6 +24,19 @@ export type CalendarEvent =
   | { readonly kind: "turn"; readonly to: Turn }
   | { readonly kind: "jump"; readonly to: Turn; readonly period: "year" | "decade" };
 
+type Jump = Extract<CalendarEvent, { kind: "jump" }>;
+
+export const isHeld = (event: KeyboardEvent) => event.ctrlKey || event.metaKey;
+
+export function jumpOf(event: KeyboardEvent): Jump | undefined {
+  if (!isHeld(event) || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return undefined;
+  return {
+    kind: "jump",
+    to: event.key === "ArrowUp" ? "previous" : "next",
+    period: event.shiftKey ? "decade" : "year",
+  };
+}
+
 type CalendarRequest = {
   readonly level?: CalendarLevel;
   readonly date?: DateStringValue;
@@ -45,7 +58,7 @@ function pagesFrom(date: DateStringValue, rules: CalendarRules): ShownPages {
   };
 }
 
-function jumpedDate(
+export function jumpedDate(
   date: DateStringValue,
   to: Turn,
   period: "year" | "decade",

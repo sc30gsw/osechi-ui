@@ -26,13 +26,13 @@ const groupEnds = {
 } as const;
 
 function movedPoint(integer: string, fraction: string, places: number): Omit<Decimal, "negative"> {
-  const digits = integer + fraction;
-  const point = integer.length + places;
-  if (point <= 0) return { integer: "0", fraction: "0".repeat(-point) + digits };
-  if (point >= digits.length) {
-    return { integer: digits.padEnd(point, "0").replace(/^0+(?=\d)/, ""), fraction: undefined };
-  }
-  return { integer: digits.slice(0, point), fraction: digits.slice(point) };
+  const padded = fraction.padEnd(places, "0");
+  const digits = "0".repeat(Math.max(0, -places)) + integer + padded;
+  const point = digits.length - padded.length + places;
+  return {
+    integer: digits.slice(0, point).replace(/^0+(?=\d)/, "") || "0",
+    fraction: digits.slice(point) || undefined,
+  };
 }
 
 function parsedDecimal(text: string): Decimal | undefined {
@@ -57,14 +57,18 @@ function rounded(decimal: Decimal, scale: number): Decimal {
   return { ...decimal, integer: digits.slice(0, point), fraction: digits.slice(point) };
 }
 
-function readFrom(text: string, { decimalSeparator, prefix, suffix }: NumberLayout): Decimal {
-  const negative = text.startsWith("-") && !prefix.startsWith("-");
-  const unsigned = negative ? text.slice(1) : text;
+function readFrom(
+  text: string,
+  { decimalSeparator, prefix, suffix }: NumberLayout,
+): Decimal | undefined {
+  const isSigned = text.startsWith("-") && !prefix.startsWith("-");
+  const unsigned = isSigned ? text.slice(1) : text;
   const start = unsigned.startsWith(prefix) ? prefix.length : 0;
   const end = suffix !== "" && unsigned.endsWith(suffix) ? -suffix.length : undefined;
   const body = unsigned.slice(start, end);
+  if (!/\d/.test(body)) return undefined;
   const [integer = "", ...rest] = body.split(decimalSeparator);
-  const minuses = (negative ? "-" : "") + body.replaceAll(/[^-]/g, "");
+  const minuses = (isSigned ? "-" : "") + body.replaceAll(/[^-]/g, "");
   const digitsOf = (part: string) => part.replaceAll(/\D/g, "");
   return {
     negative: minuses === "-",
@@ -73,18 +77,21 @@ function readFrom(text: string, { decimalSeparator, prefix, suffix }: NumberLayo
   };
 }
 
-function decimalOf(value: number | string, layout: NumberLayout): Decimal | undefined {
+function read(value: number | string, layout: NumberLayout): Decimal | undefined {
   if (typeof value === "number" && !Number.isFinite(value)) return undefined;
   const text = String(value);
-  const read = parsedDecimal(text) ?? readFrom(text, layout);
-  if (layout.decimalScale === undefined || (read.integer === "" && read.fraction === undefined)) {
-    return read;
-  }
-  const scale = Math.max(0, layout.decimalScale);
-  const { fraction, ...decimal } = rounded(read, scale);
-  if (scale === 0) return { ...decimal, fraction: undefined };
-  const isFilled = layout.fixedDecimalScale;
-  return { ...decimal, fraction: isFilled ? (fraction ?? "").padEnd(scale, "0") : fraction };
+  return parsedDecimal(text) ?? readFrom(text, layout);
+}
+
+function scaled(
+  decimal: Decimal,
+  { decimalScale = Infinity, fixedDecimalScale }: NumberLayout,
+): Decimal {
+  if (!Number.isFinite(decimalScale)) return decimal;
+  const scale = Math.max(0, Math.trunc(decimalScale));
+  const { fraction, ...rest } = rounded(decimal, scale);
+  if (scale === 0) return { ...rest, fraction: undefined };
+  return { ...rest, fraction: fixedDecimalScale ? (fraction ?? "").padEnd(scale, "0") : fraction };
 }
 
 function grouped(
@@ -95,15 +102,17 @@ function grouped(
   if (thousandSeparator === "" || thousandSeparator === decimalSeparator) return integer;
   const significant = integer.replace(/^0+/, "");
   const zeros = integer.slice(0, integer.length - significant.length);
-  return zeros + significant.replace(groupEnds[thousandsGroupStyle], `$&${thousandSeparator}`);
+  return (
+    zeros +
+    significant.replace(groupEnds[thousandsGroupStyle], (digit) => digit + thousandSeparator)
+  );
 }
 
 export function formatNumber(value: number | string, layout: NumberLayout): string {
   const { allowNegative, decimalSeparator, prefix, suffix } = layout;
-  const decimal = decimalOf(value, layout);
+  const decimal = read(value, layout);
   if (decimal === undefined) return "";
-  const { negative, integer, fraction } = decimal;
+  const { negative, integer, fraction } = scaled(decimal, layout);
   const sign = negative && allowNegative && !prefix.startsWith("-") ? "-" : "";
-  if (integer === "" && fraction === undefined) return sign;
   return `${sign}${prefix}${grouped(integer, layout)}${fraction === undefined ? "" : decimalSeparator + fraction}${suffix}`;
 }

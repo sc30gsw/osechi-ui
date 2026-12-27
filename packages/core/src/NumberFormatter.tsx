@@ -18,7 +18,7 @@ export type NumberFormatterProps = ElementProps<
   "span",
   typeof styles,
   {
-    /** The number to show, as a number or as text. Text keeps every digit of a number too long for a JavaScript number. With no value nothing renders. */
+    /** The number to show, as a number or as text. Text keeps every digit of a number too long for a JavaScript number, and only its digits, sign and decimals show. With no value nothing renders. */
     value?: number | string;
     /** Shows the minus sign of a negative number. */
     allowNegative?: boolean;
@@ -26,7 +26,7 @@ export type NumberFormatterProps = ElementProps<
     decimalScale?: number;
     /** The text between the whole part and the decimals. */
     decimalSeparator?: string;
-    /** Fills the decimals with zeros up to `decimalScale`. */
+    /** Fills the decimals with zeros up to `decimalScale`, and does nothing without it. */
     fixedDecimalScale?: boolean;
     /** The text before the number, after its minus sign. */
     prefix?: string;

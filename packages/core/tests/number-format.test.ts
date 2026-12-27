@@ -96,6 +96,12 @@ test.each([
     shown: "1234,5",
   },
   { value: "0.5e1", layout: {}, shown: "5" },
+  { value: "0.0125e2", layout: {}, shown: "1.25" },
+  { value: "0.05e-1", layout: {}, shown: "0.005" },
+  { value: 12.345, layout: { decimalScale: 1.5 }, shown: "12.3" },
+  { value: 1.5, layout: { decimalScale: Infinity, fixedDecimalScale: true }, shown: "1.5" },
+  { value: "N.A.", layout: { prefix: "$", decimalScale: 2, fixedDecimalScale: true }, shown: "" },
+  { value: 1234567, layout: { thousandSeparator: "$&" }, shown: "1$&234$&567" },
 ])("$value with $layout is written $shown", ({ value, layout, shown }) => {
   expect(formatNumber(value, { ...plain, ...layout })).toBe(shown);
 });

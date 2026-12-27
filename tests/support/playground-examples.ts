@@ -2,7 +2,8 @@ import { basename } from "node:path";
 import { descendants, importsOf, staticPropertyName, ts } from "#/scripts/syntax.ts";
 
 type Parts = Readonly<Record<string, readonly string[]>>;
-type OwnProps = Readonly<Record<string, readonly string[]>>;
+type OwnProp = { readonly name: string; readonly declaredBy: string };
+type OwnProps = Readonly<Record<string, readonly OwnProp[]>>;
 type Sources = ReadonlyMap<string, ts.SourceFile>;
 
 const ownImport = "#/src/";
@@ -45,6 +46,12 @@ function keysWrittenIn(source: ts.Node): string[] {
   });
 }
 
+type PageFacts = {
+  readonly sources: Sources;
+  readonly given: ReadonlyMap<string, ReadonlyMap<string, Given>>;
+  readonly keys: ReadonlyMap<string, readonly string[]>;
+};
+
 type Given = { readonly names: readonly string[]; readonly spread: boolean };
 
 function propsGivenIn(source: ts.SourceFile): Map<string, Given> {
@@ -74,30 +81,46 @@ function propsGivenIn(source: ts.SourceFile): Map<string, Given> {
   return given;
 }
 
+function namesShownFor(component: string, parts: Parts, page: PageFacts): Set<string> {
+  const tags = tagsOf(component, parts);
+  return new Set(
+    [...page.given].flatMap(([file, tagsGiven]) => {
+      const used = tags.flatMap((tag) => tagsGiven.get(tag) ?? []);
+      const spread = used.some((given) => given.spread);
+      return [
+        ...used.flatMap((given) => given.names),
+        ...(spread ? [...filesReadFrom(file, page.sources)] : []).flatMap(
+          (read) => page.keys.get(read) ?? [],
+        ),
+      ];
+    }),
+  );
+}
+
 export function propsWithoutExample(
   props: OwnProps,
   parts: Parts,
   sources: Sources,
 ): Record<string, string[]> {
-  const given = new Map([...sources].map(([file, source]) => [file, propsGivenIn(source)]));
-  const keys = new Map([...sources].map(([file, source]) => [file, keysWrittenIn(source)]));
+  const page = {
+    sources,
+    given: new Map([...sources].map(([file, source]) => [file, propsGivenIn(source)])),
+    keys: new Map([...sources].map(([file, source]) => [file, keysWrittenIn(source)])),
+  };
+  const declared = new Map<string, Set<string>>();
+  const shown = new Map<string, Set<string>>();
+  for (const [component, own] of Object.entries(props)) {
+    const names = namesShownFor(component, parts, page);
+    for (const { name, declaredBy } of own) {
+      for (const found of names.has(name) ? [declared, shown] : [declared]) {
+        found.set(declaredBy, (found.get(declaredBy) ?? new Set()).add(name));
+      }
+    }
+  }
   return Object.fromEntries(
-    Object.entries(props).flatMap(([component, names]) => {
-      const tags = tagsOf(component, parts);
-      const shown = new Set(
-        [...given].flatMap(([file, tagsGiven]) => {
-          const used = tags.flatMap((tag) => tagsGiven.get(tag) ?? []);
-          const spread = used.some((given) => given.spread);
-          return [
-            ...used.flatMap((given) => given.names),
-            ...(spread ? [...filesReadFrom(file, sources)] : []).flatMap(
-              (read) => keys.get(read) ?? [],
-            ),
-          ];
-        }),
-      );
-      const missing = names.filter((name) => !shown.has(name)).sort();
-      return missing.length === 0 ? [] : [[component, missing] as const];
+    [...declared].flatMap(([type, names]) => {
+      const missing = [...names.difference(shown.get(type) ?? new Set())].sort();
+      return missing.length === 0 ? [] : [[type, missing] as const];
     }),
   );
 }

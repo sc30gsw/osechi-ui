@@ -38,13 +38,13 @@ const pageOf = (files: Readonly<Record<string, string>>) =>
   );
 
 test(
-  "a tag of the playground names every prop of its own that a component of the library has, or spreads an object while a file it reads sets a key of that name, but for the props in the list of the ones that wait, which holds no prop that is given",
+  "a tag of the playground names every prop of its own that a component of the library has, there or on another component that takes the prop from the same type, or spreads an object while a file it reads sets a key of that name, but for the props in the list of the ones that wait, by the type that declares them, which holds no prop that is given",
   { tags: ["rule:playground-gives-every-prop"] },
   () => {
     const own = Object.fromEntries(
       Object.entries(libraryComponentProps(entries)).map(([component, props]) => [
         component,
-        props.filter(({ name, shared }) => !shared && name !== "children").map(({ name }) => name),
+        props.filter(({ name, shared }) => !shared && name !== "children"),
       ]),
     );
 
@@ -71,7 +71,10 @@ test(
   },
 );
 
-test("a prop has an example when its component's tag names it, spreads an object while a file it reads sets it, or its owner's props for that part set it, and not when the tag spreads nothing or another section's file or another component does", () => {
+const from = (declaredBy: string, ...names: readonly string[]) =>
+  names.map((name) => ({ name, declaredBy }));
+
+test("a prop has an example when its component's tag names it, or the tag of another component that takes it from the same type does, spreads an object while a file it reads sets it, or its owner's props for that part set it, and not when the tag spreads nothing or another section's file or another component does", () => {
   const files = {
     "sections/EnvelopeSection.tsx":
       'import { setups } from "#/src/sections/envelope-setups.ts";\nexport const EnvelopeSection = () => <><Envelope padding="md" {...setups.edge} /><Envelope.Flap inheritPadding /></>;',
@@ -84,19 +87,21 @@ test("a prop has an example when its component's tag names it, spreads an object
   expect(
     propsWithoutExample(
       {
-        Lantern: ["circle", "orientation"],
-        Envelope: ["orientation", "padding", "shadow", "withBorder"],
-        EnvelopeFlap: ["inheritPadding", "bleed"],
-        NoteCaption: ["required", "size"],
+        Lantern: from("LanternProps", "circle", "orientation"),
+        Envelope: from("EnvelopeProps", "orientation", "padding", "shadow", "withBorder"),
+        EnvelopeFlap: from("EnvelopeFlapProps", "inheritPadding", "bleed"),
+        NoteCaption: from("NoteCaptionProps", "required", "size"),
+        Parcel: [...from("EnvelopeProps", "padding", "shadow"), ...from("ParcelProps", "size")],
       },
       { Envelope: ["Flap"], Note: ["Caption"] },
       pageOf(files),
     ),
   ).toEqual({
-    Lantern: ["orientation"],
-    Envelope: ["orientation", "shadow"],
-    EnvelopeFlap: ["bleed"],
-    NoteCaption: ["required"],
+    LanternProps: ["orientation"],
+    EnvelopeProps: ["orientation", "shadow"],
+    EnvelopeFlapProps: ["bleed"],
+    NoteCaptionProps: ["required"],
+    ParcelProps: ["size"],
   });
 });
 

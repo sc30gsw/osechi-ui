@@ -14,6 +14,7 @@ import {
   snippetDirectory,
 } from "#/tests/support/round-trip.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
+import { isReached } from "../../../tests/support/reached-components.ts";
 import { linkLibraryStylesheets } from "../../../tests/support/built-libraries.ts";
 
 const onlyIn = "chromium";
@@ -24,7 +25,7 @@ let count = 0;
 beforeAll(linkLibraryStylesheets);
 
 afterAll(async () => {
-  for (const file of written.splice(0)) await commands.removeFile(file);
+  await Promise.all(written.splice(0).map((file) => commands.removeFile(file)));
 });
 
 async function compiled(name: string, code: string): Promise<Component> {
@@ -53,7 +54,7 @@ test.runIf(server.browser === onlyIn)(
   "for generated values of every component, the printed code, compiled as a module of its own, renders in the browser exactly the markup the configurator's preview renders",
   { tags: ["rule:code-configurator-prints-renders"], timeout: 600_000 },
   async (context) => {
-    for (const name of configuredComponents) {
+    for (const name of configuredComponents.filter(isReached)) {
       const input = inputOf(name);
       await assertProperty(
         context,

@@ -3,7 +3,8 @@ import { tabTargets } from "#/src/internal-focus-decisions.ts";
 import { isHtmlElement, isHtmlOrSvgElement, isInputOfType } from "#/src/internal-node.ts";
 
 const autofocus = "[data-autofocus]";
-const inert = "[inert]";
+const inert = "inert";
+const inertOrFreed = "[inert], dialog:modal";
 const disabled = ":disabled";
 const mediaWithControls = "audio[controls], video[controls]";
 const tabindex = "tabindex";
@@ -63,12 +64,16 @@ function hasOwnTabStop(element: Element): boolean {
   return isEditingHost(element) || element.matches(mediaWithControls);
 }
 
+function isInert(element: Element): boolean {
+  return element.closest(inertOrFreed)?.hasAttribute(inert) ?? false;
+}
+
 function isFocusable(element: Element): element is Focusable {
   return (
     isHtmlOrSvgElement(element) &&
     (element.tabIndex >= 0 || element.hasAttribute(tabindex) || hasOwnTabStop(element)) &&
     !element.matches(disabled) &&
-    element.closest(inert) === null &&
+    !isInert(element) &&
     element.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true })
   );
 }

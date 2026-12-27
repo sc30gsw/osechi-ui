@@ -79,7 +79,7 @@ reset ==
   /\ raw' = <<>>
   /\ undone' = <<>>
   /\ redone' = <<>>
-  /\ called' = "change"
+  /\ Tell(<<>>)
   /\ UNCHANGED <<focused, clears>>
 
 Next ==
@@ -102,8 +102,7 @@ everyStateIsKnown ==
 
 anUnfinishedValueNeverOutlivesTheFocus == (clears /\ ~focused) => Len(raw) \in {0, Width}
 
-aCallTellsAChange ==
-  [][(called' # "none") = (raw' # raw \/ (undone' = <<>> /\ redone' = <<>> /\ reset))]_vars
+aCallTellsAChange == [][(called' # "none") = (raw' # raw)]_vars
 
 onCompleteRunsOnlyWhenTheLastSlotFills ==
   [][(called' = "complete") = (Len(raw) < Width /\ Len(raw') = Width)]_vars

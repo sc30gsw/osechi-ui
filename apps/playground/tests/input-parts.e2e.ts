@@ -123,7 +123,9 @@ describe("the input parts of the playground", () => {
     await draft.press("Enter");
     await expect.poll(tags).toEqual(["tea", "coffee", "cocoa"]);
     await caption(browser, component, "Tags, after: cocoa is in.");
-    await section.getByRole("button", { name: "Remove tea", exact: true }).click();
+    const removeTea = section.getByRole("button", { name: "Remove tea", exact: true });
+    expect(await removeTea.getAttribute("tabindex")).toBe("0");
+    await removeTea.click();
     await expect.poll(tags).toEqual(["coffee", "cocoa"]);
     await caption(browser, component, "Tags, after: tea is out.");
 

@@ -41,13 +41,14 @@ describe("the settings of a pin input in the playground", () => {
     expect(await eachCell("type")).toEqual(["text"]);
     await flip("Use the phone's dial pad");
     await expect.poll(() => eachCell("type")).toEqual(["tel"]);
+    expect(await eachCell("inputmode")).toEqual(["tel"]);
     await flip("Ask for a decimal keyboard");
     await expect.poll(() => eachCell("inputmode")).toEqual(["decimal"]);
     await flip("Show a mark in empty cells");
     await expect.poll(() => eachCell("placeholder")).toEqual(["○"]);
     await caption(browser, component, "Placeholder, after: a ring stands in every empty cell.");
     await flip("Name every cell");
-    await expect.poll(() => eachCell("aria-label")).toEqual(["One digit of the bank code"]);
+    await expect.poll(() => eachCell("aria-label")).toEqual(["One character of the bank code"]);
 
     await section
       .getByRole("button", { name: pinInputSettingsNames.latePlace, exact: true })

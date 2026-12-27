@@ -10,6 +10,10 @@ import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 export function PinInputSettingsSection() {
   const { has, flip } = createToggles<(typeof pinInputSettingsToggles)[number]>([]);
+  const keyboard = () => {
+    if (has("Ask for a decimal keyboard")) return "decimal";
+    return has("Use the phone's dial pad") ? "tel" : undefined;
+  };
   const [late, setLate] = createSignal(false);
   return (
     <section id={pinInputSettingsSectionId} aria-label="PinInput settings">
@@ -19,9 +23,9 @@ export function PinInputSettingsSection() {
           aria-label={pinInputSettingsNames.live}
           oneTimeCode={!has("Offer no code from a message")}
           inputType={has("Use the phone's dial pad") ? "tel" : undefined}
-          inputMode={has("Ask for a decimal keyboard") ? "decimal" : undefined}
+          inputMode={keyboard()}
           placeholder={has("Show a mark in empty cells") ? "○" : undefined}
-          ariaLabel={has("Name every cell") ? "One digit of the bank code" : undefined}
+          ariaLabel={has("Name every cell") ? "One character of the bank code" : undefined}
         />
         <ToggleButtons names={pinInputSettingsToggles} has={has} flip={flip} />
         <Button aria-pressed={late() ? "true" : "false"} onClick={() => setLate((on) => !on)}>

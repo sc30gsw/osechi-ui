@@ -127,6 +127,7 @@ describe("the settings of a checkbox in the playground", () => {
     await flip("Mark it with an asterisk");
     await expect.poll(asterisks).toBe(1);
     await flip("Mark it with an asterisk");
+    await expect.poll(asterisks).toBe(0);
     await flip("Mark the group as required");
     await expect.poll(asterisks).toBe(1);
     await flip("Show the group's error");

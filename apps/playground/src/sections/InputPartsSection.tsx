@@ -57,7 +57,13 @@ function Tags() {
           value={draft()}
           onInput={(event) => setDraft(event.currentTarget.value)}
           onKeyDown={(event) => {
-            if (event.key !== "Enter" || event.isComposing || draft() === "") return;
+            if (
+              event.key !== "Enter" ||
+              event.isComposing ||
+              event.keyCode === 229 ||
+              draft() === ""
+            )
+              return;
             const added = draft();
             setTags((before) => [...before.filter((tag) => tag !== added), added]);
             setDraft("");

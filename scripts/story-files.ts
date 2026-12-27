@@ -30,11 +30,11 @@ export const storyFiles: readonly string[] = storyFilesOf(
   trackedFilesIn(repositoryRoot),
 );
 
-export const mostFilesInOneBrowser = 40;
+export const mostStoryFilesInOneWebkit = 40;
 
 export function partsOf(
   files: readonly string[],
-  most: number = mostFilesInOneBrowser,
+  most: number = mostStoryFilesInOneWebkit,
 ): readonly (readonly string[])[] {
   const count = Math.ceil(files.length / most);
   return Array.from({ length: count }, (_, part) => files.filter((_, at) => at % count === part));

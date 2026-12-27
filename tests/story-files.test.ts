@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {
-  mostFilesInOneBrowser,
+  mostStoryFilesInOneWebkit,
   partsOf,
   storyFiles,
   storyFilesOf,
@@ -79,13 +79,13 @@ test(
 );
 
 test(
-  "the check skills run each story file in WebKit once, and no browser takes more files than its memory holds",
+  "the check skills run each story file in WebKit once, and no part holds more files than one WebKit takes",
   { tags: ["rule:check-skills-run-every-story"] },
   () => {
     const runs = webkitStoryRuns.map(({ files }) => files);
     expect(runs.flat().sort()).toEqual(storyFiles);
     expect(Math.max(...runs.map(({ length }) => length))).toBeLessThanOrEqual(
-      mostFilesInOneBrowser,
+      mostStoryFilesInOneWebkit,
     );
   },
 );

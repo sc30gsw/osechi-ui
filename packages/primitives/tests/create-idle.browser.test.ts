@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { type Accessor, createSignal, type Setter } from "solid-js";
+import { type Accessor, createEffect, createSignal, type Setter } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -12,14 +12,18 @@ import { replaced } from "#/tests/support/replace.ts";
 
 test("a real press of a key ends the idle state, which comes back on the browser's clock", async () => {
   button("field").focus();
-  const idle = mount(() => createIdle(200, { events: ["keydown"] }));
+  const seen: boolean[] = [];
+  const idle = mount(() => {
+    const value = createIdle(200, { events: ["keydown"], initialState: false });
+    createEffect(value, (now) => {
+      seen.push(now);
+    });
+    return value;
+  });
   await reported(idle, "the idle state");
 
-  const seen: boolean[] = [];
-  document.addEventListener("keyup", () => seen.push(idle()), { once: true });
   await userEvent.keyboard("a");
-  expect(seen).toEqual([false]);
-  await reported(idle, "the idle state again");
+  await expect.poll(() => seen).toEqual([false, true, false, true]);
 });
 
 type Model = Tick<boolean> & { left: number; timeout: Tick<number> };

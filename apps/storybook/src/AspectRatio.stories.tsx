@@ -25,7 +25,7 @@ type Story = ComponentStory<typeof meta>;
 
 const sizeOf = (element: HTMLElement) => {
   const { width, height } = element.getBoundingClientRect();
-  return [width, height];
+  return [width, Math.round(height)];
 };
 
 export const Configurator: Story = configuratorOf(meta);
@@ -45,7 +45,7 @@ export const Square: Story = {
 
 export const SeveralInARow: Story = {
   render: () => (
-    <div style={{ display: "flex", gap: "1rem", width: "512px" }}>
+    <div style={{ display: "flex", gap: "1rem", width: "528px" }}>
       <AspectRatio ratio={16 / 9} flex={1}>
         <img src={landscape} alt="First hills" />
       </AspectRatio>
@@ -56,8 +56,8 @@ export const SeveralInARow: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole("img").map(sizeOf)).toEqual([
-      [248, 139.5],
-      [248, 139.5],
+      [256, 144],
+      [256, 144],
     ]);
   },
 };

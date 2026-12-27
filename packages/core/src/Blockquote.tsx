@@ -14,6 +14,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -23,6 +24,8 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
+    "--bq-bd": primaryColors["6"],
+    "--bq-icon-color": primaryColors["9"],
     borderInlineStartColor: "var(--bq-bd)",
     borderInlineStartStyle: "solid",
     borderInlineStartWidth: 4,

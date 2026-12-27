@@ -199,7 +199,7 @@ export {
   type FocusTrapProps,
 } from "#/src/focus-trap.tsx";
 export { osechiHtmlProps } from "#/src/html-props.ts";
-export { type GetCroppedImageOptions } from "#/src/image-cropper-export.ts";
+export { type GetCroppedImage, type GetCroppedImageOptions } from "#/src/image-cropper-export.ts";
 export {
   type ImageCropperArea,
   type ImageCropperCropData,

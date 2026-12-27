@@ -1,9 +1,11 @@
 import { type Accessor, createMemo, createSignal, untrack } from "solid-js";
-import { type ImageCropperController, wiringOf } from "#/src/create-image-cropper.ts";
+import type { ImageCropperController, Wiring } from "#/src/create-image-cropper.ts";
 import {
+  centered,
   type CropCorner,
   type ImageCropperPoint,
   type ImageCropperSize,
+  minus,
   pulledWidth,
 } from "#/src/image-cropper-geometry.ts";
 import {
@@ -41,6 +43,7 @@ type ViewportEvent = PointerEvent & { readonly currentTarget: HTMLElement };
 
 type GestureOptions = {
   readonly controller: ImageCropperController;
+  readonly wiring: Wiring;
   readonly disabled: Accessor<boolean>;
   readonly src: Accessor<string | undefined>;
   readonly overlay: () => HTMLElement | undefined;
@@ -57,11 +60,6 @@ const pointOf = (event: PointerEvent): ImageCropperPoint => ({
   y: event.clientY,
 });
 
-const between = (a: ImageCropperPoint, b: ImageCropperPoint): ImageCropperPoint => ({
-  x: b.x - a.x,
-  y: b.y - a.y,
-});
-
 const distanceOf = ({ x, y }: ImageCropperPoint) => Math.hypot(x, y);
 
 function fromTheMiddle(viewport: Element, { x, y }: ImageCropperPoint): ImageCropperPoint {
@@ -70,8 +68,7 @@ function fromTheMiddle(viewport: Element, { x, y }: ImageCropperPoint): ImageCro
 }
 
 export function createCropperGesture(options: GestureOptions) {
-  const { controller } = options;
-  const wiring = wiringOf(controller);
+  const { controller, wiring } = options;
   const rules = createMemo<Rules>(
     () => ({
       disabled: options.disabled(),
@@ -120,7 +117,7 @@ export function createCropperGesture(options: GestureOptions) {
     const [first, second] = [...contacts.values()].map(({ now }) => now);
     const middle = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
     return {
-      distance: distanceOf(between(first, second)),
+      distance: distanceOf(minus(first, second)),
       middle: fromTheMiddle(viewport, middle),
     };
   };
@@ -138,8 +135,8 @@ export function createCropperGesture(options: GestureOptions) {
   const centerOn = (viewport: Element, at: ImageCropperPoint) => {
     const point = fromTheMiddle(viewport, at);
     const window = untrack(wiring.layout)?.center;
-    if (under?.resizable && window) wiring.moveWindow(between(window, point));
-    else wiring.moveImage(between(point, { x: 0, y: 0 }));
+    if (under?.resizable && window) wiring.moveWindow(minus(point, window));
+    else wiring.moveImage(minus(centered, point));
   };
   const lift = (event: ViewportEvent) => {
     const from = current();
@@ -177,8 +174,8 @@ export function createCropperGesture(options: GestureOptions) {
       const motion = motionOf(from, event.pointerId);
       if (contact === undefined || motion === undefined) return;
       const now = pointOf(event);
-      const by = between(contact.now, now);
-      const travelled = between(contact.pressed, now);
+      const by = minus(now, contact.now);
+      const travelled = minus(now, contact.pressed);
       contacts.set(event.pointerId, { ...contact, now });
       if (distanceOf(travelled) > tapReach) gesture = movedFar(from, event.pointerId);
       if (motion === "image") wiring.moveImage(by);

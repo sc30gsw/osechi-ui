@@ -61,17 +61,18 @@ const quarterTurnBack = -90;
 type ActionProps = {
   readonly name: string;
   readonly disabled: boolean;
-  readonly onPress: () => void;
+  readonly press: () => void;
   readonly children: JSX.Element;
 };
 
 function Action(props: ActionProps) {
+  const { wiring } = useImageCropper("ImageCropper.Controls");
   return (
     <IconButton
       variant="default"
       size="lg"
       disabled={props.disabled}
-      onClick={() => props.onPress()}
+      onClick={(event) => wiring.handles(event, props.press)}
       aria-label={props.name}
     >
       {props.children}
@@ -82,7 +83,7 @@ function Action(props: ActionProps) {
 export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
   const props = withDefaults(defaults, rawProps);
   const context = useImageCropper("ImageCropper.Controls");
-  const { controller, disabled } = context;
+  const { controller, disabled, wiring } = context;
   const { root, part } = createParts("ImageCropperControls", styles, props, {
     keep: ["children"],
     carried: context.carried({ root: "controls", zoomSlider: "zoomSlider" }),
@@ -98,14 +99,14 @@ export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
         <Action
           name="Rotate"
           disabled={disabled()}
-          onPress={() => controller.rotateBy(quarterTurnBack)}
+          press={() => controller.rotateBy(quarterTurnBack)}
         >
           <RotateIcon />
         </Action>
-        <Action name="Flip horizontal" disabled={disabled()} onPress={controller.flipHorizontal}>
+        <Action name="Flip horizontal" disabled={disabled()} press={controller.flipHorizontal}>
           <FlipHorizontalIcon />
         </Action>
-        <Action name="Flip vertical" disabled={disabled()} onPress={controller.flipVertical}>
+        <Action name="Flip vertical" disabled={disabled()} press={controller.flipVertical}>
           <FlipVerticalIcon />
         </Action>
         <input
@@ -118,9 +119,9 @@ export function ImageCropperControls(rawProps: ImageCropperControlsProps) {
           step={controller.zoomStep()}
           value={controller.zoom()}
           disabled={disabled()}
-          onInput={(event) => zoomTo(event.currentTarget)}
+          onInput={(event) => wiring.handles(event, () => zoomTo(event.currentTarget))}
         />
-        <Action name="Reset" disabled={disabled()} onPress={controller.reset}>
+        <Action name="Reset" disabled={disabled()} press={controller.reset}>
           <ResetIcon />
         </Action>
       </GivenOr>

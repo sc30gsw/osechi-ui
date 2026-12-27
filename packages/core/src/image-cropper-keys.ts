@@ -1,4 +1,4 @@
-import { type ImageCropperController, wiringOf } from "#/src/create-image-cropper.ts";
+import type { ImageCropperController, Wiring } from "#/src/create-image-cropper.ts";
 import type { ImageCropperPoint } from "#/src/image-cropper-geometry.ts";
 
 const step = 10;
@@ -24,9 +24,11 @@ const resizes: ReadonlyMap<string, number> = new Map([
   ["}", 1],
 ]);
 
-export function takesKey(controller: ImageCropperController, event: KeyboardEvent): boolean {
+type Cropper = { readonly controller: ImageCropperController; readonly wiring: Wiring };
+
+export function takesKey({ controller, wiring }: Cropper, event: KeyboardEvent): boolean {
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return false;
-  const { layout, moveImage, moveWindow, resizeWindow } = wiringOf(controller);
+  const { layout, moveImage, moveWindow, resizeWindow } = wiring;
   const far = event.shiftKey ? largeStep : step;
   const arrow = arrows.get(event.key);
   if (arrow !== undefined) {

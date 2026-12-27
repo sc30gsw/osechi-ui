@@ -16,7 +16,6 @@ import { cropperPhoto, imageOf, shapeOf, viewportOf, windowShown } from "#/cropp
 import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
-/** Choose which part of a photo to keep: drag or press the arrow keys to move it, turn the wheel, pinch or press + and - to zoom. A tap puts the place it touches in the middle. */
 const meta = {
   component: ImageCropper,
   argTypes: argTypesOf(ImageCropper),
@@ -198,8 +197,7 @@ function Exported(props: ImageCropperProps) {
   const controller = createImageCropper({ aspectRatio: 1, cropShape: "circle" });
   const [picture, setPicture] = createSignal<string>();
   const save = async () => {
-    const drawn = await controller.getCroppedImage({ output: "dataURL" });
-    if (typeof drawn === "string") setPicture(drawn);
+    setPicture(await controller.getCroppedImage({ output: "dataURL" }));
   };
   return (
     <Stack>
@@ -215,7 +213,6 @@ function Exported(props: ImageCropperProps) {
   );
 }
 
-/** `createImageCropper` holds the state for an app with controls of its own, and draws the crop. */
 export const WithAController: Story = {
   render: (args) => <Exported {...args} />,
   play: async ({ canvas, canvasElement }) => {

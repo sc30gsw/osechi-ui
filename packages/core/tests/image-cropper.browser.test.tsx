@@ -1,5 +1,14 @@
 import { type JSX, render } from "@solidjs/web";
-import { createSignal, Errored, flush, Show, untrack } from "solid-js";
+import {
+  createMemo,
+  createSignal,
+  Errored,
+  flush,
+  Loading,
+  onSettled,
+  Show,
+  untrack,
+} from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -177,11 +186,7 @@ function shownAs(page: Page) {
 
 const point = (x: number, y: number) => ({ x, y });
 
-async function dataUrlOf(controller: Controller): Promise<string> {
-  const picture = await controller.getCroppedImage({ output: "dataURL" });
-  if (typeof picture !== "string") throw new Error("the picture is no data URL");
-  return picture;
-}
+const dataUrlOf = (controller: Controller) => controller.getCroppedImage({ output: "dataURL" });
 
 test("the image fits in the viewport, and the window is the largest of its aspect ratio in it", async () => {
   const onCropChange = vi.fn();
@@ -466,6 +471,93 @@ test("an app that holds the zoom and refuses a change keeps it, and getZoom read
   expect([page.controller.zoom(), page.controller.getZoom()]).toEqual([2, 2]);
 });
 
+test("the controller gives onCropChange the crop that is shown when the app takes another zoom", async () => {
+  const [zoom, setZoom] = createSignal(2);
+  const seen: unknown[] = [];
+  const page = mounted(() => {
+    const controller = createImageCropper({
+      aspectRatio: 1,
+      zoom,
+      onZoomChange: (next) => setZoom(Math.min(next, 2.05)),
+      onCropChange: ({ pixels }) =>
+        seen.push([controller.getZoom(), pixels, controller.getCropData()]),
+    });
+    return <ImageCropper controller={controller} src={wide} />;
+  });
+  await isMeasured(page);
+  seen.length = 0;
+  page.viewport().dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true }));
+  await vi.waitFor(() => expect(seen).toHaveLength(1), { interval: 5 });
+  const told = { x: 151, y: 51, width: 98, height: 98, rotation: 0 };
+  expect(seen).toEqual([[2.05, told, told]]);
+});
+
+test("a setter called as a part that a click mounts settles changes the cropper", async () => {
+  const [isOpen, setIsOpen] = createSignal(false);
+  const Panel = (props: { controller: Controller }) => {
+    onSettled(() => props.controller.setZoom(2));
+    return <span>open</span>;
+  };
+  const page = mounted(() => {
+    const controller = createImageCropper();
+    return (
+      <>
+        <button type="button" aria-label="Open" onClick={() => setIsOpen(true)} />
+        <Show when={isOpen()}>
+          <Panel controller={controller} />
+        </Show>
+        <ImageCropper controller={controller} src={wide} />
+      </>
+    );
+  });
+  await isMeasured(page);
+  await userEvent.click(page.button("Open"));
+  await vi.waitFor(() => expect(shownAs(page)).toEqual([2, 0, 0, 2, 0, 0]), {
+    interval: 5,
+  });
+});
+
+test("the refs of the viewport and the image are called once", async () => {
+  const refs = { viewport: vi.fn(), image: vi.fn() };
+  const page = mounted(() => (
+    <ImageCropper src={wide}>
+      <ImageCropper.Viewport ref={refs.viewport}>
+        <ImageCropper.Image ref={refs.image} />
+      </ImageCropper.Viewport>
+    </ImageCropper>
+  ));
+  await isMeasured(page);
+  expect(refs.viewport.mock.calls).toEqual([[page.viewport()]]);
+  expect(refs.image.mock.calls).toEqual([[page.image()]]);
+});
+
+test("a src that is still to come shows the page's fallback first", async () => {
+  const address = Promise.withResolvers<string>();
+  const page = mounted(() => {
+    const src = createMemo(() => address.promise);
+    return (
+      <Loading fallback={<b>Wait</b>}>
+        <ImageCropper src={src()} />
+      </Loading>
+    );
+  });
+  expect(page.host.textContent).toBe("Wait");
+  address.resolve(wide);
+  await vi.waitFor(() => expect(page.image().src).toBe(wide), { interval: 5 });
+  await isMeasured(page);
+});
+
+test("children that are null leave the usual layout and the usual controls", async () => {
+  const page = await cropper({ withControls: true, children: null });
+  expect(page.button("Rotate")).toBeVisible();
+  const own = mounted(() => (
+    <ImageCropper>
+      <ImageCropper.Controls>{null}</ImageCropper.Controls>
+    </ImageCropper>
+  ));
+  expect(own.button("Reset")).toBeVisible();
+});
+
 test("zooming out brings the image back over the window, and zooming in again leaves it there", async () => {
   const page = await controlled({ aspectRatio: 1, defaultZoom: 2 });
   const { controller } = page;
@@ -647,7 +739,7 @@ test("getCroppedImage draws what the window shows, turned and mirrored, as a dat
   expect((await drawn()).corners).toEqual([blue, red, white, green]);
   const blob = await controller.getCroppedImage({ type: "image/jpeg", quality: 0.5 });
   expect(blob).toBeInstanceOf(Blob);
-  expect((blob as Blob).type).toBe("image/jpeg");
+  expect(blob.type).toBe("image/jpeg");
 });
 
 test("a circle is square, and its picture is clear outside the circle", async () => {

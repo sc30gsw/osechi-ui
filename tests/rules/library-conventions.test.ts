@@ -197,7 +197,9 @@ function inItsPlacement(returned: ts.Node): ts.Node {
 
 function isInAFunctionOfTheJsx(returned: ts.Node): boolean {
   const drawing = returned.parent.parent;
-  return ts.isArrowFunction(drawing) && ts.isJsxExpression(drawing.parent);
+  if (!ts.isArrowFunction(drawing) || !ts.isJsxExpression(drawing.parent)) return false;
+  const owner = tagOf(drawing.parent.parent);
+  return owner?.tagName.getText() === "For";
 }
 
 function returnedRoots(fn: ts.FunctionDeclaration): JsxTag[] {

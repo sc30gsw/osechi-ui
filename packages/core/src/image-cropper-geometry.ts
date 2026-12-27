@@ -16,10 +16,13 @@ export type ImageCropperSize = { readonly width: number; readonly height: number
 /** @public */
 export type ImageCropperPoint = { readonly x: number; readonly y: number };
 
-/** @public */
+/**
+ * A rectangle measured from the top left corner of the box around the rotated image.
+ * @public
+ */
 export type ImageCropperArea = ImageCropperPoint &
   ImageCropperSize & {
-    /** The rotation of the image in degrees. The rectangle is measured from the top left corner of the box around the rotated image. */
+    /** The rotation of the image in degrees. */
     readonly rotation: number;
   };
 
@@ -27,7 +30,7 @@ export type ImageCropperArea = ImageCropperPoint &
 export type ImageCropperCropData = {
   /** The cropped rectangle in pixels of the image file. */
   readonly pixels: ImageCropperArea;
-  /** The cropped rectangle in percent of the image, from 0 to 100. */
+  /** The cropped rectangle in percent of that box, from 0 to 100. */
   readonly percent: ImageCropperArea;
 };
 
@@ -58,6 +61,7 @@ type Turn = { readonly cos: number; readonly sin: number };
 
 const smallestSide = 32;
 const roundingError = 1e-8;
+const noDirection = 1e-10;
 
 export const centered: ImageCropperPoint = { x: 0, y: 0 };
 
@@ -85,7 +89,7 @@ function plus(a: ImageCropperPoint, b: ImageCropperPoint): ImageCropperPoint {
   return { x: a.x + b.x, y: a.y + b.y };
 }
 
-function minus(a: ImageCropperPoint, b: ImageCropperPoint): ImageCropperPoint {
+export function minus(a: ImageCropperPoint, b: ImageCropperPoint): ImageCropperPoint {
   return { x: a.x - b.x, y: a.y - b.y };
 }
 
@@ -180,7 +184,7 @@ export function layoutOf(scene: CropScene): CropLayout | undefined {
 }
 
 function reach(at: number, direction: number, side: number): number {
-  if (Math.abs(direction) < 1e-10) return Infinity;
+  if (Math.abs(direction) < noDirection) return Infinity;
   return (Math.sign(direction) * (side / 2) - at) / direction;
 }
 
@@ -257,7 +261,7 @@ export function resizedWindow(
   return windowAt(middle, next, media);
 }
 
-function toMillionths(value: number): number {
+export function toMillionths(value: number): number {
   return Math.round(value * 1e6) / 1e6;
 }
 

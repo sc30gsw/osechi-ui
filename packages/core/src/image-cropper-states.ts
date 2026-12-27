@@ -1,3 +1,5 @@
+import { toMillionths } from "#/src/image-cropper-geometry.ts";
+
 export type CropperGrip = "image" | "window" | "corner";
 
 export type CropperPress = {
@@ -134,5 +136,5 @@ export function isSameImage(a: CropperImage | undefined, b: CropperImage): boole
 
 export function zoomAsked(next: number, least: number, most: number): number | undefined {
   if (!Number.isFinite(next)) return undefined;
-  return Math.min(Math.max(Math.round(next * 1e6) / 1e6, least), most);
+  return Math.min(Math.max(toMillionths(next), least), most);
 }

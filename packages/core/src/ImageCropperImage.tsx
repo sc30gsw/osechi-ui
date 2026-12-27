@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { createMemo, flush, onSettled, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
-import { wiringOf } from "#/src/create-image-cropper.ts";
 import { useImageCropper } from "#/src/image-cropper-context.ts";
 import {
   createParts,
@@ -47,8 +46,7 @@ const toThousandths = (value: number) => Math.round(value * 1000) / 1000;
 export function ImageCropperImage(rawProps: ImageCropperImageProps) {
   const props = withDefaults(defaults, rawProps);
   const context = useImageCropper("ImageCropper.Image");
-  const { controller } = context;
-  const wiring = wiringOf(controller);
+  const { controller, wiring } = context;
   const src = createMemo(() => props.src ?? context.src());
   let image: HTMLImageElement | undefined;
   const loads = (element: HTMLImageElement) => {
@@ -82,7 +80,7 @@ export function ImageCropperImage(rawProps: ImageCropperImageProps) {
       crossorigin={context.crossOrigin()}
       draggable="false"
       {...root}
-      ref={[(element) => (image = element), untrack(() => root.ref) ?? []]}
+      ref={(element) => (image = element)}
       src={src()}
       onLoad={(event) => {
         loads(event.currentTarget);

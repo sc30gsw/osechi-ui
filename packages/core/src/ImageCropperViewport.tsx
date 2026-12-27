@@ -4,7 +4,6 @@ import type { JSX } from "@solidjs/web";
 import { For, onSettled, Show, untrack } from "solid-js";
 import { callHandler } from "#/src/call-handler.ts";
 import { corners, createCropperGesture } from "#/src/create-cropper-gesture.ts";
-import { wiringOf } from "#/src/create-image-cropper.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { focusRing } from "#/src/focus-ring.stylex.ts";
 import { useImageCropper } from "#/src/image-cropper-context.ts";
@@ -144,8 +143,7 @@ const lines = [
 export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
   const props = withDefaults(defaults, rawProps);
   const context = useImageCropper("ImageCropper.Viewport");
-  const { controller, disabled } = context;
-  const wiring = wiringOf(controller);
+  const { controller, disabled, wiring } = context;
   const measured = createElementSize<HTMLDivElement>();
   onSettled(() => {
     wiring.measures(() => ({ width: measured.width(), height: measured.height() }));
@@ -153,6 +151,7 @@ export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
   let overlay: HTMLElement | undefined;
   const gesture = createCropperGesture({
     controller,
+    wiring,
     disabled,
     src: context.src,
     overlay: () => overlay,
@@ -160,7 +159,8 @@ export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
   const wheels = createEventListener<"wheel", HTMLDivElement>(
     "wheel",
     (event) => {
-      if (!untrack(disabled) && wiring.wheel(event.deltaY)) event.preventDefault();
+      if (untrack(disabled)) return;
+      if (wiring.handles(event, () => wiring.wheel(event.deltaY))) event.preventDefault();
     },
     { passive: false },
   );
@@ -209,7 +209,7 @@ export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
   return (
     <div
       {...root}
-      ref={[measured.ref, wheels, untrack(() => root.ref) ?? []]}
+      ref={[measured.ref, wheels]}
       role={props.role ?? "group"}
       tabindex={props.tabindex ?? (disabled() ? undefined : 0)}
       onPointerDown={(event) => {
@@ -218,11 +218,11 @@ export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
       }}
       onPointerMove={(event) => {
         callHandler(props.onPointerMove, event);
-        gesture.onPointerMove(event);
+        wiring.handles(event, () => gesture.onPointerMove(event));
       }}
       onPointerUp={(event) => {
         callHandler(props.onPointerUp, event);
-        gesture.onPointerUp(event);
+        wiring.handles(event, () => gesture.onPointerUp(event));
       }}
       onPointerCancel={(event) => {
         callHandler(props.onPointerCancel, event);
@@ -234,7 +234,8 @@ export function ImageCropperViewport(rawProps: ImageCropperViewportProps) {
       }}
       onKeyDown={(event) => {
         callHandler(props.onKeyDown, event);
-        if (!disabled() && takesKey(controller, event)) event.preventDefault();
+        if (disabled()) return;
+        if (wiring.handles(event, () => takesKey(context, event))) event.preventDefault();
       }}
     >
       {props.children}

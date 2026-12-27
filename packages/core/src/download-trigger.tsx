@@ -65,15 +65,13 @@ export function DownloadTrigger(rawProps: DownloadTriggerProps): JSX.Element {
       }
       onDownloadComplete?.();
     };
-    let read: { data: DownloadTriggerData } | undefined;
+    let data: DownloadTriggerData;
     try {
-      read = ifLoaded(() => ({ data: props.data }));
+      data = untrack(() => props.data);
     } catch (error) {
-      fail(error);
+      if (!isStillLoading(error)) fail(error);
       return;
     }
-    if (read === undefined) return;
-    const { data } = read;
     if (typeof data !== "function") {
       save(data);
       return;
